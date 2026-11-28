@@ -100,6 +100,7 @@ const SITIOS = [
   "src/components/panel-camara3d.tsx",
   "src/components/invitacion-imagenes.tsx",
   "src/components/editar-en-blender.tsx",
+  "src/components/panel-todo3d.tsx",
 ];
 
 /**
@@ -108,7 +109,7 @@ const SITIOS = [
  */
 const QUIEN_LO_LANZA: Record<string, string[]> = {
   "mpt.generar": ["src/components/form-nuevo.tsx", "src/components/anuncios/conceptos.tsx"],
-  "escenas.animar": ["src/components/form-nuevo.tsx"],
+  "escenas.animar": ["src/components/form-nuevo.tsx", "src/components/panel-todo3d.tsx"],
   "avatar.escenas": ["src/components/form-nuevo.tsx", "src/components/panel-avatar.tsx"],
   "plano.generar": ["src/components/panel-animar.tsx"],
   "avatar.proponer": ["src/components/avatares.tsx"],

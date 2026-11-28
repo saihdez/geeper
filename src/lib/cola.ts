@@ -253,13 +253,44 @@ export async function relanzar(id: string) {
 }
 
 /**
- * Cancela un trabajo pendiente o corriendo. Uno «interrumpido» (lo cortó un reinicio y espera que la
- * persona decida) se cierra igual: queda cancelado y deja de pedir que lo relancen.
+ * «Pausar»: un trabajo en cola o en curso queda «pausado» y reclamar() no lo toma. Si estaba corriendo,
+ * el latido del worker deja de ser suyo y lo detiene (sin marcarlo fallido); el intento no se gasta. Lo que
+ * venía después en su cadena espera: se crea recién cuando termine.
+ */
+export async function pausar(id: string) {
+  const t = await db.trabajo.findUnique({ where: { id }, select: { estado: true } });
+  if (!t || !["pendiente", "corriendo"].includes(t.estado)) throw new Error("Sólo se pausan trabajos en cola o en curso");
+  const r = await db.trabajo.updateMany({
+    where: { id, estado: t.estado },
+    data: {
+      estado: "pausado", workerId: null, leaseUntil: null, etapa: "En pausa",
+      ...(t.estado === "corriendo" ? { intentos: { decrement: 1 } } : {}),
+    },
+  });
+  if (r.count !== 1) throw new Error("El trabajo cambió mientras tanto; vuelve a intentarlo");
+}
+
+/**
+ * «Reanudar»: vuelve a la cola donde estaba (su prioridad y su fecha). Empieza otra vez el paso, pero los
+ * que guardan lo hecho siguen desde ahí: «Todo en 3D» salta las escenas listas y los cuadros ya dibujados,
+ * y el render salta los pasos hechos.
+ */
+export async function reanudar(id: string) {
+  const r = await db.trabajo.updateMany({
+    where: { id, estado: "pausado" },
+    data: { estado: "pendiente", workerId: null, leaseUntil: null, noAntesDe: null, error: null, etapa: "En cola (reanudado)", progreso: 0 },
+  });
+  if (r.count !== 1) throw new Error("Sólo se reanudan trabajos en pausa");
+}
+
+/**
+ * Cancela un trabajo pendiente, corriendo o en pausa. Uno «interrumpido» (lo cortó un reinicio y espera
+ * que la persona decida) se cierra igual: queda cancelado y deja de pedir que lo relancen.
  */
 export async function cancelar(id: string) {
   const ahora = new Date();
   const r = await db.trabajo.updateMany({
-    where: { id, estado: { in: ["pendiente", "corriendo"] } },
+    where: { id, estado: { in: ["pendiente", "corriendo", "pausado"] } },
     data: { estado: "cancelado", terminado: ahora, leaseUntil: null, error: "Cancelado por la persona" },
   });
   if (r.count === 1) return;

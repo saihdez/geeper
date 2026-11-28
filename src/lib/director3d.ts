@@ -20,7 +20,7 @@ import { z } from "zod";
 import { generarCamara3dEscena } from "./camara3d";
 import { aHex, leerColor, luminancia as luminanciaRgb } from "./colores-marca";
 import { db } from "./db";
-import { cifrasDe, crearEscena3d, Pedido3d, prepararCorrida3d, usarEscena3d, type Dato3d } from "./escenas3d";
+import { borrarCorrida3d, cifrasDe, corridaParaRetomar, crearEscena3d, cuadrosDibujados, dirCorrida3d, listarCorridas3d, Pedido3d, prepararCorrida3d, usarEscena3d, type Corrida3d, type Dato3d } from "./escenas3d";
 import { PALETAS_3D, type Colores3d, type Personaje3d } from "./escenas3d-catalogo";
 import type { Proyecto } from "./esquema";
 import { tomarGpu } from "./gpu";
@@ -170,6 +170,39 @@ async function vozDeEscena(dirP: string, p: Proyecto, e: EscenaEnLinea, salida: 
   await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-i", entrada, "-filter_complex", [...partes, unir].join(";"), "-map", "[a]", "-ac", "1", "-ar", "24000", salida], { signal, timeout: 120_000 });
 }
 
+/**
+ * Segundos que tarda la tarjeta en dibujar un cuadro de una escena «Todo en 3D» en calidad normal. Medido
+ * el 2026-11-28 en la PC del dueño (RTX 5080, OptiX, personaje en 9:16): 5,2 s por cuadro.
+ */
+export const SEGUNDOS_POR_CUADRO_3D = 5.2;
+
+/** Las escenas que el director todavía tiene que hacer en 3D: las que siguen con la imagen de MPT (función pura). */
+export function pendientes3d(p: Proyecto): { numero: number; bloque: PlanEscena3d["bloque"]; segundos: number }[] {
+  const deMpt = new Set(escenasEnLinea(p).filter((e) => p.assets[e.visual.asset]?.source === "mpt").map((e) => e.escena.id));
+  return planearDirector(p).filter((x) => deMpt.has(x.escena)).map((x) => ({ numero: x.numero, bloque: x.bloque, segundos: x.segundos }));
+}
+
+/** Minutos aproximados para dibujar esas escenas a 30 cuadros por segundo (función pura). */
+export function minutosTodo3d(segundos: number): number {
+  return Math.max(1, Math.round((segundos * 30 * SEGUNDOS_POR_CUADRO_3D) / 60));
+}
+
+/**
+ * La escena a medias de esta escena del video, si se puede retomar: mismo pedido, con cuadros dibujados y,
+ * en un personaje, con la misma voz. Las que no sirven (otro pedido, otra voz, sin cuadros) se borran.
+ */
+async function retomable(proyectoId: string, escena: string, pedido: Pedido3d, voz?: { nombre: string; datos: Buffer }): Promise<Corrida3d | null> {
+  const mias = (await listarCorridas3d()).filter((c) => c.deVideo === proyectoId && c.deEscena === escena && c.estado !== "hecha");
+  const c = corridaParaRetomar(mias, { proyecto: proyectoId, escena, pedido });
+  let sirve = !!c && (await cuadrosDibujados(c.id)) > 0;
+  if (c && sirve && voz) {
+    const previa = c.pedido.archivo_voz ? await fs.readFile(path.join(dirCorrida3d(c.id), "entradas", c.pedido.archivo_voz)).catch(() => null) : null;
+    sirve = !!previa && previa.equals(voz.datos);
+  }
+  for (const vieja of mias) if (!(sirve && vieja.id === c?.id)) await borrarCorrida3d(vieja.id).catch(() => {});
+  return sirve ? c : null;
+}
+
 export interface OpcionesDirector {
   personaje?: Personaje3d;
   /** «normal» por defecto (lista para publicar). */
@@ -253,8 +286,11 @@ export async function dirigir3d(
             fondo_salida: fondo ? "foto" : "color",
             personaje,
           });
-          const c = await prepararCorrida3d(pedido, undefined, fondo, voz, { deVideo: proyectoId });
-          await crearEscena3d({ log: ctx.log, signal: ctx.signal }, c.id);
+          // Si esta escena quedó a medias (pausa, cancelación o corte), se retoma desde el último cuadro.
+          const previa = await retomable(proyectoId, x.escena, pedido, voz);
+          const c = previa ?? (await prepararCorrida3d(pedido, undefined, fondo, voz, { deVideo: proyectoId, deEscena: x.escena }));
+          if (previa) ctx.log(`Escena ${x.numero}: sigo la que quedó a medias (${await cuadrosDibujados(previa.id)} cuadros ya dibujados).`);
+          await crearEscena3d({ log: ctx.log, signal: ctx.signal }, c.id, { reanudar: !!previa });
           await usarEscena3d(c.id, proyectoId, x.escena);
         } finally {
           await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});

@@ -51,6 +51,7 @@ export const ESTADOS: Record<string, string> = {
   // Trabajos
   pendiente: "En cola",
   corriendo: "En curso",
+  pausado: "En pausa",
   hecho: "Listo",
   fallido: "No se pudo",
   interrumpido: "Se cortó",

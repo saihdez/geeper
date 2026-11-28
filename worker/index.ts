@@ -88,7 +88,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
       latido(t.id, workerId).then(
         (sigue) => {
           if (!sigue && !ctrl.signal.aborted) {
-            escribir("El trabajo ya no está corriendo (cancelado): se detiene");
+            escribir("El trabajo ya no está corriendo (cancelado o en pausa): se detiene");
             ctrl.abort();
           }
         },
@@ -204,7 +204,7 @@ async function main() {
         for (const id of ids) {
           const c = enCurso.get(id);
           if (c && !c.signal.aborted) {
-            avisar(`${id}: cancelado; se detiene`);
+            avisar(`${id}: cancelado o en pausa; se detiene`);
             c.abort();
           }
         }
