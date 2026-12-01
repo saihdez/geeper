@@ -194,7 +194,7 @@ function CrearJuego({ faltaRapido, alCrear }: { faltaRapido: Falta[]; alCrear: (
         })}
       </fieldset>
       <AvisoTarjeta g={guarde}>
-        Crear un juego deja la tarjeta ocupada todo el tiempo que tarda (de 1 a 3 horas con «Mejor resultado»). Mientras, los demás
+        Aquí no son minutos: crear un juego deja la tarjeta ocupada de 1 a 3 horas con «Mejor resultado». Mientras, los demás
         trabajos que usan la tarjeta esperan su turno.
       </AvisoTarjeta>
       <div className="flex flex-wrap items-center gap-2">

@@ -245,8 +245,9 @@ async function correrAgente(
     ...process.env,
     HOME: op.casa,
     USERPROFILE: op.casa,
-    // Cachés de la persona (el banco de sonidos de symusic ya está ahí).
+    // Cachés y datos de la persona: el banco de sonidos de symusic (~/.local/share/soundfont) se baja una vez.
     XDG_CACHE_HOME: process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache"),
+    XDG_DATA_HOME: process.env.XDG_DATA_HOME ?? path.join(os.homedir(), ".local", "share"),
     OPENAI_API_KEY: llave,
     OPENAI_BASE_URL: op.url,
     OPENAI_MODEL: op.modelo,

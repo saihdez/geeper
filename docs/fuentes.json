@@ -752,6 +752,30 @@
         "tests/demo-salud.test.ts"
       ],
       "version": "0.6.1"
+    },
+    {
+      "id": "opengame",
+      "repo": "leigest519/OpenGame",
+      "tipo": "commits",
+      "como": [
+        "binario"
+      ],
+      "commit": "c9bea37",
+      "revisado": "2026-12-01",
+      "que": "Agente que crea juegos web (Phaser + Vite) desde un prompt, fork de qwen-code (Apache-2.0). Geeper corre su CLI sin ventana en la sección Juegos, con la IA local por un puente propio (llama.cpp + Z-Image). Se usan tal cual su prompt de evaluación, plantillas y protocolos de depuración; su idea de OpenGame-Bench (armar, abrir en un navegador sin ventana, mirar la consola y si se dibuja algo) se reescribió en juegos.ts. Al subir de commit: revisar prompts/custom.md, la lista de herramientas (tool-names.ts) y cómo compara comandos (doesToolInvocationMatch).",
+      "archivos": [
+        "src/lib/juegos.ts",
+        "src/lib/juegos-texto.ts",
+        "src/lib/juegos-puente.ts",
+        "src/lib/juegos-instalar.ts"
+      ],
+      "docs": "docs/DECISIONES.md#30-juegos-opengame-con-la-ia-local-aislado-y-revisado-en-un-navegador",
+      "pruebas": [
+        "tests/juegos.test.ts",
+        "tests/juegos-puente.test.ts",
+        "tests/juegos-agente-real.test.ts"
+      ],
+      "version": "0.6.0"
     }
   ]
 }

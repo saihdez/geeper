@@ -56,5 +56,7 @@ export async function instalarJuegos(log: Registro, avance: (texto: string, p: n
     await correr(UV, ["venv", "--python", "3.12", VENV_AUDIO_JUEGO], { ...op, timeout: 15 * 60_000 });
     await correr(UV, ["pip", "install", "--python", PYTHON_AUDIO_JUEGO, ...SYMUSIC], { ...op, timeout: 15 * 60_000 });
   }
+  // El banco de sonidos (MuseScore General, 38 MB, MIT) se baja ahora y no a mitad del primer juego.
+  await correr(PYTHON_AUDIO_JUEGO, ["-I", "-c", "from symusic import BuiltInSF3; BuiltInSF3.MuseScoreGeneral().path(download=True)"], { ...op, timeout: 15 * 60_000 });
   await avance("Listo", 1);
 }

@@ -491,3 +491,46 @@ catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la p
 - **Sin telemetría:** CLI-Hub manda datos de uso salvo con `CLI_HUB_NO_ANALYTICS=1`, que Geeper pone siempre.
 - Cada programa trabaja en `~/geeper-data/programas/<nombre>/`. Desde «Lo último que hicieron» se pueden
   bajar los archivos que creó o cambió.
+
+## 30. Juegos: OpenGame con la IA local, aislado y revisado en un navegador
+
+Pedido del dueño el 2026-12-01: aprovechar [OpenGame](https://github.com/leigest519/OpenGame)
+(Apache-2.0, fork de qwen-code) como herramienta de Geeper. Sección «Juegos» (`/juegos`): la persona
+describe un juego, el agente lo programa (Phaser + Vite), dibuja sus personajes y lo prueba; se juega
+dentro de Geeper, se graban partidas en MP4 para los videos y se descarga en .zip para itch.io.
+Código en `src/lib/juegos*.ts`, pantallas en `src/components/juego(s).tsx`.
+
+- **US$0, nada sale de la PC.** OpenGame pide APIs pagas (DashScope, Doubao, OpenAI). Geeper le da un
+  puente propio compatible con OpenAI en 127.0.0.1 (`juegos-puente.ts`): texto con llama.cpp y dibujos
+  con Z-Image por Wan2GP. Video (I2V) apagado: OpenGame cae solo a cuadros por imagen. La música la
+  escribe el modelo en ABC y la pasa a WAV symusic en CPU (fijado a 0.5.8 con numpy<2: la 0.6.0 falla al
+  devolver el audio). El recorte de fondo (imgly, onnxruntime) se instaló sin CUDA: va en CPU.
+- **Modelo:** GameCoder-27B (el de OpenGame) no está publicado. «Mejor resultado» usa Qwen3.8-27B
+  (`modelos/gguf/qwen3.8-27b.gguf`, copiado de `D:\IA\lmstudio-models`, ~10 tokens/s: 1 a 3 horas por
+  juego); «Más rápido», el Gemma 4 26B MoE del resto de Geeper. Contexto 64K con caché en 8 bits y
+  compresión de OpenGame al 38 %; sin razonamiento (`GEEPER_JUEGOS_PENSAR=1` lo prende).
+- **Toda la tarjeta todo el trabajo**, en la fila de MPT y Wan, con gpu-solo (pausa MPT y lo devuelve al
+  terminar o si el worker muere). Texto y dibujos no caben juntos en 16 GB: el puente cierra llama.cpp
+  antes de cada dibujo y lo reabre con el siguiente pedido de texto; atiende uno a la vez.
+  `candadoTomado` en `wan2gp.ts` evita que Wan2GP espere un candado que ya es del trabajo.
+- **El agente no tiene una terminal libre.** En modo sin preguntas OpenGame o no corre comandos o corre
+  cualquiera. Geeper lo corre con `tools.core` cerrado: sus herramientas de archivos y de juego, sin red
+  (web_fetch/web_search), sin memoria global ni subagentes, y como comandos sólo las copias exactas de la
+  plantilla para cada tipo de juego, sus `mkdir -p docs/…`, `npm run build`, `npm run test` y `npx tsc --noEmit`
+  (OpenGame compara el comando entero o seguido de espacio; rechaza `$()`). Sin `npm install` (las
+  dependencias se instalaron una vez en `<herramientas>/opengame-modulos` y se enlazan con enlaces duros)
+  ni `npm run dev`. Probado con el CLI real y un modelo falso: rechaza `npm install` y `curl`. No es una
+  caja aislada (revisado con Nemotron): a un `cp` permitido se le pueden sumar argumentos, y el agente
+  escribe el `package.json` que corre `npm run build`. Se acepta porque el agente es el modelo local
+  siguiendo lo que pidió la persona, sin texto de terceros; aislarlo de verdad pediría un contenedor.
+- **Sin telemetría ni ajustes ajenos:** cada juego tiene su HOME (`.casa`) y su `.qwen/settings.json`
+  con estadísticas, telemetría y actualizaciones apagadas.
+- **Se juega aislado.** `/api/juegos/<id>/jugar/` sirve `dist/` con CSP `sandbox allow-scripts` (origen
+  opaco: sin cookies, sin tocar la página ni la API de Geeper; el proxy ya rechaza lo que no es GET de un
+  origen opaco) y sin internet. La grabación la hace el propio juego (MediaRecorder sobre su lienzo y su
+  WebAudio, inyectado al principio) y se pasa por mensajes; Geeper la convierte a MP4 H.264 30 fps.
+- **Revisión tipo OpenGame-Bench, sin juez con IA:** Geeper arma con Vite (sin los scripts del
+  proyecto), lo abre en el Chrome sin ventana de Hyperframes (WebGL por software), pulsa Enter, Espacio
+  y un clic, y mira errores de consola, si hay lienzo y si la pantalla quedó de un solo color. Si falla,
+  hasta 2 vueltas más del agente con lo que vio. La captura queda como portada.
+- **Sólo en la PC del estudio (Linux)** por ahora: la app de escritorio no trae npm ni llama.cpp.

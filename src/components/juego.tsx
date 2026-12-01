@@ -200,7 +200,6 @@ function Jugar({ id, version, alReiniciar, alGuardar }: { id: string; version: n
           src={`/api/juegos/${id}/jugar/index.html?v=${version}`}
           sandbox="allow-scripts allow-pointer-lock"
           className="h-full w-full"
-          onLoad={() => marco.current?.focus()}
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -279,7 +278,7 @@ function PedirCambio({ juego, falta, alCambiar, alArreglar }: {
           {(Object.keys(MOTORES_JUEGO) as MotorJuego[]).map((m) => <option key={m} value={m}>{MOTORES_JUEGO[m].nombre}</option>)}
         </select>
       </label>
-      <AvisoTarjeta g={guarde}>Un cambio deja la tarjeta ocupada mientras el agente trabaja (de minutos a una hora, según el cambio).</AvisoTarjeta>
+      <AvisoTarjeta g={guarde}>Un cambio puede dejar la tarjeta ocupada hasta una hora, según lo que pidas.</AvisoTarjeta>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton boton-primario" disabled={faltanCambio.length > 0}
           aria-describedby={faltanCambio.length ? guarde.idFalta : undefined}
