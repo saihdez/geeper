@@ -64,6 +64,12 @@ export const TIPOS = {
   "programa.instalar": { motor: "voz", usaGpu: false, nombre: "Instalar un programa" },
   "programa.correr": { motor: "voz", usaGpu: false, nombre: "Orden a un programa" },
   "programa.tarjeta": { motor: "mpt", usaGpu: true, nombre: "Orden a un programa (tarjeta)" },
+  // Juegos (OpenGame, juegos.ts): el agente alterna llama.cpp y Z-Image con toda la tarjeta durante horas,
+  // en la fila de MPT y Wan. Preparar Juegos baja e instala (CPU y red).
+  "juego.crear": { motor: "mpt", usaGpu: true, nombre: "Crear un juego" },
+  "juego.cambiar": { motor: "mpt", usaGpu: true, nombre: "Cambiar un juego" },
+  "juego.arreglar": { motor: "mpt", usaGpu: true, nombre: "Arreglar un juego" },
+  "juego.instalar": { motor: "voz", usaGpu: false, nombre: "Preparar Juegos" },
   "render.entregar": { motor: "render", usaGpu: true, nombre: "Render y QC" },
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;

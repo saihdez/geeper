@@ -102,6 +102,8 @@ const SITIOS = [
   "src/components/editar-en-blender.tsx",
   "src/components/panel-todo3d.tsx",
   "src/components/programas.tsx",
+  "src/components/juegos.tsx",
+  "src/components/juego.tsx",
 ];
 
 /**
@@ -131,6 +133,9 @@ const QUIEN_LO_LANZA: Record<string, string[]> = {
   "invitacion.efecto": ["src/components/invitacion-imagenes.tsx"],
   "invitacion.qr": ["src/components/invitacion-imagenes.tsx"],
   "programa.tarjeta": ["src/components/programas.tsx"],
+  "juego.crear": ["src/components/juegos.tsx"],
+  "juego.cambiar": ["src/components/juego.tsx"],
+  "juego.arreglar": ["src/components/juego.tsx"],
   // Sólo desde la terminal (worker/preparar-efectos.ts): no hay botón en la app.
   "efectos.preparar": [],
 };

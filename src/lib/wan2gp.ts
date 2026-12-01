@@ -488,6 +488,11 @@ export interface OpcionesGenerar {
   signal?: AbortSignal;
   /** Por defecto, gpu-solo si existe (pausa Ollama y el servidor de imágenes de MPT); si no, el candado de gpu.ts. */
   gpuSolo?: boolean;
+  /**
+   * Quien llama ya tiene toda la tarjeta (gpu-solo o el candado) para un trabajo más largo y la suelta él:
+   * Juegos alterna el modelo de texto con dibujos. Sin esto, Wan2GP esperaría un candado que nunca se suelta.
+   */
+  candadoTomado?: boolean;
 }
 
 /**
@@ -562,10 +567,11 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen", lote?
   const archivo = path.join(dirCorrida, "ajustes.json");
   await fs.writeFile(archivo, JSON.stringify(lote ? lote.map((a) => conValoresDelModelo(i.dir, a)) : conValoresDelModelo(i.dir, ajustes), null, 2));
 
-  const conGpuSolo = op.gpuSolo ?? existsSync(GPU_SOLO_BIN);
-  const candado = conGpuSolo ? null : await tomarGpu("wan2gp", { esperar: true, signal, alEsperar: (q) => op.log?.(`Esperando la GPU (la usa ${q})`) });
+  const propio = op.candadoTomado === true;
+  const conGpuSolo = !propio && (op.gpuSolo ?? existsSync(GPU_SOLO_BIN));
+  const candado = conGpuSolo || propio ? null : await tomarGpu("wan2gp", { esperar: true, signal, alEsperar: (q) => op.log?.(`Esperando la GPU (la usa ${q})`) });
   // Sin gpu-solo (la app de escritorio): Ollama y el servidor de imágenes de MPT dejan la memoria a Wan.
-  if (!conGpuSolo) await pausarParaWan(op.log).catch(() => []);
+  if (!conGpuSolo && !propio) await pausarParaWan(op.log).catch(() => []);
   try {
     if (signal?.aborted) throw new Error("Cancelado");
     const hijo = lanzar(i, ["--process", archivo, "--output-dir", out], conGpuSolo);
@@ -617,6 +623,6 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen", lote?
     }
   } finally {
     candado?.liberar();
-    if (!conGpuSolo) reanudarLuego();
+    if (!conGpuSolo && !propio) reanudarLuego();
   }
 }

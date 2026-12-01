@@ -36,6 +36,9 @@ import { renderEntregar, versionDeProyecto } from "@/lib/render";
 import { publicarSubir } from "@/lib/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
 import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
+import { trabajarJuego } from "@/lib/juegos";
+import { instalarJuegos } from "@/lib/juegos-instalar";
+import { IdJuego } from "@/lib/juegos-texto";
 
 export interface Trabajo {
   id: string;
@@ -590,6 +593,20 @@ async function programaCorrer(t: Trabajo, h: Herramientas): Promise<Salida> {
   }
 }
 
+/** Crear, cambiar o arreglar un juego (juegos.ts): toda la tarjeta, agente de OpenGame y revisión. */
+async function juegoTrabajar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const id = IdJuego.parse(t.payload.juego);
+  const cambio = t.tipo === "juego.cambiar" && typeof t.payload.cambio === "string" ? t.payload.cambio : undefined;
+  const motor = t.payload.motor === "rapido" || t.payload.motor === "calidad" ? t.payload.motor : undefined;
+  const r = await trabajarJuego(id, { cambio, arreglar: t.tipo === "juego.arreglar", motor }, { log: h.log, etapa: h.etapa, signal: h.signal });
+  return { resultado: { juego: id, ...r } };
+}
+
+async function juegoInstalar(_t: Trabajo, h: Herramientas): Promise<Salida> {
+  await instalarJuegos(h.log, h.etapa, h.signal);
+  return { resultado: { instalado: true } };
+}
+
 export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Promise<Salida>> = {
   "mpt.generar": mptGenerar,
   "proyecto.importar": proyectoImportar,
@@ -624,6 +641,10 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "programa.instalar": programaInstalar,
   "programa.correr": programaCorrer,
   "programa.tarjeta": programaCorrer,
+  "juego.crear": juegoTrabajar,
+  "juego.cambiar": juegoTrabajar,
+  "juego.arreglar": juegoTrabajar,
+  "juego.instalar": juegoInstalar,
 };
 
 export async function rutaLog(t: Trabajo): Promise<{ abs: string; rel: string }> {
