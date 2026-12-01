@@ -752,6 +752,26 @@
         "tests/demo-salud.test.ts"
       ],
       "version": "0.6.1"
+    },
+    {
+      "id": "spy-skill",
+      "repo": "tenfoldmarc/spy-skill",
+      "tipo": "commits",
+      "como": [
+        "codigo"
+      ],
+      "revisado": "2026-12-01",
+      "que": "Skill /spy (sin licencia: sólo se tomó el método, no texto ni código): videos que se dispararon (5× la mediana de la cuenta), gancho dicho, en pantalla y del texto, plantillas [ENTRE CORCHETES] y su ranking. En Geeper sin Apify: yt-dlp e instaloader.",
+      "archivos": [
+        "src/lib/anuncios/espia.ts",
+        "src/lib/anuncios/espia-trabajo.ts",
+        "py/espia_instagram.py",
+        "src/components/anuncios/espia.tsx"
+      ],
+      "docs": "docs/ANUNCIOS.md",
+      "pruebas": [
+        "tests/anuncios-espia.test.ts"
+      ]
     }
   ]
 }

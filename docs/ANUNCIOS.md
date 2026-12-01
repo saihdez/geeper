@@ -155,6 +155,41 @@ En la tarjeta «Video» de un concepto con video: **▦ Varias variantes en una 
 - El botón final propio va en `geeper.json` como `cta` (edición `cambiarCta`); sin él, el de la plantilla.
 - Requiere la tabla `Campana` en la base (`pnpm db:push`), igual que el resto de esta sección.
 
+## 10. Mira qué le funciona a otros (2026-12-01)
+
+En Ideas, debajo de la lista. La persona pega hasta 10 perfiles (de su competencia o de su rubro) o enlaces
+de videos sueltos. Geeper busca los videos que **se dispararon** y deja su gancho como plantilla para
+usarlo en una idea. Es el método de la skill «spy» de
+[tenfoldmarc/spy-skill](https://github.com/tenfoldmarc/spy-skill). Ese repo no tiene licencia: se tomó
+sólo la idea, no el texto ni el código.
+
+- **Sin Apify ni cuentas (US$0):** YouTube Shorts (`/@canal/shorts`) y TikTok se listan con
+  `yt-dlp --flat-playlist`. TikTok necesita `curl_cffi`. Instagram se lee con instaloader
+  (`py/espia_instagram.py`) sin iniciar sesión, y sin sesión Instagram no da las vistas: ahí la medida es
+  «me gusta». Los reels sueltos, los TikToks y los anuncios de la Biblioteca de Meta (`facebook:ads`) se
+  abren por enlace. No se usa la sesión de la persona: Instagram puede suspender la cuenta por leer
+  perfiles en automático.
+- **Disparado:** en las últimas 50 publicaciones, un video con 5 veces o más la mediana de su cuenta, en
+  los últimos 30 días (si la red da la fecha; YouTube no la da en la lista). Si ninguno llega, entran sus
+  3 mejores, marcados aparte. Se toman hasta 12 (máximo 20): primero los que más veces superan su propia
+  mediana, para que una cuenta enorme no tape a una chica.
+- **Trabajo `anuncios.espiar` (CPU):** baja cada video (≤ 720p), saca el cuadro del segundo 1,
+  transcribe los primeros 15 s con whisper (idioma automático) y borra el video. Queda el cuadro.
+- **Trabajo `anuncios.plantillas` (fila de la tarjeta):** el modelo local (el mismo de «Propónme
+  ideas») lee el texto en pantalla en los cuadros y devuelve la plantilla de cada gancho (lo específico
+  va [ENTRE CORCHETES]), el tipo y por qué funciona. Si el modelo no tiene visión, repite sólo con el
+  texto. Espera su turno en gpu-lock. Lo de los videos es contenido de terceros: va delimitado y el
+  modelo tiene prohibido seguir órdenes que aparezcan ahí.
+- **Ranking:** junta las plantillas iguales de distintas cuentas. Primero las que usan más cuentas;
+  vistas y «me gusta» no se suman entre sí. «Usar este gancho» crea una idea con la plantilla como
+  gancho. «Propónme ideas» recibe las 5 mejores y debe usar al menos una, llenando los corchetes con el
+  negocio y sin copiar otras palabras ni nombres de marcas.
+- **Datos:** `~/geeper-data/anuncios/<campaña>/espia/` (`espia.json` y los cuadros `v<n>.jpg`), fuera de
+  `Campana.datos`, porque la página guarda la campaña entera mientras se escribe y pisaría lo del
+  worker. Una búsqueda nueva reemplaza la anterior.
+- **Pendiente:** probarlo en vivo con la IA local (el paso 2 usa la tarjeta). El listado de los
+  perfiles (YouTube, TikTok e Instagram sin sesión) se probó el 2026-12-01.
+
 ## 8. Pendiente
 
 - Leer resultados reales (CTR, retención) por las APIs oficiales y cruzarlos con el concepto: es el
