@@ -470,3 +470,24 @@ cierre 3D con la marca.
   confirmación la pide igual que en el buscador, y lo que cambia el proyecto ofrece «Deshacer».
   Descartado: que la IA responda cada mensaje (GPU en cada uno, y no responde mientras se renderiza) y
   una biblioteca de búsqueda difusa (dependencia nueva para lo que resuelven unas reglas).
+
+## 29. Programas: otros programas por CLI-Anything, siempre con el «sí» de la persona
+
+Decidido por el dueño el 2026-12-01. Geeper maneja otros programas (los suyos y cualquiera que se le
+indique) con los CLIs de [CLI-Anything](https://github.com/HKUDS/CLI-Anything) (Apache-2.0) y su
+catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la página `/programas`.
+
+- **Propone y la persona confirma.** La IA local lee la ayuda del CLI (`--help` del comando y de cada
+  subcomando, y su SKILL.md) y arma la orden. Geeper la explica en palabras, dice si crea o cambia algo
+  y sólo la corre al pulsar «Hacerlo». La IA sólo se usa al pulsar «Preparar la orden», como en el chat (§28).
+- **Siempre por la cola**, sin shell: los argumentos van tal cual al comando, que tiene que estar en la
+  carpeta del entorno de CLI-Hub. Lo que usa la tarjeta (Blender, ComfyUI, Ollama, VideoCaptioner…)
+  va en la fila de toda la tarjeta, con su candado y el aviso «Ya guardé…».
+- **Instala sólo lo que va por pip**, en su propio entorno (`<herramientas>/venvs/cli-anything`). Lo que va
+  por npm, brew o `curl | bash` toca todo el equipo: se instala a mano.
+- **Un programa que no está en el catálogo no lo crea Geeper.** La página da la instrucción para Claude
+  Code (`/cli-anything:cli-anything <repo>` y el `pip install -e` en ese entorno). Lo que aparece en esa
+  carpeta fuera del catálogo se lista como «Hecho con Claude».
+- **Sin telemetría:** CLI-Hub manda datos de uso salvo con `CLI_HUB_NO_ANALYTICS=1`, que Geeper pone siempre.
+- Cada programa trabaja en `~/geeper-data/programas/<nombre>/`. Desde «Lo último que hicieron» se pueden
+  bajar los archivos que creó o cambió.

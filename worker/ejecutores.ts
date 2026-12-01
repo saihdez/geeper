@@ -35,6 +35,7 @@ import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
 import { publicarSubir } from "@/lib/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
+import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
 
 export interface Trabajo {
   id: string;
@@ -564,6 +565,31 @@ async function publicarSubirEj(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado };
 }
 
+async function programaInstalar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const nombre = typeof t.payload.programa === "string" ? t.payload.programa : null;
+  // Sin programa: sólo preparar CLI-Hub (la primera vez).
+  await h.etapa(nombre ? `Instalando ${nombre}` : "Preparando los programas", 0.1);
+  if (nombre) await instalarPrograma(nombre, h.log, h.signal);
+  else await prepararHub(h.log, h.signal);
+  return { resultado: { programa: nombre, instalado: true } };
+}
+
+/** Una orden que la persona confirmó en «Programas». Si el programa usa la tarjeta, espera el candado. */
+async function programaCorrer(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const nombre = String(t.payload.programa ?? "");
+  // La ruta eligió la fila: «programa.tarjeta» es lo que usa la tarjeta (programas-texto.ts, usaTarjeta).
+  const candado = t.tipo === "programa.tarjeta"
+    ? (await h.etapa("Esperando la tarjeta gráfica", 0.01),
+      await tomarGpu(`programa ${nombre}`, { esperar: true, signal: h.signal, alEsperar: (quien) => void h.etapa(`Esperando la tarjeta (la tiene: ${quien.slice(0, 80)})`, 0.01) }))
+    : null;
+  try {
+    await h.etapa(`${nombre}: trabajando`, 0.2);
+    return { resultado: await correrOrden(nombre, t.payload.args, { log: h.log, signal: h.signal }) };
+  } finally {
+    candado?.liberar();
+  }
+}
+
 export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Promise<Salida>> = {
   "mpt.generar": mptGenerar,
   "proyecto.importar": proyectoImportar,
@@ -595,6 +621,9 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "efectos.preparar": efectosPreparar,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,
+  "programa.instalar": programaInstalar,
+  "programa.correr": programaCorrer,
+  "programa.tarjeta": programaCorrer,
 };
 
 export async function rutaLog(t: Trabajo): Promise<{ abs: string; rel: string }> {

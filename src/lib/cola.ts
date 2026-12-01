@@ -59,6 +59,11 @@ export const TIPOS = {
   "invitacion.fondo": { motor: "mpt", usaGpu: true, nombre: "Fondo de la invitación" },
   "invitacion.efecto": { motor: "mpt", usaGpu: true, nombre: "Efecto del sobre" },
   "invitacion.qr": { motor: "mpt", usaGpu: true, nombre: "QR con dibujo" },
+  // Programas (CLI-Anything, programas.ts): instalar va por pip; una orden ya confirmada por la persona
+  // corre en la fila de CPU, o en la de toda la tarjeta si el programa la usa (Blender, ComfyUI, Ollama…).
+  "programa.instalar": { motor: "voz", usaGpu: false, nombre: "Instalar un programa" },
+  "programa.correr": { motor: "voz", usaGpu: false, nombre: "Orden a un programa" },
+  "programa.tarjeta": { motor: "mpt", usaGpu: true, nombre: "Orden a un programa (tarjeta)" },
   "render.entregar": { motor: "render", usaGpu: true, nombre: "Render y QC" },
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;

@@ -21,6 +21,7 @@ export const DESTINOS: Destino[] = [
   { titulo: "Invitaciones", ruta: "/invitaciones", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
   { titulo: "Estilos del canal", ruta: "/plantillas", palabras: "plantillas estilo diseño canal" },
   { titulo: "Media", ruta: "/media", palabras: "apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
+  { titulo: "Programas", ruta: "/programas", palabras: "cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar otros programas apps conexiones" },
   { titulo: "Cuentas", ruta: "/cuentas", palabras: "redes youtube tiktok instagram facebook conectar vpn publicar" },
   { titulo: "Sistema", ruta: "/sistema", palabras: "diagnostico doctor problemas estado revisar" },
 ];

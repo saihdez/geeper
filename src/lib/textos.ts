@@ -37,6 +37,9 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "efectos.preparar": "Preparando los sonidos listos",
   "render.entregar": "Armando el video final y revisándolo",
   "publicar.subir": "Subiendo el video a tus redes",
+  "programa.instalar": "Instalando un programa",
+  "programa.correr": "Haciendo algo en otro programa",
+  "programa.tarjeta": "Haciendo algo en otro programa",
 };
 
 export function nombreTipo(tipo: string): string {
