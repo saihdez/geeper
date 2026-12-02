@@ -71,7 +71,19 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   (Python, modelos de voz y de transcripción, PhotoCraft, VectorCraft) y deja todo en la carpeta de
   herramientas; no toca el sistema ni pide permisos de administrador. Se puede repetir: sólo instala lo
   que falte.
-- Actualizar: instalar el nuevo encima. Los datos (Documentos/Geeper) y las herramientas no se tocan.
+- **Actualizar (Windows): solo.** Los builds de GitHub traen su canal: la release `integracion` para las
+  ramas de integración y la última release publicada para las etiquetas `v*`. Geeper mira ahí al abrir y
+  cada 4 horas, y baja la versión nueva en segundo plano. Gracias a los `.blockmap`, cuando puede baja
+  sólo lo que cambió. Después pregunta: «Reiniciar y actualizar» o «Al cerrar Geeper». Si hay tareas en
+  marcha, recomienda esperar al cierre. También está en Ayuda → Buscar actualizaciones. Instala en
+  silencio, sin tocar los datos (Documentos/Geeper) ni las herramientas. Registro:
+  `logs/actualizaciones.log`.
+  - Cada build de integración lleva la versión `0.1.<número de corrida>`, así que siempre es mayor
+    que la anterior. Los builds locales y los de «Run workflow» no traen canal y no se actualizan
+    solos; instalar uno encima saca a esa PC de las actualizaciones hasta que se instale un build de
+    GitHub.
+  - La primera vez hay que instalar a mano un build que ya traiga el actualizador. Desde ahí, ya no.
+  - macOS: instalar el nuevo encima, porque reemplazarse sola necesita la firma de pago de Apple.
 
 ## Fases
 
@@ -104,5 +116,8 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   funciona para editar, renderizar, voz, clips, portadas, Media y anuncios.
 - **Transcripción en Windows** va por CPU (whisper `medium`, el binario oficial sin CUDA): más lenta que
   en el estudio, pero sin depender del driver.
-- **Actualización automática:** no hay (sin firma, en macOS no funciona). Se instala la versión nueva
-  encima; Sistema → Novedades puede avisar cuando se publique una release.
+- **Actualización automática:** sólo en Windows (ver «Instalar»). En macOS no funciona sin firma: ahí se
+  instala la versión nueva encima.
+- **Columnas nuevas + actualización sola:** con las actualizaciones automáticas, un cambio del esquema
+  que agregue una columna llega solo a todas las PCs. Antes de integrar uno así, hay que adoptar
+  migraciones (ver el primer punto).

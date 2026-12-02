@@ -47,7 +47,23 @@ jobs:
       # las de la app de escritorio, que tienen que pasar en Windows y en macOS.
       - run: pnpm test:escritorio
       # Las de la carcasa y del empaquetado (escritorio/, scripts/escritorio/), también en los dos sistemas.
-      - run: pnpm exec vitest run tests/escritorio-carcasa.test.ts tests/escritorio-armado.test.ts tests/escritorio-vigia.test.ts tests/escritorio-probar-app.test.ts tests/ci-escritorio.test.ts
+      - run: pnpm exec vitest run tests/escritorio-carcasa.test.ts tests/escritorio-actualizar.test.ts tests/escritorio-armado.test.ts tests/escritorio-vigia.test.ts tests/escritorio-probar-app.test.ts tests/ci-escritorio.test.ts
+      # Versión y canal de actualizaciones (escritorio/actualizar.ts): cada build de integración lleva una
+      # versión mayor que la anterior y la dirección de la release «integracion»; una etiqueta v1.2.3 lleva
+      # su versión y la última release publicada. Así la app instalada se actualiza sola. A mano: sin canal.
+      - name: Versión y canal de actualizaciones
+        shell: bash
+        run: |
+          # Sólo Windows se actualiza solo: en macOS hace falta una firma de pago.
+          canal=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "GEEPER_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            canal="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "GEEPER_VERSION=0.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+            canal="https://github.com/$GITHUB_REPOSITORY/releases/download/integracion"
+          fi
+          if [[ "$RUNNER_OS" == Windows && -n "$canal" ]]; then echo "GEEPER_ACTUALIZACIONES=$canal" >> "$GITHUB_ENV"; fi
       - run: pnpm escritorio:empaquetar
       # Ramas de integración: el instalador pasa al job «integracion» (abajo), que es el que escribe la release.
       # Este job corre pnpm install y el empaquetado con el token sólo de lectura.
@@ -57,6 +73,7 @@ jobs:
           name: integracion-${{ github.run_id }}
           path: |
             dist-escritorio/*.exe
+            dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
           if-no-files-found: error
           retention-days: 1
@@ -68,6 +85,7 @@ jobs:
           path: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
           if-no-files-found: error
           # Cada instalador pesa ~300 MB: con los 90 días de siempre se llenó el espacio de la cuenta (19 GB) y
@@ -98,10 +116,21 @@ jobs:
           name: Integración (último build)
           prerelease: true
           make_latest: false
-          body: "Commit ${{ github.sha }} de ${{ github.ref_name }}. Se reemplaza en cada build."
+          body: "Commit ${{ github.sha }} de ${{ github.ref_name }}. Se reemplaza en cada build; la app instalada se actualiza sola desde aquí."
           files: |
             dist-escritorio/*.exe
+            dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
+      # Cada build tiene otro nombre (lleva su versión): se borran los instaladores viejos (~300 MB cada uno).
+      # Los .blockmap viejos (unos KB) se quedan: con ellos la app baja sólo lo que cambió.
+      - name: Borrar los instaladores viejos de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          nuevo=$(basename dist-escritorio/*.exe)
+          gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
+            | grep '\.exe$' | grep -vxF "$nuevo" \
+            | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
       - name: Borrar el artefacto de paso
         if: always()
         env:
@@ -128,3 +157,5 @@ jobs:
           files: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.blockmap
+            dist-escritorio/latest*.yml
