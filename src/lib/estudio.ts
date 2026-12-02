@@ -37,8 +37,9 @@ export const PYTHON_VERSION = "3.12";
 /** Paquetes fijados, los mismos que usa el estudio de desarrollo. */
 export const PAQUETES = {
   voz: ["kokoro-onnx==0.6.1", "soundfile==0.14.0"],
-  // onnxruntime: la profundidad de las fotos para la cámara 3D (profundidad.ts).
-  clips: ["numpy==2.5.5", "opencv-python-headless==4.14.0.94", "yt-dlp[default]==2026.10.26", "onnxruntime==1.31.1"],
+  // onnxruntime: la profundidad de las fotos para la cámara 3D (profundidad.ts). curl_cffi: yt-dlp lo pide
+  // para leer perfiles de TikTok; instaloader: perfiles públicos de Instagram (Anuncios → espia.ts).
+  clips: ["numpy==2.5.5", "opencv-python-headless==4.14.0.94", "yt-dlp[default]==2026.10.26", "onnxruntime==1.31.1", "curl_cffi==0.17.0", "instaloader==4.16.1"],
 } as const;
 
 const VOZ_PRUEBA = { texto: "Hola, esto es una prueba de voz de Geeper.", voz: "ef_dora", idioma: "es" };
@@ -216,9 +217,9 @@ function pasos(): Paso[] {
     {
       id: "clips",
       nombre: "Clips de material largo",
-      paraQue: "Bajar VODs y videos (yt-dlp), encuadrar la cara al pasar a vertical (OpenCV + YuNet) y medir la profundidad de las fotos para la cámara 3D (Depth Anything).",
+      paraQue: "Bajar VODs y videos (yt-dlp), encuadrar la cara al pasar a vertical (OpenCV + YuNet), medir la profundidad de las fotos para la cámara 3D (Depth Anything) y revisar perfiles de TikTok e Instagram para los anuncios.",
       comprobar: async () => {
-        const v = await pythonCon(PYTHON_CARAS, "cv2, numpy, yt_dlp, onnxruntime");
+        const v = await pythonCon(PYTHON_CARAS, "cv2, numpy, yt_dlp, onnxruntime, curl_cffi, instaloader");
         if (!v) return null;
         try {
           await asegurarYunet();
@@ -230,9 +231,13 @@ function pasos(): Paso[] {
       },
       instalar: async (log) => {
         if (!(await pythonCon(PYTHON_CARAS, "cv2, numpy, yt_dlp"))) await crearVenv(VENV_CLIPS, PAQUETES.clips, log);
-        else if (!(await pythonCon(PYTHON_CARAS, "onnxruntime"))) {
-          // Venv de antes de la cámara 3D: sólo se le suma onnxruntime (no se rehace).
-          await correr(UV, ["pip", "install", "--python", PYTHON_CARAS, PAQUETES.clips.find((x) => x.startsWith("onnxruntime"))!], { env: entornoUv(), log, timeout: 30 * 60_000 });
+        else {
+          // Venv de antes de la cámara 3D o de los anuncios: sólo se le suma lo que falta (no se rehace).
+          const faltan: string[] = [];
+          for (const [modulo, prefijo] of [["onnxruntime", "onnxruntime"], ["curl_cffi", "curl_cffi"], ["instaloader", "instaloader"]] as const) {
+            if (!(await pythonCon(PYTHON_CARAS, modulo))) faltan.push(PAQUETES.clips.find((x) => x.startsWith(prefijo))!);
+          }
+          if (faltan.length) await correr(UV, ["pip", "install", "--python", PYTHON_CARAS, ...faltan], { env: entornoUv(), log, timeout: 30 * 60_000 });
         }
         await asegurarYunet(log);
         await asegurarModeloProfundidad(log);

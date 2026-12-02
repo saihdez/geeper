@@ -87,6 +87,7 @@ function archivos(dir: string): string[] {
 const SITIOS = [
   "src/components/form-nuevo.tsx",
   "src/components/anuncios/conceptos.tsx",
+  "src/components/anuncios/espia.tsx",
   "src/components/panel-animar.tsx",
   "src/components/avatares.tsx",
   "src/components/panel-avatar.tsx",
@@ -136,6 +137,8 @@ const QUIEN_LO_LANZA: Record<string, string[]> = {
   "juego.crear": ["src/components/juegos.tsx"],
   "juego.cambiar": ["src/components/juego.tsx"],
   "juego.arreglar": ["src/components/juego.tsx"],
+  // Lo encadena «anuncios.espiar» (CPU) al terminar: el aviso va en el botón que empieza la búsqueda.
+  "anuncios.plantillas": ["src/components/anuncios/espia.tsx"],
   // Sólo desde la terminal (worker/preparar-efectos.ts): no hay botón en la app.
   "efectos.preparar": [],
 };

@@ -22,6 +22,10 @@ export const TIPOS = {
   "clip.importar": { motor: "voz", usaGpu: false, nombre: "Importar clip de material largo" },
   "visual.reencuadrar": { motor: "voz", usaGpu: false, nombre: "Reencuadrar siguiendo la cara" },
   "demo.crear": { motor: "voz", usaGpu: false, nombre: "Demo de una página web" },
+  // Anuncios → «Mira qué le funciona a otros»: bajar y escuchar los videos (CPU) y, en la fila de la
+  // tarjeta, que el modelo local arme las plantillas (anuncios/espia-trabajo.ts).
+  "anuncios.espiar": { motor: "voz", usaGpu: false, nombre: "Ganchos de otras cuentas" },
+  "anuncios.plantillas": { motor: "tarjeta", usaGpu: true, nombre: "Plantillas de ganchos" },
   // Con Kokoro va en CPU. Con una voz diseñada (VoxCPM2) espera la tarjeta: el ejecutor lo pasa a la fila
   // «tarjeta» (CambiarDeFila) para no frenar lo de CPU de esta fila (GPU-06).
   "voz.regenerar": { motor: "voz", usaGpu: false, nombre: "Regenerar voz" },

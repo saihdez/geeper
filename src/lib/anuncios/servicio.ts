@@ -13,6 +13,8 @@ import { crearVariante, crearVarianteDeGancho } from "./variantes";
 import { problemasDeFila, variableDePrueba } from "./tabla";
 import { imagenDeCampana } from "./rutas-campana";
 import { ideasAPropuesta, pedirIdeas } from "./ideas";
+import { plantillasParaIdeas } from "./espia";
+import { leerEspia } from "./espia-trabajo";
 import { aplicarPropuesta } from "./propuesta";
 
 export async function leerCampana(id: string) {
@@ -255,7 +257,8 @@ export async function proponerIdeas(campanaId: string) {
   const { datos } = await leerCampana(campanaId);
   if (!datos.brief.producto.trim() && !datos.brief.oferta.trim()) throw new Error("Primero cuéntanos qué vendes y qué ofreces (Brief): las ideas salen de ahí.");
   if (datos.conceptos.length >= 27) throw new Error("La campaña ya tiene casi 30 ideas: borra algunas antes de pedir más.");
-  const crudo = await pedirIdeas(datos);
+  const espia = await leerEspia(campanaId).catch(() => null);
+  const crudo = await pedirIdeas(datos, {}, plantillasParaIdeas(espia?.estado === "listo" ? espia : null));
   const { datos: nuevos, cambios } = aplicarPropuesta(datos, ideasAPropuesta(datos, crudo));
   await db.campana.update({ where: { id: campanaId }, data: { datos: nuevos as object } });
   return { nuevas: nuevos.conceptos.slice(datos.conceptos.length).map((c) => c.id), cambios };

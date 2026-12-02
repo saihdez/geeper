@@ -10,6 +10,7 @@ import { Formato } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
 import { importarMpt } from "@/lib/importador";
 import { importarDemo } from "@/lib/importador-demo";
+import { espiar, marcarFallo, sacarPlantillas } from "@/lib/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
@@ -229,6 +230,31 @@ function grabacionSubida(v: unknown): string | undefined {
   const base = path.resolve(dirDatos(), "_subidos");
   const ruta = path.resolve(v);
   return ruta.startsWith(base + path.sep) ? ruta : undefined;
+}
+
+/** Anuncios → «Mira qué le funciona a otros» (paso 1, CPU): perfiles, videos que se dispararon y su comienzo. */
+async function anunciosEspiar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const campanaId = String(t.payload.campanaId ?? "");
+  const busqueda = String(t.payload.busqueda ?? "");
+  try {
+    const r = await espiar(campanaId, busqueda, h);
+    return { resultado: r, siguiente: siguienteDe(t.payload, { campanaId, busqueda }) };
+  } catch (e) {
+    await marcarFallo(campanaId, busqueda, h.signal.aborted ? "Se canceló la búsqueda." : e instanceof Error ? e.message : String(e));
+    throw e;
+  }
+}
+
+/** Paso 2 (fila de la tarjeta): el modelo local lee el texto en pantalla y arma las plantillas. */
+async function anunciosPlantillas(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const campanaId = String(t.payload.campanaId ?? "");
+  const busqueda = String(t.payload.busqueda ?? "");
+  try {
+    return { resultado: await sacarPlantillas(campanaId, busqueda, h) };
+  } catch (e) {
+    await marcarFallo(campanaId, busqueda, h.signal.aborted ? "Se canceló la búsqueda." : e instanceof Error ? e.message : String(e));
+    throw e;
+  }
 }
 
 async function demoCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
@@ -640,6 +666,8 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "invitacion.efecto": invitacionEfecto,
   "invitacion.qr": invitacionQr,
   "demo.crear": demoCrear,
+  "anuncios.espiar": anunciosEspiar,
+  "anuncios.plantillas": anunciosPlantillas,
   "voz.regenerar": vozRegenerar,
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,
