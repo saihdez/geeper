@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, faltanConGuardar, postJson, useGuardeAntes } from "./comun";
+import { ruta } from "@/lib/web";
 
 const IDIOMAS = [
   { id: "es", nombre: "Español", ejemplo: "Los faros todavía guían a los barcos…" },
@@ -106,7 +107,7 @@ export function InformeTraduccion({ informe, escenas }: { informe: InformeTraduc
   return (
     <Aviso tipo={revisar.length || informe.sinTraducir.length ? "alerta" : "ok"}>
       <p>
-        Ésta es la versión en {nombre} de <a className="underline" href={`/proyectos/${informe.de.id}`}>«{informe.de.nombre}»</a>.
+        Ésta es la versión en {nombre} de <a className="underline" href={ruta(`/proyectos/${informe.de.id}`)}>«{informe.de.nombre}»</a>.
         La voz y los subtítulos son nuevos; las imágenes y la música, las del original.
         {!revisar.length && !informe.sinTraducir.length && " Todo entró en su tiempo: mírala una vez antes de publicar."}
       </p>

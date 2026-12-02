@@ -5,7 +5,7 @@
  * ventana con la web en 127.0.0.1. Ver docs/ESCRITORIO.md.
  *
  * Estructura dentro de la app instalada (resources/app, sin asar: los hijos leen archivos reales):
- *   main.cjs, preparar-db.mjs, worker.mjs, vigia.mjs, esquema.sql
+ *   main.cjs, preparar-db.mjs, worker.mjs, puerta-web.mjs, vigia.mjs, esquema.sql
  *   standalone/            servidor de Next (server.js, .next, public)
  *   node_modules/          dependencias de los hijos (better-sqlite3 para Electron, hyperframes…)
  *   py/, docs/fuentes.json lo que lee el código en tiempo de ejecución
@@ -86,7 +86,7 @@ function lanzar(nombre: string, script: string, env: NodeJS.ProcessEnv, cwd = RA
   });
   registrar(p, log(nombre));
   p.on("exit", () => {
-    if (saliendo) return;
+    if (saliendo || nombre === "puerta") return;
     if (nombre === "worker") {
       // Como dev-up: si el worker muere solo, se vuelve a lanzar (al arrancar marca lo interrumpido),
       // hasta 5 veces en 10 min. Si sigue cayendo, se avisa en vez de relanzarlo sin fin.
@@ -189,6 +189,8 @@ async function arrancar(): Promise<void> {
   await correrHasta(path.join(RAIZ, "preparar-db.mjs"), env);
   hijos.push({ nombre: "web", p: lanzar("web", path.join(RAIZ, "standalone", "server.js"), env, path.join(RAIZ, "standalone")) });
   hijos.push({ nombre: "worker", p: lanzar("worker", path.join(RAIZ, "worker.mjs"), env) });
+  // La puerta para Geeper en la web (docs/WEB.md): si no puede abrir, la app sigue igual.
+  hijos.push({ nombre: "puerta", p: lanzar("puerta", path.join(RAIZ, "puerta-web.mjs"), env) });
   await esperarServidor(url);
 }
 

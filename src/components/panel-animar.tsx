@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, faltanConGuardar, numero as cifra, useGuardeAntes, useSondeo } from "./comun";
 import { NOMBRES, type Camara } from "@/lib/prompt-camara";
+import { ruta } from "@/lib/web";
 
 interface ModeloV { id: string; nombre: string; nota: string; descripcion: string; simple: boolean; maxSegundos: number; necesitaImagen: boolean; licencia: string; estado: string | null }
 interface TrabajoV { id: string; estado: string; etapa: string; progreso: number; escena: string | null }
@@ -126,7 +127,7 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
             ? "Se está instalando el programa que anima las escenas. Puedes ver cómo va en Sistema; cuando termine, vuelve aquí."
             : "Para animar escenas hace falta instalar una vez Wan2GP, el programa gratuito que genera el video con la tarjeta de video de este equipo. Ocupa unos 10 GB y tarda entre 15 y 30 minutos."}
         </Aviso>
-        <a className="boton boton-primario inline-block" href="/sistema#wan2gp">Ir a Sistema para instalarlo</a>
+        <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>Ir a Sistema para instalarlo</a>
       </div>
     );
   }

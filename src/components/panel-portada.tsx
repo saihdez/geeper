@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, archivo, postJson, useSondeo } from "./comun";
+import { ruta } from "@/lib/web";
 
 interface Opcion {
   archivo: string;
@@ -106,7 +107,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
         <div className="flex flex-wrap gap-2 pt-1">
           {largo && arreglos.acortar && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.acortar}>✏️ Acortar el título</button>}
           {ids.has("contraste") && arreglos.banda && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.banda}>🎨 Probar con «Banda de color» (siempre se lee)</button>}
-          {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href="/plantillas">Cambiar el diseño en Plantillas</a>}
+          {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/plantillas")}>Cambiar el diseño en Plantillas</a>}
         </div>
       )}
       {r.bien[0] && <p className="text-tenue"><span aria-hidden className="text-emerald-400">✓</span> {r.bien[0]}</p>}
@@ -220,7 +221,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
 
       {!e.herramienta && (
         <Aviso tipo="alerta">
-          Falta la herramienta que arma las portadas. <a className="underline" href="/sistema">Instálala con un clic en Sistema</a> y vuelve aquí.
+          Falta la herramienta que arma las portadas. <a className="underline" href={ruta("/sistema")}>Instálala con un clic en Sistema</a> y vuelve aquí.
         </Aviso>
       )}
 

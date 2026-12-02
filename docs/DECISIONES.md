@@ -566,3 +566,20 @@ Código en `src/lib/consola.ts`, `py/recursos_consola.py` y `src/components/cons
 - **Sólo juegos propios.** La pantalla lo dice antes de subir y no hay forma de bajar juegos ni de publicar lo que
   sale: el .zip trae sólo los archivos que la persona cambió. Juegos que guardan todo comprimido o a su manera no
   muestran nada (se avisa); abrir esos formatos queda para más adelante.
+
+## 32. Geeper en la web: la interfaz en GitHub Pages y el motor en la PC
+
+Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con su PC) y va en GitHub Pages
+(gratis, sin cuentas nuevas). Detalle en `docs/WEB.md`.
+
+- **Sitio estático, no un servidor en la nube.** La interfaz ya pedía todo a `/api`, así que se exporta tal
+  cual. La nube no ve proyectos ni usa GPU: US$0.
+- **Una puerta aparte del motor (127.0.0.1:3301), no CORS en el motor.** El proxy de Next copia y corta en
+  10 MB los cuerpos que revisa, lo que rompería las subidas de video. Además, el proxy del motor queda
+  igual de cerrado.
+- **El service worker pasa los pedidos.** Así los `<img>`, los `<video>`, las descargas y los iframes de
+  Craft llegan al motor con la clave sin tocar cientos de llamadas. El primer pedido sale de la página,
+  porque Chrome exige un toque para el permiso de red local.
+- **Emparejar se aprueba en la PC.** La clave viaja en el fragmento y se guarda sólo su hash.
+- **Descartado por ahora:** varias personas con la misma web. Hace falta antes una forma de saber qué
+  motor es de quién, y explicar cómo instalarlo.

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Aviso } from "../comun";
 import type { Ctx } from "./campana";
+import { ruta } from "@/lib/web";
 
 export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Promise<void> }) {
   const [md, setMd] = useState<string | null>(null);
@@ -50,8 +51,8 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="boton" onClick={() => void copiar()} disabled={!md}>{copiado ? "Copiado ✓" : "Copiar el resumen"}</button>
-          <a className="boton" href={`/api/anuncios/${ctx.id}/exportar?formato=md`}>Descargar resumen (.md)</a>
-          <a className="boton boton-primario" href={`/api/anuncios/${ctx.id}/exportar?formato=csv`}>Descargar lista (.csv)</a>
+          <a className="boton" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=md`)}>Descargar resumen (.md)</a>
+          <a className="boton boton-primario" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=csv`)}>Descargar lista (.csv)</a>
         </div>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { textoEspera, useMotorVivo } from "./motor";
 import { avisoDescarga, coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, textoFaltaArchivo, textoGb, tipoMiniatura, tuArchivo } from "@/lib/workflows-texto";
+import { ruta } from "@/lib/web";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; uso: number; fecha: string | null; miniaturas: string[] }
 interface CorridaV { id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
@@ -596,7 +597,7 @@ function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; archivo: s
   return (
     <div className="w-full space-y-2 rounded border border-white/10 p-2 text-xs">
       {estado === "listo" ? (
-        <Aviso tipo="ok">Listo: ya está en la escena. <a className="underline" href={`/proyectos/${proyecto}`}>Abrir el video</a></Aviso>
+        <Aviso tipo="ok">Listo: ya está en la escena. <a className="underline" href={ruta(`/proyectos/${proyecto}`)}>Abrir el video</a></Aviso>
       ) : (
         <>
           <label className="block space-y-1">

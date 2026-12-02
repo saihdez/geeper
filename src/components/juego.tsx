@@ -11,6 +11,7 @@ import { MOTORES_JUEGO, resumenRevision, TIPOS_JUEGO, type MetaJuego, type Motor
 import { etapaSimple, explicarError } from "@/lib/textos";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, fecha, haceCuanto, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { enMarcha, NOMBRE_ESTADO_JUEGO, type Falta, type TrabajoJuego } from "./juegos";
+import { ruta } from "@/lib/web";
 
 interface Grabacion { nombre: string; bytes: number; cuando: string }
 interface Datos { juego: MetaJuego; grabaciones: Grabacion[]; trabajos: TrabajoJuego[]; falta: Falta[] }
@@ -101,7 +102,7 @@ export function Juego({ id }: { id: string }) {
       <section aria-labelledby="titulo-mas" className="max-w-3xl space-y-2">
         <h2 id="titulo-mas" className="font-medium">Más</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {jugable && <a className="boton" href={`/api/juegos/${id}/archivo?que=zip`}>Descargar el juego (.zip)</a>}
+          {jugable && <a className="boton" href={ruta(`/api/juegos/${id}/archivo?que=zip`)}>Descargar el juego (.zip)</a>}
           <BorrarJuego activo={!!activo} alBorrar={async () => {
             try {
               await pedir(`/api/juegos/${id}`, { method: "DELETE" });
@@ -197,7 +198,7 @@ function Jugar({ id, version, alReiniciar, alGuardar }: { id: string; version: n
           key={version}
           ref={marco}
           title="El juego"
-          src={`/api/juegos/${id}/jugar/index.html?v=${version}`}
+          src={ruta(`/api/juegos/${id}/jugar/index.html?v=${version}`)}
           sandbox="allow-scripts allow-pointer-lock"
           className="h-full w-full"
         />

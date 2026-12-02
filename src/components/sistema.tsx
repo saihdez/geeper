@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir } from "./comun";
@@ -8,6 +9,7 @@ import { InstalarWan2gp } from "./instalar-wan2gp";
 import { LiberarEspacio } from "./liberar-espacio";
 import { Novedades } from "./novedades";
 import { PrepararEstudio } from "./preparar-estudio";
+import { ES_WEB } from "@/lib/web";
 
 interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string }
 
@@ -102,6 +104,12 @@ export function Sistema() {
       <AvisoPrivados alCambiar={() => void recargar()} />
       {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <LiberarEspacio />
+      {!ES_WEB && (
+        <p className="tarjeta p-3 text-sm">
+          <span className="font-medium">Geeper en la web:</span> úsalo desde el navegador con la potencia de esta PC.{" "}
+          <Link href="/sistema/web" className="underline">Conectar o desconectar</Link>
+        </p>
+      )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && !error && <Cargando>Revisando… puede tardar unos segundos.</Cargando>}
       <ul className="space-y-2">

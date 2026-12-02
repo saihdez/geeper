@@ -8,6 +8,7 @@ import {
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
   type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
+import { ruta } from "@/lib/web";
 
 interface EstadoInstalacion { fase: string; progreso: number; detalle: string; disponible: boolean; mb: number | null }
 export interface CorridaV {
@@ -617,7 +618,7 @@ function UsarEnVideo({ corrida }: { corrida: string }) {
     }
   }
   if (!abierto) return <button type="button" className="boton text-xs" onClick={() => void abrir()}>Usar en un video</button>;
-  if (estado === "listo") return <Aviso tipo="ok">Listo: ya está en la escena. <a className="underline" href={`/proyectos/${proyecto}`}>Abrir el video</a></Aviso>;
+  if (estado === "listo") return <Aviso tipo="ok">Listo: ya está en la escena. <a className="underline" href={ruta(`/proyectos/${proyecto}`)}>Abrir el video</a></Aviso>;
   return (
     <div className="w-full space-y-2 rounded border border-white/10 p-2 text-xs">
       <label className="block space-y-1">

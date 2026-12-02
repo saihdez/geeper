@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { etapaSimple } from "@/lib/textos";
 import { Aviso, Barra, Cargando, haceCuanto, pedir, segundos, useSondeo } from "./comun";
+import { ruta } from "@/lib/web";
 
 interface Meta {
   id: string; nombre: string; creado: string; estado: "abriendo" | "listo" | "fallido"; error?: string;
@@ -208,7 +209,7 @@ export function JuegoConsola({ id }: { id: string }) {
             <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={soloMias} onChange={(e) => setSoloMias(e.target.checked)} /> Sólo las que cambié</label>
             {pestana === "texturas" && <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={chicas} onChange={(e) => setChicas(e.target.checked)} /> Mostrar también las muy chicas</label>}
             {nCambios > 0 && (
-              <a className="boton boton-primario ml-auto" href={`/api/consola/${id}/archivo?que=zip`}>Descargar mis cambios ({nCambios})</a>
+              <a className="boton boton-primario ml-auto" href={ruta(`/api/consola/${id}/archivo?que=zip`)}>Descargar mis cambios ({nCambios})</a>
             )}
           </div>
           <p className="max-w-3xl text-xs text-tenue">

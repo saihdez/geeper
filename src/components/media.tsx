@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { AppCraft, GrupoCraft } from "@/lib/craft-web";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
+import { ruta } from "@/lib/web";
 
 interface EstadoInstalacion {
   fase: "inactiva" | "descargando" | "verificando" | "descomprimiendo" | "lista" | "error";
@@ -121,7 +122,7 @@ export function Media() {
                     <>
                       <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/media/${a.app}`} className="boton boton-primario">Abrir {a.nombre}</Link>
-                        <a href={`/craft/${a.app}/index.html`} target="_blank" rel="noreferrer" className="text-xs text-tenue underline">en otra pestaña</a>
+                        <a href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer" className="text-xs text-tenue underline">en otra pestaña</a>
                         <span className="ml-auto text-xs text-tenue">{a.instalada}</span>
                       </div>
                       {a.ultima && masNueva(a.ultima.version, a.instalada) && (
@@ -166,10 +167,10 @@ export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre:
         <span className="font-medium">{nombre}</span>
         {version && <span className="text-xs text-tenue">{version}</span>}
         <span className="hidden text-xs text-tenue sm:inline">Guarda antes de salir: lo que no descargues se pierde.</span>
-        <a href={`/craft/${app}/index.html`} target="_blank" rel="noreferrer" className="ml-auto text-xs text-tenue underline">Abrir en otra pestaña</a>
+        <a href={ruta(`/craft/${app}/index.html`)} target="_blank" rel="noreferrer" className="ml-auto text-xs text-tenue underline">Abrir en otra pestaña</a>
       </div>
       {version ? (
-        <iframe title={nombre} src={`/craft/${app}/index.html`} className="w-full flex-1 border-0"
+        <iframe title={nombre} src={ruta(`/craft/${app}/index.html`)} className="w-full flex-1 border-0"
           allow="clipboard-read; clipboard-write; fullscreen" />
       ) : (
         <div className="m-auto max-w-md p-6 text-center text-sm">

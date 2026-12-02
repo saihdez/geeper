@@ -1,0 +1,50 @@
+# Geeper en la web (docs/WEB.md): arma la interfaz como sitio estático y la publica en GitHub Pages en cada
+# push a main. La web no trae nada de la PC: todo el trabajo lo hace el motor de cada quien, por su puerta en
+# 127.0.0.1. Hace falta una sola vez: Settings → Pages → Source: «GitHub Actions».
+name: Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["sitio/**", "**.md", "docs/**", ".claude/**", "escritorio/**", "py/**", "worker/**", "packages/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm exec vitest run tests/web.test.ts
+      - run: pnpm web:armar
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .next-web
+
+  # Sólo este job puede publicar en Pages.
+  publicar:
+    needs: armar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - id: publicar
+        uses: actions/deploy-pages@v4

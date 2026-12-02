@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Aviso, archivo, pedir, useSondeo } from "./comun";
+import { ruta } from "@/lib/web";
 
 interface Muestra { id: string; nombre: string; descripcion: string; imagen: string }
 interface Datos {
@@ -79,7 +80,7 @@ export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambi
   if (errorCarga && !d) return <Aviso tipo="error">{errorCarga}</Aviso>;
   if (!d) return <p className="text-sm text-tenue">Preparando las muestras… (la primera vez tarda unos segundos)</p>;
   if (!d.herramienta || !d.muestras) {
-    return <Aviso tipo="alerta">Para elegir colores y portadas hace falta una herramienta gratuita. <a className="underline" href="/sistema">Instálala con un clic en Sistema</a> y vuelve aquí.</Aviso>;
+    return <Aviso tipo="alerta">Para elegir colores y portadas hace falta una herramienta gratuita. <a className="underline" href={ruta("/sistema")}>Instálala con un clic en Sistema</a> y vuelve aquí.</Aviso>;
   }
   const pct = Math.round((intensidad ?? d.color.intensidad) * 100);
 
