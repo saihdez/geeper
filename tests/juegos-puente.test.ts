@@ -128,3 +128,16 @@ describe("medidas y argumentos", () => {
     expect(argsLlamaJuegos({ gguf: "/m.gguf", contexto: 65536, pensar: true }, 1).join(" ")).toContain("--reasoning on");
   });
 });
+
+describe("el puente sólo atiende al agente en esta computadora", () => {
+  it("rechaza lo que viene de un navegador (Origin) o con otro Host (DNS rebinding)", async () => {
+    const { pedidoLocal } = await import("@/lib/juegos-puente");
+    expect(pedidoLocal({ host: "127.0.0.1:4100" }, 4100)).toBe(true);
+    expect(pedidoLocal({ host: "localhost:4100" }, 4100)).toBe(true);
+    expect(pedidoLocal({ host: "127.0.0.1:4100", origin: "https://otra.pagina" }, 4100)).toBe(false);
+    expect(pedidoLocal({ host: "127.0.0.1:4100", origin: "null" }, 4100)).toBe(false);
+    expect(pedidoLocal({ host: "atacante.com:4100" }, 4100)).toBe(false);
+    expect(pedidoLocal({ host: "127.0.0.1:9999" }, 4100)).toBe(false);
+    expect(pedidoLocal({}, 4100)).toBe(false);
+  });
+});

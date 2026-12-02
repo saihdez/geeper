@@ -88,6 +88,13 @@ function responderJson(res: http.ServerResponse, status: number, datos: unknown)
   res.end(JSON.stringify(datos));
 }
 
+/** ¿Viene del agente en esta misma computadora? Sin Origin (no es un navegador) y a 127.0.0.1:<puerto> (función pura). */
+export function pedidoLocal(cabeceras: http.IncomingHttpHeaders, puerto: number): boolean {
+  if (cabeceras.origin !== undefined) return false;
+  const host = (cabeceras.host ?? "").toLowerCase();
+  return host === `127.0.0.1:${puerto}` || host === `localhost:${puerto}`;
+}
+
 /** Abre el puente en un puerto libre de 127.0.0.1. */
 export async function abrirPuente(op: OpcionesPuente): Promise<Puente> {
   const turno = crearTurnos();
@@ -127,8 +134,12 @@ export async function abrirPuente(op: OpcionesPuente): Promise<Puente> {
     responderJson(res, 200, { created: Math.floor(Date.now() / 1000), data: [{ b64_json: png.toString("base64") }] });
   }
 
+  let puerto = 0;
   const servidor = http.createServer((req, res) => {
     const ruta = (req.url ?? "").split("?")[0]!.replace(/\/+$/, "");
+    // Sólo OpenGame (Node, sin Origin) y por esta misma dirección: una página web abierta en el navegador
+    // (manda Origin) o un nombre que apunte a 127.0.0.1 (DNS rebinding) no puede usar la tarjeta.
+    if (!pedidoLocal(req.headers, puerto)) return responderJson(res, 403, { error: { message: "sólo para OpenGame en esta computadora" } });
     const atender = async () => {
       if (req.method === "GET" && ruta === "/v1/models") return responderJson(res, 200, { object: "list", data: [{ id: op.modelo, object: "model", owned_by: "geeper" }] });
       if (req.method === "POST" && ruta === "/v1/chat/completions") return chat(req, res);
@@ -152,6 +163,7 @@ export async function abrirPuente(op: OpcionesPuente): Promise<Puente> {
     servidor.listen(0, "127.0.0.1", () => ok());
   });
   const { port } = servidor.address() as net.AddressInfo;
+  puerto = port;
   return {
     url: `http://127.0.0.1:${port}/v1`,
     cuentas,

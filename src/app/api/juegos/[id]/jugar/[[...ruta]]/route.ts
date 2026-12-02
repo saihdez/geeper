@@ -63,6 +63,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string; ru
       "access-control-allow-origin": "*",
       "x-content-type-options": "nosniff",
       "cache-control": "no-store",
+      // También a lo que no es la página: un SVG (u otro documento) escrito por el modelo y abierto directo
+      // no corre con el origen de Geeper.
+      "content-security-policy": "sandbox allow-scripts allow-pointer-lock",
     };
     if (rel === "__geeper/grabador.js") return new Response(GRABADOR, { headers: { ...cabeceras, "content-type": "text/javascript; charset=utf-8" } });
     let abs: string;
