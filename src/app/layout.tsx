@@ -3,6 +3,7 @@ import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
 import { MotorWeb } from "@/components/motor-web";
 import { TrabajosFlotantes } from "@/components/trabajos-flotantes";
+import { SCRIPT_PANEL } from "@/lib/panel";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import "./globals.css";
 
@@ -16,7 +17,11 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    // data-panel lo pone SCRIPT_PANEL antes de pintar (panel de la izquierda cerrado o abierto).
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL }} />
+      </head>
       <body className="min-h-screen">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}
         {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}

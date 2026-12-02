@@ -85,7 +85,8 @@ export function filtrar(acciones: AccionPaleta[], consulta: string): AccionPalet
     .map((x) => x.a);
 }
 
-export function Paleta() {
+/** `claseBoton` cambia cómo se ve la lupa (en el panel de la izquierda va sin el empuje a la derecha). */
+export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {}) {
   const router = useRouter();
   const propias = useSyncExternalStore(suscribir, () => instantanea, () => VACIO);
   const [abierta, setAbierta] = useState(false);
@@ -162,7 +163,7 @@ export function Paleta() {
   return (
     <>
       <button type="button" onClick={abrir} aria-label="Buscar acción" title="Buscar acción (Ctrl K)"
-        className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-tenue transition hover:bg-white/5 hover:text-white"
+        className={`${claseBoton} flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-tenue transition hover:bg-white/5 hover:text-white`}
         aria-keyshortcuts="Control+K Meta+K">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
