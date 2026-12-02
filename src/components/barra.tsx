@@ -4,7 +4,7 @@
  * Flota fija arriba (siempre a mano al bajar por la página), en una sola fila, y el buscador es una lupa.
  *
  * En ventanas angostas (A11-16) las 11 secciones ocupaban dos a cuatro filas. Ahí quedan a la vista
- * las de todos los días (PRINCIPALES) y el resto va en el menú «Más»; desde 1440 px se ven todas
+ * las de todos los días (PRINCIPALES) y el resto va en el menú «Más»; desde 1680 px se ven todas
  * y «Más» no aparece (globals.css, `.barra-extra` y `.barra-mas`). «Más» es un <details>: se abre con
  * Enter o Espacio, se cierra con Escape, al tocar fuera o al elegir una sección.
  */

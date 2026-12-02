@@ -30,6 +30,8 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "invitacion.efecto": "Dibujando el efecto del sobre",
   "invitacion.qr": "Dibujando el QR de la invitación",
   "demo.crear": "Grabando la demo de una página web",
+  "anuncios.espiar": "Buscando qué le funciona a otras cuentas",
+  "anuncios.plantillas": "Armando plantillas de ganchos",
   "voz.regenerar": "Grabando la voz otra vez",
   "proyecto.traducir": "Traduciendo el video",
   "voz.disenar": "Creando una voz nueva",
@@ -37,6 +39,14 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "efectos.preparar": "Preparando los sonidos listos",
   "render.entregar": "Armando el video final y revisándolo",
   "publicar.subir": "Subiendo el video a tus redes",
+  "programa.instalar": "Instalando un programa",
+  "programa.correr": "Haciendo algo en otro programa",
+  "programa.tarjeta": "Haciendo algo en otro programa",
+  "juego.crear": "Creando un juego",
+  "juego.cambiar": "Cambiando un juego",
+  "juego.arreglar": "Arreglando un juego",
+  "juego.instalar": "Preparando lo necesario para crear juegos",
+  "consola.abrir": "Sacando las texturas y los sonidos de tu juego",
 };
 
 export function nombreTipo(tipo: string): string {
@@ -51,6 +61,7 @@ export const ESTADOS: Record<string, string> = {
   // Trabajos
   pendiente: "En cola",
   corriendo: "En curso",
+  pausado: "En pausa",
   hecho: "Listo",
   fallido: "No se pudo",
   interrumpido: "Se cortó",

@@ -166,7 +166,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     detalle: ping.codigo !== 0 ? `falta el venv ${PYTHON_CLIPS}` : yuOk ? `yt-dlp ${ping.stdout.trim()} (actualízalo cada semana), modelo YuNet verificado` : (yuNet?.stdout || "falta el modelo YuNet").slice(0, 200),
     arreglo: ESCRITORIO && (ping.codigo !== 0 || !yuOk) ? PREPARAR
       : ping.codigo !== 0
-      ? 'uv venv ~/dev/video-tools/venvs/geeper-clips && uv pip install --python ~/dev/video-tools/venvs/geeper-clips/bin/python "numpy>=1.26,<3" "opencv-python-headless>=4.9,<5" "yt-dlp[default]>=2026.10"'
+      ? 'uv venv ~/dev/video-tools/venvs/geeper-clips && uv pip install --python ~/dev/video-tools/venvs/geeper-clips/bin/python "numpy>=1.26,<3" "opencv-python-headless>=4.9,<5" "yt-dlp[default]>=2026.10" curl_cffi instaloader'
       : yuOk ? undefined
       : "Se descarga solo (227 KB, SHA-256 fijado) la próxima vez que Geeper reencuadre o analice caras con internet.",
   });

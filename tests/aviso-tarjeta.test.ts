@@ -87,6 +87,7 @@ function archivos(dir: string): string[] {
 const SITIOS = [
   "src/components/form-nuevo.tsx",
   "src/components/anuncios/conceptos.tsx",
+  "src/components/anuncios/espia.tsx",
   "src/components/panel-animar.tsx",
   "src/components/avatares.tsx",
   "src/components/panel-avatar.tsx",
@@ -100,6 +101,10 @@ const SITIOS = [
   "src/components/panel-camara3d.tsx",
   "src/components/invitacion-imagenes.tsx",
   "src/components/editar-en-blender.tsx",
+  "src/components/panel-todo3d.tsx",
+  "src/components/programas.tsx",
+  "src/components/juegos.tsx",
+  "src/components/juego.tsx",
 ];
 
 /**
@@ -108,7 +113,7 @@ const SITIOS = [
  */
 const QUIEN_LO_LANZA: Record<string, string[]> = {
   "mpt.generar": ["src/components/form-nuevo.tsx", "src/components/anuncios/conceptos.tsx"],
-  "escenas.animar": ["src/components/form-nuevo.tsx"],
+  "escenas.animar": ["src/components/form-nuevo.tsx", "src/components/panel-todo3d.tsx"],
   "avatar.escenas": ["src/components/form-nuevo.tsx", "src/components/panel-avatar.tsx"],
   "plano.generar": ["src/components/panel-animar.tsx"],
   "avatar.proponer": ["src/components/avatares.tsx"],
@@ -128,6 +133,12 @@ const QUIEN_LO_LANZA: Record<string, string[]> = {
   "invitacion.fondo": ["src/components/invitacion-imagenes.tsx"],
   "invitacion.efecto": ["src/components/invitacion-imagenes.tsx"],
   "invitacion.qr": ["src/components/invitacion-imagenes.tsx"],
+  "programa.tarjeta": ["src/components/programas.tsx"],
+  "juego.crear": ["src/components/juegos.tsx"],
+  "juego.cambiar": ["src/components/juego.tsx"],
+  "juego.arreglar": ["src/components/juego.tsx"],
+  // Lo encadena «anuncios.espiar» (CPU) al terminar: el aviso va en el botón que empieza la búsqueda.
+  "anuncios.plantillas": ["src/components/anuncios/espia.tsx"],
   // Sólo desde la terminal (worker/preparar-efectos.ts): no hay botón en la app.
   "efectos.preparar": [],
 };

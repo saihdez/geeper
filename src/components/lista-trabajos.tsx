@@ -40,7 +40,7 @@ function cuando(t: Trabajo, ahora: number) {
 /** Terminados que se muestran antes de «Ver más». */
 export const MAX_TERMINADOS = 20;
 
-type Grupo = { id: "curso" | "turno" | "atencion" | "terminados"; titulo: string; trabajos: Trabajo[] };
+type Grupo = { id: "curso" | "turno" | "pausa" | "atencion" | "terminados"; titulo: string; trabajos: Trabajo[] };
 
 /** UX-41: lo que pasa ahora arriba; lo que necesita atención aparte; lo terminado al final. */
 export function agruparTrabajos<T extends Pick<Trabajo, "estado">>(trabajos: T[]): { id: Grupo["id"]; titulo: string; trabajos: T[] }[] {
@@ -48,8 +48,9 @@ export function agruparTrabajos<T extends Pick<Trabajo, "estado">>(trabajos: T[]
   return [
     { id: "curso", titulo: "En curso", trabajos: de("corriendo") },
     { id: "turno", titulo: "Esperando su turno", trabajos: de("pendiente") },
+    { id: "pausa", titulo: "En pausa", trabajos: de("pausado") },
     { id: "atencion", titulo: "Necesitan atención", trabajos: de("fallido", "interrumpido") },
-    { id: "terminados", titulo: "Terminados", trabajos: trabajos.filter((t) => !["corriendo", "pendiente", "fallido", "interrumpido"].includes(t.estado)) },
+    { id: "terminados", titulo: "Terminados", trabajos: trabajos.filter((t) => !["corriendo", "pendiente", "pausado", "fallido", "interrumpido"].includes(t.estado)) },
   ];
 }
 
@@ -136,7 +137,13 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
             {ofreceCambiarLink(t) && <CambiarLink trabajoId={t.id} />}
             {/* Si la página bloquea al grabador o le sale en blanco, la persona puede subir su propia grabación. */}
             {ofreceCambiarLink(t) && ofreceGrabacion(t.error) && <CambiarLink trabajoId={t.id} grabacion />}
-            {vivo && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>Cancelar</button>}
+            {/* Pausar: deja de usar la tarjeta (o el motor) sin perder el trabajo; «Reanudar» lo devuelve a la cola. */}
+            {vivo && (
+              <button type="button" className="boton" title={t.estado === "corriendo" ? "Se detiene ahora; al reanudar sigue desde donde se pueda" : "No empieza hasta que lo reanudes"}
+                onClick={() => void accion(t.id, "pausar")}>Pausar</button>
+            )}
+            {t.estado === "pausado" && <BotonReintentar usaGpu={t.usaGpu} texto="Reanudar" className="boton boton-primario" onClick={() => void accion(t.id, "reanudar")} />}
+            {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>Cancelar</button>}
             {/* Un «interrumpido» (lo cortó un reinicio) se cierra sin relanzarlo: queda cancelado. */}
             {t.estado === "interrumpido" && <button type="button" className="boton" title="No lo vuelve a intentar: queda cerrado" onClick={() => void accion(t.id, "cancelar")}>Cerrar</button>}
             <button type="button" className="boton" aria-expanded={abierto === t.id} onClick={() => setAbierto(abierto === t.id ? null : t.id)}>
@@ -150,6 +157,11 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
             <Barra valor={t.progreso} etiqueta={`Avance: ${nombreTipo(t.tipo)}`} />
           </div>
         )}
+        {t.estado === "pausado" && (
+          <p className="mt-1 text-xs text-tenue">
+            {t.tipo === "escenas.animar" ? "En pausa. Al reanudar sigue con las escenas que faltan, desde el último cuadro dibujado." : "En pausa: no empieza hasta que lo reanudes. Lo que venga después espera a que termine."}
+          </p>
+        )}
         {textoIntentos(t.anteriores) && <p className="mt-1 text-xs text-tenue">{textoIntentos(t.anteriores)}</p>}
         {t.error && <ErrorTrabajo error={t.error} />}
         {abierto === t.id && <Log id={t.id} vivo={vivo} />}
@@ -157,7 +169,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     );
   }
 
-  async function accion(id: string, a: "relanzar" | "cancelar") {
+  async function accion(id: string, a: "relanzar" | "cancelar" | "pausar" | "reanudar") {
     setFallo(null);
     try {
       await postJson(`/api/trabajos/${id}`, { accion: a });

@@ -76,6 +76,42 @@ describe("cola en SQLite", () => {
     expect(await cola.latido(t.id, "w1")).toBe(false);
   });
 
+  it("pausar uno en cola: nadie lo toma hasta reanudarlo, y vuelve en su lugar", async () => {
+    await db.trabajo.updateMany({ where: { estado: { in: ["pendiente", "corriendo"] } }, data: { estado: "cancelado" } });
+    const t = await cola.encolar("p1", "voz.regenerar", {});
+    await cola.pausar(t.id);
+    expect((await db.trabajo.findUniqueOrThrow({ where: { id: t.id } })).estado).toBe("pausado");
+    expect(await cola.reclamar("voz", "w1")).toBeNull();
+    await cola.reanudar(t.id);
+    expect((await cola.reclamar("voz", "w1"))?.id).toBe(t.id);
+    await cola.fallar(t.id, "w1", "prueba");
+  });
+
+  it("pausar uno en curso: el latido deja de ser suyo, no queda fallido y no gasta el intento", async () => {
+    const t = await cola.encolar("p1", "voz.regenerar", {});
+    await cola.reclamar("voz", "w1");
+    await cola.pausar(t.id);
+    expect(await cola.latido(t.id, "w1")).toBe(false);
+    // Lo que el worker escribe al cortarse (fallar/terminar) ya no lo pisa.
+    await cola.fallar(t.id, "w1", "AbortError");
+    await cola.terminar(t.id, "w1", { ok: true }, { tipo: "render.entregar", payload: {}, proyectoId: "p1" });
+    const fila = await db.trabajo.findUniqueOrThrow({ where: { id: t.id } });
+    expect(fila).toMatchObject({ estado: "pausado", intentos: 0, workerId: null, error: null });
+    expect(await db.trabajo.count({ where: { tipo: "render.entregar", estado: "pendiente" } })).toBe(0);
+    await cola.reanudar(t.id);
+    expect((await db.trabajo.findUniqueOrThrow({ where: { id: t.id } })).estado).toBe("pendiente");
+    await cola.cancelar(t.id);
+  });
+
+  it("sólo se pausa lo que está en cola o en curso, y se cancela también lo pausado", async () => {
+    const t = await cola.encolar("p1", "voz.regenerar", {});
+    await cola.pausar(t.id);
+    await expect(cola.pausar(t.id)).rejects.toThrow(/Sólo se pausan/);
+    await cola.cancelar(t.id);
+    expect((await db.trabajo.findUniqueOrThrow({ where: { id: t.id } })).estado).toBe("cancelado");
+    await expect(cola.reanudar(t.id)).rejects.toThrow(/Sólo se reanudan/);
+  });
+
   it("un trabajo de CPU que se corta dos veces queda «interrumpido» y no vuelve solo a la cola (WRK-09)", async () => {
     await db.trabajo.updateMany({ data: { estado: "cancelado" } });
     await cola.guardarLatidoWorker();

@@ -30,3 +30,11 @@ describe("mientras se crea el proyecto (UX-29)", () => {
     expect(textoFalloCreacion({ estado: "interrumpido" })).toMatch(/^No se pudo hacer el video/);
   });
 });
+
+describe("creación en pausa", () => {
+  it("si lo que crea el video quedó en pausa, se dice eso (no «se está haciendo» ni «no se pudo»)", () => {
+    const c = estadoCreacion([{ id: "a", tipo: "mpt.generar", estado: "pausado" }]);
+    expect(c.fase).toBe("pausa");
+    expect(c.trabajo?.id).toBe("a");
+  });
+});

@@ -5,15 +5,16 @@ import { describe, expect, it } from "vitest";
 import { agruparTrabajos, cercaDelFinal, MAX_TERMINADOS } from "@/components/lista-trabajos";
 
 describe("Trabajos agrupado (UX-41)", () => {
-  it("en curso, esperando, necesitan atención y terminados, sin perder ninguno y en el mismo orden", () => {
-    const estados = ["hecho", "corriendo", "fallido", "pendiente", "cancelado", "interrumpido", "hecho", "pendiente"];
+  it("en curso, esperando, en pausa, necesitan atención y terminados, sin perder ninguno y en el mismo orden", () => {
+    const estados = ["hecho", "corriendo", "fallido", "pendiente", "cancelado", "interrumpido", "hecho", "pendiente", "pausado"];
     const ts = estados.map((estado, i) => ({ id: String(i), estado }));
     const g = agruparTrabajos(ts);
-    expect(g.map((x) => x.titulo)).toEqual(["En curso", "Esperando su turno", "Necesitan atención", "Terminados"]);
+    expect(g.map((x) => x.titulo)).toEqual(["En curso", "Esperando su turno", "En pausa", "Necesitan atención", "Terminados"]);
     expect(g[0]!.trabajos.map((t) => t.id)).toEqual(["1"]);
     expect(g[1]!.trabajos.map((t) => t.id)).toEqual(["3", "7"]);
-    expect(g[2]!.trabajos.map((t) => t.id)).toEqual(["2", "5"]);
-    expect(g[3]!.trabajos.map((t) => t.id)).toEqual(["0", "4", "6"]);
+    expect(g[2]!.trabajos.map((t) => t.id)).toEqual(["8"]);
+    expect(g[3]!.trabajos.map((t) => t.id)).toEqual(["2", "5"]);
+    expect(g[4]!.trabajos.map((t) => t.id)).toEqual(["0", "4", "6"]);
     expect(g.reduce((n, x) => n + x.trabajos.length, 0)).toBe(estados.length);
   });
 

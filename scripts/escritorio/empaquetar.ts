@@ -19,11 +19,21 @@ import { build } from "esbuild";
 import { unzipSync } from "fflate";
 import { electronDelRepo, probarApp } from "./probar-app";
 import { copiarStandalone, faltantesApp, podarNodeModules, revisarStandalone, tamanoCarpeta } from "./armado";
+import { canalDe } from "../../escritorio/actualizar";
 
 const REPO = path.resolve(__dirname, "..", "..");
 const APP = path.join(REPO, "escritorio-app");
 const ELECTRON = JSON.parse(fs.readFileSync(path.join(REPO, "node_modules", "electron", "package.json"), "utf8")).version as string;
 const raiz = JSON.parse(fs.readFileSync(path.join(REPO, "package.json"), "utf8")) as { version: string; dependencies: Record<string, string> };
+/**
+ * Versión y canal de actualizaciones de este build. Los pone CI (.github/workflows/escritorio.yml): cada build de
+ * integración lleva una versión mayor que la anterior y la dirección de su release, y así la app instalada se
+ * actualiza sola (escritorio/actualizar.ts). Un build local no trae canal: no se actualiza solo.
+ */
+const VERSION = process.env.GEEPER_VERSION || raiz.version;
+if (!/^\d+\.\d+\.\d+$/.test(VERSION)) throw new Error(`GEEPER_VERSION no es una versión x.y.z: ${VERSION}`);
+const CANAL = process.env.GEEPER_ACTUALIZACIONES || null;
+if (CANAL && !canalDe({ geeper: { actualizaciones: CANAL } }, "win32")) throw new Error(`GEEPER_ACTUALIZACIONES no es una release de GitHub: ${CANAL}`);
 const sinInstalador = process.argv.includes("--sin-instalador");
 const plataforma = `${process.platform}-${process.arch}`;
 
@@ -142,7 +152,7 @@ async function bundles() {
 }
 
 async function main() {
-  console.log(`Geeper ${raiz.version} para ${plataforma} (Electron ${ELECTRON})`);
+  console.log(`Geeper ${VERSION} para ${plataforma} (Electron ${ELECTRON})${CANAL ? `, se actualiza desde ${CANAL}` : ""}`);
   fs.rmSync(APP, { recursive: true, force: true });
   fs.mkdirSync(APP, { recursive: true });
 
@@ -190,8 +200,9 @@ async function main() {
     console.log(`alias ${nombreAlias} → ${deps[nombreAlias]}`);
   }
   fs.writeFileSync(path.join(APP, "package.json"), JSON.stringify({
-    name: "geeper", productName: "Geeper", version: raiz.version, private: true, main: "main.cjs",
+    name: "geeper", productName: "Geeper", version: VERSION, private: true, main: "main.cjs",
     description: "Estudio de video local de Dimerso", author: "Dimerso", dependencies: deps,
+    ...(CANAL ? { geeper: { actualizaciones: CANAL } } : {}),
   }, null, 2));
   // --legacy-peer-deps: @prisma/client pide `prisma` (la CLI con sus motores) como par; en la app no hace falta.
   correr("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", "--legacy-peer-deps"], { cwd: APP });
@@ -271,7 +282,10 @@ async function main() {
     // La app no trae electron en su node_modules (lo pone electron-builder): se le dice la versión.
     `-c.electronVersion=${ELECTRON}`,
     // Para probar en una red lenta: usar el Electron ya instalado en vez de bajarlo otra vez.
-    ...(process.env.GEEPER_ELECTRON_DIST ? [`-c.electronDist=${process.env.GEEPER_ELECTRON_DIST}`] : [])], {
+    ...(process.env.GEEPER_ELECTRON_DIST ? [`-c.electronDist=${process.env.GEEPER_ELECTRON_DIST}`] : []),
+    // Con canal, electron-builder deja resources/app-update.yml (electron-updater lo necesita para su caché de
+    // descargas). Sólo lo escribe: --publish never no sube nada; la release la arma CI.
+    ...(CANAL ? ["-c.publish.provider=generic", `-c.publish.url=${CANAL}`] : [])], {
     env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" },
   });
   console.log(`Instalador en ${path.join(REPO, "dist-escritorio")}`);

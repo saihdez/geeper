@@ -20,6 +20,7 @@ import { PanelAvatarEscena, PanelAvatarVideo } from "./panel-avatar";
 import { PanelEscena3d } from "./panel-escena3d";
 import { EditarEnBlender } from "./editar-en-blender";
 import { PanelAsistente } from "./panel-asistente";
+import { PanelTodo3d } from "./panel-todo3d";
 import { PanelCamara3d } from "./panel-camara3d";
 import { SelectorEncuadre, type EncuadreV } from "./selector-encuadre";
 import { PanelOtroEditor } from "./panel-otro-editor";
@@ -653,6 +654,7 @@ export function EditorProyecto({ id }: { id: string }) {
             </div>
           </Aviso>
         );
+        if (c.fase === "pausa") return <Aviso tipo="info">Pusiste en pausa la creación de este video. Para seguir, toca «Reanudar» abajo, en «Trabajos de este proyecto».</Aviso>;
         if (activos.some((t) => t.tipo === "proyecto.traducir")) return <Aviso tipo="info">Geeper está haciendo esta versión en otro idioma: traduce el guion, graba la voz nueva, acomoda los subtítulos y crea el video. Tarda unos minutos; puedes cerrar esta página y volver después. Abajo ves en qué paso va.</Aviso>;
         return (
           <Aviso tipo="info">
@@ -660,6 +662,7 @@ export function EditorProyecto({ id }: { id: string }) {
           </Aviso>
         );
       })()}
+      {p && <PanelTodo3d proyectoId={id} alCambiar={() => void recargar()} />}
       {p && <PanelAsistente proyectoId={id} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
         volverA={(numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), `Volviste a como estaba antes (versión ${numero}, guardada como versión nueva).`)} />}
       {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}

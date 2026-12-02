@@ -81,6 +81,7 @@ export function useSondeo<T>(url: string, ms: number | ((datos: T | null) => num
 const COLORES: Record<string, string> = {
   pendiente: "bg-slate-700 text-slate-100",
   corriendo: "bg-sky-800 text-sky-100",
+  pausado: "bg-violet-900 text-violet-100",
   hecho: "bg-emerald-800 text-emerald-100",
   fallido: "bg-red-900 text-red-100",
   interrumpido: "bg-amber-800 text-amber-100",
@@ -237,14 +238,14 @@ export function AvisoTarjeta({ g, children }: { g: GuardeAntes; children?: React
  * «Volver a intentar» de un trabajo. Si usa la tarjeta y todavía no se marcó «Ya guardé…» en esta
  * pestaña, el primer clic muestra el aviso con la casilla; el reintento queda apagado hasta marcarla.
  */
-export function BotonReintentar({ usaGpu, onClick, disabled, className = "boton" }: { usaGpu?: boolean; onClick: () => void; disabled?: boolean; className?: string }) {
+export function BotonReintentar({ usaGpu, onClick, disabled, className = "boton", texto = "Volver a intentar" }: { usaGpu?: boolean; onClick: () => void; disabled?: boolean; className?: string; texto?: string }) {
   const g = useGuardeAntes();
   const [pidiendo, setPidiendo] = useState(false);
   if (!usaGpu || (g.guardado && !pidiendo)) {
-    return <button type="button" className={className} disabled={disabled} onClick={onClick}>Volver a intentar</button>;
+    return <button type="button" className={className} disabled={disabled} onClick={onClick}>{texto}</button>;
   }
   if (!pidiendo) {
-    return <button type="button" className={className} disabled={disabled} aria-expanded={false} onClick={() => setPidiendo(true)}>Volver a intentar</button>;
+    return <button type="button" className={className} disabled={disabled} aria-expanded={false} onClick={() => setPidiendo(true)}>{texto}</button>;
   }
   const faltan = faltanConGuardar(g);
   return (
@@ -253,7 +254,7 @@ export function BotonReintentar({ usaGpu, onClick, disabled, className = "boton"
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={className} disabled={disabled || !g.guardado}
           aria-describedby={faltan.length ? g.idFalta : undefined}
-          onClick={() => { setPidiendo(false); onClick(); }}>Volver a intentar</button>
+          onClick={() => { setPidiendo(false); onClick(); }}>{texto}</button>
         <button type="button" className="boton" onClick={() => setPidiendo(false)}>Ahora no</button>
       </div>
       <LineaFalta id={g.idFalta} faltan={faltan} />

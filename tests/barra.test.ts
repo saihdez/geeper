@@ -23,7 +23,7 @@ const menu = (html: string) => /<details[^>]*barra-mas[^>]*>([\s\S]*?)<\/details
 describe("barra de arriba compacta (A11-16)", () => {
   it("a la vista quedan las cinco secciones de todos los días; las demás van en «Más»", () => {
     expect([...PRINCIPALES]).toEqual(["/", "/nuevo", "/clips", "/trabajos", "/anuncios"]);
-    expect(enMas().map((d) => d.titulo)).toEqual(["Avatares", "Workflows", "Escenas 3D", "Invitaciones", "Estilos del canal", "Media", "Cuentas", "Sistema"]);
+    expect(enMas().map((d) => d.titulo)).toEqual(["Avatares", "Workflows", "Escenas 3D", "Invitaciones", "Juegos", "Estilos del canal", "Media", "Programas", "Cuentas", "Sistema"]);
     // Ninguna sección se pierde: cada una está a la vista o en «Más».
     expect(DESTINOS.length).toBe(PRINCIPALES.size + enMas().length);
   });
@@ -53,8 +53,8 @@ describe("barra de arriba compacta (A11-16)", () => {
 
   it("globals.css oculta lo de más según el ancho y agranda lo táctil", () => {
     const css = fs.readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
-    expect(css).toContain("@media (min-width: 1440px) { .barra-mas { display: none; } }");
-    expect(css).toContain("@media (max-width: 1439.98px) { .barra .barra-extra { display: none; } }");
+    expect(css).toContain("@media (min-width: 1680px) { .barra-mas { display: none; } }");
+    expect(css).toContain("@media (max-width: 1679.98px) { .barra .barra-extra { display: none; } }");
     expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.barra a, \.barra summary \{ min-height: 44px;/);
   });
 

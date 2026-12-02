@@ -17,7 +17,9 @@ import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
+import { autoUpdater } from "electron-updater";
+import { CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha } from "./actualizar";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
   abrirFuera,
@@ -46,6 +48,12 @@ let cerrando = false;
 let url = "";
 /** El servidor ya respondió: la ventana puede cargar Geeper. */
 let listo = false;
+/** Canal de actualizaciones de esta instalación (null: no se actualiza sola). */
+let canal: string | null = null;
+/** Versión nueva ya bajada. */
+let versionLista: string | null = null;
+/** Instalar la versión bajada al salir; `relanzar`: volver a abrir Geeper después. */
+let instalarAlSalir: { relanzar: boolean } | null = null;
 
 const dirLogs = () => path.join(app.getPath("userData"), "logs");
 /** Registro de un proceso, con cabecera de fecha y versión. Pasado de ~5 MB se guarda como .1 y empieza otro. */
@@ -265,6 +273,72 @@ function abrirLogin(inicio: string): void {
   void login.loadURL(inicio);
 }
 
+function cuadro(opciones: MessageBoxOptions) {
+  return ventana && !ventana.isDestroyed() ? dialog.showMessageBox(ventana, opciones) : dialog.showMessageBox(opciones);
+}
+
+/**
+ * Actualizaciones sin reinstalar (escritorio/actualizar.ts): mira el canal al abrir y cada pocas horas, baja
+ * la versión nueva en segundo plano y pregunta si reiniciar ya o instalarla al cerrar. Sólo los builds de
+ * GitHub para Windows traen canal.
+ */
+function prepararActualizaciones(): void {
+  if (!app.isPackaged) return;
+  try {
+    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform);
+  } catch {
+    canal = null;
+  }
+  if (!canal) return;
+  const registro = log("actualizaciones");
+  const anotar = (m: unknown) => registro.write(`${new Date().toISOString()} ${m instanceof Error ? m.message : String(m)}\n`);
+  autoUpdater.logger = { info: anotar, warn: anotar, error: anotar };
+  autoUpdater.setFeedURL({ provider: "generic", url: canal });
+  autoUpdater.autoDownload = true;
+  // Se instala en before-quit, después de apagar el servidor y el worker en orden (no con el «quit» de Electron).
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.on("error", anotar);
+  autoUpdater.on("update-downloaded", (info) => void avisarLista(info.version));
+  const mirar = () => {
+    if (!versionLista) autoUpdater.checkForUpdates().catch(anotar);
+  };
+  mirar();
+  setInterval(mirar, CADA_CUANTO_MS);
+}
+
+/** La versión nueva ya está bajada: se instala al cerrar, o ya si la persona lo pide. */
+async function avisarLista(version: string): Promise<void> {
+  versionLista = version;
+  instalarAlSalir ??= { relanzar: false };
+  let enMarcha = true;
+  try {
+    const r = await fetch(`${url}/api/trabajos/activos`, { signal: AbortSignal.timeout(3000) });
+    enMarcha = hayTareasEnMarcha(r.ok ? await r.json() : null);
+  } catch {
+    /* ante la duda, se recomienda esperar */
+  }
+  const { response } = await cuadro(cuadroListo(version, enMarcha));
+  if (response === 0) {
+    instalarAlSalir = { relanzar: true };
+    app.quit();
+  }
+}
+
+/** «Buscar actualizaciones» del menú Ayuda. */
+async function buscarActualizaciones(): Promise<void> {
+  if (!canal) return void cuadro(cuadroSinNovedad("sin-canal", app.getVersion()));
+  if (versionLista) return avisarLista(versionLista);
+  try {
+    const r = await autoUpdater.checkForUpdates();
+    // Si hay una, ya se está bajando: al terminar, «update-downloaded» muestra el cuadro de siempre.
+    if (r?.isUpdateAvailable) {
+      void cuadro({ type: "info", title: "Actualizaciones", message: `Bajando la versión nueva (${r.updateInfo.version}).`, detail: "Te aviso cuando esté lista. Puedes seguir trabajando.", buttons: ["Entendido"], noLink: true });
+    } else void cuadro(cuadroSinNovedad("al-dia", app.getVersion()));
+  } catch {
+    void cuadro(cuadroSinNovedad("fallo", app.getVersion()));
+  }
+}
+
 function menu(): void {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
@@ -272,6 +346,7 @@ function menu(): void {
         abrirProyectos: () => void shell.openPath(path.join(app.getPath("documents"), "Geeper")),
         abrirRegistros: () => void shell.openPath(dirLogs()),
         herramientasDesarrollo: () => ventana?.webContents.toggleDevTools(),
+        buscarActualizaciones: process.platform === "win32" ? () => void buscarActualizaciones() : undefined,
       }),
     ),
   );
@@ -356,6 +431,7 @@ if (!app.requestSingleInstanceLock()) {
       try {
         await arrancar();
         mostrarGeeper();
+        prepararActualizaciones();
         return;
       } catch (e) {
         // El detalle técnico, al registro; en el cuadro, sólo un texto pensado para la persona (ESC-13).
@@ -387,6 +463,17 @@ if (!app.requestSingleInstanceLock()) {
     saliendo = true;
     void detenerHijos().finally(() => {
       cerrado = true;
+      if (instalarAlSalir) {
+        // El instalador corre en silencio con Geeper ya cerrado; con «Reiniciar y actualizar», vuelve a abrirlo.
+        // Si no llegara a cerrar la app, se cierra igual a los 10 s (la versión nueva queda para la próxima).
+        try {
+          autoUpdater.quitAndInstall(true, instalarAlSalir.relanzar);
+        } catch (e) {
+          console.error(e);
+        }
+        setTimeout(() => app.exit(0), 10_000);
+        return;
+      }
       app.exit(0);
     });
   });

@@ -132,7 +132,7 @@ function errorExplicado(simple: string, e: unknown): Error {
   return new Error(`${simple}${SEPARADOR_DETALLE}${detalle}`, { cause: e });
 }
 
-async function ytdlp(args: string[], log?: Registro, signal?: AbortSignal) {
+export async function ytdlp(args: string[], log?: Registro, signal?: AbortSignal) {
   const js = runtimeJsYtdlp();
   // Para unir video y audio yt-dlp usa ffmpeg; en la app no está en el PATH, así que se le dice cuál.
   const ff = existsSync(FFMPEG) ? ["--ffmpeg-location", path.dirname(FFMPEG)] : [];

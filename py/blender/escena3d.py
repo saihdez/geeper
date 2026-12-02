@@ -386,6 +386,12 @@ class Escena:
         total = self.total
 
         hechos = [0]
+        if self.p.get("reanudar"):
+            # Retomar una escena cortada a mitad: Blender salta los cuadros que ya están en la carpeta.
+            r.use_overwrite = False
+            r.use_placeholder = False
+            hechos[0] = len([n for n in os.listdir(carpeta) if n.startswith("c_") and n.endswith(".png")])
+            print(f"GEEPER_CUADRO {hechos[0]} {total}", flush=True)
 
         def al_guardar(escena, *_):
             hechos[0] += 1

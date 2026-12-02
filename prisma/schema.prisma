@@ -96,7 +96,7 @@ model Trabajo {
   tipo        String
   /// Ejecutor que lo corre: mpt | voz | render | red
   motor       String
-  /// pendiente | corriendo | hecho | fallido | interrumpido | cancelado
+  /// pendiente | corriendo | pausado | hecho | fallido | interrumpido | cancelado
   estado      String    @default("pendiente")
   usaGpu      Boolean   @default(false)
   intentos    Int       @default(0)

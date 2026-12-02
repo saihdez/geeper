@@ -37,6 +37,8 @@ interface AccionesMenu {
   abrirProyectos: () => void;
   abrirRegistros: () => void;
   herramientasDesarrollo: () => void;
+  /** Sólo donde la app se actualiza sola (Windows). */
+  buscarActualizaciones?: () => void;
 }
 
 /**
@@ -86,6 +88,7 @@ export function plantillaMenu(esMac: boolean, a: AccionesMenu): MenuItemConstruc
       submenu: [
         { label: "Abrir la carpeta de proyectos", click: a.abrirProyectos },
         { label: "Abrir los registros", click: a.abrirRegistros },
+        ...(a.buscarActualizaciones ? [{ label: "Buscar actualizaciones", click: a.buscarActualizaciones }] : []),
         { label: "Herramientas de desarrollo", accelerator: "CmdOrCtrl+Alt+I", click: a.herramientasDesarrollo },
       ],
     },

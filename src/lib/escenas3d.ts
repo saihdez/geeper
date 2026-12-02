@@ -76,6 +76,8 @@ export const Corrida3d = z.object({
   dispositivo: z.string().optional(),
   /** Hecha por el director de «Todo en 3D» para este proyecto: no se muestra en «Tus escenas 3D». */
   deVideo: z.string().optional(),
+  /** La escena de ese proyecto (id) para la que el director la hizo: así se retoma si se cortó a mitad. */
+  deEscena: z.string().optional(),
   /** Se volvió a dibujar desde su .blend cambiado a mano en Blender. */
   editadaEnBlender: z.boolean().optional(),
   error: z.string().optional(),
@@ -170,12 +172,31 @@ export async function listarCorridas3d(): Promise<Corrida3d[]> {
   return out.sort((a, b) => b.creada.localeCompare(a.creada));
 }
 
+/** El pedido sin los nombres de archivo (que cambian en cada corrida), para comparar dos pedidos (función pura). */
+const sinArchivos = (p: Pedido3d) => JSON.stringify({ ...p, archivo: null, archivo_fondo: null, archivo_voz: null });
+
+/**
+ * Una escena del director que quedó a medias (se canceló, se pausó o falló) para esta misma escena del video
+ * y con el mismo pedido: se retoma en vez de empezar otra (función pura). La más nueva si hay varias.
+ */
+export function corridaParaRetomar(corridas: Corrida3d[], q: { proyecto: string; escena: string; pedido: Pedido3d }): Corrida3d | null {
+  const clave = sinArchivos(q.pedido);
+  return corridas
+    .filter((c) => c.deVideo === q.proyecto && c.deEscena === q.escena && c.estado !== "hecha" && sinArchivos(c.pedido) === clave)
+    .sort((a, b) => b.creada.localeCompare(a.creada))[0] ?? null;
+}
+
+/** Cuadros ya dibujados de una corrida (los que quedaron al cortarse). */
+export async function cuadrosDibujados(id: string): Promise<number> {
+  return (await fs.readdir(path.join(dirCorrida3d(id), "cuadros")).catch(() => [])).filter((n) => /^c_\d+\.png$/.test(n)).length;
+}
+
 export async function borrarCorrida3d(id: string) {
   await fs.rm(dirCorrida3d(id), { recursive: true, force: true });
 }
 
 /** Guarda el pedido (y la foto o logo) como corrida «preparada». El trabajo la renderiza. */
-export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: string; datos: Buffer }, fondo?: { nombre: string; datos: Buffer }, voz?: { nombre: string; datos: Buffer }, op: { deVideo?: string } = {}): Promise<Corrida3d> {
+export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: string; datos: Buffer }, fondo?: { nombre: string; datos: Buffer }, voz?: { nombre: string; datos: Buffer }, op: { deVideo?: string; deEscena?: string } = {}): Promise<Corrida3d> {
   const id = nuevaCorrida3d(pedido.plantilla);
   const dir = dirCorrida3d(id);
   let p: Pedido3d = { ...pedido, archivo: null, archivo_fondo: null, archivo_voz: null };
@@ -193,7 +214,7 @@ export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: st
     await fs.rm(dir, { recursive: true, force: true });
     throw new Error(falta);
   }
-  const c: Corrida3d = { id, titulo: tituloDe(p), creada: new Date().toISOString(), estado: "preparada", pedido: p, ...(op.deVideo ? { deVideo: op.deVideo } : {}) };
+  const c: Corrida3d = { id, titulo: tituloDe(p), creada: new Date().toISOString(), estado: "preparada", pedido: p, ...(op.deVideo ? { deVideo: op.deVideo } : {}), ...(op.deEscena ? { deEscena: op.deEscena } : {}) };
   await escribirCorrida3d(c);
   return c;
 }
@@ -248,7 +269,7 @@ export interface Contexto3d {
 }
 
 /** Arma y renderiza la escena. Deja video.mp4 y portada.jpg en la carpeta de la corrida. */
-export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlend?: boolean } = {}): Promise<Corrida3d> {
+export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlend?: boolean; reanudar?: boolean } = {}): Promise<Corrida3d> {
   const c = await leerCorrida3d(id);
   if (!c) throw new Error("Esa escena 3D ya no existe.");
   if (!(await versionBlender())) throw new Error("Falta Blender: instálalo con un clic en la página «Escenas 3D».");
@@ -265,17 +286,27 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       await guardarSalidas3d(c.pedido, dir, cuadros, pngs, { log: ctx.log, signal: ctx.signal, avanzar, audio: vozOriginal(c.pedido, dir) });
       const hecha: Corrida3d = { ...c, estado: "hecha", segundos: Math.round((Date.now() - t0) / 1000), error: undefined, editadaEnBlender: true };
       await escribirCorrida3d(hecha);
+      await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
       return hecha;
     }
     avanzar("Preparando la luz de estudio", 0.01);
     const hdri = await asegurarHdri(ctx.log);
-    await fs.rm(cuadros, { recursive: true, force: true });
+    // Al retomar, los cuadros ya dibujados se quedan (Blender salta esos); el último puede haber quedado a
+    // medio escribir cuando se cortó, así que ése se dibuja otra vez.
+    const retomar = !!op.reanudar && (await cuadrosDibujados(id)) > 0;
+    if (retomar) {
+      const pngs = (await fs.readdir(cuadros)).filter((n) => /^c_\d+\.png$/.test(n)).sort();
+      await fs.rm(path.join(cuadros, pngs.at(-1)!), { force: true });
+      ctx.log(`Retomo la escena: ya hay ${pngs.length - 1} cuadros dibujados.`);
+    } else {
+      await fs.rm(cuadros, { recursive: true, force: true });
+    }
     const voz = c.pedido.plantilla === "personaje" ? await prepararVoz3d(c.pedido, dir, { log: ctx.log, signal: ctx.signal, avanzar }) : undefined;
     const archivoPedido = path.join(dir, "blender.json");
     // GEEPER_BLENDER_DISPOSITIVO=cpu y GEEPER_BLENDER_ESCALA (por ciento): pruebas sin tarjeta de video.
     const dispositivoPedido = process.env.GEEPER_BLENDER_DISPOSITIVO === "cpu" ? "cpu" : "gpu";
     const escala = Number(process.env.GEEPER_BLENDER_ESCALA) || undefined;
-    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz }), ...(escala ? { escala } : {}) }, null, 2));
+    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
     avanzar("Esperando la tarjeta de video", 0.02);
     const candado = await tomarGpu(`escena 3D ${id}`, { esperar: true, signal: ctx.signal, alEsperar: (q) => avanzar(`Esperando la tarjeta de video (la usa ${q})`, 0.02) });
     let dispositivo = "";
@@ -309,13 +340,15 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
     await guardarSalidas3d(c.pedido, dir, cuadros, pngs, { log: ctx.log, signal: ctx.signal, avanzar, audio: voz?.original });
     const hecha: Corrida3d = { ...c, estado: "hecha", segundos: Math.round((Date.now() - t0) / 1000), dispositivo: dispositivo || undefined, error: undefined };
     await escribirCorrida3d(hecha);
+    await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
     return hecha;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await escribirCorrida3d({ ...c, estado: "fallida", error: msg.split("\n")[0]!.slice(0, 300) }).catch(() => {});
+    // Los cuadros dibujados se quedan sólo en las escenas del director (se retoman al continuar el video);
+    // en las sueltas, «Volver a crear» empieza de cero y no tiene sentido ocupar el disco.
+    if (!c.deEscena) await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
     throw e;
-  } finally {
-    await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
   }
 }
 

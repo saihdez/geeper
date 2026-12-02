@@ -82,6 +82,8 @@ esquema de `geeper.json`, todos los tipos de edición y las reglas de clips, gan
 | Títulos, logos o productos en 3D | Escenas 3D (Blender) | Render 3D |
 | Anuncios con prueba A/B | Anuncios (`scripts/anuncio.ts`, ver la skill) | Al generar |
 | Terminar en Premiere/Resolve | «Terminar en otro editor» (`.otio`) | No |
+| Un juego para el navegador (para un video, un anuncio jugable o subirlo a itch.io) | Juegos (`/juegos`, OpenGame con la IA local): describirlo, jugarlo, «Grabar una partida» (MP4 para «Reemplazar clip…»), pedir cambios en palabras | Sí, toda: 1 a 3 h por juego con «Mejor resultado» |
+| Que otro programa haga algo (Kdenlive, GIMP, draw.io, LibreOffice, n8n, Blender…) | Programas (`/programas`, CLI-Anything): pedir en palabras, confirmar «Hacerlo». Si no está en el catálogo, la instrucción `/cli-anything:cli-anything <repo>` para Claude Code | Sólo Blender, ComfyUI, Ollama y subtítulos |
 
 En la app, quien no sabe nada tiene: el **chat del asistente** (ícono abajo a la izquierda en todas las
 páginas: escribe lo que quiere y le da el botón o lo hace), **«Lo siguiente»** en Inicio (lo más importante de cada proyecto

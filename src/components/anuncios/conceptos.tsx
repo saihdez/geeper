@@ -5,6 +5,7 @@ import { MARCOS, ubicacion } from "@/lib/anuncios/catalogo";
 import { Concepto, type Concepto as ConceptoT } from "@/lib/anuncios/esquema";
 import { Aviso, AvisoTarjeta, Estado, LineaFalta, faltanConGuardar, useGuardeAntes, useSondeo } from "../comun";
 import type { Ctx } from "./campana";
+import { Espia } from "./espia";
 import { BotonIdeas } from "./guia";
 import { TablaVariantes } from "./tabla-variantes";
 import { QUE } from "./textos";
@@ -32,15 +33,18 @@ export function PestanaConceptos({ ctx }: { ctx: Ctx }) {
 
   if (!datos.conceptos.length) {
     return (
-      <div className="tarjeta mx-auto max-w-xl space-y-4 p-8 text-center">
-        <h2 className="text-lg font-semibold">Todavía no tienes ideas</h2>
-        <p className="text-sm text-tenue">
-          Cada idea es un video con su propio comienzo y su mensaje. Conviene tener dos o tres bien distintas para comparar cuál funciona mejor.
-        </p>
-        <div className="mx-auto max-w-sm space-y-2 text-left">
-          <BotonIdeas ctx={ctx} primario ancho texto="Propónme 3 ideas" />
-          <button className="boton w-full justify-center" onClick={() => agregar()}>Escribir una idea yo</button>
+      <div className="mx-auto max-w-xl space-y-4">
+        <div className="tarjeta space-y-4 p-8 text-center">
+          <h2 className="text-lg font-semibold">Todavía no tienes ideas</h2>
+          <p className="text-sm text-tenue">
+            Cada idea es un video con su propio comienzo y su mensaje. Conviene tener dos o tres bien distintas para comparar cuál funciona mejor.
+          </p>
+          <div className="mx-auto max-w-sm space-y-2 text-left">
+            <BotonIdeas ctx={ctx} primario ancho texto="Propónme 3 ideas" />
+            <button className="boton w-full justify-center" onClick={() => agregar()}>Escribir una idea yo</button>
+          </div>
         </div>
+        <Espia ctx={ctx} />
       </div>
     );
   }
@@ -74,6 +78,7 @@ export function PestanaConceptos({ ctx }: { ctx: Ctx }) {
         <BotonIdeas ctx={ctx} ancho texto="Propónme más ideas" />
       </aside>
       {activo && <Editor key={activo.id} ctx={ctx} c={activo} duplicar={() => agregar(activo)} />}
+      <div className="lg:col-span-2"><Espia ctx={ctx} /></div>
     </div>
   );
 }

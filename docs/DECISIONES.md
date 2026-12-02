@@ -470,3 +470,99 @@ cierre 3D con la marca.
   confirmación la pide igual que en el buscador, y lo que cambia el proyecto ofrece «Deshacer».
   Descartado: que la IA responda cada mensaje (GPU en cada uno, y no responde mientras se renderiza) y
   una biblioteca de búsqueda difusa (dependencia nueva para lo que resuelven unas reglas).
+
+## 29. Programas: otros programas por CLI-Anything, siempre con el «sí» de la persona
+
+Decidido por el dueño el 2026-12-01. Geeper maneja otros programas (los suyos y cualquiera que se le
+indique) con los CLIs de [CLI-Anything](https://github.com/HKUDS/CLI-Anything) (Apache-2.0) y su
+catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la página `/programas`.
+
+- **Propone y la persona confirma.** La IA local lee la ayuda del CLI (`--help` del comando y de cada
+  subcomando, y su SKILL.md) y arma la orden. Geeper la explica en palabras, dice si crea o cambia algo
+  y sólo la corre al pulsar «Hacerlo». La IA sólo se usa al pulsar «Preparar la orden», como en el chat (§28).
+- **Siempre por la cola**, sin shell: los argumentos van tal cual al comando, que tiene que estar en la
+  carpeta del entorno de CLI-Hub. Lo que usa la tarjeta (Blender, ComfyUI, Ollama, VideoCaptioner…)
+  va en la fila de toda la tarjeta, con su candado y el aviso «Ya guardé…».
+- **Instala sólo lo que va por pip**, en su propio entorno (`<herramientas>/venvs/cli-anything`). Lo que va
+  por npm, brew o `curl | bash` toca todo el equipo: se instala a mano.
+- **Un programa que no está en el catálogo no lo crea Geeper.** La página da la instrucción para Claude
+  Code (`/cli-anything:cli-anything <repo>` y el `pip install -e` en ese entorno). Lo que aparece en esa
+  carpeta fuera del catálogo se lista como «Hecho con Claude».
+- **Sin telemetría:** CLI-Hub manda datos de uso salvo con `CLI_HUB_NO_ANALYTICS=1`, que Geeper pone siempre.
+- Cada programa trabaja en `~/geeper-data/programas/<nombre>/`. Desde «Lo último que hicieron» se pueden
+  bajar los archivos que creó o cambió.
+
+## 30. Juegos: OpenGame con la IA local, aislado y revisado en un navegador
+
+Pedido del dueño el 2026-12-01: aprovechar [OpenGame](https://github.com/leigest519/OpenGame)
+(Apache-2.0, fork de qwen-code) como herramienta de Geeper. Sección «Juegos» (`/juegos`): la persona
+describe un juego, el agente lo programa (Phaser + Vite), dibuja sus personajes y lo prueba; se juega
+dentro de Geeper, se graban partidas en MP4 para los videos y se descarga en .zip para itch.io.
+Código en `src/lib/juegos*.ts`, pantallas en `src/components/juego(s).tsx`.
+
+- **US$0, nada sale de la PC.** OpenGame pide APIs pagas (DashScope, Doubao, OpenAI). Geeper le da un
+  puente propio compatible con OpenAI en 127.0.0.1 (`juegos-puente.ts`): texto con llama.cpp y dibujos
+  con Z-Image por Wan2GP. Video (I2V) apagado: OpenGame cae solo a cuadros por imagen. La música la
+  escribe el modelo en ABC y la pasa a WAV symusic en CPU (fijado a 0.5.8 con numpy<2: la 0.6.0 falla al
+  devolver el audio). El recorte de fondo (imgly, onnxruntime) se instaló sin CUDA: va en CPU.
+- **Modelo:** GameCoder-27B (el de OpenGame) no está publicado. «Mejor resultado» usa Qwen3.8-27B
+  (`modelos/gguf/qwen3.8-27b.gguf`, copiado de `D:\IA\lmstudio-models`, ~10 tokens/s: 1 a 3 horas por
+  juego); «Más rápido», el Gemma 4 26B MoE del resto de Geeper. Contexto 64K con caché en 8 bits y
+  compresión de OpenGame al 38 %; sin razonamiento (`GEEPER_JUEGOS_PENSAR=1` lo prende).
+- **Toda la tarjeta todo el trabajo**, en la fila de MPT y Wan, con gpu-solo (pausa MPT y lo devuelve al
+  terminar o si el worker muere). Texto y dibujos no caben juntos en 16 GB: el puente cierra llama.cpp
+  antes de cada dibujo y lo reabre con el siguiente pedido de texto; atiende uno a la vez.
+  `candadoTomado` en `wan2gp.ts` evita que Wan2GP espere un candado que ya es del trabajo.
+- **El agente no tiene una terminal libre.** En modo sin preguntas OpenGame o no corre comandos o corre
+  cualquiera. Geeper lo corre con `tools.core` cerrado: sus herramientas de archivos y de juego, sin red
+  (web_fetch/web_search), sin memoria global ni subagentes, y como comandos sólo las copias exactas de la
+  plantilla para cada tipo de juego, sus `mkdir -p docs/…`, `npm run build`, `npm run test` y `npx tsc --noEmit`
+  (OpenGame compara el comando entero o seguido de espacio; rechaza `$()`). Sin `npm install` (las
+  dependencias se instalaron una vez en `<herramientas>/opengame-modulos` y se enlazan con enlaces duros)
+  ni `npm run dev`. Probado con el CLI real y un modelo falso: rechaza `npm install` y `curl`. No es una
+  caja aislada (revisado con Nemotron): a un `cp` permitido se le pueden sumar argumentos, y el agente
+  escribe el `package.json` que corre `npm run build`. Se acepta porque el agente es el modelo local
+  siguiendo lo que pidió la persona, sin texto de terceros; aislarlo de verdad pediría un contenedor.
+- **Sin telemetría ni ajustes ajenos:** cada juego tiene su HOME (`.casa`) y su `.qwen/settings.json`
+  con estadísticas, telemetría y actualizaciones apagadas.
+- **Se juega aislado.** `/api/juegos/<id>/jugar/` sirve `dist/` con CSP `sandbox allow-scripts` (origen
+  opaco: sin cookies, sin tocar la página ni la API de Geeper; el proxy ya rechaza lo que no es GET de un
+  origen opaco) y sin internet. La grabación la hace el propio juego (MediaRecorder sobre su lienzo y su
+  WebAudio, inyectado al principio) y se pasa por mensajes; Geeper la convierte a MP4 H.264 30 fps.
+- **Revisión tipo OpenGame-Bench, sin juez con IA:** Geeper arma con Vite (sin los scripts del
+  proyecto), lo abre en el Chrome sin ventana de Hyperframes (WebGL por software), pulsa Enter, Espacio
+  y un clic, y mira errores de consola, si hay lienzo y si la pantalla quedó de un solo color. Si falla,
+  hasta 2 vueltas más del agente con lo que vio. La captura queda como portada.
+- **Sólo en la PC del estudio (Linux)** por ahora: la app de escritorio no trae npm ni llama.cpp.
+
+## 31. Tus juegos de consola: texturas y sonidos de un disco de PS2 propio, con console-skill
+
+Pedido del dueño el 2026-12-01: que Geeper sirva también para sacar y crear recursos de juegos, usando
+[console-skill](https://github.com/Jakeschincariol/console-skill) (MIT, commit a508929). «Juegos» → «Tus juegos de
+consola» (`/juegos/consola`): subes la imagen de tu disco, Geeper saca sus texturas y sonidos para verlos y
+bajarlos (PNG y WAV), y puedes cambiarlos por los tuyos y llevarte el .zip de los cambios.
+Código en `src/lib/consola.ts`, `py/recursos_consola.py` y `src/components/consola.tsx`.
+
+- **Sólo tres herramientas del paquete, copiadas sin cambios** en `py/consola/`: `iso.py` (abrir el disco),
+  `tim2.py` (texturas) y `vag.py` (sonido). Sólo biblioteca estándar de Python: no hay entorno que instalar y
+  corre también en la app de escritorio (con el Python del estudio). Las otras ocho skills (portar el juego con
+  PS2Recomp, mandos, parches, memory cards…) no son de Geeper: quedan como skills `/console-*` de Claude Code.
+- **Un solo proceso por disco.** El script importa las herramientas y llama a su `main(argv)`: un disco tiene
+  miles de archivos y lanzar Python por cada uno era lento. Busca texturas y sonidos en todos los archivos (sueltos
+  o dentro de un empaquetado, por su cabecera) y une los repetidos: una pieza que aparece en varios lugares se
+  cambia en todos a la vez.
+- **Sin piezas superpuestas.** Si dos hallazgos se pisan en el mismo archivo (un falso sonido dentro de una
+  textura), se queda el primero (las texturas van antes: su cabecera es más estricta). Si no, volver una a la
+  original borraría el cambio de la otra.
+- **El disco copiado no se toca nunca.** Cada cambio va en una copia del archivo dentro de `mod/`, escrito en el
+  mismo lugar y con el mismo largo (el juego lo sigue encontrando). Volver a la original reescribe esos bytes y, si
+  el archivo queda igual al del disco, lo borra. La imagen subida se borra cuando termina de copiarse, para no
+  ocupar el doble.
+- **Geeper ajusta lo que subes** con ffmpeg: la imagen llena el tamaño de la textura y se recorta al centro (las
+  texturas con paleta se reducen de colores con `--quantize`); el audio pasa a mono, a la frecuencia del original y
+  un poco más corto que él, con un final suave. Un sonido no puede crecer: el juego le tiene el lugar contado.
+- **Abrir va por la cola, en CPU** (`consola.abrir`, fila «voz»); cambiar una pieza es rápido y lo hace la API,
+  una operación a la vez por juego. Datos en `<datos>/consola/<id>/`, sin tablas nuevas en la base.
+- **Sólo juegos propios.** La pantalla lo dice antes de subir y no hay forma de bajar juegos ni de publicar lo que
+  sale: el .zip trae sólo los archivos que la persona cambió. Juegos que guardan todo comprimido o a su manera no
+  muestran nada (se avisa); abrir esos formatos queda para más adelante.

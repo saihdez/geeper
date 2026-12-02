@@ -10,6 +10,7 @@ import { Formato } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
 import { importarMpt } from "@/lib/importador";
 import { importarDemo } from "@/lib/importador-demo";
+import { espiar, marcarFallo, sacarPlantillas } from "@/lib/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
@@ -35,6 +36,11 @@ import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
 import { publicarSubir } from "@/lib/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
+import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
+import { abrirJuegoConsola } from "@/lib/consola";
+import { trabajarJuego } from "@/lib/juegos";
+import { instalarJuegos } from "@/lib/juegos-instalar";
+import { IdJuego } from "@/lib/juegos-texto";
 
 export interface Trabajo {
   id: string;
@@ -224,6 +230,31 @@ function grabacionSubida(v: unknown): string | undefined {
   const base = path.resolve(dirDatos(), "_subidos");
   const ruta = path.resolve(v);
   return ruta.startsWith(base + path.sep) ? ruta : undefined;
+}
+
+/** Anuncios → «Mira qué le funciona a otros» (paso 1, CPU): perfiles, videos que se dispararon y su comienzo. */
+async function anunciosEspiar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const campanaId = String(t.payload.campanaId ?? "");
+  const busqueda = String(t.payload.busqueda ?? "");
+  try {
+    const r = await espiar(campanaId, busqueda, h);
+    return { resultado: r, siguiente: siguienteDe(t.payload, { campanaId, busqueda }) };
+  } catch (e) {
+    await marcarFallo(campanaId, busqueda, h.signal.aborted ? "Se canceló la búsqueda." : e instanceof Error ? e.message : String(e));
+    throw e;
+  }
+}
+
+/** Paso 2 (fila de la tarjeta): el modelo local lee el texto en pantalla y arma las plantillas. */
+async function anunciosPlantillas(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const campanaId = String(t.payload.campanaId ?? "");
+  const busqueda = String(t.payload.busqueda ?? "");
+  try {
+    return { resultado: await sacarPlantillas(campanaId, busqueda, h) };
+  } catch (e) {
+    await marcarFallo(campanaId, busqueda, h.signal.aborted ? "Se canceló la búsqueda." : e instanceof Error ? e.message : String(e));
+    throw e;
+  }
 }
 
 async function demoCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
@@ -564,6 +595,53 @@ async function publicarSubirEj(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado };
 }
 
+/** «Tus juegos de consola»: copia el disco subido y saca sus texturas y sonidos (CPU). */
+async function consolaAbrir(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const id = String(t.payload.juego ?? "");
+  await h.etapa("Leyendo el disco", 0.01);
+  const m = await abrirJuegoConsola(id, { log: h.log, etapa: h.etapa, signal: h.signal });
+  return { resultado: { juego: id, texturas: m.texturas, sonidos: m.sonidos } };
+}
+
+async function programaInstalar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const nombre = typeof t.payload.programa === "string" ? t.payload.programa : null;
+  // Sin programa: sólo preparar CLI-Hub (la primera vez).
+  await h.etapa(nombre ? `Instalando ${nombre}` : "Preparando los programas", 0.1);
+  if (nombre) await instalarPrograma(nombre, h.log, h.signal);
+  else await prepararHub(h.log, h.signal);
+  return { resultado: { programa: nombre, instalado: true } };
+}
+
+/** Una orden que la persona confirmó en «Programas». Si el programa usa la tarjeta, espera el candado. */
+async function programaCorrer(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const nombre = String(t.payload.programa ?? "");
+  // La ruta eligió la fila: «programa.tarjeta» es lo que usa la tarjeta (programas-texto.ts, usaTarjeta).
+  const candado = t.tipo === "programa.tarjeta"
+    ? (await h.etapa("Esperando la tarjeta gráfica", 0.01),
+      await tomarGpu(`programa ${nombre}`, { esperar: true, signal: h.signal, alEsperar: (quien) => void h.etapa(`Esperando la tarjeta (la tiene: ${quien.slice(0, 80)})`, 0.01) }))
+    : null;
+  try {
+    await h.etapa(`${nombre}: trabajando`, 0.2);
+    return { resultado: await correrOrden(nombre, t.payload.args, { log: h.log, signal: h.signal }) };
+  } finally {
+    candado?.liberar();
+  }
+}
+
+/** Crear, cambiar o arreglar un juego (juegos.ts): toda la tarjeta, agente de OpenGame y revisión. */
+async function juegoTrabajar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const id = IdJuego.parse(t.payload.juego);
+  const cambio = t.tipo === "juego.cambiar" && typeof t.payload.cambio === "string" ? t.payload.cambio : undefined;
+  const motor = t.payload.motor === "rapido" || t.payload.motor === "calidad" ? t.payload.motor : undefined;
+  const r = await trabajarJuego(id, { cambio, arreglar: t.tipo === "juego.arreglar", motor }, { log: h.log, etapa: h.etapa, signal: h.signal });
+  return { resultado: { juego: id, ...r } };
+}
+
+async function juegoInstalar(_t: Trabajo, h: Herramientas): Promise<Salida> {
+  await instalarJuegos(h.log, h.etapa, h.signal);
+  return { resultado: { instalado: true } };
+}
+
 export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Promise<Salida>> = {
   "mpt.generar": mptGenerar,
   "proyecto.importar": proyectoImportar,
@@ -588,6 +666,8 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "invitacion.efecto": invitacionEfecto,
   "invitacion.qr": invitacionQr,
   "demo.crear": demoCrear,
+  "anuncios.espiar": anunciosEspiar,
+  "anuncios.plantillas": anunciosPlantillas,
   "voz.regenerar": vozRegenerar,
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,
@@ -595,6 +675,14 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "efectos.preparar": efectosPreparar,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,
+  "programa.instalar": programaInstalar,
+  "programa.correr": programaCorrer,
+  "programa.tarjeta": programaCorrer,
+  "juego.crear": juegoTrabajar,
+  "juego.cambiar": juegoTrabajar,
+  "juego.arreglar": juegoTrabajar,
+  "juego.instalar": juegoInstalar,
+  "consola.abrir": consolaAbrir,
 };
 
 export async function rutaLog(t: Trabajo): Promise<{ abs: string; rel: string }> {

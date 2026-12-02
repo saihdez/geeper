@@ -22,6 +22,10 @@ export const TIPOS = {
   "clip.importar": { motor: "voz", usaGpu: false, nombre: "Importar clip de material largo" },
   "visual.reencuadrar": { motor: "voz", usaGpu: false, nombre: "Reencuadrar siguiendo la cara" },
   "demo.crear": { motor: "voz", usaGpu: false, nombre: "Demo de una página web" },
+  // Anuncios → «Mira qué le funciona a otros»: bajar y escuchar los videos (CPU) y, en la fila de la
+  // tarjeta, que el modelo local arme las plantillas (anuncios/espia-trabajo.ts).
+  "anuncios.espiar": { motor: "voz", usaGpu: false, nombre: "Ganchos de otras cuentas" },
+  "anuncios.plantillas": { motor: "tarjeta", usaGpu: true, nombre: "Plantillas de ganchos" },
   // Con Kokoro va en CPU. Con una voz diseñada (VoxCPM2) espera la tarjeta: el ejecutor lo pasa a la fila
   // «tarjeta» (CambiarDeFila) para no frenar lo de CPU de esta fila (GPU-06).
   "voz.regenerar": { motor: "voz", usaGpu: false, nombre: "Regenerar voz" },
@@ -59,6 +63,19 @@ export const TIPOS = {
   "invitacion.fondo": { motor: "mpt", usaGpu: true, nombre: "Fondo de la invitación" },
   "invitacion.efecto": { motor: "mpt", usaGpu: true, nombre: "Efecto del sobre" },
   "invitacion.qr": { motor: "mpt", usaGpu: true, nombre: "QR con dibujo" },
+  // Programas (CLI-Anything, programas.ts): instalar va por pip; una orden ya confirmada por la persona
+  // corre en la fila de CPU, o en la de toda la tarjeta si el programa la usa (Blender, ComfyUI, Ollama…).
+  "programa.instalar": { motor: "voz", usaGpu: false, nombre: "Instalar un programa" },
+  "programa.correr": { motor: "voz", usaGpu: false, nombre: "Orden a un programa" },
+  "programa.tarjeta": { motor: "mpt", usaGpu: true, nombre: "Orden a un programa (tarjeta)" },
+  // Juegos (OpenGame, juegos.ts): el agente alterna llama.cpp y Z-Image con toda la tarjeta durante horas,
+  // en la fila de MPT y Wan. Preparar Juegos baja e instala (CPU y red).
+  "juego.crear": { motor: "mpt", usaGpu: true, nombre: "Crear un juego" },
+  "juego.cambiar": { motor: "mpt", usaGpu: true, nombre: "Cambiar un juego" },
+  "juego.arreglar": { motor: "mpt", usaGpu: true, nombre: "Arreglar un juego" },
+  "juego.instalar": { motor: "voz", usaGpu: false, nombre: "Preparar Juegos" },
+  // Tus juegos de consola (consola.ts): copiar el disco y sacar texturas y sonidos. Sólo CPU.
+  "consola.abrir": { motor: "voz", usaGpu: false, nombre: "Abrir un juego de consola" },
   "render.entregar": { motor: "render", usaGpu: true, nombre: "Render y QC" },
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;
@@ -253,13 +270,44 @@ export async function relanzar(id: string) {
 }
 
 /**
- * Cancela un trabajo pendiente o corriendo. Uno «interrumpido» (lo cortó un reinicio y espera que la
- * persona decida) se cierra igual: queda cancelado y deja de pedir que lo relancen.
+ * «Pausar»: un trabajo en cola o en curso queda «pausado» y reclamar() no lo toma. Si estaba corriendo,
+ * el latido del worker deja de ser suyo y lo detiene (sin marcarlo fallido); el intento no se gasta. Lo que
+ * venía después en su cadena espera: se crea recién cuando termine.
+ */
+export async function pausar(id: string) {
+  const t = await db.trabajo.findUnique({ where: { id }, select: { estado: true } });
+  if (!t || !["pendiente", "corriendo"].includes(t.estado)) throw new Error("Sólo se pausan trabajos en cola o en curso");
+  const r = await db.trabajo.updateMany({
+    where: { id, estado: t.estado },
+    data: {
+      estado: "pausado", workerId: null, leaseUntil: null, etapa: "En pausa",
+      ...(t.estado === "corriendo" ? { intentos: { decrement: 1 } } : {}),
+    },
+  });
+  if (r.count !== 1) throw new Error("El trabajo cambió mientras tanto; vuelve a intentarlo");
+}
+
+/**
+ * «Reanudar»: vuelve a la cola donde estaba (su prioridad y su fecha). Empieza otra vez el paso, pero los
+ * que guardan lo hecho siguen desde ahí: «Todo en 3D» salta las escenas listas y los cuadros ya dibujados,
+ * y el render salta los pasos hechos.
+ */
+export async function reanudar(id: string) {
+  const r = await db.trabajo.updateMany({
+    where: { id, estado: "pausado" },
+    data: { estado: "pendiente", workerId: null, leaseUntil: null, noAntesDe: null, error: null, etapa: "En cola (reanudado)", progreso: 0 },
+  });
+  if (r.count !== 1) throw new Error("Sólo se reanudan trabajos en pausa");
+}
+
+/**
+ * Cancela un trabajo pendiente, corriendo o en pausa. Uno «interrumpido» (lo cortó un reinicio y espera
+ * que la persona decida) se cierra igual: queda cancelado y deja de pedir que lo relancen.
  */
 export async function cancelar(id: string) {
   const ahora = new Date();
   const r = await db.trabajo.updateMany({
-    where: { id, estado: { in: ["pendiente", "corriendo"] } },
+    where: { id, estado: { in: ["pendiente", "corriendo", "pausado"] } },
     data: { estado: "cancelado", terminado: ahora, leaseUntil: null, error: "Cancelado por la persona" },
   });
   if (r.count === 1) return;

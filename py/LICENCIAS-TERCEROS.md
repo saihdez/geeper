@@ -39,3 +39,10 @@ Apache-2.0 (Lihe Yang y otros; ONNX de `onnx-community/depth-anything-v2-small`,
 `py/profundidad.py` con onnxruntime (MIT, Microsoft) en CPU; se baja una vez a la carpeta de modelos y se verifica
 por SHA-256 (`src/lib/profundidad.ts`). Sólo la versión Small: Base y Large no permiten uso comercial.
 
+
+## Jakeschincariol/console-skill (commit a508929)
+
+MIT (Jake Schincariol, texto en `py/consola/LICENSE`). `py/consola/iso.py`, `tim2.py` y `vag.py` son copias sin
+cambios de `console-reverse/iso.py`, `console-graphics/tim2.py` y `console-sound/vag.py`: leen la imagen del disco
+de un juego de PS2 propio, pasan sus texturas TIM2 a PNG y su audio VAG a WAV, y de vuelta. Sólo biblioteca
+estándar de Python. Las usa `py/recursos_consola.py` («Juegos» → «Tus juegos de consola»).
