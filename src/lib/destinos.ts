@@ -19,7 +19,7 @@ export const DESTINOS: Destino[] = [
   { titulo: "Trabajos", ruta: "/trabajos", palabras: "cola avance log progreso en marcha" },
   { titulo: "Anuncios", ruta: "/anuncios", palabras: "campañas ads publicidad" },
   { titulo: "Invitaciones", ruta: "/invitaciones", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
-  { titulo: "Juegos", ruta: "/juegos", palabras: "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas" },
+  { titulo: "Juegos", ruta: "/juegos", palabras: "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod" },
   { titulo: "Estilos del canal", ruta: "/plantillas", palabras: "plantillas estilo diseño canal" },
   { titulo: "Media", ruta: "/media", palabras: "apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
   { titulo: "Programas", ruta: "/programas", palabras: "cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar otros programas apps conexiones" },

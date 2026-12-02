@@ -36,6 +36,7 @@ import { renderEntregar, versionDeProyecto } from "@/lib/render";
 import { publicarSubir } from "@/lib/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
 import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
+import { abrirJuegoConsola } from "@/lib/consola";
 import { trabajarJuego } from "@/lib/juegos";
 import { instalarJuegos } from "@/lib/juegos-instalar";
 import { IdJuego } from "@/lib/juegos-texto";
@@ -568,6 +569,14 @@ async function publicarSubirEj(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado };
 }
 
+/** «Tus juegos de consola»: copia el disco subido y saca sus texturas y sonidos (CPU). */
+async function consolaAbrir(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const id = String(t.payload.juego ?? "");
+  await h.etapa("Leyendo el disco", 0.01);
+  const m = await abrirJuegoConsola(id, { log: h.log, etapa: h.etapa, signal: h.signal });
+  return { resultado: { juego: id, texturas: m.texturas, sonidos: m.sonidos } };
+}
+
 async function programaInstalar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const nombre = typeof t.payload.programa === "string" ? t.payload.programa : null;
   // Sin programa: sólo preparar CLI-Hub (la primera vez).
@@ -645,6 +654,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "juego.cambiar": juegoTrabajar,
   "juego.arreglar": juegoTrabajar,
   "juego.instalar": juegoInstalar,
+  "consola.abrir": consolaAbrir,
 };
 
 export async function rutaLog(t: Trabajo): Promise<{ abs: string; rel: string }> {

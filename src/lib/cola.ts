@@ -70,6 +70,8 @@ export const TIPOS = {
   "juego.cambiar": { motor: "mpt", usaGpu: true, nombre: "Cambiar un juego" },
   "juego.arreglar": { motor: "mpt", usaGpu: true, nombre: "Arreglar un juego" },
   "juego.instalar": { motor: "voz", usaGpu: false, nombre: "Preparar Juegos" },
+  // Tus juegos de consola (consola.ts): copiar el disco y sacar texturas y sonidos. Sólo CPU.
+  "consola.abrir": { motor: "voz", usaGpu: false, nombre: "Abrir un juego de consola" },
   "render.entregar": { motor: "render", usaGpu: true, nombre: "Render y QC" },
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;

@@ -534,3 +534,35 @@ Código en `src/lib/juegos*.ts`, pantallas en `src/components/juego(s).tsx`.
   y un clic, y mira errores de consola, si hay lienzo y si la pantalla quedó de un solo color. Si falla,
   hasta 2 vueltas más del agente con lo que vio. La captura queda como portada.
 - **Sólo en la PC del estudio (Linux)** por ahora: la app de escritorio no trae npm ni llama.cpp.
+
+## 31. Tus juegos de consola: texturas y sonidos de un disco de PS2 propio, con console-skill
+
+Pedido del dueño el 2026-12-01: que Geeper sirva también para sacar y crear recursos de juegos, usando
+[console-skill](https://github.com/Jakeschincariol/console-skill) (MIT, commit a508929). «Juegos» → «Tus juegos de
+consola» (`/juegos/consola`): subes la imagen de tu disco, Geeper saca sus texturas y sonidos para verlos y
+bajarlos (PNG y WAV), y puedes cambiarlos por los tuyos y llevarte el .zip de los cambios.
+Código en `src/lib/consola.ts`, `py/recursos_consola.py` y `src/components/consola.tsx`.
+
+- **Sólo tres herramientas del paquete, copiadas sin cambios** en `py/consola/`: `iso.py` (abrir el disco),
+  `tim2.py` (texturas) y `vag.py` (sonido). Sólo biblioteca estándar de Python: no hay entorno que instalar y
+  corre también en la app de escritorio (con el Python del estudio). Las otras ocho skills (portar el juego con
+  PS2Recomp, mandos, parches, memory cards…) no son de Geeper: quedan como skills `/console-*` de Claude Code.
+- **Un solo proceso por disco.** El script importa las herramientas y llama a su `main(argv)`: un disco tiene
+  miles de archivos y lanzar Python por cada uno era lento. Busca texturas y sonidos en todos los archivos (sueltos
+  o dentro de un empaquetado, por su cabecera) y une los repetidos: una pieza que aparece en varios lugares se
+  cambia en todos a la vez.
+- **Sin piezas superpuestas.** Si dos hallazgos se pisan en el mismo archivo (un falso sonido dentro de una
+  textura), se queda el primero (las texturas van antes: su cabecera es más estricta). Si no, volver una a la
+  original borraría el cambio de la otra.
+- **El disco copiado no se toca nunca.** Cada cambio va en una copia del archivo dentro de `mod/`, escrito en el
+  mismo lugar y con el mismo largo (el juego lo sigue encontrando). Volver a la original reescribe esos bytes y, si
+  el archivo queda igual al del disco, lo borra. La imagen subida se borra cuando termina de copiarse, para no
+  ocupar el doble.
+- **Geeper ajusta lo que subes** con ffmpeg: la imagen llena el tamaño de la textura y se recorta al centro (las
+  texturas con paleta se reducen de colores con `--quantize`); el audio pasa a mono, a la frecuencia del original y
+  un poco más corto que él, con un final suave. Un sonido no puede crecer: el juego le tiene el lugar contado.
+- **Abrir va por la cola, en CPU** (`consola.abrir`, fila «voz»); cambiar una pieza es rápido y lo hace la API,
+  una operación a la vez por juego. Datos en `<datos>/consola/<id>/`, sin tablas nuevas en la base.
+- **Sólo juegos propios.** La pantalla lo dice antes de subir y no hay forma de bajar juegos ni de publicar lo que
+  sale: el .zip trae sólo los archivos que la persona cambió. Juegos que guardan todo comprimido o a su manera no
+  muestran nada (se avisa); abrir esos formatos queda para más adelante.

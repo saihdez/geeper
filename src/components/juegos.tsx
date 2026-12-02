@@ -65,6 +65,9 @@ export function Juegos() {
           Cuenta con tus palabras el juego que imaginas y Geeper lo programa, dibuja a sus personajes y lo prueba, todo en esta
           computadora. Después lo juegas aquí, grabas partidas para tus videos o lo descargas para subirlo a internet.
         </p>
+        <p className="mt-2 text-sm">
+          ¿Tienes un juego de PlayStation 2? <Link className="underline" href="/juegos/consola">Saca sus texturas y sonidos o cámbialos por los tuyos</Link>.
+        </p>
       </div>
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}

@@ -44,6 +44,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "juego.cambiar": "Cambiando un juego",
   "juego.arreglar": "Arreglando un juego",
   "juego.instalar": "Preparando lo necesario para crear juegos",
+  "consola.abrir": "Sacando las texturas y los sonidos de tu juego",
 };
 
 export function nombreTipo(tipo: string): string {
