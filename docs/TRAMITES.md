@@ -218,7 +218,10 @@ publicación directa en público.
    Sin parámetros de consulta ni `#`, y con el puerto incluido.
 6. En Content Posting API: activa **Upload** (borradores). Activa **Direct Post** solo si vas a pedir
    la auditoría (§3.4).
-7. **Scopes:** `user.info.basic`, `video.upload` y, solo si activaste Direct Post, `video.publish`.
+7. **Scopes:** `user.info.basic`, `video.upload`, `video.list` (para leer las vistas y los me gusta de
+   tus videos en «Cómo les fue»; viene con **Display API**: agrégalo en «Add products» si no aparece) y,
+   solo si activaste Direct Post, `video.publish`. Si conectaste cuentas antes de agregar `video.list`,
+   reconéctalas.
 
 ### 3.2 Sandbox (para empezar sin revisión)
 
@@ -229,6 +232,9 @@ publicación directa en público.
    desde cada una.
 4. Copia el **Client key** y el **Client secret del sandbox** a `redes.json` → bloque `tiktok`, con
    `"publicacionDirecta": false`.
+5. Agrega también `video.list` (Display API) en el sandbox. Ojo: en sandbox lo publicado queda en
+   borrador o privado, así que TikTok no da cifras; anótalas a mano en «Cómo les fue» hasta tener la app
+   auditada.
 
 ### 3.3 Prueba
 
@@ -292,8 +298,9 @@ verificación del negocio solo se piden para el acceso Advanced, es decir, para 
    que los de Facebook. Van en el bloque `instagram` de `redes.json`.
 3. **Configurar el inicio de sesión de empresa** → **URI de redireccionamiento de OAuth válidos**:
    `http://localhost:3300/api/cuentas/callback/instagram`
-4. **Permisos:** `instagram_business_basic` y `instagram_business_content_publish`. Quedan en acceso
-   Standard: **no pidas Advanced**.
+4. **Permisos:** `instagram_business_basic`, `instagram_business_content_publish` e
+   `instagram_business_manage_insights` (vistas y compartidos de cada Reel). Quedan en acceso Standard:
+   **no pidas Advanced**. Las cuentas conectadas antes de agregar el tercero hay que **reconectarlas**.
 5. **Roles de la app → Roles → Agregar personas → Probador de Instagram** → escribe el @ de cada
    cuenta profesional.
 6. Acepta cada invitación: entra a **instagram.com en el navegador** con esa cuenta → Configuración →
@@ -302,8 +309,9 @@ verificación del negocio solo se piden para el acceso Advanced, es decir, para 
 
 ### 4.3 Facebook (páginas)
 
-1. En el caso de uso de páginas → agrega los permisos `pages_show_list`, `pages_manage_posts` y
-   `pages_read_engagement` (acceso Standard).
+1. En el caso de uso de páginas → agrega los permisos `pages_show_list`, `pages_manage_posts`,
+   `pages_read_engagement` y `read_insights` (las vistas de cada Reel; acceso Standard). Las páginas
+   conectadas antes de agregar `read_insights` hay que **reconectarlas** (Cuentas → Reconectar).
 2. Producto **Inicio de sesión con Facebook → Configuración** → **URI de redireccionamiento de OAuth
    válidos**: `http://localhost:3300/api/cuentas/callback/facebook`. Deja activados «Inicio de sesión
    de OAuth web» y «Usar modo estricto para URI de redireccionamiento».

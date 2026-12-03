@@ -197,7 +197,7 @@ de Dimerso (Farol, Booka, Delfín). **Sólo las ve**: se crean y se editan aquí
 resumen de todas sus campañas; la consola guarda el último.
 
 - **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
-  de `packages/contrato/src/{firma,campanas}.ts` (commit 87b0711) en `src/lib/consola-dimerso/`, sin
+  de `packages/contrato/src/{firma,campanas}.ts` (commit 567c3c6) en `src/lib/consola-dimerso/`, sin
   cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo
   de la consola está en la PC. Para actualizarla: copiar de nuevo y cambiar el commit en la cabecera y
   en la prueba. La carpeta no se llama `consola/` porque `src/lib/consola.ts` es la de los juegos de PS2.
@@ -211,9 +211,9 @@ resumen de todas sus campañas; la consola guarda el último.
   de 2 MiB se dejan fuera primero las más lejanas). Cada una lleva título, red, cuenta (alias o
   @usuario), estado, creada, programada, publicada y el enlace sólo si es https; nunca la descripción,
   el id externo, los tokens ni los errores. `producto` es el de la publicación o, si no tiene, el de la
-  campaña cuyo concepto apunta a ese proyecto; `campana` es el id de esa campaña. Geeper no guarda la
-  hora exacta de publicación: `publicada` es cuando el worker la cerró, y si estaba programada para más
-  tarde (YouTube) va vacía y el calendario usa la hora programada.
+  campaña cuyo concepto apunta a ese proyecto; `campana` es el id de esa campaña. `publicada` es cuando
+  el worker la cerró (`publicadaEn`), y si estaba programada para más tarde (YouTube) va vacía hasta esa
+  hora y el calendario usa la hora programada.
 - **Producto de un video suelto:** «¿De qué producto de Dimerso es?» al publicar (Publicar en redes),
   ya elegido con el de la campaña si el video es de una. Se guarda en `Publicacion.productoDimerso`
   (columna opcional nueva). Una publicación ya creada no se edita: para cambiarlo hay que publicar de
@@ -249,6 +249,19 @@ resumen de todas sus campañas; la consola guarda el último.
 
   En desarrollo van en `.env.local` del repo (ignorado por git); en la app de escritorio, en el entorno
   del proceso. `GET /api/anuncios/consola` sólo dice si está configurada y cómo salió el último envío.
+- **Estadísticas de cada video (2026-12-03):** cada publicación del resumen lleva `estadisticas`
+  (`vistas`, `meGusta`, `comentarios`, `compartidos`, cada una null si la red no la da; `fuente` `red` o
+  `manual`; `medidas`), o null si nadie las midió ni anotó o si no está publicada. Salen de lo que Geeper
+  lee de cada red cada 6 h o de lo anotado a mano (PUBLICAR.md §14). `publicada` es ahora
+  `Publicacion.publicadaEn` (si estaba programada y la hora ya pasó, la programada). Se envía al terminar
+  cada lectura con cifras nuevas y al anotar a mano. La consola arma el ranking por red con la misma
+  función `rendimiento()` del contrato.
+- **Usar lo que sirvió:** «Propónme ideas» de una campaña y «Sugiéreme 3» del asistente agregan al pedido
+  al modelo, dentro de `<datos>`, los 3 videos publicados con más vistas por día y los 3 con menos del
+  mismo producto de Dimerso (en una campaña, sólo de las redes de sus ubicaciones), con título, red,
+  vistas, vistas por día, interacción y la idea y el gancho de la campaña si salieron de una. Sin cuenta
+  ni enlaces. No cuentan los de menos de 100 vistas, y sin producto no se agrega nada. La UI dice «Me
+  basé en tus N videos que mejor funcionaron». La IA sigue llamándose sólo al pulsar.
 
 ## 8. Pendiente
 

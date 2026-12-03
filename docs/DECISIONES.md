@@ -587,3 +587,26 @@ Pedido del dueño el 2026-12-03: la consola Dimerso lleva el control de las camp
   las futuras). El producto de un video suelto se elige al publicar y queda en `Publicacion.productoDimerso`; si
   falta, vale el de la campaña del video. El worker avisa al terminar una publicación con la misma lógica de envío
   (importa `enviar.ts`; de `.env.local` lee sólo las `GEEPER_CONSOLA_*`).
+
+## 33. Estadísticas por red: vistas por día y un mínimo de 100 vistas
+
+Pedido del dueño el 2026-12-03: «ver por red social con las estadísticas para saber qué videos sirven más y
+publicar sobre lo que mejor sirva». Detalle en `docs/PUBLICAR.md` §14 y `docs/ANUNCIOS.md` §11.
+
+- **Geeper lee solo, con las cuentas ya conectadas (US$0)**; donde la red no deja (sandbox de TikTok,
+  permiso que falta), se anota a mano. La cifra de la red gana campo por campo sobre lo anotado: es la
+  fuente más confiable y lo anotado no se pierde en los campos que la red no da.
+- **Permisos nuevos mínimos:** `video.list` (TikTok), `instagram_business_manage_insights` y `read_insights`
+  (Facebook). Nada de YouTube Analytics: daría los compartidos, pero pide otro consentimiento por una sola
+  cifra. Las cuentas viejas siguen publicando; sólo les faltan esas cifras hasta reconectar.
+- **Se ordena por vistas por día**, no por vistas totales: un video de hace un mes siempre tendría más vistas
+  que uno de ayer. Dividir por los días publicado (mínimo 1) los compara parejo. Es la función
+  `rendimiento()` del contrato de la consola, copiada tal cual: Geeper y la consola dicen lo mismo.
+- **Mínimo de 100 vistas** para comparar e interpretar la interacción: con 20 vistas, un me gusta más mueve la
+  interacción 5 puntos. Por debajo queda «pocos datos todavía», al final de la lista, y no entra en las ideas.
+- **Se compara dentro de cada red:** las vistas de TikTok y de YouTube no se cuentan igual.
+- **Lectura por fuera de la cola:** es sólo red y CPU, cada 6 h; pasar por la cola la haría esperar detrás de
+  un render o de una subida y no tiene nada que reanudar.
+- **`publicadaEn`:** la fecha de publicada era `actualizado`, que ahora cambia con cada lectura; se guarda
+  aparte (y en filas viejas se fija con el `actualizado` de antes de la primera lectura).
+
