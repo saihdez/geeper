@@ -37,7 +37,7 @@ function Descargar({ titulo }: { titulo: string }) {
         Descárgalo e instálalo (también sirve para ponerlo al día; tus videos no se tocan). Después ábrelo y vuelve a esta página.
       </p>
       <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
-        Descargar Geeper para Windows
+        Descargar e instalar Geeper (Windows)
       </a>
     </section>
   );
@@ -171,12 +171,22 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
             esta página con el Geeper de tu PC (sólo se hace una vez).
           </p>
           {paso === "clave-vieja" && <Aviso tipo="alerta">La conexión con tu PC ya no vale (se desconectó o se volvió a conectar). Conéctala de nuevo.</Aviso>}
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
-            <li>Abre Geeper en tu PC.</li>
-            <li>Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».</li>
+          <ol className="list-decimal space-y-4 pl-5 text-sm">
+            <li className="space-y-2">
+              <p>
+                <strong>Descarga e instala Geeper en tu PC.</strong> Si ya lo tienes, instálalo igual: pone al día tu Geeper y tus videos no se tocan.
+              </p>
+              <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
+                Descargar e instalar Geeper (Windows)
+              </a>
+              <p className="text-xs text-tenue">Si Windows avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</p>
+            </li>
+            <li>Abre Geeper en tu PC y déjalo abierto.</li>
+            <li className="space-y-2">
+              <p>Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».</p>
+              <a className="boton inline-block" href={enPc("/sistema/web/")}>Conectar con tu PC</a>
+            </li>
           </ol>
-          <a className="boton boton-primario inline-block" href={enPc("/sistema/web/")}>Conectar con tu PC</a>
-          {paso === "sin-clave" && <Descargar titulo="¿No tienes Geeper en tu PC, o no se abre esa página?" />}
         </>
       )}
       {paso === "permiso" && (
