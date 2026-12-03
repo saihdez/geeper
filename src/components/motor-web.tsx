@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Aviso } from "./comun";
-import { BASE_WEB, enPc, PUERTO_PUERTA } from "@/lib/web";
+import { BASE_WEB, enPc, INSTALADOR_WINDOWS, PUERTO_PUERTA } from "@/lib/web";
 
 const CLAVE = "geeper-web-clave";
 /** Ya hubo una conexión buena desde esta web: no hace falta el toque para el permiso de red local. */
@@ -26,6 +26,21 @@ export function pasoTrasEstado(r: { ok: boolean; status: number } | "sin-respues
 export function claveDelFragmento(hash: string): string | null {
   const m = /(?:^#|&)vincular=([A-Za-z0-9_-]{20,200})(?:&|$)/.exec(hash);
   return m ? m[1]! : null;
+}
+
+/** Para quien todavía no tiene Geeper en la PC, o tiene uno viejo que no conoce esta web. */
+function Descargar({ titulo }: { titulo: string }) {
+  return (
+    <section className="space-y-2 rounded-lg border border-borde p-4">
+      <h2 className="text-sm font-semibold">{titulo}</h2>
+      <p className="text-sm text-tenue">
+        Descárgalo e instálalo (también sirve para ponerlo al día; tus videos no se tocan). Después ábrelo y vuelve a esta página.
+      </p>
+      <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
+        Descargar Geeper para Windows
+      </a>
+    </section>
+  );
 }
 
 async function permisoRedLocal(): Promise<PermissionState | "desconocido"> {
@@ -161,6 +176,7 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
             <li>Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».</li>
           </ol>
           <a className="boton boton-primario inline-block" href={enPc("/sistema/web/")}>Conectar con tu PC</a>
+          {paso === "sin-clave" && <Descargar titulo="¿No tienes Geeper en tu PC, o no se abre esa página?" />}
         </>
       )}
       {paso === "permiso" && (
@@ -174,6 +190,7 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
           <Aviso tipo="alerta">No encuentro Geeper en tu PC. Ábrelo y espera unos segundos: esta página lo vuelve a buscar sola.</Aviso>
           <p className="text-xs text-tenue">Si el navegador bloqueó el acceso a tu red, permítelo en el candado junto a la dirección.</p>
           <button type="button" className="boton" onClick={() => void probar()}>Buscar de nuevo</button>
+          <Descargar titulo="¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja." />
         </>
       )}
     </main>

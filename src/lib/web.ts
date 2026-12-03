@@ -16,6 +16,12 @@ export const MARCADOR = "_";
 export const PUERTO_PUERTA = 3301;
 
 /**
+ * Instalador de Geeper para Windows, con un nombre que no cambia entre builds (lo sube
+ * .github/workflows/escritorio.yml a la release «integracion»): la web lo ofrece cuando no encuentra la PC.
+ */
+export const INSTALADOR_WINDOWS = "https://github.com/saihdez/geeper/releases/download/integracion/Geeper-instalar-win-x64.exe";
+
+/**
  * Abre una página del motor en esta PC (no en la web): emparejar y conectar redes sociales (OAuth) se hacen
  * ahí. La puerta (src/lib/puerta-web.ts, /abrir) lleva a la dirección real del motor. En la PC, la misma ruta.
  */

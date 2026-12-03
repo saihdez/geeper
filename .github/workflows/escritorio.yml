@@ -130,8 +130,15 @@ jobs:
         run: |
           nuevo=$(basename dist-escritorio/*.exe)
           gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
-            | grep '\.exe$' | grep -vxF "$nuevo" \
+            | grep '\.exe$' | grep -vxF "$nuevo" | grep -vxF "Geeper-instalar-win-x64.exe" \
             | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
+      # La misma copia con un nombre fijo: es el botón «Descargar Geeper» de la web (src/lib/web.ts).
+      - name: Instalador con nombre fijo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist-escritorio/*.exe Geeper-instalar-win-x64.exe
+          gh release upload integracion Geeper-instalar-win-x64.exe --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
         if: always()
         env:
