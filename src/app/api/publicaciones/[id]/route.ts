@@ -2,6 +2,7 @@ import { z } from "zod";
 import { cancelar, relanzar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
 
 /**
  * reintentar: relanza el mismo trabajo (conserva el payload, así retoma la sesión de subida).
@@ -18,6 +19,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       if (!pub.trabajoId) throw new Error("La publicación no tiene trabajo asociado: publícala de nuevo");
       await relanzar(pub.trabajoId);
       const fila = await db.publicacion.update({ where: { id }, data: { estado: "pendiente", error: null } });
+      avisarCambioDeCampanas();
       return json({ publicacion: fila });
     }
 
@@ -30,6 +32,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     // Condicionado: si el worker la cerró entretanto (publicada o borrador), no se pisa.
     const r = await db.publicacion.updateMany({ where: { id, estado: { notIn: ["publicada", "borrador"] } }, data: { estado: "cancelada", error: "Cancelado por la persona" } });
     if (r.count !== 1) throw new Error("La publicación terminó mientras se cancelaba: ya está en la red");
+    avisarCambioDeCampanas();
     return json({ publicacion: await db.publicacion.findUniqueOrThrow({ where: { id } }) });
   });
 }

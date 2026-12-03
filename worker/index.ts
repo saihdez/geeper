@@ -8,6 +8,7 @@ import {
   CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
   recuperarAlArrancar, terminar, type Motor, type Payload, type TipoTrabajo,
 } from "@/lib/cola";
+import { cargarConfigDeArchivos } from "@/lib/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { enTrabajo } from "@/lib/proceso";
 import { cerrarHuerfanos } from "@/lib/procesos-largos";
@@ -176,6 +177,8 @@ async function main() {
     process.exit(1);
   }
   await prepararDb();
+  // Para avisar a la consola Dimerso cuando termina una publicación (sólo las GEEPER_CONSOLA_*).
+  if (cargarConfigDeArchivos().length) avisar("Consola Dimerso configurada: las publicaciones le avisan al terminar.");
   const r = await recuperarAlArrancar();
   avisar(`id ${workerId}. ${r.reinicio.hubo ? "REINICIO DETECTADO: " + r.reinicio.motivo : "Sin reinicio desde la última corrida"}.`);
   if (r.interrumpidos || r.reencolados) avisar(`Recuperación: ${r.interrumpidos} interrumpidos (esperan que los relances), ${r.reencolados} devueltos a la cola`);

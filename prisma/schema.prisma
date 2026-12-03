@@ -209,6 +209,8 @@ model Publicacion {
   urlExterna  String?
   error       String?
   trabajoId   String?
+  /// farol | booka | delfin | null: de qué producto de Dimerso es el video (calendario de la consola)
+  productoDimerso String?
   creado      DateTime  @default(now())
   actualizado DateTime  @updatedAt
   cuenta      Cuenta    @relation(fields: [cuentaId], references: [id])

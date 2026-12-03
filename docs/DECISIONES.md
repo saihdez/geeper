@@ -583,3 +583,7 @@ Pedido del dueño el 2026-12-03: la consola Dimerso lleva el control de las camp
 - **Números a mano.** Resultados y gasto los carga la persona desde el administrador de anuncios; nada de APIs de
   las redes (US$0, sin cuentas conectadas).
 - **Sin tablas nuevas:** el estado del último envío es un archivo en la carpeta de datos.
+- **Calendario de videos (2026-12-03):** el resumen lleva también las publicaciones en redes (90 días atrás y todas
+  las futuras). El producto de un video suelto se elige al publicar y queda en `Publicacion.productoDimerso`; si
+  falta, vale el de la campaña del video. El worker avisa al terminar una publicación con la misma lógica de envío
+  (importa `enviar.ts`; de `.env.local` lee sólo las `GEEPER_CONSOLA_*`).

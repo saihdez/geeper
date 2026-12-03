@@ -34,6 +34,7 @@ import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, preset
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
+import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
 import { publicarSubir } from "@/lib/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
 import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
@@ -583,16 +584,22 @@ async function renderEntregarEj(t: Trabajo, h: Herramientas): Promise<Salida> {
 }
 
 async function publicarSubirEj(t: Trabajo, h: Herramientas): Promise<Salida> {
-  const resultado = await publicarSubir(t.id, t.payload, {
-    log: h.log,
-    etapa: h.etapa,
-    signal: h.signal,
-    guardar: async (payload) => {
-      t.payload = payload;
-      await guardarPayload(t.id, payload);
-    },
-  });
-  return { resultado };
+  try {
+    const resultado = await publicarSubir(t.id, t.payload, {
+      log: h.log,
+      etapa: h.etapa,
+      signal: h.signal,
+      guardar: async (payload) => {
+        t.payload = payload;
+        await guardarPayload(t.id, payload);
+      },
+    });
+    return { resultado };
+  } finally {
+    // Publicada, fallida, cancelada o en espera: la consola Dimerso lo ve en su calendario. Se envía
+    // después, sin esperar (no frena ni rompe la publicación).
+    avisarCambioDeCampanas();
+  }
 }
 
 /** «Tus juegos de consola»: copia el disco subido y saca sus texturas y sonidos (CPU). */

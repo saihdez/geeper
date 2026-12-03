@@ -5,6 +5,9 @@
  * paso va, cuántas ideas y videos, la revisión, la prueba y el gasto. Del brief no sale nada más (ni
  * audiencia, ni oferta, ni afirmaciones, ni guiones): por eso el resumen se arma campo por campo y
  * nunca copiando objetos de la campaña.
+ *
+ * También van las publicaciones en redes (calendario de cada producto): título, red, cuenta visible,
+ * estado, fechas y enlace https. Nunca la descripción, los tokens, el id externo ni los errores.
  */
 import { OBJETIVOS, ubicacion } from "../anuncios/catalogo";
 import { DatosCampana, EstadoCampana, datosVacios } from "../anuncios/esquema";
@@ -12,7 +15,20 @@ import { leerPrueba } from "../anuncios/lectura";
 import { tamanoMuestra } from "../anuncios/muestra";
 import type { Revision } from "../anuncios/revision";
 import { siguientePaso } from "../anuncios/siguiente";
-import { MAXIMO_BYTES_RESUMEN, VERSION_CAMPANAS, resumenCampanas, type CampanaResumida, type ResumenCampanas } from "./campanas";
+import {
+  DIAS_PASADOS_CALENDARIO,
+  ESTADOS_PUBLICACION,
+  MAXIMO_BYTES_RESUMEN,
+  MAXIMO_PUBLICACIONES,
+  REDES,
+  VERSION_CAMPANAS,
+  resumenCampanas,
+  type CampanaResumida,
+  type PublicacionResumida,
+  type ResumenCampanas,
+} from "./campanas";
+import { ProductoDimerso } from "../anuncios/esquema";
+import type { Vinculo } from "./producto";
 
 /** Lo que el resumen necesita de cada fila de Campana. */
 export interface FilaCampana {
@@ -92,26 +108,127 @@ export function resumirCampana(fila: FilaCampana, revision: Revision): CampanaRe
   };
 }
 
-/**
- * El resumen completo, validado con el esquema del contrato. Si hay más de 500 campañas o el cuerpo
- * pasa del máximo, quedan las actualizadas más recientemente.
- */
-export function armarResumen(campanas: CampanaResumida[], ahora = new Date()): ResumenCampanas {
-  const orden = [...campanas].sort((a, b) => b.actualizado.localeCompare(a.actualizado)).slice(0, MAX_CAMPANAS);
-  let r: ResumenCampanas = { version: VERSION_CAMPANAS, origen: "geeper", generado: ahora.toISOString(), campanas: orden };
-  while (r.campanas.length && Buffer.byteLength(JSON.stringify(r)) > MAXIMO_BYTES_RESUMEN) r = { ...r, campanas: r.campanas.slice(0, -1) };
-  return resumenCampanas.parse(r);
+/** Lo que el resumen necesita de cada Publicacion (con su cuenta). */
+export interface FilaPublicacion {
+  id: string;
+  proyectoId: string;
+  titulo: string;
+  estado: string;
+  programada: Date | null;
+  urlExterna: string | null;
+  productoDimerso: string | null;
+  creado: Date;
+  actualizado: Date;
+  cuenta: { red: string; usuario: string; alias: string | null };
 }
 
-/** Lee todas las campañas de la base y arma el resumen. */
+const esRed = (r: string): r is PublicacionResumida["red"] => (REDES as readonly string[]).includes(r);
+const esEstado = (e: string): e is PublicacionResumida["estado"] => (ESTADOS_PUBLICACION as readonly string[]).includes(e);
+
+function urlHttps(u: string | null): string | null {
+  if (!u || u.length > 500) return null;
+  try {
+    return new URL(u).protocol === "https:" ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `publicada`: Geeper no guarda la hora exacta; la marca de «publicada» la pone el worker al terminar,
+ * así que se usa `actualizado`. Si estaba programada para más tarde (YouTube sube el video privado y la
+ * red lo publica a esa hora), todavía no salió: va null y el calendario usa `programada`.
+ */
+function fechaPublicada(p: FilaPublicacion): Date | null {
+  if (p.estado !== "publicada") return null;
+  if (p.programada && p.programada.getTime() > p.actualizado.getTime()) return null;
+  return p.actualizado;
+}
+
+/** Una publicación resumida, o null si su red o su estado no están en el contrato. */
+export function resumirPublicacion(p: FilaPublicacion, vinculos: Map<string, Vinculo>): PublicacionResumida | null {
+  if (!esRed(p.cuenta.red) || !esEstado(p.estado)) return null;
+  const v = vinculos.get(p.proyectoId);
+  const propio = ProductoDimerso.safeParse(p.productoDimerso);
+  const publicada = fechaPublicada(p);
+  return {
+    id: p.id,
+    producto: propio.success ? propio.data : (v?.producto ?? null),
+    campana: v?.campana ?? null,
+    titulo: corto(p.titulo, 150),
+    red: p.cuenta.red,
+    cuenta: corto(p.cuenta.alias?.trim() || p.cuenta.usuario, 80),
+    estado: p.estado,
+    creada: p.creado.toISOString(),
+    programada: p.programada?.toISOString() ?? null,
+    publicada: publicada?.toISOString() ?? null,
+    url: urlHttps(p.urlExterna),
+  };
+}
+
+/** La fecha con la que la publicación cae en el calendario (regla del contrato). */
+export function fechaDeCalendario(p: PublicacionResumida): string {
+  return p.publicada ?? p.programada ?? p.creada;
+}
+
+/**
+ * Las de los últimos 90 días y todas las futuras. Si son más de 2000, quedan las más cercanas a hoy.
+ * Devueltas de la más cercana a la más lejana (así se recorta por el final si el cuerpo es grande).
+ */
+export function publicacionesDelCalendario(filas: FilaPublicacion[], vinculos: Map<string, Vinculo>, ahora = new Date()): PublicacionResumida[] {
+  const desde = ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000;
+  const distancia = (p: PublicacionResumida) => Math.abs(Date.parse(fechaDeCalendario(p)) - ahora.getTime());
+  return filas
+    .map((f) => resumirPublicacion(f, vinculos))
+    .filter((p): p is PublicacionResumida => p !== null && Date.parse(fechaDeCalendario(p)) >= desde)
+    .sort((a, b) => distancia(a) - distancia(b))
+    .slice(0, MAXIMO_PUBLICACIONES);
+}
+
+const bytes = (x: unknown) => Buffer.byteLength(JSON.stringify(x));
+
+/** Cuántos elementos de la lista caben en `libres` bytes (cada uno más su coma). */
+function cuantosCaben(lista: unknown[], libres: number): number {
+  let usado = 0;
+  for (let i = 0; i < lista.length; i++) {
+    usado += bytes(lista[i]) + 1;
+    if (usado > libres) return i;
+  }
+  return lista.length;
+}
+
+/**
+ * El resumen completo, validado con el esquema del contrato. Si no cabe en el máximo, primero se dejan
+ * fuera las publicaciones más lejanas a hoy y después las campañas actualizadas hace más tiempo.
+ * `publicaciones` llega ordenada de la más cercana a la más lejana; sale ordenada por fecha.
+ */
+export function armarResumen(campanas: CampanaResumida[], publicaciones: PublicacionResumida[] = [], ahora = new Date()): ResumenCampanas {
+  let cs = [...campanas].sort((a, b) => b.actualizado.localeCompare(a.actualizado)).slice(0, MAX_CAMPANAS);
+  let ps = publicaciones.slice(0, MAXIMO_PUBLICACIONES);
+  const base = bytes({ version: VERSION_CAMPANAS, origen: "geeper", generado: ahora.toISOString(), campanas: [], publicaciones: [] });
+  const libres = MAXIMO_BYTES_RESUMEN - base;
+  cs = cs.slice(0, cuantosCaben(cs, libres));
+  const usadoCampanas = cs.reduce((n, c) => n + bytes(c) + 1, 0);
+  ps = ps.slice(0, cuantosCaben(ps, libres - usadoCampanas));
+  ps.sort((a, b) => fechaDeCalendario(a).localeCompare(fechaDeCalendario(b)));
+  return resumenCampanas.parse({ version: VERSION_CAMPANAS, origen: "geeper", generado: ahora.toISOString(), campanas: cs, publicaciones: ps });
+}
+
+/** Lee todas las campañas y las publicaciones del calendario de la base y arma el resumen. */
 export async function resumenDesdeLaBase(ahora = new Date()): Promise<ResumenCampanas> {
-  const [{ db }, { revisionDe }] = await Promise.all([import("../db"), import("../anuncios/servicio")]);
-  const filas = await db.campana.findMany({ orderBy: [{ actualizado: "desc" }], take: MAX_CAMPANAS });
+  const [{ db }, { revisionDe }, { vinculosDeProyectos }] = await Promise.all([import("../db"), import("../anuncios/servicio"), import("./producto")]);
+  const filas = await db.campana.findMany({ orderBy: [{ actualizado: "desc" }] });
   const campanas: CampanaResumida[] = [];
-  for (const f of filas) {
+  for (const f of filas.slice(0, MAX_CAMPANAS)) {
     const d = DatosCampana.safeParse(f.datos);
     const revision = await revisionDe(d.success ? d.data : datosVacios());
     campanas.push(resumirCampana(f, revision));
   }
-  return armarResumen(campanas, ahora);
+  const desde = new Date(ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000);
+  // `actualizado` ≥ `creado` y ≥ la fecha de publicada: con eso y `programada` alcanza para la ventana.
+  const pubs = await db.publicacion.findMany({
+    where: { OR: [{ actualizado: { gte: desde } }, { programada: { gte: desde } }] },
+    select: { id: true, proyectoId: true, titulo: true, estado: true, programada: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true, cuenta: { select: { red: true, usuario: true, alias: true } } },
+  });
+  return armarResumen(campanas, publicacionesDelCalendario(pubs, vinculosDeProyectos(filas), ahora), ahora);
 }

@@ -8,10 +8,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { DatosCampana } from "@/lib/anuncios/esquema";
 import { revisar } from "@/lib/anuncios/revision";
-import { ACTOR_GEEPER, RUTA_CAMPANAS, audienciaDeConsola, resumenCampanas } from "@/lib/consola-dimerso/campanas";
-import { configuracionConsola, enviarResumen, leerEstado, rutaEstado } from "@/lib/consola-dimerso/enviar";
+import { ACTOR_GEEPER, MAXIMO_BYTES_RESUMEN, RUTA_CAMPANAS, audienciaDeConsola, resumenCampanas } from "@/lib/consola-dimerso/campanas";
+import { cargarConfigDeArchivos, configuracionConsola, enviarResumen, leerEstado, rutaEstado } from "@/lib/consola-dimerso/enviar";
 import { firmarPedido, nonceEnMemoria, verificarPedido } from "@/lib/consola-dimerso/firma";
-import { armarResumen, gastoEnCentesimas, resumirCampana, type FilaCampana } from "@/lib/consola-dimerso/resumen";
+import { vinculosDeProyectos } from "@/lib/consola-dimerso/producto";
+import { armarResumen, gastoEnCentesimas, publicacionesDelCalendario, resumirCampana, type FilaCampana, type FilaPublicacion } from "@/lib/consola-dimerso/resumen";
 
 const SECRETO = "s".repeat(40);
 const AUDIENCIA = audienciaDeConsola("local");
@@ -29,9 +30,9 @@ function resumir(f: FilaCampana) {
 describe("copia del contrato", () => {
   const consola = path.join(os.homedir(), "dev", "dimerso", "platform", "consola");
   const hay = fs.existsSync(path.join(consola, ".git"));
-  it.skipIf(!hay)("firma.ts y campanas.ts son iguales a los de la consola en d07a42f (salvo la cabecera)", () => {
+  it.skipIf(!hay)("firma.ts y campanas.ts son iguales a los de la consola en 87b0711 (salvo la cabecera)", () => {
     for (const f of ["firma", "campanas"]) {
-      const original = execFileSync("git", ["-C", consola, "show", `d07a42f:packages/contrato/src/${f}.ts`], { encoding: "utf8" });
+      const original = execFileSync("git", ["-C", consola, "show", `87b0711:packages/contrato/src/${f}.ts`], { encoding: "utf8" });
       const copia = fs.readFileSync(path.join(__dirname, "..", "src", "lib", "consola-dimerso", `${f}.ts`), "utf8");
       expect(copia.split("\n").slice(4).join("\n")).toBe(original);
     }
@@ -51,7 +52,7 @@ describe("resumen de campañas", () => {
     const c = resumir(fila("vieja1", vieja));
     expect(c.producto).toBeNull();
     expect(c.gasto).toBeNull();
-    expect(() => armarResumen([c], AHORA)).not.toThrow();
+    expect(() => armarResumen([c], [], AHORA)).not.toThrow();
   });
 
   it("arma el resumen con lo que el contrato pide y lo valida", () => {
@@ -78,7 +79,7 @@ describe("resumen de campañas", () => {
       { nombre: "Tres minutos tuyos", control: true, unidades: 24000, conversiones: 288 },
       { nombre: "¿Sabe a nada?", control: false, unidades: 24000, conversiones: 372 },
     ]);
-    const r = armarResumen([c, resumir(fila("otra", {}))], AHORA);
+    const r = armarResumen([c, resumir(fila("otra", {}))], [], AHORA);
     expect(r.version).toBe(1);
     expect(r.origen).toBe("geeper");
     expect(r.generado).toBe(AHORA.toISOString());
@@ -103,7 +104,7 @@ describe("resumen de campañas", () => {
     d.prueba.hipotesis = "HIPOTESIS-PRIVADA-11";
     d.prueba.guardarrailes = "GUARDARRAIL-PRIVADO-12";
     d.prueba.decision = "DECISION-PRIVADA-13";
-    const texto = JSON.stringify(armarResumen([resumir(fila("fuga", d))], AHORA));
+    const texto = JSON.stringify(armarResumen([resumir(fila("fuga", d))], [], AHORA));
     for (const marca of ["PRIVAD", "privado-5"]) expect(texto).not.toContain(marca);
     expect(texto).not.toContain("af-tueste");
   });
@@ -148,13 +149,100 @@ describe("resumen de campañas", () => {
     expect(c.estado).toBe("borrador");
     expect(c.prueba.variantes).toHaveLength(10);
     expect(c.prueba.variantes[0]!.unidades).toBe(1_000_000_000);
-    expect(resumenCampanas.safeParse(armarResumen([c], AHORA)).success).toBe(true);
+    expect(resumenCampanas.safeParse(armarResumen([c], [], AHORA)).success).toBe(true);
+  });
+});
+
+describe("publicaciones del calendario", () => {
+  const DIA = 86_400_000;
+  const hace = (dias: number) => new Date(AHORA.getTime() - dias * DIA);
+  function pub(id: string, extra: Partial<FilaPublicacion> = {}): FilaPublicacion {
+    return {
+      id, proyectoId: "proy-suelto", titulo: `Video ${id}`, estado: "pendiente", programada: null, urlExterna: null, productoDimerso: null,
+      creado: hace(1), actualizado: hace(1), cuenta: { red: "youtube", usuario: "@canal", alias: null }, ...extra,
+    };
+  }
+  const conCampana = () => {
+    const d = datosEjemplo();
+    d.brief.productoDimerso = "farol";
+    d.conceptos[0]!.proyectoId = "proy-campana";
+    return vinculosDeProyectos([{ id: "camp1", datos: d, actualizado: hace(2) }]);
+  };
+
+  it("el producto sale de la publicación o, si no tiene, de la campaña del video", () => {
+    const ps = publicacionesDelCalendario([
+      pub("a", { proyectoId: "proy-campana" }),
+      pub("b", { proyectoId: "proy-campana", productoDimerso: "delfin" }),
+      pub("c"),
+      pub("d", { productoDimerso: "inventado" }),
+    ], conCampana(), AHORA);
+    const por = Object.fromEntries(ps.map((p) => [p.id, p]));
+    expect(por.a).toMatchObject({ producto: "farol", campana: "camp1" });
+    expect(por.b).toMatchObject({ producto: "delfin", campana: "camp1" });
+    expect(por.c).toMatchObject({ producto: null, campana: null });
+    expect(por.d).toMatchObject({ producto: null });
+  });
+
+  it("últimos 90 días y todas las futuras; fecha = publicada, programada o creada", () => {
+    const ps = publicacionesDelCalendario([
+      pub("vieja", { estado: "publicada", creado: hace(120), actualizado: hace(100) }),
+      pub("reciente", { estado: "publicada", creado: hace(95), actualizado: hace(80) }),
+      pub("futura", { programada: new Date(AHORA.getTime() + 400 * DIA), creado: hace(200), actualizado: hace(200) }),
+      pub("programada-subida", { estado: "publicada", programada: new Date(AHORA.getTime() + 3 * DIA), actualizado: hace(1) }),
+      pub("sin-hora", { creado: hace(91), actualizado: hace(91) }),
+    ], new Map(), AHORA);
+    expect(ps.map((p) => p.id).sort()).toEqual(["futura", "programada-subida", "reciente"]);
+    const subida = ps.find((p) => p.id === "programada-subida")!;
+    expect(subida.publicada).toBeNull(); // todavía no salió: el calendario usa la hora programada
+    expect(ps.find((p) => p.id === "reciente")!.publicada).toBe(hace(80).toISOString());
+  });
+
+  it("sólo enlaces https; cuenta = alias o usuario; nada de tokens, id externo, descripción ni errores", () => {
+    const filas = [
+      pub("h", { urlExterna: "https://youtu.be/abc", cuenta: { red: "youtube", usuario: "@canal", alias: "Canal de Farol" } }),
+      pub("i", { urlExterna: "http://inseguro.example/v", cuenta: { red: "tiktok", usuario: "@farol", alias: null } }),
+      pub("j", { urlExterna: "javascript:alert(1)" }),
+    ];
+    // Lo que trae la fila de la base además de lo que el resumen lee: no tiene que salir nada de esto.
+    const conDeMas = filas.map((f) => ({ ...f, descripcion: "DESCRIPCION-PRIVADA", idExterno: "EXTERNO-PRIVADO", error: "ERROR-PRIVADO", cuenta: { ...f.cuenta, externoId: "CANAL-PRIVADO", accessToken: "TOKEN-PRIVADO" } }));
+    const ps = publicacionesDelCalendario(conDeMas, new Map(), AHORA);
+    const por = Object.fromEntries(ps.map((p) => [p.id, p]));
+    expect(por.h).toMatchObject({ url: "https://youtu.be/abc", cuenta: "Canal de Farol", red: "youtube" });
+    expect(por.i).toMatchObject({ url: null, cuenta: "@farol", red: "tiktok" });
+    expect(por.j!.url).toBeNull();
+    const texto = JSON.stringify(armarResumen([], ps, AHORA));
+    expect(texto).not.toContain("PRIVAD");
+    expect(resumenCampanas.safeParse(JSON.parse(texto)).success).toBe(true);
+  });
+
+  it("descarta redes o estados que el contrato no conoce", () => {
+    const ps = publicacionesDelCalendario([pub("x", { cuenta: { red: "linkedin", usuario: "u", alias: null } }), pub("y", { estado: "rara" })], new Map(), AHORA);
+    expect(ps).toEqual([]);
+  });
+
+  it("si son muchas, quedan las más cercanas a hoy y el cuerpo cabe en el máximo", () => {
+    const filas = Array.from({ length: 2600 }, (_, i) => pub(`p${i}`, { titulo: "t".repeat(150), programada: new Date(AHORA.getTime() + (i + 1) * 3_600_000), cuenta: { red: "instagram", usuario: "u".repeat(80), alias: null }, urlExterna: `https://example.com/${"v".repeat(470)}` }));
+    const ps = publicacionesDelCalendario(filas, new Map(), AHORA);
+    expect(ps).toHaveLength(2000);
+    expect(ps[0]!.id).toBe("p0");
+    expect(armarResumen([], ps, AHORA).publicaciones).toHaveLength(2000); // 2 MiB alcanzan para las 2000
+    // Con 500 campañas grandes ya no caben todas: se dejan fuera las publicaciones más lejanas.
+    const grande = resumir(fila("g", datosEjemplo()));
+    const campanas = Array.from({ length: 500 }, (_, i) => ({ ...grande, id: `g${i}`, nombre: "n".repeat(120), marca: "m".repeat(120), siguientePaso: "s".repeat(200), prueba: { ...grande.prueba, veredicto: "v".repeat(300), metrica: "x".repeat(120) } }));
+    const r = armarResumen(campanas, ps, AHORA);
+    expect(Buffer.byteLength(JSON.stringify(r))).toBeLessThanOrEqual(MAXIMO_BYTES_RESUMEN);
+    expect(r.campanas).toHaveLength(500);
+    expect(r.publicaciones.length).toBeLessThan(2000);
+    expect(r.publicaciones.length).toBeGreaterThan(0);
+    expect(r.publicaciones[0]!.id).toBe("p0"); // las que quedan son las más cercanas, en orden de fecha
+    const fechas = r.publicaciones.map((p) => p.programada!);
+    expect([...fechas].sort()).toEqual(fechas);
   });
 });
 
 describe("firma", () => {
   it("lo que firma Geeper lo verifica la consola", async () => {
-    const cuerpo = JSON.stringify(armarResumen([], AHORA));
+    const cuerpo = JSON.stringify(armarResumen([], [], AHORA));
     const cabeceras = firmarPedido({
       metodo: "PUT", audiencia: AUDIENCIA, ruta: RUTA_CAMPANAS, cuerpo, actor: ACTOR_GEEPER,
       motivo: { codigo: "sincronizacion", texto: "Resumen de campañas de Geeper" }, idempotencia: "a".repeat(24),
@@ -191,6 +279,17 @@ describe("configuración", () => {
     ["audiencia rara", { GEEPER_CONSOLA_AUDIENCIA: "Consola" }],
   ])("%s: no configurada", (_n, cambio) => {
     expect(configuracionConsola({ ...env, ...cambio })).toBeNull();
+  });
+});
+
+describe("configuración del worker", () => {
+  it("de .env.local toma sólo las GEEPER_CONSOLA_* que no están ya en el entorno", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-env-"));
+    fs.writeFileSync(path.join(dir, ".env.local"), "GEEPER_CONSOLA_URL=http://127.0.0.1:3400\nGEEPER_CONSOLA_LLAVE=k9\nGEEPER_DATA=/otro\nOTRA=1\n");
+    const env: Record<string, string | undefined> = { GEEPER_CONSOLA_LLAVE: "k1" };
+    expect(cargarConfigDeArchivos(dir, env)).toEqual(["GEEPER_CONSOLA_URL"]);
+    expect(env).toEqual({ GEEPER_CONSOLA_LLAVE: "k1", GEEPER_CONSOLA_URL: "http://127.0.0.1:3400" });
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
 
@@ -250,7 +349,7 @@ describe("envío", () => {
   });
 
   const env = () => ({ GEEPER_CONSOLA_URL: url, GEEPER_CONSOLA_AUDIENCIA: AUDIENCIA, GEEPER_CONSOLA_SECRETO: SECRETO });
-  const resumen = () => armarResumen([resumir(fila("cm1", datosEjemplo()))], new Date());
+  const resumen = () => armarResumen([resumir(fila("cm1", datosEjemplo()))], [], new Date());
 
   it("204: la consola verifica la firma y el cuerpo, y queda «enviado»", async () => {
     responder = { status: 204 };

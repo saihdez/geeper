@@ -9,8 +9,10 @@
  * - El resultado del último envío queda en `consola-dimerso.json`, en la carpeta de datos.
  */
 import { randomBytes } from "node:crypto";
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { parseEnv } from "node:util";
 import { dirDatos } from "../rutas";
 import { ACTOR_GEEPER, MOTIVO_SINCRONIZACION, RUTA_CAMPANAS, type ResumenCampanas } from "./campanas";
 import { firmarPedido, secretoUsable, type Secreto } from "./firma";
@@ -53,6 +55,29 @@ export function configuracionConsola(env: Entorno = process.env): ConfigConsola 
   }
   if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password || url.search || url.hash) return null;
   return { url, audiencia, secreto: { id: llave, valor } };
+}
+
+/**
+ * El worker no carga `.env.local` (eso lo hace Next en la web). Para que también avise a la consola
+ * cuando una publicación termina, toma de `.env.local` y `.env` sólo las `GEEPER_CONSOLA_*` que no
+ * estén ya en el entorno. Nada más del archivo pasa al proceso. Devuelve los nombres que cargó.
+ */
+export function cargarConfigDeArchivos(dir = process.cwd(), env: Entorno = process.env): string[] {
+  const cargadas: string[] = [];
+  for (const nombre of [".env.local", ".env"]) {
+    let texto: string;
+    try {
+      texto = fsSync.readFileSync(path.join(dir, nombre), "utf8");
+    } catch {
+      continue;
+    }
+    for (const [k, v] of Object.entries(parseEnv(texto))) {
+      if (!k.startsWith("GEEPER_CONSOLA_") || env[k] !== undefined) continue;
+      env[k] = v;
+      cargadas.push(k);
+    }
+  }
+  return cargadas;
 }
 
 export function rutaEstado(): string {

@@ -1,5 +1,5 @@
 // Copia verificada del contrato de la consola Dimerso: ~/dev/dimerso/platform/consola,
-// packages/contrato/src/firma.ts en el commit d07a42f. No la edites aquí: cambia el original y vuelve a
+// packages/contrato/src/firma.ts en el commit 87b0711. No la edites aquí: cambia el original y vuelve a
 // copiarlo tal cual. tests/consola-dimerso.test.ts comprueba que firma y esquema siguen funcionando.
 
 /**

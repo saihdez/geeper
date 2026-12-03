@@ -1,5 +1,5 @@
 // Copia verificada del contrato de la consola Dimerso: ~/dev/dimerso/platform/consola,
-// packages/contrato/src/campanas.ts en el commit d07a42f. No la edites aquí: cambia el original y vuelve a
+// packages/contrato/src/campanas.ts en el commit 87b0711. No la edites aquí: cambia el original y vuelve a
 // copiarlo tal cual. tests/consola-dimerso.test.ts comprueba que firma y esquema siguen funcionando.
 
 /**
@@ -12,8 +12,14 @@
  *   sueltas). Audiencia `consola:<ambiente>`, actor {@link ACTOR_GEEPER}, motivo
  *   {@link MOTIVO_SINCRONIZACION} e Idempotency-Key como en toda escritura.
  * - La consola guarda sólo el último. Si llega uno con `generado` anterior o igual al guardado,
- *   responde 409 `version_conflict` y no cambia nada (dos envíos cruzados no pisan el más nuevo).
- * - Respuesta correcta: 204 sin cuerpo. Cuerpo de más de {@link MAXIMO_BYTES_RESUMEN}: 413.
+ *   responde 409 `version_conflict` con `versionActual` = el `generado` guardado, y no cambia nada
+ *   (dos envíos cruzados no pisan el más nuevo). Reenviar el mismo resumen también da 409: para
+ *   Geeper significa «la consola ya lo tiene».
+ * - Un `generado` más de {@link MAXIMO_ADELANTO_SEGUNDOS} en el futuro de la consola se rechaza con
+ *   400 `invalid_request`: si no, un reloj adelantado bloquearía los resúmenes siguientes.
+ * - Respuesta correcta: 204 sin cuerpo. Cuerpo de más de {@link MAXIMO_BYTES_RESUMEN}: 413
+ *   `payload_too_large`. Otro método: 405. Sin secreto configurado o con cualquier fallo antes de
+ *   una firma válida (también un actor que no es {@link ACTOR_GEEPER}): 401 `invalid_signature`.
  * - Sólo viajan nombres, conteos y resultados. Nunca el brief (audiencia, oferta, afirmaciones),
  *   los guiones ni archivos: la consola no los necesita para llevar el control.
  * - Escrituras estrictas: un campo desconocido se rechaza con 400 `invalid_request`.
@@ -23,7 +29,9 @@ import { z } from "zod";
 
 export const VERSION_CAMPANAS = 1;
 export const RUTA_CAMPANAS = "/api/campaigns/v1/snapshot";
-export const MAXIMO_BYTES_RESUMEN = 512 * 1024;
+/** 500 campañas y 2000 publicaciones con textos al máximo caben con holgura. */
+export const MAXIMO_BYTES_RESUMEN = 2 * 1024 * 1024;
+export const MAXIMO_ADELANTO_SEGUNDOS = 300;
 export const ACTOR_GEEPER = { id: "geeper", correo: "estudio@geeper.invalid" } as const;
 export const MOTIVO_SINCRONIZACION = { codigo: "sincronizacion", texto: "Resumen de campañas de Geeper" } as const;
 
@@ -87,15 +95,60 @@ export const campanaResumida = z.strictObject({
 });
 export type CampanaResumida = z.infer<typeof campanaResumida>;
 
+export const REDES = ["youtube", "tiktok", "instagram", "facebook"] as const;
+
+/** Estados de una publicación en Geeper (`Publicacion.estado`). */
+export const ESTADOS_PUBLICACION = [
+  "pendiente",
+  "subiendo",
+  "procesando",
+  "publicada",
+  "borrador",
+  "fallida",
+  "cancelada",
+] as const;
+
+/** Cuántos días hacia atrás manda Geeper publicaciones ya hechas; las futuras van todas. */
+export const DIAS_PASADOS_CALENDARIO = 90;
+export const MAXIMO_PUBLICACIONES = 2000;
+
+/**
+ * Un video programado o publicado en una red, para el calendario de cada producto. Va en el
+ * calendario el día de `publicada` si existe; si no, el de `programada`. Sin ninguna de las dos
+ * (pendiente sin hora) va a la lista «Sin fecha», que muestra `creada`.
+ */
+export const publicacionResumida = z.strictObject({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  /** Slug del producto de Dimerso o null. */
+  producto: slug.nullable(),
+  /** Id de la campaña si el video salió de una; null si es un video suelto. */
+  campana: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullable(),
+  titulo: z.string().max(150),
+  red: z.enum(REDES),
+  /** @handle o alias visible de la cuenta, nunca su id ni sus tokens. */
+  cuenta: z.string().max(80),
+  estado: z.enum(ESTADOS_PUBLICACION),
+  creada: fecha,
+  programada: fecha.nullable(),
+  publicada: fecha.nullable(),
+  /** Enlace público al video, sólo https. */
+  url: z.url({ protocol: /^https$/ }).max(500).nullable(),
+});
+export type PublicacionResumida = z.infer<typeof publicacionResumida>;
+
 export const resumenCampanas = z
   .strictObject({
     version: z.literal(VERSION_CAMPANAS),
     origen: z.literal("geeper"),
     generado: fecha,
     campanas: z.array(campanaResumida).max(500),
+    /** Publicaciones de los últimos {@link DIAS_PASADOS_CALENDARIO} días y todas las futuras. */
+    publicaciones: z.array(publicacionResumida).max(MAXIMO_PUBLICACIONES).default([]),
   })
   .superRefine((r, ctx) => {
     const ids = r.campanas.map((c) => c.id);
     if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", message: "Hay campañas con el mismo id" });
+    const pubs = r.publicaciones.map((p) => p.id);
+    if (new Set(pubs).size !== pubs.length) ctx.addIssue({ code: "custom", message: "Hay publicaciones con el mismo id" });
   });
 export type ResumenCampanas = z.infer<typeof resumenCampanas>;
