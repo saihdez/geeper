@@ -100,8 +100,9 @@ jobs:
   # cada build). Las releases no cuentan en el espacio de artefactos (500 MB en la cuenta gratis, se
   # llenaba con dos instaladores): el artefacto de paso se borra apenas se publica. Así lo baja la
   # instalación de la PC del dueño.
+  # Publica lo que se haya armado: si un sistema falla (o GitHub no tiene una Mac libre), el otro igual sale.
   integracion:
-    if: startsWith(github.ref, 'refs/heads/integracion/')
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/integracion/') }}
     needs: instalador
     runs-on: ubuntu-latest
     permissions:
@@ -131,18 +132,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          nuevos=$(cd dist-escritorio && ls *.exe *.dmg)
-          gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
-            | grep -E '\.(exe|dmg)$' | grep -vxF "$nuevos" | grep -vE '^Geeper-instalar-' \
-            | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
+          # Sólo los del sistema que se armó ahora: si la Mac falló, el .dmg anterior se queda.
+          for ext in exe dmg; do
+            nuevo=$(cd dist-escritorio && ls *."$ext" 2>/dev/null) || continue
+            gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
+              | grep "\.$ext\$" | grep -vxF "$nuevo" | grep -v '^Geeper-instalar-' \
+              | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
+          done
       # La misma copia con un nombre fijo: es el botón «Descargar Geeper» de la web (src/lib/web.ts).
       - name: Instalador con nombre fijo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp dist-escritorio/*.exe Geeper-instalar-win-x64.exe
-          cp dist-escritorio/*.dmg Geeper-instalar-mac-arm64.dmg
-          gh release upload integracion Geeper-instalar-win-x64.exe Geeper-instalar-mac-arm64.dmg --clobber -R "${{ github.repository }}"
+          fijos=()
+          for f in dist-escritorio/*.exe; do [ -e "$f" ] && cp "$f" Geeper-instalar-win-x64.exe && fijos+=(Geeper-instalar-win-x64.exe); done
+          for f in dist-escritorio/*.dmg; do [ -e "$f" ] && cp "$f" Geeper-instalar-mac-arm64.dmg && fijos+=(Geeper-instalar-mac-arm64.dmg); done
+          [ ${#fijos[@]} -gt 0 ] || { echo "No se armó ningún instalador"; exit 1; }
+          gh release upload integracion "${fijos[@]}" --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
         if: always()
         env:
