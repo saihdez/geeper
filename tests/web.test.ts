@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claveDelFragmento, pasoTrasEstado } from "@/components/motor-web";
 import { autorizado, cabecerasHaciaMotor, cabecerasHaciaWeb, decidir, estadoClave, nuevaClave, olvidarClave } from "@/lib/puerta-web";
-import { MARCADOR, paramsWeb, ruta, valorDeRuta } from "@/lib/web";
+import { INSTALADOR_MAC, INSTALADOR_WINDOWS, MARCADOR, paramsWeb, ruta, sistemaDelNavegador, valorDeRuta } from "@/lib/web";
 import { armarServiceWorker, dinamicasDe, manifiesto, pagina404 } from "../scripts/web/piezas";
 
 describe("rutas de la web", () => {
@@ -123,5 +123,21 @@ describe("la web con el motor", () => {
     expect(claveDelFragmento(`#vincular=${c}`)).toBe(c);
     expect(claveDelFragmento("#otra=1")).toBeNull();
     expect(claveDelFragmento("#vincular=<script>")).toBeNull();
+  });
+});
+
+describe("instaladores en la web", () => {
+  it("reconoce Windows y Mac por lo que dice el navegador", () => {
+    expect(sistemaDelNavegador("Win32", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/140")).toBe("windows");
+    expect(sistemaDelNavegador("Windows", "")).toBe("windows");
+    expect(sistemaDelNavegador("MacIntel", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe("mac");
+    expect(sistemaDelNavegador("macOS", "")).toBe("mac");
+    expect(sistemaDelNavegador("iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe("otro");
+    expect(sistemaDelNavegador("Linux armv8l", "Mozilla/5.0 (Linux; Android 15)")).toBe("otro");
+    expect(sistemaDelNavegador("Linux x86_64", "Mozilla/5.0 (X11; Linux x86_64)")).toBe("otro");
+  });
+  it("los instaladores tienen el nombre fijo que sube el CI", () => {
+    const flujo = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "escritorio.yml"), "utf8");
+    for (const url of [INSTALADOR_WINDOWS, INSTALADOR_MAC]) expect(flujo).toContain(path.basename(url));
   });
 });

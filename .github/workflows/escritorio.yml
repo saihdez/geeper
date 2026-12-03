@@ -2,9 +2,9 @@
 # máquina: Windows (.exe NSIS) y macOS Apple Silicon (.dmg). A mano desde la pestaña Actions, o al subir
 # una etiqueta v* (entonces también crea la release con los instaladores).
 #
-# Para gastar poco (repo privado: los minutos de macOS cuentan 10 veces): en las ramas de integración
-# sólo Windows (la PC del dueño); macOS en las etiquetas y a mano. Un push nuevo cancela el build que
-# estaba corriendo en la misma rama, y los cambios que sólo tocan documentación no arman nada.
+# El repo es público, así que los minutos de Actions (también los de macOS) no cuestan: las ramas de
+# integración arman Windows y macOS, y la web los ofrece para descargar. Un push nuevo cancela el build
+# que estaba corriendo en la misma rama, y los cambios que sólo tocan documentación no arman nada.
 name: Escritorio
 
 on:
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ startsWith(github.ref, 'refs/heads/integracion/') && fromJSON('["windows-2022"]') || fromJSON('["windows-2022","macos-15"]') }}
+        os: ["windows-2022", "macos-15"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -71,9 +71,10 @@ jobs:
       - if: startsWith(github.ref, 'refs/heads/integracion/')
         uses: actions/upload-artifact@v4
         with:
-          name: integracion-${{ github.run_id }}
+          name: integracion-${{ github.run_id }}-${{ matrix.os }}
           path: |
             dist-escritorio/*.exe
+            dist-escritorio/*.dmg
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
           if-no-files-found: error
@@ -109,7 +110,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: integracion-${{ github.run_id }}
+          pattern: integracion-${{ github.run_id }}-*
+          merge-multiple: true
           path: dist-escritorio
       - uses: softprops/action-gh-release@v2
         with:
@@ -120,6 +122,7 @@ jobs:
           body: "Commit ${{ github.sha }} de ${{ github.ref_name }}. Se reemplaza en cada build; la app instalada se actualiza sola desde aquí."
           files: |
             dist-escritorio/*.exe
+            dist-escritorio/*.dmg
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
       # Cada build tiene otro nombre (lleva su versión): se borran los instaladores viejos (~300 MB cada uno).
@@ -128,9 +131,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          nuevo=$(basename dist-escritorio/*.exe)
+          nuevos=$(cd dist-escritorio && ls *.exe *.dmg)
           gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
-            | grep '\.exe$' | grep -vxF "$nuevo" | grep -vxF "Geeper-instalar-win-x64.exe" \
+            | grep -E '\.(exe|dmg)$' | grep -vxF "$nuevos" | grep -vE '^Geeper-instalar-' \
             | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
       # La misma copia con un nombre fijo: es el botón «Descargar Geeper» de la web (src/lib/web.ts).
       - name: Instalador con nombre fijo
@@ -138,7 +141,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp dist-escritorio/*.exe Geeper-instalar-win-x64.exe
-          gh release upload integracion Geeper-instalar-win-x64.exe --clobber -R "${{ github.repository }}"
+          cp dist-escritorio/*.dmg Geeper-instalar-mac-arm64.dmg
+          gh release upload integracion Geeper-instalar-win-x64.exe Geeper-instalar-mac-arm64.dmg --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
         if: always()
         env:
