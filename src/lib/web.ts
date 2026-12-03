@@ -1,15 +1,15 @@
 /**
- * Geeper en la web (docs/WEB.md): la misma interfaz publicada como sitio estático (GitHub Pages) que usa el
+ * Geeper en la web (docs/WEB.md): la misma interfaz publicada como sitio estático (app.geeper.dimerso.com) que usa el
  * motor de la PC. Este módulo sirve en los dos lados (servidor y navegador) y no importa nada de Node.
  *
  * - `ES_WEB`: este build es el de la web (GEEPER_WEB=1 en next.config.ts lo deja en NEXT_PUBLIC_GEEPER_WEB).
  * - `ruta()`: las navegaciones a la API, a las apps Craft o a otra página que no pasan por <Link> llevan el
- *   prefijo de la web («/geeper»). Los fetch a /api no lo necesitan: el service worker los atiende igual.
+ *   prefijo de la web (GEEPER_WEB_BASE; vacío en app.geeper.dimerso.com). Los fetch a /api no lo necesitan: el service worker los atiende igual.
  * - Las páginas con una parte variable (/proyectos/[id]) se exportan una sola vez con MARCADOR en su lugar;
  *   el service worker sirve esa página para cualquier valor y el componente lee el real de la dirección.
  */
 export const ES_WEB = process.env.NEXT_PUBLIC_GEEPER_WEB === "1";
-export const BASE_WEB = ES_WEB ? (process.env.NEXT_PUBLIC_GEEPER_WEB_BASE ?? "/geeper") : "";
+export const BASE_WEB = ES_WEB ? (process.env.NEXT_PUBLIC_GEEPER_WEB_BASE ?? "") : "";
 export const MARCADOR = "_";
 
 /** Puerta del motor para la web (src/lib/puerta-web.ts): sólo atiende a la web, con su clave. */

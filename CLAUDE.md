@@ -89,7 +89,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Usar un modelo o revisar su licencia | `MODELOS.md` y `docs/PRODUCTO.md` §9 |
 | Traer algo de otro repo (storytold, ComfyUI, Wan2GP…) | `docs/HEREDADO.md`, sólo la sección de ese repo; `docs/fuentes.json` |
 | La app de escritorio o los instaladores | `docs/ESCRITORIO.md` |
-| Geeper en la web (GitHub Pages + el motor de la PC, sin internet) | `docs/WEB.md` |
+| Geeper en la web (app.geeper.dimerso.com en Vercel + el motor de la PC, sin internet) | `docs/WEB.md` |
 | Publicar en redes | `docs/PUBLICAR.md` y `docs/TRAMITES.md` |
 | Anuncios | `docs/ANUNCIOS.md` |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |

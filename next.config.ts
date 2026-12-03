@@ -12,17 +12,17 @@ const config: NextConfig = {
   // App de escritorio (scripts/escritorio/empaquetar.ts): servidor autocontenido para que lo arranque Electron.
   // Carpeta propia para no pisar el .next del servidor que esté corriendo.
   ...(process.env.GEEPER_STANDALONE === "1" ? { output: "standalone" as const, distDir: ".next-escritorio" } : {}),
-  // Geeper en la web (docs/WEB.md): sólo la interfaz, como sitio estático para GitHub Pages. Sin las rutas de
+  // Geeper en la web (docs/WEB.md): sólo la interfaz, como sitio estático para Vercel (app.geeper.dimerso.com). Sin las rutas de
   // la API ni el proxy (son .ts; aquí sólo cuentan los .tsx): esos los atiende el motor de la PC.
   ...(process.env.GEEPER_WEB === "1"
     ? {
         output: "export" as const,
         distDir: ".next-web",
-        basePath: process.env.GEEPER_WEB_BASE ?? "/geeper",
+        basePath: process.env.GEEPER_WEB_BASE ?? "",
         trailingSlash: true,
         pageExtensions: ["tsx"],
         images: { unoptimized: true },
-        env: { NEXT_PUBLIC_GEEPER_WEB: "1", NEXT_PUBLIC_GEEPER_WEB_BASE: process.env.GEEPER_WEB_BASE ?? "/geeper" },
+        env: { NEXT_PUBLIC_GEEPER_WEB: "1", NEXT_PUBLIC_GEEPER_WEB_BASE: process.env.GEEPER_WEB_BASE ?? "" },
       }
     : {}),
 };
