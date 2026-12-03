@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { QUE_NO_LLEGA_FILMCRAFT } from "@/lib/que-no-llega";
+import { ruta } from "@/lib/web";
 
 /** Lo que de verdad trae el .zip para Resolve (UX-40): no lleva los videos ni los audios. */
 export const PAQUETE_TRAE =
@@ -29,7 +30,7 @@ export function PanelOtroEditor({ proyectoId, version }: { proyectoId: string; v
       <p className="text-xs text-tenue">
         Lo que guardes o exportes en FilmCraft queda en la carpeta del proyecto (editor/), pero no cambia el proyecto de
         Geeper. ¿Usas DaVinci Resolve?{" "}
-        <a className="underline" href={`/api/proyectos/${proyectoId}/editor`} download>Descarga el paquete para Resolve</a>.{" "}
+        <a className="underline" href={ruta(`/api/proyectos/${proyectoId}/editor`)} download>Descarga el paquete para Resolve</a>.{" "}
         {PAQUETE_TRAE}
       </p>
     </section>

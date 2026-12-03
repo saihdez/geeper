@@ -11,6 +11,7 @@ import {
 } from "@/lib/programas-texto";
 import { useAccionesPaleta } from "./paleta";
 import { AVISO_DESPERTANDO, Aviso, AvisoTarjeta, Cargando, Estado, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { ruta } from "@/lib/web";
 
 type Fila = ProgramaCatalogo & { instalado: boolean; instalable: boolean };
 interface TrabajoPrograma {
@@ -254,7 +255,7 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
                 <p className="text-xs">
                   Archivos:{" "}
                   {archivos.map((a) => (
-                    <a key={a} className="mr-2 underline" href={`/api/programas/${prog}/archivo?ruta=${encodeURIComponent(a)}`}>{a}</a>
+                    <a key={a} className="mr-2 underline" href={ruta(`/api/programas/${prog}/archivo?ruta=${encodeURIComponent(a)}`)}>{a}</a>
                   ))}
                 </p>
               )}

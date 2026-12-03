@@ -21,6 +21,7 @@ escritorio-app/
 dist-escritorio/
 escritorio/dist/
 .next-escritorio/
+.next-web/
 
 # Python
 __pycache__/

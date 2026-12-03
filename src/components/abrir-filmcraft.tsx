@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { graficosNativos } from "@/lib/filmcraft-proyecto";
 import { pedir } from "./comun";
+import { ruta } from "@/lib/web";
 
 interface Manifiesto {
   nombre: string; base: string; otio: string; srt: string | null; medios: { nombre: string; bytes: number; existe: boolean }[];
@@ -184,7 +185,7 @@ export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
       ) : !app ? (
         <p className="m-auto text-sm text-tenue">Revisando FilmCraft…</p>
       ) : app.instalada ? (
-        <iframe ref={marco} title="FilmCraft" src="/craft/filmcraft/index.html?host=parent" className="w-full flex-1 border-0"
+        <iframe ref={marco} title="FilmCraft" src={ruta("/craft/filmcraft/index.html?host=parent")} className="w-full flex-1 border-0"
           allow="clipboard-read; clipboard-write; fullscreen" />
       ) : (
         <div className="m-auto max-w-md space-y-3 p-6 text-center text-sm">

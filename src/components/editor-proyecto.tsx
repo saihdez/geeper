@@ -32,6 +32,7 @@ import { Plegable } from "./plegable";
 import { avisoMezclaVoces } from "@/lib/ediciones";
 import { FORMAS, nombreForma } from "@/lib/glosario";
 import { EdicionPorTexto, EfectosEscena, PanelAvanzado, PanelEstilo, type EfectosV, type EstiloV, type ExtrasV, type PalabraV } from "./edicion-avanzada";
+import { ruta } from "@/lib/web";
 
 /** Miniatura de una escena (la misma que su tarjeta). */
 const miniatura = (slug: string, e: { visual: { ruta: string; inicio: number } }) =>
@@ -319,7 +320,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
     <li id={`escena-${e.id}`} className="tarjeta flex scroll-mt-28 flex-col gap-3 p-3 md:flex-row">
       <div className="shrink-0">
         <SelectorEncuadre escena={e.id} numero={e.indice + 1} encuadre={e.visual.encuadre} ocupado={ocupado}
-          src={`/api/miniatura?p=${slug}&ruta=${encodeURIComponent(e.visual.ruta)}&t=${(e.visual.inicio + 0.5).toFixed(1)}`}
+          src={ruta(`/api/miniatura?p=${slug}&ruta=${encodeURIComponent(e.visual.ruta)}&t=${(e.visual.inicio + 0.5).toFixed(1)}`)}
           elegir={(ajuste, ancla) => void editar({ tipo: "ajusteVisual", escena: e.id, ajuste, ancla })} />
       </div>
       <div className="min-w-0 flex-1 space-y-2">

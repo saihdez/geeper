@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Aviso, pedir } from "./comun";
+import { ruta } from "@/lib/web";
 
 interface Resultado {
   archivo: string;
@@ -63,7 +64,7 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="boton boton-primario" disabled={ocupado} onClick={abrir}>{ocupado ? "Preparando…" : "Abrir en Avnac Studio"}</button>
-        <a className="boton" href={`/api/invitaciones/${slug}/avnac`} download>Descargar el diseño</a>
+        <a className="boton" href={ruta(`/api/invitaciones/${slug}/avnac`)} download>Descargar el diseño</a>
       </div>
       <div className="space-y-2 border-t border-white/10 pt-3">
         <p className="text-sm">

@@ -1,104 +1,98 @@
 "use client";
 /**
- * Barra de arriba: marca la sección en la que estás y ofrece «Saltar al contenido» para el teclado.
- * Flota fija arriba (siempre a mano al bajar por la página), en una sola fila, y el buscador es una lupa.
+ * Panel de la izquierda: todas las secciones a un clic, cada una con su icono, y marca en la que estás.
  *
- * En ventanas angostas (A11-16) las 11 secciones ocupaban dos a cuatro filas. Ahí quedan a la vista
- * las de todos los días (PRINCIPALES) y el resto va en el menú «Más»; desde 1680 px se ven todas
- * y «Más» no aparece (globals.css, `.barra-extra` y `.barra-mas`). «Más» es un <details>: se abre con
- * Enter o Espacio, se cierra con Escape, al tocar fuera o al elegir una sección.
+ * - En una pantalla ancha queda fijo a la izquierda. El botón de arriba lo cierra (quedan sólo los
+ *   iconos, con el nombre al pasar el ratón) o lo vuelve a abrir; se recuerda (src/lib/panel.ts).
+ * - En un teléfono es una franja arriba con el botón de menú, «Geeper» y la lupa; el menú abre las
+ *   secciones encima de la página y se cierra al elegir una, con Escape o tocando fuera.
+ * Los estilos están en globals.css («Panel de la izquierda»).
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
-import { DESTINOS, destinoActual, type Destino } from "@/lib/destinos";
+import { DESTINOS, destinoActual } from "@/lib/destinos";
+import { CLAVE_PANEL } from "@/lib/panel";
 
-/** Secciones que siempre se ven, también en una ventana angosta. */
-export const PRINCIPALES: ReadonlySet<string> = new Set(["/", "/nuevo", "/clips", "/trabajos", "/anuncios"]);
+const AL_PLEGAR = "geeper-panel";
 
-/** Las secciones que van en «Más» cuando la ventana es angosta, en el mismo orden que la barra. */
-export const enMas = (): Destino[] => DESTINOS.filter((d) => !PRINCIPALES.has(d.ruta));
+function suscribir(avisar: () => void) {
+  window.addEventListener(AL_PLEGAR, avisar);
+  return () => window.removeEventListener(AL_PLEGAR, avisar);
+}
+const estaCerrado = () => document.documentElement.dataset.panel === "cerrado";
 
-const claseEnlace = (aqui: boolean) => (aqui ? "font-medium text-white underline decoration-acento decoration-2 underline-offset-8" : "text-tenue hover:text-white");
+function plegar(cerrar: boolean) {
+  document.documentElement.dataset.panel = cerrar ? "cerrado" : "abierto";
+  try {
+    localStorage.setItem(CLAVE_PANEL, cerrar ? "cerrado" : "abierto");
+  } catch {
+    // Sin almacenamiento (modo privado estricto): vale para esta visita.
+  }
+  window.dispatchEvent(new Event(AL_PLEGAR));
+}
 
 export function Barra() {
   const ruta = usePathname() ?? "/";
-  const mas = useRef<HTMLDetailsElement>(null);
+  const idSecciones = useId();
+  const cerrado = useSyncExternalStore(suscribir, estaCerrado, () => false);
+  // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
+  const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
+  const menuAbierto = abiertoEn === ruta;
 
-  // Al cambiar de sección, «Más» se cierra (Link no recarga la página).
   useEffect(() => {
-    if (mas.current) mas.current.open = false;
-  }, [ruta]);
-
-  // Tocar o hacer clic fuera de «Más» lo cierra.
-  useEffect(() => {
-    const fuera = (e: PointerEvent) => {
-      const d = mas.current;
-      if (d?.open && e.target instanceof Node && !d.contains(e.target)) d.open = false;
-    };
-    document.addEventListener("pointerdown", fuera);
-    return () => document.removeEventListener("pointerdown", fuera);
-  }, []);
+    if (!menuAbierto) return;
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbiertoEn(null);
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [menuAbierto]);
 
   // Una app Craft abierta ocupa toda la ventana y trae su propia barra para volver.
   if (ruta.startsWith("/media/")) return null;
   const actual = destinoActual(ruta);
-  const otras = enMas();
-  const actualEnMas = otras.find((d) => d.ruta === actual?.ruta);
-
-  const cerrarConEscape = (e: React.KeyboardEvent<HTMLDetailsElement>) => {
-    const d = mas.current;
-    if (e.key !== "Escape" || !d?.open) return;
-    e.preventDefault();
-    d.open = false;
-    d.querySelector("summary")?.focus();
-  };
 
   return (
     <>
-    <header className="sticky top-0 z-40 px-2 pt-2 sm:px-3">
-      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-panel focus:px-3 focus:py-2">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-panel focus:px-3 focus:py-2">
         Saltar al contenido
       </a>
-      <nav aria-label="Secciones" className="barra relative mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 whitespace-nowrap rounded-2xl border border-borde bg-panel/80 px-4 py-2 text-sm shadow-lg shadow-black/40 backdrop-blur-md sm:flex-nowrap">
-        <Link href="/" className="text-base font-bold tracking-tight">Geeper</Link>
-        {DESTINOS.map((d) => {
-          const aqui = actual?.ruta === d.ruta;
-          return (
-            <Link key={d.ruta} href={d.ruta} aria-current={aqui ? "page" : undefined}
-              className={`${PRINCIPALES.has(d.ruta) ? "" : "barra-extra "}${claseEnlace(aqui)}`}>
-              {d.titulo}
-            </Link>
-          );
-        })}
-        <details ref={mas} className="barra-mas" onKeyDown={cerrarConEscape}>
-          <summary className={`cursor-pointer select-none rounded px-1 ${claseEnlace(!!actualEnMas)}`}>
-            {actualEnMas ? actualEnMas.titulo : "Más"}
-            <span aria-hidden="true"> ▾</span>
-            {actualEnMas && <span className="sr-only"> (más secciones)</span>}
-          </summary>
-          <ul className="tarjeta z-40 mt-2 min-w-48 p-1 shadow-lg">
-            {otras.map((d) => {
+      <header className="panel-lateral" data-menu={menuAbierto ? "abierto" : undefined}>
+        <div className="panel-cabeza">
+          <button type="button" className="panel-menu" aria-expanded={menuAbierto} aria-controls={idSecciones}
+            aria-label={menuAbierto ? "Cerrar el menú" : "Abrir el menú"} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
+            <IconoMenu abierto={menuAbierto} />
+          </button>
+          <Link href="/" className="panel-marca">Geeper</Link>
+          <Paleta claseBoton="panel-lupa" />
+          <button type="button" className="panel-plegar" aria-expanded={!cerrado} aria-controls={idSecciones}
+            aria-label={cerrado ? "Mostrar el panel" : "Ocultar el panel"} title={cerrado ? "Mostrar el panel" : "Ocultar el panel"}
+            onClick={() => plegar(!cerrado)}>
+            <IconoPanel abierto={!cerrado} />
+          </button>
+        </div>
+        <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
+          <ul>
+            {DESTINOS.map((d) => {
               const aqui = actual?.ruta === d.ruta;
               return (
                 <li key={d.ruta}>
-                  <Link href={d.ruta} aria-current={aqui ? "page" : undefined}
-                    onClick={() => mas.current && (mas.current.open = false)}
-                    className={`block rounded px-3 py-2 hover:bg-white/5 ${claseEnlace(aqui)}`}>
-                    {d.titulo}
+                  <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
+                    className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+                    <Icono ruta={d.ruta} />
+                    <span className="panel-nombre">{d.titulo}</span>
                   </Link>
                 </li>
               );
             })}
           </ul>
-        </details>
-        <Paleta />
-      </nav>
-    </header>
-    {/* El aviso del motor queda en su lugar (no flota): fijo arriba taparía la página al bajar. */}
-    <AvisoMotor />
+        </nav>
+      </header>
+      {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}
+      {/* El aviso del motor queda en su lugar (no flota): fijo arriba taparía la página al bajar. */}
+      <AvisoMotor />
     </>
   );
 }

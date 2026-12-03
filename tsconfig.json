@@ -43,6 +43,7 @@
     "node_modules",
     "src/generated",
     ".next-escritorio",
+    ".next-web",
     "escritorio-app",
     "dist-escritorio"
   ]

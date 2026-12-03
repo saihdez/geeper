@@ -1,0 +1,60 @@
+/**
+ * Geeper en la web (docs/WEB.md): la misma interfaz publicada como sitio estático (GitHub Pages) que usa el
+ * motor de la PC. Este módulo sirve en los dos lados (servidor y navegador) y no importa nada de Node.
+ *
+ * - `ES_WEB`: este build es el de la web (GEEPER_WEB=1 en next.config.ts lo deja en NEXT_PUBLIC_GEEPER_WEB).
+ * - `ruta()`: las navegaciones a la API, a las apps Craft o a otra página que no pasan por <Link> llevan el
+ *   prefijo de la web («/geeper»). Los fetch a /api no lo necesitan: el service worker los atiende igual.
+ * - Las páginas con una parte variable (/proyectos/[id]) se exportan una sola vez con MARCADOR en su lugar;
+ *   el service worker sirve esa página para cualquier valor y el componente lee el real de la dirección.
+ */
+export const ES_WEB = process.env.NEXT_PUBLIC_GEEPER_WEB === "1";
+export const BASE_WEB = ES_WEB ? (process.env.NEXT_PUBLIC_GEEPER_WEB_BASE ?? "/geeper") : "";
+export const MARCADOR = "_";
+
+/** Puerta del motor para la web (src/lib/puerta-web.ts): sólo atiende a la web, con su clave. */
+export const PUERTO_PUERTA = 3301;
+
+/**
+ * Abre una página del motor en esta PC (no en la web): emparejar y conectar redes sociales (OAuth) se hacen
+ * ahí. La puerta (src/lib/puerta-web.ts, /abrir) lleva a la dirección real del motor. En la PC, la misma ruta.
+ */
+export function enPc(p: string): string {
+  return ES_WEB ? `http://127.0.0.1:${PUERTO_PUERTA}/abrir?ruta=${encodeURIComponent(p)}` : p;
+}
+
+/** Una dirección de Geeper («/api/…», «/craft/…», «/proyectos/x») como hay que escribirla en un href o src. */
+export function ruta(p: string): string {
+  return ES_WEB && p.startsWith("/") && !p.startsWith("//") ? `${BASE_WEB}${p}` : p;
+}
+
+/**
+ * generateStaticParams de una página con parte variable: en la web, sólo la página del marcador; en la PC,
+ * ninguna (se arman al pedirlas, como siempre).
+ */
+export function paramsWeb<K extends string>(clave: K): () => Promise<Record<K, string>[]> {
+  return async () => (ES_WEB ? [{ [clave]: MARCADOR } as Record<K, string>] : []);
+}
+
+/**
+ * El valor real de la parte variable, leído de la dirección: `patron` es la ruta con «*» en su lugar
+ * («/proyectos/*\/filmcraft»). Null si la dirección no encaja (función pura; recibe el pathname).
+ */
+export function valorDeRuta(pathname: string, patron: string, base = BASE_WEB): string | null {
+  const resto = base && pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+  const partes = resto.replace(/\/+$/, "").split("/");
+  const molde = patron.split("/");
+  if (partes.length !== molde.length) return null;
+  let valor: string | null = null;
+  for (let i = 0; i < molde.length; i++) {
+    if (molde[i] === "*") {
+      try {
+        valor = decodeURIComponent(partes[i]!);
+      } catch {
+        return null;
+      }
+      if (!valor || valor === MARCADOR) return null;
+    } else if (molde[i] !== partes[i]) return null;
+  }
+  return valor;
+}

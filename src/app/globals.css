@@ -46,24 +46,52 @@ body { background: var(--color-fondo); color: #e6e9ef; }
 label:has(input.sr-only:focus-visible), label:has(input[type="file"]:focus-visible) { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 .etiqueta { font-size: .8rem; color: var(--color-tenue); display: block; margin-bottom: .25rem; }
 
-/* Barra de arriba (A11-16): en ventanas angostas sólo se ven las secciones de todos los días y el resto
-   va en «Más» (src/components/barra.tsx). Desde 1680 px caben todas en una fila (con 15 secciones, a 1536 px ya no) y «Más» no hace falta. */
-.barra-mas { position: relative; }
-.barra-mas > summary { list-style: none; }
-.barra-mas > summary::-webkit-details-marker { display: none; }
-.barra-mas > ul { position: absolute; right: 0; top: 100%; }
-@media (min-width: 1680px) { .barra-mas { display: none; } }
-@media (max-width: 1679.98px) { .barra .barra-extra { display: none; } }
-/* En un teléfono el menú va a lo ancho, debajo de la barra, sin salirse de la pantalla. */
-@media (max-width: 639.98px) {
-  .barra-mas { position: static; }
-  .barra-mas > ul { left: 1rem; right: 1rem; }
+/* Panel de la izquierda (src/components/barra.tsx): todas las secciones a un clic, con icono.
+   Teléfono (< 768 px): franja arriba con menú, «Geeper» y lupa; el menú abre las secciones encima.
+   Ancho: fijo a la izquierda, abierto (iconos y nombres) o cerrado (sólo iconos, html[data-panel="cerrado"]). */
+:root { --ancho-panel: 13.5rem; --alto-cabeza: 3.5rem; }
+html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
+.panel-lateral { position: sticky; top: 0; z-index: 40; background: var(--color-panel); border-bottom: 1px solid var(--color-borde); }
+.panel-cabeza { display: flex; align-items: center; gap: .5rem; height: var(--alto-cabeza); padding: 0 .75rem; }
+.panel-marca { margin-right: auto; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.panel-menu, .panel-plegar { display: flex; height: 2.5rem; width: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center;
+  border-radius: .6rem; color: var(--color-tenue); }
+.panel-menu:hover, .panel-plegar:hover { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-plegar { display: none; }
+.panel-secciones { display: none; }
+.panel-secciones ul { display: flex; flex-direction: column; gap: 2px; }
+.panel-enlace { display: flex; align-items: center; gap: .75rem; border-radius: .6rem; padding: .55rem .75rem; font-size: .875rem;
+  color: var(--color-tenue); white-space: nowrap; }
+.panel-enlace:hover { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-enlace[aria-current="page"] { background: rgb(125 211 252 / .12); color: #fff; font-weight: 500; box-shadow: inset 3px 0 0 var(--color-acento); }
+.panel-fondo { position: fixed; inset: var(--alto-cabeza) 0 0 0; z-index: 39; background: rgb(0 0 0 / .55); }
+@media (max-width: 767.98px) {
+  .panel-lateral[data-menu="abierto"] .panel-secciones { display: block; position: fixed; top: var(--alto-cabeza); bottom: 0; left: 0; z-index: 41;
+    width: min(18rem, 85vw); overflow-y: auto; padding: .5rem; background: var(--color-panel); border-right: 1px solid var(--color-borde); }
+  /* Con el menú abierto, el botón del asistente no lo tapa. */
+  body:has(.panel-lateral[data-menu="abierto"]) .flotante-izq { display: none; }
+}
+@media (min-width: 768px) {
+  body:has(.panel-lateral) { padding-left: var(--ancho-panel); }
+  body:has(.panel-lateral) .flotante-izq { left: calc(var(--ancho-panel) + 1rem); }
+  .panel-lateral { position: fixed; inset: 0 auto 0 0; display: flex; width: var(--ancho-panel); flex-direction: column;
+    border-bottom: 0; border-right: 1px solid var(--color-borde); }
+  .panel-cabeza { padding: 0 .5rem 0 1rem; }
+  .panel-menu, .panel-fondo { display: none; }
+  .panel-plegar { display: flex; }
+  .panel-secciones { display: block; flex: 1; overflow-y: auto; padding: .25rem .5rem 5rem; }
+  /* Cerrado: sólo iconos; el nombre lo sigue leyendo el lector de pantalla y sale al pasar el ratón (title). */
+  html[data-panel="cerrado"] .panel-cabeza { height: auto; flex-direction: column; gap: .35rem; padding: .6rem 0; }
+  html[data-panel="cerrado"] .panel-marca { display: none; }
+  html[data-panel="cerrado"] .panel-plegar { order: -1; }
+  html[data-panel="cerrado"] .panel-enlace { justify-content: center; padding: .6rem 0; }
+  html[data-panel="cerrado"] .panel-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  body:has(.panel-lateral), .panel-lateral, .flotante-izq { transition: padding-left .18s ease, width .18s ease, left .18s ease; }
 }
 /* Con el dedo, cada sección es fácil de tocar (44 px). */
-@media (pointer: coarse) {
-  .barra a, .barra summary { min-height: 44px; display: inline-flex; align-items: center; }
-  .barra-mas li > a { display: flex; }
-}
+@media (pointer: coarse) { .panel-enlace { min-height: 44px; } }
 
 /* «Rehacer la toma»: vista previa de cada movimiento de cámara sobre la imagen de la escena. */
 @keyframes cam-paneo-der { from { transform: scale(1.3) translateX(8%); } to { transform: scale(1.3) translateX(-8%); } }

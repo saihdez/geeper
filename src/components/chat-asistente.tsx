@@ -73,7 +73,7 @@ export function ChatAsistente() {
     <>
       <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} aria-controls={idPanel}
         aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente: pídeme lo que quieras hacer"
-        className="fixed bottom-4 left-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
+        className="flotante-izq fixed bottom-4 left-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
         {abierto
           ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -82,7 +82,7 @@ export function ChatAsistente() {
       </button>
       {/* Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo en la misma página. */}
       <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
-        className="fixed bottom-20 left-4 z-50 flex h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))] flex-col rounded-xl border border-borde bg-[#0f131a]/95 shadow-2xl backdrop-blur [[hidden]]:hidden">
+        className="flotante-izq fixed bottom-20 left-4 z-50 flex h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))] flex-col rounded-xl border border-borde bg-[#0f131a]/95 shadow-2xl backdrop-blur [[hidden]]:hidden">
         <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto} mensajes={mensajes} setMensajes={setMensajes}
           reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
       </section>

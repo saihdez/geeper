@@ -10,6 +10,7 @@ import { metricas } from "@/lib/formatos";
 import { cajaMarco } from "@/lib/marco";
 import { resolverMarco, type Zona } from "@/lib/marco-auto";
 import { minutosHablar } from "@/lib/tiempo-hablar";
+import { ruta } from "@/lib/web";
 
 interface PlanV { modo: string; escenas: { id: string; numero: number }[]; segundos: number; resolucion: string; notas: string[]; avisos: string[] }
 interface Datos {
@@ -235,7 +236,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
             {!d.wan2gp.listo ? (
               <div className="space-y-2">
                 <Aviso tipo="info">Para el presentador hace falta instalar una vez Wan2GP (el mismo programa de «Animar esta escena»).</Aviso>
-                <a className="boton boton-primario inline-block" href="/sistema#wan2gp">Ir a Sistema para instalarlo</a>
+                <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>Ir a Sistema para instalarlo</a>
               </div>
             ) : d.avatares.length === 0 ? (
               <div className="space-y-2">

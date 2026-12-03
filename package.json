@@ -16,6 +16,7 @@
     "escritorio:preparar": "tsx scripts/escritorio/empaquetar.ts --sin-instalador",
     "escritorio:probar": "env -u ELECTRON_RUN_AS_NODE electron escritorio-app",
     "escritorio:empaquetar": "tsx scripts/escritorio/empaquetar.ts",
+    "web:armar": "tsx scripts/web/armar.ts",
     "worker": "tsx worker/index.ts",
     "dev:up": "tsx scripts/dev-up.ts",
     "up": "tsx scripts/up.ts",

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
+import { ruta } from "@/lib/web";
 
 export interface AvatarV {
   id: string;
@@ -99,7 +100,7 @@ export function PaginaAvatares() {
               ? "Se está instalando el programa que dibuja y anima los avatares. Cuando termine (míralo en Sistema), vuelve aquí."
               : "Para crear avatares hace falta instalar una vez Wan2GP, el programa gratuito que usa la tarjeta de video de este equipo (el mismo de «Animar esta escena»)."}
           </Aviso>
-          <a className="boton boton-primario inline-block" href="/sistema#wan2gp">Ir a Sistema para instalarlo</a>
+          <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>Ir a Sistema para instalarlo</a>
         </div>
       ) : creando ? (
         <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
