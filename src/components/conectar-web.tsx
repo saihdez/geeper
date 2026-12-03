@@ -64,12 +64,22 @@ export function ConectarWeb() {
       <p className="text-sm text-tenue">
         Sólo esa dirección puede usar este Geeper, y sólo después de conectarla aquí. Si te la pidió otra página o alguien más, no conectes.
       </p>
-      {datos.vinculada && <Aviso tipo="ok">Ya está conectada{datos.creada ? ` desde el ${new Date(datos.creada).toLocaleDateString("es")}` : ""}. Si conectas de nuevo, la conexión anterior deja de valer.</Aviso>}
+      {datos.vinculada && <Aviso tipo="ok">Ya está conectada{datos.creada ? ` desde el ${new Date(datos.creada).toLocaleDateString("es")}` : ""}. Sólo tienes que abrir la web.</Aviso>}
+      {/* Ya conectada: lo principal es abrir la web; conectar otra vez sólo hace falta si la web dice que la conexión ya no vale. */}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="boton boton-primario" disabled={enviando} onClick={() => void conectar()}>
-          {enviando ? "Conectando…" : "Conectar y volver a la web"}
-        </button>
-        {datos.vinculada && <button type="button" className="boton" onClick={() => void desconectar()}>Desconectar la web</button>}
+        {datos.vinculada ? (
+          <>
+            <a className="boton boton-primario" href={`${datos.origen}/`}>Abrir Geeper en la web</a>
+            <button type="button" className="boton" disabled={enviando} title="La conexión anterior deja de valer" onClick={() => void conectar()}>
+              {enviando ? "Conectando…" : "Conectar de nuevo"}
+            </button>
+            <button type="button" className="boton" onClick={() => void desconectar()}>Desconectar la web</button>
+          </>
+        ) : (
+          <button type="button" className="boton boton-primario" disabled={enviando} onClick={() => void conectar()}>
+            {enviando ? "Conectando…" : "Conectar y volver a la web"}
+          </button>
+        )}
       </div>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
     </div>
