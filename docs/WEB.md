@@ -45,6 +45,7 @@ clave nueva, y la anterior deja de valer.
 | Puerta del motor | `src/lib/puerta-web.ts`, `scripts/puerta-web.ts`; la lanzan `dev:up` y la app de escritorio |
 | Emparejar y desconectar (sólo desde la PC) | `/sistema/web`, `/api/web` |
 | Publicar | Vercel (proyecto `geeper`, `vercel.json`): arma y publica cada push a `main`; las demás ramas no |
+| Instalador | Si la web no encuentra la PC (o aún no se conectó), pone primero «Descargar e instalar Geeper (Windows)»: `INSTALADOR_WINDOWS` en `src/lib/web.ts`, una copia con nombre fijo (`Geeper-instalar-win-x64.exe`) que sube cada build a la release `integracion` |
 
 ## Seguridad
 

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Aviso } from "./comun";
-import { BASE_WEB, enPc, PUERTO_PUERTA } from "@/lib/web";
+import { BASE_WEB, enPc, INSTALADOR_WINDOWS, PUERTO_PUERTA } from "@/lib/web";
 
 const CLAVE = "geeper-web-clave";
 /** Ya hubo una conexión buena desde esta web: no hace falta el toque para el permiso de red local. */
@@ -26,6 +26,21 @@ export function pasoTrasEstado(r: { ok: boolean; status: number } | "sin-respues
 export function claveDelFragmento(hash: string): string | null {
   const m = /(?:^#|&)vincular=([A-Za-z0-9_-]{20,200})(?:&|$)/.exec(hash);
   return m ? m[1]! : null;
+}
+
+/** Para quien todavía no tiene Geeper en la PC, o tiene uno viejo que no conoce esta web. */
+function Descargar({ titulo }: { titulo: string }) {
+  return (
+    <section className="space-y-2 rounded-lg border border-borde p-4">
+      <h2 className="text-sm font-semibold">{titulo}</h2>
+      <p className="text-sm text-tenue">
+        Descárgalo e instálalo (también sirve para ponerlo al día; tus videos no se tocan). Después ábrelo y vuelve a esta página.
+      </p>
+      <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
+        Descargar e instalar Geeper (Windows)
+      </a>
+    </section>
+  );
 }
 
 async function permisoRedLocal(): Promise<PermissionState | "desconocido"> {
@@ -156,11 +171,22 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
             esta página con el Geeper de tu PC (sólo se hace una vez).
           </p>
           {paso === "clave-vieja" && <Aviso tipo="alerta">La conexión con tu PC ya no vale (se desconectó o se volvió a conectar). Conéctala de nuevo.</Aviso>}
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
-            <li>Abre Geeper en tu PC.</li>
-            <li>Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».</li>
+          <ol className="list-decimal space-y-4 pl-5 text-sm">
+            <li className="space-y-2">
+              <p>
+                <strong>Descarga e instala Geeper en tu PC.</strong> Si ya lo tienes, instálalo igual: pone al día tu Geeper y tus videos no se tocan.
+              </p>
+              <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
+                Descargar e instalar Geeper (Windows)
+              </a>
+              <p className="text-xs text-tenue">Si Windows avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</p>
+            </li>
+            <li>Abre Geeper en tu PC y déjalo abierto.</li>
+            <li className="space-y-2">
+              <p>Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».</p>
+              <a className="boton inline-block" href={enPc("/sistema/web/")}>Conectar con tu PC</a>
+            </li>
           </ol>
-          <a className="boton boton-primario inline-block" href={enPc("/sistema/web/")}>Conectar con tu PC</a>
         </>
       )}
       {paso === "permiso" && (
@@ -174,6 +200,7 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
           <Aviso tipo="alerta">No encuentro Geeper en tu PC. Ábrelo y espera unos segundos: esta página lo vuelve a buscar sola.</Aviso>
           <p className="text-xs text-tenue">Si el navegador bloqueó el acceso a tu red, permítelo en el candado junto a la dirección.</p>
           <button type="button" className="boton" onClick={() => void probar()}>Buscar de nuevo</button>
+          <Descargar titulo="¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja." />
         </>
       )}
     </main>
