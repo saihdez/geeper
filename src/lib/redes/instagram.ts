@@ -5,15 +5,21 @@
  * - developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login
  * - developers.facebook.com/docs/instagram-platform/content-publishing
  * - developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/error-codes
+ * Estadísticas (revisado 2026-12):
+ * - developers.facebook.com/docs/instagram-platform/reference/instagram-media (like_count, comments_count)
+ * - developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights (views, likes,
+ *   comments, shares; scope instagram_business_manage_insights; `plays` quedó obsoleta en abril de 2025)
  */
+import { cifra } from "../estadisticas/cifras";
 import { credenciales, urlCallback } from "./config";
 import { errorDe, formulario, pedir, pedirJson } from "./http";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, subirTramoRupload, textoSesion, uriSubida } from "./meta";
 import { registrarSecreto } from "./secretos";
-import { ErrorRed, type CuentaDescifrada, type CuentaNueva, type Red, type Sesion, type Tokens } from "./tipos";
+import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type Red, type Sesion, type Tokens } from "./tipos";
 
 const GRAPH = `https://graph.instagram.com/${GRAPH_VERSION}`;
-const SCOPES = ["instagram_business_basic", "instagram_business_content_publish"];
+/** manage_insights: vistas y compartidos de cada Reel (PUBLICAR.md §14). */
+const SCOPES = ["instagram_business_basic", "instagram_business_content_publish", "instagram_business_manage_insights"];
 const MAX_CAPTION = 2200;
 const DIA_MS = 24 * 60 * 60_000;
 /** Margen al buscar el media ya publicado tras un corte (relojes desfasados). */
@@ -44,6 +50,48 @@ interface Contenedor {
 
 const estadoContenedor = (c: CuentaDescifrada, contenedor: string) =>
   graph<Contenedor>(c, `/${contenedor}?fields=status_code,status`, "Estado del contenedor de Instagram");
+
+interface Insights {
+  data?: { name?: string; values?: { value?: unknown }[]; total_value?: { value?: unknown } }[];
+}
+
+/** Las métricas de insights por nombre (`values[0].value`; `total_value` por si cambia el formato). */
+function porNombre(r: Insights): Record<string, number | null> {
+  const out: Record<string, number | null> = {};
+  for (const m of r.data ?? []) if (m.name) out[m.name] = cifra(m.values?.[0]?.value ?? m.total_value?.value);
+  return out;
+}
+
+/**
+ * Una llamada por Reel (la API no documenta pedir varios a la vez). Con instagram_business_manage_insights:
+ * vistas, me gusta, comentarios y compartidos. Sin ese permiso (cuentas conectadas antes) o si insights
+ * falla: sólo me gusta y comentarios, que da instagram_business_basic.
+ */
+export async function estadisticasInstagram(c: CuentaDescifrada, ids: string[]): Promise<Map<string, CifrasRed>> {
+  const out = new Map<string, CifrasRed>();
+  const conInsights = tieneScope(c.scopes, "instagram_business_manage_insights");
+  for (const id of new Set(ids)) {
+    const ruta = encodeURIComponent(id);
+    try {
+      if (conInsights) {
+        try {
+          const m = porNombre(await graph<Insights>(c, `/${ruta}/insights?metric=views,likes,comments,shares`, "Estadísticas del Reel de Instagram"));
+          out.set(id, { vistas: m.views ?? null, meGusta: m.likes ?? null, comentarios: m.comments ?? null, compartidos: m.shares ?? null });
+          continue;
+        } catch (e) {
+          if (e instanceof ErrorRed && e.tipo !== "red") throw e;
+          // Un Reel sin insights (muy nuevo o de antes de pasar a cuenta profesional): se leen los campos.
+        }
+      }
+      const f = await graph<{ like_count?: unknown; comments_count?: unknown }>(c, `/${ruta}?fields=like_count,comments_count`, "Me gusta del Reel de Instagram");
+      out.set(id, { vistas: null, meGusta: cifra(f.like_count), comentarios: cifra(f.comments_count), compartidos: null });
+    } catch (e) {
+      if (e instanceof ErrorRed && e.tipo !== "red") throw e;
+      // Ese Reel ya no está (borrado): los demás siguen.
+    }
+  }
+  return out;
+}
 
 export const instagram: Red = {
   id: "instagram",
@@ -215,5 +263,10 @@ export const instagram: Red = {
       // Ya está publicado: sin el enlace se guarda sólo el id.
     }
     return { idExterno: r.id, url };
+  },
+
+  estadisticas: estadisticasInstagram,
+  permisoEstadisticas(scopes) {
+    return tieneScope(scopes, "instagram_business_manage_insights") ? null : "Reconecta esta cuenta de Instagram para ver las vistas y las veces que se compartió.";
   },
 };

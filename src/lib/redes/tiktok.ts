@@ -8,12 +8,18 @@
  * - Publicación directa: https://developers.tiktok.com/doc/content-posting-api-reference-direct-post
  * - creator_info: https://developers.tiktok.com/doc/content-posting-api-reference-query-creator-info
  * - Estado: https://developers.tiktok.com/doc/content-posting-api-reference-get-video-status
+ * - Estadísticas (revisado 2026-12): https://developers.tiktok.com/doc/tiktok-api-v2-video-query (scope
+ *   video.list, hasta 20 ids por llamada) y https://developers.tiktok.com/doc/tiktok-api-scopes
  */
+import { cifra } from "../estadisticas/cifras";
 import { credenciales, leerConfig, urlCallback } from "./config";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir } from "./http";
 import { registrarSecreto } from "./secretos";
 import {
   ErrorRed,
+  lotes,
+  tieneScope,
+  type CifrasRed,
   type Consulta,
   type CuentaDescifrada,
   type Privacidad,
@@ -201,6 +207,58 @@ async function estado(c: CuentaDescifrada, s: Sesion): Promise<{ data: EstadoPos
   return api<EstadoPost>("/post/publish/status/fetch/", c, { publish_id: String(s.publishId) }, "TikTok: estado de la publicación");
 }
 
+/** Un id de video de TikTok es un número (int64); un publish_id de la Content Posting API no lo es. */
+const esIdVideo = (id: string) => /^\d{6,25}$/.test(id);
+
+/** Los ids de video son int64: se pasan a texto antes de JSON.parse para no perder dígitos. */
+function videosDe(texto: string): { id?: string; view_count?: unknown; like_count?: unknown; comment_count?: unknown; share_count?: unknown }[] {
+  try {
+    const j = JSON.parse(texto.replace(/"id"\s*:\s*(\d+)/g, '"id":"$1"')) as Envoltura<{ videos?: { id?: string }[] }>;
+    return j.data?.videos ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Cifras de videos propios con /v2/video/query/ (scope video.list). Lo que Geeper guardó como
+ * `idExterno` puede ser el publish_id (el post todavía no era público al terminar): se vuelve a mirar el
+ * estado y, si ya tiene id público, se usa ése y se devuelve en `idExterno` para guardarlo.
+ * VERIFICAR: que `publicaly_available_post_id` sea el mismo id que acepta video/query (la doc no lo dice).
+ * En sandbox o con la app sin auditar los posts quedan privados: no hay id público ni cifras.
+ */
+export async function estadisticasTiktok(c: CuentaDescifrada, ids: string[]): Promise<Map<string, CifrasRed>> {
+  const out = new Map<string, CifrasRed>();
+  const deVideo = new Map<string, string>(); // id de video → id guardado
+  for (const id of new Set(ids)) {
+    if (esIdVideo(id)) {
+      deVideo.set(id, id);
+      continue;
+    }
+    try {
+      const { texto } = await estado(c, { publishId: id });
+      const publico = idPublico(texto);
+      if (publico) deVideo.set(publico, id);
+    } catch (e) {
+      if (e instanceof ErrorRed && e.tipo !== "red") throw e;
+      // El estado de ese publish_id ya no está (o es un borrador): queda para anotar a mano.
+    }
+  }
+  // El id público se guarda aunque todavía no haya cifras (sin video.list o sin respuesta para ese video).
+  for (const [video, guardado] of deVideo) if (video !== guardado) out.set(guardado, { vistas: null, meGusta: null, comentarios: null, compartidos: null, idExterno: video });
+  if (!tieneScope(c.scopes, "video.list") || !deVideo.size) return out;
+  for (const lote of lotes([...deVideo.keys()], 20)) {
+    const { texto } = await api<unknown>("/video/query/?fields=id,view_count,like_count,comment_count,share_count", c, { filters: { video_ids: lote } }, "TikTok: estadísticas de los videos");
+    for (const v of videosDe(texto)) {
+      const guardado = v.id ? deVideo.get(String(v.id)) : undefined;
+      if (!guardado) continue;
+      const cifras: CifrasRed = { vistas: cifra(v.view_count), meGusta: cifra(v.like_count), comentarios: cifra(v.comment_count), compartidos: cifra(v.share_count) };
+      out.set(guardado, guardado === v.id ? cifras : { ...cifras, idExterno: String(v.id) });
+    }
+  }
+  return out;
+}
+
 export const tiktok: Red = {
   id: "tiktok",
   nombre: "TikTok",
@@ -219,7 +277,8 @@ export const tiktok: Red = {
     const q = new URLSearchParams({
       client_key: clientKey,
       response_type: "code",
-      scope: directa ? "user.info.basic,video.upload,video.publish" : "user.info.basic,video.upload",
+      // video.list: leer las vistas, me gusta, comentarios y compartidos de los videos publicados.
+      scope: directa ? "user.info.basic,video.upload,video.publish,video.list" : "user.info.basic,video.upload,video.list",
       redirect_uri: urlCallback("tiktok"),
       state,
       code_challenge: codeChallenge,
@@ -391,5 +450,10 @@ export const tiktok: Red = {
       default:
         return { listo: false, detalle: e.status ?? "sin estado" };
     }
+  },
+
+  estadisticas: estadisticasTiktok,
+  permisoEstadisticas(scopes) {
+    return tieneScope(scopes, "video.list") ? null : "Reconecta esta cuenta de TikTok para que Geeper pueda leer las vistas y los me gusta.";
   },
 };

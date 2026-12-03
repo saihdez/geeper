@@ -1,5 +1,5 @@
 // Copia verificada del contrato de la consola Dimerso: ~/dev/dimerso/platform/consola,
-// packages/contrato/src/campanas.ts en el commit 87b0711. No la edites aquí: cambia el original y vuelve a
+// packages/contrato/src/campanas.ts en el commit 567c3c6. No la edites aquí: cambia el original y vuelve a
 // copiarlo tal cual. tests/consola-dimerso.test.ts comprueba que firma y esquema siguen funcionando.
 
 /**
@@ -113,6 +113,56 @@ export const DIAS_PASADOS_CALENDARIO = 90;
 export const MAXIMO_PUBLICACIONES = 2000;
 
 /**
+ * - `red`: Geeper las leyó de la red con la cuenta conectada.
+ * - `manual`: las anotó la persona en Geeper (la red no deja leerlas o falta el permiso).
+ */
+export const FUENTES_ESTADISTICAS = ["red", "manual"] as const;
+
+/**
+ * Cómo le fue a un video en su red, la última vez que se midió. Cada cifra es null cuando la red
+ * no la da (o no con los permisos que hay); 0 es un cero de verdad.
+ */
+export const estadisticasPublicacion = z.strictObject({
+  vistas: conteo.nullable(),
+  meGusta: conteo.nullable(),
+  comentarios: conteo.nullable(),
+  compartidos: conteo.nullable(),
+  fuente: z.enum(FUENTES_ESTADISTICAS),
+  /** Cuándo se tomaron estas cifras. */
+  medidas: fecha,
+});
+export type EstadisticasPublicacion = z.infer<typeof estadisticasPublicacion>;
+
+/** Con menos vistas que esto, la interacción no dice nada todavía. */
+export const VISTAS_MINIMAS_PARA_COMPARAR = 100;
+
+export interface Rendimiento {
+  vistas: number | null;
+  /** Vistas divididas por los días desde que se publicó (mínimo 1 día). */
+  vistasPorDia: number | null;
+  /** (me gusta + comentarios + compartidos) / vistas, de 0 a 1; null sin vistas suficientes. */
+  interaccion: number | null;
+  /** true si tiene menos de {@link VISTAS_MINIMAS_PARA_COMPARAR} vistas o ninguna cifra. */
+  pocosDatos: boolean;
+}
+
+/**
+ * La misma cuenta en Geeper y en la consola para decir qué video sirvió más: se compara dentro de
+ * una misma red, por vistas por día (por defecto) o por interacción.
+ */
+export function rendimiento(p: { publicada: string | null; estadisticas: EstadisticasPublicacion | null }, ahora: Date): Rendimiento {
+  const e = p.estadisticas;
+  const vistas = e?.vistas ?? null;
+  const desde = p.publicada ? Date.parse(p.publicada) : Number.NaN;
+  const dias = Number.isFinite(desde) ? Math.max(1, (ahora.getTime() - desde) / 86_400_000) : null;
+  const vistasPorDia = vistas !== null && dias !== null ? vistas / dias : null;
+  const partes = e ? [e.meGusta, e.comentarios, e.compartidos].filter((n): n is number => n !== null) : [];
+  const pocosDatos = vistas === null || vistas < VISTAS_MINIMAS_PARA_COMPARAR;
+  const interaccion = !pocosDatos && partes.length > 0 ? Math.min(1, partes.reduce((a, b) => a + b, 0) / vistas!) : null;
+  return { vistas, vistasPorDia, interaccion, pocosDatos };
+}
+
+/**
  * Un video programado o publicado en una red, para el calendario de cada producto. Va en el
  * calendario el día de `publicada` si existe; si no, el de `programada`. Sin ninguna de las dos
  * (pendiente sin hora) va a la lista «Sin fecha», que muestra `creada`.
@@ -133,6 +183,8 @@ export const publicacionResumida = z.strictObject({
   publicada: fecha.nullable(),
   /** Enlace público al video, sólo https. */
   url: z.url({ protocol: /^https$/ }).max(500).nullable(),
+  /** null si todavía no hay cifras (sin publicar, o nadie las midió ni anotó). */
+  estadisticas: estadisticasPublicacion.nullable().default(null),
 });
 export type PublicacionResumida = z.infer<typeof publicacionResumida>;
 

@@ -29,6 +29,7 @@ import {
 } from "./campanas";
 import { ProductoDimerso } from "../anuncios/esquema";
 import type { Vinculo } from "./producto";
+import { estadisticasDe, type FilaCifras } from "../estadisticas/cifras";
 
 /** Lo que el resumen necesita de cada fila de Campana. */
 export interface FilaCampana {
@@ -119,8 +120,13 @@ export interface FilaPublicacion {
   productoDimerso: string | null;
   creado: Date;
   actualizado: Date;
+  /** Cuándo la cerró el worker como publicada; las filas de antes no la tienen y se usa `actualizado`. */
+  publicadaEn?: Date | null;
   cuenta: { red: string; usuario: string; alias: string | null };
 }
+
+/** Lo que además lee el resumen si la fila trae las cifras (columnas de Publicacion). */
+type ConCifras = Partial<FilaCifras>;
 
 const esRed = (r: string): r is PublicacionResumida["red"] => (REDES as readonly string[]).includes(r);
 const esEstado = (e: string): e is PublicacionResumida["estado"] => (ESTADOS_PUBLICACION as readonly string[]).includes(e);
@@ -135,22 +141,30 @@ function urlHttps(u: string | null): string | null {
 }
 
 /**
- * `publicada`: Geeper no guarda la hora exacta; la marca de «publicada» la pone el worker al terminar,
- * así que se usa `actualizado`. Si estaba programada para más tarde (YouTube sube el video privado y la
- * red lo publica a esa hora), todavía no salió: va null y el calendario usa `programada`.
+ * `publicada`: la hora en que el worker la cerró (`publicadaEn`; en filas viejas, `actualizado`). Si
+ * estaba programada para más tarde (YouTube sube el video privado y la red lo publica a esa hora): antes
+ * de esa hora va null y el calendario usa `programada`; después, la fecha es `programada`.
  */
-function fechaPublicada(p: FilaPublicacion): Date | null {
+export function fechaPublicada(p: Pick<FilaPublicacion, "estado" | "programada" | "actualizado" | "publicadaEn">, ahora = new Date()): Date | null {
   if (p.estado !== "publicada") return null;
-  if (p.programada && p.programada.getTime() > p.actualizado.getTime()) return null;
-  return p.actualizado;
+  const cerrada = p.publicadaEn ?? p.actualizado;
+  if (p.programada && p.programada.getTime() > cerrada.getTime()) return p.programada.getTime() <= ahora.getTime() ? p.programada : null;
+  return cerrada;
+}
+
+function cifrasDe(p: ConCifras) {
+  return estadisticasDe({
+    vistas: p.vistas ?? null, meGusta: p.meGusta ?? null, comentarios: p.comentarios ?? null, compartidos: p.compartidos ?? null,
+    estadisticasFuente: p.estadisticasFuente ?? null, estadisticasMedidas: p.estadisticasMedidas ?? null,
+  });
 }
 
 /** Una publicación resumida, o null si su red o su estado no están en el contrato. */
-export function resumirPublicacion(p: FilaPublicacion, vinculos: Map<string, Vinculo>): PublicacionResumida | null {
+export function resumirPublicacion(p: FilaPublicacion & ConCifras, vinculos: Map<string, Vinculo>, ahora = new Date()): PublicacionResumida | null {
   if (!esRed(p.cuenta.red) || !esEstado(p.estado)) return null;
   const v = vinculos.get(p.proyectoId);
   const propio = ProductoDimerso.safeParse(p.productoDimerso);
-  const publicada = fechaPublicada(p);
+  const publicada = fechaPublicada(p, ahora);
   return {
     id: p.id,
     producto: propio.success ? propio.data : (v?.producto ?? null),
@@ -163,6 +177,8 @@ export function resumirPublicacion(p: FilaPublicacion, vinculos: Map<string, Vin
     programada: p.programada?.toISOString() ?? null,
     publicada: publicada?.toISOString() ?? null,
     url: urlHttps(p.urlExterna),
+    // Sólo de lo que ya salió: un borrador o una pendiente no tiene cifras que mostrar.
+    estadisticas: p.estado === "publicada" ? cifrasDe(p) : null,
   };
 }
 
@@ -175,11 +191,11 @@ export function fechaDeCalendario(p: PublicacionResumida): string {
  * Las de los últimos 90 días y todas las futuras. Si son más de 2000, quedan las más cercanas a hoy.
  * Devueltas de la más cercana a la más lejana (así se recorta por el final si el cuerpo es grande).
  */
-export function publicacionesDelCalendario(filas: FilaPublicacion[], vinculos: Map<string, Vinculo>, ahora = new Date()): PublicacionResumida[] {
+export function publicacionesDelCalendario(filas: (FilaPublicacion & ConCifras)[], vinculos: Map<string, Vinculo>, ahora = new Date()): PublicacionResumida[] {
   const desde = ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000;
   const distancia = (p: PublicacionResumida) => Math.abs(Date.parse(fechaDeCalendario(p)) - ahora.getTime());
   return filas
-    .map((f) => resumirPublicacion(f, vinculos))
+    .map((f) => resumirPublicacion(f, vinculos, ahora))
     .filter((p): p is PublicacionResumida => p !== null && Date.parse(fechaDeCalendario(p)) >= desde)
     .sort((a, b) => distancia(a) - distancia(b))
     .slice(0, MAXIMO_PUBLICACIONES);
@@ -214,6 +230,12 @@ export function armarResumen(campanas: CampanaResumida[], publicaciones: Publica
   return resumenCampanas.parse({ version: VERSION_CAMPANAS, origen: "geeper", generado: ahora.toISOString(), campanas: cs, publicaciones: ps });
 }
 
+/** Las columnas de Publicacion que lee el resumen (también «Cómo les fue»). */
+export const COLUMNAS_RESUMEN = {
+  id: true, proyectoId: true, titulo: true, estado: true, programada: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true,
+  publicadaEn: true, vistas: true, meGusta: true, comentarios: true, compartidos: true, estadisticasFuente: true, estadisticasMedidas: true,
+} as const;
+
 /** Lee todas las campañas y las publicaciones del calendario de la base y arma el resumen. */
 export async function resumenDesdeLaBase(ahora = new Date()): Promise<ResumenCampanas> {
   const [{ db }, { revisionDe }, { vinculosDeProyectos }] = await Promise.all([import("../db"), import("../anuncios/servicio"), import("./producto")]);
@@ -228,7 +250,7 @@ export async function resumenDesdeLaBase(ahora = new Date()): Promise<ResumenCam
   // `actualizado` ≥ `creado` y ≥ la fecha de publicada: con eso y `programada` alcanza para la ventana.
   const pubs = await db.publicacion.findMany({
     where: { OR: [{ actualizado: { gte: desde } }, { programada: { gte: desde } }] },
-    select: { id: true, proyectoId: true, titulo: true, estado: true, programada: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true, cuenta: { select: { red: true, usuario: true, alias: true } } },
+    select: { ...COLUMNAS_RESUMEN, cuenta: { select: { red: true, usuario: true, alias: true } } },
   });
   return armarResumen(campanas, publicacionesDelCalendario(pubs, vinculosDeProyectos(filas), ahora), ahora);
 }

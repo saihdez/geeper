@@ -10,6 +10,7 @@ import {
 } from "@/lib/cola";
 import { cargarConfigDeArchivos } from "@/lib/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
+import { refrescarSiToca } from "@/lib/estadisticas/refrescar";
 import { enTrabajo } from "@/lib/proceso";
 import { cerrarHuerfanos } from "@/lib/procesos-largos";
 import { tapar } from "@/lib/redes/secretos";
@@ -53,6 +54,30 @@ async function respaldoSiToca() {
     avisar(`No se pudo hacer la copia de seguridad: ${mensaje(e)} (se vuelve a probar en una hora)`);
   } finally {
     respaldando = false;
+  }
+}
+
+/** Cada cuánto se mira si toca leer las cifras de las redes (refrescarSiToca lee cada 6 h). */
+const REVISAR_ESTADISTICAS_MS = 15 * 60 * 1000;
+let midiendo = false;
+
+/**
+ * Cifras de los videos publicados (PUBLICAR.md §14). Va por fuera de la cola: es sólo red, no toma el
+ * candado de la tarjeta ni ocupa la fila «red», así no frena ninguna publicación ni trabajo.
+ */
+async function estadisticasSiToca() {
+  if (midiendo || apagando) return;
+  midiendo = true;
+  try {
+    const r = await refrescarSiToca();
+    if (r && !r.omitido) {
+      const fallas = r.cuentas.filter((c) => c.error).length;
+      avisar(`Cifras de las redes: ${r.leidas} video(s) al día${fallas ? `, ${fallas} cuenta(s) sin leer` : ""}`);
+    }
+  } catch (e) {
+    avisar(`No se pudieron leer las cifras de las redes: ${tapar(mensaje(e) ?? "")} (se vuelve a probar más tarde)`);
+  } finally {
+    midiendo = false;
   }
 }
 
@@ -188,6 +213,8 @@ async function main() {
   await guardarLatidoWorker();
   void respaldoSiToca();
   const vigiaRespaldo = setInterval(() => void respaldoSiToca(), REVISAR_RESPALDO_MS);
+  void estadisticasSiToca();
+  const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
   const latidoSistema = setInterval(() => {
@@ -223,6 +250,7 @@ async function main() {
     clearInterval(latidoSistema);
     clearInterval(vigiaCancelados);
     clearInterval(vigiaRespaldo);
+    clearInterval(vigiaEstadisticas);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).
     const vacio = await esperarVacio(enCurso);
