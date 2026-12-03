@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, pedir, postJson, useSondeo } from "./comun";
+import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJson, useSondeo } from "./comun";
 import { PRODUCTOS_DIMERSO, ProductoDimerso } from "@/lib/anuncios/esquema";
 import { textoVpn, type CuentaInfo, type DatosCuentas, type RedInfo } from "./cuentas";
+import { FormCifras } from "./estadisticas";
 import { textoCreditos, type DatosCreditos } from "./panel-creditos";
 import { nombreForma } from "@/lib/glosario";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
@@ -19,6 +20,23 @@ export interface PublicacionV {
   renderId: string;
   creado: string;
   cuenta: { id: string; red: string; usuario: string; alias: string | null };
+  /** Cómo le fue (sólo publicadas): null si nadie lo midió ni lo anotó. */
+  vistas?: number | null;
+  meGusta?: number | null;
+  comentarios?: number | null;
+  compartidos?: number | null;
+  estadisticasFuente?: string | null;
+}
+
+/** «1.234 vistas · 56 me gusta», sólo lo que hay. */
+function textoCifras(p: PublicacionV): string | null {
+  const partes = [
+    p.vistas != null ? `${numero(p.vistas)} vistas` : null,
+    p.meGusta != null ? `${numero(p.meGusta)} me gusta` : null,
+    p.comentarios != null ? `${numero(p.comentarios)} comentarios` : null,
+    p.compartidos != null ? `${numero(p.compartidos)} compartidos` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" · ") : null;
 }
 
 interface ReglaQc { id: string; nombre: string; ok: boolean; aviso?: boolean; detalle?: string }
@@ -70,6 +88,7 @@ function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas
 
 export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones: PublicacionV[]; alCambiar: () => void }) {
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [anotando, setAnotando] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   async function accion(p: PublicacionV, a: "reintentar" | "cancelar") {
     if (a === "cancelar" && !confirm(`¿Cancelar la publicación en ${p.cuenta.alias ?? p.cuenta.usuario}?`)) return;
@@ -98,12 +117,22 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
             <span className="text-tenue">«{p.titulo}» · {PRIVACIDAD[p.privacidad] ?? p.privacidad}{p.programada ? ` · programada ${fecha(p.programada)}` : ""} · {fecha(p.creado)}</span>
             <span className="ml-auto flex gap-2">
               {p.urlExterna && <a className="boton py-0.5 text-xs" href={p.urlExterna} target="_blank" rel="noreferrer">Ver en {NOMBRE_RED[p.cuenta.red] ?? "la red"}</a>}
+              {p.estado === "publicada" && anotando !== p.id && <button type="button" className="boton py-0.5 text-xs" onClick={() => setAnotando(p.id)}>Anotar números</button>}
               {p.estado === "fallida" && <button type="button" className="boton py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "reintentar")}>Volver a intentar</button>}
               {["pendiente", "subiendo", "procesando"].includes(p.estado) && (
                 <button type="button" className="boton boton-peligro py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "cancelar")}>Cancelar</button>
               )}
             </span>
             {p.error && <p className={`w-full text-xs ${p.estado === "fallida" ? "text-red-300" : "text-amber-300"}`}>{p.error}</p>}
+            {p.estado === "publicada" && textoCifras(p) && (
+              <p className="w-full text-xs text-tenue">
+                {textoCifras(p)}{p.estadisticasFuente === "manual" ? " (anotado a mano)" : ""} · <Link className="underline" href="/resultados">Cómo les fue</Link>
+              </p>
+            )}
+            {anotando === p.id && (
+              <FormCifras id={p.id} inicial={{ vistas: p.vistas ?? null, meGusta: p.meGusta ?? null, comentarios: p.comentarios ?? null, compartidos: p.compartidos ?? null }}
+                alGuardar={() => { setAnotando(null); setMsg({ tipo: "ok", t: "Números guardados." }); alCambiar(); }} alCancelar={() => setAnotando(null)} />
+            )}
           </li>
         ))}
       </ul>

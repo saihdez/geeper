@@ -23,6 +23,7 @@ export const DESTINOS: Destino[] = [
   { titulo: "Estilos del canal", ruta: "/plantillas", palabras: "plantillas estilo diseño canal" },
   { titulo: "Media", ruta: "/media", palabras: "apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
   { titulo: "Programas", ruta: "/programas", palabras: "cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar otros programas apps conexiones" },
+  { titulo: "Cómo les fue", ruta: "/resultados", palabras: "estadisticas numeros vistas me gusta comentarios compartidos resultados rendimiento redes mejores videos" },
   { titulo: "Cuentas", ruta: "/cuentas", palabras: "redes youtube tiktok instagram facebook conectar vpn publicar" },
   { titulo: "Sistema", ruta: "/sistema", palabras: "diagnostico doctor problemas estado revisar" },
 ];
