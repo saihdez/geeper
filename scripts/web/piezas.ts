@@ -42,7 +42,7 @@ export function manifiesto(base: string) {
 }
 
 /**
- * GitHub Pages responde 404.html a una dirección que no existe como archivo (/geeper/proyectos/abc/ la primera
+ * Vercel (y GitHub Pages) responden 404.html a una dirección que no existe como archivo (/proyectos/abc/ la primera
  * vez, antes de que esté el service worker): se va a la portada con la dirección en «?ir=», y la web la abre
  * cuando el service worker ya está a cargo (motor-web.tsx).
  */

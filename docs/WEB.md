@@ -1,11 +1,11 @@
 # Geeper en la web
 
-La interfaz de Geeper publicada en GitHub Pages (`https://saihdez.github.io/geeper/`). Todo el trabajo
+La interfaz de Geeper publicada en Vercel (`https://geeper.dimerso.com/`), el mismo equipo de Vercel que Farol. Todo el trabajo
 pesado lo hace el **motor**, que es el Geeper instalado en tu PC: tarjeta de video, modelos, Blender y tus
 archivos. Nada de eso sale de la PC.
 
 ```
-Web (GitHub Pages, estática)                   Tu PC
+Web (Vercel, estática)                         Tu PC
 ┌──────────────────────────────┐  /api, /craft  ┌────────────────────┐    ┌──────────────────────────┐
 │ La interfaz + service worker │ ─────────────► │ Puerta 127.0.0.1:  │ ─► │ Motor (servidor + worker)│
 │ (sin internet tras la 1.ª    │  clave Bearer  │ 3301, sólo la web  │    │ 127.0.0.1:3300           │
@@ -37,14 +37,14 @@ clave nueva, y la anterior deja de valer.
 
 | Pieza | Dónde |
 |---|---|
-| Build de la web: `next build` con `output: "export"`, base `/geeper`, sólo los `.tsx` (sin API ni proxy) | `next.config.ts` (GEEPER_WEB=1), `pnpm web:armar` → `.next-web/` |
+| Build de la web: `next build` con `output: "export"`, en la raíz del dominio, sólo los `.tsx` (sin API ni proxy) | `next.config.ts` (GEEPER_WEB=1), `pnpm web:armar` → `.next-web/` |
 | Páginas con parte variable: se exportan con `_`, y el valor real se lee de la dirección | `src/lib/web.ts`, `src/components/pagina-web.tsx` |
 | Navegaciones (descargas, iframes, enlaces sin `<Link>`) con prefijo | `ruta()`; para OAuth y emparejar, `enPc()` |
 | Service worker: caché completa, página del marcador, `/api` y `/craft` al motor | `web/sw.js`, armado por `scripts/web/armar.ts` y `scripts/web/piezas.ts` |
 | La web espera al motor (emparejar, permiso de red local, motor apagado) | `src/components/motor-web.tsx` |
 | Puerta del motor | `src/lib/puerta-web.ts`, `scripts/puerta-web.ts`; la lanzan `dev:up` y la app de escritorio |
 | Emparejar y desconectar (sólo desde la PC) | `/sistema/web`, `/api/web` |
-| Publicar | `.github/workflows/web.yml`, en cada push a `main` |
+| Publicar | Vercel (proyecto `geeper`, `vercel.json`): arma y publica cada push a `main`; las demás ramas no |
 
 ## Seguridad
 
@@ -75,9 +75,7 @@ pnpm web:armar
 export GEEPER_DATA=/tmp/geeper-prueba GEEPER_DB=/tmp/geeper-prueba/geeper.db
 pnpm exec next dev --port 3310 &
 GEEPER_MOTOR_URL=http://127.0.0.1:3310 GEEPER_WEB_ORIGEN=http://localhost:3320 pnpm tsx scripts/puerta-web.ts &
-# Servir .next-web en http://localhost:3320/geeper/ (con 404.html para lo que no exista) y abrirla en Chrome.
+# Servir .next-web en http://localhost:3320/ (con 404.html para lo que no exista) y abrirla en Chrome.
 ```
-- **Mismo origen:** cualquier otra página publicada en `saihdez.github.io` (otro repo con Pages, o la
-  página de usuario) es el mismo origen que la web. Podría leer la clave y la puerta la aceptaría. No
-  publiques ahí páginas de terceros. Si algún día hace falta, se mueve la web a un dominio propio y se
-  cambia `GEEPER_WEB_ORIGEN`.
+- **Mismo origen:** la web tiene un dominio propio (`geeper.dimerso.com`), así que ninguna otra página
+  comparte su origen. No publiques otras páginas en ese dominio: podrían leer la clave.

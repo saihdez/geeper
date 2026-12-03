@@ -1,7 +1,7 @@
 /**
- * Arma Geeper en la web (docs/WEB.md) en .next-web/: la interfaz como sitio estático, lista para GitHub Pages.
+ * Arma Geeper en la web (docs/WEB.md) en .next-web/: la interfaz como sitio estático, lista para Vercel (vercel.json).
  *
- *   pnpm web:armar            (GEEPER_WEB_BASE=/otra para publicarla en otra ruta)
+ *   pnpm web:armar            (GEEPER_WEB_BASE=/otra para publicarla bajo una ruta)
  *
  * Pasos: next build con GEEPER_WEB=1 → service worker con la lista de archivos (para usarla sin internet) →
  * manifiesto (instalarla como app) → 404.html que lleva las direcciones profundas a la app → .nojekyll.
@@ -14,7 +14,7 @@ import { armarServiceWorker, dinamicasDe, manifiesto, pagina404 } from "./piezas
 
 const REPO = path.resolve(__dirname, "..", "..");
 const SALIDA = path.join(REPO, ".next-web");
-const BASE = process.env.GEEPER_WEB_BASE ?? "/geeper";
+const BASE = process.env.GEEPER_WEB_BASE ?? "";
 
 function archivos(dir: string, rel = ""): string[] {
   return fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).flatMap((e) => {

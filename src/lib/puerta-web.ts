@@ -1,6 +1,6 @@
 /**
- * Puerta de la web (docs/WEB.md): un servidor chico en 127.0.0.1:3301 que deja que Geeper en la web (GitHub
- * Pages) use el motor de esta PC. Se queda afuera del motor a propósito: el proxy del motor (src/proxy.ts)
+ * Puerta de la web (docs/WEB.md): un servidor chico en 127.0.0.1:3301 que deja que Geeper en la web
+ * (geeper.dimerso.com) use el motor de esta PC. Se queda afuera del motor a propósito: el proxy del motor (src/proxy.ts)
  * sigue rechazando todo pedido de otro sitio, y las subidas grandes pasan en streaming (el proxy de Next
  * copia el cuerpo y lo corta en 10 MB).
  *
@@ -21,7 +21,7 @@ import path from "node:path";
 import { dirDatos } from "./rutas";
 import { PUERTO_PUERTA } from "./web";
 
-export const ORIGEN_WEB_POR_DEFECTO = "https://saihdez.github.io";
+export const ORIGEN_WEB_POR_DEFECTO = "https://geeper.dimerso.com";
 
 /** Origen de la web (protocolo + dominio, sin ruta). */
 export function origenWeb(): string {
@@ -30,7 +30,7 @@ export function origenWeb(): string {
 
 /** Dirección de la web a la que se vuelve después de emparejar. */
 export function direccionWeb(): string {
-  return process.env.GEEPER_WEB_URL ?? `${origenWeb()}/geeper/`;
+  return process.env.GEEPER_WEB_URL ?? `${origenWeb()}/`;
 }
 
 export function puertoPuerta(): number {
