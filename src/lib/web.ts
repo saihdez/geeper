@@ -16,10 +16,23 @@ export const MARCADOR = "_";
 export const PUERTO_PUERTA = 3301;
 
 /**
- * Instalador de Geeper para Windows, con un nombre que no cambia entre builds (lo sube
- * .github/workflows/escritorio.yml a la release «integracion»): la web lo ofrece cuando no encuentra la PC.
+ * Instaladores de Geeper con un nombre que no cambia entre builds (los sube .github/workflows/escritorio.yml
+ * a la release «integracion»): la web los ofrece como primer paso y cuando no encuentra la PC.
  */
-export const INSTALADOR_WINDOWS = "https://github.com/saihdez/geeper/releases/download/integracion/Geeper-instalar-win-x64.exe";
+const RELEASE = "https://github.com/saihdez/geeper/releases/download/integracion";
+export const INSTALADOR_WINDOWS = `${RELEASE}/Geeper-instalar-win-x64.exe`;
+export const INSTALADOR_MAC = `${RELEASE}/Geeper-instalar-mac-arm64.dmg`;
+
+export type Sistema = "windows" | "mac" | "otro";
+
+/** Qué sistema usa la persona, por lo que dice el navegador (función pura; recibe plataforma y userAgent). */
+export function sistemaDelNavegador(plataforma: string, userAgent: string): Sistema {
+  const t = `${plataforma} ${userAgent}`.toLowerCase();
+  if (/iphone|ipad|android/.test(t)) return "otro";
+  if (/mac/.test(t)) return "mac";
+  if (/win/.test(t)) return "windows";
+  return "otro";
+}
 
 /**
  * Abre una página del motor en esta PC (no en la web): emparejar y conectar redes sociales (OAuth) se hacen

@@ -4,9 +4,9 @@
  * (guarda la web para usarla sin internet y le pasa los pedidos al motor), que esta web esté conectada con
  * la PC y que el Geeper de la PC responda. Sólo se monta en el build de la web.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Aviso } from "./comun";
-import { BASE_WEB, enPc, INSTALADOR_WINDOWS, PUERTO_PUERTA } from "@/lib/web";
+import { BASE_WEB, enPc, INSTALADOR_MAC, INSTALADOR_WINDOWS, PUERTO_PUERTA, sistemaDelNavegador, type Sistema } from "@/lib/web";
 
 const CLAVE = "geeper-web-clave";
 /** Ya hubo una conexión buena desde esta web: no hace falta el toque para el permiso de red local. */
@@ -28,6 +28,54 @@ export function claveDelFragmento(hash: string): string | null {
   return m ? m[1]! : null;
 }
 
+const nada = () => () => {};
+/** El sistema de la persona; al armar la página (sin navegador) es «otro» y se muestran los dos botones. */
+function useSistema(): Sistema {
+  return useSyncExternalStore(
+    nada,
+    () => sistemaDelNavegador((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform, navigator.userAgent),
+    () => "otro",
+  );
+}
+
+/** Los botones de descarga: primero el del sistema de la persona; el otro queda como enlace. */
+function BotonesDescarga() {
+  const sistema = useSistema();
+  const win = (
+    <a key="win" className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
+      Descargar e instalar Geeper (Windows)
+    </a>
+  );
+  const mac = (
+    <a key="mac" className="boton boton-primario inline-block" href={INSTALADOR_MAC} download>
+      Descargar e instalar Geeper (Mac)
+    </a>
+  );
+  const enlace = (href: string, texto: string) => (
+    <a className="text-xs underline text-tenue" href={href} download>
+      {texto}
+    </a>
+  );
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        {sistema === "windows" && <>{win}{enlace(INSTALADOR_MAC, "¿Usas Mac? Descárgalo aquí")}</>}
+        {sistema === "mac" && <>{mac}{enlace(INSTALADOR_WINDOWS, "¿Usas Windows? Descárgalo aquí")}</>}
+        {sistema === "otro" && <>{win}{mac}</>}
+      </div>
+      <ul className="list-disc space-y-1 pl-5 text-xs text-tenue">
+        {sistema !== "mac" && <li>Windows: si avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</li>}
+        {sistema !== "windows" && (
+          <li>
+            Mac (con chip Apple, M1 o más nuevo): arrastra Geeper a Aplicaciones. La primera vez, clic derecho sobre Geeper → «Abrir» → «Abrir». Si
+            dice que no se puede abrir, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 /** Para quien todavía no tiene Geeper en la PC, o tiene uno viejo que no conoce esta web. */
 function Descargar({ titulo }: { titulo: string }) {
   return (
@@ -36,9 +84,7 @@ function Descargar({ titulo }: { titulo: string }) {
       <p className="text-sm text-tenue">
         Descárgalo e instálalo (también sirve para ponerlo al día; tus videos no se tocan). Después ábrelo y vuelve a esta página.
       </p>
-      <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
-        Descargar e instalar Geeper (Windows)
-      </a>
+      <BotonesDescarga />
     </section>
   );
 }
@@ -174,12 +220,9 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
           <ol className="list-decimal space-y-4 pl-5 text-sm">
             <li className="space-y-2">
               <p>
-                <strong>Descarga e instala Geeper en tu PC.</strong> Si ya lo tienes, instálalo igual: pone al día tu Geeper y tus videos no se tocan.
+                <strong>Descarga e instala Geeper en tu computadora.</strong> Si ya lo tienes, instálalo igual: pone al día tu Geeper y tus videos no se tocan.
               </p>
-              <a className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
-                Descargar e instalar Geeper (Windows)
-              </a>
-              <p className="text-xs text-tenue">Si Windows avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</p>
+              <BotonesDescarga />
             </li>
             <li>Abre Geeper en tu PC y déjalo abierto.</li>
             <li className="space-y-2">
