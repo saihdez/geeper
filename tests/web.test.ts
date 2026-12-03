@@ -24,7 +24,7 @@ describe("rutas de la web", () => {
 });
 
 describe("puerta del motor", () => {
-  const o = { puerto: 3301, origen: "https://app.geeper.dimerso.com", hashClave: null as string | null };
+  const o = { puerto: 3301, origen: "https://geeper.vercel.app", hashClave: null as string | null };
   const pedido = (x: Partial<Parameters<typeof decidir>[0]> = {}) => ({ metodo: "GET", ruta: "/api/media", host: "127.0.0.1:3301", origen: o.origen, autorizacion: undefined, ...x });
   let datos: string;
   beforeEach(() => {
@@ -83,7 +83,7 @@ describe("puerta del motor", () => {
   });
 
   it("al motor no le llegan la clave ni las marcas de otro sitio", () => {
-    const h = cabecerasHaciaMotor({ host: "127.0.0.1:3301", origin: "https://app.geeper.dimerso.com", authorization: "Bearer x", cookie: "a=b", "sec-fetch-site": "cross-site", "content-type": "application/json", range: "bytes=0-" }, "127.0.0.1:3300");
+    const h = cabecerasHaciaMotor({ host: "127.0.0.1:3301", origin: "https://geeper.vercel.app", authorization: "Bearer x", cookie: "a=b", "sec-fetch-site": "cross-site", "content-type": "application/json", range: "bytes=0-" }, "127.0.0.1:3300");
     expect(h).toEqual({ host: "127.0.0.1:3300", "content-type": "application/json", range: "bytes=0-" });
     expect(cabecerasHaciaMotor({ te: "trailers", trailer: "x", "transfer-encoding": "chunked", "content-length": "5" }, "m")).toEqual({ host: "m", "content-length": "5" });
     expect(cabecerasHaciaWeb({ "set-cookie": ["a=b"], connection: "keep-alive", "transfer-encoding": "chunked", "access-control-allow-origin": "*", "content-type": "video/mp4", "content-range": "bytes 0-9/10" })).toEqual({ "content-type": "video/mp4", "content-range": "bytes 0-9/10" });
