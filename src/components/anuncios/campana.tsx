@@ -8,6 +8,7 @@ import type { Paso } from "@/lib/anuncios/siguiente";
 import { Aviso, pedir, postJson } from "../comun";
 import { PestanaBrief } from "./brief";
 import { PestanaConceptos } from "./conceptos";
+import { EnvioConsola } from "./envio-consola";
 import { PestanaExportar } from "./exportar";
 import { SiguientePaso } from "./guia";
 import { PestanaPrueba } from "./prueba";
@@ -51,6 +52,8 @@ export function Campana({ id }: { id: string }) {
   const [pestana, setPestana] = useState<Pestana>("brief");
   const [guardado, setGuardado] = useState<Guardado>("guardado");
   const [conceptoActivo, setConceptoActivo] = useState<string | null>(null);
+  /** Guardados que salieron bien: el aviso de la consola vuelve a mirar tras cada uno. */
+  const [guardados, setGuardados] = useState(0);
   const router = useRouter();
 
   const datosRef = useRef<DatosCampana | null>(null);
@@ -94,6 +97,7 @@ export function Campana({ id }: { id: string }) {
         if (n === secuencia.current) {
           setVista((prev) => (prev ? { ...prev, campana: v.campana, revision: v.revision, siguiente: v.siguiente } : v));
           setGuardado("guardado");
+          setGuardados((n) => n + 1);
           setError(null);
         }
       } catch (e) {
@@ -211,6 +215,7 @@ export function Campana({ id }: { id: string }) {
           {ESTADOS_CAMPANA.map((e) => <option key={e} value={e}>{NOMBRES_ESTADO[e]}</option>)}
         </select>
         <IndicadorGuardado estado={guardado} />
+        <EnvioConsola guardados={guardados} guardar={guardarAhora} />
         <details className="relative">
           <summary className="boton cursor-pointer list-none" aria-label="Más acciones">⋯</summary>
           <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-borde bg-panel p-1 shadow-xl">

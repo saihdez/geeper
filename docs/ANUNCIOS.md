@@ -190,6 +190,50 @@ sólo la idea, no el texto ni el código.
 - **Pendiente:** probarlo en vivo con la IA local (el paso 2 usa la tarjeta). El listado de los
   perfiles (YouTube, TikTok e Instagram sin sesión) se probó el 2026-12-01.
 
+## 11. Consola Dimerso (2026-12-03)
+
+La consola Dimerso (`~/dev/dimerso/platform/consola`) lleva el control de las campañas de los productos
+de Dimerso (Farol, Booka, Delfín). **Sólo las ve**: se crean y se editan aquí. Geeper le manda un
+resumen de todas sus campañas; la consola guarda el último.
+
+- **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
+  de `packages/contrato/src/{firma,campanas}.ts` (commit d07a42f) en `src/lib/consola-dimerso/`, sin
+  cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo
+  de la consola está en la PC. Para actualizarla: copiar de nuevo y cambiar el commit en la cabecera y
+  en la prueba. La carpeta no se llama `consola/` porque `src/lib/consola.ts` es la de los juegos de PS2.
+- **Qué viaja** (`resumen.ts`): nombre, estado, producto, marca, objetivo, ubicaciones, etapa y título del
+  siguiente paso, cuántas ideas y videos, la revisión (fallan / falta saber / pasan), la prueba (métrica,
+  variantes con nombre, base, personas y resultados, estado `sin-prueba|sin-datos|corriendo|terminada`, la
+  frase de decisión de `lectura.ts`, fechas) y el gasto. **Nunca** audiencia, oferta, destino, notas,
+  afirmaciones, guiones ni archivos: el resumen se arma campo por campo y una prueba lo vigila.
+- **Campos nuevos** (con valor por defecto, las campañas guardadas cargan igual): `brief.productoDimerso`
+  (`farol | booka | delfin | null`, «¿De qué producto de Dimerso es?» en Tu negocio y, opcional, en el
+  asistente) y `prueba.gasto` + `prueba.moneda` (en Comparar → Resultados; unidades mayores, máximo
+  10 000 000; moneda de 3 letras, USD por defecto).
+- **Gasto en centésimas para todas las monedas:** `Math.round(gasto * 100)`, también en JPY o CLP, que no
+  usan centavos. La consola muestra los montos dividiendo por 100 y formateando con la moneda, así que
+  ¥1 500 viaja como 150000 y se ve como ¥1 500. En las monedas de 3 decimales se pierde la milésima.
+- **Cuándo se envía:** ~1,5 s después de crear, guardar, borrar o correr una acción sobre una campaña
+  (varios guardados seguidos terminan en un envío), y con «Enviar a la consola» en la cabecera de la
+  campaña. Un envío a la vez, 5 s de tiempo límite, sin seguir redirecciones y sin reintentos: el
+  siguiente guardado lo vuelve a intentar con el resumen al día. Nunca bloquea ni rompe el guardado.
+  El editor de campañas por terminal (`scripts/anuncio.ts`) no envía: lo hará el próximo guardado.
+- **Respuestas:** 204 = enviado; 409 `version_conflict` = la consola ya tenía uno más nuevo (no es error);
+  401, 413, 400, sin respuesta o sin conexión quedan como «No se pudo enviar: …» en palabras simples.
+  El último resultado queda en `<datos>/consola-dimerso.json` (`cuando`, `ok`, `mensaje`), sin tablas nuevas.
+- **Configuración** (variables de entorno del servidor de Geeper; sin las cuatro, o con un secreto de menos
+  de 32 bytes, la consola no está configurada: no se envía nada y no se muestra nada):
+
+  | Variable | Qué es |
+  |---|---|
+  | `GEEPER_CONSOLA_URL` | Dirección de la consola, sólo `http(s)://`, sin usuario ni query (p. ej. `http://127.0.0.1:3400`) |
+  | `GEEPER_CONSOLA_AUDIENCIA` | `consola:<ambiente>`, la misma que espera la consola (p. ej. `consola:local`) |
+  | `GEEPER_CONSOLA_LLAVE` | Id de la llave, `k1` si no se pone |
+  | `GEEPER_CONSOLA_SECRETO` | Secreto compartido con la consola (≥ 32 bytes). Nunca en git |
+
+  En desarrollo van en `.env.local` del repo (ignorado por git); en la app de escritorio, en el entorno
+  del proceso. `GET /api/anuncios/consola` sólo dice si está configurada y cómo salió el último envío.
+
 ## 8. Pendiente
 
 - Leer resultados reales (CTR, retención) por las APIs oficiales y cruzarlos con el concepto: es el

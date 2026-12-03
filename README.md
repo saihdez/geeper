@@ -225,3 +225,7 @@ Para probar sin tocar `~/geeper-data`, apunta a otra carpeta y otra base (el see
 GEEPER_DATA=/tmp/geeper-prueba GEEPER_DB=/tmp/geeper-prueba/geeper.db pnpm exec prisma db push
 GEEPER_DATA=/tmp/geeper-prueba GEEPER_DB=/tmp/geeper-prueba/geeper.db pnpm tsx prisma/seed.ts
 ```
+
+Para que las campañas de anuncios aparezcan en la consola Dimerso, define `GEEPER_CONSOLA_URL`,
+`GEEPER_CONSOLA_AUDIENCIA`, `GEEPER_CONSOLA_SECRETO` y, si no es `k1`, `GEEPER_CONSOLA_LLAVE` (en
+`.env.local`, nunca en git). Detalle en `docs/ANUNCIOS.md` §11.

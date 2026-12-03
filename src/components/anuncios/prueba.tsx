@@ -1,6 +1,6 @@
 "use client";
 import { UNIDADES_PRUEBA, VARIABLES_PRUEBA } from "@/lib/anuncios/catalogo";
-import type { Prueba } from "@/lib/anuncios/esquema";
+import { MAX_GASTO, type Prueba } from "@/lib/anuncios/esquema";
 import { leerPrueba, type Veredicto } from "@/lib/anuncios/lectura";
 import { tamanoMuestra } from "@/lib/anuncios/muestra";
 import { Aviso, numero as cifra } from "../comun";
@@ -21,6 +21,14 @@ function numero(v: string): number | null {
 }
 
 const miles = (n: number) => cifra(n);
+
+const MONEDAS = ["USD", "EUR", "CRC", "MXN", "COP", "CLP", "PEN", "ARS", "GTQ", "DOP"];
+
+/** Lo gastado: vacío = no se sabe; negativo o enorme no se guarda. */
+function gasto(v: string): number | null {
+  const n = numero(v);
+  return n == null || n < 0 ? null : Math.min(n, MAX_GASTO);
+}
 
 export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
   const p = ctx.datos.prueba;
@@ -221,6 +229,14 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo etiqueta="Empezó el"><input type="date" className="campo" value={p.inicio} onChange={(e) => set("inicio", e.target.value)} /></Campo>
         <Campo etiqueta="Terminó el (o último dato)"><input type="date" className="campo" value={p.fin} onChange={(e) => set("fin", e.target.value)} /></Campo>
+        <Campo etiqueta="¿Cuánto gastaste en la plataforma? (si lo sabes)" que={QUE.gasto}>
+          <div className="flex gap-2">
+            <input className="campo tabular-nums" inputMode="decimal" defaultValue={p.gasto ?? ""} onChange={(e) => set("gasto", gasto(e.target.value))} placeholder="Ej.: 150" aria-label="Gasto" />
+            <select className="campo !w-auto" value={p.moneda} onChange={(e) => set("moneda", e.target.value)} aria-label="Moneda">
+              {[...new Set([p.moneda, ...MONEDAS])].map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </div>
+        </Campo>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[28rem] text-sm">

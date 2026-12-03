@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { guardarDatos, leerCampana, revisionDe } from "@/lib/anuncios/servicio";
+import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
 import { siguientePaso } from "@/lib/anuncios/siguiente";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export async function PUT(req: Request, ctx: Ctx) {
   return manejar(async () => {
     const { id } = await ctx.params;
     await guardarDatos(id, (await req.json()) as { nombre?: string; estado?: string; datos?: unknown });
+    avisarCambioDeCampanas();
     return json(await vista(id));
   });
 }
@@ -30,6 +32,7 @@ export async function PUT(req: Request, ctx: Ctx) {
 export async function DELETE(_req: Request, ctx: Ctx) {
   return manejar(async () => {
     await db.campana.delete({ where: { id: (await ctx.params).id } });
+    avisarCambioDeCampanas();
     return json({ ok: true });
   });
 }

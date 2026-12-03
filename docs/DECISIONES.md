@@ -566,3 +566,20 @@ Código en `src/lib/consola.ts`, `py/recursos_consola.py` y `src/components/cons
 - **Sólo juegos propios.** La pantalla lo dice antes de subir y no hay forma de bajar juegos ni de publicar lo que
   sale: el .zip trae sólo los archivos que la persona cambió. Juegos que guardan todo comprimido o a su manera no
   muestran nada (se avisa); abrir esos formatos queda para más adelante.
+
+## 32. Campañas de anuncios en la consola Dimerso: Geeper empuja un resumen firmado
+
+Pedido del dueño el 2026-12-03: la consola Dimerso lleva el control de las campañas de Farol, Booka y Delfín, pero
+**sólo las ve**; se crean y editan en Geeper. Detalle en `docs/ANUNCIOS.md` §11.
+
+- **Geeper empuja, la consola no pregunta.** Geeper corre en una PC sin dirección fija y la consola puede estar en
+  la nube: un `PUT` con el resumen completo después de cada guardado (con espera corta para juntar guardados) y con
+  un botón. La consola guarda sólo el último y rechaza con 409 uno más viejo, así que dos envíos cruzados no pisan
+  el más nuevo y no hace falta cola ni reintentos.
+- **Firma `console-sig-v1` copiada del contrato**, no reimplementada: el mismo archivo que usan los productos, con
+  prueba de que verifica. El secreto vive sólo en el entorno del servidor.
+- **Resumen mínimo.** Sale de la PC sólo lo que la consola necesita para el control (nombres, conteos, resultados,
+  gasto). El brief (audiencia, oferta, afirmaciones), los guiones y los archivos se quedan en Geeper.
+- **Números a mano.** Resultados y gasto los carga la persona desde el administrador de anuncios; nada de APIs de
+  las redes (US$0, sin cuentas conectadas).
+- **Sin tablas nuevas:** el estado del último envío es un archivo en la carpeta de datos.

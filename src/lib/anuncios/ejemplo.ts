@@ -63,6 +63,8 @@ export function datosEjemplo(): Datos {
       resultados: { "c-ritual": { unidades: 24000, conversiones: 288 }, "c-frio": { unidades: 24000, conversiones: 372 } },
       guardarrailesOk: "pass",
       reglaParada: "Se termina al llegar a la muestra de cada variante, no antes.",
+      gasto: 180,
+      moneda: "USD",
     },
   });
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { OBJETIVOS } from "@/lib/anuncios/catalogo";
-import type { Brief } from "@/lib/anuncios/esquema";
+import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
 import { Aviso, postJson } from "../comun";
 import { OBJETIVO_SIMPLE, QUE } from "./textos";
 import { Ayuda, Campo } from "./ui";
@@ -23,6 +23,7 @@ export function Asistente() {
   const router = useRouter();
   const [paso, setPaso] = useState(0);
   const [marca, setMarca] = useState("");
+  const [productoDimerso, setProductoDimerso] = useState<ProductoDimerso | null>(null);
   const [producto, setProducto] = useState("");
   const [objetivo, setObjetivo] = useState<keyof typeof OBJETIVOS | null>(null);
   const [redes, setRedes] = useState<string[]>([]);
@@ -55,6 +56,7 @@ export function Asistente() {
       const nombreFinal = nombre.trim() || `${marca.trim() || producto.trim()} · ${new Date().toLocaleDateString("es", { month: "long", year: "numeric" })}`;
       const brief: Partial<Brief> = {
         marca: marca.trim(),
+        productoDimerso,
         producto: producto.trim(),
         objetivo: objetivo ?? "trafico",
         ubicaciones: REDES.filter((r) => redes.includes(r.id)).map((r) => r.ubicacion),
@@ -100,6 +102,12 @@ export function Asistente() {
               <span className="etiqueta">Nombre de tu marca (opcional)</span>
               <input className="campo text-base" value={marca} maxLength={120} onChange={(e) => setMarca(e.target.value)} placeholder="Ej.: Café Aurora" />
             </label>
+            <Campo etiqueta="¿De qué producto de Dimerso es? (opcional)" que={QUE.productoDimerso}>
+              <select className="campo text-base" value={productoDimerso ?? ""} onChange={(e) => setProductoDimerso(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
+                <option value="">Otro / ninguno</option>
+                {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </Campo>
           </div>
         )}
 
