@@ -1,6 +1,6 @@
 # Geeper en la web
 
-La interfaz de Geeper publicada en Vercel (`https://geeper.dimerso.com/`), el mismo equipo de Vercel que Farol. Todo el trabajo
+La interfaz de Geeper publicada en Vercel (`https://app.geeper.dimerso.com/`), el mismo equipo de Vercel que Farol. Todo el trabajo
 pesado lo hace el **motor**, que es el Geeper instalado en tu PC: tarjeta de video, modelos, Blender y tus
 archivos. Nada de eso sale de la PC.
 
@@ -77,5 +77,5 @@ pnpm exec next dev --port 3310 &
 GEEPER_MOTOR_URL=http://127.0.0.1:3310 GEEPER_WEB_ORIGEN=http://localhost:3320 pnpm tsx scripts/puerta-web.ts &
 # Servir .next-web en http://localhost:3320/ (con 404.html para lo que no exista) y abrirla en Chrome.
 ```
-- **Mismo origen:** la web tiene un dominio propio (`geeper.dimerso.com`), así que ninguna otra página
+- **Mismo origen:** la web tiene un dominio propio (`app.geeper.dimerso.com`), así que ninguna otra página
   comparte su origen. No publiques otras páginas en ese dominio: podrían leer la clave.

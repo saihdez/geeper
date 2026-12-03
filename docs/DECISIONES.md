@@ -583,8 +583,9 @@ Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con 
 - **Emparejar se aprueba en la PC.** La clave viaja en el fragmento y se guarda sólo su hash.
 - **Descartado por ahora:** varias personas con la misma web. Hace falta antes una forma de saber qué
   motor es de quién, y explicar cómo instalarlo.
-- **2026-12-03: de GitHub Pages a Vercel, en `geeper.dimerso.com`.** El dueño pidió la misma infraestructura
+- **2026-12-03: de GitHub Pages a Vercel, en `app.geeper.dimerso.com`.** El dueño pidió la misma infraestructura
   que Farol. Sólo la parte estática: Supabase y Railway no hacen falta porque la web no guarda nada ni corre
   nada en la nube (US$0 extra, en el equipo de Vercel que ya existe). Con un dominio propio ninguna otra
   página comparte el origen de la web, que era el riesgo de `saihdez.github.io`. El instalador de Windows
-  sigue sin firma (decisión del dueño: Azure Trusted Signing costaría ~US$10/mes).
+  sigue sin firma (decisión del dueño: Azure Trusted Signing costaría ~US$10/mes). Va en `app.` porque
+  `geeper.dimerso.com` es el sitio legal (privacidad, términos) registrado en las apps de las redes.

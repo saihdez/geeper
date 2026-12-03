@@ -12,7 +12,7 @@ const config: NextConfig = {
   // App de escritorio (scripts/escritorio/empaquetar.ts): servidor autocontenido para que lo arranque Electron.
   // Carpeta propia para no pisar el .next del servidor que esté corriendo.
   ...(process.env.GEEPER_STANDALONE === "1" ? { output: "standalone" as const, distDir: ".next-escritorio" } : {}),
-  // Geeper en la web (docs/WEB.md): sólo la interfaz, como sitio estático para Vercel (geeper.dimerso.com). Sin las rutas de
+  // Geeper en la web (docs/WEB.md): sólo la interfaz, como sitio estático para Vercel (app.geeper.dimerso.com). Sin las rutas de
   // la API ni el proxy (son .ts; aquí sólo cuentan los .tsx): esos los atiende el motor de la PC.
   ...(process.env.GEEPER_WEB === "1"
     ? {
