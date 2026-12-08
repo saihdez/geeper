@@ -55,6 +55,19 @@ aquí, **mandan las de Geeper**.
 | Modelo bajado o importado que llega mal | `blender-asset-qa`, `blender-retopology-uv`, `blender-game-optimization` |
 | Exportar a web (GLB) | `blender-export-pipelines` |
 
+## Objetos nuevos: Sculta modela, Blender hace el resto
+
+Si la escena necesita un objeto rígido que no está en Poly Haven (taza, caja, pieza, engranaje,
+letrero), modélalo con **Sculta** (MCP `sculta` o CLI `sculta`; `sculta spec` da el lenguaje) y
+pásalo a Blender, que pone materiales finales, luz, animación, cámara y render. Sculta no anima,
+no tiene rigs ni render real: nada de eso se le pide.
+
+- `units("mm")` y medidas reales; Blender lo recibe en metros (80 mm → 0,08).
+- Nombra las piezas intermedias con `_` (`_asa = …`) o `--scene` también las exporta sueltas.
+- Exporta GLB (`sculta eval --scene --out pieza.glb pieza.sculta`) o `.blend`, mira la vista previa
+  (`--render pieza.png --view iso`) e impórtalo con `bpy.ops.import_scene.gltf`.
+- Es GPL-3.0: sirve como herramienta del agente; **no** se empaqueta ni se llama desde la app.
+
 El montaje del video final lo hace Geeper (Hyperframes), no el VSE de Blender: no armes ediciones
 en el secuenciador para entregar.
 
