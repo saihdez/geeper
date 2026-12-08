@@ -52,6 +52,8 @@ export const TIPOS = {
   // Video nuevo «Equilibrado» o «Lo más real posible»: anima cada escena con Wan (animar-escenas.ts).
   "escenas.animar": { motor: "mpt", usaGpu: true, nombre: "Animando las escenas" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
+  // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
+  "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
   "workflow.correr": { motor: "mpt", usaGpu: true, nombre: "Workflow de ComfyUI" },
   // Escenas 3D (Blender, Cycles en la GPU): en la misma fila que lo que usa toda la tarjeta.

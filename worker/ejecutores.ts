@@ -32,6 +32,7 @@ import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
+import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
@@ -370,6 +371,16 @@ async function musicaGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: { version, nombre: r.nombre } };
 }
 
+/** Imagen de una escena con IA: crear una nueva o retocar la que se ve, y ponerla en la escena. */
+async function escenaImagen(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoImagenEscena.parse(t.payload.pedido);
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  const { p } = await versionDeProyecto(t.proyectoId!);
+  const r = await generarImagenEscena(conAvance(h, pedido.modo === "crear" ? "Dibujando" : "Retocando"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
+  h.log(`Imagen de la escena lista → versión ${r.version}`);
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */
 async function efectosPreparar(_t: Trabajo, h: Herramientas): Promise<Salida> {
   const faltan = await presetsQueFaltan();
@@ -694,6 +705,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "efecto.generar": efectoGenerar,
   "efectos.preparar": efectosPreparar,
   "musica.generar": musicaGenerar,
+  "escena.imagen": escenaImagen,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,
   "programa.instalar": programaInstalar,
