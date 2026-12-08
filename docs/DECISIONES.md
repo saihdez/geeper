@@ -492,6 +492,11 @@ catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la p
 - **LM Studio es un programa propio de Geeper** (`py/programas/lmstudio`, `cli-anything-lmstudio`): envuelve
   el `lms` de LM Studio (listar, cargar, sacar de la memoria y bajar modelos, encender el servidor, preguntar).
   CLI-Hub no tiene uno. Va en la fila de la tarjeta, como Ollama.
+- **Las apps de Media también son programas (2026-12-08, pedido del dueño).** Cada Craft trae en su versión de
+  escritorio un comando `<app>-cli` (`run`, `convert`, `exec`, `commands`…). «Instalar» baja esa versión (SHA-256 de la
+  release, como Media) y «Pedirle algo» la maneja igual que a las de CLI-Hub, en el grupo «Tus apps de Media». Su lista
+  de órdenes no cabe en el contexto del modelo local (VectorCraft: 830 KB), así que la IA recibe sólo las 25 que más
+  tienen que ver con el pedido (también por palabras traducidas al inglés). Craft Anything va en la fila de la tarjeta.
 - **Un programa que no está en el catálogo no lo crea Geeper.** La página da la instrucción para Claude
   Code (`/cli-anything:cli-anything <repo>` y el `pip install -e` en ese entorno). Lo que aparece en esa
   carpeta fuera del catálogo se lista como «Hecho con Claude».

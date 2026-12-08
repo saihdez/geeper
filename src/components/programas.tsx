@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import {
-  DE_GEEPER, coincidePrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
+  DE_GEEPER, GRUPOS_PROGRAMAS, coincidePrograma, grupoPrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
   type ProgramaCatalogo, type PropuestaOrden,
 } from "@/lib/programas-texto";
 import { useAccionesPaleta } from "./paleta";
@@ -21,7 +21,6 @@ interface TrabajoPrograma {
 }
 interface Datos { listo: boolean; programas: Fila[]; aviso: string | null; trabajos: TrabajoPrograma[]; pip: string }
 
-const GRUPOS = ["Los que Geeper ya usa", "Video, sonido e imagen", "Conexiones"] as const;
 const enMarcha = (d: Datos | null) => !!d?.trabajos.some((t) => t.estado === "pendiente" || t.estado === "corriendo");
 const nombreDe = (p: Pick<ProgramaCatalogo, "name" | "display_name">) => p.display_name ?? p.name;
 
@@ -55,8 +54,8 @@ export function Programas() {
     hacer: () => { setElegido(p.name); document.getElementById("pedir-programa")?.scrollIntoView({ behavior: "smooth" }); },
   })));
 
-  const propios = (datos?.programas ?? []).filter((p) => DE_GEEPER[p.name]);
-  const otros = (datos?.programas ?? []).filter((p) => !DE_GEEPER[p.name]);
+  const propios = (datos?.programas ?? []).filter((p) => grupoPrograma(p));
+  const otros = (datos?.programas ?? []).filter((p) => !grupoPrograma(p));
   const otrosFiltrados = busqueda.trim() ? otros.filter((p) => coincidePrograma(p, busqueda)) : otros.filter((p) => p.instalado || p._source === "local");
 
   const tarjeta = (p: Fila) => (
@@ -120,8 +119,8 @@ export function Programas() {
 
           {datos.trabajos.length > 0 && <Recientes trabajos={datos.trabajos} programas={datos.programas} />}
 
-          {GRUPOS.map((g, i) => {
-            const del = propios.filter((p) => DE_GEEPER[p.name]!.grupo === g);
+          {GRUPOS_PROGRAMAS.map((g, i) => {
+            const del = propios.filter((p) => grupoPrograma(p) === g);
             return del.length ? (
               <section key={g} aria-labelledby={`grupo-prog-${i}`}>
                 <h2 id={`grupo-prog-${i}`} className="mb-2 font-medium">{g}</h2>
@@ -145,6 +144,20 @@ export function Programas() {
     </div>
   );
 }
+
+/** Ejemplos de pedidos para las apps de Media (lo que se escribe en el cuadro). */
+const EJEMPLOS_MEDIA: Record<string, string> = {
+  photocraft: "convierte portada.psd a portada.png y achícala a 1080 de ancho.",
+  lightcraft: "sube el brillo y el contraste de foto.jpg y guárdala como foto-clara.jpg.",
+  vectorcraft: "convierte logo.ai a logo.svg.",
+  designcraft: "exporta afiche.idml a PDF.",
+  deckcraft: "crea una presentación de 3 diapositivas con estos títulos: …",
+  pdfcraft: "une a.pdf y b.pdf en un solo archivo.",
+  gridcraft: "convierte tabla.xlsx a tabla.csv.",
+  wordcraft: "convierte carta.docx a PDF.",
+  anicraft: "haz un GIF de la animación ejemplo.",
+  "craft-anything": "revisa este archivo y dime qué es: programa.exe",
+};
 
 /** Pedido en palabras → orden propuesta por la IA → «Hacerlo». */
 function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Promise<void>; alCerrar: () => void }) {
@@ -193,7 +206,7 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
       <label className="block text-sm">
         ¿Qué quieres que haga?
         <textarea className="campo mt-1 w-full" rows={3} maxLength={800} value={pedido} onChange={(e) => setPedido(e.target.value)}
-          placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? "lo que necesites de este programa"}`} />
+          placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? EJEMPLOS_MEDIA[p.name] ?? "lo que necesites de este programa"}`} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton boton-primario" disabled={pensando || pedido.trim().length < 3} onClick={() => void proponer()}>
