@@ -17,8 +17,14 @@ import path from "node:path";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
-/** GGUF de Gemma 4 26B sacado del Ollama de MPT (`llama traer-de-ollama gemma4:26b`): no se baja nada. */
-export const LLAMA_MODELO = process.env.GEEPER_LLAMA_MODELO ?? path.join(ESTUDIO, "modelos", "gguf", "gemma4-26b.gguf");
+/**
+ * Qwen3.8-27B a ~3 bits (Unsloth UD-IQ3_S, 12 GB): cabe entero en 16 GB de VRAM y trae las cabezas MTP, así
+ * que responde varias veces más rápido que un modelo repartido entre VRAM y RAM. Si no está, el GGUF de
+ * Gemma 4 26B sacado del Ollama de MPT (`llama traer-de-ollama gemma4:26b`).
+ */
+const QWEN_MTP = path.join(ESTUDIO, "modelos", "gguf", "Qwen3.8-27B-UD-IQ3_S.gguf");
+export const LLAMA_MODELO =
+  process.env.GEEPER_LLAMA_MODELO ?? (existsSync(QWEN_MTP) ? QWEN_MTP : path.join(ESTUDIO, "modelos", "gguf", "gemma4-26b.gguf"));
 /**
  * Borrador de Gemma 4 (la capa «draft» del mismo modelo de Ollama): decodificación especulativa, misma
  * respuesta y más rápida. Si no está, se usa sin él. `GEEPER_LLAMA_BORRADOR=0` lo apaga.
@@ -48,6 +54,15 @@ export function nombreMotorLlama(): string {
   return `llama.cpp (${path.basename(LLAMA_MODELO, ".gguf")})`;
 }
 
+/**
+ * Decodificación especulativa con las cabezas MTP que el propio GGUF trae (Qwen3.5 en adelante, o un archivo
+ * con «mtp» en el nombre): ~+50 % de velocidad con la misma respuesta. `GEEPER_LLAMA_MTP=0` la apaga.
+ */
+export function argsMtp(modelo: string): string[] {
+  if (process.env.GEEPER_LLAMA_MTP === "0") return [];
+  return /qwen3\.[5-9]|mtp/i.test(path.basename(modelo)) ? ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] : [];
+}
+
 export function argsServidor(contexto: number): string[] {
   return [
     "-m", LLAMA_MODELO,
@@ -57,6 +72,7 @@ export function argsServidor(contexto: number): string[] {
     "--reasoning", "off", "--no-webui",
     // El tipo de especulación (Gemma 4: borrador que comparte la caché) lo deduce llama.cpp del GGUF.
     ...(process.env.GEEPER_LLAMA_BORRADOR !== "0" && existsSync(LLAMA_BORRADOR) ? ["-md", LLAMA_BORRADOR] : []),
+    ...argsMtp(LLAMA_MODELO),
   ];
 }
 
