@@ -473,6 +473,9 @@ y la escritura atómica (Geeper ya la tiene en `src/lib/archivos.ts`).
 
 ## Open-Generative-AI (Anil-matcha, MIT) — revisión 2026-11-20
 
+Revisado de nuevo el 2026-12-08 (`47aa47e`): nada nuevo en lo portado. Sus estudios de imagen y audio
+ahora tienen su versión local en Geeper con modelos que Wan2GP ya trae (DECISIONES.md §35).
+
 Estudio de imagen y video (Next.js + Electron), commit `7858e08`. Casi todo es una interfaz para
 **MuAPI, un servicio de pago en la nube** (600+ modelos: Kling, Veo, Sora, Seedance, Nano Banana…),
 vendido como «sin filtros»; Geeper es local y a US$0. Lo útil es lo poco que corre en el equipo.
@@ -483,7 +486,7 @@ vendido como «sin filtros»; Geeper es local y a US$0. Lo útil es lo poco que 
 | `src/lib/promptUtils.js` (Cinema Studio) | Cámara, lente, focal y apertura → texto del prompt | **Portado** a `src/lib/prompt-camara.ts` con nombres en español, más movimientos de cámara (propios). Opciones `--camara --lente --focal --apertura --movimiento` de `scripts/plano.ts` |
 | sd.cpp empaquetado (Z-Image, SDXL, SD 1.5) | Imágenes locales con un binario C++ | **No**: Geeper ya hace Z-Image-Turbo en la GPU con MPT. Si un día la app de escritorio necesita imágenes sin Docker, es la opción a mirar (`electron/lib/localInference*.js`: descarga reanudable con avance) |
 | Wan2GP por MCP (`wan2gpMcp.js`) | El mismo motor en otra máquina de la red | **No por ahora**: la GPU está en esta PC. Sirve si el PC del estudio y el de edición se separan |
-| Image/Video/Audio/LipSync/Cinema/Marketing/Recast/Influencer Studio, AI Clipping, Workflows, Agentes | Formularios sobre la API de MuAPI | **No**: todo pasa por MuAPI (de pago, con la clave en `localStorage`). AI Clipping es su endpoint `runClipping`; Geeper ya tiene `/clips` local |
+| Image/Video/Audio/LipSync/Cinema/Marketing/Recast/Influencer Studio, AI Clipping, Workflows, Agentes | Formularios sobre la API de MuAPI | **No el código** (todo pasa por MuAPI, de pago, con la clave en `localStorage`). **Sí la idea, en local**: Image Studio → «Imagen con IA» en cada escena (`src/lib/imagen-escena.ts`); Audio Studio → «Crea una para este video» en Música (ACE-Step, `src/lib/musica-ia.ts`). Lo demás ya estaba: Video/Cinema → Animar esta escena; LipSync/Influencer → Avatares; Recast → `rehacer.ts`; AI Clipping → `/clips`; Marketing → Anuncios; Workflows → ComfyUI; Agentes → Asistente |
 | Catálogos de modelos (`packages/studio/src/*Models.js`, `*Parameters.js`) | Parámetros por modelo de nube (duraciones, relaciones de aspecto) | **No**: modelos de pago |
 
 **Animar esta escena** (2026-11-20). En cada escena del proyecto, «Animar esta escena con IA» convierte

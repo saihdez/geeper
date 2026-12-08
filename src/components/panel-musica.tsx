@@ -131,7 +131,7 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
           <p className="etiqueta">3. ¿Ninguna te convence? Crea una para este video</p>
           <p className="text-sm text-tenue">
             Una canción nueva, sin letra, {datos.animos[animo]?.toLowerCase() ?? animo} y de {numero(datos.ia.segundos, 0)} segundos, como el video.
-            Se hace en esta computadora con la tarjeta de video (unos 2 minutos; la primera vez baja el modelo, unos 10 GB) y se puede usar con fines comerciales.
+            Se hace en esta computadora con la tarjeta de video (unos 2 minutos; la primera vez baja el modelo, hasta 9 GB) y se puede usar con fines comerciales.
           </p>
           {creandoAhora ? (
             <div className="space-y-1" role="status">
