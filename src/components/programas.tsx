@@ -56,7 +56,10 @@ export function Programas() {
 
   const propios = (datos?.programas ?? []).filter((p) => grupoPrograma(p));
   const otros = (datos?.programas ?? []).filter((p) => !grupoPrograma(p));
-  const otrosFiltrados = busqueda.trim() ? otros.filter((p) => coincidePrograma(p, busqueda)) : otros.filter((p) => p.instalado || p._source === "local");
+  // Al buscar se busca en todos (también en los grupos de arriba: «craft» encuentra las apps de Media).
+  const otrosFiltrados = busqueda.trim()
+    ? (datos?.programas ?? []).filter((p) => coincidePrograma(p, busqueda))
+    : otros.filter((p) => p.instalado || p._source === "local");
 
   const tarjeta = (p: Fila) => (
     <li key={p.name} className={`tarjeta flex flex-col gap-2 p-4 ${elegido === p.name ? "ring-2 ring-acento" : ""}`}>
@@ -131,11 +134,11 @@ export function Programas() {
 
           <section aria-labelledby="grupo-prog-todos" className="space-y-2">
             <h2 id="grupo-prog-todos" className="font-medium">Todos los demás ({otros.length})</h2>
-            <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: diagrama, 3d, música)"
+            <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: craft, diagrama, 3d, música)"
               aria-label="Buscar un programa" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-            {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos; sin búsqueda se ven sólo los que ya instalaste.</p>}
+            {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos los programas; sin búsqueda se ven sólo los que ya instalaste de esta lista.</p>}
             {otrosFiltrados.length > 0 && <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{otrosFiltrados.map(tarjeta)}</ul>}
-            {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún otro programa coincide con «{busqueda}». Mira también los de arriba.</p>}
+            {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún programa coincide con «{busqueda}».</p>}
           </section>
 
           <ProgramaNuevo pip={datos.pip} />
