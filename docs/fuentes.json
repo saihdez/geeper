@@ -811,6 +811,22 @@
         ".claude/skills/geeper-blender/SKILL.md"
       ],
       "pruebas": []
+    },
+    {
+      "id": "sculta",
+      "repo": "wrong-nebula/sculta",
+      "tipo": "npm",
+      "paquete": "sculta-3d",
+      "como": [
+        "binario"
+      ],
+      "version": "0.4.6",
+      "revisado": "2026-12-08",
+      "que": "Herramienta del agente (GPL-3.0), no de la app: modela objetos rígidos para las escenas 3D y los pasa a Blender (receta en .claude/skills/geeper-blender). Instalada con npm global + MCP `sculta`; su skill copiada en ~/.claude/skills/sculta (actualizarla junto con el paquete). No se empaqueta en el escritorio.",
+      "archivos": [
+        ".claude/skills/geeper-blender/SKILL.md"
+      ],
+      "pruebas": []
     }
   ]
 }

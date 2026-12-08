@@ -1,6 +1,6 @@
 ---
 name: geeper-blender
-description: Trabajo 3D en Geeper con Blender — plantillas de Escenas 3D (py/blender/escena3d.py), Cámara 3D, personajes que hablan, «Todo en 3D», el .blend de una escena («Abrir en Blender» / «Poner mis cambios»), escenas armadas en vivo con el MCP `blender` y scripts bpy. Fija las reglas de Geeper (Blender 5.2.5, GPU sólo por la cola, US$0) y dice qué skill blender-* cargar para cada cosa. Úsala antes de tocar Blender o bpy en este repo.
+description: Trabajo 3D en Geeper con Blender — plantillas de Escenas 3D (py/blender/escena3d.py), Cámara 3D, personajes que hablan, «Todo en 3D», el .blend de una escena («Abrir en Blender» / «Poner mis cambios»), escenas armadas en vivo con el MCP `blender`, scripts bpy y objetos nuevos modelados con Sculta. Fija las reglas de Geeper (Blender 5.2.5, GPU sólo por la cola, US$0) y dice qué skill blender-* cargar para cada cosa. Úsala antes de tocar Blender o bpy en este repo.
 ---
 
 # Blender en Geeper
@@ -58,14 +58,28 @@ aquí, **mandan las de Geeper**.
 ## Objetos nuevos: Sculta modela, Blender hace el resto
 
 Si la escena necesita un objeto rígido que no está en Poly Haven (taza, caja, pieza, engranaje,
-letrero), modélalo con **Sculta** (MCP `sculta` o CLI `sculta`; `sculta spec` da el lenguaje) y
-pásalo a Blender, que pone materiales finales, luz, animación, cámara y render. Sculta no anima,
-no tiene rigs ni render real: nada de eso se le pide.
+letrero), modélalo con **Sculta** (carga la skill `sculta` para el lenguaje; MCP `sculta` o CLI
+`sculta`) y pásalo a Blender, que pone materiales finales, luz, animación, cámara y render. Sculta no
+anima, no tiene rigs ni render real: nada de eso se le pide.
 
-- `units("mm")` y medidas reales; Blender lo recibe en metros (80 mm → 0,08).
-- Nombra las piezas intermedias con `_` (`_asa = …`) o `--scene` también las exporta sueltas.
-- Exporta GLB (`sculta eval --scene --out pieza.glb pieza.sculta`) o `.blend`, mira la vista previa
-  (`--render pieza.png --view iso`) e impórtalo con `bpy.ops.import_scene.gltf`.
+Receta probada (Sculta 0.4.6 → Blender 5.2.5, pasa `qa_check.py`):
+
+```
+units("mm")                                   # medidas reales; Blender lo recibe en metros (80 mm → 0,08)
+_asa = torus(22, 5) | rot(90,0,0) | move(...)  # piezas auxiliares con _ (no se exportan sueltas)
+taza = cyl(40, 95) | shell(4, open_top=true) | add(_asa) | align_z0(0) | smooth(angle=35) | unwrap(angle=45) | mat("ceramica", color=(0.9,0.35,0.2), roughness=0.3)
+```
+
+- **Una pieza por cosa que se mueve.** Lo que va pegado, únelo con `add` (si quedan dos piezas que se
+  meten una en otra, `--critique` avisa `PART_INTERSECTION` y en el render se ve la costura).
+- **`align_z0(0)`**: Sculta centra en el origen; así queda apoyado en el suelo.
+- **`unwrap()` siempre** que vaya a llevar textura (Poly Haven o una foto): sin él llega sin mapa UV y
+  `qa_check` falla. `smooth()` para lo curvo.
+- Exporta y mira: `sculta eval --scene --critique --out pieza.glb --render pieza.png --view iso pieza.sculta`
+  (~0,1 s, sólo CPU). Prefiere GLB: el `.blend` de Sculta trae lo mismo.
+- En Blender: `bpy.ops.import_scene.gltf(filepath=..., merge_vertices=True)`, con escala 1 y el
+  material como Principled BSDF. Los «duplicate verts» que quedan en `qa_check` son las costuras de
+  la UV: son normales, no los unas.
 - Es GPL-3.0: sirve como herramienta del agente; **no** se empaqueta ni se llama desde la app.
 
 El montaje del video final lo hace Geeper (Hyperframes), no el VSE de Blender: no armes ediciones
