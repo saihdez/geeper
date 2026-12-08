@@ -796,6 +796,21 @@
       "pruebas": [
         "tests/anuncios-espia.test.ts"
       ]
+    },
+    {
+      "id": "blender-skills",
+      "repo": "EL4CTEO/blender-skills",
+      "tipo": "commits",
+      "como": [
+        "codigo"
+      ],
+      "commit": "6a3a46f",
+      "revisado": "2026-12-07",
+      "que": "Skills de Claude Code para Blender (MIT), no código de Geeper: las 28 blender-* copiadas tal cual a ~/.claude/skills (más blender-motion-state-inspection de affaan-m/ecc). Las conecta con Geeper .claude/skills/geeper-blender. Escritas para 5.3; Geeper fija 5.2.5. Descartadas: tmhsdigital/blender-developer-tools (CC BY-NC-ND), kevinbadi/blender-skills (sin licencia), scenario-labs (Scenario de pago) y colecciones repetidas.",
+      "archivos": [
+        ".claude/skills/geeper-blender/SKILL.md"
+      ],
+      "pruebas": []
     }
   ]
 }
