@@ -2,8 +2,9 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { faltaEnPedido, Pedido3d, pedidoParaBlender } from "@/lib/escenas3d";
-import { bajarVerificado, catalogoPh, elegirHdri, lugaresDelGrupo, recursosDe, USER_AGENT } from "@/lib/polyhaven";
+import { creditoPh, faltaEnPedido, Pedido3d, pedidoParaBlender, recursosPhDe } from "@/lib/escenas3d";
+import { archivoFoto, archivosModelo, archivosTextura, bajarVerificado, catalogoPh, elegirHdri, fotosDe, lugaresDelGrupo, recursosDe, USER_AGENT } from "@/lib/polyhaven";
+import { ADORNOS_3D, ID_POLYHAVEN, SUPERFICIES_3D } from "@/lib/polyhaven-catalogo";
 
 const assets = {
   studio_small_09: { name: "Studio Small 09", categories: ["studio", "indoor", "urban"], authors: { "Sergej Majboroda": "All" }, download_count: 900 },
@@ -27,6 +28,9 @@ describe("recursosDe y lugaresDelGrupo", () => {
     // Poly Haven marca sus estudios también como «urban»: en «Ciudad» van sólo los de afuera.
     expect(lugaresDelGrupo(r, "ciudad").map((x) => x.id)).toEqual(["plaza_noche"]);
     expect(lugaresDelGrupo(r, "interior")).toEqual([]);
+    // Para elegir una foto, sólo los lugares que traen fotos.
+    expect(lugaresDelGrupo(r, "estudio", undefined, true)).toEqual([]);
+    expect(lugaresDelGrupo(r, "ciudad", undefined, true).map((x) => x.id)).toEqual(["plaza_noche"]);
     expect(lugaresDelGrupo(r, "noche", 1)).toEqual([{ id: "plaza_noche", nombre: "Plaza de noche", autores: ["Ana", "Beto"], conFotos: true, miniatura: r[2]!.miniatura }]);
   });
 });
@@ -102,5 +106,72 @@ describe("escena 3D en un lugar real", () => {
     expect(pedidoParaBlender(pedido({ fondo_salida: "lugar", lugar: "plaza_noche" }), op)).toMatchObject({ hdri: op.hdri, hdri_visible: true, fondo_imagen: null, transparente: false });
     expect(pedidoParaBlender(pedido(), op)).toMatchObject({ hdri_visible: false });
     expect(pedidoParaBlender(pedido({ fondo_salida: "lugar", lugar: "plaza_noche" }), { ...op, hdri: null })).toMatchObject({ hdri_visible: false });
+  });
+});
+
+const arch = (nombre: string) => ({ url: `https://dl.polyhaven.org/file/${nombre}`, md5: "b".repeat(32), size: 100 });
+
+describe("fotos, texturas y modelos (función pura)", () => {
+  it("las fotos de un lugar: sólo las que traen .jpg y con nombres seguros", () => {
+    const files = { backplates: { DSC_2: { jpg_plain: arch("2.jpg") }, DSC_1: { jpg_plain: arch("1.jpg"), raw: arch("1.nef") }, "../x": { jpg_plain: arch("x.jpg") }, SIN_JPG: { raw: arch("s.nef") } } };
+    expect(fotosDe("plaza", files).map((f) => f.id)).toEqual(["plaza/DSC_1", "plaza/DSC_2"]);
+    expect(fotosDe("plaza", files)[0]!.miniatura).toMatch(/^https:\/\/cdn\.polyhaven\.com\/asset_img\/backplates\/plaza\/DSC_1\.jpg/);
+    expect(fotosDe("plaza", { hdri: {} })).toEqual([]);
+    expect(archivoFoto(files, "DSC_1")?.url).toMatch(/1\.jpg$/);
+    expect(archivoFoto(files, "NO")).toBeNull();
+  });
+  it("una textura necesita color, relieve OpenGL y rugosidad en .jpg", () => {
+    const files = { Diffuse: { "1k": { jpg: arch("d.jpg") } }, nor_gl: { "1k": { jpg: arch("n.jpg") } }, nor_dx: { "1k": { jpg: arch("dx.jpg") } }, Rough: { "1k": { jpg: arch("r.jpg") } } };
+    expect(archivosTextura(files)).toMatchObject({ color: { url: expect.stringMatching(/d\.jpg$/) }, normal: { url: expect.stringMatching(/n\.jpg$/) } });
+    expect(archivosTextura({ ...files, Rough: undefined })).toBeNull();
+  });
+  it("un modelo trae su .gltf y lo de al lado, sin rutas que salgan de su carpeta", () => {
+    const gltf = (include: Record<string, unknown>) => ({ gltf: { "1k": { gltf: { ...arch("m.gltf"), include } } } });
+    expect(archivosModelo(gltf({ "m.bin": arch("m.bin"), "textures/m_diff_1k.jpg": arch("t.jpg") }))?.incluidos.map(([r]) => r)).toEqual(["m.bin", "textures/m_diff_1k.jpg"]);
+    expect(archivosModelo(gltf({ "../../fuera.bin": arch("f.bin") }))).toBeNull();
+    expect(archivosModelo(gltf({ "/etc/passwd": arch("p") }))).toBeNull();
+    expect(archivosModelo(gltf({ "textures/../../x.jpg": arch("x.jpg") }))).toBeNull();
+    expect(archivosModelo({ blend: {} })).toBeNull();
+  });
+  it("lo elegido en la página apunta a ids válidos de Poly Haven", () => {
+    for (const s of SUPERFICIES_3D) if (s.ph) expect(s.ph).toMatch(ID_POLYHAVEN);
+    for (const a of ADORNOS_3D) {
+      expect(a.modelos.length === 0 || a.modelos.length === 2).toBe(true);
+      for (const m of a.modelos) expect(m.ph).toMatch(ID_POLYHAVEN);
+    }
+  });
+});
+
+describe("escena 3D con fotos, texturas y adornos de Poly Haven", () => {
+  const colores = { fondo: "#101010", fondo2: null, principal: "#ff0000", acento: "#ffffff" };
+  const producto = (x: Partial<Pedido3d> = {}) => Pedido3d.parse({ plantilla: "producto", archivo: "p.png", colores, ...x });
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("la foto de fondo puede ser de un lugar real", () => {
+    expect(faltaEnPedido(producto({ fondo_salida: "foto" }))).toMatch(/foto/);
+    expect(faltaEnPedido(producto({ fondo_salida: "foto", foto_lugar: "plaza/DSC_1" }))).toBeNull();
+    expect(() => producto({ foto_lugar: "../x/DSC_1" })).toThrow();
+    const p = producto({ fondo_salida: "foto", foto_lugar: "plaza/DSC_1" });
+    expect(recursosPhDe(p).foto).toBe("plaza/DSC_1");
+    expect(pedidoParaBlender(p, { ...op, ph: { foto: "/ph/fotos/plaza/DSC_1.jpg" } })).toMatchObject({ fondo_imagen: "/ph/fotos/plaza/DSC_1.jpg" });
+    // Una foto subida manda sobre la de Poly Haven.
+    const subida = producto({ fondo_salida: "foto", foto_lugar: "plaza/DSC_1", archivo_fondo: "fondo.jpg" });
+    expect(recursosPhDe(subida).foto).toBeNull();
+    expect(pedidoParaBlender(subida, op).fondo_imagen).toBe("/d/entradas/fondo.jpg");
+    // Con otro fondo no se usa la foto.
+    expect(recursosPhDe(producto({ foto_lugar: "plaza/DSC_1" })).foto).toBeNull();
+  });
+  it("superficie y adornos sólo en «Tu producto», y con su crédito", () => {
+    const p = producto({ superficie: "madera", adornos: "plantas" });
+    const r = recursosPhDe(p);
+    expect(r.textura).toBe("wood_table_001");
+    expect(r.modelos.map((m) => m.ph)).toEqual(["potted_plant_02", "potted_plant_04"]);
+    const tex = { color: "/t/c.jpg", normal: "/t/n.jpg", rugosidad: "/t/r.jpg" };
+    expect(pedidoParaBlender(p, { ...op, ph: { superficie: tex, adornos: [{ gltf: "/m/a.gltf", alto: 2 }] } })).toMatchObject({ superficie: tex, adornos: [{ gltf: "/m/a.gltf", alto: 2 }] });
+    expect(creditoPh(p)).toBe("textura «wood_table_001», modelo «potted_plant_02», modelo «potted_plant_04» de Poly Haven (CC0)");
+    const texto = Pedido3d.parse({ plantilla: "texto", texto: "Hola", colores, superficie: "madera", adornos: "plantas" });
+    expect(recursosPhDe(texto)).toEqual({ foto: null, textura: null, modelos: [] });
+    expect(pedidoParaBlender(texto, { ...op, ph: { superficie: tex } })).toMatchObject({ superficie: null, adornos: [] });
+    expect(creditoPh(producto())).toBeNull();
+    expect(recursosPhDe(producto())).toEqual({ foto: null, textura: null, modelos: [] });
   });
 });

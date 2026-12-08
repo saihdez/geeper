@@ -14,7 +14,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
-import { GRUPOS_LUGAR, ID_POLYHAVEN, LUGARES_POR_GRUPO, miniaturaPh, type GrupoLugar, type RecursoPh } from "./polyhaven-catalogo";
+import { FOTO_PH, GRUPOS_LUGAR, ID_POLYHAVEN, LUGARES_POR_GRUPO, miniaturaFoto, miniaturaPh, type FotoPh, type GrupoLugar, type RecursoPh } from "./polyhaven-catalogo";
 import type { Registro } from "./proceso";
 import { dirDatos } from "./rutas";
 
@@ -60,13 +60,13 @@ export function recursosDe(datos: unknown): RecursoGuardado[] {
   return lista.sort((x, y) => y.descargas - x.descargas || x.id.localeCompare(y.id));
 }
 
-/** Los lugares de un grupo, sin las listas internas (función pura). */
-export function lugaresDelGrupo(recursos: RecursoGuardado[], grupo: GrupoLugar, n = LUGARES_POR_GRUPO): RecursoPh[] {
+/** Los lugares de un grupo, sin las listas internas; con `soloConFotos`, sólo los que traen fotos (función pura). */
+export function lugaresDelGrupo(recursos: RecursoGuardado[], grupo: GrupoLugar, n = LUGARES_POR_GRUPO, soloConFotos = false): RecursoPh[] {
   const g = GRUPOS_LUGAR.find((x) => x.id === grupo);
   if (!g) return [];
   const con: readonly string[] = g.con;
   const sin: readonly string[] = g.sin;
-  return recursos.filter((r) => con.every((c) => r.categorias.includes(c)) && !sin.some((c) => r.categorias.includes(c))).slice(0, n).map(({ id, nombre, autores, conFotos, miniatura }) => ({ id, nombre, autores, conFotos, miniatura }));
+  return recursos.filter((r) => (!soloConFotos || r.conFotos) && con.every((c) => r.categorias.includes(c)) && !sin.some((c) => r.categorias.includes(c))).slice(0, n).map(({ id, nombre, autores, conFotos, miniatura }) => ({ id, nombre, autores, conFotos, miniatura }));
 }
 
 async function pedirJson(ruta: string, signal?: AbortSignal): Promise<unknown> {
@@ -145,6 +145,34 @@ export async function bajarVerificado(a: ArchivoPh, destino: string, op: { signa
   }
 }
 
+const FilesGuardado = z.object({ bajado: z.number(), datos: z.unknown() });
+
+/**
+ * Los archivos de un recurso (`/files/<id>`), guardados una semana en `<datos>/polyhaven/files/`. Sin
+ * internet sirve el guardado aunque sea viejo.
+ */
+export async function filesPh(id: string, op: { ahora?: number; signal?: AbortSignal } = {}): Promise<unknown> {
+  if (!ID_POLYHAVEN.test(id)) throw new Error("Ese recurso de Poly Haven no es válido.");
+  const ahora = op.ahora ?? Date.now();
+  const archivo = path.join(dirPolyhaven(), "files", `${id}.json`);
+  const previo = await fs.readFile(archivo, "utf8").then((t) => FilesGuardado.parse(JSON.parse(t))).catch(() => null);
+  if (previo && ahora - previo.bajado < UNA_SEMANA) return previo.datos;
+  try {
+    const datos = await pedirJson(`/files/${id}`, op.signal);
+    await fs.mkdir(path.dirname(archivo), { recursive: true });
+    const tmp = `${archivo}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify({ bajado: ahora, datos }));
+    await fs.rename(tmp, archivo);
+    return datos;
+  } catch (e) {
+    if (previo && !op.signal?.aborted) return previo.datos;
+    throw e;
+  }
+}
+
+const sinInternet = (que: string, e: unknown) =>
+  new Error(`No pude bajar ${que} de Poly Haven. Revisa que haya internet y prueba otra vez (${e instanceof Error ? e.message : String(e)}).`);
+
 /**
  * El HDRI de un lugar, bajado si falta (4k: se ve de fondo; con el desenfoque de la cámara alcanza).
  * Devuelve su ruta.
@@ -155,13 +183,141 @@ export async function asegurarLugar(id: string, op: { log: Registro; signal?: Ab
   const destino = path.join(dirPolyhaven(), "hdris", `${id}_${res}.hdr`);
   if (existsSync(destino)) return destino;
   try {
-    const a = elegirHdri(await pedirJson(`/files/${id}`, op.signal), res);
+    const a = elegirHdri(await filesPh(id, { signal: op.signal }), res);
     if (!a) throw new Error("Poly Haven no tiene ese lugar en .hdr");
     op.log(`Bajo el lugar «${id}» de Poly Haven (${Math.round(a.size / 1e6)} MB).`);
     await bajarVerificado(a, destino, { signal: op.signal });
     return destino;
   } catch (e) {
     if (op.signal?.aborted) throw e;
-    throw new Error(`No pude bajar el lugar de Poly Haven. Revisa que haya internet y prueba otra vez (${e instanceof Error ? e.message : String(e)}).`);
+    throw sinInternet("el lugar", e);
+  }
+}
+
+// ── Fotos de los lugares (backplates) ──────────────────────────────────────────────────────────────
+
+/** Las fotos de un lugar, de su `/files` (función pura). Ordenadas por nombre, como las sacó la cámara. */
+export function fotosDe(lugar: string, files: unknown): FotoPh[] {
+  const bp = (files as { backplates?: Record<string, unknown> } | null)?.backplates;
+  if (!bp || typeof bp !== "object") return [];
+  return Object.keys(bp)
+    .filter((f) => FOTO_PH.test(`${lugar}/${f}`) && ArchivoPh.safeParse((bp[f] as { jpg_plain?: unknown } | null)?.jpg_plain).success)
+    .sort()
+    .map((f) => ({ id: `${lugar}/${f}`, miniatura: miniaturaFoto(lugar, f) }));
+}
+
+/** El .jpg de una foto (`jpg_plain`: sin retoque de color; ~12 MB) (función pura). */
+export function archivoFoto(files: unknown, foto: string): ArchivoPh | null {
+  const bp = (files as { backplates?: Record<string, { jpg_plain?: unknown } | undefined> } | null)?.backplates;
+  const a = ArchivoPh.safeParse(bp?.[foto]?.jpg_plain);
+  return a.success ? a.data : null;
+}
+
+/** Las fotos de un lugar (para elegir). */
+export async function fotosDelLugar(lugar: string, op: { signal?: AbortSignal } = {}): Promise<FotoPh[]> {
+  try {
+    return fotosDe(lugar, await filesPh(lugar, op));
+  } catch (e) {
+    throw sinInternet("las fotos", e);
+  }
+}
+
+/** Una foto («<lugar>/<foto>»), bajada si falta. Devuelve su ruta. */
+export async function asegurarFoto(id: string, op: { log?: Registro; signal?: AbortSignal } = {}): Promise<string> {
+  if (!FOTO_PH.test(id)) throw new Error("Esa foto no es válida.");
+  const [lugar, foto] = id.split("/") as [string, string];
+  const destino = path.join(dirPolyhaven(), "fotos", lugar, `${foto}.jpg`);
+  if (existsSync(destino)) return destino;
+  try {
+    const a = archivoFoto(await filesPh(lugar, { signal: op.signal }), foto);
+    if (!a) throw new Error("esa foto ya no está");
+    op.log?.(`Bajo la foto «${id}» de Poly Haven (${Math.round(a.size / 1e6)} MB).`);
+    await bajarVerificado(a, destino, { signal: op.signal });
+    return destino;
+  } catch (e) {
+    if (op.signal?.aborted) throw e;
+    throw sinInternet("la foto", e);
+  }
+}
+
+// ── Texturas ────────────────────────────────────────────────────────────────────────────────────
+
+export interface ArchivosTextura {
+  color: string;
+  normal: string;
+  rugosidad: string;
+}
+
+/** Color, relieve (normal OpenGL, el de Blender) y rugosidad en .jpg de una textura (función pura). */
+export function archivosTextura(files: unknown, res: "1k" | "2k" = "1k"): Record<keyof ArchivosTextura, ArchivoPh> | null {
+  const f = files as Record<string, Record<string, { jpg?: unknown } | undefined> | undefined> | null;
+  const de = (clave: string) => ArchivoPh.safeParse(f?.[clave]?.[res]?.jpg);
+  const color = de("Diffuse");
+  const normal = de("nor_gl");
+  const rugosidad = de("Rough");
+  return color.success && normal.success && rugosidad.success ? { color: color.data, normal: normal.data, rugosidad: rugosidad.data } : null;
+}
+
+/** Una textura de Poly Haven, bajada si falta (tres .jpg de 1k, ~0,5 MB). */
+export async function asegurarTextura(id: string, op: { log?: Registro; signal?: AbortSignal } = {}): Promise<ArchivosTextura> {
+  if (!ID_POLYHAVEN.test(id)) throw new Error("Esa textura no es válida.");
+  const dir = path.join(dirPolyhaven(), "textures", `${id}_1k`);
+  const rutas: ArchivosTextura = { color: path.join(dir, "color.jpg"), normal: path.join(dir, "normal.jpg"), rugosidad: path.join(dir, "rugosidad.jpg") };
+  if (Object.values(rutas).every((r) => existsSync(r))) return rutas;
+  try {
+    const a = archivosTextura(await filesPh(id, { signal: op.signal }));
+    if (!a) throw new Error("Poly Haven no tiene esa textura en .jpg");
+    op.log?.(`Bajo la textura «${id}» de Poly Haven.`);
+    for (const k of ["color", "normal", "rugosidad"] as const) if (!existsSync(rutas[k])) await bajarVerificado(a[k], rutas[k], { signal: op.signal });
+    return rutas;
+  } catch (e) {
+    if (op.signal?.aborted) throw e;
+    throw sinInternet("la textura", e);
+  }
+}
+
+// ── Modelos 3D ──────────────────────────────────────────────────────────────────────────────────
+
+/** Rutas relativas que trae un .gltf (texturas y .bin): sin subir de carpeta ni rutas absolutas. */
+const INCLUIDO = /^(?!.*\.\.)[\w-]+(?:\/[\w.-]+)*\.[a-z0-9]{2,5}$/i;
+
+/** El .gltf de 1k de un modelo y lo que trae al lado (función pura). `null` si algo no es seguro. */
+export function archivosModelo(files: unknown): { gltf: ArchivoPh; incluidos: [string, ArchivoPh][] } | null {
+  const g = (files as { gltf?: Record<string, { gltf?: { include?: unknown } & Record<string, unknown> } | undefined> } | null)?.gltf?.["1k"]?.gltf;
+  const gltf = ArchivoPh.safeParse(g);
+  if (!g || !gltf.success) return null;
+  const incluidos: [string, ArchivoPh][] = [];
+  for (const [ruta, v] of Object.entries((g.include ?? {}) as Record<string, unknown>)) {
+    const a = ArchivoPh.safeParse(v);
+    if (!INCLUIDO.test(ruta) || !a.success) return null;
+    incluidos.push([ruta, a.data]);
+  }
+  return { gltf: gltf.data, incluidos };
+}
+
+/**
+ * Un modelo de Poly Haven en glTF de 1k, bajado si falta (0,5 a 10 MB). El .gltf se escribe al final:
+ * si está, está todo lo que usa. Devuelve su ruta.
+ */
+export async function asegurarModelo(id: string, op: { log?: Registro; signal?: AbortSignal } = {}): Promise<string> {
+  if (!ID_POLYHAVEN.test(id)) throw new Error("Ese modelo no es válido.");
+  const dir = path.join(dirPolyhaven(), "models", `${id}_1k`);
+  const destino = path.join(dir, `${id}.gltf`);
+  if (existsSync(destino)) return destino;
+  try {
+    const m = archivosModelo(await filesPh(id, { signal: op.signal }));
+    if (!m) throw new Error("Poly Haven no tiene ese modelo en glTF");
+    const total = m.gltf.size + m.incluidos.reduce((t, [, a]) => t + a.size, 0);
+    op.log?.(`Bajo el modelo «${id}» de Poly Haven (${(total / 1e6).toFixed(1)} MB).`);
+    for (const [ruta, a] of m.incluidos) {
+      const abs = path.join(dir, ruta);
+      if (!abs.startsWith(dir + path.sep)) throw new Error("ruta rara en el modelo");
+      if (!existsSync(abs)) await bajarVerificado(a, abs, { signal: op.signal });
+    }
+    await bajarVerificado(m.gltf, destino, { signal: op.signal });
+    return destino;
+  } catch (e) {
+    if (op.signal?.aborted) throw e;
+    throw sinInternet("el modelo", e);
   }
 }
