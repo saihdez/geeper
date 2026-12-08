@@ -8,6 +8,7 @@ import { VistaEnVivo, type IrA } from "./vista-en-vivo";
 import { ListaTrabajos } from "./lista-trabajos";
 import { ListaPublicaciones, PanelPublicar, type PublicacionV } from "./panel-publicar";
 import { PanelAnimar, type OpcionesAnimar } from "./panel-animar";
+import { PanelImagenEscena } from "./panel-imagen-escena";
 import { PanelPortada } from "./panel-portada";
 import { InformeTraduccion, PanelTraducir, type InformeTraduccionV } from "./panel-traducir";
 import { ElegirVoz, type MotorVoz } from "./elegir-voz";
@@ -378,6 +379,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         )}
         <EfectosEscena escena={e.id} indice={e.indice} efectos={e.efectos} estilo={estilo} formato={formato}
           imgA={anterior ? miniatura(slug, anterior) : undefined} imgB={miniatura(slug, e)} editar={editar} ocupado={ocupado} />
+        <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
         <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
         {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
         <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />

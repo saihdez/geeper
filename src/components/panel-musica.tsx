@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Aviso, numero, postJson, useSondeo } from "./comun";
+import { useEffect, useRef, useState } from "react";
+import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
 interface Datos {
   listo: boolean;
@@ -10,15 +10,31 @@ interface Datos {
   sugerido?: string;
   animos?: Record<string, string>;
   canciones?: { id: string; nombre: string; animo: string; segundos: number; muestra: string }[];
+  /** La canción creada con IA que suena, si es una de ésas. */
+  creada?: { nombre: string; animo: string } | null;
+  /** Crear música con ACE-Step (Wan2GP instalado) y cuánto tiene que durar. */
+  ia?: { listo: boolean; segundos: number };
+  creando?: { id: string; estado: string; etapa: string | null; progreso: number; error: string | null } | null;
 }
 
 /**
  * Música del video en 2 pasos: qué ánimo (viene marcado el que encaja con el tema) y qué canción,
  * escuchándolas antes. Son las canciones libres que vienen con Geeper (CC0): entran al instante, sin
- * tarjeta de video, y se pueden usar en videos con fines comerciales.
+ * tarjeta de video, y se pueden usar en videos con fines comerciales. Si ninguna convence, un tercer paso
+ * crea una canción del ánimo elegido y del largo del video (ACE-Step, en esta computadora).
  */
 export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; ocupado: boolean; alCambiar: () => void }) {
-  const { datos, recargar } = useSondeo<Datos>(`/api/proyectos/${proyectoId}/musica-libre`, 60_000);
+  // Mientras se crea una canción, se mira seguido para mostrar el avance y ponerla al terminar.
+  const { datos, recargar } = useSondeo<Datos>(`/api/proyectos/${proyectoId}/musica-libre`, (d) => (d?.creando && d.creando.estado !== "fallido" ? 3000 : 60_000));
+  const [descripcion, setDescripcion] = useState("");
+  // Al terminar de crearse, el editor recarga una vez para que «En vivo» suene con la canción nueva.
+  const creadaVista = useRef<string | null | undefined>(undefined);
+  const creadaAhora = datos?.creada?.nombre ?? null;
+  useEffect(() => {
+    if (creadaVista.current !== undefined && creadaAhora && creadaAhora !== creadaVista.current) alCambiar();
+    if (datos) creadaVista.current = creadaAhora;
+  }, [creadaAhora, datos, alCambiar]);
+  const guarde = useGuardeAntes();
   // Hasta que la persona toque otro, se ve el ánimo de la canción que suena o el que sugiere el tema.
   const [elegido, setAnimo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -42,7 +58,25 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
     }
   }
 
-  const suena = datos.actual
+  async function crear() {
+    setEnviando(true);
+    setMsg(null);
+    try {
+      await postJson(`/api/proyectos/${proyectoId}/musica-ia`, { animo, descripcion: descripcion.trim() || undefined });
+      setMsg({ tipo: "ok", texto: "Creando la canción. Entra sola al video cuando termine; el avance se ve aquí y en «Trabajos»." });
+      await recargar();
+    } catch (e) {
+      setMsg({ tipo: "error", texto: (e as Error).message });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const creandoAhora = !!datos.creando && datos.creando.estado !== "fallido";
+  const faltaCrear = faltanConGuardar(guarde);
+  const suena = datos.creada
+    ? `Suena una canción creada para este video («${datos.creada.nombre}»).`
+    : datos.actual
     ? `Suena «${datos.actual.nombre}» (${datos.animos[datos.actual.animo]?.toLowerCase() ?? datos.actual.animo}).`
     : datos.hayMusica
       ? "Suena la música del estilo."
@@ -91,6 +125,39 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
           })}
         </ul>
       </div>
+
+      {datos.ia?.listo && (
+        <div className="space-y-2 rounded-lg border border-borde p-3">
+          <p className="etiqueta">3. ¿Ninguna te convence? Crea una para este video</p>
+          <p className="text-sm text-tenue">
+            Una canción nueva, sin letra, {datos.animos[animo]?.toLowerCase() ?? animo} y de {numero(datos.ia.segundos, 0)} segundos, como el video.
+            Se hace en esta computadora con la tarjeta de video (unos 2 minutos; la primera vez baja el modelo, hasta 9 GB) y se puede usar con fines comerciales.
+          </p>
+          {creandoAhora ? (
+            <div className="space-y-1" role="status">
+              <p className="text-sm">{datos.creando!.etapa ?? "En la fila, esperando la tarjeta de video"}</p>
+              <Barra valor={datos.creando!.progreso} etiqueta="Avance de la canción" />
+            </div>
+          ) : (
+            <>
+              <label className="block space-y-1 text-sm" htmlFor="musica-descripcion">
+                <span className="text-tenue">Si quieres, di cómo la imaginas (opcional):</span>
+                <input id="musica-descripcion" className="campo" maxLength={300} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+                  placeholder="Por ejemplo: con guitarra española y un poco de misterio" />
+              </label>
+              <AvisoTarjeta g={guarde} />
+              <div className="space-y-1">
+                <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltaCrear.length > 0}
+                  aria-describedby={faltaCrear.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
+                  {enviando ? "Enviando…" : datos.creada ? "Crear otra" : "Crear la canción"}
+                </button>
+                <LineaFalta id={guarde.idFalta} faltan={faltaCrear} />
+              </div>
+              {datos.creando?.estado === "fallido" && <Aviso tipo="error">No se pudo crear la última: {datos.creando.error || "falló sin decir por qué"}. Puedes volver a intentarlo.</Aviso>}
+            </>
+          )}
+        </div>
+      )}
 
       {datos.hayMusica && (
         <button type="button" className="boton" disabled={ocupado || enviando}

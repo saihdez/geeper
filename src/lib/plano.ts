@@ -73,7 +73,7 @@ export function velocidadParaLlenar(dura: number, largo: number): number | null 
   return v >= VELOCIDAD_MINIMA ? Math.round(v * 1000) / 1000 : null;
 }
 
-function buscarEscena(p: Proyecto, escena: string): EscenaEnLinea {
+export function buscarEscena(p: Proyecto, escena: string): EscenaEnLinea {
   const escenas = escenasEnLinea(p);
   const es = /^\d+$/.test(escena) ? escenas[Number(escena) - 1] : escenas.find((x) => x.escena.id === escena);
   if (!es) throw new Error(`No hay escena ${escena} (hay ${escenas.length})`);
@@ -129,7 +129,12 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
 async function imagenDeInicio(dir: string, p: Proyecto, plan: PlanPlano, corrida: string, propia?: string): Promise<string | undefined> {
   if (!plan.conImagen) return undefined;
   if (propia) return propia;
-  const es = buscarEscena(p, plan.escena);
+  return imagenDeEscena(dir, p, plan.escena, corrida);
+}
+
+/** La imagen que se ve en la escena: la suya o, si es un video, su cuadro donde empieza el clip (en `corrida`). */
+export async function imagenDeEscena(dir: string, p: Proyecto, escena: string, corrida: string): Promise<string> {
+  const es = buscarEscena(p, escena);
   const a = p.assets[es.visual.asset]!;
   if (a.tipo === "imagen") return path.join(dir, a.ruta);
   await fs.mkdir(corrida, { recursive: true });

@@ -459,18 +459,22 @@
       "como": [
         "codigo"
       ],
-      "commit": "7858e08",
-      "revisado": "2026-11-20",
-      "que": "Cómo correr Wan2GP sin interfaz (ajustes, avance, archivo guardado, fallos, pesos en ckpts/, --dry-run, cancelar) y el vocabulario de cámara de Cinema Studio. El resto es interfaz para MuAPI (nube de pago).",
+      "commit": "47aa47e",
+      "revisado": "2026-12-08",
+      "que": "Cómo correr Wan2GP sin interfaz (ajustes, avance, archivo guardado, fallos, pesos en ckpts/, --dry-run, cancelar) y el vocabulario de cámara de Cinema Studio. El resto es interfaz para MuAPI (nube de pago). Desde 2026-12-08 también sus equivalentes locales: música (ACE-Step) e imagen de escena (Z-Image / Qwen Edit) en Wan2GP; el resto sigue en MuAPI.",
       "archivos": [
         "src/lib/wan2gp.ts",
         "src/lib/prompt-camara.ts",
         "src/lib/plano.ts",
-        "tests/fixtures-wan2gp/wgp.py"
+        "tests/fixtures-wan2gp/wgp.py",
+        "src/lib/musica-ia.ts",
+        "src/lib/imagen-escena.ts"
       ],
       "docs": "docs/HEREDADO.md#open-generative-ai-anil-matcha-mit--revisión-2026-11-20",
       "pruebas": [
-        "tests/wan2gp.test.ts"
+        "tests/wan2gp.test.ts",
+        "tests/musica-ia.test.ts",
+        "tests/imagen-escena.test.ts"
       ]
     },
     {

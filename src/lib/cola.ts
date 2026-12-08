@@ -37,6 +37,8 @@ export const TIPOS = {
   "efecto.generar": { motor: "mpt", usaGpu: true, nombre: "Crear efecto de sonido" },
   // Los sonidos listos que faltan, todos con una sola carga del modelo (GPU-05; worker/preparar-efectos.ts).
   "efectos.preparar": { motor: "mpt", usaGpu: true, nombre: "Preparar los sonidos listos" },
+  // Música a la medida con ACE-Step en Wan2GP (musica-ia.ts): toda la GPU, en la fila de MPT y Wan.
+  "musica.generar": { motor: "mpt", usaGpu: true, nombre: "Crear música para el video" },
   // Mismo motor que MPT: los dos usan toda la GPU y así nunca corren a la vez.
   "plano.generar": { motor: "mpt", usaGpu: true, nombre: "Animar escena" },
   // Avatares (Wan2GP): también toda la GPU, en la misma fila.
@@ -50,6 +52,8 @@ export const TIPOS = {
   // Video nuevo «Equilibrado» o «Lo más real posible»: anima cada escena con Wan (animar-escenas.ts).
   "escenas.animar": { motor: "mpt", usaGpu: true, nombre: "Animando las escenas" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
+  // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
+  "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
   "workflow.correr": { motor: "mpt", usaGpu: true, nombre: "Workflow de ComfyUI" },
   // Escenas 3D (Blender, Cycles en la GPU): en la misma fila que lo que usa toda la tarjeta.
