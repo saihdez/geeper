@@ -61,7 +61,7 @@ describe("urls de conexión", () => {
     expect(u.searchParams.get("client_id")).toBe("ig-app");
     expect(u.searchParams.get("redirect_uri")).toBe("http://localhost:3300/api/cuentas/callback/instagram");
     expect(u.searchParams.get("response_type")).toBe("code");
-    expect(u.searchParams.get("scope")).toBe("instagram_business_basic,instagram_business_content_publish");
+    expect(u.searchParams.get("scope")).toBe("instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights");
     expect(u.searchParams.get("state")).toBe("st4te");
     expect(u.searchParams.get("force_reauth")).toBe("true");
   });
@@ -72,7 +72,7 @@ describe("urls de conexión", () => {
     expect(u.pathname).toMatch(/^\/v\d+\.\d+\/dialog\/oauth$/);
     expect(u.searchParams.get("client_id")).toBe("fb-app");
     expect(u.searchParams.get("redirect_uri")).toBe("http://localhost:3300/api/cuentas/callback/facebook");
-    expect(u.searchParams.get("scope")).toBe("pages_show_list,pages_manage_posts,pages_read_engagement");
+    expect(u.searchParams.get("scope")).toBe("pages_show_list,pages_manage_posts,pages_read_engagement,read_insights");
     expect(u.searchParams.get("auth_type")).toBe("rerequest");
     expect(u.searchParams.get("state")).toBe("st4te");
   });
@@ -133,8 +133,8 @@ describe("canje", () => {
     expect(llamadas[2]!.headers.authorization).toBe("Bearer USUARIO-LARGO-1234");
     expect(llamadas[3]!.headers.authorization).toBe("Bearer USUARIO-LARGO-1234");
     expect(cuentas).toEqual([
-      { externoId: "p1", usuario: "Página Uno", avatarUrl: "https://x/p1.jpg", tokens: { acceso: "TOKEN-P1-12345678", refresco: null, expira: null, scopes: "pages_show_list pages_manage_posts pages_read_engagement" } },
-      { externoId: "p2", usuario: "Página Dos", avatarUrl: null, tokens: { acceso: "TOKEN-P2-12345678", refresco: null, expira: null, scopes: "pages_show_list pages_manage_posts pages_read_engagement" } },
+      { externoId: "p1", usuario: "Página Uno", avatarUrl: "https://x/p1.jpg", tokens: { acceso: "TOKEN-P1-12345678", refresco: null, expira: null, scopes: "pages_show_list pages_manage_posts pages_read_engagement read_insights" } },
+      { externoId: "p2", usuario: "Página Dos", avatarUrl: null, tokens: { acceso: "TOKEN-P2-12345678", refresco: null, expira: null, scopes: "pages_show_list pages_manage_posts pages_read_engagement read_insights" } },
     ]);
   });
 });

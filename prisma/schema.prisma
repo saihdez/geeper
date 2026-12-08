@@ -209,6 +209,18 @@ model Publicacion {
   urlExterna  String?
   error       String?
   trabajoId   String?
+  /// farol | booka | delfin | null: de qué producto de Dimerso es el video (calendario de la consola)
+  productoDimerso String?
+  /// Cuándo la marcó «publicada» el worker (la fecha del video para el calendario y las vistas por día).
+  publicadaEn DateTime?
+  /// Cómo le fue (docs/PUBLICAR.md §14): null = la red no lo da o nadie lo anotó.
+  vistas      Int?
+  meGusta     Int?
+  comentarios Int?
+  compartidos Int?
+  /// red | manual: de dónde salió la última cifra guardada
+  estadisticasFuente  String?
+  estadisticasMedidas DateTime?
   creado      DateTime  @default(now())
   actualizado DateTime  @updatedAt
   cuenta      Cuenta    @relation(fields: [cuentaId], references: [id])

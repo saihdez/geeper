@@ -1,4 +1,6 @@
+import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { db } from "@/lib/db";
+import { aprendizajeDesdeLaBase } from "@/lib/estadisticas/vista";
 import { sugerirGanchos } from "@/lib/ganchos";
 import { json, manejar } from "@/lib/http";
 import { escenasEnLinea } from "@/lib/linea";
@@ -11,6 +13,9 @@ export const dynamic = "force-dynamic";
  * «Sugiéreme 3» del asistente: ganchos para los primeros segundos, a partir de lo que dice el video.
  * Usa la IA local (toma el candado de la tarjeta de video sin esperar: si está ocupada, lo dice). Sólo
  * cuando la persona lo pide; ella elige uno o escribe el suyo.
+ *
+ * Si el video es de un producto de Dimerso (por su campaña o por lo que se eligió al publicarlo) y ya
+ * hay videos de ese producto con cifras, el pedido lleva los que mejor y peor funcionaron.
  */
 export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
@@ -20,8 +25,18 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     const { p } = await versionDeProyecto(id);
     const texto = escenasEnLinea(p).map((x) => textoADecir(x.escena)).join(" ").replace(/\s+/g, " ").trim();
     const canal = (p.origen.clip as { canal?: unknown } | undefined)?.canal;
-    const s = await sugerirGanchos({ texto, canal: typeof canal === "string" ? canal : null, idioma: p.voz.idioma, react: false });
+    const producto = await productoDelProyecto(id).catch(() => null);
+    const aprendizaje = await aprendizajeDesdeLaBase({ producto }).catch(() => null);
+    const s = await sugerirGanchos({ texto, canal: typeof canal === "string" ? canal : null, idioma: p.voz.idioma, react: false, aprendizaje });
     if (!s.ganchos.length) throw new Error("La IA no dio ganchos que cumplan las reglas: prueba otra vez o escribe el tuyo.");
-    return json({ ganchos: s.ganchos });
+    return json({ ganchos: s.ganchos, basadoEn: aprendizaje?.basadoEn ?? 0 });
   });
+}
+
+/** El producto de Dimerso del proyecto: el de su campaña o, si no, el último elegido al publicarlo. */
+async function productoDelProyecto(id: string): Promise<string | null> {
+  const deCampana = (await vinculosDesdeLaBase()).get(id)?.producto;
+  if (deCampana) return deCampana;
+  const pub = await db.publicacion.findFirst({ where: { proyectoId: id, productoDimerso: { not: null } }, orderBy: { creado: "desc" }, select: { productoDimerso: true } });
+  return pub?.productoDimerso ?? null;
 }

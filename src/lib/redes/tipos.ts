@@ -129,7 +129,34 @@ export interface Red {
   publicar?(c: CuentaDescifrada, s: Sesion, meta: MetaPublicacion): Promise<{ idExterno: string; url?: string }>;
   /** Pone una miniatura propia al video ya subido (YouTube: thumbnails.set). Idempotente. */
   miniatura?(c: CuentaDescifrada, idExterno: string, jpeg: Buffer): Promise<void>;
+  /**
+   * Cifras de videos ya publicados (PUBLICAR.md §14), en lotes cuando la API lo permite. La llave del
+   * mapa es el `idExterno` pedido; los que la red no reconoce no vienen. Un error de un video suelto no
+   * corta los demás; auth y cuota sí se lanzan (los maneja quien llama).
+   */
+  estadisticas?(c: CuentaDescifrada, ids: string[]): Promise<Map<string, CifrasRed>>;
+  /** Si a la cuenta le falta un permiso para alguna cifra: el aviso en palabras simples; si no, null. */
+  permisoEstadisticas?(scopes: string): string | null;
 }
+
+/** Lo que leyó la red de un video. `idExterno`: el id con el que hay que guardarlo de ahora en más (TikTok). */
+export interface CifrasRed {
+  vistas: number | null;
+  meGusta: number | null;
+  comentarios: number | null;
+  compartidos: number | null;
+  idExterno?: string;
+}
+
+/** Parte `xs` en lotes de `n`. */
+export function lotes<T>(xs: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
+
+/** Si el scope está entre los concedidos (separados por espacio o coma). */
+export const tieneScope = (scopes: string, s: string) => scopes.split(/[\s,]+/).includes(s);
 
 /**
  * Error de una red, ya clasificado:

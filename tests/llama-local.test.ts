@@ -116,6 +116,19 @@ describe("texto local con llama.cpp", () => {
     }
   });
 
+  it("usa las cabezas MTP sólo con modelos que las traen y si no está apagado", () => {
+    expect(m.argsServidor(8192)).not.toContain("--spec-type");
+    expect(m.argsMtp("/x/Qwen3.8-27B-UD-IQ3_S.gguf")).toEqual(["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"]);
+    expect(m.argsMtp("/x/Huihui-Qwen3.8-27B-abliterated-UD-IQ2_S-MTP.gguf")).toContain("draft-mtp");
+    expect(m.argsMtp("/x/gemma4-26b.gguf")).toEqual([]);
+    process.env.GEEPER_LLAMA_MTP = "0";
+    try {
+      expect(m.argsMtp("/x/Qwen3.8-27B-UD-IQ3_S.gguf")).toEqual([]);
+    } finally {
+      delete process.env.GEEPER_LLAMA_MTP;
+    }
+  });
+
   it("un solo pedido a la vez, con el contexto indicado", () => {
     expect(m.argsServidor(8192)).toEqual(expect.arrayContaining(["-c", "8192", "-np", "1"]));
   });

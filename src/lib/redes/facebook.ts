@@ -5,17 +5,26 @@
  * - developers.facebook.com/docs/video-api/guides/reels-publishing
  * - developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow
  *
+ * Estadísticas (revisado 2026-12):
+ * - developers.facebook.com/docs/graph-api/reference/video (edges likes y comments)
+ * - developers.facebook.com/docs/graph-api/reference/video/video_insights (blue_reels_play_count)
+ *
  * Sólo Reels (9:16, 3 a 90 s). Los videos 16:9 de página (`/{page_id}/videos`) quedan fuera por ahora.
  */
 import { credenciales, urlCallback } from "./config";
+import { cifra } from "../estadisticas/cifras";
 import { formulario, pedirJson } from "./http";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, HORA_MS, subirTramoRupload, textoSesion, uriSubida } from "./meta";
 import { registrarSecreto } from "./secretos";
-import { ErrorRed, type CuentaDescifrada, type CuentaNueva, type Red, type Sesion } from "./tipos";
+import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type Red, type Sesion } from "./tipos";
 
 const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
-/** Permisos que pide hoy la Reels Publishing API. */
-const SCOPES = ["pages_show_list", "pages_manage_posts", "pages_read_engagement"];
+/**
+ * Permisos que pide hoy la Reels Publishing API, más read_insights para las vistas de cada Reel.
+ * VERIFICAR: la referencia de video_insights pide read_insights (y pages_manage_engagement) y la guía
+ * de Video Insights sólo pages_read_engagement; se pide read_insights para no quedar corto.
+ */
+const SCOPES = ["pages_show_list", "pages_manage_posts", "pages_read_engagement", "read_insights"];
 
 /** 190/102 → auth; límites de llamadas (4, 17, 32, 613 y 80001, el de la página) → cuota 1 h. */
 export function clasificarErrorFacebook(contexto: string) {
@@ -44,6 +53,45 @@ interface Pagina {
   name?: string;
   access_token?: string;
   picture?: { data?: { url?: string } };
+}
+
+interface ConteosVideo {
+  likes?: { summary?: { total_count?: unknown } };
+  comments?: { summary?: { total_count?: unknown } };
+}
+
+/**
+ * Una llamada por Reel con el token de la página: me gusta y comentarios (pages_read_engagement) y,
+ * con read_insights, las reproducciones (`blue_reels_play_count`, sin contar repeticiones). Facebook
+ * junta comentarios y compartidos en una sola métrica (`post_video_social_actions`), así que los
+ * compartidos quedan null.
+ * VERIFICAR: `likes.summary(true)` y `comments.summary(true)` sobre un video (la referencia lista los
+ * edges pero no muestra `summary`).
+ */
+export async function estadisticasFacebook(c: CuentaDescifrada, ids: string[]): Promise<Map<string, CifrasRed>> {
+  const out = new Map<string, CifrasRed>();
+  const conInsights = tieneScope(c.scopes, "read_insights");
+  for (const id of new Set(ids)) {
+    const ruta = encodeURIComponent(id);
+    let conteos: ConteosVideo;
+    try {
+      conteos = await graph<ConteosVideo>(c, `/${ruta}?fields=${encodeURIComponent("likes.limit(0).summary(true),comments.limit(0).summary(true)")}`, "Me gusta del Reel de Facebook");
+    } catch (e) {
+      if (e instanceof ErrorRed && e.tipo !== "red") throw e;
+      continue; // ese Reel ya no está: los demás siguen
+    }
+    let vistas: number | null = null;
+    if (conInsights) {
+      try {
+        const r = await graph<{ data?: { name?: string; values?: { value?: unknown }[] }[] }>(c, `/${ruta}/video_insights?metric=blue_reels_play_count&period=lifetime`, "Vistas del Reel de Facebook");
+        vistas = cifra(r.data?.find((m) => m.name === "blue_reels_play_count")?.values?.[0]?.value);
+      } catch (e) {
+        if (e instanceof ErrorRed && e.tipo !== "red") throw e;
+      }
+    }
+    out.set(id, { vistas, meGusta: cifra(conteos.likes?.summary?.total_count), comentarios: cifra(conteos.comments?.summary?.total_count), compartidos: null });
+  }
+  return out;
 }
 
 export const facebook: Red = {
@@ -191,5 +239,10 @@ export const facebook: Red = {
     }
     const fase = st.processing_phase?.status && st.processing_phase.status !== "complete" ? `procesando (${st.processing_phase.status})` : `publicando (${pub?.status ?? st.video_status ?? "en curso"})`;
     return { listo: false, detalle: fase };
+  },
+
+  estadisticas: estadisticasFacebook,
+  permisoEstadisticas(scopes) {
+    return tieneScope(scopes, "read_insights") ? null : "Reconecta esta página de Facebook para ver las vistas.";
   },
 };

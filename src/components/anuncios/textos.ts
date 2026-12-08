@@ -1,6 +1,8 @@
 /** Explicaciones en lenguaje simple para quien nunca hizo anuncios (las muestra el botón «?»). */
 export const QUE = {
   objetivo: "Lo que más te importa que pase cuando alguien ve el anuncio. La plataforma lo usa para decidir a quién mostrárselo.",
+  productoDimerso: "Si el anuncio es de Farol, Booka o Delfín, elígelo: así la campaña aparece en la consola de ese producto. Si es de otro negocio, deja «Otro / ninguno».",
+  gasto: "Lo que te cobró la plataforma por esta comparación, sumando todas las ideas. Lo ves en el administrador de anuncios. Sirve para saber cuánto costó cada resultado.",
   boton: "El botón que aparece debajo del video en la plataforma (por ejemplo «Comprar»). Lo eliges al crear el anuncio; aquí sólo lo anotas.",
   oferta: "Lo que la persona recibe si responde: el producto, un descuento, una prueba gratis… Incluye condiciones como precio, plazo o región.",
   destino: "La página que se abre al tocar el anuncio. Debe hablar de lo mismo que el video.",

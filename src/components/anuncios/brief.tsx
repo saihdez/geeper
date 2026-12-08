@@ -1,6 +1,6 @@
 "use client";
 import { BOTONES_CTA, CATEGORIAS_SENSIBLES, OBJETIVOS, UBICACIONES } from "@/lib/anuncios/catalogo";
-import type { Brief } from "@/lib/anuncios/esquema";
+import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
 import { Aviso, useSondeo } from "../comun";
 import type { Ctx } from "./campana";
 import { MarcaDesdeWeb } from "./marca-web";
@@ -34,6 +34,12 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           <Campo etiqueta="¿Qué quieres lograr?" que={QUE.objetivo}>
             <select className="campo" value={b.objetivo} onChange={(e) => set("objetivo", e.target.value as Brief["objetivo"])}>
               {Object.keys(OBJETIVOS).map((k) => <option key={k} value={k}>{OBJETIVO_SIMPLE[k]?.titulo}</option>)}
+            </select>
+          </Campo>
+          <Campo etiqueta="¿De qué producto de Dimerso es?" que={QUE.productoDimerso}>
+            <select className="campo" value={b.productoDimerso ?? ""} onChange={(e) => set("productoDimerso", ProductoDimerso.safeParse(e.target.value).data ?? null)}>
+              {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <option value="">Otro / ninguno</option>
             </select>
           </Campo>
           <Campo etiqueta="Botón del anuncio" que={QUE.boton}>

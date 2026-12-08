@@ -9,6 +9,9 @@ import { rutaPortadaElegida } from "@/lib/portada";
 import { dirProyecto } from "@/lib/rutas";
 import { json, manejar } from "@/lib/http";
 import { admite, obtenerRed } from "@/lib/redes/index";
+import { ProductoDimerso } from "@/lib/anuncios/esquema";
+import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import type { Privacidad } from "@/lib/redes/tipos";
 
 const Destino = z.object({
@@ -24,6 +27,8 @@ const Destino = z.object({
 const Pedido = z.object({
   renderId: z.string().min(1),
   destinos: z.array(Destino).min(1).max(20),
+  /** De qué producto de Dimerso es el video. Sin el campo, el de la campaña del video (si hay). */
+  productoDimerso: ProductoDimerso.nullable().optional(),
 });
 
 const ACTIVOS = ["pendiente", "corriendo"];
@@ -35,7 +40,9 @@ const ACTIVOS = ["pendiente", "corriendo"];
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
-    const { renderId, destinos } = Pedido.parse(await req.json());
+    const pedido = Pedido.parse(await req.json());
+    const { renderId, destinos } = pedido;
+    const productoDimerso = pedido.productoDimerso !== undefined ? pedido.productoDimerso : ((await vinculosDesdeLaBase()).get(id)?.producto ?? null);
     if (new Set(destinos.map((d) => d.cuentaId)).size !== destinos.length) throw new Error("Hay una cuenta repetida en los destinos");
 
     const render = await db.render.findFirst({ where: { id: renderId, proyectoId: id } });
@@ -84,6 +91,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         { maxWait: 30_000, timeout: 30_000 },
       ),
     );
+    avisarCambioDeCampanas();
     return json({ publicaciones }, 201);
 
     async function crearPublicaciones(tx: Prisma.TransactionClient) {
@@ -110,6 +118,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             descripcion: d.descripcion,
             privacidad: d.privacidad,
             programada: d.programada ? new Date(d.programada) : null,
+            productoDimerso,
           },
         });
         // Igual que encolar() de la cola, pero dentro de la transacción.

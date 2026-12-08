@@ -14,15 +14,18 @@ import path from "node:path";
 import { z } from "zod";
 import { describirAsset, guardarProyecto, registrarAssetsEnDb } from "./almacen";
 import { asegurarHdri, binBlender, entornoBlender, HDRI, versionBlender } from "./blender";
+import { asegurarFoto, asegurarLugar, asegurarModelo, asegurarTextura, type ArchivosTextura } from "./polyhaven";
+import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-catalogo";
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
   COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
-  PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Plantilla3d,
+  OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
 import { tomarGpu } from "./gpu";
 import { formasDeBoca, type FormaBoca } from "./rhubarb";
+import { armarObjeto, LICENCIA_SCULTA } from "./sculta";
 import { probar } from "./media";
 import { sintetizar } from "./voz";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
@@ -55,14 +58,25 @@ export const Pedido3d = z.object({
   unidad: z.string().max(12).default(""),
   /** Video o una imagen fija. */
   salida: z.enum(ids(SALIDAS_3D)).default("video"),
-  /** Detrás: el color, una foto (`archivo_fondo` en `entradas/`) o transparente. */
+  /**
+   * Detrás: el color, una foto (`archivo_fondo` en `entradas/`, o `foto_lugar`: «<lugar>/<foto>» de Poly
+   * Haven), un lugar de Poly Haven o transparente.
+   */
   fondo_salida: z.enum(ids(FONDOS_SALIDA_3D)).default("color"),
   archivo_fondo: z.string().regex(/^[\w.-]+$/).nullable().default(null),
+  foto_lugar: z.string().regex(FOTO_PH).nullable().default(null),
+  /** «Tu producto»: de qué es el pedestal y qué objetos de Poly Haven van a los lados. */
+  superficie: z.enum(ids(SUPERFICIES_3D)).default("color"),
+  adornos: z.enum(ids(ADORNOS_3D)).default("ninguno"),
+  /** Con `fondo_salida: "lugar"`: el id del HDRI de Poly Haven (se ve detrás y da la luz). */
+  lugar: z.string().regex(ID_POLYHAVEN).nullable().default(null),
   /** Personaje que habla: cuál, qué dice y con qué voz de Kokoro (o una grabación subida, `archivo_voz`). */
   personaje: z.enum(ids(PERSONAJES_3D)).default("bolita"),
   dialogo: z.string().max(MAX_DIALOGO).default(""),
   voz: z.string().regex(/^[a-z]{2}_[a-z]+$/).default("ef_dora"),
   archivo_voz: z.string().regex(/^[\w.-]+$/).nullable().default(null),
+  /** «Un objeto en 3D»: cuál (lo arma Sculta, objetos3d.ts). */
+  objeto: z.enum(ids(OBJETOS_3D)).default("taza"),
 });
 export type Pedido3d = z.infer<typeof Pedido3d>;
 
@@ -113,7 +127,11 @@ export function nuevaCorrida3d(plantilla: Plantilla3d) {
 
 /** Nombre corto para la lista (función pura). */
 export function tituloDe(p: Pedido3d): string {
-  const nombre = p.plantilla === "personaje" ? `${PERSONAJES_3D.find((x) => x.id === p.personaje)!.titulo} que habla` : INFO_PLANTILLAS[p.plantilla].nombre;
+  const nombre = p.plantilla === "personaje"
+    ? `${PERSONAJES_3D.find((x) => x.id === p.personaje)!.titulo} que habla`
+    : p.plantilla === "objeto"
+      ? `${OBJETOS_3D.find((x) => x.id === p.objeto)!.titulo} en 3D`
+      : INFO_PLANTILLAS[p.plantilla].nombre;
   const t = (p.plantilla === "personaje" ? p.dialogo : p.texto).trim().replace(/\s+/g, " ");
   return t ? `${nombre}: «${t.length > 40 ? `${t.slice(0, 39)}…` : t}»` : nombre;
 }
@@ -135,7 +153,8 @@ export function faltaEnPedido(p: Pedido3d): string | null {
   }
   if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
   if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
-  if (p.fondo_salida === "foto" && !p.archivo_fondo) return "Sube la foto de fondo (o elige otro fondo).";
+  if (p.fondo_salida === "foto" && !p.archivo_fondo && !p.foto_lugar) return "Sube la foto de fondo o elige una de un lugar real (o elige otro fondo).";
+  if (p.fondo_salida === "lugar" && !p.lugar) return "Elige el lugar (o elige otro fondo).";
   if (p.archivo_fondo && !/\.(png|jpe?g|webp)$/i.test(p.archivo_fondo)) return "La foto de fondo tiene que ser PNG, JPG o WebP.";
   return null;
 }
@@ -219,8 +238,50 @@ export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: st
   return c;
 }
 
+/** Lo de Poly Haven que usa una escena, ya bajado (rutas en este equipo). */
+export interface RecursosPh3d {
+  foto?: string;
+  superficie?: ArchivosTextura;
+  adornos?: { gltf: string; alto: number }[];
+}
+
+/** Qué recursos de Poly Haven (fuera del lugar) pide la escena: ids de la foto, la textura y los modelos (función pura). */
+export function recursosPhDe(p: Pedido3d): { foto: string | null; textura: string | null; modelos: { ph: string; alto: number }[] } {
+  const producto = p.plantilla === "producto";
+  return {
+    foto: p.fondo_salida === "foto" && !p.archivo_fondo ? p.foto_lugar : null,
+    textura: producto ? (SUPERFICIES_3D.find((x) => x.id === p.superficie)?.ph ?? null) : null,
+    modelos: producto ? [...(ADORNOS_3D.find((x) => x.id === p.adornos)?.modelos ?? [])] : [],
+  };
+}
+
+/** Baja (si faltan) la foto, la textura y los modelos de Poly Haven de la escena. */
+async function prepararPh(p: Pedido3d, op: { log: Registro; signal?: AbortSignal }): Promise<RecursosPh3d> {
+  const r = recursosPhDe(p);
+  const ph: RecursosPh3d = {};
+  if (r.foto) ph.foto = await asegurarFoto(r.foto, op);
+  if (r.textura) ph.superficie = await asegurarTextura(r.textura, op);
+  if (r.modelos.length) {
+    ph.adornos = [];
+    for (const m of r.modelos) ph.adornos.push({ gltf: await asegurarModelo(m.ph, op), alto: m.alto });
+  }
+  return ph;
+}
+
+/** Lo que se usó de Poly Haven, para la licencia del asset (función pura). */
+export function creditoPh(p: Pedido3d): string | null {
+  const r = recursosPhDe(p);
+  const partes = [
+    ...(p.fondo_salida === "lugar" && p.lugar ? [`lugar «${p.lugar}»`] : []),
+    ...(r.foto ? [`foto «${r.foto}»`] : []),
+    ...(r.textura ? [`textura «${r.textura}»`] : []),
+    ...r.modelos.map((m) => `modelo «${m.ph}»`),
+  ];
+  return partes.length ? `${partes.join(", ")} de Poly Haven (CC0)` : null;
+}
+
 /** El JSON que lee py/blender/escena3d.py (función pura). */
-export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number } }) {
+export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number }; ph?: RecursosPh3d; modelo?: string }) {
   const entrada = p.archivo ? path.join(op.dir, "entradas", p.archivo) : null;
   return {
     plantilla: p.plantilla,
@@ -241,9 +302,17 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     unidad: p.unidad,
     salida: p.salida,
     transparente: p.fondo_salida === "transparente",
-    fondo_imagen: p.fondo_salida === "foto" && p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : null,
+    fondo_imagen: p.fondo_salida !== "foto" ? null : p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : (op.ph?.foto ?? null),
+    // «Tu producto»: textura del pedestal y objetos a los lados (de Poly Haven, ya bajados).
+    superficie: p.plantilla === "producto" ? (op.ph?.superficie ?? null) : null,
+    adornos: p.plantilla === "producto" ? (op.ph?.adornos ?? []) : [],
     personaje: p.personaje,
+    // «Un objeto en 3D»: el GLB que armó Sculta.
+    objeto: p.objeto,
+    modelo: op.modelo ?? null,
     hdri: op.hdri,
+    // El lugar se ve detrás (y la cámara lo desenfoca); si no, el HDRI sólo da la luz.
+    hdri_visible: p.fondo_salida === "lugar" && !!op.hdri,
     cuadros: op.cuadros,
     // El .blend editable de «Abrir en Blender» (blender-editar.ts).
     guardar_blend: path.join(op.dir, "escena.blend"),
@@ -289,8 +358,9 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
       return hecha;
     }
-    avanzar("Preparando la luz de estudio", 0.01);
-    const hdri = await asegurarHdri(ctx.log);
+    const lugar = c.pedido.fondo_salida === "lugar" ? c.pedido.lugar : null;
+    avanzar(lugar ? "Bajando el lugar de Poly Haven" : "Preparando la luz de estudio", 0.01);
+    const hdri = lugar ? await asegurarLugar(lugar, { log: ctx.log, signal: ctx.signal }) : await asegurarHdri(ctx.log);
     // Al retomar, los cuadros ya dibujados se quedan (Blender salta esos); el último puede haber quedado a
     // medio escribir cuando se cortó, así que ése se dibuja otra vez.
     const retomar = !!op.reanudar && (await cuadrosDibujados(id)) > 0;
@@ -302,11 +372,20 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       await fs.rm(cuadros, { recursive: true, force: true });
     }
     const voz = c.pedido.plantilla === "personaje" ? await prepararVoz3d(c.pedido, dir, { log: ctx.log, signal: ctx.signal, avanzar }) : undefined;
+    let modelo: string | undefined;
+    if (c.pedido.plantilla === "objeto") {
+      // En el procesador y en menos de un segundo: no espera la tarjeta.
+      avanzar("Armando la forma del objeto", 0.01);
+      modelo = await armarObjeto(c.pedido.objeto, c.pedido.colores, path.join(dir, "entradas"), { log: ctx.log, signal: ctx.signal });
+    }
+    const pidePh = recursosPhDe(c.pedido);
+    if (pidePh.foto || pidePh.textura || pidePh.modelos.length) avanzar("Bajando lo de Poly Haven", 0.015);
+    const ph = await prepararPh(c.pedido, { log: ctx.log, signal: ctx.signal });
     const archivoPedido = path.join(dir, "blender.json");
     // GEEPER_BLENDER_DISPOSITIVO=cpu y GEEPER_BLENDER_ESCALA (por ciento): pruebas sin tarjeta de video.
     const dispositivoPedido = process.env.GEEPER_BLENDER_DISPOSITIVO === "cpu" ? "cpu" : "gpu";
     const escala = Number(process.env.GEEPER_BLENDER_ESCALA) || undefined;
-    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
+    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz, ph, modelo }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
     avanzar("Esperando la tarjeta de video", 0.02);
     const candado = await tomarGpu(`escena 3D ${id}`, { esperar: true, signal: ctx.signal, alEsperar: (q) => avanzar(`Esperando la tarjeta de video (la usa ${q})`, 0.02) });
     let dispositivo = "";
@@ -442,7 +521,7 @@ export async function usarEscena3d(corrida: string, proyectoId: string, escena: 
     id: assetId,
     tipo: esImagen ? "imagen" : "video",
     source: "archivo",
-    licencia: `Hecho en esta PC con Blender (plantilla de Geeper «${INFO_PLANTILLAS[c.pedido.plantilla].nombre}»); luz de estudio ${HDRI.licencia}. Las fotos o logos que subiste son tuyos.`,
+    licencia: `Hecho en esta PC con Blender (plantilla de Geeper «${INFO_PLANTILLAS[c.pedido.plantilla].nombre}»)${c.pedido.plantilla === "objeto" ? `; forma armada con Sculta (${LICENCIA_SCULTA}; lo que sale es tuyo)` : ""}; ${c.pedido.fondo_salida === "lugar" && c.pedido.lugar ? "" : `luz de estudio ${HDRI.licencia}; `}${creditoPh(c.pedido) ?? ""}. Las fotos o logos que subiste son tuyos.`.replace("; .", "."),
     regenerar: { escena3d: c.id, blend: `escenas-3d/${c.id}/escena.blend` },
   });
   const { p } = await versionDeProyecto(proyectoId);
@@ -464,6 +543,7 @@ export interface Sugerencia3d {
   estilo: Pedido3d["estilo"];
   movimiento: Pedido3d["movimiento"];
   estilo_fondo: Pedido3d["estilo_fondo"];
+  objeto: Objeto3d;
   colores: Colores3d;
   /** Qué entendió, en una frase, para mostrar a la persona. */
   explicacion: string;
@@ -512,6 +592,17 @@ export function cifrasDe(d: string): { datos: Dato3d[]; unidad: string } {
   return { datos, unidad: unidades.size === 1 ? [...unidades][0]! : "" };
 }
 
+const PALABRAS_OBJETO: Record<Objeto3d, string[]> = {
+  taza: ["taza", "tazon"], botella: ["botella"], trofeo: ["trofeo", "copa", "premio"], moneda: ["moneda"],
+  letrero: ["letrero", "cartel", "senal"], estrella: ["estrella"], corazon: ["corazon"], engranaje: ["engranaje", "engrane", "tuerca"],
+};
+
+/** El objeto del catálogo que nombra la descripción (ya sin tildes y en minúsculas), o null (función pura). */
+export function objetoNombrado(d: string): Objeto3d | null {
+  for (const o of OBJETOS_3D) if (PALABRAS_OBJETO[o.id].some((p) => new RegExp(`\\b${p}`).test(d))) return o.id;
+  return null;
+}
+
 /**
  * Elige plantilla y ajustes por palabras clave (función pura). Es lo que se usa sin el modelo local y la
  * base que el modelo puede mejorar.
@@ -520,12 +611,15 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const d = sinTildes(descripcion);
   const tiene = (...ps: string[]) => ps.some((p) => new RegExp(`\\b${p}`).test(d));
   const cifras = cifrasDe(descripcion.replace(/[«"“][^»"”]*[»"”]/g, " "));
+  const objeto = objetoNombrado(d);
   const plantilla: Plantilla3d = tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
     ? "datos"
     : tiene("logo", "marca", "isotipo")
     ? "logo"
     : tiene("caja", "regalo", "sorpresa", "revel", "unboxing", "abre")
       ? "caja"
+      : objeto && !tiene("producto", "pedestal", "precio", "foto")
+        ? "objeto"
       : tiene("producto", "pedestal", "precio", "foto de", "botella", "zapat", "perfume", "articulo")
         ? "producto"
         : tiene("fondo", "burbuja", "particula", "abstracto", "loop", "bucle", "lava")
@@ -544,11 +638,11 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const movimiento = tiene("rebot", "cae", "salta") ? "rebota" : tiene("balance", "suave", "tranquil", "flota") ? "gira" : "entra";
   const estilo_fondo = tiene("particula", "luces", "brillo", "estrella", "polvo") ? "particulas" : "burbujas";
   const texto = textoCitado(descripcion);
-  const nombre = INFO_PLANTILLAS[plantilla].nombre;
+  const nombre = plantilla === "objeto" && objeto ? `${OBJETOS_3D.find((o) => o.id === objeto)!.titulo} en 3D` : INFO_PLANTILLAS[plantilla].nombre;
   const material = ESTILOS_3D.find((x) => x.id === estilo)!.titulo.toLowerCase();
   const tipo_datos: Pedido3d["tipo_datos"] = tiene("pastel", "dona", "anillo", "reparte", "partes") ? "pastel" : cifras.datos.length === 1 || tiene("numero grande", "un dato") ? "numero" : "barras";
   return {
-    plantilla, texto, estilo, movimiento, estilo_fondo, colores, origen: "palabras",
+    plantilla, texto, estilo, movimiento, estilo_fondo, colores, origen: "palabras", objeto: objeto ?? "taza",
     tipo_datos, datos: plantilla === "datos" ? cifras.datos : [], unidad: plantilla === "datos" ? cifras.unidad : "",
     explicacion: `Entendí: «${nombre}»${texto ? ` que dice «${texto}»` : ""}, ${material}.`,
   };
@@ -565,6 +659,7 @@ export function promptEscena(descripcion: string): string {
     `{"plantilla": una de [${PLANTILLAS_3D.join(", ")}], "texto": texto en pantalla de hasta 40 letras (vacío si no corresponde),`,
     ` "estilo": una de [${ESTILOS_3D.map((e) => e.id).join(", ")}], "movimiento": una de [${MOVIMIENTOS_3D.map((e) => e.id).join(", ")}],`,
     ` "estilo_fondo": una de [${FONDOS_3D.map((e) => e.id).join(", ")}],`,
+    ` "objeto": una de [${OBJETOS_3D.map((o) => o.id).join(", ")}] (sólo para objeto),`,
     ' "colores": {"fondo": "#RRGGBB", "fondo2": "#RRGGBB" o null, "principal": "#RRGGBB", "acento": "#RRGGBB"},',
     ` "tipo_datos": una de [${TIPOS_DATOS_3D.map((e) => e.id).join(", ")}] (sólo para datos),`,
     ' "datos": [{"etiqueta": hasta 18 letras, "valor": número}] hasta 6 (sólo para datos, y sólo cifras que la persona escribió), "unidad": "%", "$", "kg" o vacío,',
@@ -602,6 +697,7 @@ export function normalizarSugerencia(crudo: string, base: Sugerencia3d): Sugeren
     estilo: de(j.estilo, ESTILOS_3D.map((e) => e.id), base.estilo),
     movimiento: de(j.movimiento, MOVIMIENTOS_3D.map((e) => e.id), base.movimiento),
     estilo_fondo: de(j.estilo_fondo, FONDOS_3D.map((e) => e.id), base.estilo_fondo),
+    objeto: de(j.objeto, OBJETOS_3D.map((o) => o.id), base.objeto),
     colores: {
       fondo: hex(c.fondo, base.colores.fondo),
       fondo2: c.fondo2 === null ? null : hex(c.fondo2, base.colores.fondo2 ?? base.colores.fondo),

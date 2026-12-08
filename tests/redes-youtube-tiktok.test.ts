@@ -281,7 +281,7 @@ describe("TikTok", () => {
     expect(tiktok.urlConexion("st", "x").startsWith("https://www.tiktok.com/v2/auth/authorize/?")).toBe(true);
     expect(q.get("client_key")).toBe("clave-tt-falsa");
     expect(q.get("response_type")).toBe("code");
-    expect(q.get("scope")).toBe("user.info.basic,video.upload");
+    expect(q.get("scope")).toBe("user.info.basic,video.upload,video.list");
     expect(q.get("redirect_uri")).toBe("http://localhost:3300/api/cuentas/callback/tiktok");
     expect(q.get("state")).toBe("st");
     expect(q.get("code_challenge")).toBe("abcdef0123");
@@ -290,7 +290,7 @@ describe("TikTok", () => {
     expect(tiktok.privacidades).toEqual(["borrador"]);
 
     escribirConfig(true);
-    expect(new URL(tiktok.urlConexion("st", "x")).searchParams.get("scope")).toBe("user.info.basic,video.upload,video.publish");
+    expect(new URL(tiktok.urlConexion("st", "x")).searchParams.get("scope")).toBe("user.info.basic,video.upload,video.publish,video.list");
     expect(tiktok.privacidades).toEqual(["borrador", "privado", "publico"]);
 
     fs.rmSync(path.join(dir, "redes.json"));

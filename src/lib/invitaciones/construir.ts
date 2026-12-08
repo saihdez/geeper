@@ -21,7 +21,8 @@ import { instanteUTC, textosFecha } from "./calendario";
 import { leerEnlaceMusica, resolverEnlaceMusica } from "./enlaces";
 import { Entrada, fechaPasada, Invitacion, normalizarUrlPublica, Retoques, Seccion, SLUG, type EstiloId, type Movimiento } from "./esquema";
 import { z } from "zod";
-import { AjustesFoto, aplicarAjustesFoto, copiarElegida, dirPropuestas, FONDO_BORROSO, FOTO_ORIGINAL, guardarFigurasEfecto, hacerFondoBorroso, NOMBRE_PROPUESTA, pngQrBase } from "./imagenes";
+import { AjustesFoto, aplicarAjustesFoto, copiarElegida, dirPropuestas, FONDO_BORROSO, FOTO_ORIGINAL, guardarFigurasEfecto, hacerFondoBorroso, NOMBRE_PROPUESTA, pngQrBase, ponerFondo } from "./imagenes";
+import { asegurarFoto } from "../polyhaven";
 import { cambiosDesdeAvnac, disenoAvnac, leerDisenoAvnac, nombreArchivoAvnac } from "./avnac";
 import { abrirAvnac } from "../avnac";
 import { SISTEMA } from "../plataforma";
@@ -346,6 +347,16 @@ export async function usarPropuesta(slug: string, archivo: string): Promise<{ in
     ...(que === "foto" ? { foto: "foto.webp" } : que === "fondo" ? { fondo: "fondo.webp" } : { qrArte: { archivo: "qr-arte.png", url: previa.urlPublica! } }),
     actualizada: new Date().toISOString(),
   });
+  await escribirAtomico(path.join(dirInvitacion(slug), "invitacion.json"), JSON.stringify(inv, null, 2));
+  return { inv, avisos: await construir(inv) };
+}
+
+/** Usa una foto real de Poly Haven («<lugar>/<foto>») como fondo de toda la página: se baja una vez y no usa la tarjeta. */
+export async function usarFotoLugar(slug: string, foto: string): Promise<{ inv: Invitacion; avisos: string[] }> {
+  const previa = await leerInvitacion(slug);
+  const origen = await asegurarFoto(foto);
+  await ponerFondo(origen, dirInvitacion(slug), { vertical: true });
+  const inv = Invitacion.parse({ ...previa, fondo: "fondo.webp", actualizada: new Date().toISOString() });
   await escribirAtomico(path.join(dirInvitacion(slug), "invitacion.json"), JSON.stringify(inv, null, 2));
   return { inv, avisos: await construir(inv) };
 }

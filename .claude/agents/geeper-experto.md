@@ -79,7 +79,7 @@ esquema de `geeper.json`, todos los tipos de edición y las reglas de clips, gan
 | Versión en otro idioma | Panel «Traducir» del proyecto | Sí |
 | Un personaje que presente | Avatares + «Presentador» o «Tu avatar en el video» | Sí |
 | Imágenes, video, música con IA | Workflows (recetas de ComfyUI) | Sí |
-| Títulos, logos o productos en 3D | Escenas 3D (Blender) | Render 3D |
+| Títulos, logos o productos en 3D | Escenas 3D (Blender). Para cambiar una escena o una plantilla en Blender, carga la skill `geeper-blender` | Render 3D |
 | Anuncios con prueba A/B | Anuncios (`scripts/anuncio.ts`, ver la skill) | Al generar |
 | Terminar en Premiere/Resolve | «Terminar en otro editor» (`.otio`) | No |
 | Un juego para el navegador (para un video, un anuncio jugable o subirlo a itch.io) | Juegos (`/juegos`, OpenGame con la IA local): describirlo, jugarlo, «Grabar una partida» (MP4 para «Reemplazar clip…»), pedir cambios en palabras | Sí, toda: 1 a 3 h por juego con «Mejor resultado» |

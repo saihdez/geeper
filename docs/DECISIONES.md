@@ -485,6 +485,13 @@ catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la p
   va en la fila de toda la tarjeta, con su candado y el aviso «Ya guardé…».
 - **Instala sólo lo que va por pip**, en su propio entorno (`<herramientas>/venvs/cli-anything`). Lo que va
   por npm, brew o `curl | bash` toca todo el equipo: se instala a mano.
+- **Sin Git (2026-12-08).** Geeper instala con el pip del entorno, no con `cli-hub install`: ése pasa
+  `git+https://github.com/…` a pip, que falla en un Windows sin Git. Geeper cambia esa dirección por el .zip
+  del repo (`archive/HEAD.zip#subdirectory=…`), que pip baja sin Git. Pedirle a la persona que instale Git
+  sería un paso técnico de más.
+- **LM Studio es un programa propio de Geeper** (`py/programas/lmstudio`, `cli-anything-lmstudio`): envuelve
+  el `lms` de LM Studio (listar, cargar, sacar de la memoria y bajar modelos, encender el servidor, preguntar).
+  CLI-Hub no tiene uno. Va en la fila de la tarjeta, como Ollama.
 - **Un programa que no está en el catálogo no lo crea Geeper.** La página da la instrucción para Claude
   Code (`/cli-anything:cli-anything <repo>` y el `pip install -e` en ese entorno). Lo que aparece en esa
   carpeta fuera del catálogo se lista como «Hecho con Claude».
@@ -567,7 +574,136 @@ Código en `src/lib/consola.ts`, `py/recursos_consola.py` y `src/components/cons
   sale: el .zip trae sólo los archivos que la persona cambió. Juegos que guardan todo comprimido o a su manera no
   muestran nada (se avisa); abrir esos formatos queda para más adelante.
 
-## 32. Geeper en la web: la interfaz en GitHub Pages y el motor en la PC
+## 32. Campañas de anuncios en la consola Dimerso: Geeper empuja un resumen firmado
+
+Pedido del dueño el 2026-12-03: la consola Dimerso lleva el control de las campañas de Farol, Booka y Delfín, pero
+**sólo las ve**; se crean y editan en Geeper. Detalle en `docs/ANUNCIOS.md` §11.
+
+- **Geeper empuja, la consola no pregunta.** Geeper corre en una PC sin dirección fija y la consola puede estar en
+  la nube: un `PUT` con el resumen completo después de cada guardado (con espera corta para juntar guardados) y con
+  un botón. La consola guarda sólo el último y rechaza con 409 uno más viejo, así que dos envíos cruzados no pisan
+  el más nuevo y no hace falta cola ni reintentos.
+- **Firma `console-sig-v1` copiada del contrato**, no reimplementada: el mismo archivo que usan los productos, con
+  prueba de que verifica. El secreto vive sólo en el entorno del servidor.
+- **Resumen mínimo.** Sale de la PC sólo lo que la consola necesita para el control (nombres, conteos, resultados,
+  gasto). El brief (audiencia, oferta, afirmaciones), los guiones y los archivos se quedan en Geeper.
+- **Números a mano.** Resultados y gasto los carga la persona desde el administrador de anuncios; nada de APIs de
+  las redes (US$0, sin cuentas conectadas).
+- **Sin tablas nuevas:** el estado del último envío es un archivo en la carpeta de datos.
+- **Calendario de videos (2026-12-03):** el resumen lleva también las publicaciones en redes (90 días atrás y todas
+  las futuras). El producto de un video suelto se elige al publicar y queda en `Publicacion.productoDimerso`; si
+  falta, vale el de la campaña del video. El worker avisa al terminar una publicación con la misma lógica de envío
+  (importa `enviar.ts`; de `.env.local` lee sólo las `GEEPER_CONSOLA_*`).
+
+## 33. Estadísticas por red: vistas por día y un mínimo de 100 vistas
+
+Pedido del dueño el 2026-12-03: «ver por red social con las estadísticas para saber qué videos sirven más y
+publicar sobre lo que mejor sirva». Detalle en `docs/PUBLICAR.md` §14 y `docs/ANUNCIOS.md` §11.
+
+- **Geeper lee solo, con las cuentas ya conectadas (US$0)**; donde la red no deja (sandbox de TikTok,
+  permiso que falta), se anota a mano. La cifra de la red gana campo por campo sobre lo anotado: es la
+  fuente más confiable y lo anotado no se pierde en los campos que la red no da.
+- **Permisos nuevos mínimos:** `video.list` (TikTok), `instagram_business_manage_insights` y `read_insights`
+  (Facebook). Nada de YouTube Analytics: daría los compartidos, pero pide otro consentimiento por una sola
+  cifra. Las cuentas viejas siguen publicando; sólo les faltan esas cifras hasta reconectar.
+- **Se ordena por vistas por día**, no por vistas totales: un video de hace un mes siempre tendría más vistas
+  que uno de ayer. Dividir por los días publicado (mínimo 1) los compara parejo. Es la función
+  `rendimiento()` del contrato de la consola, copiada tal cual: Geeper y la consola dicen lo mismo.
+- **Mínimo de 100 vistas** para comparar e interpretar la interacción: con 20 vistas, un me gusta más mueve la
+  interacción 5 puntos. Por debajo queda «pocos datos todavía», al final de la lista, y no entra en las ideas.
+- **Se compara dentro de cada red:** las vistas de TikTok y de YouTube no se cuentan igual.
+- **Lectura por fuera de la cola:** es sólo red y CPU, cada 6 h; pasar por la cola la haría esperar detrás de
+  un render o de una subida y no tiene nada que reanudar.
+- **`publicadaEn`:** la fecha de publicada era `actualizado`, que ahora cambia con cada lectura; se guarda
+  aparte (y en filas viejas se fija con el `actualizado` de antes de la primera lectura).
+
+## 34. Poly Haven: lugares, fotos, texturas y modelos reales
+
+El dueño pidió (2026-12-07) usar todo lo que sirva de polyhaven.com (1.001 HDRI, 875 texturas, 522 modelos,
+todo CC0). Su API es gratis también para uso comercial y sin clave; pide un User-Agent propio («Geeper
+(estudio de video de Dimerso)») y que la interfaz diga de dónde viene lo que muestra. Su sitio web prohíbe
+leerlo con programas: sólo se usa la API y `dl.polyhaven.org`.
+
+- **Base (`src/lib/polyhaven.ts`):** catálogo por tipo guardado en `<datos>/polyhaven/`, renovado cada
+  semana y usado viejo si no hay internet; descargas sólo desde los dominios de Poly Haven, verificadas por
+  md5, escritas a un temporal y renombradas. Nada viaja dentro del instalador: se baja al elegirlo.
+- **Primera aplicación: «Un lugar real» en «¿Qué va detrás?» de Escenas 3D.** Siete grupos (estudio,
+  adentro, ciudad, naturaleza, atardecer, noche, sólo cielo), los 36 más bajados de cada uno con su
+  miniatura. El HDRI se baja en 4k (~25 MB) y hace dos cosas: se ve detrás y da la luz (fuerza 1,0 en vez de
+  0,7). La cámara desenfoca el fondo (f/1,8 enfocado en lo que mira), como una foto de producto, y así 4k
+  alcanza; 8k pesa ~100 MB por lugar. Las sombras de pared no se dibujan en un lugar real.
+- **Fotos reales (los 208 lugares con backplates):** `ElegirFoto` elige lugar y foto con las miniaturas del
+  CDN de Poly Haven. En las invitaciones, «🌲 Fondo realista» ofrece primero «📷 Foto de un lugar real»: la
+  foto (`jpg_plain`, ~12 MB, sin retoque de color) se baja una vez, se recorta al centro a 9:16 y queda
+  como `fondo.webp` de 1080 px, sin usar la GPU; «Dibujado con IA» sigue al lado. En Escenas 3D, «Una foto»
+  puede ser tuya o de un lugar real (`foto_lugar`); la subida manda si están las dos.
+- **Texturas en el pedestal de «Tu producto» (`superficie`):** lista corta y curada (madera, madera clara,
+  piedra clara, mármol oscuro, concreto, terrazo, cuero) en 1k jpg: color, relieve OpenGL y rugosidad,
+  proyectadas en caja (no dependen de las UV). No hay un mármol blanco sin baldosas en Poly Haven: los
+  nombres dicen lo que se ve.
+- **Objetos a los lados del producto (`adornos`):** parejas de modelos glTF de 1k (plantas, florero y
+  libros, frutas, elegante), uno a cada lado, apoyados en el suelo y escalados a una altura fija. Se
+  descartó `brass_candleholders` (son tres piezas separadas que ensanchan el cuadro). Un modelo que no
+  abre se salta con un aviso, no tumba la escena.
+- **`/files/<id>` también se guarda una semana** (`<datos>/polyhaven/files/`): la lista de fotos y los
+  archivos de texturas y modelos salen de ahí, y sin internet sirve lo guardado. Las rutas que trae un
+  .gltf se validan (nada de `..` ni rutas absolutas) y el .gltf se escribe al final: si está, está todo.
+- **Fuera por ahora:** el editor de videos 2D no tiene dónde poner un fondo por escena (sus imágenes
+  salen de crear el proyecto); «Todo en 3D» arma sus escenas con el director y no elige objetos. Ahí se
+  sumaría la misma base cuando esas partes lo pidan.
+
+## 35. Lo local de Open-Generative-AI: música con ACE-Step e imagen de escena con los modelos de Avatares
+
+Revisión del 2026-12-08 (`47aa47e`): casi todo el repo es una interfaz para MuAPI (nube de pago), así que
+no entra. Lo que sí se aprovecha son los equivalentes locales que Wan2GP ya trae instalado:
+
+- **Música a la medida** (su «Audio Studio»): ACE-Step 1.5 Turbo 2B (MIT), modelo `ace_step_v1_5`, el
+  camino sin el LM de 5 Hz (el más liviano, 8 pasos). Siempre instrumental (`[Instrumental]` como letra):
+  la voz del video ya habla encima. El estilo sale del ánimo de la biblioteca (`ESTILOS_MUSICA`, mismas
+  claves que `ANIMOS`); una descripción propia la pasa al inglés Gemma y se suma. ACE-Step termina con un
+  desvanecido antes de lo pedido (del 67 al 97 % de la duración): se pide un tercio más y se recorta al
+  largo del video con un fundido de 2 s. Entra como la música del proyecto con el mismo volumen que
+  tenía; sale fuerte (~−10 LUFS) y la mezcla de Geeper la baja bajo la voz. Trabajo `musica.generar`,
+  fila `mpt`. Es el tercer paso de la tarjeta «Música», después de las canciones libres (que siguen
+  siendo lo primero: entran al instante y sin tarjeta).
+- **Imagen de una escena** (su «Image Studio»): crear una nueva (Z-Image Turbo) o retocar la que se ve
+  (Qwen Image Edit 2511 + Lightning 4 pasos), los mismos modelos de Avatares: no bajan pesos nuevos. Los
+  dos leen español, así que no hay traducción. Una sola imagen por pedido que reemplaza el visual de la
+  escena en una versión nueva («Historial» la deshace) y no pisa un cambio hecho mientras se dibujaba.
+  Trabajo `escena.imagen`, fila `mpt`.
+- **Fuera, por licencia** (se pueden sumar si el dueño las acepta): Lucy Edit para editar un video con
+  palabras (licencia propia de Decart), el escalador a 1080p de HunyuanVideo 1.5 (Tencent Hunyuan
+  Community License: excluye la UE, el Reino Unido y Corea del Sur) y Bria RMBG 3.0 para quitar fondos
+  (CC BY-NC: no comercial). Stable Audio 3 queda sin mirar: su repo en Hugging Face pide sesión.
+- **Fuera, porque ya está:** sincronización de labios (InfiniteTalk), influencer (Avatares), cambiar la
+  persona o la cámara de una toma (`rehacer.ts`), recortes de material largo (`/clips`), workflows
+  (ComfyUI), agentes (Asistente), marketing (Anuncios) y efectos de sonido (MOSS).
+- **sd.cpp** para imágenes sin Docker en la app de escritorio: no por ahora. En los equipos de escritorio
+  los videos nuevos se hacen en el PC del estudio (ESCRITORIO.md), y la imagen de escena ya corre con
+  Wan2GP donde esté instalado.
+
+## 36. «Un objeto en 3D»: Sculta arma la forma y Blender hace el resto
+
+Pedido del dueño el 2026-12-08: usar Sculta (antes «Forma») desde la app, empezando por un catálogo.
+
+- **Sculta sólo modela; Blender sigue haciendo todo lo demás** (material, luz, movimiento, render, el `.blend`
+  editable). Sculta no anima ni tiene render de verdad, así que no reemplaza a Blender en ninguna plantilla.
+- **Catálogo antes que «descríbelo con palabras»:** 8 objetos fijos (`OBJETOS_3D`) escritos a mano en
+  `objetos3d.ts`. Salen bien siempre, al instante y sin la tarjeta. Que la IA escriba el código de Sculta a
+  partir de una descripción queda para después: usa la tarjeta para la IA y a veces hay que reintentar.
+- **GPL-3.0 como programa aparte, igual que Blender:** se baja la primera vez que hace falta del registro de
+  npm (`sculta-3d`, 1,6 MB, sin dependencias, SHA-256 fijado), a `<herramientas>/sculta/<versión>`, y se
+  corre como proceso hijo con el Node de Geeper. No es dependencia del `package.json` ni va en el instalador:
+  así Geeper sigue siendo Apache-2.0. Lo que sale (el GLB, el video) es de la persona.
+- **El texto lo escribe Blender, no Sculta:** la fuente de Sculta sólo tiene mayúsculas sin tildes. Sculta
+  marca el lugar con una lámina `zona_texto` y Blender pone ahí el texto con su fuente y la borra; el color
+  sale del acento o, si no se lee contra la superficie, blanco o negro.
+- **Colores por nombre de material:** las piezas `principal` y `acento` del GLB toman los colores y el
+  estilo (brillante, metal, mate) que eligió la persona.
+- **La vista previa con tus colores es la de Sculta** (plana, en menos de un segundo, sin la tarjeta); las
+  miniaturas del catálogo y el video de muestra son de Blender, hechos en el procesador.
+
+## 37. Geeper en la web: la interfaz en GitHub Pages y el motor en la PC
 
 Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con su PC) y va en GitHub Pages
 (gratis, sin cuentas nuevas). Detalle en `docs/WEB.md`.

@@ -190,6 +190,79 @@ sólo la idea, no el texto ni el código.
 - **Pendiente:** probarlo en vivo con la IA local (el paso 2 usa la tarjeta). El listado de los
   perfiles (YouTube, TikTok e Instagram sin sesión) se probó el 2026-12-01.
 
+## 11. Consola Dimerso (2026-12-03)
+
+La consola Dimerso (`~/dev/dimerso/platform/consola`) lleva el control de las campañas de los productos
+de Dimerso (Farol, Booka, Delfín). **Sólo las ve**: se crean y se editan aquí. Geeper le manda un
+resumen de todas sus campañas; la consola guarda el último.
+
+- **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
+  de `packages/contrato/src/{firma,campanas}.ts` (commit 567c3c6) en `src/lib/consola-dimerso/`, sin
+  cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo
+  de la consola está en la PC. Para actualizarla: copiar de nuevo y cambiar el commit en la cabecera y
+  en la prueba. La carpeta no se llama `consola/` porque `src/lib/consola.ts` es la de los juegos de PS2.
+- **Qué viaja** (`resumen.ts`): nombre, estado, producto, marca, objetivo, ubicaciones, etapa y título del
+  siguiente paso, cuántas ideas y videos, la revisión (fallan / falta saber / pasan), la prueba (métrica,
+  variantes con nombre, base, personas y resultados, estado `sin-prueba|sin-datos|corriendo|terminada`, la
+  frase de decisión de `lectura.ts`, fechas) y el gasto. **Nunca** audiencia, oferta, destino, notas,
+  afirmaciones, guiones ni archivos: el resumen se arma campo por campo y una prueba lo vigila.
+- **Calendario de videos** (`publicaciones` del resumen): las publicaciones en redes de los últimos 90
+  días y todas las futuras (máximo 2000; si sobran, quedan las más cercanas a hoy, y si el cuerpo pasa
+  de 2 MiB se dejan fuera primero las más lejanas). Cada una lleva título, red, cuenta (alias o
+  @usuario), estado, creada, programada, publicada y el enlace sólo si es https; nunca la descripción,
+  el id externo, los tokens ni los errores. `producto` es el de la publicación o, si no tiene, el de la
+  campaña cuyo concepto apunta a ese proyecto; `campana` es el id de esa campaña. `publicada` es cuando
+  el worker la cerró (`publicadaEn`), y si estaba programada para más tarde (YouTube) va vacía hasta esa
+  hora y el calendario usa la hora programada.
+- **Producto de un video suelto:** «¿De qué producto de Dimerso es?» al publicar (Publicar en redes),
+  ya elegido con el de la campaña si el video es de una. Se guarda en `Publicacion.productoDimerso`
+  (columna opcional nueva). Una publicación ya creada no se edita: para cambiarlo hay que publicar de
+  nuevo. **Base:** `pnpm run db:push` una vez; si no se corre, `src/lib/db.ts` agrega la columna sola al
+  abrir la base (`COLUMNAS_NUEVAS`), igual que en la app de escritorio.
+- **Campos nuevos** (con valor por defecto, las campañas guardadas cargan igual): `brief.productoDimerso`
+  (`farol | booka | delfin | null`, «¿De qué producto de Dimerso es?» en Tu negocio y, opcional, en el
+  asistente) y `prueba.gasto` + `prueba.moneda` (en Comparar → Resultados; unidades mayores, máximo
+  10 000 000; moneda de 3 letras, USD por defecto).
+- **Gasto en centésimas para todas las monedas:** `Math.round(gasto * 100)`, también en JPY o CLP, que no
+  usan centavos. La consola muestra los montos dividiendo por 100 y formateando con la moneda, así que
+  ¥1 500 viaja como 150000 y se ve como ¥1 500. En las monedas de 3 decimales se pierde la milésima.
+- **Cuándo se envía:** ~1,5 s después de crear, guardar, borrar o correr una acción sobre una campaña
+  (varios guardados seguidos terminan en un envío), y con «Enviar a la consola» en la cabecera de la
+  campaña. Un envío a la vez, 5 s de tiempo límite, sin seguir redirecciones y sin reintentos: el
+  siguiente guardado lo vuelve a intentar con el resumen al día. Nunca bloquea ni rompe el guardado.
+  También se envía al publicar, reintentar o cancelar una publicación y cuando el worker termina de
+  subirla (publicada, fallida, cancelada o en espera). El worker no lee `.env.local`: al arrancar toma
+  de ahí (y de `.env`) sólo las `GEEPER_CONSOLA_*` que no tenga ya en el entorno.
+  El editor de campañas por terminal (`scripts/anuncio.ts`) no envía: lo hará el próximo guardado.
+- **Respuestas:** 204 = enviado; 409 `version_conflict` = la consola ya tenía uno más nuevo (no es error);
+  401, 413, 400, sin respuesta o sin conexión quedan como «No se pudo enviar: …» en palabras simples.
+  El último resultado queda en `<datos>/consola-dimerso.json` (`cuando`, `ok`, `mensaje`), sin tablas nuevas.
+- **Configuración** (variables de entorno del servidor de Geeper; sin las cuatro, o con un secreto de menos
+  de 32 bytes, la consola no está configurada: no se envía nada y no se muestra nada):
+
+  | Variable | Qué es |
+  |---|---|
+  | `GEEPER_CONSOLA_URL` | Dirección de la consola, sólo `http(s)://`, sin usuario ni query (p. ej. `http://127.0.0.1:3400`) |
+  | `GEEPER_CONSOLA_AUDIENCIA` | `consola:<ambiente>`, la misma que espera la consola (p. ej. `consola:local`) |
+  | `GEEPER_CONSOLA_LLAVE` | Id de la llave, `k1` si no se pone |
+  | `GEEPER_CONSOLA_SECRETO` | Secreto compartido con la consola (≥ 32 bytes). Nunca en git |
+
+  En desarrollo van en `.env.local` del repo (ignorado por git); en la app de escritorio, en el entorno
+  del proceso. `GET /api/anuncios/consola` sólo dice si está configurada y cómo salió el último envío.
+- **Estadísticas de cada video (2026-12-03):** cada publicación del resumen lleva `estadisticas`
+  (`vistas`, `meGusta`, `comentarios`, `compartidos`, cada una null si la red no la da; `fuente` `red` o
+  `manual`; `medidas`), o null si nadie las midió ni anotó o si no está publicada. Salen de lo que Geeper
+  lee de cada red cada 6 h o de lo anotado a mano (PUBLICAR.md §14). `publicada` es ahora
+  `Publicacion.publicadaEn` (si estaba programada y la hora ya pasó, la programada). Se envía al terminar
+  cada lectura con cifras nuevas y al anotar a mano. La consola arma el ranking por red con la misma
+  función `rendimiento()` del contrato.
+- **Usar lo que sirvió:** «Propónme ideas» de una campaña y «Sugiéreme 3» del asistente agregan al pedido
+  al modelo, dentro de `<datos>`, los 3 videos publicados con más vistas por día y los 3 con menos del
+  mismo producto de Dimerso (en una campaña, sólo de las redes de sus ubicaciones), con título, red,
+  vistas, vistas por día, interacción y la idea y el gancho de la campaña si salieron de una. Sin cuenta
+  ni enlaces. No cuentan los de menos de 100 vistas, y sin producto no se agrega nada. La UI dice «Me
+  basé en tus N videos que mejor funcionaron». La IA sigue llamándose sólo al pulsar.
+
 ## 8. Pendiente
 
 - Leer resultados reales (CTR, retención) por las APIs oficiales y cruzarlos con el concepto: es el

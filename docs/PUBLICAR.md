@@ -354,3 +354,39 @@ Conviene iniciarlos en paralelo con M5.0.
 | Cuota de YouTube agotada | El trabajo espera al reinicio de la cuota (§9) y `doctor` muestra lo usado hoy |
 | Instagram no acepta la subida reanudable con el login de Instagram (la guía la menciona sólo con el login de Facebook) | Es lo primero que se prueba en M5.3 con una cuenta de prueba. Si falla, se cambia Instagram al login de Facebook (cuenta de Instagram vinculada a una página), que sí la documenta |
 | Robo de la base | Los tokens están cifrados con una clave que vive fuera de la base y del repo |
+
+## 14. Cómo les fue: cifras de cada video publicado (2026-12-03)
+
+Pedido del dueño: ver por red qué videos sirven más para hacer más de eso. Geeper lee las cifras solas
+con las cuentas ya conectadas (US$0); donde la red no deja, la persona las anota a mano.
+
+| Red | Qué da | Llamada | Permiso | Doc oficial |
+|---|---|---|---|---|
+| YouTube | vistas, me gusta, comentarios (compartidos: no existe en la Data API) | `GET /youtube/v3/videos?part=statistics&id=…`, hasta 50 ids, 1 unidad de cuota | `youtube.readonly` (ya se pedía) | [videos.list](https://developers.google.com/youtube/v3/docs/videos/list), [statistics](https://developers.google.com/youtube/v3/docs/videos#statistics) |
+| TikTok | vistas, me gusta, comentarios, compartidos | `POST /v2/video/query/?fields=id,view_count,like_count,comment_count,share_count`, hasta 20 ids | `video.list` (**nuevo**) | [Query Videos](https://developers.tiktok.com/doc/tiktok-api-v2-video-query), [scopes](https://developers.tiktok.com/doc/tiktok-api-scopes) |
+| Instagram | vistas, me gusta, comentarios, compartidos | `GET /{media}/insights?metric=views,likes,comments,shares` (uno por Reel) | `instagram_business_manage_insights` (**nuevo**) | [Media Insights](https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights) |
+| Instagram sin ese permiso | me gusta, comentarios | `GET /{media}?fields=like_count,comments_count` | `instagram_business_basic` | [IG Media](https://developers.facebook.com/docs/instagram-platform/reference/instagram-media) |
+| Facebook (Reels de página) | me gusta, comentarios; vistas con insights (compartidos: Facebook los junta con los comentarios en `post_video_social_actions`, así que van vacíos) | `GET /{video}?fields=likes.limit(0).summary(true),comments.limit(0).summary(true)` y `GET /{video}/video_insights?metric=blue_reels_play_count&period=lifetime` | `pages_read_engagement` + `read_insights` (**nuevo**) | [Video](https://developers.facebook.com/docs/graph-api/reference/video), [Video Insights](https://developers.facebook.com/docs/graph-api/reference/video/video_insights) |
+
+- **Cuentas conectadas antes:** les falta el permiso nuevo (TikTok, Instagram, Facebook). Siguen
+  publicando igual; esas cifras quedan vacías y «Cómo les fue» dice, en palabras simples, que hay que
+  reconectar la cuenta. YouTube no necesita reconectar.
+- **TikTok:** si al terminar el post no era público, Geeper guardó el `publish_id`; en cada lectura vuelve a
+  mirar el estado y, si ya tiene `publicaly_available_post_id`, guarda ése como id del video. En sandbox o
+  con la app sin auditar los posts quedan privados o en borrador: no hay cifras, se anotan a mano.
+- **Cuándo:** el worker revisa cada 15 min y lee si pasaron 6 h desde la última vez (30 min si la anterior
+  no salió por el VPN), sólo publicaciones `publicada` de los últimos 90 días. Va **por fuera de la cola y
+  del candado de la tarjeta**: es sólo red. «Actualizar números» lee al momento (no más de una vez cada
+  5 min). Con el VPN requerido y caído no sale nada.
+- **Errores:** cada cuenta por separado; auth = refresca una vez y si sigue, la cuenta pasa a «reconectar»;
+  cuota = se espera a la próxima vuelta. Nada de tokens en logs ni en lo guardado (`tapar`). La última
+  lectura queda en `Sistema` (`estadisticas.ultima`).
+- **A mano:** «Anotar números» en la lista de publicaciones del proyecto y en «Cómo les fue». Lo anotado
+  queda con fuente `manual`; si después la red da una cifra, la de la red gana para ese campo (fuente
+  `red`) y los que la red no da conservan lo anotado.
+- **Base:** `Publicacion.vistas`, `meGusta`, `comentarios`, `compartidos` (Int?), `estadisticasFuente`,
+  `estadisticasMedidas` y `publicadaEn` (la hora en que el worker la cerró; antes se usaba `actualizado`,
+  que ahora cambia con cada lectura). Columnas opcionales: `db.ts` las agrega solas a una base vieja.
+- **Cómo se ordena:** `rendimiento()` del contrato de la consola (vistas por día, interacción, «pocos
+  datos» con menos de 100 vistas), la misma cuenta en Geeper y en la consola. DECISIONES §33.
+

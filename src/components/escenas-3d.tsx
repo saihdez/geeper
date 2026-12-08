@@ -2,11 +2,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { EditarEnBlender } from "./editar-en-blender";
+import { ElegirFoto } from "./elegir-foto";
+import { ElegirLugar } from "./elegir-lugar";
+import { ADORNOS_3D, miniaturaCuadrada, SUPERFICIES_3D, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
 import { Escuchar } from "./elegir-voz";
 import {
-  CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, PALETAS_3D,
+  CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
-  type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
+  type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
 
@@ -51,6 +54,27 @@ function Opciones<T extends string>({ valor, opciones, cambiar, columnas = 3 }: 
           className={`rounded-lg border p-2 text-left ${valor === o.id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
           <span className="block text-sm font-medium">{o.titulo}</span>
           {o.texto && <span className="block text-xs text-tenue">{o.texto}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Como `Opciones`, con una muestra cuadrada arriba (una miniatura de Poly Haven o el color). */
+function Muestras<T extends string>({ valor, opciones, cambiar, ancho = "lg:grid-cols-8" }: { valor: T; opciones: readonly { id: T; titulo: string; texto: string; miniatura: string | null; color?: string }[]; cambiar: (v: T) => void; ancho?: "lg:grid-cols-8" | "lg:grid-cols-5" }) {
+  return (
+    <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${ancho}`}>
+      {opciones.map((o) => (
+        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => cambiar(o.id)} title={o.texto}
+          className={`overflow-hidden rounded-lg border text-left ${valor === o.id ? "border-acento bg-acento/10 ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
+          {o.miniatura ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={o.miniatura} alt="" loading="lazy" className="aspect-[2/1] w-full bg-black/30 object-cover lg:aspect-[4/3]" />
+          ) : (
+            <span className={`block aspect-[2/1] w-full lg:aspect-[4/3] ${o.color ? "" : "bg-white/5"}`} style={o.color ? { background: o.color } : undefined} aria-hidden />
+          )}
+          <span className="block px-2 pt-1 text-sm font-medium">{o.titulo}</span>
+          <span className="block px-2 pb-1.5 text-xs text-tenue">{o.texto}</span>
         </button>
       ))}
     </div>
@@ -145,11 +169,20 @@ interface Estado3d {
   unidad: string;
   salida: Salida3d;
   fondo_salida: FondoSalida3d;
+  /** Con «Un lugar real»: el id del lugar de Poly Haven. */
+  lugar: string | null;
+  /** Con «Una foto»: la sube la persona o elige una de un lugar real («<lugar>/<foto>» de Poly Haven). */
+  modoFoto: "subir" | "lugar";
+  foto_lugar: string | null;
+  /** «Tu producto»: de qué es el pedestal y qué va a los lados. */
+  superficie: Superficie3d;
+  adornos: Adornos3d;
   personaje: Personaje3d;
   dialogo: string;
   voz: string;
   /** El personaje dice un texto (con una voz de Geeper) o una grabación que sube la persona. */
   modoVoz: "escribir" | "subir";
+  objeto: Objeto3d;
 }
 
 /** Segundos que tarda en decirse un texto (unas 14 letras por segundo). */
@@ -177,11 +210,65 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   unidad: "",
   salida: "video",
   fondo_salida: "color",
+  lugar: null,
+  modoFoto: "subir",
+  foto_lugar: null,
+  superficie: "color",
+  adornos: "ninguno",
   personaje: "bolita",
   dialogo: "",
   voz: "ef_dora",
   modoVoz: "escribir",
+  objeto: "taza",
 });
+
+/** Si el texto se usa: en «Un objeto en 3D», sólo los objetos que tienen dónde escribir. */
+const usaTexto = (e: Estado3d, campos: readonly string[]) =>
+  campos.includes("texto") && (e.plantilla !== "objeto" || OBJETOS_3D.find((o) => o.id === e.objeto)!.conTexto);
+
+/** Elegir el objeto, con su miniatura, y ver la forma con los colores elegidos (la arma Sculta al momento). */
+function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void }) {
+  // Mientras se arrastra el selector de color, la vista previa espera a que se quede quieto.
+  const [previa, setPrevia] = useState("");
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams({ objeto: e.objeto, principal: e.colores.principal, acento: e.colores.acento });
+    const t = setTimeout(() => { setFallo(false); setPrevia(`/api/escenas-3d/objeto?${q}`); }, 350);
+    return () => clearTimeout(t);
+  }, [e.objeto, e.colores.principal, e.colores.acento]);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">¿Qué objeto?</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        {OBJETOS_3D.map((o) => {
+          const sel = e.objeto === o.id;
+          return (
+            <button key={o.id} type="button" aria-pressed={sel} onClick={() => poner({ objeto: o.id })}
+              className={`overflow-hidden rounded-lg border text-left transition-colors ${sel ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/escenas-3d/previa/objeto-${o.id}`} alt="" className="aspect-square w-full bg-black/20 object-cover" loading="lazy" />
+              <span className="block p-2">
+                <span className="block text-sm font-medium">{o.titulo}</span>
+                <span className="block text-xs text-tenue lg:hidden">{o.texto}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="hidden text-xs text-tenue lg:block">{OBJETOS_3D.find((o) => o.id === e.objeto)!.texto}</p>
+      <div className="flex items-center gap-3">
+        {previa && !fallo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previa} alt={`Forma de ${OBJETOS_3D.find((o) => o.id === e.objeto)!.titulo.toLowerCase()} con tus colores`} onError={() => setFallo(true)}
+            className="h-28 w-28 rounded border border-borde bg-white object-contain" />
+        )}
+        <p className="text-xs text-tenue">
+          {fallo ? "No pude mostrar la vista previa ahora, pero puedes crearla igual." : "Así queda la forma con tus colores. En el video tendrá luz, brillo y movimiento."}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** «Descríbelo y lo armo»: el modelo local elige la plantilla y los ajustes; la persona los revisa abajo. */
 function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Estado3d> & { explicacion: string }) => void }) {
@@ -193,7 +280,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
+      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
       const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
       aplicar({ ...s, datos, paleta: null });
     } catch (e) {
@@ -334,11 +421,13 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
       if (!cifras.length) return "Escribe al menos un número.";
       if (e.tipo_datos === "pastel" && cifras.length < 2) return "Para el anillo hacen falta al menos dos partes.";
     }
-    if (e.fondo_salida === "foto" && !fondoSubido) return "Sube la foto de fondo (o elige otro fondo).";
+    if (e.fondo_salida === "foto" && e.modoFoto === "subir" && !fondoSubido) return "Sube la foto de fondo (o elige otro fondo).";
+    if (e.fondo_salida === "foto" && e.modoFoto === "lugar" && !e.foto_lugar) return "Elige la foto del lugar (o elige otro fondo).";
+    if (e.fondo_salida === "lugar" && !e.lugar) return "Elige el lugar (o elige otro fondo).";
     if (e.plantilla === "personaje" && e.modoVoz === "escribir" && !e.dialogo.trim()) return "Escribe lo que dice el personaje.";
     if (e.plantilla === "personaje" && e.modoVoz === "subir" && !vozSubida) return "Sube tu grabación.";
     return null;
-  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, cifras, filaMala]);
+  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.modoFoto, e.foto_lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, cifras, filaMala]);
 
   async function crear() {
     if (!e.plantilla) return;
@@ -346,17 +435,21 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     setEnviando(true);
     try {
       const fd = new FormData();
-      const { paleta: _p, modoVoz, ...pedido } = e;
+      const { paleta: _p, modoVoz, modoFoto, ...pedido } = e;
       const conVozSubida = e.plantilla === "personaje" && modoVoz === "subir" && vozSubida;
       fd.set("pedido", JSON.stringify({
-        ...pedido, plantilla: e.plantilla, texto: info!.campos.includes("texto") ? e.texto : "", datos: info!.campos.includes("datos") ? cifras : [],
+        ...pedido, plantilla: e.plantilla, texto: usaTexto(e, info!.campos) ? e.texto : "", datos: info!.campos.includes("datos") ? cifras : [],
         dialogo: e.plantilla === "personaje" && !conVozSubida ? e.dialogo : "",
         // Un personaje es un video con voz: sin «imagen».
         salida: e.plantilla === "personaje" ? "video" : e.salida,
+        lugar: e.fondo_salida === "lugar" ? e.lugar : null,
+        foto_lugar: e.fondo_salida === "foto" && modoFoto === "lugar" ? e.foto_lugar : null,
+        superficie: info!.campos.includes("superficie") ? e.superficie : "color",
+        adornos: info!.campos.includes("adornos") ? e.adornos : "ninguno",
       }));
       if (conVozSubida) fd.set("voz", vozSubida);
       if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo"))) fd.set("archivo", archivoSubido);
-      if (fondoSubido && e.fondo_salida === "foto") fd.set("fondo", fondoSubido);
+      if (fondoSubido && e.fondo_salida === "foto" && modoFoto === "subir") fd.set("fondo", fondoSubido);
       if (destino) {
         fd.set("proyecto", destino.proyecto);
         fd.set("escena", destino.escena);
@@ -433,7 +526,8 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
               </p>
             </div>
           )}
-          {info.campos.includes("texto") && (
+          {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}
+          {usaTexto(e, info.campos) && (
             <label className="block space-y-1">
               <span className="text-sm">{info.etiquetaTexto ?? "Texto"}</span>
               <input className="campo w-full" maxLength={80} value={e.texto} onChange={(ev) => poner({ texto: ev.target.value })} placeholder={info.ejemploTexto ? `Ej.: ${info.ejemploTexto}` : ""} />
@@ -482,6 +576,19 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
           {info.campos.includes("movimiento") && (<div className="space-y-1"><p className="text-sm">¿Cómo se mueve?</p><Opciones valor={e.movimiento} opciones={MOVIMIENTOS_3D} cambiar={(v) => poner({ movimiento: v })} /></div>)}
           {info.campos.includes("estilo_fondo") && (<div className="space-y-1"><p className="text-sm">¿Qué flota?</p><Opciones valor={e.estilo_fondo} opciones={FONDOS_3D} cambiar={(v) => poner({ estilo_fondo: v })} columnas={2} /></div>)}
           {info.campos.includes("estilo") && (<div className="space-y-1"><p className="text-sm">¿De qué material?</p><Opciones valor={e.estilo} opciones={ESTILOS_3D} cambiar={(v) => poner({ estilo: v })} /></div>)}
+          {info.campos.includes("superficie") && (
+            <div className="space-y-1">
+              <p className="text-sm">¿De qué es el pedestal?</p>
+              <Muestras valor={e.superficie} opciones={SUPERFICIES_3D.map((x) => ({ id: x.id, titulo: x.titulo, texto: x.texto, miniatura: x.ph ? miniaturaCuadrada(x.ph) : null, color: e.colores.principal }))} cambiar={(v) => poner({ superficie: v })} />
+            </div>
+          )}
+          {info.campos.includes("adornos") && (
+            <div className="space-y-1">
+              <p className="text-sm">¿Qué va a los lados?</p>
+              <Muestras valor={e.adornos} opciones={ADORNOS_3D.map((x) => ({ id: x.id, titulo: x.titulo, texto: x.texto, miniatura: x.modelos[0] ? miniaturaCuadrada(x.modelos[0].ph) : null }))} cambiar={(v) => poner({ adornos: v })} ancho="lg:grid-cols-5" />
+              <p className="text-xs text-tenue">Objetos 3D de verdad, de Poly Haven (polyhaven.com), libres para cualquier uso. Se bajan una vez.</p>
+            </div>
+          )}
           {info.campos.includes("colores_logo") && archivoSubido?.name.toLowerCase().endsWith(".svg") && (
             <div className="space-y-1"><p className="text-sm">Colores del logo</p><Opciones valor={e.colores_logo} opciones={COLORES_LOGO} cambiar={(v) => poner({ colores_logo: v })} columnas={2} /></div>
           )}
@@ -517,8 +624,20 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
           </div>
           <div className="space-y-2">
             <p className="text-sm">¿Qué va detrás?</p>
-            <Opciones valor={e.fondo_salida} opciones={FONDOS_SALIDA_3D} cambiar={(v) => poner({ fondo_salida: v })} />
+            <Opciones valor={e.fondo_salida} opciones={FONDOS_SALIDA_3D} cambiar={(v) => poner({ fondo_salida: v })} columnas={2} />
+            {e.fondo_salida === "lugar" && <ElegirLugar valor={e.lugar} cambiar={(id) => poner({ lugar: id })} />}
             {e.fondo_salida === "foto" && (
+              <div className="flex flex-wrap gap-1" role="group" aria-label="De dónde sale la foto">
+                {([["subir", "Una foto tuya"], ["lugar", "Una foto de un lugar real"]] as const).map(([id, titulo]) => (
+                  <button key={id} type="button" aria-pressed={e.modoFoto === id} onClick={() => poner({ modoFoto: id })}
+                    className={`rounded-full border px-3 py-1 text-xs ${e.modoFoto === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
+                    {titulo}
+                  </button>
+                ))}
+              </div>
+            )}
+            {e.fondo_salida === "foto" && e.modoFoto === "lugar" && <ElegirFoto valor={e.foto_lugar} cambiar={(id) => poner({ foto_lugar: id })} vertical={e.formato === "9:16"} />}
+            {e.fondo_salida === "foto" && e.modoFoto === "subir" && (
               <div className="flex flex-wrap items-center gap-3">
                 {vistaFondo && (
                   // eslint-disable-next-line @next/next/no-img-element

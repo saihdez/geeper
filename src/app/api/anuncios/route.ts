@@ -4,6 +4,7 @@ import { json, manejar } from "@/lib/http";
 import { Brief, DatosCampana, datosVacios } from "@/lib/anuncios/esquema";
 import { NOMBRE_EJEMPLO, datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { siguientePaso } from "@/lib/anuncios/siguiente";
+import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
 import { revisionDe } from "@/lib/anuncios/servicio";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
       const ya = await db.campana.findFirst({ where: { nombre: NOMBRE_EJEMPLO } });
       if (ya) return json({ campana: { id: ya.id } });
       const c = await db.campana.create({ data: { nombre: NOMBRE_EJEMPLO, estado: "activa", datos: datosEjemplo() as object } });
+      avisarCambioDeCampanas();
       return json({ campana: { id: c.id } }, 201);
     }
     let datos = datosVacios();
@@ -56,6 +58,7 @@ export async function POST(req: Request) {
       datos.manuales = {};
     }
     const c = await db.campana.create({ data: { nombre: d.nombre, datos: datos as object } });
+    avisarCambioDeCampanas();
     return json({ campana: { id: c.id } }, 201);
   });
 }

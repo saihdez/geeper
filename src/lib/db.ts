@@ -33,6 +33,16 @@ class AdaptadorGeeper extends PrismaBetterSqlite3 {
 export const COLUMNAS_NUEVAS: readonly { tabla: string; columna: string; tipo: string }[] = [
   // UX-41: el intento anterior al «Volver a intentar».
   { tabla: "Trabajo", columna: "anteriores", tipo: "JSONB" },
+  // Calendario de la consola Dimerso: de qué producto es cada publicación.
+  { tabla: "Publicacion", columna: "productoDimerso", tipo: "TEXT" },
+  // Estadísticas de cada video publicado (docs/PUBLICAR.md §14).
+  { tabla: "Publicacion", columna: "publicadaEn", tipo: "DATETIME" },
+  { tabla: "Publicacion", columna: "vistas", tipo: "INTEGER" },
+  { tabla: "Publicacion", columna: "meGusta", tipo: "INTEGER" },
+  { tabla: "Publicacion", columna: "comentarios", tipo: "INTEGER" },
+  { tabla: "Publicacion", columna: "compartidos", tipo: "INTEGER" },
+  { tabla: "Publicacion", columna: "estadisticasFuente", tipo: "TEXT" },
+  { tabla: "Publicacion", columna: "estadisticasMedidas", tipo: "DATETIME" },
 ];
 
 /** Agrega a una base existente las columnas de COLUMNAS_NUEVAS que le falten. Devuelve las que agregó. */

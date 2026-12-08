@@ -206,7 +206,7 @@ export async function publicarSubir(trabajoId: string, entrada: Payload, ctx: Ct
     const fin = p.publicado!;
     await db.publicacion.update({
       where: { id: pub.id },
-      data: { estado: fin.borrador ? "borrador" : "publicada", idExterno: fin.idExterno, urlExterna: fin.url, error: p.miniaturaError ?? null },
+      data: { estado: fin.borrador ? "borrador" : "publicada", idExterno: fin.idExterno, urlExterna: fin.url, error: p.miniaturaError ?? null, ...(fin.borrador ? {} : { publicadaEn: new Date() }) },
     });
     ctx.log(`Listo en ${red.nombre}: ${fin.borrador ? "borrador" : "publicado"} ${fin.url ?? fin.idExterno}`);
     return { publicacionId: pub.id, idExterno: fin.idExterno, url: fin.url, borrador: fin.borrador };

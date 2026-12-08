@@ -17,7 +17,12 @@ boca() {
   "$RHUBARB" -q -r phonetic -f json -o "$TMP/boca.json" "$TMP/voz.wav"
   python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["mouthCues"]))' "$TMP/boca.json"
 }
-plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto fondo caja personaje-bolita personaje-robot)
+# Objetos: la forma la arma Sculta con el código de Geeper (objetos3d.ts) y Blender la dibuja.
+glb() { # glb <objeto> <principal> <acento> → ruta del GLB
+  (cd "$REPO" && pnpm -s exec tsx -e "import('./src/lib/sculta.ts').then(async (m) => console.log(await m.armarObjeto('$1', { principal: '$2', acento: '$3' }, '$TMP/glb-$1', { log: () => {} })))") | tail -1
+}
+OBJETOS=(taza botella trofeo moneda letrero estrella corazon engranaje)
+plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja personaje-bolita personaje-robot "${OBJETOS[@]/#/objeto-}")
 for pl in "${plantillas[@]}"; do
   case "$pl" in
     texto)    extra='"texto":"¡Oferta del día!","movimiento":"entra","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
@@ -30,6 +35,23 @@ for pl in "${plantillas[@]}"; do
       tipo="${pl#personaje-}"
       color=$([ "$tipo" = bolita ] && echo "#ff8fab" || echo "#8d99ae")
       echo "{\"plantilla\":\"personaje\",\"personaje\":\"$tipo\",\"boca\":$(boca),\"audio\":\"$TMP/voz.wav\",\"colores\":{\"fondo\":\"#e9f5f2\",\"fondo2\":\"#b9e4dc\",\"principal\":\"$color\",\"acento\":\"#6c63ff\"},\"formato\":\"9:16\",\"duracion\":3,\"calidad\":\"rapida\",\"muestras\":24,\"escala\":22,\"salida\":\"imagen\",\"cuadro_imagen\":40,\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"
+      echo "== $pl"
+      nice -n 15 "$BLENDER" -b --factory-startup --python "$REPO/py/blender/escena3d.py" -- "$TMP/$pl.json" | grep -E "GEEPER_(ERROR|LISTO)" || true
+      ffmpeg -hide_banner -loglevel error -y -i "$TMP/$pl/"c_*.png -q:v 4 "$SAL/$pl.jpg"
+      ls -la "$SAL/$pl.jpg"
+      continue ;;
+    objeto)   extra="\"objeto\":\"trofeo\",\"modelo\":\"$(glb trofeo '#d4a017' '#1f2937')\",\"texto\":\"¡Campeón!\",\"colores\":{\"fondo\":\"#14213d\",\"fondo2\":\"#05070d\",\"principal\":\"#d4a017\",\"acento\":\"#1f2937\"}" ;;
+    objeto-*)
+      # Miniatura del objeto (cuadrada) para elegirlo: py/blender/previas/objeto-<id>.jpg.
+      o="${pl#objeto-}"
+      case "$o" in
+        taza) c="#e63946 #ffffff" ;; botella) c="#16a34a #facc15" ;; trofeo) c="#d4a017 #1f2937" ;; moneda) c="#d4a017 #7c4a1e" ;;
+        letrero) c="#1d4ed8 #ffffff" ;; estrella) c="#facc15 #ffffff" ;; corazon) c="#e11d48 #ffffff" ;; engranaje) c="#9ca3af #f97316" ;;
+        *) echo "No conozco el objeto $o" >&2; exit 64 ;;
+      esac
+      read -r cp ca <<<"$c"
+      tx=$(case "$o" in moneda) echo "10" ;; letrero) echo "¡Hola!" ;; trofeo) echo "Nº 1" ;; esac)
+      echo "{\"plantilla\":\"objeto\",\"objeto\":\"$o\",\"modelo\":\"$(glb "$o" "$cp" "$ca")\",\"texto\":\"$tx\",\"estilo\":\"brillante\",\"colores\":{\"fondo\":\"#e9f5f2\",\"fondo2\":\"#b9e4dc\",\"principal\":\"$cp\",\"acento\":\"$ca\"},\"formato\":\"1:1\",\"duracion\":3,\"calidad\":\"rapida\",\"muestras\":24,\"escala\":25,\"salida\":\"imagen\",\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"
       echo "== $pl"
       nice -n 15 "$BLENDER" -b --factory-startup --python "$REPO/py/blender/escena3d.py" -- "$TMP/$pl.json" | grep -E "GEEPER_(ERROR|LISTO)" || true
       ffmpeg -hide_banner -loglevel error -y -i "$TMP/$pl/"c_*.png -q:v 4 "$SAL/$pl.jpg"

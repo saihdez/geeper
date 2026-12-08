@@ -3,15 +3,17 @@
     blender -b --factory-startup --python escena3d.py -- pedido.json
 
 El pedido (lo escribe escenas3d.ts, ya validado) dice la plantilla, los textos, colores, imágenes,
-formato, duración y calidad. Todo se construye con código: sin modelos bajados de internet (la única
-descarga opcional es el HDRI de estudio CC0 de Poly Haven para los reflejos).
+formato, duración y calidad. Todo se construye con código; lo único bajado es CC0 de Poly Haven y ya
+viene en el pedido como rutas locales: el HDRI de estudio o el lugar elegido, la foto de fondo, la
+textura del pedestal (`superficie`) y los objetos a los lados del producto (`adornos`, glTF).
 
 Imprime «GEEPER_CUADRO n total» por cada cuadro guardado y «GEEPER_ERROR mensaje» si algo falla.
 Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py).
 
 Salidas: video (todos los cuadros) o imagen (un cuadro, `salida: "imagen"`), con el fondo de color, con
 una foto de fondo (`fondo_imagen`, a cubrir el cuadro: portadas y títulos sobre una escena) o
-transparente (`transparente: true`, PNG con alfa: elementos para poner encima de otro video).
+transparente (`transparente: true`, PNG con alfa: elementos para poner encima de otro video), o dentro
+de un lugar de Poly Haven (`hdri_visible: true`: el HDRI se ve detrás, desenfocado por la cámara).
 """
 import json
 import math
@@ -103,6 +105,36 @@ def material(nombre, color, estilo="brillante"):
         b.inputs["Roughness"].default_value = 0.22
         b.inputs["Coat Weight"].default_value = 0.5
         b.inputs["Coat Roughness"].default_value = 0.05
+    return m
+
+
+def material_textura(nombre, tex, escala=0.6):
+    """Una textura de Poly Haven (color, relieve y rugosidad) proyectada en caja: sirve en cualquier forma
+    sin depender de sus UV. `escala` es cuántas veces se repite por unidad de la escena."""
+    m = bpy.data.materials.new(nombre)
+    nt = m.node_tree
+    n = nt.nodes
+    b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
+    coord = n.new("ShaderNodeTexCoord")
+    mapeo = n.new("ShaderNodeMapping")
+    mapeo.inputs["Scale"].default_value = (escala, escala, escala)
+    nt.links.new(coord.outputs["Object"], mapeo.inputs["Vector"])
+
+    def imagen(ruta, color):
+        t = n.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(ruta, check_existing=True)
+        if not color:
+            t.image.colorspace_settings.name = "Non-Color"
+        t.projection = "BOX"
+        t.projection_blend = 0.25
+        nt.links.new(mapeo.outputs["Vector"], t.inputs["Vector"])
+        return t
+
+    nt.links.new(imagen(tex["color"], True).outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(imagen(tex["rugosidad"], False).outputs["Color"], b.inputs["Roughness"])
+    relieve = n.new("ShaderNodeNormalMap")
+    nt.links.new(imagen(tex["normal"], False).outputs["Color"], relieve.inputs["Color"])
+    nt.links.new(relieve.outputs["Normal"], b.inputs["Normal"])
     return m
 
 
@@ -205,6 +237,8 @@ class Escena:
         self.principal = c.get("principal") or "#f2aa4c"
         self.acento = c.get("acento") or "#ffffff"
         self.estilo = pedido.get("estilo") or "brillante"
+        # Lugar en 360° de Poly Haven: se ve detrás, con desenfoque de lente y sin sombras de pared.
+        self.lugar = bool(pedido.get("hdri_visible")) and bool(pedido.get("hdri")) and os.path.exists(pedido.get("hdri"))
         self.mundo()
 
     def seg(self, s):
@@ -263,7 +297,10 @@ class Escena:
             env = n.new("ShaderNodeTexEnvironment")
             env.image = bpy.data.images.load(hdri, check_existing=True)
             nt.links.new(env.outputs["Color"], luz.inputs["Color"])
-            luz.inputs["Strength"].default_value = 0.7
+            luz.inputs["Strength"].default_value = 1.0 if self.lugar else 0.7
+            if self.lugar:
+                # Un lugar de Poly Haven: la cámara lo ve tal cual detrás (camara() lo desenfoca).
+                nt.links.new(env.outputs["Color"], visto.inputs["Color"])
         else:
             luz.inputs["Color"].default_value = (0.75, 0.77, 0.8, 1)
             luz.inputs["Strength"].default_value = 0.45
@@ -300,6 +337,12 @@ class Escena:
         self.s.camera = o
         self.objetivo = vacio("Mira", objetivo)
         apuntar_a(o, self.objetivo)
+        if self.lugar:
+            # Como una foto de producto: lo de adelante nítido y el lugar desenfocado (además disimula
+            # que un HDRI de 4k visto de cerca no tiene tanto detalle).
+            d.dof.use_dof = True
+            d.dof.focus_object = self.objetivo
+            d.dof.aperture_fstop = 1.8
         self.cam = o
         return o
 
@@ -325,6 +368,8 @@ class Escena:
         return p
 
     def pared_sombra(self, y, tam=40):
+        if self.lugar:
+            return None  # en un lugar real no hay una pared detrás donde caiga la sombra
         bpy.ops.mesh.primitive_plane_add(size=tam, location=(0, y, 0), rotation=(math.radians(90), 0, 0))
         p = bpy.context.object
         p.name = "SombraPared"
@@ -618,11 +663,17 @@ def plantilla_producto(e):
     bev.width = 0.04
     bev.segments = 4
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
-    ped.data.materials.append(material("MatPedestal", e.principal, e.estilo))
+    tex = e.p.get("superficie")
+    if tex and all(os.path.exists(tex.get(k) or "") for k in ("color", "normal", "rugosidad")):
+        ped.data.materials.append(material_textura("MatPedestal", tex))
+    else:
+        ped.data.materials.append(material("MatPedestal", e.principal, e.estilo))
     bpy.ops.mesh.primitive_torus_add(major_radius=radio * 1.02, minor_radius=0.035, location=(0, 0, ped.location.z - 0.12))
     aro = bpy.context.object
     aro.data.materials.append(material("MatAro", e.acento, "metal"))
-    e.suelo_sombra(ped.location.z - 0.225)
+    suelo_z = ped.location.z - 0.225
+    e.suelo_sombra(suelo_z)
+    ancho_adornos = poner_adornos(e.p.get("adornos") or [], suelo_z, radio)
     centro_z = 0.0
     alto_total = alto_t + 0.9
     texto = (e.p.get("texto") or "").strip()
@@ -633,7 +684,7 @@ def plantilla_producto(e):
         t.location = (0, 0, alto_t / 2 + 0.25 + t.dimensions.y / 2)
         alto_total += t.dimensions.y + 0.3
         centro_z = t.dimensions.y / 2
-    d = e.distancia_para(max(2 * radio, ancho_t) * 1.15, alto_total * 1.1, margen=1.3)
+    d = e.distancia_para(max(2 * radio, ancho_t, ancho_adornos) * 1.15, alto_total * 1.1, margen=1.3)
     e.camara((0, -d, 0.25), objetivo=(0, 0, centro_z - 0.1))
     e.luces(centro=(0, 0, 0), escala=max(1.0, d / 10))
     fin = e.total
@@ -649,6 +700,42 @@ def plantilla_producto(e):
     clave(ped, "rotation_euler", 1, (0, 0, 0), "LINEAR")
     clave(ped, "rotation_euler", fin, (0, 0, math.radians(90)), "LINEAR")
     e.acercar(0.93)
+
+
+def poner_adornos(adornos, suelo_z, radio):
+    """Objetos de Poly Haven (glTF) uno a cada lado del pedestal, un poco detrás y apoyados en el suelo,
+    con la altura pedida. Devuelve el ancho que ocupa todo (para alejar la cámara); 0 si no hay."""
+    from mathutils import Vector
+
+    ancho = 0.0
+    for i, a in enumerate(adornos[:2]):
+        ruta = a.get("gltf")
+        if not ruta or not os.path.exists(ruta):
+            continue
+        antes = set(bpy.data.objects)
+        try:
+            bpy.ops.import_scene.gltf(filepath=ruta)
+        except Exception as ex:  # un objeto que no abre no tumba la escena
+            print(f"GEEPER_AVISO no pude abrir el objeto {os.path.basename(ruta)}: {ex}", flush=True)
+            continue
+        nuevos = [o for o in bpy.data.objects if o not in antes]
+        grupo = vacio(f"Adorno{i + 1}")
+        for o in nuevos:
+            if o.parent is None:
+                o.parent = grupo
+        bpy.context.view_layer.update()
+        puntos = [o.matrix_world @ Vector(c) for o in nuevos if o.type == "MESH" for c in o.bound_box]
+        if not puntos:
+            continue
+        xs, ys, zs = ([p[k] for p in puntos] for k in range(3))
+        f = float(a.get("alto") or 1.0) / max(1e-6, max(zs) - min(zs))
+        grupo.scale = (f, f, f)
+        w = max(max(xs) - min(xs), max(ys) - min(ys)) * f
+        lado = -1 if i == 0 else 1
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        grupo.location = (lado * (radio + w / 2 + 0.15) - cx * f, 0.5 - cy * f, suelo_z - min(zs) * f)
+        ancho = max(ancho, 2 * (radio + w + 0.15))
+    return ancho
 
 
 def plantilla_fondo(e):
@@ -1078,7 +1165,119 @@ def plantilla_personaje(e):
     personaje3d.plantilla_personaje(e)
 
 
-PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje}
+def caja_mundo(objs):
+    """Esquinas (mín, máx) de lo que ocupan los objetos en el mundo."""
+    from mathutils import Vector
+
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    return Vector(tuple(min(p[i] for p in pts) for i in range(3))), Vector(tuple(max(p[i] for p in pts) for i in range(3)))
+
+
+def color_debajo(obj, x, z, y0):
+    """El material de la cara de `obj` que se ve en (x, z) desde el frente (-Y), o None."""
+    from mathutils import Vector
+
+    inv = obj.matrix_world.inverted()
+    origen = inv @ Vector((x, y0, z))
+    hacia = (inv.to_3x3() @ Vector((0, 1, 0))).normalized()
+    hit, _loc, _normal, cara = obj.ray_cast(origen, hacia)
+    if not hit:
+        return None
+    i = obj.data.polygons[cara].material_index
+    return obj.material_slots[i].material if i < len(obj.material_slots) else None
+
+
+def plantilla_objeto(e):
+    """Un objeto del catálogo: la forma viene de Sculta (GLB, objetos3d.ts) y aquí se le ponen los colores, el
+    texto (en la lámina «zona_texto», que se borra), la luz y el movimiento."""
+    ruta = e.p.get("modelo")
+    if not ruta or not os.path.exists(ruta):
+        raise ErrorEscena("Falta la forma del objeto (no se pudo armar).")
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=ruta, merge_vertices=True)
+    nuevos = [o for o in bpy.data.objects if o not in antes]
+    zonas = [o for o in nuevos if o.type == "MESH" and o.name.startswith("zona_texto")]
+    cuerpo = [o for o in nuevos if o.type == "MESH" and o not in zonas]
+    if not cuerpo:
+        raise ErrorEscena("La forma del objeto llegó vacía.")
+    # Los colores y el estilo que eligió la persona, en lugar de los de Sculta.
+    principal = material("MatPrincipal", e.principal, e.estilo)
+    acento = material("MatAcento", e.acento, e.estilo)
+    for o in cuerpo:
+        for s in o.material_slots:
+            nombre = (s.material.name if s.material else "").lower()
+            s.material = acento if nombre.startswith("acento") else principal
+    # Todo cuelga de un vacío en el centro del objeto, que es el que se anima.
+    lo, hi = caja_mundo(cuerpo)
+    centro = (lo + hi) / 2
+    pivote = vacio("Objeto", (0, 0, 0))
+    for o in cuerpo + zonas:
+        m = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = m
+        o.location = o.location - centro
+    bpy.context.view_layer.update()
+    for o in cuerpo + zonas:
+        o.parent = pivote
+    tam = hi - lo
+    # El texto, sobre la lámina: del color de acento si se lee contra lo que tiene detrás; si no, blanco o negro.
+    texto = (e.p.get("texto") or "").strip()
+    if texto and zonas:
+        zlo, zhi = caja_mundo(zonas)
+        zc = (zlo + zhi) / 2
+        debajo = None
+        for o in cuerpo:
+            debajo = color_debajo(o, zc.x, zc.z, zlo.y - 1.0)
+            if debajo:
+                break
+        superficie, color = (e.principal, e.acento) if debajo == principal else (e.acento, e.principal)
+        if abs(luminancia(color) - luminancia(superficie)) < 0.2:
+            color = color_texto(superficie)
+        ancho_z, alto_z = zhi.x - zlo.x, zhi.z - zlo.z
+        t = e.texto(partir_lineas(texto, 14 if ancho_z / max(alto_z, 1e-6) > 2.5 else 10), color, e.estilo, extrusion=min(ancho_z, alto_z) * 0.04)
+        e.ajustar(t, ancho_z * 0.9, alto_z * 0.82)
+        bpy.context.view_layer.update()
+        # Pegado a la superficie (la lámina está justo delante): el fondo del relieve toca el objeto.
+        t.location = (zc.x, zhi.y - t.dimensions.z / 2, zc.z)
+        t.parent = pivote
+    for z in zonas:
+        bpy.data.objects.remove(z, do_unlink=True)
+    # Tamaño: que entre cómodo en el cuadro. Gira sobre sí mismo, así que el fondo también cuenta como ancho, y lo
+    # que está más cerca de la cámara se ve más grande: se deja aire.
+    ancho, alto = 6.0, 6.0 * e.ry / e.rx
+    f = min(ancho * 0.58 / max(tam.x, tam.y, 1e-6), alto * 0.62 / max(tam.z, 1e-6))
+    pivote.scale = (f, f, f)
+    medio_alto = tam.z * f / 2
+    d = e.distancia_para(ancho, alto, margen=1.0)
+    e.camara((0, -d, d * 0.12), objetivo=(0, 0, 0))
+    e.luces(escala=max(1.0, d / 10))
+    e.suelo_sombra(-medio_alto)
+    mov = e.p.get("movimiento") or "entra"
+    fin = e.total
+    esc = tuple(pivote.scale)
+    if mov == "rebota":
+        clave(pivote, "location", 1, (0, 0, alto * 0.8), "BOUNCE")
+        clave(pivote, "location", e.seg(1.2), (0, 0, 0), "BEZIER")
+        clave(pivote, "rotation_euler", e.seg(1.2), (0, 0, math.radians(-12)))
+        clave(pivote, "rotation_euler", fin, (0, 0, math.radians(12)))
+    elif mov == "gira":
+        clave(pivote, "rotation_euler", 1, (0, 0, math.radians(-30)))
+        clave(pivote, "rotation_euler", fin // 2, (0, 0, math.radians(30)))
+        clave(pivote, "rotation_euler", fin, (0, 0, math.radians(-12)))
+        clave(pivote, "location", 1, (0, 0, -0.06 * medio_alto))
+        clave(pivote, "location", fin // 2, (0, 0, 0.06 * medio_alto))
+        clave(pivote, "location", fin, (0, 0, -0.03 * medio_alto))
+    else:  # entra: de lejos dando la vuelta, y después gira despacio para lucirse
+        clave(pivote, "scale", 1, tuple(v * 0.02 for v in esc), "BACK")
+        clave(pivote, "scale", e.seg(0.9), esc)
+        clave(pivote, "rotation_euler", 1, (0, 0, math.radians(-200)), "BEZIER")
+        clave(pivote, "rotation_euler", e.seg(0.9), (0, 0, math.radians(-14)))
+        clave(pivote, "rotation_euler", fin, (0, 0, math.radians(14)))
+    e.acercar(0.95)
+
+
+PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje}
 
 
 def main():

@@ -4,13 +4,18 @@
  * - OAuth para apps web: https://developers.google.com/identity/protocols/oauth2/web-server
  * - Subida reanudable: https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol
  * - videos.insert / channels.list / videos.list: https://developers.google.com/youtube/v3/docs
+ * - Estadísticas (revisado 2026-12): https://developers.google.com/youtube/v3/docs/videos/list (part=statistics,
+ *   hasta 50 ids, 1 unidad de cuota) y https://developers.google.com/youtube/v3/docs/videos#statistics
  */
+import { cifra } from "../estadisticas/cifras";
 import { credenciales, urlCallback } from "./config";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir, pedirJson } from "./http";
 import { registrarSecreto } from "./secretos";
 import {
   ErrorRed,
+  lotes,
   type ArchivoVideo,
+  type CifrasRed,
   type Consulta,
   type CuentaDescifrada,
   type CuentaNueva,
@@ -47,6 +52,30 @@ interface RespToken {
 interface Canal {
   id: string;
   snippet?: { title?: string; customUrl?: string; thumbnails?: Record<string, { url?: string } | undefined> };
+}
+
+interface Estadisticas {
+  id: string;
+  /** La API manda las cifras como texto. `likeCount` falta si el canal ocultó los me gusta. */
+  statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
+}
+
+/** Lee `statistics` de hasta 50 videos por llamada. YouTube no da cuántas veces se compartió: va null. */
+export async function estadisticasYoutube(c: CuentaDescifrada, ids: string[]): Promise<Map<string, CifrasRed>> {
+  const out = new Map<string, CifrasRed>();
+  for (const lote of lotes([...new Set(ids)], 50)) {
+    const r = await pedirJson<{ items?: Estadisticas[] }>(
+      `${API}/videos?part=statistics&maxResults=50&id=${lote.map(encodeURIComponent).join(",")}`,
+      { headers: { Authorization: `Bearer ${c.acceso}` } },
+      "YouTube: estadísticas de los videos",
+      clasificarYoutube,
+    );
+    for (const v of r.items ?? []) {
+      const st = v.statistics ?? {};
+      out.set(v.id, { vistas: cifra(st.viewCount), meGusta: cifra(st.likeCount), comentarios: cifra(st.commentCount), compartidos: null });
+    }
+  }
+  return out;
 }
 
 interface Video {
@@ -368,4 +397,7 @@ export const youtube: Red = {
     // YouTube ya creó el video al terminar la subida; el procesamiento sigue en segundo plano.
     return { listo: true, idExterno: id, url };
   },
+
+  // Con youtube.readonly, que ya se pide al conectar: ninguna cuenta necesita reconectarse.
+  estadisticas: estadisticasYoutube,
 };

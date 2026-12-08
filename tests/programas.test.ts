@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ArgsOrden, coincidePrograma, instalablePorGeeper, instruccionClaude, limpiarPropuesta, NombrePrograma, ordenEnTexto, pareceFuente, subcomandosDeAyuda, usaTarjeta,
+  ArgsOrden, argsPipSinGit, coincidePrograma, instalablePorGeeper, instruccionClaude, limpiarPropuesta, NombrePrograma, ordenEnTexto, pareceFuente, subcomandosDeAyuda, usaTarjeta,
 } from "@/lib/programas-texto";
 
 describe("programas (CLI-Anything)", () => {
@@ -70,5 +70,15 @@ describe("programas (CLI-Anything)", () => {
     const ayuda = "Usage: x [OPTIONS] COMMAND\n\nOptions:\n  --json  Emit JSON\n  --help  Show\n\nCommands:\n  diagram  Diagram source commands.\n  export   Render\n  session-info\n";
     expect(subcomandosDeAyuda(ayuda)).toEqual(["diagram", "export", "session-info"]);
     expect(subcomandosDeAyuda("Usage: x\n")).toEqual([]);
+  });
+
+  it("instala sin Git: los repos de GitHub van como .zip", () => {
+    expect(argsPipSinGit("pip install git+https://github.com/HKUDS/CLI-Anything.git#subdirectory=blender/agent-harness"))
+      .toEqual(["https://github.com/HKUDS/CLI-Anything/archive/HEAD.zip#subdirectory=blender/agent-harness"]);
+    expect(argsPipSinGit("pip install git+https://github.com/workcr/palmier-cli-anything.git"))
+      .toEqual(["https://github.com/workcr/palmier-cli-anything/archive/HEAD.zip"]);
+    expect(argsPipSinGit("pip install git+https://github.com/a/b@v1.2#subdirectory=x")).toEqual(["https://github.com/a/b/archive/v1.2.zip#subdirectory=x"]);
+    expect(argsPipSinGit("python -m pip install cli-anything-zotero")).toEqual(["cli-anything-zotero"]);
+    expect(usaTarjeta("lmstudio")).toBe(true);
   });
 });

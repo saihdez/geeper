@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, postJson, useSondeo } from "./comun";
+import { useEffect, useState } from "react";
+import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJson, useSondeo } from "./comun";
+import { PRODUCTOS_DIMERSO, ProductoDimerso } from "@/lib/anuncios/esquema";
 import { textoVpn, type CuentaInfo, type DatosCuentas, type RedInfo } from "./cuentas";
+import { FormCifras } from "./estadisticas";
 import { textoCreditos, type DatosCreditos } from "./panel-creditos";
 import { nombreForma } from "@/lib/glosario";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
@@ -18,6 +20,23 @@ export interface PublicacionV {
   renderId: string;
   creado: string;
   cuenta: { id: string; red: string; usuario: string; alias: string | null };
+  /** Cómo le fue (sólo publicadas): null si nadie lo midió ni lo anotó. */
+  vistas?: number | null;
+  meGusta?: number | null;
+  comentarios?: number | null;
+  compartidos?: number | null;
+  estadisticasFuente?: string | null;
+}
+
+/** «1.234 vistas · 56 me gusta», sólo lo que hay. */
+function textoCifras(p: PublicacionV): string | null {
+  const partes = [
+    p.vistas != null ? `${numero(p.vistas)} vistas` : null,
+    p.meGusta != null ? `${numero(p.meGusta)} me gusta` : null,
+    p.comentarios != null ? `${numero(p.comentarios)} comentarios` : null,
+    p.compartidos != null ? `${numero(p.compartidos)} compartidos` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" · ") : null;
 }
 
 interface ReglaQc { id: string; nombre: string; ok: boolean; aviso?: boolean; detalle?: string }
@@ -69,6 +88,7 @@ function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas
 
 export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones: PublicacionV[]; alCambiar: () => void }) {
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [anotando, setAnotando] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   async function accion(p: PublicacionV, a: "reintentar" | "cancelar") {
     if (a === "cancelar" && !confirm(`¿Cancelar la publicación en ${p.cuenta.alias ?? p.cuenta.usuario}?`)) return;
@@ -97,12 +117,22 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
             <span className="text-tenue">«{p.titulo}» · {PRIVACIDAD[p.privacidad] ?? p.privacidad}{p.programada ? ` · programada ${fecha(p.programada)}` : ""} · {fecha(p.creado)}</span>
             <span className="ml-auto flex gap-2">
               {p.urlExterna && <a className="boton py-0.5 text-xs" href={p.urlExterna} target="_blank" rel="noreferrer">Ver en {NOMBRE_RED[p.cuenta.red] ?? "la red"}</a>}
+              {p.estado === "publicada" && anotando !== p.id && <button type="button" className="boton py-0.5 text-xs" onClick={() => setAnotando(p.id)}>Anotar números</button>}
               {p.estado === "fallida" && <button type="button" className="boton py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "reintentar")}>Volver a intentar</button>}
               {["pendiente", "subiendo", "procesando"].includes(p.estado) && (
                 <button type="button" className="boton boton-peligro py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "cancelar")}>Cancelar</button>
               )}
             </span>
             {p.error && <p className={`w-full text-xs ${p.estado === "fallida" ? "text-red-300" : "text-amber-300"}`}>{p.error}</p>}
+            {p.estado === "publicada" && textoCifras(p) && (
+              <p className="w-full text-xs text-tenue">
+                {textoCifras(p)}{p.estadisticasFuente === "manual" ? " (anotado a mano)" : ""} · <Link className="underline" href="/resultados">Cómo les fue</Link>
+              </p>
+            )}
+            {anotando === p.id && (
+              <FormCifras id={p.id} inicial={{ vistas: p.vistas ?? null, meGusta: p.meGusta ?? null, comentarios: p.comentarios ?? null, compartidos: p.compartidos ?? null }}
+                alGuardar={() => { setAnotando(null); setMsg({ tipo: "ok", t: "Números guardados." }); alCambiar(); }} alCancelar={() => setAnotando(null)} />
+            )}
           </li>
         ))}
       </ul>
@@ -214,6 +244,13 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const [marcadas, setMarcadas] = useState<Record<string, Campos>>({});
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
+  // De qué producto de Dimerso es: viene elegido si el video es de una campaña; la persona lo puede cambiar.
+  const [propuesto, setPropuesto] = useState<{ producto: ProductoDimerso | null; deCampana: boolean } | null>(null);
+  const [producto, setProducto] = useState<ProductoDimerso | null | undefined>(undefined);
+  useEffect(() => {
+    pedir<{ producto: ProductoDimerso | null; deCampana: boolean }>(`/api/proyectos/${proyectoId}/producto-dimerso`).then(setPropuesto, () => setPropuesto({ producto: null, deCampana: false }));
+  }, [proyectoId]);
+  const productoElegido = producto !== undefined ? producto : (propuesto?.producto ?? null);
 
   const redes = new Map((datos?.redes ?? []).map((r) => [r.id, r]));
   const compatibles = (datos?.cuentas ?? []).filter((c) => redes.get(c.red)?.formatos.includes(render.perfil));
@@ -250,7 +287,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
         const v = marcadas[c.id]!;
         return { cuentaId: c.id, titulo: v.titulo.trim(), descripcion: v.descripcion, privacidad: v.privacidad, programada: v.programada ? new Date(v.programada).toISOString() : null, ...(v.portada ? { portada: true } : {}) };
       });
-      await postJson(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos });
+      await postJson(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos, productoDimerso: productoElegido });
       setMsg({ tipo: "ok", t: `${destinos.length === 1 ? "1 publicación en cola" : `${destinos.length} publicaciones en cola`}. El avance se ve abajo y en Trabajos.` });
       setMarcadas({});
       alCambiar();
@@ -312,6 +349,16 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
           </ul>
           <p className="mt-1">Música o clips con licencia dudosa pueden disparar Content ID o silenciar el audio. Si dudas, publica en privado.</p>
         </Aviso>
+      )}
+      {elegidas.length > 0 && (
+        <div>
+          <label className="etiqueta" htmlFor="publicar-producto">¿De qué producto de Dimerso es?</label>
+          <select id="publicar-producto" className="campo sm:max-w-xs" value={productoElegido ?? ""} onChange={(e) => setProducto(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
+            {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <option value="">Otro / ninguno</option>
+          </select>
+          <p className="mt-1 text-xs text-tenue">{propuesto?.deCampana ? "Ya viene elegido por la campaña de anuncios de este video. " : ""}Así el video aparece en el calendario de ese producto.</p>
+        </div>
       )}
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
       {conectadas.length > 0 && (

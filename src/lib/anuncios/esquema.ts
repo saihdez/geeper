@@ -27,8 +27,18 @@ export const Afirmacion = z.object({
 });
 export type Afirmacion = z.infer<typeof Afirmacion>;
 
+/** Productos de Dimerso a los que puede pertenecer una campaña (slugs de la consola). */
+export const PRODUCTOS_DIMERSO = { farol: "Farol", booka: "Booka", delfin: "Delfín" } as const;
+export const ProductoDimerso = z.enum(claves(PRODUCTOS_DIMERSO));
+export type ProductoDimerso = z.infer<typeof ProductoDimerso>;
+
+/** Tope del gasto (unidades mayores): en centésimas cabe en el máximo del contrato de la consola. */
+export const MAX_GASTO = 10_000_000;
+
 export const Brief = z.object({
   marca: Texto(120),
+  /** De qué producto de Dimerso es la campaña; null = de otro negocio. Lo ve la consola. */
+  productoDimerso: ProductoDimerso.nullable().default(null),
   producto: Texto(200),
   objetivo: z.enum(claves(OBJETIVOS)).default("trafico"),
   audiencia: Texto(1000),
@@ -102,6 +112,9 @@ export const Prueba = z.object({
   guardarrailesOk: ResultadoChequeo.default("unknown"),
   inicio: z.string().max(40).default(""),
   fin: z.string().max(40).default(""),
+  /** Lo que se gastó en la plataforma, en unidades mayores (12,50 = doce con cincuenta). A mano. */
+  gasto: z.number().min(0).max(MAX_GASTO).nullable().default(null),
+  moneda: z.string().regex(/^[A-Z]{3}$/).default("USD"),
 });
 export type Prueba = z.infer<typeof Prueba>;
 

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ETAPAS, type Paso } from "@/lib/anuncios/siguiente";
+import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { Aviso } from "../comun";
 import type { Ctx } from "./campana";
 
@@ -9,6 +10,7 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
   const [fase, setFase] = useState<"nada" | "confirmar" | "pensando">("nada");
   const [segundos, setSegundos] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [basado, setBasado] = useState<string | null>(null);
 
   useEffect(() => {
     if (fase !== "pensando") return;
@@ -21,8 +23,10 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
     setFase("pensando");
     setSegundos(0);
     setError(null);
+    setBasado(null);
     try {
-      const r = (await ctx.accion({ tipo: "ideas" })) as { nuevas: string[] };
+      const r = (await ctx.accion({ tipo: "ideas" })) as { nuevas: string[]; basadoEn?: number };
+      setBasado(lineaBasadoEn(r.basadoEn));
       setFase("nada");
       ctx.irA("conceptos", r.nuevas[0]);
     } catch (e) {
@@ -57,6 +61,7 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
         </div>
       )}
       {error && <div className="mt-2"><Aviso tipo="error">{error}</Aviso></div>}
+      {basado && <p className="mt-2 text-xs text-emerald-300" role="status">{basado}</p>}
     </div>
   );
 }

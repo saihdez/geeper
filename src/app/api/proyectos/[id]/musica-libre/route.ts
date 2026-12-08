@@ -3,6 +3,8 @@ import { guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { animoSugerido, ANIMOS, musicaLibre, musicaLibreActual, ponerMusicaLibre, quitarMusica, sonidoLibre } from "@/lib/audio-libre";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { revisarWan2gp } from "@/lib/instalar-wan2gp";
+import { musicaIaActual, segundosDeMusica } from "@/lib/musica-ia";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
 
@@ -16,7 +18,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     if (fila.versionActual < 1) return json({ listo: false });
     const { p } = await versionDeProyecto(id);
     const actual = musicaLibreActual(p);
+    const w = revisarWan2gp();
+    const creando = await db.trabajo.findFirst({ where: { proyectoId: id, tipo: "musica.generar", estado: { in: ["pendiente", "corriendo", "fallido"] } }, orderBy: { creado: "desc" }, select: { id: true, estado: true, etapa: true, progreso: true, error: true, creado: true } });
+    // Un fallo viejo no se muestra si después ya se cambió la música.
+    const vigente = creando && (creando.estado !== "fallido" || creando.creado > fila.actualizado) ? creando : null;
     return json({
+      creada: musicaIaActual(p),
+      ia: { listo: !w.falta, segundos: segundosDeMusica(p) },
+      creando: vigente && { id: vigente.id, estado: vigente.estado, etapa: vigente.etapa, progreso: vigente.progreso, error: vigente.estado === "fallido" ? (vigente.error ?? "").split("\n")[0]!.slice(0, 300) : null },
       listo: true,
       hayMusica: p.pistas.some((x) => x.id === "musica"),
       actual: actual ? { id: actual.id, nombre: actual.nombre, animo: actual.grupo } : null,

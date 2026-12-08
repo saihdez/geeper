@@ -72,6 +72,7 @@ UI: `pnpm tsx scripts/ui/capturas.ts /tmp/capturas [proyectoId]` (1440 px y tel�
 | Scripts de terminal | `scripts/` (`dev-up.ts`, `doctor.ts`, `ui/`, `novedades.ts`) |
 | Pruebas | `tests/` (vitest), ayudas en `tests/ayudas/` |
 | Skill de Claude | `.claude/skills/geeper/SKILL.md` (proponer cambios a `geeper.json`) |
+| Skill de Blender | `.claude/skills/geeper-blender/SKILL.md` (reglas de Geeper + qué skill `blender-*` usar) |
 
 `pnpm run dev:up` arranca web (:3300) y worker juntos; el worker no recarga código en caliente: tras
 cambiar código, reinícialo (lo que corría queda «interrumpido»).

@@ -1,4 +1,5 @@
 "use client";
+import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { postJson, useSondeo } from "./comun";
@@ -43,12 +44,12 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   /** Lo que la persona escribe en las recomendaciones con campo (p. ej. el gancho), por id. */
   const [escrito, setEscrito] = useState<Record<string, string>>({});
   /** Ideas de la IA local por recomendación (o el error en palabras simples). */
-  const [ideas, setIdeas] = useState<Record<string, { cargando?: boolean; ganchos?: string[]; error?: string }>>({});
+  const [ideas, setIdeas] = useState<Record<string, { cargando?: boolean; ganchos?: string[]; basadoEn?: number; error?: string }>>({});
   const pedirIdeas = async (id: string, ruta: string) => {
     setIdeas((x) => ({ ...x, [id]: { cargando: true } }));
     try {
-      const r = await postJson<{ ganchos: string[] }>(`/api/proyectos/${proyectoId}/${ruta}`, {});
-      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos } }));
+      const r = await postJson<{ ganchos: string[]; basadoEn?: number }>(`/api/proyectos/${proyectoId}/${ruta}`, {});
+      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn } }));
     } catch (e) {
       setIdeas((x) => ({ ...x, [id]: { error: e instanceof Error ? e.message : String(e) } }));
     }
@@ -164,6 +165,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
                     {ideas[r.id]?.ganchos && (
                       <div className="flex w-full flex-wrap items-center gap-2 text-sm" role="group" aria-label="Ideas de gancho">
                         <span className="text-xs text-tenue">Elige una (puedes cambiarla antes de ponerla):</span>
+                        {lineaBasadoEn(ideas[r.id]!.basadoEn) && <span className="w-full text-xs text-emerald-300">{lineaBasadoEn(ideas[r.id]!.basadoEn)}</span>}
                         {ideas[r.id]!.ganchos!.map((g) => (
                           <button key={g} type="button" className={`rounded border px-2 py-1 ${texto === g ? "border-sky-400 bg-sky-950/50" : "border-borde hover:bg-white/5"}`}
                             onClick={() => setEscrito({ ...escrito, [r.id]: g })}>{g}</button>

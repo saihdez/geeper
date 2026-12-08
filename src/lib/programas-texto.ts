@@ -29,6 +29,7 @@ export const DE_GEEPER: Record<string, { que: string; grupo: "Los que Geeper ya 
   blender: { que: "Escenas 3D: abrir, cambiar y dibujar archivos de Blender.", grupo: "Los que Geeper ya usa" },
   comfyui: { que: "Recetas de imagen y video con IA (Workflows).", grupo: "Los que Geeper ya usa" },
   ollama: { que: "La IA de texto que usa Geeper: ver y cambiar modelos.", grupo: "Los que Geeper ya usa" },
+  lmstudio: { que: "LM Studio, la IA de texto de esta computadora: ver, cargar, cambiar y bajar modelos, y hacerle preguntas.", grupo: "Los que Geeper ya usa" },
   videocaptioner: { que: "Subtítulos automáticos para un video.", grupo: "Los que Geeper ya usa" },
   kdenlive: { que: "Editar proyectos de Kdenlive y exportarlos.", grupo: "Video, sonido e imagen" },
   shotcut: { que: "Editar proyectos de Shotcut y exportarlos.", grupo: "Video, sonido e imagen" },
@@ -53,7 +54,7 @@ export const DE_GEEPER: Record<string, { que: string; grupo: "Los que Geeper ya 
  * Programas que usan la tarjeta gráfica: corren en la fila de lo que usa toda la tarjeta y esperan el
  * candado (PC del dueño inestable con carga en la GPU).
  */
-const USAN_TARJETA = new Set(["blender", "comfyui", "ollama", "unimol_tools", "videocaptioner", "magnific"]);
+const USAN_TARJETA = new Set(["blender", "comfyui", "ollama", "lmstudio", "unimol_tools", "videocaptioner", "magnific"]);
 /** Ante la duda (un programa nuevo de IA o 3D que no está en la lista), con candado: sólo hace esperar. */
 export const usaTarjeta = (nombre: string, categoria?: string | null) => USAN_TARJETA.has(nombre) || categoria === "ai" || categoria === "3d";
 
@@ -65,6 +66,21 @@ export function instalablePorGeeper(p: Pick<ProgramaCatalogo, "install_cmd">): b
   const c = p.install_cmd?.trim() ?? "";
   // cli-hub pasa el resto de la línea a pip: nada de otro índice de paquetes ni de encadenar comandos.
   return /^(python3? -m )?pip install /.test(c) && !/(\s-i\b|--index-url|--extra-index-url|--trusted-host|[;&|`$<>])/.test(c);
+}
+
+/**
+ * Los argumentos de pip del `install_cmd` del catálogo, sin Git: cada `git+https://github.com/<dueño>/<repo>`
+ * pasa a ser el .zip del repo que da GitHub (pip lo baja y lo instala igual, también con
+ * `#subdirectory=`). Así se instala en computadoras sin Git, como un Windows recién instalado.
+ */
+export function argsPipSinGit(installCmd: string): string[] {
+  const args = installCmd.trim().replace(/^(python3? -m )?pip install\s+/, "").split(/\s+/).filter(Boolean);
+  return args.map((a) => {
+    const m = /^git\+https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:@([^#\s]+))?(#.*)?$/.exec(a);
+    if (!m) return a;
+    const [, dueno, repo, ref, fragmento] = m;
+    return `https://github.com/${dueno}/${repo}/archive/${ref ?? "HEAD"}.zip${fragmento ?? ""}`;
+  });
 }
 
 /** Nombre válido de un programa del catálogo (también sirve de carpeta). */

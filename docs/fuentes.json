@@ -459,18 +459,22 @@
       "como": [
         "codigo"
       ],
-      "commit": "7858e08",
-      "revisado": "2026-11-20",
-      "que": "Cómo correr Wan2GP sin interfaz (ajustes, avance, archivo guardado, fallos, pesos en ckpts/, --dry-run, cancelar) y el vocabulario de cámara de Cinema Studio. El resto es interfaz para MuAPI (nube de pago).",
+      "commit": "47aa47e",
+      "revisado": "2026-12-08",
+      "que": "Cómo correr Wan2GP sin interfaz (ajustes, avance, archivo guardado, fallos, pesos en ckpts/, --dry-run, cancelar) y el vocabulario de cámara de Cinema Studio. El resto es interfaz para MuAPI (nube de pago). Desde 2026-12-08 también sus equivalentes locales: música (ACE-Step) e imagen de escena (Z-Image / Qwen Edit) en Wan2GP; el resto sigue en MuAPI.",
       "archivos": [
         "src/lib/wan2gp.ts",
         "src/lib/prompt-camara.ts",
         "src/lib/plano.ts",
-        "tests/fixtures-wan2gp/wgp.py"
+        "tests/fixtures-wan2gp/wgp.py",
+        "src/lib/musica-ia.ts",
+        "src/lib/imagen-escena.ts"
       ],
       "docs": "docs/HEREDADO.md#open-generative-ai-anil-matcha-mit--revisión-2026-11-20",
       "pruebas": [
-        "tests/wan2gp.test.ts"
+        "tests/wan2gp.test.ts",
+        "tests/musica-ia.test.ts",
+        "tests/imagen-escena.test.ts"
       ]
     },
     {
@@ -796,6 +800,37 @@
       "pruebas": [
         "tests/anuncios-espia.test.ts"
       ]
+    },
+    {
+      "id": "blender-skills",
+      "repo": "EL4CTEO/blender-skills",
+      "tipo": "commits",
+      "como": [
+        "codigo"
+      ],
+      "commit": "6a3a46f",
+      "revisado": "2026-12-07",
+      "que": "Skills de Claude Code para Blender (MIT), no código de Geeper: las 28 blender-* copiadas tal cual a ~/.claude/skills (más blender-motion-state-inspection de affaan-m/ecc). Las conecta con Geeper .claude/skills/geeper-blender. Escritas para 5.3; Geeper fija 5.2.5. Descartadas: tmhsdigital/blender-developer-tools (CC BY-NC-ND), kevinbadi/blender-skills (sin licencia), scenario-labs (Scenario de pago) y colecciones repetidas.",
+      "archivos": [
+        ".claude/skills/geeper-blender/SKILL.md"
+      ],
+      "pruebas": []
+    },
+    {
+      "id": "sculta",
+      "repo": "wrong-nebula/sculta",
+      "tipo": "npm",
+      "paquete": "sculta-3d",
+      "como": [
+        "binario"
+      ],
+      "version": "0.4.6",
+      "revisado": "2026-12-08",
+      "que": "Herramienta del agente (GPL-3.0), no de la app: modela objetos rígidos para las escenas 3D y los pasa a Blender (receta en .claude/skills/geeper-blender). Instalada con npm global + MCP `sculta`; su skill copiada en ~/.claude/skills/sculta (actualizarla junto con el paquete). No se empaqueta en el escritorio.",
+      "archivos": [
+        ".claude/skills/geeper-blender/SKILL.md"
+      ],
+      "pruebas": []
     }
   ]
 }

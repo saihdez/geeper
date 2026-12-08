@@ -655,6 +655,21 @@ export async function hacerFondoBorroso(origen: string, destino: string): Promis
   await correr(FFMPEG, ["-y", "-v", "error", "-i", origen, "-frames:v", "1", "-vf", "scale=36:-2:flags=area,gblur=sigma=1.2,eq=brightness=-0.13:saturation=1.15", "-c:v", "libwebp", "-quality", "80", destino]);
 }
 
+/** Recorta al centro una imagen ancha a vertical 9:16, como la pantalla del teléfono. */
+const RECORTE_VERTICAL = "crop='min(iw,ih*9/16)':'min(ih,iw*16/9)'";
+
+/**
+ * Deja `origen` como fondo de toda la página (`fondo.webp` y su copia borrosa). Va dentro de la página:
+ * hasta 1080 px de ancho en WebP (~250-500 KB), nítido en teléfonos de alta resolución y en el centro de
+ * la pantalla del PC. Con `vertical`, primero se recorta a 9:16 (las fotos de lugares son horizontales).
+ */
+export async function ponerFondo(origen: string, dirInvitacion: string, op: { vertical?: boolean } = {}): Promise<void> {
+  const filtro = [...(op.vertical ? [RECORTE_VERTICAL] : []), "scale='min(1080,iw)':-2"].join(",");
+  const r = await correr(FFMPEG, ["-y", "-v", "error", "-i", origen, "-frames:v", "1", "-vf", filtro, "-c:v", "libwebp", "-quality", "84", "-compression_level", "6", path.join(dirInvitacion, "fondo.webp")], { timeout: 120_000, permitirFallo: true });
+  if (r.codigo !== 0) throw new Error("No se pudo preparar el fondo. Prueba con otra imagen.");
+  await hacerFondoBorroso(path.join(dirInvitacion, "fondo.webp"), path.join(dirInvitacion, FONDO_BORROSO));
+}
+
 export async function copiarElegida(dirInvitacion: string, archivo: string, que: ClaseImagen): Promise<void> {
   if (!NOMBRE_PROPUESTA.test(archivo) || !archivo.startsWith(`${que}-`)) throw new Error("Esa propuesta no existe");
   const origen = path.join(dirPropuestas(dirInvitacion), archivo);
@@ -663,10 +678,7 @@ export async function copiarElegida(dirInvitacion: string, archivo: string, que:
     await correr(FFMPEG, ["-y", "-v", "error", "-i", origen, "-frames:v", "1", "-vf", "scale='min(1080,iw)':-2", "-c:v", "libwebp", "-quality", "82", path.join(dirInvitacion, "foto.webp")]);
     await fs.copyFile(origen, path.join(dirInvitacion, FOTO_ORIGINAL));
   } else if (que === "fondo") {
-    // Va dentro de la página: tamaño completo (hasta 1080 px de ancho) en WebP (~250-500 KB): se ve nítido en
-    // teléfonos de alta resolución y en el centro de la pantalla del PC.
-    await correr(FFMPEG, ["-y", "-v", "error", "-i", origen, "-frames:v", "1", "-vf", "scale='min(1080,iw)':-2", "-c:v", "libwebp", "-quality", "84", "-compression_level", "6", path.join(dirInvitacion, "fondo.webp")]);
-    await hacerFondoBorroso(path.join(dirInvitacion, "fondo.webp"), path.join(dirInvitacion, FONDO_BORROSO));
+    await ponerFondo(origen, dirInvitacion);
   } else {
     await escribirAtomico(path.join(dirInvitacion, "qr-arte.png"), await fs.readFile(origen));
   }

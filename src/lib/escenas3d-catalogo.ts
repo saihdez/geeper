@@ -3,10 +3,10 @@
  * hecha en py/blender/escena3d.py; aquí va lo que la persona ve y puede cambiar.
  */
 
-export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "fondo", "caja"] as const;
+export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja"] as const;
 export type Plantilla3d = (typeof PLANTILLAS_3D)[number];
 
-export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo";
+export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto";
 
 export interface InfoPlantilla3d {
   id: Plantilla3d;
@@ -44,8 +44,13 @@ export const INFO_PLANTILLAS: Record<Plantilla3d, InfoPlantilla3d> = {
   },
   producto: {
     id: "producto", nombre: "Tu producto en un pedestal", para: "La foto de tu producto flota sobre un pedestal que gira, con su precio arriba.",
-    campos: ["imagen", "texto", "estilo"], obligatorios: ["imagen"], colores: { principal: "Color del pedestal", acento: "Color del precio y del aro" },
+    campos: ["imagen", "texto", "estilo", "superficie", "adornos"], obligatorios: ["imagen"], colores: { principal: "Color del pedestal", acento: "Color del precio y del aro" },
     ejemploTexto: "$19.99", etiquetaTexto: "Precio o frase corta (opcional)",
+  },
+  objeto: {
+    id: "objeto", nombre: "Un objeto en 3D", para: "Elige un objeto (taza, trofeo, moneda, letrero…), ponle tus colores y tu texto, y entra en escena girando.",
+    campos: ["objeto", "texto", "estilo", "movimiento"], obligatorios: [], colores: { principal: "Color del objeto", acento: "Color de los detalles" },
+    ejemploTexto: "¡Campeón!", etiquetaTexto: "¿Qué dice? (opcional)",
   },
   fondo: {
     id: "fondo", nombre: "Fondo en movimiento", para: "Formas que flotan sin parar (se repite sin cortes). Para poner detrás de textos.",
@@ -78,6 +83,22 @@ export const FONDOS_3D = [
 ] as const;
 export type EstiloFondo3d = (typeof FONDOS_3D)[number]["id"];
 
+/**
+ * Los objetos de «Un objeto en 3D»: la forma la arma Sculta (objetos3d.ts) y Blender le pone material,
+ * luz y movimiento. `conTexto`: tiene un lugar para escribir (la placa del trofeo, la cara de la moneda…).
+ */
+export const OBJETOS_3D = [
+  { id: "taza", titulo: "Taza", texto: "Para café, una marca o un día especial.", conTexto: false },
+  { id: "botella", titulo: "Botella", texto: "Con tapa y etiqueta de tus colores.", conTexto: false },
+  { id: "trofeo", titulo: "Trofeo", texto: "Copa con asas y una placa con tu texto.", conTexto: true },
+  { id: "moneda", titulo: "Moneda", texto: "Una moneda con tu número o palabra.", conTexto: true },
+  { id: "letrero", titulo: "Letrero", texto: "Un cartel con tu mensaje.", conTexto: true },
+  { id: "estrella", titulo: "Estrella", texto: "Para premios, logros o lo mejor del día.", conTexto: false },
+  { id: "corazon", titulo: "Corazón", texto: "Para San Valentín, gracias o «me gusta».", conTexto: false },
+  { id: "engranaje", titulo: "Engranaje", texto: "Para trabajo, ajustes o algo que funciona.", conTexto: false },
+] as const;
+export type Objeto3d = (typeof OBJETOS_3D)[number]["id"];
+
 export const PERSONAJES_3D = [
   { id: "bolita", titulo: "Bolita", texto: "Una mascota redonda y simpática, con ojos grandes." },
   { id: "robot", titulo: "Robot", texto: "Un robot con pantalla por cara y luces." },
@@ -102,10 +123,14 @@ export const SALIDAS_3D = [
 ] as const;
 export type Salida3d = (typeof SALIDAS_3D)[number]["id"];
 
-/** Detrás de la escena: el color elegido, una foto tuya o nada (para ponerla encima de otro video). */
+/**
+ * Detrás de la escena: el color elegido, una foto tuya, un lugar en 360° de Poly Haven (polyhaven-catalogo.ts)
+ * o nada (para ponerla encima de otro video).
+ */
 export const FONDOS_SALIDA_3D = [
   { id: "color", titulo: "Color", texto: "Los colores que elegiste." },
-  { id: "foto", titulo: "Una foto tuya", texto: "Lo 3D aparece delante de tu foto." },
+  { id: "foto", titulo: "Una foto", texto: "Lo 3D aparece delante de una foto tuya o de un lugar real." },
+  { id: "lugar", titulo: "Un lugar real", texto: "Dentro de un lugar de verdad, con su luz y el fondo desenfocado." },
   { id: "transparente", titulo: "Transparente", texto: "Sin fondo: para ponerlo encima de otro video o imagen." },
 ] as const;
 export type FondoSalida3d = (typeof FONDOS_SALIDA_3D)[number]["id"];
