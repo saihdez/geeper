@@ -31,6 +31,8 @@ import { regenerarVoz, textoADecir } from "@/lib/regenerar";
 import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
+import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
+import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
@@ -357,6 +359,28 @@ async function efectoGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: { version, efecto: e.id } };
 }
 
+/** Música a la medida (ACE-Step en Wan2GP): la crea y la pone en lugar de la que hubiera. */
+async function musicaGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoMusica.parse(t.payload.pedido);
+  await h.etapa(pedido.descripcion ? "Entendiendo cómo quieres la música (IA local)" : "Esperando la tarjeta de video", 0.02);
+  const { p } = await versionDeProyecto(t.proyectoId!);
+  const r = await crearMusica(conAvance(h, "Componiendo"), p, pedido);
+  await h.etapa("Poniéndola en el video", 0.97);
+  const version = await guardarProyecto(t.proyectoId!, r.p, `Música creada: «${r.nombre}»`);
+  await registrarAssetsEnDb(t.proyectoId!, r.p);
+  return { resultado: { version, nombre: r.nombre } };
+}
+
+/** Imagen de una escena con IA: crear una nueva o retocar la que se ve, y ponerla en la escena. */
+async function escenaImagen(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoImagenEscena.parse(t.payload.pedido);
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  const { p } = await versionDeProyecto(t.proyectoId!);
+  const r = await generarImagenEscena(conAvance(h, pedido.modo === "crear" ? "Dibujando" : "Retocando"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
+  h.log(`Imagen de la escena lista → versión ${r.version}`);
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */
 async function efectosPreparar(_t: Trabajo, h: Herramientas): Promise<Salida> {
   const faltan = await presetsQueFaltan();
@@ -680,6 +704,8 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "voz.disenar": vozDisenar,
   "efecto.generar": efectoGenerar,
   "efectos.preparar": efectosPreparar,
+  "musica.generar": musicaGenerar,
+  "escena.imagen": escenaImagen,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,
   "programa.instalar": programaInstalar,

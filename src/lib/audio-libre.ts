@@ -241,20 +241,27 @@ export function quitarMusica(original: Proyecto): Proyecto {
  */
 export async function ponerMusicaLibre(dir: string, original: Proyecto, s: SonidoLibre): Promise<Proyecto> {
   if (s.tipo !== "musica") throw new Error("Eso es un efecto de sonido, no una canción.");
-  const volumen = original.pistas.find((x) => x.id === "musica")?.clips[0]?.volumen ?? VOLUMEN_MUSICA;
-  const ruta = `assets/musica-${s.id}.ogg`;
-  await fs.mkdir(path.join(dir, "assets"), { recursive: true });
-  await fs.copyFile(rutaSonidoLibre(s), path.join(dir, ruta));
-  const asset = await describirAsset(dir, ruta, {
-    id: "musica",
-    tipo: "audio",
-    source: "archivo",
+  return ponerArchivoDeMusica(dir, original, {
+    origen: rutaSonidoLibre(s),
+    ruta: `assets/musica-${s.id}.ogg`,
     licencia: LICENCIA_LIBRE,
     regenerar: { musicaLibre: s.id, titulo: s.nombre, bibliotecaLibre: s.archivo, sha256: s.sha256 },
+    segundos: s.segundos,
   });
+}
+
+/**
+ * Pone un archivo de audio como música del video (en lugar de la que hubiera): lo copia a `ruta` dentro
+ * del proyecto, desde el principio y con el volumen que ya tenía la música. No guarda.
+ */
+export async function ponerArchivoDeMusica(dir: string, original: Proyecto, m: { origen: string; ruta: string; licencia: string; regenerar: Record<string, unknown>; segundos: number }): Promise<Proyecto> {
+  const volumen = original.pistas.find((x) => x.id === "musica")?.clips[0]?.volumen ?? VOLUMEN_MUSICA;
+  await fs.mkdir(path.join(dir, "assets"), { recursive: true });
+  await fs.copyFile(m.origen, path.join(dir, m.ruta));
+  const asset = await describirAsset(dir, m.ruta, { id: "musica", tipo: "audio", source: "archivo", licencia: m.licencia, regenerar: m.regenerar });
   const p = structuredClone(quitarMusica(original));
   p.assets.musica = asset;
-  p.pistas.push({ id: "musica", tipo: "audio", clips: [{ id: "musica-1", asset: "musica", rango: { inicio: 0, duracion: asset.duracion ?? s.segundos }, volumen }] });
+  p.pistas.push({ id: "musica", tipo: "audio", clips: [{ id: "musica-1", asset: "musica", rango: { inicio: 0, duracion: asset.duracion ?? m.segundos }, volumen }] });
   return validarProyecto(p);
 }
 

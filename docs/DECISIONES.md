@@ -645,3 +645,33 @@ leerlo con programas: sólo se usa la API y `dl.polyhaven.org`.
   salen de crear el proyecto); «Todo en 3D» arma sus escenas con el director y no elige objetos. Ahí se
   sumaría la misma base cuando esas partes lo pidan.
 
+
+## 35. Lo local de Open-Generative-AI: música con ACE-Step e imagen de escena con los modelos de Avatares
+
+Revisión del 2026-12-08 (`47aa47e`): casi todo el repo es una interfaz para MuAPI (nube de pago), así que
+no entra. Lo que sí se aprovecha son los equivalentes locales que Wan2GP ya trae instalado:
+
+- **Música a la medida** (su «Audio Studio»): ACE-Step 1.5 Turbo 2B (MIT), modelo `ace_step_v1_5`, el
+  camino sin el LM de 5 Hz (el más liviano, 8 pasos). Siempre instrumental (`[Instrumental]` como letra):
+  la voz del video ya habla encima. El estilo sale del ánimo de la biblioteca (`ESTILOS_MUSICA`, mismas
+  claves que `ANIMOS`); una descripción propia la pasa al inglés Gemma y se suma. ACE-Step termina con un
+  desvanecido antes de lo pedido (del 67 al 97 % de la duración): se pide un tercio más y se recorta al
+  largo del video con un fundido de 2 s. Entra como la música del proyecto con el mismo volumen que
+  tenía; sale fuerte (~−10 LUFS) y la mezcla de Geeper la baja bajo la voz. Trabajo `musica.generar`,
+  fila `mpt`. Es el tercer paso de la tarjeta «Música», después de las canciones libres (que siguen
+  siendo lo primero: entran al instante y sin tarjeta).
+- **Imagen de una escena** (su «Image Studio»): crear una nueva (Z-Image Turbo) o retocar la que se ve
+  (Qwen Image Edit 2511 + Lightning 4 pasos), los mismos modelos de Avatares: no bajan pesos nuevos. Los
+  dos leen español, así que no hay traducción. Una sola imagen por pedido que reemplaza el visual de la
+  escena en una versión nueva («Historial» la deshace) y no pisa un cambio hecho mientras se dibujaba.
+  Trabajo `escena.imagen`, fila `mpt`.
+- **Fuera, por licencia** (se pueden sumar si el dueño las acepta): Lucy Edit para editar un video con
+  palabras (licencia propia de Decart), el escalador a 1080p de HunyuanVideo 1.5 (Tencent Hunyuan
+  Community License: excluye la UE, el Reino Unido y Corea del Sur) y Bria RMBG 3.0 para quitar fondos
+  (CC BY-NC: no comercial). Stable Audio 3 queda sin mirar: su repo en Hugging Face pide sesión.
+- **Fuera, porque ya está:** sincronización de labios (InfiniteTalk), influencer (Avatares), cambiar la
+  persona o la cámara de una toma (`rehacer.ts`), recortes de material largo (`/clips`), workflows
+  (ComfyUI), agentes (Asistente), marketing (Anuncios) y efectos de sonido (MOSS).
+- **sd.cpp** para imágenes sin Docker en la app de escritorio: no por ahora. En los equipos de escritorio
+  los videos nuevos se hacen en el PC del estudio (ESCRITORIO.md), y la imagen de escena ya corre con
+  Wan2GP donde esté instalado.
