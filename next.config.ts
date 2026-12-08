@@ -11,7 +11,11 @@ const config: NextConfig = {
   agentRules: false,
   // App de escritorio (scripts/escritorio/empaquetar.ts): servidor autocontenido para que lo arranque Electron.
   // Carpeta propia para no pisar el .next del servidor que esté corriendo.
-  ...(process.env.GEEPER_STANDALONE === "1" ? { output: "standalone" as const, distDir: ".next-escritorio" } : {}),
+  // Sin caché de páginas en disco: iría dentro de la carpeta instalada, con rutas de más de 260
+  // caracteres que el desinstalador de Windows no puede borrar (escritorio/recursos-build/installer.nsh).
+  ...(process.env.GEEPER_STANDALONE === "1"
+    ? { output: "standalone" as const, distDir: ".next-escritorio", experimental: { isrFlushToDisk: false } }
+    : {}),
 };
 
 export default config;
