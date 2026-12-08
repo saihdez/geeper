@@ -3,15 +3,16 @@
     blender -b --factory-startup --python escena3d.py -- pedido.json
 
 El pedido (lo escribe escenas3d.ts, ya validado) dice la plantilla, los textos, colores, imágenes,
-formato, duración y calidad. Todo se construye con código: sin modelos bajados de internet (la única
-descarga opcional es el HDRI de estudio CC0 de Poly Haven para los reflejos).
+formato, duración y calidad. Todo se construye con código: sin modelos bajados de internet (lo único
+bajado son HDRI CC0 de Poly Haven: el de estudio para los reflejos o el lugar elegido).
 
 Imprime «GEEPER_CUADRO n total» por cada cuadro guardado y «GEEPER_ERROR mensaje» si algo falla.
 Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py).
 
 Salidas: video (todos los cuadros) o imagen (un cuadro, `salida: "imagen"`), con el fondo de color, con
 una foto de fondo (`fondo_imagen`, a cubrir el cuadro: portadas y títulos sobre una escena) o
-transparente (`transparente: true`, PNG con alfa: elementos para poner encima de otro video).
+transparente (`transparente: true`, PNG con alfa: elementos para poner encima de otro video), o dentro
+de un lugar de Poly Haven (`hdri_visible: true`: el HDRI se ve detrás, desenfocado por la cámara).
 """
 import json
 import math
@@ -205,6 +206,8 @@ class Escena:
         self.principal = c.get("principal") or "#f2aa4c"
         self.acento = c.get("acento") or "#ffffff"
         self.estilo = pedido.get("estilo") or "brillante"
+        # Lugar en 360° de Poly Haven: se ve detrás, con desenfoque de lente y sin sombras de pared.
+        self.lugar = bool(pedido.get("hdri_visible")) and bool(pedido.get("hdri")) and os.path.exists(pedido.get("hdri"))
         self.mundo()
 
     def seg(self, s):
@@ -263,7 +266,10 @@ class Escena:
             env = n.new("ShaderNodeTexEnvironment")
             env.image = bpy.data.images.load(hdri, check_existing=True)
             nt.links.new(env.outputs["Color"], luz.inputs["Color"])
-            luz.inputs["Strength"].default_value = 0.7
+            luz.inputs["Strength"].default_value = 1.0 if self.lugar else 0.7
+            if self.lugar:
+                # Un lugar de Poly Haven: la cámara lo ve tal cual detrás (camara() lo desenfoca).
+                nt.links.new(env.outputs["Color"], visto.inputs["Color"])
         else:
             luz.inputs["Color"].default_value = (0.75, 0.77, 0.8, 1)
             luz.inputs["Strength"].default_value = 0.45
@@ -300,6 +306,12 @@ class Escena:
         self.s.camera = o
         self.objetivo = vacio("Mira", objetivo)
         apuntar_a(o, self.objetivo)
+        if self.lugar:
+            # Como una foto de producto: lo de adelante nítido y el lugar desenfocado (además disimula
+            # que un HDRI de 4k visto de cerca no tiene tanto detalle).
+            d.dof.use_dof = True
+            d.dof.focus_object = self.objetivo
+            d.dof.aperture_fstop = 1.8
         self.cam = o
         return o
 
@@ -325,6 +337,8 @@ class Escena:
         return p
 
     def pared_sombra(self, y, tam=40):
+        if self.lugar:
+            return None  # en un lugar real no hay una pared detrás donde caiga la sombra
         bpy.ops.mesh.primitive_plane_add(size=tam, location=(0, y, 0), rotation=(math.radians(90), 0, 0))
         p = bpy.context.object
         p.name = "SombraPared"

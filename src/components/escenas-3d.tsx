@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { EditarEnBlender } from "./editar-en-blender";
+import { ElegirLugar } from "./elegir-lugar";
 import { Escuchar } from "./elegir-voz";
 import {
   CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, PALETAS_3D,
@@ -144,6 +145,8 @@ interface Estado3d {
   unidad: string;
   salida: Salida3d;
   fondo_salida: FondoSalida3d;
+  /** Con «Un lugar real»: el id del lugar de Poly Haven. */
+  lugar: string | null;
   personaje: Personaje3d;
   dialogo: string;
   voz: string;
@@ -176,6 +179,7 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   unidad: "",
   salida: "video",
   fondo_salida: "color",
+  lugar: null,
   personaje: "bolita",
   dialogo: "",
   voz: "ef_dora",
@@ -192,7 +196,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
+      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
       const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
       aplicar({ ...s, datos, paleta: null });
     } catch (e) {
@@ -334,10 +338,11 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
       if (e.tipo_datos === "pastel" && cifras.length < 2) return "Para el anillo hacen falta al menos dos partes.";
     }
     if (e.fondo_salida === "foto" && !fondoSubido) return "Sube la foto de fondo (o elige otro fondo).";
+    if (e.fondo_salida === "lugar" && !e.lugar) return "Elige el lugar (o elige otro fondo).";
     if (e.plantilla === "personaje" && e.modoVoz === "escribir" && !e.dialogo.trim()) return "Escribe lo que dice el personaje.";
     if (e.plantilla === "personaje" && e.modoVoz === "subir" && !vozSubida) return "Sube tu grabación.";
     return null;
-  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, cifras, filaMala]);
+  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, cifras, filaMala]);
 
   async function crear() {
     if (!e.plantilla) return;
@@ -352,6 +357,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
         dialogo: e.plantilla === "personaje" && !conVozSubida ? e.dialogo : "",
         // Un personaje es un video con voz: sin «imagen».
         salida: e.plantilla === "personaje" ? "video" : e.salida,
+        lugar: e.fondo_salida === "lugar" ? e.lugar : null,
       }));
       if (conVozSubida) fd.set("voz", vozSubida);
       if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo"))) fd.set("archivo", archivoSubido);
@@ -516,7 +522,8 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
           </div>
           <div className="space-y-2">
             <p className="text-sm">¿Qué va detrás?</p>
-            <Opciones valor={e.fondo_salida} opciones={FONDOS_SALIDA_3D} cambiar={(v) => poner({ fondo_salida: v })} />
+            <Opciones valor={e.fondo_salida} opciones={FONDOS_SALIDA_3D} cambiar={(v) => poner({ fondo_salida: v })} columnas={2} />
+            {e.fondo_salida === "lugar" && <ElegirLugar valor={e.lugar} cambiar={(id) => poner({ lugar: id })} />}
             {e.fondo_salida === "foto" && (
               <div className="flex flex-wrap items-center gap-3">
                 {vistaFondo && (

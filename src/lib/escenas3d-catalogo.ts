@@ -102,10 +102,14 @@ export const SALIDAS_3D = [
 ] as const;
 export type Salida3d = (typeof SALIDAS_3D)[number]["id"];
 
-/** Detrás de la escena: el color elegido, una foto tuya o nada (para ponerla encima de otro video). */
+/**
+ * Detrás de la escena: el color elegido, una foto tuya, un lugar en 360° de Poly Haven (polyhaven-catalogo.ts)
+ * o nada (para ponerla encima de otro video).
+ */
 export const FONDOS_SALIDA_3D = [
   { id: "color", titulo: "Color", texto: "Los colores que elegiste." },
   { id: "foto", titulo: "Una foto tuya", texto: "Lo 3D aparece delante de tu foto." },
+  { id: "lugar", titulo: "Un lugar real", texto: "Dentro de un lugar de verdad, con su luz y el fondo desenfocado." },
   { id: "transparente", titulo: "Transparente", texto: "Sin fondo: para ponerlo encima de otro video o imagen." },
 ] as const;
 export type FondoSalida3d = (typeof FONDOS_SALIDA_3D)[number]["id"];

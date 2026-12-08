@@ -14,6 +14,8 @@ import path from "node:path";
 import { z } from "zod";
 import { describirAsset, guardarProyecto, registrarAssetsEnDb } from "./almacen";
 import { asegurarHdri, binBlender, entornoBlender, HDRI, versionBlender } from "./blender";
+import { asegurarLugar } from "./polyhaven";
+import { ID_POLYHAVEN } from "./polyhaven-catalogo";
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
@@ -55,9 +57,11 @@ export const Pedido3d = z.object({
   unidad: z.string().max(12).default(""),
   /** Video o una imagen fija. */
   salida: z.enum(ids(SALIDAS_3D)).default("video"),
-  /** Detrás: el color, una foto (`archivo_fondo` en `entradas/`) o transparente. */
+  /** Detrás: el color, una foto (`archivo_fondo` en `entradas/`), un lugar de Poly Haven o transparente. */
   fondo_salida: z.enum(ids(FONDOS_SALIDA_3D)).default("color"),
   archivo_fondo: z.string().regex(/^[\w.-]+$/).nullable().default(null),
+  /** Con `fondo_salida: "lugar"`: el id del HDRI de Poly Haven (se ve detrás y da la luz). */
+  lugar: z.string().regex(ID_POLYHAVEN).nullable().default(null),
   /** Personaje que habla: cuál, qué dice y con qué voz de Kokoro (o una grabación subida, `archivo_voz`). */
   personaje: z.enum(ids(PERSONAJES_3D)).default("bolita"),
   dialogo: z.string().max(MAX_DIALOGO).default(""),
@@ -136,6 +140,7 @@ export function faltaEnPedido(p: Pedido3d): string | null {
   if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
   if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
   if (p.fondo_salida === "foto" && !p.archivo_fondo) return "Sube la foto de fondo (o elige otro fondo).";
+  if (p.fondo_salida === "lugar" && !p.lugar) return "Elige el lugar (o elige otro fondo).";
   if (p.archivo_fondo && !/\.(png|jpe?g|webp)$/i.test(p.archivo_fondo)) return "La foto de fondo tiene que ser PNG, JPG o WebP.";
   return null;
 }
@@ -244,6 +249,8 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     fondo_imagen: p.fondo_salida === "foto" && p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : null,
     personaje: p.personaje,
     hdri: op.hdri,
+    // El lugar se ve detrás (y la cámara lo desenfoca); si no, el HDRI sólo da la luz.
+    hdri_visible: p.fondo_salida === "lugar" && !!op.hdri,
     cuadros: op.cuadros,
     // El .blend editable de «Abrir en Blender» (blender-editar.ts).
     guardar_blend: path.join(op.dir, "escena.blend"),
@@ -289,8 +296,9 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
       return hecha;
     }
-    avanzar("Preparando la luz de estudio", 0.01);
-    const hdri = await asegurarHdri(ctx.log);
+    const lugar = c.pedido.fondo_salida === "lugar" ? c.pedido.lugar : null;
+    avanzar(lugar ? "Bajando el lugar de Poly Haven" : "Preparando la luz de estudio", 0.01);
+    const hdri = lugar ? await asegurarLugar(lugar, { log: ctx.log, signal: ctx.signal }) : await asegurarHdri(ctx.log);
     // Al retomar, los cuadros ya dibujados se quedan (Blender salta esos); el último puede haber quedado a
     // medio escribir cuando se cortó, así que ése se dibuja otra vez.
     const retomar = !!op.reanudar && (await cuadrosDibujados(id)) > 0;
@@ -442,7 +450,7 @@ export async function usarEscena3d(corrida: string, proyectoId: string, escena: 
     id: assetId,
     tipo: esImagen ? "imagen" : "video",
     source: "archivo",
-    licencia: `Hecho en esta PC con Blender (plantilla de Geeper «${INFO_PLANTILLAS[c.pedido.plantilla].nombre}»); luz de estudio ${HDRI.licencia}. Las fotos o logos que subiste son tuyos.`,
+    licencia: `Hecho en esta PC con Blender (plantilla de Geeper «${INFO_PLANTILLAS[c.pedido.plantilla].nombre}»); ${c.pedido.fondo_salida === "lugar" && c.pedido.lugar ? `lugar «${c.pedido.lugar}» de Poly Haven (CC0)` : `luz de estudio ${HDRI.licencia}`}. Las fotos o logos que subiste son tuyos.`,
     regenerar: { escena3d: c.id, blend: `escenas-3d/${c.id}/escena.blend` },
   });
   const { p } = await versionDeProyecto(proyectoId);

@@ -33,6 +33,13 @@ quien los hace (la licencia de Blender no alcanza a lo que se crea con él).
 CC0. HDRI de 1k para la luz y los reflejos de las escenas 3D; se baja al instalar Blender y se verifica por
 sha256 (`src/lib/blender.ts`). `py/blender/muestras/` (frasco y logo de ejemplo) son propios.
 
+## Poly Haven: lugares en 360° («Un lugar real» de las escenas 3D)
+
+CC0, cada uno de su autor (se muestra al elegirlo). No viajan con Geeper: se bajan de la API pública de
+Poly Haven sólo cuando la persona elige uno (HDRI de 4k, ~25 MB), se verifican por md5 y quedan en
+`<datos>/polyhaven/` (`src/lib/polyhaven.ts`). Las condiciones de su API piden nombrar a Poly Haven donde
+se elige: lo hace `CREDITO_POLYHAVEN`.
+
 ## Depth Anything V2 Small (cámara 3D)
 
 Apache-2.0 (Lihe Yang y otros; ONNX de `onnx-community/depth-anything-v2-small`, revisión fijada). Lo corre
