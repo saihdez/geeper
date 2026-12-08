@@ -1078,7 +1078,119 @@ def plantilla_personaje(e):
     personaje3d.plantilla_personaje(e)
 
 
-PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje}
+def caja_mundo(objs):
+    """Esquinas (mín, máx) de lo que ocupan los objetos en el mundo."""
+    from mathutils import Vector
+
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    return Vector(tuple(min(p[i] for p in pts) for i in range(3))), Vector(tuple(max(p[i] for p in pts) for i in range(3)))
+
+
+def color_debajo(obj, x, z, y0):
+    """El material de la cara de `obj` que se ve en (x, z) desde el frente (-Y), o None."""
+    from mathutils import Vector
+
+    inv = obj.matrix_world.inverted()
+    origen = inv @ Vector((x, y0, z))
+    hacia = (inv.to_3x3() @ Vector((0, 1, 0))).normalized()
+    hit, _loc, _normal, cara = obj.ray_cast(origen, hacia)
+    if not hit:
+        return None
+    i = obj.data.polygons[cara].material_index
+    return obj.material_slots[i].material if i < len(obj.material_slots) else None
+
+
+def plantilla_objeto(e):
+    """Un objeto del catálogo: la forma viene de Sculta (GLB, objetos3d.ts) y aquí se le ponen los colores, el
+    texto (en la lámina «zona_texto», que se borra), la luz y el movimiento."""
+    ruta = e.p.get("modelo")
+    if not ruta or not os.path.exists(ruta):
+        raise ErrorEscena("Falta la forma del objeto (no se pudo armar).")
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=ruta, merge_vertices=True)
+    nuevos = [o for o in bpy.data.objects if o not in antes]
+    zonas = [o for o in nuevos if o.type == "MESH" and o.name.startswith("zona_texto")]
+    cuerpo = [o for o in nuevos if o.type == "MESH" and o not in zonas]
+    if not cuerpo:
+        raise ErrorEscena("La forma del objeto llegó vacía.")
+    # Los colores y el estilo que eligió la persona, en lugar de los de Sculta.
+    principal = material("MatPrincipal", e.principal, e.estilo)
+    acento = material("MatAcento", e.acento, e.estilo)
+    for o in cuerpo:
+        for s in o.material_slots:
+            nombre = (s.material.name if s.material else "").lower()
+            s.material = acento if nombre.startswith("acento") else principal
+    # Todo cuelga de un vacío en el centro del objeto, que es el que se anima.
+    lo, hi = caja_mundo(cuerpo)
+    centro = (lo + hi) / 2
+    pivote = vacio("Objeto", (0, 0, 0))
+    for o in cuerpo + zonas:
+        m = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = m
+        o.location = o.location - centro
+    bpy.context.view_layer.update()
+    for o in cuerpo + zonas:
+        o.parent = pivote
+    tam = hi - lo
+    # El texto, sobre la lámina: del color de acento si se lee contra lo que tiene detrás; si no, blanco o negro.
+    texto = (e.p.get("texto") or "").strip()
+    if texto and zonas:
+        zlo, zhi = caja_mundo(zonas)
+        zc = (zlo + zhi) / 2
+        debajo = None
+        for o in cuerpo:
+            debajo = color_debajo(o, zc.x, zc.z, zlo.y - 1.0)
+            if debajo:
+                break
+        superficie, color = (e.principal, e.acento) if debajo == principal else (e.acento, e.principal)
+        if abs(luminancia(color) - luminancia(superficie)) < 0.2:
+            color = color_texto(superficie)
+        ancho_z, alto_z = zhi.x - zlo.x, zhi.z - zlo.z
+        t = e.texto(partir_lineas(texto, 14 if ancho_z / max(alto_z, 1e-6) > 2.5 else 10), color, e.estilo, extrusion=min(ancho_z, alto_z) * 0.04)
+        e.ajustar(t, ancho_z * 0.9, alto_z * 0.82)
+        bpy.context.view_layer.update()
+        # Pegado a la superficie (la lámina está justo delante): el fondo del relieve toca el objeto.
+        t.location = (zc.x, zhi.y - t.dimensions.z / 2, zc.z)
+        t.parent = pivote
+    for z in zonas:
+        bpy.data.objects.remove(z, do_unlink=True)
+    # Tamaño: que entre cómodo en el cuadro. Gira sobre sí mismo, así que el fondo también cuenta como ancho, y lo
+    # que está más cerca de la cámara se ve más grande: se deja aire.
+    ancho, alto = 6.0, 6.0 * e.ry / e.rx
+    f = min(ancho * 0.58 / max(tam.x, tam.y, 1e-6), alto * 0.62 / max(tam.z, 1e-6))
+    pivote.scale = (f, f, f)
+    medio_alto = tam.z * f / 2
+    d = e.distancia_para(ancho, alto, margen=1.0)
+    e.camara((0, -d, d * 0.12), objetivo=(0, 0, 0))
+    e.luces(escala=max(1.0, d / 10))
+    e.suelo_sombra(-medio_alto)
+    mov = e.p.get("movimiento") or "entra"
+    fin = e.total
+    esc = tuple(pivote.scale)
+    if mov == "rebota":
+        clave(pivote, "location", 1, (0, 0, alto * 0.8), "BOUNCE")
+        clave(pivote, "location", e.seg(1.2), (0, 0, 0), "BEZIER")
+        clave(pivote, "rotation_euler", e.seg(1.2), (0, 0, math.radians(-12)))
+        clave(pivote, "rotation_euler", fin, (0, 0, math.radians(12)))
+    elif mov == "gira":
+        clave(pivote, "rotation_euler", 1, (0, 0, math.radians(-30)))
+        clave(pivote, "rotation_euler", fin // 2, (0, 0, math.radians(30)))
+        clave(pivote, "rotation_euler", fin, (0, 0, math.radians(-12)))
+        clave(pivote, "location", 1, (0, 0, -0.06 * medio_alto))
+        clave(pivote, "location", fin // 2, (0, 0, 0.06 * medio_alto))
+        clave(pivote, "location", fin, (0, 0, -0.03 * medio_alto))
+    else:  # entra: de lejos dando la vuelta, y después gira despacio para lucirse
+        clave(pivote, "scale", 1, tuple(v * 0.02 for v in esc), "BACK")
+        clave(pivote, "scale", e.seg(0.9), esc)
+        clave(pivote, "rotation_euler", 1, (0, 0, math.radians(-200)), "BEZIER")
+        clave(pivote, "rotation_euler", e.seg(0.9), (0, 0, math.radians(-14)))
+        clave(pivote, "rotation_euler", fin, (0, 0, math.radians(14)))
+    e.acercar(0.95)
+
+
+PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje}
 
 
 def main():

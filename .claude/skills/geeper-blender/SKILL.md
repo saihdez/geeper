@@ -80,7 +80,10 @@ taza = cyl(40, 95) | shell(4, open_top=true) | add(_asa) | align_z0(0) | smooth(
 - En Blender: `bpy.ops.import_scene.gltf(filepath=..., merge_vertices=True)`, con escala 1 y el
   material como Principled BSDF. Los «duplicate verts» que quedan en `qa_check` son las costuras de
   la UV: son normales, no los unas.
-- Es GPL-3.0: sirve como herramienta del agente; **no** se empaqueta ni se llama desde la app.
+- Es GPL-3.0: la app lo usa como programa aparte (igual que Blender), nunca importado ni dentro del
+  instalador. La plantilla «Un objeto en 3D» ya lo hace (`src/lib/sculta.ts`, `src/lib/objetos3d.ts`,
+  `plantilla_objeto` en `py/blender/escena3d.py`): para sumar un objeto al catálogo, agrega su forma en
+  `objetos3d.ts`, su entrada en `OBJETOS_3D` y su miniatura (`scripts/previas-escenas3d.sh objeto-<id>`).
 
 El montaje del video final lo hace Geeper (Hyperframes), no el VSE de Blender: no armes ediciones
 en el secuenciador para entregar.

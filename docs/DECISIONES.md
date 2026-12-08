@@ -610,3 +610,24 @@ publicar sobre lo que mejor sirva». Detalle en `docs/PUBLICAR.md` §14 y `docs/
 - **`publicadaEn`:** la fecha de publicada era `actualizado`, que ahora cambia con cada lectura; se guarda
   aparte (y en filas viejas se fija con el `actualizado` de antes de la primera lectura).
 
+## 34. «Un objeto en 3D»: Sculta arma la forma y Blender hace el resto
+
+Pedido del dueño el 2026-12-08: usar Sculta (antes «Forma») desde la app, empezando por un catálogo.
+
+- **Sculta sólo modela; Blender sigue haciendo todo lo demás** (material, luz, movimiento, render, el `.blend`
+  editable). Sculta no anima ni tiene render de verdad, así que no reemplaza a Blender en ninguna plantilla.
+- **Catálogo antes que «descríbelo con palabras»:** 8 objetos fijos (`OBJETOS_3D`) escritos a mano en
+  `objetos3d.ts`. Salen bien siempre, al instante y sin la tarjeta. Que la IA escriba el código de Sculta a
+  partir de una descripción queda para después: usa la tarjeta para la IA y a veces hay que reintentar.
+- **GPL-3.0 como programa aparte, igual que Blender:** se baja la primera vez que hace falta del registro de
+  npm (`sculta-3d`, 1,6 MB, sin dependencias, SHA-256 fijado), a `<herramientas>/sculta/<versión>`, y se
+  corre como proceso hijo con el Node de Geeper. No es dependencia del `package.json` ni va en el instalador:
+  así Geeper sigue siendo Apache-2.0. Lo que sale (el GLB, el video) es de la persona.
+- **El texto lo escribe Blender, no Sculta:** la fuente de Sculta sólo tiene mayúsculas sin tildes. Sculta
+  marca el lugar con una lámina `zona_texto` y Blender pone ahí el texto con su fuente y la borra; el color
+  sale del acento o, si no se lee contra la superficie, blanco o negro.
+- **Colores por nombre de material:** las piezas `principal` y `acento` del GLB toman los colores y el
+  estilo (brillante, metal, mate) que eligió la persona.
+- **La vista previa con tus colores es la de Sculta** (plana, en menos de un segundo, sin la tarjeta); las
+  miniaturas del catálogo y el video de muestra son de Blender, hechos en el procesador.
+

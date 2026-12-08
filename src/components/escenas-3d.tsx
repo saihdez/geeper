@@ -4,9 +4,9 @@ import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedi
 import { EditarEnBlender } from "./editar-en-blender";
 import { Escuchar } from "./elegir-voz";
 import {
-  CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, PALETAS_3D,
+  CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
-  type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
+  type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 
 interface EstadoInstalacion { fase: string; progreso: number; detalle: string; disponible: boolean; mb: number | null }
@@ -149,6 +149,7 @@ interface Estado3d {
   voz: string;
   /** El personaje dice un texto (con una voz de Geeper) o una grabación que sube la persona. */
   modoVoz: "escribir" | "subir";
+  objeto: Objeto3d;
 }
 
 /** Segundos que tarda en decirse un texto (unas 14 letras por segundo). */
@@ -180,7 +181,56 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   dialogo: "",
   voz: "ef_dora",
   modoVoz: "escribir",
+  objeto: "taza",
 });
+
+/** Si el texto se usa: en «Un objeto en 3D», sólo los objetos que tienen dónde escribir. */
+const usaTexto = (e: Estado3d, campos: readonly string[]) =>
+  campos.includes("texto") && (e.plantilla !== "objeto" || OBJETOS_3D.find((o) => o.id === e.objeto)!.conTexto);
+
+/** Elegir el objeto, con su miniatura, y ver la forma con los colores elegidos (la arma Sculta al momento). */
+function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void }) {
+  // Mientras se arrastra el selector de color, la vista previa espera a que se quede quieto.
+  const [previa, setPrevia] = useState("");
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams({ objeto: e.objeto, principal: e.colores.principal, acento: e.colores.acento });
+    const t = setTimeout(() => { setFallo(false); setPrevia(`/api/escenas-3d/objeto?${q}`); }, 350);
+    return () => clearTimeout(t);
+  }, [e.objeto, e.colores.principal, e.colores.acento]);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">¿Qué objeto?</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        {OBJETOS_3D.map((o) => {
+          const sel = e.objeto === o.id;
+          return (
+            <button key={o.id} type="button" aria-pressed={sel} onClick={() => poner({ objeto: o.id })}
+              className={`overflow-hidden rounded-lg border text-left transition-colors ${sel ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/escenas-3d/previa/objeto-${o.id}`} alt="" className="aspect-square w-full bg-black/20 object-cover" loading="lazy" />
+              <span className="block p-2">
+                <span className="block text-sm font-medium">{o.titulo}</span>
+                <span className="block text-xs text-tenue lg:hidden">{o.texto}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="hidden text-xs text-tenue lg:block">{OBJETOS_3D.find((o) => o.id === e.objeto)!.texto}</p>
+      <div className="flex items-center gap-3">
+        {previa && !fallo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previa} alt={`Forma de ${OBJETOS_3D.find((o) => o.id === e.objeto)!.titulo.toLowerCase()} con tus colores`} onError={() => setFallo(true)}
+            className="h-28 w-28 rounded border border-borde bg-white object-contain" />
+        )}
+        <p className="text-xs text-tenue">
+          {fallo ? "No pude mostrar la vista previa ahora, pero puedes crearla igual." : "Así queda la forma con tus colores. En el video tendrá luz, brillo y movimiento."}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** «Descríbelo y lo armo»: el modelo local elige la plantilla y los ajustes; la persona los revisa abajo. */
 function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Estado3d> & { explicacion: string }) => void }) {
@@ -348,7 +398,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
       const { paleta: _p, modoVoz, ...pedido } = e;
       const conVozSubida = e.plantilla === "personaje" && modoVoz === "subir" && vozSubida;
       fd.set("pedido", JSON.stringify({
-        ...pedido, plantilla: e.plantilla, texto: info!.campos.includes("texto") ? e.texto : "", datos: info!.campos.includes("datos") ? cifras : [],
+        ...pedido, plantilla: e.plantilla, texto: usaTexto(e, info!.campos) ? e.texto : "", datos: info!.campos.includes("datos") ? cifras : [],
         dialogo: e.plantilla === "personaje" && !conVozSubida ? e.dialogo : "",
         // Un personaje es un video con voz: sin «imagen».
         salida: e.plantilla === "personaje" ? "video" : e.salida,
@@ -432,7 +482,8 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
               </p>
             </div>
           )}
-          {info.campos.includes("texto") && (
+          {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}
+          {usaTexto(e, info.campos) && (
             <label className="block space-y-1">
               <span className="text-sm">{info.etiquetaTexto ?? "Texto"}</span>
               <input className="campo w-full" maxLength={80} value={e.texto} onChange={(ev) => poner({ texto: ev.target.value })} placeholder={info.ejemploTexto ? `Ej.: ${info.ejemploTexto}` : ""} />
