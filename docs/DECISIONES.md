@@ -485,6 +485,13 @@ catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la p
   va en la fila de toda la tarjeta, con su candado y el aviso «Ya guardé…».
 - **Instala sólo lo que va por pip**, en su propio entorno (`<herramientas>/venvs/cli-anything`). Lo que va
   por npm, brew o `curl | bash` toca todo el equipo: se instala a mano.
+- **Sin Git (2026-12-08).** Geeper instala con el pip del entorno, no con `cli-hub install`: ése pasa
+  `git+https://github.com/…` a pip, que falla en un Windows sin Git. Geeper cambia esa dirección por el .zip
+  del repo (`archive/HEAD.zip#subdirectory=…`), que pip baja sin Git. Pedirle a la persona que instale Git
+  sería un paso técnico de más.
+- **LM Studio es un programa propio de Geeper** (`py/programas/lmstudio`, `cli-anything-lmstudio`): envuelve
+  el `lms` de LM Studio (listar, cargar, sacar de la memoria y bajar modelos, encender el servidor, preguntar).
+  CLI-Hub no tiene uno. Va en la fila de la tarjeta, como Ollama.
 - **Un programa que no está en el catálogo no lo crea Geeper.** La página da la instrucción para Claude
   Code (`/cli-anything:cli-anything <repo>` y el `pip install -e` en ese entorno). Lo que aparece en esa
   carpeta fuera del catálogo se lista como «Hecho con Claude».

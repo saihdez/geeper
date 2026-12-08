@@ -16,10 +16,10 @@ import { pedirJson } from "./llm-local";
 import { exe, SISTEMA } from "./plataforma";
 import { correr, type Registro } from "./proceso";
 import {
-  ArgsOrden, ComandoCli, instalablePorGeeper, limpiarPropuesta, NombrePrograma, PropuestaOrden, promptOrden, subcomandosDeAyuda,
+  ArgsOrden, argsPipSinGit, ComandoCli, instalablePorGeeper, limpiarPropuesta, NombrePrograma, PropuestaOrden, promptOrden, subcomandosDeAyuda,
   type ProgramaCatalogo,
 } from "./programas-texto";
-import { dirDatos, ESTUDIO, UV } from "./rutas";
+import { dirDatos, ESTUDIO, RAIZ_REPO, UV } from "./rutas";
 
 export const VENV_PROGRAMAS = process.env.GEEPER_CLI_HUB_VENV ?? path.join(ESTUDIO, "venvs", "cli-anything");
 const BIN = path.join(VENV_PROGRAMAS, SISTEMA === "windows" ? "Scripts" : "bin");
@@ -48,6 +48,25 @@ export function rutaComando(comando: string): string | null {
   return existsSync(r) ? r : null;
 }
 
+/** Programas que trae Geeper (en py/programas/<nombre>), aunque no estén en el catálogo de CLI-Hub. */
+const DE_GEEPER_PROPIOS: ProgramaCatalogo[] = [
+  {
+    name: "lmstudio",
+    display_name: "LM Studio",
+    description: "Modelos de IA de texto en esta computadora: ver, cargar, cambiar y bajar modelos, y hacerles preguntas.",
+    requires: "LM Studio instalado (lmstudio.ai) y abierto al menos una vez.",
+    homepage: "https://lmstudio.ai",
+    install_cmd: "pip install py/programas/lmstudio",
+    entry_point: "cli-anything-lmstudio",
+    category: "ai",
+    _source: "geeper",
+  },
+];
+const carpetaPropia = (nombre: string) => path.join(RAIZ_REPO, "py", "programas", NombrePrograma.parse(nombre));
+
+/** El catálogo de CLI-Hub más los programas de Geeper (si CLI-Hub tiene uno igual, manda el de Geeper). */
+const conPropios = (lista: ProgramaCatalogo[]) => [...DE_GEEPER_PROPIOS, ...lista.filter((p) => !DE_GEEPER_PROPIOS.some((g) => g.name === p.name))];
+
 let cache: { cuando: number; lista: ProgramaCatalogo[] } | null = null;
 
 /** El catálogo de CLI-Hub (se renueva cada 10 min; cli-hub guarda su propia copia por si no hay red). */
@@ -56,7 +75,7 @@ export async function catalogo(): Promise<ProgramaCatalogo[]> {
   let lista: ProgramaCatalogo[];
   try {
     const r = await correr(CLI_HUB, ["list", "--json", "--source", "all"], { env: entorno(), timeout: 60_000, signal: null });
-    lista = (JSON.parse(r.stdout) as ProgramaCatalogo[]).filter((p) => NombrePrograma.safeParse(p.name).success);
+    lista = conPropios((JSON.parse(r.stdout) as ProgramaCatalogo[]).filter((p) => NombrePrograma.safeParse(p.name).success));
   } catch (e) {
     // Sin red o cli-hub roto: el último catálogo que se leyó sirve; si nunca se leyó, el error sigue.
     if (!cache) throw e;
@@ -115,15 +134,37 @@ export async function prepararHub(log: Registro, signal?: AbortSignal): Promise<
   cache = null;
 }
 
-/** Instala el CLI de un programa con cli-hub (pip dentro del entorno). */
+/**
+ * Instala el CLI de un programa con el pip del entorno de CLI-Hub. No usa `cli-hub install`: ése pasa
+ * `git+https://…` a pip y falla donde no hay Git (Windows recién instalado). Geeper baja el .zip del
+ * repo en su lugar (argsPipSinGit). Los programas propios se instalan desde una copia en una carpeta
+ * temporal, porque la carpeta de la app puede ser de sólo lectura y pip escribe al construir.
+ */
 export async function instalarPrograma(nombre: string, log: Registro, signal?: AbortSignal): Promise<void> {
   if (!hubListo()) await prepararHub(log, signal);
   const p = await programa(nombre);
   if (!instalablePorGeeper(p)) throw new Error(`${p.display_name ?? p.name} no se instala con pip; instálalo a mano: ${p.install_cmd ?? ""}`);
-  const r = await correr(CLI_HUB, ["install", p.name], { log, signal, env: entorno(), timeout: 30 * 60_000, permitirFallo: true });
-  if (r.codigo !== 0 || !rutaComando(p.entry_point ?? "")) {
-    const falta = /git/i.test(r.stderr) && /not found|no se encuentra|No such file/i.test(r.stderr) ? " Falta Git en esta computadora." : "";
-    throw new Error(`No se instaló ${p.display_name ?? p.name}.${falta}\n${(r.stderr || r.stdout).trim().split("\n").slice(-8).join("\n")}`);
+  let temporal: string | null = null;
+  try {
+    let args: string[];
+    if (p._source === "geeper") {
+      temporal = await fs.mkdtemp(path.join(os.tmpdir(), `geeper-${p.name}-`));
+      const copia = path.join(temporal, p.name);
+      await fs.cp(carpetaPropia(p.name), copia, { recursive: true, filter: (f) => !/__pycache__|\.egg-info|[\\/]build$/.test(f) });
+      args = [copia];
+    } else {
+      args = argsPipSinGit(p.install_cmd ?? "");
+    }
+    const python = path.join(BIN, exe("python"));
+    const r = await correr(python, ["-m", "pip", "install", "--disable-pip-version-check", ...args], {
+      log, signal, env: entorno(), timeout: 30 * 60_000, permitirFallo: true,
+    });
+    if (r.codigo !== 0 || !rutaComando(p.entry_point ?? "")) {
+      const red = /ConnectionError|Max retries|getaddrinfo|Name or service not known|HTTP error 404/i.test(r.stderr) ? " No se pudo bajar: revisa la conexión a internet." : "";
+      throw new Error(`No se instaló ${p.display_name ?? p.name}.${red}\n${(r.stderr || r.stdout).trim().split("\n").slice(-8).join("\n")}`);
+    }
+  } finally {
+    if (temporal) await fs.rm(temporal, { recursive: true, force: true }).catch(() => {});
   }
 }
 
@@ -144,13 +185,15 @@ export async function ayudaPrograma(p: ProgramaCatalogo): Promise<string> {
   const partes = [raiz, ...(await Promise.all(subcomandos.map((s) => ayuda([s]))))];
 
   const guardada = path.join(AYUDAS, `${p.name}.md`);
-  let skill = await fs.readFile(guardada, "utf8").catch(() => "");
+  // Los propios traen su guía en la app (manda sobre una copia guardada vieja).
+  let skill = p._source === "geeper" ? await fs.readFile(path.join(carpetaPropia(p.name), "SKILL.md"), "utf8").catch(() => "") : "";
+  if (!skill) skill = await fs.readFile(guardada, "utf8").catch(() => "");
   // El catálogo no siempre trae `skill_md`: la carpeta de skills del repo sigue el nombre del comando.
   const rel = p.skill_md ?? `skills/${p.entry_point}/SKILL.md`;
   if (!skill && !/^https?:/.test(rel) && !rel.includes("..")) {
     skill = await fs.readFile(path.join(REPO_LOCAL, rel), "utf8").catch(() => "");
   }
-  if (!skill && p._source !== "local") {
+  if (!skill && p._source !== "local" && p._source !== "geeper") {
     const url = /^https:\/\//.test(rel) ? rel : `https://raw.githubusercontent.com/HKUDS/CLI-Anything/main/${rel}`;
     skill = await fetch(url, { signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
   }
