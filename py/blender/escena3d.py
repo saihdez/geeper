@@ -3,15 +3,17 @@
     blender -b --factory-startup --python escena3d.py -- pedido.json
 
 El pedido (lo escribe escenas3d.ts, ya validado) dice la plantilla, los textos, colores, imágenes,
-formato, duración y calidad. Todo se construye con código: sin modelos bajados de internet (la única
-descarga opcional es el HDRI de estudio CC0 de Poly Haven para los reflejos).
+formato, duración y calidad. Todo se construye con código; lo único bajado es CC0 de Poly Haven y ya
+viene en el pedido como rutas locales: el HDRI de estudio o el lugar elegido, la foto de fondo, la
+textura del pedestal (`superficie`) y los objetos a los lados del producto (`adornos`, glTF).
 
 Imprime «GEEPER_CUADRO n total» por cada cuadro guardado y «GEEPER_ERROR mensaje» si algo falla.
 Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py).
 
 Salidas: video (todos los cuadros) o imagen (un cuadro, `salida: "imagen"`), con el fondo de color, con
 una foto de fondo (`fondo_imagen`, a cubrir el cuadro: portadas y títulos sobre una escena) o
-transparente (`transparente: true`, PNG con alfa: elementos para poner encima de otro video).
+transparente (`transparente: true`, PNG con alfa: elementos para poner encima de otro video), o dentro
+de un lugar de Poly Haven (`hdri_visible: true`: el HDRI se ve detrás, desenfocado por la cámara).
 """
 import json
 import math
@@ -103,6 +105,36 @@ def material(nombre, color, estilo="brillante"):
         b.inputs["Roughness"].default_value = 0.22
         b.inputs["Coat Weight"].default_value = 0.5
         b.inputs["Coat Roughness"].default_value = 0.05
+    return m
+
+
+def material_textura(nombre, tex, escala=0.6):
+    """Una textura de Poly Haven (color, relieve y rugosidad) proyectada en caja: sirve en cualquier forma
+    sin depender de sus UV. `escala` es cuántas veces se repite por unidad de la escena."""
+    m = bpy.data.materials.new(nombre)
+    nt = m.node_tree
+    n = nt.nodes
+    b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
+    coord = n.new("ShaderNodeTexCoord")
+    mapeo = n.new("ShaderNodeMapping")
+    mapeo.inputs["Scale"].default_value = (escala, escala, escala)
+    nt.links.new(coord.outputs["Object"], mapeo.inputs["Vector"])
+
+    def imagen(ruta, color):
+        t = n.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(ruta, check_existing=True)
+        if not color:
+            t.image.colorspace_settings.name = "Non-Color"
+        t.projection = "BOX"
+        t.projection_blend = 0.25
+        nt.links.new(mapeo.outputs["Vector"], t.inputs["Vector"])
+        return t
+
+    nt.links.new(imagen(tex["color"], True).outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(imagen(tex["rugosidad"], False).outputs["Color"], b.inputs["Roughness"])
+    relieve = n.new("ShaderNodeNormalMap")
+    nt.links.new(imagen(tex["normal"], False).outputs["Color"], relieve.inputs["Color"])
+    nt.links.new(relieve.outputs["Normal"], b.inputs["Normal"])
     return m
 
 
@@ -205,6 +237,8 @@ class Escena:
         self.principal = c.get("principal") or "#f2aa4c"
         self.acento = c.get("acento") or "#ffffff"
         self.estilo = pedido.get("estilo") or "brillante"
+        # Lugar en 360° de Poly Haven: se ve detrás, con desenfoque de lente y sin sombras de pared.
+        self.lugar = bool(pedido.get("hdri_visible")) and bool(pedido.get("hdri")) and os.path.exists(pedido.get("hdri"))
         self.mundo()
 
     def seg(self, s):
@@ -263,7 +297,10 @@ class Escena:
             env = n.new("ShaderNodeTexEnvironment")
             env.image = bpy.data.images.load(hdri, check_existing=True)
             nt.links.new(env.outputs["Color"], luz.inputs["Color"])
-            luz.inputs["Strength"].default_value = 0.7
+            luz.inputs["Strength"].default_value = 1.0 if self.lugar else 0.7
+            if self.lugar:
+                # Un lugar de Poly Haven: la cámara lo ve tal cual detrás (camara() lo desenfoca).
+                nt.links.new(env.outputs["Color"], visto.inputs["Color"])
         else:
             luz.inputs["Color"].default_value = (0.75, 0.77, 0.8, 1)
             luz.inputs["Strength"].default_value = 0.45
@@ -300,6 +337,12 @@ class Escena:
         self.s.camera = o
         self.objetivo = vacio("Mira", objetivo)
         apuntar_a(o, self.objetivo)
+        if self.lugar:
+            # Como una foto de producto: lo de adelante nítido y el lugar desenfocado (además disimula
+            # que un HDRI de 4k visto de cerca no tiene tanto detalle).
+            d.dof.use_dof = True
+            d.dof.focus_object = self.objetivo
+            d.dof.aperture_fstop = 1.8
         self.cam = o
         return o
 
@@ -325,6 +368,8 @@ class Escena:
         return p
 
     def pared_sombra(self, y, tam=40):
+        if self.lugar:
+            return None  # en un lugar real no hay una pared detrás donde caiga la sombra
         bpy.ops.mesh.primitive_plane_add(size=tam, location=(0, y, 0), rotation=(math.radians(90), 0, 0))
         p = bpy.context.object
         p.name = "SombraPared"
@@ -618,11 +663,17 @@ def plantilla_producto(e):
     bev.width = 0.04
     bev.segments = 4
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
-    ped.data.materials.append(material("MatPedestal", e.principal, e.estilo))
+    tex = e.p.get("superficie")
+    if tex and all(os.path.exists(tex.get(k) or "") for k in ("color", "normal", "rugosidad")):
+        ped.data.materials.append(material_textura("MatPedestal", tex))
+    else:
+        ped.data.materials.append(material("MatPedestal", e.principal, e.estilo))
     bpy.ops.mesh.primitive_torus_add(major_radius=radio * 1.02, minor_radius=0.035, location=(0, 0, ped.location.z - 0.12))
     aro = bpy.context.object
     aro.data.materials.append(material("MatAro", e.acento, "metal"))
-    e.suelo_sombra(ped.location.z - 0.225)
+    suelo_z = ped.location.z - 0.225
+    e.suelo_sombra(suelo_z)
+    ancho_adornos = poner_adornos(e.p.get("adornos") or [], suelo_z, radio)
     centro_z = 0.0
     alto_total = alto_t + 0.9
     texto = (e.p.get("texto") or "").strip()
@@ -633,7 +684,7 @@ def plantilla_producto(e):
         t.location = (0, 0, alto_t / 2 + 0.25 + t.dimensions.y / 2)
         alto_total += t.dimensions.y + 0.3
         centro_z = t.dimensions.y / 2
-    d = e.distancia_para(max(2 * radio, ancho_t) * 1.15, alto_total * 1.1, margen=1.3)
+    d = e.distancia_para(max(2 * radio, ancho_t, ancho_adornos) * 1.15, alto_total * 1.1, margen=1.3)
     e.camara((0, -d, 0.25), objetivo=(0, 0, centro_z - 0.1))
     e.luces(centro=(0, 0, 0), escala=max(1.0, d / 10))
     fin = e.total
@@ -649,6 +700,42 @@ def plantilla_producto(e):
     clave(ped, "rotation_euler", 1, (0, 0, 0), "LINEAR")
     clave(ped, "rotation_euler", fin, (0, 0, math.radians(90)), "LINEAR")
     e.acercar(0.93)
+
+
+def poner_adornos(adornos, suelo_z, radio):
+    """Objetos de Poly Haven (glTF) uno a cada lado del pedestal, un poco detrás y apoyados en el suelo,
+    con la altura pedida. Devuelve el ancho que ocupa todo (para alejar la cámara); 0 si no hay."""
+    from mathutils import Vector
+
+    ancho = 0.0
+    for i, a in enumerate(adornos[:2]):
+        ruta = a.get("gltf")
+        if not ruta or not os.path.exists(ruta):
+            continue
+        antes = set(bpy.data.objects)
+        try:
+            bpy.ops.import_scene.gltf(filepath=ruta)
+        except Exception as ex:  # un objeto que no abre no tumba la escena
+            print(f"GEEPER_AVISO no pude abrir el objeto {os.path.basename(ruta)}: {ex}", flush=True)
+            continue
+        nuevos = [o for o in bpy.data.objects if o not in antes]
+        grupo = vacio(f"Adorno{i + 1}")
+        for o in nuevos:
+            if o.parent is None:
+                o.parent = grupo
+        bpy.context.view_layer.update()
+        puntos = [o.matrix_world @ Vector(c) for o in nuevos if o.type == "MESH" for c in o.bound_box]
+        if not puntos:
+            continue
+        xs, ys, zs = ([p[k] for p in puntos] for k in range(3))
+        f = float(a.get("alto") or 1.0) / max(1e-6, max(zs) - min(zs))
+        grupo.scale = (f, f, f)
+        w = max(max(xs) - min(xs), max(ys) - min(ys)) * f
+        lado = -1 if i == 0 else 1
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        grupo.location = (lado * (radio + w / 2 + 0.15) - cx * f, 0.5 - cy * f, suelo_z - min(zs) * f)
+        ancho = max(ancho, 2 * (radio + w + 0.15))
+    return ancho
 
 
 def plantilla_fondo(e):
