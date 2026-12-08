@@ -18,6 +18,20 @@ if (args.includes("--dry-run")) {
   process.exit(0);
 }
 
+if (String(ajustes.model_type || "").startsWith("ace_step")) {
+  // Música: un WAV de silencio de verdad (8 kHz, mono) del largo pedido; wgp.py no anuncia la ruta.
+  const segundos = Number(ajustes.duration_seconds) || 1;
+  const datos = Buffer.alloc(8000 * 2 * segundos);
+  const cab = Buffer.alloc(44);
+  cab.write("RIFF", 0); cab.writeUInt32LE(36 + datos.length, 4); cab.write("WAVE", 8); cab.write("fmt ", 12);
+  cab.writeUInt32LE(16, 16); cab.writeUInt16LE(1, 20); cab.writeUInt16LE(1, 22); cab.writeUInt32LE(8000, 24);
+  cab.writeUInt32LE(16000, 28); cab.writeUInt16LE(2, 32); cab.writeUInt16LE(16, 34); cab.write("data", 36); cab.writeUInt32LE(datos.length, 40);
+  fs.writeFileSync(path.join(out, `seed${ajustes.seed}_musica.wav`), Buffer.concat([cab, datos]));
+  console.log(`caption=${ajustes.alt_prompt} letra=${ajustes.prompt}`);
+  console.log("Queue completed: 1/1 tasks in 3s");
+  process.exit(0);
+}
+
 if (ajustes.prompt === "fail") {
   console.log("Loading Model Fake...");
   console.error('Traceback (most recent call last):\n  File "wgp.py", line 1\ntorch.OutOfMemoryError: CUDA out of memory.');

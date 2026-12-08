@@ -394,6 +394,7 @@ function tamanoCarpeta(dir: string): number {
 
 const MEDIOS = new Set([".mp4", ".mkv", ".mov", ".webm"]);
 const IMAGENES = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+const AUDIOS = new Set([".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac"]);
 
 /** Archivos de ese tipo en `dir`, del más viejo al más nuevo (Wan2GP no anuncia la ruta de las imágenes). */
 function archivosDe(dir: string, tipos: Set<string>): string[] {
@@ -555,7 +556,15 @@ export async function generarImagenes(op: OpcionesGenerar): Promise<string[]> {
   return (await correrWan2gp(op, "imagen")) as string[];
 }
 
-async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen", lote?: AjustesWan2gp[]): Promise<(string | null)[]> {
+/**
+ * Genera audio (modelos `audio_only` de Wan2GP, p. ej. ACE-Step para música) y devuelve la ruta del
+ * archivo. Wan2GP lo guarda en `--output-dir` sin anunciar la ruta: se toma el más nuevo de esta corrida.
+ */
+export async function generarAudio(op: OpcionesGenerar): Promise<string> {
+  return (await correrWan2gp(op, "audio"))[0]!;
+}
+
+async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "audio", lote?: AjustesWan2gp[]): Promise<(string | null)[]> {
   const { instalacion: i, ajustes, dirCorrida, signal } = op;
   const inicio = Date.now();
   const falta = faltaEnInstalacion(i);
@@ -611,6 +620,11 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen", lote?
             const imagenes = archivosDe(out, IMAGENES).filter((f) => statSync(f).mtimeMs >= inicio - 1000);
             if (!imagenes.length) return mal(new Error(`Wan2GP dijo que terminó pero no hay imágenes en ${out}.\n\n${colaLog(salida())}`));
             return ok(imagenes);
+          }
+          if (tipo === "audio") {
+            const audio = archivosDe(out, AUDIOS).filter((f) => statSync(f).mtimeMs >= inicio - 1000).at(-1);
+            if (!audio) return mal(new Error(`Wan2GP dijo que terminó pero no hay audio en ${out}.\n\n${colaLog(salida())}`));
+            return ok([audio]);
           }
           const ruta = r.ruta && existsSync(r.ruta) ? r.ruta : videoMasNuevo(out);
           if (!ruta) return mal(new Error(`Wan2GP dijo que terminó pero no hay video en ${out}.\n\n${colaLog(salida())}`));

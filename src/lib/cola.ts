@@ -37,6 +37,8 @@ export const TIPOS = {
   "efecto.generar": { motor: "mpt", usaGpu: true, nombre: "Crear efecto de sonido" },
   // Los sonidos listos que faltan, todos con una sola carga del modelo (GPU-05; worker/preparar-efectos.ts).
   "efectos.preparar": { motor: "mpt", usaGpu: true, nombre: "Preparar los sonidos listos" },
+  // Música a la medida con ACE-Step en Wan2GP (musica-ia.ts): toda la GPU, en la fila de MPT y Wan.
+  "musica.generar": { motor: "mpt", usaGpu: true, nombre: "Crear música para el video" },
   // Mismo motor que MPT: los dos usan toda la GPU y así nunca corren a la vez.
   "plano.generar": { motor: "mpt", usaGpu: true, nombre: "Animar escena" },
   // Avatares (Wan2GP): también toda la GPU, en la misma fila.
