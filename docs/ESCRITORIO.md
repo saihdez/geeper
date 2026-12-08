@@ -47,8 +47,11 @@ Node, sin ventana: `escritorio:probar` lo quita. Probado en WSLg el 2026-11-20: 
 las plantillas, arranca servidor y worker, todas las páginas sin errores y al cerrar no quedan procesos.
 
 Los instaladores de Windows y macOS se hacen en **GitHub Actions** (`.github/workflows/escritorio.yml`),
-en una máquina de cada sistema: a mano desde la pestaña *Actions* («Run workflow») o subiendo una
-etiqueta `v*` (entonces publica una release con el `.exe` y el `.dmg`).
+en una máquina de cada sistema: a mano desde la pestaña *Actions* («Run workflow»), en cada push a una
+rama `integracion/**` (los dos sistemas van a la release `integracion`, también con los nombres fijos
+`Geeper-instalar-win-x64.exe` y `Geeper-instalar-mac-arm64.dmg` que ofrece la web) o subiendo una
+etiqueta `v*` (entonces publica una release con el `.exe` y el `.dmg`). El repo es público: los minutos
+de Actions, también los de macOS, no cuestan.
 
 `scripts/escritorio/empaquetar.ts` hace: `next build` standalone (en `.next-escritorio`, para no pisar el
 `.next` del servidor que esté corriendo) → bundles con esbuild → `escritorio-app/` con un `node_modules`

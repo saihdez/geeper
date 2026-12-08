@@ -7,6 +7,7 @@ import type { EstadoGoogle } from "@/lib/invitaciones/google";
 import { TIPOS_INFO } from "@/lib/invitaciones/catalogo";
 import { TIPOS, type Tipo } from "@/lib/invitaciones/esquema";
 import { Aviso, pedir, postJson, useSondeo } from "./comun";
+import { enPc } from "@/lib/web";
 
 interface Datos {
   google: EstadoGoogle;
@@ -232,8 +233,7 @@ export function PanelFormularios({ alLlegar }: { alLlegar: () => void }) {
                 </p>
               )}
               <p>Conecta la cuenta de Google donde quieres que queden los formularios y sus respuestas.</p>
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- es una ruta de API que redirige a Google */}
-              <a className="boton boton-primario" href="/api/cuentas/conectar/formularios">Conectar con Google</a>
+              <a className="boton boton-primario" href={enPc("/api/cuentas/conectar/formularios")}>Conectar con Google</a>
             </div>
           )}
           {g?.conectado && (

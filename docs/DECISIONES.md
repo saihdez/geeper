@@ -702,3 +702,29 @@ Pedido del dueño el 2026-12-08: usar Sculta (antes «Forma») desde la app, emp
   estilo (brillante, metal, mate) que eligió la persona.
 - **La vista previa con tus colores es la de Sculta** (plana, en menos de un segundo, sin la tarjeta); las
   miniaturas del catálogo y el video de muestra son de Blender, hechos en el procesador.
+
+## 37. Geeper en la web: la interfaz en GitHub Pages y el motor en la PC
+
+Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con su PC) y va en GitHub Pages
+(gratis, sin cuentas nuevas). Detalle en `docs/WEB.md`.
+
+- **Sitio estático, no un servidor en la nube.** La interfaz ya pedía todo a `/api`, así que se exporta tal
+  cual. La nube no ve proyectos ni usa GPU: US$0.
+- **Una puerta aparte del motor (127.0.0.1:3301), no CORS en el motor.** El proxy de Next copia y corta en
+  10 MB los cuerpos que revisa, lo que rompería las subidas de video. Además, el proxy del motor queda
+  igual de cerrado.
+- **El service worker pasa los pedidos.** Así los `<img>`, los `<video>`, las descargas y los iframes de
+  Craft llegan al motor con la clave sin tocar cientos de llamadas. El primer pedido sale de la página,
+  porque Chrome exige un toque para el permiso de red local.
+- **Emparejar se aprueba en la PC.** La clave viaja en el fragmento y se guarda sólo su hash.
+- **Descartado por ahora:** varias personas con la misma web. Hace falta antes una forma de saber qué
+  motor es de quién, y explicar cómo instalarlo.
+- **2026-12-03: de GitHub Pages a Vercel, en `geeper.vercel.app`.** El dueño pidió la misma infraestructura
+  que Farol. Sólo la parte estática: Supabase y Railway no hacen falta porque la web no guarda nada ni corre
+  nada en la nube (US$0 extra, en el equipo de Vercel que ya existe). Ninguna otra página comparte el origen
+  de la web, que era el riesgo de `saihdez.github.io`. El instalador de Windows
+  sigue sin firma (decisión del dueño: Azure Trusted Signing costaría ~US$10/mes). No va bajo `dimerso.com`:
+  `geeper.dimerso.com` es el sitio legal registrado en las apps de las redes, y cualquier subdominio de
+  `dimerso.com` es el mismo «sitio» que la consola, Rumbo y Farol (sus cookies `SameSite=Lax` viajarían
+  en pedidos hechos desde la web de Geeper). `vercel.app` está en la lista de sufijos públicos, así que
+  `geeper.vercel.app` queda aislada como estaba `github.io`.

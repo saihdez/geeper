@@ -9,6 +9,7 @@ import { PanelSetup } from "./panel-setup";
 import { FORMAS } from "@/lib/glosario";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
+import { ruta } from "@/lib/web";
 
 interface Plantilla {
   slug: string;
@@ -115,7 +116,7 @@ export function FormNuevo() {
             {datos?.plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
           </select>
           <p className="mt-1 text-xs text-tenue">{datos?.plantillas.find((p) => p.slug === plantilla)?.datos.descripcion}</p>
-          <a href="/plantillas?nueva=1" className="mt-1 inline-block text-xs text-cyan-300 underline">¿Ninguno es tuyo? Crea uno con tu marca</a>
+          <a href={ruta("/plantillas?nueva=1")} className="mt-1 inline-block text-xs text-cyan-300 underline">¿Ninguno es tuyo? Crea uno con tu marca</a>
         </div>
       </div>
       {!!lib?.avatares.length && !importa && (

@@ -50,4 +50,6 @@ process.on("SIGHUP", apagar);
 
 lanzar("web", "36", ["exec", "next", "dev", "--hostname", "127.0.0.1", "--port", "3300"]);
 lanzar("worker", "35", ["exec", "tsx", "worker/index.ts"]);
+// La puerta para Geeper en la web (docs/WEB.md): sólo atiende a la web emparejada.
+lanzar("puerta", "33", ["exec", "tsx", "scripts/puerta-web.ts"]);
 console.log("Geeper: http://localhost:3300  (Ctrl+C para apagar web y worker)");

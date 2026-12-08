@@ -1,0 +1,67 @@
+/**
+ * Iconos del panel de la izquierda (barra.tsx): uno por sección de DESTINOS, dibujados a mano en 24×24 con
+ * trazo, para que se reconozcan también con el panel cerrado (sólo iconos).
+ */
+const TRAZOS: Record<string, React.ReactNode> = {
+  // Mis videos: una pantalla con «reproducir».
+  "/": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></>,
+  // Nuevo video: un más en un círculo.
+  "/nuevo": <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>,
+  // Clips: tijeras.
+  "/clips": <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></>,
+  // Avatares: una persona.
+  "/avatares": <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
+  // Workflows: pasos conectados.
+  "/workflows": <><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6" /></>,
+  // Escenas 3D: un cubo.
+  "/escenas-3d": <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,
+  // Trabajos: un reloj.
+  "/trabajos": <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  // Anuncios: un megáfono.
+  "/anuncios": <><path d="M3 10v4h4l6 4V6l-6 4z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" /></>,
+  // Invitaciones: un sobre.
+  "/invitaciones": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  // Juegos: un control.
+  "/juegos": <><path d="M7 7h10a5 5 0 0 1 0 10c-1.6 0-2.4-1-3-2h-4c-.6 1-1.4 2-3 2A5 5 0 0 1 7 7z" /><path d="M7 10v4M5 12h4M15.5 11h.01M17.5 13h.01" /></>,
+  // Estilos del canal: una paleta de pintor.
+  "/plantillas": <><path d="M12 3a9 9 0 1 0 0 18c.9 0 1.5-.6 1.5-1.4 0-.4-.2-.7-.4-1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8.2-9-8.2z" /><path d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01" /></>,
+  // Media: una foto.
+  "/media": <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></>,
+  // Programas: cuatro ventanas.
+  "/programas": <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
+  // Cómo les fue: barras que suben.
+  "/resultados": <><path d="M4 20h16" /><rect x="5" y="12" width="3" height="6" rx="1" /><rect x="10.5" y="8" width="3" height="10" rx="1" /><rect x="16" y="4" width="3" height="14" rx="1" /></>,
+  // Cuentas: compartir en redes.
+  "/cuentas": <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6" /></>,
+  // Sistema: controles deslizantes.
+  "/sistema": <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
+};
+
+/** Las rutas que tienen icono (la prueba comprueba que no falte ninguna sección). */
+export const RUTAS_CON_ICONO: ReadonlySet<string> = new Set(Object.keys(TRAZOS));
+
+export function Icono({ ruta, className = "h-5 w-5" }: { ruta: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} shrink-0 fill-none stroke-current`} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      {TRAZOS[ruta] ?? <circle cx="12" cy="12" r="3" />}
+    </svg>
+  );
+}
+
+/** Abrir o cerrar el panel: un panel con una flecha que apunta hacia donde se moverá. */
+export function IconoPanel({ abierto }: { abierto: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />
+      <path d={abierto ? "m15 10-2 2 2 2" : "m13 10 2 2-2 2"} />
+    </svg>
+  );
+}
+
+export function IconoMenu({ abierto }: { abierto: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 shrink-0 fill-none stroke-current" strokeWidth={2} strokeLinecap="round">
+      <path d={abierto ? "M6 6l12 12M18 6 6 18" : "M4 7h16M4 12h16M4 17h16"} />
+    </svg>
+  );
+}

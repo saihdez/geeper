@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AvisoPrivados } from "./aviso-privados";
 import { AppsRedes } from "./apps-redes";
 import { Aviso, Estado, fecha, pedir, useSondeo } from "./comun";
+import { enPc } from "@/lib/web";
 
 export interface RedInfo {
   id: string;
@@ -212,7 +213,7 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
         <div className="flex flex-wrap gap-2">
           {!editando && <button type="button" className="boton py-1" disabled={ocupado} onClick={() => setEditando(true)}>Renombrar</button>}
           {puedeConectar
-            ? <a className={`boton py-1 ${c.estado !== "conectada" ? "boton-primario" : ""}`} href={`/api/cuentas/conectar/${red.id}?cuenta=${encodeURIComponent(c.id)}`}>Reconectar</a>
+            ? <a className={`boton py-1 ${c.estado !== "conectada" ? "boton-primario" : ""}`} href={enPc(`/api/cuentas/conectar/${red.id}?cuenta=${encodeURIComponent(c.id)}`)}>Reconectar</a>
             : <button type="button" className="boton py-1" disabled>Reconectar</button>}
           {c.estado !== "desconectada" && <button type="button" className="boton boton-peligro py-1" disabled={ocupado} onClick={desconectarla}>Desconectar</button>}
         </div>
@@ -233,7 +234,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar }: {
         <span className="text-xs text-tenue">{red.formatos.join(" · ")}</span>
         {red.configurada && (
           puedeConectar
-            ? <a className="boton boton-primario ml-auto" href={`/api/cuentas/conectar/${red.id}`}>Conectar {red.nombre}</a>
+            ? <a className="boton boton-primario ml-auto" href={enPc(`/api/cuentas/conectar/${red.id}`)}>Conectar {red.nombre}</a>
             : <button type="button" className="boton boton-primario ml-auto" disabled title={vpn.detalle}>Conectar {red.nombre}</button>
         )}
       </div>

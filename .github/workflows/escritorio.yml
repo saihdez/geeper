@@ -2,9 +2,9 @@
 # máquina: Windows (.exe NSIS) y macOS Apple Silicon (.dmg). A mano desde la pestaña Actions, o al subir
 # una etiqueta v* (entonces también crea la release con los instaladores).
 #
-# Para gastar poco (repo privado: los minutos de macOS cuentan 10 veces): en las ramas de integración
-# sólo Windows (la PC del dueño); macOS en las etiquetas y a mano. Un push nuevo cancela el build que
-# estaba corriendo en la misma rama, y los cambios que sólo tocan documentación no arman nada.
+# El repo es público, así que los minutos de Actions (también los de macOS) no cuestan: las ramas de
+# integración arman Windows y macOS, y la web los ofrece para descargar. Un push nuevo cancela el build
+# que estaba corriendo en la misma rama, y los cambios que sólo tocan documentación no arman nada.
 name: Escritorio
 
 on:
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && fromJSON('["windows-2022"]') || fromJSON('["windows-2022","macos-15"]') }}
+        os: ["windows-2022", "macos-15"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -50,7 +50,7 @@ jobs:
       - run: pnpm exec vitest run tests/escritorio-carcasa.test.ts tests/escritorio-actualizar.test.ts tests/escritorio-armado.test.ts tests/escritorio-vigia.test.ts tests/escritorio-probar-app.test.ts tests/ci-escritorio.test.ts
       # Versión y canal de actualizaciones (escritorio/actualizar.ts): cada build de integración lleva una
       # versión mayor que la anterior y la dirección de la release «integracion»; una etiqueta v1.2.3 lleva
-      # su versión y la última release publicada. Así la app instalada se actualiza sola. A mano: sin canal.
+      # su versión y la última release publicada. Así la app instalada se actualiza sola. A mano en otra rama: sin canal.
       - name: Versión y canal de actualizaciones
         shell: bash
         run: |
@@ -59,26 +59,28 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "GEEPER_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
             canal="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
-          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          elif [[ "$GITHUB_REF" == refs/heads/integracion/* ]]; then
             echo "GEEPER_VERSION=0.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
             canal="https://github.com/$GITHUB_REPOSITORY/releases/download/integracion"
           fi
           if [[ "$RUNNER_OS" == Windows && -n "$canal" ]]; then echo "GEEPER_ACTUALIZACIONES=$canal" >> "$GITHUB_ENV"; fi
       - run: pnpm escritorio:empaquetar
-      # Ramas de integración: el instalador pasa al job «integracion» (abajo), que es el que escribe la release.
+      # Ramas de integración (por push o con «Run workflow» sobre la rama): el instalador pasa al job
+      # «integracion» (abajo), que es el que escribe la release.
       # Este job corre pnpm install y el empaquetado con el token sólo de lectura.
-      - if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+      - if: startsWith(github.ref, 'refs/heads/integracion/')
         uses: actions/upload-artifact@v4
         with:
-          name: integracion-${{ github.run_id }}
+          name: integracion-${{ github.run_id }}-${{ matrix.os }}
           path: |
             dist-escritorio/*.exe
+            dist-escritorio/*.dmg
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
-      - if: "!(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))"
+      - if: "!(startsWith(github.ref, 'refs/heads/integracion/'))"
         uses: actions/upload-artifact@v4
         with:
           name: geeper-${{ matrix.os }}
@@ -98,8 +100,9 @@ jobs:
   # cada build). Las releases no cuentan en el espacio de artefactos (500 MB en la cuenta gratis, se
   # llenaba con dos instaladores): el artefacto de paso se borra apenas se publica. Así lo baja la
   # instalación de la PC del dueño.
+  # Publica lo que se haya armado: si un sistema falla (o GitHub no tiene una Mac libre), el otro igual sale.
   integracion:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/integracion/') }}
     needs: instalador
     runs-on: ubuntu-latest
     permissions:
@@ -108,7 +111,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: integracion-${{ github.run_id }}
+          pattern: integracion-${{ github.run_id }}-*
+          merge-multiple: true
           path: dist-escritorio
       - uses: softprops/action-gh-release@v2
         with:
@@ -119,6 +123,7 @@ jobs:
           body: "Commit ${{ github.sha }} de ${{ github.ref_name }}. Se reemplaza en cada build; la app instalada se actualiza sola desde aquí."
           files: |
             dist-escritorio/*.exe
+            dist-escritorio/*.dmg
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
       # Cada build tiene otro nombre (lleva su versión): se borran los instaladores viejos (~300 MB cada uno).
@@ -127,10 +132,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          nuevo=$(basename dist-escritorio/*.exe)
-          gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
-            | grep '\.exe$' | grep -vxF "$nuevo" \
-            | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
+          # Sólo los del sistema que se armó ahora: si la Mac falló, el .dmg anterior se queda.
+          for ext in exe dmg; do
+            nuevo=$(cd dist-escritorio && ls *."$ext" 2>/dev/null) || continue
+            gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
+              | grep "\.$ext\$" | grep -vxF "$nuevo" | grep -v '^Geeper-instalar-' \
+              | while read -r viejo; do gh release delete-asset integracion "$viejo" -R "${{ github.repository }}" -y; done
+          done
+      # La misma copia con un nombre fijo: es el botón «Descargar Geeper» de la web (src/lib/web.ts).
+      - name: Instalador con nombre fijo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fijos=()
+          for f in dist-escritorio/*.exe; do [ -e "$f" ] && cp "$f" Geeper-instalar-win-x64.exe && fijos+=(Geeper-instalar-win-x64.exe); done
+          for f in dist-escritorio/*.dmg; do [ -e "$f" ] && cp "$f" Geeper-instalar-mac-arm64.dmg && fijos+=(Geeper-instalar-mac-arm64.dmg); done
+          [ ${#fijos[@]} -gt 0 ] || { echo "No se armó ningún instalador"; exit 1; }
+          gh release upload integracion "${fijos[@]}" --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
         if: always()
         env:
