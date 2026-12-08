@@ -101,7 +101,7 @@ export function FormNuevo() {
       <div className="grid gap-4 sm:grid-cols-2">
         <fieldset>
           <legend className="etiqueta">Forma del video</legend>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {(["9:16", "16:9", "1:1"] as const).map((f) => (
               <label key={f} className="opcion">
                 <input type="radio" name="formato" value={f} checked={formato === f} onChange={() => setFormato(f)} className="sr-only" />
