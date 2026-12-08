@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { ajustarFoto, dirInvitacion, quitarFondo, usarEfectoPropio, usarPropuesta } from "@/lib/invitaciones/construir";
+import { ajustarFoto, dirInvitacion, quitarFondo, usarEfectoPropio, usarFotoLugar, usarPropuesta } from "@/lib/invitaciones/construir";
 import { Movimiento } from "@/lib/invitaciones/esquema";
 import { descartarPropuestas, leerPropuestas } from "@/lib/invitaciones/imagenes";
 import { pedirImagen, PedidoImagen, trabajosDe } from "@/lib/invitaciones/trabajos";
+import { FOTO_PH } from "@/lib/polyhaven-catalogo";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -31,20 +32,26 @@ export async function POST(req: Request, ctx: Ctx) {
 }
 
 /**
- * Usa una propuesta: `{ archivo }` (foto-…, fondo-… o qr-…). `{ quitar: "fondo" }` vuelve al fondo dibujado. Con `ajustes` (sólo fotos), la usa ajustada; con
+ * Usa una propuesta: `{ archivo }` (foto-…, fondo-… o qr-…). `{ fotoLugar: "<lugar>/<foto>" }` pone de fondo una foto
+ * real de Poly Haven. `{ quitar: "fondo" }` vuelve al fondo dibujado. Con `ajustes` (sólo fotos), la usa ajustada; con
  * `ajustes` y sin `archivo`, vuelve a ajustar la foto que ya tiene la invitación.
  */
 export async function PUT(req: Request, ctx: Ctx) {
   return manejar(async () => {
     const { slug } = await ctx.params;
-    const { archivo, ajustes, quitar, efecto } = z.object({
+    const { archivo, ajustes, quitar, efecto, fotoLugar } = z.object({
       archivo: z.string().optional(),
+      fotoLugar: z.string().regex(FOTO_PH).optional(),
       ajustes: z.unknown().optional(),
       quitar: z.literal("fondo").optional(),
       efecto: z.object({ archivos: z.array(z.string()).min(1).max(6), descripcion: z.string().trim().max(300), movimiento: Movimiento }).optional(),
     }).parse(await req.json());
     if (efecto) {
       const { inv, avisos } = await usarEfectoPropio(slug, efecto);
+      return json({ invitacion: inv, avisos });
+    }
+    if (fotoLugar) {
+      const { inv, avisos } = await usarFotoLugar(slug, fotoLugar);
       return json({ invitacion: inv, avisos });
     }
     if (quitar) {

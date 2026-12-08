@@ -14,6 +14,8 @@ import path from "node:path";
 import { z } from "zod";
 import { describirAsset, guardarProyecto, registrarAssetsEnDb } from "./almacen";
 import { asegurarHdri, binBlender, entornoBlender, HDRI, versionBlender } from "./blender";
+import { asegurarFoto, asegurarLugar, asegurarModelo, asegurarTextura, type ArchivosTextura } from "./polyhaven";
+import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-catalogo";
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
@@ -56,9 +58,18 @@ export const Pedido3d = z.object({
   unidad: z.string().max(12).default(""),
   /** Video o una imagen fija. */
   salida: z.enum(ids(SALIDAS_3D)).default("video"),
-  /** Detrás: el color, una foto (`archivo_fondo` en `entradas/`) o transparente. */
+  /**
+   * Detrás: el color, una foto (`archivo_fondo` en `entradas/`, o `foto_lugar`: «<lugar>/<foto>» de Poly
+   * Haven), un lugar de Poly Haven o transparente.
+   */
   fondo_salida: z.enum(ids(FONDOS_SALIDA_3D)).default("color"),
   archivo_fondo: z.string().regex(/^[\w.-]+$/).nullable().default(null),
+  foto_lugar: z.string().regex(FOTO_PH).nullable().default(null),
+  /** «Tu producto»: de qué es el pedestal y qué objetos de Poly Haven van a los lados. */
+  superficie: z.enum(ids(SUPERFICIES_3D)).default("color"),
+  adornos: z.enum(ids(ADORNOS_3D)).default("ninguno"),
+  /** Con `fondo_salida: "lugar"`: el id del HDRI de Poly Haven (se ve detrás y da la luz). */
+  lugar: z.string().regex(ID_POLYHAVEN).nullable().default(null),
   /** Personaje que habla: cuál, qué dice y con qué voz de Kokoro (o una grabación subida, `archivo_voz`). */
   personaje: z.enum(ids(PERSONAJES_3D)).default("bolita"),
   dialogo: z.string().max(MAX_DIALOGO).default(""),
@@ -142,7 +153,8 @@ export function faltaEnPedido(p: Pedido3d): string | null {
   }
   if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
   if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
-  if (p.fondo_salida === "foto" && !p.archivo_fondo) return "Sube la foto de fondo (o elige otro fondo).";
+  if (p.fondo_salida === "foto" && !p.archivo_fondo && !p.foto_lugar) return "Sube la foto de fondo o elige una de un lugar real (o elige otro fondo).";
+  if (p.fondo_salida === "lugar" && !p.lugar) return "Elige el lugar (o elige otro fondo).";
   if (p.archivo_fondo && !/\.(png|jpe?g|webp)$/i.test(p.archivo_fondo)) return "La foto de fondo tiene que ser PNG, JPG o WebP.";
   return null;
 }
@@ -226,8 +238,50 @@ export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: st
   return c;
 }
 
+/** Lo de Poly Haven que usa una escena, ya bajado (rutas en este equipo). */
+export interface RecursosPh3d {
+  foto?: string;
+  superficie?: ArchivosTextura;
+  adornos?: { gltf: string; alto: number }[];
+}
+
+/** Qué recursos de Poly Haven (fuera del lugar) pide la escena: ids de la foto, la textura y los modelos (función pura). */
+export function recursosPhDe(p: Pedido3d): { foto: string | null; textura: string | null; modelos: { ph: string; alto: number }[] } {
+  const producto = p.plantilla === "producto";
+  return {
+    foto: p.fondo_salida === "foto" && !p.archivo_fondo ? p.foto_lugar : null,
+    textura: producto ? (SUPERFICIES_3D.find((x) => x.id === p.superficie)?.ph ?? null) : null,
+    modelos: producto ? [...(ADORNOS_3D.find((x) => x.id === p.adornos)?.modelos ?? [])] : [],
+  };
+}
+
+/** Baja (si faltan) la foto, la textura y los modelos de Poly Haven de la escena. */
+async function prepararPh(p: Pedido3d, op: { log: Registro; signal?: AbortSignal }): Promise<RecursosPh3d> {
+  const r = recursosPhDe(p);
+  const ph: RecursosPh3d = {};
+  if (r.foto) ph.foto = await asegurarFoto(r.foto, op);
+  if (r.textura) ph.superficie = await asegurarTextura(r.textura, op);
+  if (r.modelos.length) {
+    ph.adornos = [];
+    for (const m of r.modelos) ph.adornos.push({ gltf: await asegurarModelo(m.ph, op), alto: m.alto });
+  }
+  return ph;
+}
+
+/** Lo que se usó de Poly Haven, para la licencia del asset (función pura). */
+export function creditoPh(p: Pedido3d): string | null {
+  const r = recursosPhDe(p);
+  const partes = [
+    ...(p.fondo_salida === "lugar" && p.lugar ? [`lugar «${p.lugar}»`] : []),
+    ...(r.foto ? [`foto «${r.foto}»`] : []),
+    ...(r.textura ? [`textura «${r.textura}»`] : []),
+    ...r.modelos.map((m) => `modelo «${m.ph}»`),
+  ];
+  return partes.length ? `${partes.join(", ")} de Poly Haven (CC0)` : null;
+}
+
 /** El JSON que lee py/blender/escena3d.py (función pura). */
-export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number }; modelo?: string }) {
+export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number }; ph?: RecursosPh3d; modelo?: string }) {
   const entrada = p.archivo ? path.join(op.dir, "entradas", p.archivo) : null;
   return {
     plantilla: p.plantilla,
@@ -248,12 +302,17 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     unidad: p.unidad,
     salida: p.salida,
     transparente: p.fondo_salida === "transparente",
-    fondo_imagen: p.fondo_salida === "foto" && p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : null,
+    fondo_imagen: p.fondo_salida !== "foto" ? null : p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : (op.ph?.foto ?? null),
+    // «Tu producto»: textura del pedestal y objetos a los lados (de Poly Haven, ya bajados).
+    superficie: p.plantilla === "producto" ? (op.ph?.superficie ?? null) : null,
+    adornos: p.plantilla === "producto" ? (op.ph?.adornos ?? []) : [],
     personaje: p.personaje,
     // «Un objeto en 3D»: el GLB que armó Sculta.
     objeto: p.objeto,
     modelo: op.modelo ?? null,
     hdri: op.hdri,
+    // El lugar se ve detrás (y la cámara lo desenfoca); si no, el HDRI sólo da la luz.
+    hdri_visible: p.fondo_salida === "lugar" && !!op.hdri,
     cuadros: op.cuadros,
     // El .blend editable de «Abrir en Blender» (blender-editar.ts).
     guardar_blend: path.join(op.dir, "escena.blend"),
@@ -299,8 +358,9 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
       return hecha;
     }
-    avanzar("Preparando la luz de estudio", 0.01);
-    const hdri = await asegurarHdri(ctx.log);
+    const lugar = c.pedido.fondo_salida === "lugar" ? c.pedido.lugar : null;
+    avanzar(lugar ? "Bajando el lugar de Poly Haven" : "Preparando la luz de estudio", 0.01);
+    const hdri = lugar ? await asegurarLugar(lugar, { log: ctx.log, signal: ctx.signal }) : await asegurarHdri(ctx.log);
     // Al retomar, los cuadros ya dibujados se quedan (Blender salta esos); el último puede haber quedado a
     // medio escribir cuando se cortó, así que ése se dibuja otra vez.
     const retomar = !!op.reanudar && (await cuadrosDibujados(id)) > 0;
@@ -318,11 +378,14 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       avanzar("Armando la forma del objeto", 0.01);
       modelo = await armarObjeto(c.pedido.objeto, c.pedido.colores, path.join(dir, "entradas"), { log: ctx.log, signal: ctx.signal });
     }
+    const pidePh = recursosPhDe(c.pedido);
+    if (pidePh.foto || pidePh.textura || pidePh.modelos.length) avanzar("Bajando lo de Poly Haven", 0.015);
+    const ph = await prepararPh(c.pedido, { log: ctx.log, signal: ctx.signal });
     const archivoPedido = path.join(dir, "blender.json");
     // GEEPER_BLENDER_DISPOSITIVO=cpu y GEEPER_BLENDER_ESCALA (por ciento): pruebas sin tarjeta de video.
     const dispositivoPedido = process.env.GEEPER_BLENDER_DISPOSITIVO === "cpu" ? "cpu" : "gpu";
     const escala = Number(process.env.GEEPER_BLENDER_ESCALA) || undefined;
-    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz, modelo }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
+    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz, ph, modelo }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
     avanzar("Esperando la tarjeta de video", 0.02);
     const candado = await tomarGpu(`escena 3D ${id}`, { esperar: true, signal: ctx.signal, alEsperar: (q) => avanzar(`Esperando la tarjeta de video (la usa ${q})`, 0.02) });
     let dispositivo = "";
@@ -458,7 +521,7 @@ export async function usarEscena3d(corrida: string, proyectoId: string, escena: 
     id: assetId,
     tipo: esImagen ? "imagen" : "video",
     source: "archivo",
-    licencia: `Hecho en esta PC con Blender (plantilla de Geeper «${INFO_PLANTILLAS[c.pedido.plantilla].nombre}»)${c.pedido.plantilla === "objeto" ? `; forma armada con Sculta (${LICENCIA_SCULTA}; lo que sale es tuyo)` : ""}; luz de estudio ${HDRI.licencia}. Las fotos o logos que subiste son tuyos.`,
+    licencia: `Hecho en esta PC con Blender (plantilla de Geeper «${INFO_PLANTILLAS[c.pedido.plantilla].nombre}»)${c.pedido.plantilla === "objeto" ? `; forma armada con Sculta (${LICENCIA_SCULTA}; lo que sale es tuyo)` : ""}; ${c.pedido.fondo_salida === "lugar" && c.pedido.lugar ? "" : `luz de estudio ${HDRI.licencia}; `}${creditoPh(c.pedido) ?? ""}. Las fotos o logos que subiste son tuyos.`.replace("; .", "."),
     regenerar: { escena3d: c.id, blend: `escenas-3d/${c.id}/escena.blend` },
   });
   const { p } = await versionDeProyecto(proyectoId);

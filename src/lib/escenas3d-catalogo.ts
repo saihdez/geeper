@@ -6,7 +6,7 @@
 export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja"] as const;
 export type Plantilla3d = (typeof PLANTILLAS_3D)[number];
 
-export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "objeto";
+export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto";
 
 export interface InfoPlantilla3d {
   id: Plantilla3d;
@@ -44,7 +44,7 @@ export const INFO_PLANTILLAS: Record<Plantilla3d, InfoPlantilla3d> = {
   },
   producto: {
     id: "producto", nombre: "Tu producto en un pedestal", para: "La foto de tu producto flota sobre un pedestal que gira, con su precio arriba.",
-    campos: ["imagen", "texto", "estilo"], obligatorios: ["imagen"], colores: { principal: "Color del pedestal", acento: "Color del precio y del aro" },
+    campos: ["imagen", "texto", "estilo", "superficie", "adornos"], obligatorios: ["imagen"], colores: { principal: "Color del pedestal", acento: "Color del precio y del aro" },
     ejemploTexto: "$19.99", etiquetaTexto: "Precio o frase corta (opcional)",
   },
   objeto: {
@@ -123,10 +123,14 @@ export const SALIDAS_3D = [
 ] as const;
 export type Salida3d = (typeof SALIDAS_3D)[number]["id"];
 
-/** Detrás de la escena: el color elegido, una foto tuya o nada (para ponerla encima de otro video). */
+/**
+ * Detrás de la escena: el color elegido, una foto tuya, un lugar en 360° de Poly Haven (polyhaven-catalogo.ts)
+ * o nada (para ponerla encima de otro video).
+ */
 export const FONDOS_SALIDA_3D = [
   { id: "color", titulo: "Color", texto: "Los colores que elegiste." },
-  { id: "foto", titulo: "Una foto tuya", texto: "Lo 3D aparece delante de tu foto." },
+  { id: "foto", titulo: "Una foto", texto: "Lo 3D aparece delante de una foto tuya o de un lugar real." },
+  { id: "lugar", titulo: "Un lugar real", texto: "Dentro de un lugar de verdad, con su luz y el fondo desenfocado." },
   { id: "transparente", titulo: "Transparente", texto: "Sin fondo: para ponerlo encima de otro video o imagen." },
 ] as const;
 export type FondoSalida3d = (typeof FONDOS_SALIDA_3D)[number]["id"];

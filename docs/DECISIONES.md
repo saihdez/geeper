@@ -610,7 +610,42 @@ publicar sobre lo que mejor sirva». Detalle en `docs/PUBLICAR.md` §14 y `docs/
 - **`publicadaEn`:** la fecha de publicada era `actualizado`, que ahora cambia con cada lectura; se guarda
   aparte (y en filas viejas se fija con el `actualizado` de antes de la primera lectura).
 
-## 34. «Un objeto en 3D»: Sculta arma la forma y Blender hace el resto
+## 34. Poly Haven: lugares, fotos, texturas y modelos reales
+
+El dueño pidió (2026-12-07) usar todo lo que sirva de polyhaven.com (1.001 HDRI, 875 texturas, 522 modelos,
+todo CC0). Su API es gratis también para uso comercial y sin clave; pide un User-Agent propio («Geeper
+(estudio de video de Dimerso)») y que la interfaz diga de dónde viene lo que muestra. Su sitio web prohíbe
+leerlo con programas: sólo se usa la API y `dl.polyhaven.org`.
+
+- **Base (`src/lib/polyhaven.ts`):** catálogo por tipo guardado en `<datos>/polyhaven/`, renovado cada
+  semana y usado viejo si no hay internet; descargas sólo desde los dominios de Poly Haven, verificadas por
+  md5, escritas a un temporal y renombradas. Nada viaja dentro del instalador: se baja al elegirlo.
+- **Primera aplicación: «Un lugar real» en «¿Qué va detrás?» de Escenas 3D.** Siete grupos (estudio,
+  adentro, ciudad, naturaleza, atardecer, noche, sólo cielo), los 36 más bajados de cada uno con su
+  miniatura. El HDRI se baja en 4k (~25 MB) y hace dos cosas: se ve detrás y da la luz (fuerza 1,0 en vez de
+  0,7). La cámara desenfoca el fondo (f/1,8 enfocado en lo que mira), como una foto de producto, y así 4k
+  alcanza; 8k pesa ~100 MB por lugar. Las sombras de pared no se dibujan en un lugar real.
+- **Fotos reales (los 208 lugares con backplates):** `ElegirFoto` elige lugar y foto con las miniaturas del
+  CDN de Poly Haven. En las invitaciones, «🌲 Fondo realista» ofrece primero «📷 Foto de un lugar real»: la
+  foto (`jpg_plain`, ~12 MB, sin retoque de color) se baja una vez, se recorta al centro a 9:16 y queda
+  como `fondo.webp` de 1080 px, sin usar la GPU; «Dibujado con IA» sigue al lado. En Escenas 3D, «Una foto»
+  puede ser tuya o de un lugar real (`foto_lugar`); la subida manda si están las dos.
+- **Texturas en el pedestal de «Tu producto» (`superficie`):** lista corta y curada (madera, madera clara,
+  piedra clara, mármol oscuro, concreto, terrazo, cuero) en 1k jpg: color, relieve OpenGL y rugosidad,
+  proyectadas en caja (no dependen de las UV). No hay un mármol blanco sin baldosas en Poly Haven: los
+  nombres dicen lo que se ve.
+- **Objetos a los lados del producto (`adornos`):** parejas de modelos glTF de 1k (plantas, florero y
+  libros, frutas, elegante), uno a cada lado, apoyados en el suelo y escalados a una altura fija. Se
+  descartó `brass_candleholders` (son tres piezas separadas que ensanchan el cuadro). Un modelo que no
+  abre se salta con un aviso, no tumba la escena.
+- **`/files/<id>` también se guarda una semana** (`<datos>/polyhaven/files/`): la lista de fotos y los
+  archivos de texturas y modelos salen de ahí, y sin internet sirve lo guardado. Las rutas que trae un
+  .gltf se validan (nada de `..` ni rutas absolutas) y el .gltf se escribe al final: si está, está todo.
+- **Fuera por ahora:** el editor de videos 2D no tiene dónde poner un fondo por escena (sus imágenes
+  salen de crear el proyecto); «Todo en 3D» arma sus escenas con el director y no elige objetos. Ahí se
+  sumaría la misma base cuando esas partes lo pidan.
+
+## 35. «Un objeto en 3D»: Sculta arma la forma y Blender hace el resto
 
 Pedido del dueño el 2026-12-08: usar Sculta (antes «Forma») desde la app, empezando por un catálogo.
 

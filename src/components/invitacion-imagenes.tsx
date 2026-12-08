@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { MOVIMIENTOS, type Invitacion, type Movimiento } from "@/lib/invitaciones/esquema";
 import { movimientoDe, NOMBRES_MOVIMIENTO } from "@/lib/invitaciones/efecto-sobre";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { ElegirFoto } from "./elegir-foto";
 
 interface TrabajoImagen {
   id: string;
@@ -337,10 +338,15 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
   );
 }
 
-/** Fondo realista de toda la página (Z-Image, vertical): reemplaza las siluetas dibujadas. */
+/**
+ * Fondo realista de toda la página: reemplaza las siluetas dibujadas. Una foto real de Poly Haven (al
+ * momento, sin la tarjeta) o una imagen dibujada con IA (Z-Image, vertical).
+ */
 export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (avisos: string[]) => void }) {
   const { datos, enCurso, recargar } = useImagenes(inv.slug);
   const [descripcion, setDescripcion] = useState("");
+  const [modo, setModo] = useState<"foto" | "ia">("foto");
+  const [foto, setFoto] = useState<string | null>(null);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
   const [ocupado, setOcupado] = useState(false);
@@ -362,7 +368,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
     }
   }
 
-  async function poner(cuerpo: { archivo: string } | { quitar: "fondo" }) {
+  async function poner(cuerpo: { archivo: string } | { quitar: "fondo" } | { fotoLugar: string }) {
     setOcupado(true);
     setFalla(null);
     try {
@@ -377,12 +383,30 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
 
   return (
     <section id="fondo-ia" className="tarjeta space-y-3 p-4">
-      <h2 className="font-medium">🌲 Fondo realista con IA</h2>
+      <h2 className="font-medium">🌲 Fondo realista</h2>
       <p className="text-sm text-tenue">
-        Cambia los dibujos del fondo por una imagen como de película (un bosque de verdad, un salón, el mar…). Se mueve despacio con
-        bruma y profundidad al bajar. Geeper dibuja 4 opciones verticales en 1 a 3 minutos.
+        Cambia los dibujos del fondo por una imagen de verdad (un bosque, un salón, el mar…). Se mueve despacio con bruma y
+        profundidad al bajar.
       </p>
-      {trabajo ? <Progreso t={trabajo} /> : (
+      <div className="flex flex-wrap gap-1" role="group" aria-label="De dónde sale el fondo">
+        {([["foto", "📷 Foto de un lugar real"], ["ia", "✨ Dibujado con IA"]] as const).map(([id, titulo]) => (
+          <button key={id} type="button" aria-pressed={modo === id} onClick={() => setModo(id)}
+            className={`rounded-full border px-3 py-1 text-sm ${modo === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
+            {titulo}
+          </button>
+        ))}
+      </div>
+      {modo === "foto" && (
+        <div className="space-y-2">
+          <p className="text-xs text-tenue">Fotos de lugares de verdad, listas al momento y sin usar la tarjeta de video. Se recortan en vertical, como el teléfono.</p>
+          <ElegirFoto valor={foto} cambiar={setFoto} vertical />
+          <button type="button" className="boton boton-primario" disabled={ocupado || !foto} onClick={() => foto && void poner({ fotoLugar: foto })}>
+            {ocupado ? "Poniendo la foto…" : "Usar esta foto de fondo"}
+          </button>
+        </div>
+      )}
+      {modo === "ia" && <p className="text-xs text-tenue">Geeper dibuja 4 opciones verticales en 1 a 3 minutos.</p>}
+      {modo === "foto" ? null : trabajo ? <Progreso t={trabajo} /> : (
         <>
           <textarea aria-label="Describe el fondo" className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
             placeholder={inv.tema?.idea ? `Por ejemplo: ${inv.tema.idea}` : "Por ejemplo: bosque encantado de árboles gigantes con luz entre la niebla"} />
@@ -394,7 +418,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
           <p className="text-xs text-tenue">Si lo dejas vacío, se inspira en la idea de tema de la invitación.</p>
         </>
       )}
-      {!trabajo && <Falla t={ultimo} />}
+      {modo === "ia" && !trabajo && <Falla t={ultimo} />}
       {falla && <Aviso tipo="error">{falla}</Aviso>}
       {inv.fondo && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -402,7 +426,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
           <button type="button" className="boton" disabled={ocupado} onClick={() => void poner({ quitar: "fondo" })}>Volver al fondo dibujado</button>
         </div>
       )}
-      {fondos.length > 0 && (
+      {modo === "ia" && fondos.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {fondos.map((f) => (
             <li key={f} className="space-y-1.5">
@@ -415,7 +439,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
           ))}
         </ul>
       )}
-      {fondos.length > 1 && (
+      {modo === "ia" && fondos.length > 1 && (
         <button type="button" className="text-xs text-tenue underline" onClick={() => void descartar(`/api/invitaciones/${inv.slug}/imagenes?que=fondo`, "¿Descartar todos los fondos propuestos? El que ya usa la invitación no se borra.").then(() => recargar())}>Descartar todos</button>
       )}
     </section>
