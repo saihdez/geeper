@@ -196,6 +196,9 @@ La consola Dimerso (`~/dev/dimerso/platform/consola`) lleva el control de las ca
 de Dimerso (Farol, Booka, Delfín). **Sólo las ve**: se crean y se editan aquí. Geeper le manda un
 resumen de todas sus campañas; la consola guarda el último.
 
+Cómo implementar el receptor en otro sistema, el contenido real de cada producto (content/v1: «Traer lo
+real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs/INTEGRACIONES.md`.
+
 - **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
   de `packages/contrato/src/{firma,campanas}.ts` (commit 567c3c6) en `src/lib/consola-dimerso/`, sin
   cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo

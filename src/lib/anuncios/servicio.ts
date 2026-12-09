@@ -17,6 +17,7 @@ import { plantillasParaIdeas } from "./espia";
 import { leerEspia } from "./espia-trabajo";
 import { aplicarPropuesta } from "./propuesta";
 import { aprendizajeDesdeLaBase } from "../estadisticas/vista";
+import { leerFichaEnCache } from "../consola-dimerso/contenido-cliente";
 
 export async function leerCampana(id: string) {
   const fila = await db.campana.findUniqueOrThrow({ where: { id } });
@@ -262,7 +263,9 @@ export async function proponerIdeas(campanaId: string) {
   // Lo que ya publicaste de este producto (en las redes de la campaña): parte de lo que funcionó.
   const redes = datos.brief.ubicaciones.flatMap((u) => { const r = ubicacion(u)?.red; return r ? [r] : []; });
   const aprendizaje = await aprendizajeDesdeLaBase({ producto: datos.brief.productoDimerso, redes }).catch(() => null);
-  const crudo = await pedirIdeas(datos, {}, plantillasParaIdeas(espia?.estado === "listo" ? espia : null), aprendizaje);
+  // Lo real del producto de Dimerso (si ya se trajo): el modelo sólo puede afirmar eso.
+  const ficha = await leerFichaEnCache(datos.brief.productoDimerso);
+  const crudo = await pedirIdeas(datos, {}, plantillasParaIdeas(espia?.estado === "listo" ? espia : null), aprendizaje, ficha);
   const { datos: nuevos, cambios } = aplicarPropuesta(datos, ideasAPropuesta(datos, crudo));
   await db.campana.update({ where: { id: campanaId }, data: { datos: nuevos as object } });
   return { nuevas: nuevos.conceptos.slice(datos.conceptos.length).map((c) => c.id), cambios, basadoEn: aprendizaje?.basadoEn ?? 0 };

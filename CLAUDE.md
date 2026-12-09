@@ -93,6 +93,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Geeper en la web (geeper.vercel.app en Vercel + el motor de la PC, sin internet) | `docs/WEB.md` |
 | Publicar en redes | `docs/PUBLICAR.md` y `docs/TRAMITES.md` |
 | Anuncios | `docs/ANUNCIOS.md` |
+| Conectar Geeper con otro sistema por API, o que un producto le dé contenido real (no inventar) | `docs/INTEGRACIONES.md` |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | VPN para el equipo | `docs/VPN.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |

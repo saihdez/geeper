@@ -37,6 +37,19 @@ describe("copia del contrato", () => {
       expect(copia.split("\n").slice(4).join("\n")).toBe(original);
     }
   });
+  const hayContenido = hay && (() => {
+    try {
+      execFileSync("git", ["-C", consola, "cat-file", "-e", "96b4166^{commit}"], { stdio: "ignore" });
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  it.skipIf(!hayContenido)("contenido.ts es igual al de la consola en 96b4166 (salvo la cabecera y el import sin «.ts»)", () => {
+    const original = execFileSync("git", ["-C", consola, "show", "96b4166:packages/contrato/src/contenido.ts"], { encoding: "utf8" });
+    const copia = fs.readFileSync(path.join(__dirname, "..", "src", "lib", "consola-dimerso", "contenido.ts"), "utf8");
+    expect(copia.split("\n").slice(4).join("\n")).toBe(original.replace('from "./campanas.ts";', 'from "./campanas";'));
+  });
 });
 
 describe("resumen de campañas", () => {

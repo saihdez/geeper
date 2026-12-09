@@ -18,12 +18,28 @@ export type ResultadoChequeo = z.infer<typeof ResultadoChequeo>;
 const Id = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const Texto = (max: number) => z.string().max(max).default("");
 
+/**
+ * Lo que respondió el producto de Dimerso cuando se le preguntó por una afirmación («Preguntarle a
+ * Farol»). `hechos`: ids de los hechos de su ficha que citó; si alguno desaparece de la ficha, la
+ * afirmación vuelve a quedar sin aprobar (producto-real.ts).
+ */
+export const Consulta = z.object({
+  estado: z.enum(["respondida", "no_se", "no_existe", "otro"]),
+  cuando: z.string().max(40),
+  respuesta: Texto(1500),
+  hechos: z.array(z.string().max(64)).max(20).default([]),
+});
+export type Consulta = z.infer<typeof Consulta>;
+
 /** Una afirmación que puede ir en el anuncio, con su prueba. Sólo las aprobadas cuentan como respaldo. */
 export const Afirmacion = z.object({
   id: Id,
-  texto: z.string().max(300),
+  /** Hasta 500: cabe tal cual un hecho de la ficha de un producto (content/v1). */
+  texto: z.string().max(500),
   prueba: Texto(500),
   aprobada: z.boolean().default(false),
+  /** Sin consulta: undefined o null (las campañas guardadas antes no la tienen). */
+  consulta: Consulta.nullish(),
 });
 export type Afirmacion = z.infer<typeof Afirmacion>;
 
@@ -118,8 +134,40 @@ export const Prueba = z.object({
 });
 export type Prueba = z.infer<typeof Prueba>;
 
+/**
+ * Lo real del producto de Dimerso de la campaña, de su ficha (content/v1, «Traer lo real»). Los hechos
+ * entran como afirmaciones aprobadas (`p-<hecho>`); aquí queda lo demás: lo que no hace (nunca se
+ * afirma) y las capturas de sus cuentas de demostración.
+ */
+export const CapturaProducto = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  titulo: z.string().max(120),
+  descripcion: z.string().max(500),
+  tipo: z.enum(["image/png", "image/jpeg", "image/webp"]),
+  ancho: z.number().int().min(1),
+  alto: z.number().int().min(1),
+  /** Ruta relativa a la carpeta de datos si se bajó; vacía si no se pudo. */
+  ruta: Texto(300),
+});
+export type CapturaProducto = z.infer<typeof CapturaProducto>;
+
+export const ProductoReal = z.object({
+  producto: ProductoDimerso,
+  nombre: z.string().max(80),
+  resumen: Texto(1000),
+  /** Cuándo el producto armó la ficha y cuándo la trajo Geeper (ISO 8601). */
+  generadaEn: z.string().max(40),
+  traidaEn: z.string().max(40),
+  hechos: z.number().int().min(0).default(0),
+  noHace: z.array(z.string().max(200)).max(50).default([]),
+  capturas: z.array(CapturaProducto).max(60).default([]),
+});
+export type ProductoReal = z.infer<typeof ProductoReal>;
+
 export const DatosCampana = z
   .object({
+    /** null = nunca se trajo lo real del producto (o la campaña no es de un producto de Dimerso). */
+    productoReal: ProductoReal.nullable().default(null),
     brief: Brief.default(Brief.parse({})),
     conceptos: z.array(Concepto).max(30).default([]),
     manuales: z.record(z.string().max(140), Manual).default({}),

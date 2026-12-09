@@ -20,6 +20,8 @@ import { firmarPedido, secretoUsable, type Secreto } from "./firma";
 export interface ConfigConsola {
   /** URL completa del endpoint (base + RUTA_CAMPANAS). */
   url: URL;
+  /** La URL de la consola sin barra final (para armar otras rutas, como las de content/v1). */
+  base: string;
   audiencia: string;
   secreto: Secreto;
 }
@@ -47,14 +49,15 @@ export function configuracionConsola(env: Entorno = process.env): ConfigConsola 
   const valor = env.GEEPER_CONSOLA_SECRETO;
   if (!base || !audiencia || !secretoUsable(valor)) return null;
   if (!PATRON_AUDIENCIA.test(audiencia) || !PATRON_LLAVE.test(llave)) return null;
+  const sinBarra = base.replace(/\/+$/, "");
   let url: URL;
   try {
-    url = new URL(`${base.replace(/\/+$/, "")}${RUTA_CAMPANAS}`);
+    url = new URL(`${sinBarra}${RUTA_CAMPANAS}`);
   } catch {
     return null;
   }
   if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password || url.search || url.hash) return null;
-  return { url, audiencia, secreto: { id: llave, valor } };
+  return { url, base: sinBarra, audiencia, secreto: { id: llave, valor } };
 }
 
 /**

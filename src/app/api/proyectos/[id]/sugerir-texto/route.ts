@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
+import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { db } from "@/lib/db";
 import { preguntarModeloLocal } from "@/lib/ganchos";
 import { json, manejar } from "@/lib/http";
@@ -25,7 +27,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const { p } = await versionDeProyecto(id);
     const guion = escenasEnLinea(p).map((x) => textoADecir(x.escena)).join(" ").replace(/\s+/g, " ").trim();
     if (!guion) throw new Error("El video no tiene palabras para resumir: escribe el título a mano.");
-    const datos = { red, guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen) };
+    // Si el video es de una campaña de un producto de Dimerso con lo real ya traído, no se sale de eso.
+    const producto = (await vinculosDesdeLaBase().catch(() => null))?.get(id)?.producto ?? null;
+    const ficha = await leerFichaEnCache(producto);
+    const datos = { red, guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen), ficha };
     const crudo = await preguntarModeloLocal(promptPublicacion(datos), "sugerir texto de publicación", "escríbelo a mano");
     return json(armarSugerencia(crudo, datos));
   });
