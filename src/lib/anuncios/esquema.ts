@@ -1,6 +1,7 @@
 /** Datos de una campaña de anuncios (Campana.datos), validados con Zod. Ver docs/ANUNCIOS.md. */
 import { z } from "zod";
 import { FilaVariante, MAX_FILAS } from "./tabla";
+import { IDS_SECCION } from "../paquetes/secciones";
 import { BOTONES_CTA, CATEGORIAS_SENSIBLES, IDS_UBICACION, MARCOS, OBJETIVOS, UNIDADES_PRUEBA, VARIABLES_PRUEBA } from "./catalogo";
 
 const claves = <T extends Record<string, unknown>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
@@ -74,6 +75,8 @@ export const Concepto = z.object({
   /** Vacío = todas las del brief. */
   ubicaciones: z.array(IdUbicacion).default([]),
   proyectoId: z.string().nullable().default(null),
+  /** En qué sección de Geeper se hace esta pieza (las plantillas de campaña mezclan varias). */
+  seccion: z.enum(IDS_SECCION).default("nuevo-video"),
 });
 export type Concepto = z.infer<typeof Concepto>;
 
@@ -118,6 +121,24 @@ export const Prueba = z.object({
 });
 export type Prueba = z.infer<typeof Prueba>;
 
+/**
+ * Una publicación planeada: qué idea sale, dónde, qué día y a qué hora (hora local de la persona). Es un
+ * plan: no sube nada. La subida se programa al publicar el video (docs/PUBLICAR.md).
+ */
+export const EntradaCalendario = z.object({
+  id: Id,
+  conceptoId: Id,
+  ubicacion: IdUbicacion,
+  /** AAAA-MM-DD */
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** HH:MM */
+  hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default("12:00"),
+  /** El texto para publicar (descripción y etiquetas) o lo que hay que hacer ese día. */
+  nota: Texto(600),
+  hecho: z.boolean().default(false),
+});
+export type EntradaCalendario = z.infer<typeof EntradaCalendario>;
+
 export const DatosCampana = z
   .object({
     brief: Brief.default(Brief.parse({})),
@@ -126,6 +147,8 @@ export const DatosCampana = z
     prueba: Prueba.default(Prueba.parse({})),
     /** Tabla de variantes por concepto (id del concepto → filas). Ver tabla.ts. */
     tablas: z.record(z.string().max(40), z.array(FilaVariante).max(MAX_FILAS)).default({}),
+    /** El orden en que se va a publicar (plantillas de campaña, docs/ANUNCIOS.md §12). */
+    calendario: z.array(EntradaCalendario).max(300).default([]),
   })
   .superRefine((d, ctx) => {
     const ids = d.conceptos.map((c) => c.id);

@@ -263,6 +263,30 @@ resumen de todas sus campañas; la consola guarda el último.
   ni enlaces. No cuentan los de menos de 100 vistas, y sin producto no se agrega nada. La UI dice «Me
   basé en tus N videos que mejor funcionaron». La IA sigue llamándose sólo al pulsar.
 
+## 12. Plantillas de campaña y calendario (2026-12-09)
+
+«Anuncios → Desde una plantilla» (`/anuncios/plantillas`) arma una campaña completa a partir de un producto
+de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y es puro (sin base ni red).
+
+- **Producto × plataforma** (`catalogo.ts`): cuatro mensajes por producto (Farol, Booka, Delfín), sacados de
+  lo que cada README dice de sí mismo. Cada plataforma (`PERFILES`) decide qué partes del mensaje dice y en
+  qué orden (gancho, problema, promesa, prueba, llamado), la hora de partida, cuántas etiquetas y consejos.
+  Las afirmaciones nacen **sin aprobar**: la revisión pide la prueba. No hay cifras inventadas.
+- **Secciones de Geeper:** cada idea lleva `seccion` (`secciones.ts`): Nuevo video, Avatares, Clips, Escenas 3D,
+  Workflows, Invitaciones, Juegos. «Cómo les fue» aparece en el calendario como revisión. Sólo se crean las
+  ideas que el calendario usa.
+- **Calendarios** (`calendarios.ts`): Lanzamiento 4 semanas, Constancia 8 semanas y Prueba rápida 2 semanas.
+  Cada casilla dice semana, día, pieza y plataforma (1.ª, 2.ª… la que se haya elegido). Empiezan en lunes.
+  Se guardan en `datos.calendario` (`EntradaCalendario`, con valor por defecto: las campañas viejas cargan
+  igual) y se ven y editan en la pestaña «Calendario» de la campaña.
+- **Es un plan, no una subida:** no crea `Publicacion`, porque ésta necesita un render y una cuenta. La
+  publicación real sigue siendo «Publicar en redes» del proyecto; cada fila enlaza al video cuando existe.
+- **Clientes** (`clientes.ts`): un tipo de negocio por producto (belleza con Booka, mensajes con Delfín, pyme con
+  Farol), que habla en nombre del negocio (`{negocio}`) y de sus clientes. La campaña de un cliente sale con
+  `productoDimerso = null` y estilo vacío; ojo: el nombre del negocio viaja a la consola como `marca`.
+- **Pendiente:** estilos de canal propios por producto (colores y logo reales: los pone el dueño) y más
+  tipos de cliente.
+
 ## 8. Pendiente
 
 - Leer resultados reales (CTR, retención) por las APIs oficiales y cruzarlos con el concepto: es el
