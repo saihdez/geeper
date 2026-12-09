@@ -29,6 +29,7 @@ import { armarObjeto, LICENCIA_SCULTA } from "./sculta";
 import { probar } from "./media";
 import { sintetizar } from "./voz";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
+import { nemotronOpcional } from "./nemotron";
 import { correr, type Registro } from "./proceso";
 import { versionDeProyecto } from "./render";
 import { dirDatos, dirProyecto, FFMPEG, RAIZ_REPO } from "./rutas";
@@ -715,6 +716,8 @@ export function normalizarSugerencia(crudo: string, base: Sugerencia3d): Sugeren
  */
 export async function interpretarDescripcion(descripcion: string, log: Registro = () => {}): Promise<Sugerencia3d> {
   const base = adivinarEscena(descripcion);
+  const nube = await nemotronOpcional(promptEscena(descripcion), "rapido", log, { json: true });
+  if (nube) return normalizarSugerencia(nube, base);
   if (!llamaDisponible()) return base;
   const candado = await tomarGpu("escena 3D: entender la descripción", { esperar: false }).catch(() => null);
   if (!candado) return base;

@@ -1,7 +1,7 @@
 "use client";
 /**
  * «Programas»: Geeper maneja otros programas por ti (CLI-Anything). Eliges uno, pides algo en palabras,
- * la IA de esta computadora prepara la orden, Geeper te dice qué va a hacer y sólo lo hace cuando pulsas
+ * la IA (Nemotron, o la de esta computadora) prepara la orden, Geeper te dice qué va a hacer y sólo lo hace cuando pulsas
  * «Hacerlo» (lib/programas-texto.ts).
  */
 import { useMemo, useState } from "react";
@@ -215,7 +215,7 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
         <button type="button" className="boton boton-primario" disabled={pensando || pedido.trim().length < 3} onClick={() => void proponer()}>
           {pensando ? "Pensando…" : "Preparar la orden"}
         </button>
-        <span className="text-xs text-tenue">La prepara la IA de esta computadora. Todavía no hace nada.</span>
+        <span className="text-xs text-tenue">La prepara la IA. Todavía no hace nada.</span>
       </div>
       {pensando && <p className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}

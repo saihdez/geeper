@@ -4,6 +4,7 @@ import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir } from "./comun";
 import { IDIOMA_FORMATO } from "@/lib/formato";
+import { IaNemotron } from "./ia-nemotron";
 import { InstalarHerramienta } from "./instalar-herramienta";
 import { InstalarWan2gp } from "./instalar-wan2gp";
 import { LiberarEspacio } from "./liberar-espacio";
@@ -101,6 +102,7 @@ export function Sistema() {
         {datos && <span className="text-xs text-tenue" role="status">Revisado a las {hora(datos.revisado)}</span>}
       </div>
       <PrepararEstudio alTerminar={() => void recargar()} />
+      {!ES_WEB && <IaNemotron />}
       <AvisoPrivados alCambiar={() => void recargar()} />
       {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <LiberarEspacio />

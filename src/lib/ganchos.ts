@@ -103,7 +103,7 @@ type OpcionesPrueba = Pick<OpcionesLlm, "ejecutar" | "candado" | "encender">;
  */
 export async function preguntarModeloLocal(prompt: string, motivo: string, queHacer: string, op: OpcionesPrueba = {}): Promise<string> {
   try {
-    const r = await pedirJson(MODELO_GANCHOS, prompt, z.unknown(), { tarea: motivo, formato: "json", ...op });
+    const r = await pedirJson(MODELO_GANCHOS, prompt, z.unknown(), { tarea: motivo, formato: "json", nube: "rapido", ...op });
     return r.crudo;
   } catch (e) {
     if (e instanceof ErrorLlm) throw new Error(`${e.message} O bien, ${queHacer}.`);
@@ -115,7 +115,7 @@ export async function sugerirGanchos(d: PedidoGanchos, op: OpcionesPrueba = {}):
   if (!d.texto.trim()) throw new Error("Este momento no tiene palabras transcritas: escribe el gancho a mano.");
   let datos: z.infer<typeof RespuestaGanchos>;
   try {
-    datos = (await pedirJson(MODELO_GANCHOS, promptGanchos(d), RespuestaGanchos, { tarea: "sugerir ganchos", ...op })).datos;
+    datos = (await pedirJson(MODELO_GANCHOS, promptGanchos(d), RespuestaGanchos, { tarea: "sugerir ganchos", nube: "rapido", ...op })).datos;
   } catch (e) {
     if (e instanceof ErrorLlm) throw new Error(`${e.message} Mientras tanto, puedes escribir el gancho a mano.`);
     throw e;

@@ -733,3 +733,22 @@ Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con 
   `dimerso.com` es el mismo «sitio» que la consola, Rumbo y Farol (sus cookies `SameSite=Lax` viajarían
   en pedidos hechos desde la web de Geeper). `vercel.app` está en la lista de sufijos públicos, así que
   `geeper.vercel.app` queda aislada como estaba `github.io`.
+
+## 38. Nemotron como IA base; la IA local de respaldo y para lo privado
+
+Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron por NVIDIA NIM
+(`src/lib/nemotron.ts`), que es gratis con una clave de build.nvidia.com (US$0) y no carga la tarjeta de
+esta PC, que se apaga con carga sostenida de GPU.
+
+- **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
+  programas, director 3D, ideas de anuncios, ganchos de otras cuentas y traducciones. «rapido» = Nemotron
+  3.5 Lightning sin razonamiento para el chat, los ganchos, los títulos, el texto de publicación y las
+  escenas 3D. Medido con un pedido corto: Lightning ~1 s, Ultra ~3 s.
+- **Lo privado no sale.** Lo que lleva datos de personas reales (tema y mensaje de las invitaciones) no
+  marca `nube` y sigue con la IA local. Una tarea nueva va a la nube sólo si se marca a propósito.
+- **Respaldo automático.** Sin clave, sin internet, con la cuota agotada, con un error de NVIDIA o con una
+  respuesta sin la forma pedida, se sigue con la IA local (llama.cpp, luego Ollama) y se avisa en una
+  línea. Las imágenes van siempre a la local.
+- **La clave.** `GEEPER_NVIDIA_KEY`, o `~/.config/geeper/nvidia.key` (la pega la persona en Sistema; se
+  prueba antes de quedar guardada), o la de las herramientas de desarrollo (`~/.config/nemotron/nvidia.key`).
+  `GEEPER_NUBE=0` la apaga; las pruebas corren así y nunca salen a internet.

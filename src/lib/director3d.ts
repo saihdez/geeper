@@ -26,6 +26,7 @@ import type { Proyecto } from "./esquema";
 import { tomarGpu } from "./gpu";
 import { escenasEnLinea, type EscenaEnLinea } from "./linea";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
+import { nemotronOpcional } from "./nemotron";
 import type { ContextoPlano } from "./plano";
 import { obtenerPlantilla } from "./plantillas";
 import { correr } from "./proceso";
@@ -227,7 +228,9 @@ export async function dirigir3d(
   const deMpt = new Set(escenasEnLinea(p).filter((e) => p.assets[e.visual.asset]?.source === "mpt").map((e) => e.escena.id));
   let plan = planearDirector(p).filter((x) => deMpt.has(x.escena));
   const textos = () => plan.map((x) => escenasEnLinea(p).find((e) => e.escena.id === x.escena)?.escena.texto ?? "");
-  if (plan.length && llamaDisponible()) {
+  const nube = plan.length ? await nemotronOpcional(promptDirector(plan, textos()), "pensar", ctx.log, { json: true, signal: ctx.signal }) : null;
+  if (nube) plan = aplicarAjustes(plan, textos(), nube);
+  else if (plan.length && llamaDisponible()) {
     const candado = await tomarGpu("Todo en 3D: elegir las piezas", { esperar: false }).catch(() => null);
     if (candado) {
       try {
