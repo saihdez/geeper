@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ArgsOrden, argsPipSinGit, coincidePrograma, elegirComandos, grupoPrograma, leerComandosApp, instalablePorGeeper, instruccionClaude, limpiarPropuesta, NombrePrograma, ordenEnTexto, pareceFuente, subcomandosDeAyuda, usaTarjeta,
+  ArgsOrden, argsPipSinGit, coincidePrograma, elegirComandos, grupoPrograma, leerComandosApp, instalablePorGeeper, instruccionClaude, limpiarPropuesta, motivoFallo, NombrePrograma, promptOrden, ordenEnTexto, pareceFuente, subcomandosDeAyuda, usaTarjeta,
 } from "@/lib/programas-texto";
 
 describe("programas (CLI-Anything)", () => {
@@ -113,5 +113,17 @@ describe("programas (CLI-Anything)", () => {
     expect(elegirComandos(lista, "gira el logo 90 grados").map((c) => c.id)).toEqual(["object.rotate"]);
     expect(elegirComandos(lista, "exporta a png con un texto").map((c) => c.id).sort()).toEqual(["file.export", "type.text"]);
     expect(elegirComandos(lista, "zz", 2).map((c) => c.id)).toEqual(["file.new", "object.rotate"]);
+  });
+
+  it("motivoFallo deja legible el error en JSON de las apps de Media", () => {
+    const json = '{"error":{"category":"input","code":"bad_input","message":"No AI backend named \\"local\\"","remediation":"See `craft-anything-cli ai list`."}}';
+    expect(motivoFallo(json)).toBe('No AI backend named "local"\nSee `craft-anything-cli ai list`.');
+    expect(motivoFallo("a\nb")).toBe("a\nb");
+    expect(motivoFallo("{roto")).toBe("{roto");
+  });
+
+  it("el pedido le dice a la IA que use los nombres de la configuración actual", () => {
+    const p = promptOrden({ programa: "Craft Anything", comando: "craft-anything-cli", ayuda: "", pedido: "x", carpeta: "/t" });
+    expect(p).toContain("Cómo está configurado ahora");
   });
 });

@@ -197,6 +197,7 @@ export function promptOrden(o: { programa: string; comando: string; ayuda: strin
     `Eres el ayudante de Geeper que maneja el programa «${o.programa}» desde su línea de comandos \`${o.comando}\`.`,
     "Convierte el pedido de la persona en UNA orden de ese comando. Usa sólo subcomandos y opciones que aparezcan en la ayuda de abajo; no inventes.",
     "Si hace falta un archivo de salida, guárdalo dentro de la carpeta de trabajo. Si el pedido no se puede hacer con este programa, dilo en «imposible» y deja args vacío.",
+    "Si la ayuda dice «Cómo está configurado ahora», usa los nombres tal cual aparecen ahí (con espacios y paréntesis: cada nombre es un solo elemento de args). Si lo pedido ya está así, dilo en la explicación y propone una orden que sólo lo muestre.",
     `Carpeta de trabajo (ahí corre la orden): ${o.carpeta}`,
     "",
     "Ayuda del programa:",
@@ -207,6 +208,21 @@ export function promptOrden(o: { programa: string; comando: string; ayuda: strin
     'Devuelve SOLO un JSON: {"explicacion": "qué va a hacer, en español simple y con tuteo", "args": ["subcomando", "--opcion", "valor"], "cambia": true, "imposible": null}',
     "«args» no incluye el nombre del comando. «cambia» es false sólo si la orden únicamente mira o lista.",
   ].join("\n");
+}
+
+/**
+ * Lo que dijo el programa al fallar, legible: las apps de Media responden con
+ * `{"error":{"message":…,"remediation":…}}`; lo demás va tal cual (sus últimas 10 líneas).
+ */
+export function motivoFallo(texto: string): string {
+  const t = texto.trim();
+  try {
+    const e = (JSON.parse(t) as { error?: { message?: unknown; remediation?: unknown } }).error;
+    if (e && typeof e.message === "string") return typeof e.remediation === "string" ? `${e.message}\n${e.remediation}` : e.message;
+  } catch {
+    // No es JSON.
+  }
+  return t.split("\n").slice(-10).join("\n");
 }
 
 /** La orden para mostrar («cli-anything-gimp --json project new …»), con comillas donde hacen falta. */

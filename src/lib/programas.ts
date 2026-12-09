@@ -21,7 +21,7 @@ import { pedirJson } from "./llm-local";
 import { exe, SISTEMA } from "./plataforma";
 import { correr, type Registro } from "./proceso";
 import {
-  ArgsOrden, argsPipSinGit, ComandoCli, elegirComandos, instalablePorGeeper, leerComandosApp, limpiarPropuesta, NombrePrograma, PropuestaOrden,
+  ArgsOrden, argsPipSinGit, ComandoCli, elegirComandos, instalablePorGeeper, leerComandosApp, limpiarPropuesta, motivoFallo, NombrePrograma, PropuestaOrden,
   promptOrden, subcomandosDeAyuda, type ComandoApp, type ProgramaCatalogo,
 } from "./programas-texto";
 import { dirDatos, ESTUDIO, PHOTOCRAFT_CLI, RAIZ_REPO, UV, VECTORCRAFT_CLI } from "./rutas";
@@ -246,6 +246,14 @@ async function comandosDeApp(comando: string): Promise<ComandoApp[]> {
 const SIN_AYUDA = new Set(["mcp", "serve", "help", "bench", "perf", "setup", "uninstall", "dev"]);
 
 /**
+ * Órdenes que sólo miran cómo está configurada una app, para que la IA use los nombres reales (los
+ * modelos de Craft Anything se llaman «gpt-oss local (agente)», no «local»).
+ */
+const ESTADO_MEDIA: Record<string, string[][]> = {
+  "craft-anything": [["ai", "list"]],
+};
+
+/**
  * La ayuda de una app de Media: la del comando y sus subcomandos, más las órdenes de su menú que tienen que
  * ver con el pedido (la lista entera no cabe: en VectorCraft son más de 800 KB).
  */
@@ -256,7 +264,10 @@ async function ayudaDeMedia(p: ProgramaCatalogo, comando: string, pedido: string
   };
   const raiz = await correrAyuda(["--help"]);
   const subs = subcomandosDeAyuda(raiz.replace(/\r/g, "")).filter((s) => !SIN_AYUDA.has(s)).slice(0, 8);
+  const estado = await Promise.all((ESTADO_MEDIA[p.name] ?? []).map(correrAyuda));
   const partes = [raiz, ...(await Promise.all(subs.map((s) => correrAyuda([s, "--help"]))))].map((t) => (t.length > 3500 ? `${t.slice(0, 3500)}\n[…]` : t));
+  // Va segundo, para que no lo corte el límite de largo.
+  if (estado.length) partes.splice(1, 0, `Cómo está configurado ahora (usa estos nombres exactos):\n${estado.join("\n\n").slice(0, 3000)}`);
   const lista = await comandosDeApp(comando);
   if (lista.length) {
     const elegidas = elegirComandos(lista, pedido, 25);
@@ -364,7 +375,7 @@ export async function correrOrden(nombre: string, argsPedidos: unknown, op: { lo
   const cola = (s: string, n: number) => (s.length > n ? `[…]\n${s.slice(-n)}` : s);
   const res = { codigo: r.codigo, salida: cola(r.stdout.trim(), 20_000), errores: cola(r.stderr.trim(), 4_000), archivos };
   if (r.codigo !== 0) {
-    const e = new Error(`${p.display_name ?? p.name} no pudo hacerlo (código ${r.codigo}).\n${(r.stderr || r.stdout).trim().split("\n").slice(-10).join("\n")}`);
+    const e = new Error(`${p.display_name ?? p.name} no pudo hacerlo (código ${r.codigo}).\n${motivoFallo(r.stderr || r.stdout)}`);
     throw Object.assign(e, { resultado: res });
   }
   return res;
