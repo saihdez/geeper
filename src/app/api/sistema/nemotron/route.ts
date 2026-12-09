@@ -18,7 +18,7 @@ const Pedido = z.object({ clave: z.string().trim().min(1).max(300) });
 export async function POST(req: Request) {
   return manejar(async () => {
     const { clave } = Pedido.parse(await req.json());
-    if (!pareceClaveNvidia(clave)) return json({ error: "Esa no parece una clave de NVIDIA: empieza con «nvapi-»." }, 400);
+    if (!pareceClaveNvidia(clave)) return json({ error: "Esa no parece una clave de NVIDIA completa: empieza con «nvapi-» y es larga. Cópiala entera." }, 400);
     guardarClaveNvidia(clave);
     try {
       await preguntarNemotron("Responde sólo: OK", "rapido");
