@@ -111,6 +111,13 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const [modo, setModo] = useState<"enlace" | "archivo">("enlace");
   const [url, setUrl] = useState("");
   const [idioma, setIdioma] = useState("es");
+  // El idioma de «Tu negocio» es el de partida; si la persona lo cambia, no se vuelve a pisar.
+  const { perfil } = usePerfil();
+  const [idiomaDelPerfil, setIdiomaDelPerfil] = useState(false);
+  if (perfil && !idiomaDelPerfil) {
+    setIdiomaDelPerfil(true);
+    setIdioma(valoresPara(perfil, "clips").idioma);
+  }
   const [min, setMin] = useState(15);
   const [max, setMax] = useState(40);
   const [subida, setSubida] = useState<number | null>(null);
@@ -195,21 +202,6 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end gap-4">
-          <div>
-            <label className="etiqueta" htmlFor="idioma">¿En qué idioma hablan en el video?</label>
-            <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
-              <option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option>
-            </select>
-          </div>
-          <details className="text-sm">
-            <summary className="cursor-pointer text-tenue">Más opciones</summary>
-            <div className="mt-2 flex gap-3">
-              <div><label className="etiqueta" htmlFor="min">Clip más corto (s)</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
-              <div><label className="etiqueta" htmlFor="max">Clip más largo (s)</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
-            </div>
-          </details>
-        </div>
         {modo === "enlace" ? (
           <form onSubmit={buscarEnlace} className="space-y-2">
             <label className="etiqueta" htmlFor="url">Enlace del video (YouTube, Twitch, Kick…)</label>
@@ -233,6 +225,19 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
         {subida !== null && (
           <div className="space-y-1 text-sm"><p>Subiendo el video… {Math.round(subida * 100)} %</p><Barra valor={subida} /></div>
         )}
+        <details className="rounded-lg border border-borde p-3 text-sm">
+          <summary className="cursor-pointer text-tenue">Ajustes (ya vienen listos)</summary>
+          <div className="mt-3 flex flex-wrap items-end gap-4">
+            <div>
+              <label className="etiqueta" htmlFor="idioma">¿En qué idioma hablan en el video?</label>
+              <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
+                <option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option>
+              </select>
+            </div>
+            <div><label className="etiqueta" htmlFor="min">Clip más corto (s)</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
+            <div><label className="etiqueta" htmlFor="max">Clip más largo (s)</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
+          </div>
+        </details>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {fallo && <FalloAnalisis t={fallo} reintentar={() => void reintentar(fallo)} ocupado={ocupado} />}
       </section>
@@ -283,7 +288,7 @@ export function FalloAnalisis({ t, reintentar, ocupado = false }: { t: Pick<Trab
       <button type="button" className="boton mt-2" disabled={ocupado} onClick={reintentar}>Volver a intentar</button>
       {detalle && (
         <details className="mt-2 text-xs">
-          <summary className="cursor-pointer text-tenue">Ver detalle técnico</summary>
+          <summary className="cursor-pointer text-tenue">Ver más detalles</summary>
           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all">{detalle}</pre>
         </details>
       )}
@@ -693,26 +698,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
       </section>
 
       <section className="tarjeta space-y-3 p-4">
-        <h3 className="font-medium">4. ¿Se dicen nombres difíciles? <span className="font-normal text-tenue">(opcional)</span></h3>
-        <p className="text-sm text-tenue">
-          Nombres de personas, juegos o lugares que se oyen en el clip, para que los subtítulos los escriban bien. Sepáralos con
-          comas. Si no hay, déjalo vacío: escribir palabras de más puede cambiar otras.
-        </p>
-        <input aria-label="Nombres difíciles" className="campo w-full" value={glosario} maxLength={400}
-          onChange={(e) => setGlosario(e.target.value)} placeholder="Ej.: Lucia, Vice City, GTA VI" />
-        {sugeridos.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-xs text-tenue">Del video:</span>
-            {sugeridos.map((t) => (
-              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 hover:border-cyan-700"
-                onClick={() => setGlosario(sumarAlGlosario(glosario, t))} aria-label={`Agregar ${t}`}>+ {t}</button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="tarjeta space-y-3 p-4">
-        <h3 className="font-medium">5. ¿Tienes permiso para usar este video?</h3>
+        <h3 className="font-medium">4. ¿Tienes permiso para usar este video?</h3>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={tienePermiso} onChange={(e) => setTienePermiso(e.target.checked)} />
           Sí, tengo permiso
@@ -735,6 +721,28 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
           </Aviso>
         )}
       </section>
+
+      <details className="tarjeta p-4">
+        <summary className="cursor-pointer font-medium">¿Se dicen nombres difíciles? <span className="font-normal text-tenue">(opcional)</span></summary>
+        <div className="mt-3 space-y-3">
+        <p className="text-sm text-tenue">
+          Nombres de personas, juegos o lugares que se oyen en el clip, para que los subtítulos los escriban bien. Sepáralos con
+          comas. Si no hay, déjalo vacío: escribir palabras de más puede cambiar otras.
+        </p>
+        <input aria-label="Nombres difíciles" className="campo w-full" value={glosario} maxLength={400}
+          onChange={(e) => setGlosario(e.target.value)} placeholder="Ej.: Lucia, Vice City, GTA VI" />
+        {sugeridos.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-xs text-tenue">Del video:</span>
+            {sugeridos.map((t) => (
+              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 hover:border-cyan-700"
+                onClick={() => setGlosario(sumarAlGlosario(glosario, t))} aria-label={`Agregar ${t}`}>+ {t}</button>
+            ))}
+          </div>
+        )}
+        </div>
+      </details>
+
 
       <details className="text-sm">
         <summary className="cursor-pointer text-tenue">Más opciones</summary>

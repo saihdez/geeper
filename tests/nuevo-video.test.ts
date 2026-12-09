@@ -18,6 +18,24 @@ beforeEach(() => {
   params = new URLSearchParams();
 });
 
+describe("Nuevo video simple (F2)", () => {
+  it("pide el tema primero y deja lo demás en «Ajustes», plegado", () => {
+    const html = pintar();
+    const iTema = html.indexOf('id="temas"');
+    const iAjustes = html.indexOf("Ajustes (ya vienen listos)");
+    expect(iTema).toBeGreaterThan(-1);
+    expect(iAjustes).toBeGreaterThan(iTema);
+    // Forma, estilo del canal, qué tan real y la tabla viven dentro de Ajustes.
+    for (const t of ["Forma del video", "Estilo del canal", "¿Qué tan real?", "Muchos videos a la vez"]) expect(html.indexOf(t), t).toBeGreaterThan(iAjustes);
+    // «Todo en 3D» sólo en Modo avanzado; las tarjetas dicen cuánto tardan, en minutos.
+    expect(html).not.toContain("Todo en 3D");
+    expect(html).toMatch(/Rápido · <span[^>]*>unos \d+ minutos/);
+  });
+  it("«Invitación interactiva» ya no está aquí: vive en Crear", () => {
+    expect(pintar()).not.toContain("Invitación interactiva");
+  });
+});
+
 describe("Nuevo video", () => {
   it("los dos formularios quedan montados y sólo se oculta el que no se usa (UX-42)", () => {
     // Envolturas en orden: la de «Desde un tema» y la de «Desde una página web».
@@ -135,14 +153,16 @@ describe("el botón apagado dice qué falta (UX-31)", () => {
 });
 
 describe("usar un video de MoneyPrinterTurbo (UX-39)", () => {
-  it("va dentro de «Más opciones», sin task_id ni MPT, y dice dónde está el código", () => {
+  it("importar un video de otro programa sólo se ve en Modo avanzado, y dice dónde está el código", () => {
     const html = pintar();
-    const mas = html.match(/<details[^>]*><summary[^>]*>Más opciones<\/summary>([\s\S]*?)<\/details>/)?.[1] ?? "";
-    expect(mas).toContain("Usar un video que ya hice con MoneyPrinterTurbo");
-    expect(mas).toContain("Código del video (como el de ejemplo, con guiones)");
-    expect(mas).not.toContain("36 letras");
-    expect(mas).toContain("storage/tasks");
+    // En modo simple (por defecto) no hay nada de esto a la vista.
+    expect(html).not.toContain("Código del video");
     expect(html).not.toMatch(/task_id|\bMPT\b|Kokoro|\bQC\b/);
+    const fuente = readFileSync(path.join(process.cwd(), "src/components/form-nuevo.tsx"), "utf8");
+    expect(fuente).toContain("{(avanzado || importa) && (");
+    expect(fuente).toContain("Usar un video que ya hice con MoneyPrinterTurbo");
+    expect(fuente).toContain("Código del video (como el de ejemplo, con guiones)");
+    expect(fuente).toContain("storage/tasks");
   });
 
   it("un código incompleto se avisa antes de enviar, con la misma regla que el servidor", async () => {

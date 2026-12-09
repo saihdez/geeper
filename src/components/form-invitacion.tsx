@@ -6,6 +6,8 @@ import { EFECTOS_SOBRE, PLANTILLAS, TIPOS, type EfectoSobre, type EstiloId, type
 import { NOMBRES_EFECTO } from "@/lib/invitaciones/efecto-sobre";
 import { NOMBRE_ADORNO, NOMBRE_PARTICULAS, type Tema } from "@/lib/invitaciones/tema";
 import { Aviso, postJson } from "./comun";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 
 const zonaLocal = () => {
   try {
@@ -47,6 +49,15 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
+  // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
+  const { perfil } = usePerfil();
+  const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
+  if (perfil && !aplicadoPerfil && !ini) {
+    setAplicadoPerfil(true);
+    const v = valoresPara(perfil, "invitaciones");
+    setTipo(v.tipo);
+    if (/^[+\d\s().-]{8,}$/.test(v.whatsapp)) setWhatsapp((w) => w || v.whatsapp);
+  }
   const [plantilla, setPlantilla] = useState<EstiloId | "">(ini?.plantilla ?? "");
   const [tema, setTema] = useState<Tema | null>(ini?.tema ?? null);
   const [idea, setIdea] = useState(ini?.tema?.idea ?? "");

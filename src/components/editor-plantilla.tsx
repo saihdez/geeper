@@ -9,6 +9,7 @@ import type { LecturaWeb, MarcaWeb } from "@/lib/marca-web";
 import type { DatosPlantilla } from "@/lib/plantillas";
 import { Campo } from "./anuncios/ui";
 import { Aviso, archivo, numero, pedir, postJson } from "./comun";
+import { useModoAvanzado } from "./use-modo";
 import { Muestras, PaletaDeImagen, SubirImagen, subirParaPaleta, type Paleta } from "./paleta-imagen";
 
 export interface FilaPlantilla { slug: string; nombre: string; datos: DatosPlantilla; usos: number; logoRuta: string | null }
@@ -278,6 +279,7 @@ function Grupo({ titulo, descripcion, children }: { titulo: string; descripcion?
 }
 
 export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlantilla; alGuardar: () => void; alCerrar: () => void }) {
+  const [avanzado] = useModoAvanzado();
   const [d, setD] = useState<DatosPlantilla>(() => structuredClone(fila.datos));
   const [nombre, setNombre] = useState(fila.nombre);
   const [rol, setRol] = useState<RolColor>("acento1");
@@ -425,6 +427,9 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
           </details>
         </Grupo>
 
+        <details className="rounded-lg border border-borde p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Más ajustes: letra, cierre y música (ya vienen listos)</summary>
+          <div className="mt-3 space-y-4">
         <Grupo titulo="Letra">
           <div className="grid gap-3 sm:grid-cols-3">
             <Campo etiqueta="Títulos y subtítulos">
@@ -486,6 +491,10 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
           </label>
         </Grupo>
 
+          </div>
+        </details>
+
+        {avanzado && (
         <details className="rounded-lg border border-borde p-3" onToggle={(e) => setJson((e.target as HTMLDetailsElement).open ? JSON.stringify(d, null, 2) : null)}>
           <summary className="cursor-pointer text-sm font-semibold">Avanzado (voz, MoneyPrinterTurbo, música, portada)</summary>
           <p className="mt-2 text-xs text-tenue">Todos los datos del estilo. Lo que cambies aquí se aplica al pulsar «Aplicar»; los campos de arriba se actualizan.</p>
@@ -503,6 +512,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
             </>
           )}
         </details>
+        )}
       </div>
 
       <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">

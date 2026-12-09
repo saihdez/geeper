@@ -55,10 +55,10 @@ describe("pasos del análisis (UX-34)", () => {
     expect(nombreAnalisis("https://youtu.be/x", [{ info: { url: "https://youtu.be/x", titulo: "Mi directo", canal: null, plataforma: null, duracion: 1 } }])).toBe("Mi directo");
   });
 
-  it("el idioma va antes de elegir el video y «1 momento» va en singular", () => {
+  it("el idioma ya viene puesto (el de «Tu negocio») y se cambia en «Ajustes»; «1 momento» va en singular", () => {
     const s = fs.readFileSync(path.join(process.cwd(), "src/components/clips.tsx"), "utf8");
-    expect(s.indexOf('htmlFor="idioma"')).toBeLessThan(s.indexOf("Arrastra tu video aquí"));
-    expect(s.indexOf('htmlFor="idioma"')).toBeLessThan(s.indexOf('htmlFor="url"'));
+    expect(s).toContain('valoresPara(perfil, "clips").idioma');
+    expect(s.indexOf("Ajustes (ya vienen listos)")).toBeLessThan(s.indexOf('htmlFor="idioma"'));
     expect(s).toContain('"1 momento"');
   });
 });

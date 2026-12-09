@@ -43,7 +43,7 @@ describe("fallos al abrir un enlace (UX-03)", () => {
     const html = renderToStaticMarkup(createElement(FalloAnalisis, { t: { estado: "fallido", error: `Ese video es privado.${SEPARADOR_DETALLE}Falló (1): python -m yt_dlp` }, reintentar: () => {} }));
     expect(html).toContain("Ese video es privado.");
     expect(html).toContain("Volver a intentar");
-    expect(html).toContain("Ver detalle técnico");
+    expect(html).toContain("Ver más detalles");
     const crudo = renderToStaticMarkup(createElement(FalloAnalisis, { t: { estado: "fallido", error: "Falló (1): /x/python -m yt_dlp -J https://y" }, reintentar: () => {} }));
     expect(crudo).toContain("No pude abrir ese video. Revisa que el enlace esté completo");
     const cancelado = renderToStaticMarkup(createElement(FalloAnalisis, { t: { estado: "cancelado", error: "Cancelado por la persona" }, reintentar: () => {} }));

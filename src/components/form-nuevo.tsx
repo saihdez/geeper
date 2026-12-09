@@ -3,7 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
 import { Aviso, AvisoTarjeta, FALTA_GUARDAR, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
-import { ESTILOS_GENERACION, pasosDe, tiempoEstimado, type EstiloGeneracion } from "@/lib/estilos-generacion";
+import { ESTILOS_GENERACION, pasosDe, tiempoCorto, tiempoEstimado, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { mismoSetup, type SetupVideo } from "@/lib/setup-video";
 import { PanelSetup } from "./panel-setup";
 import { FORMAS } from "@/lib/glosario";
@@ -12,6 +12,7 @@ import { TablaVideos } from "./tabla-videos";
 import { ruta } from "@/lib/web";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
+import { useModoAvanzado } from "./use-modo";
 
 interface Plantilla {
   slug: string;
@@ -51,6 +52,7 @@ export function FormNuevo() {
   const [estilo, setEstilo] = useState<EstiloGeneracion>("rapido");
   // «Tu negocio» da los valores de partida (forma, estilo del canal, qué tan real); lo que la persona toque no se pisa.
   const { perfil } = usePerfil();
+  const [avanzado] = useModoAvanzado();
   const aplicadoPerfil = useRef(false);
   // El setup del preset (setup-video.ts): elegir un preset lo reinicia; «Personalizar el setup» lo cambia.
   const [setup, setSetup] = useState<SetupVideo>(ESTILOS_GENERACION.rapido.setup);
@@ -93,9 +95,9 @@ export function FormNuevo() {
       <div>
         <label className="etiqueta" htmlFor="temas">Tema (uno por línea: cada línea es un video)</label>
         {filas.length > 0 ? (
-          <p className="campo text-sm text-tenue">Los temas salen de la tabla de abajo ({filas.length === 1 ? "1 video" : `${filas.length} videos`}).</p>
+          <p className="campo text-sm text-tenue">Los temas salen de la tabla de «Ajustes» ({filas.length === 1 ? "1 video" : `${filas.length} videos`}).</p>
         ) : (
-          <textarea id="temas" className="campo min-h-36 font-mono" value={temas}
+          <textarea id="temas" className="campo min-h-36" value={temas}
             onChange={(e) => {
               // Una tabla pegada aquí (con tabuladores, desde Excel o Sheets) va a la tabla.
               if (pareceTabla(e.target.value) && e.target.value.includes("\n")) {
@@ -103,17 +105,14 @@ export function FormNuevo() {
                 setVerTabla(true);
               } else setTemas(e.target.value);
             }}
-            placeholder={"Por qué los faros siguen siendo importantes\nFaros que se convirtieron en hoteles"} required={!filas.length} />
+            placeholder={perfil ? `${valoresPara(perfil, "nuevo-video").temas.slice(0, 2).join("\n")}` : "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre"} required={!filas.length} />
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? "Sin temas todavía" : lista.length === 1 ? "1 video" : `${lista.length} videos (si se corta, se retoma sin repetir los terminados)`}</p>
         {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto="Toca una para usarla como tema." />}
-        {!importa && (
-          <details className="mt-2 rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>
-            <summary className="cursor-pointer text-sm font-medium">¿Muchos videos con su propio título o guion? Úsalos desde una tabla (Excel o Google Sheets)</summary>
-            <div className="mt-2"><TablaVideos texto={tabla} alCambiar={setTabla} /></div>
-          </details>
-        )}
       </div>
+      <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
+        <summary className="cursor-pointer text-sm font-medium">Ajustes (ya vienen listos)</summary>
+        <div className="mt-3 space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <fieldset>
           <legend className="etiqueta">Forma del video</legend>
@@ -166,34 +165,42 @@ export function FormNuevo() {
       {!importa && (
         <fieldset className="space-y-2">
           <legend className="etiqueta">¿Qué tan real?</legend>
-          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="¿Qué tan real?">
-            {Object.values(ESTILOS_GENERACION).map((d) => (
+          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="¿Qué tan real?">
+            {Object.values(ESTILOS_GENERACION).filter((d) => avanzado || d.id !== "3d" || estilo === "3d").map((d) => (
               <button key={d.id} type="button" role="radio" aria-checked={estilo === d.id} onClick={() => elegirEstilo(d.id)}
                 className="opcion-tarjeta p-3">
                 <span className="block text-sm font-medium">
-                  {d.nombre}
+                  {d.nombre} · <span className="font-normal text-tenue">{tiempoCorto(d.id)}</span>
                   {d.recomendado && <span className="ml-1 rounded bg-cyan-900/60 px-1.5 py-0.5 text-[10px] font-normal text-cyan-200">Recomendado</span>}
                 </span>
                 <span className="block text-xs text-tenue">{d.descripcion}</span>
-                {/* Los workflows de cada paso (estilos-generacion.ts): qué usa, sin jerga de nodos. */}
-                <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-[11px] leading-snug">
-                  {pasosDe(d.id, !!avatar).map((x) => (
-                    <div key={x.paso} className="flex gap-1">
-                      <dt className="shrink-0 text-tenue">{x.paso}:</dt>
-                      <dd className="min-w-0">{x.workflow}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {avanzado && (
+                  <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-[11px] leading-snug">
+                    {pasosDe(d.id, !!avatar).map((x) => (
+                      <div key={x.paso} className="flex gap-1">
+                        <dt className="shrink-0 text-tenue">{x.paso}:</dt>
+                        <dd className="min-w-0">{x.workflow}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </button>
             ))}
           </div>
-          {estilo !== "3d" && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} alCambiar={setSetup} />}
+          {avanzado && estilo !== "3d" && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} alCambiar={setSetup} />}
           <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita Blender (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
         </fieldset>
       )}
       {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
+        {!importa && (
+          <details className="rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>
+            <summary className="cursor-pointer text-sm font-medium">Muchos videos a la vez, cada uno con su título o guion (desde Excel o Google Sheets)</summary>
+            <div className="mt-2"><TablaVideos texto={tabla} alCambiar={setTabla} /></div>
+          </details>
+        )}
+      {(avanzado || importa) && (
       <details className="tarjeta p-3" open={importa || undefined}>
-        <summary className="cursor-pointer text-sm">Más opciones</summary>
+        <summary className="cursor-pointer text-sm">Usar un video hecho en otro programa</summary>
         <p className="mt-3 text-sm font-medium">Usar un video que ya hice con MoneyPrinterTurbo</p>
         <p className="text-xs text-tenue">No usa la tarjeta de video: Geeper toma ese video y lo deja listo para editar.</p>
         <label className="etiqueta mt-2" htmlFor="mpt">Código del video (como el de ejemplo, con guiones)</label>
@@ -207,6 +214,9 @@ export function FormNuevo() {
           <input type="checkbox" checked={rehacerVoz} onChange={(e) => setRehacerVoz(e.target.checked)} />
           Rehacer la voz con la del estilo del canal (sin la tarjeta de video; las voces viejas de MoneyPrinterTurbo hablan muy rápido para la revisión)
         </label>
+      </details>
+      )}
+        </div>
       </details>
       {necesitaGpu && (
         <AvisoTarjeta g={guarde}>
