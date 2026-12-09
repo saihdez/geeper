@@ -33,6 +33,13 @@ export interface InfoProducto {
   categoria: "ninguna";
   etiquetas: string[];
   temas: Tema[];
+  /** Dónde llevar a la gente. Vacío = lo decide la persona (es lo primero que se le pide). */
+  destino: string;
+  /** De dónde sale la prueba de las afirmaciones, para que quien aprueba sepa qué confirmar. */
+  fuente: string;
+  /** Lo que mejor encaja con su audiencia: plataformas y calendario ya elegidos. */
+  recomendadas: string[];
+  calendario: string;
 }
 
 export const PRODUCTOS: Record<ProductoDimerso, InfoProducto> = {
@@ -44,6 +51,10 @@ export const PRODUCTOS: Record<ProductoDimerso, InfoProducto> = {
     botonCta: "Más información",
     categoria: "ninguna",
     etiquetas: ["#Farol", "#PymesCR", "#FacturaciónElectrónica", "#CostaRica", "#GestiónEmpresarial"],
+    destino: "",
+    fuente: "Descripción de Farol en su repositorio (README) y lo que el dueño confirma que hoy hace el producto",
+    recomendadas: ["linkedin-video", "facebook-feed", "instagram-reels"],
+    calendario: "lanzamiento-4",
     temas: [
       {
         id: "factura", nombre: "Facturación sin sustos", marco: "pas",
@@ -95,6 +106,10 @@ export const PRODUCTOS: Record<ProductoDimerso, InfoProducto> = {
     botonCta: "Reservar",
     categoria: "ninguna",
     etiquetas: ["#Booka", "#ReservasEnLínea", "#Belleza", "#Bienestar", "#CostaRica"],
+    destino: "https://beautybox.cr",
+    fuente: "Descripción de Booka (BeautyBox Reservas) en su repositorio (README) y lo que el dueño confirma que hoy hace el producto",
+    recomendadas: ["instagram-reels", "tiktok-infeed", "facebook-reels"],
+    calendario: "lanzamiento-4",
     temas: [
       {
         id: "reservas", nombre: "Reservas sin llamadas", marco: "pas",
@@ -146,6 +161,10 @@ export const PRODUCTOS: Record<ProductoDimerso, InfoProducto> = {
     botonCta: "Contactar",
     categoria: "ninguna",
     etiquetas: ["#Delfín", "#WhatsAppBusiness", "#AtenciónAlCliente", "#Mensajería", "#CostaRica"],
+    destino: "",
+    fuente: "Descripción de Delfín en su repositorio (README) y lo que el dueño confirma que hoy hace el producto",
+    recomendadas: ["facebook-reels", "instagram-reels", "tiktok-infeed"],
+    calendario: "lanzamiento-4",
     temas: [
       {
         id: "respuesta", nombre: "Respuestas al momento", marco: "pas",
@@ -240,8 +259,8 @@ export interface PiezaSeccion {
 export const PIEZAS_SECCION: PiezaSeccion[] = [
   { seccion: "avatares", nombre: (p, t) => `Presentador: ${t.nombre}`, nota: (p, t) => `Una persona dice a cámara el guion de «${t.nombre}». Crea o elige tu avatar en Avatares.` },
   { seccion: "clips", nombre: (p) => `Clips de una demostración de ${p}`, nota: (p) => `Graba entre 3 y 5 minutos de ${p} en pantalla, explicando un caso real, y saca los mejores momentos en Clips.` },
-  { seccion: "escenas-3d", nombre: (p) => `Título animado de ${p}`, nota: (p) => `Un título o logo de ${p} en 3D, para abrir o cerrar los videos. Escenas 3D tiene plantillas listas.` },
-  { seccion: "workflows", nombre: (p) => `Imagen de portada de ${p}`, nota: (p) => `Una imagen con IA para portada o fondo de los videos de ${p}. Revisa que no lleve texto inventado ni gente real.` },
-  { seccion: "invitaciones", nombre: (p) => `Invitación a una demostración de ${p}`, nota: (p) => `Una invitación interactiva para que la gente confirme su asistencia a una demostración en vivo de ${p}.` },
+  { seccion: "escenas-3d", nombre: (p) => `Título animado de ${p}`, nota: (p, t) => `Título en 3D, listo para pegar. Texto principal: «${p}». Línea de abajo: «${t.promesa}». Úsalo para abrir o cerrar los videos; Escenas 3D tiene plantillas.` },
+  { seccion: "workflows", nombre: (p) => `Imagen de portada de ${p}`, nota: (p, t) => `Descripción lista para la IA: «fondo limpio y moderno para ${p}, pensado para un negocio pequeño en Costa Rica; tema: ${t.nombre.toLowerCase()}; sin texto, sin logos ajenos y sin personas reales». Revisa el resultado antes de usarlo.` },
+  { seccion: "invitaciones", nombre: (p) => `Invitación a una demostración de ${p}`, nota: (p, t) => `Invitación lista para llenar. Título: «Demostración en vivo de ${p}». Texto: «${t.promesa} Confirma tu lugar.» Sólo falta la fecha y la hora de la demostración.` },
   { seccion: "juegos", nombre: (p) => `Minijuego de ${p}`, nota: (p) => `Un juego corto con la marca ${p} para que la gente interactúe. Opcional: empieza por los videos.` },
 ];
