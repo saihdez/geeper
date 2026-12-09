@@ -1,3 +1,4 @@
+import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
 import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { db } from "@/lib/db";
 import { aprendizajeDesdeLaBase } from "@/lib/estadisticas/vista";
@@ -15,7 +16,8 @@ export const dynamic = "force-dynamic";
  * cuando la persona lo pide; ella elige uno o escribe el suyo.
  *
  * Si el video es de un producto de Dimerso (por su campaña o por lo que se eligió al publicarlo) y ya
- * hay videos de ese producto con cifras, el pedido lleva los que mejor y peor funcionaron.
+ * hay videos de ese producto con cifras, el pedido lleva los que mejor y peor funcionaron. Si además
+ * ya se trajo lo real de ese producto, lleva sus hechos y lo que no hace, con la regla de no inventar.
  */
 export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
@@ -27,7 +29,9 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     const canal = (p.origen.clip as { canal?: unknown } | undefined)?.canal;
     const producto = await productoDelProyecto(id).catch(() => null);
     const aprendizaje = await aprendizajeDesdeLaBase({ producto }).catch(() => null);
-    const s = await sugerirGanchos({ texto, canal: typeof canal === "string" ? canal : null, idioma: p.voz.idioma, react: false, aprendizaje });
+    // Lo real del producto (si ya se trajo en su campaña): los ganchos no afirman nada fuera de eso.
+    const ficha = await leerFichaEnCache(producto);
+    const s = await sugerirGanchos({ texto, canal: typeof canal === "string" ? canal : null, idioma: p.voz.idioma, react: false, aprendizaje, ficha });
     if (!s.ganchos.length) throw new Error("La IA no dio ganchos que cumplan las reglas: prueba otra vez o escribe el tuyo.");
     return json({ ganchos: s.ganchos, basadoEn: aprendizaje?.basadoEn ?? 0 });
   });

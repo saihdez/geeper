@@ -118,6 +118,32 @@ export function respaldada(frase: string, aprobadas: string[]): boolean {
   });
 }
 
+const NEGACION_INICIAL = /^no (?:hace|tiene|es|permite|ofrece|incluye|da|trae|sirve para|se puede|puede|funciona como|funciona con)?\s*/;
+const NEGACION_ANTES = /(?:^|\s)(?:no|sin|ni)$/;
+
+/**
+ * Lo de `noHace` que el texto menciona literalmente (sin «no», «sin» o «ni» justo antes). Quita la
+ * negación con que suele estar escrita la lista («No emite facturas» → «emite facturas»). Sólo cuenta
+ * frases de al menos dos palabras: una palabra sola daría falsas alarmas.
+ */
+export function mencionesNoHace(texto: string, noHace: string[]): string[] {
+  const t = normalizar(texto);
+  const out: string[] = [];
+  for (const item of noHace) {
+    const nucleo = normalizar(item).replace(NEGACION_INICIAL, "").trim();
+    if (nucleo.split(" ").length < 2) continue;
+    const patron = new RegExp(`(?:^|\\s)${nucleo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s|$)`, "g");
+    for (const m of t.matchAll(patron)) {
+      const antes = t.slice(0, m.index).trimEnd();
+      if (!NEGACION_ANTES.test(antes)) {
+        out.push(item);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 function seg(s: number | null): string {
   return s == null ? "—" : `${s.toFixed(1)} s`;
 }
@@ -173,6 +199,20 @@ function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto |
       evidencia: `Sin respaldo: ${sinRespaldo.slice(0, 4).map((f) => `«${f.slice(0, 90)}»`).join(" · ")}${sinRespaldo.length > 4 ? ` y ${sinRespaldo.length - 4} más` : ""}.`,
       accion: "Anota ese dato en «Tu negocio» con lo que lo demuestra y apruébalo, o quítalo del guion.",
     });
+
+  // 3b. Lo que el producto de Dimerso dice que no hace (su ficha, «Traer lo real») nunca se afirma.
+  const real = datos.productoReal;
+  if (real && real.producto === datos.brief.productoDimerso && real.noHace.length) {
+    const menciones = mencionesNoHace(texto, real.noHace);
+    const nombreNo = `Nada de lo que ${real.nombre} no hace`;
+    if (menciones.length)
+      out.push({
+        id: "no-hace", nombre: nombreNo, estado: "fail",
+        evidencia: `El texto dice algo que ${real.nombre} no hace: ${menciones.slice(0, 3).map((m) => `«${m}»`).join(" · ")}.`,
+        accion: `Quítalo del guion: ${real.nombre} no lo hace.`,
+      });
+    else out.push({ id: "no-hace", nombre: nombreNo, estado: "pass", evidencia: `No menciona nada de la lista de lo que ${real.nombre} no hace (revisión automática: igual léelo).` });
+  }
 
   // 4. Las pruebas que el concepto cita deben estar aprobadas.
   const citadas = c.pruebas.map((id) => datos.brief.afirmaciones.find((a) => a.id === id));

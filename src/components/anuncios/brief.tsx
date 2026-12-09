@@ -4,6 +4,7 @@ import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/e
 import { Aviso, useSondeo } from "../comun";
 import type { Ctx } from "./campana";
 import { MarcaDesdeWeb } from "./marca-web";
+import { PreguntarAlProducto, SeccionProductoReal, useConsolaConectada } from "./producto-real";
 import { OBJETIVO_SIMPLE, QUE } from "./textos";
 import { Campo, Chip, Seccion, nuevoId } from "./ui";
 
@@ -22,8 +23,11 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
   const alternarUbicacion = (id: string) =>
     set("ubicaciones", (b.ubicaciones.includes(id as never) ? b.ubicaciones.filter((u) => u !== id) : [...b.ubicaciones, id]) as Brief["ubicaciones"]);
 
+  const conectada = useConsolaConectada();
   const afs = b.afirmaciones;
-  const setAf = (i: number, cambio: Partial<Brief["afirmaciones"][number]>) => set("afirmaciones", afs.map((a, j) => (j === i ? { ...a, ...cambio } : a)));
+  // Si cambia lo que dice el dato, la respuesta anterior del producto ya no vale.
+  const setAf = (i: number, cambio: Partial<Brief["afirmaciones"][number]>) =>
+    set("afirmaciones", afs.map((a, j) => (j === i ? { ...a, ...cambio, ...(cambio.texto !== undefined && cambio.texto !== a.texto ? { consulta: null } : {}) } : a)));
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -103,19 +107,24 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           {afs.map((a, i) => (
             <li key={a.id} className={`rounded-lg border p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-[#0f131a]"}`}>
               <div className="flex gap-2">
-                <input className="campo" placeholder="El dato (ej.: «Envío gratis en todo el país»)" value={a.texto} maxLength={300} onChange={(e) => setAf(i, { texto: e.target.value })} aria-label="Afirmación" />
+                <input className="campo" placeholder="El dato (ej.: «Envío gratis en todo el país»)" value={a.texto} maxLength={500} onChange={(e) => setAf(i, { texto: e.target.value })} aria-label="Afirmación" />
                 <button className="boton shrink-0" aria-label="Quitar afirmación" onClick={() => set("afirmaciones", afs.filter((_, j) => j !== i))}>✕</button>
               </div>
               <input className="campo mt-2" placeholder="Cómo lo demuestras (ej.: política de envíos publicada en la web)" value={a.prueba} maxLength={500} onChange={(e) => setAf(i, { prueba: e.target.value })} aria-label="Prueba" />
               <label className="mt-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={a.aprobada} disabled={!a.prueba.trim() && !a.aprobada} onChange={(e) => setAf(i, { aprobada: e.target.checked })} />
+                <input type="checkbox" checked={a.aprobada} disabled={(!a.prueba.trim() || negada(a)) && !a.aprobada} onChange={(e) => setAf(i, { aprobada: e.target.checked })} />
                 Es cierto y lo puedo demostrar: aprobado para anuncios
                 {!a.prueba.trim() && <span className="text-xs text-tenue">(primero escribe cómo lo demuestras)</span>}
               </label>
+              <PreguntarAlProducto ctx={ctx} afirmacion={a} conectada={conectada} />
             </li>
           ))}
         </ul>
       </Seccion>
+
+      <div className="lg:col-span-2">
+        <SeccionProductoReal ctx={ctx} />
+      </div>
 
       <div className="lg:col-span-2">
         <MarcaDesdeWeb ctx={ctx} />
@@ -128,4 +137,9 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
       </div>
     </div>
   );
+}
+
+/** El producto dijo que no lo sabe o que no lo tiene: no se aprueba a mano hasta cambiar lo que dice. */
+function negada(a: Brief["afirmaciones"][number]): boolean {
+  return a.consulta?.estado === "no_se" || a.consulta?.estado === "no_existe";
 }

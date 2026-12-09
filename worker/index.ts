@@ -8,7 +8,7 @@ import {
   CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
   recuperarAlArrancar, terminar, type Motor, type Payload, type TipoTrabajo,
 } from "@/lib/cola";
-import { cargarConfigDeArchivos } from "@/lib/consola-dimerso/enviar";
+import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/lib/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/lib/estadisticas/refrescar";
 import { enTrabajo } from "@/lib/proceso";
@@ -204,6 +204,13 @@ async function main() {
   await prepararDb();
   // Para avisar a la consola Dimerso cuando termina una publicación (sólo las GEEPER_CONSOLA_*).
   if (cargarConfigDeArchivos().length) avisar("Consola Dimerso configurada: las publicaciones le avisan al terminar.");
+  // Al arrancar, la consola recibe el resumen al día enseguida (sin esperar al próximo guardado). No bloquea.
+  if (configuracionConsola()) {
+    enviarAhora().then(
+      (e) => { if (e && !e.ok) avisar(`No se pudo poner al día la consola Dimerso: ${e.mensaje}`); },
+      (e: unknown) => avisar(`No se pudo poner al día la consola Dimerso: ${mensaje(e)}`),
+    );
+  }
   const r = await recuperarAlArrancar();
   avisar(`id ${workerId}. ${r.reinicio.hubo ? "REINICIO DETECTADO: " + r.reinicio.motivo : "Sin reinicio desde la última corrida"}.`);
   if (r.interrumpidos || r.reencolados) avisar(`Recuperación: ${r.interrumpidos} interrumpidos (esperan que los relances), ${r.reencolados} devueltos a la cola`);

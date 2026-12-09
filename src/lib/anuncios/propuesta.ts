@@ -11,7 +11,7 @@ import { z } from "zod";
 import { Afirmacion, Brief, Concepto, DatosCampana, type DatosCampana as Datos } from "./esquema";
 
 const ConceptoPropuesto = Concepto.partial().omit({ proyectoId: true }).extend({ id: z.string().optional() }).strict();
-const AfirmacionPropuesta = Afirmacion.partial().omit({ aprobada: true }).extend({ texto: z.string().max(300) }).strict();
+const AfirmacionPropuesta = Afirmacion.partial().omit({ aprobada: true, consulta: true }).extend({ texto: z.string().max(300) }).strict();
 
 export const Propuesta = z.object({
   brief: Brief.partial().omit({ afirmaciones: true }).extend({ afirmaciones: z.array(AfirmacionPropuesta).optional() }).strict().optional(),
@@ -61,11 +61,14 @@ export function aplicarPropuesta(actual: Datos, entrada: unknown): { datos: Dato
           const textoCambia = a.texto !== existente.texto;
           Object.assign(existente, { texto: a.texto, prueba: trae(crudas[j], "prueba") ? (a.prueba ?? "") : existente.prueba });
           // Si cambia lo que se afirma, la aprobación anterior ya no vale.
-          if (textoCambia) existente.aprobada = false;
+          if (textoCambia) {
+            existente.aprobada = false;
+            existente.consulta = null;
+          }
           cambios.push(`afirmación ${existente.id} editada${textoCambia ? " (queda sin aprobar)" : ""}`);
         } else {
           const id = idLibre("af", usados, a.texto);
-          d.brief.afirmaciones.push({ id, texto: a.texto, prueba: a.prueba ?? "", aprobada: false });
+          d.brief.afirmaciones.push({ id, texto: a.texto, prueba: a.prueba ?? "", aprobada: false, consulta: null });
           cambios.push(`+ afirmación ${id} (sin aprobar): «${corto(a.texto)}»`);
         }
       }

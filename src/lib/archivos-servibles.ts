@@ -17,6 +17,7 @@ export const CARPETAS_MEDIOS = new Set([
   "efectos",
   "plantillas", // logos de las plantillas
   "portadas",
+  "productos", // fichas y capturas de los productos de Dimerso (content/v1): sólo cuentas de demostración
   "voces",
   "workflows",
 ]);
