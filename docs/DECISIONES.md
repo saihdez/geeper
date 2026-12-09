@@ -769,3 +769,29 @@ esta PC, que se apaga con carga sostenida de GPU.
 - **La clave.** `GEEPER_NVIDIA_KEY`, o `~/.config/geeper/nvidia.key` (la pega la persona en Sistema; se
   prueba antes de quedar guardada), o la de las herramientas de desarrollo (`~/.config/nemotron/nvidia.key`).
   `GEEPER_NUBE=0` la apaga; las pruebas corren así y nunca salen a internet.
+
+## 39. ShadyAI: el chat que conversa y cambia repos, corriendo en Linux
+
+Decisión del dueño (2026-12-08). Una ventana más de Geeper (`/shady`) para conversar con la IA y pedir
+cambios en Geeper, Farol u otros repos.
+
+- **Diseño propio, no una copia de Freebuff Desktop.** La app instalada es cerrada; su motor de agentes es
+  abierto (CodebuffAI/freebuff, Apache-2.0). Replicarla con Craft Anything habría sido horas de GPU con el
+  modelo local. Para cambiar código se usa Claude Code, que ya trae subagentes y respeta el CLAUDE.md de
+  cada repo. Si más adelante se arma un agente propio con Nemotron, se toma de ese repo con su NOTICE.
+- **Corre en Linux** (`pnpm run shady`, `scripts/shady/servidor.ts`, 127.0.0.1:3322), donde están los
+  repos, git, pnpm, Docker y Claude Code. Geeper (Windows o Linux) lo muestra por `/api/shady`; en Windows
+  lee la clave con `wsl.exe` y puede encender el servicio. Un servicio fijo en vez de `wsl.exe` por mensaje
+  (segunda opinión de Nemotron Ultra): sin segundos de arranque en cada vuelta.
+- **Conversar:** Nemotron Ultra en «automático» (Lightning a elección), o la IA local (llama.cpp, por la
+  fila de la GPU) para lo que no debe salir. La pantalla avisa que no se peguen datos de clientes con
+  Nemotron.
+- **Cambiar un repo:** Claude Code de la suscripción del dueño (`claude -p`, `acceptEdits`), en un worktree
+  aparte (`~/.local/share/shady/worktrees`, rama `shady/<id>`, fuera del repo para no despertar a Turbopack).
+  Puede correr pnpm, pruebas y git de lectura y commit; no puede subir, reescribir historia, `sudo`, `gh`,
+  `vercel`, `supabase` ni leer `.env`, claves ni `~/.config` (`PROHIBIDO_CLAUDE`). Se integra con
+  «Integrar» (`git merge --no-ff`) sólo si el repo está limpio y en la misma rama; si no, la rama queda.
+  Nunca push. Sin contenedor por tarea (opción del dueño): así puede usar el Docker local de Farol.
+- **Repos permitidos:** geeper y farol, más los de `~/.config/geeper/shady.json` (`{"repos": {...}}`).
+- **Clave del servicio:** `~/.config/geeper/shady.token` (600); rechaza todo pedido con `Origin` (un
+  navegador nunca le habla directo) y sin la clave.

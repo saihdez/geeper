@@ -18,6 +18,7 @@
     "escritorio:empaquetar": "tsx scripts/escritorio/empaquetar.ts",
     "web:armar": "tsx scripts/web/armar.ts",
     "worker": "tsx worker/index.ts",
+    "shady": "tsx scripts/shady/servidor.ts",
     "dev:up": "tsx scripts/dev-up.ts",
     "up": "tsx scripts/up.ts",
     "doctor": "tsx scripts/doctor.ts",
