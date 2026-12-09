@@ -387,6 +387,23 @@ a otra persona. Qwen3-TTS necesitaría dos modelos (VoiceDesign y Base).
   completo (una carga) conviene más que escena por escena.
 - Toma el gpu-lock y espera su turno (~6 GB). Venv `~/dev/video-tools/venvs/voxcpm`.
 
+### 24 bis. «Usar mi voz» (2026-12-08): se puede copiar la voz de quien la graba, con su confirmación
+
+El dueño pidió grabar su voz o subir audios y videos para que Geeper la aprenda y se la ponga a los avatares
+y a los videos. Esto **cambia** el «sólo voces inventadas» de arriba: ahora se permite copiar una voz **si la
+persona confirma que es suya o que tiene el permiso por escrito de quien habla** (casilla obligatoria; el
+texto y la fecha quedan en `voz.json` como `consentimiento`, igual que en los avatares con foto).
+
+- Mismo motor que las voces diseñadas (VoxCPM2 clonando una muestra + su transcripción), así que sirve en
+  videos (`motor: "voxcpm"`) y en avatares sin tocar nada más. `src/lib/voz-propia.ts`: limpia el audio
+  (`limpiarVoz`), lo transcribe con whisper y elige el tramo más largo de habla clara y pegada (6–20 s,
+  `elegirTramo`); descarta frases dudosas y pausas largas. Se borra el original: sólo queda la muestra.
+- Trabajo `voz.clonar` (fila «tarjeta», porque whisper puede usar la GPU); `POST/GET /api/voces/clonar`;
+  componente `clonar-voz.tsx` (micrófono del navegador o subir audio/video) en «Voz del video» y en el
+  paso de voz del avatar. Voces con `origen: "propia"`.
+- Pendiente: medir el parecido real con la GPU (lo prueba el dueño), y considerar clonar con varias
+  muestras o un modelo mejor si el parecido no alcanza.
+
 ## 25. Efectos de sonido generados: MOSS-SoundEffect con gpu-solo y biblioteca compartida
 
 MOSS-SoundEffect v2.0 (Apache 2.0, del inventario de VoiceStudio). Su pipeline genera siempre un bloque

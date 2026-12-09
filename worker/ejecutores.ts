@@ -30,6 +30,7 @@ import { generarCamara3dEscena, type OpcionesCamara3d } from "@/lib/camara3d";
 import { regenerarVoz, textoADecir } from "@/lib/regenerar";
 import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
+import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
 import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
@@ -399,6 +400,17 @@ async function vozDisenar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r };
 }
 
+async function vozClonar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Aprendiendo tu voz de la grabación", 0.1);
+  const c = t.payload.consentimiento as { texto: string; fecha: string } | undefined;
+  if (!c?.fecha) throw new Error("Falta la confirmación de que la voz es tuya o tienes permiso.");
+  const voz = await aprenderVozPropia({
+    carpeta: String(t.payload.carpeta ?? ""), nombre: String(t.payload.nombre ?? "Mi voz"),
+    idioma: String(t.payload.idioma ?? "es"), consentimiento: c, log: h.log, signal: h.signal,
+  });
+  return { resultado: { voz: { id: voz.id, nombre: voz.nombre } } };
+}
+
 async function proyectoTraducir(t: Trabajo, h: Herramientas): Promise<Salida> {
   const idioma = IdiomaTraduccion.parse(t.payload.idioma);
   try {
@@ -702,6 +714,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "voz.regenerar": vozRegenerar,
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,
+  "voz.clonar": vozClonar,
   "efecto.generar": efectoGenerar,
   "efectos.preparar": efectosPreparar,
   "musica.generar": musicaGenerar,

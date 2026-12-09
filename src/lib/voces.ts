@@ -73,6 +73,9 @@ export const VozGuardada = z.object({
   texto: z.string().min(1),
   creada: z.string(),
   licencia: z.string(),
+  /** «propia»: aprendida de la grabación de quien la usa (ver voz-propia.ts). Sin valor: voz diseñada. */
+  origen: z.enum(["diseñada", "propia"]).optional(),
+  consentimiento: z.object({ texto: z.string(), fecha: z.string() }).optional(),
 });
 export type VozGuardada = z.infer<typeof VozGuardada>;
 
