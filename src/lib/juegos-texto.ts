@@ -10,8 +10,8 @@ export const IdJuego = z.string().regex(/^[a-z0-9][a-z0-9-]{2,70}$/, "Ese juego 
 
 /**
  * Con qué modelo piensa el agente. Los dos son GGUF locales que abre llama.cpp; ninguno sale de la PC.
- * `calidad` es el que mejor programa (OpenGame se probó con modelos de código de ~27B); `rapido` es un MoE
- * con 4B activos, varias veces más rápido y algo más torpe con juegos grandes.
+ * `calidad` es Qwen3.8-27B a 4 bits (el que mejor programa; no cabe entero en la tarjeta); `rapido` es el mismo
+ * Qwen3.8 a 3 bits, que cabe entero: varias veces más rápido y algo más torpe con juegos grandes. Los dos con MTP.
  */
 export const MOTORES_JUEGO = {
   calidad: {
@@ -22,7 +22,7 @@ export const MOTORES_JUEGO = {
   rapido: {
     nombre: "Más rápido",
     descripcion: "Unas 3 veces más rápido, para ideas sencillas o para probar.",
-    modelo: "gemma4-26b",
+    modelo: "qwen3.8-27b-iq3",
   },
 } as const;
 export type MotorJuego = keyof typeof MOTORES_JUEGO;

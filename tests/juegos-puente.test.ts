@@ -127,6 +127,11 @@ describe("medidas y argumentos", () => {
     expect(a.join(" ")).toContain("--reasoning off");
     expect(argsLlamaJuegos({ gguf: "/m.gguf", contexto: 65536, pensar: true }, 1).join(" ")).toContain("--reasoning on");
   });
+
+  it("usa las cabezas MTP con los Qwen3.8 y no con otros modelos", () => {
+    expect(argsLlamaJuegos({ gguf: "/x/qwen3.8-27b.gguf", contexto: 65536, pensar: false }, 1).join(" ")).toContain("--spec-type draft-mtp");
+    expect(argsLlamaJuegos({ gguf: "/m.gguf", contexto: 65536, pensar: false }, 1)).not.toContain("--spec-type");
+  });
 });
 
 describe("el puente sólo atiende al agente en esta computadora", () => {
