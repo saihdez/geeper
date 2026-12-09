@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { UBICACIONES } from "@/lib/anuncios/catalogo";
+import { ANIMOS } from "@/lib/animos-musica";
+import { Formato } from "@/lib/esquema";
+import { EstiloGeneracion } from "@/lib/estilos-generacion";
+import { TIPOS } from "@/lib/invitaciones/esquema";
+import { calendario } from "@/lib/paquetes/calendarios";
+import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
+import { EntradaPerfil, faltaDelPerfil, IDS_PRESET, PerfilNegocio, perfilGenerico } from "@/lib/perfil";
+import { LISTA_PRESETS, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
+
+const ubicaciones = new Set(UBICACIONES.map((u) => u.id));
+const estilos = new Set(PLANTILLAS_INICIALES.map((p) => p.slug));
+const perfilDe = (preset: (typeof IDS_PRESET)[number]) => PerfilNegocio.parse({ nombre: "Café Luna", preset, enlace: "https://cafeluna.example" });
+
+describe("presets × secciones", () => {
+  it("hay un preset por cada id y todos tienen datos válidos", () => {
+    expect(LISTA_PRESETS.map((p) => p.id)).toEqual([...IDS_PRESET]);
+    for (const p of LISTA_PRESETS) {
+      expect(p.plataformas.length, p.id).toBeGreaterThan(0);
+      for (const u of p.plataformas) expect(ubicaciones.has(u), `${p.id}: ${u}`).toBe(true);
+      expect(calendario(p.calendario), `${p.id}: calendario`).toBeDefined();
+      expect(Formato.safeParse(p.forma).success).toBe(true);
+      expect(EstiloGeneracion.safeParse(p.estiloGeneracion).success).toBe(true);
+      expect(ANIMOS[p.animoMusica], `${p.id}: ánimo`).toBeDefined();
+      expect(TIPOS).toContain(p.invitacion);
+      expect(p.color).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(p.temas.length, `${p.id}: temas`).toBeGreaterThanOrEqual(6);
+      expect(p.temas.join(" ")).not.toMatch(/\d+\s?%|\d+\s?(clientes|ventas)/i);
+    }
+  });
+
+  it("cada sección da valores válidos para cada preset, sin estilos personales", () => {
+    for (const id of IDS_PRESET) {
+      const perfil = perfilDe(id);
+      for (const seccion of SECCIONES_PRESET) {
+        const v = valoresPara(perfil, seccion);
+        expect(v, `${id}/${seccion}`).toBeTruthy();
+        expect(JSON.stringify(v)).not.toContain("gta-vi");
+      }
+      const nuevo = valoresPara(perfil, "nuevo-video");
+      expect(Formato.safeParse(nuevo.forma).success).toBe(true);
+      expect(estilos.has(nuevo.estilo)).toBe(true);
+      expect(estilos.has(valoresPara(perfil, "clips").estilo)).toBe(true);
+      const an = valoresPara(perfil, "anuncios");
+      expect(an.plataformas.every((u) => ubicaciones.has(u))).toBe(true);
+      expect(calendario(an.calendario)).toBeDefined();
+      expect(an.marca).toBe("Café Luna");
+      expect(an.destino).toBe("https://cafeluna.example");
+    }
+  });
+
+  it("lo que la persona eligió gana sobre el preset", () => {
+    const p = PerfilNegocio.parse({ nombre: "X", preset: "tienda", enlace: "wa.me/506", redes: ["linkedin-video"], voz: "em_alex", colores: { principal: "#112233" } });
+    expect(valoresPara(p, "anuncios").plataformas).toEqual(["linkedin-video"]);
+    expect(valoresPara(p, "avatares").voz).toBe("em_alex");
+    expect(valoresPara(p, "estilo").color).toBe("#112233");
+    expect(PRESETS.tienda.plataformas).not.toEqual(["linkedin-video"]);
+  });
+
+  it("«Saltar por ahora» no inventa nombre ni enlace", () => {
+    const g = perfilGenerico();
+    expect(g.preset).toBe("generico");
+    expect(valoresPara(g, "invitaciones").whatsapp).toBe("");
+    expect(valoresPara(g, "anuncios").destino).toBe("");
+  });
+
+  it("el primer arranque pide sólo tres datos y dice cuál falta", () => {
+    expect(faltaDelPerfil({})).toEqual(["el nombre de tu negocio", "el tipo de negocio", "tu enlace o WhatsApp"]);
+    expect(faltaDelPerfil({ nombre: "A", preset: "belleza", enlace: "x" })).toEqual([]);
+    expect(EntradaPerfil.safeParse({ nombre: "A", preset: "belleza", enlace: "x" }).success).toBe(true);
+    expect(EntradaPerfil.safeParse({ nombre: "", preset: "belleza", enlace: "x" }).success).toBe(false);
+  });
+
+  it("un perfil guardado sin campos nuevos sigue cargando (valores por defecto)", () => {
+    const p = PerfilNegocio.parse({ nombre: "A", enlace: "x" });
+    expect(p.modo).toBe("simple");
+    expect(p.redes).toEqual([]);
+    expect(p.preset).toBe("generico");
+  });
+});
