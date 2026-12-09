@@ -22,8 +22,9 @@ export const PUERTO_PUERTA = 3301;
 const RELEASE = "https://github.com/saihdez/geeper/releases/download/integracion";
 export const INSTALADOR_WINDOWS = `${RELEASE}/Geeper-instalar-win-x64.exe`;
 export const INSTALADOR_MAC = `${RELEASE}/Geeper-instalar-mac-arm64.dmg`;
+export const INSTALADOR_LINUX = `${RELEASE}/Geeper-instalar-linux-x64.AppImage`;
 
-export type Sistema = "windows" | "mac" | "otro";
+export type Sistema = "windows" | "mac" | "linux" | "otro";
 
 /** Qué sistema usa la persona, por lo que dice el navegador (función pura; recibe plataforma y userAgent). */
 export function sistemaDelNavegador(plataforma: string, userAgent: string): Sistema {
@@ -31,6 +32,7 @@ export function sistemaDelNavegador(plataforma: string, userAgent: string): Sist
   if (/iphone|ipad|android/.test(t)) return "otro";
   if (/mac/.test(t)) return "mac";
   if (/win/.test(t)) return "windows";
+  if (/linux|x11/.test(t)) return "linux";
   return "otro";
 }
 

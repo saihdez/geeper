@@ -194,7 +194,7 @@ function pasos(): Paso[] {
       requiere: ["voz"],
       comprobar: async () => {
         const modelo = (await tamano(modeloWhisper())) > 1e9;
-        // En Windows y macOS whisper-cli viene en el instalador; en Linux Hyperframes lo compila.
+        // En la app whisper-cli viene en el instalador; en el estudio de desarrollo (Linux) lo compila Hyperframes.
         const programa = WHISPER_CLI ? existsSync(WHISPER_CLI) : SISTEMA === "linux";
         // El filtro de voz (VAD) evita palabras inventadas sobre música o silencio (whisper.ts).
         const vad = existsSync(rutaVad());

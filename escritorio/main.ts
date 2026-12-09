@@ -40,6 +40,10 @@ import {
 
 const RAIZ = app.isPackaged ? path.join(process.resourcesPath, "app") : path.join(__dirname, "..", "escritorio-app");
 const hijos: { nombre: string; p: ChildProcess }[] = [];
+// El AppImage no puede tener el ayudante setuid del sandbox de Chromium, y Ubuntu 24.04 bloquea el sandbox
+// sin él: sin este interruptor la ventana no abre. Sólo carga páginas de Geeper (127.0.0.1); el .deb sí lo trae.
+if (process.platform === "linux" && process.env.APPIMAGE) app.commandLine.appendSwitch("no-sandbox");
+
 let ventana: BrowserWindow | null = null;
 let saliendo = false;
 /** Los hijos ya se detuvieron: `before-quit` deja cerrar la app. */
@@ -282,12 +286,12 @@ function cuadro(opciones: MessageBoxOptions) {
 /**
  * Actualizaciones sin reinstalar (escritorio/actualizar.ts): mira el canal al abrir y cada pocas horas, baja
  * la versión nueva en segundo plano y pregunta si reiniciar ya o instalarla al cerrar. Sólo los builds de
- * GitHub para Windows traen canal.
+ * GitHub para Windows y el AppImage de Linux traen canal.
  */
 function prepararActualizaciones(): void {
   if (!app.isPackaged) return;
   try {
-    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform);
+    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform, !!process.env.APPIMAGE);
   } catch {
     canal = null;
   }
@@ -348,7 +352,7 @@ function menu(): void {
         abrirProyectos: () => void shell.openPath(path.join(app.getPath("documents"), "Geeper")),
         abrirRegistros: () => void shell.openPath(dirLogs()),
         herramientasDesarrollo: () => ventana?.webContents.toggleDevTools(),
-        buscarActualizaciones: process.platform === "win32" ? () => void buscarActualizaciones() : undefined,
+        buscarActualizaciones: process.platform === "win32" || process.env.APPIMAGE ? () => void buscarActualizaciones() : undefined,
       }),
     ),
   );

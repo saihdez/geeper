@@ -15,7 +15,8 @@ describe("canal de actualizaciones", () => {
     expect(canalDe(pkg(integ), "win32")).toBe(integ);
     expect(canalDe(pkg(ultima), "win32")).toBe(ultima);
     expect(canalDe(pkg(integ), "darwin")).toBeNull();
-    expect(canalDe(pkg(integ), "linux")).toBeNull();
+    expect(canalDe(pkg(integ), "linux")).toBeNull(); // el .deb no se actualiza solo
+    expect(canalDe(pkg(integ), "linux", true)).toBe(integ); // el AppImage sí
     for (const malo of ["http://github.com/a/b/releases/download/x", "https://evil.com/a/b/releases/download/x", "https://github.com/a/b/releases/download/x/../../y", "https://github.com.evil.com/a/b/releases/latest/download", 42, null]) {
       expect(canalDe(pkg(malo), "win32")).toBeNull();
     }
@@ -58,7 +59,7 @@ describe("menú y CI", () => {
   it("cada build de integración sube de versión y lleva el canal de su release", () => {
     expect(flujo).toMatch(/GEEPER_VERSION=0\.1\.\$GITHUB_RUN_NUMBER/);
     expect(flujo).toMatch(/canal="https:\/\/github\.com\/\$GITHUB_REPOSITORY\/releases\/download\/integracion"/);
-    expect(flujo).toMatch(/RUNNER_OS" == Windows[^\n]*GEEPER_ACTUALIZACIONES=\$canal/);
+    expect(flujo).toMatch(/RUNNER_OS" != macOS[^\n]*GEEPER_ACTUALIZACIONES=\$canal/);
   });
   it("la release lleva lo que la app necesita para actualizarse (latest.yml y .blockmap) y borra los instaladores viejos", () => {
     const integ = flujo.slice(flujo.indexOf("  integracion:"), flujo.indexOf("  release:"));
