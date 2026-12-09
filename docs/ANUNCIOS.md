@@ -296,3 +296,27 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
   bucle D2 de `BRECHAS.md`.
 - Medir la banda segura de Stories y Feed (hoy sólo Shorts, TikTok y Reels).
 - 4:5 para Feed de Meta.
+
+## 5. Antes de lanzar (founder-skill)
+
+<!-- 2026-12-09 · basado en Jakeschincariol/founder-skill (MIT, © Jake Schincariol) -->
+
+Pestaña «Antes de lanzar» de la campaña: prueba si el negocio sale la cuenta **antes** de pagar anuncios.
+Las 11 skills de [founder-skill](https://github.com/Jakeschincariol/founder-skill) también están
+instaladas en toda la PC (`/founder-board`, `/founder-cfo`, `/founder-consumer`…; script
+`~/.local/bin/founder-skill`, clon en `~/dev/externos/founder-skill`, timer diario `founder-skill.timer`).
+
+| De founder-skill | En Geeper (`src/lib/anuncios/prelanzamiento/`) |
+|---|---|
+| `founder-cfo/unit_economics.py` | `economia.ts`: lo que deja cada venta, equilibrio al día, año 1 por mes, dinero necesario y los tres «¿y si…?». Pasado a TS para correr igual en web, escritorio y PC; verificado contra el ejemplo del README (186/día, 38 %, $93 926, mes 8, $34 092) |
+| `founder-pricing/van_westendorp.py` | `precio.ts`: rango de precio aceptable; da lo mismo que el Python con las mismas respuestas (`tests/anuncios-prelanzamiento.test.ts`) |
+| `founder-plan/compile.py` | `veredicto.ts`: «Listo para lanzar» / «Todavía no» / «Falta información», **calculado con los números**, nunca por la IA |
+| `founder-board` | `junta.ts`: tres miembros, cada uno con UN marco (la oferta, el mercado, el producto), con la IA de Geeper (Nemotron y, si no, la local). Sin nombres de personas en pantalla ni en el prompt |
+| `founder-consumer` | `junta.ts` `armarPanel`: 15 compradores simulados en una sola llamada (no 100 sub-agentes); sus cuatro precios alimentan el rango de precio |
+
+**No se tomó:** competidores, ofertas, marca, operaciones, lanzamiento y marketing (son conversaciones
+largas con sub-agentes y búsquedas web: se usan como skills de Claude Code) ni el compilador de Markdown.
+Lo guardado va en `~/geeper-data/anuncios/<id>/prelanzamiento.json` (fuera de `Campana.datos`, igual que
+el espía); la IA sólo corre al pulsar «Convocar la junta» o «Armar el panel». API: `GET/PUT/POST
+/api/anuncios/<id>/prelanzamiento` (otros sistemas de Dimerso pueden leer el veredicto de ahí).
+Los compradores simulados no son clientes: la pantalla pide una preventa real antes de gastar mucho.
