@@ -18,7 +18,7 @@ export function PestanaCalendario({ ctx }: { ctx: Ctx }) {
   if (!entradas.length) {
     return (
       <Seccion titulo="Calendario" descripcion="Aquí va el orden de publicación.">
-        <p className="text-sm text-tenue">Esta campaña no tiene fechas todavía. Crea una desde <Link className="underline" href="/anuncios/plantillas">una plantilla</Link> para traer un calendario armado.</p>
+        <p className="text-sm text-tenue">Esta campaña no tiene fechas todavía. Crea una desde <Link className="underline" href="/anuncios/plantillas">un modelo</Link> para traer un calendario armado.</p>
       </Seccion>
     );
   }

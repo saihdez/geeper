@@ -61,7 +61,7 @@ export function ListaCampanas() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="boton" onClick={() => void verEjemplo()} disabled={creando}>Ver un ejemplo</button>
-          <Link href="/anuncios/plantillas" className="boton">Desde una plantilla</Link>
+          <Link href="/anuncios/plantillas" className="boton">Desde un modelo</Link>
           <Link href="/anuncios/nueva" className="boton boton-primario px-4">+ Nueva campaña</Link>
         </div>
       </div>

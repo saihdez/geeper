@@ -61,7 +61,7 @@ export function PlantillasCampana() {
     <div className="space-y-5">
       <div>
         <Link href="/anuncios" className="text-sm text-tenue hover:text-white">← Anuncios</Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">Campaña desde una plantilla</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">Campaña desde un modelo</h1>
         <p className="mt-1 max-w-2xl text-sm text-tenue">
           Elige el producto y dónde publicar: Geeper arma las ideas con su guion, las piezas de cada sección y el calendario con el orden de publicación.
           No genera ni sube nada: tú revisas y empiezas cuando quieras.
