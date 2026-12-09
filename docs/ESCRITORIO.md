@@ -73,8 +73,9 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
     abre igual con `--appimage-extract-and-run` y avisa el `apt install` que lo arregla.
   - `Geeper-<versión>-linux-x64.deb` (Ubuntu, Debian, Mint): `sudo apt install ./Geeper-*.deb`. No se actualiza
     solo: instalar el nuevo encima.
-  - El AppImage arranca con `--no-sandbox` (no puede traer el ayudante setuid y Ubuntu 24.04 bloquea el
-    sandbox sin él); el `.deb` conserva el sandbox. Después: Sistema → **Preparar el estudio**.
+  - El AppImage arranca con `--no-sandbox` sólo si el sistema bloquea el sandbox de Chromium (Ubuntu 23.10+, con
+    `apparmor_restrict_unprivileged_userns=1`; el AppImage no puede traer el ayudante setuid). En WSL y en el
+    resto el sandbox queda puesto: con `--no-sandbox` en WSLg la ventana salía en negro. El `.deb` conserva el sandbox. Después: Sistema → **Preparar el estudio**.
 
 - **Windows:** `Geeper-<versión>-win-x64.exe`. SmartScreen dice «Windows protegió su PC»: *Más
   información* → *Ejecutar de todas formas*. Se instala por usuario, sin permisos de administrador.

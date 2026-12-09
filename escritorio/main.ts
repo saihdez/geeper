@@ -40,9 +40,18 @@ import {
 
 const RAIZ = app.isPackaged ? path.join(process.resourcesPath, "app") : path.join(__dirname, "..", "escritorio-app");
 const hijos: { nombre: string; p: ChildProcess }[] = [];
-// El AppImage no puede tener el ayudante setuid del sandbox de Chromium, y Ubuntu 24.04 bloquea el sandbox
-// sin él: sin este interruptor la ventana no abre. Sólo carga páginas de Geeper (127.0.0.1); el .deb sí lo trae.
-if (process.platform === "linux" && process.env.APPIMAGE) app.commandLine.appendSwitch("no-sandbox");
+// Ubuntu 23.10+ (AppArmor) prohíbe los espacios de usuario sin permiso y el AppImage no puede traer el ayudante
+// setuid del sandbox de Chromium: sin este interruptor la ventana no abre. Sólo se pone ahí: en WSL y en el resto
+// de Linux el sandbox funciona, y con --no-sandbox los procesos de pantalla se caían y la ventana quedaba en negro
+// (probado en WSLg el 2026-12-09). Sólo carga páginas de Geeper (127.0.0.1); el .deb sí trae el ayudante.
+function sandboxBloqueado(): boolean {
+  try {
+    return fs.readFileSync("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", "utf8").trim() === "1";
+  } catch {
+    return false;
+  }
+}
+if (process.platform === "linux" && process.env.APPIMAGE && sandboxBloqueado()) app.commandLine.appendSwitch("no-sandbox");
 
 let ventana: BrowserWindow | null = null;
 let saliendo = false;
