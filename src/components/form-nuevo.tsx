@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
 import { Aviso, AvisoTarjeta, FALTA_GUARDAR, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ESTILOS_GENERACION, pasosDe, tiempoEstimado, type EstiloGeneracion } from "@/lib/estilos-generacion";
@@ -10,6 +10,8 @@ import { FORMAS } from "@/lib/glosario";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
 import { ruta } from "@/lib/web";
+import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 
 interface Plantilla {
   slug: string;
@@ -30,13 +32,15 @@ export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: 
 
 export function FormNuevo() {
   const router = useRouter();
+  const temaDelEnlace = useSearchParams().get("tema") ?? "";
   const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000);
-  const [temas, setTemas] = useState("");
+  // Un tema que llega por el enlace (los de la portada).
+  const [temas, setTemas] = useState(temaDelEnlace);
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
   const [formato, setFormato] = useState("9:16");
-  const [plantilla, setPlantilla] = useState("gta-vi-shorts");
+  const [plantilla, setPlantilla] = useState(ESTILO_INICIAL);
   const [mptTaskId, setMpt] = useState("");
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
@@ -45,9 +49,21 @@ export function FormNuevo() {
   const [avatar, setAvatar] = useState<string | null>(null);
   // Qué tan real (estilos-generacion.ts): «Máxima calidad» anima cada escena con Wan 2.2 y la interpola a 32 fps.
   const [estilo, setEstilo] = useState<EstiloGeneracion>("rapido");
+  // «Tu negocio» da los valores de partida (forma, estilo del canal, qué tan real); lo que la persona toque no se pisa.
+  const { perfil } = usePerfil();
+  const aplicadoPerfil = useRef(false);
   // El setup del preset (setup-video.ts): elegir un preset lo reinicia; «Personalizar el setup» lo cambia.
   const [setup, setSetup] = useState<SetupVideo>(ESTILOS_GENERACION.rapido.setup);
   const elegirEstilo = (id: EstiloGeneracion) => { setEstilo(id); setSetup(ESTILOS_GENERACION[id].setup); };
+  useEffect(() => {
+    if (!perfil || aplicadoPerfil.current) return;
+    aplicadoPerfil.current = true;
+    const v = valoresPara(perfil, "nuevo-video");
+    setFormato(v.forma);
+    setPlantilla(v.estilo);
+    setEstilo(v.estiloGeneracion);
+    setSetup(ESTILOS_GENERACION[v.estiloGeneracion].setup);
+  }, [perfil]);
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
   const [enviando, setEnviando] = useState(false);

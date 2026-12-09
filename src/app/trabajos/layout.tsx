@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Trabajos" };
+export const metadata: Metadata = { title: "En marcha" };
 
 export default function Seccion({ children }: { children: React.ReactNode }) {
   return children;

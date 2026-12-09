@@ -91,7 +91,7 @@ export function Programas() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Programas</h1>
+        <h1 className="text-xl font-semibold">Conectar otros programas</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Geeper puede manejar otros programas por ti: Blender, ComfyUI, editores de video y sonido, de fotos, de documentos y
           tus conexiones. Eliges uno, le pides algo con tus palabras, Geeper te cuenta qué va a hacer y lo hace sólo cuando tú digas.

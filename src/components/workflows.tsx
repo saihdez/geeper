@@ -67,7 +67,7 @@ export function PaginaWorkflows() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">Workflows</h1>
+        <h1 className="text-2xl font-bold">Imágenes con IA</h1>
         <p className="text-sm text-tenue">
           Recetas listas de ComfyUI para crear imágenes, videos, música, voces y 3D. Elige una, escribe lo que quieres o sube tu archivo, y Geeper hace el resto
           en esta computadora. Cada receta baja sus modelos la primera vez que la usas.

@@ -3,6 +3,8 @@
  * Asistente de clips para alguien que no sabe nada de video: 1) elige tu video, 2) elige un momento
  * (con vista previa), 3) ajusta y crea. El paso vive en la URL (?fuente=…&momento=…).
  */
+import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo } from "./comun";
@@ -501,6 +503,7 @@ const PERMISOS = [
 ] as const;
 
 function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }) {
+  const { perfil } = usePerfil();
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
   const v = c.vista;
@@ -572,7 +575,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
     try {
       const r = await postJson<{ proyecto: { id: string } }>("/api/clips", {
         fuenteId: f.id, inicio: Math.round(inicio * 10) / 10, fin: Math.round(fin * 10) / 10, encuadre: estilo, formato,
-        idioma: f.idioma ?? "es", plantilla: "gta-vi-shorts", gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
+        idioma: f.idioma ?? "es", plantilla: perfil ? valoresPara(perfil, "clips").estilo : ESTILO_INICIAL, gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
       });
       router.push(`/proyectos/${r.proyecto.id}`);
     } catch (err) {

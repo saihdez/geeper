@@ -59,7 +59,7 @@ export function Media() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Media</h1>
+        <h1 className="text-xl font-semibold">Mis archivos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Las apps Craft de <a className="underline" href="https://github.com/storytold" target="_blank" rel="noreferrer">storytold</a> con
           su interfaz original, dentro de Geeper. Cada una se instala una vez (la versión oficial, verificada) y se abre a pantalla completa.

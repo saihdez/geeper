@@ -100,7 +100,7 @@ export const SECCIONES_PRESET = ["nuevo-video", "clips", "avatares", "escenas-3d
 export type SeccionPreset = (typeof SECCIONES_PRESET)[number];
 
 /** Estilo de canal con el que partir (hoy el de Dimerso; el del propio negocio llega con «Tu estilo»). */
-const ESTILO_BASE = "dimerso";
+export const ESTILO_INICIAL = "dimerso";
 
 export interface ValoresPorSeccion {
   "nuevo-video": { forma: Formato; estilo: string; voz: string; animoMusica: string; estiloGeneracion: EstiloGeneracion; temas: string[] };
@@ -126,9 +126,9 @@ export function valoresPara(perfil: PerfilNegocio, seccion: SeccionPreset): Valo
   const nombre = perfil.nombre.trim();
   switch (seccion) {
     case "nuevo-video":
-      return { forma: pr.forma, estilo: ESTILO_BASE, voz, animoMusica: pr.animoMusica, estiloGeneracion: pr.estiloGeneracion, temas: pr.temas };
+      return { forma: pr.forma, estilo: ESTILO_INICIAL, voz, animoMusica: pr.animoMusica, estiloGeneracion: pr.estiloGeneracion, temas: pr.temas };
     case "clips":
-      return { idioma: perfil.idioma, largoMin: 15, largoMax: 60, estilo: ESTILO_BASE };
+      return { idioma: perfil.idioma, largoMin: 15, largoMax: 60, estilo: ESTILO_INICIAL };
     case "avatares":
       return { voz, nombre };
     case "escenas-3d":

@@ -14,7 +14,8 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
-import { DESTINOS, destinoActual } from "@/lib/destinos";
+import { useModoAvanzado } from "@/components/use-modo";
+import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
 
 const AL_PLEGAR = "geeper-panel";
@@ -42,6 +43,9 @@ export function Barra() {
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
+  const [avanzado, ponerAvanzado] = useModoAvanzado();
+  // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
+  const [abiertos, setAbiertos] = useState<{ ruta: string; grupos: GrupoDestino[] }>({ ruta: "", grupos: [] });
 
   useEffect(() => {
     if (!menuAbierto) return;
@@ -74,20 +78,48 @@ export function Barra() {
           </button>
         </div>
         <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
-          <ul>
-            {DESTINOS.map((d) => {
-              const aqui = actual?.ruta === d.ruta;
-              return (
-                <li key={d.ruta}>
-                  <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
-                    className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-                    <Icono ruta={d.ruta} />
-                    <span className="panel-nombre">{d.titulo}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {GRUPOS.map((g) => {
+            const items = destinosDe(g.id);
+            const hayActual = actual?.grupo === g.id;
+            if (g.id === "avanzado" && !avanzado && !hayActual) return null;
+            // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
+            const plegable = g.id !== "inicio";
+            const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
+            const abierto = !plegable || cerrado || hayActual || manual;
+            const idLista = `${idSecciones}-${g.id}`;
+            return (
+              <div key={g.id} className="panel-grupo" data-grupo={g.id}>
+                {plegable && (
+                  <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={hayActual || cerrado}
+                    onClick={() => setAbiertos((a) => {
+                      const base = a.ruta === ruta ? a.grupos : [];
+                      return { ruta, grupos: base.includes(g.id) ? base.filter((x) => x !== g.id) : [...base, g.id] };
+                    })}>
+                    <span>{g.titulo}</span>
+                    <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
+                  </button>
+                )}
+                <ul id={idLista} hidden={!abierto}>
+                  {items.map((d) => {
+                    const aqui = actual?.ruta === d.ruta;
+                    return (
+                      <li key={d.ruta}>
+                        <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
+                          className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+                          <Icono ruta={d.ruta} />
+                          <span className="panel-nombre">{d.titulo}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+          <label className="panel-modo">
+            <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />
+            <span className="panel-nombre">Modo avanzado</span>
+          </label>
         </nav>
       </header>
       {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}

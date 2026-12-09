@@ -155,7 +155,7 @@ export function Plantillas({ abrirNueva = false }: { abrirNueva?: boolean }) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold">Estilos del canal</h1>
+          <h1 className="text-xl font-semibold">Tu estilo</h1>
           <p className="text-sm text-tenue">El aspecto de tus videos: marca, logo, colores, letra y cierre. Cambiar un estilo no toca los videos ya hechos; se aplica cuando los vuelves a crear.</p>
         </div>
         {!nueva && <button type="button" className="boton boton-primario" onClick={() => { setAbierta(null); setColor(null); setNueva(true); }}>Nuevo estilo</button>}

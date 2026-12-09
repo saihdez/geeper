@@ -8,7 +8,7 @@ import { Aviso } from "./comun";
  * plegado con todo lo demás ya puesto. Copiado del de Anuncios (plantillas-campana) y del de Invitaciones.
  */
 export function PantallaGuiada({
-  titulo, intro, obligatorio, falta, accion, onAccion, ocupado = false, error, usando, ajustes, ajustesTitulo = "Ajustes (ya vienen listos)", children,
+  titulo, intro, obligatorio, falta, accion, onAccion, ocupado = false, error, usando, ajustes, ajustesTitulo = "Ajustes (ya vienen listos)", subtitulo = false, children,
 }: {
   titulo: string;
   intro?: string;
@@ -25,6 +25,8 @@ export function PantallaGuiada({
   usando?: React.ReactNode;
   ajustes?: React.ReactNode;
   ajustesTitulo?: string;
+  /** Dentro de otra página que ya tiene su título: el de esta pantalla pasa a ser un h2. */
+  subtitulo?: boolean;
   /** Lo que va debajo (listas, vacío, ejemplos). */
   children?: React.ReactNode;
 }) {
@@ -33,7 +35,7 @@ export function PantallaGuiada({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>
+        {subtitulo ? <h2 className="text-lg font-semibold">{titulo}</h2> : <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>}
         {intro && <p className="mt-1 max-w-2xl text-sm text-tenue">{intro}</p>}
         {usando && <p className="mt-1 text-sm text-tenue">{usando}</p>}
       </div>
