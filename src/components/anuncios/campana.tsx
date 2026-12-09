@@ -12,6 +12,7 @@ import { PestanaConceptos } from "./conceptos";
 import { EnvioConsola } from "./envio-consola";
 import { PestanaExportar } from "./exportar";
 import { SiguientePaso } from "./guia";
+import { TraerLoReal } from "./producto-real";
 import { PestanaPrueba } from "./prueba";
 import { PestanaRevision } from "./revision";
 import { Contadores } from "./ui";
@@ -218,6 +219,7 @@ export function Campana({ id }: { id: string }) {
         </select>
         <IndicadorGuardado estado={guardado} />
         <EnvioConsola guardados={guardados} guardar={guardarAhora} />
+        <TraerLoReal ctx={ctx} />
         <details className="relative">
           <summary className="boton cursor-pointer list-none" aria-label="Más acciones">⋯</summary>
           <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-borde bg-panel p-1 shadow-xl">
