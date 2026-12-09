@@ -7,6 +7,7 @@ import type { Revision } from "@/lib/anuncios/revision";
 import type { Paso } from "@/lib/anuncios/siguiente";
 import { Aviso, pedir, postJson } from "../comun";
 import { PestanaBrief } from "./brief";
+import { PestanaCalendario } from "./calendario";
 import { PestanaConceptos } from "./conceptos";
 import { EnvioConsola } from "./envio-consola";
 import { PestanaExportar } from "./exportar";
@@ -31,7 +32,7 @@ const NOMBRES_ESTADO: Record<(typeof ESTADOS_CAMPANA)[number], string> = {
   archivada: "Archivada",
 };
 
-type Pestana = "brief" | "conceptos" | "revision" | "prueba" | "exportar";
+type Pestana = "brief" | "conceptos" | "calendario" | "revision" | "prueba" | "exportar";
 type Guardado = "guardado" | "pendiente" | "guardando" | "error";
 
 /** Lo que las pestañas necesitan para leer y cambiar la campaña. */
@@ -181,6 +182,7 @@ export function Campana({ id }: { id: string }) {
   const PESTANAS: { id: Pestana; nombre: string; insignia?: number; alerta?: boolean }[] = [
     { id: "brief", nombre: "Tu negocio" },
     { id: "conceptos", nombre: "Ideas", insignia: datos.conceptos.length },
+    ...(datos.calendario.length ? [{ id: "calendario" as const, nombre: "Calendario", insignia: datos.calendario.filter((e) => !e.hecho).length }] : []),
     { id: "revision", nombre: "Revisión", insignia: pendientes || undefined, alerta: revision.resumen.fail > 0 },
     { id: "prueba", nombre: "Comparar" },
     { id: "exportar", nombre: "Lanzar" },
@@ -256,6 +258,7 @@ export function Campana({ id }: { id: string }) {
       <div role="tabpanel">
         {pestana === "brief" && <PestanaBrief ctx={ctx} />}
         {pestana === "conceptos" && <PestanaConceptos ctx={ctx} />}
+        {pestana === "calendario" && <PestanaCalendario ctx={ctx} />}
         {pestana === "revision" && <PestanaRevision ctx={ctx} />}
         {pestana === "prueba" && <PestanaPrueba ctx={ctx} />}
         {pestana === "exportar" && <PestanaExportar ctx={ctx} guardar={guardarAhora} />}

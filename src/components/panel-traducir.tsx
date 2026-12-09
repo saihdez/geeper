@@ -62,7 +62,7 @@ export function PanelTraducir({ proyectoId, idiomaActual, ocupado }: { proyectoI
         </div>
       </fieldset>
       <AvisoTarjeta g={guarde}>
-        No tienes que hacer nada mientras tanto. La traducción la hace la IA de esta computadora: si la tarjeta de video está
+        No tienes que hacer nada mientras tanto. La traducción la hace la IA y la voz nueva, la tarjeta de video: si está
         ocupada con otro video, espera su turno. La voz tendrá el mismo tipo (mujer u hombre) que la original.
       </AvisoTarjeta>
       {error && <Aviso tipo="error">{error}</Aviso>}

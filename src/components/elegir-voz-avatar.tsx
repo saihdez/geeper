@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { archivo, pedir, useSondeo } from "./comun";
+import { ClonarVoz } from "./clonar-voz";
 import { DisenarVoz } from "./disenar-voz";
 
 export interface VozElegida { motor: "kokoro" | "voxcpm"; voz: string; nombre: string }
@@ -26,10 +27,11 @@ function Escuchar({ ruta, kokoro, nombre }: { ruta?: string; kokoro?: string; no
 export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = "" }: { valor: VozElegida | null; cambiar: (v: VozElegida) => void; idioma?: string; nombreAvatar?: string }) {
   const { datos, recargar } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 120_000);
   const [creando, setCreando] = useState(false);
+  const [clonando, setClonando] = useState(false);
   if (!datos) return <p className="text-xs text-tenue">Cargando voces…</p>;
   const opciones: (VozElegida & { detalle: string; ruta?: string })[] = [
     ...datos.kokoro.map((k) => ({ motor: "kokoro" as const, voz: k.voz, nombre: k.nombre, detalle: k.detalle })),
-    ...datos.guardadas.map((g) => ({ motor: "voxcpm" as const, voz: g.id, nombre: g.nombre, detalle: g.descripcion || "Voz diseñada", ruta: g.muestra })),
+    ...datos.guardadas.map((g) => ({ motor: "voxcpm" as const, voz: g.id, nombre: g.nombre, detalle: g.descripcion || "Voz creada por ti", ruta: g.muestra })),
   ];
   return (
     <div className="space-y-2" role="radiogroup" aria-label="Voz del avatar">
@@ -52,10 +54,18 @@ export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = 
             setCreando(false);
             recargar();
           }} />
+      ) : clonando ? (
+        <ClonarVoz nombreSugerido={nombreAvatar.trim() ? `Voz de ${nombreAvatar.trim()}` : ""} idioma={idioma} alCancelar={() => setClonando(false)}
+          alGuardar={(v) => {
+            cambiar({ motor: "voxcpm", voz: v.id, nombre: v.nombre });
+            setClonando(false);
+            recargar();
+          }} />
       ) : (
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="boton" onClick={() => setClonando(true)}>🎙 Usar mi voz (grabarla o subirla)</button>
           <button type="button" className="boton" onClick={() => setCreando(true)}>+ Crear una voz nueva describiéndola</button>
-          <span className="text-xs text-tenue">¿Ninguna te convence? Descríbela y elige entre 3 opciones.</span>
+          <span className="text-xs text-tenue">¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones.</span>
         </div>
       )}
     </div>

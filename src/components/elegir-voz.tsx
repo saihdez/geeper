@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Aviso, archivo, pedir, useSondeo } from "./comun";
+import { ClonarVoz } from "./clonar-voz";
 import { DisenarVoz } from "./disenar-voz";
 
 interface Kokoro { voz: string; nombre: string; detalle: string }
@@ -41,6 +42,7 @@ export function Escuchar({ ruta, kokoro }: { ruta?: string; kokoro?: string }) {
 export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: string; voz: string }; idioma: string; usar: (motor: MotorVoz, voz: string, nombre: string) => Promise<void>; ocupado: boolean }) {
   const { datos, recargar } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 60_000);
   const [abierto, setAbierto] = useState(false);
+  const [clonando, setClonando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   const tarjeta = (clave: string, titulo: string, detalle: string, escuchar: React.ReactNode, motor: MotorVoz, voz: string) => {
@@ -66,7 +68,7 @@ export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: 
       {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {(datos?.kokoro ?? []).map((k) => tarjeta(k.voz, k.nombre, `${k.detalle} · rápida, no usa la tarjeta de video`, <Escuchar kokoro={k.voz} />, "kokoro", k.voz))}
-        {(datos?.guardadas ?? []).map((g) => tarjeta(g.id, g.nombre, `Creada por ti: «${g.descripcion}» · más natural, usa la tarjeta de video`, <Escuchar ruta={g.muestra} />, "voxcpm", g.id))}
+        {(datos?.guardadas ?? []).map((g) => tarjeta(g.id, g.nombre, `${g.descripcion ? `Creada por ti: «${g.descripcion}»` : "Tu voz"} · más natural, usa la tarjeta de video`, <Escuchar ruta={g.muestra} />, "voxcpm", g.id))}
       </ul>
 
       {datos && (abierto ? (
@@ -75,8 +77,17 @@ export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: 
           setAbierto(false);
           recargar();
         }} />
+      ) : clonando ? (
+        <ClonarVoz alCancelar={() => setClonando(false)} alGuardar={(v) => {
+          setAviso(`Tu voz «${v.nombre}» quedó guardada en tu biblioteca. Ya puedes usarla en este y en cualquier otro video, o ponérsela a un avatar.`);
+          setClonando(false);
+          recargar();
+        }} />
       ) : (
-        <button type="button" className="boton" onClick={() => setAbierto(true)}>+ Crear una voz nueva describiéndola</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="boton" onClick={() => setClonando(true)}>🎙 Usar mi voz (grabarla o subirla)</button>
+          <button type="button" className="boton" onClick={() => setAbierto(true)}>+ Crear una voz nueva describiéndola</button>
+        </div>
       ))}
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ArgsOrden, argsPipSinGit, coincidePrograma, instalablePorGeeper, instruccionClaude, limpiarPropuesta, NombrePrograma, ordenEnTexto, pareceFuente, subcomandosDeAyuda, usaTarjeta,
+  ArgsOrden, argsPipSinGit, coincidePrograma, elegirComandos, grupoPrograma, leerComandosApp, instalablePorGeeper, instruccionClaude, limpiarPropuesta, motivoFallo, NombrePrograma, promptOrden, ordenEnTexto, pareceFuente, subcomandosDeAyuda, usaTarjeta,
 } from "@/lib/programas-texto";
 
 describe("programas (CLI-Anything)", () => {
@@ -80,5 +80,50 @@ describe("programas (CLI-Anything)", () => {
     expect(argsPipSinGit("pip install git+https://github.com/a/b@v1.2#subdirectory=x")).toEqual(["https://github.com/a/b/archive/v1.2.zip#subdirectory=x"]);
     expect(argsPipSinGit("python -m pip install cli-anything-zotero")).toEqual(["cli-anything-zotero"]);
     expect(usaTarjeta("lmstudio")).toBe(true);
+  });
+
+  it("las apps de Media son programas: se instalan desde Geeper y van en su grupo", () => {
+    expect(instalablePorGeeper({ install_cmd: undefined, _source: "craft" })).toBe(true);
+    expect(grupoPrograma({ name: "vectorcraft", _source: "craft" })).toBe("Tus apps de Media");
+    expect(grupoPrograma({ name: "blender", _source: "harness" })).toBe("Los que Geeper ya usa");
+    expect(grupoPrograma({ name: "zotero", _source: "harness" })).toBeNull();
+    expect(usaTarjeta("craft-anything")).toBe(true);
+    expect(usaTarjeta("vectorcraft", "media")).toBe(false);
+    expect(limpiarPropuesta({ explicacion: "x", args: ["vectorcraft-cli", "info", "a.svg"], cambia: false, imposible: null }, false).args).toEqual(["info", "a.svg"]);
+  });
+
+  it("lee las órdenes de cada app, en cualquiera de sus tres formatos", () => {
+    const vector = JSON.stringify([{ id: "file.new", label: "New…", menu: ["File"], params: "{width?}" }, { id: "object.rotate", label: "Rotate…", menu: ["Object", "Transform"] }]);
+    expect(leerComandosApp(vector)).toEqual([
+      { id: "file.new", texto: "New… — File — params: {width?}" },
+      { id: "object.rotate", texto: "Rotate… — Object › Transform" },
+    ]);
+    const anything = JSON.stringify([{ command: "core-target-open", title: "Open", summary: "Open a file." }]);
+    expect(leerComandosApp(anything)).toEqual([{ id: "core-target-open", texto: "Open — Open a file." }]);
+    const tabla = "file.new                                     New…                             File\r\nedit.fill                                    Fill…                            Edit\nbasura\n";
+    expect(leerComandosApp(tabla)).toEqual([{ id: "file.new", texto: "New… — File" }, { id: "edit.fill", texto: "Fill… — Edit" }]);
+    expect(leerComandosApp("")).toEqual([]);
+  });
+
+  it("elige las órdenes que tienen que ver con el pedido, también si está en español", () => {
+    const lista = [
+      { id: "file.new", texto: "New" }, { id: "object.rotate", texto: "Rotate" }, { id: "file.export", texto: "Export…" },
+      { id: "type.text", texto: "Type tool" }, { id: "view.zoom", texto: "Zoom" },
+    ];
+    expect(elegirComandos(lista, "gira el logo 90 grados").map((c) => c.id)).toEqual(["object.rotate"]);
+    expect(elegirComandos(lista, "exporta a png con un texto").map((c) => c.id).sort()).toEqual(["file.export", "type.text"]);
+    expect(elegirComandos(lista, "zz", 2).map((c) => c.id)).toEqual(["file.new", "object.rotate"]);
+  });
+
+  it("motivoFallo deja legible el error en JSON de las apps de Media", () => {
+    const json = '{"error":{"category":"input","code":"bad_input","message":"No AI backend named \\"local\\"","remediation":"See `craft-anything-cli ai list`."}}';
+    expect(motivoFallo(json)).toBe('No AI backend named "local"\nSee `craft-anything-cli ai list`.');
+    expect(motivoFallo("a\nb")).toBe("a\nb");
+    expect(motivoFallo("{roto")).toBe("{roto");
+  });
+
+  it("el pedido le dice a la IA que use los nombres de la configuración actual", () => {
+    const p = promptOrden({ programa: "Craft Anything", comando: "craft-anything-cli", ayuda: "", pedido: "x", carpeta: "/t" });
+    expect(p).toContain("Cómo está configurado ahora");
   });
 });

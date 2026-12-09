@@ -21,6 +21,8 @@ export const appEscritorio = (app: string): AppCraft | null => APPS_CRAFT.find((
 
 const dirApp = (app: string) => path.join(ESTUDIO, `${app}-escritorio`);
 const cli = (app: string) => cliCraft(dirApp(app), `${app}-cli`);
+/** El comando `<app>-cli` de la versión de escritorio de una app Craft (exista o no). */
+export const cliEscritorio = cli;
 /** El programa con ventana: al lado del CLI (Windows: raíz del zip; Linux: bin/). */
 export const programa = (app: string) => path.join(path.dirname(cli(app)), exe(app));
 

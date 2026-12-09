@@ -23,6 +23,7 @@ import { z } from "zod";
 import { tomarGpu, type Candado } from "./gpu";
 import { encenderIaMpt, OLLAMA_MPT, type Encendido } from "./ia-mpt";
 import { llamaDisponible, nombreMotorLlama, preguntarLlama } from "./llama-local";
+import { claveNvidia, MODELOS_NEMOTRON, preguntarNemotron, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
 import { MPT_CONTENEDOR } from "./rutas";
 
@@ -98,6 +99,11 @@ export interface OpcionesLlm {
   signal?: AbortSignal;
   /** Avisos para la persona o el registro: la tarjeta está ocupada, la IA está despertando. */
   avisar?: (texto: string) => void;
+  /**
+   * Preguntar primero a Nemotron (nemotron.ts): «pensar» = Ultra, «rapido» = Lightning. Sin esto, o si
+   * falla, la IA local. Nunca para lo que lleva datos de personas reales (DECISIONES §38).
+   */
+  nube?: NivelNube;
 }
 
 export interface RespuestaLlm<T> {
@@ -177,6 +183,19 @@ function validarLlama<T>(crudo: string, esquema: z.ZodType<T>): T | null {
  * Sin llama.cpp para las imágenes ni cuando la prueba trae su propio ejecutor.
  */
 export async function pedirJson<T>(modelo: string, prompt: string, esquema: z.ZodType<T>, op: OpcionesLlm): Promise<RespuestaLlm<T>> {
+  // Nemotron primero (no usa la tarjeta). Sin imágenes ni cuando la prueba trae su propio ejecutor.
+  if (op.nube && !op.ejecutar && !op.imagenes?.length && claveNvidia()) {
+    const inicio = Date.now();
+    try {
+      const crudo = await preguntarNemotron(prompt, op.nube, { sistema: op.sistema, temperatura: op.temperatura, json: true, signal: op.signal });
+      const datos = validarLlama(crudo, esquema);
+      if (datos !== null) return { datos, crudo, modelo: MODELOS_NEMOTRON[op.nube].nombre, duracionMs: Date.now() - inicio };
+      op.avisar?.("La respuesta de Nemotron no tenía la forma pedida; sigo con la IA local.");
+    } catch (e) {
+      if (op.signal?.aborted) throw e;
+      op.avisar?.(`Nemotron no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
+    }
+  }
   const tomar = op.candado ?? ((t: string, esperar: boolean, alEsperar?: (quien: string) => void) => tomarGpu(t, { esperar, signal: op.signal, alEsperar }));
   const candado = await tomar(op.tarea, op.esperarGpu ?? false, (quien) => op.avisar?.(`La tarjeta de video está ocupada (${quien.slice(0, 80)}); la IA espera su turno y sigue sola.`));
   if (!candado) throw new ErrorLlm("gpu-ocupada");

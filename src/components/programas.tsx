@@ -1,12 +1,12 @@
 "use client";
 /**
  * «Programas»: Geeper maneja otros programas por ti (CLI-Anything). Eliges uno, pides algo en palabras,
- * la IA de esta computadora prepara la orden, Geeper te dice qué va a hacer y sólo lo hace cuando pulsas
+ * la IA (Nemotron, o la de esta computadora) prepara la orden, Geeper te dice qué va a hacer y sólo lo hace cuando pulsas
  * «Hacerlo» (lib/programas-texto.ts).
  */
 import { useMemo, useState } from "react";
 import {
-  DE_GEEPER, coincidePrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
+  DE_GEEPER, GRUPOS_PROGRAMAS, coincidePrograma, grupoPrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
   type ProgramaCatalogo, type PropuestaOrden,
 } from "@/lib/programas-texto";
 import { useAccionesPaleta } from "./paleta";
@@ -21,7 +21,6 @@ interface TrabajoPrograma {
 }
 interface Datos { listo: boolean; programas: Fila[]; aviso: string | null; trabajos: TrabajoPrograma[]; pip: string }
 
-const GRUPOS = ["Los que Geeper ya usa", "Video, sonido e imagen", "Conexiones"] as const;
 const enMarcha = (d: Datos | null) => !!d?.trabajos.some((t) => t.estado === "pendiente" || t.estado === "corriendo");
 const nombreDe = (p: Pick<ProgramaCatalogo, "name" | "display_name">) => p.display_name ?? p.name;
 
@@ -55,9 +54,12 @@ export function Programas() {
     hacer: () => { setElegido(p.name); document.getElementById("pedir-programa")?.scrollIntoView({ behavior: "smooth" }); },
   })));
 
-  const propios = (datos?.programas ?? []).filter((p) => DE_GEEPER[p.name]);
-  const otros = (datos?.programas ?? []).filter((p) => !DE_GEEPER[p.name]);
-  const otrosFiltrados = busqueda.trim() ? otros.filter((p) => coincidePrograma(p, busqueda)) : otros.filter((p) => p.instalado || p._source === "local");
+  const propios = (datos?.programas ?? []).filter((p) => grupoPrograma(p));
+  const otros = (datos?.programas ?? []).filter((p) => !grupoPrograma(p));
+  // Al buscar se busca en todos (también en los grupos de arriba: «craft» encuentra las apps de Media).
+  const otrosFiltrados = busqueda.trim()
+    ? (datos?.programas ?? []).filter((p) => coincidePrograma(p, busqueda))
+    : otros.filter((p) => p.instalado || p._source === "local");
 
   const tarjeta = (p: Fila) => (
     <li key={p.name} className={`tarjeta flex flex-col gap-2 p-4 ${elegido === p.name ? "ring-2 ring-acento" : ""}`}>
@@ -120,8 +122,8 @@ export function Programas() {
 
           {datos.trabajos.length > 0 && <Recientes trabajos={datos.trabajos} programas={datos.programas} />}
 
-          {GRUPOS.map((g, i) => {
-            const del = propios.filter((p) => DE_GEEPER[p.name]!.grupo === g);
+          {GRUPOS_PROGRAMAS.map((g, i) => {
+            const del = propios.filter((p) => grupoPrograma(p) === g);
             return del.length ? (
               <section key={g} aria-labelledby={`grupo-prog-${i}`}>
                 <h2 id={`grupo-prog-${i}`} className="mb-2 font-medium">{g}</h2>
@@ -132,11 +134,11 @@ export function Programas() {
 
           <section aria-labelledby="grupo-prog-todos" className="space-y-2">
             <h2 id="grupo-prog-todos" className="font-medium">Todos los demás ({otros.length})</h2>
-            <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: diagrama, 3d, música)"
+            <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: craft, diagrama, 3d, música)"
               aria-label="Buscar un programa" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-            {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos; sin búsqueda se ven sólo los que ya instalaste.</p>}
+            {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos los programas; sin búsqueda se ven sólo los que ya instalaste de esta lista.</p>}
             {otrosFiltrados.length > 0 && <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{otrosFiltrados.map(tarjeta)}</ul>}
-            {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún otro programa coincide con «{busqueda}». Mira también los de arriba.</p>}
+            {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún programa coincide con «{busqueda}».</p>}
           </section>
 
           <ProgramaNuevo pip={datos.pip} />
@@ -145,6 +147,20 @@ export function Programas() {
     </div>
   );
 }
+
+/** Ejemplos de pedidos para las apps de Media (lo que se escribe en el cuadro). */
+const EJEMPLOS_MEDIA: Record<string, string> = {
+  photocraft: "convierte portada.psd a portada.png y achícala a 1080 de ancho.",
+  lightcraft: "sube el brillo y el contraste de foto.jpg y guárdala como foto-clara.jpg.",
+  vectorcraft: "convierte logo.ai a logo.svg.",
+  designcraft: "exporta afiche.idml a PDF.",
+  deckcraft: "crea una presentación de 3 diapositivas con estos títulos: …",
+  pdfcraft: "une a.pdf y b.pdf en un solo archivo.",
+  gridcraft: "convierte tabla.xlsx a tabla.csv.",
+  wordcraft: "convierte carta.docx a PDF.",
+  anicraft: "haz un GIF de la animación ejemplo.",
+  "craft-anything": "revisa este archivo y dime qué es: programa.exe",
+};
 
 /** Pedido en palabras → orden propuesta por la IA → «Hacerlo». */
 function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Promise<void>; alCerrar: () => void }) {
@@ -193,13 +209,13 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
       <label className="block text-sm">
         ¿Qué quieres que haga?
         <textarea className="campo mt-1 w-full" rows={3} maxLength={800} value={pedido} onChange={(e) => setPedido(e.target.value)}
-          placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? "lo que necesites de este programa"}`} />
+          placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? EJEMPLOS_MEDIA[p.name] ?? "lo que necesites de este programa"}`} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton boton-primario" disabled={pensando || pedido.trim().length < 3} onClick={() => void proponer()}>
           {pensando ? "Pensando…" : "Preparar la orden"}
         </button>
-        <span className="text-xs text-tenue">La prepara la IA de esta computadora. Todavía no hace nada.</span>
+        <span className="text-xs text-tenue">La prepara la IA. Todavía no hace nada.</span>
       </div>
       {pensando && <p className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}

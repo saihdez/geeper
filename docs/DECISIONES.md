@@ -387,6 +387,23 @@ a otra persona. Qwen3-TTS necesitaría dos modelos (VoiceDesign y Base).
   completo (una carga) conviene más que escena por escena.
 - Toma el gpu-lock y espera su turno (~6 GB). Venv `~/dev/video-tools/venvs/voxcpm`.
 
+### 24 bis. «Usar mi voz» (2026-12-08): se puede copiar la voz de quien la graba, con su confirmación
+
+El dueño pidió grabar su voz o subir audios y videos para que Geeper la aprenda y se la ponga a los avatares
+y a los videos. Esto **cambia** el «sólo voces inventadas» de arriba: ahora se permite copiar una voz **si la
+persona confirma que es suya o que tiene el permiso por escrito de quien habla** (casilla obligatoria; el
+texto y la fecha quedan en `voz.json` como `consentimiento`, igual que en los avatares con foto).
+
+- Mismo motor que las voces diseñadas (VoxCPM2 clonando una muestra + su transcripción), así que sirve en
+  videos (`motor: "voxcpm"`) y en avatares sin tocar nada más. `src/lib/voz-propia.ts`: limpia el audio
+  (`limpiarVoz`), lo transcribe con whisper y elige el tramo más largo de habla clara y pegada (6–20 s,
+  `elegirTramo`); descarta frases dudosas y pausas largas. Se borra el original: sólo queda la muestra.
+- Trabajo `voz.clonar` (fila «tarjeta», porque whisper puede usar la GPU); `POST/GET /api/voces/clonar`;
+  componente `clonar-voz.tsx` (micrófono del navegador o subir audio/video) en «Voz del video» y en el
+  paso de voz del avatar. Voces con `origen: "propia"`.
+- Pendiente: medir el parecido real con la GPU (lo prueba el dueño), y considerar clonar con varias
+  muestras o un modelo mejor si el parecido no alcanza.
+
 ## 25. Efectos de sonido generados: MOSS-SoundEffect con gpu-solo y biblioteca compartida
 
 MOSS-SoundEffect v2.0 (Apache 2.0, del inventario de VoiceStudio). Su pipeline genera siempre un bloque
@@ -492,6 +509,11 @@ catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la p
 - **LM Studio es un programa propio de Geeper** (`py/programas/lmstudio`, `cli-anything-lmstudio`): envuelve
   el `lms` de LM Studio (listar, cargar, sacar de la memoria y bajar modelos, encender el servidor, preguntar).
   CLI-Hub no tiene uno. Va en la fila de la tarjeta, como Ollama.
+- **Las apps de Media también son programas (2026-12-08, pedido del dueño).** Cada Craft trae en su versión de
+  escritorio un comando `<app>-cli` (`run`, `convert`, `exec`, `commands`…). «Instalar» baja esa versión (SHA-256 de la
+  release, como Media) y «Pedirle algo» la maneja igual que a las de CLI-Hub, en el grupo «Tus apps de Media». Su lista
+  de órdenes no cabe en el contexto del modelo local (VectorCraft: 830 KB), así que la IA recibe sólo las 25 que más
+  tienen que ver con el pedido (también por palabras traducidas al inglés). Craft Anything va en la fila de la tarjeta.
 - **Un programa que no está en el catálogo no lo crea Geeper.** La página da la instrucción para Claude
   Code (`/cli-anything:cli-anything <repo>` y el `pip install -e` en ese entorno). Lo que aparece en esa
   carpeta fuera del catálogo se lista como «Hecho con Claude».
@@ -728,3 +750,48 @@ Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con 
   `dimerso.com` es el mismo «sitio» que la consola, Rumbo y Farol (sus cookies `SameSite=Lax` viajarían
   en pedidos hechos desde la web de Geeper). `vercel.app` está en la lista de sufijos públicos, así que
   `geeper.vercel.app` queda aislada como estaba `github.io`.
+
+## 38. Nemotron como IA base; la IA local de respaldo y para lo privado
+
+Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron por NVIDIA NIM
+(`src/lib/nemotron.ts`), que es gratis con una clave de build.nvidia.com (US$0) y no carga la tarjeta de
+esta PC, que se apaga con carga sostenida de GPU.
+
+- **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
+  programas, director 3D, ideas de anuncios, ganchos de otras cuentas y traducciones. «rapido» = Nemotron
+  3.5 Lightning sin razonamiento para el chat, los ganchos, los títulos, el texto de publicación y las
+  escenas 3D. Medido con un pedido corto: Lightning ~1 s, Ultra ~3 s.
+- **Lo privado no sale.** Lo que lleva datos de personas reales (tema y mensaje de las invitaciones) no
+  marca `nube` y sigue con la IA local. Una tarea nueva va a la nube sólo si se marca a propósito.
+- **Respaldo automático.** Sin clave, sin internet, con la cuota agotada, con un error de NVIDIA o con una
+  respuesta sin la forma pedida, se sigue con la IA local (llama.cpp, luego Ollama) y se avisa en una
+  línea. Las imágenes van siempre a la local.
+- **La clave.** `GEEPER_NVIDIA_KEY`, o `~/.config/geeper/nvidia.key` (la pega la persona en Sistema; se
+  prueba antes de quedar guardada), o la de las herramientas de desarrollo (`~/.config/nemotron/nvidia.key`).
+  `GEEPER_NUBE=0` la apaga; las pruebas corren así y nunca salen a internet.
+
+## 39. ShadyAI: el chat que conversa y cambia repos, corriendo en Linux
+
+Decisión del dueño (2026-12-08). Una ventana más de Geeper (`/shady`) para conversar con la IA y pedir
+cambios en Geeper, Farol u otros repos.
+
+- **Diseño propio, no una copia de Freebuff Desktop.** La app instalada es cerrada; su motor de agentes es
+  abierto (CodebuffAI/freebuff, Apache-2.0). Replicarla con Craft Anything habría sido horas de GPU con el
+  modelo local. Para cambiar código se usa Claude Code, que ya trae subagentes y respeta el CLAUDE.md de
+  cada repo. Si más adelante se arma un agente propio con Nemotron, se toma de ese repo con su NOTICE.
+- **Corre en Linux** (`pnpm run shady`, `scripts/shady/servidor.ts`, 127.0.0.1:3322), donde están los
+  repos, git, pnpm, Docker y Claude Code. Geeper (Windows o Linux) lo muestra por `/api/shady`; en Windows
+  lee la clave con `wsl.exe` y puede encender el servicio. Un servicio fijo en vez de `wsl.exe` por mensaje
+  (segunda opinión de Nemotron Ultra): sin segundos de arranque en cada vuelta.
+- **Conversar:** Nemotron Ultra en «automático» (Lightning a elección), o la IA local (llama.cpp, por la
+  fila de la GPU) para lo que no debe salir. La pantalla avisa que no se peguen datos de clientes con
+  Nemotron.
+- **Cambiar un repo:** Claude Code de la suscripción del dueño (`claude -p`, `acceptEdits`), en un worktree
+  aparte (`~/.local/share/shady/worktrees`, rama `shady/<id>`, fuera del repo para no despertar a Turbopack).
+  Puede correr pnpm, pruebas y git de lectura y commit; no puede subir, reescribir historia, `sudo`, `gh`,
+  `vercel`, `supabase` ni leer `.env`, claves ni `~/.config` (`PROHIBIDO_CLAUDE`). Se integra con
+  «Integrar» (`git merge --no-ff`) sólo si el repo está limpio y en la misma rama; si no, la rama queda.
+  Nunca push. Sin contenedor por tarea (opción del dueño): así puede usar el Docker local de Farol.
+- **Repos permitidos:** geeper y farol, más los de `~/.config/geeper/shady.json` (`{"repos": {...}}`).
+- **Clave del servicio:** `~/.config/geeper/shady.token` (600); rechaza todo pedido con `Origin` (un
+  navegador nunca le habla directo) y sin la clave.

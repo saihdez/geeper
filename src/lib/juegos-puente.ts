@@ -9,6 +9,7 @@
  * paralelo). Quien abre el puente ya tiene el candado de la tarjeta para todo el trabajo (juegos.ts).
  * Nada sale de la computadora: OpenGame sólo conoce esta dirección.
  */
+import { argsMtp } from "./llama-local";
 import { spawn, type ChildProcess } from "node:child_process";
 import http from "node:http";
 import net from "node:net";
@@ -212,6 +213,8 @@ export function argsLlamaJuegos(o: Pick<OpcionesLlamaJuegos, "gguf" | "contexto"
     "--reasoning", o.pensar ? "on" : "off",
     "--temp", "0.7", "--top-p", "0.8", "--top-k", "20", "--min-p", "0",
     "--no-webui",
+    // Los Qwen3.8 de Unsloth traen las cabezas MTP: ~+50 % de velocidad en un agente que escribe horas.
+    ...argsMtp(o.gguf),
   ];
 }
 

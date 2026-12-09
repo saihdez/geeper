@@ -260,7 +260,7 @@ export async function sacarPlantillas(campanaId: string, busqueda: string, h: He
       imagenes.push((await fs.readFile(path.join(dirDatos(), v.imagen!))).toString("base64"));
     }
     return pedirJson(await modeloLocal(), usuario, RespuestaPlantillas, {
-      tarea: "ganchos de otras cuentas (Ollama)", sistema, temperatura: 0.3, esperarGpu: true, signal: h.signal,
+      tarea: "ganchos de otras cuentas", nube: "pensar", sistema, temperatura: 0.3, esperarGpu: true, signal: h.signal,
       avisar: (t) => void h.etapa(t, 0.2).catch(() => undefined),
       ...(imagenes.length ? { imagenes } : {}),
     });
