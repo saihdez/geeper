@@ -3,7 +3,7 @@ import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { preguntarModeloLocal } from "@/lib/ganchos";
 import { json, manejar } from "@/lib/http";
 import { escenasEnLinea } from "@/lib/linea";
-import { armarMensajes, promptMensajes } from "@/lib/mensajes-clientes";
+import { armarMensajes, promptMensajes } from "@/lib/mensajes-clientes-ia";
 import { perfilGenerico } from "@/lib/perfil";
 import { leerPerfil } from "@/lib/perfil-disco";
 import { textoADecir } from "@/lib/regenerar";
