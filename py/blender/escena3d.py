@@ -8,7 +8,7 @@ viene en el pedido como rutas locales: el HDRI de estudio o el lugar elegido, la
 textura del pedestal (`superficie`) y los objetos a los lados del producto (`adornos`, glTF).
 
 Imprime «GEEPER_CUADRO n total» por cada cuadro guardado y «GEEPER_ERROR mensaje» si algo falla.
-Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py).
+Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py) y capas (en capas3d.py).
 
 Salidas: video (todos los cuadros) o imagen (un cuadro, `salida: "imagen"`), con el fondo de color, con
 una foto de fondo (`fondo_imagen`, a cubrir el cuadro: portadas y títulos sobre una escena) o
@@ -1183,6 +1183,14 @@ def plantilla_personaje(e):
     personaje3d.plantilla_personaje(e)
 
 
+def plantilla_capas(e):
+    """«Por dentro»: capas con su rótulo (py/blender/capas3d.py)."""
+    import capas3d
+
+    capas3d.H = types.SimpleNamespace(clave=clave, material=material, partir_lineas=partir_lineas, color_texto=color_texto, ErrorEscena=ErrorEscena, FPS=FPS)
+    capas3d.plantilla_capas(e)
+
+
 def caja_mundo(objs):
     """Esquinas (mín, máx) de lo que ocupan los objetos en el mundo."""
     from mathutils import Vector
@@ -1295,7 +1303,7 @@ def plantilla_objeto(e):
     e.acercar(0.95)
 
 
-PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje}
+PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje, "capas": plantilla_capas}
 
 
 def main():

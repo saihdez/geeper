@@ -22,7 +22,7 @@ glb() { # glb <objeto> <principal> <acento> → ruta del GLB
   (cd "$REPO" && pnpm -s exec tsx -e "import('./src/lib/sculta.ts').then(async (m) => console.log(await m.armarObjeto('$1', { principal: '$2', acento: '$3' }, '$TMP/glb-$1', { log: () => {} })))") | tail -1
 }
 OBJETOS=(taza botella trofeo moneda letrero estrella corazon engranaje)
-plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja personaje-bolita personaje-robot personaje-mapache aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
+plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja capas personaje-bolita personaje-robot personaje-mapache aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
 for pl in "${plantillas[@]}"; do
   case "$pl" in
     texto)    extra='"texto":"¡Oferta del día!","movimiento":"entra","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
@@ -71,6 +71,7 @@ for pl in "${plantillas[@]}"; do
       continue ;;
     datos)    extra='"tipo_datos":"barras","texto":"Ventas por mes","datos":[{"etiqueta":"Enero","valor":120},{"etiqueta":"Febrero","valor":340},{"etiqueta":"Marzo","valor":260},{"etiqueta":"Abril","valor":510}],"unidad":"","colores":{"fondo":"#e9f5f2","fondo2":"#b9e4dc","principal":"#0f8b8d","acento":"#ec9a29"}' ;;
     caja)     extra='"texto":"¡Nuevo!","colores":{"fondo":"#2b0a0a","fondo2":"#000000","principal":"#ff4d00","acento":"#ffd166"}' ;;
+    capas)    extra='"texto":"Hamburguesa","capas":[{"nombre":"Pan","color":"#e8b04b"},{"nombre":"Queso","color":"#ffd166"},{"nombre":"Carne","color":"#7a4a2b"},{"nombre":"Lechuga","color":"#6fae4f"}],"colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
     *) echo "No conozco la plantilla $pl" >&2; exit 64 ;;
   esac
   echo "{\"plantilla\":\"$pl\",$extra,\"estilo\":\"brillante\",\"formato\":\"16:9\",\"duracion\":5,\"calidad\":\"rapida\",\"muestras\":16,\"escala\":25,\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"

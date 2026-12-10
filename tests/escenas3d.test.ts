@@ -336,3 +336,21 @@ describe("explica por puntos", () => {
     expect(pedidoParaBlender(pedido({ plantilla: "personaje", dialogo: "Hola", puntos: ["Uno", " "] }), op)).toMatchObject({ puntos: ["Uno"], frases: [{ punto: 0 }] });
   });
 });
+
+describe("plantilla «Por dentro»", () => {
+  const capas = [{ nombre: "Pan", color: "#e8b04b" }, { nombre: " ", color: "#ffffff" }, { nombre: "Queso", color: "#ffd166" }];
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("pide al menos dos capas con nombre y no más de cinco", () => {
+    expect(faltaEnPedido(pedido({ plantilla: "capas", capas: capas.slice(0, 2) }))).toMatch(/dos capas/);
+    expect(faltaEnPedido(pedido({ plantilla: "capas", capas }))).toBeNull();
+    expect(() => pedido({ plantilla: "capas", capas: Array(6).fill(capas[0]) })).toThrow();
+  });
+  it("Blender recibe sólo las capas con nombre y cómo mostrarlas", () => {
+    const b = pedidoParaBlender(pedido({ plantilla: "capas", capas, corte: "objeto", objeto: "trofeo" }), { ...op, modelo: "/m.glb" });
+    expect(b).toMatchObject({ corte: "objeto", modelo: "/m.glb", capas: [{ nombre: "Pan" }, { nombre: "Queso" }] });
+    expect(pedidoParaBlender(pedido({ texto: "x", capas }), op).capas).toEqual([]);
+  });
+  it("se reconoce al describirla", () => {
+    expect(adivinarEscena("muestra mi pastel por dentro").plantilla).toBe("capas");
+  });
+});

@@ -3,10 +3,10 @@
  * hecha en py/blender/escena3d.py; aquí va lo que la persona ve y puede cambiar.
  */
 
-export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja"] as const;
+export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja", "capas"] as const;
 export type Plantilla3d = (typeof PLANTILLAS_3D)[number];
 
-export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto";
+export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto" | "capas";
 
 export interface InfoPlantilla3d {
   id: Plantilla3d;
@@ -61,7 +61,20 @@ export const INFO_PLANTILLAS: Record<Plantilla3d, InfoPlantilla3d> = {
     campos: ["texto", "imagen", "estilo"], obligatorios: [], colores: { principal: "Color de la caja", acento: "Color de la cinta y del mensaje" },
     ejemploTexto: "¡Nuevo!", etiquetaTexto: "¿Qué aparece? (o sube una foto)",
   },
+  capas: {
+    id: "capas", nombre: "Por dentro", para: "Un esquema que se abre y nombra cada capa: un pastel, un colchón, una hamburguesa, un filtro.",
+    campos: ["capas", "texto", "estilo"], obligatorios: ["capas"], colores: { principal: "Color de la parte de afuera", acento: null },
+    ejemploTexto: "Así es nuestro pastel", etiquetaTexto: "Título (opcional)",
+  },
 };
+
+export const MAX_CAPAS_3D = 5;
+export const COLORES_CAPAS_3D = ["#e8b04b", "#f4e3c1", "#c8452d", "#6fae4f", "#7a4a2b"] as const;
+export const CORTES_3D = [
+  { id: "bloque", titulo: "Capas que se separan", texto: "Como un pastel abierto en el aire." },
+  { id: "objeto", titulo: "Un objeto cortado", texto: "Se parte por la mitad y deja ver las capas." },
+] as const;
+export type Corte3d = (typeof CORTES_3D)[number]["id"];
 
 export const ESTILOS_3D = [
   { id: "brillante", titulo: "Brillante", texto: "Como plástico pulido: colores vivos." },

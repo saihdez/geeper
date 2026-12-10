@@ -851,3 +851,8 @@ captura): pelo del color del personaje, traje del color de detalle, y las mismas
 tiempos son exactos; en una grabación, las frases son los tramos entre silencios de la boca. Cada punto
 empieza en la primera frase libre que comparte una palabra con él (un saludo no corre todo); si ninguna, en
 orden. Hay una pose por frase sin repetir la anterior. Sin `puntos`, el personaje se anima como antes.
+
+**E4, «Por dentro».** De 2 a 5 capas escritas por la persona (`py/blender/capas3d.py`); la interfaz dice que es
+un esquema, nada se inventa. Dos formas: discos que se separan, o un objeto de Sculta cortado por la mitad.
+En el objeto se pinta **toda** la mitad de atrás por bandas y no sólo la cara del corte: casi todos son
+huecos (taza, trofeo) y la cara de corte es un filo.

@@ -19,7 +19,7 @@ import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-c
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
-  ACABADOS_3D, COLORES_LOGO, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
+  ACABADOS_3D, COLORES_LOGO, CORTES_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_CAPAS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
   FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
@@ -84,6 +84,9 @@ export const Pedido3d = z.object({
   escenario: z.enum(ids(ESCENARIOS_3D)).default("liso"),
   /** El personaje explica por puntos: salen en un cartel y se resalta el que está diciendo. */
   puntos: z.array(z.string().max(40)).max(MAX_PUNTOS_3D).default([]),
+  /** «Por dentro»: las capas, de arriba hacia abajo, y cómo se muestran (con `objeto`, cuál se corta). */
+  capas: z.array(z.object({ nombre: z.string().max(24), color: Hex })).max(MAX_CAPAS_3D).default([]),
+  corte: z.enum(ids(CORTES_3D)).default("bloque"),
   /** «Un objeto en 3D»: cuál (lo arma Sculta, objetos3d.ts). */
   objeto: z.enum(ids(OBJETOS_3D)).default("taza"),
 });
@@ -160,6 +163,7 @@ export function faltaEnPedido(p: Pedido3d): string | null {
     if (p.tipo_datos === "pastel" && p.datos.some((d) => d.valor < 0)) return "En el anillo los números no pueden ser negativos.";
     if (p.tipo_datos === "barras" && p.datos.every((d) => d.valor <= 0)) return "Para las barras hace falta al menos un número mayor que cero.";
   }
+  if (info.obligatorios.includes("capas") && p.capas.filter((c) => c.nombre.trim()).length < 2) return "Escribe al menos dos capas.";
   if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
   if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
   if (p.fondo_salida === "foto" && !p.archivo_fondo && !p.foto_lugar) return "Sube la foto de fondo o elige una de un lugar real (o elige otro fondo).";
@@ -320,6 +324,8 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     escenario: p.plantilla === "personaje" && p.fondo_salida === "color" ? p.escenario : "liso",
     puntos: p.plantilla === "personaje" ? p.puntos.map((x) => x.trim()).filter(Boolean) : [],
     frases: op.voz?.frases ?? [],
+    capas: p.plantilla === "capas" ? p.capas.filter((c) => c.nombre.trim()).map((c) => ({ nombre: c.nombre.trim(), color: c.color })) : [],
+    corte: p.corte,
     // «Un objeto en 3D»: el GLB que armó Sculta.
     objeto: p.objeto,
     modelo: op.modelo ?? null,
@@ -386,7 +392,7 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
     }
     const voz = c.pedido.plantilla === "personaje" ? await prepararVoz3d(c.pedido, dir, { log: ctx.log, signal: ctx.signal, avanzar }) : undefined;
     let modelo: string | undefined;
-    if (c.pedido.plantilla === "objeto") {
+    if (c.pedido.plantilla === "objeto" || (c.pedido.plantilla === "capas" && c.pedido.corte === "objeto")) {
       // En el procesador y en menos de un segundo: no espera la tarjeta.
       avanzar("Armando la forma del objeto", 0.01);
       modelo = await armarObjeto(c.pedido.objeto, c.pedido.colores, path.join(dir, "entradas"), { log: ctx.log, signal: ctx.signal });
@@ -677,7 +683,7 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const tiene = (...ps: string[]) => ps.some((p) => new RegExp(`\\b${p}`).test(d));
   const cifras = cifrasDe(descripcion.replace(/[«"“][^»"”]*[»"”]/g, " "));
   const objeto = objetoNombrado(d);
-  const plantilla: Plantilla3d = tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
+  const plantilla: Plantilla3d = tiene("por dentro", "capas") ? "capas" : tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
     ? "datos"
     : tiene("logo", "marca", "isotipo")
     ? "logo"
