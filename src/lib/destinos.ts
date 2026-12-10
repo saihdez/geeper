@@ -32,6 +32,7 @@ export const DESTINOS: Destino[] = [
   { titulo: "Anuncios", ruta: "/anuncios", grupo: "publicar", palabras: "campañas ads publicidad calendario" },
   { titulo: "Cuentas", ruta: "/cuentas", grupo: "publicar", palabras: "redes youtube tiktok instagram facebook conectar vpn publicar" },
   { titulo: "Resultados", ruta: "/resultados", grupo: "publicar", palabras: "como les fue estadisticas numeros vistas me gusta comentarios compartidos rendimiento redes mejores videos" },
+  { titulo: "Mis negocios", ruta: "/negocios", grupo: "negocio", palabras: "negocio empresa marca cliente perfil cambiar agregar tu negocio" },
   { titulo: "Tu estilo", ruta: "/plantillas", grupo: "negocio", palabras: "estilos del canal plantillas diseño marca colores logo" },
   { titulo: "Mis archivos", ruta: "/media", grupo: "negocio", palabras: "media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
   { titulo: "En marcha", ruta: "/trabajos", grupo: "avanzado", palabras: "trabajos cola avance log progreso" },

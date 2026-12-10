@@ -1,4 +1,5 @@
 "use client";
+import { KOKORO } from "@/lib/voces-kokoro";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
@@ -166,6 +167,14 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   }, [pedido, elegida]);
   const [nombre, setNombre] = useState("");
   const [voz, setVoz] = useState<VozElegida | null>(null);
+  // La voz de «Tu negocio» viene elegida; se puede cambiar.
+  const [aplicadaVoz, setAplicadaVoz] = useState(false);
+  if (perfil && !aplicadaVoz) {
+    setAplicadaVoz(true);
+    const id = valoresPara(perfil, "avatares").voz;
+    const k = (KOKORO[perfil.idioma] ?? []).find((v) => v.voz === id) ?? KOKORO[perfil.idioma]?.[0];
+    if (k) setVoz((v) => v ?? { motor: "kokoro", voz: k.voz, nombre: k.nombre });
+  }
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const guarde = useGuardeAntes();

@@ -827,3 +827,6 @@ Es la excepción a «sin nombres técnicos en pantalla».
 - **«Todas las secciones usan `PantallaGuiada`»** se cumple por piezas: los formularios largos conservan
   su estructura y comparten el aviso «Falta: …» (`LineaFalta`) y el plegado «Ajustes». Reescribirlos
   sobre un solo componente no cambiaba lo que se ve.
+- **Los videos salen con el negocio:** «Tu negocio» crea el estilo `mi-negocio` (nombre, color, logo, frase
+  final, voz y música libre del tipo de negocio) y es el que viene puesto en Nuevo video y Clips
+  (`lib/estilo-negocio.ts`). Con «Saltar por ahora» sigue el de siempre.

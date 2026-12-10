@@ -42,7 +42,9 @@ export function FormNuevo() {
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
   const [formato, setFormato] = useState("9:16");
-  const [plantilla, setPlantilla] = useState(ESTILO_INICIAL);
+  const [plantillaElegida, setPlantilla] = useState(ESTILO_INICIAL);
+  // Si el estilo que toca no existe aquí (Geeper en la web, o se borró), va el de siempre.
+  const plantilla = datos && !datos.plantillas.some((p) => p.slug === plantillaElegida) ? ESTILO_INICIAL : plantillaElegida;
   const [mptTaskId, setMpt] = useState("");
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();

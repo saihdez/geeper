@@ -18,10 +18,3 @@ export function Vacio({ texto, accion, ejemplo }: { texto: string; accion?: { te
     </div>
   );
 }
-
-/** Lleva a la persona al formulario de la misma pantalla y deja el cursor en su primer campo. */
-export function irA(id: string) {
-  const el = document.getElementById(id);
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
-  el?.querySelector<HTMLElement>("textarea, input, button")?.focus({ preventScroll: true });
-}

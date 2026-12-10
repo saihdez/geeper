@@ -1,34 +1,80 @@
-/** El perfil visto desde el navegador: en la app, por /api/perfil; en la web, guardado en el navegador. */
+/**
+ * El perfil y «Mis negocios» vistos desde el navegador: en la app, por /api/perfil y /api/negocios; en la
+ * web, guardados en el navegador.
+ */
 import { ES_WEB } from "./web";
 import { PerfilNegocio } from "./perfil";
+import { aplicar, guardarEnActivo, ListaNegocios, listaDesdePerfil, negocioActivo, SIN_NEGOCIOS, type AccionNegocios } from "./negocios";
+
+/** La lista de negocios cambió (el selector del menú se vuelve a leer). */
+export const AL_CAMBIAR_NEGOCIOS = "geeper-negocios";
 
 const CLAVE = "geeper.perfil";
+const CLAVE_LISTA = "geeper.negocios";
+
+function guardado<T>(clave: string, esquema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } }): T | null {
+  try {
+    const r = esquema.safeParse(JSON.parse(window.localStorage.getItem(clave) ?? "null"));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+}
+
+const listaWeb = () => guardado(CLAVE_LISTA, ListaNegocios) ?? listaDesdePerfil(guardado(CLAVE, PerfilNegocio));
+
+function guardarListaWeb(l: ListaNegocios) {
+  window.localStorage.setItem(CLAVE_LISTA, JSON.stringify(l));
+  const activo = negocioActivo(l);
+  if (activo) window.localStorage.setItem(CLAVE, JSON.stringify(PerfilNegocio.parse(activo)));
+  else window.localStorage.removeItem(CLAVE);
+}
+
+async function pedirApi(url: string, init?: RequestInit): Promise<{ perfil?: unknown; lista?: unknown }> {
+  const r = await fetch(url, { cache: "no-store", ...init });
+  const d = (await r.json().catch(() => ({}))) as { perfil?: unknown; lista?: unknown; error?: string };
+  if (!r.ok) throw new Error(d.error ?? "No se pudo guardar. Prueba otra vez.");
+  return d;
+}
+const conJson = (method: string, cuerpo: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
 
 export async function cargarPerfil(): Promise<PerfilNegocio | null> {
   if (ES_WEB) {
-    try {
-      const r = PerfilNegocio.safeParse(JSON.parse(window.localStorage.getItem(CLAVE) ?? "null"));
-      return r.success ? r.data : null;
-    } catch {
-      return null;
-    }
+    const n = negocioActivo(listaWeb());
+    return n ? PerfilNegocio.parse(n) : null;
   }
-  const r = await fetch("/api/perfil", { cache: "no-store" });
-  if (!r.ok) return null;
-  const d = (await r.json().catch(() => ({}))) as { perfil?: unknown };
-  const p = PerfilNegocio.safeParse(d.perfil);
+  const d = await pedirApi("/api/perfil").catch(() => null);
+  const p = PerfilNegocio.safeParse(d?.perfil);
   return p.success ? p.data : null;
 }
 
 export async function guardarPerfilCliente(cambios: Partial<PerfilNegocio>): Promise<PerfilNegocio> {
+  let perfil: PerfilNegocio;
   if (ES_WEB) {
-    const previo = await cargarPerfil();
-    const p = PerfilNegocio.parse({ ...(previo ?? {}), ...cambios });
-    window.localStorage.setItem(CLAVE, JSON.stringify(p));
-    return p;
+    const l = guardarEnActivo(listaWeb(), cambios, crypto.randomUUID());
+    guardarListaWeb(l);
+    perfil = PerfilNegocio.parse(negocioActivo(l));
+  } else {
+    perfil = PerfilNegocio.parse((await pedirApi("/api/perfil", conJson("PUT", cambios))).perfil);
   }
-  const r = await fetch("/api/perfil", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(cambios) });
-  const d = (await r.json().catch(() => ({}))) as { perfil?: unknown; error?: string };
-  if (!r.ok) throw new Error(d.error ?? "No se pudo guardar. Prueba otra vez.");
-  return PerfilNegocio.parse(d.perfil);
+  window.dispatchEvent(new Event(AL_CAMBIAR_NEGOCIOS));
+  return perfil;
+}
+
+export async function cargarNegocios(): Promise<ListaNegocios> {
+  if (ES_WEB) return listaWeb();
+  const r = ListaNegocios.safeParse((await pedirApi("/api/negocios")).lista);
+  return r.success ? r.data : SIN_NEGOCIOS;
+}
+
+export async function cambiarNegociosCliente(a: AccionNegocios): Promise<ListaNegocios> {
+  let lista: ListaNegocios;
+  if (ES_WEB) {
+    lista = aplicar(listaWeb(), a, crypto.randomUUID());
+    guardarListaWeb(lista);
+  } else {
+    lista = ListaNegocios.parse((await pedirApi("/api/negocios", conJson("POST", a))).lista);
+  }
+  window.dispatchEvent(new Event(AL_CAMBIAR_NEGOCIOS));
+  return lista;
 }

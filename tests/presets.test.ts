@@ -9,10 +9,10 @@ import { TIPOS } from "@/lib/invitaciones/esquema";
 import { calendario } from "@/lib/paquetes/calendarios";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
 import { EntradaPerfil, faltaDelPerfil, IDS_PRESET, PerfilNegocio, perfilGenerico } from "@/lib/perfil";
-import { LISTA_PRESETS, minijuegos, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
+import { ESTILO_NEGOCIO, LISTA_PRESETS, minijuegos, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
 
 const ubicaciones = new Set(UBICACIONES.map((u) => u.id));
-const estilos = new Set(PLANTILLAS_INICIALES.map((p) => p.slug));
+const estilos = new Set([...PLANTILLAS_INICIALES.map((p) => p.slug), ESTILO_NEGOCIO]);
 const perfilDe = (preset: (typeof IDS_PRESET)[number]) => PerfilNegocio.parse({ nombre: "Café Luna", preset, enlace: "https://cafeluna.example" });
 
 describe("presets × secciones", () => {

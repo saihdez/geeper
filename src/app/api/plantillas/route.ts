@@ -1,4 +1,5 @@
 import path from "node:path";
+import { sincronizarEstiloNegocio } from "@/lib/estilo-negocio";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
@@ -12,6 +13,7 @@ import { slugDe } from "@/lib/servicios";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  await sincronizarEstiloNegocio().catch((e: unknown) => console.error(e));
   const [plantillas, usos] = await Promise.all([
     db.plantilla.findMany({ orderBy: { nombre: "asc" } }),
     db.proyecto.groupBy({ by: ["plantilla"], _count: { _all: true } }),

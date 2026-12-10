@@ -15,6 +15,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
+import { SelectorNegocio } from "@/components/selector-negocio";
 import { useModoAvanzado } from "@/components/use-modo";
 import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
@@ -82,6 +83,7 @@ export function Barra() {
           </button>
         </div>
         <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
+          <SelectorNegocio />
           {GRUPOS.map((g) => {
             const items = destinosDe(g.id);
             const hayActual = actual?.grupo === g.id;

@@ -145,6 +145,8 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
 
 export async function obtenerPlantilla(slug: string): Promise<{ slug: string; nombre: string; datos: DatosPlantilla }> {
   const { db } = await import("./db");
+  // El estilo del negocio se hace la primera vez que se usa.
+  if (slug === "mi-negocio") await (await import("./estilo-negocio")).sincronizarEstiloNegocio();
   const fila = await db.plantilla.findUnique({ where: { slug } });
   if (!fila) throw new Error(`No existe la plantilla «${slug}»`);
   return { slug: fila.slug, nombre: fila.nombre, datos: DatosPlantilla.parse(fila.datos) };

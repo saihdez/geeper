@@ -15,10 +15,13 @@ import { PantallaGuiada } from "./pantalla-guiada";
  * Todo lo demás de Geeper parte de aquí. «Saltar por ahora» usa el preset genérico.
  */
 export function PrimerArranque({
-  alGuardar, alSaltar, subtitulo = false, inicial,
+  alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo = "Cuéntanos de tu negocio", accion = "Guardar y seguir",
 }: {
   alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>) => Promise<unknown>;
   alSaltar?: () => Promise<unknown>;
+  alCancelar?: () => void;
+  titulo?: string;
+  accion?: string;
   subtitulo?: boolean;
   inicial?: Partial<PerfilNegocio>;
 }) {
@@ -82,13 +85,13 @@ export function PrimerArranque({
   return (
     <PantallaGuiada
       subtitulo={subtitulo}
-      titulo="Cuéntanos de tu negocio"
+      titulo={titulo}
       intro="Tres datos, una sola vez. Con eso Geeper arma tus videos, anuncios e invitaciones ya con tu estilo."
       falta={falta}
-      accion="Guardar y seguir"
+      accion={accion}
       ocupado={ocupado}
       error={error}
-      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color } : undefined }))}
+      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }))}
       obligatorio={
         <>
           <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
@@ -164,6 +167,11 @@ export function PrimerArranque({
       }
       ajustesTitulo="Más: color, logo, voz y dónde publicas (opcional)"
     >
+      {alCancelar && (
+        <button type="button" className="text-sm text-tenue underline hover:text-white" disabled={ocupado} onClick={alCancelar}>
+          Cancelar
+        </button>
+      )}
       {alSaltar && (
         <button type="button" className="text-sm text-tenue underline hover:text-white" disabled={ocupado} onClick={() => void correr(alSaltar)}>
           Saltar por ahora
