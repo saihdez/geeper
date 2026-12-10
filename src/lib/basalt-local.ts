@@ -46,7 +46,7 @@ async function faltaMemoria(): Promise<string | null> {
   const vramMin = Number(process.env.GEEPER_BASALT_VRAM_MIB ?? 13_000);
   if (vramMin > 0) {
     const libre = await new Promise<number>((ok) =>
-      execFile("nvidia-smi", ["--query-gpu=memory.free", "--format=csv,noheader,nounits"], { timeout: 10_000 }, (e, salida) => ok(e ? 0 : Number(salida.trim()))),
+      execFile("nvidia-smi", ["--query-gpu=memory.free", "--format=csv,noheader,nounits"], { timeout: 10_000, windowsHide: true }, (e, salida) => ok(e ? 0 : Number(salida.trim()))),
     );
     if (libre < vramMin) return "la memoria de la tarjeta de video está ocupada";
   }
@@ -87,6 +87,7 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
   const hijo = spawn(MOTOR(), ["serve", "--config", CONFIG(), "--python", python], {
     detached: true,
     stdio: "ignore",
+    windowsHide: true,
     env: { ...process.env, LD_LIBRARY_PATH: librerias },
   });
   let terminado = false;
