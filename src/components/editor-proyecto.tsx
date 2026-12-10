@@ -1,5 +1,5 @@
 "use client";
-import { Plegado } from "./solo-avanzado";
+import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
@@ -387,7 +387,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
         <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
         <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
-        {e.visual.tipo === "video" && e.visual.source === "archivo" && <EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
+        {e.visual.tipo === "video" && e.visual.source === "archivo" && <SoloAvanzado><EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} /></SoloAvanzado>}
         {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
         </Plegado>
       </div>

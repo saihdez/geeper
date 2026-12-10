@@ -188,7 +188,7 @@ export function FormNuevo() {
             ))}
           </div>
           {avanzado && estilo !== "3d" && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} alCambiar={setSetup} />}
-          <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita Blender (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
+          <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita el programa de 3D (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
         </fieldset>
       )}
       {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}

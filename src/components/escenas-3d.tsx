@@ -124,19 +124,19 @@ export function PrepararBlender({ datos, recargar, corto = false }: { datos: Dat
     }
   }
   if (!i.disponible) {
-    return <Aviso tipo="alerta">En este equipo Blender no se instala solo. Bájalo gratis de blender.org (versión 5.2) y avísale a quien instaló Geeper.</Aviso>;
+    return <Aviso tipo="alerta">En este equipo el programa de 3D no se instala solo: avísale a quien instaló Geeper.</Aviso>;
   }
   return (
     <div className="tarjeta space-y-3 p-4">
-      <p className="font-medium">Para hacer escenas 3D, Geeper necesita Blender</p>
+      <p className="font-medium">Para hacer escenas 3D, Geeper necesita un programa de 3D</p>
       {!corto && (
         <p className="text-sm text-tenue">
-          Blender es el programa gratuito de 3D que usan estudios de todo el mundo. Geeper lo usa por detrás: tú no tienes que abrirlo ni
+          Es un programa gratuito de 3D que usan estudios de todo el mundo. Geeper lo usa por detrás: tú no tienes que abrirlo ni
           aprender a usarlo. Se baja una sola vez (unos {i.mb ?? 400} MB) de la página oficial y se comprueba que sea el archivo original.
         </p>
       )}
       <button type="button" className="boton boton-primario" disabled={trabajando} onClick={() => void instalar()}>
-        {trabajando ? "Instalando…" : "Instalar Blender con un clic"}
+        {trabajando ? "Instalando…" : "Instalarlo con un clic"}
       </button>
       {trabajando && (
         <div className="space-y-1" aria-live="polite">
@@ -679,7 +679,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
 
       {info && (
         <div className="space-y-2">
-          <AvisoTarjeta g={guarde}>Blender usa la tarjeta de video. Si está ocupada, espera su turno sola.</AvisoTarjeta>
+          <AvisoTarjeta g={guarde}>Hacer la escena usa la tarjeta de video. Si está ocupada, espera su turno sola.</AvisoTarjeta>
           <button type="button" className="boton boton-primario" disabled={!!falta || enviando || !guarde.guardado}
             aria-describedby={falta || !guarde.guardado ? guarde.idFalta : undefined} onClick={() => void crear()}>
             {enviando ? "Enviando…" : destino ? `Crear y poner en la escena ${destino.numero}` : e.salida === "imagen" ? "Crear mi imagen 3D" : "Crear mi escena 3D"}
@@ -823,7 +823,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
             {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? "Descargar con fondo" : "Descargar"}</a>}
             {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>Descargar sin fondo</a>}
             <button type="button" className="boton text-xs" onClick={() => void borrar(c.id)}>Borrar</button>
-            {c.estado === "hecha" && <EditarEnBlender corrida={c.id} compacto />}
+            {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
           </div>
         </li>
       ))}

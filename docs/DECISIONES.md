@@ -795,3 +795,17 @@ cambios en Geeper, Farol u otros repos.
 - **Repos permitidos:** geeper y farol, más los de `~/.config/geeper/shady.json` (`{"repos": {...}}`).
 - **Clave del servicio:** `~/.config/geeper/shady.token` (600); rechaza todo pedido con `Origin` (un
   navegador nunca le habla directo) y sin la clave.
+
+## 40. Una app que se entiende sola: «Tu negocio» y Modo avanzado
+
+Decidido al ejecutar `docs/PLAN-RENOVACION.md` (2026-12-09).
+
+- **«Tu negocio» se guarda en `perfil.json`**, en la carpeta de datos (en la web, en el navegador). No toca
+  `geeper.db` ni `geeper.json`: sólo da valores iniciales a los formularios y nunca obliga.
+- **Los presets viven en `src/lib/presets.ts`** como datos. `tests/presets.test.ts` exige que cada valor
+  exista en el catálogo de su pantalla.
+- **Simple por defecto; nada se borra.** Lo técnico se esconde tras «Modo avanzado» o un resumen plegado
+  (`components/solo-avanzado.tsx`). El buscador Ctrl+K sigue encontrando todas las secciones.
+- **El menú tiene cinco grupos** (`lib/destinos.ts`); sólo se abre el de la página en la que estás.
+- **Sin jerga a la vista:** `tests/sin-jerga.test.ts` falla si aparece, salvo en las excepciones que declara
+  con su motivo.

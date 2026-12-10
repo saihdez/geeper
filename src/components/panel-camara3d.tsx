@@ -84,7 +84,7 @@ function FormCamara3d({ proyectoId, escena, numero, ocupado }: { proyectoId: str
             <legend className="font-medium">2. ¿Cuánta profundidad?</legend>
             <Opciones valor={intensidad} cambiar={setIntensidad} opciones={INTENSIDADES_CAMARA3D} />
           </fieldset>
-          <AvisoTarjeta g={guarde}>Mover la cámara usa la tarjeta de video (Blender) menos de un minuto.</AvisoTarjeta>
+          <AvisoTarjeta g={guarde}>Mover la cámara usa la tarjeta de video menos de un minuto.</AvisoTarjeta>
           <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}
             onClick={() => void enviar()}>
             {enviando ? "Enviando…" : `Mover la cámara en la escena ${numero}`}
