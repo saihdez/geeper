@@ -1,8 +1,9 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { servible } from "@/lib/archivos-servibles";
 import { archivoBlender } from "@/lib/blender";
 import {
-  adivinarEscena, filtroAmbiente, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
+  adivinarEscena, rutaPortada3d, rutaVideo3d, filtroAmbiente, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
   type Corrida3d,
 } from "@/lib/escenas3d";
 import { INFO_PLANTILLAS, minutosEstimados, PALETAS_3D, PLANTILLAS_3D } from "@/lib/escenas3d-catalogo";
@@ -375,5 +376,12 @@ describe("ambiente", () => {
   });
   it("la niebla tarda más", () => {
     expect(minutosEstimados("normal", 5, true, "video", "niebla")).toBe(5);
+  });
+});
+
+describe("lo que se ve en «Tus escenas 3D»", () => {
+  it("el video y la portada se pueden servir; la base y las claves, no", async () => {
+    for (const ruta of [rutaVideo3d("a"), rutaPortada3d("a")]) expect(await servible("/datos", ruta)).toBe(true);
+    expect(await servible("/datos", "escenas-3d/a/algo.db")).toBe(false);
   });
 });
