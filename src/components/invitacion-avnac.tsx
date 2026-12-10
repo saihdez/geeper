@@ -56,7 +56,7 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
 
   return (
     <section className="tarjeta space-y-3 p-4">
-      <h2 className="font-medium">🎨 Diseñarla a tu gusto en Avnac Studio</h2>
+      <h2 className="font-medium">Diseñarla a tu gusto en Avnac Studio</h2>
       <p className="text-sm text-tenue">
         Cada parte de la invitación entra como una página, con todo suelto: textos, foto, QR, botones, adornos y colores. Muévelos,
         cámbialos o agrega lo que quieras, y guárdala como imagen o PDF (para imprimir, estados o mandarla como foto). La página

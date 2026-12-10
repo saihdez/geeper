@@ -124,12 +124,12 @@ export function PaginaWorkflows() {
                   <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
                     <div className="relative aspect-video bg-slate-800">
                       <Miniatura key={w.id} urls={w.miniaturas} tipo={w.tipo} apagada={!!w.bloqueo} />
-                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px]">🔒 De pago</span>}
+                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">🔒 De pago</span>}
                     </div>
                     <div className="space-y-1 p-2">
                       <p className="line-clamp-2 text-sm font-medium">{w.titulo}</p>
-                      {w.original && <p className="line-clamp-1 text-[11px] text-tenue" lang="en">{w.original}</p>}
-                      <p className="text-[11px] text-tenue">
+                      {w.original && <p className="line-clamp-1 text-xs text-tenue" lang="en">{w.original}</p>}
+                      <p className="text-xs text-tenue">
                         {w.local ? (w.bloqueo ? "Código de la comunidad no disponible" : w.aviso ? "Experimental" : w.comunidad ? `${w.categoria} · usa código de la comunidad` : `${w.categoria}${w.tamano ? ` · baja ${gb(w.tamano)}` : ""}`) : "Nube de pago · bloqueado"}
                       </p>
                     </div>
@@ -507,7 +507,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
                   <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
                     <button type="button" className="boton text-xs" onClick={() => editar(c)} title="Abre la receta con lo que pediste, para cambiarlo y crear otra versión">Editar</button>
                     <Eliminar corrida={c} cambio={cambio} />
-                    {c.segundos !== undefined && <span className="ml-auto text-[11px] text-tenue">Tardó {c.segundos >= 60 ? `${Math.round(c.segundos / 60)} min` : `${c.segundos} s`}</span>}
+                    {c.segundos !== undefined && <span className="ml-auto text-xs text-tenue">Tardó {c.segundos >= 60 ? `${Math.round(c.segundos / 60)} min` : `${c.segundos} s`}</span>}
                   </div>
                 </div>
               )}

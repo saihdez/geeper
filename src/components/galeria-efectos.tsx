@@ -172,7 +172,7 @@ function Tarjeta({ opcion, elegida, heredada, deshabilitada, onElegir, children 
         elegida ? "border-acento bg-acento/10" : "border-borde hover:border-white/30 hover:bg-white/5"}`}>
       {children}
       <span className={`leading-tight ${elegida ? "font-medium text-white" : ""}`}>{opcion.nombre}</span>
-      {heredada && <span className="rounded bg-white/10 px-1 text-[10px] leading-4 text-tenue">del estilo</span>}
+      {heredada && <span className="rounded bg-white/10 px-1 text-xs text-tenue">del estilo</span>}
     </button>
   );
 }

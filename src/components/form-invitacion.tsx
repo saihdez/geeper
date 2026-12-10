@@ -272,7 +272,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <SelectorModelo tarea="invitacion" />
           <button type="button" className="boton boton-primario" disabled={disenando || idea.trim().length < 3} onClick={() => disenarTema()}>
-            {disenando ? "Diseñando… (la primera vez hasta 3 min)" : tema && estilo === "tema" ? "✨ Otra versión" : "✨ Diseñar mi tema"}
+            {disenando ? "Diseñando… (la primera vez hasta 3 min)" : tema && estilo === "tema" ? "Otra versión" : "Diseñar mi tema"}
           </button>
           {tema && estilo === "tema" && <button type="button" className="boton" onClick={() => setPlantilla(info.plantilla)}>Quitar tema</button>}
         </div>
@@ -306,7 +306,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
                 <label className={`tarjeta cursor-pointer p-2 ${estilo === "tema" ? "ring-2 ring-cyan-600" : ""}`}>
                   <input type="radio" name="inv-estilo" className="sr-only" checked={estilo === "tema"} onChange={() => setPlantilla("tema")} />
                   <MuestraEstilo c={tema.colores} />
-                  <span className="mt-2 block text-sm font-medium">✨ {tema.nombre}</span>
+                  <span className="mt-2 block text-sm font-medium">{tema.nombre}</span>
                   <span className="block text-xs text-tenue">Tu tema</span>
                 </label>
               )}
@@ -359,7 +359,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
             <label className="etiqueta mt-3" htmlFor="inv-mensaje">O escríbelo (puedes editar el que elegiste)</label>
             <textarea id="inv-mensaje" className="campo min-h-20" maxLength={600} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder={info.mensajes[0]} />
             <SelectorModelo tarea="invitacion" />
-            <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? "Pensando… (hasta 1 min)" : "✨ Escríbelo por mí con IA"}</button>
+            <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? "Pensando… (hasta 1 min)" : "Escríbelo por mí con IA"}</button>
             <p className="mt-1 text-xs text-tenue">Usa el modelo de tu PC un momento. Si lo dejas vacío, va el primero de la lista.</p>
           </fieldset>
 

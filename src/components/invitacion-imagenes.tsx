@@ -202,7 +202,7 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
       </div>
 
       <div className="tarjeta space-y-3 p-3">
-        <h3 className="font-medium">✨ QR con dibujo del tema</h3>
+        <h3 className="font-medium">QR con dibujo del tema</h3>
         <p className="text-xs text-tenue">El QR se convierte en un dibujo con los colores y la idea de tu invitación. Se hacen 6 versiones y sólo se guardan las que se pueden escanear; si ninguna se lee, Geeper prueba solo con el QR más marcado. La primera vez baja el dibujante (2,8 GB); luego tarda 1 a 3 minutos.</p>
         {trabajo ? <Progreso t={trabajo} /> : (
           <>
@@ -211,7 +211,7 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
             <AvisoTarjeta g={guardeQr}>El QR con dibujo usa la tarjeta de video 1 a 3 minutos.</AvisoTarjeta>
             <SelectorModelo tarea="invitacion-qr" />
             <button type="button" className="boton boton-primario" disabled={ocupado || faltanQr.length > 0} aria-describedby={faltanQr.length ? guardeQr.idFalta : undefined} onClick={pedirQr}>
-              {datos?.qrs.length ? "✨ Hacer otras versiones" : "✨ Hacer QR con dibujo"}
+              {datos?.qrs.length ? "Hacer otras versiones" : "Hacer QR con dibujo"}
             </button>
             <LineaFalta id={guardeQr.idFalta} faltan={faltanQr} />
           </>
@@ -296,7 +296,7 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
 
   return (
     <section id="foto-ia" className={`tarjeta space-y-3 p-4 ${inicial ? "ring-2 ring-cyan-600" : ""}`}>
-      <h2 className="font-medium">✨ Foto del sobre con IA</h2>
+      <h2 className="font-medium">Foto del sobre con IA</h2>
       <p className="text-sm text-tenue">Describe lo que quieres ver dentro del sobre y Geeper dibuja 4 opciones con el estilo de tu invitación. Tarda 1 a 3 minutos.</p>
       {trabajo ? <Progreso t={trabajo} /> : (
         <>
@@ -305,7 +305,7 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
           <AvisoTarjeta g={guarde}>La foto con IA usa la tarjeta de video 1 a 3 minutos.</AvisoTarjeta>
           <SelectorModelo tarea="invitacion-foto" />
           <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {datos?.fotos.length ? "✨ Crear otras" : "✨ Crear foto"}
+            {datos?.fotos.length ? "Crear otras" : "Crear foto"}
           </button>
           <LineaFalta id={guarde.idFalta} faltan={faltan} />
           <p className="text-xs text-tenue">Si lo dejas vacío, se inspira en el tema de la invitación.</p>
@@ -392,7 +392,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
         profundidad al bajar.
       </p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="De dónde sale el fondo">
-        {([["foto", "📷 Foto de un lugar real"], ["ia", "✨ Dibujado con IA"]] as const).map(([id, titulo]) => (
+        {([["foto", "Foto de un lugar real"], ["ia", "Dibujado con IA"]] as const).map(([id, titulo]) => (
           <button key={id} type="button" aria-pressed={modo === id} onClick={() => setModo(id)}
             className={`rounded-full border px-3 py-1 text-sm ${modo === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
             {titulo}
@@ -416,7 +416,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
           <AvisoTarjeta g={guarde}>El fondo con IA usa la tarjeta de video 1 a 3 minutos.</AvisoTarjeta>
           <SelectorModelo tarea="invitacion-foto" />
           <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {fondos.length ? "✨ Crear otros" : "✨ Crear fondo"}
+            {fondos.length ? "Crear otros" : "Crear fondo"}
           </button>
           <LineaFalta id={guarde.idFalta} faltan={faltan} />
           <p className="text-xs text-tenue">Si lo dejas vacío, se inspira en la idea de tema de la invitación.</p>
@@ -520,7 +520,7 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
           <AvisoTarjeta g={guarde}>El efecto con IA usa la tarjeta de video 1 a 3 minutos.</AvisoTarjeta>
           <SelectorModelo tarea="invitacion-foto" />
           <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0 || descripcion.trim().length < 2} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {figuras.length ? "✨ Crear otras figuras" : "✨ Crear efecto"}
+            {figuras.length ? "Crear otras figuras" : "Crear efecto"}
           </button>
           <LineaFalta id={guarde.idFalta} faltan={faltan} />
         </>

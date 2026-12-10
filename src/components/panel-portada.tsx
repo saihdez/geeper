@@ -107,7 +107,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
       {(largo || ids.has("contraste") || ids.has("reloj")) && (
         <div className="flex flex-wrap gap-2 pt-1">
           {largo && arreglos.acortar && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.acortar}>✏️ Acortar el título</button>}
-          {ids.has("contraste") && arreglos.banda && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.banda}>🎨 Probar con «Banda de color» (siempre se lee)</button>}
+          {ids.has("contraste") && arreglos.banda && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.banda}>Probar con «Banda de color» (siempre se lee)</button>}
           {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/plantillas")}>Cambiar el diseño en Plantillas</a>}
         </div>
       )}
@@ -272,7 +272,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
           <h3 className="text-sm font-medium">2. Elige los títulos (hasta 3, uno por portada)</h3>
           <SelectorModelo tarea="titulos" />
           <button type="button" className="boton" disabled={!!ocupado} onClick={() => void proponer()}>
-            {ocupado === "titulos" ? "Pensando títulos…" : "✨ Proponer otros con IA"}
+            {ocupado === "titulos" ? "Pensando títulos…" : "Proponer otros con IA"}
           </button>
         </div>
         {nota && <p className="text-xs text-tenue">{nota}</p>}

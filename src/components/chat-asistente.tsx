@@ -256,7 +256,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
         decir(x.cambio ? { de: "asistente", texto: "Listo: los cortes caen al ritmo de la música.", deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? "No se pudo alinear la música.", error: true });
       } else if (r.escribir) {
         irA("#asistente-titulo");
-        decir({ de: "asistente", texto: `Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «${r.escribir.etiqueta}»${r.escribir.sugerir ? " y el botón «✨ Sugiéreme 3»" : ""}.` });
+        decir({ de: "asistente", texto: `Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «${r.escribir.etiqueta}»${r.escribir.sugerir ? " y el botón «Sugiéreme 3»" : ""}.` });
       } else if (r.ir) {
         const fue = r.ir.startsWith("#") ? irA(r.ir) : (router.push(r.ir), true);
         decir({ de: "asistente", texto: fue ? "Te llevé ahí: lo marqué en la página." : "No encontré esa parte en la página." });
@@ -360,7 +360,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
               {m.ofrecerIa && (
                 <button type="button" disabled={pensando} onClick={() => void preguntarIa(m.ofrecerIa!)}
                   className={m.acciones?.length ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
-                  {m.acciones?.length ? "¿No era esto? Preguntarle a la IA" : "✨ Preguntarle a la IA"}
+                  {m.acciones?.length ? "¿No era esto? Preguntarle a la IA" : "Preguntarle a la IA"}
                 </button>
               )}
               {m.sugerencias && (

@@ -3,6 +3,7 @@
  * Asistente de clips para alguien que no sabe nada de video: 1) elige tu video, 2) elige un momento
  * (con vista previa), 3) ajusta y crea. El paso vive en la URL (?fuente=…&momento=…).
  */
+import { Icono } from "./iconos-secciones";
 import { guardarPermiso, leerPermiso } from "@/lib/permiso-canal";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
@@ -259,7 +260,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
                     {poster
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={archivo(poster)} alt="" className="h-16 w-28 shrink-0 rounded object-cover" />
-                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-[#0f131a] text-2xl" aria-hidden>🎬</span>}
+                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-[#0f131a] text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{f.info.titulo}</span>
                       <span className="block text-xs text-tenue">{f.info.canal ?? "Video tuyo"} · {f.candidatos!.length === 1 ? "1 momento" : `${f.candidatos!.length} momentos`}</span>
@@ -680,7 +681,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
           <input aria-label="Gancho" className="campo grow" value={gancho} maxLength={160} onChange={(e) => setGancho(e.target.value)} placeholder="Ej.: Nadie vio venir lo que pasó aquí" />
           <SelectorModelo tarea="ganchos" />
           <button type="button" className="boton" disabled={pensando || !c.texto} onClick={() => void sugerir()} title={!c.texto ? "Este momento no tiene palabras" : undefined}>
-            {pensando ? "Pensando…" : "✨ Sugerirme ideas"}
+            {pensando ? "Pensando…" : "Sugerirme ideas"}
           </button>
           {pensando && <span className="self-center text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
         </div>

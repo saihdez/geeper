@@ -13,12 +13,12 @@ interface Plantilla {
 function Muestra({ estilo, vertical }: { estilo: "3d" | "plano"; vertical: boolean }) {
   const tarjeta = vertical ? "h-20 w-10" : "h-12 w-20";
   return (
-    <div className="flex h-28 items-center justify-center rounded-lg" style={{ background: "linear-gradient(135deg, #4c3a8f, #15122b)", perspective: "260px" }} aria-hidden>
+    <div className="flex h-28 items-center justify-center rounded-lg border border-borde bg-fondo" style={{ perspective: "260px" }} aria-hidden>
       <div className={`${tarjeta} relative rounded-md bg-slate-100 shadow-2xl`}
         style={estilo === "3d" ? { transform: "rotateX(16deg) rotateY(-20deg) rotateZ(1deg)" } : undefined}>
         <div className="mx-1.5 mt-1.5 h-1.5 w-2/3 rounded bg-slate-400" />
         <div className="mx-1.5 mt-1 h-1 w-1/2 rounded bg-slate-300" />
-        <div className="mx-1.5 mt-1.5 h-2 w-1/3 rounded bg-violet-500" />
+        <div className="mx-1.5 mt-1.5 h-2 w-1/3 rounded bg-acento" />
         {estilo === "plano" && <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-white/90" />}
       </div>
     </div>

@@ -199,9 +199,9 @@ export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; sl
           {inf.reglas.map((g) => (
             <tr key={g.id} className="border-t border-borde align-top">
               <td className="py-1 pr-2"><span aria-hidden>{g.ok ? "✓" : g.aviso ? "!" : "✗"}</span> <span className={g.ok ? "" : g.aviso ? "text-amber-300" : "text-red-300"}>{g.nombre}</span>
-                {g.detalle && !g.ok && <pre className="mt-1 whitespace-pre-wrap text-[11px] text-tenue">{g.detalle}</pre>}
+                {g.detalle && !g.ok && <pre className="mt-1 whitespace-pre-wrap text-xs text-tenue">{g.detalle}</pre>}
                 {vectorizar && vectorizables(g).filter((x) => vectorizar.sigue(x.asset)).map((x) => (
-                  <button key={x.asset} type="button" className="boton mt-1 mr-1 py-0.5 text-[11px]" disabled={vectorizar.ocupado}
+                  <button key={x.asset} type="button" className="boton mt-1 mr-1 py-0.5 text-xs" disabled={vectorizar.ocupado}
                     title="Convierte la imagen en trazos nítidos con VectorCraft. Sirve para logos e íconos planos, no para fotos. Se deshace desde Historial."
                     onClick={() => vectorizar.hacer(x.asset, x.donde)}>
                     Vectorizar {x.donde.toLowerCase()} (si es un logo)

@@ -144,7 +144,7 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
   );
 }
 
-/** «✨ Sugerir» título, descripción y hashtags con el modelo local (/api/proyectos/[id]/sugerir-texto). */
+/** «Sugerir» título, descripción y hashtags con el modelo local (/api/proyectos/[id]/sugerir-texto). */
 function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red: RedInfo; v: Campos; cambiar: (v: Campos) => void }) {
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -167,7 +167,7 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
       <div className="flex flex-wrap items-center gap-2">
         <SelectorModelo tarea="publicacion" />
         <button type="button" className="boton" disabled={pensando} onClick={() => void sugerir()}>
-          {pensando ? "Pensando…" : sugerido ? "↻ Sugerir otra vez" : "✨ Sugerir título, descripción y hashtags"}
+          {pensando ? "Pensando…" : sugerido ? "↻ Sugerir otra vez" : "Sugerir título, descripción y hashtags"}
         </button>
         {pensando
           ? <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>

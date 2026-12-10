@@ -176,11 +176,11 @@ export function FormNuevo() {
                 className="opcion-tarjeta p-3">
                 <span className="block text-sm font-medium">
                   {d.nombre} · <span className="font-normal text-tenue">{tiempoCorto(d.id)}</span>
-                  {d.recomendado && <span className="ml-1 rounded bg-cyan-900/60 px-1.5 py-0.5 text-[10px] font-normal text-cyan-200">Recomendado</span>}
+                  {d.recomendado && <span className="ml-1 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs font-normal text-cyan-200">Recomendado</span>}
                 </span>
                 <span className="block text-xs text-tenue">{d.descripcion}</span>
                 {avanzado && (
-                  <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-[11px] leading-snug">
+                  <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-xs">
                     {pasosDe(d.id, !!avatar).map((x) => (
                       <div key={x.paso} className="flex gap-1">
                         <dt className="shrink-0 text-tenue">{x.paso}:</dt>

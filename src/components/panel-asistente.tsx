@@ -159,7 +159,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
                       <button type="button" className="boton py-1 text-sm" disabled={ideas[r.id]?.cargando}
                         title="La IA de tu PC lee lo que dice el video y propone 3. Usa la tarjeta de video unos segundos."
                         onClick={() => void pedirIdeas(r.id, esc.sugerir!)}>
-                        {ideas[r.id]?.cargando ? "Pensando… (hasta 1 min)" : ideas[r.id]?.ganchos ? "Otras 3 ideas" : "✨ Sugiéreme 3"}
+                        {ideas[r.id]?.cargando ? "Pensando… (hasta 1 min)" : ideas[r.id]?.ganchos ? "Otras 3 ideas" : "Sugiéreme 3"}
                       </button>
                     )}
                     {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}

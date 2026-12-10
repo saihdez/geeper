@@ -20,7 +20,7 @@ function creditoDe(origen: Record<string, unknown>): string | undefined {
   return typeof c === "string" && c.trim() ? c.trim() : undefined;
 }
 
-/** «✨ Sugerir título y descripción» del panel Publicar: modelo local, la persona revisa antes de publicar. */
+/** «Sugerir título y descripción» del panel Publicar: modelo local, la persona revisa antes de publicar. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;

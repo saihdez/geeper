@@ -37,7 +37,7 @@ function Contenido({ proyectoId }: { proyectoId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <SelectorModelo tarea="publicacion" />
         <button type="button" className="boton" disabled={pensando} onClick={() => void escribir()}>
-          {pensando ? "Pensando…" : mensajes ? "↻ Escribir otra vez" : "✨ Escribir los 3 mensajes"}
+          {pensando ? "Pensando…" : mensajes ? "↻ Escribir otra vez" : "Escribir los 3 mensajes"}
         </button>
         {pensando && <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
       </div>
