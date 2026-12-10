@@ -1,4 +1,5 @@
 "use client";
+import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -28,7 +29,7 @@ export function PaginaInvitaciones() {
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Invitaciones interactivas</h1>
-        <Link href="/invitaciones/nueva" className="boton boton-primario">Crear invitación</Link>
+        {datos?.invitaciones.length !== 0 && <Link href="/invitaciones/nueva" className="boton boton-primario">Crear invitación</Link>}
       </div>
       <p className="text-sm text-tenue">
         Para bodas, XV años, cumpleaños y más: una página para el celular que se abre como un sobre, con música, calendario,
@@ -37,7 +38,7 @@ export function PaginaInvitaciones() {
       <Suspense fallback={null}><PanelFormularios alLlegar={() => void recargar()} /></Suspense>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !datos.invitaciones.length && (
-        <div className="tarjeta p-6 text-center text-sm text-tenue">Todavía no tienes invitaciones. Crea la primera con el botón de arriba.</div>
+        <Vacio texto="Todavía no tienes invitaciones." accion={{ texto: "Crear mi primera invitación", href: "/invitaciones/nueva" }} ejemplo="Para unos XV años: un sobre que se abre con música, la fecha con cuenta atrás, el mapa del salón y un botón para confirmar por WhatsApp." />
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {datos?.invitaciones.map((i) => {

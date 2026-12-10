@@ -1,4 +1,5 @@
 "use client";
+import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { textoIntentos, type IntentoPrevio } from "@/lib/intentos";
@@ -184,7 +185,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
       {datos && !workerVivo && <MotorApagado escritorio={datos.escritorio} />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {datos?.trabajos.length === 0 && <p className="text-sm text-tenue">Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti.</p>}
+      {datos?.trabajos.length === 0 && <Vacio texto="Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti." accion={{ texto: "Crear un video", href: "/nuevo" }} ejemplo="Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo." />}
       {datos && grupos.map((g) => {
         if (!g.trabajos.length) return null;
         const lista = g.id === "terminados" && !verTodos ? g.trabajos.slice(0, MAX_TERMINADOS) : g.trabajos;

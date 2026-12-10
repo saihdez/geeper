@@ -3,6 +3,7 @@
  * «Cómo les fue»: los videos publicados de cada red, del que más se vio por día al que menos, y el
  * formulario corto para anotar los números a mano donde la red no deja leerlos (PUBLICAR.md §14).
  */
+import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useState } from "react";
 import { Aviso, Cargando, haceCuanto, numero, pedir, useSondeo } from "./comun";
@@ -202,7 +203,7 @@ export function ComoLesFue() {
         </Aviso>
       )}
       {datos && datos.grupos.length === 0 && (
-        <p className="text-tenue">Todavía no hay videos publicados. Cuando publiques desde un proyecto, aparecen aquí con sus números.</p>
+        <Vacio texto="Todavía no hay videos publicados. Cuando publiques desde un proyecto, aparecen aquí con sus números." accion={{ texto: "Ir a mis videos", href: "/" }} ejemplo="Por cada video verás cuántas veces se vio y cuántos «me gusta» tuvo, y Geeper te dirá cuál conviene repetir." />
       )}
       {datos?.grupos.map((g) => (
         <section key={g.red} className="tarjeta p-4" aria-labelledby={`red-${g.red}`}>

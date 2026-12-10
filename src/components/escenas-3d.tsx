@@ -1,4 +1,5 @@
 "use client";
+import { irA, Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
@@ -801,7 +802,7 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
 
 function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
   const visibles = corridas.filter((c) => !ocupadas.has(c.id));
-  if (!visibles.length) return <p className="text-sm text-tenue">Todavía no hiciste ninguna. Cuando crees una, aparece aquí.</p>;
+  if (!visibles.length) return <Vacio texto="Todavía no hiciste ninguna. Cuando crees una, aparece aquí." accion={{ texto: "Crear mi primera escena", alPulsar: () => irA("crear-escena") }} ejemplo="El nombre de tu negocio en letras 3D con tus colores, girando unos segundos, para abrir o cerrar un video." />;
   async function borrar(id: string) {
     if (!confirm("¿Borrar esta escena 3D? Los videos donde ya la usaste la conservan.")) return;
     await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" }).catch((e: Error) => alert(e.message));
@@ -884,7 +885,7 @@ export function PaginaEscenas3d() {
       {datos && !datos.blender.listo && <PrepararBlender datos={datos} recargar={() => void recargar()} />}
       {datos?.blender.listo && (
         <div className="tarjeta p-4">
-          <CrearEscena3d alCrear={() => void recargar()} />
+          <div id="crear-escena"><CrearEscena3d alCrear={() => void recargar()} /></div>
         </div>
       )}
       {datos && datos.trabajos.length > 0 && (

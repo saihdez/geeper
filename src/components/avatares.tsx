@@ -1,4 +1,5 @@
 "use client";
+import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
@@ -107,8 +108,10 @@ export function PaginaAvatares() {
         </div>
       ) : creando ? (
         <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
-      ) : (
+      ) : datos.avatares.length > 0 ? (
         <button className="boton boton-primario" onClick={() => { setGuardado(false); setCreando(true); }}>＋ Crear un avatar</button>
+      ) : (
+        <Vacio texto="Todavía no tienes avatares. Crear el primero tarda unos 2 minutos." accion={{ texto: "＋ Crear un avatar", alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo="Escribes «chef de unos 35 años con delantal oscuro», eliges una voz y le pones nombre. Después, ese presentador puede decir el texto de tus videos mirando a la cámara." />
       )}
       {datos.avatares.length > 0 ? (
         <section className="space-y-3">
@@ -119,9 +122,7 @@ export function PaginaAvatares() {
             ))}
           </div>
         </section>
-      ) : (
-        !creando && <p className="text-sm text-tenue">Todavía no tienes avatares. Crea el primero: tarda unos 2 minutos.</p>
-      )}
+      ) : null}
     </div>
   );
 }
