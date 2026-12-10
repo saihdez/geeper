@@ -63,18 +63,17 @@ export function Media() {
       <div>
         <h1 className="text-xl font-semibold">Mis archivos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Las apps Craft de <a className="underline" href="https://github.com/storytold" target="_blank" rel="noreferrer">storytold</a> con
-          su interfaz original, dentro de Geeper. Cada una se instala una vez (la versión oficial, verificada) y se abre a pantalla completa.
-          Abrir y guardar usan el selector de archivos del navegador: lo que guardes se descarga a tu carpeta de Descargas.
-          Sus menús están en inglés. Avnac Studio, para diseñar portadas y pósters, se abre como programa en su propia ventana y guarda solo.
+          Programas para fotos, video, documentos y 3D. Elige qué quieres hacer: cada uno se instala una vez y se abre a pantalla completa.
+          Lo que guardes va a tu carpeta de Descargas. Son los programas de <a className="underline" href="https://github.com/storytold" target="_blank" rel="noreferrer">storytold</a>, con los menús en inglés.
         </p>
       </div>
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}
       {!datos && !error && <Cargando>Cargando las apps…</Cargando>}
+      {/* Plegados: al llegar se ven cuatro tipos de tarea, no veinte programas. */}
       {datos && GRUPOS.map((g, i) => (
-        <section key={g} aria-labelledby={`grupo-${i}`}>
-          <h2 id={`grupo-${i}`} className="mb-2 font-medium">{g}</h2>
+        <details key={g}>
+          <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-${i}`} className="inline">{g}</h2></summary>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {datos.filter((a) => a.grupo === g).map((a) => (
               <li key={a.app} className="tarjeta flex flex-col gap-2 p-4">
@@ -159,7 +158,7 @@ export function Media() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
     </div>
   );

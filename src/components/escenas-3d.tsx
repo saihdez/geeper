@@ -375,8 +375,12 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
 }
 
 /** El asistente completo: plantilla → ajustes → formato y calidad → crear. */
+/** Formas que se ven al llegar; el resto, con «Ver más formas». */
+const GALERIA_3D = 6;
+
 export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCrear?: () => void }) {
   const [e, setE] = useState<Estado3d>(() => inicial(destino));
+  const [todas, setTodas] = useState(false);
   // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
   const { perfil } = usePerfil();
   const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
@@ -493,7 +497,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     <div className="space-y-6">
       <Paso n={1} titulo="¿Cómo empieza?">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PLANTILLAS_3D.map((id) => {
+          {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
             const p = INFO_PLANTILLAS[id];
             const sel = e.plantilla === id;
             return (
@@ -508,6 +512,9 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
             );
           })}
         </div>
+        {!todas && PLANTILLAS_3D.length > GALERIA_3D && (
+          <button type="button" className="boton" onClick={() => setTodas(true)}>Ver más formas ({PLANTILLAS_3D.length - GALERIA_3D})</button>
+        )}
         <Describir conIa={!!datos?.describirConIa} aplicar={(s) => {
           const { explicacion, ...resto } = s;
           poner(resto);
