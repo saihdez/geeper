@@ -924,3 +924,14 @@ Decisión del dueño (2026-12-10).
   (code.claude.com/docs/en/legal-and-compliance). La excepción que permiten es que cada persona use Claude
   Code sin modificar con su propia suscripción; si Geeper se distribuye a más gente, conviene confirmarlo
   con Anthropic.
+
+## 50. Pilas y «Tu pantalla en un aparato» (2026-12-10, `PLAN-VISUALES.md` fase 3)
+
+- **Pilas** es un tipo más del gráfico, no una plantilla: comparte disposición, rótulos y conteo con las
+  barras. Cada pieza vale un número redondo (`valorPorPieza`, hasta 24 piezas en la pila más alta) y la
+  última puede ser una parte, así la altura es exacta. La cifra escrita es siempre la de la persona.
+- Los billetes son bloques lisos con una faja: no imitan ninguna moneda real.
+- Los aparatos (teléfono, reloj, portátil) se modelan con código, genéricos y sin marcas
+  (`py/blender/aparatos3d.py`). La captura o el video se muestra con emisión, sin que la luz cambie sus
+  colores; se recorta para llenar la pantalla si la proporción difiere poco (≤ 30 %) y si no, se ve entera.
+- El video va como textura de película y se repite, sin sonido. Se acepta hasta 100 MB.
