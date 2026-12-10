@@ -1015,3 +1015,10 @@ desensamblado), GDB, Binwalk/Unblob (firmware, sólo Linux) y rtl_433 (radio).
   agentes de programación; el agente trabaja con la skill `geeper` y el «sí» de la persona.
 - Imágenes y modelos 3D por fal.ai: de pago. Sus letras (Inter, Archivo, Geist Mono, JetBrains Mono) ya
   están en Google Fonts, que es lo que usa Hyperframes.
+
+## patch-gg/pixelfx (MIT)
+
+**Traído:** 24 hojas de cuadros exportadas de su código (`efectos-animados/`, con `catalogo.json` y `LICENSE`)
+con `scripts/exportar-efectos-animados.mjs`. El compilador las reproduce con un `tl.set` por cuadro.
+
+**No traído:** el motor en JavaScript, la galería, la skill ni la tipografía Patch Pixel (otra licencia).

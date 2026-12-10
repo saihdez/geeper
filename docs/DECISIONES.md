@@ -874,3 +874,10 @@ Plan en `docs/PLAN-VISUALES.md`, fases 1 y 2. Nada de esto se enciende solo.
   (con caché, en CPU) y se los pasan al compilador: los marcadores de «Alinear cortes» pueden quedar
   viejos al cambiar de canción. Sólo se mueve el plano visual, en su contenedor `#ritmo`.
 - No se sube `VERSION_COMPILADOR`: un proyecto sin las opciones nuevas compila el mismo HTML.
+
+## 46. Efectos animados como hojas de cuadros (2026-12-10)
+
+De PixelFX no se trae el motor: se exportan 24 efectos una vez (`efectos-animados/`, 7,6 MB, MIT) y el
+compilador salta de cuadro con `tl.set`, así que vista previa y render pintan lo mismo. 15 cuadros por
+segundo y menos tonos para bajar de 50 MB a 7,6. Van con mezcla `screen`: lo oscuro (humo, troncos) casi no
+se ve sobre fondos claros.

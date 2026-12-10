@@ -24,6 +24,8 @@ import { textoSobre } from "./colores-marca";
 import { fuentesParaProyecto } from "./fuentes-letra";
 import { gsapParaProyecto } from "./gsap-local";
 import { alPulso, GOLPES, golpesDe } from "./pulsos";
+import { cajaAnimado, celda, cuadroEn, efectoAnimado } from "./efectos-animados";
+import { RAIZ_REPO } from "./rutas";
 
 export const VERSION_COMPILADOR = "compilador-hf-v4";
 
@@ -463,6 +465,28 @@ export function compilar(
     anims.push({ id, t: ini, dur: 0.35, desde: { opacity: 0, y: 24 }, hasta: { opacity: 1, y: 0 }, ease: "power3.out" });
     anims.push({ id, t: Math.max(ini + 0.4, ini + dur - 0.25), dur: 0.25, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power2.in" });
   }
+  // ---- Efectos animados: la hoja entera dentro de una ventana, y un salto de cuadro cada vez (sin animación continua).
+  const animadosHtml: string[] = [];
+  const saltos: { id: string; t: number; x: number; y: number }[] = [];
+  for (const [n, a] of (p.animados ?? []).entries()) {
+    const ef = efectoAnimado(a.efecto);
+    if (!ef || a.inicio >= inicioTarjeta) continue;
+    const dur = Math.min(a.duracion, inicioTarjeta - a.inicio, ef.bucle ? Infinity : ef.cuadros / ef.fps);
+    const caja = cajaAnimado(ef, a.tamano, a.x, a.y, W, H);
+    const hoja = `assets/anim-${ef.id}.webp`;
+    archivos[hoja] = path.join(RAIZ_REPO, "efectos-animados", `${ef.id}.webp`);
+    const filas = Math.ceil(ef.cuadros / ef.columnas);
+    const id = `fxa-${a.id}`;
+    animadosHtml.push(
+      `      <div id="${id}" class="clip animado" data-start="${f3(a.inicio)}" data-duration="${f3(dur)}" data-track-index="${60 + n}" ` +
+        `style="left: ${f3(caja.x)}px; top: ${f3(caja.y)}px; width: ${f3(caja.w)}px; height: ${f3(caja.h)}px;">` +
+        `<img id="${id}-hoja" src="${hoja}" style="width: ${f3(caja.w * ef.columnas)}px; height: ${f3(caja.h * filas)}px;" alt="" /></div>`,
+    );
+    for (let i = 0; i < Math.ceil(dur * ef.fps - 1e-6); i++) {
+      const { col, fila } = celda(ef, cuadroEn(ef, i / ef.fps));
+      saltos.push({ id: `${id}-hoja`, t: +(a.inicio + i / ef.fps).toFixed(4), x: +(-col * caja.w).toFixed(2), y: +(-fila * caja.h).toFixed(2) });
+    }
+  }
   const cajas = cajasBase.map((c) => ({ ...c, dentro: dentro(c.caja, m.segura) }));
 
   const c = plantilla.colores;
@@ -505,6 +529,8 @@ ${letras.css}
 ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; width: 200%; height: 100%; z-index: 15; opacity: 0; mix-blend-mode: screen; pointer-events: none;
               background: radial-gradient(ellipse 26% 70% at 50% 40%, rgba(255,244,214,0.95), rgba(255,150,40,0.7) 40%, rgba(220,40,60,0.25) 70%, transparent); }
 ` : ""}${golpes.length ? `      #ritmo { position: absolute; inset: 0; z-index: 1; }
+` : ""}${animadosHtml.length ? `      .animado { position: absolute; z-index: 33; overflow: hidden; mix-blend-mode: screen; pointer-events: none; }
+      .animado img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
 ` : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
       #marca .chip { display: flex; align-items: center; gap: 14px; padding: 14px 34px 16px; border-radius: 999px;
                      background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.18); }
@@ -536,7 +562,7 @@ ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; widt
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${f3(total)}" data-width="${W}" data-height="${H}">
 ${videos}
-${fugasHtml.map((f) => `${f}\n`).join("")}${textosHtml.join("\n")}
+${fugasHtml.map((f) => `${f}\n`).join("")}${animadosHtml.map((a) => `${a}\n`).join("")}${textosHtml.join("\n")}
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="${f3(total)}" data-track-index="1"></audio>
 ${p.marca ? `      <div id="marca" class="clip" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="2">
         <div class="chip">${logoHtml}<span class="txt">${e(plantilla.marca.texto)}</span></div>
@@ -569,6 +595,8 @@ ${golpes.length ? `      // Golpes al ritmo de la música.
       ${jsonScript(golpes.map((g) => +g.toFixed(3)))}.forEach((t) => {
         tl.fromTo("#ritmo", { scale: ${GOLPES[p.ritmo!.intensidad].escala} }, { scale: 1, duration: 0.25, ease: "power2.out", immediateRender: false }, t);
       });
+` : ""}${saltos.length ? `      // Efectos animados: cuadro a cuadro.
+      ${jsonScript(saltos)}.forEach((s) => tl.set("#" + s.id, { x: s.x, y: s.y }, s.t));
 ` : ""}      // Transiciones, movimiento de cámara y textos superpuestos (de geeper.json).
       ANIMS.forEach((a) => {
         tl.fromTo("#" + a.id, a.desde, Object.assign({}, a.hasta, { duration: a.dur, ease: a.ease || "none", immediateRender: false }), a.t);

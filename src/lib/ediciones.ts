@@ -13,12 +13,14 @@ import {
   Plataforma,
   Texto,
   Transicion,
+  Animado,
   validarProyecto,
   type Asset,
   type Escena,
   type Proyecto,
   type Recorte,
 } from "./esquema";
+import { efectoAnimado } from "./efectos-animados";
 import { Curva, Efecto, Fusion } from "./efectos-esquema";
 import { norm } from "./subtitulos";
 
@@ -118,6 +120,8 @@ export const Edicion = z.discriminatedUnion("tipo", [
   // ---- Botón de la tarjeta final sólo para este video (null o vacío = el de la plantilla).
   z.object({ tipo: z.literal("cambiarCta"), cta: z.string().trim().max(60).nullable() }),
   // ---- Música: desde qué segundo suena y sus pulsos (ver pulsos.ts).
+  z.object({ tipo: z.literal("agregarAnimado"), animado: Animado.omit({ id: true }) }),
+  z.object({ tipo: z.literal("quitarAnimado"), id: Id }),
   z.object({ tipo: z.literal("fijarRitmo"), intensidad: z.enum(["suave", "marcada"]).nullable() }),
   z.object({ tipo: z.literal("fijarMusica"), inicio: z.number().min(0), pulsos: z.array(z.number().min(0)).optional() }),
 ]);
@@ -481,6 +485,18 @@ export function aplicarEdicion(original: Proyecto, ed: Edicion): Proyecto {
       if (ed.plataformas !== undefined) p.plataformas = [...new Set(ed.plataformas)];
       if (ed.master !== undefined) p.entrega = { ...p.entrega, master: ed.master };
       if (ed.marca !== undefined) p.marca = ed.marca;
+      break;
+    case "agregarAnimado": {
+      if (!efectoAnimado(ed.animado.efecto)) throw new Error("Ese efecto no está entre los que vienen con Geeper");
+      const usados = new Set((p.animados ?? []).map((a) => a.id));
+      let n = 1;
+      while (usados.has(`anim-${n}`)) n++;
+      p.animados = [...(p.animados ?? []), { id: `anim-${n}`, ...ed.animado }];
+      break;
+    }
+    case "quitarAnimado":
+      p.animados = (p.animados ?? []).filter((a) => a.id !== ed.id);
+      if (!p.animados.length) delete p.animados;
       break;
     case "fijarRitmo":
       if (ed.intensidad) p.ritmo = { intensidad: ed.intensidad };

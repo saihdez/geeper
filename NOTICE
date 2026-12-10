@@ -25,6 +25,8 @@ Copied or ported, MIT License
   packages/shortform-qc/src/safe-zones.ts), true-peak retry and `-aac_pns 0` (src/lib/qc.ts).
 - every-app/open-seo: text audit rules (src/lib/redes/revision-texto.ts).
 - AgriciDaniel/claude-ads: reference material adapted in docs/ANUNCIOS.md and src/lib/anuncios.
+- patch-gg/pixelfx (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez; adapts rehan-remade/hollow-crown):
+  sprite sheets rendered from its code, in efectos-animados/ (see efectos-animados/LICENSE).
 
 The MIT License applies to those parts:
 

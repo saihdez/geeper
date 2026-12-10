@@ -228,6 +228,19 @@ export const Voz = z.object({
 });
 export type Voz = z.infer<typeof Voz>;
 
+/** Un efecto animado en pixel art encima del video (efectos-animados.ts). */
+export const Animado = z.object({
+  id: z.string().min(1),
+  efecto: z.string().min(1),
+  inicio: z.number().min(0),
+  duracion: z.number().min(0.2).max(600),
+  /** Centro, de 0 a 1 (con «cubrir» no cuenta). */
+  x: z.number().min(0).max(1).default(0.5),
+  y: z.number().min(0).max(1).default(0.5),
+  tamano: z.enum(["chico", "medio", "grande", "cubrir"]).default("medio"),
+});
+export type Animado = z.infer<typeof Animado>;
+
 /**
  * Estilo del video: aspecto (efectos), transición entre escenas y ritmo del movimiento de cámara.
  * Una escena que tiene su propio valor lo usa (excepción); si no, hereda éste. Sin estilo, cada
@@ -268,6 +281,7 @@ export const Proyecto = z
     estilo: EstiloVideo.optional(),
     /** La imagen sigue la música (pulsos.ts): golpes de zoom en el pulso. Sin él, no se mueve. */
     ritmo: z.object({ intensidad: z.enum(["suave", "marcada"]) }).optional(),
+    animados: z.array(Animado).max(12).optional(),
     /** Botón de la tarjeta final sólo para este video (variantes de anuncios). Sin él, el de la plantilla. */
     cta: z.string().trim().min(1).max(60).optional(),
     /** La etiqueta de marca arriba durante el video (la tarjeta final la lleva siempre). En clips react
