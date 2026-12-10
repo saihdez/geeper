@@ -66,7 +66,8 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
 
 ## Instalar (equipo interno, sin firma)
 
-- **Linux (x64):** dos formas, las dos sin sudo salvo el `.deb`.
+- **Linux (x64):** dos formas, las dos sin sudo salvo el `.deb`. Los instaladores de GitHub piden Ubuntu 24.04,
+  Mint 22, Debian 13 o más nuevo (se compilan en 24.04: el gcc de 22.04 no compila contra Electron 44).
   - `bash instalar-linux.sh` (`scripts/escritorio/instalar-linux.sh`, también en la release): baja el
     AppImage a `~/.local/share/geeper`, crea el acceso en el menú de aplicaciones con su icono y se actualiza
     solo. `--quitar` lo desinstala sin tocar los proyectos. Si falta `libfuse2` (Ubuntu 22.04 o más nuevo),

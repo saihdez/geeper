@@ -30,7 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["windows-2022", "macos-15", "ubuntu-22.04"]
+        # Linux en 24.04: el gcc de 22.04 no compila better-sqlite3 contra Electron 44.
+        os: ["windows-2022", "macos-15", "ubuntu-24.04"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
