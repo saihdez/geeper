@@ -86,7 +86,7 @@ export function PrimerArranque({
     <PantallaGuiada
       subtitulo={subtitulo}
       titulo={titulo}
-      intro="Tres datos, una sola vez. Con eso Geeper arma tus videos, anuncios e invitaciones ya con tu estilo."
+      intro={alCancelar ? "Con estos datos Geeper arma lo que crees para este negocio." : "Tres datos, una sola vez. Con eso Geeper arma tus videos, anuncios e invitaciones ya con tu estilo."}
       falta={falta}
       accion={accion}
       ocupado={ocupado}
