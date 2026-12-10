@@ -2,7 +2,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { archivoBlender } from "@/lib/blender";
 import {
-  adivinarEscena, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
+  adivinarEscena, filtroAmbiente, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
   type Corrida3d,
 } from "@/lib/escenas3d";
 import { INFO_PLANTILLAS, minutosEstimados, PALETAS_3D, PLANTILLAS_3D } from "@/lib/escenas3d-catalogo";
@@ -352,5 +352,28 @@ describe("plantilla «Por dentro»", () => {
   });
   it("se reconoce al describirla", () => {
     expect(adivinarEscena("muestra mi pastel por dentro").plantilla).toBe("capas");
+  });
+});
+
+describe("ambiente", () => {
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("sólo en las plantillas que lo ofrecen", () => {
+    expect(pedido({ texto: "x" }).ambiente).toBe("ninguno");
+    expect(pedidoParaBlender(pedido({ texto: "x", ambiente: "noche" }), op).ambiente).toBe("noche");
+    expect(pedidoParaBlender(pedido({ plantilla: "datos", ambiente: "noche" }), op).ambiente).toBe("ninguno");
+  });
+  it("sin ambiente o sin fondo no hay resplandor ni viñeta", () => {
+    expect(filtroAmbiente(pedido({ texto: "x" }))).toBe("");
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "noche", fondo_salida: "transparente" }))).toBe("");
+  });
+  it("la noche resplandece y la niebla no lleva viñeta", () => {
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "noche" }))).toMatch(/gblur.*blend=all_mode=screen.*vignette/);
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "lluvia" }))).toBe("format=gbrp,vignette=angle=PI/5");
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "niebla" }))).not.toContain("vignette");
+    const args = argsVideo3d(["-i", "e"], null, null, "/o.mp4", null, "vignette").join(" ");
+    expect(args).toContain("[0:v]vignette,format=yuv420p[v]");
+  });
+  it("la niebla tarda más", () => {
+    expect(minutosEstimados("normal", 5, true, "video", "niebla")).toBe(5);
   });
 });

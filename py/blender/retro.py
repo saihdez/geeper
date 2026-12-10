@@ -15,9 +15,9 @@ FOTO = 128
 REJILLA_PX = 1.4
 
 # Sin textura pintada: letras, la cara del personaje y las luces (tienen que leerse).
-LISOS = ("MatTexto", "MatLogo", "Ojo", "Pupila", "Brillo", "Boca", "Dientes", "Lengua", "Led", "Cachete")
+LISOS = ("Niebla", "Gota", "PisoMojado", "MatTexto", "MatLogo", "Ojo", "Pupila", "Brillo", "Boca", "Dientes", "Lengua", "Led", "Cachete")
 # Sin temblor: piezas diminutas que se aplastarían.
-QUIETOS = ("Ojo", "Pupila", "Brillo", "Boca", "Dientes", "Lengua", "Antifaz", "Hocico", "Cartel", "Resalte", "Guia", "SombraSuelo", "SombraPared")
+QUIETOS = ("Ojo", "Pupila", "Brillo", "Boca", "Dientes", "Lengua", "Antifaz", "Hocico", "Cartel", "Resalte", "Guia", "Niebla", "Gota", "SombraSuelo", "SombraPared")
 
 
 def srgb(c):

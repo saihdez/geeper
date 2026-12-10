@@ -19,7 +19,7 @@ import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-c
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
-  ACABADOS_3D, COLORES_LOGO, CORTES_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_CAPAS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
+  ACABADOS_3D, AMBIENTES_3D, COLORES_LOGO, CON_AMBIENTE_3D, CORTES_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_CAPAS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
   FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
@@ -82,6 +82,8 @@ export const Pedido3d = z.object({
   archivo_voz: z.string().regex(/^[\w.-]+$/).nullable().default(null),
   /** Dónde está el personaje (el patio sólo con fondo de color). */
   escenario: z.enum(ids(ESCENARIOS_3D)).default("liso"),
+  /** Cielo y luz de otra hora, niebla o lluvia (con «ninguno», la escena de siempre). */
+  ambiente: z.enum(ids(AMBIENTES_3D)).default("ninguno"),
   /** El personaje explica por puntos: salen en un cartel y se resalta el que está diciendo. */
   puntos: z.array(z.string().max(40)).max(MAX_PUNTOS_3D).default([]),
   /** «Por dentro»: las capas, de arriba hacia abajo, y cómo se muestran (con `objeto`, cuál se corta). */
@@ -302,6 +304,7 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     colores: p.colores,
     estilo: p.estilo,
     acabado: p.acabado,
+    ambiente: ambienteDe(p),
     movimiento: p.movimiento,
     estilo_fondo: p.estilo_fondo,
     colores_logo: p.colores_logo,
@@ -501,6 +504,24 @@ async function vozPorFrases(textos: string[], voz: string, salida: string, ctx: 
   return tiemposDeFrases(duraciones);
 }
 
+/** El ambiente que de verdad se usa: sólo en las plantillas que lo ofrecen (función pura). */
+export function ambienteDe(p: Pedido3d): Pedido3d["ambiente"] {
+  return CON_AMBIENTE_3D.includes(p.plantilla) ? p.ambiente : "ninguno";
+}
+
+/**
+ * El resplandor y la viñeta del ambiente (función pura; "" si no lleva). Con fondo transparente no: taparían
+ * lo que va debajo.
+ */
+export function filtroAmbiente(p: Pedido3d): string {
+  const a = ambienteDe(p);
+  if (p.fondo_salida === "transparente" || a === "ninguno") return "";
+  const brillo = { atardecer: 0.28, noche: 0.4, niebla: 0.2, lluvia: 0 }[a];
+  const vineta = a === "niebla" ? "" : "vignette=angle=PI/5";
+  const resplandor = brillo ? `split[x][y];[y]gblur=sigma=22[g];[x][g]blend=all_mode=screen:all_opacity=${brillo}` : "";
+  return ["format=gbrp", resplandor, vineta].filter(Boolean).join(",");
+}
+
 /** El tamaño final al que se amplía una escena de «Juego antiguo», que se dibuja a un cuarto. */
 export interface Ampliar3d {
   ancho: number;
@@ -526,9 +547,9 @@ export function ampliarDe(p: Pedido3d): Ampliar3d | null {
  * Argumentos de ffmpeg para el MP4 (función pura): los cuadros, aplanados sobre `fondo` si traen alfa, y la
  * voz si hay (el personaje). Con `retro`, se amplían con pocos colores.
  */
-export function argsVideo3d(entrada: string[], fondo: string | null, audio: string | null, salida: string, retro: Ampliar3d | null = null): string[] {
+export function argsVideo3d(entrada: string[], fondo: string | null, audio: string | null, salida: string, retro: Ampliar3d | null = null, efectos = ""): string[] {
   const apoyar = fondo ? `format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto` : "";
-  const filtro = [apoyar, retro ? filtroRetro(retro) : ""].filter(Boolean).join(",");
+  const filtro = [apoyar, efectos, retro ? filtroRetro(retro) : ""].filter(Boolean).join(",");
   const v = filtro
     ? ["-filter_complex", `[0:v]${filtro},format=yuv420p[v]`, "-map", "[v]"]
     : ["-map", "0:v", "-pix_fmt", "yuv420p"];
@@ -544,17 +565,18 @@ export async function guardarSalidas3d(p: Pedido3d, dir: string, cuadros: string
   const ff = (args: string[], timeout = 30 * 60_000) => correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...args], { log: ctx.log, signal: ctx.signal, timeout });
   const alfa = p.fondo_salida === "transparente";
   const retro = ampliarDe(p);
+  const efectos = filtroAmbiente(p);
   // Con alfa, se apoya sobre el color de fondo para lo que no puede llevar transparencia (MP4, JPG).
   const apoyar = `format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${p.colores.fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto`;
   const filtro = (...partes: (string | false)[]) => {
     const f = partes.filter(Boolean).join(",");
     return f ? ["-filter_complex", `[0:v]${f}`] : [];
   };
-  const fija = filtro(alfa && apoyar, !!retro && filtroRetro(retro), alfa && "format=yuv420p");
+  const fija = filtro(alfa && apoyar, efectos, !!retro && filtroRetro(retro), (alfa || !!efectos) && "format=yuv420p");
   if (p.salida === "imagen") {
     ctx.avanzar?.("Guardando la imagen", 0.95);
     const imagen = path.join(dir, "imagen.png");
-    if (retro) await ff(["-i", path.join(cuadros, pngs[0]!), ...filtro(filtroRetro(retro)), "-frames:v", "1", imagen], 60_000);
+    if (retro || efectos) await ff(["-i", path.join(cuadros, pngs[0]!), ...filtro(efectos, !!retro && filtroRetro(retro), "format=rgb24"), "-frames:v", "1", imagen], 60_000);
     else await fs.copyFile(path.join(cuadros, pngs[0]!), imagen);
     await ff(["-i", path.join(cuadros, pngs[0]!), ...fija, "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
     return;
@@ -562,7 +584,7 @@ export async function guardarSalidas3d(p: Pedido3d, dir: string, cuadros: string
   ctx.avanzar?.("Guardando el video", 0.93);
   const entrada = ["-framerate", "30", "-start_number", String(Number(pngs[0]!.slice(2, -4))), "-i", path.join(cuadros, "c_%04d.png")];
   const video = path.join(dir, "video.mp4");
-  await ff(argsVideo3d(entrada, alfa ? p.colores.fondo : null, ctx.audio ?? null, `${video}.tmp.mp4`, retro));
+  await ff(argsVideo3d(entrada, alfa ? p.colores.fondo : null, ctx.audio ?? null, `${video}.tmp.mp4`, retro, efectos));
   await fs.rename(`${video}.tmp.mp4`, video);
   if (alfa) {
     ctx.avanzar?.("Guardando el video transparente", 0.96);

@@ -856,3 +856,14 @@ orden. Hay una pose por frase sin repetir la anterior. Sin `puntos`, el personaj
 un esquema, nada se inventa. Dos formas: discos que se separan, o un objeto de Sculta cortado por la mitad.
 En el objeto se pinta **toda** la mitad de atrás por bandas y no sólo la cara del corte: casi todos son
 huecos (taza, trofeo) y la cara de corte es un filo.
+
+**E5, ambiente.** `ambiente` (atardecer, noche, niebla, lluvia) sólo en título, personaje, producto y objeto
+(`py/blender/ambiente.py`); el resplandor y la viñeta, con ffmpeg y nunca sobre fondo transparente. La niebla
+son planos translúcidos: el volumen doblaba el tiempo por cuadro (0,77 s → 1,59 s). Con niebla se ocultan los
+planos que sólo atrapan la sombra, que cortaban la bruma con una línea recta. La lluvia da vueltas enteras en
+la duración (bucle sin salto) con claves lineales: `clave(..., "CONSTANT")` no respeta la interpolación.
+
+**Tiempos medidos en CPU** (32 hilos, producto de 3 s, calidad Rápida a 16 muestras; la tarjeta no se probó).
+Normal a 1080×1920: unos 8,4 s por cuadro (~12 min). «Juego antiguo»: 75 s en total, unas 10 veces menos.
+Ambientes, comparados entre sí al 25 %: estudio 48 s, atardecer 47 s, noche 56 s, lluvia 54 s, niebla 76 s;
+por eso `minutosEstimados` multiplica la niebla por 1,6.

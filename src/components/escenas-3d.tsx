@@ -11,9 +11,9 @@ import { ElegirLugar } from "./elegir-lugar";
 import { ADORNOS_3D, miniaturaCuadrada, SUPERFICIES_3D, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
 import { Escuchar } from "./elegir-voz";
 import {
-  ACABADOS_3D, CALIDADES_3D, COLORES_CAPAS_3D, COLORES_LOGO, CORTES_3D, MAX_CAPAS_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
+  ACABADOS_3D, AMBIENTES_3D, CALIDADES_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, CORTES_3D, MAX_CAPAS_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
-  type Acabado3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
+  type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
 
@@ -161,6 +161,7 @@ interface Estado3d {
   estilo: (typeof ESTILOS_3D)[number]["id"];
   movimiento: (typeof MOVIMIENTOS_3D)[number]["id"];
   acabado: Acabado3d;
+  ambiente: Ambiente3d;
   estilo_fondo: (typeof FONDOS_3D)[number]["id"];
   colores_logo: (typeof COLORES_LOGO)[number]["id"];
   paleta: string | null;
@@ -211,7 +212,7 @@ export function numeroEscrito(t: string): number | null {
 const UNIDADES = [{ id: "", titulo: "Ninguna" }, { id: "%", titulo: "%" }, { id: "$", titulo: "$" }, { id: "kg", titulo: "kg" }] as const;
 
 const inicial = (destino?: Destino3d): Estado3d => ({
-  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", estilo_fondo: "burbujas", colores_logo: "originales",
+  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
   paleta: PALETAS_3D[0]!.id, colores: { ...PALETAS_3D[0]!.colores },
   formato: destino?.formato ?? "9:16",
   duracion: Math.min(DURACION_3D.max, Math.max(DURACION_3D.min, Math.round(destino?.duracion ?? DURACION_3D.porDefecto))),
@@ -296,7 +297,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
+      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
       const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
       aplicar({ ...s, datos, paleta: null });
     } catch (e) {
@@ -464,6 +465,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
   const guarde = useGuardeAntes();
   const { datos } = useEscenas3d(30_000);
   const info = e.plantilla ? INFO_PLANTILLAS[e.plantilla] : null;
+  const ambiente = info && CON_AMBIENTE_3D.includes(info.id) ? e.ambiente : "ninguno";
   const poner = (x: Partial<Estado3d>) => setE((v) => ({ ...v, ...x }));
 
   function elegirArchivo(f: File | null) {
@@ -658,6 +660,12 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
               </div>
             </div>
           )}
+          {CON_AMBIENTE_3D.includes(info.id) && (
+            <div className="space-y-1">
+              <p className="text-sm">Ambiente</p>
+              <Opciones valor={e.ambiente} opciones={AMBIENTES_3D} cambiar={(v) => poner({ ambiente: v })} />
+            </div>
+          )}
           {info.campos.includes("movimiento") && (<div className="space-y-1"><p className="text-sm">¿Cómo se mueve?</p><Opciones valor={e.movimiento} opciones={MOVIMIENTOS_3D} cambiar={(v) => poner({ movimiento: v })} /></div>)}
           {info.campos.includes("estilo_fondo") && (<div className="space-y-1"><p className="text-sm">¿Qué flota?</p><Opciones valor={e.estilo_fondo} opciones={FONDOS_3D} cambiar={(v) => poner({ estilo_fondo: v })} columnas={2} /></div>)}
           {info.campos.includes("estilo") && (<div className="space-y-1"><p className="text-sm">¿De qué material?</p><Opciones valor={e.estilo} opciones={ESTILOS_3D} cambiar={(v) => poner({ estilo: v })} /></div>)}
@@ -760,7 +768,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
           </div>
           <Opciones valor={e.calidad} cambiar={(v) => poner({ calidad: v })} opciones={CALIDADES_3D.map((c) => ({
             ...c,
-            texto: `${c.texto} Unos ${e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1) : minutosEstimados(c.id, e.duracion, true, e.salida)} min.`,
+            texto: `${c.texto} Unos ${e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1, true, "video", ambiente) : minutosEstimados(c.id, e.duracion, true, e.salida, ambiente)} min.`,
           }))} />
         </Paso>
       )}

@@ -25,6 +25,7 @@ import types
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ambiente  # noqa: E402
 import retro  # noqa: E402
 
 FORMATOS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080), "4:5": (1080, 1350)}
@@ -243,6 +244,8 @@ class Escena:
         self.retro = pedido.get("acabado") == "retro"
         if pedido.get("escenario") == "patio":  # el cielo del patio
             self.fondo, self.fondo2 = "#8fcbf2", "#e3f3fd"
+        if ambiente.de(pedido):  # el cielo del ambiente (con foto o lugar de fondo sólo cambia la luz)
+            self.fondo, self.fondo2 = ambiente.de(pedido)["cielo"]
         # Lugar en 360° de Poly Haven: se ve detrás, con desenfoque de lente y sin sombras de pared.
         self.lugar = bool(pedido.get("hdri_visible")) and bool(pedido.get("hdri")) and os.path.exists(pedido.get("hdri"))
         self.mundo()
@@ -314,6 +317,8 @@ class Escena:
         else:
             luz.inputs["Color"].default_value = (0.75, 0.77, 0.8, 1)
             luz.inputs["Strength"].default_value = 0.45
+        if ambiente.de(self.p) and not self.lugar:
+            luz.inputs["Strength"].default_value = ambiente.de(self.p)["mundo"]
         camino = n.new("ShaderNodeLightPath")
         mezcla = n.new("ShaderNodeMixShader")
         nt.links.new(camino.outputs["Is Camera Ray"], mezcla.inputs["Fac"])
@@ -1317,6 +1322,8 @@ def main():
         raise ErrorEscena(f"No conozco la plantilla «{pedido.get('plantilla')}».")
     e = Escena(pedido)
     fn(e)
+    e.clave, e.lineal = clave, lineal
+    ambiente.aplicar(e)
     if e.retro:
         retro.aplicar(e)
     if pedido.get("solo_armar"):

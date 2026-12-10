@@ -169,6 +169,17 @@ export const ESCENARIOS_3D = [
 ] as const;
 export type Escenario3d = (typeof ESCENARIOS_3D)[number]["id"];
 
+/** La hora y el tiempo de la escena (cielo, luz, bruma o lluvia). Sólo en las plantillas de `CON_AMBIENTE_3D`. */
+export const AMBIENTES_3D = [
+  { id: "ninguno", titulo: "Estudio", texto: "Luz pareja y tus colores." },
+  { id: "atardecer", titulo: "Atardecer", texto: "Luz cálida y cielo naranja." },
+  { id: "noche", titulo: "Noche", texto: "Oscuro, con luz azul." },
+  { id: "niebla", titulo: "Niebla", texto: "Suave y misterioso." },
+  { id: "lluvia", titulo: "Lluvia", texto: "Gotas y piso mojado." },
+] as const;
+export type Ambiente3d = (typeof AMBIENTES_3D)[number]["id"];
+export const CON_AMBIENTE_3D: readonly Plantilla3d[] = ["texto", "personaje", "producto", "objeto"];
+
 export interface Colores3d {
   fondo: string;
   fondo2: string | null;
@@ -207,8 +218,9 @@ export const FORMATOS_PX_3D: Record<Formato3d, { ancho: number; alto: number }> 
 export const DURACION_3D = { min: 3, max: 15, porDefecto: 5 } as const;
 
 /** Minutos estimados en la tarjeta de video (función pura; sin tarjeta, unas 10 veces más). Una imagen es un solo cuadro. */
-export function minutosEstimados(calidad: Calidad3d, segundos: number, conGpu = true, salida: Salida3d = "video"): number {
+export function minutosEstimados(calidad: Calidad3d, segundos: number, conGpu = true, salida: Salida3d = "video", ambiente: Ambiente3d = "ninguno"): number {
   if (salida === "imagen") return conGpu ? 1 : 3;
   const base = CALIDADES_3D.find((c) => c.id === calidad)?.minutosPor5s ?? 3;
-  return Math.max(1, Math.round((base * segundos) / 5 * (conGpu ? 1 : 10)));
+  // La bruma son planos translúcidos uno detrás de otro: en CPU tarda ~1,6 veces lo normal.
+  return Math.max(1, Math.round((base * segundos) / 5 * (conGpu ? 1 : 10) * (ambiente === "niebla" ? 1.6 : 1)));
 }
