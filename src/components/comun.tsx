@@ -1,4 +1,5 @@
 "use client";
+import { unirFalta } from "@/lib/guiada";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { mensajeHttp, traer } from "@/lib/conexion";
 import type { FiltroAviso } from "@/lib/eventos-avisos";
@@ -275,10 +276,10 @@ export function BotonReintentar({ usaGpu, onClick, disabled, className = "boton"
   );
 }
 
-/** «Para continuar falta: …» debajo del botón apagado (UX-31). No pinta nada si no falta nada. */
+/** «Falta: …» junto al botón apagado (UX-31): una sola forma de decirlo en toda la app. */
 export function LineaFalta({ id, faltan }: { id: string; faltan: readonly string[] }) {
   if (!faltan.length) return null;
-  return <p id={id} className="text-xs text-amber-300">Para continuar falta: {faltan.join(" · ")}.</p>;
+  return <p id={id} className="text-xs text-amber-300" role="status">Falta: {unirFalta([...faltan])}.</p>;
 }
 
 /** Lo que falta para la acción: `otros` y, si la casilla está sin marcar, marcarla. */

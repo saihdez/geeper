@@ -2,7 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { leerBorradorDemo, MAX_CARACTERES_DEMO, segundosEstimados } from "@/lib/demo-web";
-import { Aviso, postJson, useSondeo } from "./comun";
+import { Aviso, postJson, useSondeo, LineaFalta } from "./comun";
 
 interface Plantilla {
   slug: string;
@@ -217,7 +217,7 @@ export function FormDemo() {
         <button className="boton boton-primario" disabled={enviando || faltan.length > 0 || !plantillaElegida} aria-describedby={faltan.length ? "demo-falta" : undefined}>
           {subida !== null ? `Subiendo la grabación… ${Math.round(subida * 100)} %` : enviando ? "Creando…" : "Crear video de la página"}
         </button>
-        {faltan.length > 0 && <p id="demo-falta" className="text-xs text-amber-300">Para continuar falta: {faltan.join(" · ")}.</p>}
+        <LineaFalta id="demo-falta" faltan={faltan} />
       </div>
       <p className="text-xs text-tenue">Después puedes cambiar el texto, la voz o la forma del video desde el proyecto, como en cualquier otro video. No usa la tarjeta de video.</p>
     </form>

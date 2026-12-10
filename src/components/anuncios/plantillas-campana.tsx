@@ -9,7 +9,7 @@ import { CALENDARIOS } from "@/lib/paquetes/calendarios";
 import { PERFILES, PRODUCTOS } from "@/lib/paquetes/catalogo";
 import { CLIENTES } from "@/lib/paquetes/clientes";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
-import { Aviso, postJson } from "../comun";
+import { Aviso, postJson, LineaFalta } from "../comun";
 import { usePerfil } from "../use-perfil";
 import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
@@ -174,16 +174,16 @@ export function PlantillasCampana() {
             </ul>
           </>
         )}
-        {faltan.length > 0 && <Aviso tipo="alerta">Falta: {faltan.join("; ")}.</Aviso>}
+        <LineaFalta id="plantilla-falta" faltan={faltan} />
         {faltan.length === 0 && vista.fallos.length > 0 && <Aviso tipo="alerta">{vista.fallos[0]}</Aviso>}
         {error && <Aviso tipo="error">{error}</Aviso>}
-        <button className="boton boton-primario px-4" disabled={!listo || creando} onClick={() => void crear()}>
+        <button className="boton boton-primario px-4" disabled={!listo || creando} aria-describedby={faltan.length ? "plantilla-falta" : undefined} onClick={() => void crear()}>
           {creando ? "Creando…" : "Crear la campaña"}
         </button>
       </Seccion>
 
       <details className="tarjeta p-4">
-        <summary className="cursor-pointer font-semibold">Ya viene listo: cámbialo sólo si quieres</summary>
+        <summary className="cursor-pointer font-semibold">Ajustes (ya vienen listos)</summary>
         <div className="mt-4 space-y-4">
           <div>
             <p className="etiqueta">Plataformas (hasta {MAX_PLATAFORMAS}; ya van las que mejor encajan con su público)</p>

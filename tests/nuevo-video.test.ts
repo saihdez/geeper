@@ -141,8 +141,8 @@ describe("el botón apagado dice qué falta (UX-31)", () => {
 
   it("la línea va debajo del botón y el botón la nombra", () => {
     const html = pintar();
-    expect(html).toMatch(/disabled=""[^>]*aria-describedby="([^"]+-falta)"[^>]*>Crear el video<\/button><p id="\1"[^>]*>Para continuar falta: escribir el tema · marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
-    expect(html).toMatch(/aria-describedby="demo-falta"[^>]*>Crear video de la página<\/button><p id="demo-falta"[^>]*>Para continuar falta: el link de la página · lo que dice la voz/);
+    expect(html).toMatch(/disabled=""[^>]*aria-describedby="([^"]+-falta)"[^>]*>Crear el video<\/button><p id="\1"[^>]*>Falta: escribir el tema y marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
+    expect(html).toMatch(/aria-describedby="demo-falta"[^>]*>Crear video de la página<\/button><p id="demo-falta"[^>]*>Falta: el link de la página y lo que dice la voz/);
   });
 
   it("el aviso del link sale justo debajo de su campo, con borde rojo", () => {

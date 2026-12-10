@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { OBJETIVOS } from "@/lib/anuncios/catalogo";
 import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
 import { valoresPara } from "@/lib/presets";
-import { Aviso, postJson } from "../comun";
+import { Aviso, LineaFalta, postJson } from "../comun";
 import { usePerfil } from "../use-perfil";
 import { OBJETIVO_SIMPLE, QUE } from "./textos";
 import { Ayuda, Campo } from "./ui";
@@ -45,10 +45,10 @@ export function Asistente() {
   const [error, setError] = useState<string | null>(null);
 
   const pasos = [
-    { titulo: "¿Qué vas a anunciar?", ok: producto.trim().length >= 3 },
-    { titulo: "¿Qué quieres lograr?", ok: objetivo !== null },
-    { titulo: "¿Dónde lo vas a mostrar?", ok: redes.length > 0 },
-    { titulo: "¿Qué le ofreces a quien lo vea?", ok: oferta.trim().length >= 3 && (!destino || /^https?:\/\/\S+\.\S+/.test(destino)) },
+    { titulo: "¿Qué vas a anunciar?", ok: producto.trim().length >= 3, falta: "decir qué vas a anunciar" },
+    { titulo: "¿Qué quieres lograr?", ok: objetivo !== null, falta: "elegir qué quieres lograr" },
+    { titulo: "¿Dónde lo vas a mostrar?", ok: redes.length > 0, falta: "elegir dónde lo vas a mostrar" },
+    { titulo: "¿Qué le ofreces a quien lo vea?", ok: oferta.trim().length >= 3 && (!destino || /^https?:\/\/\S+\.\S+/.test(destino)), falta: "contar qué ofreces (y, si pones página, que empiece con https://)" },
   ];
   const actual = pasos[paso]!;
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -180,10 +180,11 @@ export function Asistente() {
 
         <div className="flex items-center justify-between gap-3 pt-2">
           <button type="button" className="boton" onClick={() => setPaso(paso - 1)} disabled={paso === 0 || creando}>Atrás</button>
-          <button className="boton boton-primario px-5 text-base" disabled={!actual.ok || creando}>
+          <button className="boton boton-primario px-5 text-base" disabled={!actual.ok || creando} aria-describedby={actual.ok ? undefined : "asistente-falta"}>
             {paso < pasos.length - 1 ? "Siguiente" : creando ? "Creando…" : "Crear campaña"}
           </button>
         </div>
+        <LineaFalta id="asistente-falta" faltan={actual.ok ? [] : [actual.falta]} />
       </form>
       <p className="text-center text-xs text-tenue">Todo se puede cambiar después.</p>
     </div>

@@ -32,7 +32,7 @@ describe("AvisoTarjeta (UX-09)", () => {
     expect(html).toContain(TEXTO);
     expect(html).toMatch(/<label[^>]*><input type="checkbox"[^>]*aria-describedby="([^"]+)-aviso-tarjeta"[^>]*\/>Ya guardé lo que tenía abierto<\/label>/);
     expect(html).not.toMatch(/<input type="checkbox"[^>]*checked/);
-    expect(html).toMatch(/<button disabled=""[^>]*aria-describedby="([^"]+-falta)">Hacerlo<\/button><p id="\1"[^>]*>Para continuar falta: marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
+    expect(html).toMatch(/<button disabled=""[^>]*aria-describedby="([^"]+-falta)">Hacerlo<\/button><p id="\1"[^>]*>Falta: marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
     // El texto del aviso tiene el id que nombra la casilla.
     const id = /aria-describedby="([^"]+-aviso-tarjeta)"/.exec(html)![1];
     expect(html).toContain(`<p id="${id}" class="font-medium">${TEXTO}</p>`);

@@ -7,7 +7,7 @@ import { PLANTILLAS_INFO, MUSICA_INVITACION, TIPOS_INFO } from "@/lib/invitacion
 import { EFECTOS_SOBRE, PLANTILLAS, TIPOS, type EfectoSobre, type EstiloId, type Invitacion, type Tipo } from "@/lib/invitaciones/esquema";
 import { NOMBRES_EFECTO } from "@/lib/invitaciones/efecto-sobre";
 import { NOMBRE_ADORNO, NOMBRE_PARTICULAS, type Tema } from "@/lib/invitaciones/tema";
-import { Aviso, postJson } from "./comun";
+import { Aviso, postJson, LineaFalta } from "./comun";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 
@@ -297,7 +297,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       </section>
 
       <details className="tarjeta p-4" open={!!inicial}>
-        <summary className="cursor-pointer font-medium">Más detalles (opcional: todo tiene un valor listo)</summary>
+        <summary className="cursor-pointer font-medium">Ajustes (ya vienen listos)</summary>
         <div className="mt-4 space-y-6">
           <fieldset>
             <legend className="etiqueta">Estilo</legend>
@@ -466,7 +466,11 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton" disabled={cargandoPrevia} onClick={verPrevia}>{cargandoPrevia ? "Armando la vista…" : previa ? "Actualizar vista" : "Ver cómo queda"}</button>
-        <button className="boton boton-primario" disabled={enviando || !listo}>{enviando ? "Creando…" : inicial ? "Guardar cambios" : "Crear invitación"}</button>
+        <button className="boton boton-primario" disabled={enviando || !listo} aria-describedby={listo ? undefined : "inv-falta"}>{enviando ? "Creando…" : inicial ? "Guardar cambios" : "Crear invitación"}</button>
+        <LineaFalta id="inv-falta" faltan={[
+          !nombres.trim() && "los nombres", !fecha && "el día", !hora && "la hora", !lugarNombre.trim() && "el lugar", digitos.length < 8 && "tu WhatsApp",
+          musicaModo === "archivo" && !!audio && !permiso && "marcar que tienes permiso para el audio",
+        ].filter((x): x is string => !!x)} />
         <span className="text-xs text-tenue">Tarda unos segundos. No usa la tarjeta de video.</span>
       </div>
     </form>

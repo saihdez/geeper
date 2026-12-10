@@ -9,7 +9,7 @@ import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo } from "./comun";
+import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo, LineaFalta } from "./comun";
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
 import { etapaSimple, explicarError, ERROR_GENERICO } from "@/lib/textos";
@@ -209,7 +209,8 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
             <label className="etiqueta" htmlFor="url">Enlace del video (YouTube, Twitch, Kick…)</label>
             <input id="url" className="campo" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" required />
             <p className="text-xs text-tenue">Tiene que ser un video ya publicado. Si es un directo, espera a que termine y usa la grabación.</p>
-            <button className="boton boton-primario" disabled={!url.trim() || ocupado}>Buscar los mejores momentos</button>
+            <button className="boton boton-primario" disabled={!url.trim() || ocupado} aria-describedby={url.trim() ? undefined : "clips-falta"}>Buscar los mejores momentos</button>
+            <LineaFalta id="clips-falta" faltan={url.trim() ? [] : ["el enlace del video"]} />
           </form>
         ) : (
           <div
@@ -767,7 +768,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="boton boton-primario px-5 py-2 text-base" disabled={enviando || dur < 3}>{enviando ? "Creando…" : "Crear mi clip"}</button>
+        <button className="boton boton-primario px-5 py-2 text-base" disabled={enviando || dur < 3} aria-describedby={dur < 3 ? "clip-falta" : undefined}>{enviando ? "Creando…" : "Crear mi clip"}</button>
+        <LineaFalta id="clip-falta" faltan={dur < 3 ? ["un clip de al menos 3 segundos"] : []} />
         <span className="text-xs text-tenue">Tarda 1 o 2 minutos. Después lo puedes corregir: subtítulos, cortar palabras, quitar partes.</span>
       </div>
     </form>

@@ -1,7 +1,7 @@
 "use client";
 import { useId } from "react";
 import { estadoGuiado } from "@/lib/guiada";
-import { Aviso } from "./comun";
+import { Aviso, LineaFalta } from "./comun";
 
 /**
  * Un patrón para todas las pantallas: lo obligatorio arriba (≤ 3), el botón que dice qué falta, y «Ajustes»
@@ -51,7 +51,7 @@ export function PantallaGuiada({
         >
           {ocupado ? "Un momento…" : est.etiqueta}
         </button>
-        {est.mensaje && <p id={idFalta} className="text-sm text-amber-300" role="status">{est.mensaje}</p>}
+        <LineaFalta id={idFalta} faltan={ocupado ? [] : falta} />
       </div>
       {ajustes && (
         <details className="rounded-lg border border-slate-800 p-3">
