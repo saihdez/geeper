@@ -3,9 +3,11 @@ import { KOKORO } from "@/lib/voces-kokoro";
 import { MarcaDeWeb } from "./editor-plantilla";
 import { useState } from "react";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
+import type { NegocioDesdeLink } from "@/lib/negocio-desde-link";
 import { faltaDelPerfil, type IdPreset, type PerfilNegocio } from "@/lib/perfil";
 import { LISTA_PRESETS, PRESETS } from "@/lib/presets";
 import { Chip } from "./anuncios/ui";
+import { Aviso, postJson } from "./comun";
 import { PantallaGuiada } from "./pantalla-guiada";
 
 /**
@@ -32,6 +34,11 @@ export function PrimerArranque({
   const [idioma, setIdioma] = useState(inicial?.idioma ?? "es");
   const [voz, setVoz] = useState(inicial?.voz ?? "");
   const [error, setError] = useState<string | null>(null);
+  // «Pega tu link»: lo que se leyó, para contar qué se llenó y qué falta.
+  const [link, setLink] = useState("");
+  const [leyendo, setLeyendo] = useState(false);
+  const [leido, setLeido] = useState<NegocioDesdeLink | null>(null);
+  const [errorLink, setErrorLink] = useState<string | null>(null);
   const falta = faltaDelPerfil({ nombre, preset: preset || undefined, enlace });
   const recomendadas = preset ? PRESETS[preset].plataformas : [];
 
@@ -43,6 +50,31 @@ export function PrimerArranque({
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar. Prueba otra vez.");
       setOcupado(false);
+    }
+  }
+  async function analizar() {
+    setLeyendo(true);
+    setErrorLink(null);
+    setLeido(null);
+    try {
+      const d = await postJson<NegocioDesdeLink>("/api/perfil/analizar", { url: link });
+      // Lo encontrado se pone; lo que no, se queda como estaba.
+      if (d.nombre) setNombre(d.nombre);
+      if (d.preset) setPreset(d.preset);
+      setEnlace(d.enlace);
+      if (d.redes.length) setRedes(d.redes);
+      setColor(d.color ?? inicial?.colores?.principal ?? "");
+      setLogo(d.logo ?? inicial?.logo ?? "");
+      if (d.ciudad) setCiudad(d.ciudad);
+      if (d.idioma && d.idioma !== idioma) {
+        setIdioma(d.idioma);
+        setVoz("");
+      }
+      setLeido(d);
+    } catch (e) {
+      setErrorLink(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLeyendo(false);
     }
   }
   const alternar = (u: string) => setRedes((r) => (r.includes(u) ? r.filter((x) => x !== u) : [...r, u]));
@@ -59,6 +91,23 @@ export function PrimerArranque({
       onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color } : undefined }))}
       obligatorio={
         <>
+          <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
+            <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (link.trim() && !leyendo) void analizar(); }}>
+              <label className="etiqueta" htmlFor="link-negocio">¿Tienes página web o un repositorio de GitHub? Pega el link y llenamos lo que se pueda.</label>
+              <div className="flex flex-wrap gap-2">
+                <input id="link-negocio" className="campo min-w-0 flex-1" value={link} maxLength={2000} placeholder="tunegocio.com o github.com/usuario/proyecto" inputMode="url" autoComplete="url" onChange={(e) => setLink(e.target.value)} />
+                <button type="submit" className="boton" disabled={!link.trim() || leyendo}>{leyendo ? "Leyendo… (unos segundos)" : "Rellenar por mí"}</button>
+              </div>
+            </form>
+            {errorLink && <Aviso tipo="error">{errorLink}</Aviso>}
+            {leido && (
+              <ResumenLeido
+                leido={leido}
+                faltan={[...falta, ...(color ? [] : ["tu color"]), ...(logo ? [] : ["tu logo"]), ...(ciudad ? [] : ["tu ciudad"]), ...(redes.length ? [] : ["dónde publicas"])]}
+                alUsarWhatsapp={leido.whatsapp && enlace !== leido.whatsapp ? () => setEnlace(leido.whatsapp!) : undefined}
+              />
+            )}
+          </div>
           <label className="block text-sm">
             <span className="etiqueta">1. ¿Cómo se llama tu negocio?</span>
             <input className="campo" value={nombre} maxLength={80} placeholder="Salón Luna" autoComplete="organization" onChange={(e) => setNombre(e.target.value)} />
@@ -121,6 +170,28 @@ export function PrimerArranque({
         </button>
       )}
     </PantallaGuiada>
+  );
+}
+
+/** Qué se llenó solo desde el link y qué le toca poner a la persona. */
+function ResumenLeido({ leido, faltan, alUsarWhatsapp }: { leido: NegocioDesdeLink; faltan: string[]; alUsarWhatsapp?: () => void }) {
+  const puesto = [
+    leido.nombre && "el nombre",
+    leido.preset && "el tipo de negocio",
+    "el enlace",
+    leido.color && "el color",
+    leido.logo && "el logo",
+    leido.redes.length > 0 && "dónde publicas",
+    leido.ciudad && "la ciudad",
+    leido.idioma && "el idioma",
+  ].filter(Boolean);
+  return (
+    <div className="space-y-1 text-sm" role="status">
+      <p className="text-emerald-300">Pusimos {puesto.join(", ")}. Revísalo antes de guardar.</p>
+      {faltan.length > 0 && <p className="text-amber-300">No lo encontramos, ponlo tú si quieres: {faltan.join(", ")} (lo opcional está en «Más»).</p>}
+      {leido.avisos.map((a) => <p key={a} className="text-xs text-tenue">{a}</p>)}
+      {alUsarWhatsapp && <button type="button" className="boton" onClick={alUsarWhatsapp}>Llevar a la gente a mi WhatsApp ({leido.whatsapp})</button>}
+    </div>
   );
 }
 
