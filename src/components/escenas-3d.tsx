@@ -172,6 +172,7 @@ interface Estado3d {
   tipo_datos: TipoDatos3d;
   pila: (typeof PILAS_3D)[number]["id"];
   aparato: (typeof APARATOS_3D)[number]["id"];
+  porcentaje: number;
   /** Filas de la tabla: el número como lo escribe la persona («1,200», «3.5»). */
   datos: { etiqueta: string; valor: string }[];
   unidad: string;
@@ -222,6 +223,7 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   tipo_datos: "barras",
   pila: "billetes",
   aparato: "telefono",
+  porcentaje: 50,
   datos: [{ etiqueta: "", valor: "" }, { etiqueta: "", valor: "" }, { etiqueta: "", valor: "" }],
   unidad: "",
   salida: "video",
@@ -620,6 +622,13 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
                   : "Mejor una foto del producto solo, con fondo transparente (PNG) o liso."}
               </p>
             </div>
+          )}
+          {info.campos.includes("porcentaje") && (
+            <label className="block space-y-1">
+              <span className="text-sm">¿Qué porcentaje? <strong>{e.porcentaje}%</strong></span>
+              <input type="range" className="w-full" min={0} max={100} step={1} value={e.porcentaje} onChange={(ev) => poner({ porcentaje: Number(ev.target.value) })} />
+              <span className="block text-xs text-tenue">Caen exactamente {e.porcentaje} bolitas.</span>
+            </label>
           )}
           {info.campos.includes("aparato") && (<div className="space-y-1"><p className="text-sm">¿En qué aparato?</p><Opciones valor={e.aparato} opciones={APARATOS_3D} cambiar={(v) => poner({ aparato: v })} /></div>)}
           {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}

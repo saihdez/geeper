@@ -64,6 +64,8 @@ export const Pedido3d = z.object({
   pila: z.enum(ids(PILAS_3D)).default("billetes"),
   /** «Tu pantalla en un aparato»: en cuál. La captura o el video va en `archivo`. */
   aparato: z.enum(ids(APARATOS_3D)).default("telefono"),
+  /** «Frasco que se llena»: cuántas bolitas de 100 caen (y el número que se ve). */
+  porcentaje: z.number().int().min(0).max(100).default(50),
   /** Video o una imagen fija. */
   salida: z.enum(ids(SALIDAS_3D)).default("video"),
   /**
@@ -327,6 +329,7 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     pila: p.pila,
     por_pieza: p.plantilla === "datos" && p.tipo_datos === "pilas" ? valorPorPieza(p.datos.map((d) => d.valor)) : 0,
     aparato: p.aparato,
+    porcentaje: p.porcentaje,
     salida: p.salida,
     transparente: p.fondo_salida === "transparente",
     fondo_imagen: p.fondo_salida !== "foto" ? null : p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : (op.ph?.foto ?? null),
@@ -650,6 +653,7 @@ export interface Sugerencia3d {
   colores: Colores3d;
   /** Qué entendió, en una frase, para mostrar a la persona. */
   aparato: Pedido3d["aparato"];
+  porcentaje: Pedido3d["porcentaje"];
   pila: Pedido3d["pila"];
   explicacion: string;
   /** Quién la armó: el modelo local o las palabras clave. */
@@ -720,7 +724,9 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const pantalla = tiene("pantalla", "mi app", "la app", "captura") || /\b(en|dentro de) (un|una|el|la|mi) (telefono|celular|movil|reloj|portatil|computadora|laptop)\b/.test(d);
   const pilas = tiene("billete", "fajo", "pilas", "monedas");
   const aparato: Pedido3d["aparato"] = tiene("reloj") ? "reloj" : tiene("portatil", "computadora", "laptop", "pagina web", "sitio") ? "portatil" : "telefono";
-  const plantilla: Plantilla3d = tiene("por dentro", "capas") ? "capas" : pantalla ? "pantalla" : (pilas && cifras.datos.length) || tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
+  const fisica: Plantilla3d | null = tiene("domino") ? "domino" : tiene("torre", "derrumb") ? "torre" : tiene("frasco", "jarra", "bolitas") ? "frasco" : null;
+  const dicho = /(\d{1,3})\s*(%|por ?ciento)/.exec(d)?.[1];
+  const plantilla: Plantilla3d = fisica ? fisica : tiene("por dentro", "capas") ? "capas" : pantalla ? "pantalla" : (pilas && cifras.datos.length) || tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
     ? "datos"
     : tiene("logo", "marca", "isotipo")
     ? "logo"
@@ -752,6 +758,7 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   return {
     plantilla, texto, estilo, movimiento, estilo_fondo, colores, origen: "palabras", objeto: objeto ?? "taza",
     tipo_datos, datos: plantilla === "datos" ? cifras.datos : [], unidad: plantilla === "datos" ? cifras.unidad : "",
+    porcentaje: dicho ? Math.min(100, Number(dicho)) : 50,
     aparato, pila: tiene("moneda") ? "monedas" : "billetes",
     explicacion: `Entendí: «${nombre}»${texto ? ` que dice «${texto}»` : ""}, ${material}.`,
   };
@@ -808,6 +815,8 @@ export function normalizarSugerencia(crudo: string, base: Sugerencia3d): Sugeren
     movimiento: de(j.movimiento, MOVIMIENTOS_3D.map((e) => e.id), base.movimiento),
     estilo_fondo: de(j.estilo_fondo, FONDOS_3D.map((e) => e.id), base.estilo_fondo),
     objeto: de(j.objeto, OBJETOS_3D.map((o) => o.id), base.objeto),
+    // El porcentaje sólo sale de lo que la persona escribió.
+    porcentaje: base.porcentaje,
     aparato: de(j.aparato, APARATOS_3D.map((e) => e.id), base.aparato),
     pila: de(j.pila, PILAS_3D.map((e) => e.id), base.pila),
     colores: {

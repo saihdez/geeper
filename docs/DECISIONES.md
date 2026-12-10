@@ -935,3 +935,13 @@ Decisión del dueño (2026-12-10).
   (`py/blender/aparatos3d.py`). La captura o el video se muestra con emisión, sin que la luz cambie sus
   colores; se recorta para llenar la pantalla si la proporción difiere poco (≤ 30 %) y si no, se ve entera.
 - El video va como textura de película y se repite, sin sonido. Se acepta hasta 100 MB.
+
+## 51. Escenas con física: dominó, torre y frasco (2026-12-10, `PLAN-VISUALES.md` fase 6)
+
+- Cuerpos rígidos de Blender con pasos fijos, simulados una vez al armar la escena y pasados a fotogramas
+  clave (`py/blender/fisica3d.py`): dos corridas dan las mismas posiciones, un render cortado se retoma y
+  el `.blend` se abre sin volver a simular.
+- La física no decide el mensaje ni las cifras: el texto final aparece aparte, por encima de las piezas, y
+  el frasco suelta exactamente tantas bolitas como el porcentaje (0 a 100), con el número escrito.
+- Topes: 22 fichas, 100 bolitas y 15 s de simulación (después las piezas quedan quietas).
+- La bola de la torre la mueve la animación, no la física, para que el golpe sea siempre igual.

@@ -1335,7 +1335,15 @@ def plantilla_pantalla(e):
     aparatos3d.plantilla_pantalla(e)
 
 
-PLANTILLAS = {"pantalla": plantilla_pantalla, "texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje, "capas": plantilla_capas}
+def plantilla_fisica(e):
+    """Dominó, torre y frasco: física horneada (py/blender/fisica3d.py)."""
+    import fisica3d
+
+    fisica3d.H = types.SimpleNamespace(clave=clave, material=material, partir_lineas=partir_lineas, color_texto=color_texto, luminancia=luminancia, contadores=contadores, facil_salida=facil_salida, ErrorEscena=ErrorEscena, FPS=FPS)
+    getattr(fisica3d, f"plantilla_{e.p['plantilla']}")(e)
+
+
+PLANTILLAS = {"domino": plantilla_fisica, "torre": plantilla_fisica, "frasco": plantilla_fisica, "pantalla": plantilla_pantalla, "texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje, "capas": plantilla_capas}
 
 
 def main():

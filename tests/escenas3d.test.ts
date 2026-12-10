@@ -188,6 +188,24 @@ describe("adivinarEscena: pantalla y pilas", () => {
   });
 });
 
+describe("escenas con física", () => {
+  it("dominó y torre piden el mensaje; el frasco, no", () => {
+    expect(faltaEnPedido(pedido({ plantilla: "domino" }))).toMatch(/texto/);
+    expect(faltaEnPedido(pedido({ plantilla: "torre" }))).toMatch(/texto/);
+    expect(faltaEnPedido(pedido({ plantilla: "frasco" }))).toBeNull();
+  });
+  it("el porcentaje va de 0 a 100, entero, y llega tal cual a Blender", () => {
+    expect(() => pedido({ porcentaje: 101 })).toThrow();
+    expect(() => pedido({ porcentaje: 3.5 })).toThrow();
+    expect(pedidoParaBlender(pedido({ plantilla: "frasco", porcentaje: 37 }), { dir: "/x", cuadros: "/x/c", hdri: null, dispositivo: "cpu" }).porcentaje).toBe(37);
+  });
+  it("se reconocen en una descripción", () => {
+    expect(adivinarEscena("un dominó que diga «Ya abrimos»")).toMatchObject({ plantilla: "domino", texto: "Ya abrimos" });
+    expect(adivinarEscena("una torre que se cae con la frase «Oferta»").plantilla).toBe("torre");
+    expect(adivinarEscena("un frasco lleno al 72%")).toMatchObject({ plantilla: "frasco", porcentaje: 72 });
+  });
+});
+
 describe("catálogo", () => {
   it("cada plantilla tiene su información y lo obligatorio está entre sus campos", () => {
     for (const id of PLANTILLAS_3D) {

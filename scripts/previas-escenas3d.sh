@@ -27,7 +27,7 @@ app() { # app <ancho> <alto> <salida.png>
   ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=0xf7f5f0:s=${w}x${h}" -frames:v 1 -vf "drawbox=0:0:$w:$((h/8)):0x0f8b8d:fill,drawbox=$((w/12)):$((h/24)):$((w/2)):$((h/32)):white:fill,drawbox=$((w/12)):$((h*3/16)):$((w*5/6)):$((h/4)):0xec9a29:fill,drawbox=$((w/12)):$((h*15/32)):$((w*2/5)):$((h/5)):0x143642:fill,drawbox=$((w*31/60)):$((h*15/32)):$((w*2/5)):$((h/5)):0xa8dadc:fill,drawbox=$((w/12)):$((h*23/32)):$((w*5/6)):$((h/24)):0xcfcac0:fill,drawbox=$((w/12)):$((h*25/32)):$((w*2/3)):$((h/24)):0xcfcac0:fill,drawbox=$((w/6)):$((h*7/8)):$((w*2/3)):$((h/14)):0xe63946:fill" "$3"
 }
 OBJETOS=(taza botella trofeo moneda letrero estrella corazon engranaje)
-plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja capas pantalla datos-pilas personaje-bolita personaje-robot personaje-mapache aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
+plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja capas pantalla datos-pilas domino torre frasco personaje-bolita personaje-robot personaje-mapache aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
 for pl in "${plantillas[@]}"; do
   case "$pl" in
     texto)    extra='"texto":"¡Oferta del día!","movimiento":"entra","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
@@ -84,6 +84,9 @@ for pl in "${plantillas[@]}"; do
     pantalla-portatil) app 1440 1600 "$TMP/alta.png"
       ffmpeg -hide_banner -loglevel error -y -loop 1 -framerate 30 -i "$TMP/alta.png" -t 3 -vf "crop=1440:900:0:'min(700,t*260)'" -c:v libx264 -pix_fmt yuv420p "$TMP/app.mp4"
       extra="\"imagen\":\"$TMP/app.mp4\",\"aparato\":\"portatil\",\"texto\":\"Tu página nueva\",\"colores\":{\"fondo\":\"#e9f5f2\",\"fondo2\":\"#b9e4dc\",\"principal\":\"#8d99ae\",\"acento\":\"#14213d\"}" ;;
+    domino)   extra='"texto":"Ya abrimos","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
+    torre)    extra='"texto":"¡Precios por el suelo!","colores":{"fondo":"#e9f5f2","fondo2":"#b9e4dc","principal":"#0f8b8d","acento":"#ec9a29"}' ;;
+    frasco)   extra='"porcentaje":72,"texto":"ya está vendido","colores":{"fondo":"#fff1f3","fondo2":"#ffd6e0","principal":"#e63946","acento":"#14213d"}' ;;
     caja)     extra='"texto":"¡Nuevo!","colores":{"fondo":"#2b0a0a","fondo2":"#000000","principal":"#ff4d00","acento":"#ffd166"}' ;;
     capas)    extra='"texto":"Hamburguesa","capas":[{"nombre":"Pan","color":"#e8b04b"},{"nombre":"Queso","color":"#ffd166"},{"nombre":"Carne","color":"#7a4a2b"},{"nombre":"Lechuga","color":"#6fae4f"}],"colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
     *) echo "No conozco la plantilla $pl" >&2; exit 64 ;;

@@ -3,10 +3,10 @@
  * hecha en py/blender/escena3d.py; aquí va lo que la persona ve y puede cambiar.
  */
 
-export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja", "capas", "pantalla"] as const;
+export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja", "capas", "pantalla", "domino", "torre", "frasco"] as const;
 export type Plantilla3d = (typeof PLANTILLAS_3D)[number];
 
-export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto" | "capas" | "pantalla" | "aparato";
+export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto" | "capas" | "pantalla" | "aparato" | "porcentaje";
 
 export interface InfoPlantilla3d {
   id: Plantilla3d;
@@ -70,6 +70,21 @@ export const INFO_PLANTILLAS: Record<Plantilla3d, InfoPlantilla3d> = {
     id: "pantalla", nombre: "Tu pantalla en un aparato", para: "Tu captura o tu video se ve en un teléfono, una computadora o un reloj en 3D. Para mostrar una app o una página.",
     campos: ["pantalla", "aparato", "texto", "estilo"], obligatorios: ["pantalla"], colores: { principal: "Color del aparato", acento: "Color del título" },
     ejemploTexto: "Pide en 1 minuto", etiquetaTexto: "Frase arriba (opcional)",
+  },
+  domino: {
+    id: "domino", nombre: "Dominó con tus palabras", para: "Fichas con tus letras caen una tras otra y al final aparece tu mensaje en grande.",
+    campos: ["texto", "estilo"], obligatorios: ["texto"], colores: { principal: "Color de las fichas", acento: "Segundo color y mensaje" },
+    ejemploTexto: "Ya abrimos", etiquetaTexto: "Tu mensaje",
+  },
+  torre: {
+    id: "torre", nombre: "La torre se cae", para: "Una bola derriba una torre de bloques y aparece tu mensaje. Para anunciar un cambio o una oferta.",
+    campos: ["texto", "estilo"], obligatorios: ["texto"], colores: { principal: "Color de los bloques", acento: "Segundo color y mensaje" },
+    ejemploTexto: "¡Precios por el suelo!", etiquetaTexto: "Tu mensaje",
+  },
+  frasco: {
+    id: "frasco", nombre: "Frasco que se llena", para: "Caen bolitas en un frasco: una por cada punto de tu porcentaje, con el número a la vista.",
+    campos: ["porcentaje", "texto", "estilo"], obligatorios: [], colores: { principal: "Color de las bolitas", acento: "Segundo color y número" },
+    ejemploTexto: "ya está vendido", etiquetaTexto: "¿Qué significa? (opcional)",
   },
 };
 
