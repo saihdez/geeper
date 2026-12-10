@@ -15,6 +15,8 @@ type FilaApp = AppCraft & {
   release: string; instalada: string | null; versiones: string[]; ultima: Lanzamiento | null; instalacion: EstadoInstalacion | null; escritorio?: boolean;
   /** Falta un paso en la computadora para que abra (el comando que hay que correr). */
   falta?: string | null;
+  /** Se puede abrir el programa de escritorio con un asistente al lado (Linux). */
+  asistente?: boolean;
 };
 
 /** «0.25.0» > «0.24.1». */
@@ -83,6 +85,11 @@ export function Media() {
                 <p className="text-sm">{a.que}</p>
                 {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
                 <div className="mt-auto space-y-2 pt-2">
+                  {a.asistente && (
+                    <button type="button" className="boton boton-primario" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>
+                      Abrir {a.nombre} con asistente
+                    </button>
+                  )}
                   {a.soloEscritorio && !a.escritorio ? (
                     <p className="text-xs text-tenue">
                       No tiene versión para el navegador.{" "}

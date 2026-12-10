@@ -220,6 +220,9 @@ async function main() {
     console.log(`better-sqlite3 para Electron ${ELECTRON}: el ya compilado de ${armado}`);
   } else {
     correr("pnpm", ["exec", "electron-rebuild", "--version", ELECTRON, "--module-dir", APP, "--only", "better-sqlite3", "--force"]);
+    // electron-rebuild también alcanza el better-sqlite3 del repo (sube por las carpetas) y el estudio de
+    // desarrollo dejaría de abrir su base: se vuelve a dejar compilado para Node.
+    correr("pnpm", ["rebuild", "better-sqlite3"]);
   }
   // Turbopack también pide better-sqlite3 con un nombre con hash (alias de npm, ver arriba): npm le pone el
   // binario para Node, no el de Electron, y la base no abre («compiled against a different Node.js version»).
