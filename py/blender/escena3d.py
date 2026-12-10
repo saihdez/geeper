@@ -69,6 +69,21 @@ def clave(obj, ruta, cuadro, valor, interp="BEZIER", indice=-1):
     else:
         setattr(obj, ruta, valor)
         obj.keyframe_insert(ruta, frame=cuadro)
+    if interp == "CONSTANT":
+        mantener(obj, ruta, cuadro)
+
+
+def mantener(obj, ruta, cuadro):
+    """Deja quieto el valor de esta clave hasta la siguiente, que entra de golpe. Hay que marcarlo en la
+    curva: Blender no hace caso de la preferencia cuando la clave se pone desde Python."""
+    anim = obj.id_data.animation_data
+    bolsa = anim.action.layers[0].strips[0].channelbag(anim.action_slot)
+    camino = obj.path_from_id(ruta)
+    for curva in bolsa.fcurves:
+        if curva.data_path == camino:
+            for k in curva.keyframe_points:
+                if round(k.co.x) == round(cuadro):
+                    k.interpolation = "CONSTANT"
 
 
 def activar(obj):
