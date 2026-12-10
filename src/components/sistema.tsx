@@ -96,6 +96,9 @@ export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso
   return { bien: false, texto: `${mal.length === 1 ? "Falta una cosa" : `Faltan ${mal.length} cosas`}: ${mal.map((c) => c.nombre).join(", ")}.` };
 }
 
+/** Problemas que se ven al llegar: al arreglar uno aparece el siguiente. */
+const PROBLEMAS_A_LA_VEZ = 3;
+
 export function Sistema() {
   const { datos, error, revisando, recargar } = useRevision();
   const [verTodo, setVerTodo] = useState(false);
@@ -125,7 +128,7 @@ export function Sistema() {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && !error && <Cargando>Revisando… puede tardar unos segundos.</Cargando>}
       <ul className="space-y-2">
-        {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).map((c) => {
+        {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
           const e = estadoChequeo(c);
           return (
             <li key={c.nombre} id={c.nombre.startsWith("Wan2GP") ? "wan2gp" : undefined} className="tarjeta scroll-mt-4 p-3 text-sm [overflow-wrap:anywhere]">
@@ -151,12 +154,14 @@ export function Sistema() {
       </ul>
       {datos && (
         <button type="button" className="boton" aria-expanded={verTodo} onClick={() => setVerTodo((v) => !v)}>
-          {verTodo ? "Ocultar lo que está bien" : "Ver todo lo revisado"}
+          {verTodo ? "Ver sólo lo que falta" : "Ver todo lo revisado"}
         </button>
       )}
-      <div className="pt-4">
-        <Novedades />
-      </div>
+      {verTodo && (
+        <div className="pt-4">
+          <Novedades />
+        </div>
+      )}
     </section>
   );
 }

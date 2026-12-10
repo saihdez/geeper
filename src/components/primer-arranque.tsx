@@ -1,4 +1,6 @@
 "use client";
+import { KOKORO } from "@/lib/voces-kokoro";
+import { MarcaDeWeb } from "./editor-plantilla";
 import { useState } from "react";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
 import { faltaDelPerfil, type IdPreset, type PerfilNegocio } from "@/lib/perfil";
@@ -13,7 +15,7 @@ import { PantallaGuiada } from "./pantalla-guiada";
 export function PrimerArranque({
   alGuardar, alSaltar, subtitulo = false, inicial,
 }: {
-  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes">) => Promise<unknown>;
+  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>) => Promise<unknown>;
   alSaltar?: () => Promise<unknown>;
   subtitulo?: boolean;
   inicial?: Partial<PerfilNegocio>;
@@ -23,6 +25,12 @@ export function PrimerArranque({
   const [enlace, setEnlace] = useState(inicial?.enlace && inicial.enlace !== "-" ? inicial.enlace : "");
   const [redes, setRedes] = useState<string[]>(inicial?.redes ?? []);
   const [ocupado, setOcupado] = useState(false);
+  // Opcionales: lo que no se toca, no se guarda y manda el tipo de negocio.
+  const [color, setColor] = useState(inicial?.colores?.principal ?? "");
+  const [logo, setLogo] = useState(inicial?.logo ?? "");
+  const [ciudad, setCiudad] = useState(inicial?.ciudad ?? "");
+  const [idioma, setIdioma] = useState(inicial?.idioma ?? "es");
+  const [voz, setVoz] = useState(inicial?.voz ?? "");
   const [error, setError] = useState<string | null>(null);
   const falta = faltaDelPerfil({ nombre, preset: preset || undefined, enlace });
   const recomendadas = preset ? PRESETS[preset].plataformas : [];
@@ -48,7 +56,7 @@ export function PrimerArranque({
       accion="Guardar y seguir"
       ocupado={ocupado}
       error={error}
-      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes }))}
+      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color } : undefined }))}
       obligatorio={
         <>
           <label className="block text-sm">
@@ -69,6 +77,7 @@ export function PrimerArranque({
         </>
       }
       ajustes={
+        <>
         <div>
           <p className="etiqueta">¿Dónde publicas? (si no marcas nada, Geeper te recomienda según tu tipo de negocio)</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Dónde publicas">
@@ -79,8 +88,32 @@ export function PrimerArranque({
             ))}
           </div>
         </div>
+        <div className="space-y-2">
+          <p className="etiqueta">Tu color y tu logo</p>
+          <MarcaDeWeb textoUsar="Usar mi color y mi logo" alUsar={(r) => { setColor(r.lectura.marca.roles.acento1 ?? color); setLogo(r.logo?.ruta ?? logo); }} />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color || (preset ? PRESETS[preset].color : "#0369a1")} onChange={(e) => setColor(e.target.value)} />
+            Color principal{color ? "" : " (el de tu tipo de negocio)"}
+          </label>
+          {logo && <p className="text-sm text-emerald-300" role="status">Logo guardado de tu página.</p>}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-sm"><span className="etiqueta">Ciudad</span><input className="campo" value={ciudad} maxLength={80} onChange={(e) => setCiudad(e.target.value)} /></label>
+          <label className="block text-sm"><span className="etiqueta">Idioma</span>
+            <select className="campo" value={idioma} onChange={(e) => { setIdioma(e.target.value); setVoz(""); }}>
+              <option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option>
+            </select>
+          </label>
+          <label className="block text-sm"><span className="etiqueta">Voz</span>
+            <select className="campo" value={voz} onChange={(e) => setVoz(e.target.value)}>
+              <option value="">La recomendada</option>
+              {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {v.detalle}</option>)}
+            </select>
+          </label>
+        </div>
+        </>
       }
-      ajustesTitulo="Más: dónde publicas (opcional)"
+      ajustesTitulo="Más: color, logo, voz y dónde publicas (opcional)"
     >
       {alSaltar && (
         <button type="button" className="text-sm text-tenue underline hover:text-white" disabled={ocupado} onClick={() => void correr(alSaltar)}>

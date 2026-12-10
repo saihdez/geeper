@@ -1,6 +1,5 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
-import { irA, Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
@@ -280,6 +279,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [escribiendo, setEscribiendo] = useState(false);
   const ejemplos = ["Un título dorado que diga «Gran apertura»", "Un gráfico de barras: enero 120, febrero 340, marzo 510", "Mi logo girando en metal sobre fondo negro", "Una caja de regalo rosa que revele «¡Sorteo!»"];
   async function armar() {
     setError(null);
@@ -298,8 +298,9 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     <div className="space-y-2 rounded-lg border border-dashed border-borde p-3">
       <p className="text-sm font-medium">O descríbelo con tus palabras y yo la armo</p>
       <textarea className="campo min-h-20 w-full" maxLength={600} value={texto} onChange={(e) => setTexto(e.target.value)}
-        placeholder="Ej.: un título en 3D rojo que diga «Promo 2x1» y que caiga rebotando" aria-label="Describe la escena 3D" />
-      <div className="flex flex-wrap gap-1">
+        placeholder="Ej.: un título en 3D rojo que diga «Promo 2x1» y que caiga rebotando" aria-label="Describe la escena 3D" onFocus={() => setEscribiendo(true)} />
+      {/* Los ejemplos aparecen al ir a escribir: antes compiten con las formas de arriba. */}
+      <div className="flex flex-wrap gap-1" hidden={!escribiendo && !texto}>
         {ejemplos.map((x) => <button key={x} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:text-white" onClick={() => setTexto(x)}>{x}</button>)}
       </div>
       <button type="button" className="boton" disabled={pensando || texto.trim().length < 3} onClick={() => void armar()}>{pensando ? "Pensando…" : "Armar con esta descripción"}</button>
@@ -811,7 +812,7 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
 
 function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
   const visibles = corridas.filter((c) => !ocupadas.has(c.id));
-  if (!visibles.length) return <Vacio texto="Todavía no hiciste ninguna. Cuando crees una, aparece aquí." accion={{ texto: "Crear mi primera escena", alPulsar: () => irA("crear-escena") }} ejemplo="El nombre de tu negocio en letras 3D con tus colores, girando unos segundos, para abrir o cerrar un video." />;
+  if (!visibles.length) return <p className="text-sm text-tenue">Todavía no hiciste ninguna. Los videos de arriba son un ejemplo de cada forma: cuando crees la tuya, aparece aquí.</p>;
   async function borrar(id: string) {
     if (!confirm("¿Borrar esta escena 3D? Los videos donde ya la usaste la conservan.")) return;
     await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" }).catch((e: Error) => alert(e.message));
@@ -894,7 +895,7 @@ export function PaginaEscenas3d() {
       {datos && !datos.blender.listo && <PrepararBlender datos={datos} recargar={() => void recargar()} />}
       {datos?.blender.listo && (
         <div className="tarjeta p-4">
-          <div id="crear-escena"><CrearEscena3d alCrear={() => void recargar()} /></div>
+          <CrearEscena3d alCrear={() => void recargar()} />
         </div>
       )}
       {datos && datos.trabajos.length > 0 && (

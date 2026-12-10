@@ -3,6 +3,7 @@
  * Asistente de clips para alguien que no sabe nada de video: 1) elige tu video, 2) elige un momento
  * (con vista previa), 3) ajusta y crea. El paso vive en la URL (?fuente=…&momento=…).
  */
+import { guardarPermiso, leerPermiso } from "@/lib/permiso-canal";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
@@ -524,9 +525,11 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
   const [ideas, setIdeas] = useState<{ ganchos: string[]; titulo: string | null } | null>(null);
   const [pensando, setPensando] = useState(false);
   const [errorIdeas, setErrorIdeas] = useState<string | null>(null);
-  const [tienePermiso, setTienePermiso] = useState(f.info.plataforma === "archivo");
-  const [tipoPermiso, setTipoPermiso] = useState<string>(f.info.plataforma === "archivo" ? "propio" : "campania");
-  const [detallePermiso, setDetallePermiso] = useState("");
+  // Quien ya dijo que tiene permiso de un canal no lo repite en cada clip de ese canal.
+  const [recordado] = useState(() => leerPermiso(f.info.canal));
+  const [tienePermiso, setTienePermiso] = useState(!!recordado || f.info.plataforma === "archivo");
+  const [tipoPermiso, setTipoPermiso] = useState<string>(recordado?.tipo ?? (f.info.plataforma === "archivo" ? "propio" : "campania"));
+  const [detallePermiso, setDetallePermiso] = useState(recordado?.detalle ?? "");
   const [glosario, setGlosario] = useState("");
   const [mejorarVoz, setMejorarVoz] = useState(true);
   const [prueba, setPrueba] = useState<{ antes: string; despues: string; clave: string } | null>(null);
@@ -583,6 +586,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
         fuenteId: f.id, inicio: Math.round(inicio * 10) / 10, fin: Math.round(fin * 10) / 10, encuadre: estilo, formato,
         idioma: f.idioma ?? "es", plantilla: perfil ? valoresPara(perfil, "clips").estilo : ESTILO_INICIAL, gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
       });
+      guardarPermiso(f.info.canal, tienePermiso ? { tipo: tipoPermiso, detalle: detallePermiso.trim() } : null);
       router.push(`/proyectos/${r.proyecto.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

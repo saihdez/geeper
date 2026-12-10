@@ -8,6 +8,7 @@
  * Sólo voces diseñadas: no se clona la voz de una persona real (eso pide su consentimiento escrito).
  * VoxCPM2 usa ~6 GB de la tarjeta de video: toma el gpu-lock y espera su turno.
  */
+import { KOKORO } from "./voces-kokoro";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -33,29 +34,7 @@ export const TOMAS = 3;
 export const TEXTO_MUESTRA =
   "Hola, ésta es mi voz. Así sonaría la narración de tus videos: clara, cercana y con buen ritmo. Puedo contar una historia, explicar un dato curioso o presentar un producto.";
 
-/** Voces fijas de Kokoro por idioma del proyecto (CPU, sin tarjeta de video); la letra inicial es el idioma. */
-export const KOKORO: Record<string, { voz: string; nombre: string; detalle: string }[]> = {
-  es: [
-    { voz: "ef_dora", nombre: "Dora", detalle: "Mujer · la de siempre" },
-    { voz: "em_alex", nombre: "Álex", detalle: "Hombre" },
-    { voz: "em_santa", nombre: "Santa", detalle: "Hombre, grave" },
-  ],
-  en: [
-    { voz: "af_heart", nombre: "Heart", detalle: "Mujer · inglés de EE. UU." },
-    { voz: "af_bella", nombre: "Bella", detalle: "Mujer · inglés de EE. UU." },
-    { voz: "am_michael", nombre: "Michael", detalle: "Hombre · inglés de EE. UU." },
-    { voz: "bf_emma", nombre: "Emma", detalle: "Mujer · inglés británico" },
-  ],
-  pt: [
-    { voz: "pf_dora", nombre: "Dora", detalle: "Mujer · portugués de Brasil" },
-    { voz: "pm_alex", nombre: "Alex", detalle: "Hombre · portugués de Brasil" },
-  ],
-  fr: [{ voz: "ff_siwis", nombre: "Siwis", detalle: "Mujer · francés" }],
-  it: [
-    { voz: "if_sara", nombre: "Sara", detalle: "Mujer · italiano" },
-    { voz: "im_nicola", nombre: "Nicola", detalle: "Hombre · italiano" },
-  ],
-};
+export { KOKORO };
 export const KOKORO_ES = KOKORO.es!;
 const IDIOMA_DE_LETRA: Record<string, string> = { e: "es", a: "en", b: "en", p: "pt", f: "fr", i: "it" };
 /** Lo que dice la muestra de una voz de Kokoro, en su idioma. */

@@ -8,6 +8,7 @@
  *   secciones encima de la página y se cierra al elegir una, con Escape o tocando fuera.
  * Los estilos están en globals.css («Panel de la izquierda»).
  */
+import { useSondeo } from "@/components/comun";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
@@ -44,6 +45,9 @@ export function Barra() {
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
   const [avanzado, ponerAvanzado] = useModoAvanzado();
+  // Lo que se está haciendo ahora, a la vista aunque «En marcha» sea de Modo avanzado.
+  const { datos: activos } = useSondeo<{ trabajos: { estado: string }[] }>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 5000 : 30_000), ["trabajos"]);
+  const enMarcha = activos?.trabajos.filter((t) => t.estado === "corriendo" || t.estado === "pendiente").length ?? 0;
   // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
   const [abiertos, setAbiertos] = useState<{ ruta: string; grupos: GrupoDestino[] }>({ ruta: "", grupos: [] });
 
@@ -108,6 +112,7 @@ export function Barra() {
                           className="panel-enlace" onClick={() => setAbiertoEn(null)}>
                           <Icono ruta={d.ruta} />
                           <span className="panel-nombre">{d.titulo}</span>
+                          {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
                         </Link>
                       </li>
                     );
@@ -116,6 +121,13 @@ export function Barra() {
               </div>
             );
           })}
+          {enMarcha > 0 && !avanzado && actual?.ruta !== "/trabajos" && (
+            <Link href="/trabajos" className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+              <Icono ruta="/trabajos" />
+              <span className="panel-nombre">En marcha</span>
+              <span className="panel-insignia">{enMarcha}</span>
+            </Link>
+          )}
           <label className="panel-modo">
             <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />
             <span className="panel-nombre">Modo avanzado</span>

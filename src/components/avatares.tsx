@@ -335,6 +335,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             </div>
           </fieldset>
 
+          <SoloAvanzado>
           <details className="text-sm">
             <summary className="cursor-pointer text-tenue">Más opciones (luz y look)</summary>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -353,6 +354,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               </label>
             </div>
           </details>
+          </SoloAvanzado>
 
           <AvisoTarjeta g={guarde}>
             Mientras tanto se pausa la generación de videos. Tarda unos 2 minutos; la primera vez, unos 6, porque baja el modelo (unos 11 GB).

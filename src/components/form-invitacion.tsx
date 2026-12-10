@@ -267,7 +267,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <textarea id="inv-idea" className="campo min-h-20" maxLength={300} value={idea} onChange={(e) => setIdea(e.target.value)}
           placeholder="Un bosque encantado con luciérnagas, hongos y tonos verdes con dorado" />
         <div className="mt-2 flex flex-wrap gap-2" aria-label="Ideas de ejemplo">
-          {IDEAS.map((i) => <button key={i} type="button" className="rounded-full border border-borde px-3 py-1 text-xs text-tenue hover:text-white" onClick={() => setIdea(i)}>{i}</button>)}
+          {IDEAS.slice(0, 3).map((i) => <button key={i} type="button" className="rounded-full border border-borde px-3 py-1 text-xs text-tenue hover:text-white" onClick={() => setIdea(i)}>{i}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <SelectorModelo tarea="invitacion" />

@@ -40,6 +40,9 @@ body { background: var(--color-fondo); color: #e6e9ef; }
 }
 .campo { width: 100%; background: #0f131a; border: 1px solid #5f6b80; border-radius: 8px; padding: .5rem .65rem; font-size: .9rem; }
 .campo:focus { outline: 2px solid #0891b2; outline-offset: 0; }
+/* Fecha y hora: el foco entra a las partes de dentro y la caja también debe marcarse. */
+.campo:focus-within { outline: 2px solid #0891b2; outline-offset: 0; }
+.panel-insignia { margin-left: auto; border-radius: 999px; background: #0e7490; color: #fff; padding: 0 .45rem; font-size: .75rem; font-weight: 600; }
 /* Foco del teclado: visible también en las opciones hechas con un input oculto dentro de un label
    (formato, subir archivo, tarjetas elegibles), que si no quedaban sin anillo. */
 :where(a, button, summary, select, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }

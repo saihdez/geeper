@@ -3,7 +3,7 @@
  * «Juegos»: describes un juego con tus palabras y Geeper lo programa, dibuja y prueba en esta computadora
  * (OpenGame con la IA local; lib/juegos.ts). Aquí: preparar lo que falta, crear y la lista de juegos.
  */
-import { irA, Vacio } from "./vacio";
+import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import Link from "next/link";
@@ -138,7 +138,7 @@ export function Juegos() {
           </ul>
         </section>
       )}
-      {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto="Todavía no hay juegos." accion={{ texto: "Crear mi primer juego", alPulsar: () => irA("crear-juego") }} ejemplo="Una cafetería hace una trivia sobre su café: cinco preguntas, tres respuestas cada una y el puntaje al final. Se juega en el celular." />}
+      {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto="Todavía no hay juegos. Crea el primero arriba." ejemplo="Una cafetería hace una trivia sobre su café: cinco preguntas, tres respuestas cada una y el puntaje al final. Se juega en el celular." />}
     </div>
   );
 }
@@ -146,7 +146,7 @@ export function Juegos() {
 function CrearJuego({ faltaRapido, alCrear }: { faltaRapido: Falta[]; alCrear: () => Promise<void> }) {
   const [descripcion, setDescripcion] = useState("");
   const { perfil } = usePerfil();
-  const ideas = perfil ? [...valoresPara(perfil, "juegos").plantillas, ...IDEAS.slice(0, 2)] : IDEAS;
+  const ideas = perfil ? valoresPara(perfil, "juegos").plantillas : IDEAS.slice(0, 3);
   const [motor, setMotor] = useState<MotorJuego>("calidad");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);

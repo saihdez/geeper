@@ -222,7 +222,8 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
   );
 }
 
-function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar }: {
+function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPreparar }: {
+  alPreparar: (red: string) => void;
   red: RedInfo; cuentas: CuentaInfo[]; vpn: Vpn; bloqueada: boolean; alCambiar: () => void;
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
 }) {
@@ -242,11 +243,12 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar }: {
         <p className="text-sm text-amber-300">No disponible hasta que protejas tus datos de acceso (aviso de arriba).</p>
       )}
       {!red.configurada && !bloqueada && (
-        <Aviso tipo="info">
-          Falta preparar {red.nombre}: hazlo abajo, en «Ajustes de conexión» (o importa el archivo del equipo).
-        </Aviso>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="boton" onClick={() => alPreparar(red.id)}>Conectar {red.nombre}</button>
+          <p className="text-sm text-tenue">La primera vez hay que cargar los datos de esta red.</p>
+        </div>
       )}
-      {red.id === "youtube" && (
+      {red.id === "youtube" && red.configurada && (
         // Exigido por las políticas para desarrolladores de los Servicios de API de YouTube.
         <p className="text-xs text-tenue">
           Geeper usa los Servicios de API de YouTube. Al conectar un canal aceptas los{" "}
@@ -271,6 +273,11 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
   const { datos, error: errorCarga, recargar } = useSondeo<DatosCuentas>("/api/cuentas", 30_000);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   const [vuelta] = useState(() => ({ ok, error, aviso }));
+  const [conexion, setConexion] = useState<{ abierto: boolean; red: string | null }>({ abierto: false, red: null });
+  const preparar = (red: string) => {
+    setConexion({ abierto: true, red });
+    setTimeout(() => document.getElementById("ajustes-conexion")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
 
   // El resultado del OAuth llega en la URL: se muestra una vez y se limpia para que no quede al recargar.
   useEffect(() => {
@@ -298,12 +305,13 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
           {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
           {!datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
           {datos.redes.map((r) => (
-            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id)} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} />
+            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id)} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} />
           ))}
-          <details className="rounded-lg border border-borde p-3" open={!datos.redes.some((r) => r.configurada) || undefined}>
+          <details id="ajustes-conexion" className="rounded-lg border border-borde p-3" open={conexion.abierto}
+            onToggle={(e) => { const abierto = e.currentTarget.open; setConexion((c) => ({ ...c, abierto })); }}>
             <summary className="cursor-pointer text-sm font-medium">Ajustes de conexión (datos de cada red y VPN)</summary>
             <div className="mt-3 space-y-4">
-              <AppsRedes alCambiar={() => void recargar()} />
+              <AppsRedes key={conexion.red} abrir={conexion.red} alCambiar={() => void recargar()} />
               {datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
             </div>
           </details>

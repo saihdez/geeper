@@ -69,7 +69,9 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   // El nombre y el color de «Tu negocio» son el punto de partida del estilo propio.
   const { perfil } = usePerfil();
   const negocio = perfil && perfil.nombre !== "Mi negocio" ? perfil.nombre : "";
-  const desdeEstilo = (e: EstiloPlantilla) => void crear({ estilo: e.id, color: perfil?.colores?.principal }, negocio || e.nombre);
+  const [colorElegido, setColorElegido] = useState("");
+  const color = colorElegido || perfil?.colores?.principal;
+  const desdeEstilo = (e: EstiloPlantilla) => void crear({ estilo: e.id, color }, negocio || e.nombre);
 
   return (
     <div className="tarjeta space-y-4 border-cyan-900 p-4">
@@ -101,6 +103,10 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
           {camino === "estilo" && (
             <>
               <p className="text-sm text-tenue">Toca el que más te guste: se crea el estilo y se abre para que la revises.</p>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color ?? "#0369a1"} onChange={(e) => setColorElegido(e.target.value)} />
+                Color principal{color ? "" : " (el del estilo que elijas)"}
+              </label>
               <EstilosDePartida alElegir={desdeEstilo} />
             </>
           )}
