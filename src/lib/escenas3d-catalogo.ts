@@ -3,10 +3,10 @@
  * hecha en py/blender/escena3d.py; aquí va lo que la persona ve y puede cambiar.
  */
 
-export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja", "capas"] as const;
+export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja", "capas", "pantalla"] as const;
 export type Plantilla3d = (typeof PLANTILLAS_3D)[number];
 
-export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto" | "capas";
+export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto" | "capas" | "pantalla" | "aparato";
 
 export interface InfoPlantilla3d {
   id: Plantilla3d;
@@ -66,6 +66,11 @@ export const INFO_PLANTILLAS: Record<Plantilla3d, InfoPlantilla3d> = {
     campos: ["capas", "texto", "estilo"], obligatorios: ["capas"], colores: { principal: "Color de la parte de afuera", acento: null },
     ejemploTexto: "Así es nuestro pastel", etiquetaTexto: "Título (opcional)",
   },
+  pantalla: {
+    id: "pantalla", nombre: "Tu pantalla en un aparato", para: "Tu captura o tu video se ve en un teléfono, una computadora o un reloj en 3D. Para mostrar una app o una página.",
+    campos: ["pantalla", "aparato", "texto", "estilo"], obligatorios: ["pantalla"], colores: { principal: "Color del aparato", acento: "Color del título" },
+    ejemploTexto: "Pide en 1 minuto", etiquetaTexto: "Frase arriba (opcional)",
+  },
 };
 
 export const MAX_CAPAS_3D = 5;
@@ -123,10 +128,38 @@ export const MAX_DIALOGO = 600;
 export const MAX_SEGUNDOS_PERSONAJE = 60;
 export const MAX_PUNTOS_3D = 6;
 
+/** «Tu pantalla en un aparato»: en cuál se ve. */
+export const APARATOS_3D = [
+  { id: "telefono", titulo: "Teléfono", texto: "Para apps y páginas en el celular." },
+  { id: "portatil", titulo: "Computadora portátil", texto: "Para páginas y programas. Se abre al empezar." },
+  { id: "reloj", titulo: "Reloj", texto: "Para avisos y cosas cortas." },
+] as const;
+export type Aparato3d = (typeof APARATOS_3D)[number]["id"];
+
+/** De qué son las pilas del gráfico. */
+export const PILAS_3D = [
+  { id: "billetes", titulo: "Fajos de billetes", texto: "Para dinero. Son billetes inventados." },
+  { id: "monedas", titulo: "Monedas", texto: "Doradas. Para ahorros, puntos o ventas." },
+] as const;
+export type Pila3d = (typeof PILAS_3D)[number]["id"];
+/** Piezas de la pila más alta: como mucho. */
+export const MAX_PIEZAS_PILA = 24;
+
+/** Cuánto vale cada fajo o moneda: un número redondo (1, 2, 2.5 o 5) con el que la pila más alta no pasa de MAX_PIEZAS_PILA (función pura; 0 si no hay cifras mayores que cero). */
+export function valorPorPieza(valores: number[]): number {
+  const maximo = Math.max(0, ...valores);
+  if (!maximo) return 0;
+  const minimo = maximo / MAX_PIEZAS_PILA;
+  const escala = 10 ** Math.floor(Math.log10(minimo));
+  const paso = [1, 2, 2.5, 5, 10].find((p) => p * escala >= minimo * (1 - 1e-9))!;
+  return Number((paso * escala).toPrecision(3));
+}
+
 export const TIPOS_DATOS_3D = [
   { id: "barras", titulo: "Barras", texto: "Para comparar cosas (meses, productos, países)." },
   { id: "numero", titulo: "Un número grande", texto: "Un dato que impacta. Con «%» se llena un aro." },
   { id: "pastel", titulo: "Anillo por partes", texto: "Cómo se reparte un todo (porcentajes)." },
+  { id: "pilas", titulo: "Pilas", texto: "Billetes o monedas apilados: se ve cuánto es más." },
 ] as const;
 export type TipoDatos3d = (typeof TIPOS_DATOS_3D)[number]["id"];
 export const MAX_DATOS_3D = 6;

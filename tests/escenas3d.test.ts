@@ -6,7 +6,7 @@ import {
   adivinarEscena, rutaPortada3d, rutaVideo3d, filtroAmbiente, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
   type Corrida3d,
 } from "@/lib/escenas3d";
-import { INFO_PLANTILLAS, minutosEstimados, PALETAS_3D, PLANTILLAS_3D } from "@/lib/escenas3d-catalogo";
+import { INFO_PLANTILLAS, MAX_PIEZAS_PILA, minutosEstimados, PALETAS_3D, PLANTILLAS_3D, valorPorPieza } from "@/lib/escenas3d-catalogo";
 import { frasesConPuntos, frasesPorSilencios, partirFrases, tiemposDeFrases } from "@/lib/escenas3d-frases";
 import { sumaEsperada } from "@/lib/instalar-craft";
 import { archivoRhubarb } from "@/lib/rhubarb";
@@ -134,6 +134,57 @@ describe("promptEscena", () => {
     const p = promptEscena("algo");
     for (const id of PLANTILLAS_3D) expect(p).toContain(`- ${id}:`);
     expect(p).toMatch(/No escribas código/);
+  });
+});
+
+describe("pilas", () => {
+  it("cada pieza vale un número redondo y la pila más alta no pasa del tope", () => {
+    for (const maximo of [3, 24, 25, 510, 51_000, 1_234_567, 0.8]) {
+      const v = valorPorPieza([maximo, maximo / 3]);
+      expect(maximo / v).toBeLessThanOrEqual(MAX_PIEZAS_PILA);
+      expect(maximo / v).toBeGreaterThan(MAX_PIEZAS_PILA / 3);
+    }
+    expect(valorPorPieza([51_000])).toBe(2500);
+    expect(valorPorPieza([0, -2])).toBe(0);
+  });
+  const base = { plantilla: "datos", tipo_datos: "pilas" } as const;
+  it("no admite negativos ni todo en cero", () => {
+    expect(faltaEnPedido(pedido({ ...base, datos: [{ etiqueta: "", valor: -1 }, { etiqueta: "", valor: 5 }] }))).toMatch(/negativos/);
+    expect(faltaEnPedido(pedido({ ...base, datos: [{ etiqueta: "", valor: 0 }] }))).toMatch(/mayor que cero/);
+    expect(faltaEnPedido(pedido({ ...base, datos: [{ etiqueta: "", valor: 7 }] }))).toBeNull();
+  });
+  it("a Blender le llegan las cifras exactas y cuánto vale cada pieza", () => {
+    const p = pedido({ ...base, pila: "monedas", datos: [{ etiqueta: "A", valor: 120 }, { etiqueta: "B", valor: 45.5 }] });
+    const j = pedidoParaBlender(p, { dir: "/x", cuadros: "/x/c", hdri: null, dispositivo: "cpu" });
+    expect(j).toMatchObject({ pila: "monedas", por_pieza: 5, datos: [{ etiqueta: "A", valor: 120 }, { etiqueta: "B", valor: 45.5 }] });
+  });
+  it("un pedido viejo sigue valiendo (billetes y teléfono por defecto)", () => {
+    expect(pedido()).toMatchObject({ pila: "billetes", aparato: "telefono" });
+    expect(pedidoParaBlender(pedido({ texto: "x" }), { dir: "/x", cuadros: "/x/c", hdri: null, dispositivo: "cpu" }).por_pieza).toBe(0);
+  });
+});
+
+describe("tu pantalla en un aparato", () => {
+  const base = { plantilla: "pantalla" } as const;
+  it("pide la captura o el video y revisa el tipo", () => {
+    expect(faltaEnPedido(pedido(base))).toMatch(/captura o el video/);
+    expect(faltaEnPedido(pedido({ ...base, archivo: "entrada.mp4" }))).toBeNull();
+    expect(faltaEnPedido(pedido({ ...base, archivo: "entrada.png" }))).toBeNull();
+    expect(faltaEnPedido(pedido({ ...base, archivo: "entrada.svg" }))).toMatch(/imagen/);
+    expect(faltaEnPedido(pedido({ plantilla: "producto", archivo: "entrada.mp4" }))).toMatch(/PNG, JPG/);
+  });
+  it("le pasa a Blender el archivo y el aparato", () => {
+    const j = pedidoParaBlender(pedido({ ...base, aparato: "reloj", archivo: "entrada.mp4" }), { dir: "/x", cuadros: "/x/c", hdri: null, dispositivo: "cpu" });
+    expect(j).toMatchObject({ plantilla: "pantalla", aparato: "reloj", imagen: path.join("/x", "entradas", "entrada.mp4") });
+  });
+});
+
+describe("adivinarEscena: pantalla y pilas", () => {
+  it("reconoce el aparato y las pilas", () => {
+    expect(adivinarEscena("muestra mi app en un teléfono")).toMatchObject({ plantilla: "pantalla", aparato: "telefono" });
+    expect(adivinarEscena("mi página web en una computadora")).toMatchObject({ plantilla: "pantalla", aparato: "portatil" });
+    expect(adivinarEscena("fajos de billetes: enero 100, febrero 300")).toMatchObject({ plantilla: "datos", tipo_datos: "pilas", pila: "billetes" });
+    expect(adivinarEscena("una moneda que diga «10»").plantilla).toBe("objeto");
   });
 });
 

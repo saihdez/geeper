@@ -21,8 +21,13 @@ boca() {
 glb() { # glb <objeto> <principal> <acento> → ruta del GLB
   (cd "$REPO" && pnpm -s exec tsx -e "import('./src/lib/sculta.ts').then(async (m) => console.log(await m.armarObjeto('$1', { principal: '$2', acento: '$3' }, '$TMP/glb-$1', { log: () => {} })))") | tail -1
 }
+# Pantalla: una app de mentira (bloques de color), quieta o como video que se desplaza.
+app() { # app <ancho> <alto> <salida.png>
+  local w=$1 h=$2
+  ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=0xf7f5f0:s=${w}x${h}" -frames:v 1 -vf "drawbox=0:0:$w:$((h/8)):0x0f8b8d:fill,drawbox=$((w/12)):$((h/24)):$((w/2)):$((h/32)):white:fill,drawbox=$((w/12)):$((h*3/16)):$((w*5/6)):$((h/4)):0xec9a29:fill,drawbox=$((w/12)):$((h*15/32)):$((w*2/5)):$((h/5)):0x143642:fill,drawbox=$((w*31/60)):$((h*15/32)):$((w*2/5)):$((h/5)):0xa8dadc:fill,drawbox=$((w/12)):$((h*23/32)):$((w*5/6)):$((h/24)):0xcfcac0:fill,drawbox=$((w/12)):$((h*25/32)):$((w*2/3)):$((h/24)):0xcfcac0:fill,drawbox=$((w/6)):$((h*7/8)):$((w*2/3)):$((h/14)):0xe63946:fill" "$3"
+}
 OBJETOS=(taza botella trofeo moneda letrero estrella corazon engranaje)
-plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja capas personaje-bolita personaje-robot personaje-mapache aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
+plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja capas pantalla datos-pilas personaje-bolita personaje-robot personaje-mapache aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
 for pl in "${plantillas[@]}"; do
   case "$pl" in
     texto)    extra='"texto":"¡Oferta del día!","movimiento":"entra","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
@@ -70,11 +75,21 @@ for pl in "${plantillas[@]}"; do
       ls -la "$SAL/$pl.jpg"
       continue ;;
     datos)    extra='"tipo_datos":"barras","texto":"Ventas por mes","datos":[{"etiqueta":"Enero","valor":120},{"etiqueta":"Febrero","valor":340},{"etiqueta":"Marzo","valor":260},{"etiqueta":"Abril","valor":510}],"unidad":"","colores":{"fondo":"#e9f5f2","fondo2":"#b9e4dc","principal":"#0f8b8d","acento":"#ec9a29"}' ;;
+    # «datos-monedas», «pantalla-portatil» y «pantalla-reloj» son para mirar a mano (no van al repo).
+    datos-monedas|datos-pilas)
+      pieza=billetes; [ "$pl" = datos-monedas ] && pieza=monedas
+      extra="\"tipo_datos\":\"pilas\",\"pila\":\"$pieza\",\"por_pieza\":2500,\"texto\":\"Ahorro por año\",\"datos\":[{\"etiqueta\":\"Año 1\",\"valor\":12000},{\"etiqueta\":\"Año 2\",\"valor\":27500},{\"etiqueta\":\"Año 3\",\"valor\":51000}],\"unidad\":\"\$\",\"colores\":{\"fondo\":\"#e9f5f2\",\"fondo2\":\"#b9e4dc\",\"principal\":\"#0f8b8d\",\"acento\":\"#ec9a29\"}" ;;
+    pantalla|pantalla-reloj) app 780 1590 "$TMP/app.png"; ap=telefono; [ "$pl" = pantalla-reloj ] && ap=reloj
+      extra="\"imagen\":\"$TMP/app.png\",\"aparato\":\"$ap\",\"texto\":\"Pide en 1 minuto\",\"colores\":{\"fondo\":\"#14213d\",\"fondo2\":\"#05070d\",\"principal\":\"#8d99ae\",\"acento\":\"#ffffff\"}" ;;
+    pantalla-portatil) app 1440 1600 "$TMP/alta.png"
+      ffmpeg -hide_banner -loglevel error -y -loop 1 -framerate 30 -i "$TMP/alta.png" -t 3 -vf "crop=1440:900:0:'min(700,t*260)'" -c:v libx264 -pix_fmt yuv420p "$TMP/app.mp4"
+      extra="\"imagen\":\"$TMP/app.mp4\",\"aparato\":\"portatil\",\"texto\":\"Tu página nueva\",\"colores\":{\"fondo\":\"#e9f5f2\",\"fondo2\":\"#b9e4dc\",\"principal\":\"#8d99ae\",\"acento\":\"#14213d\"}" ;;
     caja)     extra='"texto":"¡Nuevo!","colores":{"fondo":"#2b0a0a","fondo2":"#000000","principal":"#ff4d00","acento":"#ffd166"}' ;;
     capas)    extra='"texto":"Hamburguesa","capas":[{"nombre":"Pan","color":"#e8b04b"},{"nombre":"Queso","color":"#ffd166"},{"nombre":"Carne","color":"#7a4a2b"},{"nombre":"Lechuga","color":"#6fae4f"}],"colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
     *) echo "No conozco la plantilla $pl" >&2; exit 64 ;;
   esac
-  echo "{\"plantilla\":\"$pl\",$extra,\"estilo\":\"brillante\",\"formato\":\"16:9\",\"duracion\":5,\"calidad\":\"rapida\",\"muestras\":16,\"escala\":25,\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"
+  plantilla="$pl"; case "$pl" in datos-*) plantilla=datos ;; pantalla-*) plantilla=pantalla ;; esac
+  echo "{\"plantilla\":\"$plantilla\",$extra,\"estilo\":\"brillante\",\"formato\":\"16:9\",\"duracion\":5,\"calidad\":\"rapida\",\"muestras\":16,\"escala\":25,\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"
   echo "== $pl"
   nice -n 15 "$BLENDER" -b --factory-startup --python "$REPO/py/blender/escena3d.py" -- "$TMP/$pl.json" | grep -E "GEEPER_(ERROR|LISTO)" || true
   ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 1 -i "$TMP/$pl/c_%04d.png" -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart -an "$SAL/$pl.mp4"

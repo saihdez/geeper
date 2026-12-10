@@ -11,7 +11,7 @@ import { ElegirLugar } from "./elegir-lugar";
 import { ADORNOS_3D, miniaturaCuadrada, SUPERFICIES_3D, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
 import { Escuchar } from "./elegir-voz";
 import {
-  ACABADOS_3D, AMBIENTES_3D, CALIDADES_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, CORTES_3D, MAX_CAPAS_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
+  ACABADOS_3D, AMBIENTES_3D, APARATOS_3D, PILAS_3D, CALIDADES_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, CORTES_3D, MAX_CAPAS_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
   type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
@@ -170,6 +170,8 @@ interface Estado3d {
   duracion: number;
   calidad: Calidad3d;
   tipo_datos: TipoDatos3d;
+  pila: (typeof PILAS_3D)[number]["id"];
+  aparato: (typeof APARATOS_3D)[number]["id"];
   /** Filas de la tabla: el número como lo escribe la persona («1,200», «3.5»). */
   datos: { etiqueta: string; valor: string }[];
   unidad: string;
@@ -218,6 +220,8 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   duracion: Math.min(DURACION_3D.max, Math.max(DURACION_3D.min, Math.round(destino?.duracion ?? DURACION_3D.porDefecto))),
   calidad: "normal",
   tipo_datos: "barras",
+  pila: "billetes",
+  aparato: "telefono",
   datos: [{ etiqueta: "", valor: "" }, { etiqueta: "", valor: "" }, { etiqueta: "", valor: "" }],
   unidad: "",
   salida: "video",
@@ -496,6 +500,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     if (info.obligatorios.includes("texto") && !e.texto.trim()) return "Escribe el texto.";
     if (info.obligatorios.includes("imagen") && !archivoSubido) return "Sube la foto de tu producto.";
     if (info.obligatorios.includes("logo") && !archivoSubido) return "Sube tu logo.";
+    if (info.obligatorios.includes("pantalla") && !archivoSubido) return "Sube la captura o el video que se verá en la pantalla.";
     if (info.obligatorios.includes("datos")) {
       if (filaMala >= 0) return `En la fila ${filaMala + 1}, el número no se entiende (escribe sólo cifras, como 1200 o 3.5).`;
       if (!cifras.length) return "Escribe al menos un número.";
@@ -531,7 +536,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
         adornos: info!.campos.includes("adornos") ? e.adornos : "ninguno",
       }));
       if (conVozSubida) fd.set("voz", vozSubida);
-      if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo"))) fd.set("archivo", archivoSubido);
+      if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo") || info!.campos.includes("pantalla"))) fd.set("archivo", archivoSubido);
       if (fondoSubido && e.fondo_salida === "foto" && modoFoto === "subir") fd.set("fondo", fondoSubido);
       if (destino) {
         fd.set("proyecto", destino.proyecto);
@@ -559,7 +564,8 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     );
   }
 
-  const aceptaArchivo = e.plantilla === "logo" ? ".svg,.png" : ".png,.jpg,.jpeg,.webp";
+  const aceptaArchivo = e.plantilla === "logo" ? ".svg,.png" : e.plantilla === "pantalla" ? ".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov" : ".png,.jpg,.jpeg,.webp";
+  const subidoEsVideo = !!archivoSubido && /\.(mp4|webm|mov)$/i.test(archivoSubido.name);
   return (
     <div className="space-y-6">
       <Paso n={1} titulo="¿Cómo empieza?">
@@ -592,26 +598,30 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
 
       {info && (
         <Paso n={2} titulo="Ajústala">
-          {(info.campos.includes("imagen") || info.campos.includes("logo")) && (
+          {(info.campos.includes("imagen") || info.campos.includes("logo") || info.campos.includes("pantalla")) && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                {vista && (
+                {vista && subidoEsVideo && <video src={vista} aria-label="Tu video" className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" muted autoPlay loop playsInline />}
+                {vista && !subidoEsVideo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={vista} alt="Tu imagen" className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" />
                 )}
                 <label className="boton cursor-pointer">
-                  {archivoSubido ? "Cambiar" : info.campos.includes("logo") ? "Subir tu logo" : e.plantilla === "producto" ? "Subir la foto de tu producto" : "Subir una foto (opcional)"}
+                  {archivoSubido ? "Cambiar" : info.campos.includes("logo") ? "Subir tu logo" : info.campos.includes("pantalla") ? "Subir tu captura o video" : e.plantilla === "producto" ? "Subir la foto de tu producto" : "Subir una foto (opcional)"}
                   <input type="file" className="sr-only" accept={aceptaArchivo} onChange={(ev) => elegirArchivo(ev.target.files?.[0] ?? null)} />
                 </label>
-                {archivoSubido && !info.obligatorios.includes("imagen") && !info.obligatorios.includes("logo") && <button type="button" className="boton" onClick={() => elegirArchivo(null)}>Quitar</button>}
+                {archivoSubido && !info.obligatorios.includes("imagen") && !info.obligatorios.includes("logo") && !info.obligatorios.includes("pantalla") && <button type="button" className="boton" onClick={() => elegirArchivo(null)}>Quitar</button>}
               </div>
               <p className="text-xs text-tenue">
-                {info.campos.includes("logo")
+                {info.campos.includes("pantalla")
+                  ? "Una captura o la grabación de tu app o página (por ejemplo, la de «Desde una página web»). El video se repite y va sin sonido."
+                  : info.campos.includes("logo")
                   ? "Con un logo SVG queda en 3D de verdad, con relieve y sus colores. Un PNG queda como una lámina."
                   : "Mejor una foto del producto solo, con fondo transparente (PNG) o liso."}
               </p>
             </div>
           )}
+          {info.campos.includes("aparato") && (<div className="space-y-1"><p className="text-sm">¿En qué aparato?</p><Opciones valor={e.aparato} opciones={APARATOS_3D} cambiar={(v) => poner({ aparato: v })} /></div>)}
           {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}
           {usaTexto(e, info.campos) && (
             <label className="block space-y-1">
@@ -625,6 +635,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
           {info.campos.includes("datos") && (
             <div className="space-y-3">
               <div className="space-y-1"><p className="text-sm">¿Qué tipo de gráfico?</p><Opciones valor={e.tipo_datos} opciones={TIPOS_DATOS_3D} cambiar={(v) => poner({ tipo_datos: v })} /></div>
+              {e.tipo_datos === "pilas" && (<div className="space-y-1"><p className="text-sm">¿Pilas de qué?</p><Opciones valor={e.pila} opciones={PILAS_3D} cambiar={(v) => poner({ pila: v })} columnas={2} /></div>)}
               <div className="space-y-2">
                 <p className="text-sm">{e.tipo_datos === "numero" ? "Tu número (y qué es)" : "Tus datos"}</p>
                 <ul className="space-y-2">

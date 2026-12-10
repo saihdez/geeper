@@ -20,7 +20,7 @@ import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
   ACABADOS_3D, AMBIENTES_3D, COLORES_LOGO, CON_AMBIENTE_3D, CORTES_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_CAPAS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
-  FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
+  APARATOS_3D, PILAS_3D, valorPorPieza, FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
 import { frasesConPuntos, frasesPorSilencios, PAUSA_FRASE, partirFrases, tiemposDeFrases, type Frase3d } from "./escenas3d-frases";
@@ -61,6 +61,9 @@ export const Pedido3d = z.object({
   tipo_datos: z.enum(ids(TIPOS_DATOS_3D)).default("barras"),
   datos: z.array(Dato3d).max(MAX_DATOS_3D).default([]),
   unidad: z.string().max(12).default(""),
+  pila: z.enum(ids(PILAS_3D)).default("billetes"),
+  /** «Tu pantalla en un aparato»: en cuál. La captura o el video va en `archivo`. */
+  aparato: z.enum(ids(APARATOS_3D)).default("telefono"),
   /** Video o una imagen fija. */
   salida: z.enum(ids(SALIDAS_3D)).default("video"),
   /**
@@ -156,7 +159,9 @@ export function faltaEnPedido(p: Pedido3d): string | null {
   if (info.obligatorios.includes("texto") && !p.texto.trim()) return "Escribe el texto.";
   if (info.obligatorios.includes("imagen") && !p.archivo) return "Sube la foto de tu producto.";
   if (info.obligatorios.includes("logo") && !p.archivo) return "Sube tu logo (SVG o PNG).";
-  if (p.archivo && p.plantilla !== "logo" && !/\.(png|jpe?g|webp)$/i.test(p.archivo)) return "La foto tiene que ser PNG, JPG o WebP.";
+  if (info.obligatorios.includes("pantalla") && !p.archivo) return "Sube la captura o el video que se verá en la pantalla.";
+  if (p.archivo && p.plantilla === "pantalla" && !/\.(png|jpe?g|webp|mp4|webm|mov)$/i.test(p.archivo)) return "Sube una imagen (PNG, JPG o WebP) o un video (MP4, WebM o MOV).";
+  if (p.archivo && p.plantilla !== "logo" && p.plantilla !== "pantalla" && !/\.(png|jpe?g|webp)$/i.test(p.archivo)) return "La foto tiene que ser PNG, JPG o WebP.";
   if (p.archivo && p.plantilla === "logo" && !/\.(svg|png)$/i.test(p.archivo)) return "El logo tiene que ser SVG o PNG.";
   if (info.obligatorios.includes("datos")) {
     const n = p.datos.length;
@@ -164,6 +169,8 @@ export function faltaEnPedido(p: Pedido3d): string | null {
     if (p.tipo_datos === "pastel" && n < 2) return "Para el anillo hacen falta al menos dos partes.";
     if (p.tipo_datos === "pastel" && p.datos.some((d) => d.valor < 0)) return "En el anillo los números no pueden ser negativos.";
     if (p.tipo_datos === "barras" && p.datos.every((d) => d.valor <= 0)) return "Para las barras hace falta al menos un número mayor que cero.";
+    if (p.tipo_datos === "pilas" && p.datos.some((d) => d.valor < 0)) return "En las pilas los números no pueden ser negativos.";
+    if (p.tipo_datos === "pilas" && p.datos.every((d) => d.valor <= 0)) return "Para las pilas hace falta al menos un número mayor que cero.";
   }
   if (info.obligatorios.includes("capas") && p.capas.filter((c) => c.nombre.trim()).length < 2) return "Escribe al menos dos capas.";
   if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
@@ -317,6 +324,9 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     tipo_datos: p.tipo_datos,
     datos: p.datos,
     unidad: p.unidad,
+    pila: p.pila,
+    por_pieza: p.plantilla === "datos" && p.tipo_datos === "pilas" ? valorPorPieza(p.datos.map((d) => d.valor)) : 0,
+    aparato: p.aparato,
     salida: p.salida,
     transparente: p.fondo_salida === "transparente",
     fondo_imagen: p.fondo_salida !== "foto" ? null : p.archivo_fondo ? path.join(op.dir, "entradas", p.archivo_fondo) : (op.ph?.foto ?? null),
@@ -639,6 +649,8 @@ export interface Sugerencia3d {
   objeto: Objeto3d;
   colores: Colores3d;
   /** Qué entendió, en una frase, para mostrar a la persona. */
+  aparato: Pedido3d["aparato"];
+  pila: Pedido3d["pila"];
   explicacion: string;
   /** Quién la armó: el modelo local o las palabras clave. */
   origen: "ia" | "palabras";
@@ -705,7 +717,10 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const tiene = (...ps: string[]) => ps.some((p) => new RegExp(`\\b${p}`).test(d));
   const cifras = cifrasDe(descripcion.replace(/[«"“][^»"”]*[»"”]/g, " "));
   const objeto = objetoNombrado(d);
-  const plantilla: Plantilla3d = tiene("por dentro", "capas") ? "capas" : tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
+  const pantalla = tiene("pantalla", "mi app", "la app", "captura") || /\b(en|dentro de) (un|una|el|la|mi) (telefono|celular|movil|reloj|portatil|computadora|laptop)\b/.test(d);
+  const pilas = tiene("billete", "fajo", "pilas", "monedas");
+  const aparato: Pedido3d["aparato"] = tiene("reloj") ? "reloj" : tiene("portatil", "computadora", "laptop", "pagina web", "sitio") ? "portatil" : "telefono";
+  const plantilla: Plantilla3d = tiene("por dentro", "capas") ? "capas" : pantalla ? "pantalla" : (pilas && cifras.datos.length) || tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
     ? "datos"
     : tiene("logo", "marca", "isotipo")
     ? "logo"
@@ -733,10 +748,11 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const texto = textoCitado(descripcion);
   const nombre = plantilla === "objeto" && objeto ? `${OBJETOS_3D.find((o) => o.id === objeto)!.titulo} en 3D` : INFO_PLANTILLAS[plantilla].nombre;
   const material = ESTILOS_3D.find((x) => x.id === estilo)!.titulo.toLowerCase();
-  const tipo_datos: Pedido3d["tipo_datos"] = tiene("pastel", "dona", "anillo", "reparte", "partes") ? "pastel" : cifras.datos.length === 1 || tiene("numero grande", "un dato") ? "numero" : "barras";
+  const tipo_datos: Pedido3d["tipo_datos"] = pilas ? "pilas" : tiene("pastel", "dona", "anillo", "reparte", "partes") ? "pastel" : cifras.datos.length === 1 || tiene("numero grande", "un dato") ? "numero" : "barras";
   return {
     plantilla, texto, estilo, movimiento, estilo_fondo, colores, origen: "palabras", objeto: objeto ?? "taza",
     tipo_datos, datos: plantilla === "datos" ? cifras.datos : [], unidad: plantilla === "datos" ? cifras.unidad : "",
+    aparato, pila: tiene("moneda") ? "monedas" : "billetes",
     explicacion: `Entendí: «${nombre}»${texto ? ` que dice «${texto}»` : ""}, ${material}.`,
   };
 }
@@ -753,6 +769,7 @@ export function promptEscena(descripcion: string): string {
     ` "estilo": una de [${ESTILOS_3D.map((e) => e.id).join(", ")}], "movimiento": una de [${MOVIMIENTOS_3D.map((e) => e.id).join(", ")}],`,
     ` "estilo_fondo": una de [${FONDOS_3D.map((e) => e.id).join(", ")}],`,
     ` "objeto": una de [${OBJETOS_3D.map((o) => o.id).join(", ")}] (sólo para objeto),`,
+    ` "aparato": una de [${APARATOS_3D.map((e) => e.id).join(", ")}] (sólo para pantalla), "pila": una de [${PILAS_3D.map((e) => e.id).join(", ")}] (sólo para datos con pilas),`,
     ' "colores": {"fondo": "#RRGGBB", "fondo2": "#RRGGBB" o null, "principal": "#RRGGBB", "acento": "#RRGGBB"},',
     ` "tipo_datos": una de [${TIPOS_DATOS_3D.map((e) => e.id).join(", ")}] (sólo para datos),`,
     ' "datos": [{"etiqueta": hasta 18 letras, "valor": número}] hasta 6 (sólo para datos, y sólo cifras que la persona escribió), "unidad": "%", "$", "kg" o vacío,',
@@ -791,6 +808,8 @@ export function normalizarSugerencia(crudo: string, base: Sugerencia3d): Sugeren
     movimiento: de(j.movimiento, MOVIMIENTOS_3D.map((e) => e.id), base.movimiento),
     estilo_fondo: de(j.estilo_fondo, FONDOS_3D.map((e) => e.id), base.estilo_fondo),
     objeto: de(j.objeto, OBJETOS_3D.map((o) => o.id), base.objeto),
+    aparato: de(j.aparato, APARATOS_3D.map((e) => e.id), base.aparato),
+    pila: de(j.pila, PILAS_3D.map((e) => e.id), base.pila),
     colores: {
       fondo: hex(c.fondo, base.colores.fondo),
       fondo2: c.fondo2 === null ? null : hex(c.fondo2, base.colores.fondo2 ?? base.colores.fondo),

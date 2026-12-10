@@ -1102,14 +1102,23 @@ def plantilla_datos(e):
         e.luces(escala=max(1.0, e.cam.location.length / 10))
         e.pared_sombra(radio * 0.6)
 
-    else:  # barras
+    else:  # barras (o pilas de billetes o monedas: la misma disposición)
+        pilas = tipo == "pilas"
+        pieza = e.p.get("pila") or "billetes"
+        por_pieza = float(e.p.get("por_pieza") or 0)
+        if pilas:
+            import pilas3d
+
+            pilas3d.H = types.SimpleNamespace(clave=clave, material=material)
+            if por_pieza <= 0:
+                raise ErrorEscena("Para las pilas hace falta al menos un número mayor que cero.")
         n = len(datos)
         maximo = max(max(v for _, v in datos), 1e-6)
         ancho_graf = ancho * 0.84
         paso = ancho_graf / n
         grosor = paso * 0.62
-        base_z = -alto / 2 + alto * (0.16 if vertical else 0.2)
-        alto_graf = max(0.5, (arriba - base_z) * 0.78)
+        base_z = -alto / 2 + alto * (0.26 if pilas else 0.16 if vertical else 0.2)
+        alto_graf = max(0.5, (arriba - base_z) * (0.7 if pilas else 0.78))
         colores = colores_serie(e, n) if n <= 3 else [e.principal] * n
         if n > 3:
             # Muchas barras: todas del color principal y la más alta con el acento.
@@ -1123,21 +1132,26 @@ def plantilla_datos(e):
         for i, (etiqueta, v) in enumerate(datos):
             x = -ancho_graf / 2 + paso * (i + 0.5)
             h = max(0.04, alto_graf * max(0.0, v) / maximo)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 0, base_z))
-            b = bpy.context.object
-            b.name = f"Barra{i}"
-            for vert in b.data.vertices:  # el origen abajo: crece hacia arriba
-                vert.co.z += 0.5
-            bev = b.modifiers.new("bisel", "BEVEL")
-            bev.width = min(0.06, grosor * 0.12)
-            bev.segments = 3
-            b.data.materials.append(material(f"MatBarra{i}", colores[i], e.estilo))
             demora = (i / max(1, n)) * 0.35
             ini = 1 + round(demora * (entra - 1))
-            for f in list(range(1, entra + 1, 2)) + [entra]:
-                t = (f - ini) / max(1, entra - ini)
-                k = facil_rebote(t) if f >= ini else 0.0
-                clave(b, "scale", f, (grosor, grosor, max(0.001, h * k)), "LINEAR")
+            if pilas:
+                color = "#d4a017" if pieza == "monedas" else e.principal  # todas iguales: lo que cambia es la altura
+                partes = pilas3d.piezas(v, por_pieza)
+                h = pilas3d.pila(e, i, pieza, x, base_z, min(grosor, 1.0), alto_graf * por_pieza / maximo, partes, color, ini, entra)
+            else:
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 0, base_z))
+                b = bpy.context.object
+                b.name = f"Barra{i}"
+                for vert in b.data.vertices:  # el origen abajo: crece hacia arriba
+                    vert.co.z += 0.5
+                bev = b.modifiers.new("bisel", "BEVEL")
+                bev.width = min(0.06, grosor * 0.12)
+                bev.segments = 3
+                b.data.materials.append(material(f"MatBarra{i}", colores[i], e.estilo))
+                for f in list(range(1, entra + 1, 2)) + [entra]:
+                    t = (f - ini) / max(1, entra - ini)
+                    k = facil_rebote(t) if f >= ini else 0.0
+                    clave(b, "scale", f, (grosor, grosor, max(0.001, h * k)), "LINEAR")
             # El valor arriba, contando y subiendo con la barra.
             val = texto_plano(e, numero_texto(v, unidad), tinta, 1.0, extrusion=0.03)
             e.ajustar(val, paso * (0.8 if e.retro else 0.9), alto * (0.045 if vertical else 0.07))
@@ -1161,6 +1175,11 @@ def plantilla_datos(e):
                 et = texto_plano(e, partir_lineas(etiqueta, 10), tinta, 1.0)
                 e.ajustar(et, paso * 0.92, alto * 0.05)
                 nombres.append((et, x))
+        if pilas:  # qué vale cada pieza, debajo de los nombres
+            nombre_pieza = "moneda" if pieza == "monedas" else "fajo"
+            ley = texto_plano(e, f"1 {nombre_pieza} = {numero_texto(por_pieza, unidad, None if por_pieza >= 0.1 else 2)}", tinta, 1.0)
+            e.ajustar(ley, ancho * 0.6, alto * 0.04)
+            ley.location = (0, -grosor * 0.65 - 0.05, base_z - 0.14 - alto * 0.08)
         # Todos los nombres del mismo tamaño (el del más largo) y colgando de la base.
         if nombres:
             k = max(min(et.scale[0] for et, _ in nombres), e.letra_minima())
@@ -1170,8 +1189,8 @@ def plantilla_datos(e):
                 alto_et = et.dimensions.y * f
                 et.scale = (k, k, k)
                 et.location = (x, -grosor * 0.65 - 0.05, base_z - 0.14 - alto_et / 2)
-        d = e.distancia_para(ancho, alto, margen=1.0)
-        e.camara((0, -d, alto * 0.08), objetivo=(0, 0, 0))
+        d = e.distancia_para(ancho, alto, margen=1.08 if pilas else 1.0)
+        e.camara((0, -d, alto * (0.16 if pilas else 0.08)), objetivo=(0, 0, 0))
         e.luces(escala=max(1.0, d / 10))
         # Sin suelo que atrape sombras: taparía los nombres, que van debajo de la base.
         e.pared_sombra(grosor * 1.5)
@@ -1308,7 +1327,15 @@ def plantilla_objeto(e):
     e.acercar(0.95)
 
 
-PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje, "capas": plantilla_capas}
+def plantilla_pantalla(e):
+    """Tu captura o video en un teléfono, un reloj o un portátil (py/blender/aparatos3d.py)."""
+    import aparatos3d
+
+    aparatos3d.H = types.SimpleNamespace(clave=clave, material=material, vacio=vacio, partir_lineas=partir_lineas, color_texto=color_texto, luminancia=luminancia, ErrorEscena=ErrorEscena)
+    aparatos3d.plantilla_pantalla(e)
+
+
+PLANTILLAS = {"pantalla": plantilla_pantalla, "texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje, "capas": plantilla_capas}
 
 
 def main():
