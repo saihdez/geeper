@@ -980,3 +980,17 @@ Decisión del dueño (2026-12-10).
 - Límite conocido: lo que Claude lee de la copia llega a Anthropic, y el filtro de claves escritas dentro del
   código sólo reconoce los formatos más comunes.
 - Sólo en Linux. El resultado no es un proyecto editable de «Mis videos»; se decide con la segunda parte.
+
+## 55. «Mi negocio» como cerebro de marca (2026-12-10, `PLAN-CEREBRO.md`)
+
+- **Un estilo por negocio.** El primero conserva `mi-negocio`; los demás, `mi-negocio-<id>`. La `plantilla`
+  de cada video dice de qué negocio es, y de ahí salen sus datos, no del que esté en uso. Los videos hechos
+  antes quedan en `mi-negocio`: no se adivina a cuál pertenecían.
+- **Lo guardado vive en `<GEEPER_DATA>/memoria/<idNegocio>.json`**, no en `negocios.json`: la web y el
+  navegador copian el perfil, y esto no debe salir de la PC por ese camino. Entra en el respaldo diario.
+- **Qué sale a la nube.** Los datos, la forma de hablar y lo que diferencia al negocio son para publicarse, así
+  que acompañan a los pedidos que ya podían ir a Nemotron (§38), con la casilla «Uso los datos de …» para
+  quitarlos. Los textos pegados en «Cómo hablas» y las «Palabras que se escriben así» no salen nunca.
+- **Sin sumar** a clips de otra persona ni a videos de un producto de Dimerso con ficha. En una campaña manda
+  el negocio que se llama como la marca; si ninguno coincide, no se suma nada.
+- **El segundo color** está en el perfil (`colores.secundario`), junto al principal.
