@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
@@ -147,6 +148,7 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
               </label>
               <AvisoTarjeta g={guarde} />
               <div className="space-y-1">
+                <SelectorModelo tarea="musica" />
                 <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltaCrear.length > 0}
                   aria-describedby={faltaCrear.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
                   {enviando ? "Enviando…" : datos.creada ? "Crear otra" : "Crear la canción"}

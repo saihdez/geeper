@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ruta } from "@/lib/web";
@@ -269,6 +270,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
           {IDEAS.map((i) => <button key={i} type="button" className="rounded-full border border-borde px-3 py-1 text-xs text-tenue hover:text-white" onClick={() => setIdea(i)}>{i}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <SelectorModelo tarea="invitacion" />
           <button type="button" className="boton boton-primario" disabled={disenando || idea.trim().length < 3} onClick={() => disenarTema()}>
             {disenando ? "Diseñando… (la primera vez hasta 3 min)" : tema && estilo === "tema" ? "✨ Otra versión" : "✨ Diseñar mi tema"}
           </button>
@@ -356,6 +358,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
             </div>
             <label className="etiqueta mt-3" htmlFor="inv-mensaje">O escríbelo (puedes editar el que elegiste)</label>
             <textarea id="inv-mensaje" className="campo min-h-20" maxLength={600} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder={info.mensajes[0]} />
+            <SelectorModelo tarea="invitacion" />
             <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? "Pensando… (hasta 1 min)" : "✨ Escríbelo por mí con IA"}</button>
             <p className="mt-1 text-xs text-tenue">Usa el modelo de tu PC un momento. Si lo dejas vacío, va el primero de la lista.</p>
           </fieldset>

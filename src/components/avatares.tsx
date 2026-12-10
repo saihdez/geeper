@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
@@ -357,6 +358,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             Mientras tanto se pausa la generación de videos. Tarda unos 2 minutos; la primera vez, unos 6, porque baja el modelo (unos 11 GB).
           </AvisoTarjeta>
           <div className="space-y-1">
+            <SelectorModelo tarea="retrato" />
             <button className="boton boton-primario" disabled={!puede || enviando || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
               onClick={() => void empezar()}>
               {enviando ? "Enviando…" : conFoto ? "Crear 2 versiones" : "Crear 4 opciones"}

@@ -99,7 +99,7 @@ export async function convocarJunta(d: DatosCampana, precio: number | null, op: 
   let modelo = "";
   for (const lente of ["ofertas", "monopolio", "producto"] as const) {
     const p = promptMiembro(lente, idea);
-    const r = await pedirJson(MODELO_GANCHOS, p.usuario, Memo, { ...op, tarea: `antes de lanzar: junta (${lente})`, sistema: p.sistema, nube: "pensar", temperatura: 0.4, timeoutMs: 240_000 });
+    const r = await pedirJson(MODELO_GANCHOS, p.usuario, Memo, { ...op, tarea: `antes de lanzar: junta (${lente})`, sistema: p.sistema, nube: "pensar", eleccion: "lanzamiento", temperatura: 0.4, timeoutMs: 240_000 });
     memos.push({ ...r.datos, lente });
     modelo = r.modelo;
   }
@@ -109,6 +109,6 @@ export async function convocarJunta(d: DatosCampana, precio: number | null, op: 
 /** El panel: compradores simulados que miran el mismo anuncio y deciden. */
 export async function armarPanel(d: DatosCampana, precio: number | null, cuantos = 15, op: Avisar = {}) {
   const p = promptPanel(datosIdea(d, precio), cuantos);
-  const r = await pedirJson(MODELO_GANCHOS, p.usuario, RespuestaPanel, { ...op, tarea: "antes de lanzar: panel de compradores", sistema: p.sistema, nube: "rapido", temperatura: 0.8, timeoutMs: 240_000 });
+  const r = await pedirJson(MODELO_GANCHOS, p.usuario, RespuestaPanel, { ...op, tarea: "antes de lanzar: panel de compradores", sistema: p.sistema, nube: "rapido", eleccion: "lanzamiento", temperatura: 0.8, timeoutMs: 240_000 });
   return { fecha: ahora(), modelo: r.modelo, compradores: r.datos.compradores };
 }

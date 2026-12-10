@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   return manejar(async () => {
     const d = PedidoChat.parse(await req.json());
-    const r = await pedirJson(MODELO_GANCHOS, promptChat(d), RespuestaChatIa, { tarea: "asistente: chat", nube: "rapido", temperatura: 0.3, timeoutMs: 180_000 });
+    const r = await pedirJson(MODELO_GANCHOS, promptChat(d), RespuestaChatIa, { tarea: "asistente: chat", nube: "rapido", eleccion: "asistente", temperatura: 0.3, timeoutMs: 180_000 });
     return json(limpiarRespuestaChat(r.datos, d.acciones.map((a) => a.id)));
   });
 }

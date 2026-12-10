@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, manejar } from "@/lib/http";
+import { modeloElegido } from "@/lib/modelos-ia";
 import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude } from "@/lib/programa-chat";
 import { leerEventoClaude } from "@/lib/shady/texto";
 
@@ -41,7 +42,7 @@ export async function POST(req: Request, ctx: Ctx) {
       await abrirConControl(a);
       return json({ ok: true });
     }
-    const p = pedirAlPrograma(a, d.texto, d.sesion, d.nueva);
+    const p = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
     const flujo = new ReadableStream<Uint8Array>({
       start(c) {
         let resto = "";

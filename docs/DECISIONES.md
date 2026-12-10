@@ -809,3 +809,11 @@ Decidido al ejecutar `docs/PLAN-RENOVACION.md` (2026-12-09).
 - **El menú tiene cinco grupos** (`lib/destinos.ts`); sólo se abre el de la página en la que estás.
 - **Sin jerga a la vista:** `tests/sin-jerga.test.ts` falla si aparece, salvo en las excepciones que declara
   con su motivo.
+
+## 41. Elegir el modelo de IA en cada sección (2026-12-09)
+
+El dueño pidió ver con qué modelo se genera y poder cambiarlo. El catálogo está en
+`src/lib/modelos-ia-tareas.ts` y la elección se guarda por tarea en la tabla `Sistema`
+(`modelo.<tarea>`), no en cada pedido. «Automático» deja todo como antes. Donde sólo hay un modelo
+instalado, el selector lo muestra. Las invitaciones llevan nombres de personas y nunca ofrecen la nube.
+Es la excepción a «sin nombres técnicos en pantalla».

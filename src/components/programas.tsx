@@ -4,6 +4,7 @@
  * la IA (Nemotron, o la de esta computadora) prepara la orden, Geeper te dice qué va a hacer y sólo lo hace cuando pulsas
  * «Hacerlo» (lib/programas-texto.ts).
  */
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useMemo, useState } from "react";
 import {
   DE_GEEPER, GRUPOS_PROGRAMAS, coincidePrograma, grupoPrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
@@ -212,6 +213,7 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
           placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? EJEMPLOS_MEDIA[p.name] ?? "lo que necesites de este programa"}`} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
+        <SelectorModelo tarea="programas" />
         <button type="button" className="boton boton-primario" disabled={pensando || pedido.trim().length < 3} onClick={() => void proponer()}>
           {pensando ? "Pensando…" : "Preparar la orden"}
         </button>

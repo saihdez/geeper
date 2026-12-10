@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 
@@ -136,6 +137,7 @@ export function DisenarVoz({ instalada, nombreSugerido = "", alGuardar, alCancel
         <>
           <AvisoTarjeta g={guarde}>Se crean 3 opciones distintas para que elijas. Tarda unos 2 minutos (si la tarjeta está ocupada, espera su turno).</AvisoTarjeta>
           <div className="flex gap-2">
+            <SelectorModelo tarea="voz-disenada" />
             <button type="button" className="boton boton-primario" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}
               onClick={() => void disenar()}>Crear 3 opciones</button>
             <button type="button" className="boton" onClick={alCancelar}>Cancelar</button>

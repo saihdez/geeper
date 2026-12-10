@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useState } from "react";
 import { ETAPAS, type Paso } from "@/lib/anuncios/siguiente";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
@@ -45,6 +46,7 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
       {fase === "confirmar" && (
         <div className="space-y-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-sm">
           <p>El asistente escribe 3 ideas con tu información. Usa la tarjeta de video cerca de un minuto, en esta PC y sin costo.</p>
+          <SelectorModelo tarea="anuncios" />
           <p className="text-tenue">Son borradores: revisa que suenen a tu marca y que todo lo que dicen sea cierto.</p>
           <div className="flex gap-2">
             <button className="boton boton-primario" onClick={() => void pedir()}>Pedir ideas</button>

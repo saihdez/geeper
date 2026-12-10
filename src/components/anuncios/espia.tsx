@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useState } from "react";
 import { Concepto } from "@/lib/anuncios/esquema";
 import { cifra, NOMBRE_RED, ranking, REDES_PERFIL, type Espia as EspiaT, type PlantillaRanking, type RedPerfil, type VideoEspiado } from "@/lib/anuncios/espia";
@@ -106,6 +107,7 @@ function Formulario({ ctx, previo, alEnviar }: { ctx: Ctx; previo: EspiaT | null
           <p>Bajo cada video un momento para escuchar cómo empieza y lo borro enseguida. Tarda unos minutos, en esta PC y sin costo.</p>
           <p className="text-tenue">Sirve para inspirarte en la estructura del gancho. No copies las palabras, la imagen ni el video de otros.</p>
           <AvisoTarjeta g={guarde}>Al final, la IA usa la tarjeta cerca de un minuto para leer los ganchos.</AvisoTarjeta>
+          <SelectorModelo tarea="anuncios" />
           <div className="flex flex-wrap gap-2">
             <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void buscar()}>{enviando ? "Empezando…" : "Buscar"}</button>
             <button className="boton" onClick={() => setConfirmar(false)}>Cancelar</button>

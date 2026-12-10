@@ -29,6 +29,7 @@ import { armarObjeto, LICENCIA_SCULTA } from "./sculta";
 import { probar } from "./media";
 import { sintetizar } from "./voz";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
+import { ggufElegido } from "./modelos-ia";
 import { nemotronOpcional } from "./nemotron";
 import { correr, type Registro } from "./proceso";
 import { versionDeProyecto } from "./render";
@@ -722,7 +723,7 @@ export async function interpretarDescripcion(descripcion: string, log: Registro 
   const candado = await tomarGpu("escena 3D: entender la descripción", { esperar: false }).catch(() => null);
   if (!candado) return base;
   try {
-    const r = await preguntarLlama(promptEscena(descripcion), { timeout: 120_000, log });
+    const r = await preguntarLlama(promptEscena(descripcion), { timeout: 120_000, log, modelo: await ggufElegido("escenas") });
     return r ? normalizarSugerencia(r, base) : base;
   } catch (e) {
     log(`El modelo local no respondió (${e instanceof Error ? e.message : String(e)}); uso las palabras clave.`);

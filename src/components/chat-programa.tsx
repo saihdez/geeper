@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ruta } from "@/lib/web";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
@@ -133,6 +134,7 @@ function Chat({ app }: { app: string }) {
         {ocupado && <Cargando>Trabajando…</Cargando>}
         <div ref={fin} />
       </div>
+      <SelectorModelo tarea="programa-chat" />
       <form
         className="flex gap-2"
         onSubmit={(e) => {

@@ -26,6 +26,7 @@ import type { Proyecto } from "./esquema";
 import { tomarGpu } from "./gpu";
 import { escenasEnLinea, type EscenaEnLinea } from "./linea";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
+import { ggufElegido } from "./modelos-ia";
 import { nemotronOpcional } from "./nemotron";
 import type { ContextoPlano } from "./plano";
 import { obtenerPlantilla } from "./plantillas";
@@ -234,7 +235,7 @@ export async function dirigir3d(
     const candado = await tomarGpu("Todo en 3D: elegir las piezas", { esperar: false }).catch(() => null);
     if (candado) {
       try {
-        const r = await preguntarLlama(promptDirector(plan, textos()), { timeout: 180_000, log: ctx.log, signal: ctx.signal });
+        const r = await preguntarLlama(promptDirector(plan, textos()), { timeout: 180_000, log: ctx.log, signal: ctx.signal, modelo: await ggufElegido("escenas") });
         if (r) plan = aplicarAjustes(plan, textos(), r);
       } catch (e) {
         ctx.log(`El modelo local no respondió (${e instanceof Error ? e.message : String(e)}); sigo con el plan por reglas.`);

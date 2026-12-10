@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
 import type { Recomendacion } from "@/lib/recomendaciones";
@@ -160,6 +161,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
                         {ideas[r.id]?.cargando ? "Pensando… (hasta 1 min)" : ideas[r.id]?.ganchos ? "Otras 3 ideas" : "✨ Sugiéreme 3"}
                       </button>
                     )}
+                    {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
                     {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">«Sugiéreme 3» usa la IA de tu PC y la tarjeta de video unos segundos.</p>}
                     {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
                     {ideas[r.id]?.ganchos && (

@@ -95,7 +95,7 @@ export async function abrirConControl(a: AppCraft): Promise<void> {
 }
 
 /** Corre un pedido en Claude Code; devuelve el proceso (su salida es stream-json). */
-export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean): ChildProcess {
+export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): ChildProcess {
   const abierto = abiertos.get(a.app);
   if (!abierto || abierto.proceso.exitCode !== null) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
   const claude = rutaClaude();
@@ -104,7 +104,7 @@ export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nue
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
-  return spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva }), {
+  return spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo }), {
     cwd: path.dirname(abierto.config),
     env,
     stdio: ["ignore", "pipe", "pipe"],

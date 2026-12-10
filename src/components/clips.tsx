@@ -3,6 +3,7 @@
  * Asistente de clips para alguien que no sabe nada de video: 1) elige tu video, 2) elige un momento
  * (con vista previa), 3) ajusta y crea. El paso vive en la URL (?fuente=…&momento=…).
  */
+import { SelectorModelo } from "@/components/selector-modelo";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -672,6 +673,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
         <p className="text-sm text-tenue">Una frase corta que sale en los primeros 2 segundos para que la gente no pase de largo.</p>
         <div className="flex flex-wrap gap-2">
           <input aria-label="Gancho" className="campo grow" value={gancho} maxLength={160} onChange={(e) => setGancho(e.target.value)} placeholder="Ej.: Nadie vio venir lo que pasó aquí" />
+          <SelectorModelo tarea="ganchos" />
           <button type="button" className="boton" disabled={pensando || !c.texto} onClick={() => void sugerir()} title={!c.texto ? "Este momento no tiene palabras" : undefined}>
             {pensando ? "Pensando…" : "✨ Sugerirme ideas"}
           </button>

@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     }).parse(await req.json());
     if (d.sinIa) return json({ tema: temaPorPalabras(d.idea, d.tipo), conIa: false });
     try {
-      const r = await pedirJson(MODELO_GANCHOS, promptTema({ ...d, nombres: d.nombres || "quien invita" }), TemaIa, { tarea: "tema de invitación", temperatura: 0.9 });
+      const r = await pedirJson(MODELO_GANCHOS, promptTema({ ...d, nombres: d.nombres || "quien invita" }), TemaIa, { tarea: "tema de invitación", eleccion: "invitacion", temperatura: 0.9 });
       return json({ tema: normalizarTema(r.datos, d.idea), conIa: true });
     } catch (e) {
       const motivo = e instanceof ErrorLlm ? e.message : "La IA no respondió bien.";

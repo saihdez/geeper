@@ -41,9 +41,10 @@ export const instrucciones = (nombre: string, carpeta: string) =>
   ].join(" ");
 
 /** Los argumentos de `claude -p`: sólo las herramientas del programa abierto, nada de la computadora. */
-export function argsChat(o: { pedido: string; config: string; nombre: string; carpeta: string; sesion: string; nueva: boolean }): string[] {
+export function argsChat(o: { pedido: string; config: string; nombre: string; carpeta: string; sesion: string; nueva: boolean; modelo?: string }): string[] {
   return [
     "-p", o.pedido,
+    ...(o.modelo && o.modelo !== "auto" ? ["--model", o.modelo] : []),
     "--output-format", "stream-json", "--verbose",
     "--mcp-config", o.config,
     "--strict-mcp-config",

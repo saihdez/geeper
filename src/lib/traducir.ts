@@ -186,6 +186,7 @@ export async function preguntarLlm(prompt: string, etapa: string, ctx: Contexto 
     const r = await pedirJson(modelo, prompt, z.unknown(), {
       tarea: `traducir ${path.basename(ctx.dir)}`,
       nube: "pensar",
+      eleccion: "traducir",
       formato: "json",
       esperarGpu: true,
       // Una traducción larga con el modelo grande, en frío, pasa de los 5 min por defecto.

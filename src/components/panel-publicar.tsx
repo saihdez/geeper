@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJson, useSondeo } from "./comun";
@@ -161,6 +162,7 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
   return (
     <div className="space-y-1 sm:col-span-2">
       <div className="flex flex-wrap items-center gap-2">
+        <SelectorModelo tarea="publicacion" />
         <button type="button" className="boton" disabled={pensando} onClick={() => void sugerir()}>
           {pensando ? "Pensando…" : sugerido ? "↻ Sugerir otra vez" : "✨ Sugerir título, descripción y hashtags"}
         </button>

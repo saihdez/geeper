@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AvatarV } from "./avatares";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -379,6 +380,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                   <div className="space-y-2">
                     {movido && <Aviso tipo="ok">{movido}</Aviso>}
                     <div className="flex flex-wrap gap-2">
+                      <SelectorModelo tarea="presentador" />
                       <button className="boton boton-primario" disabled={ocupado || enviando || !cambioUbicacion} onClick={() => void mover()}>
                         {cambioUbicacion ? "Aplicar la ubicación (al instante)" : "Ya está en ese lugar"}
                       </button>
@@ -389,6 +391,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                   </div>
                 ) : (
                   <div className="space-y-1">
+                    <SelectorModelo tarea="presentador" />
                     <button className="boton boton-primario" disabled={ocupado || enviando || (ventana === "burbuja" && !d.plan) || faltaGuardar.length > 0}
                       aria-describedby={describe} onClick={() => void generar()}>
                       {ventana === "streamer" ? "Poner el presentador recortado" : d.estado.burbuja ? "Generar el presentador otra vez" : "Poner el presentador"}

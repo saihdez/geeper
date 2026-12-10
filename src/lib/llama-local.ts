@@ -39,6 +39,8 @@ export interface OpcionesLlama {
   timeout: number;
   signal?: AbortSignal;
   log?: (linea: string) => void;
+  /** Otro GGUF distinto del de siempre (lo elige la persona). */
+  modelo?: string;
 }
 
 /** ¿Se puede usar llama.cpp? Se lee en cada llamada: las pruebas fijan las variables antes. */
@@ -50,8 +52,8 @@ export function llamaDisponible(): boolean {
 }
 
 /** Nombre corto del motor para registros e informes. */
-export function nombreMotorLlama(): string {
-  return `llama.cpp (${path.basename(LLAMA_MODELO, ".gguf")})`;
+export function nombreMotorLlama(modelo = LLAMA_MODELO): string {
+  return `llama.cpp (${path.basename(modelo, ".gguf")})`;
 }
 
 /**
@@ -63,16 +65,17 @@ export function argsMtp(modelo: string): string[] {
   return /qwen3\.[5-9]|mtp/i.test(path.basename(modelo)) ? ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] : [];
 }
 
-export function argsServidor(contexto: number): string[] {
+export function argsServidor(contexto: number, modelo = LLAMA_MODELO): string[] {
+  const borrador = modelo === LLAMA_MODELO ? LLAMA_BORRADOR : modelo.replace(/\.gguf$/, "-borrador.gguf");
   return [
-    "-m", LLAMA_MODELO,
+    "-m", modelo,
     "--host", "127.0.0.1", "--port", String(LLAMA_PUERTO),
     // --fit (por defecto) reparte las capas según la VRAM libre: el 26B no entra entero en 16 GB.
     "-fa", "on", "--jinja", "-c", String(contexto), "-np", "1",
     "--reasoning", "off", "--no-webui",
     // El tipo de especulación (Gemma 4: borrador que comparte la caché) lo deduce llama.cpp del GGUF.
-    ...(process.env.GEEPER_LLAMA_BORRADOR !== "0" && existsSync(LLAMA_BORRADOR) ? ["-md", LLAMA_BORRADOR] : []),
-    ...argsMtp(LLAMA_MODELO),
+    ...(process.env.GEEPER_LLAMA_BORRADOR !== "0" && existsSync(borrador) ? ["-md", borrador] : []),
+    ...argsMtp(modelo),
   ];
 }
 
@@ -110,7 +113,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   let stderr = "";
   let hijo: ChildProcess;
   try {
-    hijo = spawn(LLAMA_SERVER, argsServidor(contexto), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+    hijo = spawn(LLAMA_SERVER, argsServidor(contexto, op.modelo), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   } catch (e) {
     op.log?.(`llama.cpp no arrancó (${(e as Error).message}); sigo con Ollama.`);
     return null;
@@ -124,7 +127,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   void murio.then((m) => (terminado = m));
   const base = `http://127.0.0.1:${LLAMA_PUERTO}`;
   try {
-    op.log?.(`Cargando ${nombreMotorLlama()}…`);
+    op.log?.(`Cargando ${nombreMotorLlama(op.modelo)}…`);
     const hasta = Date.now() + ESPERA_CARGA_MS;
     for (;;) {
       if (terminado) throw new Error(`llama-server ${terminado}`);

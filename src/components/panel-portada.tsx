@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, archivo, postJson, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
@@ -269,6 +270,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">2. Elige los títulos (hasta 3, uno por portada)</h3>
+          <SelectorModelo tarea="titulos" />
           <button type="button" className="boton" disabled={!!ocupado} onClick={() => void proponer()}>
             {ocupado === "titulos" ? "Pensando títulos…" : "✨ Proponer otros con IA"}
           </button>

@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analizarPrecio, dondeQueda, leerRespuestas, type Respuesta } from "@/lib/anuncios/prelanzamiento/precio";
 import { dinero, escenarios, Numeros, type Linea } from "@/lib/anuncios/prelanzamiento/economia";
@@ -242,6 +243,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
 
       <Seccion titulo="4. Compradores simulados" descripcion="Quince compradores inventados, cada uno con otro ingreso y otra duda, ven tu idea y dicen si comprarían y por qué. Sirve para descubrir objeciones y palabras; no predice ventas.">
         <div className="flex flex-wrap items-center gap-3">
+          <SelectorModelo tarea="lanzamiento" />
           <button className="boton boton-primario" disabled={ocupado !== null || sinIdea} onClick={() => void preguntarIa("panel")}>{ocupado === "panel" ? "Armando el panel…" : compradores.length ? "Armarlo otra vez" : "Armar el panel"}</button>
           {ocupado === "panel" && <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
           <label className="flex items-center gap-2 text-sm text-tenue">Para pasar, compra al menos

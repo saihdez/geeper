@@ -5,6 +5,7 @@
  * secciones y las recomendaciones del proyecto abierto). Entiende sin IA; la IA local sólo cuando la
  * persona pulsa «Preguntarle a la IA» (src/lib/chat-asistente.ts).
  */
+import { SelectorModelo } from "@/components/selector-modelo";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
@@ -373,6 +374,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
         {pensando && <p className="text-sm text-tenue" role="status">La IA de tu PC está pensando… (puede tardar hasta 1 minuto la primera vez)</p>}
         <div ref={final} />
       </div>
+      <SelectorModelo tarea="asistente" className="border-t border-borde px-3 pt-2" />
       <form className="flex gap-2 border-t border-borde p-3" onSubmit={(e) => { e.preventDefault(); void enviar(texto); }}>
         <label htmlFor={idTexto} className="sr-only">Escribe lo que quieres hacer</label>
         <input id={idTexto} ref={entrada} className="campo min-w-0 flex-1" value={texto} maxLength={500} autoComplete="off"

@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, faltanConGuardar, postJson, useGuardeAntes } from "./comun";
@@ -67,6 +68,7 @@ export function PanelTraducir({ proyectoId, idiomaActual, ocupado }: { proyectoI
       </AvisoTarjeta>
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-1">
+        <SelectorModelo tarea="traducir" />
         <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltaGuardar.length > 0}
           aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
           {enviando ? "Creando la versión…" : `Crear versión en ${elegido.nombre.split(" ")[0]!.toLowerCase()}`}

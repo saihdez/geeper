@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { irA, Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
@@ -698,6 +699,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
       {info && (
         <div className="space-y-2">
           <AvisoTarjeta g={guarde}>Hacer la escena usa la tarjeta de video. Si está ocupada, espera su turno sola.</AvisoTarjeta>
+          <SelectorModelo tarea="escenas" />
           <button type="button" className="boton boton-primario" disabled={!!falta || enviando || !guarde.guardado}
             aria-describedby={falta || !guarde.guardado ? guarde.idFalta : undefined} onClick={() => void crear()}>
             {enviando ? "Enviando…" : destino ? `Crear y poner en la escena ${destino.numero}` : e.salida === "imagen" ? "Crear mi imagen 3D" : "Crear mi escena 3D"}
