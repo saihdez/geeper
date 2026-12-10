@@ -15,6 +15,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { preguntarBasalt } from "./basalt-local";
+import { preguntarLmStudio } from "./lmstudio-local";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
@@ -40,7 +41,7 @@ export interface OpcionesLlama {
   timeout: number;
   signal?: AbortSignal;
   log?: (linea: string) => void;
-  /** Otro GGUF distinto del de siempre (lo elige la persona). */
+  /** Otro modelo distinto del de siempre (lo elige la persona): un GGUF, `lms:<clave>` o `basalt:qwen4`. */
   modelo?: string;
 }
 
@@ -52,8 +53,14 @@ export function llamaDisponible(): boolean {
   return existsSync(LLAMA_SERVER) && existsSync(LLAMA_MODELO);
 }
 
+/** Qwen4: el motor que más conviene es basalt, con LM Studio de respaldo. */
+export const MODELO_BASALT = "basalt:qwen4";
+const QWEN4_LMS = "qwen4-35b-a3b";
+
 /** Nombre corto del motor para registros e informes. */
 export function nombreMotorLlama(modelo = LLAMA_MODELO): string {
+  if (modelo === MODELO_BASALT) return "basalt (Qwen4)";
+  if (modelo.startsWith("lms:")) return `LM Studio (${modelo.slice(4)})`;
   return `llama.cpp (${path.basename(modelo, ".gguf")})`;
 }
 
@@ -101,6 +108,8 @@ const dormir = (ms: number, signal: AbortSignal) =>
  * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
  */
 export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
+  if (op.modelo === MODELO_BASALT) return (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? preguntarLmStudio(QWEN4_LMS, prompt, op);
+  if (op.modelo?.startsWith("lms:")) return preguntarLmStudio(op.modelo.slice(4), prompt, op);
   if (!llamaDisponible()) return null;
   // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
   if (!op.modelo) {

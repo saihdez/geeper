@@ -24,16 +24,23 @@ export interface OpcionesBasalt {
   timeout: number;
   signal?: AbortSignal;
   log?: (linea: string) => void;
+  /** La persona eligió este modelo: va a basalt aunque el pedido sea corto. */
+  elegido?: boolean;
+}
+
+/** ¿Está instalado el motor? */
+export function basaltInstalado(): boolean {
+  if (process.env.GEEPER_BASALT === "0") return false;
+  // En las pruebas nunca se abre el motor real (usaría la GPU).
+  if (process.env.VITEST && !process.env.GEEPER_BASALT_BIN) return false;
+  return existsSync(MOTOR()) && existsSync(CONFIG());
 }
 
 /** ¿Este pedido va a basalt? (sin mirar la memoria libre). */
 export function usarBasalt(prompt: string, timeout: number): boolean {
-  const modo = process.env.GEEPER_BASALT;
-  if (modo === "0" || timeout < TOPE_MINIMO_MS) return false;
-  // En las pruebas nunca se abre el motor real (usaría la GPU).
-  if (process.env.VITEST && !process.env.GEEPER_BASALT_BIN) return false;
-  if (modo !== "siempre" && prompt.length < LARGO_PARA_BASALT) return false;
-  return existsSync(MOTOR()) && existsSync(CONFIG());
+  if (timeout < TOPE_MINIMO_MS) return false;
+  if (process.env.GEEPER_BASALT !== "siempre" && prompt.length < LARGO_PARA_BASALT) return false;
+  return basaltInstalado();
 }
 
 /** Qwen4 pide ~23 GB de RAM y casi toda la tarjeta: si no hay, ni se intenta. */
@@ -71,7 +78,8 @@ async function cerrar(hijo: ChildProcess): Promise<void> {
 }
 
 export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promise<string | null> {
-  if (!usarBasalt(prompt, op.timeout)) return null;
+  const timeout = op.elegido ? Math.max(op.timeout, TOPE_MINIMO_MS) : op.timeout;
+  if (op.elegido ? !basaltInstalado() : !usarBasalt(prompt, timeout)) return null;
   const base = `http://127.0.0.1:${PUERTO()}`;
   if (await fetch(`${base}/v1/status`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false)) return null;
   const falta = await faltaMemoria();
@@ -79,7 +87,7 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
     op.log?.(`Sin basalt (${falta}); sigo con llama.cpp.`);
     return null;
   }
-  const limite = AbortSignal.timeout(op.timeout);
+  const limite = AbortSignal.timeout(timeout);
   const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
   const python = path.join(ESTUDIO, "venvs", "basalt", "bin", "python");
   const librerias = [path.join(ESTUDIO, "cuda", "13.0", "lib64"), "/usr/lib/wsl/lib", process.env.LD_LIBRARY_PATH].filter(Boolean).join(":");

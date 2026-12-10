@@ -4,7 +4,9 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { LLAMA_MODELO, LLAMA_SERVER } from "./llama-local";
+import { basaltInstalado } from "./basalt-local";
+import { LLAMA_MODELO, LLAMA_SERVER, MODELO_BASALT } from "./llama-local";
+import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
@@ -33,6 +35,26 @@ function ggufInstalados(): string[] {
   return readdirSync(dir).filter((f) => f.endsWith(".gguf") && !f.endsWith("-borrador.gguf")).sort();
 }
 
+/** «gemma-4-26b-a4b-it-uncensored-heretic» → «Gemma 4 26B · sin censura». */
+export function nombreLms(clave: string): string {
+  const base = clave
+    .replace(/^.*\//, "")
+    .replace(/-?(abliterated|uncensored|heretic)(-ud)?|-a\d+b|-it\b|-qat/gi, "")
+    .replace(/@.*$/, "")
+    .split("-")
+    .map((p) => (/^\d+(\.\d+)?[a-z]$/i.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1)))
+    .join(" ");
+  const variante = clave.includes("@") ? " (más fino, más lento)" : "";
+  return `${base}${/q4/i.test(clave) ? variante : ""}${/abliterated|uncensored|heretic/i.test(clave) ? " · sin censura" : ""}`;
+}
+
+/** Lo que LM Studio suma: sin el Qwen4 normal (va por basalt) ni lo que llama.cpp ya ofrece. */
+export function soloDeLms(modelos: ModeloLms[], gguf: string[], conBasalt: boolean): OpcionModelo[] {
+  return modelos
+    .filter((m) => !gguf.includes(m.archivo) && !(conBasalt && m.clave === "qwen4-35b-a3b"))
+    .map((m) => ({ id: `lms:${m.clave}`, nombre: `${nombreLms(m.clave)} (en esta PC, LM Studio)` }));
+}
+
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
   if (t.tipo === "claude") return CLAUDE;
@@ -41,7 +63,13 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
     t.nube && claveNvidia()
       ? (["pensar", "rapido"] as const).map((n) => ({ id: `nube:${n}`, nombre: `${MODELOS_NEMOTRON[n].nombre} (internet, gratis)` }))
       : [];
-  const gguf = ggufInstalados().map((f) => ({ id: `gguf:${f}`, nombre: `${f.replace(/\.gguf$/, "")} (en esta PC)` }));
+  const archivos = ggufInstalados();
+  const conBasalt = basaltInstalado();
+  const gguf = [
+    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, el más capaz)" }] : []),
+    ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${f.replace(/\.gguf$/, "")} (en esta PC)` })),
+    ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
+  ];
   if ("soloGguf" in t) return [AUTO, ...gguf];
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
   return [AUTO, ...nube, ...gguf, ...ollama];
@@ -71,7 +99,7 @@ export async function ggufElegido(tarea: TareaIa): Promise<string | undefined> {
 export interface Ruta {
   /** Preguntar primero a Nemotron; undefined = no salir de la PC. */
   nube?: NivelNube;
-  /** GGUF concreto para llama.cpp; null = no usar llama.cpp. */
+  /** Modelo concreto: ruta de un GGUF, `lms:<clave>` o `basalt:qwen4`; null = ir directo a Ollama. */
   gguf?: string | null;
   /** Modelo de Ollama. */
   ollama: string;
@@ -83,6 +111,7 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   const valor = resto.join(":");
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
+  if (elegido === MODELO_BASALT || (tipo === "lms" && /^[\w.@/][\w.@/-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };
   return { ...porDefecto };
 }
