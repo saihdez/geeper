@@ -135,6 +135,18 @@ function FilaVideo({ v, puesto, alCambiar }: { v: VideoV; puesto: number; alCamb
   );
 }
 
+/** La cifra en palabras y qué hacer con ella: repetir el mensaje del que mejor fue (sólo con datos suficientes). */
+export function LoQueFunciono({ videos }: { videos: Pick<VideoV, "titulo" | "pocosDatos" | "vistas">[] }) {
+  const mejor = videos[0];
+  if (!mejor || mejor.pocosDatos || mejor.vistas === null) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-borde p-3 text-sm">
+      <p className="min-w-0 flex-1">«{mejor.titulo}» es el que mejor funcionó aquí: repite ese mensaje en tu próximo video.</p>
+      <Link className="boton boton-primario" href={`/nuevo?tema=${encodeURIComponent(mejor.titulo)}`}>Repetir lo que funcionó</Link>
+    </div>
+  );
+}
+
 export function ComoLesFue() {
   const { datos, error, recargar } = useSondeo<DatosEstadisticas>("/api/estadisticas", 60_000);
   const [leyendo, setLeyendo] = useState(false);
@@ -160,7 +172,7 @@ export function ComoLesFue() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-xl font-semibold">Cómo les fue</h1>
+        <h1 className="text-xl font-semibold">Resultados</h1>
         <p className="text-sm text-tenue">
           Tus videos publicados, por red, del que más se vio por día al que menos. Así ves qué tipo de video sirve más y haces más de eso.
           Geeper lee los números solo cada 6 horas.
@@ -195,6 +207,7 @@ export function ComoLesFue() {
       {datos?.grupos.map((g) => (
         <section key={g.red} className="tarjeta p-4" aria-labelledby={`red-${g.red}`}>
           <h2 id={`red-${g.red}`} className="text-lg font-semibold">{g.nombre}</h2>
+          <LoQueFunciono videos={g.videos} />
           <ol className="mt-1">
             {g.videos.map((v, i) => <FilaVideo key={v.id} v={v} puesto={i + 1} alCambiar={() => void recargar()} />)}
           </ol>

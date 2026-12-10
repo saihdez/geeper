@@ -10,6 +10,8 @@ import { PERFILES, PRODUCTOS } from "@/lib/paquetes/catalogo";
 import { CLIENTES } from "@/lib/paquetes/clientes";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
 import { Aviso, postJson } from "../comun";
+import { usePerfil } from "../use-perfil";
+import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
 
 type Modo = "propia" | "cliente";
@@ -29,6 +31,15 @@ export function PlantillasCampana() {
   const [oferta, setOferta] = useState("");
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // «Tu negocio» llena el nombre y el enlace; si la persona ya escribió, no se pisa.
+  const { perfil } = usePerfil();
+  const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
+  if (perfil && !aplicadoPerfil) {
+    setAplicadoPerfil(true);
+    const v = valoresPara(perfil, "anuncios");
+    setNegocio((n) => n || v.marca);
+    if (/^https?:\/\//.test(v.destino)) setDestino(v.destino);
+  }
 
   const clientes = CLIENTES.filter((c) => c.producto === producto);
   const cliente = clientes.find((c) => c.id === clienteId) ?? clientes[0];

@@ -1,11 +1,13 @@
 "use client";
+import { useModoAvanzado } from "../use-modo";
+import { PASOS_CAMPANA, pasoDe, type Pestana } from "@/lib/anuncios/pasos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ESTADOS_CAMPANA, type DatosCampana } from "@/lib/anuncios/esquema";
 import type { Revision } from "@/lib/anuncios/revision";
 import type { Paso } from "@/lib/anuncios/siguiente";
-import { Aviso, pedir, postJson } from "../comun";
+import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "../comun";
 import { PestanaBrief } from "./brief";
 import { PestanaCalendario } from "./calendario";
 import { PestanaConceptos } from "./conceptos";
@@ -33,10 +35,11 @@ const NOMBRES_ESTADO: Record<(typeof ESTADOS_CAMPANA)[number], string> = {
   archivada: "Archivada",
 };
 
-type Pestana = "brief" | "antes" | "conceptos" | "calendario" | "revision" | "prueba" | "exportar";
 type Guardado = "guardado" | "pendiente" | "guardando" | "error";
 
 /** Lo que las pestañas necesitan para leer y cambiar la campaña. */
+export type { Pestana };
+
 export interface Ctx {
   id: string;
   datos: DatosCampana;
@@ -58,6 +61,7 @@ export function Campana({ id }: { id: string }) {
   /** Guardados que salieron bien: el aviso de la consola vuelve a mirar tras cada uno. */
   const [guardados, setGuardados] = useState(0);
   const router = useRouter();
+  const [avanzado] = useModoAvanzado();
 
   const datosRef = useRef<DatosCampana | null>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -189,6 +193,9 @@ export function Campana({ id }: { id: string }) {
     { id: "prueba", nombre: "Comparar" },
     { id: "exportar", nombre: "Lanzar" },
   ];
+  const pasoActual = pasoDe(pestana);
+  // En el modo simple sólo se ven las pestañas del paso en el que estás.
+  const aLaVista = avanzado ? PESTANAS : PESTANAS.filter((p) => pasoActual.pestanas.includes(p.id));
 
   async function duplicar() {
     await guardarAhora();
@@ -231,9 +238,29 @@ export function Campana({ id }: { id: string }) {
         </details>
       </div>
 
+      {!avanzado && (
+        <nav aria-label="Pasos de la campaña">
+          <ol className="grid gap-2 sm:grid-cols-4">
+            {PASOS_CAMPANA.map((p, i) => {
+              const actual = p.id === pasoActual.id;
+              const hecho = i < PASOS_CAMPANA.indexOf(pasoActual);
+              return (
+                <li key={p.id}>
+                  <button type="button" aria-current={actual ? "step" : undefined} onClick={() => setPestana(p.pestanas[0]!)}
+                    className={`flex w-full items-center gap-2 rounded-lg border border-borde px-3 py-2 text-left text-sm ${actual ? CLASE_PASO.actual : hecho ? CLASE_PASO.hecho : CLASE_PASO.pendiente}`}>
+                    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs ${actual ? CIRCULO_PASO.actual : hecho ? CIRCULO_PASO.hecho : CIRCULO_PASO.pendiente}`}>{hecho ? "✓" : i + 1}</span>
+                    {p.nombre}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde">
         <nav className="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label="Secciones de la campaña">
-          {PESTANAS.map((p) => (
+          {aLaVista.map((p) => (
             <button
               key={p.id}
               role="tab"

@@ -243,7 +243,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar }: {
       )}
       {!red.configurada && !bloqueada && (
         <Aviso tipo="info">
-          Falta la app de {red.nombre}: cárgala arriba, en «Apps de las redes» (o importa el archivo del equipo).
+          Falta preparar {red.nombre}: hazlo abajo, en «Ajustes de conexión» (o importa el archivo del equipo).
         </Aviso>
       )}
       {red.id === "youtube" && (
@@ -283,7 +283,7 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
       <header>
         <h1 className="text-xl font-semibold">Cuentas conectadas</h1>
         <p className="text-sm text-tenue">
-          Las cuentas se crean a mano en el navegador; aquí se conectan con el inicio de sesión oficial de cada red. Geeper nunca muestra ni guarda los tokens sin cifrar.
+          Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.
         </p>
       </header>
       {vuelta.ok && <Aviso tipo="ok">{n === 1 ? "Se conectó 1 cuenta." : `Se conectaron ${n} cuentas.`}</Aviso>}
@@ -295,11 +295,18 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
       {datos && (
         <>
           <AvisoPrivados alCambiar={() => void recargar()} />
-          <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />
-          <AppsRedes alCambiar={() => void recargar()} />
+          {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
+          {!datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
           {datos.redes.map((r) => (
             <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id)} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} />
           ))}
+          <details className="rounded-lg border border-borde p-3" open={!datos.redes.some((r) => r.configurada) || undefined}>
+            <summary className="cursor-pointer text-sm font-medium">Ajustes de conexión (datos de cada red y VPN)</summary>
+            <div className="mt-3 space-y-4">
+              <AppsRedes alCambiar={() => void recargar()} />
+              {datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
+            </div>
+          </details>
         </>
       )}
     </div>
