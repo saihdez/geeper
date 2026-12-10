@@ -758,7 +758,7 @@ Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron p
 esta PC, que se apaga con carga sostenida de GPU.
 
 - **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
-  programas, director 3D, ideas de anuncios y ganchos de otras cuentas (las traducciones, desde §40, no salen de la PC). «rapido» = Nemotron
+  programas, director 3D, ideas de anuncios y ganchos de otras cuentas (las traducciones, desde §49, no salen de la PC). «rapido» = Nemotron
   3.5 Lightning sin razonamiento para el chat, los ganchos, los títulos, el texto de publicación y las
   escenas 3D. Medido con un pedido corto: Lightning ~1 s, Ultra ~3 s.
 - **Lo privado no sale.** Lo que lleva datos de personas reales (tema y mensaje de las invitaciones) no
@@ -839,20 +839,6 @@ ven) y dice de qué trata, para quién es, qué pide y qué no se entiende. **No
 proyecto, perfil del negocio ni ficha del producto: con ese contexto dejaría de notar lo que falta. No pone
 nota ni cambia nada. «Automático» es la IA de la PC; Nemotron sólo si la persona lo elige (§38).
 
-## 40. Claude con la suscripción de la persona, y traducir sin salir de la PC
-
-Decisión del dueño (2026-12-10).
-
-- **Traducir en «Automático» es local.** Los subtítulos ya no pasan por Nemotron.
-- **Claude como opción para escribir**, sólo si la persona lo elige y sólo en tareas que admiten internet
-  (`src/lib/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
-  en él (`claude auth login`), sin herramientas ni su configuración, y sin claves de API (no hay cobro por
-  uso). Geeper no ofrece su propio inicio de sesión ni toca credenciales: Anthropic no permite a terceros
-  ofrecer el login de claude.ai ni intermediar sus credenciales
-  (code.claude.com/docs/en/legal-and-compliance). La excepción que permiten es que cada persona use Claude
-  Code sin modificar con su propia suscripción; si Geeper se distribuye a más gente, conviene confirmarlo
-  con Anthropic.
-
 ## 44. De hacer el video a conseguir resultados: sin envíos ni búsqueda de clientes (2026-12-10)
 
 - **Geeper no envía correos ni guarda contactos.** «Avisa a tus clientes» sólo escribe mensajes para copiar.
@@ -887,3 +873,54 @@ se ve sobre fondos claros.
 Seis planos (`planos` en `geeper.json`) que se dibujan en HTML/GSAP a pantalla completa, bajo la marca y los
 subtítulos: la voz sigue. No se prerrenderizan, así que «En vivo» es lo que sale. Sólo se ve lo que la
 persona escribió; los ejemplos viven en la pantalla de elegir, marcados. Las cifras de «Barras» son suyas.
+
+## 48. Escenas 3D «Juego antiguo» y videos que explican (2026-12-10, `PLAN-3D-ESTILOS.md`)
+
+**E1, aspecto.** `acabado: "retro"` es distinto de `estilo` (el material) y se aplica *después* de armar la
+plantilla (`py/blender/retro.py`), así ninguna plantilla tiene su versión aparte: caras planas, texturas de
+64 px sin suavizar, el 25 % de la resolución y un temblor con Geometry Nodes que ajusta los vértices a una
+rejilla del mundo (se queda en el `.blend`). Los 48 colores con tramado y la ampliación sin suavizar los
+pone ffmpeg, así el video final mide lo mismo que siempre; con `-tune animation` y CRF 18 el tramado
+sobrevive a H.264. Con fondo transparente sólo se amplía. Las letras tienen un mínimo de 14 px del cuadro
+chico, y en las barras los nombres largos se abrevian a 3 letras. Con `normal`, ffmpeg recibe exactamente
+los mismos argumentos que antes.
+
+**E2, mapache y patio.** «Mapache» es un personaje propio hecho con código (no se usa three.js ni el de la
+captura): pelo del color del personaje, traje del color de detalle, y las mismas partes que mueve `animar`.
+`escenario: "patio"` (por defecto `liso`) pone pasto, cerca y cielo; sólo con el personaje y fondo «Color».
+
+**E3, explicar por puntos.** `puntos` (hasta 6) sale en un cartel y se resalta el que se dice
+(`src/lib/escenas3d-frases.ts`). Con Kokoro se sintetiza frase por frase y se unen con 0,25 s, así los
+tiempos son exactos; en una grabación, las frases son los tramos entre silencios de la boca. Cada punto
+empieza en la primera frase libre que comparte una palabra con él (un saludo no corre todo); si ninguna, en
+orden. Hay una pose por frase sin repetir la anterior. Sin `puntos`, el personaje se anima como antes.
+
+**E4, «Por dentro».** De 2 a 5 capas escritas por la persona (`py/blender/capas3d.py`); la interfaz dice que es
+un esquema, nada se inventa. Dos formas: discos que se separan, o un objeto de Sculta cortado por la mitad.
+En el objeto se pinta **toda** la mitad de atrás por bandas y no sólo la cara del corte: casi todos son
+huecos (taza, trofeo) y la cara de corte es un filo.
+
+**E5, ambiente.** `ambiente` (atardecer, noche, niebla, lluvia) sólo en título, personaje, producto y objeto
+(`py/blender/ambiente.py`); el resplandor y la viñeta, con ffmpeg y nunca sobre fondo transparente. La niebla
+son planos translúcidos: el volumen doblaba el tiempo por cuadro (0,77 s → 1,59 s). Con niebla se ocultan los
+planos que sólo atrapan la sombra, que cortaban la bruma con una línea recta. La lluvia da vueltas enteras en
+la duración (bucle sin salto) con claves lineales: `clave(..., "CONSTANT")` no respeta la interpolación.
+
+**Tiempos medidos en CPU** (32 hilos, producto de 3 s, calidad Rápida a 16 muestras; la tarjeta no se probó).
+Normal a 1080×1920: unos 8,4 s por cuadro (~12 min). «Juego antiguo»: 75 s en total, unas 10 veces menos.
+Ambientes, comparados entre sí al 25 %: estudio 48 s, atardecer 47 s, noche 56 s, lluvia 54 s, niebla 76 s;
+por eso `minutosEstimados` multiplica la niebla por 1,6.
+
+## 49. Claude con la suscripción de la persona, y traducir sin salir de la PC
+
+Decisión del dueño (2026-12-10).
+
+- **Traducir en «Automático» es local.** Los subtítulos ya no pasan por Nemotron.
+- **Claude como opción para escribir**, sólo si la persona lo elige y sólo en tareas que admiten internet
+  (`src/lib/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
+  en él (`claude auth login`), sin herramientas ni su configuración, y sin claves de API (no hay cobro por
+  uso). Geeper no ofrece su propio inicio de sesión ni toca credenciales: Anthropic no permite a terceros
+  ofrecer el login de claude.ai ni intermediar sus credenciales
+  (code.claude.com/docs/en/legal-and-compliance). La excepción que permiten es que cada persona use Claude
+  Code sin modificar con su propia suscripción; si Geeper se distribuye a más gente, conviene confirmarlo
+  con Anthropic.

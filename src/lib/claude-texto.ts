@@ -1,7 +1,7 @@
 /**
  * Escribir con la suscripción de Claude de la persona, a través del Claude Code oficial que ella tiene
  * instalado y con la sesión iniciada. Geeper no pide, lee ni guarda credenciales de Claude: Anthropic no
- * permite que otra app ofrezca el inicio de sesión de claude.ai (DECISIONES §40). Sólo se usa si la persona
+ * permite que otra app ofrezca el inicio de sesión de claude.ai (DECISIONES §49). Sólo se usa si la persona
  * lo elige en el selector. `GEEPER_CLAUDE=0` lo apaga.
  */
 import { execFile } from "node:child_process";

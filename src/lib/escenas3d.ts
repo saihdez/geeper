@@ -19,10 +19,11 @@ import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-c
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
-  COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
-  OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
+  ACABADOS_3D, AMBIENTES_3D, COLORES_LOGO, CON_AMBIENTE_3D, CORTES_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_CAPAS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
+  FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
+import { frasesConPuntos, frasesPorSilencios, PAUSA_FRASE, partirFrases, tiemposDeFrases, type Frase3d } from "./escenas3d-frases";
 import { tomarGpu } from "./gpu";
 import { formasDeBoca, type FormaBoca } from "./rhubarb";
 import { armarObjeto, LICENCIA_SCULTA } from "./sculta";
@@ -45,6 +46,8 @@ export const Pedido3d = z.object({
   texto: z.string().max(80).default(""),
   colores: z.object({ fondo: Hex, fondo2: Hex.nullable().default(null), principal: Hex, acento: Hex }),
   estilo: z.enum(ids(ESTILOS_3D)).default("brillante"),
+  /** «Juego antiguo»: se dibuja chico y se amplía con pocos colores. */
+  acabado: z.enum(ids(ACABADOS_3D)).default("normal"),
   movimiento: z.enum(ids(MOVIMIENTOS_3D)).default("entra"),
   estilo_fondo: z.enum(ids(FONDOS_3D)).default("burbujas"),
   colores_logo: z.enum(ids(COLORES_LOGO)).default("originales"),
@@ -77,6 +80,15 @@ export const Pedido3d = z.object({
   dialogo: z.string().max(MAX_DIALOGO).default(""),
   voz: z.string().regex(/^[a-z]{2}_[a-z]+$/).default("ef_dora"),
   archivo_voz: z.string().regex(/^[\w.-]+$/).nullable().default(null),
+  /** Dónde está el personaje (el patio sólo con fondo de color). */
+  escenario: z.enum(ids(ESCENARIOS_3D)).default("liso"),
+  /** Cielo y luz de otra hora, niebla o lluvia (con «ninguno», la escena de siempre). */
+  ambiente: z.enum(ids(AMBIENTES_3D)).default("ninguno"),
+  /** El personaje explica por puntos: salen en un cartel y se resalta el que está diciendo. */
+  puntos: z.array(z.string().max(40)).max(MAX_PUNTOS_3D).default([]),
+  /** «Por dentro»: las capas, de arriba hacia abajo, y cómo se muestran (con `objeto`, cuál se corta). */
+  capas: z.array(z.object({ nombre: z.string().max(24), color: Hex })).max(MAX_CAPAS_3D).default([]),
+  corte: z.enum(ids(CORTES_3D)).default("bloque"),
   /** «Un objeto en 3D»: cuál (lo arma Sculta, objetos3d.ts). */
   objeto: z.enum(ids(OBJETOS_3D)).default("taza"),
 });
@@ -153,6 +165,7 @@ export function faltaEnPedido(p: Pedido3d): string | null {
     if (p.tipo_datos === "pastel" && p.datos.some((d) => d.valor < 0)) return "En el anillo los números no pueden ser negativos.";
     if (p.tipo_datos === "barras" && p.datos.every((d) => d.valor <= 0)) return "Para las barras hace falta al menos un número mayor que cero.";
   }
+  if (info.obligatorios.includes("capas") && p.capas.filter((c) => c.nombre.trim()).length < 2) return "Escribe al menos dos capas.";
   if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
   if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
   if (p.fondo_salida === "foto" && !p.archivo_fondo && !p.foto_lugar) return "Sube la foto de fondo o elige una de un lugar real (o elige otro fondo).";
@@ -283,13 +296,15 @@ export function creditoPh(p: Pedido3d): string | null {
 }
 
 /** El JSON que lee py/blender/escena3d.py (función pura). */
-export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number }; ph?: RecursosPh3d; modelo?: string }) {
+export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number; frases?: Frase3d[] }; ph?: RecursosPh3d; modelo?: string }) {
   const entrada = p.archivo ? path.join(op.dir, "entradas", p.archivo) : null;
   return {
     plantilla: p.plantilla,
     texto: p.texto,
     colores: p.colores,
     estilo: p.estilo,
+    acabado: p.acabado,
+    ambiente: ambienteDe(p),
     movimiento: p.movimiento,
     estilo_fondo: p.estilo_fondo,
     colores_logo: p.colores_logo,
@@ -309,6 +324,11 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     superficie: p.plantilla === "producto" ? (op.ph?.superficie ?? null) : null,
     adornos: p.plantilla === "producto" ? (op.ph?.adornos ?? []) : [],
     personaje: p.personaje,
+    escenario: p.plantilla === "personaje" && p.fondo_salida === "color" ? p.escenario : "liso",
+    puntos: p.plantilla === "personaje" ? p.puntos.map((x) => x.trim()).filter(Boolean) : [],
+    frases: op.voz?.frases ?? [],
+    capas: p.plantilla === "capas" ? p.capas.filter((c) => c.nombre.trim()).map((c) => ({ nombre: c.nombre.trim(), color: c.color })) : [],
+    corte: p.corte,
     // «Un objeto en 3D»: el GLB que armó Sculta.
     objeto: p.objeto,
     modelo: op.modelo ?? null,
@@ -375,7 +395,7 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
     }
     const voz = c.pedido.plantilla === "personaje" ? await prepararVoz3d(c.pedido, dir, { log: ctx.log, signal: ctx.signal, avanzar }) : undefined;
     let modelo: string | undefined;
-    if (c.pedido.plantilla === "objeto") {
+    if (c.pedido.plantilla === "objeto" || (c.pedido.plantilla === "capas" && c.pedido.corte === "objeto")) {
       // En el procesador y en menos de un segundo: no espera la tarjeta.
       avanzar("Armando la forma del objeto", 0.01);
       modelo = await armarObjeto(c.pedido.objeto, c.pedido.colores, path.join(dir, "entradas"), { log: ctx.log, signal: ctx.signal });
@@ -444,15 +464,19 @@ function vozOriginal(p: Pedido3d, dir: string): string | undefined {
   return existsSync(ruta) ? ruta : undefined;
 }
 
-async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; signal?: AbortSignal; avanzar: (etapa: string, avance: number) => void }): Promise<{ wav: string; original: string; boca: FormaBoca[]; segundos: number }> {
+async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; signal?: AbortSignal; avanzar: (etapa: string, avance: number) => void }): Promise<{ wav: string; original: string; boca: FormaBoca[]; segundos: number; frases: Frase3d[] }> {
   const entradas = path.join(dir, "entradas");
   await fs.mkdir(entradas, { recursive: true });
+  const puntos = p.puntos.map((x) => x.trim()).filter(Boolean);
+  const textos = puntos.length && !p.archivo_voz ? partirFrases(p.dialogo) : [];
+  let tiempos: { inicio: number; fin: number }[] | null = null;
   let origen: string;
   if (p.archivo_voz) origen = path.join(entradas, p.archivo_voz);
   else {
     ctx.avanzar("Poniéndole voz al personaje", 0.01);
     origen = path.join(entradas, "voz-kokoro.wav");
-    await sintetizar(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
+    if (textos.length > 1) tiempos = await vozPorFrases(textos, p.voz, origen, ctx);
+    else await sintetizar(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
   }
   const wav = path.join(dir, "voz.wav");
   await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-i", origen, "-t", String(MAX_SEGUNDOS_PERSONAJE), "-ac", "1", "-ar", "16000", wav], { log: ctx.log, signal: ctx.signal, timeout: 120_000 });
@@ -460,19 +484,77 @@ async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; sig
   if (!(segundos > 0.2)) throw new Error("La voz salió vacía: revisa la grabación o el texto.");
   ctx.avanzar("Leyendo la voz para mover la boca", 0.02);
   const boca = await formasDeBoca(wav, path.join(dir, "boca.json"), ctx.log, ctx.signal);
-  return { wav, original: origen, boca, segundos };
+  const frases = puntos.length ? frasesConPuntos(puntos, tiempos ?? frasesPorSilencios(boca, segundos), tiempos ? textos : null) : [];
+  return { wav, original: origen, boca, segundos, frases };
+}
+
+/** Cada frase por separado con Kokoro y todas unidas con una pausa: así se sabe cuándo empieza cada una. */
+async function vozPorFrases(textos: string[], voz: string, salida: string, ctx: { log: Registro; signal?: AbortSignal }) {
+  const partes: string[] = [];
+  const duraciones: number[] = [];
+  for (const [i, t] of textos.entries()) {
+    const parte = salida.replace(/\.wav$/, `-${i}.wav`);
+    await sintetizar(t, voz, 1, parte, ctx.log);
+    partes.push(parte);
+    duraciones.push((await probar(parte)).duracion);
+  }
+  const filtro = `${partes.map((_, i) => `[${i}:a]apad=pad_dur=${PAUSA_FRASE}[a${i}]`).join(";")};${partes.map((_, i) => `[a${i}]`).join("")}concat=n=${partes.length}:v=0:a=1[a]`;
+  await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...partes.flatMap((x) => ["-i", x]), "-filter_complex", filtro, "-map", "[a]", salida], { log: ctx.log, signal: ctx.signal, timeout: 120_000 });
+  await Promise.all(partes.map((x) => fs.rm(x, { force: true })));
+  return tiemposDeFrases(duraciones);
+}
+
+/** El ambiente que de verdad se usa: sólo en las plantillas que lo ofrecen (función pura). */
+export function ambienteDe(p: Pedido3d): Pedido3d["ambiente"] {
+  return CON_AMBIENTE_3D.includes(p.plantilla) ? p.ambiente : "ninguno";
+}
+
+/**
+ * El resplandor y la viñeta del ambiente (función pura; "" si no lleva). Con fondo transparente no: taparían
+ * lo que va debajo.
+ */
+export function filtroAmbiente(p: Pedido3d): string {
+  const a = ambienteDe(p);
+  if (p.fondo_salida === "transparente" || a === "ninguno") return "";
+  const brillo = { atardecer: 0.28, noche: 0.4, niebla: 0.2, lluvia: 0 }[a];
+  const vineta = a === "niebla" ? "" : "vignette=angle=PI/5";
+  const resplandor = brillo ? `split[x][y];[y]gblur=sigma=22[g];[x][g]blend=all_mode=screen:all_opacity=${brillo}` : "";
+  return ["format=gbrp", resplandor, vineta].filter(Boolean).join(",");
+}
+
+/** El tamaño final al que se amplía una escena de «Juego antiguo», que se dibuja a un cuarto. */
+export interface Ampliar3d {
+  ancho: number;
+  alto: number;
+  /** Pocos colores con tramado (no con fondo transparente: ahí sólo se amplía). */
+  tramar: boolean;
+}
+
+/** El paso que convierte el cuadro chico en el final (función pura): pocos colores y píxeles enteros. */
+export function filtroRetro(a: Ampliar3d): string {
+  const ampliar = `scale=${a.ancho}:${a.alto}:flags=neighbor`;
+  return a.tramar ? `split[p][q];[p]palettegen=max_colors=48[pal];[q][pal]paletteuse=dither=bayer:bayer_scale=3,${ampliar}` : ampliar;
+}
+
+/** Cómo se amplía lo de este pedido, o null si no hace falta (función pura). */
+export function ampliarDe(p: Pedido3d): Ampliar3d | null {
+  if (p.acabado !== "retro") return null;
+  const { ancho, alto } = FORMATOS_PX_3D[p.formato];
+  return { ancho, alto, tramar: p.fondo_salida !== "transparente" };
 }
 
 /**
  * Argumentos de ffmpeg para el MP4 (función pura): los cuadros, aplanados sobre `fondo` si traen alfa, y la
- * voz si hay (el personaje).
+ * voz si hay (el personaje). Con `retro`, se amplían con pocos colores.
  */
-export function argsVideo3d(entrada: string[], fondo: string | null, audio: string | null, salida: string): string[] {
-  const v = fondo
-    ? ["-filter_complex", `[0:v]format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto,format=yuv420p[v]`, "-map", "[v]"]
+export function argsVideo3d(entrada: string[], fondo: string | null, audio: string | null, salida: string, retro: Ampliar3d | null = null, efectos = ""): string[] {
+  const apoyar = fondo ? `format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto` : "";
+  const filtro = [apoyar, efectos, retro ? filtroRetro(retro) : ""].filter(Boolean).join(",");
+  const v = filtro
+    ? ["-filter_complex", `[0:v]${filtro},format=yuv420p[v]`, "-map", "[v]"]
     : ["-map", "0:v", "-pix_fmt", "yuv420p"];
   const a = audio ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k"] : [];
-  return [...entrada, ...(audio ? ["-i", audio] : []), ...v, ...a, "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", salida];
+  return [...entrada, ...(audio ? ["-i", audio] : []), ...v, ...a, "-c:v", "libx264", "-crf", "18", "-preset", "medium", ...(retro ? ["-tune", "animation"] : []), "-movflags", "+faststart", salida];
 }
 
 /**
@@ -482,27 +564,36 @@ export function argsVideo3d(entrada: string[], fondo: string | null, audio: stri
 export async function guardarSalidas3d(p: Pedido3d, dir: string, cuadros: string, pngs: string[], ctx: { log: Registro; signal?: AbortSignal; avanzar?: (etapa: string, avance: number) => void; audio?: string }) {
   const ff = (args: string[], timeout = 30 * 60_000) => correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...args], { log: ctx.log, signal: ctx.signal, timeout });
   const alfa = p.fondo_salida === "transparente";
+  const retro = ampliarDe(p);
+  const efectos = filtroAmbiente(p);
   // Con alfa, se apoya sobre el color de fondo para lo que no puede llevar transparencia (MP4, JPG).
-  const aplanar = alfa ? ["-filter_complex", `[0:v]format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${p.colores.fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto,format=yuv420p`] : [];
+  const apoyar = `format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${p.colores.fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto`;
+  const filtro = (...partes: (string | false)[]) => {
+    const f = partes.filter(Boolean).join(",");
+    return f ? ["-filter_complex", `[0:v]${f}`] : [];
+  };
+  const fija = filtro(alfa && apoyar, efectos, !!retro && filtroRetro(retro), (alfa || !!efectos) && "format=yuv420p");
   if (p.salida === "imagen") {
     ctx.avanzar?.("Guardando la imagen", 0.95);
-    await fs.copyFile(path.join(cuadros, pngs[0]!), path.join(dir, "imagen.png"));
-    await ff(["-i", path.join(cuadros, pngs[0]!), ...(alfa ? aplanar : []), "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
+    const imagen = path.join(dir, "imagen.png");
+    if (retro || efectos) await ff(["-i", path.join(cuadros, pngs[0]!), ...filtro(efectos, !!retro && filtroRetro(retro), "format=rgb24"), "-frames:v", "1", imagen], 60_000);
+    else await fs.copyFile(path.join(cuadros, pngs[0]!), imagen);
+    await ff(["-i", path.join(cuadros, pngs[0]!), ...fija, "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
     return;
   }
   ctx.avanzar?.("Guardando el video", 0.93);
   const entrada = ["-framerate", "30", "-start_number", String(Number(pngs[0]!.slice(2, -4))), "-i", path.join(cuadros, "c_%04d.png")];
   const video = path.join(dir, "video.mp4");
-  await ff(argsVideo3d(entrada, alfa ? p.colores.fondo : null, ctx.audio ?? null, `${video}.tmp.mp4`));
+  await ff(argsVideo3d(entrada, alfa ? p.colores.fondo : null, ctx.audio ?? null, `${video}.tmp.mp4`, retro, efectos));
   await fs.rename(`${video}.tmp.mp4`, video);
   if (alfa) {
     ctx.avanzar?.("Guardando el video transparente", 0.96);
     const webm = path.join(dir, "video-transparente.webm");
-    await ff([...entrada, "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "30", "-row-mt", "1", "-auto-alt-ref", "0", `${webm}.tmp.webm`]);
+    await ff([...entrada, ...(retro ? ["-vf", filtroRetro(retro)] : []), "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "30", "-row-mt", "1", "-auto-alt-ref", "0", `${webm}.tmp.webm`]);
     await fs.rename(`${webm}.tmp.webm`, webm);
   }
   const medio = pngs[Math.floor(pngs.length * 0.6)]!;
-  await ff(["-i", path.join(cuadros, medio), ...(alfa ? aplanar : []), "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
+  await ff(["-i", path.join(cuadros, medio), ...fija, "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
 }
 
 /** Pone el video de una escena 3D como el visual de una escena de un proyecto. Devuelve la versión nueva. */
@@ -614,7 +705,7 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const tiene = (...ps: string[]) => ps.some((p) => new RegExp(`\\b${p}`).test(d));
   const cifras = cifrasDe(descripcion.replace(/[«"“][^»"”]*[»"”]/g, " "));
   const objeto = objetoNombrado(d);
-  const plantilla: Plantilla3d = tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
+  const plantilla: Plantilla3d = tiene("por dentro", "capas") ? "capas" : tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
     ? "datos"
     : tiene("logo", "marca", "isotipo")
     ? "logo"

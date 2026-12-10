@@ -11,9 +11,9 @@ import { ElegirLugar } from "./elegir-lugar";
 import { ADORNOS_3D, miniaturaCuadrada, SUPERFICIES_3D, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
 import { Escuchar } from "./elegir-voz";
 import {
-  CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
+  ACABADOS_3D, AMBIENTES_3D, CALIDADES_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, CORTES_3D, MAX_CAPAS_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
-  type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
+  type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
 
@@ -160,6 +160,8 @@ interface Estado3d {
   texto: string;
   estilo: (typeof ESTILOS_3D)[number]["id"];
   movimiento: (typeof MOVIMIENTOS_3D)[number]["id"];
+  acabado: Acabado3d;
+  ambiente: Ambiente3d;
   estilo_fondo: (typeof FONDOS_3D)[number]["id"];
   colores_logo: (typeof COLORES_LOGO)[number]["id"];
   paleta: string | null;
@@ -182,11 +184,17 @@ interface Estado3d {
   superficie: Superficie3d;
   adornos: Adornos3d;
   personaje: Personaje3d;
+  escenario: Escenario3d;
+  /** Puntos del cartel; vacío si no explica por puntos. */
+  puntos: string[];
   dialogo: string;
   voz: string;
   /** El personaje dice un texto (con una voz de Geeper) o una grabación que sube la persona. */
   modoVoz: "escribir" | "subir";
   objeto: Objeto3d;
+  /** «Por dentro»: capas de arriba hacia abajo. */
+  capas: { nombre: string; color: string }[];
+  corte: Corte3d;
 }
 
 /** Segundos que tarda en decirse un texto (unas 14 letras por segundo). */
@@ -204,7 +212,7 @@ export function numeroEscrito(t: string): number | null {
 const UNIDADES = [{ id: "", titulo: "Ninguna" }, { id: "%", titulo: "%" }, { id: "$", titulo: "$" }, { id: "kg", titulo: "kg" }] as const;
 
 const inicial = (destino?: Destino3d): Estado3d => ({
-  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", estilo_fondo: "burbujas", colores_logo: "originales",
+  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
   paleta: PALETAS_3D[0]!.id, colores: { ...PALETAS_3D[0]!.colores },
   formato: destino?.formato ?? "9:16",
   duracion: Math.min(DURACION_3D.max, Math.max(DURACION_3D.min, Math.round(destino?.duracion ?? DURACION_3D.porDefecto))),
@@ -220,10 +228,14 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   superficie: "color",
   adornos: "ninguno",
   personaje: "bolita",
+  escenario: "liso",
+  puntos: [],
   dialogo: "",
   voz: "ef_dora",
   modoVoz: "escribir",
   objeto: "taza",
+  capas: COLORES_CAPAS_3D.slice(0, 3).map((color) => ({ nombre: "", color })),
+  corte: "bloque",
 });
 
 /** Si el texto se usa: en «Un objeto en 3D», sólo los objetos que tienen dónde escribir. */
@@ -285,7 +297,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
+      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
       const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
       aplicar({ ...s, datos, paleta: null });
     } catch (e) {
@@ -319,7 +331,7 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
     <div className="space-y-4">
       <div className="space-y-1">
         <p className="text-sm">¿Quién habla?</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {PERSONAJES_3D.map((x) => (
             <button key={x.id} type="button" aria-pressed={e.personaje === x.id} onClick={() => poner({ personaje: x.id })}
               className={`flex items-center gap-3 overflow-hidden rounded-xl border p-2 text-left ${e.personaje === x.id ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
@@ -332,6 +344,11 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
             </button>
           ))}
         </div>
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm">¿Dónde está?</p>
+        <Opciones valor={e.escenario} opciones={ESCENARIOS_3D} cambiar={(v) => poner({ escenario: v })} columnas={2} />
+        {e.escenario === "patio" && e.fondo_salida !== "color" && <p className="text-xs text-tenue">El patio sale sólo con el fondo «Color».</p>}
       </div>
       <div className="space-y-2">
         <p className="text-sm">¿Qué dice?</p>
@@ -372,6 +389,50 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
           </div>
         )}
       </div>
+      <div className="space-y-2">
+        <p className="text-sm">¿Explica por puntos? (opcional)</p>
+        {e.puntos.length > 0 && (
+          <ol className="space-y-2">
+            {e.puntos.map((t, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className="w-4 text-xs text-tenue" aria-hidden>{i + 1}.</span>
+                <input className="campo min-w-0 flex-1" maxLength={40} value={t} aria-label={`Punto ${i + 1}`} placeholder="Ej.: Haz una lista"
+                  onChange={(ev) => poner({ puntos: e.puntos.map((x, j) => (j === i ? ev.target.value : x)) })} />
+                <button type="button" className="boton text-xs" aria-label={`Quitar el punto ${i + 1}`} onClick={() => poner({ puntos: e.puntos.filter((_, j) => j !== i) })}>Quitar</button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {e.puntos.length < MAX_PUNTOS_3D && <button type="button" className="boton text-xs" onClick={() => poner({ puntos: [...e.puntos, ""] })}>Agregar un punto</button>}
+        <p className="text-xs text-tenue">
+          Salen en un cartel y se resalta el que está diciendo. {e.modoVoz === "escribir" ? "Arriba, escribe una frase para cada punto, en el mismo orden." : "En tu grabación, haz una pausa corta antes de cada punto."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** «Por dentro»: las capas con su color, y si se ven separadas o dentro de un objeto cortado. */
+function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void }) {
+  const cambiar = (i: number, x: Partial<Estado3d["capas"][number]>) => poner({ capas: e.capas.map((c, j) => (j === i ? { ...c, ...x } : c)) });
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <p className="text-sm">Las capas, de arriba hacia abajo</p>
+        <ol className="space-y-2">
+          {e.capas.map((c, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <input type="color" className="h-9 w-10 shrink-0 cursor-pointer rounded border border-borde bg-transparent" value={c.color} aria-label={`Color de la capa ${i + 1}`} onChange={(ev) => cambiar(i, { color: ev.target.value })} />
+              <input className="campo min-w-0 flex-1" maxLength={24} value={c.nombre} aria-label={`Nombre de la capa ${i + 1}`} placeholder={["Ej.: Pan", "Ej.: Queso", "Ej.: Carne", "Ej.: Lechuga", "Ej.: Pan de abajo"][i]} onChange={(ev) => cambiar(i, { nombre: ev.target.value })} />
+              {e.capas.length > 2 && <button type="button" className="boton text-xs" aria-label={`Quitar la capa ${i + 1}`} onClick={() => poner({ capas: e.capas.filter((_, j) => j !== i) })}>Quitar</button>}
+            </li>
+          ))}
+        </ol>
+        {e.capas.length < MAX_CAPAS_3D && <button type="button" className="boton text-xs" onClick={() => poner({ capas: [...e.capas, { nombre: "", color: COLORES_CAPAS_3D[e.capas.length]! }] })}>Agregar una capa</button>}
+        <p className="text-xs text-tenue">Es un esquema para explicar, no una imagen del producto real.</p>
+      </div>
+      <Opciones valor={e.corte} opciones={CORTES_3D} cambiar={(v) => poner({ corte: v })} columnas={2} />
+      {e.corte === "objeto" && <ElegirObjeto e={e} poner={poner} />}
     </div>
   );
 }
@@ -404,6 +465,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
   const guarde = useGuardeAntes();
   const { datos } = useEscenas3d(30_000);
   const info = e.plantilla ? INFO_PLANTILLAS[e.plantilla] : null;
+  const ambiente = info && CON_AMBIENTE_3D.includes(info.id) ? e.ambiente : "ninguno";
   const poner = (x: Partial<Estado3d>) => setE((v) => ({ ...v, ...x }));
 
   function elegirArchivo(f: File | null) {
@@ -442,10 +504,11 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     if (e.fondo_salida === "foto" && e.modoFoto === "subir" && !fondoSubido) return "Sube la foto de fondo (o elige otro fondo).";
     if (e.fondo_salida === "foto" && e.modoFoto === "lugar" && !e.foto_lugar) return "Elige la foto del lugar (o elige otro fondo).";
     if (e.fondo_salida === "lugar" && !e.lugar) return "Elige el lugar (o elige otro fondo).";
+    if (info.obligatorios.includes("capas") && e.capas.filter((c) => c.nombre.trim()).length < 2) return "Escribe al menos dos capas.";
     if (e.plantilla === "personaje" && e.modoVoz === "escribir" && !e.dialogo.trim()) return "Escribe lo que dice el personaje.";
     if (e.plantilla === "personaje" && e.modoVoz === "subir" && !vozSubida) return "Sube tu grabación.";
     return null;
-  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.modoFoto, e.foto_lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, cifras, filaMala]);
+  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.modoFoto, e.foto_lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, e.capas, cifras, filaMala]);
 
   async function crear() {
     if (!e.plantilla) return;
@@ -462,6 +525,8 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
         salida: e.plantilla === "personaje" ? "video" : e.salida,
         lugar: e.fondo_salida === "lugar" ? e.lugar : null,
         foto_lugar: e.fondo_salida === "foto" && modoFoto === "lugar" ? e.foto_lugar : null,
+        puntos: e.plantilla === "personaje" ? e.puntos.map((x) => x.trim()).filter(Boolean) : [],
+        capas: e.plantilla === "capas" ? e.capas.filter((c) => c.nombre.trim()) : [],
         superficie: info!.campos.includes("superficie") ? e.superficie : "color",
         adornos: info!.campos.includes("adornos") ? e.adornos : "ninguno",
       }));
@@ -556,6 +621,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
             </label>
           )}
           {info.campos.includes("personaje") && <EditarPersonaje e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />}
+          {info.campos.includes("capas") && <EditarCapas e={e} poner={poner} />}
           {info.campos.includes("datos") && (
             <div className="space-y-3">
               <div className="space-y-1"><p className="text-sm">¿Qué tipo de gráfico?</p><Opciones valor={e.tipo_datos} opciones={TIPOS_DATOS_3D} cambiar={(v) => poner({ tipo_datos: v })} /></div>
@@ -592,6 +658,12 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
                   <input className="campo w-32 text-xs" maxLength={12} value={UNIDADES.some((u) => u.id === e.unidad) ? "" : e.unidad} onChange={(ev) => poner({ unidad: ev.target.value })} placeholder="Otra (ej.: litros)" aria-label="Otra unidad" />
                 </div>
               </div>
+            </div>
+          )}
+          {CON_AMBIENTE_3D.includes(info.id) && (
+            <div className="space-y-1">
+              <p className="text-sm">Ambiente</p>
+              <Opciones valor={e.ambiente} opciones={AMBIENTES_3D} cambiar={(v) => poner({ ambiente: v })} />
             </div>
           )}
           {info.campos.includes("movimiento") && (<div className="space-y-1"><p className="text-sm">¿Cómo se mueve?</p><Opciones valor={e.movimiento} opciones={MOVIMIENTOS_3D} cambiar={(v) => poner({ movimiento: v })} /></div>)}
@@ -690,9 +762,13 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
               <input type="range" className="w-full max-w-sm" min={DURACION_3D.min} max={DURACION_3D.max} step={1} value={e.duracion} onChange={(ev) => poner({ duracion: Number(ev.target.value) })} />
             </label>
           )}
+          <div className="space-y-1">
+            <p className="text-sm">Aspecto</p>
+            <Muestras valor={e.acabado} ancho="lg:grid-cols-5" cambiar={(v) => poner({ acabado: v })} opciones={ACABADOS_3D.map((a) => ({ ...a, miniatura: `/api/escenas-3d/previa/aspecto-${a.id}` }))} />
+          </div>
           <Opciones valor={e.calidad} cambiar={(v) => poner({ calidad: v })} opciones={CALIDADES_3D.map((c) => ({
             ...c,
-            texto: `${c.texto} Unos ${e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1) : minutosEstimados(c.id, e.duracion, true, e.salida)} min.`,
+            texto: `${c.texto} Unos ${e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1, true, "video", ambiente) : minutosEstimados(c.id, e.duracion, true, e.salida, ambiente)} min.`,
           }))} />
         </Paso>
       )}

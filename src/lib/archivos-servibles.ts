@@ -15,6 +15,7 @@ export const CARPETAS_MEDIOS = new Set([
   "avatares",
   "color",
   "efectos",
+  "escenas-3d", // videos y portadas de «Tus escenas 3D»
   "plantillas", // logos de las plantillas
   "portadas",
   "productos", // fichas y capturas de los productos de Dimerso (content/v1): sólo cuentas de demostración

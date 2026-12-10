@@ -1,11 +1,13 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { servible } from "@/lib/archivos-servibles";
 import { archivoBlender } from "@/lib/blender";
 import {
-  adivinarEscena, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
+  adivinarEscena, rutaPortada3d, rutaVideo3d, filtroAmbiente, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
   type Corrida3d,
 } from "@/lib/escenas3d";
 import { INFO_PLANTILLAS, minutosEstimados, PALETAS_3D, PLANTILLAS_3D } from "@/lib/escenas3d-catalogo";
+import { frasesConPuntos, frasesPorSilencios, partirFrases, tiemposDeFrases } from "@/lib/escenas3d-frases";
 import { sumaEsperada } from "@/lib/instalar-craft";
 import { archivoRhubarb } from "@/lib/rhubarb";
 
@@ -254,5 +256,132 @@ describe("personaje que habla", () => {
     expect(archivoRhubarb("windows")).toMatchObject({ archivo: "Rhubarb-Lip-Sync-1.14.0-Windows.zip", ejecutable: "rhubarb.exe" });
     expect(archivoRhubarb("linux")?.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(archivoRhubarb("linux", "9.9.9")).toBeNull();
+  });
+});
+
+describe("aspecto «Juego antiguo»", () => {
+  it("por defecto es normal y Blender lo recibe", () => {
+    const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+    expect(pedido({ texto: "x" }).acabado).toBe("normal");
+    expect(pedidoParaBlender(pedido({ texto: "x", acabado: "retro" }), op).acabado).toBe("retro");
+    expect(() => pedido({ acabado: "vhs" as never })).toThrow();
+  });
+  it("con normal, los argumentos de ffmpeg son los de siempre", () => {
+    expect(ampliarDe(pedido({ texto: "x" }))).toBeNull();
+    expect(argsVideo3d(["-i", "e"], null, null, "/o.mp4")).toEqual(["-i", "e", "-map", "0:v", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "/o.mp4"]);
+    expect(argsVideo3d(["-i", "e"], "#14213d", null, "/o.mp4").join(" ")).toContain(
+      "[0:v]format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=0x14213d@1:t=fill[f];[f][b]overlay=format=auto,format=yuv420p[v]",
+    );
+  });
+  it("retro: pocos colores con tramado y después amplía sin suavizar al tamaño de siempre", () => {
+    const a = ampliarDe(pedido({ texto: "x", acabado: "retro", formato: "9:16" }));
+    expect(a).toEqual({ ancho: 1080, alto: 1920, tramar: true });
+    const args = argsVideo3d(["-i", "e"], null, null, "/o.mp4", a);
+    expect(args.join(" ")).toMatch(/palettegen.*paletteuse=dither=bayer.*scale=1080:1920:flags=neighbor,format=yuv420p/);
+    expect(args).toEqual(expect.arrayContaining(["-tune", "animation"]));
+  });
+  it("sin fondo sólo amplía, sin tramado", () => {
+    const a = ampliarDe(pedido({ texto: "x", acabado: "retro", fondo_salida: "transparente", formato: "16:9" }))!;
+    expect(a).toEqual({ ancho: 1920, alto: 1080, tramar: false });
+    const filtro = argsVideo3d(["-i", "e"], "#000000", null, "/o.mp4", a).join(" ");
+    expect(filtro).toContain("overlay=format=auto,scale=1920:1080:flags=neighbor,format=yuv420p");
+    expect(filtro).not.toContain("palette");
+  });
+});
+
+describe("mapache y patio", () => {
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("una escena guardada sigue en fondo liso", () => {
+    expect(pedido({ plantilla: "personaje", dialogo: "Hola" }).escenario).toBe("liso");
+    expect(tituloDe(pedido({ plantilla: "personaje", personaje: "mapache", dialogo: "Hola" }))).toBe("Mapache que habla: «Hola»");
+  });
+  it("el patio sólo va con el personaje y el fondo de color", () => {
+    const base = { plantilla: "personaje" as const, dialogo: "Hola", escenario: "patio" as const };
+    expect(pedidoParaBlender(pedido(base), op).escenario).toBe("patio");
+    expect(pedidoParaBlender(pedido({ ...base, fondo_salida: "transparente" }), op).escenario).toBe("liso");
+    expect(pedidoParaBlender(pedido({ ...base, plantilla: "texto" }), op).escenario).toBe("liso");
+  });
+});
+
+describe("explica por puntos", () => {
+  it("parte el diálogo en frases", () => {
+    expect(partirFrases("¡Hola! Tres trucos.\nHaz una lista, siempre… ¿Listo?")).toEqual(["¡Hola!", "Tres trucos.", "Haz una lista, siempre…", "¿Listo?"]);
+    expect(partirFrases("sin punto final")).toEqual(["sin punto final"]);
+    expect(partirFrases("... !")).toEqual([]);
+  });
+  it("cada frase dicha por separado empieza donde terminó la anterior más la pausa", () => {
+    expect(tiemposDeFrases([1, 2, 0.5], 0.25)).toEqual([{ inicio: 0, fin: 1 }, { inicio: 1.25, fin: 3.25 }, { inicio: 3.5, fin: 4 }]);
+  });
+  it("en una grabación, las separan los silencios largos de la boca", () => {
+    const boca = [{ start: 0, end: 0.3, value: "X" }, { start: 0.3, end: 1.5, value: "C" }, { start: 1.5, end: 1.6, value: "X" }, { start: 1.6, end: 2, value: "B" }, { start: 2, end: 2.4, value: "X" }, { start: 2.4, end: 4, value: "D" }];
+    expect(frasesPorSilencios(boca, 4)).toEqual([{ inicio: 0.3, fin: 2 }, { inicio: 2.4, fin: 4 }]);
+  });
+  const t = tiemposDeFrases([1, 1, 1, 1]);
+  it("un saludo al principio no corre los puntos", () => {
+    const r = frasesConPuntos(["Haz una lista", "Come antes", "Compara precios"], t, ["¡Hola!", "Primero, la lista.", "Segundo, come antes de ir.", "Y compara los precios."]);
+    expect(r.map((x) => x.punto)).toEqual([-1, 0, 1, 2]);
+  });
+  it("sin palabras en común van en orden, y una frase de más se queda en el último", () => {
+    expect(frasesConPuntos(["Uno", "Dos", "Tres"], t, null).map((x) => x.punto)).toEqual([0, 1, 2, 2]);
+  });
+  it("con menos frases que puntos, el tiempo se reparte", () => {
+    expect(frasesConPuntos(["a", "b"], [{ inicio: 0, fin: 4 }], null)).toEqual([{ inicio: 0, fin: 2, punto: 0 }, { inicio: 2, fin: 4, punto: 1 }]);
+  });
+  it("sin puntos no cambia nada", () => {
+    expect(frasesConPuntos([], t, null)).toEqual([]);
+    expect(pedido({ plantilla: "personaje", dialogo: "Hola" }).puntos).toEqual([]);
+    expect(() => pedido({ puntos: Array(7).fill("x") })).toThrow();
+  });
+  it("Blender recibe los puntos sin renglones vacíos y las frases", () => {
+    const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const, voz: { wav: "/v.wav", boca: [], segundos: 2, frases: [{ inicio: 0, fin: 2, punto: 0 }] } };
+    expect(pedidoParaBlender(pedido({ plantilla: "personaje", dialogo: "Hola", puntos: ["Uno", " "] }), op)).toMatchObject({ puntos: ["Uno"], frases: [{ punto: 0 }] });
+  });
+});
+
+describe("plantilla «Por dentro»", () => {
+  const capas = [{ nombre: "Pan", color: "#e8b04b" }, { nombre: " ", color: "#ffffff" }, { nombre: "Queso", color: "#ffd166" }];
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("pide al menos dos capas con nombre y no más de cinco", () => {
+    expect(faltaEnPedido(pedido({ plantilla: "capas", capas: capas.slice(0, 2) }))).toMatch(/dos capas/);
+    expect(faltaEnPedido(pedido({ plantilla: "capas", capas }))).toBeNull();
+    expect(() => pedido({ plantilla: "capas", capas: Array(6).fill(capas[0]) })).toThrow();
+  });
+  it("Blender recibe sólo las capas con nombre y cómo mostrarlas", () => {
+    const b = pedidoParaBlender(pedido({ plantilla: "capas", capas, corte: "objeto", objeto: "trofeo" }), { ...op, modelo: "/m.glb" });
+    expect(b).toMatchObject({ corte: "objeto", modelo: "/m.glb", capas: [{ nombre: "Pan" }, { nombre: "Queso" }] });
+    expect(pedidoParaBlender(pedido({ texto: "x", capas }), op).capas).toEqual([]);
+  });
+  it("se reconoce al describirla", () => {
+    expect(adivinarEscena("muestra mi pastel por dentro").plantilla).toBe("capas");
+  });
+});
+
+describe("ambiente", () => {
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("sólo en las plantillas que lo ofrecen", () => {
+    expect(pedido({ texto: "x" }).ambiente).toBe("ninguno");
+    expect(pedidoParaBlender(pedido({ texto: "x", ambiente: "noche" }), op).ambiente).toBe("noche");
+    expect(pedidoParaBlender(pedido({ plantilla: "datos", ambiente: "noche" }), op).ambiente).toBe("ninguno");
+  });
+  it("sin ambiente o sin fondo no hay resplandor ni viñeta", () => {
+    expect(filtroAmbiente(pedido({ texto: "x" }))).toBe("");
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "noche", fondo_salida: "transparente" }))).toBe("");
+  });
+  it("la noche resplandece y la niebla no lleva viñeta", () => {
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "noche" }))).toMatch(/gblur.*blend=all_mode=screen.*vignette/);
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "lluvia" }))).toBe("format=gbrp,vignette=angle=PI/5");
+    expect(filtroAmbiente(pedido({ texto: "x", ambiente: "niebla" }))).not.toContain("vignette");
+    const args = argsVideo3d(["-i", "e"], null, null, "/o.mp4", null, "vignette").join(" ");
+    expect(args).toContain("[0:v]vignette,format=yuv420p[v]");
+  });
+  it("la niebla tarda más", () => {
+    expect(minutosEstimados("normal", 5, true, "video", "niebla")).toBe(5);
+  });
+});
+
+describe("lo que se ve en «Tus escenas 3D»", () => {
+  it("el video y la portada se pueden servir; la base y las claves, no", async () => {
+    for (const ruta of [rutaVideo3d("a"), rutaPortada3d("a")]) expect(await servible("/datos", ruta)).toBe(true);
+    expect(await servible("/datos", "escenas-3d/a/algo.db")).toBe(false);
   });
 });
