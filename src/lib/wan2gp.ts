@@ -94,9 +94,9 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
     resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "720x720" },
     necesitaImagen: true,
     licencia: "Apache-2.0 (Wan-AI/Wan2.2-I2V-A14B)",
-    nota: "Más movimiento y más fiel a la imagen; 480p y lento en 16 GB.",
+    nota: "Más movimiento y más fiel a la imagen; 480p, 4 pasos con Lightning.",
     simple: false,
-    descripcion: "Muy fiel a la imagen, menos resolución y lento.",
+    descripcion: "Muy fiel a la imagen y con más movimiento, con menos resolución.",
   },
   {
     id: "ltx2",

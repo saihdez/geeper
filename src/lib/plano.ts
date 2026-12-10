@@ -14,6 +14,7 @@ import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { promptConCamara, type Camara } from "./prompt-camara";
 import { FFMPEG } from "./rutas";
+import { aceleradorDe } from "./lightning";
 import { ajustesWan2gp, generarPlano, instalacionWan2gp, MODELO_POR_DEFECTO, modeloPlano, probarWan2gp, type AjustesWan2gp, type Avance, type ModeloPlano } from "./wan2gp";
 
 export interface OpcionesPlano {
@@ -144,7 +145,7 @@ export async function imagenDeEscena(dir: string, p: Proyecto, escena: string, c
 }
 
 function ajustesDe(p: Proyecto, plan: PlanPlano, op: OpcionesPlano, imagen: string | undefined) {
-  return { ...ajustesWan2gp(plan.modelo, { prompt: plan.prompt, formato: p.formato, segundos: plan.segundos, imagen, negativo: op.negativo, pasos: op.pasos, semilla: op.semilla }), ...(op.extra ?? {}) };
+  return { ...ajustesWan2gp(plan.modelo, { prompt: plan.prompt, formato: p.formato, segundos: plan.segundos, imagen, negativo: op.negativo, pasos: op.pasos, semilla: op.semilla }), ...aceleradorDe(plan.modelo.id, op.pasos), ...(op.extra ?? {}) };
 }
 
 const dirCorrida = (dir: string, escena: string) => path.join(dir, "build", "planos", `${escena}-${new Date().toISOString().replace(/[:.]/g, "-")}`);

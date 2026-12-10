@@ -21,5 +21,11 @@ export const LIGHTNING_I2V: AjustesWan2gp = {
   ],
 };
 
+/**
+ * El acelerador que le toca a un modelo de plano si no se pidieron pasos: sin él, el I2V A14B corre con
+ * todos sus pasos y tarda varias veces más. Quien pide pasos quiere el modelo completo.
+ */
+export const aceleradorDe = (modelo: string, pasos?: number): AjustesWan2gp => (modelo === "i2v" && !(pasos && pasos > 0) ? LIGHTNING_I2V : {});
+
 /** Interpolación RIFE ×2 de Wan2GP: el I2V A14B sale a 16 cuadros por segundo; así queda a 32, sin saltos. */
 export const FLUIDO_X2: AjustesWan2gp = { temporal_upsampling: "rife*2" };
