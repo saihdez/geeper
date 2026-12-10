@@ -45,14 +45,20 @@ export interface ModeloLms {
   archivo: string;
 }
 
+let lista: { hasta: number; modelos: ModeloLms[] } | null = null;
+
 export async function modelosLmStudio(): Promise<ModeloLms[]> {
   const lms = rutaLms();
   if (!lms) return [];
+  // Cada selector de la pantalla la pide: se guarda un minuto.
+  if (lista && lista.hasta > Date.now()) return lista.modelos;
   try {
-    const lista = JSON.parse(await correr(lms, ["ls", "--json"], { timeout: 15_000 })) as { type?: string; modelKey?: string; path?: string }[];
-    return lista
+    const todos = JSON.parse(await correr(lms, ["ls", "--json"], { timeout: 15_000 })) as { type?: string; modelKey?: string; path?: string }[];
+    const modelos = todos
       .filter((m) => m.type === "llm" && m.modelKey)
       .map((m) => ({ clave: m.modelKey!, archivo: path.posix.basename(m.path ?? "") }));
+    lista = { hasta: Date.now() + 60_000, modelos };
+    return modelos;
   } catch {
     return [];
   }

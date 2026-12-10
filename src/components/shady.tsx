@@ -118,7 +118,7 @@ function Charla({ estado }: { estado: Estado }) {
         <span className="text-tenue">Modelo</span>
         <select className="campo mt-1 block w-full sm:w-auto" value={motor} onChange={(e) => setMotor(e.target.value)}>
           {MOTORES_CHARLA.map((m) => (
-            <option key={m} value={m} disabled={(m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local)}>{NOMBRE_MOTOR[m]}</option>
+            <option key={m} value={m} disabled={(m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local)}>{m === "auto" && estado.nube ? "Automático: Nemotron Ultra" : m === "auto" ? "Automático: la IA de esta computadora" : NOMBRE_MOTOR[m]}</option>
           ))}
           {estado.modelos?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
         </select>

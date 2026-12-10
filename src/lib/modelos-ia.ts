@@ -5,14 +5,14 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
-import { LLAMA_MODELO, LLAMA_SERVER, MODELO_BASALT } from "./llama-local";
+import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
 
 const AUTO: OpcionModelo = { id: "auto", nombre: "Automático (recomendado)" };
-const CLAUDE: OpcionModelo[] = [AUTO, { id: "opus", nombre: "Claude Opus" }, { id: "sonnet", nombre: "Claude Sonnet" }, { id: "haiku", nombre: "Claude Haiku" }];
+const CLAUDE: OpcionModelo[] = [{ id: "auto", nombre: "Automático: el que tengas puesto en Claude Code" }, { id: "opus", nombre: "Claude Opus" }, { id: "sonnet", nombre: "Claude Sonnet" }, { id: "haiku", nombre: "Claude Haiku" }];
 
 const clave = (tarea: TareaIa) => `modelo.${tarea}`;
 
@@ -45,7 +45,7 @@ export function nombreLms(clave: string): string {
     .map((p) => (/^\d+(\.\d+)?[a-z]$/i.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1)))
     .join(" ");
   const variante = clave.includes("@") ? " (más fino, más lento)" : "";
-  return `${base}${/q4/i.test(clave) ? variante : ""}${/abliterated|uncensored|heretic/i.test(clave) ? " · sin censura" : ""}`;
+  return `${base.replace(/^Gpt Oss/, "GPT-OSS")}${/q4/i.test(clave) ? variante : ""}${/abliterated|uncensored|heretic/i.test(clave) ? " · sin censura" : ""}`;
 }
 
 /** Lo que LM Studio suma: sin el Qwen4 normal (va por basalt) ni lo que llama.cpp ya ofrece. */
@@ -55,15 +55,60 @@ export function soloDeLms(modelos: ModeloLms[], gguf: string[], conBasalt: boole
     .map((m) => ({ id: `lms:${m.clave}`, nombre: `${nombreLms(m.clave)} (en esta PC, LM Studio)` }));
 }
 
+/** Con internet, qué usa «Automático» en cada tarea (el `nube` de su pedirJson). Las demás son locales. */
+const AUTO_NUBE: Partial<Record<TareaIa, NivelNube>> = {
+  titulos: "rapido", publicacion: "rapido", ganchos: "rapido", asistente: "rapido",
+  anuncios: "pensar", lanzamiento: "pensar", programas: "pensar", traducir: "pensar",
+};
+
+// Orden de la lista: primero lo que mejor se acopla al tipo de tarea.
+const LOCAL_AGIL = /^gguf:Qwen3\.8.*IQ3/i;
+const RESTO = [/^lms:huihui/i, /^lms:.*qwen4.*abliterated/i, /^lms:.*gemma-4-26b/i, /^gguf:/, /^lms:openai/, /^lms:/, /^ollama:/];
+const ORDEN: Record<"pensar" | "rapido" | "local", RegExp[]> = {
+  pensar: [/^nube:pensar/, /^nube:rapido/, /^basalt:/, LOCAL_AGIL, ...RESTO],
+  rapido: [/^nube:rapido/, /^nube:pensar/, LOCAL_AGIL, /^basalt:/, ...RESTO],
+  local: [LOCAL_AGIL, /^basalt:/, ...RESTO],
+};
+
+/** El perfil de una tarea; en escenas manda la calidad. */
+const perfil = (tarea: TareaIa) => AUTO_NUBE[tarea] ?? (tarea === "escenas" ? "pensar" : "local");
+
+/** «Automático» primero y luego del que mejor se acopla al que menos (pura). */
+export function ordenar(opciones: OpcionModelo[], como: keyof typeof ORDEN): OpcionModelo[] {
+  const rango = (id: string) => {
+    if (id === "auto") return -1;
+    const i = ORDEN[como].findIndex((r) => r.test(id));
+    return i < 0 ? ORDEN[como].length : i;
+  };
+  return [...opciones].sort((a, b) => rango(a.id) - rango(b.id));
+}
+
+/** «Qwen3.8-27B-UD-IQ3_S.gguf» → «Qwen3.8 27B (rápido)». */
+export function nombreGguf(archivo: string): string {
+  const base = archivo.replace(/\.gguf$/, "");
+  const nombre = nombreLms(base.replace(/-(UD-)?I?Q\d.*$/i, "").toLowerCase());
+  return /IQ\d/i.test(base) ? `${nombre} · rápido` : nombre;
+}
+
+/** El nombre de «Automático»: siempre dice con qué modelo se va a generar. */
+function nombreAuto(tarea: TareaIa): string {
+  const nube = AUTO_NUBE[tarea];
+  if (nube && claveNvidia()) return `Automático: ${MODELOS_NEMOTRON[nube].nombre} (internet)`;
+  if (tarea === "guion") return "Automático: el de MoneyPrinterTurbo (Qwen3.8 27B)";
+  if (!llamaDisponible()) return "Automático: la IA de Docker";
+  const largo = basaltInstalado() ? "; Qwen4 35B si el pedido es largo" : "";
+  return `Automático: ${nombreGguf(path.basename(LLAMA_MODELO))}${largo}`;
+}
+
 /** Los modelos que corren en esta PC con basalt, llama.cpp o LM Studio. */
-export async function modelosLocales(): Promise<OpcionModelo[]> {
+export async function modelosLocales(como: keyof typeof ORDEN = "pensar"): Promise<OpcionModelo[]> {
   const archivos = ggufInstalados();
   const conBasalt = basaltInstalado();
-  return [
+  return ordenar([
     ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, el más capaz)" }] : []),
-    ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${f.replace(/\.gguf$/, "")} (en esta PC)` })),
+    ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${nombreGguf(f)} (en esta PC)` })),
     ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
-  ];
+  ], como);
 }
 
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
@@ -74,10 +119,11 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
     t.nube && claveNvidia()
       ? (["pensar", "rapido"] as const).map((n) => ({ id: `nube:${n}`, nombre: `${MODELOS_NEMOTRON[n].nombre} (internet, gratis)` }))
       : [];
-  const gguf = await modelosLocales();
-  if ("soloGguf" in t) return [AUTO, ...gguf];
+  const auto = { ...AUTO, nombre: nombreAuto(tarea) };
+  const gguf = await modelosLocales(perfil(tarea));
+  if ("soloGguf" in t) return [auto, ...gguf];
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
-  return [AUTO, ...nube, ...gguf, ...ollama];
+  return ordenar([auto, ...nube, ...gguf, ...ollama], perfil(tarea));
 }
 
 export async function modeloElegido(tarea: TareaIa): Promise<string> {

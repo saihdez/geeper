@@ -18,7 +18,7 @@ process.env.GEEPER_LMS_CURL = programa(
   `if (a.includes("@-")) { const c = fs.readFileSync(0, "utf8"); ${anota.replace('a.join(" ")', "c")} console.log(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] })); }`,
 );
 const { preguntarLmStudio } = await import("@/lib/lmstudio-local");
-const { nombreLms, rutaDe, soloDeLms } = await import("@/lib/modelos-ia");
+const { nombreGguf, nombreLms, ordenar, rutaDe, soloDeLms } = await import("@/lib/modelos-ia");
 const ordenes = () => fs.readFileSync(registro, "utf8");
 
 describe.skipIf(process.platform === "win32")("modelos de LM Studio", () => {
@@ -45,6 +45,13 @@ describe.skipIf(process.platform === "win32")("modelos de LM Studio", () => {
       true,
     );
     expect(lista.map((m) => m.id)).toEqual(["lms:nuevo"]);
+  });
+
+  it("pone primero lo que mejor se acopla y nombra los GGUF sin tecnicismos", () => {
+    const ids = ["ollama:x", "lms:gemma-4-e4b-it", "basalt:qwen4", "gguf:Qwen3.8-27B-UD-IQ3_S.gguf", "nube:rapido", "auto"].map((id) => ({ id, nombre: id }));
+    expect(ordenar(ids, "rapido").map((o) => o.id).slice(0, 4)).toEqual(["auto", "nube:rapido", "gguf:Qwen3.8-27B-UD-IQ3_S.gguf", "basalt:qwen4"]);
+    expect(ordenar(ids, "pensar").map((o) => o.id)[2]).toBe("basalt:qwen4");
+    expect(nombreGguf("Qwen3.8-27B-UD-IQ3_S.gguf")).toBe("Qwen3.8 27B · rápido");
   });
 
   it("lo elegido en LM Studio no sale de la PC ni acepta opciones coladas", () => {
