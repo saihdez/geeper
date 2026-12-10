@@ -852,3 +852,13 @@ Decisión del dueño (2026-12-10).
   (code.claude.com/docs/en/legal-and-compliance). La excepción que permiten es que cada persona use Claude
   Code sin modificar con su propia suscripción; si Geeper se distribuye a más gente, conviene confirmarlo
   con Anthropic.
+
+## 44. De hacer el video a conseguir resultados: sin envíos ni búsqueda de clientes (2026-12-10)
+
+- **Geeper no envía correos ni guarda contactos.** «Avisa a tus clientes» sólo escribe mensajes para copiar.
+  Enviar pediría un proveedor, lista de contactos, bajas y cumplir las leyes de correo no pedido.
+- **No hay buscador de clientes**, ni de pago ni propio con scraping: junta correos de personas reales sin
+  permiso, expone las cuentas conectadas y rompe US$0.
+- **Sin publicar en LinkedIn ni X por API** (X cobra; LinkedIn pide app y permisos propios): se copia el texto.
+- **Foto semanal de cifras.** La base guarda sólo la última cifra de cada video; el worker aparta una copia por
+  semana en `<datos>/reportes/<lunes>.json`, sin tocar el esquema. Una cifra que falta es «sin dato», no cero.
