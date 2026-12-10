@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
@@ -218,6 +219,12 @@ export function FormNuevo() {
       )}
         </div>
       </details>
+      {!importa && (
+        <div className="space-y-2">
+          <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />
+          <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />
+        </div>
+      )}
       {necesitaGpu && (
         <AvisoTarjeta g={guarde}>
           Crear el video tarda unos 3 min por tema. Si se corta, queda «interrumpido» y lo vuelves a empezar tú desde Trabajos con «Volver a intentar»; nunca empieza solo otra vez.

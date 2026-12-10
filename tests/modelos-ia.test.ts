@@ -1,5 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { promptGuion } from "@/lib/guion";
 import { LLAMA_MODELO } from "@/lib/llama-local";
 import { opcionesDe, rutaDe } from "@/lib/modelos-ia";
 import { argsChat } from "@/lib/programa-chat-texto";
@@ -29,5 +30,15 @@ describe("modelos de IA elegibles", () => {
     const base = { pedido: "x", config: "c", nombre: "n", carpeta: "d", sesion: "s", nueva: true };
     expect(argsChat(base)).not.toContain("--model");
     expect(argsChat({ ...base, modelo: "opus" })).toEqual(expect.arrayContaining(["--model", "opus"]));
+  });
+});
+
+describe("guion de «Nuevo video»", () => {
+  it("el pedido lleva el tema, el idioma y lo que pide la plantilla", () => {
+    const mpt = { video_language: "es", paragraph_number: 2, video_script_prompt: "Tono alegre." } as Parameters<typeof promptGuion>[1];
+    const p = promptGuion("Cafés de especialidad", mpt);
+    expect(p).toContain("Tema: Cafés de especialidad");
+    expect(p).toContain("Párrafos: 2.");
+    expect(p).toContain("Tono alegre.");
   });
 });

@@ -1,0 +1,29 @@
+/**
+ * El guion de «Nuevo video» escrito con el modelo que eligió la persona. En «Automático» no se usa: lo
+ * escribe MoneyPrinterTurbo con el suyo. MPT dice tal cual el guion que recibe (`video_script`).
+ */
+import { z } from "zod";
+import { MODELO_GANCHOS } from "./ganchos";
+import { pedirJson, type OpcionesLlm } from "./llm-local";
+import type { DatosPlantilla } from "./plantillas";
+
+const Guion = z.object({ guion: z.string().trim().min(40) });
+
+export function promptGuion(tema: string, mpt: DatosPlantilla["mpt"]): string {
+  return [
+    "Escribe el guion que dirá en voz alta el narrador de un video corto.",
+    `Tema: ${tema}`,
+    `Idioma: ${mpt.video_language || "es"}.`,
+    `Párrafos: ${mpt.paragraph_number}.`,
+    mpt.video_script_prompt ?? "",
+    "Empieza con un gancho que dé ganas de seguir mirando. Sólo lo que se dice: sin títulos, sin acotaciones, sin viñetas y sin hashtags. No inventes datos, cifras ni nombres.",
+    'Responde en JSON: {"guion": "..."}',
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export async function escribirGuion(tema: string, mpt: DatosPlantilla["mpt"], op: Pick<OpcionesLlm, "ejecutar" | "candado" | "encender" | "signal" | "avisar"> = {}): Promise<{ guion: string; modelo: string }> {
+  const r = await pedirJson(MODELO_GANCHOS, promptGuion(tema, mpt), Guion, { tarea: "guion del video", eleccion: "guion", esperarGpu: true, temperatura: 0.8, ...op });
+  return { guion: r.datos.guion, modelo: r.modelo };
+}

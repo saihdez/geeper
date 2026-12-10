@@ -4,6 +4,8 @@
  * `fijo`: sólo hay un modelo instalado para eso; el selector lo muestra.
  */
 export const TAREAS_IA = {
+  guion: { tipo: "texto", nube: true },
+  "imagen-video": { tipo: "fijo", nombre: "Z-Image Turbo" },
   ganchos: { tipo: "texto", nube: true },
   titulos: { tipo: "texto", nube: true },
   publicacion: { tipo: "texto", nube: true },

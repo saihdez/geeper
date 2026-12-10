@@ -1,4 +1,6 @@
 /** Ejecutores por tipo de trabajo. Cada uno devuelve su resultado y, si toca, el siguiente de la cadena. */
+import { escribirGuion } from "@/lib/guion";
+import { modeloElegido } from "@/lib/modelos-ia";
 import { rehacerEscenaDesdeBlend } from "@/lib/blender-editar";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -99,6 +101,16 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
       h.log(`La tarea MPT anterior ${taskId} quedó ${e.estado}: se pide una nueva`);
       taskId = undefined;
     } else h.log(`Retomo la espera de la tarea MPT ${taskId} (${e.progreso} %)`);
+  }
+
+  // El guion con el modelo elegido va antes de tomar la tarjeta para MPT: el modelo pide su propio turno.
+  if (!taskId && typeof t.payload.guion !== "string" && (await modeloElegido("guion")) !== "auto") {
+    await h.etapa("Escribiendo el guion", 0.01);
+    const r = await escribirGuion(proyecto.tema, plantilla.datos.mpt, { signal: h.signal, avisar: h.log });
+    h.log(`Guion escrito con ${r.modelo}`);
+    // Se guarda: al relanzar no se vuelve a escribir.
+    t.payload = { ...t.payload, guion: r.guion };
+    await guardarPayload(t.id, t.payload);
   }
 
   await h.etapa("Esperando la GPU", 0.01);
