@@ -55,6 +55,17 @@ export function soloDeLms(modelos: ModeloLms[], gguf: string[], conBasalt: boole
     .map((m) => ({ id: `lms:${m.clave}`, nombre: `${nombreLms(m.clave)} (en esta PC, LM Studio)` }));
 }
 
+/** Los modelos que corren en esta PC con basalt, llama.cpp o LM Studio. */
+export async function modelosLocales(): Promise<OpcionModelo[]> {
+  const archivos = ggufInstalados();
+  const conBasalt = basaltInstalado();
+  return [
+    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, el más capaz)" }] : []),
+    ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${f.replace(/\.gguf$/, "")} (en esta PC)` })),
+    ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
+  ];
+}
+
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
   if (t.tipo === "claude") return CLAUDE;
@@ -63,13 +74,7 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
     t.nube && claveNvidia()
       ? (["pensar", "rapido"] as const).map((n) => ({ id: `nube:${n}`, nombre: `${MODELOS_NEMOTRON[n].nombre} (internet, gratis)` }))
       : [];
-  const archivos = ggufInstalados();
-  const conBasalt = basaltInstalado();
-  const gguf = [
-    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, el más capaz)" }] : []),
-    ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${f.replace(/\.gguf$/, "")} (en esta PC)` })),
-    ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
-  ];
+  const gguf = await modelosLocales();
   if ("soloGguf" in t) return [AUTO, ...gguf];
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
   return [AUTO, ...nube, ...gguf, ...ollama];

@@ -23,6 +23,7 @@ import {
   argsClaude, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla, promptCharla, PUERTO_SHADY,
   type EventoShady, type ModeloClaude,
 } from "../../src/lib/shady/texto";
+import { modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_CLAVE = path.join(dirConfig(), "shady.token");
@@ -189,13 +190,15 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
       if (d.motor !== "auto") throw e;
     }
   }
-  if (!llamaDisponible()) throw new ErrorPedido("No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.");
+  // «local» (o «auto» sin Nemotron) usa el de siempre; si no, el modelo elegido.
+  const modelo = rutaDe(motor, { ollama: "" }).gguf ?? undefined;
+  if (!modelo && !llamaDisponible()) throw new ErrorPedido("No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.");
   const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
   if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
   try {
-    const texto = await preguntarLlama(`${sistema}\n\n${prompt}`, { timeout: 300_000 });
+    const texto = await preguntarLlama(`${sistema}\n\n${prompt}`, { timeout: 300_000, modelo, json: false });
     if (!texto) throw new ErrorPedido("La IA local no respondió.");
-    return { texto, motor: "local" };
+    return { texto, motor: modelo ? motor : "local" };
   } finally {
     candado.liberar();
   }
@@ -225,7 +228,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   const url = new URL(req.url ?? "/", "http://x");
   const partes = url.pathname.split("/").filter(Boolean);
   if (req.method === "GET" && url.pathname === "/estado") {
-    return [200, { repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0 }];
+    return [200, { repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: await modelosLocales(), claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0 }];
   }
   if (req.method === "POST" && url.pathname === "/charla") return [200, await charlar(PedidoCharla.parse(await leerCuerpo(req)))];
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];

@@ -43,6 +43,8 @@ export interface OpcionesLlama {
   log?: (linea: string) => void;
   /** Otro modelo distinto del de siempre (lo elige la persona): un GGUF, `lms:<clave>` o `basalt:qwen4`. */
   modelo?: string;
+  /** false = respuesta en texto (conversar); por defecto se pide JSON. */
+  json?: boolean;
 }
 
 /** ¿Se puede usar llama.cpp? Se lee en cada llamada: las pruebas fijan las variables antes. */
@@ -158,7 +160,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
       body: JSON.stringify({
         messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
+        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
         temperature: 1.0, top_k: 64, top_p: 0.95,
       }),
       signal,

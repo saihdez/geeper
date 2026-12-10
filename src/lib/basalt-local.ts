@@ -26,6 +26,8 @@ export interface OpcionesBasalt {
   log?: (linea: string) => void;
   /** La persona eligió este modelo: va a basalt aunque el pedido sea corto. */
   elegido?: boolean;
+  /** false = respuesta en texto (conversar); por defecto se pide JSON. */
+  json?: boolean;
 }
 
 /** ¿Está instalado el motor? */
@@ -116,7 +118,7 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
       body: JSON.stringify({
         model: "qwen4",
         messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
+        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
         reasoning_effort: "none",
         // Con 1.0 el JSON forzado a veces sale sin espacios (medido 2026-12-09).
         temperature: 0.6,

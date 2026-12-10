@@ -62,6 +62,8 @@ export interface OpcionesLms {
   timeout: number;
   signal?: AbortSignal;
   log?: (linea: string) => void;
+  /** false = respuesta en texto (conversar); por defecto se pide JSON. */
+  json?: boolean;
 }
 
 export async function preguntarLmStudio(clave: string, prompt: string, op: OpcionesLms): Promise<string | null> {
@@ -89,7 +91,7 @@ export async function preguntarLmStudio(clave: string, prompt: string, op: Opcio
       model: clave,
       messages: [{ role: "user", content: prompt }],
       // LM Studio no acepta «json_object»: sólo un esquema.
-      response_format: { type: "json_schema", json_schema: { name: "respuesta", schema: { type: "object" } } },
+      ...(op.json === false ? {} : { response_format: { type: "json_schema", json_schema: { name: "respuesta", schema: { type: "object" } } } }),
       // Sin «pensar en voz alta»; gpt-oss no admite apagarlo del todo.
       reasoning_effort: /gpt-oss/i.test(clave) ? "low" : "none",
       stream: false,
