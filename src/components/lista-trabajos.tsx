@@ -7,6 +7,7 @@ import { etapaSimple, explicarError, nombreTipo } from "@/lib/textos";
 import { Aviso, Barra, BotonReintentar, Estado, haceCuanto, MotorApagado, postJson, segundos, useSondeo } from "./comun";
 import { ofreceGrabacion } from "@/lib/demo-web";
 import { CambiarLink, ofreceCambiarLink } from "./cambiar-link";
+import { useModoAvanzado } from "./use-modo";
 
 interface Trabajo {
   id: string;
@@ -36,6 +37,18 @@ function duracion(t: Trabajo, ahora: number) {
 /** Cuándo se pidió, para encontrar lo de hoy sin leer todo (UX-41). */
 function cuando(t: Trabajo, ahora: number) {
   return haceCuanto(t.creado, ahora);
+}
+
+/**
+ * Cuánto falta, a ojo, según lo avanzado y lo que ya pasó. Null si todavía es muy pronto (o ya casi está)
+ * para decir un número que no sea inventado.
+ */
+export function faltaAprox(progreso: number, segundosPasados: number): string | null {
+  if (!(progreso >= 0.1 && progreso < 0.97) || segundosPasados < 20) return null;
+  const falta = (segundosPasados * (1 - progreso)) / progreso;
+  if (falta < 60) return "Falta menos de un minuto";
+  const min = Math.round(falta / 60);
+  return min === 1 ? "Falta cerca de 1 minuto" : `Faltan unos ${min} minutos`;
 }
 
 /** Terminados que se muestran antes de «Ver más». */
@@ -107,6 +120,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     [proyectoId ? `trabajos:${proyectoId}` : "trabajos", "motor"],
   );
   const [abierto, setAbierto] = useState<string | null>(null);
+  const avanzado = useModoAvanzado()[0];
   const [fallo, setFallo] = useState<string | null>(null);
   const workerVivo = datos?.workerVivo;
 
@@ -147,14 +161,21 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
             {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>Cancelar</button>}
             {/* Un «interrumpido» (lo cortó un reinicio) se cierra sin relanzarlo: queda cancelado. */}
             {t.estado === "interrumpido" && <button type="button" className="boton" title="No lo vuelve a intentar: queda cerrado" onClick={() => void accion(t.id, "cancelar")}>Cerrar</button>}
-            <button type="button" className="boton" aria-expanded={abierto === t.id} onClick={() => setAbierto(abierto === t.id ? null : t.id)}>
-              {abierto === t.id ? "Ocultar el registro" : "Ver el registro"}
-            </button>
+            {avanzado && (
+              <button type="button" className="boton" aria-expanded={abierto === t.id} onClick={() => setAbierto(abierto === t.id ? null : t.id)}>
+                {abierto === t.id ? "Ocultar el registro" : "Ver el registro"}
+              </button>
+            )}
           </span>
         </div>
         {t.estado === "corriendo" && (
           <div className="mt-2 space-y-1">
-            <p className="text-xs text-sky-200">{etapaSimple(t.etapa, t.estado)}</p>
+            <p className="text-xs text-sky-200">
+              {etapaSimple(t.etapa, t.estado)}
+              {t.iniciado && faltaAprox(t.progreso, ((datos?.ahora || ahoraCliente) - new Date(t.iniciado).getTime()) / 1000) && (
+                <span className="text-tenue"> · {faltaAprox(t.progreso, ((datos?.ahora || ahoraCliente) - new Date(t.iniciado).getTime()) / 1000)}</span>
+              )}
+            </p>
             <Barra valor={t.progreso} etiqueta={`Avance: ${nombreTipo(t.tipo)}`} />
           </div>
         )}
@@ -165,7 +186,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
         )}
         {textoIntentos(t.anteriores) && <p className="mt-1 text-xs text-tenue">{textoIntentos(t.anteriores)}</p>}
         {t.error && <ErrorTrabajo error={t.error} />}
-        {abierto === t.id && <Log id={t.id} vivo={vivo} />}
+        {avanzado && abierto === t.id && <Log id={t.id} vivo={vivo} />}
       </li>
     );
   }
