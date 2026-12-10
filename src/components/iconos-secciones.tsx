@@ -21,6 +21,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/anuncios": <><path d="M3 10v4h4l6 4V6l-6 4z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" /></>,
   // Invitaciones: un sobre.
   "/invitaciones": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  // Webs: un globo.
+  "/webs": <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.7 2.7 2.7 15.3 0 18M12 3c-2.7 2.7-2.7 15.3 0 18" /></>,
   // Juegos: un control.
   "/juegos": <><path d="M7 7h10a5 5 0 0 1 0 10c-1.6 0-2.4-1-3-2h-4c-.6 1-1.4 2-3 2A5 5 0 0 1 7 7z" /><path d="M7 10v4M5 12h4M15.5 11h.01M17.5 13h.01" /></>,
   // Estilos del canal: una paleta de pintor.

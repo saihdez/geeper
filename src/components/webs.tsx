@@ -1,0 +1,456 @@
+"use client";
+/** «Webs»: un paso a la vez, de «¿para qué es?» al sitio descargado (docs/PLAN-WEBS.md). */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import type { Negocio } from "@/lib/negocios";
+import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
+import { PRESETS } from "@/lib/presets";
+import { ruta } from "@/lib/web";
+import { CATALOGO, ESTILOS, ETIQUETAS, NOMBRE_OBJETIVO, temaRecomendado } from "@/lib/webs/catalogo";
+import { numeroWhatsapp } from "@/lib/webs/contacto";
+import { OBJETIVOS, TEMAS, TIPOS_SECCION, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { pendientes } from "@/lib/webs/revisar";
+import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
+import { useNegocios } from "./use-negocios";
+import { Vacio } from "./vacio";
+
+const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// ── Lista ────────────────────────────────────────────────────────────────────────────────────────
+
+interface Resumen {
+  id: string;
+  nombre: string;
+  tema: IdTema;
+  elegido: boolean;
+}
+
+export function PaginaWebs() {
+  const { datos, error } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Webs</h1>
+        {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">Nueva web</Link>}
+      </div>
+      <p className="text-sm text-tenue">Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis.</p>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {datos && !datos.webs.length && (
+        <Vacio texto="Todavía no tienes ninguna web." accion={{ texto: "Crear mi primera web", href: "/webs/nueva" }} ejemplo="Para una panadería: el nombre en grande, un botón para pedir por WhatsApp, cómo funciona, preguntas frecuentes y dónde están." />
+      )}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {datos?.webs.map((w) => (
+          <li key={w.id}>
+            <Link href={`/webs/${w.id}`} className="tarjeta flex items-center gap-3 p-3 hover:bg-white/5">
+              <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${ESTILOS[w.tema].fondo} 55%, ${ESTILOS[w.tema].acento} 55%)` }} aria-hidden />
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{w.nombre}</span>
+                <span className="block text-xs text-tenue">{w.elegido ? `Estilo ${ESTILOS[w.tema].nombre}` : "Falta elegir el estilo"}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ── Pasos ────────────────────────────────────────────────────────────────────────────────────────
+
+const PASOS = ["¿Para qué es?", "Elige un estilo", "Revisa y cambia", "Publica"];
+
+function Pasos({ actual, ir }: { actual: number; ir?: (n: number) => void }) {
+  return (
+    <ol className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      {PASOS.map((p, i) => {
+        const estado = i === actual ? "actual" : i < actual ? "hecho" : "pendiente";
+        const puede = !!ir && i >= 1 && i !== actual;
+        return (
+          <li key={p}>
+            <button type="button" disabled={!puede} aria-current={i === actual ? "step" : undefined} className={`flex items-center gap-1.5 ${CLASE_PASO[estado]}`} onClick={() => ir?.(i)}>
+              <span className={`grid h-5 w-5 place-items-center rounded-full text-xs font-bold ${CIRCULO_PASO[estado]}`}>{estado === "hecho" ? "✓" : i + 1}</span>
+              {p}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// ── Paso 1 ───────────────────────────────────────────────────────────────────────────────────────
+
+type Borrador = Omit<NegocioWeb, "logo">;
+const SIN_DATOS: Borrador = { nombre: "", preset: "generico", idioma: "es" };
+
+/** Lo que «Mis negocios» ya sabe, repartido en los campos de la web. */
+function desdeNegocio(n: Negocio): Borrador {
+  const esNumero = /wa\.me|whatsapp|^\+?[\d\s-]{8,}$/i.test(n.enlace);
+  return {
+    nombre: n.nombre,
+    preset: n.preset,
+    idioma: n.idioma,
+    ciudad: n.ciudad,
+    color: n.colores?.principal,
+    whatsapp: esNumero ? (numeroWhatsapp(n.enlace) ?? undefined) : undefined,
+    enlace: esNumero || n.enlace === "-" ? undefined : n.enlace,
+  };
+}
+
+function Campo({ etiqueta, valor, poner, largo, ...resto }: { etiqueta: string; valor: string | undefined; poner: (v: string) => void; largo?: boolean } & { placeholder?: string; maxLength?: number; inputMode?: "tel" | "email" | "url" }) {
+  return (
+    <label className="block">
+      <span className="etiqueta">{etiqueta}</span>
+      {largo
+        ? <textarea className="campo" rows={3} value={valor ?? ""} onChange={(e) => poner(e.target.value)} {...resto} />
+        : <input className="campo" value={valor ?? ""} onChange={(e) => poner(e.target.value)} {...resto} />}
+    </label>
+  );
+}
+
+function CamposContacto({ d, cambiar }: { d: Borrador; cambiar: (c: Partial<Borrador>) => void }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Campo etiqueta="WhatsApp" valor={d.whatsapp} poner={(whatsapp) => cambiar({ whatsapp })} inputMode="tel" placeholder="8888 8888" maxLength={30} />
+      <Campo etiqueta="Correo" valor={d.correo} poner={(correo) => cambiar({ correo })} inputMode="email" />
+      <Campo etiqueta="Ciudad" valor={d.ciudad} poner={(ciudad) => cambiar({ ciudad })} maxLength={80} />
+      <Campo etiqueta="Dirección" valor={d.direccion} poner={(direccion) => cambiar({ direccion })} maxLength={160} />
+      <Campo etiqueta="Tu página o red social" valor={d.enlace} poner={(enlace) => cambiar({ enlace })} inputMode="url" maxLength={300} />
+    </div>
+  );
+}
+
+export function NuevaWeb() {
+  const router = useRouter();
+  const { lista } = useNegocios();
+  const [origen, setOrigen] = useState<string | null>(null);
+  const [propio, setPropio] = useState<{ de: string; datos: Borrador; logo?: string } | null>(null);
+  const [objetivo, setObjetivo] = useState<IdObjetivo>("escriban");
+  const [link, setLink] = useState("");
+  const [ocupado, setOcupado] = useState<"leer" | "crear" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Su negocio ya puesto; «otro» para escribirlo o traerlo de un enlace.
+  const elegido = origen ?? lista?.activo ?? "otro";
+  const negocio = lista?.negocios.find((n) => n.id === elegido);
+  const tocado = propio?.de === elegido ? propio : null;
+  const d = tocado?.datos ?? (negocio ? desdeNegocio(negocio) : SIN_DATOS);
+  const logo = tocado ? tocado.logo : negocio?.logo;
+  const cambiar = (c: Partial<Borrador>) => setPropio({ de: elegido, datos: { ...d, ...c }, logo });
+
+  async function leer() {
+    setOcupado("leer");
+    setError(null);
+    try {
+      const r = await postJson<{ nombre?: string; descripcion?: string; preset?: IdPreset; enlace: string; idioma?: string; ciudad?: string; color?: string; logo?: string; whatsapp?: string }>("/api/perfil/analizar", { url: link });
+      setPropio({
+        de: "otro",
+        logo: r.logo,
+        datos: { nombre: r.nombre ?? "", descripcion: r.descripcion, preset: r.preset ?? "generico", enlace: r.enlace, idioma: r.idioma ?? "es", ciudad: r.ciudad, color: r.color, whatsapp: r.whatsapp },
+      });
+    } catch (e) {
+      setError(mensaje(e));
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  async function crear() {
+    setOcupado("crear");
+    setError(null);
+    try {
+      const { id } = await postJson<{ id: string }>("/api/webs", { negocio: d, objetivo, logo });
+      router.push(`/webs/${id}`);
+    } catch (e) {
+      setError(mensaje(e));
+      setOcupado(null);
+    }
+  }
+
+  if (!lista && origen === null) return <p className="text-sm text-tenue">Cargando…</p>;
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
+      <Pasos actual={0} />
+      <h1 className="text-xl font-semibold">¿Para qué es tu web?</h1>
+
+      <fieldset className="space-y-2">
+        <legend className="etiqueta">¿De qué negocio?</legend>
+        <div className="flex flex-wrap gap-2">
+          {lista?.negocios.map((n) => (
+            <button key={n.id} type="button" className="opcion" aria-pressed={elegido === n.id} onClick={() => setOrigen(n.id)}>{n.nombre}</button>
+          ))}
+          <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>Otro</button>
+        </div>
+      </fieldset>
+
+      {elegido === "otro" && (
+        <div className="tarjeta space-y-2 p-4">
+          <p className="text-sm text-tenue">¿Ya tiene una página? Pega el enlace y Geeper llena lo que encuentre. Si no, escríbelo abajo.</p>
+          <div className="flex flex-wrap gap-2">
+            <input aria-label="Enlace de la página del negocio" className="campo flex-1" inputMode="url" placeholder="mitienda.com" value={link} onChange={(e) => setLink(e.target.value)} />
+            <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? "Leyendo…" : "Leer el enlace"}</button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <Campo etiqueta="Nombre del negocio" valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
+        <Campo etiqueta="¿Qué hacen? Con tus palabras, en una o dos frases" valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder="Pan de masa madre y repostería, por encargo y en el local." />
+        <label className="block">
+          <span className="etiqueta">Tipo de negocio</span>
+          <select className="campo" value={d.preset} onChange={(e) => cambiar({ preset: e.target.value as IdPreset })}>
+            {IDS_PRESET.map((id) => <option key={id} value={id}>{PRESETS[id].nombre}</option>)}
+          </select>
+        </label>
+        <CamposContacto d={d} cambiar={cambiar} />
+      </div>
+
+      <fieldset className="space-y-2">
+        <legend className="etiqueta">¿Qué quieres lograr?</legend>
+        <div className="flex flex-wrap gap-2">
+          {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{NOMBRE_OBJETIVO[o]}</button>)}
+        </div>
+      </fieldset>
+
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      <button type="button" className="boton boton-primario" disabled={!d.nombre.trim() || ocupado !== null} onClick={() => void crear()}>
+        {ocupado === "crear" ? "Un momento…" : d.nombre.trim() ? "Ver estilos" : "Falta: el nombre del negocio"}
+      </button>
+    </div>
+  );
+}
+
+// ── La web ───────────────────────────────────────────────────────────────────────────────────────
+
+const urlVista = (w: Web, extra = "") => `/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}${extra}`;
+
+/** La página dentro de un marco del ancho pedido, achicado para que quepa. */
+function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; ancho: number; alto: number }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [escala, setEscala] = useState(1);
+  useEffect(() => {
+    const el = caja.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => setEscala(Math.min(1, el.clientWidth / ancho)));
+    o.observe(el);
+    return () => o.disconnect();
+  }, [ancho]);
+  return (
+    <div ref={caja} className="w-full overflow-hidden" style={{ height: alto }}>
+      <iframe title={titulo} src={ruta(src)} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" className="mx-auto block rounded-lg border border-borde bg-white"
+        style={{ width: ancho, height: alto / escala, transform: `scale(${escala})`, transformOrigin: "top left" }} />
+    </div>
+  );
+}
+
+export function VistaWeb({ id }: { id: string }) {
+  const router = useRouter();
+  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean }>(`/api/webs/${id}`, 600_000);
+  const [paso, setPaso] = useState<number | null>(null);
+  const [vista, setVista] = useState<"telefono" | "computadora">("telefono");
+  const [ocupado, setOcupado] = useState(false);
+  const [falla, setFalla] = useState<string | null>(null);
+  const [ancla, setAncla] = useState("");
+  const web = datos?.web;
+  if (error) return <Aviso tipo="error">{error}</Aviso>;
+  if (!web) return <p className="text-sm text-tenue">Cargando…</p>;
+  const actual = paso ?? (web.elegido ? 2 : 1);
+
+  async function hacer(cambio: object, seccion?: string): Promise<boolean> {
+    setOcupado(true);
+    setFalla(null);
+    try {
+      await pedir(`/api/webs/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cambio) });
+      if (seccion) setAncla(`#s-${seccion}`);
+      await recargar();
+      return true;
+    } catch (e) {
+      setFalla(mensaje(e));
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function borrar() {
+    if (!confirm("¿Borrar esta web de Geeper? Si ya la subiste a internet, bórrala también allí.")) return;
+    await pedir(`/api/webs/${id}`, { method: "DELETE" });
+    router.push("/webs");
+  }
+
+  return (
+    <div className="space-y-5">
+      <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
+      <Pasos actual={actual} ir={setPaso} />
+      <h1 className="text-xl font-semibold">{web.negocio.nombre}</h1>
+      {falla && <Aviso tipo="error">{falla}</Aviso>}
+
+      {actual === 1 && (
+        <>
+          <p className="text-sm text-tenue">Así quedaría tu web en un teléfono. Elige el que más te guste; después puedes cambiarlo.</p>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {TEMAS.map((t) => (
+              <li key={t} className="tarjeta min-w-0 space-y-2 p-3">
+                <Marco src={urlVista(web, `&tema=${t}`)} titulo={`Vista del estilo ${ESTILOS[t].nombre}`} ancho={390} alto={420} />
+                <p className="text-sm">
+                  <b>{ESTILOS[t].nombre}</b> · {ESTILOS[t].descripcion}
+                  {t === temaRecomendado(web.negocio.preset) && <span className="ml-1 text-xs text-acento">Recomendado</span>}
+                </p>
+                <button type="button" className={`boton ${t === web.estilo.tema ? "boton-primario" : ""}`} disabled={ocupado}
+                  onClick={async () => { if (await hacer({ accion: "estilo", tema: t })) setPaso(2); }}>
+                  Usar {ESTILOS[t].nombre}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {actual === 2 && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>↩ Deshacer</button>
+              <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
+                onClick={() => void hacer({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
+                Movimiento: {web.estilo.movimiento === "suave" ? "sí" : "no"}
+              </button>
+            </div>
+            <ul className="space-y-3">
+              {web.secciones.map((s, i) => (
+                <TarjetaSeccion key={s.id} s={s} ocupado={ocupado} hacer={hacer}
+                  sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
+              ))}
+            </ul>
+            <Agregar web={web} ocupado={ocupado} hacer={hacer} />
+            <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>Seguir: publicar</button>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <div className="flex gap-2">
+              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>Teléfono</button>
+              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>Computadora</button>
+            </div>
+            <div className="lg:sticky lg:top-4">
+              <Marco key={vista} src={urlVista(web) + ancla} titulo="Vista de tu web" ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {actual === 3 && <Publicar web={web} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
+    </div>
+  );
+}
+
+type Hacer = (cambio: object, seccion?: string) => Promise<boolean>;
+
+function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
+  const info = CATALOGO[s.tipo];
+  const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
+  const items: Item[] = editando?.items ?? [];
+  const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
+
+  return (
+    <li id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-medium">{info.nombre}</h2>
+        {s.borrador && <span className="text-xs text-tenue">Sin revisar</span>}
+      </div>
+      {s.datos.titulo && <p className="truncate text-sm text-tenue">{s.datos.titulo}</p>}
+      <div className="flex flex-wrap gap-2">
+        {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>Otra versión</button>}
+        <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>Cambiar texto</button>
+        {!info.fija && (
+          <>
+            <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>Subir</button>
+            <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>Bajar</button>
+            <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>Quitar</button>
+          </>
+        )}
+      </div>
+      {editando && (
+        <form className="space-y-2 border-t border-borde pt-3" onSubmit={async (e) => {
+          e.preventDefault();
+          const { imagenes: _imagenes, ...textos } = editando;
+          const limpio = textos.items ? { ...textos, items: textos.items.filter((x) => x.titulo.trim()) } : textos;
+          if (await hacer({ accion: "textos", seccion: s.id, datos: limpio }, s.id)) setEditando(null);
+        }}>
+          {info.campos.map((c) =>
+            c === "items" ? (
+              <div key={c} className="space-y-2">
+                {items.map((x, i) => (
+                  <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
+                    <legend className="etiqueta">Punto {i + 1}</legend>
+                    <input aria-label={`Título del punto ${i + 1}`} className="campo" maxLength={120} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
+                    <textarea aria-label={`Texto del punto ${i + 1}`} className="campo" rows={2} maxLength={500} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
+                    <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>Quitar este punto</button>
+                  </fieldset>
+                ))}
+                <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>+ Agregar punto</button>
+              </div>
+            ) : (
+              <Campo key={c} etiqueta={ETIQUETAS[c]} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
+                maxLength={c === "texto" ? 400 : c === "titulo" ? 90 : c === "sobretitulo" ? 60 : 30} />
+            ),
+          )}
+          <button type="submit" className="boton boton-primario" disabled={ocupado}>Guardar textos</button>
+        </form>
+      )}
+    </li>
+  );
+}
+
+function Agregar({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: Hacer }) {
+  const faltan = TIPOS_SECCION.filter((t) => !CATALOGO[t].oculta && !CATALOGO[t].fija && !web.secciones.some((s) => s.tipo === t));
+  if (!faltan.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm text-tenue">Agregar sección:</span>
+      {faltan.map((t) => <button key={t} type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "agregar", tipo: t }, t)}>+ {CATALOGO[t].nombre}</button>)}
+    </div>
+  );
+}
+
+function Publicar({ web, ocupado, hacer, irA, borrar }: { web: Web; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
+  const { logo: _logo, ...inicial } = web.negocio;
+  const [d, setD] = useState<Borrador>(inicial);
+  const falta = pendientes(web);
+  return (
+    <div className="max-w-2xl space-y-5">
+      {falta.length ? (
+        <section className="tarjeta space-y-2 p-4">
+          <h2 className="font-medium">Antes de publicar</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{p.texto}</li>)}
+          </ul>
+          <button type="button" className="boton" onClick={irA}>Volver a las secciones</button>
+        </section>
+      ) : <Aviso tipo="ok">Está lista para publicar.</Aviso>}
+
+      <details className="tarjeta p-4" open={falta.some((p) => p.importante)}>
+        <summary className="cursor-pointer font-medium">Cómo te escriben</summary>
+        <div className="mt-3 space-y-3">
+          <CamposContacto d={d} cambiar={(c) => setD({ ...d, ...c })} />
+          <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "negocio", negocio: d })}>Guardar contacto</button>
+        </div>
+      </details>
+
+      <section className="tarjeta space-y-3 p-4">
+        <h2 className="font-medium">Ponla en internet, gratis</h2>
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          <li>Toca <b>Descargar</b> y descomprime el archivo (queda una carpeta).</li>
+          <li>Abre <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> y arrastra esa carpeta.</li>
+          <li>Copia la dirección que te da y compártela. Si cambias algo aquí, descarga y arrastra otra vez.</li>
+        </ol>
+        <div className="flex flex-wrap gap-2">
+          <a className="boton boton-primario" href={ruta(`/api/webs/${web.id}/zip`)}>Descargar</a>
+          <a className="boton" href={ruta(urlVista(web))} target="_blank" rel="noopener">Verla en otra pestaña</a>
+        </div>
+      </section>
+
+      <button type="button" className="boton" onClick={borrar}>Borrar web</button>
+    </div>
+  );
+}

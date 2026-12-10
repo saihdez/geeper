@@ -1,0 +1,79 @@
+/**
+ * `web.json`: la fuente de verdad de cada web (docs/PLAN-WEBS.md). El compilador lo convierte en el
+ * sitio; la IA nunca escribe HTML. Los campos nuevos van siempre opcionales. Puro: sirve en el navegador.
+ */
+import { z } from "zod";
+import { IdPreset } from "../perfil";
+
+export const VERSION = 1;
+export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
+
+export const TEMAS = ["limpio", "nocturno", "calido"] as const;
+export const IdTema = z.enum(TEMAS);
+export type IdTema = z.infer<typeof IdTema>;
+
+export const OBJETIVOS = ["escriban", "vender", "mostrar", "lanzamiento", "evento"] as const;
+export const IdObjetivo = z.enum(OBJETIVOS);
+export type IdObjetivo = z.infer<typeof IdObjetivo>;
+
+export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "preguntas", "llamado", "pie"] as const;
+export const IdTipo = z.enum(TIPOS_SECCION);
+export type IdTipo = z.infer<typeof IdTipo>;
+
+const corto = (max: number) => z.string().trim().max(max);
+
+export const Item = z.object({ titulo: corto(120), texto: corto(500).default("") });
+export type Item = z.infer<typeof Item>;
+
+/** Los textos de una sección. Cada tipo usa algunos (ver catalogo.ts). */
+export const Datos = z.object({
+  sobretitulo: corto(60).optional(),
+  titulo: corto(90).optional(),
+  texto: corto(400).optional(),
+  boton: corto(30).optional(),
+  items: z.array(Item).max(12).optional(),
+  /** Imágenes dentro de `medios/` (objeto que gira al bajar). */
+  imagenes: z.array(z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/)).max(48).optional(),
+});
+export type Datos = z.infer<typeof Datos>;
+
+export const Seccion = z.object({
+  id: z.string().regex(SLUG),
+  tipo: IdTipo,
+  variante: z.string().max(30),
+  datos: Datos.default({}),
+  /** Textos de partida que escribió Geeper y la persona todavía no tocó. */
+  borrador: z.boolean().optional(),
+});
+export type Seccion = z.infer<typeof Seccion>;
+
+export const NegocioWeb = z.object({
+  nombre: corto(80).min(1, "Escribe el nombre de tu negocio"),
+  preset: IdPreset.default("generico"),
+  descripcion: corto(400).optional(),
+  whatsapp: z.string().trim().max(30).optional(),
+  correo: z.union([z.literal(""), z.email("Ese correo no parece válido")]).optional(),
+  telefono: corto(30).optional(),
+  ciudad: corto(80).optional(),
+  direccion: corto(160).optional(),
+  /** Su página o red social de siempre. */
+  enlace: corto(300).optional(),
+  idioma: z.string().max(10).default("es"),
+  color: z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{6}$/)]).optional(),
+  /** Nombre del archivo en `medios/`. */
+  logo: z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/).optional(),
+});
+export type NegocioWeb = z.infer<typeof NegocioWeb>;
+
+export const Web = z.object({
+  version: z.literal(VERSION),
+  id: z.string().regex(SLUG),
+  negocio: NegocioWeb,
+  objetivo: IdObjetivo,
+  estilo: z.object({ tema: IdTema, movimiento: z.enum(["suave", "ninguno"]).default("suave") }),
+  secciones: z.array(Seccion).max(20),
+  /** La persona ya eligió su estilo (paso 2). */
+  elegido: z.boolean().optional(),
+  actualizada: z.string(),
+});
+export type Web = z.infer<typeof Web>;

@@ -10,6 +10,8 @@ import type { IdPreset } from "./perfil";
 
 export interface NegocioDesdeLink {
   nombre?: string;
+  /** Cómo se describe la página. */
+  descripcion?: string;
   preset?: IdPreset;
   enlace: string;
   idioma?: "es" | "en" | "pt";
@@ -128,6 +130,7 @@ async function leerPagina(url: string, signal?: AbortSignal): Promise<NegocioDes
   return {
     nombre: pistas.nombre ?? (lectura.marca.nombre || undefined),
     preset: adivinarPreset([lectura.titulo, lectura.descripcion, lectura.h1, pistas.texto].join(" "), pistas.tipos),
+    descripcion: lectura.descripcion || undefined,
     enlace: url,
     idioma: pistas.idioma,
     ciudad: pistas.ciudad,

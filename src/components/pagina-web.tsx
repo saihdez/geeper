@@ -16,6 +16,7 @@ import { InvitacionAMano } from "./invitacion-a-mano";
 import { EditarInvitacion, VistaInvitacion } from "./invitaciones";
 import { Juego } from "./juego";
 import { AppCraftAbierta } from "./media";
+import { VistaWeb } from "./webs";
 import { valorDeRuta } from "@/lib/web";
 
 const PAGINAS = {
@@ -27,6 +28,7 @@ const PAGINAS = {
   invitacion: { patron: "/invitaciones/*", pintar: (v: string) => <VistaInvitacion slug={v} /> },
   "invitacion-editar": { patron: "/invitaciones/*/editar", pintar: (v: string) => <EditarInvitacion slug={v} /> },
   "invitacion-a-mano": { patron: "/invitaciones/*/a-mano", pintar: (v: string) => <InvitacionAMano slug={v} /> },
+  web: { patron: "/webs/*", pintar: (v: string) => <VistaWeb key={v} id={v} /> },
   "media-app": { patron: "/media/*", pintar: (v: string) => <AppCraftWeb app={v} /> },
 } as const;
 

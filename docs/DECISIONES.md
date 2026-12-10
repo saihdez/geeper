@@ -954,3 +954,29 @@ Decisión del dueño (2026-12-10).
   audio. El volumen sale de una mezcla aparte con sólo la voz (`onda.ts`), y la figura es un SVG que se
   desliza con un solo movimiento: igual en la vista previa y en el render.
 - «Tinta» usa efectos que ya había; «Papel recortado» suma el efecto `posterizar`. Hechos desde cero.
+
+## 53. Webs: se elige de un catálogo, la IA no escribe código (2026-12-10, `PLAN-WEBS.md`)
+
+- **`web.json` es la fuente de verdad** y `src/lib/webs/compilar.ts` lo convierte en HTML, CSS y un poco de
+  JavaScript. La persona (y más adelante la IA) elige secciones, variantes y estilo, y escribe textos
+  cortos. El código libre de un modelo local sale irregular y se rompe en el teléfono.
+- **Sin GSAP en las webs generadas:** su licencia gratuita limita las herramientas que crean animaciones sin
+  código. El movimiento es CSS, `IntersectionObserver` y un `scroll`, con `prefers-reduced-motion`.
+- **La vista previa es una sola página** (`/api/webs/<id>/vista`) con letras e imágenes dentro y `sandbox`
+  en la cabecera. `/api/archivos` no sirve nada de `webs/`.
+- Sin cambios en Prisma: `<datos>/webs/<id>/`, como las invitaciones.
+
+## 54. «Desde una carpeta»: Claude Code encerrado (2026-12-10, `PLAN-CARPETA-BRAG.md`)
+
+- Se trabaja sobre una **copia filtrada por lista de permitidos** (código, textos, imágenes, audio, video y
+  letras); nunca claves, bases de datos, volcados, hojas de cálculo, PDF ni enlaces. Se borra al terminar.
+- Claude se abre con `--safe-mode --restricted --strict-mcp-config`, sin permisos sueltos: sus herramientas
+  de archivos no salen de la carpeta de trabajo y los programas sólo corren dentro de la **caja de Claude
+  Code** (`bwrap` + `socat`): sin internet, sin la carpeta personal ni `/mnt`. Si la caja no arranca, no se
+  hace el video. Se descartó encerrar todo Claude con `bwrap`: sus programas podrían leer la sesión y salir a
+  internet. Comprobado con Haiku (Claude Code 2.1.330).
+- Las instrucciones de `brag-slim` se pasan como texto, porque en ese modo no se cargan complementos.
+- **No se reintenta, pausa ni relanza**: gasta la suscripción. Sólo se pide desde la PC (ni la web ni la VPN).
+- Límite conocido: lo que Claude lee de la copia llega a Anthropic, y el filtro de claves escritas dentro del
+  código sólo reconoce los formatos más comunes.
+- Sólo en Linux. El resultado no es un proyecto editable de «Mis videos»; se decide con la segunda parte.
