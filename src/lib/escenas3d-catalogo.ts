@@ -140,6 +140,13 @@ export const COLORES_LOGO = [
   { id: "principal", titulo: "Un solo color", texto: "Todo el logo del color que elijas." },
 ] as const;
 
+/** El aspecto de toda la escena (distinto del material): normal o como un juego de los años 90. */
+export const ACABADOS_3D = [
+  { id: "normal", titulo: "Normal", texto: "Liso y con detalle." },
+  { id: "retro", titulo: "Juego antiguo", texto: "Cuadriculado, pocos colores y un poco tembloroso." },
+] as const;
+export type Acabado3d = (typeof ACABADOS_3D)[number]["id"];
+
 export interface Colores3d {
   fondo: string;
   fondo2: string | null;
@@ -170,6 +177,10 @@ export const FORMATOS_3D = [
   { id: "16:9", titulo: "Horizontal", texto: "YouTube" },
 ] as const;
 export type Formato3d = (typeof FORMATOS_3D)[number]["id"];
+/** Píxeles de cada formato (los mismos de escena3d.py). */
+export const FORMATOS_PX_3D: Record<Formato3d, { ancho: number; alto: number }> = {
+  "9:16": { ancho: 1080, alto: 1920 }, "1:1": { ancho: 1080, alto: 1080 }, "16:9": { ancho: 1920, alto: 1080 },
+};
 
 export const DURACION_3D = { min: 3, max: 15, porDefecto: 5 } as const;
 

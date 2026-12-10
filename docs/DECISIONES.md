@@ -830,3 +830,14 @@ Es la excepción a «sin nombres técnicos en pantalla».
 - **Los videos salen con el negocio:** «Tu negocio» crea el estilo `mi-negocio` (nombre, color, logo, frase
   final, voz y música libre del tipo de negocio) y es el que viene puesto en Nuevo video y Clips
   (`lib/estilo-negocio.ts`). Con «Saltar por ahora» sigue el de siempre.
+
+## 43. Escenas 3D «Juego antiguo» y videos que explican (2026-12-10, `PLAN-3D-ESTILOS.md`)
+
+**E1, aspecto.** `acabado: "retro"` es distinto de `estilo` (el material) y se aplica *después* de armar la
+plantilla (`py/blender/retro.py`), así ninguna plantilla tiene su versión aparte: caras planas, texturas de
+64 px sin suavizar, el 25 % de la resolución y un temblor con Geometry Nodes que ajusta los vértices a una
+rejilla del mundo (se queda en el `.blend`). Los 48 colores con tramado y la ampliación sin suavizar los
+pone ffmpeg, así el video final mide lo mismo que siempre; con `-tune animation` y CRF 18 el tramado
+sobrevive a H.264. Con fondo transparente sólo se amplía. Las letras tienen un mínimo de 14 px del cuadro
+chico, y en las barras los nombres largos se abrevian a 3 letras. Con `normal`, ffmpeg recibe exactamente
+los mismos argumentos que antes.

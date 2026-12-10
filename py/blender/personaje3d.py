@@ -85,6 +85,7 @@ def mat(nombre, color, rugosidad=0.45, capa=0.0, emision=0.0, sss=0.0):
 
 
 def esfera(nombre, radio, loc, material, escala=(1, 1, 1), padre=None, suave=True, seg=48):
+    seg = H.redondo(seg)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=radio, location=loc, segments=seg, ring_count=seg // 2)
     o = bpy.context.object
     o.name = nombre
@@ -170,7 +171,7 @@ class Personaje:
         caja("Pantalla", (1.25, 0.1, 0.85), (0, -0.53, 1.95), oscuro, padre=self.cabeza, bisel=0.12)
         cuerpo = caja("Torso", (1.1, 0.8, 0.9), (0, 0, 0.75), chapa, padre=self.raiz, bisel=0.18)
         caja("Cuello", (0.3, 0.3, 0.3), (0, 0, 1.33), oscuro, padre=cuerpo, bisel=0.05)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=0.4, location=(0, 0, 2.7))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=0.4, location=(0, 0, 2.7), vertices=H.redondo(32))
         antena = bpy.context.object
         antena.data.materials.append(oscuro)
         antena.parent = self.cabeza

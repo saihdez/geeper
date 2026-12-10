@@ -2,7 +2,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { archivoBlender } from "@/lib/blender";
 import {
-  adivinarEscena, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
+  adivinarEscena, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
   type Corrida3d,
 } from "@/lib/escenas3d";
 import { INFO_PLANTILLAS, minutosEstimados, PALETAS_3D, PLANTILLAS_3D } from "@/lib/escenas3d-catalogo";
@@ -254,5 +254,35 @@ describe("personaje que habla", () => {
     expect(archivoRhubarb("windows")).toMatchObject({ archivo: "Rhubarb-Lip-Sync-1.14.0-Windows.zip", ejecutable: "rhubarb.exe" });
     expect(archivoRhubarb("linux")?.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(archivoRhubarb("linux", "9.9.9")).toBeNull();
+  });
+});
+
+describe("aspecto «Juego antiguo»", () => {
+  it("por defecto es normal y Blender lo recibe", () => {
+    const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+    expect(pedido({ texto: "x" }).acabado).toBe("normal");
+    expect(pedidoParaBlender(pedido({ texto: "x", acabado: "retro" }), op).acabado).toBe("retro");
+    expect(() => pedido({ acabado: "vhs" as never })).toThrow();
+  });
+  it("con normal, los argumentos de ffmpeg son los de siempre", () => {
+    expect(ampliarDe(pedido({ texto: "x" }))).toBeNull();
+    expect(argsVideo3d(["-i", "e"], null, null, "/o.mp4")).toEqual(["-i", "e", "-map", "0:v", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "/o.mp4"]);
+    expect(argsVideo3d(["-i", "e"], "#14213d", null, "/o.mp4").join(" ")).toContain(
+      "[0:v]format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=0x14213d@1:t=fill[f];[f][b]overlay=format=auto,format=yuv420p[v]",
+    );
+  });
+  it("retro: pocos colores con tramado y después amplía sin suavizar al tamaño de siempre", () => {
+    const a = ampliarDe(pedido({ texto: "x", acabado: "retro", formato: "9:16" }));
+    expect(a).toEqual({ ancho: 1080, alto: 1920, tramar: true });
+    const args = argsVideo3d(["-i", "e"], null, null, "/o.mp4", a);
+    expect(args.join(" ")).toMatch(/palettegen.*paletteuse=dither=bayer.*scale=1080:1920:flags=neighbor,format=yuv420p/);
+    expect(args).toEqual(expect.arrayContaining(["-tune", "animation"]));
+  });
+  it("sin fondo sólo amplía, sin tramado", () => {
+    const a = ampliarDe(pedido({ texto: "x", acabado: "retro", fondo_salida: "transparente", formato: "16:9" }))!;
+    expect(a).toEqual({ ancho: 1920, alto: 1080, tramar: false });
+    const filtro = argsVideo3d(["-i", "e"], "#000000", null, "/o.mp4", a).join(" ");
+    expect(filtro).toContain("overlay=format=auto,scale=1920:1080:flags=neighbor,format=yuv420p");
+    expect(filtro).not.toContain("palette");
   });
 });

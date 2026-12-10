@@ -19,8 +19,8 @@ import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-c
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
-  COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
-  OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
+  ACABADOS_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
+  FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
 import { tomarGpu } from "./gpu";
@@ -45,6 +45,8 @@ export const Pedido3d = z.object({
   texto: z.string().max(80).default(""),
   colores: z.object({ fondo: Hex, fondo2: Hex.nullable().default(null), principal: Hex, acento: Hex }),
   estilo: z.enum(ids(ESTILOS_3D)).default("brillante"),
+  /** «Juego antiguo»: se dibuja chico y se amplía con pocos colores. */
+  acabado: z.enum(ids(ACABADOS_3D)).default("normal"),
   movimiento: z.enum(ids(MOVIMIENTOS_3D)).default("entra"),
   estilo_fondo: z.enum(ids(FONDOS_3D)).default("burbujas"),
   colores_logo: z.enum(ids(COLORES_LOGO)).default("originales"),
@@ -290,6 +292,7 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     texto: p.texto,
     colores: p.colores,
     estilo: p.estilo,
+    acabado: p.acabado,
     movimiento: p.movimiento,
     estilo_fondo: p.estilo_fondo,
     colores_logo: p.colores_logo,
@@ -463,16 +466,39 @@ async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; sig
   return { wav, original: origen, boca, segundos };
 }
 
+/** El tamaño final al que se amplía una escena de «Juego antiguo», que se dibuja a un cuarto. */
+export interface Ampliar3d {
+  ancho: number;
+  alto: number;
+  /** Pocos colores con tramado (no con fondo transparente: ahí sólo se amplía). */
+  tramar: boolean;
+}
+
+/** El paso que convierte el cuadro chico en el final (función pura): pocos colores y píxeles enteros. */
+export function filtroRetro(a: Ampliar3d): string {
+  const ampliar = `scale=${a.ancho}:${a.alto}:flags=neighbor`;
+  return a.tramar ? `split[p][q];[p]palettegen=max_colors=48[pal];[q][pal]paletteuse=dither=bayer:bayer_scale=3,${ampliar}` : ampliar;
+}
+
+/** Cómo se amplía lo de este pedido, o null si no hace falta (función pura). */
+export function ampliarDe(p: Pedido3d): Ampliar3d | null {
+  if (p.acabado !== "retro") return null;
+  const { ancho, alto } = FORMATOS_PX_3D[p.formato];
+  return { ancho, alto, tramar: p.fondo_salida !== "transparente" };
+}
+
 /**
  * Argumentos de ffmpeg para el MP4 (función pura): los cuadros, aplanados sobre `fondo` si traen alfa, y la
- * voz si hay (el personaje).
+ * voz si hay (el personaje). Con `retro`, se amplían con pocos colores.
  */
-export function argsVideo3d(entrada: string[], fondo: string | null, audio: string | null, salida: string): string[] {
-  const v = fondo
-    ? ["-filter_complex", `[0:v]format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto,format=yuv420p[v]`, "-map", "[v]"]
+export function argsVideo3d(entrada: string[], fondo: string | null, audio: string | null, salida: string, retro: Ampliar3d | null = null): string[] {
+  const apoyar = fondo ? `format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto` : "";
+  const filtro = [apoyar, retro ? filtroRetro(retro) : ""].filter(Boolean).join(",");
+  const v = filtro
+    ? ["-filter_complex", `[0:v]${filtro},format=yuv420p[v]`, "-map", "[v]"]
     : ["-map", "0:v", "-pix_fmt", "yuv420p"];
   const a = audio ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k"] : [];
-  return [...entrada, ...(audio ? ["-i", audio] : []), ...v, ...a, "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", salida];
+  return [...entrada, ...(audio ? ["-i", audio] : []), ...v, ...a, "-c:v", "libx264", "-crf", "18", "-preset", "medium", ...(retro ? ["-tune", "animation"] : []), "-movflags", "+faststart", salida];
 }
 
 /**
@@ -482,27 +508,35 @@ export function argsVideo3d(entrada: string[], fondo: string | null, audio: stri
 export async function guardarSalidas3d(p: Pedido3d, dir: string, cuadros: string, pngs: string[], ctx: { log: Registro; signal?: AbortSignal; avanzar?: (etapa: string, avance: number) => void; audio?: string }) {
   const ff = (args: string[], timeout = 30 * 60_000) => correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...args], { log: ctx.log, signal: ctx.signal, timeout });
   const alfa = p.fondo_salida === "transparente";
+  const retro = ampliarDe(p);
   // Con alfa, se apoya sobre el color de fondo para lo que no puede llevar transparencia (MP4, JPG).
-  const aplanar = alfa ? ["-filter_complex", `[0:v]format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${p.colores.fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto,format=yuv420p`] : [];
+  const apoyar = `format=rgba,split[a][b];[a]drawbox=x=0:y=0:w=iw:h=ih:color=${p.colores.fondo.replace("#", "0x")}@1:t=fill[f];[f][b]overlay=format=auto`;
+  const filtro = (...partes: (string | false)[]) => {
+    const f = partes.filter(Boolean).join(",");
+    return f ? ["-filter_complex", `[0:v]${f}`] : [];
+  };
+  const fija = filtro(alfa && apoyar, !!retro && filtroRetro(retro), alfa && "format=yuv420p");
   if (p.salida === "imagen") {
     ctx.avanzar?.("Guardando la imagen", 0.95);
-    await fs.copyFile(path.join(cuadros, pngs[0]!), path.join(dir, "imagen.png"));
-    await ff(["-i", path.join(cuadros, pngs[0]!), ...(alfa ? aplanar : []), "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
+    const imagen = path.join(dir, "imagen.png");
+    if (retro) await ff(["-i", path.join(cuadros, pngs[0]!), ...filtro(filtroRetro(retro)), "-frames:v", "1", imagen], 60_000);
+    else await fs.copyFile(path.join(cuadros, pngs[0]!), imagen);
+    await ff(["-i", path.join(cuadros, pngs[0]!), ...fija, "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
     return;
   }
   ctx.avanzar?.("Guardando el video", 0.93);
   const entrada = ["-framerate", "30", "-start_number", String(Number(pngs[0]!.slice(2, -4))), "-i", path.join(cuadros, "c_%04d.png")];
   const video = path.join(dir, "video.mp4");
-  await ff(argsVideo3d(entrada, alfa ? p.colores.fondo : null, ctx.audio ?? null, `${video}.tmp.mp4`));
+  await ff(argsVideo3d(entrada, alfa ? p.colores.fondo : null, ctx.audio ?? null, `${video}.tmp.mp4`, retro));
   await fs.rename(`${video}.tmp.mp4`, video);
   if (alfa) {
     ctx.avanzar?.("Guardando el video transparente", 0.96);
     const webm = path.join(dir, "video-transparente.webm");
-    await ff([...entrada, "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "30", "-row-mt", "1", "-auto-alt-ref", "0", `${webm}.tmp.webm`]);
+    await ff([...entrada, ...(retro ? ["-vf", filtroRetro(retro)] : []), "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "30", "-row-mt", "1", "-auto-alt-ref", "0", `${webm}.tmp.webm`]);
     await fs.rename(`${webm}.tmp.webm`, webm);
   }
   const medio = pngs[Math.floor(pngs.length * 0.6)]!;
-  await ff(["-i", path.join(cuadros, medio), ...(alfa ? aplanar : []), "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
+  await ff(["-i", path.join(cuadros, medio), ...fija, "-frames:v", "1", "-q:v", "3", path.join(dir, "portada.jpg")], 60_000);
 }
 
 /** Pone el video de una escena 3D como el visual de una escena de un proyecto. Devuelve la versión nueva. */

@@ -22,7 +22,7 @@ glb() { # glb <objeto> <principal> <acento> → ruta del GLB
   (cd "$REPO" && pnpm -s exec tsx -e "import('./src/lib/sculta.ts').then(async (m) => console.log(await m.armarObjeto('$1', { principal: '$2', acento: '$3' }, '$TMP/glb-$1', { log: () => {} })))") | tail -1
 }
 OBJETOS=(taza botella trofeo moneda letrero estrella corazon engranaje)
-plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja personaje-bolita personaje-robot "${OBJETOS[@]/#/objeto-}")
+plantillas=("$@"); [ ${#plantillas[@]} -gt 0 ] || plantillas=(texto personaje datos logo producto objeto fondo caja personaje-bolita personaje-robot aspecto-normal aspecto-retro "${OBJETOS[@]/#/objeto-}")
 for pl in "${plantillas[@]}"; do
   case "$pl" in
     texto)    extra='"texto":"¡Oferta del día!","movimiento":"entra","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
@@ -38,6 +38,18 @@ for pl in "${plantillas[@]}"; do
       echo "== $pl"
       nice -n 15 "$BLENDER" -b --factory-startup --python "$REPO/py/blender/escena3d.py" -- "$TMP/$pl.json" | grep -E "GEEPER_(ERROR|LISTO)" || true
       ffmpeg -hide_banner -loglevel error -y -i "$TMP/$pl/"c_*.png -q:v 4 "$SAL/$pl.jpg"
+      ls -la "$SAL/$pl.jpg"
+      continue ;;
+    aspecto-*)
+      # Miniatura de «Aspecto» (la mascota con cada uno): py/blender/previas/aspecto-<id>.jpg.
+      a="${pl#aspecto-}"
+      echo "{\"plantilla\":\"personaje\",\"personaje\":\"bolita\",\"acabado\":\"$a\",\"boca\":$(boca),\"audio\":\"$TMP/voz.wav\",\"colores\":{\"fondo\":\"#e9f5f2\",\"fondo2\":\"#b9e4dc\",\"principal\":\"#ff8fab\",\"acento\":\"#6c63ff\"},\"formato\":\"1:1\",\"duracion\":3,\"calidad\":\"rapida\",\"muestras\":24,\"escala\":25,\"salida\":\"imagen\",\"cuadro_imagen\":40,\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"
+      echo "== $pl"
+      nice -n 15 "$BLENDER" -b --factory-startup --python "$REPO/py/blender/escena3d.py" -- "$TMP/$pl.json" | grep -E "GEEPER_(ERROR|LISTO)" || true
+      # Recorte al centro (la mascota) y, en juego antiguo, el mismo paso que hace escenas3d.ts.
+      f="crop=iw*0.6:ih*0.45:iw*0.2:ih*0.38"
+      [ "$a" = retro ] && f="split[p][q];[p]palettegen=max_colors=48[pal];[q][pal]paletteuse=dither=bayer:bayer_scale=3,$f,scale=iw*2:ih*2:flags=neighbor" || f="$f,scale=iw*2:ih*2:flags=lanczos"
+      ffmpeg -hide_banner -loglevel error -y -i "$TMP/$pl/"c_*.png -filter_complex "$f" -q:v 4 "$SAL/$pl.jpg"
       ls -la "$SAL/$pl.jpg"
       continue ;;
     objeto)   extra="\"objeto\":\"trofeo\",\"modelo\":\"$(glb trofeo '#d4a017' '#1f2937')\",\"texto\":\"¡Campeón!\",\"colores\":{\"fondo\":\"#14213d\",\"fondo2\":\"#05070d\",\"principal\":\"#d4a017\",\"acento\":\"#1f2937\"}" ;;
