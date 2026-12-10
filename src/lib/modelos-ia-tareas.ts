@@ -7,6 +7,7 @@ export const TAREAS_IA = {
   guion: { tipo: "texto", nube: true },
   "imagen-video": { tipo: "fijo", nombre: "Z-Image Turbo" },
   ganchos: { tipo: "texto", nube: true },
+  "segunda-mirada": { tipo: "texto", nube: true },
   titulos: { tipo: "texto", nube: true },
   publicacion: { tipo: "texto", nube: true },
   traducir: { tipo: "texto", nube: false },

@@ -830,3 +830,11 @@ Es la excepción a «sin nombres técnicos en pantalla».
 - **Los videos salen con el negocio:** «Tu negocio» crea el estilo `mi-negocio` (nombre, color, logo, frase
   final, voz y música libre del tipo de negocio) y es el que viene puesto en Nuevo video y Clips
   (`lib/estilo-negocio.ts`). Con «Saltar por ahora» sigue el de siempre.
+
+## 43. «Segunda mirada»: revisa quien no sabe nada (2026-12-10)
+
+Idea de Elephant-Goldfish, copiada al producto sin instalar el plugin. En el asistente del proyecto, la IA
+recibe sólo lo que se oye y lo que se lee en pantalla (incluidas la marca y la tarjeta final, porque se
+ven) y dice de qué trata, para quién es, qué pide y qué no se entiende. **No recibe** tema, nombre del
+proyecto, perfil del negocio ni ficha del producto: con ese contexto dejaría de notar lo que falta. No pone
+nota ni cambia nada. «Automático» es la IA de la PC; Nemotron sólo si la persona lo elige (§38).

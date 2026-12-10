@@ -1,4 +1,5 @@
 "use client";
+import { SegundaMirada } from "@/components/segunda-mirada";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
@@ -198,6 +199,8 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
           );
         })}
       </ul>
+      {/* La versión como clave: al cambiar el video, lo que se entendió antes ya no vale. */}
+      <SegundaMirada key={version} proyectoId={proyectoId} />
       <div className="flex flex-wrap gap-3 text-xs">
         {lista.length > VISIBLES && (
           <button type="button" className="text-acento hover:underline" onClick={() => setTodas(!todas)}>
