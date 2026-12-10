@@ -171,7 +171,7 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
         </button>
         {pensando
           ? <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>
-          : <span className="text-xs text-tenue">Con la IA de esta PC, a partir de lo que dice el video. Reemplaza lo que esté escrito abajo.</span>}
+          : <span className="text-xs text-tenue">A partir de lo que dice el video. Reemplaza lo que esté escrito abajo.</span>}
       </div>
       {sugerido && !error && <p className="text-xs text-amber-300">Léelo y corrige lo que haga falta antes de publicar: la IA puede equivocarse.</p>}
       {error && <Aviso tipo="alerta">{error}</Aviso>}

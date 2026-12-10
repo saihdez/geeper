@@ -39,7 +39,9 @@ function Contenido({ proyectoId }: { proyectoId: string }) {
         <button type="button" className="boton" disabled={pensando} onClick={() => void escribir()}>
           {pensando ? "Pensando…" : mensajes ? "↻ Escribir otra vez" : "Escribir los 3 mensajes"}
         </button>
-        {pensando && <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
+        {pensando
+          ? <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>
+          : <span className="text-xs text-tenue">A partir de lo que dice el video. Con la IA de esta PC, usa la tarjeta.</span>}
       </div>
       {error && <Aviso tipo="alerta">{error}</Aviso>}
       {mensajes && <p className="text-xs text-tenue">Léelos antes de enviarlos: la IA puede equivocarse.</p>}
