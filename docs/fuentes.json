@@ -832,6 +832,7 @@
       ],
       "pruebas": []
     },
-    {"id": "pixelfx", "repo": "patch-gg/pixelfx", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Efectos animados en pixel art: 24 hojas de cuadros exportadas.", "archivos": ["src/lib/efectos-animados.ts", "scripts/exportar-efectos-animados.mjs"], "docs": "docs/HEREDADO.md"}
+    {"id": "pixelfx", "repo": "patch-gg/pixelfx", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Efectos animados en pixel art: 24 hojas de cuadros exportadas.", "archivos": ["src/lib/efectos-animados.ts", "scripts/exportar-efectos-animados.mjs"], "docs": "docs/HEREDADO.md"},
+    {"id": "video-shotcraft", "repo": "Vincentwei1021/video-shotcraft", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Recetas de plano de lanzamiento, reescritas.", "archivos": ["src/lib/planos.ts"], "docs": "docs/HEREDADO.md"}
   ]
 }

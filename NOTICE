@@ -28,6 +28,13 @@ Copied or ported, MIT License
 - patch-gg/pixelfx (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez; adapts rehan-remade/hollow-crown):
   sprite sheets rendered from its code, in efectos-animados/ (see efectos-animados/LICENSE).
 
+-------------------------------------------------------------------------------
+Ideas rewritten from scratch, Apache License 2.0
+-------------------------------------------------------------------------------
+
+- Vincentwei1021/video-shotcraft: motion recipes (references/shots) behind src/lib/planos.ts. No code,
+  art or text was copied.
+
 The MIT License applies to those parts:
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and

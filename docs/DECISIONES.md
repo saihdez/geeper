@@ -881,3 +881,9 @@ De PixelFX no se trae el motor: se exportan 24 efectos una vez (`efectos-animado
 compilador salta de cuadro con `tl.set`, así que vista previa y render pintan lo mismo. 15 cuadros por
 segundo y menos tonos para bajar de 50 MB a 7,6. Van con mezcla `screen`: lo oscuro (humo, troncos) casi no
 se ve sobre fondos claros.
+
+## 47. Planos de lanzamiento: una capa del compilador (2026-12-10)
+
+Seis planos (`planos` en `geeper.json`) que se dibujan en HTML/GSAP a pantalla completa, bajo la marca y los
+subtítulos: la voz sigue. No se prerrenderizan, así que «En vivo» es lo que sale. Sólo se ve lo que la
+persona escribió; los ejemplos viven en la pantalla de elegir, marcados. Las cifras de «Barras» son suyas.

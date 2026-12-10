@@ -17,6 +17,7 @@ import { PanelEfectosSonido } from "./panel-efectos-sonido";
 import { PanelCreditos } from "./panel-creditos";
 import { PanelMusica } from "./panel-musica";
 import { PanelAnimados } from "./panel-animados";
+import { PanelPlanos } from "./panel-planos";
 import { PanelPresentador } from "./panel-presentador";
 import { PanelRehacer } from "./panel-rehacer";
 import { PanelAvatarEscena, PanelAvatarVideo } from "./panel-avatar";
@@ -837,6 +838,7 @@ export function EditorProyecto({ id }: { id: string }) {
                 editar={editar} editarVarias={editarVarias} ocupado={ocupado} />
               <PanelMusica proyectoId={id} ocupado={ocupado} alCambiar={() => void recargar()} />
               <Plegado titulo="Efectos de sonido y más opciones">
+              <PanelPlanos proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} ocupado={ocupado} alCambiar={() => void recargar()} />
               <PanelAnimados proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} formato={p.formato} ocupado={ocupado} alCambiar={() => void recargar()} />
               <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
               <Plegable titulo="Más opciones" detalle="Para qué redes es, silencios y muletillas, música, textos en pantalla y superposiciones.">

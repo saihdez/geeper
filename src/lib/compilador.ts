@@ -26,6 +26,7 @@ import { gsapParaProyecto } from "./gsap-local";
 import { alPulso, GOLPES, golpesDe } from "./pulsos";
 import { cajaAnimado, celda, cuadroEn, efectoAnimado } from "./efectos-animados";
 import { RAIZ_REPO } from "./rutas";
+import { CSS_PLANOS, planoHtml } from "./planos";
 
 export const VERSION_COMPILADOR = "compilador-hf-v4";
 
@@ -465,6 +466,15 @@ export function compilar(
     anims.push({ id, t: ini, dur: 0.35, desde: { opacity: 0, y: 24 }, hasta: { opacity: 1, y: 0 }, ease: "power3.out" });
     anims.push({ id, t: Math.max(ini + 0.4, ini + dur - 0.25), dur: 0.25, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power2.in" });
   }
+  // ---- Planos de lanzamiento: una capa a pantalla completa, bajo la marca y los subtítulos.
+  const planosHtml: string[] = [];
+  for (const [n, pl] of (p.planos ?? []).entries()) {
+    if (pl.inicio >= inicioTarjeta) continue;
+    const imagenes = (pl.imagenes ?? []).flatMap((i) => (p.assets[i] ? [enlazar(p.assets[i])] : []));
+    const out = planoHtml({ ...pl, duracion: Math.min(pl.duracion, inicioTarjeta - pl.inicio) }, n, m, imagenes, logoHtml ? `assets/logo${path.extname(plantilla.marca.logo!)}` : null, plantilla.marca.texto);
+    planosHtml.push(out.html);
+    anims.push(...out.anims);
+  }
   // ---- Efectos animados: la hoja entera dentro de una ventana, y un salto de cuadro cada vez (sin animación continua).
   const animadosHtml: string[] = [];
   const saltos: { id: string; t: number; x: number; y: number }[] = [];
@@ -531,7 +541,7 @@ ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; widt
 ` : ""}${golpes.length ? `      #ritmo { position: absolute; inset: 0; z-index: 1; }
 ` : ""}${animadosHtml.length ? `      .animado { position: absolute; z-index: 33; overflow: hidden; mix-blend-mode: screen; pointer-events: none; }
       .animado img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
-` : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
+` : ""}${planosHtml.length ? CSS_PLANOS : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
       #marca .chip { display: flex; align-items: center; gap: 14px; padding: 14px 34px 16px; border-radius: 999px;
                      background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.18); }
       #marca .logo { height: ${Math.round(m.marcaFs * 1.2)}px; width: auto; }
@@ -562,7 +572,7 @@ ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; widt
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${f3(total)}" data-width="${W}" data-height="${H}">
 ${videos}
-${fugasHtml.map((f) => `${f}\n`).join("")}${animadosHtml.map((a) => `${a}\n`).join("")}${textosHtml.join("\n")}
+${fugasHtml.map((f) => `${f}\n`).join("")}${planosHtml.map((a) => `${a}\n`).join("")}${animadosHtml.map((a) => `${a}\n`).join("")}${textosHtml.join("\n")}
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="${f3(total)}" data-track-index="1"></audio>
 ${p.marca ? `      <div id="marca" class="clip" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="2">
         <div class="chip">${logoHtml}<span class="txt">${e(plantilla.marca.texto)}</span></div>

@@ -1022,3 +1022,11 @@ desensamblado), GDB, Binwalk/Unblob (firmware, sólo Linux) y rtl_433 (radio).
 con `scripts/exportar-efectos-animados.mjs`. El compilador las reproduce con un `tl.set` por cuadro.
 
 **No traído:** el motor en JavaScript, la galería, la skill ni la tipografía Patch Pixel (otra licencia).
+
+## Vincentwei1021/video-shotcraft (Apache-2.0)
+
+**Traído:** seis gestos de sus fichas de plano (`lead-word-zoom-assemble`, `product-card-progressive-assemble`,
+`chip-grid-single-select-blackout`, `panel-grid-moves`, `chart-live-moves`, `logo-shrink-wordmark-lockup`),
+reescritos en `src/lib/planos.ts` como capa del compilador.
+
+**No traído:** su código Remotion, plantillas, sonidos ni el taller.
