@@ -70,7 +70,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={archivo(negocio.logo)} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-white/5 object-contain" />
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <h2 className="break-words text-lg font-semibold">{negocio.nombre}</h2>
           <p className="text-sm text-tenue">En uso · {pasos.filter((p) => listos[p.id]).length} de {pasos.length} pasos listos. Todo es opcional.</p>
         </div>
