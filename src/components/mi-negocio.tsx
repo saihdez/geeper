@@ -1,22 +1,45 @@
 "use client";
 /** El negocio en uso: su ficha y los 5 pasos, cada uno plegado y que se guarda solo. */
 import { avanceNegocio, PASOS_NEGOCIO, siguientePaso, type PasoNegocio } from "@/lib/avance-negocio";
-import { memoriaVacia } from "@/lib/memoria";
+import { hoyIso, memoriaVacia, resumenNegocio, temasPropios } from "@/lib/memoria";
 import type { Negocio } from "@/lib/negocios";
 import { PRESETS } from "@/lib/presets";
-import { ES_WEB } from "@/lib/web";
-import { archivo } from "./comun";
+import { ES_WEB, ruta } from "@/lib/web";
+import { useState } from "react";
+import { archivo, useSondeo } from "./comun";
 import { DatosNegocio } from "./datos-negocio";
 import { PasoDiferencia } from "./paso-diferencia";
 import { PasoImagen } from "./paso-imagen";
 import { PasoVoz } from "./paso-voz";
 import { useMemoria } from "./use-memoria";
 
+/** Tres salidas ya rellenas con lo del negocio. */
+function PasoCrear({ tema }: { tema?: string }) {
+  const { datos } = useSondeo<{ proyectos: { id: string; nombre: string; renders: { estado: string }[] }[] }>("/api/proyectos", 60_000);
+  const listo = datos?.proyectos.find((p) => p.renders[0]?.estado === "aprobado");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <a className="boton boton-primario" href={ruta(tema ? `/nuevo?tema=${encodeURIComponent(tema)}` : "/nuevo")}>Crear un video</a>
+      <a className="boton" href={ruta("/anuncios/nueva")}>Preparar una campaña</a>
+      {listo ? (
+        <a className="boton" href={ruta(`/proyectos/${listo.id}`)}>Escribir mensajes a tus clientes</a>
+      ) : (
+        <span className="text-xs text-tenue">Los mensajes a tus clientes se escriben cuando tengas un video terminado.</span>
+      )}
+    </div>
+  );
+}
+
 export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: () => void }) {
   const { datos } = useMemoria();
   const memoria = datos?.negocio?.id === negocio.id ? datos.memoria : memoriaVacia();
   const listos = avanceNegocio(negocio, memoria);
   const sigue = siguientePaso(listos);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  async function copiar() {
+    const texto = resumenNegocio({ nombre: negocio.nombre, tipo: PRESETS[negocio.preset].nombre, enlace: negocio.enlace === "-" ? undefined : negocio.enlace, ciudad: negocio.ciudad }, memoria, hoyIso());
+    await navigator.clipboard.writeText(texto).then(() => setCopiado("Copiado"), () => setCopiado("No se pudo copiar"));
+  }
   // En la web los datos viven en la PC: sólo se muestran los pasos que no dependen de ella.
   const pasos = PASOS_NEGOCIO.filter((p) => !ES_WEB || p.id === "negocio" || p.id === "crear");
   const contenido: Record<PasoNegocio, React.ReactNode> = {
@@ -30,7 +53,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
     imagen: <PasoImagen key={negocio.id} negocio={negocio} />,
     voz: <PasoVoz key={negocio.id} negocio={negocio.id} />,
     diferencia: <PasoDiferencia key={negocio.id} negocio={negocio.id} />,
-    crear: <a className="boton boton-primario" href="/nuevo">Crear un video</a>,
+    crear: <PasoCrear tema={temasPropios(memoria.diferencia)[0] ?? PRESETS[negocio.preset].temas[0]} />,
   };
   return (
     <div className="space-y-3">
@@ -43,6 +66,9 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
           <h2 className="break-words text-lg font-semibold">{negocio.nombre}</h2>
           <p className="text-sm text-tenue">En uso · {pasos.filter((p) => listos[p.id]).length} de {pasos.length} pasos listos. Todo es opcional.</p>
         </div>
+        {!ES_WEB && (
+          <button type="button" className="boton py-1 text-xs" onClick={() => void copiar()}>{copiado ?? "Copiar mi negocio como texto"}</button>
+        )}
         {[negocio.colores?.principal, negocio.colores?.secundario].map((c, i) => c && <span key={i} className="h-6 w-6 shrink-0 rounded-full border border-borde" style={{ background: c }} aria-hidden="true" />)}
       </div>
       <ol className="space-y-2">

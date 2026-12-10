@@ -5,6 +5,7 @@ import { postJson } from "./comun";
 import { SelectorModelo } from "./selector-modelo";
 import { usePerfil } from "./use-perfil";
 import { UsarDatos } from "./usar-datos";
+import { GuardarIdea } from "./mis-ideas";
 
 /**
  * «No sé de qué hablar» (ideas-tema.ts). Nada se busca solo: la persona ve qué palabras se envían a
@@ -73,7 +74,10 @@ export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; p
         <div className="flex flex-wrap gap-2" role="group" aria-label="Ideas de tema">
           <span className="w-full text-xs text-tenue">Toca una para usarla como tema (puedes cambiarla).</span>
           {estado.ideas.map((i) => (
-            <button key={i} type="button" className="rounded border border-borde px-3 py-1 text-left hover:border-cyan-700" onClick={() => alElegir(i)}>{i}</button>
+            <span key={i} className="flex flex-col items-start gap-1">
+              <button type="button" className="rounded border border-borde px-3 py-1 text-left hover:border-cyan-700" onClick={() => alElegir(i)}>{i}</button>
+              <GuardarIdea texto={i} origen="temas" />
+            </span>
           ))}
         </div>
       )}

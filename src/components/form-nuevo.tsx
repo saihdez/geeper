@@ -12,6 +12,9 @@ import { FORMAS } from "@/lib/glosario";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
 import { UsarDatos } from "./usar-datos";
+import { GuardarIdea, MisIdeas } from "./mis-ideas";
+import { useMemoria } from "./use-memoria";
+import { llano, temasPropios } from "@/lib/memoria";
 import { ruta } from "@/lib/web";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
@@ -74,6 +77,8 @@ export function FormNuevo() {
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
   const [usarDatos, setUsarDatos] = useState(true);
+  const { datos: delNegocio, cambiar } = useMemoria();
+  const propios = temasPropios(delNegocio?.memoria.diferencia);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
@@ -89,6 +94,11 @@ export function FormNuevo() {
     setError(null);
     try {
       const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, usarDatos });
+      // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
+      const negocio = delNegocio?.negocio;
+      const creados = new Set(lista.map(llano));
+      const hechas = (delNegocio?.memoria.ideas ?? []).filter((i) => i.estado === "por_hacer" && creados.has(llano(i.texto)));
+      if (negocio && !importa) await Promise.all(hechas.map((i) => cambiar(negocio.id, { accion: "estadoIdea", id: i.id, estado: "hecha" }).catch(() => {})));
       router.push(r.proyectos.length === 1 ? `/proyectos/${r.proyectos[0]!.id}` : "/");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -111,9 +121,22 @@ export function FormNuevo() {
                 setVerTabla(true);
               } else setTemas(e.target.value);
             }}
-            placeholder={perfil ? `${valoresPara(perfil, "nuevo-video").temas.slice(0, 2).join("\n")}` : "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre"} required={!filas.length} />
+            placeholder={perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre"} required={!filas.length} />
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? "Sin temas todavía" : lista.length === 1 ? "1 video" : `${lista.length} videos (si se corta, se retoma sin repetir los terminados)`}</p>
+        {!filas.length && !importa && propios.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Temas de tu negocio">
+            {propios.map((t) => (
+              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 text-left text-xs hover:border-cyan-700" onClick={() => setTemas(cambiarUltimaLinea(temas, t))}>{t}</button>
+            ))}
+          </div>
+        )}
+        {!filas.length && !importa && (
+          <>
+            <MisIdeas alUsar={(t) => setTemas(cambiarUltimaLinea(temas, t))} />
+            <GuardarIdea texto={ultimaLinea(temas)} origen="escrita" etiqueta="Guardar este tema para después" />
+          </>
+        )}
         {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto="Toca una para usarla como tema." />}
         {!filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
       </div>

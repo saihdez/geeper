@@ -9,8 +9,8 @@ import { datosIdea } from "@/lib/anuncios/prelanzamiento/junta";
 import { promptGanchos } from "@/lib/ganchos";
 import { promptGuion } from "@/lib/guion";
 import { promptIdeas } from "@/lib/ideas-tema";
-import { aplicarMemoria, memoriaVacia, sinLoQueNoDice, type AccionMemoria, type ContextoNegocio, type ParaQue } from "@/lib/memoria";
-import { accionMemoria, contextoNegocio, negocioDeMarca } from "@/lib/memoria-disco";
+import { aplicarMemoria, memoriaVacia, resumenNegocio, sinLoQueNoDice, temasPropios, type AccionMemoria, type ContextoNegocio, type ParaQue } from "@/lib/memoria";
+import { accionMemoria, contextoNegocio, leerMemoria, negocioDeMarca } from "@/lib/memoria-disco";
 import { armarMensajes, promptMensajes } from "@/lib/mensajes-clientes-ia";
 import { cambiarNegocios, leerNegocios } from "@/lib/perfil-disco";
 import { promptPublicacion } from "@/lib/texto-publicacion";
@@ -98,5 +98,26 @@ describe("además", () => {
     expect(m.palabras).toEqual(["Doña Mari"]);
     const n = await negocio("Luna", [{ accion: "palabras", palabras: ["Doña Mari"] }]);
     expect(contextoNegocio(n, "guion")).toBeNull();
+  });
+});
+
+describe("ideas y resumen", () => {
+  it("los temas propios salen de lo que te hace diferente; sin los campos, ninguno", () => {
+    expect(temasPropios(undefined)).toEqual([]);
+    expect(temasPropios({ aQuien: "mamás", cuesta: "peinarse" } as Parameters<typeof temasPropios>[0])).toEqual(["Cómo resolvemos esto: peinarse", "Para quién es: mamás"]);
+  });
+  it("una idea no se anota dos veces, sin distinguir mayúsculas ni acentos", async () => {
+    const n = await negocio("Luna", [
+      { accion: "idea", texto: "Cómo cuidar el pelo", origen: "escrita" },
+      { accion: "idea", texto: "como cuidar el PELO", origen: "temas" },
+    ]);
+    expect(leerMemoria(n.id).memoria.ideas).toHaveLength(1);
+  });
+  it("el resumen sólo lleva lo guardado y vigente", async () => {
+    const n = await negocio("Luna", LLENO);
+    const texto = resumenNegocio({ nombre: n.nombre, tipo: "Belleza" }, leerMemoria(n.id).memoria, "2026-12-10");
+    expect(texto).toContain("Corte a $10");
+    expect(texto).not.toContain("Dos por uno viejo");
+    expect(texto).not.toContain("Ciudad");
   });
 });
