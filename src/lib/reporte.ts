@@ -53,7 +53,7 @@ export function frasesReporte(r: Reporte): string[] {
   return [
     `Del ${dia(r.desde)} al ${dia(r.hasta)}.`,
     r.publicados === 1 ? "Publicaste 1 video." : `Publicaste ${r.publicados} videos.`,
-    r.ganadas === null ? "Vistas nuevas: sin dato todavía." : `Vistas nuevas: ${n(r.ganadas)}, contando ${r.comparados === 1 ? "1 video" : `${r.comparados} videos`} que ya tenían cifra.`,
+    r.ganadas === null ? "Vistas nuevas: sin dato todavía." : `Vistas nuevas: ${n(r.ganadas)}, contando ${r.comparados === 1 ? "1 video que ya tenía cifra" : `${r.comparados} videos que ya tenían cifra`}.`,
     ...(r.creciente ? [`El que más creció: «${r.creciente.titulo}» (+${n(r.creciente.ganadas)}).`] : []),
     ...(r.repetir ? [`Conviene repetir el mensaje de «${r.repetir}».`] : []),
   ];

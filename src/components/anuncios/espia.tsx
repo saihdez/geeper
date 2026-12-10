@@ -178,9 +178,10 @@ function Apoyo({ ids, videos }: { ids: string[]; videos: VideoEspiado[] }) {
     <span className="block text-xs text-tenue">
       Me apoyo en:{" "}
       {ids.map((id, i) => {
+        // El número es el del video (v3 → 3), no el lugar en esta lista.
         const v = videos.find((x) => x.id === id);
         if (!v) return null;
-        const nombre = `${v.cuenta || NOMBRE_RED[v.red]} (video ${i + 1})`;
+        const nombre = `${v.cuenta || NOMBRE_RED[v.red]} (video ${id.slice(1)})`;
         return <span key={id}>{i > 0 && ", "}{/^https?:\/\//i.test(v.url) ? <a className="underline" href={v.url} target="_blank" rel="noopener noreferrer">{nombre}</a> : nombre}</span>;
       })}
     </span>
