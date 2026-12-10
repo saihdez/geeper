@@ -158,7 +158,7 @@ export const COLORES_LOGO = [
 /** El aspecto de toda la escena (distinto del material): normal o como un juego de los años 90. */
 export const ACABADOS_3D = [
   { id: "normal", titulo: "Normal", texto: "Liso y con detalle." },
-  { id: "retro", titulo: "Juego antiguo", texto: "Cuadriculado, pocos colores y un poco tembloroso." },
+  { id: "retro", titulo: "Juego antiguo", texto: "Cuadriculado y tembloroso." },
 ] as const;
 export type Acabado3d = (typeof ACABADOS_3D)[number]["id"];
 

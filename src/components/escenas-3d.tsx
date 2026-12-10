@@ -764,7 +764,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
           )}
           <div className="space-y-1">
             <p className="text-sm">Aspecto</p>
-            <Muestras valor={e.acabado} cambiar={(v) => poner({ acabado: v })} opciones={ACABADOS_3D.map((a) => ({ ...a, miniatura: `/api/escenas-3d/previa/aspecto-${a.id}` }))} />
+            <Muestras valor={e.acabado} ancho="lg:grid-cols-5" cambiar={(v) => poner({ acabado: v })} opciones={ACABADOS_3D.map((a) => ({ ...a, miniatura: `/api/escenas-3d/previa/aspecto-${a.id}` }))} />
           </div>
           <Opciones valor={e.calidad} cambiar={(v) => poner({ calidad: v })} opciones={CALIDADES_3D.map((c) => ({
             ...c,
