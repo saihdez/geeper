@@ -7,6 +7,7 @@ describe("asistente de programas", () => {
   it("lee de la ayuda del CLI cómo engancharse a la app abierta", () => {
     expect(controlDe("--bridge <127.0.0.1:PORT>\n--control-token-file\n--automation-read-root")).toEqual({ puente: "--bridge", clave: true, carpetas: true });
     expect(controlDe("usage: x mcp [--connect PORT]")).toEqual({ puente: "--connect", clave: false, carpetas: false });
+    expect(controlDe("--attach <PORT>  Attach to the app")?.puente).toBe("--attach");
     expect(controlDe("usage: x mcp [--sample]")).toBeNull();
   });
   it("abre la app y el puente con las mismas opciones", () => {

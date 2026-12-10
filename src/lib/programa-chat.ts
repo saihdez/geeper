@@ -54,16 +54,21 @@ const puertoLibre = () =>
     });
   });
 
-async function ayudaMcp(app: string): Promise<string> {
-  const r = await correr(cliEscritorio(app), ["mcp", "--help"], { permitirFallo: true, timeout: 20_000 });
-  return `${r.stdout}\n${r.stderr}`;
+/** Cómo se controla: lo dice `mcp --help`; algunos (GridCraft) sólo lo dicen en la ayuda general. */
+async function controlDeApp(app: string): Promise<Control | null> {
+  for (const args of [["mcp", "--help"], ["--help"]]) {
+    const r = await correr(cliEscritorio(app), args, { permitirFallo: true, timeout: 20_000 });
+    const c = controlDe(`${r.stdout}\n${r.stderr}`);
+    if (c) return c;
+  }
+  return null;
 }
 
 /** Abre la app con control (o deja la que ya está abierta). */
 export async function abrirConControl(a: AppCraft): Promise<void> {
   if (!ESCRITORIO_CRAFT || !(await versionEscritorio(a.app))) throw new Error(`${a.nombre} todavía no está instalada.`);
   if (estaAbierto(a.app)) return;
-  const control = controlDe(await ayudaMcp(a.app));
+  const control = await controlDeApp(a.app);
   if (!control) throw new Error(`${a.nombre} todavía no admite el asistente.`);
   const carpeta = carpetaProgramas();
   const privado = path.join(ESTUDIO, "asistente-programas", a.app);

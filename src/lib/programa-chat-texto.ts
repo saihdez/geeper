@@ -6,7 +6,7 @@
 
 export interface Control {
   /** Opción del `<app>-cli mcp` que se engancha a la app abierta. */
-  puente: "--bridge" | "--connect";
+  puente: "--bridge" | "--connect" | "--attach";
   /** La app y el puente piden una clave. */
   clave: boolean;
   /** Se puede encerrar en una carpeta lo que lee y escribe. */
@@ -15,7 +15,7 @@ export interface Control {
 
 /** Con el texto de `<app>-cli mcp --help`; null si la app no se puede controlar abierta. */
 export function controlDe(ayudaMcp: string): Control | null {
-  const puente = /--bridge\b/.test(ayudaMcp) ? "--bridge" : /--connect\b/.test(ayudaMcp) ? "--connect" : null;
+  const puente = (["--bridge", "--connect", "--attach"] as const).find((f) => new RegExp(`${f}\\b`).test(ayudaMcp)) ?? null;
   if (!puente) return null;
   return { puente, clave: /--control-token/.test(ayudaMcp), carpetas: /--automation-read-root/.test(ayudaMcp) };
 }
