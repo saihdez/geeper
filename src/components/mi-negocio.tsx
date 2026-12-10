@@ -7,7 +7,9 @@ import { PRESETS } from "@/lib/presets";
 import { ES_WEB } from "@/lib/web";
 import { archivo } from "./comun";
 import { DatosNegocio } from "./datos-negocio";
+import { PasoDiferencia } from "./paso-diferencia";
 import { PasoImagen } from "./paso-imagen";
+import { PasoVoz } from "./paso-voz";
 import { useMemoria } from "./use-memoria";
 
 export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: () => void }) {
@@ -26,8 +28,8 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
       </>
     ),
     imagen: <PasoImagen key={negocio.id} negocio={negocio} />,
-    voz: <p className="text-sm text-tenue">Todavía no disponible.</p>,
-    diferencia: <p className="text-sm text-tenue">Todavía no disponible.</p>,
+    voz: <PasoVoz key={negocio.id} negocio={negocio.id} />,
+    diferencia: <PasoDiferencia key={negocio.id} negocio={negocio.id} />,
     crear: <a className="boton boton-primario" href="/nuevo">Crear un video</a>,
   };
   return (
