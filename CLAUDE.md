@@ -27,7 +27,14 @@ necesita (mapa más abajo).
   Hyperframes (0.9.27 fijado) es un destino de compilación, no el formato guardado.
 - **Sesiones en paralelo:** otra sesión suele editar el repo a la vez. Antes de crear un archivo,
   comprueba que no exista; commitea sólo lo tuyo; no uses `git stash` sin etiqueta ni `git reset --hard`.
-- Commits: Conventional Commits en español. Sin push hasta que el dueño lo pida.
+- Commits: Conventional Commits en español. Sin push hasta que el dueño pida publicar una versión.
+
+## Trabajo en vivo y versiones (pedido del dueño, 2026-12-10)
+
+El dueño usa «Geeper en vivo», que corre desde **esta carpeta**: lo que cambias se ve al guardar, con sus
+datos reales. Por eso: edita aquí, en `integracion/sesiones-2026-11-19` (no en worktrees ni otra rama),
+commitea sólo lo tuyo y **no hagas push, ni empaquetes ni instales** hasta que él pida publicar una versión.
+Cambios de esquema: sólo sumar, y avísale. Detalle y pasos de publicación: `docs/EN-VIVO.md`.
 
 ## Comandos de calidad
 

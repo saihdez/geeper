@@ -1,0 +1,35 @@
+# Geeper en vivo y publicar una versión
+
+Para trabajar con varias sesiones de Claude y ver los cambios sin empaquetar ni subir nada.
+
+## Dos Geeper en la PC
+
+| | Geeper en vivo | Geeper (producto) |
+|---|---|---|
+| Código | el de `~/dev/dimerso/products/geeper`, con lo que aún no está commiteado | el último publicado |
+| Se abre con | acceso «Geeper en vivo» (`scripts/escritorio/en-vivo.sh`) | acceso «Geeper» (AppImage) |
+| Cambia | al guardar un archivo | sólo al publicar una versión |
+
+Los dos usan los mismos proyectos (`~/Geeper`) y herramientas, así que **sólo uno a la vez**: abrir «Geeper»
+apaga el modo en vivo, y el modo en vivo no arranca si «Geeper» está abierto.
+
+- La web se recarga sola. El motor se reinicia solo cuando cambia su código **y** no tiene un trabajo en marcha.
+- Si cambia `prisma/schema.prisma`, cierra y vuelve a abrir. Al arrancar se copia la base
+  (`~/.local/share/geeper/respaldos-en-vivo`) y se crean las tablas nuevas; una columna nueva en una tabla que
+  ya existe sólo se avisa en el registro.
+- Apagarlo: `scripts/escritorio/en-vivo.sh parar`. Registro: `~/.local/share/geeper/en-vivo.log`.
+- Los programas empaquetados (ffmpeg, uv, whisper) están en `~/.local/share/geeper/recursos`.
+
+## Reglas para las sesiones
+
+- Trabaja en la carpeta principal, en `integracion/sesiones-2026-11-19`: lo que esté en un worktree o en otra
+  rama no se ve en vivo hasta traerlo aquí. Commitea sólo tus archivos; no cambies de rama ni uses `git stash`.
+- Una sesión puede dejar la carpeta a medias un momento: si la pantalla da error, suele ser eso.
+- **Sin push.** Un gancho local (`.git/hooks/pre-push`) lo rechaza.
+
+## Publicar una versión (sólo cuando el dueño lo pida)
+
+1. Todo commiteado; `pnpm typecheck && pnpm lint && pnpm test` y `pnpm exec next build` en verde.
+2. `GEEPER_RELEASE=1 git push origin integracion/sesiones-2026-11-19`.
+3. GitHub arma los instaladores y los deja en la release `integracion`; «Geeper» (producto) se actualiza solo.
+   Mira que la corrida termine bien: `gh run list --limit 1`.
