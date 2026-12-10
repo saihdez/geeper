@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { sonidoLibre } from "@/lib/audio-libre";
+import { MUSICA_INVITACION, TIPOS_INFO } from "@/lib/invitaciones/catalogo";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
 import { ANIMOS } from "@/lib/animos-musica";
 import { Formato } from "@/lib/esquema";
@@ -90,5 +92,13 @@ describe("ejemplos del negocio", () => {
     expect(con).toHaveLength(3);
     expect(con.every((x) => x.includes("La Esquina"))).toBe(true);
     expect(minijuegos("Mi negocio")[0]).toContain("Trivia de mi negocio");
+  });
+});
+
+describe("música de las invitaciones", () => {
+  it("cada tipo de evento trae una canción libre que existe y está en la lista", () => {
+    const ofrecidas = new Set(MUSICA_INVITACION.map((m) => m.id));
+    for (const m of MUSICA_INVITACION) expect(sonidoLibre(m.id)?.tipo).toBe("musica");
+    for (const t of Object.values(TIPOS_INFO)) expect(ofrecidas.has(t.musica)).toBe(true);
   });
 });

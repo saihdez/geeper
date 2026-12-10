@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { Tema } from "./tema";
 
-export const TIPOS = ["boda", "xv", "cumpleanos", "bautizo", "babyshower", "graduacion", "otro"] as const;
+export const TIPOS = ["boda", "xv", "cumpleanos", "bautizo", "babyshower", "graduacion", "negocio", "otro"] as const;
 export const PLANTILLAS = ["vino-oro", "jardin", "minimal"] as const;
 
 export const Tipo = z.enum(TIPOS);
@@ -107,6 +107,8 @@ export const Invitacion = Entrada.omit({ musicaEnlace: true, plantilla: true }).
   musica: Musica,
   /** Enlace a la canción tal como lo pegó la persona (para volver a mostrarlo en el formulario). */
   musicaEnlace: opcional(500),
+  /** Id de la canción libre elegida, para mostrarla otra vez al editar. */
+  musicaLibre: opcional(60),
   foto: z.literal("foto.webp").optional(),
   /** Fondo realista de toda la página, dibujado con IA (imagenes.ts): reemplaza las siluetas. */
   fondo: z.literal("fondo.webp").optional(),
@@ -145,7 +147,7 @@ export function fechaPasada(fecha: string, zona: string, ahora = new Date()): bo
   return fecha < hoy;
 }
 
-const PREFIJO_ENLACE: Record<Tipo, string> = { boda: "boda", xv: "xv", cumpleanos: "cumple", bautizo: "bautizo", babyshower: "babyshower", graduacion: "graduacion", otro: "evento" };
+const PREFIJO_ENLACE: Record<Tipo, string> = { boda: "boda", xv: "xv", cumpleanos: "cumple", bautizo: "bautizo", babyshower: "babyshower", graduacion: "graduacion", negocio: "evento", otro: "evento" };
 
 /**
  * Nombres para el enlace de Netlify («xv-mariangel» → https://xv-mariangel.netlify.app): sólo minúsculas,

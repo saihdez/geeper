@@ -7,11 +7,28 @@ export interface InfoTipo {
   titulo: string;
   plantilla: PlantillaId;
   mensajes: [string, string, string];
+  /** La canción libre (de las que trae Geeper) que viene puesta. */
+  musica: string;
 }
+
+/** Las canciones libres que se ofrecen en una invitación (audio-libre/, CC0: sin pagos ni permisos). */
+export const MUSICA_INVITACION: { id: string; nombre: string }[] = [
+  { id: "candlelight", nombre: "Piano romántico" },
+  { id: "first-kiss", nombre: "Arpa dulce" },
+  { id: "slow-dance", nombre: "Baile lento" },
+  { id: "morning-mist", nombre: "Suave y tierna" },
+  { id: "pogo-parade", nombre: "Juguetona" },
+  { id: "bright-side", nombre: "Fiesta alegre" },
+  { id: "good-morning-energy", nombre: "Animada" },
+  { id: "team-spirit", nombre: "Emotiva con piano" },
+  { id: "forward-motion", nombre: "De empresa" },
+  { id: "rising-horizon", nombre: "Épica" },
+];
 
 export const TIPOS_INFO: Record<Tipo, InfoTipo> = {
   boda: {
     nombre: "Boda", titulo: "Nuestra boda", plantilla: "vino-oro",
+    musica: "candlelight",
     mensajes: [
       "Con amor, ilusión y la certeza de que queremos caminar juntos para siempre, te invitamos a compartir el día más importante de nuestras vidas.",
       "Hay momentos que se viven una sola vez y queremos que estés en el nuestro. Acompáñanos a celebrar nuestro amor.",
@@ -20,6 +37,7 @@ export const TIPOS_INFO: Record<Tipo, InfoTipo> = {
   },
   xv: {
     nombre: "XV años", titulo: "Mis XV años", plantilla: "vino-oro",
+    musica: "slow-dance",
     mensajes: [
       "Hay sueños que se cumplen y hoy celebro uno de ellos. Me encantaría que me acompañes en mis XV años.",
       "Quince años de recuerdos, risas y amor. Te espero para celebrar juntos esta noche tan especial.",
@@ -28,6 +46,7 @@ export const TIPOS_INFO: Record<Tipo, InfoTipo> = {
   },
   cumpleanos: {
     nombre: "Cumpleaños", titulo: "Mi cumpleaños", plantilla: "minimal",
+    musica: "bright-side",
     mensajes: [
       "Un año más de vida merece celebrarse con quienes más quiero. ¡Te espero!",
       "Hay pastel, música y ganas de verte. Acompáñame a celebrar mi cumpleaños.",
@@ -36,6 +55,7 @@ export const TIPOS_INFO: Record<Tipo, InfoTipo> = {
   },
   bautizo: {
     nombre: "Bautizo", titulo: "Mi bautizo", plantilla: "jardin",
+    musica: "morning-mist",
     mensajes: [
       "Con mucha alegría te invitamos a acompañarnos en el bautizo de nuestro pequeño tesoro.",
       "Un nuevo comienzo lleno de fe y amor. Nos encantaría compartir este día contigo.",
@@ -44,6 +64,7 @@ export const TIPOS_INFO: Record<Tipo, InfoTipo> = {
   },
   babyshower: {
     nombre: "Baby shower", titulo: "Baby shower", plantilla: "jardin",
+    musica: "pogo-parade",
     mensajes: [
       "Un bebé está por llegar y queremos celebrarlo contigo. ¡Te esperamos!",
       "Muy pronto seremos uno más. Acompáñanos a darle la bienvenida con mucho cariño.",
@@ -52,14 +73,25 @@ export const TIPOS_INFO: Record<Tipo, InfoTipo> = {
   },
   graduacion: {
     nombre: "Graduación", titulo: "Mi graduación", plantilla: "minimal",
+    musica: "team-spirit",
     mensajes: [
       "Después de mucho esfuerzo, ¡lo logré! Me encantaría celebrar este logro contigo.",
       "Cierro una etapa y empiezo otra. Acompáñame a celebrar mi graduación.",
       "Gracias por ser parte del camino. Ahora ven a celebrar la meta conmigo.",
     ],
   },
+  negocio: {
+    nombre: "Evento de negocio", titulo: "Te invitamos a nuestro evento", plantilla: "minimal",
+    musica: "forward-motion",
+    mensajes: [
+      "Queremos que conozcas lo nuevo que preparamos. Te esperamos para compartirlo contigo.",
+      "Abrimos las puertas para clientes y amigos. Ven a celebrar este paso con nosotros.",
+      "Una tarde para conocernos, conversar y brindar por lo que viene. Reserva la fecha.",
+    ],
+  },
   otro: {
     nombre: "Otro evento", titulo: "Te invitamos", plantilla: "minimal",
+    musica: "good-morning-energy",
     mensajes: [
       "Nos encantaría contar contigo en este día tan especial.",
       "Tenemos algo que celebrar y queremos hacerlo contigo.",

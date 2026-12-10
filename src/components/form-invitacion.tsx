@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { PLANTILLAS_INFO, TIPOS_INFO } from "@/lib/invitaciones/catalogo";
+import { ruta } from "@/lib/web";
+import { PLANTILLAS_INFO, MUSICA_INVITACION, TIPOS_INFO } from "@/lib/invitaciones/catalogo";
 import { EFECTOS_SOBRE, PLANTILLAS, TIPOS, type EfectoSobre, type EstiloId, type Invitacion, type Tipo } from "@/lib/invitaciones/esquema";
 import { NOMBRES_EFECTO } from "@/lib/invitaciones/efecto-sobre";
 import { NOMBRE_ADORNO, NOMBRE_PARTICULAS, type Tema } from "@/lib/invitaciones/tema";
@@ -69,7 +70,11 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [cargandoPrevia, setCargandoPrevia] = useState(false);
   const [ideasIa, setIdeasIa] = useState<string[]>([]);
   const [pensando, setPensando] = useState(false);
-  const [musicaModo, setMusicaModo] = useState<"enlace" | "archivo" | "ninguna">(inicial?.musica.tipo === "archivo" ? "archivo" : ini?.musicaEnlace ? "enlace" : "enlace");
+  const [musicaModo, setMusicaModo] = useState<"libre" | "enlace" | "archivo" | "ninguna">(
+    !inicial || inicial.musicaLibre ? "libre" : inicial.musica.tipo === "archivo" ? "archivo" : inicial.musica.tipo === "ninguna" ? "ninguna" : "enlace",
+  );
+  // Vacía = la canción que va con el tipo de evento.
+  const [pistaElegida, setPistaElegida] = useState(inicial?.musicaLibre ?? "");
   const [musicaEnlace, setMusicaEnlace] = useState(inicial?.musicaEnlace ?? "");
   const [audio, setAudio] = useState<File | null>(null);
   const [audioInicio, setAudioInicio] = useState(0);
@@ -95,6 +100,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const dressSugerido = estilo === "tema" && tema ? (tema.dress.length ? tema.dress : PLANTILLAS_INFO[info.plantilla].dress) : PLANTILLAS_INFO[estilo === "tema" ? info.plantilla : estilo].dress;
   const coloresDress = usarColores ? (colores.length ? colores : dressSugerido) : [];
   const hoy = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const pista = pistaElegida || TIPOS_INFO[tipo].musica;
   const tieneAudioPropio = inicial?.musica.tipo === "archivo";
   const digitos = whatsapp.replace(/\D/g, "");
   const listo = nombres.trim() && fecha && hora && lugarNombre.trim() && digitos.length >= 8 && (musicaModo !== "archivo" || !audio || permiso);
@@ -182,6 +188,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       if (permiso) fd.set("permisoAudio", "1");
     }
     if (musicaModo !== "archivo" && tieneAudioPropio) fd.set("quitarAudio", "1");
+    if (musicaModo === "libre") fd.set("musicaLibre", pista);
     try {
       const r = await fetch(inicial ? `/api/invitaciones/${inicial.slug}` : "/api/invitaciones", { method: inicial ? "PUT" : "POST", body: fd });
       const d = (await r.json().catch(() => ({}))) as { slug?: string; avisos?: string[]; error?: string };
@@ -356,12 +363,21 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
           <fieldset>
             <legend className="etiqueta">Música</legend>
             <div className="flex flex-wrap gap-2">
-              {([["enlace", "Canción de Spotify o YouTube"], ["archivo", "Audio propio"], ["ninguna", "Sin música"]] as const).map(([v, n]) => (
+              {([["libre", "Canción incluida"], ["enlace", "Canción de Spotify o YouTube"], ["archivo", "Audio propio"], ["ninguna", "Sin música"]] as const).map(([v, n]) => (
                 <label key={v} className={`boton cursor-pointer ${musicaModo === v ? "boton-primario" : ""}`}>
                   <input type="radio" name="inv-musica" className="sr-only" checked={musicaModo === v} onChange={() => setMusicaModo(v)} />{n}
                 </label>
               ))}
             </div>
+            {musicaModo === "libre" && (
+              <div className="mt-2 space-y-2">
+                <select aria-label="Canción incluida" className="campo" value={pista} onChange={(e) => setPistaElegida(e.target.value)}>
+                  {MUSICA_INVITACION.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+                </select>
+                <audio key={pista} controls preload="none" className="w-full" src={ruta(`/api/audio-libre/${pista}`)} aria-label="Escuchar la canción" />
+                <p className="text-xs text-tenue">Viene con Geeper: es libre, no necesitas permiso de nadie.</p>
+              </div>
+            )}
             {musicaModo === "enlace" && (
               <>
                 <input aria-label="Enlace de la canción" className="campo mt-2" inputMode="url" value={musicaEnlace} onChange={(e) => setMusicaEnlace(e.target.value)} placeholder="https://open.spotify.com/track/…" />
