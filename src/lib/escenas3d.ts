@@ -19,7 +19,7 @@ import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-c
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
-  ACABADOS_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
+  ACABADOS_3D, COLORES_LOGO, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
   FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
@@ -79,6 +79,8 @@ export const Pedido3d = z.object({
   dialogo: z.string().max(MAX_DIALOGO).default(""),
   voz: z.string().regex(/^[a-z]{2}_[a-z]+$/).default("ef_dora"),
   archivo_voz: z.string().regex(/^[\w.-]+$/).nullable().default(null),
+  /** Dónde está el personaje (el patio sólo con fondo de color). */
+  escenario: z.enum(ids(ESCENARIOS_3D)).default("liso"),
   /** «Un objeto en 3D»: cuál (lo arma Sculta, objetos3d.ts). */
   objeto: z.enum(ids(OBJETOS_3D)).default("taza"),
 });
@@ -312,6 +314,7 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     superficie: p.plantilla === "producto" ? (op.ph?.superficie ?? null) : null,
     adornos: p.plantilla === "producto" ? (op.ph?.adornos ?? []) : [],
     personaje: p.personaje,
+    escenario: p.plantilla === "personaje" && p.fondo_salida === "color" ? p.escenario : "liso",
     // «Un objeto en 3D»: el GLB que armó Sculta.
     objeto: p.objeto,
     modelo: op.modelo ?? null,

@@ -286,3 +286,17 @@ describe("aspecto «Juego antiguo»", () => {
     expect(filtro).not.toContain("palette");
   });
 });
+
+describe("mapache y patio", () => {
+  const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const };
+  it("una escena guardada sigue en fondo liso", () => {
+    expect(pedido({ plantilla: "personaje", dialogo: "Hola" }).escenario).toBe("liso");
+    expect(tituloDe(pedido({ plantilla: "personaje", personaje: "mapache", dialogo: "Hola" }))).toBe("Mapache que habla: «Hola»");
+  });
+  it("el patio sólo va con el personaje y el fondo de color", () => {
+    const base = { plantilla: "personaje" as const, dialogo: "Hola", escenario: "patio" as const };
+    expect(pedidoParaBlender(pedido(base), op).escenario).toBe("patio");
+    expect(pedidoParaBlender(pedido({ ...base, fondo_salida: "transparente" }), op).escenario).toBe("liso");
+    expect(pedidoParaBlender(pedido({ ...base, plantilla: "texto" }), op).escenario).toBe("liso");
+  });
+});

@@ -102,6 +102,7 @@ export type Objeto3d = (typeof OBJETOS_3D)[number]["id"];
 export const PERSONAJES_3D = [
   { id: "bolita", titulo: "Bolita", texto: "Una mascota redonda y simpática, con ojos grandes." },
   { id: "robot", titulo: "Robot", texto: "Un robot con pantalla por cara y luces." },
+  { id: "mapache", titulo: "Mapache", texto: "Con traje, antifaz y cola a rayas. Bueno para explicar." },
 ] as const;
 export type Personaje3d = (typeof PERSONAJES_3D)[number]["id"];
 /** Lo que dice el personaje: hasta 600 letras (cerca de 40 segundos de voz). */
@@ -146,6 +147,13 @@ export const ACABADOS_3D = [
   { id: "retro", titulo: "Juego antiguo", texto: "Cuadriculado, pocos colores y un poco tembloroso." },
 ] as const;
 export type Acabado3d = (typeof ACABADOS_3D)[number]["id"];
+
+/** Dónde está parado el personaje. */
+export const ESCENARIOS_3D = [
+  { id: "liso", titulo: "Fondo liso", texto: "Sólo tus colores." },
+  { id: "patio", titulo: "En un patio", texto: "Con pasto, cerca y cielo." },
+] as const;
+export type Escenario3d = (typeof ESCENARIOS_3D)[number]["id"];
 
 export interface Colores3d {
   fondo: string;

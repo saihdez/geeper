@@ -841,3 +841,7 @@ pone ffmpeg, así el video final mide lo mismo que siempre; con `-tune animation
 sobrevive a H.264. Con fondo transparente sólo se amplía. Las letras tienen un mínimo de 14 px del cuadro
 chico, y en las barras los nombres largos se abrevian a 3 letras. Con `normal`, ffmpeg recibe exactamente
 los mismos argumentos que antes.
+
+**E2, mapache y patio.** «Mapache» es un personaje propio hecho con código (no se usa three.js ni el de la
+captura): pelo del color del personaje, traje del color de detalle, y las mismas partes que mueve `animar`.
+`escenario: "patio"` (por defecto `liso`) pone pasto, cerca y cielo; sólo con el personaje y fondo «Color».

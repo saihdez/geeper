@@ -241,6 +241,8 @@ class Escena:
         self.acento = c.get("acento") or "#ffffff"
         self.estilo = pedido.get("estilo") or "brillante"
         self.retro = pedido.get("acabado") == "retro"
+        if pedido.get("escenario") == "patio":  # el cielo del patio
+            self.fondo, self.fondo2 = "#8fcbf2", "#e3f3fd"
         # Lugar en 360° de Poly Haven: se ve detrás, con desenfoque de lente y sin sombras de pared.
         self.lugar = bool(pedido.get("hdri_visible")) and bool(pedido.get("hdri")) and os.path.exists(pedido.get("hdri"))
         self.mundo()

@@ -1,6 +1,7 @@
 """Personajes 3D de Geeper que hablan (plantilla «personaje» de escena3d.py).
 
-Personajes propios hechos con código (sin modelos bajados): «bolita» (una mascota redonda) y «robot».
+Personajes propios hechos con código (sin modelos bajados): «bolita» (una mascota redonda), «robot» y
+«mapache» (con traje).
 La boca sigue la voz con las formas de Rhubarb Lip Sync (A–H y X, `boca` en el pedido), y el cuerpo se
 mueve con el volumen de la voz (`audio`, WAV): asiente al hablar, respira en los silencios, parpadea y
 mueve los brazos en los golpes de voz.
@@ -31,7 +32,7 @@ FORMAS = {
     "H": (0.30, 0.20, False, True),
 }
 
-PERSONAJES = ("bolita", "robot")
+PERSONAJES = ("bolita", "robot", "mapache")
 
 
 def envolvente(ruta, fps, total):
@@ -192,11 +193,69 @@ class Personaje:
             caja(f"Pie{lado}", (0.36, 0.5, 0.2), (0.3 * lado, -0.05, 0.1), oscuro, padre=self.raiz, bisel=0.08)
         self.boca_en(-0.6, 1.78, 1.0, led=led)
 
+    # ------------------------------------------------------------ mapache
+    def armar_mapache(self):
+        """Pelo del color del personaje y traje del color de detalle. La cabeza es la que asiente."""
+        e = self.e
+        pelo = mat("Pelo", e.principal, 0.75)
+        oscuro = mat("Antifaz", "#23232b", 0.7)
+        claro = mat("PeloClaro", "#e9e4dc", 0.75)
+        traje = mat("Traje", e.acento, 0.65)
+        camisa = mat("Camisa", "#fbfbf7", 0.6)
+        blanco = mat("Ojo", "#ffffff", 0.2, capa=0.6)
+        negro = mat("Pupila", "#101014", 0.15, capa=0.8)
+        brillo = mat("Brillo", "#ffffff", emision=4.0)
+        torso = esfera("Torso", 0.6, (0, 0, 0.95), traje, escala=(1.0, 0.8, 1.15), padre=self.raiz)
+        esfera("Camisa", 0.24, (0, -0.40, 1.24), camisa, escala=(0.95, 0.42, 1.0), padre=torso, seg=24)
+        corbata = mat("Corbata", "#c8372d", 0.55)
+        esfera("Nudo", 0.065, (0, -0.51, 1.36), corbata, escala=(1.2, 0.8, 0.9), padre=torso, seg=16)
+        bpy.ops.mesh.primitive_cone_add(radius1=0.03, radius2=0.1, depth=0.34, location=(0, -0.515, 1.15), vertices=4)
+        lazo = bpy.context.object
+        lazo.name = "Corbata"
+        lazo.scale = (1, 0.35, 1)
+        lazo.data.materials.append(corbata)
+        lazo.parent = torso
+        lazo.matrix_parent_inverse = torso.matrix_world.inverted()
+        self.cabeza = esfera("Cabeza", 0.75, (0, 0, 2.05), pelo, escala=(1.12, 0.9, 0.92), padre=self.raiz)
+        hocico = esfera("Hocico", 0.3, (0, -0.60, 1.84), claro, escala=(1.15, 0.75, 0.75), padre=self.cabeza, seg=32)
+        esfera("Nariz", 0.09, (0, -0.82, 1.97), negro, escala=(1.25, 0.8, 0.85), padre=hocico, seg=24)
+        for lado in (-1, 1):
+            parche = esfera(f"Antifaz{lado}", 0.28, (0.29 * lado, -0.55, 2.16), oscuro, escala=(1.15, 0.4, 0.75), padre=self.cabeza, seg=32)
+            parche.rotation_euler = (0, math.radians(18 * lado), 0)
+            ojo = esfera(f"Ojo{lado}", 0.14, (0.27 * lado, -0.64, 2.18), blanco, escala=(1, 0.55, 1.1), padre=self.cabeza, seg=32)
+            pup = esfera(f"Pupila{lado}", 0.08, (0.26 * lado, -0.71, 2.17), negro, escala=(1, 0.5, 1.1), padre=ojo, seg=24)
+            esfera(f"Brillo{lado}", 0.024, (0.26 * lado + 0.03, -0.755, 2.21), brillo, padre=pup, seg=16)
+            self.ojos.append(ojo)
+            self.pupilas.append(pup)
+            for nombre, r1, alto, y, material in (("Oreja", 0.27, 0.46, 0.0, pelo), ("OrejaDentro", 0.15, 0.28, -0.14, oscuro)):
+                bpy.ops.mesh.primitive_cone_add(radius1=r1, depth=alto, location=(0.52 * lado, y, 2.68), vertices=H.redondo(32))
+                oreja = bpy.context.object
+                oreja.name = f"{nombre}{lado}"
+                oreja.rotation_euler = (0, math.radians(24 * lado), 0)
+                oreja.data.materials.append(material)
+                oreja.parent = self.cabeza
+                oreja.matrix_parent_inverse = self.cabeza.matrix_world.inverted()
+            hombro = bpy.data.objects.new(f"Hombro{lado}", None)
+            e.s.collection.objects.link(hombro)
+            hombro.location = (0.52 * lado, -0.02, 1.36)
+            hombro.parent = torso
+            hombro.matrix_parent_inverse = torso.matrix_world.inverted()
+            esfera(f"Brazo{lado}", 0.15, (0.68 * lado, -0.02, 1.08), traje, escala=(0.95, 0.95, 2.3), padre=hombro, seg=24)
+            esfera(f"Pata{lado}", 0.13, (0.71 * lado, -0.02, 0.7), oscuro, padre=hombro, seg=24)
+            self.brazos.append((hombro, lado))
+            esfera(f"Pierna{lado}", 0.19, (0.27 * lado, 0, 0.36), traje, escala=(1, 1, 1.5), padre=self.raiz, seg=24)
+            esfera(f"Pie{lado}", 0.2, (0.29 * lado, -0.12, 0.11), oscuro, escala=(1, 1.4, 0.55), padre=self.raiz, seg=24)
+        # La cola, a rayas, asomando por un costado.
+        for i, (x, z, r) in enumerate(((0.35, 0.5, 0.17), (0.62, 0.5, 0.2), (0.88, 0.62, 0.22), (1.06, 0.84, 0.22), (1.14, 1.1, 0.2), (1.14, 1.35, 0.15))):
+            esfera(f"Cola{i}", r, (x, 0.45, z), oscuro if i % 2 else pelo, padre=self.raiz, seg=24)
+        self.boca_en(-0.815, 1.775, 0.6)
+
     # ------------------------------------------------------------ boca
     def boca_en(self, y, z, escala, led=None):
         """Una boca que cambia de ancho y alto (las formas de FORMAS), con dientes arriba y lengua abajo
         colgados de ella (escalan con la boca y se esconden según la forma)."""
         hueco = led or mat("Boca", "#3a0d16", 0.6)
+        self.tam_boca = escala
         self.boca = esfera("Boca", 1.0, (0, y, z), hueco, escala=(0.26, 0.05, 0.03), padre=self.cabeza, seg=32)
         if led:
             self.dientes = self.lengua = None
@@ -209,6 +268,7 @@ class Personaje:
     def forma(self, cuadro, letra, interp="LINEAR"):
         clave = H.clave
         w, h, dientes, lengua = FORMAS.get(letra, FORMAS["X"])
+        w, h = w * self.tam_boca, h * self.tam_boca
         clave(self.boca, "scale", cuadro, (w, 0.05, h), interp)
         if self.dientes is None:
             return
@@ -268,7 +328,7 @@ def animar(e, p, boca, audio):
             clave(ojo, "scale", f + 1, (s[0], s[1], s[2] * 0.08), "LINEAR")
             clave(ojo, "scale", f + 4, s, "LINEAR")
         f += round(FPS * rnd.uniform(2.0, 4.5))
-    if p.tipo == "bolita":
+    if p.tipo != "robot":
         f = round(FPS * rnd.uniform(1.0, 2.5))
         while f < total - 10:
             dx, dz = rnd.uniform(-0.04, 0.04), rnd.uniform(-0.025, 0.025)
@@ -281,19 +341,54 @@ def animar(e, p, boca, audio):
             f += round(FPS * rnd.uniform(2.5, 5.0))
 
 
+def patio(e):
+    """Un patio hecho con código: pasto con matas y una cerca de madera (el cielo es el fondo del mundo)."""
+    rnd = random.Random(int(e.p.get("semilla") or 5) + 1)
+    pasto = mat("Pasto", "#5f9e46", 0.9)
+    mata = mat("Mata", "#4c8a38", 0.9)
+    madera = mat("Madera", "#b07a45", 0.8)
+    madera2 = mat("Madera2", "#9a6838", 0.8)
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+    suelo = bpy.context.object
+    suelo.name = "SombraSuelo"  # sin temblor (retro.py): se le abrirían huecos contra los pies
+    suelo.data.materials.append(pasto)
+    for i in range(160):
+        x, y = rnd.uniform(-6, 6), rnd.uniform(-3.5, 1.7)
+        if abs(x) < 0.9 and abs(y) < 0.6:
+            continue  # donde está parado
+        bpy.ops.mesh.primitive_cone_add(radius1=rnd.uniform(0.03, 0.06), depth=rnd.uniform(0.1, 0.24), location=(x, y, 0.07), vertices=5)
+        m = bpy.context.object
+        m.name = f"Mata{i}"
+        m.rotation_euler = (rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), 0)
+        m.data.materials.append(mata)
+    for i in range(-15, 16):
+        alto = rnd.uniform(1.45, 1.6)
+        caja(f"Tabla{i}", (0.36, 0.08, alto), (i * 0.42, 2.0, alto / 2), madera if i % 2 else madera2, bisel=0)
+        bpy.ops.mesh.primitive_cone_add(radius1=0.255, depth=0.2, location=(i * 0.42, 2.0, alto + 0.1), vertices=4, rotation=(0, 0, math.radians(45)))
+        punta = bpy.context.object
+        punta.name = f"Punta{i}"
+        punta.scale = (1, 0.22, 1)
+        punta.data.materials.append(madera if i % 2 else madera2)
+    for z in (0.45, 1.15):
+        caja(f"Travesano{z}", (13.0, 0.06, 0.12), (0, 1.93, z), madera2, bisel=0)
+
+
 def plantilla_personaje(e):
     p = Personaje(e, e.p.get("personaje") or "bolita")
     bpy.context.view_layer.update()
-    alto = 2.25 if p.tipo == "bolita" else 3.05
+    alto = {"bolita": 2.25, "robot": 3.05, "mapache": 2.95}[p.tipo]
     # Encuadre: plano medio-largo; en vertical el personaje queda en la mitad de abajo y deja aire arriba.
     vertical = e.ry > e.rx
-    ancho_vis = alto * ((1.4 if p.tipo == "bolita" else 1.0) if vertical else 2.4)
+    ancho_vis = alto * ({"bolita": 1.4, "robot": 1.0, "mapache": 1.15}[p.tipo] if vertical else 2.4)
     alto_vis = ancho_vis * e.ry / e.rx
     centro_z = alto * 0.5 + (alto_vis * 0.12 if vertical else alto * 0.05)
     d = e.distancia_para(ancho_vis, alto_vis, margen=1.0)
     e.camara((0, -d, centro_z + d * 0.06), objetivo=(0, 0, centro_z))
     e.luces(centro=(0, 0, alto * 0.6), escala=max(1.0, d / 10))
-    e.suelo_sombra(0.0)
+    if e.p.get("escenario") == "patio":
+        patio(e)
+    else:
+        e.suelo_sombra(0.0)
     boca = e.p.get("boca") or []
     audio = e.p.get("audio")
     if not boca and not audio:
