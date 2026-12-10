@@ -19,10 +19,11 @@ import { ADORNOS_3D, FOTO_PH, ID_POLYHAVEN, SUPERFICIES_3D } from "./polyhaven-c
 import { db } from "./db";
 import { reemplazarVisual } from "./ediciones";
 import {
-  ACABADOS_3D, COLORES_LOGO, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
+  ACABADOS_3D, COLORES_LOGO, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MAX_SEGUNDOS_PERSONAJE, MOVIMIENTOS_3D,
   FORMATOS_PX_3D, OBJETOS_3D, PALETAS_3D, PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, type Colores3d, type Objeto3d, type Plantilla3d,
 } from "./escenas3d-catalogo";
 import { dibujarBlend } from "./blender-editar";
+import { frasesConPuntos, frasesPorSilencios, PAUSA_FRASE, partirFrases, tiemposDeFrases, type Frase3d } from "./escenas3d-frases";
 import { tomarGpu } from "./gpu";
 import { formasDeBoca, type FormaBoca } from "./rhubarb";
 import { armarObjeto, LICENCIA_SCULTA } from "./sculta";
@@ -81,6 +82,8 @@ export const Pedido3d = z.object({
   archivo_voz: z.string().regex(/^[\w.-]+$/).nullable().default(null),
   /** Dónde está el personaje (el patio sólo con fondo de color). */
   escenario: z.enum(ids(ESCENARIOS_3D)).default("liso"),
+  /** El personaje explica por puntos: salen en un cartel y se resalta el que está diciendo. */
+  puntos: z.array(z.string().max(40)).max(MAX_PUNTOS_3D).default([]),
   /** «Un objeto en 3D»: cuál (lo arma Sculta, objetos3d.ts). */
   objeto: z.enum(ids(OBJETOS_3D)).default("taza"),
 });
@@ -287,7 +290,7 @@ export function creditoPh(p: Pedido3d): string | null {
 }
 
 /** El JSON que lee py/blender/escena3d.py (función pura). */
-export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number }; ph?: RecursosPh3d; modelo?: string }) {
+export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: string; hdri: string | null; dispositivo: "gpu" | "cpu"; voz?: { wav: string; boca: FormaBoca[]; segundos: number; frases?: Frase3d[] }; ph?: RecursosPh3d; modelo?: string }) {
   const entrada = p.archivo ? path.join(op.dir, "entradas", p.archivo) : null;
   return {
     plantilla: p.plantilla,
@@ -315,6 +318,8 @@ export function pedidoParaBlender(p: Pedido3d, op: { dir: string; cuadros: strin
     adornos: p.plantilla === "producto" ? (op.ph?.adornos ?? []) : [],
     personaje: p.personaje,
     escenario: p.plantilla === "personaje" && p.fondo_salida === "color" ? p.escenario : "liso",
+    puntos: p.plantilla === "personaje" ? p.puntos.map((x) => x.trim()).filter(Boolean) : [],
+    frases: op.voz?.frases ?? [],
     // «Un objeto en 3D»: el GLB que armó Sculta.
     objeto: p.objeto,
     modelo: op.modelo ?? null,
@@ -450,15 +455,19 @@ function vozOriginal(p: Pedido3d, dir: string): string | undefined {
   return existsSync(ruta) ? ruta : undefined;
 }
 
-async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; signal?: AbortSignal; avanzar: (etapa: string, avance: number) => void }): Promise<{ wav: string; original: string; boca: FormaBoca[]; segundos: number }> {
+async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; signal?: AbortSignal; avanzar: (etapa: string, avance: number) => void }): Promise<{ wav: string; original: string; boca: FormaBoca[]; segundos: number; frases: Frase3d[] }> {
   const entradas = path.join(dir, "entradas");
   await fs.mkdir(entradas, { recursive: true });
+  const puntos = p.puntos.map((x) => x.trim()).filter(Boolean);
+  const textos = puntos.length && !p.archivo_voz ? partirFrases(p.dialogo) : [];
+  let tiempos: { inicio: number; fin: number }[] | null = null;
   let origen: string;
   if (p.archivo_voz) origen = path.join(entradas, p.archivo_voz);
   else {
     ctx.avanzar("Poniéndole voz al personaje", 0.01);
     origen = path.join(entradas, "voz-kokoro.wav");
-    await sintetizar(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
+    if (textos.length > 1) tiempos = await vozPorFrases(textos, p.voz, origen, ctx);
+    else await sintetizar(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
   }
   const wav = path.join(dir, "voz.wav");
   await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-i", origen, "-t", String(MAX_SEGUNDOS_PERSONAJE), "-ac", "1", "-ar", "16000", wav], { log: ctx.log, signal: ctx.signal, timeout: 120_000 });
@@ -466,7 +475,24 @@ async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; sig
   if (!(segundos > 0.2)) throw new Error("La voz salió vacía: revisa la grabación o el texto.");
   ctx.avanzar("Leyendo la voz para mover la boca", 0.02);
   const boca = await formasDeBoca(wav, path.join(dir, "boca.json"), ctx.log, ctx.signal);
-  return { wav, original: origen, boca, segundos };
+  const frases = puntos.length ? frasesConPuntos(puntos, tiempos ?? frasesPorSilencios(boca, segundos), tiempos ? textos : null) : [];
+  return { wav, original: origen, boca, segundos, frases };
+}
+
+/** Cada frase por separado con Kokoro y todas unidas con una pausa: así se sabe cuándo empieza cada una. */
+async function vozPorFrases(textos: string[], voz: string, salida: string, ctx: { log: Registro; signal?: AbortSignal }) {
+  const partes: string[] = [];
+  const duraciones: number[] = [];
+  for (const [i, t] of textos.entries()) {
+    const parte = salida.replace(/\.wav$/, `-${i}.wav`);
+    await sintetizar(t, voz, 1, parte, ctx.log);
+    partes.push(parte);
+    duraciones.push((await probar(parte)).duracion);
+  }
+  const filtro = `${partes.map((_, i) => `[${i}:a]apad=pad_dur=${PAUSA_FRASE}[a${i}]`).join(";")};${partes.map((_, i) => `[a${i}]`).join("")}concat=n=${partes.length}:v=0:a=1[a]`;
+  await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...partes.flatMap((x) => ["-i", x]), "-filter_complex", filtro, "-map", "[a]", salida], { log: ctx.log, signal: ctx.signal, timeout: 120_000 });
+  await Promise.all(partes.map((x) => fs.rm(x, { force: true })));
+  return tiemposDeFrases(duraciones);
 }
 
 /** El tamaño final al que se amplía una escena de «Juego antiguo», que se dibuja a un cuarto. */

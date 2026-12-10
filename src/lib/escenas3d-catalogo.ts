@@ -108,6 +108,7 @@ export type Personaje3d = (typeof PERSONAJES_3D)[number]["id"];
 /** Lo que dice el personaje: hasta 600 letras (cerca de 40 segundos de voz). */
 export const MAX_DIALOGO = 600;
 export const MAX_SEGUNDOS_PERSONAJE = 60;
+export const MAX_PUNTOS_3D = 6;
 
 export const TIPOS_DATOS_3D = [
   { id: "barras", titulo: "Barras", texto: "Para comparar cosas (meses, productos, países)." },

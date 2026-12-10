@@ -1179,7 +1179,7 @@ def plantilla_personaje(e):
     """Un personaje propio que habla (py/blender/personaje3d.py)."""
     import personaje3d
 
-    personaje3d.H = types.SimpleNamespace(clave=clave, lineal=lineal, ErrorEscena=ErrorEscena, FPS=FPS, redondo=e.redondo)
+    personaje3d.H = types.SimpleNamespace(clave=clave, lineal=lineal, ErrorEscena=ErrorEscena, FPS=FPS, redondo=e.redondo, partir_lineas=partir_lineas)
     personaje3d.plantilla_personaje(e)
 
 

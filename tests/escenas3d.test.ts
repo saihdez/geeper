@@ -6,6 +6,7 @@ import {
   type Corrida3d,
 } from "@/lib/escenas3d";
 import { INFO_PLANTILLAS, minutosEstimados, PALETAS_3D, PLANTILLAS_3D } from "@/lib/escenas3d-catalogo";
+import { frasesConPuntos, frasesPorSilencios, partirFrases, tiemposDeFrases } from "@/lib/escenas3d-frases";
 import { sumaEsperada } from "@/lib/instalar-craft";
 import { archivoRhubarb } from "@/lib/rhubarb";
 
@@ -298,5 +299,40 @@ describe("mapache y patio", () => {
     expect(pedidoParaBlender(pedido(base), op).escenario).toBe("patio");
     expect(pedidoParaBlender(pedido({ ...base, fondo_salida: "transparente" }), op).escenario).toBe("liso");
     expect(pedidoParaBlender(pedido({ ...base, plantilla: "texto" }), op).escenario).toBe("liso");
+  });
+});
+
+describe("explica por puntos", () => {
+  it("parte el diálogo en frases", () => {
+    expect(partirFrases("¡Hola! Tres trucos.\nHaz una lista, siempre… ¿Listo?")).toEqual(["¡Hola!", "Tres trucos.", "Haz una lista, siempre…", "¿Listo?"]);
+    expect(partirFrases("sin punto final")).toEqual(["sin punto final"]);
+    expect(partirFrases("... !")).toEqual([]);
+  });
+  it("cada frase dicha por separado empieza donde terminó la anterior más la pausa", () => {
+    expect(tiemposDeFrases([1, 2, 0.5], 0.25)).toEqual([{ inicio: 0, fin: 1 }, { inicio: 1.25, fin: 3.25 }, { inicio: 3.5, fin: 4 }]);
+  });
+  it("en una grabación, las separan los silencios largos de la boca", () => {
+    const boca = [{ start: 0, end: 0.3, value: "X" }, { start: 0.3, end: 1.5, value: "C" }, { start: 1.5, end: 1.6, value: "X" }, { start: 1.6, end: 2, value: "B" }, { start: 2, end: 2.4, value: "X" }, { start: 2.4, end: 4, value: "D" }];
+    expect(frasesPorSilencios(boca, 4)).toEqual([{ inicio: 0.3, fin: 2 }, { inicio: 2.4, fin: 4 }]);
+  });
+  const t = tiemposDeFrases([1, 1, 1, 1]);
+  it("un saludo al principio no corre los puntos", () => {
+    const r = frasesConPuntos(["Haz una lista", "Come antes", "Compara precios"], t, ["¡Hola!", "Primero, la lista.", "Segundo, come antes de ir.", "Y compara los precios."]);
+    expect(r.map((x) => x.punto)).toEqual([-1, 0, 1, 2]);
+  });
+  it("sin palabras en común van en orden, y una frase de más se queda en el último", () => {
+    expect(frasesConPuntos(["Uno", "Dos", "Tres"], t, null).map((x) => x.punto)).toEqual([0, 1, 2, 2]);
+  });
+  it("con menos frases que puntos, el tiempo se reparte", () => {
+    expect(frasesConPuntos(["a", "b"], [{ inicio: 0, fin: 4 }], null)).toEqual([{ inicio: 0, fin: 2, punto: 0 }, { inicio: 2, fin: 4, punto: 1 }]);
+  });
+  it("sin puntos no cambia nada", () => {
+    expect(frasesConPuntos([], t, null)).toEqual([]);
+    expect(pedido({ plantilla: "personaje", dialogo: "Hola" }).puntos).toEqual([]);
+    expect(() => pedido({ puntos: Array(7).fill("x") })).toThrow();
+  });
+  it("Blender recibe los puntos sin renglones vacíos y las frases", () => {
+    const op = { dir: "/d", cuadros: "/c", hdri: null, dispositivo: "cpu" as const, voz: { wav: "/v.wav", boca: [], segundos: 2, frases: [{ inicio: 0, fin: 2, punto: 0 }] } };
+    expect(pedidoParaBlender(pedido({ plantilla: "personaje", dialogo: "Hola", puntos: ["Uno", " "] }), op)).toMatchObject({ puntos: ["Uno"], frases: [{ punto: 0 }] });
   });
 });

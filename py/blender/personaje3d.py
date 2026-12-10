@@ -11,6 +11,7 @@ A cerrada (M, B, P) · B apenas abierta, dientes · C abierta (E) · D bien abie
 F fruncida (U, W) · G dientes sobre el labio (F, V) · H lengua arriba (L) · X en reposo.
 """
 import math
+import os
 import random
 import wave
 
@@ -280,7 +281,109 @@ class Personaje:
         clave(self.lengua, "location", cuadro, (0, y - 0.03, z - h * 0.5), interp)
 
 
-def animar(e, p, boca, audio):
+def cartel(e, puntos, x, z, ancho, alto):
+    """Un cartel con los puntos, centrado en (x, z). Devuelve el resaltado y la altura de cada punto."""
+    letra_min = max(0.13, e.letra_minima(ancho / 0.8))
+    util = ancho - 0.36
+    em = max(letra_min, min(0.42, alto / (len(puntos) * 1.7)))
+    while True:
+        por_linea = max(6, int(util / (em * 0.45)))
+        textos = [H.partir_lineas(f"{i + 1}. {t}", por_linea) for i, t in enumerate(puntos)]
+        lineas = sum(t.count("\n") + 1 for t in textos)
+        necesario = (lineas * 1.1 + len(puntos) * 0.55) * em
+        if necesario <= alto - 0.2:
+            break
+        if em <= letra_min + 1e-6:
+            # Ni con la letra más chica entra: un renglón por punto, recortado.
+            textos = [t if "\n" not in t else t.split("\n")[0].rstrip() + "…" for t in textos]
+            necesario = len(puntos) * 1.65 * em
+            break
+        em = max(letra_min, em - 0.01)
+    alto_real = min(alto, necesario + 0.3)
+    z_centro = z + (alto - alto_real) / 2
+    caja("Cartel", (ancho, 0.08, alto_real), (x, 0.06, z_centro), mat("Cartel", "#ffffff", 0.9, emision=0.35), bisel=0.08)
+    # Se crea en el origen y se mueve después: caja() deja la posición dentro de la malla.
+    resalte = caja("Resalte", (ancho - 0.16, 0.02, 1.0), (0, 0, 0), mat("Resalte", "#ffd166", 0.9, emision=0.35), bisel=0)
+    resalte.location = (x, 0.0, z_centro)
+    tinta = mat("MatTextoCartel", "#1c1c28", 0.9)
+    arriba = z_centro + necesario / 2
+    filas = []
+    for i, t in enumerate(textos):
+        alto_t = (t.count("\n") + 1) * 1.1 * em
+        centro = arriba - alto_t / 2 - 0.275 * em
+        arriba -= alto_t + 0.55 * em
+        c = bpy.data.curves.new(f"Punto{i}", "FONT")
+        c.body, c.size, c.align_x, c.align_y, c.space_line = t, em, "LEFT", "CENTER", 1.1
+        c.offset = em * 0.012  # un poco más gruesa: a 270 px las líneas finas se pierden
+        fuente = e.p.get("fuente")
+        if fuente and os.path.exists(fuente):
+            c.font = bpy.data.fonts.load(fuente, check_existing=True)
+        o = bpy.data.objects.new(f"Punto{i}", c)
+        e.s.collection.objects.link(o)
+        c.materials.append(tinta)
+        o.location = (x - util / 2, -0.05, centro)
+        o.rotation_euler = (math.radians(90), 0, 0)
+        o.visible_shadow = False
+        bpy.context.view_layer.update()
+        if o.dimensions.x > util:
+            o.scale = (util / o.dimensions.x, 1, 1)
+        filas.append((centro, alto_t + 0.35 * em))
+    resalte.visible_shadow = False
+    return resalte, filas
+
+
+def resaltar(e, resalte, filas, frases):
+    """El resaltado salta de renglón: cada cambio guarda antes lo anterior, para que no se deslice."""
+    clave = H.clave
+    ancho, fondo = resalte.scale.x, resalte.scale.y
+    x, y, z = resalte.location
+    antes = ((x, y, z), (0, 0, 0))
+    clave(resalte, "scale", 1, antes[1], "LINEAR")
+    clave(resalte, "location", 1, antes[0], "LINEAR")
+    for fr in frases:
+        i = int(fr.get("punto", -1))
+        if not 0 <= i < len(filas):
+            continue
+        f = max(2, min(e.total, e.seg(float(fr["inicio"]))))
+        centro, alto = filas[i]
+        ahora = ((x, y, centro), (ancho, fondo, alto))
+        for cuadro, (loc, esc) in ((f - 1, antes), (f, ahora)):
+            clave(resalte, "location", cuadro, loc, "LINEAR")
+            clave(resalte, "scale", cuadro, esc, "LINEAR")
+        antes = ahora
+
+
+POSES = ("senalar", "abiertos", "menton", "celebrar")
+
+
+def posar(e, p, frases, cartel_al_lado):
+    """Una pose por frase (nunca la misma dos veces seguidas), volviendo suave a reposo entre una y otra.
+    Ángulos por brazo: (hacia adelante, hacia afuera), en grados."""
+    clave = H.clave
+    senala = -1 if cartel_al_lado else 1
+    for hombro, _ in p.brazos:
+        clave(hombro, "rotation_euler", 1, (0, 0, 0))
+    for j, fr in enumerate(frases):
+        pose = POSES[j % len(POSES)]
+        ini = max(1, min(e.total, e.seg(float(fr["inicio"]))))
+        tope = e.total if j + 1 >= len(frases) else e.seg(float(frases[j + 1]["inicio"]))
+        fin = max(ini + 4, min(tope, e.seg(float(fr["fin"])) + 3))
+        sube = min(8, (fin - ini) // 2)
+        for hombro, lado in p.brazos:
+            adelante, afuera = {
+                "senalar": (15, 100 if cartel_al_lado else 150) if lado == senala else (0, 8),
+                "abiertos": (25, 65),
+                "menton": (140, -25) if lado == 1 else (0, 5),
+                "celebrar": (0, 140),
+            }[pose]
+            rot = (math.radians(-adelante), math.radians(-afuera * lado), 0)
+            clave(hombro, "rotation_euler", ini, (0, 0, 0), "BEZIER")
+            clave(hombro, "rotation_euler", ini + sube, rot, "BEZIER")
+            clave(hombro, "rotation_euler", max(ini + sube, fin - sube), rot, "BEZIER")
+            clave(hombro, "rotation_euler", fin, (0, 0, 0), "BEZIER")
+
+
+def animar(e, p, boca, audio, poses=False):
     """Boca con las formas de Rhubarb, cuerpo con el volumen, parpadeo y miradas."""
     FPS, clave = H.FPS, H.clave
     total = e.total
@@ -311,7 +414,7 @@ def animar(e, p, boca, audio):
         if usados and i - usados[-1] < FPS * 1.2:
             continue
         usados.append(i)
-    for hombro, lado in p.brazos:
+    for hombro, lado in [] if poses else p.brazos:
         clave(hombro, "rotation_euler", 1, (0, 0, 0))
         for i in usados:
             if rnd.random() < 0.5 and lado == 1 or rnd.random() < 0.35:
@@ -377,13 +480,35 @@ def plantilla_personaje(e):
     p = Personaje(e, e.p.get("personaje") or "bolita")
     bpy.context.view_layer.update()
     alto = {"bolita": 2.25, "robot": 3.05, "mapache": 2.95}[p.tipo]
-    # Encuadre: plano medio-largo; en vertical el personaje queda en la mitad de abajo y deja aire arriba.
+    puntos = [str(t).strip() for t in (e.p.get("puntos") or []) if str(t).strip()][:6]
     vertical = e.ry > e.rx
-    ancho_vis = alto * ({"bolita": 1.4, "robot": 1.0, "mapache": 1.15}[p.tipo] if vertical else 2.4)
-    alto_vis = ancho_vis * e.ry / e.rx
-    centro_z = alto * 0.5 + (alto_vis * 0.12 if vertical else alto * 0.05)
-    d = e.distancia_para(ancho_vis, alto_vis, margen=1.0)
-    e.camara((0, -d, centro_z + d * 0.06), objetivo=(0, 0, centro_z))
+    x = 0.0
+    resalte = filas = None
+    if puntos and e.rx <= e.ry:
+        # Cartel arriba y personaje abajo, lejos de los bordes que tapan los botones de las redes.
+        cartel_arriba, cartel_abajo, pies, parte = (0.11, 0.43, 0.80, 0.34) if vertical else (0.05, 0.43, 0.95, 0.47)
+        alto_vis = alto / parte
+        ancho_vis = alto_vis * e.rx / e.ry
+        centro_z = alto_vis * (pies - 0.5)
+        d = e.distancia_para(ancho_vis, alto_vis, margen=1.0)
+        e.camara((0, -d, centro_z), objetivo=(0, 0, centro_z))
+        z = centro_z + (0.5 - (cartel_arriba + cartel_abajo) / 2) * alto_vis
+        resalte, filas = cartel(e, puntos, 0.0, z, ancho_vis * 0.8, (cartel_abajo - cartel_arriba) * alto_vis)
+    elif puntos:
+        alto_vis = alto / 0.68
+        ancho_vis = alto_vis * e.rx / e.ry
+        centro_z = alto * 0.56
+        d = e.distancia_para(ancho_vis, alto_vis, margen=1.0)
+        e.camara((0, -d, centro_z), objetivo=(0, 0, centro_z))
+        x = ancho_vis * 0.23
+        resalte, filas = cartel(e, puntos, -ancho_vis * 0.2, centro_z, ancho_vis * 0.5, alto_vis * 0.76)
+    else:
+        # Encuadre: plano medio-largo; en vertical el personaje queda en la mitad de abajo y deja aire arriba.
+        ancho_vis = alto * ({"bolita": 1.4, "robot": 1.0, "mapache": 1.15}[p.tipo] if vertical else 2.4)
+        alto_vis = ancho_vis * e.ry / e.rx
+        centro_z = alto * 0.5 + (alto_vis * 0.12 if vertical else alto * 0.05)
+        d = e.distancia_para(ancho_vis, alto_vis, margen=1.0)
+        e.camara((0, -d, centro_z + d * 0.06), objetivo=(0, 0, centro_z))
     e.luces(centro=(0, 0, alto * 0.6), escala=max(1.0, d / 10))
     if e.p.get("escenario") == "patio":
         patio(e)
@@ -393,8 +518,13 @@ def plantilla_personaje(e):
     audio = e.p.get("audio")
     if not boca and not audio:
         raise H.ErrorEscena("Falta la voz del personaje.")
-    animar(e, p, boca, audio)
+    frases = e.p.get("frases") or []
+    posando = bool(puntos and frases)
+    animar(e, p, boca, audio, poses=posando)
+    if posando:
+        resaltar(e, resalte, filas, frases)
+        posar(e, p, frases, cartel_al_lado=e.rx > e.ry)
     # Entra con un saltito.
     clave = H.clave
-    clave(p.raiz, "location", 1, (0, 0, -0.4), "BACK")
-    clave(p.raiz, "location", e.seg(0.45), (0, 0, 0))
+    clave(p.raiz, "location", 1, (x, 0, -0.4), "BACK")
+    clave(p.raiz, "location", e.seg(0.45), (x, 0, 0))

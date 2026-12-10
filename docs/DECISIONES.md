@@ -845,3 +845,9 @@ los mismos argumentos que antes.
 **E2, mapache y patio.** «Mapache» es un personaje propio hecho con código (no se usa three.js ni el de la
 captura): pelo del color del personaje, traje del color de detalle, y las mismas partes que mueve `animar`.
 `escenario: "patio"` (por defecto `liso`) pone pasto, cerca y cielo; sólo con el personaje y fondo «Color».
+
+**E3, explicar por puntos.** `puntos` (hasta 6) sale en un cartel y se resalta el que se dice
+(`src/lib/escenas3d-frases.ts`). Con Kokoro se sintetiza frase por frase y se unen con 0,25 s, así los
+tiempos son exactos; en una grabación, las frases son los tramos entre silencios de la boca. Cada punto
+empieza en la primera frase libre que comparte una palabra con él (un saludo no corre todo); si ninguna, en
+orden. Hay una pose por frase sin repetir la anterior. Sin `puntos`, el personaje se anima como antes.

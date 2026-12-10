@@ -11,7 +11,7 @@ import { ElegirLugar } from "./elegir-lugar";
 import { ADORNOS_3D, miniaturaCuadrada, SUPERFICIES_3D, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
 import { Escuchar } from "./elegir-voz";
 import {
-  ACABADOS_3D, CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
+  ACABADOS_3D, CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
   type Acabado3d, type Calidad3d, type Colores3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
@@ -184,6 +184,8 @@ interface Estado3d {
   adornos: Adornos3d;
   personaje: Personaje3d;
   escenario: Escenario3d;
+  /** Puntos del cartel; vacío si no explica por puntos. */
+  puntos: string[];
   dialogo: string;
   voz: string;
   /** El personaje dice un texto (con una voz de Geeper) o una grabación que sube la persona. */
@@ -223,6 +225,7 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   adornos: "ninguno",
   personaje: "bolita",
   escenario: "liso",
+  puntos: [],
   dialogo: "",
   voz: "ef_dora",
   modoVoz: "escribir",
@@ -288,7 +291,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "escenario"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
+      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "escenario" | "puntos"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
       const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
       aplicar({ ...s, datos, paleta: null });
     } catch (e) {
@@ -380,6 +383,25 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
           </div>
         )}
       </div>
+      <div className="space-y-2">
+        <p className="text-sm">¿Explica por puntos? (opcional)</p>
+        {e.puntos.length > 0 && (
+          <ol className="space-y-2">
+            {e.puntos.map((t, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className="w-4 text-xs text-tenue" aria-hidden>{i + 1}.</span>
+                <input className="campo min-w-0 flex-1" maxLength={40} value={t} aria-label={`Punto ${i + 1}`} placeholder="Ej.: Haz una lista"
+                  onChange={(ev) => poner({ puntos: e.puntos.map((x, j) => (j === i ? ev.target.value : x)) })} />
+                <button type="button" className="boton text-xs" aria-label={`Quitar el punto ${i + 1}`} onClick={() => poner({ puntos: e.puntos.filter((_, j) => j !== i) })}>Quitar</button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {e.puntos.length < MAX_PUNTOS_3D && <button type="button" className="boton text-xs" onClick={() => poner({ puntos: [...e.puntos, ""] })}>Agregar un punto</button>}
+        <p className="text-xs text-tenue">
+          Salen en un cartel y se resalta el que está diciendo. {e.modoVoz === "escribir" ? "Arriba, escribe una frase para cada punto, en el mismo orden." : "En tu grabación, haz una pausa corta antes de cada punto."}
+        </p>
+      </div>
     </div>
   );
 }
@@ -470,6 +492,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
         salida: e.plantilla === "personaje" ? "video" : e.salida,
         lugar: e.fondo_salida === "lugar" ? e.lugar : null,
         foto_lugar: e.fondo_salida === "foto" && modoFoto === "lugar" ? e.foto_lugar : null,
+        puntos: e.plantilla === "personaje" ? e.puntos.map((x) => x.trim()).filter(Boolean) : [],
         superficie: info!.campos.includes("superficie") ? e.superficie : "color",
         adornos: info!.campos.includes("adornos") ? e.adornos : "ninguno",
       }));
