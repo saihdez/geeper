@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { OBJETIVOS } from "@/lib/anuncios/catalogo";
 import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
+import { valoresPara } from "@/lib/presets";
 import { Aviso, postJson } from "../comun";
+import { usePerfil } from "../use-perfil";
 import { OBJETIVO_SIMPLE, QUE } from "./textos";
 import { Ayuda, Campo } from "./ui";
 
@@ -31,6 +33,15 @@ export function Asistente() {
   const [destino, setDestino] = useState("");
   const [nombre, setNombre] = useState("");
   const [creando, setCreando] = useState(false);
+  // «Tu negocio» llena la marca y la página de destino; no se pisa lo ya escrito.
+  const { perfil } = usePerfil();
+  const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
+  if (perfil && !aplicadoPerfil) {
+    setAplicadoPerfil(true);
+    const v = valoresPara(perfil, "anuncios");
+    if (v.marca !== "Mi negocio") setMarca((m) => m || v.marca);
+    if (/^https?:\/\//.test(v.destino)) setDestino((d) => d || v.destino);
+  }
   const [error, setError] = useState<string | null>(null);
 
   const pasos = [

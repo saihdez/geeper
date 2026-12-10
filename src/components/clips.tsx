@@ -698,7 +698,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
       </section>
 
       <section className="tarjeta space-y-3 p-4">
-        <h3 className="font-medium">4. ¿Tienes permiso para usar este video?</h3>
+        <h3 className="font-medium">4. Revisar antes de crear</h3>
+        <p className="text-sm">¿Tienes permiso para usar este video?</p>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={tienePermiso} onChange={(e) => setTienePermiso(e.target.checked)} />
           Sí, tengo permiso
@@ -720,9 +721,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
             Puedes crear el clip para practicar, pero no lo publiques sin permiso: las redes lo pueden bajar y te pueden quitar la cuenta. Muchos creadores tienen campañas que pagan por clips.
           </Aviso>
         )}
-      </section>
 
-      <details className="tarjeta p-4">
+      <details className="border-t border-borde pt-3">
         <summary className="cursor-pointer font-medium">¿Se dicen nombres difíciles? <span className="font-normal text-tenue">(opcional)</span></summary>
         <div className="mt-3 space-y-3">
         <p className="text-sm text-tenue">
@@ -742,7 +742,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
         )}
         </div>
       </details>
-
+      </section>
 
       <details className="text-sm">
         <summary className="cursor-pointer text-tenue">Más opciones</summary>
