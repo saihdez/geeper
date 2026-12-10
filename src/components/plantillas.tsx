@@ -131,9 +131,9 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   );
 }
 
-export function Plantillas({ abrirNueva = false }: { abrirNueva?: boolean }) {
+export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: boolean; abrirEstilo?: string }) {
   const { datos, recargar } = useSondeo<{ plantillas: FilaPlantilla[] }>("/api/plantillas", 600_000);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(abrirEstilo ?? null);
   // «Color y portada» y el editor no se abren a la vez: el editor guarda la plantilla entera desde su copia.
   const [color, setColor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

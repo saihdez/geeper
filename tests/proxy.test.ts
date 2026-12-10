@@ -58,6 +58,7 @@ describe("matcher del proxy: las subidas no pasan por la copia de 10 MB", () => 
     "/api/avatares",
     "/api/voces/clonar",
     "/api/paleta",
+    "/api/negocios/logo",
     "/api/anuncios/a1/imagen",
     "/api/plantillas/mi-marca/logo",
     "/api/plantillas/mi-marca/portada-propia",

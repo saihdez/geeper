@@ -3,7 +3,8 @@ import { useState } from "react";
 import { negocioActivo, type AccionNegocios, type Negocio } from "@/lib/negocios";
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
 import { PRESETS } from "@/lib/presets";
-import { Aviso, Cargando } from "./comun";
+import { ES_WEB } from "@/lib/web";
+import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MiNegocio } from "./mi-negocio";
 import { PrimerArranque } from "./primer-arranque";
 import { useNegocios } from "./use-negocios";
@@ -33,8 +34,16 @@ export function Negocios() {
         accion="Guardar"
         inicial={previo}
         alCancelar={() => setEditando(null)}
-        alGuardar={async (datos) => {
-          await cambiarNegociosCliente({ accion: "guardar", id: previo?.id, datos });
+        alGuardar={async (datos, letras) => {
+          const l = await cambiarNegociosCliente({ accion: "guardar", id: previo?.id, datos });
+          // La letra de su página, si Geeper la trae. Que falle no impide guardar el negocio.
+          const negocio = previo?.id ?? l.activo;
+          if (letras && negocio && !ES_WEB) {
+            const familias = await pedir<{ familias: string[] }>("/api/memoria").then((d) => d.familias, (): string[] => []);
+            const local = (f: string) => (familias.includes(f) ? f : undefined);
+            const imagen = { titulos: local(letras.titulos), texto: local(letras.texto) };
+            if (imagen.titulos || imagen.texto) await postJson("/api/memoria", { negocio, cambio: { accion: "imagen", imagen } }).catch(() => undefined);
+          }
           setEditando(null);
         }}
       />

@@ -7,6 +7,7 @@ import { PRESETS } from "@/lib/presets";
 import { ES_WEB } from "@/lib/web";
 import { archivo } from "./comun";
 import { DatosNegocio } from "./datos-negocio";
+import { PasoImagen } from "./paso-imagen";
 import { useMemoria } from "./use-memoria";
 
 export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: () => void }) {
@@ -24,7 +25,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
         <DatosNegocio />
       </>
     ),
-    imagen: <p className="text-sm text-tenue">Cambia tu logo y color con «Cambiar nombre, tipo, enlace o voz», en el paso 1.</p>,
+    imagen: <PasoImagen key={negocio.id} negocio={negocio} />,
     voz: <p className="text-sm text-tenue">Todavía no disponible.</p>,
     diferencia: <p className="text-sm text-tenue">Todavía no disponible.</p>,
     crear: <a className="boton boton-primario" href="/nuevo">Crear un video</a>,

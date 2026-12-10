@@ -17,7 +17,8 @@ import { PantallaGuiada } from "./pantalla-guiada";
 export function PrimerArranque({
   alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo = "Cuéntanos de tu negocio", accion = "Guardar y seguir",
 }: {
-  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>) => Promise<unknown>;
+  /** `letras`: la de la página leída con «Rellenar por mí»; no es parte del perfil. */
+  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>, letras?: NegocioDesdeLink["letras"]) => Promise<unknown>;
   alSaltar?: () => Promise<unknown>;
   alCancelar?: () => void;
   titulo?: string;
@@ -91,7 +92,7 @@ export function PrimerArranque({
       accion={accion}
       ocupado={ocupado}
       error={error}
-      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }))}
+      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }, leido?.letras))}
       obligatorio={
         <>
           <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">

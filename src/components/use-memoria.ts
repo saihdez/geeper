@@ -9,6 +9,9 @@ export interface DatosMemoria {
   negocio: { id: string; nombre: string } | null;
   memoria: Memoria;
   roto: boolean;
+  /** Letras que trae Geeper y el estilo del negocio. */
+  familias?: string[];
+  estilo?: string;
 }
 
 /** Avisa a las otras partes de la página que los datos cambiaron. */

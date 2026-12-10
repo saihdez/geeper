@@ -8,6 +8,8 @@ import { LICENCIA_LIBRE, PREFIJO_LIBRE } from "./animos-musica";
 import { hacerLegible } from "./colores-marca";
 import { db } from "./db";
 import { logoDeMarcaWeb } from "./marca-web";
+import type { Imagen } from "./memoria";
+import { memoriaDe } from "./memoria-disco";
 import { negocioActivo, type Negocio } from "./negocios";
 import type { PerfilNegocio } from "./perfil";
 import { leerNegocios } from "./perfil-disco";
@@ -19,7 +21,8 @@ const IDIOMA_MPT: Record<string, string> = { es: "es-ES", en: "en-US", pt: "pt-B
 /** Lo que, si cambia en el perfil, se vuelve a escribir en el estilo. */
 const DEL_PERFIL = ["nombre", "preset", "enlace", "colores", "logo", "voz", "idioma"] as const;
 
-export function datosDeNegocio(perfil: PerfilNegocio, base: DatosPlantilla): DatosPlantilla {
+/** Sin segundo color ni letra elegidos, quedan los del estilo de partida. */
+export function datosDeNegocio(perfil: PerfilNegocio, base: DatosPlantilla, imagen?: Imagen): DatosPlantilla {
   const { nombre, color, cta } = valoresPara(perfil, "estilo");
   const { voz: preferida, animoMusica } = valoresPara(perfil, "nuevo-video");
   const idioma = KOKORO[perfil.idioma] ? perfil.idioma : "es";
@@ -35,7 +38,8 @@ export function datosDeNegocio(perfil: PerfilNegocio, base: DatosPlantilla): Dat
     ...base,
     descripcion: "Con los datos de «Tu negocio».",
     marca: { texto: nombre, logo },
-    colores: hacerLegible({ ...base.colores, acento1: color }),
+    colores: hacerLegible({ ...base.colores, acento1: color, ...(perfil.colores?.secundario ? { acento2: perfil.colores.secundario } : {}) }),
+    tipografia: { ...base.tipografia, ...(imagen?.titulos ? { titulos: imagen.titulos } : {}), ...(imagen?.texto ? { texto: imagen.texto } : {}) },
     cta,
     tarjetaFinal: { ...base.tarjetaFinal, titulo: nombre },
     voz: { ...base.voz, motor: "mpt", voz, idioma },
@@ -74,20 +78,24 @@ export async function slugEnUso(): Promise<string | undefined> {
  */
 export async function sincronizarEstiloNegocio(
   negocio: Negocio | null = negocioActivo(leerNegocios()),
-  op: { antes?: PerfilNegocio | null; forzar?: boolean } = {},
+  /** `imagenAntes`: al cambiar la letra, para volver a la de siempre si la quitó. */
+  op: { antes?: PerfilNegocio | null; imagenAntes?: Imagen } = {},
 ): Promise<void> {
   if (!negocio || !tieneNombrePropio(negocio)) return;
   const slug = await slugDeNegocio(negocio.id);
   const fila = await db.plantilla.findUnique({ where: { slug } });
   const antes = op.antes;
-  const cambio = op.forzar || (antes !== undefined && DEL_PERFIL.some((k) => JSON.stringify(antes?.[k]) !== JSON.stringify(negocio[k])));
+  const cambio = op.imagenAntes !== undefined || (antes !== undefined && DEL_PERFIL.some((k) => JSON.stringify(antes?.[k]) !== JSON.stringify(negocio[k])));
   if (fila && !cambio) return;
   const origen = fila ?? (await db.plantilla.findUnique({ where: { slug: ESTILO_INICIAL } }));
   if (!origen) return;
   const base = DatosPlantilla.parse(origen.datos);
   // Si quitó el logo, también sale del estilo.
   if (antes?.logo && !negocio.logo) base.marca.logo = null;
-  const datos = datosDeNegocio(negocio, base);
+  const imagen = memoriaDe(negocio.id).imagen;
+  if (op.imagenAntes?.titulos && !imagen?.titulos) base.tipografia.titulos = "Inter";
+  if (op.imagenAntes?.texto && !imagen?.texto) base.tipografia.texto = "Inter";
+  const datos = datosDeNegocio(negocio, base, imagen);
   await db.plantilla.upsert({ where: { slug }, create: { slug, nombre: negocio.nombre, datos }, update: { nombre: negocio.nombre, datos } });
 }
 

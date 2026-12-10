@@ -19,6 +19,8 @@ export interface NegocioDesdeLink {
   color?: string;
   /** Ruta del logo dentro de los datos de Geeper (como la de `leerYGuardarMarca`). */
   logo?: string;
+  /** La letra de la página (la más parecida si no es de Google Fonts). */
+  letras?: { titulos: string; texto: string };
   /** Ids de ubicación de Anuncios. */
   redes: string[];
   whatsapp?: string;
@@ -136,6 +138,7 @@ async function leerPagina(url: string, signal?: AbortSignal): Promise<NegocioDes
     ciudad: pistas.ciudad,
     color: lectura.marca.roles.acento1 ?? undefined,
     logo: logo?.ruta,
+    letras: { titulos: lectura.marca.tipografia.titulos.fuente, texto: lectura.marca.tipografia.texto.fuente },
     redes: pistas.redes,
     whatsapp: pistas.whatsapp,
     avisos: lectura.avisos,

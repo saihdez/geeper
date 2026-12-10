@@ -67,3 +67,8 @@ export function memoriaActiva(): (Lectura & { negocio: Negocio }) | null {
   const negocio = negocioActivo(leerNegocios());
   return negocio && ID_NEGOCIO.test(negocio.id) ? { negocio, ...leerMemoria(negocio.id) } : null;
 }
+
+/** La memoria para armar pedidos y estilos: si no se puede leer, como si no hubiera nada. */
+export function memoriaDe(idNegocio: string): Memoria {
+  return ID_NEGOCIO.test(idNegocio) ? leerMemoria(idNegocio).memoria : memoriaVacia();
+}
