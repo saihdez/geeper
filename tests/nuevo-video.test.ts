@@ -61,7 +61,7 @@ describe("semántica de Nuevo (A11-09)", () => {
   it("sólo la opción elegida entra con Tab (las otras, con las flechas)", () => {
     const grupo = pintar().match(/<div[^>]*role="radiogroup"[^>]*>([\s\S]*?)<\/div><a /)?.[1] ?? "";
     const radios = [...grupo.matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(3);
     expect(radios[0]).toMatch(/aria-checked="true"[^>]*tabindex="0"/);
     expect(radios[1]).toMatch(/aria-checked="false"[^>]*tabindex="-1"/);
   });

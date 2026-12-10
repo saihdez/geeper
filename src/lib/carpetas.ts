@@ -20,7 +20,8 @@ export async function lugares(): Promise<Lugares> {
   const personal = await real(os.homedir());
   const montajes = await fs.readdir("/mnt").catch(() => [] as string[]);
   const discos = montajes.filter((n) => /^[a-z]$/.test(n)).sort().map((n) => `/mnt/${n}`);
-  const datos = await Promise.all([dirDatos(), datosPorDefecto()].map(real));
+  // También las carpetas de datos de las otras formas de abrir Geeper (desarrollo y app).
+  const datos = await Promise.all([dirDatos(), datosPorDefecto(), path.join(personal, "geeper-data"), path.join(personal, "Geeper")].map(real));
   return { personal, discos, datos };
 }
 

@@ -83,12 +83,18 @@ export const TIPOS = {
   "juego.instalar": { motor: "voz", usaGpu: false, nombre: "Preparar Juegos" },
   // Tus juegos de consola (consola.ts): copiar el disco y sacar texturas y sonidos. Sólo CPU.
   "consola.abrir": { motor: "voz", usaGpu: false, nombre: "Abrir un juego de consola" },
+  // «Desde una carpeta» (brag-trabajo.ts): Claude Code de la persona, en CPU y en su propia fila para no frenar
+  // lo demás. `soloAMano`: gasta su suscripción, así que nunca se repite solo ni se pausa o relanza.
+  "brag.crear": { motor: "brag", usaGpu: false, soloAMano: true, nombre: "Video desde una carpeta" },
   "render.entregar": { motor: "render", usaGpu: true, nombre: "Render y QC" },
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;
 export type TipoTrabajo = keyof typeof TIPOS;
-export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta"] as const;
+export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta", "brag"] as const;
 export type Motor = (typeof MOTORES)[number];
+
+const PIDELO_DE_NUEVO = "Para volver a hacerlo, pídelo otra vez en «Nuevo video → Desde una carpeta».";
+const soloAMano = (tipo: string) => "soloAMano" in (TIPOS[tipo as TipoTrabajo] ?? {});
 
 export type Payload = Record<string, unknown> & { cadena?: TipoTrabajo[] };
 
@@ -263,7 +269,8 @@ export function conIntentoAnterior(
  */
 export async function relanzar(id: string) {
   const RELANZABLES = ["fallido", "interrumpido", "cancelado"];
-  const t = await db.trabajo.findUnique({ where: { id }, select: { estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true } });
+  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true } });
+  if (t && soloAMano(t.tipo)) throw new Error(PIDELO_DE_NUEVO);
   if (!t || !RELANZABLES.includes(t.estado)) throw new Error("Sólo se relanzan trabajos fallidos, interrumpidos o cancelados");
   const r = await db.trabajo.updateMany({
     // El mismo estado que se leyó: si otro lo relanzó entre medio, no se repite el intento anterior.
@@ -282,7 +289,8 @@ export async function relanzar(id: string) {
  * venía después en su cadena espera: se crea recién cuando termine.
  */
 export async function pausar(id: string) {
-  const t = await db.trabajo.findUnique({ where: { id }, select: { estado: true } });
+  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true } });
+  if (t && soloAMano(t.tipo)) throw new Error("Este video no se puede pausar; si quieres, cancélalo.");
   if (!t || !["pendiente", "corriendo"].includes(t.estado)) throw new Error("Sólo se pausan trabajos en cola o en curso");
   const r = await db.trabajo.updateMany({
     where: { id, estado: t.estado },
@@ -352,7 +360,7 @@ export async function recuperarAlArrancar(): Promise<{ reinicio: Reinicio; inter
   for (const t of corriendo) {
     const vencido = !t.leaseUntil || t.leaseUntil < ahora;
     if (!reinicio.hubo && !vencido) continue; // otro worker vivo lo tiene
-    if (reinicio.hubo || t.usaGpu) {
+    if (reinicio.hubo || t.usaGpu || soloAMano(t.tipo)) {
       await db.trabajo.update({
         where: { id: t.id },
         data: {
@@ -397,7 +405,7 @@ export async function recuperarVencidos(): Promise<number> {
   for (const t of vencidos) {
     await db.trabajo.updateMany({
       where: { id: t.id, estado: "corriendo", leaseUntil: { lt: new Date() } },
-      data: t.usaGpu
+      data: t.usaGpu || soloAMano(t.tipo)
         ? { estado: "interrumpido", leaseUntil: null, terminado: new Date(), error: "Interrumpido: el worker que lo corría dejó de responder. Relánzalo cuando quieras." }
         : agotado(t)
           ? { estado: "interrumpido", leaseUntil: null, terminado: new Date(), error: CORTADO_DOS_VECES }

@@ -44,6 +44,8 @@ export async function servible(base: string, rel: string): Promise<boolean> {
   const p = primera.toLowerCase();
   if (NUNCA.has(p)) return false;
   if (CARPETAS_MEDIOS.has(primera)) return true;
+  // «Desde una carpeta»: sólo lo entregado, nunca la copia de trabajo.
+  if (primera === "_brag") return partes.length === 4 && partes[2] === "salida";
   if (!SLUG.test(primera)) return false;
   try {
     return (await fs.stat(path.join(base, primera, "geeper.json"))).isFile();

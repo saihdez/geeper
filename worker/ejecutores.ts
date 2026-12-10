@@ -46,6 +46,8 @@ import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
 import { abrirJuegoConsola } from "@/lib/consola";
 import { trabajarJuego } from "@/lib/juegos";
 import { instalarJuegos } from "@/lib/juegos-instalar";
+import { PedidoBrag } from "@/lib/brag";
+import { crearBrag } from "@/lib/brag-trabajo";
 import { IdJuego } from "@/lib/juegos-texto";
 
 export interface Trabajo {
@@ -702,6 +704,10 @@ async function juegoInstalar(_t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: { instalado: true } };
 }
 
+async function bragCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await crearBrag(t.id, PedidoBrag.parse(t.payload), { log: h.log, etapa: h.etapa, signal: h.signal }) };
+}
+
 export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Promise<Salida>> = {
   "mpt.generar": mptGenerar,
   "proyecto.importar": proyectoImportar,
@@ -737,6 +743,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "efectos.preparar": efectosPreparar,
   "musica.generar": musicaGenerar,
   "escena.imagen": escenaImagen,
+  "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,
   "programa.instalar": programaInstalar,
