@@ -40,6 +40,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # El gcc 11 de ubuntu-22.04 no compila better-sqlite3 contra Electron 44. Se sigue en 22.04 para que
+      # el AppImage abra en distribuciones de hace unos años.
+      - if: runner.os == 'Linux'
+        run: |
+          echo "CC=gcc-12" >> "$GITHUB_ENV"
+          echo "CXX=g++-12" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
       - run: pnpm typecheck

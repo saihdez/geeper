@@ -255,7 +255,7 @@ async function main() {
   if (!fs.existsSync(path.join(APP, "node_modules", "hyperframes", "dist", "hyperframe.runtime.iife.js"))) throw new Error("Falta hyperframes/dist/hyperframe.runtime.iife.js en la app (la vista previa lo necesita).");
 
   // 4. Lo que el código lee en tiempo de ejecución (RAIZ_REPO = la carpeta de la app).
-  const esquema = execFileSync(win ? "npx.cmd" : "npx", ["prisma", "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--script"], { cwd: REPO, encoding: "utf8", shell: win });
+  const esquema = execFileSync(process.execPath, [path.join(REPO, "node_modules", "prisma", "build", "index.js"), "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--script"], { cwd: REPO, encoding: "utf8" });
   fs.writeFileSync(path.join(APP, "esquema.sql"), esquema.slice(esquema.indexOf("--")));
   copiar(path.join(REPO, "py"), path.join(APP, "py"));
   fs.rmSync(path.join(APP, "py", "__pycache__"), { recursive: true, force: true });
