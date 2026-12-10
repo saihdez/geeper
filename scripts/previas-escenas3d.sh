@@ -87,11 +87,12 @@ for pl in "${plantillas[@]}"; do
     domino)   extra='"texto":"Ya abrimos","colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
     torre)    extra='"texto":"¡Precios por el suelo!","colores":{"fondo":"#e9f5f2","fondo2":"#b9e4dc","principal":"#0f8b8d","acento":"#ec9a29"}' ;;
     frasco)   extra='"porcentaje":72,"texto":"ya está vendido","colores":{"fondo":"#fff1f3","fondo2":"#ffd6e0","principal":"#e63946","acento":"#14213d"}' ;;
+    fondo-atardecer) extra='"estilo_fondo":"atardecer","colores":{"fondo":"#2a0a4a","fondo2":"#0b0220","principal":"#ffd166","acento":"#ff2e88"}' ;;
     caja)     extra='"texto":"¡Nuevo!","colores":{"fondo":"#2b0a0a","fondo2":"#000000","principal":"#ff4d00","acento":"#ffd166"}' ;;
     capas)    extra='"texto":"Hamburguesa","capas":[{"nombre":"Pan","color":"#e8b04b"},{"nombre":"Queso","color":"#ffd166"},{"nombre":"Carne","color":"#7a4a2b"},{"nombre":"Lechuga","color":"#6fae4f"}],"colores":{"fondo":"#14213d","fondo2":"#05070d","principal":"#fca311","acento":"#ffffff"}' ;;
     *) echo "No conozco la plantilla $pl" >&2; exit 64 ;;
   esac
-  plantilla="$pl"; case "$pl" in datos-*) plantilla=datos ;; pantalla-*) plantilla=pantalla ;; esac
+  plantilla="$pl"; case "$pl" in datos-*) plantilla=datos ;; fondo-*) plantilla=fondo ;; pantalla-*) plantilla=pantalla ;; esac
   echo "{\"plantilla\":\"$plantilla\",$extra,\"estilo\":\"brillante\",\"formato\":\"16:9\",\"duracion\":5,\"calidad\":\"rapida\",\"muestras\":16,\"escala\":25,\"dispositivo\":\"cpu\",\"hdri\":\"$HDRI\",\"cuadros\":\"$TMP/$pl\"}" > "$TMP/$pl.json"
   echo "== $pl"
   nice -n 15 "$BLENDER" -b --factory-startup --python "$REPO/py/blender/escena3d.py" -- "$TMP/$pl.json" | grep -E "GEEPER_(ERROR|LISTO)" || true

@@ -23,6 +23,7 @@ import { lineas, lineasDePalabras } from "./subtitulos";
 import { textoSobre } from "./colores-marca";
 import { fuentesParaProyecto } from "./fuentes-letra";
 import { gsapParaProyecto } from "./gsap-local";
+import { ONDA_POR_SEGUNDO, ONDA_VENTANA, POSICIONES_ONDA, trazoOnda } from "./onda";
 import { alPulso, GOLPES, golpesDe } from "./pulsos";
 import { cajaAnimado, celda, cuadroEn, efectoAnimado } from "./efectos-animados";
 import { RAIZ_REPO } from "./rutas";
@@ -206,6 +207,8 @@ export function compilar(
   sustitutos: Record<string, string> = {},
   fondos: Record<string, string> = {},
   pulsos: number[] = [],
+  /** Volumen de la voz (`volumenDeVoz`); sólo cuenta si el video lleva la onda. */
+  volumen: number[] = [],
 ): Compilado {
   // El estilo del video se aplica a las escenas que no tienen el suyo.
   const p = aplicarEstilo(original);
@@ -476,6 +479,22 @@ export function compilar(
     anims.push(...out.anims);
   }
   // ---- Efectos animados: la hoja entera dentro de una ventana, y un salto de cuadro cada vez (sin animación continua).
+  // «Onda de la voz»: lo ya dicho en el color del video (mitad izquierda) y lo que viene, apagado.
+  const ondaHtml: string[] = [];
+  if (p.onda && volumen.length) {
+    const pxPorSeg = W / ONDA_VENTANA;
+    const alto = Math.round(H * (vertical ? 0.09 : 0.14));
+    const largo = Math.ceil((volumen.length / ONDA_POR_SEGUNDO) * pxPorSeg);
+    const trazo = trazoOnda(volumen, pxPorSeg / ONDA_POR_SEGUNDO, alto);
+    const grosor = Math.round((pxPorSeg / ONDA_POR_SEGUNDO) * 0.6 * 10) / 10;
+    const figura = (id: string) => `<svg id="${id}" width="${largo}" height="${alto}" viewBox="0 0 ${largo} ${alto}"><path d="${trazo}" stroke-width="${grosor}" stroke-linecap="round" fill="none"/></svg>`;
+    ondaHtml.push(
+      `      <div id="onda" class="clip onda" style="top:${Math.round(H * POSICIONES_ONDA[p.onda.posicion] - alto / 2)}px;height:${alto}px" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="51"><div class="viene">${figura("onda-viene")}</div><div class="dicho">${figura("onda-dicho")}</div></div>`,
+    );
+    const hasta = W / 2 - (inicioTarjeta * pxPorSeg);
+    for (const id of ["onda-viene", "onda-dicho"]) anims.push({ id, t: 0, dur: inicioTarjeta, desde: { x: W / 2 }, hasta: { x: Math.round(hasta * 10) / 10 }, ease: "none" });
+  }
+
   const animadosHtml: string[] = [];
   const saltos: { id: string; t: number; x: number; y: number }[] = [];
   for (const [n, a] of (p.animados ?? []).entries()) {
@@ -541,6 +560,11 @@ ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; widt
 ` : ""}${golpes.length ? `      #ritmo { position: absolute; inset: 0; z-index: 1; }
 ` : ""}${animadosHtml.length ? `      .animado { position: absolute; z-index: 33; overflow: hidden; mix-blend-mode: screen; pointer-events: none; }
       .animado img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+` : ""}${ondaHtml.length ? `      .onda { position: absolute; left: 0; width: ${W}px; z-index: 32; overflow: hidden; pointer-events: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
+      .onda div { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; }
+      .onda .viene { width: 100%; stroke: rgba(255,255,255,.5); }
+      .onda .dicho { width: 50%; stroke: var(--acento1); }
+      .onda svg { display: block; }
 ` : ""}${planosHtml.length ? CSS_PLANOS : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
       #marca .chip { display: flex; align-items: center; gap: 14px; padding: 14px 34px 16px; border-radius: 999px;
                      background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.18); }
@@ -572,7 +596,7 @@ ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; widt
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${f3(total)}" data-width="${W}" data-height="${H}">
 ${videos}
-${fugasHtml.map((f) => `${f}\n`).join("")}${planosHtml.map((a) => `${a}\n`).join("")}${animadosHtml.map((a) => `${a}\n`).join("")}${textosHtml.join("\n")}
+${fugasHtml.map((f) => `${f}\n`).join("")}${planosHtml.map((a) => `${a}\n`).join("")}${animadosHtml.map((a) => `${a}\n`).join("")}${ondaHtml.map((a) => `${a}\n`).join("")}${textosHtml.join("\n")}
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="${f3(total)}" data-track-index="1"></audio>
 ${p.marca ? `      <div id="marca" class="clip" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="2">
         <div class="chip">${logoHtml}<span class="txt">${e(plantilla.marca.texto)}</span></div>

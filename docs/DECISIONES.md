@@ -945,3 +945,12 @@ Decisión del dueño (2026-12-10).
   el frasco suelta exactamente tantas bolitas como el porcentaje (0 a 100), con el número escrito.
 - Topes: 22 fichas, 100 bolitas y 15 s de simulación (después las piezas quedan quietas).
 - La bola de la torre la mueve la animación, no la física, para que el golpe sea siempre igual.
+
+## 52. Atardecer retro, onda de la voz y dos aspectos (2026-12-10, `PLAN-VISUALES.md` fase 7)
+
+- «Atardecer retro» es un fondo 3D más (`py/blender/atardecer3d.py`).
+- La **onda de la voz** es una capa del compilador (`onda` en `geeper.json`, opcional). El bloque
+  `waveform` del catálogo de Hyperframes se descartó: es un sombreador WebGL de adorno que no sigue el
+  audio. El volumen sale de una mezcla aparte con sólo la voz (`onda.ts`), y la figura es un SVG que se
+  desliza con un solo movimiento: igual en la vista previa y en el render.
+- «Tinta» usa efectos que ya había; «Papel recortado» suma el efecto `posterizar`. Hechos desde cero.

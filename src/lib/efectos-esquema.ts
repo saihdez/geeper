@@ -49,6 +49,11 @@ export const Efecto = z.discriminatedUnion("tipo", [
     umbral: z.number().min(0).max(0.95).default(0.7),
     radio: z.number().min(0).max(200).default(24),
   }),
+  /** Colores planos, como recortes: cada canal queda en `niveles` tonos. */
+  z.object({
+    tipo: z.literal("posterizar"),
+    niveles: z.number().int().min(2).max(8).default(5),
+  }),
   /** Aberración: el rojo se corre `cantidad` píxeles a un lado y el azul al otro. */
   z.object({
     tipo: z.literal("aberracion"),

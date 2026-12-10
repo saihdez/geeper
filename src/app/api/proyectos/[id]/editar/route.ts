@@ -37,6 +37,7 @@ const NOTAS: Record<Edicion["tipo"], string> = {
   agregarAnimado: "Efecto animado agregado",
   quitarAnimado: "Efecto animado quitado",
   fijarRitmo: "Imagen al ritmo cambiada",
+  fijarOnda: "Onda de la voz cambiada",
 };
 
 /** Aplica una o varias ediciones (sólo geeper.json, sin GPU) y guarda una Version nueva. */

@@ -95,6 +95,18 @@ export const ASPECTOS: (Opcion & { valor: EfectoV[] })[] = [
     valor: [{ tipo: "aberracion", cantidad: 8 }],
   },
   {
+    clave: "tinta", nombre: "Tinta", ayuda: "Como dibujado con tinta sobre papel crema. Para historias, cuentos y citas.",
+    valor: [
+      { tipo: "tinte", negro: "#171a2b", blanco: "#f4ecd8", cantidad: 1 },
+      { tipo: "niveles", entradaNegro: 0.22, entradaBlanco: 0.78, gamma: 1, salidaNegro: 0, salidaBlanco: 1 },
+      { tipo: "grano", cantidad: 0.07, color: false, semilla: 1 },
+    ],
+  },
+  {
+    clave: "papel", nombre: "Papel recortado", ayuda: "Colores planos y textura de papel, como un collage. Para explicar y para público joven.",
+    valor: [{ tipo: "posterizar", niveles: 5 }, { tipo: "grano", cantidad: 0.14, color: false, semilla: 1 }],
+  },
+  {
     clave: "cine", nombre: "Cine", ayuda: "Luz suave, bordes más oscuros y un grano muy fino. Para historias y anuncios con ambiente.",
     valor: [
       { tipo: "resplandor", cantidad: 0.5, umbral: 0.7, radio: 24 },

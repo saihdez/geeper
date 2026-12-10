@@ -3,6 +3,7 @@
  * reproducirla en el editor con <hyperframes-player>. Cuesta lo que la mezcla de audio (~0,5 s) más la
  * compilación; se reutiliza mientras no cambie la versión ni el compilador.
  */
+import { volumenDeVoz } from "./onda";
 import { pulsosDelVideo } from "./pulsos";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -111,7 +112,7 @@ async function preparar(proyectoId: string): Promise<VistaPrevia> {
   await fs.mkdir(path.dirname(rutaMezcla), { recursive: true });
   await mezclar(p, dir, total, plantilla.datos.musica.ducking, rutaMezcla, () => {});
   const sustitutos = await prepararColor(p, dir, plantilla.datos.color);
-  const comp = compilar(p, plantilla.datos, rutaMezcla, dir, sustitutos, {}, pulsos);
+  const comp = compilar(p, plantilla.datos, rutaMezcla, dir, sustitutos, {}, pulsos, await volumenDeVoz(p, dir, total));
   const html = comp.html
     .replace("</head>", `${enlacesFuentes(plantilla.datos.tipografia)}\n</head>`)
     .replace("</body>", '<script src="hyperframe.runtime.js"></script>\n</body>');

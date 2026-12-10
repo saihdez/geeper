@@ -39,7 +39,7 @@ leerlo (`migrar`): v2 sólo agrega campos con valor por defecto.
     `{tipo:"niveles", entradaNegro, entradaBlanco, gamma, salidaNegro, salidaBlanco}` (0–1; gamma
     0,1–10), `{tipo:"vineta", cantidad 0–1, angulo 1–179}`, `{tipo:"desenfoque", radio px}`,
     `{tipo:"grano", cantidad 0–1, color, semilla}`, `{tipo:"resplandor", cantidad 0–1, umbral 0–0,95,
-    radio px}` y `{tipo:"aberracion", cantidad 0–40 px}`. Fórmulas y límites en docs/EFFECTCRAFT.md.
+    radio px}` `{tipo:"aberracion", cantidad 0–40 px}` y `{tipo:"posterizar", niveles 2–8}`. Fórmulas y límites en docs/EFFECTCRAFT.md.
   - **Pistas libres** (cualquier otro `id`, p. ej. `broll`, `efectos`): superposiciones de video/imagen
     o efectos de sonido. Cada clip lleva `inicio` en la línea final, y además `opacidad`, `volumen`,
     `transicion`, `movimiento`, `efectos` y `fusion` (modo de fusión con lo de abajo: `normal |

@@ -296,6 +296,8 @@ export const Proyecto = z
     estilo: EstiloVideo.optional(),
     /** La imagen sigue la música (pulsos.ts): golpes de zoom en el pulso. Sin él, no se mueve. */
     ritmo: z.object({ intensidad: z.enum(["suave", "marcada"]) }).optional(),
+    /** «Onda de la voz»: una línea con el volumen de la voz que avanza (onda.ts). */
+    onda: z.object({ posicion: z.enum(["arriba", "centro", "abajo"]) }).optional(),
     animados: z.array(Animado).max(12).optional(),
     planos: z.array(Plano).max(8).optional(),
     /** Botón de la tarjeta final sólo para este video (variantes de anuncios). Sin él, el de la plantilla. */

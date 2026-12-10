@@ -17,6 +17,7 @@ import { PanelEfectosSonido } from "./panel-efectos-sonido";
 import { PanelCreditos } from "./panel-creditos";
 import { PanelMusica } from "./panel-musica";
 import { PanelAnimados } from "./panel-animados";
+import { PanelOnda } from "./panel-onda";
 import { PanelPlanos } from "./panel-planos";
 import { PanelPresentador } from "./panel-presentador";
 import { PanelRehacer } from "./panel-rehacer";
@@ -92,7 +93,7 @@ interface Vista {
     lote: { nombre: string } | null;
     publicaciones: PublicacionV[];
   };
-  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string } | null;
+  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
   escenas: EscenaV[];
   total: number;
   extras: ExtrasV | null;
@@ -840,6 +841,7 @@ export function EditorProyecto({ id }: { id: string }) {
               <Plegado titulo="Efectos de sonido y más opciones">
               <PanelPlanos proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} ocupado={ocupado} alCambiar={() => void recargar()} />
               <PanelAnimados proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} formato={p.formato} ocupado={ocupado} alCambiar={() => void recargar()} />
+              <PanelOnda proyectoId={id} posicion={p.onda?.posicion ?? null} ocupado={ocupado} alCambiar={() => void recargar()} />
               <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
               <Plegable titulo="Más opciones" detalle="Para qué redes es, silencios y muletillas, música, textos en pantalla y superposiciones.">
                 <PanelAvanzado extras={v.extras} formato={p.formato} total={v.total} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} editar={editar} alinearMusica={alinearMusica} subirLibre={subirLibre} ocupado={ocupado} slug={fila.slug} />

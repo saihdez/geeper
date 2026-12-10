@@ -760,6 +760,12 @@ def poner_adornos(adornos, suelo_z, radio):
 
 
 def plantilla_fondo(e):
+    if e.p.get("estilo_fondo") == "atardecer":
+        import atardecer3d
+
+        atardecer3d.H = types.SimpleNamespace(clave=clave, lineal=lineal, FPS=FPS)
+        atardecer3d.fondo_atardecer(e)
+        return
     ancho = 10.0
     alto = ancho * e.ry / e.rx
     d = e.distancia_para(ancho, alto, margen=1.0)

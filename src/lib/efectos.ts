@@ -173,6 +173,10 @@ export function filtroEfectos(id: string, efectos: Efecto[] | undefined, W: numb
         `<feBlend in="${entrada}" in2="${luz}" mode="screen" result="${suma}"/>`,
         `<feComposite in="${suma}" in2="SourceGraphic" operator="in" result="${out}"/>`,
       );
+    } else if (ef.tipo === "posterizar") {
+      const tabla = Array.from({ length: ef.niveles }, (_, i) => n4(i / (ef.niveles - 1))).join(" ");
+      const f = (c: string) => `<feFunc${c} type="discrete" tableValues="${tabla}"/>`;
+      prims.push(`<feComponentTransfer in="${entrada}" result="${out}">${f("R")}${f("G")}${f("B")}</feComponentTransfer>`);
     } else if (ef.tipo === "aberracion") {
       if (ef.cantidad === 0) continue;
       const canal = (c: 0 | 1 | 2) => {

@@ -22,6 +22,7 @@ import { mezclar } from "./mezcla";
 import { paso, pasoQueEnvuelve, type Contexto } from "./pasos";
 import { entradasCaptura } from "./render-entradas";
 import { obtenerPlantilla } from "./plantillas";
+import { volumenDeVoz } from "./onda";
 import { cortesDe, medirRitmo, pulsosDelVideo, type Ritmo } from "./pulsos";
 import { asegurarPicoReal, correrQc, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
 import { HYPERFRAMES_VERSION, dirProyecto } from "./rutas";
@@ -114,7 +115,7 @@ export async function renderEntregar(
   const sustitutos = await prepararColor(p, dir, plantilla.datos.color, ctx.log);
   // REN-09: el fondo borroso de los clips contenidos, horneado con ffmpeg (Chrome no lo desenfoca al capturar).
   const fondos = await prepararFondos(p, dir, sustitutos, m.W, m.H, ctx.log);
-  const comp = compilar(p, plantilla.datos, rutaMezcla, dir, sustitutos, fondos, await pulsosDelVideo(p, dir, total));
+  const comp = compilar(p, plantilla.datos, rutaMezcla, dir, sustitutos, fondos, await pulsosDelVideo(p, dir, total), await volumenDeVoz(p, dir, total));
   const dirBuild = path.join(dir, "build", `hf-${p.formato.replace(":", "x")}`);
   await escribirProyectoHf(dirBuild, comp);
   const indexHtml = path.join(dirBuild, "index.html");

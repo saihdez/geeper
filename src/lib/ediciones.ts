@@ -127,6 +127,7 @@ export const Edicion = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("agregarAnimado"), animado: Animado.omit({ id: true }) }),
   z.object({ tipo: z.literal("quitarAnimado"), id: Id }),
   z.object({ tipo: z.literal("fijarRitmo"), intensidad: z.enum(["suave", "marcada"]).nullable() }),
+  z.object({ tipo: z.literal("fijarOnda"), posicion: z.enum(["arriba", "centro", "abajo"]).nullable() }),
   z.object({ tipo: z.literal("fijarMusica"), inicio: z.number().min(0), pulsos: z.array(z.number().min(0)).optional() }),
 ]);
 export type Edicion = z.infer<typeof Edicion>;
@@ -523,6 +524,10 @@ export function aplicarEdicion(original: Proyecto, ed: Edicion): Proyecto {
     case "fijarRitmo":
       if (ed.intensidad) p.ritmo = { intensidad: ed.intensidad };
       else delete p.ritmo;
+      break;
+    case "fijarOnda":
+      if (ed.posicion) p.onda = { posicion: ed.posicion };
+      else delete p.onda;
       break;
     case "fijarMusica": {
       const m = p.pistas.find((x) => x.id === "musica")?.clips[0];

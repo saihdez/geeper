@@ -113,6 +113,7 @@ export type Movimiento3d = (typeof MOVIMIENTOS_3D)[number]["id"];
 export const FONDOS_3D = [
   { id: "burbujas", titulo: "Burbujas", texto: "Gotas grandes que se juntan y se separan." },
   { id: "particulas", titulo: "Partículas de luz", texto: "Puntitos que suben brillando." },
+  { id: "atardecer", titulo: "Atardecer retro", texto: "Un sol a franjas y un piso de líneas que avanza." },
 ] as const;
 export type EstiloFondo3d = (typeof FONDOS_3D)[number]["id"];
 

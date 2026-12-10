@@ -750,7 +750,7 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   if (nombres.some((m) => m[1])) colores.fondo2 = null;
   const estilo = tiene("metal", "cromad", "dorad", "platead", "oro") ? "metal" : tiene("mate", "suave") ? "mate" : "brillante";
   const movimiento = tiene("rebot", "cae", "salta") ? "rebota" : tiene("balance", "suave", "tranquil", "flota") ? "gira" : "entra";
-  const estilo_fondo = tiene("particula", "luces", "brillo", "estrella", "polvo") ? "particulas" : "burbujas";
+  const estilo_fondo = tiene("atardecer", "retrowave", "synthwave", "ochent") ? "atardecer" : tiene("particula", "luces", "brillo", "estrella", "polvo") ? "particulas" : "burbujas";
   const texto = textoCitado(descripcion);
   const nombre = plantilla === "objeto" && objeto ? `${OBJETOS_3D.find((o) => o.id === objeto)!.titulo} en 3D` : INFO_PLANTILLAS[plantilla].nombre;
   const material = ESTILOS_3D.find((x) => x.id === estilo)!.titulo.toLowerCase();
