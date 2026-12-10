@@ -1,4 +1,6 @@
 "use client";
+import type { Reporte } from "@/lib/reporte";
+import { ReporteSemana } from "./reporte-semana";
 /**
  * «Cómo les fue»: los videos publicados de cada red, del que más se vio por día al que menos, y el
  * formulario corto para anotar los números a mano donde la red no deja leerlos (PUBLICAR.md §14).
@@ -39,6 +41,7 @@ interface DatosEstadisticas {
   grupos: { red: string; nombre: string; videos: VideoV[] }[];
   ultimo: Refresco | null;
   avisos: { cuenta: string; red: string; texto: string }[];
+  reporte: Reporte | null;
 }
 
 const CAMPOS: { k: keyof CifrasV; nombre: string }[] = [
@@ -194,6 +197,7 @@ export function ComoLesFue() {
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
       {error && !datos && <Aviso tipo="error">{error}</Aviso>}
       {!datos && !error && <Cargando />}
+      {datos && datos.grupos.length > 0 && <ReporteSemana reporte={datos.reporte} />}
       {datos && datos.avisos.length > 0 && (
         <Aviso tipo="alerta">
           <ul className="space-y-1">

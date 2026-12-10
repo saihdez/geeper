@@ -3,6 +3,7 @@ import { porRed } from "@/lib/estadisticas/cifras";
 import { leerUltimo, refrescarAhora } from "@/lib/estadisticas/refrescar";
 import { videosPublicados } from "@/lib/estadisticas/vista";
 import { json, manejar } from "@/lib/http";
+import { leerReporte } from "@/lib/reporte-disco";
 import { obtenerRed } from "@/lib/redes/index";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export async function GET() {
       const texto = c.estado === "reconectar" ? "Hay que reconectarla para leer sus números." : obtenerRed(c.red).permisoEstadisticas?.(c.scopes);
       return texto ? [{ cuenta: c.alias?.trim() || c.usuario, red: obtenerRed(c.red).nombre, texto }] : [];
     });
-    return json({ grupos, ultimo, avisos });
+    return json({ grupos, ultimo, avisos, reporte: await leerReporte() });
   });
 }
 
