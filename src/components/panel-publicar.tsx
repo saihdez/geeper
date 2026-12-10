@@ -8,6 +8,8 @@ import { textoVpn, type CuentaInfo, type DatosCuentas, type RedInfo } from "./cu
 import { FormCifras } from "./estadisticas";
 import { textoCreditos, type DatosCreditos } from "./panel-creditos";
 import { nombreForma } from "@/lib/glosario";
+import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } from "@/lib/texto-redes";
+import { usePerfil } from "./use-perfil";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
 
 export interface PublicacionV {
@@ -176,7 +178,20 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
   );
 }
 
-function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto, problemas }: { proyectoId: string; c: CuentaInfo; red: RedInfo; v: Campos; cambiar: (v: Campos) => void; portada: PortadaV | null; perfil: string; texto: TextoPublicacion; problemas: Problema[] }) {
+/** Para pegar el texto a mano donde Geeper no publica (LinkedIn, X, un estado de WhatsApp). */
+function CopiarTexto({ texto }: { texto: string }) {
+  const [estado, setEstado] = useState<"" | "ok" | "error">("");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="boton" onClick={() => void navigator.clipboard.writeText(texto).then(() => setEstado("ok"), () => setEstado("error"))}>Copiar texto</button>
+      <span className="text-xs text-tenue" role="status">
+        {estado === "ok" ? "Copiado: pégalo junto con el video." : estado === "error" ? "No se pudo copiar: selecciona el texto a mano." : "Para LinkedIn, X o tu estado de WhatsApp: descarga el video y pega el texto."}
+      </span>
+    </div>
+  );
+}
+
+function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto, problemas, alUsarEnDemas }: { proyectoId: string; c: CuentaInfo; red: RedInfo; v: Campos; cambiar: (v: Campos) => void; portada: PortadaV | null; perfil: string; texto: TextoPublicacion; problemas: Problema[]; alUsarEnDemas?: () => void }) {
   const pre = `pub-${c.id}`;
   return (
     <div className="grid gap-3 border-l-2 border-borde pl-3 sm:grid-cols-2">
@@ -192,6 +207,11 @@ function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto,
         <label className="etiqueta" htmlFor={`${pre}-desc`}>Descripción y hashtags ({v.descripcion.length}/5000)</label>
         <textarea id={`${pre}-desc`} className="campo min-h-20" value={v.descripcion} maxLength={5000} onChange={(e) => cambiar({ ...v, descripcion: e.target.value })} />
       </div>
+      {alUsarEnDemas && (
+        <div className="sm:col-span-2">
+          <button type="button" className="boton py-0.5 text-xs" onClick={alUsarEnDemas}>Usar este texto en las demás</button>
+        </div>
+      )}
       <div>
         <label className="etiqueta" htmlFor={`${pre}-priv`}>Privacidad</label>
         <select id={`${pre}-priv`} className="campo" value={v.privacidad} onChange={(e) => cambiar({ ...v, privacidad: e.target.value })}>
@@ -243,6 +263,8 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const portada = dp?.elegida ?? null;
   const { datos: dt } = useSondeo<{ porCuenta: Record<string, string[]> }>("/api/cuentas/titulos", 60_000);
   const { datos: dc } = useSondeo<DatosCreditos>(`/api/proyectos/${proyectoId}/creditos`, 60_000);
+  const { perfil: negocio } = usePerfil();
+  const enlace = enlaceUsable(negocio?.enlace);
   const [marcadas, setMarcadas] = useState<Record<string, Campos>>({});
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
@@ -263,6 +285,17 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const licencia = (render.informeQc?.reglas ?? []).filter((g) => g.id.includes("licencia") && (g.aviso || !g.ok));
   const hayPublico = elegidas.some((c) => esPublico(c.red, marcadas[c.id]!.privacidad));
 
+  /** Con lo que arranca una cuenta al marcarla. */
+  function inicial(c: CuentaInfo): Campos {
+    const red = redes.get(c.red)!;
+    // El título de la portada elegida, si hay: es el que la persona eligió para este video.
+    const titulo = (portada?.titulo ?? nombre).slice(0, 100);
+    // Los créditos que hacen falta (panel-creditos.tsx) van al final de la descripción.
+    const creditos = textoCreditos(dc);
+    const descripcion = creditos ? `${tema.slice(0, 5000 - creditos.length - 2)}\n\n${creditos}` : tema.slice(0, 5000);
+    return { titulo, descripcion, privacidad: red.privacidades[0] ?? "privado", programada: "", portada: red.id === "youtube" && render.perfil === "youtube-16x9" && !!portada };
+  }
+
   function alternar(c: CuentaInfo) {
     setMarcadas((m) => {
       if (m[c.id]) {
@@ -270,15 +303,27 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
         void _quitada;
         return resto;
       }
-      const red = redes.get(c.red)!;
-      // El título de la portada elegida, si hay: es el que la persona eligió para este video.
-      const titulo = (portada?.titulo ?? nombre).slice(0, 100);
-      // Los créditos que hacen falta (panel-creditos.tsx) van al final de la descripción.
-      const creditos = textoCreditos(dc);
-      const descripcion = creditos ? `${tema.slice(0, 5000 - creditos.length - 2)}\n\n${creditos}` : tema.slice(0, 5000);
-      return { ...m, [c.id]: { titulo, descripcion, privacidad: red.privacidades[0] ?? "privado", programada: "", portada: red.id === "youtube" && render.perfil === "youtube-16x9" && !!portada } };
+      return { ...m, [c.id]: inicial(c) };
     });
   }
+
+  const porMarcar = conectadas.filter((c) => !ya.has(c.id) && !marcadas[c.id]);
+  const marcarTodas = () => setMarcadas((m) => ({ ...Object.fromEntries(porMarcar.map((c) => [c.id, inicial(c)])), ...m }));
+
+  function usarEnDemas(origen: CuentaInfo) {
+    setMarcadas((m) => {
+      const de = m[origen.id];
+      if (!de) return m;
+      return Object.fromEntries(Object.entries(m).map(([id, v]) => {
+        const red = conectadas.find((c) => c.id === id)?.red;
+        return [id, id === origen.id || !red ? v : { ...v, titulo: de.titulo, descripcion: descripcionPara(red, de.descripcion, enlace) }];
+      }));
+    });
+  }
+
+  // Lo que se copia para pegar a mano: lo ya escrito en una cuenta o, sin ninguna, el nombre y el tema.
+  const escrito = elegidas[0] ? marcadas[elegidas[0].id]! : null;
+  const textoSuelto = textoParaOtrasRedes(escrito?.titulo ?? portada?.titulo ?? nombre, escrito?.descripcion ?? tema, enlace);
 
   async function publicar() {
     if (hayPublico && licencia.length > 0 && !confirm("La revisión marcó un aviso de licencia en este video. ¿Publicar igual en público?")) return;
@@ -325,6 +370,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
       {conectadas.length > 0 && (
         <fieldset className="space-y-3">
           <legend className="etiqueta">Cuentas que admiten videos de forma {nombreForma(render.perfil)}</legend>
+          {porMarcar.length > 1 && <button type="button" className="boton py-0.5 text-xs" onClick={marcarTodas}>Marcar todas</button>}
           {conectadas.map((c) => {
             const red = redes.get(c.red)!;
             const publicada = ya.has(c.id);
@@ -337,12 +383,14 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
                   {c.alias && <span className="text-tenue">{c.usuario}</span>}
                   {publicada && <span className="text-xs text-tenue">(este video ya está en esta cuenta)</span>}
                 </label>
-                {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} />}
+                {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}
               </div>
             );
           })}
         </fieldset>
       )}
+      {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">Al copiar el texto, tu enlace se agrega sólo en {REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(" y ")}: en las otras no se puede tocar.</p>}
+      <CopiarTexto texto={textoSuelto} />
       {hayPublico && licencia.length > 0 && (
         <Aviso tipo="alerta">
           <p className="font-medium">Aviso de licencia de la revisión antes de publicar en público:</p>
