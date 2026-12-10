@@ -3,6 +3,7 @@
  * reproducirla en el editor con <hyperframes-player>. Cuesta lo que la mezcla de audio (~0,5 s) más la
  * compilación; se reutiliza mientras no cambie la versión ni el compilador.
  */
+import { pulsosDelVideo } from "./pulsos";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -92,7 +93,8 @@ async function preparar(proyectoId: string): Promise<VistaPrevia> {
   const total = duracionEscenas(p) + plantilla.datos.tarjetaFinal.duracion;
   const dirVista = path.join(dir, "build", `vista-${p.formato.replace(":", "x")}`);
   const sello = path.join(dirVista, "sello.json");
-  const clave = JSON.stringify({ numero, compilador: VERSION_COMPILADOR, plantilla: plantilla.datos, runtime: 3 });
+  const pulsos = await pulsosDelVideo(p, dir, total);
+  const clave = JSON.stringify({ numero, compilador: VERSION_COMPILADOR, plantilla: plantilla.datos, runtime: 3, ...(pulsos.length ? { pulsos } : {}) });
   const resultado: VistaPrevia = {
     ruta: path.relative(dirDatos(), path.join(dirVista, "index.html")),
     version: numero,
@@ -109,7 +111,7 @@ async function preparar(proyectoId: string): Promise<VistaPrevia> {
   await fs.mkdir(path.dirname(rutaMezcla), { recursive: true });
   await mezclar(p, dir, total, plantilla.datos.musica.ducking, rutaMezcla, () => {});
   const sustitutos = await prepararColor(p, dir, plantilla.datos.color);
-  const comp = compilar(p, plantilla.datos, rutaMezcla, dir, sustitutos);
+  const comp = compilar(p, plantilla.datos, rutaMezcla, dir, sustitutos, {}, pulsos);
   const html = comp.html
     .replace("</head>", `${enlacesFuentes(plantilla.datos.tipografia)}\n</head>`)
     .replace("</body>", '<script src="hyperframe.runtime.js"></script>\n</body>');

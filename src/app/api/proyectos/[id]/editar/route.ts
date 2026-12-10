@@ -32,6 +32,7 @@ const NOTAS: Record<Edicion["tipo"], string> = {
   cambiarDestino: "Destino cambiado",
   cambiarCta: "Botón final cambiado",
   fijarMusica: "Música alineada",
+  fijarRitmo: "Imagen al ritmo cambiada",
 };
 
 /** Aplica una o varias ediciones (sólo geeper.json, sin GPU) y guarda una Version nueva. */

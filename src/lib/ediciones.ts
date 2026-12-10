@@ -118,6 +118,7 @@ export const Edicion = z.discriminatedUnion("tipo", [
   // ---- Botón de la tarjeta final sólo para este video (null o vacío = el de la plantilla).
   z.object({ tipo: z.literal("cambiarCta"), cta: z.string().trim().max(60).nullable() }),
   // ---- Música: desde qué segundo suena y sus pulsos (ver pulsos.ts).
+  z.object({ tipo: z.literal("fijarRitmo"), intensidad: z.enum(["suave", "marcada"]).nullable() }),
   z.object({ tipo: z.literal("fijarMusica"), inicio: z.number().min(0), pulsos: z.array(z.number().min(0)).optional() }),
 ]);
 export type Edicion = z.infer<typeof Edicion>;
@@ -480,6 +481,10 @@ export function aplicarEdicion(original: Proyecto, ed: Edicion): Proyecto {
       if (ed.plataformas !== undefined) p.plataformas = [...new Set(ed.plataformas)];
       if (ed.master !== undefined) p.entrega = { ...p.entrega, master: ed.master };
       if (ed.marca !== undefined) p.marca = ed.marca;
+      break;
+    case "fijarRitmo":
+      if (ed.intensidad) p.ritmo = { intensidad: ed.intensidad };
+      else delete p.ritmo;
       break;
     case "fijarMusica": {
       const m = p.pistas.find((x) => x.id === "musica")?.clips[0];

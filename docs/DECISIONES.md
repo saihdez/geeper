@@ -862,3 +862,15 @@ Decisión del dueño (2026-12-10).
 - **Sin publicar en LinkedIn ni X por API** (X cobra; LinkedIn pide app y permisos propios): se copia el texto.
 - **Foto semanal de cifras.** La base guarda sólo la última cifra de cada video; el worker aparta una copia por
   semana en `<datos>/reportes/<lunes>.json`, sin tocar el esquema. Una cifra que falta es «sin dato», no cero.
+
+## 45. Luz de cine e imagen al ritmo (2026-12-10)
+
+Plan en `docs/PLAN-VISUALES.md`, fases 1 y 2. Nada de esto se enciende solo.
+
+- **Resplandor y borde de colores** son filtros SVG propios en la pila de efectos (ramas que leen la misma
+  entrada); **«Fuga de luz»** es una transición más. El bloque `light-leak` del catálogo no sirve: es un
+  WebGL que fotografía HTML como textura y no puede pasar de un video a otro.
+- **La imagen sigue la música** (`ritmo` en `geeper.json`). El render y la vista previa detectan los pulsos
+  (con caché, en CPU) y se los pasan al compilador: los marcadores de «Alinear cortes» pueden quedar
+  viejos al cambiar de canción. Sólo se mueve el plano visual, en su contenedor `#ritmo`.
+- No se sube `VERSION_COMPILADOR`: un proyecto sin las opciones nuevas compila el mismo HTML.

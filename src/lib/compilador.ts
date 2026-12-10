@@ -23,6 +23,7 @@ import { lineas, lineasDePalabras } from "./subtitulos";
 import { textoSobre } from "./colores-marca";
 import { fuentesParaProyecto } from "./fuentes-letra";
 import { gsapParaProyecto } from "./gsap-local";
+import { alPulso, GOLPES, golpesDe } from "./pulsos";
 
 export const VERSION_COMPILADOR = "compilador-hf-v4";
 
@@ -192,6 +193,7 @@ export function assetsConFondo(original: Proyecto, W: number, H: number): Asset[
  * `fondos` (REN-09): id de asset → ruta absoluta de su fondo ya desenfocado y oscurecido con ffmpeg
  * (fondos.ts). Con él, la pieza `b-…` usa ese archivo sin `filter` de CSS: Chrome ya no desenfoca
  * cada cuadro mientras captura. Sin él, el desenfoque de CSS de siempre.
+ * `pulsos`: los de la música en la línea final (`pulsosDelVideo`); sólo cuentan si el video los sigue.
  */
 export function compilar(
   original: Proyecto,
@@ -200,6 +202,7 @@ export function compilar(
   dirProyecto: string,
   sustitutos: Record<string, string> = {},
   fondos: Record<string, string> = {},
+  pulsos: number[] = [],
 ): Compilado {
   // El estilo del video se aplica a las escenas que no tienen el suyo.
   const p = aplicarEstilo(original);
@@ -387,7 +390,11 @@ export function compilar(
     defsFx.push(fx.defs);
     granos.push(...fx.granos);
   }
-  const videos = [svgDefs(defsFx), ...[...piezas, ...superpuestas].map(media)].filter(Boolean).join("\n");
+  // La imagen sigue la música: el plano visual va en un contenedor aparte para no pisar el movimiento
+  // de cámara. Las superposiciones, los textos y los subtítulos quedan fuera: no se mueven.
+  const golpes = p.ritmo ? golpesDe(pulsos, p.ritmo.intensidad, inicioTarjeta) : [];
+  const plano = golpes.length ? [`      <div id="ritmo">`, ...piezas.map(media), "      </div>"] : piezas.map(media);
+  const videos = [svgDefs(defsFx), ...plano, ...superpuestas.map(media)].filter(Boolean).join("\n");
 
   // ---- Subtítulos.
   const gruposHtml = grupos
@@ -442,17 +449,19 @@ export function compilar(
   const textosHtml: string[] = [];
   for (const t of p.textos) {
     if (t.inicio >= inicioTarjeta) continue;
-    const dur = Math.min(t.duracion, inicioTarjeta - t.inicio);
+    // En «marcada», el texto entra en el pulso más cercano y se va a la misma hora de siempre.
+    const ini = p.ritmo?.intensidad === "marcada" ? Math.max(0, alPulso(t.inicio, pulsos)) : t.inicio;
+    const dur = Math.min(t.duracion, inicioTarjeta - t.inicio) + (t.inicio - ini);
     const caja = cajaTexto(t, m, p.marca ? chipH : 0);
     const fs = cuerpoTexto(t, m);
     cajasBase.push({ nombre: `texto «${t.texto.slice(0, 24)}»`, caja });
     const id = `t-${t.id}`;
     textosHtml.push(
-      `      <div id="${id}" class="clip texto ${ESTILOS_TEXTO[t.estilo]}" data-start="${f3(t.inicio)}" data-duration="${f3(dur)}" data-track-index="7" ` +
+      `      <div id="${id}" class="clip texto ${ESTILOS_TEXTO[t.estilo]}" data-start="${f3(ini)}" data-duration="${f3(dur)}" data-track-index="7" ` +
         `style="left: ${f3(caja.x)}px; top: ${f3(caja.y)}px; width: ${f3(caja.w)}px; font-size: ${fs}px;">${e(t.texto)}</div>`,
     );
-    anims.push({ id, t: t.inicio, dur: 0.35, desde: { opacity: 0, y: 24 }, hasta: { opacity: 1, y: 0 }, ease: "power3.out" });
-    anims.push({ id, t: Math.max(t.inicio + 0.4, t.inicio + dur - 0.25), dur: 0.25, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power2.in" });
+    anims.push({ id, t: ini, dur: 0.35, desde: { opacity: 0, y: 24 }, hasta: { opacity: 1, y: 0 }, ease: "power3.out" });
+    anims.push({ id, t: Math.max(ini + 0.4, ini + dur - 0.25), dur: 0.25, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power2.in" });
   }
   const cajas = cajasBase.map((c) => ({ ...c, dentro: dentro(c.caja, m.segura) }));
 
@@ -495,6 +504,7 @@ ${letras.css}
       .ancla-abajo { object-position: 50% 100%; }
 ${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; width: 200%; height: 100%; z-index: 15; opacity: 0; mix-blend-mode: screen; pointer-events: none;
               background: radial-gradient(ellipse 26% 70% at 50% 40%, rgba(255,244,214,0.95), rgba(255,150,40,0.7) 40%, rgba(220,40,60,0.25) 70%, transparent); }
+` : ""}${golpes.length ? `      #ritmo { position: absolute; inset: 0; z-index: 1; }
 ` : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
       #marca .chip { display: flex; align-items: center; gap: 14px; padding: 14px 34px 16px; border-radius: 999px;
                      background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.18); }
@@ -555,7 +565,11 @@ ${gruposHtml}
       CORTES.forEach((c) => {
         c.ids.forEach((id) => tl.fromTo("#" + id, { scale: 1.07 }, { scale: 1, duration: 0.4, ease: "power3.out" }, c.t));
       });
-      // Transiciones, movimiento de cámara y textos superpuestos (de geeper.json).
+${golpes.length ? `      // Golpes al ritmo de la música.
+      ${jsonScript(golpes.map((g) => +g.toFixed(3)))}.forEach((t) => {
+        tl.fromTo("#ritmo", { scale: ${GOLPES[p.ritmo!.intensidad].escala} }, { scale: 1, duration: 0.25, ease: "power2.out", immediateRender: false }, t);
+      });
+` : ""}      // Transiciones, movimiento de cámara y textos superpuestos (de geeper.json).
       ANIMS.forEach((a) => {
         tl.fromTo("#" + a.id, a.desde, Object.assign({}, a.hasta, { duration: a.dur, ease: a.ease || "none", immediateRender: false }), a.t);
       });

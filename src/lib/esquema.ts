@@ -266,6 +266,8 @@ export const Proyecto = z
     entrega: z.object({ master: z.boolean().default(false) }).default({ master: false }),
     /** Estilo del video: lo heredan las escenas que no fijan el suyo (ver `aplicarEstilo`). */
     estilo: EstiloVideo.optional(),
+    /** La imagen sigue la música (pulsos.ts): golpes de zoom en el pulso. Sin él, no se mueve. */
+    ritmo: z.object({ intensidad: z.enum(["suave", "marcada"]) }).optional(),
     /** Botón de la tarjeta final sólo para este video (variantes de anuncios). Sin él, el de la plantilla. */
     cta: z.string().trim().min(1).max(60).optional(),
     /** La etiqueta de marca arriba durante el video (la tarjeta final la lleva siempre). En clips react
