@@ -1,16 +1,18 @@
 /**
- * El estilo de canal «mi-negocio», hecho con «Tu negocio»: nombre, color, logo, frase final, voz y música.
- * Es el que viene puesto al crear un video. Se crea la primera vez que hace falta y, al cambiar el perfil,
- * se actualizan sólo esos datos (lo demás que la persona ajuste en «Tu estilo» se queda). Sólo servidor.
+ * El estilo de canal de cada negocio («mi-negocio» y «mi-negocio-<id>»): nombre, color, logo, frase final,
+ * voz y música. Es el que viene puesto al crear un video. Se crea la primera vez que hace falta y, al cambiar
+ * ese negocio, se actualizan sólo esos datos (lo demás que la persona ajuste en «Tu estilo» se queda).
+ * Sólo servidor.
  */
 import { LICENCIA_LIBRE, PREFIJO_LIBRE } from "./animos-musica";
 import { hacerLegible } from "./colores-marca";
 import { db } from "./db";
 import { logoDeMarcaWeb } from "./marca-web";
+import { negocioActivo, type Negocio } from "./negocios";
 import type { PerfilNegocio } from "./perfil";
-import { leerPerfil } from "./perfil-disco";
+import { leerNegocios } from "./perfil-disco";
 import { DatosPlantilla } from "./plantillas";
-import { ESTILO_INICIAL, ESTILO_NEGOCIO, tieneNombrePropio, valoresPara } from "./presets";
+import { ESTILO_INICIAL, slugEstilo, tieneNombrePropio, valoresPara } from "./presets";
 import { KOKORO } from "./voces-kokoro";
 
 const IDIOMA_MPT: Record<string, string> = { es: "es-ES", en: "en-US", pt: "pt-BR" };
@@ -42,18 +44,58 @@ export function datosDeNegocio(perfil: PerfilNegocio, base: DatosPlantilla): Dat
   });
 }
 
-/** Crea el estilo si falta; con `antes`, lo actualiza si cambió algo del negocio. Sin nombre propio, nada. */
-export async function sincronizarEstiloNegocio(perfil: PerfilNegocio | null = leerPerfil(), antes?: PerfilNegocio | null): Promise<void> {
-  if (!perfil || !tieneNombrePropio(perfil)) return;
-  const fila = await db.plantilla.findUnique({ where: { slug: ESTILO_NEGOCIO } });
-  const cambio = antes !== undefined && DEL_PERFIL.some((k) => JSON.stringify(antes?.[k]) !== JSON.stringify(perfil[k]));
+const CLAVE_DUENO = "estilo-negocio-dueno";
+
+/**
+ * El negocio que se queda con `mi-negocio`: el que estaba en uso la primera vez. Se pide antes de
+ * cambiar de negocio, para que no se lo lleve el recién elegido. null mientras no haya ninguno.
+ */
+export async function duenoEstilo(): Promise<string | null> {
+  const fila = await db.sistema.findUnique({ where: { clave: CLAVE_DUENO } });
+  if (fila) return fila.valor;
+  const activo = negocioActivo(leerNegocios());
+  if (!activo) return null;
+  return (await db.sistema.upsert({ where: { clave: CLAVE_DUENO }, create: { clave: CLAVE_DUENO, valor: activo.id }, update: {} })).valor;
+}
+
+export async function slugDeNegocio(id: string): Promise<string> {
+  return slugEstilo(id, await duenoEstilo());
+}
+
+/** El slug del negocio en uso (lo que traen puesto los formularios). undefined sin negocios. */
+export async function slugEnUso(): Promise<string | undefined> {
+  const activo = negocioActivo(leerNegocios());
+  return activo ? slugDeNegocio(activo.id) : undefined;
+}
+
+/**
+ * Crea el estilo del negocio si falta; con `antes`, lo actualiza si cambió algo de él. Sólo toca el de
+ * ese negocio: cambiar de negocio no reescribe ningún estilo. Sin nombre propio, nada.
+ */
+export async function sincronizarEstiloNegocio(
+  negocio: Negocio | null = negocioActivo(leerNegocios()),
+  op: { antes?: PerfilNegocio | null; forzar?: boolean } = {},
+): Promise<void> {
+  if (!negocio || !tieneNombrePropio(negocio)) return;
+  const slug = await slugDeNegocio(negocio.id);
+  const fila = await db.plantilla.findUnique({ where: { slug } });
+  const antes = op.antes;
+  const cambio = op.forzar || (antes !== undefined && DEL_PERFIL.some((k) => JSON.stringify(antes?.[k]) !== JSON.stringify(negocio[k])));
   if (fila && !cambio) return;
   const origen = fila ?? (await db.plantilla.findUnique({ where: { slug: ESTILO_INICIAL } }));
   if (!origen) return;
-  const datos = datosDeNegocio(perfil, DatosPlantilla.parse(origen.datos));
-  await db.plantilla.upsert({
-    where: { slug: ESTILO_NEGOCIO },
-    create: { slug: ESTILO_NEGOCIO, nombre: perfil.nombre, datos },
-    update: { nombre: perfil.nombre, datos },
-  });
+  const base = DatosPlantilla.parse(origen.datos);
+  // Si quitó el logo, también sale del estilo.
+  if (antes?.logo && !negocio.logo) base.marca.logo = null;
+  const datos = datosDeNegocio(negocio, base);
+  await db.plantilla.upsert({ where: { slug }, create: { slug, nombre: negocio.nombre, datos }, update: { nombre: negocio.nombre, datos } });
+}
+
+/** Antes de usar un estilo de negocio que todavía no existe, se arma con los datos de su negocio. */
+export async function asegurarEstiloDeSlug(slug: string): Promise<void> {
+  const dueno = await duenoEstilo();
+  const lista = leerNegocios();
+  const activo = negocioActivo(lista);
+  const negocio = activo && slugEstilo(activo.id, dueno) === slug ? activo : lista.negocios.find((n) => slugEstilo(n.id, dueno) === slug);
+  if (negocio) await sincronizarEstiloNegocio(negocio);
 }
