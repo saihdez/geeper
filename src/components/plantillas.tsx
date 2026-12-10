@@ -4,6 +4,8 @@ import type { EstiloPlantilla } from "@/lib/estilos-plantilla";
 import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { EditorPlantilla, EstilosDePartida, MarcaDeWeb, type FilaPlantilla, type RespuestaMarcaWeb } from "./editor-plantilla";
 import { AparienciaPlantilla } from "./apariencia-plantilla";
+import { usePerfil } from "./use-perfil";
+import { Vacio } from "./vacio";
 
 function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantilla; abierta: boolean; alEditar: () => void; alDuplicar: () => void; alColor: () => void }) {
   const c = p.datos.colores;
@@ -64,7 +66,10 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
     const m = r.lectura.marca;
     void crear({ web: { url: r.lectura.url, marca: m.nombre, roles: m.roles, titulos: m.tipografia.titulos.fuente, texto: m.tipografia.texto.fuente, logo: r.logo?.ruta ?? null, cta: r.lectura.cta } }, m.nombre || "Mi canal");
   };
-  const desdeEstilo = (e: EstiloPlantilla) => void crear({ estilo: e.id }, e.nombre);
+  // El nombre y el color de «Tu negocio» son el punto de partida del estilo propio.
+  const { perfil } = usePerfil();
+  const negocio = perfil && perfil.nombre !== "Mi negocio" ? perfil.nombre : "";
+  const desdeEstilo = (e: EstiloPlantilla) => void crear({ estilo: e.id, color: perfil?.colores?.principal }, negocio || e.nombre);
 
   return (
     <div className="tarjeta space-y-4 border-cyan-900 p-4">
@@ -90,7 +95,7 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
           <button type="button" className="text-sm text-tenue underline" onClick={() => { setCamino(null); setFallo(null); }}>← Elegir otra forma</button>
           <label className="block text-sm">
             <span className="etiqueta">Nombre del estilo (opcional)</span>
-            <input className="campo" value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} placeholder={camino === "web" ? "Se usa el nombre de tu marca" : camino === "estilo" ? "Se usa el nombre del estilo" : "Copia de…"} />
+            <input className="campo" value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} placeholder={camino === "web" ? "Se usa el nombre de tu marca" : camino === "estilo" ? (negocio ? `Se usa «${negocio}»` : "Se usa el nombre del estilo") : "Copia de…"} />
           </label>
           {camino === "web" && <MarcaDeWeb alUsar={desdeWeb} textoUsar={creando ? "Creando…" : "Crear mi estilo con esto"} />}
           {camino === "estilo" && (
@@ -166,7 +171,7 @@ export function Plantillas({ abrirNueva = false }: { abrirNueva?: boolean }) {
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && <Cargando>Cargando tus estilos…</Cargando>}
-      {datos?.plantillas.length === 0 && <p className="text-sm text-tenue">No hay plantillas todavía.</p>}
+      {datos?.plantillas.length === 0 && <Vacio texto="Todavía no hay estilos." accion={{ texto: "Crear mi estilo", alPulsar: () => setNueva(true) }} ejemplo="Escribes el link de tu página y Geeper arma un estilo con tus colores, tu letra y tu logo." />}
       {datos?.plantillas.map((p) => (
         <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-4">
           <Resumen p={p} abierta={abierta === p.slug} alEditar={() => { setColor(null); setAbierta(p.slug); }} alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre) })} alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }} />

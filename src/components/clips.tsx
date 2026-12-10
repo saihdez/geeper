@@ -245,8 +245,8 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
       {enCurso.map((t) => <TarjetaAnalisis key={t.id} t={t} fuentes={datos.fuentes} mio={t.id === esperando} />)}
 
       {conMomentos.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-medium">Videos que ya analizaste</h2>
+        <details className="space-y-3">
+          <summary className="cursor-pointer font-medium">Ver anteriores ({conMomentos.length})</summary>
           <ul className="grid gap-3 sm:grid-cols-2">
             {conMomentos.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
@@ -266,7 +266,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
               );
             })}
           </ul>
-        </section>
+        </details>
       )}
 
       <Radar alElegir={(u) => { setModo("enlace"); setUrl(u); void buscarEnlace(undefined, u); }} />

@@ -42,6 +42,8 @@ export async function POST(req: Request) {
         nombre: z.string().trim().min(1).max(80),
         base: z.string().min(1).optional(),
         estilo: z.string().min(1).optional(),
+        /** Color principal de «Tu negocio», por encima del del estilo. */
+        color: Hex.optional(),
         web: z
           .object({
             url: z.string().url().max(2000),
@@ -68,6 +70,7 @@ export async function POST(req: Request) {
       datos = aplicarEstilo(datos, e);
       datos.descripcion = `Estilo «${e.nombre}».`;
     }
+    if (d.color) datos.colores = hacerLegible({ ...datos.colores, acento1: d.color });
     if (d.web) {
       const w = d.web;
       for (const [k, v] of Object.entries(w.roles)) if (v) datos.colores[k as keyof typeof w.roles] = v;

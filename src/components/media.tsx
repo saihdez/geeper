@@ -79,8 +79,8 @@ export function Media() {
             {datos.filter((a) => a.grupo === g).map((a) => (
               <li key={a.app} className="tarjeta flex flex-col gap-2 p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-medium">{a.nombre}</h3>
-                  <span className="text-xs text-tenue">como {a.comoA}</span>
+                  <h3 className="font-medium">{a.accion}</h3>
+                  <span className="text-xs text-tenue">{a.nombre} · como {a.comoA}</span>
                 </div>
                 <p className="text-sm">{a.que}</p>
                 {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
