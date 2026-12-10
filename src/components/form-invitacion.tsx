@@ -374,7 +374,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
             </div>
             {musicaModo === "libre" && (
               <div className="mt-2 space-y-2">
-                <select aria-label="Canción incluida" className="campo" value={pista} onChange={(e) => setPistaElegida(e.target.value)}>
+                <select aria-label="Elegir la canción" className="campo" value={pista} onChange={(e) => setPistaElegida(e.target.value)}>
                   {MUSICA_INVITACION.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
                 </select>
                 <audio key={pista} controls preload="none" className="w-full" src={ruta(`/api/audio-libre/${pista}`)} aria-label="Escuchar la canción" />

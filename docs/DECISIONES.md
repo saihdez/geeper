@@ -817,3 +817,13 @@ El dueño pidió ver con qué modelo se genera y poder cambiarlo. El catálogo e
 (`modelo.<tarea>`), no en cada pedido. «Automático» deja todo como antes. Donde sólo hay un modelo
 instalado, el selector lo muestra. Las invitaciones llevan nombres de personas y nunca ofrecen la nube.
 Es la excepción a «sin nombres técnicos en pantalla».
+
+## 42. Cerrar la vara de la renovación (2026-12-09)
+
+- **Música de las invitaciones:** por defecto va una canción de `audio-libre/` (CC0, sin permisos ni
+  tarjeta) según el tipo de evento; Spotify, YouTube y audio propio siguen igual.
+- **La vara de ≤ 7 acciones** se cumple plegando, no quitando: recetas, grupos de programas, datos de las
+  redes y formas 3D extra se abren con un clic.
+- **«Todas las secciones usan `PantallaGuiada`»** se cumple por piezas: los formularios largos conservan
+  su estructura y comparten el aviso «Falta: …» (`LineaFalta`) y el plegado «Ajustes». Reescribirlos
+  sobre un solo componente no cambiaba lo que se ve.
