@@ -222,6 +222,19 @@ export function useGuardeAntes(): GuardeAntes {
 
 /** El aviso y la casilla. Va encima del botón de la acción. */
 export function AvisoTarjeta({ g, children }: { g: GuardeAntes; children?: React.ReactNode }) {
+  // Una vez marcada en la sesión, el aviso ya se leyó: queda una línea y la casilla (para quitarla).
+  if (g.guardado) {
+    return (
+      <div className="text-sm text-tenue">
+        <p id={g.idAviso} className="sr-only">{AVISO_TARJETA}</p>
+        {children && <div>{children}</div>}
+        <label className="mt-1 flex items-center gap-2">
+          <input type="checkbox" checked onChange={(e) => g.marcar(e.target.checked)} aria-describedby={g.idAviso} />
+          {YA_GUARDE}
+        </label>
+      </div>
+    );
+  }
   return (
     <Aviso tipo="alerta">
       <p id={g.idAviso} className="font-medium">{AVISO_TARJETA}</p>

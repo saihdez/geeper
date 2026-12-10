@@ -1,4 +1,6 @@
 "use client";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -374,6 +376,14 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
 /** El asistente completo: plantilla → ajustes → formato y calidad → crear. */
 export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCrear?: () => void }) {
   const [e, setE] = useState<Estado3d>(() => inicial(destino));
+  // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
+  const { perfil } = usePerfil();
+  const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
+  if (perfil && !aplicadoPerfil) {
+    setAplicadoPerfil(true);
+    const v = valoresPara(perfil, "escenas-3d");
+    setE((x) => ({ ...x, texto: x.texto || (v.texto === "Mi negocio" ? "" : v.texto), ...(perfil.colores ? { paleta: null, colores: { ...x.colores, principal: v.color } } : {}) }));
+  }
   const [archivoSubido, setArchivo] = useState<File | null>(null);
   const [vista, setVista] = useState<string | null>(null);
   const [fondoSubido, setFondo] = useState<File | null>(null);

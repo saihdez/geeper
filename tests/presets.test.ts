@@ -7,7 +7,7 @@ import { TIPOS } from "@/lib/invitaciones/esquema";
 import { calendario } from "@/lib/paquetes/calendarios";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
 import { EntradaPerfil, faltaDelPerfil, IDS_PRESET, PerfilNegocio, perfilGenerico } from "@/lib/perfil";
-import { LISTA_PRESETS, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
+import { LISTA_PRESETS, minijuegos, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
 
 const ubicaciones = new Set(UBICACIONES.map((u) => u.id));
 const estilos = new Set(PLANTILLAS_INICIALES.map((p) => p.slug));
@@ -77,5 +77,18 @@ describe("presets × secciones", () => {
     expect(p.modo).toBe("simple");
     expect(p.redes).toEqual([]);
     expect(p.preset).toBe("generico");
+  });
+});
+
+describe("ejemplos del negocio", () => {
+  it("cada preset trae tres presentadores distintos", () => {
+    for (const p of LISTA_PRESETS) expect(new Set(p.avatares).size).toBe(3);
+  });
+
+  it("hay tres minijuegos con el nombre del negocio, o sin él si no lo hay", () => {
+    const con = minijuegos("La Esquina");
+    expect(con).toHaveLength(3);
+    expect(con.every((x) => x.includes("La Esquina"))).toBe(true);
+    expect(minijuegos("Mi negocio")[0]).toContain("Trivia de mi negocio");
   });
 });

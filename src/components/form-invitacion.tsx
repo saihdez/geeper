@@ -49,6 +49,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
+  const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
   const { perfil } = usePerfil();
   const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
@@ -56,6 +57,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     setAplicadoPerfil(true);
     const v = valoresPara(perfil, "invitaciones");
     setTipo(v.tipo);
+    setMensaje((m) => m || TIPOS_INFO[v.tipo].mensajes[0]);
     if (/^[+\d\s().-]{8,}$/.test(v.whatsapp)) setWhatsapp((w) => w || v.whatsapp);
   }
   const [plantilla, setPlantilla] = useState<EstiloId | "">(ini?.plantilla ?? "");
@@ -65,7 +67,6 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [avisoTema, setAvisoTema] = useState<string | null>(null);
   const [previa, setPrevia] = useState<string | null>(null);
   const [cargandoPrevia, setCargandoPrevia] = useState(false);
-  const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   const [ideasIa, setIdeasIa] = useState<string[]>([]);
   const [pensando, setPensando] = useState(false);
   const [musicaModo, setMusicaModo] = useState<"enlace" | "archivo" | "ninguna">(inicial?.musica.tipo === "archivo" ? "archivo" : ini?.musicaEnlace ? "enlace" : "enlace");

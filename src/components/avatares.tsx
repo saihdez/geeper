@@ -1,4 +1,6 @@
 "use client";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
@@ -135,6 +137,9 @@ function Paso({ actual, n, titulo }: { actual: number; n: number; titulo: string
 
 function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: EstadoAsistente | null; cerrar: () => void; alGuardar: () => void }) {
   const [paso, setPaso] = useState<1 | 2 | 3>(inicial ? 2 : 1);
+  const { perfil } = usePerfil();
+  // Tres presentadores listos según el tipo de negocio; sin perfil, los de siempre.
+  const ejemplos = perfil ? valoresPara(perfil, "avatares").ejemplos : EJEMPLOS;
   const [conFoto, setConFoto] = useState(false);
   const [estilo, setEstilo] = useState("realista");
   // Un texto por modo (UX-23): lo escrito para «Describirlo» no viaja como cambio sobre la foto de alguien.
@@ -316,7 +321,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               placeholder={conFoto ? "Por ejemplo: con camisa azul" : "Edad, pelo, ropa, actitud… mientras más detalle, mejor"} />
             {!conFoto && (
               <div className="flex flex-wrap gap-2">
-                {EJEMPLOS.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
+                {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
               </div>
             )}
           </div>
