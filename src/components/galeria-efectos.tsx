@@ -8,7 +8,7 @@
  */
 import { useId } from "react";
 import { CURVAS, MEZCLAS_SIMPLES, mezclaSimple, type Fusion } from "@/lib/efectos-esquema";
-import { curvaNiveles, factorVineta, mascaraTransicion, matrizTinte, VAR_AVANCE } from "@/lib/efectos-calculo";
+import { curvaNiveles, factorVineta, mascaraTransicion, matrizCanal, matrizTinte, rectaUmbral, VAR_AVANCE } from "@/lib/efectos-calculo";
 
 // ---------------------------------------------------------------- tipos y catálogos
 
@@ -34,6 +34,7 @@ export const TRANSICIONES: (Opcion & { valor: TransicionV | null })[] = [
   { clave: "golpe", nombre: "Golpe de zoom", ayuda: "Corte con un pequeño empujón de zoom. Es la del estilo del canal: rápida y con energía.", valor: null },
   { clave: "corte", nombre: "Corte directo", ayuda: "Cambia de golpe, sin efecto. Para un ritmo rápido o un tono serio.", valor: { tipo: "corte", duracion: 0.4 } },
   { clave: "fundido", nombre: "Fundido", ayuda: "Una escena se disuelve en la otra. Suave, para momentos tranquilos o emotivos.", valor: { tipo: "fundido", duracion: 0.5 } },
+  { clave: "luz", nombre: "Fuga de luz", ayuda: "Un destello cálido cruza al cambiar de escena. Para recuerdos, viajes y momentos felices.", valor: { tipo: "luz", duracion: 0.7 } },
   { clave: "deslizar", nombre: "Deslizar", ayuda: "La escena nueva entra desde un lado, como pasar de página. Para listas y pasos.", valor: { tipo: "deslizar", duracion: 0.45 } },
   { clave: "zoom", nombre: "Acercamiento", ayuda: "La escena nueva aparece creciendo. Para sorprender o subir la emoción.", valor: { tipo: "zoom", duracion: 0.45 } },
   { clave: "barrido", nombre: "Barrido", ayuda: "Un borde suave recorre la pantalla y descubre la escena nueva. Para cambiar de tema.", valor: { tipo: "barrido", duracion: 0.6, angulo: 90, suavizado: 60 } },
@@ -84,6 +85,22 @@ export const ASPECTOS: (Opcion & { valor: EfectoV[] })[] = [
   {
     clave: "sueno", nombre: "Sueño", ayuda: "Más claro y apenas desenfocado. Para recuerdos, fantasía o calma.",
     valor: [{ tipo: "niveles", entradaNegro: 0, entradaBlanco: 0.9, gamma: 1.15, salidaNegro: 0.06, salidaBlanco: 1 }, { tipo: "desenfoque", radio: 2 }],
+  },
+  {
+    clave: "brillo", nombre: "Brillo de cine", ayuda: "Las luces se desbordan suavemente. Para atardeceres, luces de ciudad y productos que brillan.",
+    valor: [{ tipo: "resplandor", cantidad: 0.7, umbral: 0.65, radio: 28 }],
+  },
+  {
+    clave: "borde-colores", nombre: "Borde de colores", ayuda: "Un filo rojo y azul en los contornos, como una lente antigua. Para tecnología, juegos y música.",
+    valor: [{ tipo: "aberracion", cantidad: 8 }],
+  },
+  {
+    clave: "cine", nombre: "Cine", ayuda: "Luz suave, bordes más oscuros y un grano muy fino. Para historias y anuncios con ambiente.",
+    valor: [
+      { tipo: "resplandor", cantidad: 0.5, umbral: 0.7, radio: 24 },
+      { tipo: "vineta", cantidad: 0.35, angulo: 60 },
+      { tipo: "grano", cantidad: 0.05, color: false, semilla: 1 },
+    ],
   },
 ];
 
@@ -187,7 +204,8 @@ function MiniTransicion({ op, formato, imgA, imgB }: { op: (typeof TRANSICIONES)
   } else {
     const tipo = v ? v.tipo : "golpe";
     anim = `gx-${tipo}`;
-    estilo = tipo === "fundido" ? { opacity: 0.5 }
+    if (tipo === "luz") anim = "gx-fundido";
+    estilo = tipo === "fundido" || tipo === "luz" ? { opacity: 0.5 }
       : tipo === "deslizar" ? { transform: "translateX(50%)" }
       : tipo === "zoom" ? { transform: "scale(1.15)", opacity: 0.6 }
       : tipo === "golpe" ? { transform: "scale(1.07)" }
@@ -199,6 +217,9 @@ function MiniTransicion({ op, formato, imgA, imgB }: { op: (typeof TRANSICIONES)
       <span className="gx-b" style={{ ...estilo, ["--gx-anim" as string]: anim } as React.CSSProperties}>
         <Fondo src={imgB} color="linear-gradient(160deg,#f59e0b,#be185d)" />
       </span>
+      {v?.tipo === "luz" && (
+        <span className="absolute inset-0 mix-blend-screen" style={{ background: "radial-gradient(ellipse 40% 70% at 50% 40%, rgba(255,244,214,0.9), rgba(255,150,40,0.65) 45%, transparent 90%)" }} />
+      )}
     </span>
   );
 }
@@ -281,6 +302,8 @@ function MiniAspecto({ efectos, formato, img }: { efectos: EfectoV[]; formato: s
   const prims: React.ReactNode[] = [];
   let entrada = "SourceGraphic";
   let blur = 0;
+  // Píxeles del cuadro → px de la miniatura.
+  const k = w / (formato === "16:9" ? 1920 : 1080);
   const vinetas: { cantidad: number; angulo: number }[] = [];
   efectos.forEach((e, i) => {
     const out = `r${i}`;
@@ -301,11 +324,35 @@ function MiniAspecto({ efectos, formato, img }: { efectos: EfectoV[]; formato: s
         <feColorMatrix key={`${i}g`} in={`${out}n`} type="saturate" values="0" result={`${out}m`} />,
         <feComposite key={`${i}c`} in={entrada} in2={`${out}m`} operator="arithmetic" k1={0} k2={1} k3={c} k4={-c / 2} result={out} />,
       );
+    } else if (e.tipo === "resplandor") {
+      const { pendiente, corte } = rectaUmbral(num(e.umbral, 0.7));
+      const recta = (m: number, b: number) => (
+        <>
+          <feFuncR type="linear" slope={m} intercept={b} /><feFuncG type="linear" slope={m} intercept={b} /><feFuncB type="linear" slope={m} intercept={b} />
+        </>
+      );
+      prims.push(
+        <feComponentTransfer key={`${i}u`} in={entrada} result={`${out}u`}>{recta(pendiente, corte)}</feComponentTransfer>,
+        <feGaussianBlur key={`${i}b`} in={`${out}u`} stdDeviation={num(e.radio, 24) * k} result={`${out}b`} />,
+        <feComponentTransfer key={`${i}l`} in={`${out}b`} result={`${out}l`}>{recta(num(e.cantidad, 0.6), 0)}</feComponentTransfer>,
+        <feBlend key={`${i}s`} in={entrada} in2={`${out}l`} mode="screen" result={out} />,
+      );
+    } else if (e.tipo === "aberracion") {
+      const d = num(e.cantidad, 6) * k;
+      prims.push(
+        ...([0, 1, 2] as const).map((c) => <feColorMatrix key={`${i}c${c}`} in={entrada} type="matrix" values={matrizCanal(c).join(" ")} result={`${out}c${c}`} />),
+        <feOffset key={`${i}ro`} in={`${out}c0`} dx={d} result={`${out}ro`} />,
+        <feComposite key={`${i}r`} in={`${out}ro`} in2={`${out}c0`} operator="over" result={`${out}r`} />,
+        <feOffset key={`${i}ao`} in={`${out}c2`} dx={-d} result={`${out}ao`} />,
+        <feComposite key={`${i}a`} in={`${out}ao`} in2={`${out}c2`} operator="over" result={`${out}a`} />,
+        <feComposite key={`${i}rv`} in={`${out}r`} in2={`${out}c1`} operator="arithmetic" k1={0} k2={1} k3={1} k4={0} result={`${out}rv`} />,
+        <feComposite key={`${i}s`} in={`${out}rv`} in2={`${out}a`} operator="arithmetic" k1={0} k2={1} k3={1} k4={0} result={out} />,
+      );
     } else if (e.tipo === "vineta") {
       vinetas.push({ cantidad: num(e.cantidad, 0.5), angulo: num(e.angulo, 60) });
       return;
     } else if (e.tipo === "desenfoque") {
-      blur += num(e.radio, 8) * (w / 1080);
+      blur += num(e.radio, 8) * k;
       return;
     } else return;
     entrada = out;

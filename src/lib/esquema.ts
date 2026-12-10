@@ -84,8 +84,8 @@ export const Encuadre = z.object({
 export type Encuadre = z.infer<typeof Encuadre>;
 
 export const Transicion = z.object({
-  /** barrido, radial, iris y persianas revelan el clip con una máscara (efectos.ts). */
-  tipo: z.enum(["corte", "fundido", "deslizar", "zoom", ...TIPOS_MASCARA]),
+  /** luz = fundido con un destello cálido que cruza; barrido, radial, iris y persianas revelan el clip con una máscara (efectos.ts). */
+  tipo: z.enum(["corte", "fundido", "deslizar", "zoom", "luz", ...TIPOS_MASCARA]),
   /** Segundos; el fundido se monta sobre el final del clip anterior. */
   duracion: z.number().min(0.1).max(2).default(0.4),
   ...OpcionesMascara,

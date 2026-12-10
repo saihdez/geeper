@@ -29,7 +29,7 @@ leerlo (`migrar`): v2 sólo agrega campos con valor por defecto.
   - `sincro: "voz"` en el clip visual (clips de material largo): la imagen sigue a la voz, así
     recortar palabras corta también la imagen. No lo quites a mano.
   - Efectos del clip visual de una escena: `transicion` (`corte | fundido | deslizar | zoom | barrido |
-    radial | iris | persianas`, entra sobre la escena anterior; las cuatro últimas son máscaras y aceptan
+    radial | iris | persianas | luz` (`luz` = fundido con fuga de luz cálida), entra sobre la escena anterior; las cuatro últimas son máscaras y aceptan
     `angulo` en grados (90 = de izquierda a derecha; en `radial`, el ángulo de inicio), `suavizado` en px
     (borde suave), `ancho` en px (persianas) y `sentido: horario|antihorario|ambos` (radial)),
     `movimiento` (`{ desde, hasta, curva? }` con `{ escala, x, y }`: Ken Burns, paneos; `curva`:
@@ -37,8 +37,9 @@ leerlo (`migrar`): v2 sólo agrega campos con valor por defecto.
     (0,1–10), `color` (`{ brillo, contraste, saturacion }`) y `efectos`: lista en orden de aplicación,
     de hasta 8, con `{tipo:"tinte", negro, blanco (#rrggbb), cantidad 0–1}`,
     `{tipo:"niveles", entradaNegro, entradaBlanco, gamma, salidaNegro, salidaBlanco}` (0–1; gamma
-    0,1–10), `{tipo:"vineta", cantidad 0–1, angulo 1–179}`, `{tipo:"desenfoque", radio px}` y
-    `{tipo:"grano", cantidad 0–1, color, semilla}`. Fórmulas y límites en docs/EFFECTCRAFT.md.
+    0,1–10), `{tipo:"vineta", cantidad 0–1, angulo 1–179}`, `{tipo:"desenfoque", radio px}`,
+    `{tipo:"grano", cantidad 0–1, color, semilla}`, `{tipo:"resplandor", cantidad 0–1, umbral 0–0,95,
+    radio px}` y `{tipo:"aberracion", cantidad 0–40 px}`. Fórmulas y límites en docs/EFFECTCRAFT.md.
   - **Pistas libres** (cualquier otro `id`, p. ej. `broll`, `efectos`): superposiciones de video/imagen
     o efectos de sonido. Cada clip lleva `inicio` en la línea final, y además `opacidad`, `volumen`,
     `transicion`, `movimiento`, `efectos` y `fusion` (modo de fusión con lo de abajo: `normal |

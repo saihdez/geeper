@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compilar } from "@/lib/compilador";
 import { aplicarEdicion, Edicion } from "@/lib/ediciones";
 import {
-  bezier, curvaNiveles, factorVineta, filtroEfectos, JS_BEZIER, mascaraTransicion, matrizTinte, normCdf, pngRuido, rectVisible, scriptEfectos,
+  bezier, curvaNiveles, factorVineta, filtroEfectos, JS_BEZIER, mascaraTransicion, matrizCanal, matrizTinte, normCdf, pngRuido, rectVisible, scriptEfectos,
 } from "@/lib/efectos";
 import { aplicarEstilo, pista, validarProyecto, type Proyecto } from "@/lib/esquema";
 import { mezclaSimple } from "@/lib/efectos-esquema";
@@ -252,5 +252,53 @@ describe("superposiciones", () => {
     expect(clasificarMezcla(muestra(0, 0, 0, 0)).motivo).toMatch(/transparencia/);
     expect(mezclaSimple("trama")).toBe("aclarar");
     expect(mezclaSimple("diferencia")).toBeNull();
+  });
+});
+
+describe("luz de cine", () => {
+  const filtro = (efectos: Parameters<typeof filtroEfectos>[1]) => filtroEfectos("c1", efectos, 1080, 1920);
+
+  it("con cantidad 0 no genera filtro", () => {
+    expect(filtro([{ tipo: "resplandor", cantidad: 0, umbral: 0.7, radio: 24 }, { tipo: "aberracion", cantidad: 0 }])).toEqual({ defs: "", css: "", granos: [] });
+  });
+
+  it("resplandor: aísla lo claro, lo desenfoca y lo suma en trama sobre la misma entrada", () => {
+    const d = filtro([{ tipo: "resplandor", cantidad: 0.5, umbral: 0.75, radio: 20 }]).defs;
+    expect(d).toContain('slope="4" intercept="-3"');
+    expect(d).toContain('stdDeviation="20"');
+    expect(d).toContain('<feBlend in="SourceGraphic" in2="r3" mode="screen"');
+  });
+
+  it("aberración: tres ramas de la misma entrada, rojo y azul corridos en sentidos opuestos", () => {
+    const d = filtro([{ tipo: "aberracion", cantidad: 6 }]).defs;
+    expect(d.match(/<feColorMatrix in="SourceGraphic"/g)).toHaveLength(3);
+    expect(d).toContain('dx="6"');
+    expect(d).toContain('dx="-6"');
+  });
+
+  it("cada rama parte del efecto anterior y los nombres no se repiten", () => {
+    const d = filtro([{ tipo: "niveles", entradaNegro: 0, entradaBlanco: 1, gamma: 1, salidaNegro: 0, salidaBlanco: 1 }, { tipo: "aberracion", cantidad: 4 }]).defs;
+    expect(d.match(/<feColorMatrix in="r0"/g)).toHaveLength(3);
+    const nombres = [...d.matchAll(/result="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(nombres).size).toBe(nombres.length);
+  });
+
+  it("los canales sumados rehacen el color original", () => {
+    const color = [0.8, 0.4, 0.2, 1];
+    const aplicado = ([0, 1, 2] as const).map((c) => {
+      const m = matrizCanal(c);
+      return [0, 1, 2, 3].map((f) => color.reduce((s, v, k) => s + m[f * 5 + k]! * v, 0));
+    });
+    expect([0, 1, 2].map((i) => aplicado.reduce((s, v) => s + v[i]!, 0))).toEqual([0.8, 0.4, 0.2]);
+  });
+
+  it("fuga de luz: sólo aparece en el HTML si una escena la pide", () => {
+    const sin = proyectoDePrueba();
+    expect(compilar(sin, plantilla, "/m.wav", "/p").html).not.toContain("fuga");
+    const con = proyectoDePrueba();
+    con.pistas.find((x) => x.id === "visual")!.clips[1]!.transicion = { tipo: "luz", duracion: 0.6 };
+    const html = compilar(validarProyecto(con), plantilla, "/m.wav", "/p").html;
+    expect(html).toContain('class="clip fuga"');
+    expect(html).toContain("mix-blend-mode: screen");
   });
 });

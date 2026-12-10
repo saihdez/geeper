@@ -89,7 +89,7 @@ function filtroColor(c: Clip): string {
 
 /** Animación de entrada de una transición sobre el elemento `id`, que empieza en `t`. */
 function entrada(id: string, tipo: string, t: number, d: number, opacidad = 1): Anim | null {
-  if (tipo === "fundido") return { id, t, dur: d, desde: { opacity: 0 }, hasta: { opacity: opacidad }, ease: "none" };
+  if (tipo === "fundido" || tipo === "luz") return { id, t, dur: d, desde: { opacity: 0 }, hasta: { opacity: opacidad }, ease: "none" };
   if (tipo === "deslizar") return { id, t, dur: d, desde: { xPercent: 100 }, hasta: { xPercent: 0 }, ease: "power3.out" };
   if (tipo === "zoom") return { id, t, dur: d, desde: { scale: 1.3, opacity: 0 }, hasta: { scale: 1, opacity: opacidad }, ease: "power3.out" };
   return null;
@@ -231,6 +231,14 @@ export function compilar(
     pz.estilo = `${pz.estilo} ${m.estilo}`.trim();
     return { id: pz.id, t: t0, dur: d, desde: m.desde, hasta: m.hasta, ease: m.ease };
   };
+  // Fuga de luz: un resplandor cálido que se suma sobre el cambio de escena y cruza el cuadro.
+  const fugasHtml: string[] = [];
+  const fugaDeLuz = (id: string, t: number, d: number) => {
+    fugasHtml.push(`      <div id="${id}" class="clip fuga" data-start="${f3(t)}" data-duration="${f3(d)}" data-track-index="50"></div>`);
+    anims.push({ id, t, dur: d / 2, desde: { opacity: 0 }, hasta: { opacity: 1 }, ease: "power1.in" });
+    anims.push({ id, t: t + d / 2, dur: d / 2, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power1.out" });
+    anims.push({ id, t, dur: d, desde: { xPercent: -35 }, hasta: { xPercent: 35 }, ease: "none" });
+  };
   /** Avance del movimiento de cámara con su curva (After Effects: Easy Ease y variantes). */
   const curvaDe = (c: Clip) => {
     const pc = CURVAS[c.movimiento?.curva ?? "lineal"];
@@ -306,6 +314,7 @@ export function compilar(
       const enc = v.movimiento ? mezclarEncuadre({ ...ENCUADRE_BASE, ...v.movimiento.desde }, { ...ENCUADRE_BASE, ...v.movimiento.hasta }, 0) : {};
       const an = primera ? entradaEn(primera, tr, es.inicio, d, enc) : null;
       if (an) anims.push(an);
+      if (tr.tipo === "luz") fugaDeLuz(`fuga-${es.escena.id}`, es.inicio, d);
       const fondo = piezas.find((x) => x.id === `b-${es.escena.id}-0`);
       // El fondo desenfocado está escalado 1,15 por CSS (.fondo.desenfoque).
       const anFondo = fondo ? entradaEn(fondo, tr, es.inicio, d, { scale: 1.15 }) : null;
@@ -357,6 +366,7 @@ export function compilar(
         if (c.transicion && c.transicion.tipo !== "corte") {
           const an = entradaEn(sp, c.transicion, ini, Math.min(c.transicion.duracion, dur), c.movimiento ? mezclarEncuadre(d0, d1, 0) : {}, opacidad);
           if (an) anims.push(an);
+          if (c.transicion.tipo === "luz") fugaDeLuz(`fuga-${id}`, ini, Math.min(c.transicion.duracion, dur));
         }
       });
     });
@@ -483,7 +493,9 @@ ${letras.css}
       .fondo.desenfoque.horneado { filter: none; }
       .ancla-arriba { object-position: 50% 0%; }
       .ancla-abajo { object-position: 50% 100%; }
-      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
+${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; width: 200%; height: 100%; z-index: 15; opacity: 0; mix-blend-mode: screen; pointer-events: none;
+              background: radial-gradient(ellipse 26% 70% at 50% 40%, rgba(255,244,214,0.95), rgba(255,150,40,0.7) 40%, rgba(220,40,60,0.25) 70%, transparent); }
+` : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
       #marca .chip { display: flex; align-items: center; gap: 14px; padding: 14px 34px 16px; border-radius: 999px;
                      background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.18); }
       #marca .logo { height: ${Math.round(m.marcaFs * 1.2)}px; width: auto; }
@@ -514,7 +526,7 @@ ${letras.css}
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${f3(total)}" data-width="${W}" data-height="${H}">
 ${videos}
-${textosHtml.join("\n")}
+${fugasHtml.map((f) => `${f}\n`).join("")}${textosHtml.join("\n")}
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="${f3(total)}" data-track-index="1"></audio>
 ${p.marca ? `      <div id="marca" class="clip" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="2">
         <div class="chip">${logoHtml}<span class="txt">${e(plantilla.marca.texto)}</span></div>
