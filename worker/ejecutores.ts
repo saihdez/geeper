@@ -12,7 +12,7 @@ import { Formato } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
 import { importarMpt } from "@/lib/importador";
 import { importarDemo } from "@/lib/importador-demo";
-import { espiar, marcarFallo, sacarPlantillas } from "@/lib/anuncios/espia-trabajo";
+import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/lib/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
@@ -271,6 +271,11 @@ async function anunciosPlantillas(t: Trabajo, h: Herramientas): Promise<Salida> 
     await marcarFallo(campanaId, busqueda, h.signal.aborted ? "Se canceló la búsqueda." : e instanceof Error ? e.message : String(e));
     throw e;
   }
+}
+
+/** «Lo que nadie está contando» (fila de la tarjeta). */
+async function anunciosHuecos(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await buscarHuecos(String(t.payload.campanaId ?? ""), String(t.payload.busqueda ?? ""), h) };
 }
 
 async function demoCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
@@ -723,6 +728,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "demo.crear": demoCrear,
   "anuncios.espiar": anunciosEspiar,
   "anuncios.plantillas": anunciosPlantillas,
+  "anuncios.huecos": anunciosHuecos,
   "voz.regenerar": vozRegenerar,
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,

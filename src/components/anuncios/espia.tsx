@@ -2,7 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useState } from "react";
 import { Concepto } from "@/lib/anuncios/esquema";
-import { cifra, NOMBRE_RED, ranking, REDES_PERFIL, type Espia as EspiaT, type PlantillaRanking, type RedPerfil, type VideoEspiado } from "@/lib/anuncios/espia";
+import { cifra, conTexto, MINIMO_PARA_HUECOS, NOMBRE_RED, ranking, REDES_PERFIL, type Espia as EspiaT, type PlantillaRanking, type RedPerfil, type VideoEspiado } from "@/lib/anuncios/espia";
 import { archivo, Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "../comun";
 import type { Ctx } from "./campana";
 import { Chip, nuevoId } from "./ui";
@@ -11,6 +11,8 @@ interface Trabajo { id: string; tipo: string; estado: string; etapa: string | nu
 interface Estado { espia: EspiaT | null; trabajo: Trabajo | null }
 
 const EN_CURSO = new Set(["buscando", "plantillas"]);
+const ACTIVO = new Set(["pendiente", "corriendo", "pausado"]);
+const comparando = (t: Trabajo | null | undefined) => t?.tipo === "anuncios.huecos" && ACTIVO.has(t.estado);
 const EJEMPLO = "instagram.com/cuenta_de_tu_rubro\ntiktok.com/@otra_cuenta\nyoutube.com/@canal\nhttps://www.instagram.com/reel/…  (un video suelto)";
 
 /**
@@ -19,7 +21,7 @@ const EJEMPLO = "instagram.com/cuenta_de_tu_rubro\ntiktok.com/@otra_cuenta\nyout
  */
 export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abierto?: boolean }) {
   const [abierto, setAbierto] = useState(abiertoInicial);
-  const { datos, recargar } = useSondeo<Estado>(`/api/anuncios/${ctx.id}/espia`, (d) => (d?.espia && EN_CURSO.has(d.espia.estado) ? 3000 : Infinity));
+  const { datos, recargar } = useSondeo<Estado>(`/api/anuncios/${ctx.id}/espia`, (d) => ((d?.espia && EN_CURSO.has(d.espia.estado)) || comparando(d?.trabajo) ? 3000 : Infinity));
   const espia = datos?.espia ?? null;
   const enCurso = Boolean(espia && EN_CURSO.has(espia.estado));
   const hay = Boolean(espia?.videos.length);
@@ -40,6 +42,7 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
           {espia?.estado === "fallo" && <Aviso tipo="error">{espia.error || "La búsqueda no terminó."}</Aviso>}
           {espia && espia.cuentas.length > 0 && <Cuentas espia={espia} />}
           {espia?.estado === "listo" && <Ranking ctx={ctx} espia={espia} />}
+          {espia?.estado === "listo" && conTexto(espia.videos).length >= MINIMO_PARA_HUECOS && <LoQueNadieCuenta ctx={ctx} espia={espia} trabajo={datos?.trabajo ?? null} alEnviar={() => void recargar()} />}
           {espia && hay && !enCurso && <Videos ctx={ctx} videos={espia.videos} />}
         </div>
       )}
@@ -156,6 +159,98 @@ function usarGancho(ctx: Ctx, gancho: string, origen: string) {
   });
   ctx.cambiar((d) => ({ ...d, conceptos: [...d.conceptos, c] }));
   ctx.irA("conceptos", c.id);
+}
+
+/** Una idea con el tema (no es un gancho: no pasa por las plantillas). */
+function usarTema(ctx: Ctx, tema: string) {
+  const c = Concepto.parse({
+    id: nuevoId("c"),
+    nombre: tema.slice(0, 80),
+    hipotesis: `Tema que no apareció en los videos que miré: «${tema}».`.slice(0, 400),
+    principal: ctx.datos.brief.ubicaciones[0] ?? "youtube-shorts",
+  });
+  ctx.cambiar((d) => ({ ...d, conceptos: [...d.conceptos, c] }));
+  ctx.irA("conceptos", c.id);
+}
+
+function Apoyo({ ids, videos }: { ids: string[]; videos: VideoEspiado[] }) {
+  return (
+    <span className="block text-xs text-tenue">
+      Me apoyo en:{" "}
+      {ids.map((id, i) => {
+        const v = videos.find((x) => x.id === id);
+        if (!v) return null;
+        const nombre = `${v.cuenta || NOMBRE_RED[v.red]} (video ${i + 1})`;
+        return <span key={id}>{i > 0 && ", "}{/^https?:\/\//i.test(v.url) ? <a className="underline" href={v.url} target="_blank" rel="noopener noreferrer">{nombre}</a> : nombre}</span>;
+      })}
+    </span>
+  );
+}
+
+function LoQueNadieCuenta({ ctx, espia, trabajo, alEnviar }: { ctx: Ctx; espia: EspiaT; trabajo: Trabajo | null; alEnviar: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const guarde = useGuardeAntes();
+  const faltan = faltanConGuardar(guarde);
+  const enMarcha = comparando(trabajo);
+  const fallo = trabajo?.tipo === "anuncios.huecos" && !enMarcha && trabajo.estado !== "hecho" ? (trabajo.error ?? "Se cortó: pídelo otra vez.") : null;
+  const lleno = ctx.datos.conceptos.length >= 30;
+  const r = espia.huecos;
+
+  async function pedir() {
+    setEnviando(true);
+    setError(null);
+    try {
+      await postJson(`/api/anuncios/${ctx.id}/espia/huecos`, {});
+      alEnviar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 text-sm">
+      <h3 className="text-base font-semibold">Lo que nadie está contando</h3>
+      <p className="text-xs text-tenue">Según cómo empiezan sus videos: no es todo lo que dicen ni todo tu mercado.</p>
+      {r && r.huecos.length > 0 && (
+        <ul className="space-y-2">
+          {r.huecos.map((h) => (
+            <li key={h.tema} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-borde bg-panel p-3">
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="font-medium [overflow-wrap:anywhere]">{h.tema}</p>
+                <p className="text-xs text-tenue">No apareció en lo que miré.</p>
+                <Apoyo ids={h.videos} videos={espia.videos} />
+              </div>
+              <button type="button" className="boton" disabled={lleno} title={lleno ? "La campaña ya tiene 30 ideas" : undefined} onClick={() => usarTema(ctx, h.tema)}>Usar como idea</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {r && r.temas.length > 0 && (
+        <div>
+          <p className="font-medium">Lo que ellos repiten</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {r.temas.map((t) => <li key={t.tema}>{t.tema}<Apoyo ids={t.videos} videos={espia.videos} /></li>)}
+          </ul>
+        </div>
+      )}
+      {enMarcha ? (
+        <p role="status">{trabajo!.estado === "corriendo" ? trabajo!.etapa : trabajo!.estado === "pausado" ? "Está en pausa: reanúdalo en Trabajos." : "Espera su turno en la fila de trabajos."}</p>
+      ) : (
+        <>
+          <AvisoTarjeta g={guarde}>La IA usa la tarjeta cerca de un minuto.</AvisoTarjeta>
+          <SelectorModelo tarea="anuncios" />
+          <button type="button" className="boton" disabled={enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void pedir()}>
+            {enviando ? "Empezando…" : r ? "Mirar otra vez" : "Buscar lo que falta"}
+          </button>
+          <LineaFalta id={guarde.idFalta} faltan={faltan} />
+        </>
+      )}
+      {(error || fallo) && <Aviso tipo="error">{error || fallo}</Aviso>}
+    </div>
+  );
 }
 
 function Ranking({ ctx, espia }: { ctx: Ctx; espia: EspiaT }) {

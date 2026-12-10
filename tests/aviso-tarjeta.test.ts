@@ -145,6 +145,7 @@ const QUIEN_LO_LANZA: Record<string, string[]> = {
   "juego.arreglar": ["src/components/juego.tsx"],
   // Lo encadena «anuncios.espiar» (CPU) al terminar: el aviso va en el botón que empieza la búsqueda.
   "anuncios.plantillas": ["src/components/anuncios/espia.tsx"],
+  "anuncios.huecos": ["src/components/anuncios/espia.tsx"],
   // Sólo desde la terminal (worker/preparar-efectos.ts): no hay botón en la app.
   "efectos.preparar": [],
 };

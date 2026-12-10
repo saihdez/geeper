@@ -26,6 +26,7 @@ export const TIPOS = {
   // tarjeta, que el modelo local arme las plantillas (anuncios/espia-trabajo.ts).
   "anuncios.espiar": { motor: "voz", usaGpu: false, nombre: "Ganchos de otras cuentas" },
   "anuncios.plantillas": { motor: "tarjeta", usaGpu: true, nombre: "Plantillas de ganchos" },
+  "anuncios.huecos": { motor: "tarjeta", usaGpu: true, nombre: "Lo que nadie está contando" },
   // Con Kokoro va en CPU. Con una voz diseñada (VoxCPM2) espera la tarjeta: el ejecutor lo pasa a la fila
   // «tarjeta» (CambiarDeFila) para no frenar lo de CPU de esta fila (GPU-06).
   "voz.regenerar": { motor: "voz", usaGpu: false, nombre: "Regenerar voz" },

@@ -15,14 +15,16 @@ import { escribirAtomico, existe } from "../archivos";
 import { PYTHON_CLIPS, ytdlp } from "../fuentes";
 import { pedirJson, ErrorLlm } from "../llm-local";
 import { correr, type Registro } from "../proceso";
+import { db } from "../db";
 import { dirDatos, FFMPEG, RAIZ_REPO } from "../rutas";
 import { MODELO_WHISPER, transcribir } from "../voz";
 import { transcribirWhisper, whisperDirectoDisponible } from "../whisper";
 import {
-  aplicarPlantillas, buscarDisparados, repartir, construirPromptPlantillas, Espia, interpretarEntradas, METRICA, primerasFrases,
+  aplicarPlantillas, armarHuecos, buscarDisparados, construirPromptHuecos, conTexto, MINIMO_PARA_HUECOS, RespuestaHuecos, repartir, construirPromptPlantillas, Espia, interpretarEntradas, METRICA, primerasFrases,
   RespuestaPlantillas, type CuentaEspiada, type Entrada, type PedidoEspia, type Publicacion, type VideoEspiado,
 } from "./espia";
 import { modeloLocal } from "./ideas";
+import { DatosCampana } from "./esquema";
 import { dirCampana } from "./rutas-campana";
 
 const SEGUNDOS_GANCHO = 15;
@@ -171,7 +173,7 @@ export async function espiar(campanaId: string, busqueda: string, h: Herr): Prom
   const e0 = await leerPropia(campanaId, busqueda);
   const { pedido } = e0;
   const entradas = interpretarEntradas(pedido.entradas, pedido.red);
-  let e: Espia = { ...e0, estado: "buscando", error: "", cuentas: [], videos: [], medido: new Date().toISOString() };
+  let e: Espia = { ...e0, estado: "buscando", error: "", cuentas: [], videos: [], huecos: null, medido: new Date().toISOString() };
   // Lo de una búsqueda anterior (cuadros) se borra: los ids v1, v2… se vuelven a usar.
   for (const f of await fs.readdir(dirEspia(campanaId)).catch(() => [] as string[])) if (/^v\d+\.jpg$/.test(f)) await fs.rm(path.join(dirEspia(campanaId), f), { force: true });
   const guardar = async (etapa: string, progreso: number) => {
@@ -281,6 +283,26 @@ export async function sacarPlantillas(campanaId: string, busqueda: string, h: He
   e = { ...e, estado: "listo", etapa: "", error: "", videos: aplicarPlantillas(e.videos, r.datos) };
   await guardarEspia(campanaId, e);
   return { plantillas: r.datos.videos.length };
+}
+
+// ── Lo que nadie está contando (sólo si la persona lo pide) ──────────────────────────────────────────
+
+/** Lee lo ya encontrado más el brief propio. No cambia el estado de la búsqueda: si falla, queda como estaba. */
+export async function buscarHuecos(campanaId: string, busqueda: string, h: Herr): Promise<{ temas: number; huecos: number }> {
+  const e = await leerPropia(campanaId, busqueda);
+  if (conTexto(e.videos).length < MINIMO_PARA_HUECOS) throw new Error(`Hacen falta al menos ${MINIMO_PARA_HUECOS} videos de los que se sepa cómo empiezan.`);
+  const fila = await db.campana.findUniqueOrThrow({ where: { id: campanaId }, select: { datos: true } });
+  const { marca, producto, audiencia, oferta, notas } = DatosCampana.parse(fila.datos).brief;
+  const { sistema, usuario } = construirPromptHuecos(e.videos, { marca, producto, audiencia, oferta, notas });
+  await h.etapa("La IA está comparando lo que cuentan", 0.2);
+  const r = await pedirJson(await modeloLocal(), usuario, RespuestaHuecos, {
+    tarea: "lo que nadie está contando", nube: "pensar", eleccion: "anuncios", sistema, temperatura: 0.3, esperarGpu: true, signal: h.signal,
+    avisar: (t) => void h.etapa(t, 0.3).catch(() => undefined),
+  });
+  const huecos = armarHuecos(r.datos, e.videos);
+  // Se vuelve a leer: mientras la IA pensaba pudo empezar otra búsqueda.
+  await guardarEspia(campanaId, { ...(await leerPropia(campanaId, busqueda)), huecos });
+  return { temas: huecos.temas.length, huecos: huecos.huecos.length };
 }
 
 /** Si el trabajo falló o se canceló, la búsqueda queda con el motivo (para que la página no espere). */
