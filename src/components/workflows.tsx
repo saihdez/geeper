@@ -1,4 +1,5 @@
 "use client";
+import { useModoAvanzado } from "./use-modo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { textoEspera, useMotorVivo } from "./motor";
@@ -38,6 +39,7 @@ export function PaginaWorkflows() {
   const [filtro, setFiltro] = useState<Filtro>("ligeras");
   const [cuantos, setCuantos] = useState(48);
   /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
+  const [avanzado] = useModoAvanzado();
   const [abierto, setAbierto] = useState<{ id: string; desde?: string } | null>(null);
   const detalleRef = useRef<HTMLDivElement>(null);
 
@@ -69,8 +71,8 @@ export function PaginaWorkflows() {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold">Imágenes con IA</h1>
         <p className="text-sm text-tenue">
-          Recetas listas de ComfyUI para crear imágenes, videos, música, voces y 3D. Elige una, escribe lo que quieres o sube tu archivo, y Geeper hace el resto
-          en esta computadora. Cada receta baja sus modelos la primera vez que la usas.
+          Crea imágenes, videos, música y voces con inteligencia artificial. Elige un tipo, escribe lo que quieres o sube tu archivo, y Geeper hace el resto
+          en esta computadora. La primera vez que usas un tipo, se descarga lo que necesita.
         </p>
       </header>
 
@@ -82,14 +84,14 @@ export function PaginaWorkflows() {
           <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}`} id={abierto.id} desde={abierto.desde} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
           <section className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <input className="campo max-w-sm" type="search" placeholder="Buscar: retrato, música, quitar fondo, video…" value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label="Buscar workflows" />
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Qué workflows mostrar">
-                {([["ligeras", `Ligeras, menos de 10 GB (${ligeras}) · recomendado`], ["local", `Corren en tu PC (${locales})`], ["todos", `Todos (${total})`], ["pago", `De pago (${total - locales})`]] as const).map(([id, n]) => (
+              <input className="campo max-w-sm" type="search" placeholder="Buscar: retrato, música, quitar fondo, video…" value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label="Buscar un tipo de imagen" />
+              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Qué tipos mostrar">
+                {([["ligeras", `Recomendados (${ligeras})`], ["local", `Todos los de tu PC (${locales})`], ...(avanzado ? ([["todos", `Todos (${total})`], ["pago", `De pago (${total - locales})`]] as const) : [])] as const).map(([id, n]) => (
                   <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); setCuantos(48); }}>{n}</button>
                 ))}
               </div>
             </div>
-            {filtro === "ligeras" && <p className="text-xs text-tenue">Las que bajan poco y suelen caber en tu tarjeta de video, de la más liviana a la más pesada. Las demás están en «Corren en tu PC».</p>}
+            {filtro === "ligeras" && <p className="text-xs text-tenue">Los que descargan poco y suelen caber en tu equipo, del más liviano al más pesado. Los demás están en «Todos los de tu PC».</p>}
             {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">Los de pago usan servicios de la nube de Comfy que cobran por uso: aparecen para que los conozcas, pero están bloqueados porque Geeper funciona gratis.</p>}
             <div className="flex flex-wrap gap-1">
               {[["Todas", lista.length] as const, ...categorias].map(([c, n]) => (
@@ -99,7 +101,7 @@ export function PaginaWorkflows() {
               ))}
             </div>
             {lista.length === 0 ? (
-              <p className="text-sm text-tenue">No hay recetas con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
+              <p className="text-sm text-tenue">No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {lista.slice(0, cuantos).map((w) => (

@@ -1,4 +1,5 @@
 "use client";
+import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -495,7 +496,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? "Primero elige una opción del retoque anterior" : undefined} onClick={() => setRetocar(true)}>Retocar</button>
+            <SoloAvanzado><button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? "Primero elige una opción del retoque anterior" : undefined} onClick={() => setRetocar(true)}>Retocar</button></SoloAvanzado>
             {a.puedeDeshacer && <button className="boton" disabled={ocupado || !!retocando} onClick={() => void hacer(() => patch({ deshacer: true }))}>Deshacer retoque</button>}
             <button className="boton" disabled={ocupado} onClick={() => setEditando("voz")}>{a.voz ? "Cambiar voz" : "Elegir voz"}</button>
             <button className="boton" disabled={ocupado} onClick={() => { setNuevoNombre(a.nombre); setEditando("nombre"); }}>Renombrar</button>

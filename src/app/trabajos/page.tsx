@@ -3,7 +3,7 @@ import { ListaTrabajos } from "@/components/lista-trabajos";
 export default function Trabajos() {
   return (
     <section>
-      <h1 className="mb-4 text-xl font-semibold">Trabajos</h1>
+      <h1 className="mb-4 text-xl font-semibold">En marcha</h1>
       <ListaTrabajos />
     </section>
   );

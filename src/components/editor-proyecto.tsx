@@ -1,4 +1,5 @@
 "use client";
+import { Plegado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
@@ -380,6 +381,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         )}
         <EfectosEscena escena={e.id} indice={e.indice} efectos={e.efectos} estilo={estilo} formato={formato}
           imgA={anterior ? miniatura(slug, anterior) : undefined} imgB={miniatura(slug, e)} editar={editar} ocupado={ocupado} />
+        <Plegado titulo="Más para esta escena">
         <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
         <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
         {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
@@ -387,6 +389,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
         {e.visual.tipo === "video" && e.visual.source === "archivo" && <EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
         {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
+        </Plegado>
       </div>
     </li>
   );
@@ -779,6 +782,7 @@ export function EditorProyecto({ id }: { id: string }) {
                 </select>
               </div>
             </div>
+            <Plegado titulo="Que en pantalla diga otra cosa">
             <div>
               <label className="etiqueta" htmlFor="mostrar">Mostrar en pantalla otra cosa que la que se oye (una regla por línea: <code>GTA seis=GTA VI</code>)</label>
               <textarea id="mostrar" className="campo min-h-16 font-mono" value={textoMostrar} onChange={(e) => setMostrarTxt(e.target.value)} />
@@ -789,6 +793,7 @@ export function EditorProyecto({ id }: { id: string }) {
                 }).then(() => setMostrarTxt(null))}>Guardar reglas</button>
               )}
             </div>
+            </Plegado>
             {!v.extras?.clip && (
               <div className="border-t border-borde pt-3">
                 <ElegirVoz actual={p.voz} idioma={p.voz.idioma} usar={usarVoz} ocupado={ocupado} />
@@ -830,16 +835,20 @@ export function EditorProyecto({ id }: { id: string }) {
               <PanelEstilo estilo={v.extras.estilo} escenas={escenas} formato={p.formato} imgs={escenas.slice(0, 2).map((e) => miniatura(fila.slug, e))}
                 editar={editar} editarVarias={editarVarias} ocupado={ocupado} />
               <PanelMusica proyectoId={id} ocupado={ocupado} alCambiar={() => void recargar()} />
+              <Plegado titulo="Efectos de sonido y más opciones">
               <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
               <Plegable titulo="Más opciones" detalle="Para qué redes es, silencios y muletillas, música, textos en pantalla y superposiciones.">
                 <PanelAvanzado extras={v.extras} formato={p.formato} total={v.total} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} editar={editar} alinearMusica={alinearMusica} subirLibre={subirLibre} ocupado={ocupado} slug={fila.slug} />
               </Plegable>
+              </Plegado>
             </>
           )}
 
+          <Plegado titulo="Avatar y presentador">
           <PanelAvatarVideo proyectoId={id} ocupado={ocupado} />
 
           {!v.extras?.clip && <PanelPresentador proyectoId={id} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1, texto: e.texto }))} ocupado={ocupado} alCambiar={() => void recargar()} usarVoz={usarVoz} />}
+          </Plegado>
         </section>
       )}
 

@@ -1,4 +1,5 @@
 "use client";
+import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { EditarEnBlender } from "./editar-en-blender";
@@ -888,7 +889,7 @@ export function PaginaEscenas3d() {
           <TusEscenas corridas={datos.corridas} ocupadas={ocupadas} recargar={() => void recargar()} />
         </div>
       )}
-      <DePago />
+      <SoloAvanzado><DePago /></SoloAvanzado>
     </section>
   );
 }
