@@ -27,8 +27,8 @@ export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string
 
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
-/** Un modelo concreto de esta PC (los ids de `modelosLocales`, modelos-ia.ts). */
-const MODELO_LOCAL = /^(basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
+/** Un modelo concreto: los de `modelosLocales` y `modelosClaude` (modelos-ia.ts). */
+const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
 
 export const PedidoCharla = z.object({
   modo: z.literal("charlar"),

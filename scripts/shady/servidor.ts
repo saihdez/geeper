@@ -23,7 +23,8 @@ import {
   argsClaude, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla, promptCharla, PUERTO_SHADY,
   type EventoShady, type ModeloClaude,
 } from "../../src/lib/shady/texto";
-import { modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
+import { modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
+import { preguntarClaude } from "../../src/lib/claude-texto";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_CLAVE = path.join(dirConfig(), "shady.token");
@@ -183,6 +184,8 @@ async function descartar(t: Tarea) {
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
   const motor = motorElegido(d.motor, !!claveNvidia());
   const { sistema, prompt } = promptCharla(d.mensajes);
+  const { claude } = rutaDe(motor, { ollama: "" });
+  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false }), motor };
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
     try {
       return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
@@ -228,7 +231,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   const url = new URL(req.url ?? "/", "http://x");
   const partes = url.pathname.split("/").filter(Boolean);
   if (req.method === "GET" && url.pathname === "/estado") {
-    return [200, { repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: await modelosLocales(), claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0 }];
+    return [200, { repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...(await modelosClaude()), ...(await modelosLocales())], claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0 }];
   }
   if (req.method === "POST" && url.pathname === "/charla") return [200, await charlar(PedidoCharla.parse(await leerCuerpo(req)))];
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];

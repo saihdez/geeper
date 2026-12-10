@@ -5,6 +5,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
+import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
@@ -58,15 +59,15 @@ export function soloDeLms(modelos: ModeloLms[], gguf: string[], conBasalt: boole
 /** Con internet, qué usa «Automático» en cada tarea (el `nube` de su pedirJson). Las demás son locales. */
 const AUTO_NUBE: Partial<Record<TareaIa, NivelNube>> = {
   titulos: "rapido", publicacion: "rapido", ganchos: "rapido", asistente: "rapido", "ideas-tema": "rapido",
-  anuncios: "pensar", lanzamiento: "pensar", programas: "pensar", traducir: "pensar",
+  anuncios: "pensar", lanzamiento: "pensar", programas: "pensar",
 };
 
 // Orden de la lista: primero lo que mejor se acopla al tipo de tarea.
 const LOCAL_AGIL = /^gguf:Qwen3\.8.*IQ3/i;
 const RESTO = [/^lms:huihui/i, /^lms:.*qwen4.*abliterated/i, /^lms:.*gemma-4-26b/i, /^gguf:/, /^lms:openai/, /^lms:/, /^ollama:/];
 const ORDEN: Record<"pensar" | "rapido" | "local", RegExp[]> = {
-  pensar: [/^nube:pensar/, /^nube:rapido/, /^basalt:/, LOCAL_AGIL, ...RESTO],
-  rapido: [/^nube:rapido/, /^nube:pensar/, LOCAL_AGIL, /^basalt:/, ...RESTO],
+  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^basalt:/, LOCAL_AGIL, ...RESTO],
+  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, LOCAL_AGIL, /^basalt:/, ...RESTO],
   local: [LOCAL_AGIL, /^basalt:/, ...RESTO],
 };
 
@@ -111,6 +112,12 @@ export async function modelosLocales(como: keyof typeof ORDEN = "pensar"): Promi
   ], como);
 }
 
+/** Claude con la suscripción de la persona (sólo si tiene la sesión iniciada en Claude Code). */
+export async function modelosClaude(): Promise<OpcionModelo[]> {
+  if (!(await haySuscripcionClaude())) return [];
+  return MODELOS_CLAUDE_TEXTO.map((m) => ({ id: `claude:${m.valor}`, nombre: `${m.nombre} (internet, tu suscripción)` }));
+}
+
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
   if (t.tipo === "claude") return CLAUDE;
@@ -123,7 +130,9 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const gguf = await modelosLocales(perfil(tarea));
   if ("soloGguf" in t) return [auto, ...gguf];
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
-  return ordenar([auto, ...nube, ...gguf, ...ollama], perfil(tarea));
+  // Claude sale de la PC: sólo en las tareas que admiten internet.
+  const claude = t.nube ? await modelosClaude() : [];
+  return ordenar([auto, ...nube, ...claude, ...gguf, ...ollama], perfil(tarea));
 }
 
 export async function modeloElegido(tarea: TareaIa): Promise<string> {
@@ -150,6 +159,8 @@ export async function ggufElegido(tarea: TareaIa): Promise<string | undefined> {
 export interface Ruta {
   /** Preguntar primero a Nemotron; undefined = no salir de la PC. */
   nube?: NivelNube;
+  /** Modelo de Claude, con la suscripción de la persona. */
+  claude?: string;
   /** Modelo concreto: ruta de un GGUF, `lms:<clave>` o `basalt:qwen4`; null = ir directo a Ollama. */
   gguf?: string | null;
   /** Modelo de Ollama. */
@@ -162,6 +173,7 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   const valor = resto.join(":");
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
+  if (tipo === "claude" && MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor)) return { claude: valor, ollama: porDefecto.ollama };
   if (elegido === MODELO_BASALT || (tipo === "lms" && /^[\w.@/][\w.@/-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };
   return { ...porDefecto };

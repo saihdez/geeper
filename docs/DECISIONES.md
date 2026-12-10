@@ -758,7 +758,7 @@ Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron p
 esta PC, que se apaga con carga sostenida de GPU.
 
 - **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
-  programas, director 3D, ideas de anuncios, ganchos de otras cuentas y traducciones. «rapido» = Nemotron
+  programas, director 3D, ideas de anuncios y ganchos de otras cuentas (las traducciones, desde §40, no salen de la PC). «rapido» = Nemotron
   3.5 Lightning sin razonamiento para el chat, los ganchos, los títulos, el texto de publicación y las
   escenas 3D. Medido con un pedido corto: Lightning ~1 s, Ultra ~3 s.
 - **Lo privado no sale.** Lo que lleva datos de personas reales (tema y mensaje de las invitaciones) no
@@ -838,3 +838,17 @@ recibe sólo lo que se oye y lo que se lee en pantalla (incluidas la marca y la 
 ven) y dice de qué trata, para quién es, qué pide y qué no se entiende. **No recibe** tema, nombre del
 proyecto, perfil del negocio ni ficha del producto: con ese contexto dejaría de notar lo que falta. No pone
 nota ni cambia nada. «Automático» es la IA de la PC; Nemotron sólo si la persona lo elige (§38).
+
+## 40. Claude con la suscripción de la persona, y traducir sin salir de la PC
+
+Decisión del dueño (2026-12-10).
+
+- **Traducir en «Automático» es local.** Los subtítulos ya no pasan por Nemotron.
+- **Claude como opción para escribir**, sólo si la persona lo elige y sólo en tareas que admiten internet
+  (`src/lib/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
+  en él (`claude auth login`), sin herramientas ni su configuración, y sin claves de API (no hay cobro por
+  uso). Geeper no ofrece su propio inicio de sesión ni toca credenciales: Anthropic no permite a terceros
+  ofrecer el login de claude.ai ni intermediar sus credenciales
+  (code.claude.com/docs/en/legal-and-compliance). La excepción que permiten es que cada persona use Claude
+  Code sin modificar con su propia suscripción; si Geeper se distribuye a más gente, conviene confirmarlo
+  con Anthropic.
