@@ -3,9 +3,11 @@ import { CuerpoAvatar } from "@/lib/actuar";
 import { EstiloGeneracion } from "@/lib/estilos-generacion";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
-import { negocioDeEstilo } from "@/lib/estilo-negocio";
+import { duenoEstilo, negocioDeEstilo } from "@/lib/estilo-negocio";
 import { json, manejar } from "@/lib/http";
 import { contextoNegocio } from "@/lib/memoria-disco";
+import { leerNegocios } from "@/lib/perfil-disco";
+import { slugEstilo } from "@/lib/presets";
 import { SetupVideo } from "@/lib/setup-video";
 import { crearLote, crearProyecto, importarTareaMpt } from "@/lib/servicios";
 import { MAX_CTA, MAX_FILAS } from "@/lib/tabla-videos";
@@ -24,7 +26,12 @@ export async function GET() {
       lote: { select: { nombre: true } },
     },
   });
-  return json({ proyectos });
+  // Con dos negocios o más, la lista dice de cuál es cada video (por su estilo).
+  const lista = leerNegocios().negocios;
+  if (lista.length < 2) return json({ proyectos });
+  const dueno = await duenoEstilo();
+  const nombres = new Map(lista.map((n) => [slugEstilo(n.id, dueno), n.nombre]));
+  return json({ proyectos: proyectos.map((p) => ({ ...p, negocio: nombres.get(p.plantilla) })) });
 }
 
 const Fila = z.object({

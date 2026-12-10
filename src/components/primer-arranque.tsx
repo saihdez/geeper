@@ -9,6 +9,8 @@ import { LISTA_PRESETS, PRESETS } from "@/lib/presets";
 import { Chip } from "./anuncios/ui";
 import { Aviso, postJson } from "./comun";
 import { PantallaGuiada } from "./pantalla-guiada";
+import { ruta } from "@/lib/web";
+import { usePasoNegocio } from "./use-paso-negocio";
 
 /**
  * «Tu negocio», una sola vez: nombre, tipo y enlace (las tres obligatorias) y, si quiere, dónde publica.
@@ -207,6 +209,7 @@ function ResumenLeido({ leido, faltan, alUsarWhatsapp }: { leido: NegocioDesdeLi
 /** Portada de quien ya contó de su negocio y todavía no tiene videos: un tema listo y a crear (≤ 3 clics). */
 export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
   const pr = PRESETS[perfil.preset];
+  const pendiente = usePasoNegocio();
   return (
     <div className="tarjeta space-y-3 p-6">
       <h2 className="text-lg font-semibold">Crea tu primer video</h2>
@@ -221,6 +224,11 @@ export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
         ))}
       </ul>
       <a className="boton boton-primario" href="/nuevo">Crear un video</a>
+      {pendiente && (
+        <p className="text-sm text-tenue">
+          Antes, si quieres, completa <a className="text-acento underline" href={ruta(pendiente.href)}>«{pendiente.paso}»</a> para que salga más tuyo.
+        </p>
+      )}
     </div>
   );
 }

@@ -23,6 +23,8 @@ const leerAhoraNo = () => {
 };
 
 interface Fila {
+  /** Sólo con dos negocios o más. */
+  negocio?: string;
   id: string;
   slug: string;
   nombre: string;
@@ -133,6 +135,7 @@ export function ListaProyectos() {
                 <p className="text-xs text-tenue">
                   {nombreFormato(p.formato)}
                   {p.lote ? ` · ${p.lote.nombre}` : ""}
+                  {p.negocio ? ` · ${p.negocio}` : ""}
                 </p>
                 {activo && (
                   <div className="mt-3 space-y-1">

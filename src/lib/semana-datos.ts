@@ -1,8 +1,10 @@
 /** Junta de la base lo que necesita «Tu semana» (semana.ts). Sólo lee; sin red ni GPU. */
 import { DatosCampana } from "./anuncios/esquema";
 import { siguientes } from "./asistente";
+import { avanceNegocio, pasoPendiente } from "./avance-negocio";
 import { db } from "./db";
 import { porRed } from "./estadisticas/cifras";
+import { memoriaActiva } from "./memoria-disco";
 import { videosPublicados } from "./estadisticas/vista";
 import { tuSemana, type PuntoSemana } from "./semana";
 
@@ -20,6 +22,7 @@ export async function semanaDesdeLaBase(ahora = new Date()): Promise<PuntoSemana
   ]);
   // «Repetir lo que funcionó»: la misma regla que en Resultados (el primero de una red, con datos suficientes).
   const mejor = porRed(videos, ahora).map((g) => g.videos[0]!).find((v) => !v.r.pocosDatos && v.r.vistas !== null);
+  const activo = memoriaActiva();
   return tuSemana({
     ahora,
     fallidas: fallidas.map((p) => ({ id: p.id, proyectoId: p.proyectoId, titulo: p.titulo, cuenta: nombreCuenta(p.cuenta), actualizado: p.actualizado })),
@@ -31,5 +34,6 @@ export async function semanaDesdeLaBase(ahora = new Date()): Promise<PuntoSemana
     }),
     recomendaciones,
     mejor: mejor ? { titulo: mejor.titulo } : null,
+    negocio: activo ? pasoPendiente(activo.negocio.nombre, avanceNegocio(activo.negocio, activo.memoria)) : null,
   });
 }

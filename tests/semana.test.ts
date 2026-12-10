@@ -53,3 +53,14 @@ describe("tu semana", () => {
     expect(fechaLocal(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });
+
+describe("«Mi negocio» en «Hoy»", () => {
+  const negocio = { nombre: "Luna", paso: "Tu imagen", href: "/negocios#paso-imagen" };
+  const base: DatosSemana = { ahora: new Date(2026, 11, 10), fallidas: [], reconectar: [], campanas: [], programadas: [], recomendaciones: [], mejor: null, negocio };
+
+  it("se dice sólo si no hay nada más urgente", () => {
+    expect(tuSemana(base).map((p) => p.id)).toEqual(["negocio"]);
+    expect(tuSemana({ ...base, mejor: { titulo: "x" } }).map((p) => p.id)).toEqual(["repetir"]);
+    expect(tuSemana({ ...base, negocio: null })).toEqual([]);
+  });
+});

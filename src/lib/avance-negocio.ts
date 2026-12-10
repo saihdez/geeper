@@ -27,3 +27,9 @@ export function avanceNegocio(p: PerfilNegocio, m: Memoria): Record<PasoNegocio,
 export function siguientePaso(a: Record<PasoNegocio, boolean>): PasoNegocio | null {
   return PASOS_NEGOCIO.find((x) => !a[x.id])?.id ?? null;
 }
+
+/** El paso de «Mi negocio» que toca completar (sin contar «A crear»); null si no falta ninguno. */
+export function pasoPendiente(nombre: string, a: Record<PasoNegocio, boolean>): { nombre: string; paso: string; href: string } | null {
+  const sigue = PASOS_NEGOCIO.find((x) => x.id !== "crear" && !a[x.id]);
+  return sigue ? { nombre, paso: sigue.nombre, href: `/negocios#paso-${sigue.id}` } : null;
+}

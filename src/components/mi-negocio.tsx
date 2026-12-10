@@ -5,7 +5,7 @@ import { hoyIso, memoriaVacia, resumenNegocio, temasPropios } from "@/lib/memori
 import type { Negocio } from "@/lib/negocios";
 import { PRESETS } from "@/lib/presets";
 import { ES_WEB, ruta } from "@/lib/web";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { archivo, useSondeo } from "./comun";
 import { DatosNegocio } from "./datos-negocio";
 import { PasoDiferencia } from "./paso-diferencia";
@@ -36,6 +36,14 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
   const listos = avanceNegocio(negocio, memoria);
   const sigue = siguientePaso(listos);
   const [copiado, setCopiado] = useState<string | null>(null);
+  // Se llega con «#paso-…» desde otras pantallas: ese paso se abre solo.
+  useEffect(() => {
+    const paso = window.location.hash.startsWith("#paso-") ? document.getElementById(window.location.hash.slice(1)) : null;
+    if (paso instanceof HTMLDetailsElement) {
+      paso.open = true;
+      paso.scrollIntoView();
+    }
+  }, []);
   async function copiar() {
     const texto = resumenNegocio({ nombre: negocio.nombre, tipo: PRESETS[negocio.preset].nombre, enlace: negocio.enlace === "-" ? undefined : negocio.enlace, ciudad: negocio.ciudad }, memoria, hoyIso());
     await navigator.clipboard.writeText(texto).then(() => setCopiado("Copiado"), () => setCopiado("No se pudo copiar"));

@@ -13,6 +13,7 @@ import { DESTINOS, destinoActual } from "@/lib/destinos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
+import { usePasoNegocio } from "./use-paso-negocio";
 
 interface Mensaje {
   id: number;
@@ -104,6 +105,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
 }) {
   const router = useRouter();
   const registradas = useAccionesRegistradas();
+  const pendiente = usePasoNegocio();
   const [visita] = useState(() => siguienteVisita++);
   const mensajes = useMemo(() => todos.filter((m) => m.visita === visita), [todos, visita]);
   const antes = useMemo(() => todos.filter((m) => m.visita !== visita).slice(-10), [todos, visita]);
@@ -199,7 +201,10 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
           : recs.length ? `Hola. Estoy viendo «${informe.proyecto.nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.`
           : "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
       }
-    : { id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: `Hola. Estás en «${pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.` };
+    : {
+        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: `Hola. Estás en «${pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.`,
+        enlaces: pendiente && ruta !== "/negocios" ? [{ texto: `Completar «${pendiente.paso}» de ${pendiente.nombre}`, href: pendiente.href }] : undefined,
+      };
 
   async function enviar(t: string) {
     const limpio = t.trim();
