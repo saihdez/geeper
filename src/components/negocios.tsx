@@ -4,6 +4,7 @@ import { negocioActivo, type AccionNegocios, type Negocio } from "@/lib/negocios
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
 import { PRESETS } from "@/lib/presets";
 import { Aviso, Cargando } from "./comun";
+import { DatosNegocio } from "./datos-negocio";
 import { PrimerArranque } from "./primer-arranque";
 import { useNegocios } from "./use-negocios";
 
@@ -67,6 +68,7 @@ export function Negocios() {
           </li>
         ))}
       </ul>
+      {activo && <DatosNegocio key={activo} />}
     </section>
   );
 }
