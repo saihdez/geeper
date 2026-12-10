@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { AvisoEstudio } from "./aviso-estudio";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
-import { LoSiguiente } from "./lo-siguiente";
+import { TuSemana } from "./tu-semana";
 import { PrimerArranque, PrimerVideo } from "./primer-arranque";
 import { usePerfil } from "./use-perfil";
 import { perfilGenerico } from "@/lib/perfil";
@@ -102,7 +102,7 @@ export function ListaProyectos() {
           )}
         </div>
       )}
-      {proyectos && proyectos.length > 0 && <LoSiguiente />}
+      {proyectos && <TuSemana />}
       {error && (
         <Aviso tipo="error">
           No se pudo traer la lista de tus videos. Geeper lo vuelve a intentar solo en unos segundos.

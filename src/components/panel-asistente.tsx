@@ -66,7 +66,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
     localStorage.removeItem(clave);
   };
 
-  // Desde «Lo siguiente» de Inicio se llega con #asistente-titulo: el panel aparece después de traer los
+  // Desde «Hoy» de Inicio se llega con #asistente-titulo: el panel aparece después de traer los
   // datos, así que el navegador no alcanza a bajar solo.
   const bajado = useRef(false);
   const hayDatos = !!datos;

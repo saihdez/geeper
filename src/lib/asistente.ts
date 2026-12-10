@@ -48,7 +48,7 @@ export interface Siguiente {
 }
 
 /**
- * «Lo siguiente» de Inicio: lo más importante de los proyectos tocados hace poco, uno por proyecto,
+ * Para «Hoy» de Inicio: lo más importante de los proyectos tocados hace poco, uno por proyecto,
  * primero lo que bloquea. Las ideas no entran: aquí sólo va lo que conviene hacer.
  */
 export async function siguientes(cuantos = 4, revisar = 8): Promise<Siguiente[]> {
