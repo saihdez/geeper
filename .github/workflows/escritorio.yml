@@ -30,7 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["windows-2022", "macos-15", "ubuntu-22.04"]
+        # Linux en 24.04: el gcc de 22.04 no compila better-sqlite3 contra Electron 44.
+        os: ["windows-2022", "macos-15", "ubuntu-24.04"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -40,12 +41,6 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      # El gcc 11 de ubuntu-22.04 no compila better-sqlite3 contra Electron 44. Se sigue en 22.04 para que
-      # el AppImage abra en distribuciones de hace unos años.
-      - if: runner.os == 'Linux'
-        run: |
-          echo "CC=gcc-12" >> "$GITHUB_ENV"
-          echo "CXX=g++-12" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
       - run: pnpm typecheck
