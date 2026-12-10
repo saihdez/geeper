@@ -9,14 +9,14 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { appCraft, type AppCraft } from "./craft-web";
+import { APPS_CRAFT, type AppCraft } from "./craft-web";
 import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "./craft-escritorio";
 import { argsApp, argsChat, argsMcp, type Control, controlDe } from "./programa-chat-texto";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
 
 /** Las apps que se pueden abrir con asistente (Craft Anything es un taller con su propia IA). */
-export const appConChat = (app: string): AppCraft | null => (app === "craft-anything" ? null : appCraft(app));
+export const appConChat = (app: string): AppCraft | null => (app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app) ?? null));
 
 /** La carpeta donde el asistente puede leer y guardar. */
 export const carpetaProgramas = () => path.join(dirDatos(), "programas");
