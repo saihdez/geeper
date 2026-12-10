@@ -10,6 +10,7 @@ import { textoCreditos, type DatosCreditos } from "./panel-creditos";
 import { nombreForma } from "@/lib/glosario";
 import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } from "@/lib/texto-redes";
 import { usePerfil } from "./use-perfil";
+import { MensajesClientes } from "./mensajes-clientes";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
 
 export interface PublicacionV {
@@ -352,75 +353,78 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const problemas = new Map([...textos].map(([id, t]) => [id, revisarTexto(t)]));
   const invalido = elegidas.some((c) => bloquea(problemas.get(c.id) ?? []));
   return (
-    <section className="tarjeta space-y-4 p-4" aria-labelledby="publicar-titulo">
-      <h2 id="publicar-titulo" className="font-medium">Publicar en redes</h2>
-      {error && !datos && <Aviso tipo="error">{error}</Aviso>}
-      {!datos && !error && <p className="text-sm text-tenue">Cargando cuentas…</p>}
-      {datos && !datos.vpn.ok && <Aviso tipo="alerta">{textoVpn(datos.vpn)}. Se puede encolar: antes de subir, Geeper vuelve a medir y espera al VPN.</Aviso>}
-      {datos && conectadas.length === 0 && (
-        <p className="text-sm text-tenue">
-          No hay cuentas conectadas que admitan videos de forma {nombreForma(render.perfil)}. <Link className="text-acento hover:underline" href="/cuentas">Conectar una cuenta</Link>
-        </p>
-      )}
-      {sinPermiso.length > 0 && (
-        <p className="text-xs text-amber-300">
-          {sinPermiso.map((c) => c.alias ?? c.usuario).join(", ")}: hay que reconectar{sinPermiso.length === 1 ? "la" : "las"} en <Link className="underline" href="/cuentas">Cuentas</Link>.
-        </p>
-      )}
-      {conectadas.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="etiqueta">Cuentas que admiten videos de forma {nombreForma(render.perfil)}</legend>
-          {porMarcar.length > 1 && <button type="button" className="boton py-0.5 text-xs" onClick={marcarTodas}>Marcar todas</button>}
-          {conectadas.map((c) => {
-            const red = redes.get(c.red)!;
-            const publicada = ya.has(c.id);
-            return (
-              <div key={c.id} className="space-y-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
-                  <span className="font-medium">{red.nombre}</span>
-                  <span>{c.alias ?? c.usuario}</span>
-                  {c.alias && <span className="text-tenue">{c.usuario}</span>}
-                  {publicada && <span className="text-xs text-tenue">(este video ya está en esta cuenta)</span>}
-                </label>
-                {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
-      {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">Al copiar el texto, tu enlace se agrega sólo en {REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(" y ")}: en las otras no se puede tocar.</p>}
-      <CopiarTexto texto={textoSuelto} />
-      {hayPublico && licencia.length > 0 && (
-        <Aviso tipo="alerta">
-          <p className="font-medium">Aviso de licencia de la revisión antes de publicar en público:</p>
-          <ul className="mt-1 list-disc pl-5">
-            {licencia.map((g) => <li key={g.id}>{g.nombre}{g.detalle ? `: ${g.detalle}` : ""}</li>)}
-          </ul>
-          <p className="mt-1">Música o clips con licencia dudosa pueden disparar Content ID o silenciar el audio. Si dudas, publica en privado.</p>
-        </Aviso>
-      )}
-      {elegidas.length > 0 && (
-        <div>
-          <label className="etiqueta" htmlFor="publicar-producto">¿De qué producto de Dimerso es?</label>
-          <select id="publicar-producto" className="campo sm:max-w-xs" value={productoElegido ?? ""} onChange={(e) => setProducto(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
-            {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            <option value="">Otro / ninguno</option>
-          </select>
-          <p className="mt-1 text-xs text-tenue">{propuesto?.deCampana ? "Ya viene elegido por la campaña de anuncios de este video. " : ""}Así el video aparece en el calendario de ese producto.</p>
+    <>
+      <section className="tarjeta space-y-4 p-4" aria-labelledby="publicar-titulo">
+        <h2 id="publicar-titulo" className="font-medium">Publicar en redes</h2>
+        {error && !datos && <Aviso tipo="error">{error}</Aviso>}
+        {!datos && !error && <p className="text-sm text-tenue">Cargando cuentas…</p>}
+        {datos && !datos.vpn.ok && <Aviso tipo="alerta">{textoVpn(datos.vpn)}. Se puede encolar: antes de subir, Geeper vuelve a medir y espera al VPN.</Aviso>}
+        {datos && conectadas.length === 0 && (
+          <p className="text-sm text-tenue">
+            No hay cuentas conectadas que admitan videos de forma {nombreForma(render.perfil)}. <Link className="text-acento hover:underline" href="/cuentas">Conectar una cuenta</Link>
+          </p>
+        )}
+        {sinPermiso.length > 0 && (
+          <p className="text-xs text-amber-300">
+            {sinPermiso.map((c) => c.alias ?? c.usuario).join(", ")}: hay que reconectar{sinPermiso.length === 1 ? "la" : "las"} en <Link className="underline" href="/cuentas">Cuentas</Link>.
+          </p>
+        )}
+        {conectadas.length > 0 && (
+          <fieldset className="space-y-3">
+            <legend className="etiqueta">Cuentas que admiten videos de forma {nombreForma(render.perfil)}</legend>
+            {porMarcar.length > 1 && <button type="button" className="boton py-0.5 text-xs" onClick={marcarTodas}>Marcar todas</button>}
+            {conectadas.map((c) => {
+              const red = redes.get(c.red)!;
+              const publicada = ya.has(c.id);
+              return (
+                <div key={c.id} className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
+                    <span className="font-medium">{red.nombre}</span>
+                    <span>{c.alias ?? c.usuario}</span>
+                    {c.alias && <span className="text-tenue">{c.usuario}</span>}
+                    {publicada && <span className="text-xs text-tenue">(este video ya está en esta cuenta)</span>}
+                  </label>
+                  {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}
+                </div>
+              );
+            })}
+          </fieldset>
+        )}
+        {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">Al copiar el texto, tu enlace se agrega sólo en {REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(" y ")}: en las otras no se puede tocar.</p>}
+        <CopiarTexto texto={textoSuelto} />
+        {hayPublico && licencia.length > 0 && (
+          <Aviso tipo="alerta">
+            <p className="font-medium">Aviso de licencia de la revisión antes de publicar en público:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {licencia.map((g) => <li key={g.id}>{g.nombre}{g.detalle ? `: ${g.detalle}` : ""}</li>)}
+            </ul>
+            <p className="mt-1">Música o clips con licencia dudosa pueden disparar Content ID o silenciar el audio. Si dudas, publica en privado.</p>
+          </Aviso>
+        )}
+        {elegidas.length > 0 && (
+          <div>
+            <label className="etiqueta" htmlFor="publicar-producto">¿De qué producto de Dimerso es?</label>
+            <select id="publicar-producto" className="campo sm:max-w-xs" value={productoElegido ?? ""} onChange={(e) => setProducto(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
+              {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <option value="">Otro / ninguno</option>
+            </select>
+            <p className="mt-1 text-xs text-tenue">{propuesto?.deCampana ? "Ya viene elegido por la campaña de anuncios de este video. " : ""}Así el video aparece en el calendario de ese producto.</p>
+          </div>
+        )}
+        {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
+        {conectadas.length > 0 && (
+          <button type="button" className="boton boton-primario" disabled={enviando || elegidas.length === 0 || invalido} onClick={() => void publicar()}>
+            {enviando ? "Encolando…" : `Publicar en ${elegidas.length} ${elegidas.length === 1 ? "cuenta" : "cuentas"}`}
+          </button>
+        )}
+        {invalido && <p className="text-xs text-red-300" role="status">Arregla lo marcado con ✕ para poder publicar.</p>}
+        <div className="space-y-2 border-t border-borde pt-3">
+          <h3 className="text-sm font-medium">Publicaciones de este proyecto</h3>
+          <ListaPublicaciones publicaciones={publicaciones} alCambiar={alCambiar} />
         </div>
-      )}
-      {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
-      {conectadas.length > 0 && (
-        <button type="button" className="boton boton-primario" disabled={enviando || elegidas.length === 0 || invalido} onClick={() => void publicar()}>
-          {enviando ? "Encolando…" : `Publicar en ${elegidas.length} ${elegidas.length === 1 ? "cuenta" : "cuentas"}`}
-        </button>
-      )}
-      {invalido && <p className="text-xs text-red-300" role="status">Arregla lo marcado con ✕ para poder publicar.</p>}
-      <div className="space-y-2 border-t border-borde pt-3">
-        <h3 className="text-sm font-medium">Publicaciones de este proyecto</h3>
-        <ListaPublicaciones publicaciones={publicaciones} alCambiar={alCambiar} />
-      </div>
-    </section>
+      </section>
+    <MensajesClientes proyectoId={proyectoId} />
+    </>
   );
 }
