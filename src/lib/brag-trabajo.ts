@@ -69,7 +69,7 @@ function etapaDe(paso: string): string | null {
 function correrClaude(trabajo: string, pedido: string, sistema: string, h: HerramientasBrag): Promise<void> {
   const p = programas();
   const claude = process.env.GEEPER_CLAUDE || "claude";
-  const args = argsClaudeBrag({ ajustes: ajustesCaja(trabajo, p), sistema, modelo: process.env.GEEPER_BRAG_MODELO });
+  const args = argsClaudeBrag({ ajustes: ajustesCaja(trabajo, p), sistema, modelo: process.env.GEEPER_BRAG_MODELO || "sonnet" });
   return new Promise((ok, mal) => {
     // `timeout` corta aunque el worker muera; el reloj de abajo mata además lo que se salga del grupo.
     const hijo = spawn("timeout", ["-k", "15", String(Math.ceil(TOPE_MS / 1000) + 60), claude, ...args], { cwd: trabajo, env: entornoLimpio(trabajo, p), detached: true, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
