@@ -1,4 +1,5 @@
 "use client";
+import { IdeasTema } from "@/components/ideas-tema";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -112,6 +113,7 @@ export function FormNuevo() {
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? "Sin temas todavía" : lista.length === 1 ? "1 video" : `${lista.length} videos (si se corta, se retoma sin repetir los terminados)`}</p>
         {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto="Toca una para usarla como tema." />}
+        {!filas.length && !importa && <IdeasTema escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
       </div>
       <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
         <summary className="cursor-pointer text-sm font-medium">Ajustes (ya vienen listos)</summary>

@@ -57,7 +57,7 @@ export function soloDeLms(modelos: ModeloLms[], gguf: string[], conBasalt: boole
 
 /** Con internet, qué usa «Automático» en cada tarea (el `nube` de su pedirJson). Las demás son locales. */
 const AUTO_NUBE: Partial<Record<TareaIa, NivelNube>> = {
-  titulos: "rapido", publicacion: "rapido", ganchos: "rapido", asistente: "rapido",
+  titulos: "rapido", publicacion: "rapido", ganchos: "rapido", asistente: "rapido", "ideas-tema": "rapido",
   anuncios: "pensar", lanzamiento: "pensar", programas: "pensar", traducir: "pensar",
 };
 
