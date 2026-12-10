@@ -12,6 +12,7 @@ import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } 
 import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
+import { UsarDatos } from "./usar-datos";
 
 export interface PublicacionV {
   id: string;
@@ -149,11 +150,14 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sugerido, setSugerido] = useState(false);
+  const [usarDatos, setUsarDatos] = useState(true);
+  const [aviso, setAviso] = useState<string | null>(null);
   async function sugerir() {
     setPensando(true);
     setError(null);
     try {
-      const s = await postJson<{ titulo: string; descripcion: string }>(`/api/proyectos/${proyectoId}/sugerir-texto`, { red: red.id });
+      const s = await postJson<{ titulo: string; descripcion: string; aviso?: string }>(`/api/proyectos/${proyectoId}/sugerir-texto`, { red: red.id, usarDatos });
+      setAviso(s.aviso ?? null);
       cambiar({ ...v, titulo: s.titulo, descripcion: s.descripcion });
       setSugerido(true);
     } catch (e) {
@@ -173,6 +177,8 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
           ? <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>
           : <span className="text-xs text-tenue">A partir de lo que dice el video. Reemplaza lo que esté escrito abajo.</span>}
       </div>
+      <UsarDatos para="publicacion" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />
+      {aviso && <Aviso tipo="alerta">{aviso}</Aviso>}
       {sugerido && !error && <p className="text-xs text-amber-300">Léelo y corrige lo que haga falta antes de publicar: la IA puede equivocarse.</p>}
       {error && <Aviso tipo="alerta">{error}</Aviso>}
     </div>

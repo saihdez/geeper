@@ -7,6 +7,7 @@ import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/e
 import { valoresPara } from "@/lib/presets";
 import { Aviso, LineaFalta, postJson } from "../comun";
 import { usePerfil } from "../use-perfil";
+import { datosDeCampana, type DatosDeCampana } from "../usar-datos";
 import { OBJETIVO_SIMPLE, QUE } from "./textos";
 import { Ayuda, Campo } from "./ui";
 
@@ -43,6 +44,25 @@ export function Asistente() {
     if (/^https?:\/\//.test(v.destino)) setDestino((d) => d || v.destino);
   }
   const [error, setError] = useState<string | null>(null);
+  // Al llegar a «¿Qué le ofreces?» se trae lo guardado del negocio de esa marca; la casilla lo quita.
+  const [delNegocio, setDelNegocio] = useState<DatosDeCampana | null>(null);
+  const [usarDatos, setUsarDatos] = useState(true);
+  useEffect(() => {
+    if (paso !== 3 || productoDimerso) return;
+    let vivo = true;
+    datosDeCampana(marca).then(
+      (d) => {
+        if (!vivo) return;
+        setDelNegocio(d);
+        if (d.oferta) setOferta((o) => o || d.oferta!);
+      },
+      () => {},
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [paso, marca, productoDimerso]);
+  const traido = usarDatos && !productoDimerso && delNegocio?.nombre ? delNegocio : null;
 
   const pasos = [
     { titulo: "¿Qué vas a anunciar?", ok: producto.trim().length >= 3, falta: "decir qué vas a anunciar" },
@@ -74,6 +94,7 @@ export function Asistente() {
         oferta: oferta.trim(),
         destino: destino.trim(),
         botonCta: objetivo === "ventas" ? "Comprar" : objetivo === "clientes" ? "Contactar" : objetivo === "app" ? "Instalar" : "Más información",
+        ...(traido ? { audiencia: traido.audiencia ?? "", afirmaciones: traido.afirmaciones ?? [] } : {}),
       };
       const r = await postJson<{ campana: { id: string } }>("/api/anuncios", { nombre: nombreFinal.slice(0, 120), brief });
       router.push(`/anuncios/${r.campana.id}`);
@@ -173,6 +194,16 @@ export function Asistente() {
               <span className="etiqueta">Nombre de la campaña (opcional)</span>
               <input className="campo" value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} placeholder={`${marca || producto || "Mi campaña"} · ${new Date().toLocaleDateString("es", { month: "long" })}`} />
             </label>
+          </div>
+        )}
+
+        {paso === 3 && !productoDimerso && delNegocio?.nombre && (
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm text-tenue">
+              <input type="checkbox" checked={usarDatos} onChange={(e) => setUsarDatos(e.target.checked)} />
+              Uso los datos de {delNegocio.nombre}
+            </label>
+            {usarDatos && <p className="text-xs text-tenue">La campaña ya llevará a quién ayudas y tus datos, sin aprobar: los revisas en «Tu negocio».</p>}
           </div>
         )}
 

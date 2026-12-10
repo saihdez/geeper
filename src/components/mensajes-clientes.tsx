@@ -4,6 +4,7 @@ import { enlaceCorreo, type MensajeCliente, type TipoMensaje } from "@/lib/mensa
 import { AVISO_DESPERTANDO, Aviso, postJson } from "./comun";
 import { Plegable } from "./plegable";
 import { SelectorModelo } from "./selector-modelo";
+import { UsarDatos } from "./usar-datos";
 
 const NOMBRE: Record<TipoMensaje, string> = { anuncio: "Anuncio", recordatorio: "Recordatorio", ultimo: "Último aviso" };
 
@@ -20,11 +21,15 @@ function Contenido({ proyectoId }: { proyectoId: string }) {
   const [mensajes, setMensajes] = useState<MensajeCliente[] | null>(null);
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usarDatos, setUsarDatos] = useState(true);
+  const [aviso, setAviso] = useState<string | null>(null);
   async function escribir() {
     setPensando(true);
     setError(null);
     try {
-      setMensajes((await postJson<{ mensajes: MensajeCliente[] }>(`/api/proyectos/${proyectoId}/mensajes-clientes`, {})).mensajes);
+      const r = await postJson<{ mensajes: MensajeCliente[]; aviso?: string }>(`/api/proyectos/${proyectoId}/mensajes-clientes`, { usarDatos });
+      setMensajes(r.mensajes);
+      setAviso(r.aviso ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -43,7 +48,9 @@ function Contenido({ proyectoId }: { proyectoId: string }) {
           ? <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>
           : <span className="text-xs text-tenue">A partir de lo que dice el video. Con la IA de esta PC, usa la tarjeta.</span>}
       </div>
+      <UsarDatos para="mensajes" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />
       {error && <Aviso tipo="alerta">{error}</Aviso>}
+      {aviso && <Aviso tipo="alerta">{aviso}</Aviso>}
       {mensajes && <p className="text-xs text-tenue">Léelos antes de enviarlos: la IA puede equivocarse.</p>}
       {mensajes?.map((m) => (
         <section key={m.tipo} className="space-y-2 border-t border-borde pt-3 text-sm">

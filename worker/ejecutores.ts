@@ -1,5 +1,6 @@
 /** Ejecutores por tipo de trabajo. Cada uno devuelve su resultado y, si toca, el siguiente de la cadena. */
 import { escribirGuion } from "@/lib/guion";
+import { ContextoNegocio } from "@/lib/memoria";
 import { modeloElegido } from "@/lib/modelos-ia";
 import { rehacerEscenaDesdeBlend } from "@/lib/blender-editar";
 import fs from "node:fs/promises";
@@ -106,13 +107,21 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   }
 
   // El guion con el modelo elegido va antes de tomar la tarjeta para MPT: el modelo pide su propio turno.
-  if (!taskId && typeof t.payload.guion !== "string" && (await modeloElegido("guion")) !== "auto") {
+  // Con datos del negocio lo escribe Geeper aunque esté en «Automático»: el generador no los conoce.
+  const negocio = ContextoNegocio.safeParse(t.payload.datosNegocio).data;
+  const elegido = !taskId && typeof t.payload.guion !== "string" ? (await modeloElegido("guion")) !== "auto" : false;
+  if (!taskId && typeof t.payload.guion !== "string" && (elegido || negocio)) {
     await h.etapa("Escribiendo el guion", 0.01);
-    const r = await escribirGuion(proyecto.tema, plantilla.datos.mpt, { signal: h.signal, avisar: h.log });
-    h.log(`Guion escrito con ${r.modelo}`);
-    // Se guarda: al relanzar no se vuelve a escribir.
-    t.payload = { ...t.payload, guion: r.guion };
-    await guardarPayload(t.id, t.payload);
+    try {
+      const r = await escribirGuion(proyecto.tema, plantilla.datos.mpt, { signal: h.signal, avisar: h.log }, negocio);
+      h.log(`Guion escrito con ${r.modelo}`);
+      // Se guarda: al relanzar no se vuelve a escribir.
+      t.payload = { ...t.payload, guion: r.guion };
+      await guardarPayload(t.id, t.payload);
+    } catch (e) {
+      if (elegido || h.signal.aborted) throw e;
+      h.log(`Aviso: no se pudo escribir el guion con los datos de tu negocio (${(e as Error).message}). Lo escribe el generador sin ellos.`);
+    }
   }
 
   await h.etapa("Esperando la GPU", 0.01);

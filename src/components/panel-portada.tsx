@@ -3,6 +3,7 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, archivo, postJson, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
+import { UsarDatos } from "./usar-datos";
 
 interface Opcion {
   archivo: string;
@@ -22,7 +23,7 @@ interface Revision {
   bien: string[];
   medidas: { anchoChica: number; letraChica: number | null; contraste: number | null };
 }
-interface Propuesta { titulos: string[]; fuente: "ia" | "sugeridos"; motivo?: string }
+interface Propuesta { titulos: string[]; fuente: "ia" | "sugeridos"; motivo?: string; aviso?: string }
 interface Estado {
   elegida: Opcion | null;
   opciones: Opcion[];
@@ -137,6 +138,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
   const [ocupado, setOcupado] = useState<"titulos" | "crear" | "elegir" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nota, setNota] = useState<string | null>(null);
+  const [usarDatos, setUsarDatos] = useState(true);
   const pedidoAuto = useRef(false);
 
   const escenaSel = escena ?? e?.elegida?.escena ?? e?.opciones[0]?.escena ?? (e ? escenaInicial(e.escenas) : 0);
@@ -149,9 +151,9 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
     setOcupado("titulos");
     setError(null);
     try {
-      const r = await postJson<Propuesta>(`/api/proyectos/${proyectoId}/portada`, { accion: "titulos" });
+      const r = await postJson<Propuesta>(`/api/proyectos/${proyectoId}/portada`, { accion: "titulos", usarDatos });
       setTitulos([...r.titulos]);
-      setNota(r.fuente === "ia" ? "La IA propuso estos títulos. Cámbialos como quieras." : `No se usó la IA: ${r.motivo ?? ""} Te dejamos títulos sugeridos.`);
+      setNota(r.fuente === "ia" ? (r.aviso ?? "La IA propuso estos títulos. Cámbialos como quieras.") : `No se usó la IA: ${r.motivo ?? ""} Te dejamos títulos sugeridos.`);
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));
     } finally {
@@ -275,6 +277,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
             {ocupado === "titulos" ? "Pensando títulos…" : "Proponer otros con IA"}
           </button>
         </div>
+        <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />
         {nota && <p className="text-xs text-tenue">{nota}</p>}
         <div className="grid gap-2">
           {campos.map((t, i) => {

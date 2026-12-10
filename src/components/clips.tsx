@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo, LineaFalta } from "./comun";
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
+import { useMemoria } from "./use-memoria";
 import { etapaSimple, explicarError, ERROR_GENERICO } from "@/lib/textos";
 
 interface Vista { video: string; poster: string; desde: number; hasta: number }
@@ -532,7 +533,10 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
   const [tienePermiso, setTienePermiso] = useState(!!recordado || f.info.plataforma === "archivo");
   const [tipoPermiso, setTipoPermiso] = useState<string>(recordado?.tipo ?? (f.info.plataforma === "archivo" ? "propio" : "campania"));
   const [detallePermiso, setDetallePermiso] = useState(recordado?.detalle ?? "");
-  const [glosario, setGlosario] = useState("");
+  // Arranca con las «Palabras que se escriben así» del negocio, hasta que la persona escriba.
+  const { datos: delNegocio } = useMemoria();
+  const [glosarioEscrito, setGlosario] = useState<string | null>(null);
+  const glosario = glosarioEscrito ?? (delNegocio?.memoria.palabras ?? []).reduce(sumarAlGlosario, "");
   const [mejorarVoz, setMejorarVoz] = useState(true);
   const [prueba, setPrueba] = useState<{ antes: string; despues: string; clave: string } | null>(null);
   const [probando, setProbando] = useState(false);

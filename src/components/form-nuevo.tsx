@@ -11,6 +11,7 @@ import { PanelSetup } from "./panel-setup";
 import { FORMAS } from "@/lib/glosario";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
+import { UsarDatos } from "./usar-datos";
 import { ruta } from "@/lib/web";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
@@ -72,6 +73,7 @@ export function FormNuevo() {
   }, [perfil]);
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
+  const [usarDatos, setUsarDatos] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
@@ -86,7 +88,7 @@ export function FormNuevo() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined });
+      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, usarDatos });
       router.push(r.proyectos.length === 1 ? `/proyectos/${r.proyectos[0]!.id}` : "/");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -113,7 +115,7 @@ export function FormNuevo() {
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? "Sin temas todavía" : lista.length === 1 ? "1 video" : `${lista.length} videos (si se corta, se retoma sin repetir los terminados)`}</p>
         {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto="Toca una para usarla como tema." />}
-        {!filas.length && !importa && <IdeasTema escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
+        {!filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
       </div>
       <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
         <summary className="cursor-pointer text-sm font-medium">Ajustes (ya vienen listos)</summary>
@@ -225,6 +227,7 @@ export function FormNuevo() {
       </details>
       {!importa && (
         <div className="space-y-2">
+          <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
           <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />
           <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />
         </div>

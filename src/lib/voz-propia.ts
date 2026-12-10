@@ -11,6 +11,7 @@ import { limpiarVoz } from "./voz-limpia";
 import { transcribir } from "./voz";
 import { LICENCIA_VOXCPM, dirVoces, idDeVoz, type VozGuardada } from "./voces";
 import type { Registro } from "./proceso";
+import { memoriaActiva } from "./memoria-disco";
 
 export const TEXTO_CONSENTIMIENTO_VOZ =
   "Es mi voz, o tengo el permiso por escrito de la persona que habla para crear una copia de su voz y usarla en videos.";
@@ -95,7 +96,7 @@ export async function aprenderVozPropia(
   if (info.duracion < MUESTRA_MIN_S) throw new Error(`La grabación dura ${info.duracion.toFixed(1)} s: se necesitan al menos ${MUESTRA_MIN_S} s hablando seguido.`);
 
   o.log("Escuchando lo que dices para elegir el mejor tramo…");
-  const palabras = await transcribir(limpio, o.idioma, o.log, { signal: o.signal });
+  const palabras = await transcribir(limpio, o.idioma, o.log, { signal: o.signal, glosario: memoriaActiva()?.memoria.palabras?.join(", ") });
   const tramo = elegirTramo(palabras);
   if (!tramo) throw new Error(`No encontré ${MUESTRA_MIN_S} s seguidos de voz clara. Graba en un lugar silencioso, hablando normal y sin música de fondo.`);
 

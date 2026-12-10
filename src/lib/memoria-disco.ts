@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { escribirAtomico } from "./archivos";
-import { aplicarMemoria, hoyIso, Memoria, memoriaVacia, type AccionMemoria } from "./memoria";
+import { aplicarMemoria, contextoDeMemoria, hoyIso, llano, Memoria, memoriaVacia, type AccionMemoria, type ContextoNegocio, type ParaQue } from "./memoria";
 import { negocioActivo, type Negocio } from "./negocios";
 import { leerNegocios } from "./perfil-disco";
 import { dirDatos } from "./rutas";
@@ -71,4 +71,19 @@ export function memoriaActiva(): (Lectura & { negocio: Negocio }) | null {
 /** La memoria para armar pedidos y estilos: si no se puede leer, como si no hubiera nada. */
 export function memoriaDe(idNegocio: string): Memoria {
   return ID_NEGOCIO.test(idNegocio) ? leerMemoria(idNegocio).memoria : memoriaVacia();
+}
+
+/**
+ * El bloque del negocio para un pedido a la IA. null sin negocio o sin nada guardado: el pedido queda igual.
+ * Es el único sitio de donde sale; las palabras que se escriben así NO van aquí (pueden ser nombres de
+ * personas y este bloque puede viajar por internet).
+ */
+export function contextoNegocio(negocio: Pick<Negocio, "id" | "nombre"> | null, para: ParaQue, hoy = hoyIso()): ContextoNegocio | null {
+  return negocio ? contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para) : null;
+}
+
+/** El negocio que se llama como la marca de una campaña; null si ninguno (no se adivina). */
+export function negocioDeMarca(marca: string): Negocio | null {
+  const buscada = llano(marca);
+  return buscada ? (leerNegocios().negocios.find((n) => llano(n.nombre) === buscada) ?? null) : null;
 }

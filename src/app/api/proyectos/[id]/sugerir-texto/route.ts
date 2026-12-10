@@ -8,7 +8,8 @@ import { duracionEscenas, escenasEnLinea } from "@/lib/linea";
 import { textoADecir } from "@/lib/regenerar";
 import { versionDeProyecto } from "@/lib/render";
 import { capitulos, textoCapitulos } from "@/lib/capitulos";
-import { leerPerfil } from "@/lib/perfil-disco";
+import { contextoDeVideo } from "@/lib/contexto-pedido";
+import { sinLoQueNoDice } from "@/lib/memoria";
 import { enlaceUsable } from "@/lib/texto-redes";
 import { armarSugerencia, promptPublicacion } from "@/lib/texto-publicacion";
 
@@ -24,7 +25,7 @@ function creditoDe(origen: Record<string, unknown>): string | undefined {
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
-    const { red } = z.object({ red: z.enum(["youtube", "tiktok", "instagram"]) }).parse(await req.json());
+    const { red, usarDatos } = z.object({ red: z.enum(["youtube", "tiktok", "instagram"]), usarDatos: z.boolean().default(true) }).parse(await req.json());
     const fila = await db.proyecto.findUniqueOrThrow({ where: { id } });
     if (fila.versionActual < 1) throw new Error("El proyecto todavía no tiene contenido");
     const { p } = await versionDeProyecto(id);
@@ -33,12 +34,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     // Si el video es de una campaña de un producto de Dimerso con lo real ya traído, no se sale de eso.
     const producto = (await vinculosDesdeLaBase().catch(() => null))?.get(id)?.producto ?? null;
     const ficha = await leerFichaEnCache(producto);
-    const perfil = leerPerfil();
+    // Ciudad, enlace y datos salen del negocio del video, no del que esté en uso.
+    const { negocio, contexto } = await contextoDeVideo(id, "publicacion");
     const datos = {
       red, guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen), ficha,
-      ciudad: perfil?.ciudad, enlace: enlaceUsable(perfil?.enlace), capitulos: textoCapitulos(capitulos(p)),
+      contexto: usarDatos ? contexto : null, ciudad: negocio?.ciudad, enlace: enlaceUsable(negocio?.enlace), capitulos: textoCapitulos(capitulos(p)),
     };
-    const crudo = await preguntarModeloLocal(promptPublicacion(datos), "sugerir texto de publicación", "escríbelo a mano");
-    return json(armarSugerencia(crudo, datos));
+    const { resultado, aviso } = await sinLoQueNoDice(
+      datos.contexto?.nunca ?? [],
+      async () => armarSugerencia(await preguntarModeloLocal(promptPublicacion(datos), "sugerir texto de publicación", "escríbelo a mano"), datos),
+      (s) => `${s.titulo} ${s.descripcion}`,
+    );
+    return json({ ...resultado, aviso });
   });
 }

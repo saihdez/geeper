@@ -6,13 +6,14 @@
 import { z } from "zod";
 import { MODELO_GANCHOS } from "./ganchos";
 import { ErrorLlm, pedirJson, type OpcionesLlm } from "./llm-local";
+import { lineasNegocio, type ContextoNegocio } from "./memoria";
 import { radar } from "./tendencias";
 
 const TITULOS = 10;
 export const SIN_YOUTUBE = "No pude mirar YouTube ahora. Escribe tu tema y sigue como siempre.";
 export const SIN_VIDEOS = "No encontré videos sobre eso. Prueba con palabras más generales.";
 
-export function promptIdeas(titulos: string[]): string {
+export function promptIdeas(titulos: string[], contexto?: ContextoNegocio | null): string {
   const datos = JSON.stringify(titulos.map((t) => t.slice(0, 120))).replaceAll("<", "\\u003c");
   return [
     "Propones temas para videos cortos de un negocio o un creador. Escribe en español, con tuteo.",
@@ -24,6 +25,7 @@ export function promptIdeas(titulos: string[]): string {
     "- Cada idea es un tema propio, de 4 a 12 palabras, inspirado en lo que interesa en esos títulos.",
     "- No copies ni traduzcas ningún título; no nombres canales, personas ni marcas de esos videos.",
     "- No inventes cifras, precios ni hechos.",
+    ...lineasNegocio(contexto),
   ].join("\n");
 }
 
@@ -43,9 +45,11 @@ export function filtrarIdeas(ideas: string[], titulos: string[]): string[] {
 export interface OpcionesIdeas extends Pick<OpcionesLlm, "ejecutar" | "candado" | "encender"> {
   /** Para pruebas: el radar de YouTube. */
   buscar?: typeof radar;
+  /** A quién ayuda el negocio y qué le cuesta. */
+  contexto?: ContextoNegocio | null;
 }
 
-export async function ideasDeTema(consulta: string, { buscar = radar, ...op }: OpcionesIdeas = {}): Promise<string[]> {
+export async function ideasDeTema(consulta: string, { buscar = radar, contexto, ...op }: OpcionesIdeas = {}): Promise<string[]> {
   const r = await buscar(consulta, 168, 30).catch((e: unknown) => {
     console.error("[ideas-tema]", e);
     throw new Error(SIN_YOUTUBE);
@@ -55,7 +59,7 @@ export async function ideasDeTema(consulta: string, { buscar = radar, ...op }: O
   if (!titulos.length) throw new Error(SIN_VIDEOS);
   let ideas: string[];
   try {
-    ideas = (await pedirJson(MODELO_GANCHOS, promptIdeas(titulos), RespuestaIdeas, { tarea: "proponer temas", nube: "rapido", eleccion: "ideas-tema", ...op })).datos.ideas;
+    ideas = (await pedirJson(MODELO_GANCHOS, promptIdeas(titulos, contexto), RespuestaIdeas, { tarea: "proponer temas", nube: "rapido", eleccion: "ideas-tema", ...op })).datos.ideas;
   } catch (e) {
     if (e instanceof ErrorLlm) throw new Error(`${e.message} Mientras tanto, escribe tu tema.`);
     throw e;

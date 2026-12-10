@@ -8,6 +8,7 @@ import { crearCarpetas } from "./almacen";
 import { encolar, type TipoTrabajo } from "./cola";
 import { db } from "./db";
 import type { Formato } from "./esquema";
+import type { ContextoNegocio } from "./memoria";
 import { asegurarApi } from "./mpt";
 import { guardarPedido } from "./pedido-video";
 import type { FilaVideo } from "./tabla-videos";
@@ -45,6 +46,8 @@ export interface NuevoProyecto {
   orden?: number;
   /** Guion exacto (lo que se dice). Si falta, MPT escribe uno a partir del tema. */
   guion?: string;
+  /** Lo guardado del negocio, para que el guion lo use (memoria.ts). Sólo cuenta si falta `guion`. */
+  datosNegocio?: ContextoNegocio | null;
   /** Avatar de la biblioteca: Geeper lo pone en las escenas que más ganan con él (actuar.ts). */
   avatar?: string;
   /** De la cintura para arriba o de cuerpo entero (actuar.ts). */
@@ -93,7 +96,7 @@ export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boole
   if (n.avatar) await guardarAvatarDelVideo(p.slug, { avatar: n.avatar, cuerpo: n.cuerpo ?? "medio" });
   if (anima) await guardarEstiloGeneracion(p.slug, n.estilo!, n.setup);
   if (n.cta?.trim()) await guardarPedido(p.slug, { cta: n.cta.trim() });
-  await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim() } : { cadena });
+  await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim() } : { cadena, ...(n.datosNegocio ? { datosNegocio: n.datosNegocio } : {}) });
   return p;
 }
 
@@ -101,7 +104,7 @@ export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boole
  * Un tema por línea, o una fila de tabla por video (tema y, si se quiere, título, guion y frase final:
  * tabla-videos.ts). Cada uno es un proyecto con su cadena; los terminados no se repiten.
  */
-export async function crearLote(temas: (string | FilaVideo)[], formato: Formato, plantilla: string, nombre?: string, avatar?: string, estilo?: EstiloGeneracion, cuerpo?: CuerpoAvatar, setup?: SetupVideo) {
+export async function crearLote(temas: (string | FilaVideo)[], formato: Formato, plantilla: string, nombre?: string, avatar?: string, estilo?: EstiloGeneracion, cuerpo?: CuerpoAvatar, setup?: SetupVideo, datosNegocio?: ContextoNegocio | null) {
   const filas = temas.map((t): FilaVideo => (typeof t === "string" ? { tema: t.trim() } : { ...t, tema: t.tema.trim() })).filter((f) => f.tema);
   const limpios = filas.map((f) => f.tema);
   if (!limpios.length) throw new Error("El lote no tiene temas");
@@ -111,7 +114,7 @@ export async function crearLote(temas: (string | FilaVideo)[], formato: Formato,
   });
   const proyectos = [];
   for (const [i, f] of filas.entries()) {
-    proyectos.push(await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato, plantilla, loteId: lote.id, orden: i, avatar, estilo, cuerpo, setup }, { yaComprobado: true }));
+    proyectos.push(await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato, plantilla, loteId: lote.id, orden: i, avatar, estilo, cuerpo, setup, datosNegocio }, { yaComprobado: true }));
   }
   return { lote, proyectos };
 }

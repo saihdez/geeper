@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ETAPAS, type Paso } from "@/lib/anuncios/siguiente";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { Aviso } from "../comun";
+import { UsarDatos } from "../usar-datos";
 import type { Ctx } from "./campana";
 
 /** «Propónme ideas»: borradores del modelo local, con aviso de GPU y espera visible. */
@@ -12,6 +13,7 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
   const [segundos, setSegundos] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [basado, setBasado] = useState<string | null>(null);
+  const [usarDatos, setUsarDatos] = useState(true);
 
   useEffect(() => {
     if (fase !== "pensando") return;
@@ -26,7 +28,7 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
     setError(null);
     setBasado(null);
     try {
-      const r = (await ctx.accion({ tipo: "ideas" })) as { nuevas: string[]; basadoEn?: number };
+      const r = (await ctx.accion({ tipo: "ideas", usarDatos })) as { nuevas: string[]; basadoEn?: number };
       setBasado(lineaBasadoEn(r.basadoEn));
       setFase("nada");
       ctx.irA("conceptos", r.nuevas[0]);
@@ -47,6 +49,7 @@ export function BotonIdeas({ ctx, texto = "Propónme ideas", primario = false, a
         <div className="space-y-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-sm">
           <p>El asistente escribe 3 ideas con tu información. Usa la tarjeta de video cerca de un minuto, en esta PC y sin costo.</p>
           <SelectorModelo tarea="anuncios" />
+          {!ctx.datos.brief.productoDimerso && <UsarDatos para="anuncios" marca={ctx.datos.brief.marca} usar={usarDatos} alCambiar={setUsarDatos} />}
           <p className="text-tenue">Son borradores: revisa que suenen a tu marca y que todo lo que dicen sea cierto.</p>
           <div className="flex gap-2">
             <button className="boton boton-primario" onClick={() => void pedir()}>Pedir ideas</button>

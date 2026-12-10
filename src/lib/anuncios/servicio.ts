@@ -13,6 +13,8 @@ import { crearVariante, crearVarianteDeGancho } from "./variantes";
 import { problemasDeFila, variableDePrueba } from "./tabla";
 import { imagenDeCampana } from "./rutas-campana";
 import { ideasAPropuesta, pedirIdeas } from "./ideas";
+import { avisoNoDice, loQueNoDice, sinLoQueNoDice } from "../memoria";
+import { contextoNegocio, negocioDeMarca } from "../memoria-disco";
 import { plantillasParaIdeas } from "./espia";
 import { leerEspia } from "./espia-trabajo";
 import { aplicarPropuesta } from "./propuesta";
@@ -276,7 +278,7 @@ export async function variantesDeTabla(campanaId: string, conceptoId: string) {
 }
 
 /** «Propónme ideas»: borradores del LLM local que entran como conceptos nuevos (sin video). */
-export async function proponerIdeas(campanaId: string) {
+export async function proponerIdeas(campanaId: string, usarDatos = true) {
   const { datos } = await leerCampana(campanaId);
   if (!datos.brief.producto.trim() && !datos.brief.oferta.trim()) throw new Error("Primero cuéntanos qué vendes y qué ofreces (Brief): las ideas salen de ahí.");
   if (datos.conceptos.length >= 27) throw new Error("La campaña ya tiene casi 30 ideas: borra algunas antes de pedir más.");
@@ -286,8 +288,16 @@ export async function proponerIdeas(campanaId: string) {
   const aprendizaje = await aprendizajeDesdeLaBase({ producto: datos.brief.productoDimerso, redes }).catch(() => null);
   // Lo real del producto de Dimerso (si ya se trajo): el modelo sólo puede afirmar eso.
   const ficha = await leerFichaEnCache(datos.brief.productoDimerso);
-  const crudo = await pedirIdeas(datos, {}, plantillasParaIdeas(espia?.estado === "listo" ? espia : null), aprendizaje, ficha);
-  const { datos: nuevos, cambios } = aplicarPropuesta(datos, ideasAPropuesta(datos, crudo));
+  // Manda el negocio que se llama como la marca; con un producto de Dimerso, sólo su ficha.
+  const contexto = usarDatos && !ficha && !datos.brief.productoDimerso ? contextoNegocio(negocioDeMarca(datos.brief.marca), "anuncios") : null;
+  const ganchos = plantillasParaIdeas(espia?.estado === "listo" ? espia : null);
+  const { resultado: crudo } = await sinLoQueNoDice(contexto?.nunca ?? [], () => pedirIdeas(datos, {}, ganchos, aprendizaje, ficha, contexto), (t) => t);
+  const propuesta = ideasAPropuesta(datos, crudo);
+  for (const c of propuesta.conceptos) {
+    const quedan = loQueNoDice(`${c.gancho} ${c.guion} ${c.cta}`, contexto?.nunca ?? []);
+    if (quedan.length) c.hipotesis = avisoNoDice(quedan);
+  }
+  const { datos: nuevos, cambios } = aplicarPropuesta(datos, propuesta);
   await db.campana.update({ where: { id: campanaId }, data: { datos: nuevos as object } });
   return { nuevas: nuevos.conceptos.slice(datos.conceptos.length).map((c) => c.id), cambios, basadoEn: aprendizaje?.basadoEn ?? 0 };
 }

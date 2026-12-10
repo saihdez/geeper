@@ -154,6 +154,13 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     }
   }
 
+  /** Sólo los adornos: los colores de texto y fondo se quedan, para que se siga leyendo. */
+  function coloresDelNegocio(c: { principal: string; secundario?: string }) {
+    if (!tema) return;
+    setTema({ ...tema, colores: { ...tema.colores, acento: c.principal, sello: c.principal, sobre: c.secundario ?? tema.colores.sobre } });
+    setPrevia(null);
+  }
+
   function cambiarColorTema(clave: keyof Tema["colores"], valor: string) {
     if (!tema) return;
     setTema({ ...tema, colores: { ...tema.colores, [clave]: valor } });
@@ -290,6 +297,9 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
                     <input type="color" aria-label={`Color: ${n}`} value={tema.colores[k]} onChange={(e) => cambiarColorTema(k, e.target.value)} className="h-7 w-9 cursor-pointer rounded" />{n}
                   </label>
                 ))}
+                {perfil?.colores && (
+                  <button type="button" className="boton py-0.5 text-xs" onClick={() => coloresDelNegocio(perfil.colores!)}>Usar los colores de {perfil.nombre}</button>
+                )}
               </div>
             </div>
           </div>

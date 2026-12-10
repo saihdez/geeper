@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { terminosProhibidos } from "./clips";
 import { ErrorLlm, pedirJson, type OpcionesLlm } from "./llm-local";
+import { lineasNegocio, sinLoQueNoDice, type ContextoNegocio } from "./memoria";
 import { bloqueAprendizaje, REGLA_APRENDIZAJE, type Aprendizaje } from "./estadisticas/aprendizaje";
 import type { Ficha } from "./consola-dimerso/contenido";
 import { bloqueProducto, reglaProducto } from "./anuncios/producto-real";
@@ -27,6 +28,8 @@ export interface PedidoGanchos {
   aprendizaje?: Aprendizaje | null;
   /** Ficha en caché del producto de Dimerso del video (content/v1): sólo se afirma lo que está ahí. */
   ficha?: Ficha | null;
+  /** Cómo habla el negocio del video y qué lo hace diferente. */
+  contexto?: ContextoNegocio | null;
 }
 
 export function promptGanchos(d: PedidoGanchos): string {
@@ -55,6 +58,7 @@ export function promptGanchos(d: PedidoGanchos): string {
           ...(hayProducto ? [reglaProducto(false)] : []),
         ]
       : []),
+    ...lineasNegocio(d.contexto),
   ].join("\n");
 }
 
@@ -119,16 +123,21 @@ export async function preguntarModeloLocal(prompt: string, motivo: string, queHa
   }
 }
 
-export async function sugerirGanchos(d: PedidoGanchos, op: OpcionesPrueba = {}): Promise<Sugerencias> {
+export async function sugerirGanchos(d: PedidoGanchos, op: OpcionesPrueba = {}): Promise<Sugerencias & { aviso?: string }> {
   if (!d.texto.trim()) throw new Error("Este momento no tiene palabras transcritas: escribe el gancho a mano.");
   let datos: z.infer<typeof RespuestaGanchos>;
+  let aviso: string | undefined;
   try {
-    datos = (await pedirJson(MODELO_GANCHOS, promptGanchos(d), RespuestaGanchos, { tarea: "sugerir ganchos", nube: "rapido", eleccion: "ganchos", ...op })).datos;
+    ({ resultado: datos, aviso } = await sinLoQueNoDice(
+      d.contexto?.nunca ?? [],
+      async () => (await pedirJson(MODELO_GANCHOS, promptGanchos(d), RespuestaGanchos, { tarea: "sugerir ganchos", nube: "rapido", eleccion: "ganchos", ...op })).datos,
+      (r) => [...r.ganchos, r.titulo ?? ""].join(" "),
+    ));
   } catch (e) {
     if (e instanceof ErrorLlm) throw new Error(`${e.message} Mientras tanto, puedes escribir el gancho a mano.`);
     throw e;
   }
   const s = filtrarSugerencias(datos);
   if (!s.ganchos.length && !s.titulo) throw new Error("El modelo no dio ideas que cumplan las reglas: prueba otra vez o escribe el gancho a mano.");
-  return s;
+  return aviso ? { ...s, aviso } : s;
 }

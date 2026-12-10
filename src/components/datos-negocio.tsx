@@ -6,6 +6,25 @@ import { useMemoria } from "./use-memoria";
 
 const VACIO = { texto: "", tipo: "precio" as TipoDato, vence: "" };
 
+/** Marcas, productos, lugares y personas: para subtítulos y traducciones. */
+function Palabras({ lista, ocupado, guardar }: { lista: string[]; ocupado: boolean; guardar: (v: string[]) => Promise<boolean> }) {
+  const [texto, setTexto] = useState<string | null>(null);
+  const valor = texto ?? lista.join(", ");
+  return (
+    <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+      e.preventDefault();
+      const palabras = valor.split(/[,\n;]/).map((p) => p.trim().slice(0, 40)).filter(Boolean);
+      void guardar(palabras).then((ok) => ok && setTexto(null));
+    }}>
+      <label className="grow basis-64 text-sm">
+        <span className="etiqueta">Palabras que se escriben así (separadas con comas)</span>
+        <input className="campo w-full" value={valor} maxLength={1000} placeholder="Ej.: Café Aurora, Doña Mari, Santa Ana" onChange={(e) => setTexto(e.target.value)} />
+      </label>
+      <button type="submit" className="boton" disabled={ocupado || texto === null}>Guardar palabras</button>
+    </form>
+  );
+}
+
 /** «Datos de tu negocio», plegado dentro de «Mis negocios»: precios, horarios y demás, anotados una vez. */
 export function DatosNegocio() {
   const { datos, cambiar } = useMemoria();
@@ -88,6 +107,7 @@ export function DatosNegocio() {
             {form.id && <button type="button" className="boton" onClick={() => setForm(VACIO)}>Cancelar</button>}
           </form>
         )}
+        {!roto && <Palabras key={negocio.id} lista={memoria.palabras ?? []} ocupado={guardando} guardar={(palabras) => correr({ accion: "palabras", palabras })} />}
         {lleno && <p className="text-xs text-amber-300">Caben {MAX_DATOS} datos. Borra uno que ya no sirva.</p>}
         {error && <Aviso tipo="error">{error}</Aviso>}
       </div>

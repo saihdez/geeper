@@ -5,6 +5,7 @@ import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { postJson, useSondeo } from "./comun";
+import { UsarDatos } from "./usar-datos";
 
 const PRIORIDAD: Record<Recomendacion["prioridad"], { texto: string; clase: string }> = {
   bloquea: { texto: "Falta arreglar", clase: "bg-red-900 text-red-100" },
@@ -47,11 +48,12 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   const [escrito, setEscrito] = useState<Record<string, string>>({});
   /** Ideas de la IA local por recomendación (o el error en palabras simples). */
   const [ideas, setIdeas] = useState<Record<string, { cargando?: boolean; ganchos?: string[]; basadoEn?: number; error?: string }>>({});
+  const [usarDatos, setUsarDatos] = useState(true);
   const pedirIdeas = async (id: string, ruta: string) => {
     setIdeas((x) => ({ ...x, [id]: { cargando: true } }));
     try {
-      const r = await postJson<{ ganchos: string[]; basadoEn?: number }>(`/api/proyectos/${proyectoId}/${ruta}`, {});
-      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn } }));
+      const r = await postJson<{ ganchos: string[]; basadoEn?: number; aviso?: string }>(`/api/proyectos/${proyectoId}/${ruta}`, { usarDatos });
+      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn, error: r.aviso } }));
     } catch (e) {
       setIdeas((x) => ({ ...x, [id]: { error: e instanceof Error ? e.message : String(e) } }));
     }
@@ -163,6 +165,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
                       </button>
                     )}
                     {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
+                    {esc.sugerir && <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />}
                     {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">«Sugiéreme 3» usa la IA de tu PC y la tarjeta de video unos segundos.</p>}
                     {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
                     {ideas[r.id]?.ganchos && (

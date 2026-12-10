@@ -14,7 +14,7 @@ import { negocioActivo, type Negocio } from "./negocios";
 import type { PerfilNegocio } from "./perfil";
 import { leerNegocios } from "./perfil-disco";
 import { DatosPlantilla } from "./plantillas";
-import { ESTILO_INICIAL, slugEstilo, tieneNombrePropio, valoresPara } from "./presets";
+import { ESTILO_INICIAL, ESTILO_NEGOCIO, esEstiloDeNegocio, slugEstilo, tieneNombrePropio, valoresPara } from "./presets";
 import { KOKORO } from "./voces-kokoro";
 
 const IDIOMA_MPT: Record<string, string> = { es: "es-ES", en: "en-US", pt: "pt-BR" };
@@ -106,4 +106,17 @@ export async function asegurarEstiloDeSlug(slug: string): Promise<void> {
   const activo = negocioActivo(lista);
   const negocio = activo && slugEstilo(activo.id, dueno) === slug ? activo : lista.negocios.find((n) => slugEstilo(n.id, dueno) === slug);
   if (negocio) await sincronizarEstiloNegocio(negocio);
+}
+
+/**
+ * De qué negocio es un video, por su estilo. Con un estilo que no es de un negocio, el que está en uso;
+ * null si el estilo es de un negocio que ya se borró (no se le ponen los datos de otro).
+ */
+export async function negocioDeEstilo(slug?: string | null): Promise<Negocio | null> {
+  const lista = leerNegocios();
+  const activo = negocioActivo(lista);
+  if (!slug || !esEstiloDeNegocio(slug)) return activo;
+  const dueno = await duenoEstilo();
+  if (activo && slugEstilo(activo.id, dueno) === slug) return activo;
+  return lista.negocios.find((n) => slugEstilo(n.id, dueno) === slug) ?? (slug === ESTILO_NEGOCIO && !dueno ? activo : null);
 }

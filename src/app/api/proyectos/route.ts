@@ -3,7 +3,9 @@ import { CuerpoAvatar } from "@/lib/actuar";
 import { EstiloGeneracion } from "@/lib/estilos-generacion";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
+import { negocioDeEstilo } from "@/lib/estilo-negocio";
 import { json, manejar } from "@/lib/http";
+import { contextoNegocio } from "@/lib/memoria-disco";
 import { SetupVideo } from "@/lib/setup-video";
 import { crearLote, crearProyecto, importarTareaMpt } from "@/lib/servicios";
 import { MAX_CTA, MAX_FILAS } from "@/lib/tabla-videos";
@@ -49,27 +51,31 @@ const Pedido = z.object({
   cuerpo: CuerpoAvatar.optional(),
   /** El setup del preset personalizado (modelo, cámara, acabado); sin él, el del preset. */
   setup: SetupVideo.optional(),
+  /** «Uso los datos de tu negocio»: marcada salvo que la persona la quite. */
+  usarDatos: z.boolean().default(true),
 });
 
 export async function POST(req: Request) {
   return manejar(async () => {
     const d = Pedido.parse(await req.json());
     const temas = d.temas.split("\n").map((t) => t.trim()).filter(Boolean);
+    // El negocio del estilo elegido, no el que esté en uso cuando el worker llegue al guion.
+    const datosNegocio = d.usarDatos && !d.mptTaskId?.trim() ? contextoNegocio(await negocioDeEstilo(d.plantilla), "guion") : null;
     if (d.filas && !d.mptTaskId?.trim()) {
       const limpias = d.filas.map((f) => ({ tema: f.tema, titulo: f.titulo || undefined, guion: f.guion || undefined, cta: f.cta || undefined }));
       if (limpias.length === 1) {
         const f = limpias[0]!;
-        return json({ proyectos: [await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato: d.formato, plantilla: d.plantilla, avatar: d.avatar, estilo: d.estilo, cuerpo: d.cuerpo })] }, 201);
+        return json({ proyectos: [await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato: d.formato, plantilla: d.plantilla, avatar: d.avatar, estilo: d.estilo, cuerpo: d.cuerpo, datosNegocio })] }, 201);
       }
-      const r = await crearLote(limpias, d.formato, d.plantilla, d.nombreLote, d.avatar, d.estilo, d.cuerpo, d.estilo ? d.setup : undefined);
+      const r = await crearLote(limpias, d.formato, d.plantilla, d.nombreLote, d.avatar, d.estilo, d.cuerpo, d.estilo ? d.setup : undefined, datosNegocio);
       return json({ lote: r.lote, proyectos: r.proyectos }, 201);
     }
     if (d.mptTaskId?.trim()) {
       const p = await importarTareaMpt(d.mptTaskId.trim(), { tema: temas[0]!, formato: d.formato, plantilla: d.plantilla }, d.rehacerVoz);
       return json({ proyectos: [p] }, 201);
     }
-    if (temas.length === 1) return json({ proyectos: [await crearProyecto({ tema: temas[0]!, formato: d.formato, plantilla: d.plantilla, avatar: d.avatar, estilo: d.estilo, cuerpo: d.cuerpo, setup: d.estilo ? d.setup : undefined })] }, 201);
-    const r = await crearLote(temas, d.formato, d.plantilla, d.nombreLote, d.avatar, d.estilo, d.cuerpo, d.estilo ? d.setup : undefined);
+    if (temas.length === 1) return json({ proyectos: [await crearProyecto({ tema: temas[0]!, formato: d.formato, plantilla: d.plantilla, avatar: d.avatar, estilo: d.estilo, cuerpo: d.cuerpo, setup: d.estilo ? d.setup : undefined, datosNegocio })] }, 201);
+    const r = await crearLote(temas, d.formato, d.plantilla, d.nombreLote, d.avatar, d.estilo, d.cuerpo, d.estilo ? d.setup : undefined, datosNegocio);
     return json({ lote: r.lote, proyectos: r.proyectos }, 201);
   });
 }
