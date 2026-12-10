@@ -14,6 +14,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { preguntarBasalt } from "./basalt-local";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
@@ -101,6 +102,11 @@ const dormir = (ms: number, signal: AbortSignal) =>
  */
 export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
   if (!llamaDisponible()) return null;
+  // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
+  if (!op.modelo) {
+    const deBasalt = await preguntarBasalt(prompt, op);
+    if (deBasalt !== null) return deBasalt;
+  }
   const limite = AbortSignal.timeout(op.timeout);
   const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
   const contexto = Math.min(32_768, Math.max(8192, 2048 * Math.ceil((prompt.length / 2 + 4096) / 2048)));
