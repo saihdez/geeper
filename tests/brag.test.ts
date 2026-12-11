@@ -26,7 +26,9 @@ describe("la caja de Claude", () => {
     for (const f of ["--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence"]) expect(a).toContain(f);
     expect(a[a.indexOf("--permission-prompts") + 1]).toBe("none");
     expect(a).not.toContain("--dangerously-skip-permissions");
-    expect(a).not.toContain("--allowedTools");
+    // El único permiso extra son los comandos, y la caja de arriba los encierra a todos.
+    expect(a[a.indexOf("--allowedTools") + 1]).toBe("Bash");
+    expect(a.filter((x) => x === "--allowedTools")).toHaveLength(1);
     expect(a.join(" ")).not.toContain("WebFetch");
   });
 

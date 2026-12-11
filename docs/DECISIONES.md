@@ -984,6 +984,9 @@ Decisión del dueño (2026-12-10).
 **Carpetas grandes (2026-12-10).** El tope de la copia no rechaza la carpeta: quedan fuera las pruebas y,
 hasta 8.000 archivos y 600 MB, se copia primero la raíz, luego medios, pantallas y estilos, código y textos.
 
+**Comandos permitidos (2026-12-10).** `--allowedTools Bash`: sin él, la caja no aprueba sola los comandos
+encadenados y el video nunca se arma (visto en la primera prueba real). Todos siguen encerrados; probado.
+
 
 ## 55. «Mi negocio» como cerebro de marca (2026-12-10, `PLAN-CEREBRO.md`)
 

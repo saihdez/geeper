@@ -80,6 +80,9 @@ export function argsClaudeBrag(o: { ajustes: object; sistema: string; modelo?: s
     "--output-format", "stream-json", "--verbose",
     "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
     "--tools", "Bash,Read,Write,Edit,Glob,Grep",
+    // Sin esto, un comando encadenado (node … && ffmpeg …) pide aprobación y no hay quién la dé. Los
+    // comandos siguen todos dentro de la caja (allowUnsandboxedCommands: false y failIfUnavailable).
+    "--allowedTools", "Bash",
     "--permission-mode", "acceptEdits", "--permission-prompts", "none",
     "--settings", JSON.stringify(o.ajustes),
     "--append-system-prompt", o.sistema,
