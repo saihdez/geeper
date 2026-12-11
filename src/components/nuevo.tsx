@@ -8,7 +8,7 @@ import { FormNuevo } from "./form-nuevo";
 const MODOS = [
   { id: "tema", titulo: "Desde un tema", desc: "Escribes de qué trata y Geeper hace guion, voz e imágenes." },
   { id: "web", titulo: "Desde mi página", desc: "Muestra tu sitio o producto con tu voz." },
-  { id: "carpeta", titulo: "Desde una carpeta", desc: "Un proyecto o tus fotos y videos de esta PC." },
+  { id: "carpeta", titulo: "Brag: desde una carpeta", desc: "Un proyecto o tus fotos y videos de esta PC." },
 ] as const;
 
 /** Página Nuevo: elegir de dónde sale el video. `?modo=web` o `?modo=carpeta` abren directo esa opción. */

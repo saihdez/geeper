@@ -981,6 +981,10 @@ Decisión del dueño (2026-12-10).
   código sólo reconoce los formatos más comunes.
 - Sólo en Linux. El resultado no es un proyecto editable de «Mis videos»; se decide con la segunda parte.
 
+**Carpetas grandes (2026-12-10).** El tope de la copia no rechaza la carpeta: quedan fuera las pruebas y,
+hasta 8.000 archivos y 600 MB, se copia primero la raíz, luego medios, pantallas y estilos, código y textos.
+
+
 ## 55. «Mi negocio» como cerebro de marca (2026-12-10, `PLAN-CEREBRO.md`)
 
 - **Un estilo por negocio.** El primero conserva `mi-negocio`; los demás, `mi-negocio-<id>`. La `plantilla`

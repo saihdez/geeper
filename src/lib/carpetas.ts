@@ -116,8 +116,8 @@ export async function listar(texto?: string, l?: Lugares): Promise<Listado> {
 
 // ---------- la copia de trabajo ----------
 
-/** Carpetas que nunca se copian (además de las ocultas): dependencias, armado y base de datos. */
-const CARPETAS_FUERA = new Set(["node_modules", "dist", "build", "out", "target", "coverage", "vendor", "venv", "__pycache__", "supabase", "secrets", "claves", "respaldos", "backups"]);
+/** Carpetas que nunca se copian (además de las ocultas): dependencias, armado, base de datos y pruebas. */
+const CARPETAS_FUERA = new Set(["node_modules", "dist", "build", "out", "target", "coverage", "vendor", "venv", "__pycache__", "supabase", "secrets", "claves", "respaldos", "backups", "tests", "__tests__", "__mocks__", "e2e"]);
 
 /**
  * Sólo se copia lo que sirve para hacer un video: código, textos, imágenes, audio, video y letras. Todo
@@ -139,52 +139,69 @@ export interface Topes {
   bytes: number;
   porArchivo: number;
 }
-export const TOPES: Topes = { archivos: 3000, bytes: 600 * 1024 * 1024, porArchivo: 250 * 1024 * 1024 };
+export const TOPES: Topes = { archivos: 8000, bytes: 600 * 1024 * 1024, porArchivo: 250 * 1024 * 1024 };
 
 export function seCopia(nombre: string): boolean {
   if (nombre.startsWith(".") || NOMBRE_SECRETO.test(nombre)) return false;
+  if (/\.(test|spec)\.[cm]?[jt]sx?$/i.test(nombre)) return false;
   return EXTENSIONES.has(path.extname(nombre).slice(1).toLowerCase());
 }
 
-/** Copia filtrada de `origen` (ya validada con carpetaElegible) en `destino`, que no debe existir. */
+const MEDIOS = /\.(svg|png|jpe?g|webp|gif|avif|heic|mp4|mov|webm|mkv|m4v|mp3|wav|m4a|ogg|flac|ttf|otf|woff2?|lottie)$/i;
+const PANTALLAS = /\.(css|scss|sass|less|html?|tsx|jsx|vue|svelte|astro)$/i;
+
+/** Qué se copia primero si la carpeta no entra entera: lo que más sirve para contar de qué trata. */
+function prioridad(relativa: string): number {
+  if (!relativa.includes(path.sep)) return 0;
+  if (MEDIOS.test(relativa)) return 1;
+  if (PANTALLAS.test(relativa)) return 2;
+  return /\.(md|mdx|txt|json)$/i.test(relativa) ? 4 : 3;
+}
+
+/**
+ * Copia filtrada de `origen` (ya validada con carpetaElegible) en `destino`, que no debe existir. Una
+ * carpeta grande no falla: se copia hasta los topes, empezando por lo más útil.
+ */
 export async function copiarCarpeta(origen: string, destino: string, o: { datos: string[]; topes?: Topes; signal?: AbortSignal }): Promise<{ archivos: number; bytes: number; omitidos: number }> {
   const topes = o.topes ?? TOPES;
   const total = { archivos: 0, bytes: 0, omitidos: 0 };
+  const candidatos: { relativa: string; orden: number }[] = [];
   let vistos = 0;
-  const grande = () => new Error("La carpeta es muy grande para un video. Elige una más chica.");
   const recorrer = async (rel: string, nivel: number): Promise<void> => {
     const entradas = await fs.readdir(path.join(origen, rel), { withFileTypes: true });
     for (const e of entradas) {
       o.signal?.throwIfAborted();
-      if (++vistos > 50_000) throw grande();
+      if (++vistos > 50_000) return;
       const relativa = path.join(rel, e.name);
-      const desde = path.join(origen, relativa);
       if (e.isDirectory()) {
-        const fuera = nivel >= 12 || e.name.startsWith(".") || CARPETAS_FUERA.has(e.name.toLowerCase()) || o.datos.some((d) => dentro(desde, d));
+        const fuera = nivel >= 12 || e.name.startsWith(".") || CARPETAS_FUERA.has(e.name.toLowerCase()) || o.datos.some((d) => dentro(path.join(origen, relativa), d));
         if (fuera) total.omitidos++;
         else await recorrer(relativa, nivel + 1);
-        continue;
-      }
-      // Los enlaces no son archivos ni carpetas aquí: nunca se siguen.
-      if (!e.isFile() || !seCopia(e.name)) {
-        total.omitidos++;
-        continue;
-      }
-      const { size } = await fs.lstat(desde);
-      if (size > topes.porArchivo || (size <= TEXTO_REVISABLE && CONTENIDO_SECRETO.test(await fs.readFile(desde, "latin1")))) {
-        total.omitidos++;
-        continue;
-      }
-      if (++total.archivos > topes.archivos || (total.bytes += size) > topes.bytes) throw grande();
-      const hacia = path.join(destino, relativa);
-      await fs.mkdir(path.dirname(hacia), { recursive: true });
-      await fs.copyFile(desde, hacia, fs.constants.COPYFILE_EXCL);
+      } else if (e.isFile() && seCopia(e.name)) {
+        // Los enlaces no son archivos ni carpetas aquí: nunca se siguen.
+        candidatos.push({ relativa, orden: prioridad(relativa) });
+      } else total.omitidos++;
     }
   };
   await fs.mkdir(path.dirname(destino), { recursive: true });
   await fs.mkdir(destino);
   try {
     await recorrer("", 0);
+    candidatos.sort((a, b) => a.orden - b.orden || a.relativa.split(path.sep).length - b.relativa.split(path.sep).length || a.relativa.localeCompare(b.relativa));
+    for (const { relativa } of candidatos) {
+      o.signal?.throwIfAborted();
+      const desde = path.join(origen, relativa);
+      const { size } = await fs.lstat(desde);
+      if (total.archivos >= topes.archivos || size > topes.porArchivo || total.bytes + size > topes.bytes || (size <= TEXTO_REVISABLE && CONTENIDO_SECRETO.test(await fs.readFile(desde, "latin1")))) {
+        total.omitidos++;
+        continue;
+      }
+      total.archivos++;
+      total.bytes += size;
+      const hacia = path.join(destino, relativa);
+      await fs.mkdir(path.dirname(hacia), { recursive: true });
+      await fs.copyFile(desde, hacia, fs.constants.COPYFILE_EXCL);
+    }
     if (!total.archivos) throw new Error("En esa carpeta no hay nada con qué hacer un video.");
   } catch (e) {
     await fs.rm(destino, { recursive: true, force: true });

@@ -73,12 +73,13 @@ describe("copia de trabajo", () => {
     expect(fs.readdirSync(origen, { recursive: true }).sort()).toEqual(antes);
   });
 
-  it("respeta los topes y no deja restos", async () => {
-    escribir("casa/proyecto/a.txt");
-    escribir("casa/proyecto/b.txt");
+  it("una carpeta que no entra se recorta: primero lo más útil, sin las pruebas", async () => {
+    for (const n of ["README.md", "app/pantalla.tsx", "app/logica.ts", "public/logo.png", "app/logica.test.ts", "tests/uno.ts"]) escribir(`casa/proyecto/${n}`);
     const destino = path.join(base, "copia/2");
-    await expect(copiarCarpeta(path.join(base, "casa/proyecto"), destino, { datos: [], topes: { archivos: 1, bytes: 100, porArchivo: 100 } })).rejects.toThrow(/muy grande/);
-    expect(fs.existsSync(destino)).toBe(false);
+    const r = await copiarCarpeta(path.join(base, "casa/proyecto"), destino, { datos: [], topes: { archivos: 3, bytes: 1000, porArchivo: 100 } });
+    expect(r.archivos).toBe(3);
+    const copiados = fs.readdirSync(destino, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
+    expect(copiados.sort()).toEqual(["README.md", "logo.png", "pantalla.tsx"]);
   });
 });
 
