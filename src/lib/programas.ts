@@ -332,6 +332,7 @@ export async function proponerOrden(nombre: string, pedido: string): Promise<Pro
   await fs.mkdir(carpeta, { recursive: true });
   const r = await pedirJson(MODELO_GANCHOS, promptOrden({ programa: p.display_name ?? p.name, comando: p.entry_point!, ayuda, pedido, carpeta }), PropuestaOrden, {
     tarea: "programas: orden",
+    eleccion: "programas",
     nube: "pensar",
     temperatura: 0.1,
     timeoutMs: 180_000,

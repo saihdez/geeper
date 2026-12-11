@@ -5,8 +5,8 @@
  * Cómo funciona: cada build de GitHub lleva escrita la dirección de su canal (la release `integracion`
  * o la última versión publicada). Geeper mira ahí al abrir y cada pocas horas; si hay una versión mayor,
  * la baja en segundo plano (sólo los pedazos que cambiaron cuando puede) y pregunta si reiniciar ya o al
- * cerrar. Instalar no toca los datos ni las herramientas. Sólo Windows: en macOS hace falta una firma de
- * pago para que una app se reemplace sola.
+ * cerrar. Instalar no toca los datos ni las herramientas. Windows y Linux (AppImage): en macOS hace falta una
+ * firma de pago para que una app se reemplace sola, y el .deb lo actualiza el gestor de paquetes.
  */
 
 /** Cada cuánto vuelve a mirar si hay versión nueva con la app abierta. */
@@ -17,10 +17,11 @@ const CANAL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/(?:latest\/do
 
 /**
  * Dirección del canal de actualizaciones de esta instalación, o null si no se actualiza sola: builds
- * locales o a mano (no traen canal), macOS y Linux, o una dirección que no es de releases de GitHub.
+ * locales o a mano (no traen canal), macOS y Linux, o una dirección que no es de releases de GitHub. En Linux sólo el AppImage se reemplaza solo
+ * (`esAppImage`, que la carcasa saca de APPIMAGE): el .deb no.
  */
-export function canalDe(pkg: unknown, plataforma: NodeJS.Platform): string | null {
-  if (plataforma !== "win32") return null;
+export function canalDe(pkg: unknown, plataforma: NodeJS.Platform, esAppImage = false): string | null {
+  if (plataforma === "linux" ? !esAppImage : plataforma !== "win32") return null;
   const url = (pkg as { geeper?: { actualizaciones?: unknown } } | null)?.geeper?.actualizaciones;
   return typeof url === "string" && CANAL.test(url) ? url : null;
 }

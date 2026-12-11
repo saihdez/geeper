@@ -4,6 +4,10 @@
 appId: com.dimerso.geeper
 productName: Geeper
 copyright: Dimerso
+# El .deb pide una página del proyecto; desktopName enlaza la ventana abierta con su acceso del menú (Linux).
+extraMetadata:
+  homepage: https://github.com/saihdez/geeper
+  desktopName: geeper.desktop
 directories:
   output: ../dist-escritorio
   buildResources: ../escritorio/recursos-build
@@ -38,7 +42,24 @@ mac:
   hardenedRuntime: false
   gatekeeperAssess: false
 linux:
+  # AppImage (un archivo que corre en cualquier distribución y se actualiza solo) y .deb (Ubuntu, Debian,
+  # Mint…, queda en el menú de aplicaciones). El AppImage es el que ofrece la web.
   target:
     - target: AppImage
       arch: [x64]
+    - target: deb
+      arch: [x64]
   category: AudioVideo
+  syncDesktopName: true
+  executableName: geeper
+  synopsis: Estudio de video local
+  description: Geeper crea y edita videos desde la idea hasta el video terminado, en tu propio equipo.
+  desktop:
+    entry:
+      Name: Geeper
+      Comment: Estudio de video local
+      Keywords: video;editor;subtitulos;clips;
+      StartupWMClass: Geeper
+deb:
+  maintainer: Dimerso
+  depends: [libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0]

@@ -1,4 +1,5 @@
 "use client";
+import { useModoAvanzado } from "./use-modo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { textoEspera, useMotorVivo } from "./motor";
@@ -30,6 +31,11 @@ type Filtro = "ligeras" | "local" | "todos" | "pago";
 const esLigera = (w: { local: boolean; tamano: number }) => w.local && w.tamano < LIGERA;
 const enFiltro = (w: { local: boolean; tamano: number }, f: Filtro) => (f === "ligeras" ? esLigera(w) : f === "local" ? w.local : f === "pago" ? !w.local : true);
 
+/** La receta para «¿Qué imagen quieres?»: de texto a imagen, en esta PC, sin avisos, la más usada. */
+export function recetaDeFrase<T extends { id: string; titulo: string; categoria: string; local: boolean; uso: number; bloqueo?: unknown; aviso?: unknown; comunidad?: unknown }>(lista: T[]): T | null {
+  return lista.filter((w) => w.local && !w.bloqueo && !w.aviso && !w.comunidad && w.categoria === "Imágenes" && /texto a imagen/i.test(w.titulo)).sort((a, b) => b.uso - a.uso)[0] ?? null;
+}
+
 /** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
 export function PaginaWorkflows() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/workflows", 4000);
@@ -38,7 +44,9 @@ export function PaginaWorkflows() {
   const [filtro, setFiltro] = useState<Filtro>("ligeras");
   const [cuantos, setCuantos] = useState(48);
   /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
-  const [abierto, setAbierto] = useState<{ id: string; desde?: string } | null>(null);
+  const [avanzado] = useModoAvanzado();
+  const [abierto, setAbierto] = useState<{ id: string; desde?: string; frase?: string } | null>(null);
+  const [frase, setFrase] = useState("");
   const detalleRef = useRef<HTMLDivElement>(null);
 
   const lista = useMemo(() => {
@@ -62,15 +70,15 @@ export function PaginaWorkflows() {
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-tenue">Cargando…</p>;
   const total = datos.workflows.length;
+  const receta = recetaDeFrase(datos.workflows);
   const locales = datos.workflows.filter((w) => w.local).length;
   const ligeras = datos.workflows.filter(esLigera).length;
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">Workflows</h1>
+        <h1 className="text-2xl font-bold">Imágenes con IA</h1>
         <p className="text-sm text-tenue">
-          Recetas listas de ComfyUI para crear imágenes, videos, música, voces y 3D. Elige una, escribe lo que quieres o sube tu archivo, y Geeper hace el resto
-          en esta computadora. Cada receta baja sus modelos la primera vez que la usas.
+          Escribe lo que quieres ver y Geeper lo dibuja en esta computadora. La primera vez descarga lo que necesita.
         </p>
       </header>
 
@@ -79,17 +87,27 @@ export function PaginaWorkflows() {
       ) : (
         <>
           <Resultados corridas={datos.corridas} trabajos={datos.trabajos} cambio={() => void recargar()} editar={(c) => setAbierto({ id: c.workflow, desde: c.id })} />
-          <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}`} id={abierto.id} desde={abierto.desde} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
-          <section className="space-y-3">
+          <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}:${abierto.frase ?? ""}`} id={abierto.id} desde={abierto.desde} frase={abierto.frase} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
+          {receta && (
+            <form className="tarjeta max-w-2xl space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setAbierto({ id: receta.id, frase: frase.trim() }); }}>
+              <label className="block">
+                <span className="font-medium">¿Qué imagen quieres?</span>
+                <textarea className="campo mt-2 min-h-20" maxLength={5000} value={frase} onChange={(e) => setFrase(e.target.value)} placeholder="Ej.: una taza de café humeante sobre una mesa de madera, luz de mañana" />
+              </label>
+              <button type="submit" className="boton boton-primario" disabled={frase.trim().length < 3}>Preparar mi imagen</button>
+            </form>
+          )}
+          <details className="space-y-3" open={!receta || undefined}>
+            <summary className="cursor-pointer font-medium">Más tipos de imagen, video y sonido</summary>
             <div className="flex flex-wrap items-center gap-2">
-              <input className="campo max-w-sm" type="search" placeholder="Buscar: retrato, música, quitar fondo, video…" value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label="Buscar workflows" />
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Qué workflows mostrar">
-                {([["ligeras", `Ligeras, menos de 10 GB (${ligeras}) · recomendado`], ["local", `Corren en tu PC (${locales})`], ["todos", `Todos (${total})`], ["pago", `De pago (${total - locales})`]] as const).map(([id, n]) => (
+              <input className="campo max-w-sm" type="search" placeholder="Buscar: retrato, música, quitar fondo, video…" value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label="Buscar un tipo de imagen" />
+              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Qué tipos mostrar">
+                {([["ligeras", `Recomendados (${ligeras})`], ["local", `Todos los de tu PC (${locales})`], ...(avanzado ? ([["todos", `Todos (${total})`], ["pago", `De pago (${total - locales})`]] as const) : [])] as const).map(([id, n]) => (
                   <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); setCuantos(48); }}>{n}</button>
                 ))}
               </div>
             </div>
-            {filtro === "ligeras" && <p className="text-xs text-tenue">Las que bajan poco y suelen caber en tu tarjeta de video, de la más liviana a la más pesada. Las demás están en «Corren en tu PC».</p>}
+            {filtro === "ligeras" && <p className="text-xs text-tenue">Los que descargan poco y suelen caber en tu equipo, del más liviano al más pesado. Los demás están en «Todos los de tu PC».</p>}
             {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">Los de pago usan servicios de la nube de Comfy que cobran por uso: aparecen para que los conozcas, pero están bloqueados porque Geeper funciona gratis.</p>}
             <div className="flex flex-wrap gap-1">
               {[["Todas", lista.length] as const, ...categorias].map(([c, n]) => (
@@ -99,19 +117,19 @@ export function PaginaWorkflows() {
               ))}
             </div>
             {lista.length === 0 ? (
-              <p className="text-sm text-tenue">No hay recetas con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
+              <p className="text-sm text-tenue">No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {lista.slice(0, cuantos).map((w) => (
                   <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
                     <div className="relative aspect-video bg-slate-800">
                       <Miniatura key={w.id} urls={w.miniaturas} tipo={w.tipo} apagada={!!w.bloqueo} />
-                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px]">🔒 De pago</span>}
+                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">🔒 De pago</span>}
                     </div>
                     <div className="space-y-1 p-2">
                       <p className="line-clamp-2 text-sm font-medium">{w.titulo}</p>
-                      {w.original && <p className="line-clamp-1 text-[11px] text-tenue" lang="en">{w.original}</p>}
-                      <p className="text-[11px] text-tenue">
+                      {w.original && <p className="line-clamp-1 text-xs text-tenue" lang="en">{w.original}</p>}
+                      <p className="text-xs text-tenue">
                         {w.local ? (w.bloqueo ? "Código de la comunidad no disponible" : w.aviso ? "Experimental" : w.comunidad ? `${w.categoria} · usa código de la comunidad` : `${w.categoria}${w.tamano ? ` · baja ${gb(w.tamano)}` : ""}`) : "Nube de pago · bloqueado"}
                       </p>
                     </div>
@@ -120,8 +138,8 @@ export function PaginaWorkflows() {
               </div>
             )}
             {lista.length > cuantos && <button className="boton" onClick={() => setCuantos((n) => n + 48)}>Ver más ({lista.length - cuantos} más)</button>}
-          </section>
-          <Editor />
+            <Editor />
+          </details>
         </>
       )}
     </div>
@@ -228,7 +246,7 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
 
 interface PedidoAnterior { textos: { nodo: string; indice: number; valor: string }[]; archivos: { nodo: number; nombre: string }[] }
 
-function Detalle({ id, desde, cerrar, creado }: { id: string; desde?: string; cerrar: () => void; creado: () => void }) {
+function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: string; frase?: string; cerrar: () => void; creado: () => void }) {
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [textos, setTextos] = useState<Record<string, string>>({});
@@ -254,6 +272,9 @@ function Detalle({ id, desde, cerrar, creado }: { id: string; desde?: string; ce
           ...Object.fromEntries(x.textos.map((t) => [`${t.nodo}/${t.indice}`, t.valor])),
           ...Object.fromEntries((antes?.textos ?? []).map((t) => [`${t.nodo}/${t.indice}`, t.valor])),
         });
+        // Lo escrito en «¿Qué imagen quieres?» va en el primer cuadro de texto que no sea el de «evitar».
+        const donde = frase ? x.textos.find((t) => !/negativ|evitar/i.test(t.etiqueta)) : undefined;
+        if (donde) setTextos((t) => ({ ...t, [`${donde.nodo}/${donde.indice}`]: frase! }));
         setPrevios(antes?.archivos ?? []);
         setArchivos({});
         setListo(false);
@@ -264,7 +285,7 @@ function Detalle({ id, desde, cerrar, creado }: { id: string; desde?: string; ce
     return () => {
       vivo = false;
     };
-  }, [id, desde]);
+  }, [id, desde, frase]);
 
   async function crear() {
     if (!d) return;
@@ -486,7 +507,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
                   <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
                     <button type="button" className="boton text-xs" onClick={() => editar(c)} title="Abre la receta con lo que pediste, para cambiarlo y crear otra versión">Editar</button>
                     <Eliminar corrida={c} cambio={cambio} />
-                    {c.segundos !== undefined && <span className="ml-auto text-[11px] text-tenue">Tardó {c.segundos >= 60 ? `${Math.round(c.segundos / 60)} min` : `${c.segundos} s`}</span>}
+                    {c.segundos !== undefined && <span className="ml-auto text-xs text-tenue">Tardó {c.segundos >= 60 ? `${Math.round(c.segundos / 60)} min` : `${c.segundos} s`}</span>}
                   </div>
                 </div>
               )}

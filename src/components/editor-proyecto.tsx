@@ -1,4 +1,5 @@
 "use client";
+import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
@@ -15,6 +16,9 @@ import { ElegirVoz, type MotorVoz } from "./elegir-voz";
 import { PanelEfectosSonido } from "./panel-efectos-sonido";
 import { PanelCreditos } from "./panel-creditos";
 import { PanelMusica } from "./panel-musica";
+import { PanelAnimados } from "./panel-animados";
+import { PanelOnda } from "./panel-onda";
+import { PanelPlanos } from "./panel-planos";
 import { PanelPresentador } from "./panel-presentador";
 import { PanelRehacer } from "./panel-rehacer";
 import { PanelAvatarEscena, PanelAvatarVideo } from "./panel-avatar";
@@ -89,7 +93,7 @@ interface Vista {
     lote: { nombre: string } | null;
     publicaciones: PublicacionV[];
   };
-  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string } | null;
+  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
   escenas: EscenaV[];
   total: number;
   extras: ExtrasV | null;
@@ -198,9 +202,9 @@ export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; sl
           {inf.reglas.map((g) => (
             <tr key={g.id} className="border-t border-borde align-top">
               <td className="py-1 pr-2"><span aria-hidden>{g.ok ? "✓" : g.aviso ? "!" : "✗"}</span> <span className={g.ok ? "" : g.aviso ? "text-amber-300" : "text-red-300"}>{g.nombre}</span>
-                {g.detalle && !g.ok && <pre className="mt-1 whitespace-pre-wrap text-[11px] text-tenue">{g.detalle}</pre>}
+                {g.detalle && !g.ok && <pre className="mt-1 whitespace-pre-wrap text-xs text-tenue">{g.detalle}</pre>}
                 {vectorizar && vectorizables(g).filter((x) => vectorizar.sigue(x.asset)).map((x) => (
-                  <button key={x.asset} type="button" className="boton mt-1 mr-1 py-0.5 text-[11px]" disabled={vectorizar.ocupado}
+                  <button key={x.asset} type="button" className="boton mt-1 mr-1 py-0.5 text-xs" disabled={vectorizar.ocupado}
                     title="Convierte la imagen en trazos nítidos con VectorCraft. Sirve para logos e íconos planos, no para fotos. Se deshace desde Historial."
                     onClick={() => vectorizar.hacer(x.asset, x.donde)}>
                     Vectorizar {x.donde.toLowerCase()} (si es un logo)
@@ -380,13 +384,15 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         )}
         <EfectosEscena escena={e.id} indice={e.indice} efectos={e.efectos} estilo={estilo} formato={formato}
           imgA={anterior ? miniatura(slug, anterior) : undefined} imgB={miniatura(slug, e)} editar={editar} ocupado={ocupado} />
+        <Plegado titulo="Más para esta escena">
         <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
         <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
         {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
         <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
         <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
-        {e.visual.tipo === "video" && e.visual.source === "archivo" && <EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
+        {e.visual.tipo === "video" && e.visual.source === "archivo" && <SoloAvanzado><EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} /></SoloAvanzado>}
         {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
+        </Plegado>
       </div>
     </li>
   );
@@ -779,6 +785,7 @@ export function EditorProyecto({ id }: { id: string }) {
                 </select>
               </div>
             </div>
+            <Plegado titulo="Que en pantalla diga otra cosa">
             <div>
               <label className="etiqueta" htmlFor="mostrar">Mostrar en pantalla otra cosa que la que se oye (una regla por línea: <code>GTA seis=GTA VI</code>)</label>
               <textarea id="mostrar" className="campo min-h-16 font-mono" value={textoMostrar} onChange={(e) => setMostrarTxt(e.target.value)} />
@@ -789,6 +796,7 @@ export function EditorProyecto({ id }: { id: string }) {
                 }).then(() => setMostrarTxt(null))}>Guardar reglas</button>
               )}
             </div>
+            </Plegado>
             {!v.extras?.clip && (
               <div className="border-t border-borde pt-3">
                 <ElegirVoz actual={p.voz} idioma={p.voz.idioma} usar={usarVoz} ocupado={ocupado} />
@@ -830,16 +838,23 @@ export function EditorProyecto({ id }: { id: string }) {
               <PanelEstilo estilo={v.extras.estilo} escenas={escenas} formato={p.formato} imgs={escenas.slice(0, 2).map((e) => miniatura(fila.slug, e))}
                 editar={editar} editarVarias={editarVarias} ocupado={ocupado} />
               <PanelMusica proyectoId={id} ocupado={ocupado} alCambiar={() => void recargar()} />
+              <Plegado titulo="Efectos de sonido y más opciones">
+              <PanelPlanos proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} ocupado={ocupado} alCambiar={() => void recargar()} />
+              <PanelAnimados proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} formato={p.formato} ocupado={ocupado} alCambiar={() => void recargar()} />
+              <PanelOnda proyectoId={id} posicion={p.onda?.posicion ?? null} ocupado={ocupado} alCambiar={() => void recargar()} />
               <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
               <Plegable titulo="Más opciones" detalle="Para qué redes es, silencios y muletillas, música, textos en pantalla y superposiciones.">
                 <PanelAvanzado extras={v.extras} formato={p.formato} total={v.total} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} editar={editar} alinearMusica={alinearMusica} subirLibre={subirLibre} ocupado={ocupado} slug={fila.slug} />
               </Plegable>
+              </Plegado>
             </>
           )}
 
+          <Plegado titulo="Avatar y presentador">
           <PanelAvatarVideo proyectoId={id} ocupado={ocupado} />
 
           {!v.extras?.clip && <PanelPresentador proyectoId={id} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1, texto: e.texto }))} ocupado={ocupado} alCambiar={() => void recargar()} usarVoz={usarVoz} />}
+          </Plegado>
         </section>
       )}
 

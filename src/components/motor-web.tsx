@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Aviso } from "./comun";
-import { BASE_WEB, enPc, INSTALADOR_MAC, INSTALADOR_WINDOWS, PUERTO_PUERTA, sistemaDelNavegador, type Sistema } from "@/lib/web";
+import { BASE_WEB, enPc, INSTALADOR_LINUX, INSTALADOR_MAC, INSTALADOR_WINDOWS, PUERTO_PUERTA, sistemaDelNavegador, type Sistema } from "@/lib/web";
 
 const CLAVE = "geeper-web-clave";
 /** Ya hubo una conexión buena desde esta web: no hace falta el toque para el permiso de red local. */
@@ -51,6 +51,11 @@ function BotonesDescarga() {
       Descargar e instalar Geeper (Mac)
     </a>
   );
+  const linux = (
+    <a key="linux" className="boton boton-primario inline-block" href={INSTALADOR_LINUX} download>
+      Descargar Geeper (Linux)
+    </a>
+  );
   const enlace = (href: string, texto: string) => (
     <a className="text-xs underline text-tenue" href={href} download>
       {texto}
@@ -59,16 +64,23 @@ function BotonesDescarga() {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        {sistema === "windows" && <>{win}{enlace(INSTALADOR_MAC, "¿Usas Mac? Descárgalo aquí")}</>}
-        {sistema === "mac" && <>{mac}{enlace(INSTALADOR_WINDOWS, "¿Usas Windows? Descárgalo aquí")}</>}
-        {sistema === "otro" && <>{win}{mac}</>}
+        {sistema === "windows" && <>{win}{enlace(INSTALADOR_MAC, "¿Usas Mac? Descárgalo aquí")}{enlace(INSTALADOR_LINUX, "¿Usas Linux? Descárgalo aquí")}</>}
+        {sistema === "mac" && <>{mac}{enlace(INSTALADOR_WINDOWS, "¿Usas Windows? Descárgalo aquí")}{enlace(INSTALADOR_LINUX, "¿Usas Linux? Descárgalo aquí")}</>}
+        {sistema === "linux" && <>{linux}{enlace(INSTALADOR_WINDOWS, "¿Usas Windows? Descárgalo aquí")}{enlace(INSTALADOR_MAC, "¿Usas Mac? Descárgalo aquí")}</>}
+        {sistema === "otro" && <>{win}{mac}{linux}</>}
       </div>
       <ul className="list-disc space-y-1 pl-5 text-xs text-tenue">
-        {sistema !== "mac" && <li>Windows: si avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</li>}
-        {sistema !== "windows" && (
+        {(sistema === "windows" || sistema === "otro") && <li>Windows: si avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</li>}
+        {(sistema === "mac" || sistema === "otro") && (
           <li>
             Mac (con chip Apple, M1 o más nuevo): arrastra Geeper a Aplicaciones. La primera vez, clic derecho sobre Geeper → «Abrir» → «Abrir». Si
             dice que no se puede abrir, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».
+          </li>
+        )}
+        {(sistema === "linux" || sistema === "otro") && (
+          <li>
+            Linux: haz clic derecho sobre el archivo descargado → Propiedades → «Permitir ejecutar como programa» y ábrelo. Si prefieres que quede en el
+            menú de aplicaciones, ejecuta en una terminal: <span className="font-mono">bash instalar-linux.sh</span> (viene en la página de la descarga).
           </li>
         )}
       </ul>

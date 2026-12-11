@@ -126,6 +126,6 @@ export async function modeloLocal(): Promise<string> {
  */
 export async function pedirIdeas(d: DatosCampana, op: Pick<OpcionesLlm, "ejecutar" | "candado" | "encender" | "avisar"> = {}, ganchos: string[] = [], aprendizaje: Aprendizaje | null = null, ficha: Ficha | null = null): Promise<string> {
   const { sistema, usuario } = construirPrompt(d, ganchos, aprendizaje, ficha);
-  const r = await pedirJson(await modeloLocal(), usuario, RespuestaLlm, { tarea: "ideas de anuncios", nube: "pensar", sistema, temperatura: 0.8, ...op });
+  const r = await pedirJson(await modeloLocal(), usuario, RespuestaLlm, { tarea: "ideas de anuncios", nube: "pensar", eleccion: "anuncios", sistema, temperatura: 0.8, ...op });
   return JSON.stringify(r.datos);
 }

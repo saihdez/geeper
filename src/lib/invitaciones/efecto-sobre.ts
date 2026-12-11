@@ -25,7 +25,7 @@ export function movimientoDe(descripcion: string): Movimiento {
 
 export const NOMBRES_EFECTO: Record<EfectoSobre, string> = {
   auto: "Automático (el que va con el tema)",
-  propio: "✨ Mi efecto creado con IA",
+  propio: "Mi efecto creado con IA",
   mariposas: "Mariposas",
   luciernagas: "Luciérnagas",
   petalos: "Pétalos",

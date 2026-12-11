@@ -6,7 +6,7 @@ import { FormNuevo } from "./form-nuevo";
 
 const MODOS = [
   { id: "tema", titulo: "Desde un tema", desc: "Escribes de qué trata y Geeper hace guion, voz e imágenes." },
-  { id: "web", titulo: "Desde una página web", desc: "Muestra tu sitio o producto con tu voz." },
+  { id: "web", titulo: "Desde mi página", desc: "Muestra tu sitio o producto con tu voz." },
 ] as const;
 
 /** Página Nuevo: elegir de dónde sale el video. `?modo=web` abre directo la demo de una página. */
@@ -41,11 +41,7 @@ export function Nuevo() {
         </div>
         <Link href="/clips" className="tarjeta p-3 hover:bg-white/5">
           <span className="block text-sm font-medium">Desde un video largo →</span>
-          <span className="block text-xs text-tenue">Saca clips de un directo, VOD o grabación.</span>
-        </Link>
-        <Link href="/invitaciones/nueva" className="tarjeta p-3 hover:bg-white/5">
-          <span className="block text-sm font-medium">Invitación interactiva →</span>
-          <span className="block text-xs text-tenue">Boda, XV, cumpleaños: se abre como un sobre, con música y confirmación por WhatsApp.</span>
+          <span className="block text-xs text-tenue">Saca clips de un directo o una grabación.</span>
         </Link>
       </div>
       {/* Los dos quedan montados (UX-42): cambiar de tarjeta no borra lo que ya se escribió. */}

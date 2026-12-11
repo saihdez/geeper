@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { aceleradorDe, LIGHTNING_I2V } from "@/lib/lightning";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -302,5 +303,13 @@ describe("lenguaje de cámara", () => {
   it("rechaza lo que no existe y dice qué hay", () => {
     expect(() => camaraDe({ lente: "ojo-de-pez" })).toThrow(/Lente desconocido: ojo-de-pez \(hay: tilt-shift/);
     expect(() => camaraDe({ focal: "40" })).toThrow(/Focal desconocido/);
+  });
+});
+
+describe("acelerador del I2V 14B", () => {
+  it("usa Lightning de 4 pasos salvo que se pidan pasos", () => {
+    expect(aceleradorDe("i2v")).toBe(LIGHTNING_I2V);
+    expect(aceleradorDe("i2v", 30)).toEqual({});
+    expect(aceleradorDe("rapido")).toEqual({});
   });
 });

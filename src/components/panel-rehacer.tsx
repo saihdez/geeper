@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import Link from "next/link";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -161,6 +162,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
                     <Aviso tipo="ok">Listo: está en camino. Lo ves avanzar aquí mismo.</Aviso>
                   ) : (
                     <div className="space-y-1">
+                      <SelectorModelo tarea={modo === "persona" ? "persona" : "camara"} />
                       <button type="button" className="boton boton-primario" disabled={faltan.length > 0 || enviando || ocupado || !datos.wan2gp.listo}
                         aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void rehacer()}>
                         {enviando ? "Enviando…" : `3. Rehacer la escena ${numero}`}

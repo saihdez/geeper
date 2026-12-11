@@ -27,9 +27,12 @@ export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string
 
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
+/** Un modelo concreto: los de `modelosLocales` y `modelosClaude` (modelos-ia.ts). */
+const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
+
 export const PedidoCharla = z.object({
   modo: z.literal("charlar"),
-  motor: z.enum(MOTORES_CHARLA).default("auto"),
+  motor: z.union([z.enum(MOTORES_CHARLA), z.string().max(200).regex(MODELO_LOCAL)]).default("auto"),
   mensajes: z.array(z.object({ rol: z.enum(["persona", "ia"]), texto: z.string().max(20_000) })).min(1).max(60),
 });
 
@@ -137,7 +140,7 @@ export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[
 }
 
 /** «auto» elige: Nemotron Ultra si hay clave, si no la IA local. */
-export function motorElegido(motor: MotorCharla, hayNube: boolean): Exclude<MotorCharla, "auto"> {
+export function motorElegido(motor: string, hayNube: boolean): string {
   if (motor !== "auto") return motor;
   return hayNube ? "nemotron-ultra" : "local";
 }

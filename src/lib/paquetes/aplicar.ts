@@ -8,7 +8,7 @@ import { DatosCampana, EntradaCalendario, type Concepto, type ProductoDimerso } 
 import { ubicacion } from "../anuncios/catalogo";
 import { PIEZAS_SECCION, PRODUCTOS, perfil, type InfoProducto, type Parte, type Tema } from "./catalogo";
 import { CALENDARIOS, calendario, type Casilla } from "./calendarios";
-import { CLIENTES, MARCADOR_NEGOCIO, plantillaCliente } from "./clientes";
+import { CLIENTES, FUENTE_CLIENTE, MARCADOR_NEGOCIO, plantillaCliente } from "./clientes";
 
 export const MAX_PLATAFORMAS = 4;
 
@@ -23,7 +23,12 @@ export const PedidoPlantilla = z
     calendarioId: z.string(),
     /** AAAA-MM-DD, el día de la semana 1 (se mueve al lunes siguiente si cae en otro día). */
     inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    destino: z.union([z.literal(""), z.string().url().max(500)]).default(""),
+    /** A dónde se lleva a la gente: obligatorio, es lo que dice el botón de la campaña. */
+    destino: z.string().trim().url("Escribe el enlace completo, con https://").max(500),
+    /** Lo que se ofrece (opcional): sin inventar descuentos, lo pone la persona. */
+    oferta: z.string().trim().max(600).default(""),
+    /** La persona confirma que lo que dicen las afirmaciones es cierto hoy. */
+    confirmo: z.boolean().default(false),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.plataformas).size !== p.plataformas.length) ctx.addIssue({ code: "custom", message: "Hay plataformas repetidas" });
@@ -51,7 +56,7 @@ export function lunesDesde(fecha: string): string {
   return dia === 1 ? fecha : sumarDias(fecha, 8 - dia);
 }
 
-type Fuente = Pick<InfoProducto, "audiencia" | "botonCta" | "etiquetas" | "temas"> & { marca: string; producto: string };
+type Fuente = Pick<InfoProducto, "audiencia" | "botonCta" | "etiquetas" | "temas"> & { marca: string; producto: string; fuente: string };
 
 function sustituir(t: Tema, negocio: string): Tema {
   const s = (x: string) => x.replaceAll(MARCADOR_NEGOCIO, negocio);
@@ -64,11 +69,11 @@ function sustituir(t: Tema, negocio: string): Tema {
 function fuenteDe(p: PedidoPlantilla): Fuente {
   if (p.modo === "propia") {
     const i = PRODUCTOS[p.producto];
-    return { marca: i.nombre, producto: i.que, audiencia: i.audiencia, botonCta: i.botonCta, etiquetas: i.etiquetas, temas: i.temas };
+    return { marca: i.nombre, producto: i.que, audiencia: i.audiencia, botonCta: i.botonCta, etiquetas: i.etiquetas, temas: i.temas, fuente: i.fuente };
   }
   const c = CLIENTES.find((x) => x.id === p.clienteId)!;
   const negocio = p.negocio!;
-  return { marca: negocio, producto: `${c.que} (${PRODUCTOS[p.producto].nombre})`, audiencia: c.audiencia, botonCta: c.botonCta, etiquetas: c.etiquetas, temas: c.temas.map((t) => sustituir(t, negocio)) };
+  return { marca: negocio, producto: `${c.que} (${PRODUCTOS[p.producto].nombre})`, audiencia: c.audiencia, botonCta: c.botonCta, etiquetas: c.etiquetas, temas: c.temas.map((t) => sustituir(t, negocio)), fuente: FUENTE_CLIENTE };
 }
 
 function guion(t: Tema, partes: Parte[]): string {
@@ -87,6 +92,30 @@ function en<T>(lista: readonly T[], i: number): T {
 }
 
 const corto = (s: string, max: number) => s.slice(0, max);
+
+/** La comparación ya armada: los mensajes de la plataforma con más videos, el primero de control. */
+function pruebaListas(conceptos: Concepto[], entradas: z.infer<typeof EntradaCalendario>[], boton: string) {
+  const videos = conceptos.filter((c) => c.seccion === "nuevo-video");
+  const porPlat = new Map<string, Concepto[]>();
+  for (const c of videos) porPlat.set(c.principal, [...(porPlat.get(c.principal) ?? []), c]);
+  const grupo = [...porPlat.values()].sort((a, b) => b.length - a.length)[0];
+  if (!grupo || grupo.length < 2) return {};
+  const ids = new Set(grupo.map((c) => c.id));
+  const fechas = entradas.filter((e) => ids.has(e.conceptoId)).map((e) => e.fecha).sort();
+  return {
+    decision: "Qué mensaje repetir en el resto de la campaña",
+    hipotesis: "Un mensaje que nombra un problema concreto retiene a más gente que uno que explica funciones.",
+    variable: "otra",
+    unidad: "campana",
+    control: grupo[0]?.id ?? null,
+    tratamientos: grupo.slice(1, 4).map((c) => c.id),
+    metrica: `Clics en «${boton}»`,
+    guardarrailes: "Sin reportes del anuncio ni comentarios que digan que el mensaje engaña.",
+    reglaParada: "Se termina cuando cada mensaje tenga su muestra, no antes. Elige al ganador mirando «Cómo les fue».",
+    inicio: fechas[0] ?? "",
+    fin: fechas.at(-1) ?? "",
+  };
+}
 
 export interface Plan {
   nombre: string;
@@ -117,7 +146,7 @@ export function construirCampana(entrada: unknown): Plan {
       const t = en(f.temas, Number(c.pieza.slice(5)));
       const id = idConcepto(t.id, u);
       idPorClave.set(k, id);
-      for (const a of t.afirmaciones) if (!idsAf.has(a.id)) { idsAf.add(a.id); afirmaciones.push({ id: a.id, texto: corto(a.texto, 300), prueba: "", aprobada: false }); }
+      for (const a of t.afirmaciones) if (!idsAf.has(a.id)) { idsAf.add(a.id); afirmaciones.push({ id: a.id, texto: corto(a.texto, 300), prueba: corto(f.fuente, 500), aprobada: p.confirmo }); }
       conceptos.push({
         id, nombre: corto(`${t.nombre} · ${ubicacion(u)!.nombre}`, 80), marco: t.marco, insight: corto(t.dolor, 600), gancho: corto(t.gancho, 200),
         promesa: corto(t.promesa, 300), pruebas: t.afirmaciones.map((a) => a.id), narrativa: "", cta: corto(t.cta, 120), objeciones: "",
@@ -167,6 +196,7 @@ export function construirCampana(entrada: unknown): Plan {
   }
 
   const nombre = corto(p.modo === "propia" ? `${PRODUCTOS[p.producto].nombre} · ${cal.nombre}` : `${f.marca} · ${cal.nombre}`, 120);
+  const prueba = pruebaListas(conceptos, calendarioEntradas, f.botonCta);
   const datos = DatosCampana.parse({
     brief: {
       marca: f.marca,
@@ -174,7 +204,7 @@ export function construirCampana(entrada: unknown): Plan {
       producto: f.producto,
       objetivo: "clientes",
       audiencia: f.audiencia,
-      oferta: "",
+      oferta: p.oferta,
       destino: p.destino,
       botonCta: f.botonCta,
       ubicaciones: plat,
@@ -187,8 +217,19 @@ export function construirCampana(entrada: unknown): Plan {
     },
     conceptos,
     calendario: calendarioEntradas,
+    prueba,
   });
   return { nombre, datos };
 }
 
 export { CALENDARIOS };
+
+/** Lo que ya viene elegido para cada caso: plataformas, calendario y enlace (si se conoce). */
+export function recomendado(producto: ProductoDimerso, modo: "propia" | "cliente", clienteId?: string) {
+  if (modo === "cliente") {
+    const c = CLIENTES.find((x) => x.id === clienteId) ?? CLIENTES.find((x) => x.producto === producto);
+    return { plataformas: c?.recomendadas ?? [], calendarioId: c?.calendario ?? "constancia-8", destino: "" };
+  }
+  const i = PRODUCTOS[producto];
+  return { plataformas: i.recomendadas, calendarioId: i.calendario, destino: i.destino };
+}

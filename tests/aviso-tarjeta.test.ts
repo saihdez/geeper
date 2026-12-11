@@ -32,7 +32,7 @@ describe("AvisoTarjeta (UX-09)", () => {
     expect(html).toContain(TEXTO);
     expect(html).toMatch(/<label[^>]*><input type="checkbox"[^>]*aria-describedby="([^"]+)-aviso-tarjeta"[^>]*\/>Ya guardé lo que tenía abierto<\/label>/);
     expect(html).not.toMatch(/<input type="checkbox"[^>]*checked/);
-    expect(html).toMatch(/<button disabled=""[^>]*aria-describedby="([^"]+-falta)">Hacerlo<\/button><p id="\1"[^>]*>Para continuar falta: marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
+    expect(html).toMatch(/<button disabled=""[^>]*aria-describedby="([^"]+-falta)">Hacerlo<\/button><p id="\1"[^>]*>Falta: marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
     // El texto del aviso tiene el id que nombra la casilla.
     const id = /aria-describedby="([^"]+-aviso-tarjeta)"/.exec(html)![1];
     expect(html).toContain(`<p id="${id}" class="font-medium">${TEXTO}</p>`);
@@ -145,6 +145,7 @@ const QUIEN_LO_LANZA: Record<string, string[]> = {
   "juego.arreglar": ["src/components/juego.tsx"],
   // Lo encadena «anuncios.espiar» (CPU) al terminar: el aviso va en el botón que empieza la búsqueda.
   "anuncios.plantillas": ["src/components/anuncios/espia.tsx"],
+  "anuncios.huecos": ["src/components/anuncios/espia.tsx"],
   // Sólo desde la terminal (worker/preparar-efectos.ts): no hay botón en la app.
   "efectos.preparar": [],
 };

@@ -2,7 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { leerBorradorDemo, MAX_CARACTERES_DEMO, segundosEstimados } from "@/lib/demo-web";
-import { Aviso, postJson, useSondeo } from "./comun";
+import { Aviso, postJson, useSondeo, LineaFalta } from "./comun";
 
 interface Plantilla {
   slug: string;
@@ -13,12 +13,12 @@ interface Plantilla {
 function Muestra({ estilo, vertical }: { estilo: "3d" | "plano"; vertical: boolean }) {
   const tarjeta = vertical ? "h-20 w-10" : "h-12 w-20";
   return (
-    <div className="flex h-28 items-center justify-center rounded-lg" style={{ background: "linear-gradient(135deg, #4c3a8f, #15122b)", perspective: "260px" }} aria-hidden>
+    <div className="flex h-28 items-center justify-center rounded-lg border border-borde bg-fondo" style={{ perspective: "260px" }} aria-hidden>
       <div className={`${tarjeta} relative rounded-md bg-slate-100 shadow-2xl`}
         style={estilo === "3d" ? { transform: "rotateX(16deg) rotateY(-20deg) rotateZ(1deg)" } : undefined}>
         <div className="mx-1.5 mt-1.5 h-1.5 w-2/3 rounded bg-slate-400" />
         <div className="mx-1.5 mt-1 h-1 w-1/2 rounded bg-slate-300" />
-        <div className="mx-1.5 mt-1.5 h-2 w-1/3 rounded bg-violet-500" />
+        <div className="mx-1.5 mt-1.5 h-2 w-1/3 rounded bg-acento" />
         {estilo === "plano" && <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-white/90" />}
       </div>
     </div>
@@ -217,7 +217,7 @@ export function FormDemo() {
         <button className="boton boton-primario" disabled={enviando || faltan.length > 0 || !plantillaElegida} aria-describedby={faltan.length ? "demo-falta" : undefined}>
           {subida !== null ? `Subiendo la grabación… ${Math.round(subida * 100)} %` : enviando ? "Creando…" : "Crear video de la página"}
         </button>
-        {faltan.length > 0 && <p id="demo-falta" className="text-xs text-amber-300">Para continuar falta: {faltan.join(" · ")}.</p>}
+        <LineaFalta id="demo-falta" faltan={faltan} />
       </div>
       <p className="text-xs text-tenue">Después puedes cambiar el texto, la voz o la forma del video desde el proyecto, como en cualquier otro video. No usa la tarjeta de video.</p>
     </form>

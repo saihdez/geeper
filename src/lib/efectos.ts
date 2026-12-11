@@ -14,6 +14,8 @@
  *   (semidiagonal / tan(ángulo/2)) → mapa radial multiplicado con `feComposite`.
  * - Grano (`ec.noise.noise`): c + cantidad·(n − ½), recortado → mosaico de ruido fijo que salta a
  *   otra posición en cada fotograma (determinista: no depende de `feTurbulence` ni del reloj).
+ * - Resplandor y aberración (propios, con ramas): varias primitivas leen la misma entrada por nombre
+ *   y se unen al final; luz = umbral → desenfoque → trama; aberración = un canal por rama.
  * - Barrido lineal (`ec.transition.linearwipe`): eje (sen a, −cos a), borde sobre la proyección de
  *   las esquinas, suavizado gaussiano σ = suavizado/2,5 → paradas de un `linear-gradient` que siguen
  *   la normal acumulada (Φ), no una rampa lineal.
@@ -21,7 +23,7 @@
  */
 import zlib from "node:zlib";
 import { CURVAS, type Efecto } from "./efectos-esquema";
-import { curvaNiveles, factorVineta, JS_BEZIER, matrizTinte } from "./efectos-calculo";
+import { curvaNiveles, factorVineta, JS_BEZIER, matrizCanal, matrizTinte, rectaUmbral } from "./efectos-calculo";
 
 export { CURVAS, cssFusion, esMascara, type Efecto } from "./efectos-esquema";
 export * from "./efectos-calculo";
@@ -156,6 +158,49 @@ export function filtroEfectos(id: string, efectos: Efecto[] | undefined, W: numb
         `<feComposite in="${suma}" in2="SourceGraphic" operator="in" result="${out}"/>`,
       );
       if (ventana) granos.push({ id: imgId, t: ventana.t, dur: ventana.dur, semilla: ef.semilla });
+    } else if (ef.tipo === "resplandor") {
+      if (ef.cantidad === 0) continue;
+      const { pendiente, corte } = rectaUmbral(ef.umbral);
+      const claro = sig();
+      const halo = sig();
+      const luz = sig();
+      const suma = sig();
+      const recta = (m: number, b: number) => ["R", "G", "B"].map((c) => `<feFunc${c} type="linear" slope="${m}" intercept="${b}"/>`).join("");
+      prims.push(
+        `<feComponentTransfer in="${entrada}" result="${claro}">${recta(pendiente, corte)}</feComponentTransfer>`,
+        `<feGaussianBlur in="${claro}" stdDeviation="${n4(ef.radio)}" result="${halo}"/>`,
+        `<feComponentTransfer in="${halo}" result="${luz}">${recta(n4(ef.cantidad), 0)}</feComponentTransfer>`,
+        `<feBlend in="${entrada}" in2="${luz}" mode="screen" result="${suma}"/>`,
+        `<feComposite in="${suma}" in2="SourceGraphic" operator="in" result="${out}"/>`,
+      );
+    } else if (ef.tipo === "posterizar") {
+      const tabla = Array.from({ length: ef.niveles }, (_, i) => n4(i / (ef.niveles - 1))).join(" ");
+      const f = (c: string) => `<feFunc${c} type="discrete" tableValues="${tabla}"/>`;
+      prims.push(`<feComponentTransfer in="${entrada}" result="${out}">${f("R")}${f("G")}${f("B")}</feComponentTransfer>`);
+    } else if (ef.tipo === "aberracion") {
+      if (ef.cantidad === 0) continue;
+      const canal = (c: 0 | 1 | 2) => {
+        const r = sig();
+        prims.push(`<feColorMatrix in="${entrada}" type="matrix" values="${matrizCanal(c).join(" ")}" result="${r}"/>`);
+        return r;
+      };
+      // El canal corrido va sobre el mismo sin correr: así no queda un filo teñido en el borde del cuadro.
+      const mover = (de: string, dx: number) => {
+        const m = sig();
+        const r = sig();
+        prims.push(`<feOffset in="${de}" dx="${n4(dx)}" dy="0" result="${m}"/>`, `<feComposite in="${m}" in2="${de}" operator="over" result="${r}"/>`);
+        return r;
+      };
+      const sumar = (a: string, b: string, r: string) =>
+        prims.push(`<feComposite in="${a}" in2="${b}" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="${r}"/>`);
+      const rojo = mover(canal(0), ef.cantidad);
+      const verde = canal(1);
+      const azul = mover(canal(2), -ef.cantidad);
+      const dos = sig();
+      const tres = sig();
+      sumar(rojo, verde, dos);
+      sumar(dos, azul, tres);
+      prims.push(`<feComposite in="${tres}" in2="SourceGraphic" operator="in" result="${out}"/>`);
     }
     entrada = out;
   }

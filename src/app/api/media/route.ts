@@ -3,6 +3,8 @@ import { ESCRITORIO_CRAFT, instalacionEscritorio, versionEscritorio } from "@/li
 import { APPS_CRAFT, instalacionWeb, paginaRelease, versionesWeb, versionWeb } from "@/lib/craft-web";
 import { json, manejar } from "@/lib/http";
 import { leerCache } from "@/lib/novedades";
+import { SISTEMA } from "@/lib/plataforma";
+import { appConChat } from "@/lib/programa-chat";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,8 @@ export async function GET() {
           instalacion: a.soloEscritorio ? instalacionEscritorio(a) : instalacionWeb(a),
           // Las que no tienen versión web se instalan como programa (Windows y Linux; macOS: descarga).
           escritorio: a.soloEscritorio ? ESCRITORIO_CRAFT : undefined,
+          // En Linux cada programa se puede abrir de escritorio con un asistente al lado (programa-chat.ts).
+          asistente: SISTEMA === "linux" && ESCRITORIO_CRAFT && appConChat(a.app) !== null,
         })),
       );
     // Avnac Studio: otra app de diseño (no es de storytold), con su programa oficial.

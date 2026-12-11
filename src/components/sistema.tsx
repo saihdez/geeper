@@ -89,8 +89,20 @@ function CopiaSeguridad({ respaldo }: { respaldo: Respaldo }) {
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
 
+/** «Todo bien» o qué falta, en una línea, antes de la lista. */
+export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso">[]): { bien: boolean; texto: string } {
+  const mal = chequeos.filter((c) => !c.ok && !c.aviso);
+  if (!mal.length) return { bien: true, texto: "Todo bien: Geeper tiene lo que necesita." };
+  return { bien: false, texto: `${mal.length === 1 ? "Falta una cosa" : `Faltan ${mal.length} cosas`}: ${mal.map((c) => c.nombre).join(", ")}.` };
+}
+
+/** Problemas que se ven al llegar: al arreglar uno aparece el siguiente. */
+const PROBLEMAS_A_LA_VEZ = 3;
+
 export function Sistema() {
   const { datos, error, revisando, recargar } = useRevision();
+  const [verTodo, setVerTodo] = useState(false);
+  const resumen = datos ? resumenChequeos(datos.chequeos) : null;
   return (
     <section className="space-y-3">
       <h1 className="text-xl font-semibold">Sistema</h1>
@@ -101,6 +113,7 @@ export function Sistema() {
         </button>
         {datos && <span className="text-xs text-tenue" role="status">Revisado a las {hora(datos.revisado)}</span>}
       </div>
+      {resumen && <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>}
       <PrepararEstudio alTerminar={() => void recargar()} />
       {!ES_WEB && <IaNemotron />}
       <AvisoPrivados alCambiar={() => void recargar()} />
@@ -115,13 +128,18 @@ export function Sistema() {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && !error && <Cargando>Revisando… puede tardar unos segundos.</Cargando>}
       <ul className="space-y-2">
-        {datos?.chequeos.map((c) => {
+        {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
           const e = estadoChequeo(c);
           return (
             <li key={c.nombre} id={c.nombre.startsWith("Wan2GP") ? "wan2gp" : undefined} className="tarjeta scroll-mt-4 p-3 text-sm [overflow-wrap:anywhere]">
               <span aria-hidden className={e.clase}>{e.signo}</span> <span className="sr-only">{e.texto}:</span>{" "}
               <span className="font-medium">{c.nombre}</span>: <span className="text-tenue">{c.detalle}</span>
-              {c.arreglo && (!c.ok || c.aviso) && <p className="mt-1 font-mono text-xs text-amber-200">→ {c.arreglo}</p>}
+              {c.arreglo && (!c.ok || c.aviso) && (
+                <details className="mt-1 text-xs">
+                  <summary className="cursor-pointer text-tenue">Ver cómo arreglarlo</summary>
+                  <p className="mt-1 font-mono text-amber-200">→ {c.arreglo}</p>
+                </details>
+              )}
               {c.nombre.startsWith("PhotoCraft") && !c.ok && <InstalarHerramienta api="/api/sistema/photocraft" alTerminar={() => void recargar()} paraQue="Sirve para las portadas y los looks de color. Es gratuita y de código abierto; ocupa unos 140 MB." />}
               {c.nombre.startsWith("Wan2GP") && !c.ok && <InstalarWan2gp alTerminar={() => void recargar()} />}
               {c.nombre.startsWith("Blender") && !c.ok && (
@@ -134,9 +152,16 @@ export function Sistema() {
           );
         })}
       </ul>
-      <div className="pt-4">
-        <Novedades />
-      </div>
+      {datos && (
+        <button type="button" className="boton" aria-expanded={verTodo} onClick={() => setVerTodo((v) => !v)}>
+          {verTodo ? "Ver sólo lo que falta" : "Ver todo lo revisado"}
+        </button>
+      )}
+      {verTodo && (
+        <div className="pt-4">
+          <Novedades />
+        </div>
+      )}
     </section>
   );
 }

@@ -1,0 +1,81 @@
+import { z } from "zod";
+import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
+import { json, manejar } from "@/lib/http";
+import { modeloElegido } from "@/lib/modelos-ia";
+import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude } from "@/lib/programa-chat";
+import { leerEventoClaude } from "@/lib/shady/texto";
+
+export const dynamic = "force-dynamic";
+
+const Pedido = z.discriminatedUnion("accion", [
+  z.object({ accion: z.literal("instalar") }).strict(),
+  z.object({ accion: z.literal("abrir") }).strict(),
+  z.object({ accion: z.literal("pedir"), texto: z.string().min(1).max(4000), sesion: z.string().uuid(), nueva: z.boolean() }).strict(),
+]);
+
+type Ctx = { params: Promise<{ app: string }> };
+
+/** Cómo está el programa: instalado, abierto, y si hay con qué conversar. */
+export async function GET(_req: Request, ctx: Ctx) {
+  return manejar(async () => {
+    const a = appConChat((await ctx.params).app);
+    if (!a) return json({ error: "Ese programa no admite el asistente" }, 404);
+    return json({
+      nombre: a.nombre,
+      instalada: await versionEscritorio(a.app),
+      instalacion: instalacionEscritorio(a),
+      abierto: estaAbierto(a.app),
+      claude: rutaClaude() !== null,
+      carpeta: carpetaProgramas(),
+    });
+  });
+}
+
+/** Instala, abre el programa con control, o le pide algo (responde una línea JSON por paso). */
+export async function POST(req: Request, ctx: Ctx) {
+  return manejar(async () => {
+    const a = appConChat((await ctx.params).app);
+    if (!a) return json({ error: "Ese programa no admite el asistente" }, 404);
+    const d = Pedido.parse(await req.json());
+    if (d.accion === "instalar") return json(instalarEscritorio(a), 202);
+    if (d.accion === "abrir") {
+      await abrirConControl(a);
+      return json({ ok: true });
+    }
+    const p = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
+    const flujo = new ReadableStream<Uint8Array>({
+      start(c) {
+        let resto = "";
+        let errores = "";
+        let cerrado = false;
+        const mandar = (lineas: string[]) => {
+          for (const l of lineas) for (const e of leerEventoClaude(l)) if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
+        };
+        p.stdout!.on("data", (b: Buffer) => {
+          resto += b.toString("utf8");
+          const lineas = resto.split("\n");
+          resto = lineas.pop() ?? "";
+          mandar(lineas);
+        });
+        p.stderr!.on("data", (b: Buffer) => (errores = (errores + b.toString("utf8")).slice(-1000)));
+        p.on("close", (codigo) => {
+          mandar(resto ? [resto] : []);
+          if (codigo !== 0 && !cerrado) {
+            const texto = errores.trim().split("\n").slice(-2).join(" ") || "Claude Code no pudo responder. Revisa que tengas la sesión iniciada.";
+            c.enqueue(new TextEncoder().encode(`${JSON.stringify({ tipo: "error", texto })}\n`));
+          }
+          if (!cerrado) c.close();
+          cerrado = true;
+        });
+        req.signal.addEventListener("abort", () => {
+          cerrado = true;
+          p.kill();
+        });
+      },
+      cancel() {
+        p.kill();
+      },
+    });
+    return new Response(flujo, { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
+  });
+}

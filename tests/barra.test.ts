@@ -22,20 +22,34 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("todas las secciones están a un clic, en el orden de DESTINOS, sin menú «Más»", () => {
-    const html = pintar("/");
-    expect(html).not.toContain("<details");
-    const hrefs = [...secciones(html).matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(DESTINOS.map((d) => d.ruta));
+  it("a la vista sólo hay Inicio y cuatro grupos; lo técnico queda oculto hasta el Modo avanzado", () => {
+    const nav = secciones(pintar("/"));
+    const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(titulos).toEqual(["Crear", "Publicar", "Mi negocio"]);
+    expect(nav).not.toContain('data-grupo="avanzado"');
+    // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
+    expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);
+    expect(nav).toContain("Modo avanzado");
   });
 
-  it("cada sección tiene su propio icono y su nombre", () => {
-    for (const d of DESTINOS) expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);
-    const nav = secciones(pintar("/"));
+  it("el grupo de la página donde estás se muestra abierto, también si es de lo avanzado", () => {
+    const crear = secciones(pintar("/clips"));
+    expect(crear).toMatch(/<ul id="[^"]*-crear">/);
+    expect(crear).toMatch(/<ul id="[^"]*-publicar" hidden/);
+    const tecnico = secciones(pintar("/trabajos"));
+    expect(tecnico).toContain('data-grupo="avanzado"');
+    expect(tecnico).toMatch(/<ul id="[^"]*-avanzado">/);
+  });
+
+  it("todos los destinos están en un grupo y tienen icono y nombre", () => {
+    const grupos = new Set(["inicio", "crear", "publicar", "negocio", "avanzado"]);
     for (const d of DESTINOS) {
-      const enlace = new RegExp(`<a[^>]*href="${d.ruta}"[^>]*>([\\s\\S]*?)</a>`).exec(nav)?.[1] ?? "";
-      expect(enlace, d.titulo).toContain("<svg");
-      expect(enlace, d.titulo).toContain(`<span class="panel-nombre">${d.titulo}</span>`);
+      expect(grupos.has(d.grupo), d.titulo).toBe(true);
+      expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);
+    }
+    const nav = secciones(pintar("/trabajos"));
+    for (const d of DESTINOS.filter((x) => x.grupo === "avanzado" || x.ruta === "/trabajos")) {
+      expect(nav, d.titulo).toContain(`<span class="panel-nombre">${d.titulo}</span>`);
     }
   });
 

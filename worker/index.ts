@@ -11,6 +11,7 @@ import {
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/lib/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/lib/estadisticas/refrescar";
+import { guardarFotoSiToca } from "@/lib/reporte-disco";
 import { enTrabajo } from "@/lib/proceso";
 import { cerrarHuerfanos } from "@/lib/procesos-largos";
 import { tapar } from "@/lib/redes/secretos";
@@ -76,6 +77,12 @@ async function estadisticasSiToca() {
     }
   } catch (e) {
     avisar(`No se pudieron leer las cifras de las redes: ${tapar(mensaje(e) ?? "")} (se vuelve a probar más tarde)`);
+  }
+  try {
+    // La foto de la semana va después de leer, y también sin internet (con la última cifra guardada).
+    if (await guardarFotoSiToca()) avisar("Apartadas las cifras de la semana para compararlas la que viene");
+  } catch (e) {
+    avisar(`No se pudieron apartar las cifras de la semana: ${mensaje(e) ?? ""}`);
   } finally {
     midiendo = false;
   }

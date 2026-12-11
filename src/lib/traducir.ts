@@ -184,8 +184,9 @@ export async function preguntarLlm(prompt: string, etapa: string, ctx: Contexto 
   ctx.log(`${etapa}: esperando la tarjeta de video (${modelo})…`);
   try {
     const r = await pedirJson(modelo, prompt, z.unknown(), {
+      // Sin `nube`: los subtítulos no salen de la PC.
       tarea: `traducir ${path.basename(ctx.dir)}`,
-      nube: "pensar",
+      eleccion: "traducir",
       formato: "json",
       esperarGpu: true,
       // Una traducción larga con el modelo grande, en frío, pasa de los 5 min por defecto.

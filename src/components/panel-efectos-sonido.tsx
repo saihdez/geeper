@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
@@ -181,6 +182,7 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, ocupado, alCamb
 
       {crea && <AvisoTarjeta g={guarde}>Crear el sonido tarda unos 3 minutos.</AvisoTarjeta>}
       <div className="space-y-1">
+        <SelectorModelo tarea="efectos" />
         <button type="button" className="boton boton-primario" disabled={!listo || ocupado || enviando || faltaGuardar.length > 0}
           aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void agregar()}>
           {enviando ? "Agregando…" : crea ? "3. Crear y agregar al video" : "3. Agregar al video"}

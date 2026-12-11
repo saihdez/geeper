@@ -40,6 +40,19 @@ import {
 
 const RAIZ = app.isPackaged ? path.join(process.resourcesPath, "app") : path.join(__dirname, "..", "escritorio-app");
 const hijos: { nombre: string; p: ChildProcess }[] = [];
+// Ubuntu 23.10+ (AppArmor) prohíbe los espacios de usuario sin permiso y el AppImage no puede traer el ayudante
+// setuid del sandbox de Chromium: sin este interruptor la ventana no abre. Sólo se pone ahí: en WSL y en el resto
+// de Linux el sandbox funciona, y con --no-sandbox los procesos de pantalla se caían y la ventana quedaba en negro
+// (probado en WSLg el 2026-12-09). Sólo carga páginas de Geeper (127.0.0.1); el .deb sí trae el ayudante.
+function sandboxBloqueado(): boolean {
+  try {
+    return fs.readFileSync("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", "utf8").trim() === "1";
+  } catch {
+    return false;
+  }
+}
+if (process.platform === "linux" && process.env.APPIMAGE && sandboxBloqueado()) app.commandLine.appendSwitch("no-sandbox");
+
 let ventana: BrowserWindow | null = null;
 let saliendo = false;
 /** Los hijos ya se detuvieron: `before-quit` deja cerrar la app. */
@@ -282,12 +295,12 @@ function cuadro(opciones: MessageBoxOptions) {
 /**
  * Actualizaciones sin reinstalar (escritorio/actualizar.ts): mira el canal al abrir y cada pocas horas, baja
  * la versión nueva en segundo plano y pregunta si reiniciar ya o instalarla al cerrar. Sólo los builds de
- * GitHub para Windows traen canal.
+ * GitHub para Windows y el AppImage de Linux traen canal.
  */
 function prepararActualizaciones(): void {
   if (!app.isPackaged) return;
   try {
-    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform);
+    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform, !!process.env.APPIMAGE);
   } catch {
     canal = null;
   }
@@ -348,7 +361,7 @@ function menu(): void {
         abrirProyectos: () => void shell.openPath(path.join(app.getPath("documents"), "Geeper")),
         abrirRegistros: () => void shell.openPath(dirLogs()),
         herramientasDesarrollo: () => ventana?.webContents.toggleDevTools(),
-        buscarActualizaciones: process.platform === "win32" ? () => void buscarActualizaciones() : undefined,
+        buscarActualizaciones: process.platform === "win32" || process.env.APPIMAGE ? () => void buscarActualizaciones() : undefined,
       }),
     ),
   );

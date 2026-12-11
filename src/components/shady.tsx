@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloClaude, type MotorCharla } from "@/lib/shady/texto";
 
-interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean }
+interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; modelos?: { id: string; nombre: string }[] }
 interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
@@ -87,7 +87,7 @@ export function Shady() {
 }
 
 function Charla({ estado }: { estado: Estado }) {
-  const [motor, setMotor] = useState<MotorCharla>("auto");
+  const [motor, setMotor] = useState<string>("auto");
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
@@ -116,10 +116,11 @@ function Charla({ estado }: { estado: Estado }) {
     <div className="space-y-3">
       <label className="block text-sm">
         <span className="text-tenue">Modelo</span>
-        <select className="campo mt-1 block w-full sm:w-auto" value={motor} onChange={(e) => setMotor(e.target.value as MotorCharla)}>
+        <select className="campo mt-1 block w-full sm:w-auto" value={motor} onChange={(e) => setMotor(e.target.value)}>
           {MOTORES_CHARLA.map((m) => (
-            <option key={m} value={m} disabled={(m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local)}>{NOMBRE_MOTOR[m]}</option>
+            <option key={m} value={m} disabled={(m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local)}>{m === "auto" && estado.nube ? "Automático: Nemotron Ultra" : m === "auto" ? "Automático: la IA de esta computadora" : NOMBRE_MOTOR[m]}</option>
           ))}
+          {estado.modelos?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
         </select>
       </label>
       {!estado.nube && <p className="text-xs text-tenue">Para usar Nemotron, pega tu clave de NVIDIA en Sistema.</p>}
@@ -127,7 +128,7 @@ function Charla({ estado }: { estado: Estado }) {
       <ul className="space-y-2" aria-live="polite">
         {mensajes.map((m, i) => (
           <li key={i} className={`tarjeta whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-6" : "mr-6"}`}>
-            <p className="mb-1 text-xs text-tenue">{m.rol === "persona" ? "Tú" : `ShadyAI · ${NOMBRE_MOTOR[m.motor as MotorCharla] ?? m.motor}`}</p>
+            <p className="mb-1 text-xs text-tenue">{m.rol === "persona" ? "Tú" : `ShadyAI · ${NOMBRE_MOTOR[m.motor as MotorCharla] ?? estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor}`}</p>
             {m.texto}
           </li>
         ))}

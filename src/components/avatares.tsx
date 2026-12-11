@@ -1,4 +1,10 @@
 "use client";
+import { KOKORO } from "@/lib/voces-kokoro";
+import { SelectorModelo } from "@/components/selector-modelo";
+import { Vacio } from "./vacio";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
+import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -104,8 +110,10 @@ export function PaginaAvatares() {
         </div>
       ) : creando ? (
         <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
-      ) : (
+      ) : datos.avatares.length > 0 ? (
         <button className="boton boton-primario" onClick={() => { setGuardado(false); setCreando(true); }}>＋ Crear un avatar</button>
+      ) : (
+        <Vacio texto="Todavía no tienes avatares. Crear el primero tarda unos 2 minutos." accion={{ texto: "＋ Crear un avatar", alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo="Escribes «chef de unos 35 años con delantal oscuro», eliges una voz y le pones nombre. Después, ese presentador puede decir el texto de tus videos mirando a la cámara." />
       )}
       {datos.avatares.length > 0 ? (
         <section className="space-y-3">
@@ -116,9 +124,7 @@ export function PaginaAvatares() {
             ))}
           </div>
         </section>
-      ) : (
-        !creando && <p className="text-sm text-tenue">Todavía no tienes avatares. Crea el primero: tarda unos 2 minutos.</p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -134,6 +140,9 @@ function Paso({ actual, n, titulo }: { actual: number; n: number; titulo: string
 
 function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: EstadoAsistente | null; cerrar: () => void; alGuardar: () => void }) {
   const [paso, setPaso] = useState<1 | 2 | 3>(inicial ? 2 : 1);
+  const { perfil } = usePerfil();
+  // Tres presentadores listos según el tipo de negocio; sin perfil, los de siempre.
+  const ejemplos = perfil ? valoresPara(perfil, "avatares").ejemplos : EJEMPLOS;
   const [conFoto, setConFoto] = useState(false);
   const [estilo, setEstilo] = useState("realista");
   // Un texto por modo (UX-23): lo escrito para «Describirlo» no viaja como cambio sobre la foto de alguien.
@@ -158,6 +167,14 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   }, [pedido, elegida]);
   const [nombre, setNombre] = useState("");
   const [voz, setVoz] = useState<VozElegida | null>(null);
+  // La voz de «Tu negocio» viene elegida; se puede cambiar.
+  const [aplicadaVoz, setAplicadaVoz] = useState(false);
+  if (perfil && !aplicadaVoz) {
+    setAplicadaVoz(true);
+    const id = valoresPara(perfil, "avatares").voz;
+    const k = (KOKORO[perfil.idioma] ?? []).find((v) => v.voz === id) ?? KOKORO[perfil.idioma]?.[0];
+    if (k) setVoz((v) => v ?? { motor: "kokoro", voz: k.voz, nombre: k.nombre });
+  }
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const guarde = useGuardeAntes();
@@ -315,7 +332,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               placeholder={conFoto ? "Por ejemplo: con camisa azul" : "Edad, pelo, ropa, actitud… mientras más detalle, mejor"} />
             {!conFoto && (
               <div className="flex flex-wrap gap-2">
-                {EJEMPLOS.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
+                {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
               </div>
             )}
           </div>
@@ -327,6 +344,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             </div>
           </fieldset>
 
+          <SoloAvanzado>
           <details className="text-sm">
             <summary className="cursor-pointer text-tenue">Más opciones (luz y look)</summary>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -345,11 +363,13 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               </label>
             </div>
           </details>
+          </SoloAvanzado>
 
           <AvisoTarjeta g={guarde}>
             Mientras tanto se pausa la generación de videos. Tarda unos 2 minutos; la primera vez, unos 6, porque baja el modelo (unos 11 GB).
           </AvisoTarjeta>
           <div className="space-y-1">
+            <SelectorModelo tarea="retrato" />
             <button className="boton boton-primario" disabled={!puede || enviando || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
               onClick={() => void empezar()}>
               {enviando ? "Enviando…" : conFoto ? "Crear 2 versiones" : "Crear 4 opciones"}
@@ -495,7 +515,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? "Primero elige una opción del retoque anterior" : undefined} onClick={() => setRetocar(true)}>Retocar</button>
+            <SoloAvanzado><button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? "Primero elige una opción del retoque anterior" : undefined} onClick={() => setRetocar(true)}>Retocar</button></SoloAvanzado>
             {a.puedeDeshacer && <button className="boton" disabled={ocupado || !!retocando} onClick={() => void hacer(() => patch({ deshacer: true }))}>Deshacer retoque</button>}
             <button className="boton" disabled={ocupado} onClick={() => setEditando("voz")}>{a.voz ? "Cambiar voz" : "Elegir voz"}</button>
             <button className="boton" disabled={ocupado} onClick={() => { setNuevoNombre(a.nombre); setEditando("nombre"); }}>Renombrar</button>

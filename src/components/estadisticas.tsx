@@ -1,8 +1,11 @@
 "use client";
+import type { Reporte } from "@/lib/reporte";
+import { ReporteSemana } from "./reporte-semana";
 /**
  * «Cómo les fue»: los videos publicados de cada red, del que más se vio por día al que menos, y el
  * formulario corto para anotar los números a mano donde la red no deja leerlos (PUBLICAR.md §14).
  */
+import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useState } from "react";
 import { Aviso, Cargando, haceCuanto, numero, pedir, useSondeo } from "./comun";
@@ -38,6 +41,7 @@ interface DatosEstadisticas {
   grupos: { red: string; nombre: string; videos: VideoV[] }[];
   ultimo: Refresco | null;
   avisos: { cuenta: string; red: string; texto: string }[];
+  reporte: Reporte | null;
 }
 
 const CAMPOS: { k: keyof CifrasV; nombre: string }[] = [
@@ -135,6 +139,18 @@ function FilaVideo({ v, puesto, alCambiar }: { v: VideoV; puesto: number; alCamb
   );
 }
 
+/** La cifra en palabras y qué hacer con ella: repetir el mensaje del que mejor fue (sólo con datos suficientes). */
+export function LoQueFunciono({ videos }: { videos: Pick<VideoV, "titulo" | "pocosDatos" | "vistas">[] }) {
+  const mejor = videos[0];
+  if (!mejor || mejor.pocosDatos || mejor.vistas === null) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-borde p-3 text-sm">
+      <p className="min-w-0 flex-1">«{mejor.titulo}» es el que mejor funcionó aquí: repite ese mensaje en tu próximo video.</p>
+      <Link className="boton boton-primario" href={`/nuevo?tema=${encodeURIComponent(mejor.titulo)}`}>Repetir lo que funcionó</Link>
+    </div>
+  );
+}
+
 export function ComoLesFue() {
   const { datos, error, recargar } = useSondeo<DatosEstadisticas>("/api/estadisticas", 60_000);
   const [leyendo, setLeyendo] = useState(false);
@@ -160,7 +176,7 @@ export function ComoLesFue() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-xl font-semibold">Cómo les fue</h1>
+        <h1 className="text-xl font-semibold">Resultados</h1>
         <p className="text-sm text-tenue">
           Tus videos publicados, por red, del que más se vio por día al que menos. Así ves qué tipo de video sirve más y haces más de eso.
           Geeper lee los números solo cada 6 horas.
@@ -181,6 +197,7 @@ export function ComoLesFue() {
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
       {error && !datos && <Aviso tipo="error">{error}</Aviso>}
       {!datos && !error && <Cargando />}
+      {datos && datos.grupos.length > 0 && <ReporteSemana reporte={datos.reporte} />}
       {datos && datos.avisos.length > 0 && (
         <Aviso tipo="alerta">
           <ul className="space-y-1">
@@ -190,11 +207,12 @@ export function ComoLesFue() {
         </Aviso>
       )}
       {datos && datos.grupos.length === 0 && (
-        <p className="text-tenue">Todavía no hay videos publicados. Cuando publiques desde un proyecto, aparecen aquí con sus números.</p>
+        <Vacio texto="Todavía no hay videos publicados. Cuando publiques desde un proyecto, aparecen aquí con sus números." accion={{ texto: "Ir a mis videos", href: "/" }} ejemplo="Por cada video verás cuántas veces se vio y cuántos «me gusta» tuvo, y Geeper te dirá cuál conviene repetir." />
       )}
       {datos?.grupos.map((g) => (
         <section key={g.red} className="tarjeta p-4" aria-labelledby={`red-${g.red}`}>
           <h2 id={`red-${g.red}`} className="text-lg font-semibold">{g.nombre}</h2>
+          <LoQueFunciono videos={g.videos} />
           <ol className="mt-1">
             {g.videos.map((v, i) => <FilaVideo key={v.id} v={v} puesto={i + 1} alCambiar={() => void recargar()} />)}
           </ol>

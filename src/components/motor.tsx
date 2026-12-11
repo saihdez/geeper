@@ -1,5 +1,6 @@
 "use client";
 /** Aviso común «Geeper está en pausa», visible en todas las páginas cuando el motor no corre. */
+import { SoloAvanzado } from "./solo-avanzado";
 import { useSyncExternalStore } from "react";
 import { canalDeLaPagina } from "@/lib/eventos-cliente";
 import { crearSondeo, type Sondeo } from "@/lib/sondeo";
@@ -57,10 +58,12 @@ export function AvisoMotor() {
     <div role="alert" className="border-b border-amber-700 bg-amber-950/60 px-4 py-2 text-sm">
       <div className="mx-auto max-w-7xl">
         <p><strong>Geeper está en pausa: nada avanza.</strong> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.</p>
+        <SoloAvanzado>
         <details className="mt-1 text-xs text-tenue">
           <summary className="cursor-pointer">Detalle técnico</summary>
           <p className="mt-1">El motor que hace los trabajos (worker) no da señales desde hace más de un minuto. Si abriste Geeper desde una terminal: <code className="font-mono">pnpm run up</code> (o sólo el motor: <code className="font-mono">pnpm run worker</code>).</p>
         </details>
+        </SoloAvanzado>
       </div>
     </div>
   );

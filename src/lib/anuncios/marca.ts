@@ -64,7 +64,7 @@ export async function asegurarPublica(u: URL): Promise<void> {
 }
 
 /** GET con redirecciones manuales (cada salto se vuelve a comprobar) y tope de bytes. */
-async function traer(url: string, max: number): Promise<{ url: string; texto: string; tipo: string }> {
+export async function traer(url: string, max: number): Promise<{ url: string; texto: string; tipo: string }> {
   let actual = new URL(url);
   for (let saltos = 0; saltos < 4; saltos++) {
     await asegurarPublica(actual);

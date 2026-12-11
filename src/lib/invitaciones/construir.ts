@@ -3,6 +3,7 @@
  * `musica.mp3` y `publicar/` (lo que se sube: index.html, invitacion.ics, portada-og.jpg, qr.svg y el zip).
  * Nada de esto usa la GPU: ffmpeg en CPU para la foto y el audio, Chrome headless para la portada.
  */
+import { rutaSonidoLibre, sonidoLibre } from "@/lib/audio-libre";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -178,6 +179,14 @@ export async function procesarAudio(archivo: File, destino: string, inicio = 0):
   }
 }
 
+/** Una canción de las que trae Geeper, repetida hasta 90 s, como `musica.mp3`. */
+export async function usarMusicaLibre(id: string, destino: string): Promise<void> {
+  const s = sonidoLibre(id);
+  if (!s || s.tipo !== "musica") throw new Error("Esa canción no está en Geeper. Elige otra de la lista.");
+  const r = await correr(FFMPEG, ["-y", "-v", "error", "-stream_loop", "-1", "-i", rutaSonidoLibre(s), "-t", "90", "-af", "afade=t=in:d=1.5,afade=t=out:st=87:d=3", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "96k", destino], { timeout: 120_000, permitirFallo: true });
+  if (r.codigo !== 0) throw new Error("No se pudo preparar la canción. Elige otra o vuelve a intentar.");
+}
+
 // ── Guardar y construir ──────────────────────────────────────────────────────────────────────────
 
 export interface Subidas {
@@ -187,6 +196,8 @@ export interface Subidas {
   quitarFoto?: boolean;
   quitarAudio?: boolean;
   permisoAudio?: boolean;
+  /** Id de una canción de audio-libre/: no pide permiso. */
+  musicaLibre?: string;
 }
 
 /** Crea (sin `slug`) o actualiza una invitación y la vuelve a construir. */
@@ -199,7 +210,10 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
   await fs.mkdir(dir, { recursive: true });
 
   let musica: Invitacion["musica"] = previa?.musica.tipo === "archivo" && !subidas.quitarAudio ? previa.musica : { tipo: "ninguna" };
-  if (subidas.audio) {
+  if (subidas.musicaLibre) {
+    await usarMusicaLibre(subidas.musicaLibre, path.join(dir, "musica.mp3"));
+    musica = { tipo: "archivo", archivo: "musica.mp3" };
+  } else if (subidas.audio) {
     if (!subidas.permisoAudio) throw new Error("Marca que tienes permiso para usar ese audio (música propia, libre o con licencia).");
     await procesarAudio(subidas.audio, path.join(dir, "musica.mp3"), subidas.audioInicio);
     musica = { tipo: "archivo", archivo: "musica.mp3" };
@@ -222,6 +236,7 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
   }
 
   const ahora = new Date().toISOString();
+  const musicaLibre = musica.tipo === "archivo" ? (subidas.musicaLibre ?? (subidas.audio ? undefined : previa?.musicaLibre)) : undefined;
   const { plantilla, musicaEnlace, tema, ...resto } = e;
   if (plantilla === "tema" && !tema) throw new Error("Falta diseñar el tema: escribe tu idea y toca «Diseñar mi tema», o elige uno de los estilos.");
   const armada = Invitacion.parse({
@@ -233,6 +248,7 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
     plantilla: plantilla ?? TIPOS_INFO[e.tipo].plantilla,
     tema: plantilla === "tema" && tema ? { ...tema, colores: asegurarContraste(tema.colores) } : undefined,
     musica,
+    musicaLibre,
     musicaEnlace: musica.tipo === "spotify" || musica.tipo === "youtube" ? musicaEnlace : undefined,
     foto,
     fondo: previa?.fondo,

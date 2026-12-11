@@ -1,8 +1,9 @@
-# Geeper como app de escritorio (Windows y macOS)
+# Geeper como app de escritorio (Windows, macOS y Linux)
 
 Objetivo (decidido el 2026-11-20): instaladores para el equipo interno. Windows **nativo** (sin WSL) y
-macOS Apple Silicon completo y adaptado (VideoToolbox, IA en CPU/Metal). Sin firma de código de pago
-por ahora. El desarrollo sigue igual en Linux/WSL: nada de esto cambia `pnpm run dev:up`.
+macOS Apple Silicon completo y adaptado (VideoToolbox, IA en CPU/Metal). Linux x64 desde el 2026-12-09
+(mismo Geeper, misma ventana: la interfaz es la misma página web dentro de Electron, así que se ve y se
+siente igual que en Windows). Sin firma de código de pago por ahora. El desarrollo sigue igual en Linux/WSL: nada de esto cambia `pnpm run dev:up`.
 
 ## Cómo está armado
 
@@ -19,17 +20,17 @@ Electron (main.cjs)
 Los tres corren con el Node de Electron (`ELECTRON_RUN_AS_NODE=1`). La carcasa les pasa dónde viven las
 cosas y `src/lib/plataforma.ts` lo traduce para todo el código:
 
-| | Desarrollo (WSL) | App en Windows | App en macOS |
-|---|---|---|---|
-| Datos (proyectos, base) | `~/geeper-data` | `Documentos\Geeper` | `~/Documents/Geeper` |
-| Herramientas (venvs, CLIs, modelos) | `~/dev/video-tools` | `%LOCALAPPDATA%\Geeper\herramientas` | `~/Library/Application Support/Geeper/herramientas` |
-| ffmpeg | `~/.local/bin` (NVENC) | incluido (Gyan 9.1, NVENC) | incluido (9.0.2, VideoToolbox) |
-| Hyperframes | `npx hyperframes@0.9.27` | incluido (paquete npm) | incluido |
-| whisper-cli | lo compila Hyperframes | incluido (whisper.cpp v1.9.5, CPU) | incluido (compilado con Metal) |
+| | Desarrollo (WSL) | App en Windows | App en macOS | App en Linux |
+|---|---|---|---|---|
+| Datos (proyectos, base) | `~/geeper-data` | `Documentos\Geeper` | `~/Documents/Geeper` | `~/Documents/Geeper` |
+| Herramientas (venvs, CLIs, modelos) | `~/dev/video-tools` | `%LOCALAPPDATA%\Geeper\herramientas` | `~/Library/Application Support/Geeper/herramientas` | `~/.local/share/geeper/herramientas` |
+| ffmpeg | `~/.local/bin` (NVENC) | incluido (Gyan 9.1, NVENC) | incluido (9.0.2, VideoToolbox) | incluido (BtbN, con NVENC) |
+| Hyperframes | `npx hyperframes@0.9.27` | incluido (paquete npm) | incluido | incluido |
+| whisper-cli | lo compila Hyperframes | incluido (whisper.cpp v1.9.5, CPU) | incluido (compilado con Metal) | incluido (compilado en el empaquetado, CPU) |
 | uv (crea los Python) | el del PATH | incluido (0.13.9) | incluido |
-| Python (voz, clips) | venvs de `~/dev/video-tools` | los crea «Preparar el estudio» en Herramientas | ídem |
-| Candado de GPU | `gpu-lock` del estudio (flock) | archivo con PID y latido (`gpu.ts`) | ídem |
-| Logs | consola | `%APPDATA%\Geeper\logs` | `~/Library/Application Support/Geeper/logs` |
+| Python (voz, clips) | venvs de `~/dev/video-tools` | los crea «Preparar el estudio» en Herramientas | ídem | ídem |
+| Candado de GPU | `gpu-lock` del estudio (flock) | archivo con PID y latido (`gpu.ts`) | ídem | ídem |
+| Logs | consola | `%APPDATA%\Geeper\logs` | `~/Library/Application Support/Geeper/logs` | `~/.config/Geeper/logs` |
 
 Las variables `GEEPER_*` siguen mandando sobre todo (pruebas, scripts). El puerto preferido es 3300
 porque es el que tienen registrado las apps de OAuth de las redes.
@@ -65,6 +66,18 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
 
 ## Instalar (equipo interno, sin firma)
 
+- **Linux (x64):** dos formas, las dos sin sudo salvo el `.deb`. Los instaladores de GitHub piden Ubuntu 24.04,
+  Mint 22, Debian 13 o más nuevo (se compilan en 24.04: el gcc de 22.04 no compila contra Electron 44).
+  - `bash instalar-linux.sh` (`scripts/escritorio/instalar-linux.sh`, también en la release): baja el
+    AppImage a `~/.local/share/geeper`, crea el acceso en el menú de aplicaciones con su icono y se actualiza
+    solo. `--quitar` lo desinstala sin tocar los proyectos. Si falta `libfuse2` (Ubuntu 22.04 o más nuevo),
+    abre igual con `--appimage-extract-and-run` y avisa el `apt install` que lo arregla.
+  - `Geeper-<versión>-linux-x64.deb` (Ubuntu, Debian, Mint): `sudo apt install ./Geeper-*.deb`. No se actualiza
+    solo: instalar el nuevo encima.
+  - El AppImage arranca con `--no-sandbox` sólo si el sistema bloquea el sandbox de Chromium (Ubuntu 23.10+, con
+    `apparmor_restrict_unprivileged_userns=1`; el AppImage no puede traer el ayudante setuid). En WSL y en el
+    resto el sandbox queda puesto: con `--no-sandbox` en WSLg la ventana salía en negro. El `.deb` conserva el sandbox. Después: Sistema → **Preparar el estudio**.
+
 - **Windows:** `Geeper-<versión>-win-x64.exe`. SmartScreen dice «Windows protegió su PC»: *Más
   información* → *Ejecutar de todas formas*. Se instala por usuario, sin permisos de administrador.
 - **macOS:** `Geeper-<versión>-mac-arm64.dmg`, arrastrar a Aplicaciones. La primera vez: clic derecho
@@ -74,7 +87,7 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   (Python, modelos de voz y de transcripción, PhotoCraft, VectorCraft) y deja todo en la carpeta de
   herramientas; no toca el sistema ni pide permisos de administrador. Se puede repetir: sólo instala lo
   que falte.
-- **Actualizar (Windows): solo.** Los builds de GitHub traen su canal: la release `integracion` para las
+- **Actualizar (Windows y AppImage de Linux): solo.** Los builds de GitHub traen su canal: la release `integracion` para las
   ramas de integración y la última release publicada para las etiquetas `v*`. Geeper mira ahí al abrir y
   cada 4 horas, y baja la versión nueva en segundo plano. Gracias a los `.blockmap`, cuando puede baja
   sólo lo que cambió. Después pregunta: «Reiniciar y actualizar» o «Al cerrar Geeper». Si hay tareas en
@@ -119,8 +132,11 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   funciona para editar, renderizar, voz, clips, portadas, Media y anuncios.
 - **Transcripción en Windows** va por CPU (whisper `medium`, el binario oficial sin CUDA): más lenta que
   en el estudio, pero sin depender del driver.
-- **Actualización automática:** sólo en Windows (ver «Instalar»). En macOS no funciona sin firma: ahí se
-  instala la versión nueva encima.
+- **Actualización automática:** Windows y AppImage de Linux (ver «Instalar»). En macOS no funciona sin firma y
+  el `.deb` no se actualiza solo: ahí se instala la versión nueva encima.
+- **ffmpeg de Linux** viene de las compilaciones de BtbN, que borra las viejas: si la descarga da 404, hay que
+  fijar otra en `escritorio/recursos.json` (url, carpeta y sha256). Linux por ahora sólo x64 (no arm64) y las
+  pruebas reales (arranque en una distribución limpia, NVENC) las hace el dueño.
 - **Columnas nuevas + actualización sola:** con las actualizaciones automáticas, un cambio del esquema
   que agregue una columna llega solo a todas las PCs. Antes de integrar uno así, hay que adoptar
   migraciones (ver el primer punto).

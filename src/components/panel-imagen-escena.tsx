@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "./comun";
 
@@ -85,6 +86,7 @@ function Form({ proyectoId, escena, numero, ocupado }: { proyectoId: string; esc
       </p>
       <AvisoTarjeta g={guarde} />
       <div className="space-y-1">
+        <SelectorModelo tarea="imagen-escena" />
         <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltan.length > 0}
           aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
           {enviando ? "Enviando…" : modo === "crear" ? "3. Dibujar la imagen" : "3. Cambiar la imagen"}

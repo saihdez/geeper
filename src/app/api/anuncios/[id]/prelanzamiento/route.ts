@@ -1,0 +1,58 @@
+import { z } from "zod";
+import { json, manejar } from "@/lib/http";
+import { leerCampana } from "@/lib/anuncios/servicio";
+import { guardarPrelanzamiento, leerPrelanzamiento } from "@/lib/anuncios/prelanzamiento/almacen";
+import { Numeros } from "@/lib/anuncios/prelanzamiento/economia";
+import { armarPanel, convocarJunta } from "@/lib/anuncios/prelanzamiento/junta";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+export async function GET(_req: Request, ctx: Ctx) {
+  return manejar(async () => {
+    const { id } = await ctx.params;
+    await leerCampana(id);
+    return json({ prelanzamiento: await leerPrelanzamiento(id) });
+  });
+}
+
+const Cambio = z.object({
+  minCompra: z.number().min(0).max(1).optional(),
+  numeros: Numeros.nullable().optional(),
+  respuestasPrecio: z.string().max(50_000).optional(),
+});
+
+/** Guarda lo que la persona escribió (los números, las respuestas de precio, el mínimo de compra). */
+export async function PUT(req: Request, ctx: Ctx) {
+  return manejar(async () => {
+    const { id } = await ctx.params;
+    await leerCampana(id);
+    const c = Cambio.parse(await req.json());
+    const actual = await leerPrelanzamiento(id);
+    const nuevo = { ...actual, ...(c.minCompra !== undefined ? { minCompra: c.minCompra } : {}), ...(c.numeros !== undefined ? { numeros: c.numeros } : {}), ...(c.respuestasPrecio !== undefined ? { respuestasPrecio: c.respuestasPrecio } : {}) };
+    await guardarPrelanzamiento(id, nuevo);
+    return json({ prelanzamiento: nuevo });
+  });
+}
+
+const Accion = z.object({ accion: z.enum(["junta", "panel"]) });
+
+/**
+ * «Convocar la junta» y «Armar el panel»: sólo cuando la persona lo pulsa. Nemotron primero y, si no
+ * responde, la IA local (que toma la tarjeta sin esperar: si está ocupada, lo dice).
+ */
+export async function POST(req: Request, ctx: Ctx) {
+  return manejar(async () => {
+    const { id } = await ctx.params;
+    const { accion } = Accion.parse(await req.json());
+    const { datos } = await leerCampana(id);
+    const actual = await leerPrelanzamiento(id);
+    const precio = actual.numeros?.precio ?? null;
+    const nuevo = accion === "junta"
+      ? { ...actual, junta: await convocarJunta(datos, precio) }
+      : { ...actual, panel: await armarPanel(datos, precio) };
+    await guardarPrelanzamiento(id, nuevo);
+    return json({ prelanzamiento: nuevo });
+  });
+}

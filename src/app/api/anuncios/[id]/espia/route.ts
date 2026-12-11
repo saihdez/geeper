@@ -13,7 +13,7 @@ const TERMINADOS = new Set(["fallido", "cancelado", "interrumpido"]);
 /** El último trabajo de la campaña (cualquiera de los dos pasos); con `busqueda`, sólo de esa búsqueda. */
 async function trabajoDe(campanaId: string, busqueda?: string) {
   const ts = await db.trabajo.findMany({
-    where: { tipo: { in: ["anuncios.espiar", "anuncios.plantillas"] } },
+    where: { tipo: { in: ["anuncios.espiar", "anuncios.plantillas", "anuncios.huecos"] } },
     orderBy: { creado: "desc" },
     take: 30,
     select: { id: true, tipo: true, estado: true, etapa: true, progreso: true, error: true, payload: true },

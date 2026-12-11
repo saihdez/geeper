@@ -1,9 +1,26 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AvisoEstudio } from "./aviso-estudio";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
-import { LoSiguiente } from "./lo-siguiente";
+import { TuSemana } from "./tu-semana";
+import { PrimerArranque, PrimerVideo } from "./primer-arranque";
+import { usePerfil } from "./use-perfil";
+import { perfilGenerico } from "@/lib/perfil";
+
+const CLAVE_AHORA_NO = "geeper.perfil.ahora-no";
+const AL_CAMBIAR = "geeper-ahora-no";
+const suscribirAhoraNo = (avisar: () => void) => {
+  window.addEventListener(AL_CAMBIAR, avisar);
+  return () => window.removeEventListener(AL_CAMBIAR, avisar);
+};
+const leerAhoraNo = () => {
+  try {
+    return window.localStorage.getItem(CLAVE_AHORA_NO) === "1";
+  } catch {
+    return false;
+  }
+};
 
 interface Fila {
   id: string;
@@ -33,6 +50,10 @@ export function ListaProyectos() {
   const [eliminados, setEliminados] = useState<string[]>([]);
   const [borrando, setBorrando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const { perfil, cargando, guardar } = usePerfil();
+  // Quien ya usaba Geeper no se bloquea: ve una tarjeta «Completa tu negocio» que puede dejar para después.
+  const ahoraNo = useSyncExternalStore(suscribirAhoraNo, leerAhoraNo, () => true);
+  const [abrirPerfil, setAbrirPerfil] = useState(false);
 
   async function eliminar(p: Fila) {
     if (!confirm(`¿Eliminar «${p.nombre}»?\n\nSale de la lista con sus versiones y renders. Su carpeta no se borra: pasa a la papelera de Geeper (carpeta «papelera» de los datos), de donde se puede recuperar a mano.`)) return;
@@ -49,6 +70,15 @@ export function ListaProyectos() {
     }
   }
   const proyectos = datos?.proyectos.filter((p) => !eliminados.includes(p.id));
+  const sinPerfil = !cargando && !perfil;
+  // Instalación nueva (sin videos ni perfil): sólo se pide «Tu negocio», en la misma portada.
+  if (sinPerfil && proyectos && proyectos.length === 0) {
+    return (
+      <section>
+        <PrimerArranque alGuardar={guardar} alSaltar={() => guardar(perfilGenerico())} />
+      </section>
+    );
+  }
   return (
     <section>
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -56,7 +86,23 @@ export function ListaProyectos() {
         <Link href="/nuevo" className="boton boton-primario">Nuevo video</Link>
       </div>
       <AvisoEstudio />
-      {proyectos && proyectos.length > 0 && <LoSiguiente />}
+      {sinPerfil && !ahoraNo && proyectos && proyectos.length > 0 && (
+        <div className="tarjeta mb-4 space-y-2 p-4">
+          {abrirPerfil ? (
+            <PrimerArranque subtitulo alGuardar={guardar} />
+          ) : (
+            <>
+              <h2 className="font-medium">Completa tu negocio</h2>
+              <p className="text-sm text-tenue">Cuéntale a Geeper quién eres una sola vez y tus videos, anuncios e invitaciones salen ya con tu estilo.</p>
+              <div className="flex gap-2">
+                <button type="button" className="boton boton-primario" onClick={() => setAbrirPerfil(true)}>Completar ahora</button>
+                <button type="button" className="boton" onClick={() => { try { window.localStorage.setItem(CLAVE_AHORA_NO, "1"); } catch { /* vale para esta visita */ } window.dispatchEvent(new Event(AL_CAMBIAR)); }}>Ahora no</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {proyectos && <TuSemana />}
       {error && (
         <Aviso tipo="error">
           No se pudo traer la lista de tus videos. Geeper lo vuelve a intentar solo en unos segundos.
@@ -65,7 +111,8 @@ export function ListaProyectos() {
       )}
       {aviso && <p className="mb-3 text-sm text-amber-200" role="status">{aviso}</p>}
       {!datos && !error && <Cargando>Cargando tus videos…</Cargando>}
-      {proyectos && proyectos.length === 0 && (
+      {proyectos && proyectos.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
+      {proyectos && proyectos.length === 0 && !perfil && !cargando && (
         <div className="tarjeta p-6 text-center text-tenue">
           <p>Todavía no tienes videos.</p>
           <p className="mt-1">Eliges un tema y Geeper arma el video por ti. <Link className="text-acento underline" href="/nuevo">Haz el primero</Link>.</p>

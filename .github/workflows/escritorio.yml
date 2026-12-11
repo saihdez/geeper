@@ -1,5 +1,5 @@
 # Instaladores de la app de escritorio (docs/ESCRITORIO.md). Cada sistema se construye en su propia
-# máquina: Windows (.exe NSIS) y macOS Apple Silicon (.dmg). A mano desde la pestaña Actions, o al subir
+# máquina: Windows (.exe NSIS), macOS Apple Silicon (.dmg) y Linux x64 (.AppImage y .deb). A mano desde la pestaña Actions, o al subir
 # una etiqueta v* (entonces también crea la release con los instaladores).
 #
 # El repo es público, así que los minutos de Actions (también los de macOS) no cuestan: las ramas de
@@ -30,7 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["windows-2022", "macos-15"]
+        # Linux en 24.04: el gcc de 22.04 no compila better-sqlite3 contra Electron 44.
+        os: ["windows-2022", "macos-15", "ubuntu-24.04"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -54,7 +55,7 @@ jobs:
       - name: Versión y canal de actualizaciones
         shell: bash
         run: |
-          # Sólo Windows se actualiza solo: en macOS hace falta una firma de pago.
+          # Windows y el AppImage de Linux se actualizan solos: en macOS hace falta una firma de pago.
           canal=""
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "GEEPER_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
@@ -63,7 +64,7 @@ jobs:
             echo "GEEPER_VERSION=0.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
             canal="https://github.com/$GITHUB_REPOSITORY/releases/download/integracion"
           fi
-          if [[ "$RUNNER_OS" == Windows && -n "$canal" ]]; then echo "GEEPER_ACTUALIZACIONES=$canal" >> "$GITHUB_ENV"; fi
+          if [[ "$RUNNER_OS" != macOS && -n "$canal" ]]; then echo "GEEPER_ACTUALIZACIONES=$canal" >> "$GITHUB_ENV"; fi
       - run: pnpm escritorio:empaquetar
       # Ramas de integración (por push o con «Run workflow» sobre la rama): el instalador pasa al job
       # «integracion» (abajo), que es el que escribe la release.
@@ -75,6 +76,8 @@ jobs:
           path: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.AppImage
+            dist-escritorio/*.deb
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
           if-no-files-found: error
@@ -87,6 +90,8 @@ jobs:
           path: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.AppImage
+            dist-escritorio/*.deb
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
           if-no-files-found: error
@@ -109,6 +114,11 @@ jobs:
       contents: write
       actions: write
     steps:
+      # Para subir instalar-linux.sh junto al AppImage.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/escritorio/instalar-linux.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           pattern: integracion-${{ github.run_id }}-*
@@ -124,6 +134,8 @@ jobs:
           files: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.AppImage
+            dist-escritorio/*.deb
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml
       # Cada build tiene otro nombre (lleva su versión): se borran los instaladores viejos (~300 MB cada uno).
@@ -133,7 +145,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Sólo los del sistema que se armó ahora: si la Mac falló, el .dmg anterior se queda.
-          for ext in exe dmg; do
+          for ext in exe dmg AppImage deb; do
             nuevo=$(cd dist-escritorio && ls *."$ext" 2>/dev/null) || continue
             gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
               | grep "\.$ext\$" | grep -vxF "$nuevo" | grep -v '^Geeper-instalar-' \
@@ -147,6 +159,9 @@ jobs:
           fijos=()
           for f in dist-escritorio/*.exe; do [ -e "$f" ] && cp "$f" Geeper-instalar-win-x64.exe && fijos+=(Geeper-instalar-win-x64.exe); done
           for f in dist-escritorio/*.dmg; do [ -e "$f" ] && cp "$f" Geeper-instalar-mac-arm64.dmg && fijos+=(Geeper-instalar-mac-arm64.dmg); done
+          for f in dist-escritorio/*.AppImage; do [ -e "$f" ] && cp "$f" Geeper-instalar-linux-x64.AppImage && fijos+=(Geeper-instalar-linux-x64.AppImage); done
+          # El instalador de terminal de Linux (menú de aplicaciones + icono) va junto al AppImage.
+          [ -e Geeper-instalar-linux-x64.AppImage ] && cp scripts/escritorio/instalar-linux.sh instalar-linux.sh && fijos+=(instalar-linux.sh)
           [ ${#fijos[@]} -gt 0 ] || { echo "No se armó ningún instalador"; exit 1; }
           gh release upload integracion "${fijos[@]}" --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
@@ -175,5 +190,7 @@ jobs:
           files: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.AppImage
+            dist-escritorio/*.deb
             dist-escritorio/*.blockmap
             dist-escritorio/latest*.yml

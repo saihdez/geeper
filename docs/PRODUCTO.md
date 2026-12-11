@@ -131,7 +131,7 @@ qué y dónde.
 | Integridad | Sin fotogramas duplicados ni caídos; fps y duración exactos | `mpdecimate` / `ffprobe` |
 | Zonas seguras | Texto y logo dentro de la banda segura de 9:16 / 16:9 | Lo comprueba el compilador con las cajas de cada elemento |
 | Subtítulos | ≤ 42 caracteres por línea, 2 líneas, ≤ 17 caracteres por segundo, alineados a la voz | Validador sobre los tiempos por palabra |
-| Ritmo | Cortes alineados al pulso de la música cuando hay música; duración de plano con mínimo y máximo por formato | Detección de pulsos (librosa) → marcadores en la línea de tiempo |
+| Ritmo | Cortes alineados al pulso de la música cuando hay música; duración de plano con mínimo y máximo por formato | Detección de pulsos (`hyperframes beats`) → marcadores en la línea de tiempo; opcional, golpes de zoom en el pulso |
 | Imagen | Sin manos, texto ni caras deformes en los planos generativos; nada de marcas ajenas | Revisión de fotogramas clave con un modelo de visión **local** (p. ej. Qwen-VL en Ollama), más la persona |
 | Tipografía | Fuentes con licencia, números tabulares en cifras, sin viudas en títulos | Lo aplica el tema de marca |
 

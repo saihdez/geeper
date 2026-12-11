@@ -15,6 +15,8 @@ type FilaApp = AppCraft & {
   release: string; instalada: string | null; versiones: string[]; ultima: Lanzamiento | null; instalacion: EstadoInstalacion | null; escritorio?: boolean;
   /** Falta un paso en la computadora para que abra (el comando que hay que correr). */
   falta?: string | null;
+  /** Se puede abrir el programa de escritorio con un asistente al lado (Linux). */
+  asistente?: boolean;
 };
 
 /** «0.25.0» > «0.24.1». */
@@ -59,30 +61,34 @@ export function Media() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Media</h1>
+        <h1 className="text-xl font-semibold">Mis archivos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Las apps Craft de <a className="underline" href="https://github.com/storytold" target="_blank" rel="noreferrer">storytold</a> con
-          su interfaz original, dentro de Geeper. Cada una se instala una vez (la versión oficial, verificada) y se abre a pantalla completa.
-          Abrir y guardar usan el selector de archivos del navegador: lo que guardes se descarga a tu carpeta de Descargas.
-          Sus menús están en inglés. Avnac Studio, para diseñar portadas y pósters, se abre como programa en su propia ventana y guarda solo.
+          Programas para fotos, video, documentos y 3D. Elige qué quieres hacer: cada uno se instala una vez y se abre a pantalla completa.
+          Lo que guardes va a tu carpeta de Descargas. Son los programas de <a className="underline" href="https://github.com/storytold" target="_blank" rel="noreferrer">storytold</a>, con los menús en inglés.
         </p>
       </div>
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}
       {!datos && !error && <Cargando>Cargando las apps…</Cargando>}
+      {/* Plegados: al llegar se ven cuatro tipos de tarea, no veinte programas. */}
       {datos && GRUPOS.map((g, i) => (
-        <section key={g} aria-labelledby={`grupo-${i}`}>
-          <h2 id={`grupo-${i}`} className="mb-2 font-medium">{g}</h2>
+        <details key={g}>
+          <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-${i}`} className="inline">{g}</h2></summary>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {datos.filter((a) => a.grupo === g).map((a) => (
               <li key={a.app} className="tarjeta flex flex-col gap-2 p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-medium">{a.nombre}</h3>
-                  <span className="text-xs text-tenue">como {a.comoA}</span>
+                  <h3 className="font-medium">{a.accion}</h3>
+                  <span className="text-xs text-tenue">{a.nombre} · como {a.comoA}</span>
                 </div>
                 <p className="text-sm">{a.que}</p>
                 {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
                 <div className="mt-auto space-y-2 pt-2">
+                  {a.asistente && (
+                    <button type="button" className="boton boton-primario" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>
+                      Abrir {a.nombre} con asistente
+                    </button>
+                  )}
                   {a.soloEscritorio && !a.escritorio ? (
                     <p className="text-xs text-tenue">
                       No tiene versión para el navegador.{" "}
@@ -152,7 +158,7 @@ export function Media() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
     </div>
   );

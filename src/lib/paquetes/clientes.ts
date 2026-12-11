@@ -16,7 +16,12 @@ export interface PlantillaCliente {
   botonCta: InfoProducto["botonCta"];
   etiquetas: string[];
   temas: Tema[];
+  recomendadas: string[];
+  calendario: string;
 }
+
+/** La prueba de lo que dice un negocio es el propio negocio: él confirma cada frase antes de publicar. */
+export const FUENTE_CLIENTE = "Lo confirma el dueño del negocio: es lo que el negocio ofrece hoy";
 
 export const MARCADOR_NEGOCIO = "{negocio}";
 
@@ -29,6 +34,8 @@ export const CLIENTES: PlantillaCliente[] = [
     audiencia: "Personas de la zona que buscan una cita y hoy tienen que llamar o escribir para conseguirla.",
     botonCta: "Reservar",
     etiquetas: ["#Belleza", "#Reservas", "#CostaRica", "#CitaEnLínea"],
+    recomendadas: ["instagram-reels", "facebook-reels", "tiktok-infeed"],
+    calendario: "constancia-8",
     temas: [
       {
         id: "reserva-ya", nombre: "Reserva tu cita en línea", marco: "pas",
@@ -80,6 +87,8 @@ export const CLIENTES: PlantillaCliente[] = [
     audiencia: "Clientes que escriben por mensaje para preguntar precios, horarios o si hay lugar.",
     botonCta: "Contactar",
     etiquetas: ["#WhatsApp", "#AtenciónAlCliente", "#CostaRica"],
+    recomendadas: ["facebook-reels", "instagram-reels", "instagram-stories"],
+    calendario: "constancia-8",
     temas: [
       {
         id: "escribenos", nombre: "Escríbenos y te contestamos", marco: "aida",
@@ -131,6 +140,8 @@ export const CLIENTES: PlantillaCliente[] = [
     audiencia: "Clientes del negocio que compran, piden factura y quieren saber cuándo les llega su pedido.",
     botonCta: "Contactar",
     etiquetas: ["#PymesCR", "#CostaRica", "#FacturaElectrónica"],
+    recomendadas: ["facebook-feed", "instagram-reels", "tiktok-infeed"],
+    calendario: "constancia-8",
     temas: [
       {
         id: "factura", nombre: "Tu factura electrónica", marco: "pas",

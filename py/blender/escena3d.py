@@ -8,7 +8,7 @@ viene en el pedido como rutas locales: el HDRI de estudio o el lugar elegido, la
 textura del pedestal (`superficie`) y los objetos a los lados del producto (`adornos`, glTF).
 
 Imprime «GEEPER_CUADRO n total» por cada cuadro guardado y «GEEPER_ERROR mensaje» si algo falla.
-Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py).
+Plantillas: texto, logo, producto, fondo, caja, datos, personaje (en personaje3d.py) y capas (en capas3d.py).
 
 Salidas: video (todos los cuadros) o imagen (un cuadro, `salida: "imagen"`), con el fondo de color, con
 una foto de fondo (`fondo_imagen`, a cubrir el cuadro: portadas y títulos sobre una escena) o
@@ -23,6 +23,10 @@ import sys
 import types
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ambiente  # noqa: E402
+import retro  # noqa: E402
 
 FORMATOS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080), "4:5": (1080, 1350)}
 MUESTRAS = {"rapida": 24, "normal": 64, "alta": 160}
@@ -65,6 +69,21 @@ def clave(obj, ruta, cuadro, valor, interp="BEZIER", indice=-1):
     else:
         setattr(obj, ruta, valor)
         obj.keyframe_insert(ruta, frame=cuadro)
+    if interp == "CONSTANT":
+        mantener(obj, ruta, cuadro)
+
+
+def mantener(obj, ruta, cuadro):
+    """Deja quieto el valor de esta clave hasta la siguiente, que entra de golpe. Hay que marcarlo en la
+    curva: Blender no hace caso de la preferencia cuando la clave se pone desde Python."""
+    anim = obj.id_data.animation_data
+    bolsa = anim.action.layers[0].strips[0].channelbag(anim.action_slot)
+    camino = obj.path_from_id(ruta)
+    for curva in bolsa.fcurves:
+        if curva.data_path == camino:
+            for k in curva.keyframe_points:
+                if round(k.co.x) == round(cuadro):
+                    k.interpolation = "CONSTANT"
 
 
 def activar(obj):
@@ -237,9 +256,18 @@ class Escena:
         self.principal = c.get("principal") or "#f2aa4c"
         self.acento = c.get("acento") or "#ffffff"
         self.estilo = pedido.get("estilo") or "brillante"
+        self.retro = pedido.get("acabado") == "retro"
+        if pedido.get("escenario") == "patio":  # el cielo del patio
+            self.fondo, self.fondo2 = "#8fcbf2", "#e3f3fd"
+        if ambiente.de(pedido):  # el cielo del ambiente (con foto o lugar de fondo sólo cambia la luz)
+            self.fondo, self.fondo2 = ambiente.de(pedido)["cielo"]
         # Lugar en 360° de Poly Haven: se ve detrás, con desenfoque de lente y sin sombras de pared.
         self.lugar = bool(pedido.get("hdri_visible")) and bool(pedido.get("hdri")) and os.path.exists(pedido.get("hdri"))
         self.mundo()
+
+    def redondo(self, segmentos):
+        """Segmentos de una forma redonda: muchos menos con el aspecto de juego antiguo."""
+        return max(8, segmentos // 4) if self.retro else segmentos
 
     def seg(self, s):
         """Segundos → número de cuadro (1 es el primero)."""
@@ -304,6 +332,8 @@ class Escena:
         else:
             luz.inputs["Color"].default_value = (0.75, 0.77, 0.8, 1)
             luz.inputs["Strength"].default_value = 0.45
+        if ambiente.de(self.p) and not self.lugar:
+            luz.inputs["Strength"].default_value = ambiente.de(self.p)["mundo"]
         camino = n.new("ShaderNodeLightPath")
         mezcla = n.new("ShaderNodeMixShader")
         nt.links.new(camino.outputs["Is Camera Ray"], mezcla.inputs["Fac"])
@@ -395,6 +425,10 @@ class Escena:
         o.rotation_euler = (math.radians(90), 0, 0)
         return o
 
+    def letra_minima(self, ancho_visible=6.0):
+        """Alto mínimo de letra (unidades) para que se lea en el cuadro chico del juego antiguo: 14 px."""
+        return 14 * ancho_visible / (self.rx * retro.ESCALA / 100) if self.retro else 0.0
+
     def ajustar(self, obj, ancho, alto):
         """Escala el objeto para que entre en ancho×alto (unidades del mundo)."""
         bpy.context.view_layer.update()
@@ -402,6 +436,8 @@ class Escena:
         if dx <= 0 or dy <= 0:
             return
         f = min(ancho / dx, alto / dy)
+        if obj.type == "FONT":
+            f = max(f, self.letra_minima() / (obj.data.size * max(obj.scale)))
         obj.scale = tuple(v * f for v in obj.scale)
 
     def render(self, carpeta):
@@ -414,7 +450,7 @@ class Escena:
         cy.transparent_max_bounces = 12
         cy.use_adaptive_sampling = True
         r.use_persistent_data = True
-        r.use_motion_blur = self.p.get("calidad") == "alta"
+        r.use_motion_blur = self.p.get("calidad") == "alta" and not self.retro
         dispositivo = elegir_dispositivo(self.p.get("dispositivo", "gpu"))
         print(f"GEEPER_DISPOSITIVO {dispositivo}", flush=True)
         transparente = bool(self.p.get("transparente"))
@@ -656,7 +692,7 @@ def plantilla_producto(e):
         ancho_t = 2.6
     alto_t = 2.4 * tarjeta.scale[0]
     radio = max(1.1, ancho_t * 0.55)
-    bpy.ops.mesh.primitive_cylinder_add(radius=radio, depth=0.45, location=(0, 0, -alto_t / 2 - 0.25), vertices=96)
+    bpy.ops.mesh.primitive_cylinder_add(radius=radio, depth=0.45, location=(0, 0, -alto_t / 2 - 0.25), vertices=e.redondo(96))
     ped = bpy.context.object
     ped.name = "Pedestal"
     bev = ped.modifiers.new("bisel", "BEVEL")
@@ -668,7 +704,7 @@ def plantilla_producto(e):
         ped.data.materials.append(material_textura("MatPedestal", tex))
     else:
         ped.data.materials.append(material("MatPedestal", e.principal, e.estilo))
-    bpy.ops.mesh.primitive_torus_add(major_radius=radio * 1.02, minor_radius=0.035, location=(0, 0, ped.location.z - 0.12))
+    bpy.ops.mesh.primitive_torus_add(major_radius=radio * 1.02, minor_radius=0.035, location=(0, 0, ped.location.z - 0.12), major_segments=e.redondo(48), minor_segments=e.redondo(12))
     aro = bpy.context.object
     aro.data.materials.append(material("MatAro", e.acento, "metal"))
     suelo_z = ped.location.z - 0.225
@@ -739,6 +775,12 @@ def poner_adornos(adornos, suelo_z, radio):
 
 
 def plantilla_fondo(e):
+    if e.p.get("estilo_fondo") == "atardecer":
+        import atardecer3d
+
+        atardecer3d.H = types.SimpleNamespace(clave=clave, lineal=lineal, FPS=FPS)
+        atardecer3d.fondo_atardecer(e)
+        return
     ancho = 10.0
     alto = ancho * e.ry / e.rx
     d = e.distancia_para(ancho, alto, margen=1.0)
@@ -763,7 +805,7 @@ def plantilla_fondo(e):
             x = rnd.uniform(-ancho / 2, ancho / 2)
             y = rnd.uniform(-3, 4)
             fase = rnd.random()
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, 0), segments=16, ring_count=8)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, 0), segments=e.redondo(16), ring_count=e.redondo(16) // 2)
             o = bpy.context.object
             o.data.materials.append(mats[i % 2])
             bpy.ops.object.shade_smooth()
@@ -1081,14 +1123,23 @@ def plantilla_datos(e):
         e.luces(escala=max(1.0, e.cam.location.length / 10))
         e.pared_sombra(radio * 0.6)
 
-    else:  # barras
+    else:  # barras (o pilas de billetes o monedas: la misma disposición)
+        pilas = tipo == "pilas"
+        pieza = e.p.get("pila") or "billetes"
+        por_pieza = float(e.p.get("por_pieza") or 0)
+        if pilas:
+            import pilas3d
+
+            pilas3d.H = types.SimpleNamespace(clave=clave, material=material)
+            if por_pieza <= 0:
+                raise ErrorEscena("Para las pilas hace falta al menos un número mayor que cero.")
         n = len(datos)
         maximo = max(max(v for _, v in datos), 1e-6)
         ancho_graf = ancho * 0.84
         paso = ancho_graf / n
         grosor = paso * 0.62
-        base_z = -alto / 2 + alto * (0.16 if vertical else 0.2)
-        alto_graf = max(0.5, (arriba - base_z) * 0.78)
+        base_z = -alto / 2 + alto * (0.26 if pilas else 0.16 if vertical else 0.2)
+        alto_graf = max(0.5, (arriba - base_z) * (0.7 if pilas else 0.78))
         colores = colores_serie(e, n) if n <= 3 else [e.principal] * n
         if n > 3:
             # Muchas barras: todas del color principal y la más alta con el acento.
@@ -1102,24 +1153,29 @@ def plantilla_datos(e):
         for i, (etiqueta, v) in enumerate(datos):
             x = -ancho_graf / 2 + paso * (i + 0.5)
             h = max(0.04, alto_graf * max(0.0, v) / maximo)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 0, base_z))
-            b = bpy.context.object
-            b.name = f"Barra{i}"
-            for vert in b.data.vertices:  # el origen abajo: crece hacia arriba
-                vert.co.z += 0.5
-            bev = b.modifiers.new("bisel", "BEVEL")
-            bev.width = min(0.06, grosor * 0.12)
-            bev.segments = 3
-            b.data.materials.append(material(f"MatBarra{i}", colores[i], e.estilo))
             demora = (i / max(1, n)) * 0.35
             ini = 1 + round(demora * (entra - 1))
-            for f in list(range(1, entra + 1, 2)) + [entra]:
-                t = (f - ini) / max(1, entra - ini)
-                k = facil_rebote(t) if f >= ini else 0.0
-                clave(b, "scale", f, (grosor, grosor, max(0.001, h * k)), "LINEAR")
+            if pilas:
+                color = "#d4a017" if pieza == "monedas" else e.principal  # todas iguales: lo que cambia es la altura
+                partes = pilas3d.piezas(v, por_pieza)
+                h = pilas3d.pila(e, i, pieza, x, base_z, min(grosor, 1.0), alto_graf * por_pieza / maximo, partes, color, ini, entra)
+            else:
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 0, base_z))
+                b = bpy.context.object
+                b.name = f"Barra{i}"
+                for vert in b.data.vertices:  # el origen abajo: crece hacia arriba
+                    vert.co.z += 0.5
+                bev = b.modifiers.new("bisel", "BEVEL")
+                bev.width = min(0.06, grosor * 0.12)
+                bev.segments = 3
+                b.data.materials.append(material(f"MatBarra{i}", colores[i], e.estilo))
+                for f in list(range(1, entra + 1, 2)) + [entra]:
+                    t = (f - ini) / max(1, entra - ini)
+                    k = facil_rebote(t) if f >= ini else 0.0
+                    clave(b, "scale", f, (grosor, grosor, max(0.001, h * k)), "LINEAR")
             # El valor arriba, contando y subiendo con la barra.
             val = texto_plano(e, numero_texto(v, unidad), tinta, 1.0, extrusion=0.03)
-            e.ajustar(val, paso * 0.9, alto * (0.045 if vertical else 0.07))
+            e.ajustar(val, paso * (0.8 if e.retro else 0.9), alto * (0.045 if vertical else 0.07))
             bpy.context.view_layer.update()
             alto_val = val.dimensions.y
             decimales = 0 if abs(v - round(v)) < 1e-9 else 1
@@ -1134,20 +1190,28 @@ def plantilla_datos(e):
                 k = facil_rebote(t) if f >= ini else 0.0
                 clave(val, "location", f, (x, -grosor / 2 - 0.02, base_z + max(0.001, h * k) + 0.12 + alto_val / 2), "LINEAR")
             if etiqueta:
+                if e.retro:  # pocas letras que se lean, en vez de muchas ilegibles
+                    if len(etiqueta) > max(3, int(paso * 0.95 / (e.letra_minima() * 0.55))):
+                        etiqueta = etiqueta[:3].strip()
                 et = texto_plano(e, partir_lineas(etiqueta, 10), tinta, 1.0)
                 e.ajustar(et, paso * 0.92, alto * 0.05)
                 nombres.append((et, x))
+        if pilas:  # qué vale cada pieza, debajo de los nombres
+            nombre_pieza = "moneda" if pieza == "monedas" else "fajo"
+            ley = texto_plano(e, f"1 {nombre_pieza} = {numero_texto(por_pieza, unidad, None if por_pieza >= 0.1 else 2)}", tinta, 1.0)
+            e.ajustar(ley, ancho * 0.6, alto * 0.04)
+            ley.location = (0, -grosor * 0.65 - 0.05, base_z - 0.14 - alto * 0.08)
         # Todos los nombres del mismo tamaño (el del más largo) y colgando de la base.
         if nombres:
-            k = min(et.scale[0] for et, _ in nombres)
+            k = max(min(et.scale[0] for et, _ in nombres), e.letra_minima())
             bpy.context.view_layer.update()
             for et, x in nombres:
                 f = k / et.scale[0]
                 alto_et = et.dimensions.y * f
                 et.scale = (k, k, k)
                 et.location = (x, -grosor * 0.65 - 0.05, base_z - 0.14 - alto_et / 2)
-        d = e.distancia_para(ancho, alto, margen=1.0)
-        e.camara((0, -d, alto * 0.08), objetivo=(0, 0, 0))
+        d = e.distancia_para(ancho, alto, margen=1.08 if pilas else 1.0)
+        e.camara((0, -d, alto * (0.16 if pilas else 0.08)), objetivo=(0, 0, 0))
         e.luces(escala=max(1.0, d / 10))
         # Sin suelo que atrape sombras: taparía los nombres, que van debajo de la base.
         e.pared_sombra(grosor * 1.5)
@@ -1158,11 +1222,18 @@ def plantilla_datos(e):
 
 def plantilla_personaje(e):
     """Un personaje propio que habla (py/blender/personaje3d.py)."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import personaje3d
 
-    personaje3d.H = types.SimpleNamespace(clave=clave, lineal=lineal, ErrorEscena=ErrorEscena, FPS=FPS)
+    personaje3d.H = types.SimpleNamespace(clave=clave, lineal=lineal, ErrorEscena=ErrorEscena, FPS=FPS, redondo=e.redondo, partir_lineas=partir_lineas)
     personaje3d.plantilla_personaje(e)
+
+
+def plantilla_capas(e):
+    """«Por dentro»: capas con su rótulo (py/blender/capas3d.py)."""
+    import capas3d
+
+    capas3d.H = types.SimpleNamespace(clave=clave, material=material, partir_lineas=partir_lineas, color_texto=color_texto, ErrorEscena=ErrorEscena, FPS=FPS)
+    capas3d.plantilla_capas(e)
 
 
 def caja_mundo(objs):
@@ -1277,7 +1348,23 @@ def plantilla_objeto(e):
     e.acercar(0.95)
 
 
-PLANTILLAS = {"texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje}
+def plantilla_pantalla(e):
+    """Tu captura o video en un teléfono, un reloj o un portátil (py/blender/aparatos3d.py)."""
+    import aparatos3d
+
+    aparatos3d.H = types.SimpleNamespace(clave=clave, material=material, vacio=vacio, partir_lineas=partir_lineas, color_texto=color_texto, luminancia=luminancia, ErrorEscena=ErrorEscena)
+    aparatos3d.plantilla_pantalla(e)
+
+
+def plantilla_fisica(e):
+    """Dominó, torre y frasco: física horneada (py/blender/fisica3d.py)."""
+    import fisica3d
+
+    fisica3d.H = types.SimpleNamespace(clave=clave, material=material, partir_lineas=partir_lineas, color_texto=color_texto, luminancia=luminancia, contadores=contadores, facil_salida=facil_salida, ErrorEscena=ErrorEscena, FPS=FPS)
+    getattr(fisica3d, f"plantilla_{e.p['plantilla']}")(e)
+
+
+PLANTILLAS = {"domino": plantilla_fisica, "torre": plantilla_fisica, "frasco": plantilla_fisica, "pantalla": plantilla_pantalla, "texto": plantilla_texto, "logo": plantilla_logo, "producto": plantilla_producto, "objeto": plantilla_objeto, "fondo": plantilla_fondo, "caja": plantilla_caja, "datos": plantilla_datos, "personaje": plantilla_personaje, "capas": plantilla_capas}
 
 
 def main():
@@ -1291,6 +1378,10 @@ def main():
         raise ErrorEscena(f"No conozco la plantilla «{pedido.get('plantilla')}».")
     e = Escena(pedido)
     fn(e)
+    e.clave, e.lineal = clave, lineal
+    ambiente.aplicar(e)
+    if e.retro:
+        retro.aplicar(e)
     if pedido.get("solo_armar"):
         guardar_editable(pedido.get("guardar_blend"))
         print("GEEPER_ARMADA", flush=True)

@@ -1,4 +1,8 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
+import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { EditarEnBlender } from "./editar-en-blender";
@@ -7,9 +11,9 @@ import { ElegirLugar } from "./elegir-lugar";
 import { ADORNOS_3D, miniaturaCuadrada, SUPERFICIES_3D, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
 import { Escuchar } from "./elegir-voz";
 import {
-  CALIDADES_3D, COLORES_LOGO, DURACION_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
+  ACABADOS_3D, AMBIENTES_3D, APARATOS_3D, PILAS_3D, CALIDADES_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, CORTES_3D, MAX_CAPAS_3D, DURACION_3D, ESCENARIOS_3D, ESTILOS_3D, FONDOS_3D, FONDOS_SALIDA_3D, FORMATOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PERSONAJES_3D, PLANTILLAS_3D, SALIDAS_3D, TIPOS_DATOS_3D, minutosEstimados,
-  type Calidad3d, type Colores3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
+  type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
 
@@ -123,19 +127,19 @@ export function PrepararBlender({ datos, recargar, corto = false }: { datos: Dat
     }
   }
   if (!i.disponible) {
-    return <Aviso tipo="alerta">En este equipo Blender no se instala solo. Bájalo gratis de blender.org (versión 5.2) y avísale a quien instaló Geeper.</Aviso>;
+    return <Aviso tipo="alerta">En este equipo el programa de 3D no se instala solo: avísale a quien instaló Geeper.</Aviso>;
   }
   return (
     <div className="tarjeta space-y-3 p-4">
-      <p className="font-medium">Para hacer escenas 3D, Geeper necesita Blender</p>
+      <p className="font-medium">Para hacer escenas 3D, Geeper necesita un programa de 3D</p>
       {!corto && (
         <p className="text-sm text-tenue">
-          Blender es el programa gratuito de 3D que usan estudios de todo el mundo. Geeper lo usa por detrás: tú no tienes que abrirlo ni
+          Es un programa gratuito de 3D que usan estudios de todo el mundo. Geeper lo usa por detrás: tú no tienes que abrirlo ni
           aprender a usarlo. Se baja una sola vez (unos {i.mb ?? 400} MB) de la página oficial y se comprueba que sea el archivo original.
         </p>
       )}
       <button type="button" className="boton boton-primario" disabled={trabajando} onClick={() => void instalar()}>
-        {trabajando ? "Instalando…" : "Instalar Blender con un clic"}
+        {trabajando ? "Instalando…" : "Instalarlo con un clic"}
       </button>
       {trabajando && (
         <div className="space-y-1" aria-live="polite">
@@ -156,6 +160,8 @@ interface Estado3d {
   texto: string;
   estilo: (typeof ESTILOS_3D)[number]["id"];
   movimiento: (typeof MOVIMIENTOS_3D)[number]["id"];
+  acabado: Acabado3d;
+  ambiente: Ambiente3d;
   estilo_fondo: (typeof FONDOS_3D)[number]["id"];
   colores_logo: (typeof COLORES_LOGO)[number]["id"];
   paleta: string | null;
@@ -164,6 +170,9 @@ interface Estado3d {
   duracion: number;
   calidad: Calidad3d;
   tipo_datos: TipoDatos3d;
+  pila: (typeof PILAS_3D)[number]["id"];
+  aparato: (typeof APARATOS_3D)[number]["id"];
+  porcentaje: number;
   /** Filas de la tabla: el número como lo escribe la persona («1,200», «3.5»). */
   datos: { etiqueta: string; valor: string }[];
   unidad: string;
@@ -178,11 +187,17 @@ interface Estado3d {
   superficie: Superficie3d;
   adornos: Adornos3d;
   personaje: Personaje3d;
+  escenario: Escenario3d;
+  /** Puntos del cartel; vacío si no explica por puntos. */
+  puntos: string[];
   dialogo: string;
   voz: string;
   /** El personaje dice un texto (con una voz de Geeper) o una grabación que sube la persona. */
   modoVoz: "escribir" | "subir";
   objeto: Objeto3d;
+  /** «Por dentro»: capas de arriba hacia abajo. */
+  capas: { nombre: string; color: string }[];
+  corte: Corte3d;
 }
 
 /** Segundos que tarda en decirse un texto (unas 14 letras por segundo). */
@@ -200,12 +215,15 @@ export function numeroEscrito(t: string): number | null {
 const UNIDADES = [{ id: "", titulo: "Ninguna" }, { id: "%", titulo: "%" }, { id: "$", titulo: "$" }, { id: "kg", titulo: "kg" }] as const;
 
 const inicial = (destino?: Destino3d): Estado3d => ({
-  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", estilo_fondo: "burbujas", colores_logo: "originales",
+  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
   paleta: PALETAS_3D[0]!.id, colores: { ...PALETAS_3D[0]!.colores },
   formato: destino?.formato ?? "9:16",
   duracion: Math.min(DURACION_3D.max, Math.max(DURACION_3D.min, Math.round(destino?.duracion ?? DURACION_3D.porDefecto))),
   calidad: "normal",
   tipo_datos: "barras",
+  pila: "billetes",
+  aparato: "telefono",
+  porcentaje: 50,
   datos: [{ etiqueta: "", valor: "" }, { etiqueta: "", valor: "" }, { etiqueta: "", valor: "" }],
   unidad: "",
   salida: "video",
@@ -216,10 +234,14 @@ const inicial = (destino?: Destino3d): Estado3d => ({
   superficie: "color",
   adornos: "ninguno",
   personaje: "bolita",
+  escenario: "liso",
+  puntos: [],
   dialogo: "",
   voz: "ef_dora",
   modoVoz: "escribir",
   objeto: "taza",
+  capas: COLORES_CAPAS_3D.slice(0, 3).map((color) => ({ nombre: "", color })),
+  corte: "bloque",
 });
 
 /** Si el texto se usa: en «Un objeto en 3D», sólo los objetos que tienen dónde escribir. */
@@ -275,12 +297,13 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [escribiendo, setEscribiendo] = useState(false);
   const ejemplos = ["Un título dorado que diga «Gran apertura»", "Un gráfico de barras: enero 120, febrero 340, marzo 510", "Mi logo girando en metal sobre fondo negro", "Una caja de regalo rosa que revele «¡Sorteo!»"];
   async function armar() {
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
+      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
       const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
       aplicar({ ...s, datos, paleta: null });
     } catch (e) {
@@ -293,8 +316,9 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     <div className="space-y-2 rounded-lg border border-dashed border-borde p-3">
       <p className="text-sm font-medium">O descríbelo con tus palabras y yo la armo</p>
       <textarea className="campo min-h-20 w-full" maxLength={600} value={texto} onChange={(e) => setTexto(e.target.value)}
-        placeholder="Ej.: un título en 3D rojo que diga «Promo 2x1» y que caiga rebotando" aria-label="Describe la escena 3D" />
-      <div className="flex flex-wrap gap-1">
+        placeholder="Ej.: un título en 3D rojo que diga «Promo 2x1» y que caiga rebotando" aria-label="Describe la escena 3D" onFocus={() => setEscribiendo(true)} />
+      {/* Los ejemplos aparecen al ir a escribir: antes compiten con las formas de arriba. */}
+      <div className="flex flex-wrap gap-1" hidden={!escribiendo && !texto}>
         {ejemplos.map((x) => <button key={x} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:text-white" onClick={() => setTexto(x)}>{x}</button>)}
       </div>
       <button type="button" className="boton" disabled={pensando || texto.trim().length < 3} onClick={() => void armar()}>{pensando ? "Pensando…" : "Armar con esta descripción"}</button>
@@ -313,7 +337,7 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
     <div className="space-y-4">
       <div className="space-y-1">
         <p className="text-sm">¿Quién habla?</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {PERSONAJES_3D.map((x) => (
             <button key={x.id} type="button" aria-pressed={e.personaje === x.id} onClick={() => poner({ personaje: x.id })}
               className={`flex items-center gap-3 overflow-hidden rounded-xl border p-2 text-left ${e.personaje === x.id ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
@@ -326,6 +350,11 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
             </button>
           ))}
         </div>
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm">¿Dónde está?</p>
+        <Opciones valor={e.escenario} opciones={ESCENARIOS_3D} cambiar={(v) => poner({ escenario: v })} columnas={2} />
+        {e.escenario === "patio" && e.fondo_salida !== "color" && <p className="text-xs text-tenue">El patio sale sólo con el fondo «Color».</p>}
       </div>
       <div className="space-y-2">
         <p className="text-sm">¿Qué dice?</p>
@@ -366,13 +395,69 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
           </div>
         )}
       </div>
+      <div className="space-y-2">
+        <p className="text-sm">¿Explica por puntos? (opcional)</p>
+        {e.puntos.length > 0 && (
+          <ol className="space-y-2">
+            {e.puntos.map((t, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className="w-4 text-xs text-tenue" aria-hidden>{i + 1}.</span>
+                <input className="campo min-w-0 flex-1" maxLength={40} value={t} aria-label={`Punto ${i + 1}`} placeholder="Ej.: Haz una lista"
+                  onChange={(ev) => poner({ puntos: e.puntos.map((x, j) => (j === i ? ev.target.value : x)) })} />
+                <button type="button" className="boton text-xs" aria-label={`Quitar el punto ${i + 1}`} onClick={() => poner({ puntos: e.puntos.filter((_, j) => j !== i) })}>Quitar</button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {e.puntos.length < MAX_PUNTOS_3D && <button type="button" className="boton text-xs" onClick={() => poner({ puntos: [...e.puntos, ""] })}>Agregar un punto</button>}
+        <p className="text-xs text-tenue">
+          Salen en un cartel y se resalta el que está diciendo. {e.modoVoz === "escribir" ? "Arriba, escribe una frase para cada punto, en el mismo orden." : "En tu grabación, haz una pausa corta antes de cada punto."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** «Por dentro»: las capas con su color, y si se ven separadas o dentro de un objeto cortado. */
+function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void }) {
+  const cambiar = (i: number, x: Partial<Estado3d["capas"][number]>) => poner({ capas: e.capas.map((c, j) => (j === i ? { ...c, ...x } : c)) });
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <p className="text-sm">Las capas, de arriba hacia abajo</p>
+        <ol className="space-y-2">
+          {e.capas.map((c, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <input type="color" className="h-9 w-10 shrink-0 cursor-pointer rounded border border-borde bg-transparent" value={c.color} aria-label={`Color de la capa ${i + 1}`} onChange={(ev) => cambiar(i, { color: ev.target.value })} />
+              <input className="campo min-w-0 flex-1" maxLength={24} value={c.nombre} aria-label={`Nombre de la capa ${i + 1}`} placeholder={["Ej.: Pan", "Ej.: Queso", "Ej.: Carne", "Ej.: Lechuga", "Ej.: Pan de abajo"][i]} onChange={(ev) => cambiar(i, { nombre: ev.target.value })} />
+              {e.capas.length > 2 && <button type="button" className="boton text-xs" aria-label={`Quitar la capa ${i + 1}`} onClick={() => poner({ capas: e.capas.filter((_, j) => j !== i) })}>Quitar</button>}
+            </li>
+          ))}
+        </ol>
+        {e.capas.length < MAX_CAPAS_3D && <button type="button" className="boton text-xs" onClick={() => poner({ capas: [...e.capas, { nombre: "", color: COLORES_CAPAS_3D[e.capas.length]! }] })}>Agregar una capa</button>}
+        <p className="text-xs text-tenue">Es un esquema para explicar, no una imagen del producto real.</p>
+      </div>
+      <Opciones valor={e.corte} opciones={CORTES_3D} cambiar={(v) => poner({ corte: v })} columnas={2} />
+      {e.corte === "objeto" && <ElegirObjeto e={e} poner={poner} />}
     </div>
   );
 }
 
 /** El asistente completo: plantilla → ajustes → formato y calidad → crear. */
+/** Formas que se ven al llegar; el resto, con «Ver más formas». */
+const GALERIA_3D = 6;
+
 export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCrear?: () => void }) {
   const [e, setE] = useState<Estado3d>(() => inicial(destino));
+  const [todas, setTodas] = useState(false);
+  // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
+  const { perfil } = usePerfil();
+  const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
+  if (perfil && !aplicadoPerfil) {
+    setAplicadoPerfil(true);
+    const v = valoresPara(perfil, "escenas-3d");
+    setE((x) => ({ ...x, texto: x.texto || (v.texto === "Mi negocio" ? "" : v.texto), ...(perfil.colores ? { paleta: null, colores: { ...x.colores, principal: v.color } } : {}) }));
+  }
   const [archivoSubido, setArchivo] = useState<File | null>(null);
   const [vista, setVista] = useState<string | null>(null);
   const [fondoSubido, setFondo] = useState<File | null>(null);
@@ -386,6 +471,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
   const guarde = useGuardeAntes();
   const { datos } = useEscenas3d(30_000);
   const info = e.plantilla ? INFO_PLANTILLAS[e.plantilla] : null;
+  const ambiente = info && CON_AMBIENTE_3D.includes(info.id) ? e.ambiente : "ninguno";
   const poner = (x: Partial<Estado3d>) => setE((v) => ({ ...v, ...x }));
 
   function elegirArchivo(f: File | null) {
@@ -416,6 +502,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     if (info.obligatorios.includes("texto") && !e.texto.trim()) return "Escribe el texto.";
     if (info.obligatorios.includes("imagen") && !archivoSubido) return "Sube la foto de tu producto.";
     if (info.obligatorios.includes("logo") && !archivoSubido) return "Sube tu logo.";
+    if (info.obligatorios.includes("pantalla") && !archivoSubido) return "Sube la captura o el video que se verá en la pantalla.";
     if (info.obligatorios.includes("datos")) {
       if (filaMala >= 0) return `En la fila ${filaMala + 1}, el número no se entiende (escribe sólo cifras, como 1200 o 3.5).`;
       if (!cifras.length) return "Escribe al menos un número.";
@@ -424,10 +511,11 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     if (e.fondo_salida === "foto" && e.modoFoto === "subir" && !fondoSubido) return "Sube la foto de fondo (o elige otro fondo).";
     if (e.fondo_salida === "foto" && e.modoFoto === "lugar" && !e.foto_lugar) return "Elige la foto del lugar (o elige otro fondo).";
     if (e.fondo_salida === "lugar" && !e.lugar) return "Elige el lugar (o elige otro fondo).";
+    if (info.obligatorios.includes("capas") && e.capas.filter((c) => c.nombre.trim()).length < 2) return "Escribe al menos dos capas.";
     if (e.plantilla === "personaje" && e.modoVoz === "escribir" && !e.dialogo.trim()) return "Escribe lo que dice el personaje.";
     if (e.plantilla === "personaje" && e.modoVoz === "subir" && !vozSubida) return "Sube tu grabación.";
     return null;
-  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.modoFoto, e.foto_lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, cifras, filaMala]);
+  }, [info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.modoFoto, e.foto_lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, e.capas, cifras, filaMala]);
 
   async function crear() {
     if (!e.plantilla) return;
@@ -444,11 +532,13 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
         salida: e.plantilla === "personaje" ? "video" : e.salida,
         lugar: e.fondo_salida === "lugar" ? e.lugar : null,
         foto_lugar: e.fondo_salida === "foto" && modoFoto === "lugar" ? e.foto_lugar : null,
+        puntos: e.plantilla === "personaje" ? e.puntos.map((x) => x.trim()).filter(Boolean) : [],
+        capas: e.plantilla === "capas" ? e.capas.filter((c) => c.nombre.trim()) : [],
         superficie: info!.campos.includes("superficie") ? e.superficie : "color",
         adornos: info!.campos.includes("adornos") ? e.adornos : "ninguno",
       }));
       if (conVozSubida) fd.set("voz", vozSubida);
-      if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo"))) fd.set("archivo", archivoSubido);
+      if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo") || info!.campos.includes("pantalla"))) fd.set("archivo", archivoSubido);
       if (fondoSubido && e.fondo_salida === "foto" && modoFoto === "subir") fd.set("fondo", fondoSubido);
       if (destino) {
         fd.set("proyecto", destino.proyecto);
@@ -476,12 +566,13 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
     );
   }
 
-  const aceptaArchivo = e.plantilla === "logo" ? ".svg,.png" : ".png,.jpg,.jpeg,.webp";
+  const aceptaArchivo = e.plantilla === "logo" ? ".svg,.png" : e.plantilla === "pantalla" ? ".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov" : ".png,.jpg,.jpeg,.webp";
+  const subidoEsVideo = !!archivoSubido && /\.(mp4|webm|mov)$/i.test(archivoSubido.name);
   return (
     <div className="space-y-6">
       <Paso n={1} titulo="¿Cómo empieza?">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PLANTILLAS_3D.map((id) => {
+          {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
             const p = INFO_PLANTILLAS[id];
             const sel = e.plantilla === id;
             return (
@@ -496,6 +587,9 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
             );
           })}
         </div>
+        {!todas && PLANTILLAS_3D.length > GALERIA_3D && (
+          <button type="button" className="boton" onClick={() => setTodas(true)}>Ver más formas ({PLANTILLAS_3D.length - GALERIA_3D})</button>
+        )}
         <Describir conIa={!!datos?.describirConIa} aplicar={(s) => {
           const { explicacion, ...resto } = s;
           poner(resto);
@@ -506,26 +600,37 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
 
       {info && (
         <Paso n={2} titulo="Ajústala">
-          {(info.campos.includes("imagen") || info.campos.includes("logo")) && (
+          {(info.campos.includes("imagen") || info.campos.includes("logo") || info.campos.includes("pantalla")) && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                {vista && (
+                {vista && subidoEsVideo && <video src={vista} aria-label="Tu video" className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" muted autoPlay loop playsInline />}
+                {vista && !subidoEsVideo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={vista} alt="Tu imagen" className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" />
                 )}
                 <label className="boton cursor-pointer">
-                  {archivoSubido ? "Cambiar" : info.campos.includes("logo") ? "Subir tu logo" : e.plantilla === "producto" ? "Subir la foto de tu producto" : "Subir una foto (opcional)"}
+                  {archivoSubido ? "Cambiar" : info.campos.includes("logo") ? "Subir tu logo" : info.campos.includes("pantalla") ? "Subir tu captura o video" : e.plantilla === "producto" ? "Subir la foto de tu producto" : "Subir una foto (opcional)"}
                   <input type="file" className="sr-only" accept={aceptaArchivo} onChange={(ev) => elegirArchivo(ev.target.files?.[0] ?? null)} />
                 </label>
-                {archivoSubido && !info.obligatorios.includes("imagen") && !info.obligatorios.includes("logo") && <button type="button" className="boton" onClick={() => elegirArchivo(null)}>Quitar</button>}
+                {archivoSubido && !info.obligatorios.includes("imagen") && !info.obligatorios.includes("logo") && !info.obligatorios.includes("pantalla") && <button type="button" className="boton" onClick={() => elegirArchivo(null)}>Quitar</button>}
               </div>
               <p className="text-xs text-tenue">
-                {info.campos.includes("logo")
+                {info.campos.includes("pantalla")
+                  ? "Una captura o la grabación de tu app o página (por ejemplo, la de «Desde una página web»). El video se repite y va sin sonido."
+                  : info.campos.includes("logo")
                   ? "Con un logo SVG queda en 3D de verdad, con relieve y sus colores. Un PNG queda como una lámina."
                   : "Mejor una foto del producto solo, con fondo transparente (PNG) o liso."}
               </p>
             </div>
           )}
+          {info.campos.includes("porcentaje") && (
+            <label className="block space-y-1">
+              <span className="text-sm">¿Qué porcentaje? <strong>{e.porcentaje}%</strong></span>
+              <input type="range" className="w-full" min={0} max={100} step={1} value={e.porcentaje} onChange={(ev) => poner({ porcentaje: Number(ev.target.value) })} />
+              <span className="block text-xs text-tenue">Caen exactamente {e.porcentaje} bolitas.</span>
+            </label>
+          )}
+          {info.campos.includes("aparato") && (<div className="space-y-1"><p className="text-sm">¿En qué aparato?</p><Opciones valor={e.aparato} opciones={APARATOS_3D} cambiar={(v) => poner({ aparato: v })} /></div>)}
           {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}
           {usaTexto(e, info.campos) && (
             <label className="block space-y-1">
@@ -535,9 +640,11 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
             </label>
           )}
           {info.campos.includes("personaje") && <EditarPersonaje e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />}
+          {info.campos.includes("capas") && <EditarCapas e={e} poner={poner} />}
           {info.campos.includes("datos") && (
             <div className="space-y-3">
               <div className="space-y-1"><p className="text-sm">¿Qué tipo de gráfico?</p><Opciones valor={e.tipo_datos} opciones={TIPOS_DATOS_3D} cambiar={(v) => poner({ tipo_datos: v })} /></div>
+              {e.tipo_datos === "pilas" && (<div className="space-y-1"><p className="text-sm">¿Pilas de qué?</p><Opciones valor={e.pila} opciones={PILAS_3D} cambiar={(v) => poner({ pila: v })} columnas={2} /></div>)}
               <div className="space-y-2">
                 <p className="text-sm">{e.tipo_datos === "numero" ? "Tu número (y qué es)" : "Tus datos"}</p>
                 <ul className="space-y-2">
@@ -547,7 +654,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
                       <input className="campo min-w-0 flex-1" maxLength={18} value={d.etiqueta} aria-label={`Nombre ${i + 1}`}
                         placeholder={e.tipo_datos === "numero" ? "Ej.: clientes felices" : ["Ej.: Enero", "Ej.: Febrero", "Ej.: Marzo"][i] ?? "Nombre"}
                         onChange={(ev) => poner({ datos: e.datos.map((x, j) => (j === i ? { ...x, etiqueta: ev.target.value } : x)) })} />
-                      <input className={`campo w-24 shrink-0 sm:w-28 ${filaMala === i ? "border-red-400" : ""}`} inputMode="decimal" maxLength={16} value={d.valor} aria-label={`Número ${i + 1}`}
+                      <input className={`campo w-24! shrink-0 sm:w-28! ${filaMala === i ? "border-red-400" : ""}`} inputMode="decimal" maxLength={16} value={d.valor} aria-label={`Número ${i + 1}`}
                         placeholder={e.tipo_datos === "numero" ? "87" : ["120", "340", "510"][i] ?? "0"}
                         onChange={(ev) => poner({ datos: e.datos.map((x, j) => (j === i ? { ...x, valor: ev.target.value } : x)) })} />
                       {e.tipo_datos !== "numero" && e.datos.length > 1 && (
@@ -571,6 +678,12 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
                   <input className="campo w-32 text-xs" maxLength={12} value={UNIDADES.some((u) => u.id === e.unidad) ? "" : e.unidad} onChange={(ev) => poner({ unidad: ev.target.value })} placeholder="Otra (ej.: litros)" aria-label="Otra unidad" />
                 </div>
               </div>
+            </div>
+          )}
+          {CON_AMBIENTE_3D.includes(info.id) && (
+            <div className="space-y-1">
+              <p className="text-sm">Ambiente</p>
+              <Opciones valor={e.ambiente} opciones={AMBIENTES_3D} cambiar={(v) => poner({ ambiente: v })} />
             </div>
           )}
           {info.campos.includes("movimiento") && (<div className="space-y-1"><p className="text-sm">¿Cómo se mueve?</p><Opciones valor={e.movimiento} opciones={MOVIMIENTOS_3D} cambiar={(v) => poner({ movimiento: v })} /></div>)}
@@ -669,16 +782,21 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
               <input type="range" className="w-full max-w-sm" min={DURACION_3D.min} max={DURACION_3D.max} step={1} value={e.duracion} onChange={(ev) => poner({ duracion: Number(ev.target.value) })} />
             </label>
           )}
+          <div className="space-y-1">
+            <p className="text-sm">Aspecto</p>
+            <Muestras valor={e.acabado} ancho="lg:grid-cols-5" cambiar={(v) => poner({ acabado: v })} opciones={ACABADOS_3D.map((a) => ({ ...a, miniatura: `/api/escenas-3d/previa/aspecto-${a.id}` }))} />
+          </div>
           <Opciones valor={e.calidad} cambiar={(v) => poner({ calidad: v })} opciones={CALIDADES_3D.map((c) => ({
             ...c,
-            texto: `${c.texto} Unos ${e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1) : minutosEstimados(c.id, e.duracion, true, e.salida)} min.`,
+            texto: `${c.texto} Unos ${e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1, true, "video", ambiente) : minutosEstimados(c.id, e.duracion, true, e.salida, ambiente)} min.`,
           }))} />
         </Paso>
       )}
 
       {info && (
         <div className="space-y-2">
-          <AvisoTarjeta g={guarde}>Blender usa la tarjeta de video. Si está ocupada, espera su turno sola.</AvisoTarjeta>
+          <AvisoTarjeta g={guarde}>Hacer la escena usa la tarjeta de video. Si está ocupada, espera su turno sola.</AvisoTarjeta>
+          <SelectorModelo tarea="escenas" />
           <button type="button" className="boton boton-primario" disabled={!!falta || enviando || !guarde.guardado}
             aria-describedby={falta || !guarde.guardado ? guarde.idFalta : undefined} onClick={() => void crear()}>
             {enviando ? "Enviando…" : destino ? `Crear y poner en la escena ${destino.numero}` : e.salida === "imagen" ? "Crear mi imagen 3D" : "Crear mi escena 3D"}
@@ -790,7 +908,7 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
 
 function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
   const visibles = corridas.filter((c) => !ocupadas.has(c.id));
-  if (!visibles.length) return <p className="text-sm text-tenue">Todavía no hiciste ninguna. Cuando crees una, aparece aquí.</p>;
+  if (!visibles.length) return <p className="text-sm text-tenue">Todavía no hiciste ninguna. Los videos de arriba son un ejemplo de cada forma: cuando crees la tuya, aparece aquí.</p>;
   async function borrar(id: string) {
     if (!confirm("¿Borrar esta escena 3D? Los videos donde ya la usaste la conservan.")) return;
     await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" }).catch((e: Error) => alert(e.message));
@@ -822,7 +940,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
             {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? "Descargar con fondo" : "Descargar"}</a>}
             {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>Descargar sin fondo</a>}
             <button type="button" className="boton text-xs" onClick={() => void borrar(c.id)}>Borrar</button>
-            {c.estado === "hecha" && <EditarEnBlender corrida={c.id} compacto />}
+            {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
           </div>
         </li>
       ))}
@@ -888,7 +1006,7 @@ export function PaginaEscenas3d() {
           <TusEscenas corridas={datos.corridas} ocupadas={ocupadas} recargar={() => void recargar()} />
         </div>
       )}
-      <DePago />
+      <SoloAvanzado><DePago /></SoloAvanzado>
     </section>
   );
 }

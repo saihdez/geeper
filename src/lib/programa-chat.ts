@@ -1,0 +1,113 @@
+/**
+ * «Abrir X con asistente»: abre el programa de escritorio de una app Craft con su canal de control y, por cada
+ * pedido, corre Claude Code (la suscripción de la persona) con sólo las herramientas MCP de esa app abierta.
+ * No tiene acceso a la computadora: ni terminal ni archivos fuera de la carpeta de programas.
+ */
+import { type ChildProcess, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { APPS_CRAFT, type AppCraft } from "./craft-web";
+import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "./craft-escritorio";
+import { argsApp, argsChat, argsMcp, type Control, controlDe } from "./programa-chat-texto";
+import { correr } from "./proceso";
+import { dirDatos, ESTUDIO } from "./rutas";
+
+/** Las apps que se pueden abrir con asistente (Craft Anything es un taller con su propia IA). */
+export const appConChat = (app: string): AppCraft | null => (app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app) ?? null));
+
+/** La carpeta donde el asistente puede leer y guardar. */
+export const carpetaProgramas = () => path.join(dirDatos(), "programas");
+
+/** El Claude Code de la persona; una app abierta desde el menú no hereda el PATH de su terminal. */
+export function rutaClaude(env = process.env, home = os.homedir()): string | null {
+  const nvm = path.join(home, ".nvm", "versions", "node");
+  const candidatos = [
+    env.GEEPER_CLAUDE,
+    path.join(home, ".local", "bin", "claude"),
+    ...(existsSync(nvm) ? readdirSync(nvm).sort().reverse().map((v) => path.join(nvm, v, "bin", "claude")) : []),
+    ...(env.PATH ?? "").split(path.delimiter).map((d) => path.join(d, "claude")),
+  ];
+  return candidatos.find((c): c is string => !!c && existsSync(c)) ?? null;
+}
+
+interface Abierto {
+  proceso: ChildProcess;
+  puerto: number;
+  control: Control;
+  config: string;
+  error: string;
+}
+const g = globalThis as unknown as { __programasAbiertos?: Map<string, Abierto> };
+const abiertos = (g.__programasAbiertos ??= new Map<string, Abierto>());
+
+export const estaAbierto = (app: string) => abiertos.get(app)?.proceso.exitCode === null;
+
+const puertoLibre = () =>
+  new Promise<number>((ok, mal) => {
+    const s = net.createServer().on("error", mal);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as net.AddressInfo;
+      s.close(() => ok(port));
+    });
+  });
+
+/** Cómo se controla: lo dice `mcp --help`; algunos (GridCraft) sólo lo dicen en la ayuda general. */
+async function controlDeApp(app: string): Promise<Control | null> {
+  for (const args of [["mcp", "--help"], ["--help"]]) {
+    const r = await correr(cliEscritorio(app), args, { permitirFallo: true, timeout: 20_000 });
+    const c = controlDe(`${r.stdout}\n${r.stderr}`);
+    if (c) return c;
+  }
+  return null;
+}
+
+/** Abre la app con control (o deja la que ya está abierta). */
+export async function abrirConControl(a: AppCraft): Promise<void> {
+  if (!ESCRITORIO_CRAFT || !(await versionEscritorio(a.app))) throw new Error(`${a.nombre} todavía no está instalada.`);
+  if (estaAbierto(a.app)) return;
+  const control = await controlDeApp(a.app);
+  if (!control) throw new Error(`${a.nombre} todavía no admite el asistente.`);
+  const carpeta = carpetaProgramas();
+  const privado = path.join(ESTUDIO, "asistente-programas", a.app);
+  mkdirSync(carpeta, { recursive: true });
+  mkdirSync(privado, { recursive: true, mode: 0o700 });
+  const clave = path.join(privado, "clave");
+  writeFileSync(clave, randomBytes(32).toString("hex"), { mode: 0o600 });
+  const puerto = await puertoLibre();
+  const config = path.join(privado, "mcp.json");
+  writeFileSync(config, JSON.stringify({ mcpServers: { programa: { command: cliEscritorio(a.app), args: argsMcp(control, puerto, { clave, carpeta }) } } }), { mode: 0o600 });
+  const proceso = spawn(programa(a.app), argsApp(control, puerto, { clave, carpeta }), { cwd: carpeta, detached: true, stdio: ["ignore", "ignore", "pipe"], windowsHide: false });
+  const abierto: Abierto = { proceso, puerto, control, config, error: "" };
+  abiertos.set(a.app, abierto);
+  proceso.on("error", (e) => (abierto.error = e.message));
+  proceso.stderr?.on("data", (d: Buffer) => (abierto.error = (abierto.error + d.toString("utf8")).slice(-2000)));
+  proceso.unref();
+  // Si le falta una librería del sistema se cierra enseguida: mejor decirlo que dejar el chat sin programa.
+  await new Promise((r) => setTimeout(r, 3000));
+  if (proceso.exitCode !== null) {
+    abiertos.delete(a.app);
+    const libreria = /Library (\S+) could not be loaded|(\S+\.so[.\d]*): cannot open/.exec(abierto.error);
+    throw new Error(libreria ? `${a.nombre} no pudo abrir: a esta computadora le falta ${libreria[1] ?? libreria[2]}.` : `${a.nombre} se cerró al abrir.`);
+  }
+}
+
+/** Corre un pedido en Claude Code; devuelve el proceso (su salida es stream-json). */
+export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): ChildProcess {
+  const abierto = abiertos.get(a.app);
+  if (!abierto || abierto.proceso.exitCode !== null) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
+  const claude = rutaClaude();
+  if (!claude) throw new Error("No encontré Claude Code en esta computadora. Instálalo e inicia sesión para usar el asistente.");
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
+  for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
+  env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
+  return spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo }), {
+    cwd: path.dirname(abierto.config),
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  });
+}

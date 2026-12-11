@@ -3,9 +3,14 @@
  * Asistente de clips para alguien que no sabe nada de video: 1) elige tu video, 2) elige un momento
  * (con vista previa), 3) ajusta y crea. El paso vive en la URL (?fuente=…&momento=…).
  */
+import { Icono } from "./iconos-secciones";
+import { guardarPermiso, leerPermiso } from "@/lib/permiso-canal";
+import { SelectorModelo } from "@/components/selector-modelo";
+import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo } from "./comun";
+import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo, LineaFalta } from "./comun";
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
 import { etapaSimple, explicarError, ERROR_GENERICO } from "@/lib/textos";
@@ -109,6 +114,13 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const [modo, setModo] = useState<"enlace" | "archivo">("enlace");
   const [url, setUrl] = useState("");
   const [idioma, setIdioma] = useState("es");
+  // El idioma de «Tu negocio» es el de partida; si la persona lo cambia, no se vuelve a pisar.
+  const { perfil } = usePerfil();
+  const [idiomaDelPerfil, setIdiomaDelPerfil] = useState(false);
+  if (perfil && !idiomaDelPerfil) {
+    setIdiomaDelPerfil(true);
+    setIdioma(valoresPara(perfil, "clips").idioma);
+  }
   const [min, setMin] = useState(15);
   const [max, setMax] = useState(40);
   const [subida, setSubida] = useState<number | null>(null);
@@ -193,27 +205,13 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end gap-4">
-          <div>
-            <label className="etiqueta" htmlFor="idioma">¿En qué idioma hablan en el video?</label>
-            <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
-              <option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option>
-            </select>
-          </div>
-          <details className="text-sm">
-            <summary className="cursor-pointer text-tenue">Más opciones</summary>
-            <div className="mt-2 flex gap-3">
-              <div><label className="etiqueta" htmlFor="min">Clip más corto (s)</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
-              <div><label className="etiqueta" htmlFor="max">Clip más largo (s)</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
-            </div>
-          </details>
-        </div>
         {modo === "enlace" ? (
           <form onSubmit={buscarEnlace} className="space-y-2">
             <label className="etiqueta" htmlFor="url">Enlace del video (YouTube, Twitch, Kick…)</label>
             <input id="url" className="campo" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" required />
             <p className="text-xs text-tenue">Tiene que ser un video ya publicado. Si es un directo, espera a que termine y usa la grabación.</p>
-            <button className="boton boton-primario" disabled={!url.trim() || ocupado}>Buscar los mejores momentos</button>
+            <button className="boton boton-primario" disabled={!url.trim() || ocupado} aria-describedby={url.trim() ? undefined : "clips-falta"}>Buscar los mejores momentos</button>
+            <LineaFalta id="clips-falta" faltan={url.trim() ? [] : ["el enlace del video"]} />
           </form>
         ) : (
           <div
@@ -231,6 +229,19 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
         {subida !== null && (
           <div className="space-y-1 text-sm"><p>Subiendo el video… {Math.round(subida * 100)} %</p><Barra valor={subida} /></div>
         )}
+        <details className="rounded-lg border border-borde p-3 text-sm">
+          <summary className="cursor-pointer text-tenue">Ajustes (ya vienen listos)</summary>
+          <div className="mt-3 flex flex-wrap items-end gap-4">
+            <div>
+              <label className="etiqueta" htmlFor="idioma">¿En qué idioma hablan en el video?</label>
+              <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
+                <option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option>
+              </select>
+            </div>
+            <div><label className="etiqueta" htmlFor="min">Clip más corto (s)</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
+            <div><label className="etiqueta" htmlFor="max">Clip más largo (s)</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
+          </div>
+        </details>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {fallo && <FalloAnalisis t={fallo} reintentar={() => void reintentar(fallo)} ocupado={ocupado} />}
       </section>
@@ -238,8 +249,8 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
       {enCurso.map((t) => <TarjetaAnalisis key={t.id} t={t} fuentes={datos.fuentes} mio={t.id === esperando} />)}
 
       {conMomentos.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-medium">Videos que ya analizaste</h2>
+        <details className="space-y-3">
+          <summary className="cursor-pointer font-medium">Ver anteriores ({conMomentos.length})</summary>
           <ul className="grid gap-3 sm:grid-cols-2">
             {conMomentos.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
@@ -249,7 +260,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
                     {poster
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={archivo(poster)} alt="" className="h-16 w-28 shrink-0 rounded object-cover" />
-                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-[#0f131a] text-2xl" aria-hidden>🎬</span>}
+                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-[#0f131a] text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{f.info.titulo}</span>
                       <span className="block text-xs text-tenue">{f.info.canal ?? "Video tuyo"} · {f.candidatos!.length === 1 ? "1 momento" : `${f.candidatos!.length} momentos`}</span>
@@ -259,7 +270,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
               );
             })}
           </ul>
-        </section>
+        </details>
       )}
 
       <Radar alElegir={(u) => { setModo("enlace"); setUrl(u); void buscarEnlace(undefined, u); }} />
@@ -281,7 +292,7 @@ export function FalloAnalisis({ t, reintentar, ocupado = false }: { t: Pick<Trab
       <button type="button" className="boton mt-2" disabled={ocupado} onClick={reintentar}>Volver a intentar</button>
       {detalle && (
         <details className="mt-2 text-xs">
-          <summary className="cursor-pointer text-tenue">Ver detalle técnico</summary>
+          <summary className="cursor-pointer text-tenue">Ver más detalles</summary>
           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all">{detalle}</pre>
         </details>
       )}
@@ -501,6 +512,7 @@ const PERMISOS = [
 ] as const;
 
 function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }) {
+  const { perfil } = usePerfil();
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
   const v = c.vista;
@@ -515,9 +527,11 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
   const [ideas, setIdeas] = useState<{ ganchos: string[]; titulo: string | null } | null>(null);
   const [pensando, setPensando] = useState(false);
   const [errorIdeas, setErrorIdeas] = useState<string | null>(null);
-  const [tienePermiso, setTienePermiso] = useState(f.info.plataforma === "archivo");
-  const [tipoPermiso, setTipoPermiso] = useState<string>(f.info.plataforma === "archivo" ? "propio" : "campania");
-  const [detallePermiso, setDetallePermiso] = useState("");
+  // Quien ya dijo que tiene permiso de un canal no lo repite en cada clip de ese canal.
+  const [recordado] = useState(() => leerPermiso(f.info.canal));
+  const [tienePermiso, setTienePermiso] = useState(!!recordado || f.info.plataforma === "archivo");
+  const [tipoPermiso, setTipoPermiso] = useState<string>(recordado?.tipo ?? (f.info.plataforma === "archivo" ? "propio" : "campania"));
+  const [detallePermiso, setDetallePermiso] = useState(recordado?.detalle ?? "");
   const [glosario, setGlosario] = useState("");
   const [mejorarVoz, setMejorarVoz] = useState(true);
   const [prueba, setPrueba] = useState<{ antes: string; despues: string; clave: string } | null>(null);
@@ -572,8 +586,9 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
     try {
       const r = await postJson<{ proyecto: { id: string } }>("/api/clips", {
         fuenteId: f.id, inicio: Math.round(inicio * 10) / 10, fin: Math.round(fin * 10) / 10, encuadre: estilo, formato,
-        idioma: f.idioma ?? "es", plantilla: "gta-vi-shorts", gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
+        idioma: f.idioma ?? "es", plantilla: perfil ? valoresPara(perfil, "clips").estilo : ESTILO_INICIAL, gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
       });
+      guardarPermiso(f.info.canal, tienePermiso ? { tipo: tipoPermiso, detalle: detallePermiso.trim() } : null);
       router.push(`/proyectos/${r.proyecto.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -664,8 +679,9 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
         <p className="text-sm text-tenue">Una frase corta que sale en los primeros 2 segundos para que la gente no pase de largo.</p>
         <div className="flex flex-wrap gap-2">
           <input aria-label="Gancho" className="campo grow" value={gancho} maxLength={160} onChange={(e) => setGancho(e.target.value)} placeholder="Ej.: Nadie vio venir lo que pasó aquí" />
+          <SelectorModelo tarea="ganchos" />
           <button type="button" className="boton" disabled={pensando || !c.texto} onClick={() => void sugerir()} title={!c.texto ? "Este momento no tiene palabras" : undefined}>
-            {pensando ? "Pensando…" : "✨ Sugerirme ideas"}
+            {pensando ? "Pensando…" : "Sugerirme ideas"}
           </button>
           {pensando && <span className="self-center text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
         </div>
@@ -690,26 +706,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
       </section>
 
       <section className="tarjeta space-y-3 p-4">
-        <h3 className="font-medium">4. ¿Se dicen nombres difíciles? <span className="font-normal text-tenue">(opcional)</span></h3>
-        <p className="text-sm text-tenue">
-          Nombres de personas, juegos o lugares que se oyen en el clip, para que los subtítulos los escriban bien. Sepáralos con
-          comas. Si no hay, déjalo vacío: escribir palabras de más puede cambiar otras.
-        </p>
-        <input aria-label="Nombres difíciles" className="campo w-full" value={glosario} maxLength={400}
-          onChange={(e) => setGlosario(e.target.value)} placeholder="Ej.: Lucia, Vice City, GTA VI" />
-        {sugeridos.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-xs text-tenue">Del video:</span>
-            {sugeridos.map((t) => (
-              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 hover:border-cyan-700"
-                onClick={() => setGlosario(sumarAlGlosario(glosario, t))} aria-label={`Agregar ${t}`}>+ {t}</button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="tarjeta space-y-3 p-4">
-        <h3 className="font-medium">5. ¿Tienes permiso para usar este video?</h3>
+        <h3 className="font-medium">4. Revisar antes de crear</h3>
+        <p className="text-sm">¿Tienes permiso para usar este video?</p>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={tienePermiso} onChange={(e) => setTienePermiso(e.target.checked)} />
           Sí, tengo permiso
@@ -731,6 +729,27 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
             Puedes crear el clip para practicar, pero no lo publiques sin permiso: las redes lo pueden bajar y te pueden quitar la cuenta. Muchos creadores tienen campañas que pagan por clips.
           </Aviso>
         )}
+
+      <details className="border-t border-borde pt-3">
+        <summary className="cursor-pointer font-medium">¿Se dicen nombres difíciles? <span className="font-normal text-tenue">(opcional)</span></summary>
+        <div className="mt-3 space-y-3">
+        <p className="text-sm text-tenue">
+          Nombres de personas, juegos o lugares que se oyen en el clip, para que los subtítulos los escriban bien. Sepáralos con
+          comas. Si no hay, déjalo vacío: escribir palabras de más puede cambiar otras.
+        </p>
+        <input aria-label="Nombres difíciles" className="campo w-full" value={glosario} maxLength={400}
+          onChange={(e) => setGlosario(e.target.value)} placeholder="Ej.: Lucia, Vice City, GTA VI" />
+        {sugeridos.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-xs text-tenue">Del video:</span>
+            {sugeridos.map((t) => (
+              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 hover:border-cyan-700"
+                onClick={() => setGlosario(sumarAlGlosario(glosario, t))} aria-label={`Agregar ${t}`}>+ {t}</button>
+            ))}
+          </div>
+        )}
+        </div>
+      </details>
       </section>
 
       <details className="text-sm">
@@ -750,7 +769,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="boton boton-primario px-5 py-2 text-base" disabled={enviando || dur < 3}>{enviando ? "Creando…" : "Crear mi clip"}</button>
+        <button className="boton boton-primario px-5 py-2 text-base" disabled={enviando || dur < 3} aria-describedby={dur < 3 ? "clip-falta" : undefined}>{enviando ? "Creando…" : "Crear mi clip"}</button>
+        <LineaFalta id="clip-falta" faltan={dur < 3 ? ["un clip de al menos 3 segundos"] : []} />
         <span className="text-xs text-tenue">Tarda 1 o 2 minutos. Después lo puedes corregir: subtítulos, cortar palabras, quitar partes.</span>
       </div>
     </form>

@@ -1,0 +1,42 @@
+/**
+ * Qué se genera con IA en Geeper y con qué modelo. Sin dependencias: lo usan la pantalla y el servidor.
+ * `texto`: se puede elegir entre la IA local y Nemotron. `claude`: el asistente de programas.
+ * `fijo`: sólo hay un modelo instalado para eso; el selector lo muestra.
+ */
+export const TAREAS_IA = {
+  guion: { tipo: "texto", nube: true },
+  "imagen-video": { tipo: "fijo", nombre: "Z-Image Turbo" },
+  ganchos: { tipo: "texto", nube: true },
+  "segunda-mirada": { tipo: "texto", nube: true },
+  "ideas-tema": { tipo: "texto", nube: true },
+  titulos: { tipo: "texto", nube: true },
+  publicacion: { tipo: "texto", nube: true },
+  traducir: { tipo: "texto", nube: false },
+  asistente: { tipo: "texto", nube: true },
+  // Lleva nombres de personas: nunca sale de la PC (DECISIONES §38).
+  invitacion: { tipo: "texto", nube: false },
+  programas: { tipo: "texto", nube: true },
+  anuncios: { tipo: "texto", nube: true },
+  lanzamiento: { tipo: "texto", nube: true },
+  // Sólo llama.cpp (descripción a escena y director 3D).
+  escenas: { tipo: "texto", nube: false, soloGguf: true },
+  "programa-chat": { tipo: "claude", nube: true },
+  "imagen-escena": { tipo: "fijo", nombre: "Z-Image Turbo (nueva) · Qwen Image Edit (retocar)" },
+  retrato: { tipo: "fijo", nombre: "Z-Image Turbo (desde texto) · Qwen Image Edit (desde foto)" },
+  "invitacion-foto": { tipo: "fijo", nombre: "Z-Image Turbo" },
+  "invitacion-qr": { tipo: "fijo", nombre: "DreamShaper 8 + QR Code Monster" },
+  presentador: { tipo: "fijo", nombre: "InfiniteTalk" },
+  musica: { tipo: "fijo", nombre: "ACE-Step 1.5 Turbo" },
+  efectos: { tipo: "fijo", nombre: "MOSS-SoundEffect 2.0" },
+  persona: { tipo: "fijo", nombre: "Wan 2.2 Animate" },
+  camara: { tipo: "fijo", nombre: "ReCamMaster" },
+  "voz-disenada": { tipo: "fijo", nombre: "VoxCPM2" },
+} as const;
+export type TareaIa = keyof typeof TAREAS_IA;
+
+export const esTareaIa = (t: string): t is TareaIa => Object.hasOwn(TAREAS_IA, t);
+
+export interface OpcionModelo {
+  id: string;
+  nombre: string;
+}

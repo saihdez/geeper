@@ -4,6 +4,7 @@
  * la IA (Nemotron, o la de esta computadora) prepara la orden, Geeper te dice qué va a hacer y sólo lo hace cuando pulsas
  * «Hacerlo» (lib/programas-texto.ts).
  */
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useMemo, useState } from "react";
 import {
   DE_GEEPER, GRUPOS_PROGRAMAS, coincidePrograma, grupoPrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
@@ -91,7 +92,7 @@ export function Programas() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Programas</h1>
+        <h1 className="text-xl font-semibold">Conectar otros programas</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Geeper puede manejar otros programas por ti: Blender, ComfyUI, editores de video y sonido, de fotos, de documentos y
           tus conexiones. Eliges uno, le pides algo con tus palabras, Geeper te cuenta qué va a hacer y lo hace sólo cuando tú digas.
@@ -125,21 +126,21 @@ export function Programas() {
           {GRUPOS_PROGRAMAS.map((g, i) => {
             const del = propios.filter((p) => grupoPrograma(p) === g);
             return del.length ? (
-              <section key={g} aria-labelledby={`grupo-prog-${i}`}>
-                <h2 id={`grupo-prog-${i}`} className="mb-2 font-medium">{g}</h2>
+              <details key={g}>
+                <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-prog-${i}`} className="inline">{g}</h2></summary>
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{del.map(tarjeta)}</ul>
-              </section>
+              </details>
             ) : null;
           })}
 
-          <section aria-labelledby="grupo-prog-todos" className="space-y-2">
-            <h2 id="grupo-prog-todos" className="font-medium">Todos los demás ({otros.length})</h2>
+          <details className="space-y-2">
+            <summary className="cursor-pointer font-medium"><h2 id="grupo-prog-todos" className="inline">Todos los demás ({otros.length})</h2></summary>
             <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: craft, diagrama, 3d, música)"
               aria-label="Buscar un programa" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
             {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos los programas; sin búsqueda se ven sólo los que ya instalaste de esta lista.</p>}
             {otrosFiltrados.length > 0 && <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{otrosFiltrados.map(tarjeta)}</ul>}
             {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún programa coincide con «{busqueda}».</p>}
-          </section>
+          </details>
 
           <ProgramaNuevo pip={datos.pip} />
         </>
@@ -212,6 +213,7 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
           placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? EJEMPLOS_MEDIA[p.name] ?? "lo que necesites de este programa"}`} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
+        <SelectorModelo tarea="programas" />
         <button type="button" className="boton boton-primario" disabled={pensando || pedido.trim().length < 3} onClick={() => void proponer()}>
           {pensando ? "Pensando…" : "Preparar la orden"}
         </button>

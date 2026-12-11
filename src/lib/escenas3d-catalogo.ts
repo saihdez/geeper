@@ -3,10 +3,10 @@
  * hecha en py/blender/escena3d.py; aquí va lo que la persona ve y puede cambiar.
  */
 
-export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja"] as const;
+export const PLANTILLAS_3D = ["texto", "personaje", "datos", "logo", "producto", "objeto", "fondo", "caja", "capas", "pantalla", "domino", "torre", "frasco"] as const;
 export type Plantilla3d = (typeof PLANTILLAS_3D)[number];
 
-export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto";
+export type Campo3d = "texto" | "logo" | "imagen" | "estilo" | "movimiento" | "estilo_fondo" | "colores_logo" | "datos" | "personaje" | "dialogo" | "superficie" | "adornos" | "objeto" | "capas" | "pantalla" | "aparato" | "porcentaje";
 
 export interface InfoPlantilla3d {
   id: Plantilla3d;
@@ -61,7 +61,40 @@ export const INFO_PLANTILLAS: Record<Plantilla3d, InfoPlantilla3d> = {
     campos: ["texto", "imagen", "estilo"], obligatorios: [], colores: { principal: "Color de la caja", acento: "Color de la cinta y del mensaje" },
     ejemploTexto: "¡Nuevo!", etiquetaTexto: "¿Qué aparece? (o sube una foto)",
   },
+  capas: {
+    id: "capas", nombre: "Por dentro", para: "Un esquema que se abre y nombra cada capa: un pastel, un colchón, una hamburguesa, un filtro.",
+    campos: ["capas", "texto", "estilo"], obligatorios: ["capas"], colores: { principal: "Color de la parte de afuera", acento: null },
+    ejemploTexto: "Así es nuestro pastel", etiquetaTexto: "Título (opcional)",
+  },
+  pantalla: {
+    id: "pantalla", nombre: "Tu pantalla en un aparato", para: "Tu captura o tu video se ve en un teléfono, una computadora o un reloj en 3D. Para mostrar una app o una página.",
+    campos: ["pantalla", "aparato", "texto", "estilo"], obligatorios: ["pantalla"], colores: { principal: "Color del aparato", acento: "Color del título" },
+    ejemploTexto: "Pide en 1 minuto", etiquetaTexto: "Frase arriba (opcional)",
+  },
+  domino: {
+    id: "domino", nombre: "Dominó con tus palabras", para: "Fichas con tus letras caen una tras otra y al final aparece tu mensaje en grande.",
+    campos: ["texto", "estilo"], obligatorios: ["texto"], colores: { principal: "Color de las fichas", acento: "Segundo color y mensaje" },
+    ejemploTexto: "Ya abrimos", etiquetaTexto: "Tu mensaje",
+  },
+  torre: {
+    id: "torre", nombre: "La torre se cae", para: "Una bola derriba una torre de bloques y aparece tu mensaje. Para anunciar un cambio o una oferta.",
+    campos: ["texto", "estilo"], obligatorios: ["texto"], colores: { principal: "Color de los bloques", acento: "Segundo color y mensaje" },
+    ejemploTexto: "¡Precios por el suelo!", etiquetaTexto: "Tu mensaje",
+  },
+  frasco: {
+    id: "frasco", nombre: "Frasco que se llena", para: "Caen bolitas en un frasco: una por cada punto de tu porcentaje, con el número a la vista.",
+    campos: ["porcentaje", "texto", "estilo"], obligatorios: [], colores: { principal: "Color de las bolitas", acento: "Segundo color y número" },
+    ejemploTexto: "ya está vendido", etiquetaTexto: "¿Qué significa? (opcional)",
+  },
 };
+
+export const MAX_CAPAS_3D = 5;
+export const COLORES_CAPAS_3D = ["#e8b04b", "#f4e3c1", "#c8452d", "#6fae4f", "#7a4a2b"] as const;
+export const CORTES_3D = [
+  { id: "bloque", titulo: "Capas que se separan", texto: "Como un pastel abierto en el aire." },
+  { id: "objeto", titulo: "Un objeto cortado", texto: "Se parte por la mitad y deja ver las capas." },
+] as const;
+export type Corte3d = (typeof CORTES_3D)[number]["id"];
 
 export const ESTILOS_3D = [
   { id: "brillante", titulo: "Brillante", texto: "Como plástico pulido: colores vivos." },
@@ -80,6 +113,7 @@ export type Movimiento3d = (typeof MOVIMIENTOS_3D)[number]["id"];
 export const FONDOS_3D = [
   { id: "burbujas", titulo: "Burbujas", texto: "Gotas grandes que se juntan y se separan." },
   { id: "particulas", titulo: "Partículas de luz", texto: "Puntitos que suben brillando." },
+  { id: "atardecer", titulo: "Atardecer retro", texto: "Un sol a franjas y un piso de líneas que avanza." },
 ] as const;
 export type EstiloFondo3d = (typeof FONDOS_3D)[number]["id"];
 
@@ -102,16 +136,46 @@ export type Objeto3d = (typeof OBJETOS_3D)[number]["id"];
 export const PERSONAJES_3D = [
   { id: "bolita", titulo: "Bolita", texto: "Una mascota redonda y simpática, con ojos grandes." },
   { id: "robot", titulo: "Robot", texto: "Un robot con pantalla por cara y luces." },
+  { id: "mapache", titulo: "Mapache", texto: "Con traje, antifaz y cola a rayas. Bueno para explicar." },
 ] as const;
 export type Personaje3d = (typeof PERSONAJES_3D)[number]["id"];
 /** Lo que dice el personaje: hasta 600 letras (cerca de 40 segundos de voz). */
 export const MAX_DIALOGO = 600;
 export const MAX_SEGUNDOS_PERSONAJE = 60;
+export const MAX_PUNTOS_3D = 6;
+
+/** «Tu pantalla en un aparato»: en cuál se ve. */
+export const APARATOS_3D = [
+  { id: "telefono", titulo: "Teléfono", texto: "Para apps y páginas en el celular." },
+  { id: "portatil", titulo: "Computadora portátil", texto: "Para páginas y programas. Se abre al empezar." },
+  { id: "reloj", titulo: "Reloj", texto: "Para avisos y cosas cortas." },
+] as const;
+export type Aparato3d = (typeof APARATOS_3D)[number]["id"];
+
+/** De qué son las pilas del gráfico. */
+export const PILAS_3D = [
+  { id: "billetes", titulo: "Fajos de billetes", texto: "Para dinero. Son billetes inventados." },
+  { id: "monedas", titulo: "Monedas", texto: "Doradas. Para ahorros, puntos o ventas." },
+] as const;
+export type Pila3d = (typeof PILAS_3D)[number]["id"];
+/** Piezas de la pila más alta: como mucho. */
+export const MAX_PIEZAS_PILA = 24;
+
+/** Cuánto vale cada fajo o moneda: un número redondo (1, 2, 2.5 o 5) con el que la pila más alta no pasa de MAX_PIEZAS_PILA (función pura; 0 si no hay cifras mayores que cero). */
+export function valorPorPieza(valores: number[]): number {
+  const maximo = Math.max(0, ...valores);
+  if (!maximo) return 0;
+  const minimo = maximo / MAX_PIEZAS_PILA;
+  const escala = 10 ** Math.floor(Math.log10(minimo));
+  const paso = [1, 2, 2.5, 5, 10].find((p) => p * escala >= minimo * (1 - 1e-9))!;
+  return Number((paso * escala).toPrecision(3));
+}
 
 export const TIPOS_DATOS_3D = [
   { id: "barras", titulo: "Barras", texto: "Para comparar cosas (meses, productos, países)." },
   { id: "numero", titulo: "Un número grande", texto: "Un dato que impacta. Con «%» se llena un aro." },
   { id: "pastel", titulo: "Anillo por partes", texto: "Cómo se reparte un todo (porcentajes)." },
+  { id: "pilas", titulo: "Pilas", texto: "Billetes o monedas apilados: se ve cuánto es más." },
 ] as const;
 export type TipoDatos3d = (typeof TIPOS_DATOS_3D)[number]["id"];
 export const MAX_DATOS_3D = 6;
@@ -139,6 +203,31 @@ export const COLORES_LOGO = [
   { id: "originales", titulo: "Los colores de tu logo", texto: "Sólo con un logo SVG." },
   { id: "principal", titulo: "Un solo color", texto: "Todo el logo del color que elijas." },
 ] as const;
+
+/** El aspecto de toda la escena (distinto del material): normal o como un juego de los años 90. */
+export const ACABADOS_3D = [
+  { id: "normal", titulo: "Normal", texto: "Liso y con detalle." },
+  { id: "retro", titulo: "Juego antiguo", texto: "Cuadriculado y tembloroso." },
+] as const;
+export type Acabado3d = (typeof ACABADOS_3D)[number]["id"];
+
+/** Dónde está parado el personaje. */
+export const ESCENARIOS_3D = [
+  { id: "liso", titulo: "Fondo liso", texto: "Sólo tus colores." },
+  { id: "patio", titulo: "En un patio", texto: "Con pasto, cerca y cielo." },
+] as const;
+export type Escenario3d = (typeof ESCENARIOS_3D)[number]["id"];
+
+/** La hora y el tiempo de la escena (cielo, luz, bruma o lluvia). Sólo en las plantillas de `CON_AMBIENTE_3D`. */
+export const AMBIENTES_3D = [
+  { id: "ninguno", titulo: "Estudio", texto: "Luz pareja y tus colores." },
+  { id: "atardecer", titulo: "Atardecer", texto: "Luz cálida y cielo naranja." },
+  { id: "noche", titulo: "Noche", texto: "Oscuro, con luz azul." },
+  { id: "niebla", titulo: "Niebla", texto: "Suave y misterioso." },
+  { id: "lluvia", titulo: "Lluvia", texto: "Gotas y piso mojado." },
+] as const;
+export type Ambiente3d = (typeof AMBIENTES_3D)[number]["id"];
+export const CON_AMBIENTE_3D: readonly Plantilla3d[] = ["texto", "personaje", "producto", "objeto"];
 
 export interface Colores3d {
   fondo: string;
@@ -170,12 +259,17 @@ export const FORMATOS_3D = [
   { id: "16:9", titulo: "Horizontal", texto: "YouTube" },
 ] as const;
 export type Formato3d = (typeof FORMATOS_3D)[number]["id"];
+/** Píxeles de cada formato (los mismos de escena3d.py). */
+export const FORMATOS_PX_3D: Record<Formato3d, { ancho: number; alto: number }> = {
+  "9:16": { ancho: 1080, alto: 1920 }, "1:1": { ancho: 1080, alto: 1080 }, "16:9": { ancho: 1920, alto: 1080 },
+};
 
 export const DURACION_3D = { min: 3, max: 15, porDefecto: 5 } as const;
 
 /** Minutos estimados en la tarjeta de video (función pura; sin tarjeta, unas 10 veces más). Una imagen es un solo cuadro. */
-export function minutosEstimados(calidad: Calidad3d, segundos: number, conGpu = true, salida: Salida3d = "video"): number {
+export function minutosEstimados(calidad: Calidad3d, segundos: number, conGpu = true, salida: Salida3d = "video", ambiente: Ambiente3d = "ninguno"): number {
   if (salida === "imagen") return conGpu ? 1 : 3;
   const base = CALIDADES_3D.find((c) => c.id === calidad)?.minutosPor5s ?? 3;
-  return Math.max(1, Math.round((base * segundos) / 5 * (conGpu ? 1 : 10)));
+  // La bruma son planos translúcidos uno detrás de otro: en CPU tarda ~1,6 veces lo normal.
+  return Math.max(1, Math.round((base * segundos) / 5 * (conGpu ? 1 : 10) * (ambiente === "niebla" ? 1.6 : 1)));
 }

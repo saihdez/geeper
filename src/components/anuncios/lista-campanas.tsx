@@ -61,8 +61,8 @@ export function ListaCampanas() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="boton" onClick={() => void verEjemplo()} disabled={creando}>Ver un ejemplo</button>
-          <Link href="/anuncios/plantillas" className="boton">Desde un modelo</Link>
-          <Link href="/anuncios/nueva" className="boton boton-primario px-4">+ Nueva campaña</Link>
+          <Link href="/anuncios/plantillas" className="boton boton-primario px-4">Crear campaña</Link>
+          <Link href="/anuncios/nueva" className="boton">Empezar en blanco</Link>
         </div>
       </div>
       {(error || fallo) && <Aviso tipo="error">{fallo ?? error}</Aviso>}
@@ -73,7 +73,7 @@ export function ListaCampanas() {
             <h2 className="font-semibold">Cómo funciona</h2>
             <div className="flex gap-2">
               <button className="boton" onClick={() => void verEjemplo()} disabled={creando}>Ver un ejemplo primero</button>
-              <Link href="/anuncios/nueva" className="boton boton-primario">Crear mi primera campaña</Link>
+              <Link href="/anuncios/plantillas" className="boton boton-primario">Crear mi primera campaña</Link>
             </div>
           </div>
           <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

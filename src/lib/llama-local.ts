@@ -14,6 +14,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { preguntarBasalt } from "./basalt-local";
+import { preguntarLmStudio } from "./lmstudio-local";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
@@ -39,6 +41,10 @@ export interface OpcionesLlama {
   timeout: number;
   signal?: AbortSignal;
   log?: (linea: string) => void;
+  /** Otro modelo distinto del de siempre (lo elige la persona): un GGUF, `lms:<clave>` o `basalt:qwen4`. */
+  modelo?: string;
+  /** false = respuesta en texto (conversar); por defecto se pide JSON. */
+  json?: boolean;
 }
 
 /** ¿Se puede usar llama.cpp? Se lee en cada llamada: las pruebas fijan las variables antes. */
@@ -49,9 +55,15 @@ export function llamaDisponible(): boolean {
   return existsSync(LLAMA_SERVER) && existsSync(LLAMA_MODELO);
 }
 
+/** Qwen4: el motor que más conviene es basalt, con LM Studio de respaldo. */
+export const MODELO_BASALT = "basalt:qwen4";
+const QWEN4_LMS = "qwen4-35b-a3b";
+
 /** Nombre corto del motor para registros e informes. */
-export function nombreMotorLlama(): string {
-  return `llama.cpp (${path.basename(LLAMA_MODELO, ".gguf")})`;
+export function nombreMotorLlama(modelo = LLAMA_MODELO): string {
+  if (modelo === MODELO_BASALT) return "basalt (Qwen4)";
+  if (modelo.startsWith("lms:")) return `LM Studio (${modelo.slice(4)})`;
+  return `llama.cpp (${path.basename(modelo, ".gguf")})`;
 }
 
 /**
@@ -63,16 +75,17 @@ export function argsMtp(modelo: string): string[] {
   return /qwen3\.[5-9]|mtp/i.test(path.basename(modelo)) ? ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] : [];
 }
 
-export function argsServidor(contexto: number): string[] {
+export function argsServidor(contexto: number, modelo = LLAMA_MODELO): string[] {
+  const borrador = modelo === LLAMA_MODELO ? LLAMA_BORRADOR : modelo.replace(/\.gguf$/, "-borrador.gguf");
   return [
-    "-m", LLAMA_MODELO,
+    "-m", modelo,
     "--host", "127.0.0.1", "--port", String(LLAMA_PUERTO),
     // --fit (por defecto) reparte las capas según la VRAM libre: el 26B no entra entero en 16 GB.
     "-fa", "on", "--jinja", "-c", String(contexto), "-np", "1",
     "--reasoning", "off", "--no-webui",
     // El tipo de especulación (Gemma 4: borrador que comparte la caché) lo deduce llama.cpp del GGUF.
-    ...(process.env.GEEPER_LLAMA_BORRADOR !== "0" && existsSync(LLAMA_BORRADOR) ? ["-md", LLAMA_BORRADOR] : []),
-    ...argsMtp(LLAMA_MODELO),
+    ...(process.env.GEEPER_LLAMA_BORRADOR !== "0" && existsSync(borrador) ? ["-md", borrador] : []),
+    ...argsMtp(modelo),
   ];
 }
 
@@ -97,7 +110,14 @@ const dormir = (ms: number, signal: AbortSignal) =>
  * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
  */
 export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
+  if (op.modelo === MODELO_BASALT) return (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? preguntarLmStudio(QWEN4_LMS, prompt, op);
+  if (op.modelo?.startsWith("lms:")) return preguntarLmStudio(op.modelo.slice(4), prompt, op);
   if (!llamaDisponible()) return null;
+  // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
+  if (!op.modelo) {
+    const deBasalt = await preguntarBasalt(prompt, op);
+    if (deBasalt !== null) return deBasalt;
+  }
   const limite = AbortSignal.timeout(op.timeout);
   const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
   const contexto = Math.min(32_768, Math.max(8192, 2048 * Math.ceil((prompt.length / 2 + 4096) / 2048)));
@@ -110,7 +130,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   let stderr = "";
   let hijo: ChildProcess;
   try {
-    hijo = spawn(LLAMA_SERVER, argsServidor(contexto), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+    hijo = spawn(LLAMA_SERVER, argsServidor(contexto, op.modelo), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   } catch (e) {
     op.log?.(`llama.cpp no arrancó (${(e as Error).message}); sigo con Ollama.`);
     return null;
@@ -124,7 +144,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   void murio.then((m) => (terminado = m));
   const base = `http://127.0.0.1:${LLAMA_PUERTO}`;
   try {
-    op.log?.(`Cargando ${nombreMotorLlama()}…`);
+    op.log?.(`Cargando ${nombreMotorLlama(op.modelo)}…`);
     const hasta = Date.now() + ESPERA_CARGA_MS;
     for (;;) {
       if (terminado) throw new Error(`llama-server ${terminado}`);
@@ -140,7 +160,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
       body: JSON.stringify({
         messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
+        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
         temperature: 1.0, top_k: 64, top_p: 0.95,
       }),
       signal,

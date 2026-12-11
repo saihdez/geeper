@@ -223,3 +223,14 @@ export function factorVineta(cantidad: number, anguloGrados: number, r: number):
   const f = Math.pow(1 / (1 + rr * rr), 2);
   return 1 - cantidad * (1 - f);
 }
+
+/** Recta que deja en negro lo que no llega a `umbral` y estira el resto hasta el blanco. */
+export function rectaUmbral(umbral: number): { pendiente: number; corte: number } {
+  const pendiente = 1 / Math.max(0.05, 1 - umbral);
+  return { pendiente: n4(pendiente), corte: n4(-umbral * pendiente) };
+}
+
+/** Matriz de `feColorMatrix` que deja un solo canal (0 rojo, 1 verde, 2 azul) y la opacidad. */
+export function matrizCanal(canal: 0 | 1 | 2): number[] {
+  return Array.from({ length: 20 }, (_, i) => (i === canal * 6 || i === 18 ? 1 : 0));
+}

@@ -13,12 +13,16 @@ import {
   Plataforma,
   Texto,
   Transicion,
+  Animado,
+  Plano,
   validarProyecto,
   type Asset,
   type Escena,
   type Proyecto,
   type Recorte,
 } from "./esquema";
+import { efectoAnimado } from "./efectos-animados";
+import { PLANOS } from "./planos-catalogo";
 import { Curva, Efecto, Fusion } from "./efectos-esquema";
 import { norm } from "./subtitulos";
 
@@ -118,6 +122,12 @@ export const Edicion = z.discriminatedUnion("tipo", [
   // ---- Botón de la tarjeta final sólo para este video (null o vacío = el de la plantilla).
   z.object({ tipo: z.literal("cambiarCta"), cta: z.string().trim().max(60).nullable() }),
   // ---- Música: desde qué segundo suena y sus pulsos (ver pulsos.ts).
+  z.object({ tipo: z.literal("agregarPlano"), plano: Plano.omit({ id: true }) }),
+  z.object({ tipo: z.literal("quitarPlano"), id: Id }),
+  z.object({ tipo: z.literal("agregarAnimado"), animado: Animado.omit({ id: true }) }),
+  z.object({ tipo: z.literal("quitarAnimado"), id: Id }),
+  z.object({ tipo: z.literal("fijarRitmo"), intensidad: z.enum(["suave", "marcada"]).nullable() }),
+  z.object({ tipo: z.literal("fijarOnda"), posicion: z.enum(["arriba", "centro", "abajo"]).nullable() }),
   z.object({ tipo: z.literal("fijarMusica"), inicio: z.number().min(0), pulsos: z.array(z.number().min(0)).optional() }),
 ]);
 export type Edicion = z.infer<typeof Edicion>;
@@ -481,6 +491,44 @@ export function aplicarEdicion(original: Proyecto, ed: Edicion): Proyecto {
       if (ed.master !== undefined) p.entrega = { ...p.entrega, master: ed.master };
       if (ed.marca !== undefined) p.marca = ed.marca;
       break;
+    case "agregarPlano": {
+      const x = ed.plano;
+      const info = PLANOS[x.tipo];
+      if (x.puntos.length < (info.puntos?.minimo ?? 0) || x.puntos.length > (info.puntos?.maximo ?? 0)) throw new Error(`«${info.nombre}»: revisa cuántas líneas lleva`);
+      const imgs = x.imagenes ?? [];
+      if (imgs.length < (info.imagenes?.minimo ?? 0) || imgs.length > (info.imagenes?.maximo ?? 0)) throw new Error(`«${info.nombre}»: revisa cuántas imágenes lleva`);
+      if (imgs.some((i) => p.assets[i]?.tipo !== "imagen")) throw new Error("Esa imagen no está en el video");
+      if (info.datos && (x.datos?.length ?? 0) < 2) throw new Error(`«${info.nombre}»: escribe al menos dos cifras`);
+      const usados = new Set((p.planos ?? []).map((a) => a.id));
+      let n = 1;
+      while (usados.has(`plano-${n}`)) n++;
+      p.planos = [...(p.planos ?? []), { id: `plano-${n}`, ...x }];
+      break;
+    }
+    case "quitarPlano":
+      p.planos = (p.planos ?? []).filter((a) => a.id !== ed.id);
+      if (!p.planos.length) delete p.planos;
+      break;
+    case "agregarAnimado": {
+      if (!efectoAnimado(ed.animado.efecto)) throw new Error("Ese efecto no está entre los que vienen con Geeper");
+      const usados = new Set((p.animados ?? []).map((a) => a.id));
+      let n = 1;
+      while (usados.has(`anim-${n}`)) n++;
+      p.animados = [...(p.animados ?? []), { id: `anim-${n}`, ...ed.animado }];
+      break;
+    }
+    case "quitarAnimado":
+      p.animados = (p.animados ?? []).filter((a) => a.id !== ed.id);
+      if (!p.animados.length) delete p.animados;
+      break;
+    case "fijarRitmo":
+      if (ed.intensidad) p.ritmo = { intensidad: ed.intensidad };
+      else delete p.ritmo;
+      break;
+    case "fijarOnda":
+      if (ed.posicion) p.onda = { posicion: ed.posicion };
+      else delete p.onda;
+      break;
     case "fijarMusica": {
       const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
       if (!m) throw new Error("El proyecto no tiene música");
@@ -520,7 +568,7 @@ export function registrarAsset(original: Proyecto, asset: Asset): Proyecto {
 
 /** Quita del índice los assets que ya no usa ningún clip (los archivos se quedan en disco). */
 export function limpiarAssets(p: Proyecto): Proyecto {
-  const usados = new Set(p.pistas.flatMap((x) => x.clips.map((c) => c.asset)));
+  const usados = new Set([...p.pistas.flatMap((x) => x.clips.map((c) => c.asset)), ...(p.planos ?? []).flatMap((x) => x.imagenes ?? [])]);
   for (const id of Object.keys(p.assets)) if (!usados.has(id)) delete p.assets[id];
   return p;
 }

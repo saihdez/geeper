@@ -758,7 +758,7 @@ Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron p
 esta PC, que se apaga con carga sostenida de GPU.
 
 - **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
-  programas, director 3D, ideas de anuncios, ganchos de otras cuentas y traducciones. «rapido» = Nemotron
+  programas, director 3D, ideas de anuncios y ganchos de otras cuentas (las traducciones, desde §49, no salen de la PC). «rapido» = Nemotron
   3.5 Lightning sin razonamiento para el chat, los ganchos, los títulos, el texto de publicación y las
   escenas 3D. Medido con un pedido corto: Lightning ~1 s, Ultra ~3 s.
 - **Lo privado no sale.** Lo que lleva datos de personas reales (tema y mensaje de las invitaciones) no
@@ -795,3 +795,162 @@ cambios en Geeper, Farol u otros repos.
 - **Repos permitidos:** geeper y farol, más los de `~/.config/geeper/shady.json` (`{"repos": {...}}`).
 - **Clave del servicio:** `~/.config/geeper/shady.token` (600); rechaza todo pedido con `Origin` (un
   navegador nunca le habla directo) y sin la clave.
+
+## 40. Una app que se entiende sola: «Tu negocio» y Modo avanzado
+
+Decidido al ejecutar `docs/PLAN-RENOVACION.md` (2026-12-09).
+
+- **«Tu negocio» se guarda en `perfil.json`**, en la carpeta de datos (en la web, en el navegador). No toca
+  `geeper.db` ni `geeper.json`: sólo da valores iniciales a los formularios y nunca obliga.
+- **Los presets viven en `src/lib/presets.ts`** como datos. `tests/presets.test.ts` exige que cada valor
+  exista en el catálogo de su pantalla.
+- **Simple por defecto; nada se borra.** Lo técnico se esconde tras «Modo avanzado» o un resumen plegado
+  (`components/solo-avanzado.tsx`). El buscador Ctrl+K sigue encontrando todas las secciones.
+- **El menú tiene cinco grupos** (`lib/destinos.ts`); sólo se abre el de la página en la que estás.
+- **Sin jerga a la vista:** `tests/sin-jerga.test.ts` falla si aparece, salvo en las excepciones que declara
+  con su motivo.
+
+## 41. Elegir el modelo de IA en cada sección (2026-12-09)
+
+El dueño pidió ver con qué modelo se genera y poder cambiarlo. El catálogo está en
+`src/lib/modelos-ia-tareas.ts` y la elección se guarda por tarea en la tabla `Sistema`
+(`modelo.<tarea>`), no en cada pedido. «Automático» deja todo como antes. Donde sólo hay un modelo
+instalado, el selector lo muestra. Las invitaciones llevan nombres de personas y nunca ofrecen la nube.
+Es la excepción a «sin nombres técnicos en pantalla».
+
+## 42. Cerrar la vara de la renovación (2026-12-09)
+
+- **Música de las invitaciones:** por defecto va una canción de `audio-libre/` (CC0, sin permisos ni
+  tarjeta) según el tipo de evento; Spotify, YouTube y audio propio siguen igual.
+- **La vara de ≤ 7 acciones** se cumple plegando, no quitando: recetas, grupos de programas, datos de las
+  redes y formas 3D extra se abren con un clic.
+- **«Todas las secciones usan `PantallaGuiada`»** se cumple por piezas: los formularios largos conservan
+  su estructura y comparten el aviso «Falta: …» (`LineaFalta`) y el plegado «Ajustes». Reescribirlos
+  sobre un solo componente no cambiaba lo que se ve.
+- **Los videos salen con el negocio:** «Tu negocio» crea el estilo `mi-negocio` (nombre, color, logo, frase
+  final, voz y música libre del tipo de negocio) y es el que viene puesto en Nuevo video y Clips
+  (`lib/estilo-negocio.ts`). Con «Saltar por ahora» sigue el de siempre.
+
+## 43. «Segunda mirada»: revisa quien no sabe nada (2026-12-10)
+
+Idea de Elephant-Goldfish, copiada al producto sin instalar el plugin. En el asistente del proyecto, la IA
+recibe sólo lo que se oye y lo que se lee en pantalla (incluidas la marca y la tarjeta final, porque se
+ven) y dice de qué trata, para quién es, qué pide y qué no se entiende. **No recibe** tema, nombre del
+proyecto, perfil del negocio ni ficha del producto: con ese contexto dejaría de notar lo que falta. No pone
+nota ni cambia nada. «Automático» es la IA de la PC; Nemotron sólo si la persona lo elige (§38).
+
+## 44. De hacer el video a conseguir resultados: sin envíos ni búsqueda de clientes (2026-12-10)
+
+- **Geeper no envía correos ni guarda contactos.** «Avisa a tus clientes» sólo escribe mensajes para copiar.
+  Enviar pediría un proveedor, lista de contactos, bajas y cumplir las leyes de correo no pedido.
+- **No hay buscador de clientes**, ni de pago ni propio con scraping: junta correos de personas reales sin
+  permiso, expone las cuentas conectadas y rompe US$0.
+- **Sin publicar en LinkedIn ni X por API** (X cobra; LinkedIn pide app y permisos propios): se copia el texto.
+- **Foto semanal de cifras.** La base guarda sólo la última cifra de cada video; el worker aparta una copia por
+  semana en `<datos>/reportes/<lunes>.json`, sin tocar el esquema. Una cifra que falta es «sin dato», no cero.
+
+## 45. Luz de cine e imagen al ritmo (2026-12-10)
+
+Plan en `docs/PLAN-VISUALES.md`, fases 1 y 2. Nada de esto se enciende solo.
+
+- **Resplandor y borde de colores** son filtros SVG propios en la pila de efectos (ramas que leen la misma
+  entrada); **«Fuga de luz»** es una transición más. El bloque `light-leak` del catálogo no sirve: es un
+  WebGL que fotografía HTML como textura y no puede pasar de un video a otro.
+- **La imagen sigue la música** (`ritmo` en `geeper.json`). El render y la vista previa detectan los pulsos
+  (con caché, en CPU) y se los pasan al compilador: los marcadores de «Alinear cortes» pueden quedar
+  viejos al cambiar de canción. Sólo se mueve el plano visual, en su contenedor `#ritmo`.
+- No se sube `VERSION_COMPILADOR`: un proyecto sin las opciones nuevas compila el mismo HTML.
+
+## 46. Efectos animados como hojas de cuadros (2026-12-10)
+
+De PixelFX no se trae el motor: se exportan 24 efectos una vez (`efectos-animados/`, 7,6 MB, MIT) y el
+compilador salta de cuadro con `tl.set`, así que vista previa y render pintan lo mismo. 15 cuadros por
+segundo y menos tonos para bajar de 50 MB a 7,6. Van con mezcla `screen`: lo oscuro (humo, troncos) casi no
+se ve sobre fondos claros.
+
+## 47. Planos de lanzamiento: una capa del compilador (2026-12-10)
+
+Seis planos (`planos` en `geeper.json`) que se dibujan en HTML/GSAP a pantalla completa, bajo la marca y los
+subtítulos: la voz sigue. No se prerrenderizan, así que «En vivo» es lo que sale. Sólo se ve lo que la
+persona escribió; los ejemplos viven en la pantalla de elegir, marcados. Las cifras de «Barras» son suyas.
+
+## 48. Escenas 3D «Juego antiguo» y videos que explican (2026-12-10, `PLAN-3D-ESTILOS.md`)
+
+**E1, aspecto.** `acabado: "retro"` es distinto de `estilo` (el material) y se aplica *después* de armar la
+plantilla (`py/blender/retro.py`), así ninguna plantilla tiene su versión aparte: caras planas, texturas de
+64 px sin suavizar, el 25 % de la resolución y un temblor con Geometry Nodes que ajusta los vértices a una
+rejilla del mundo (se queda en el `.blend`). Los 48 colores con tramado y la ampliación sin suavizar los
+pone ffmpeg, así el video final mide lo mismo que siempre; con `-tune animation` y CRF 18 el tramado
+sobrevive a H.264. Con fondo transparente sólo se amplía. Las letras tienen un mínimo de 14 px del cuadro
+chico, y en las barras los nombres largos se abrevian a 3 letras. Con `normal`, ffmpeg recibe exactamente
+los mismos argumentos que antes.
+
+**E2, mapache y patio.** «Mapache» es un personaje propio hecho con código (no se usa three.js ni el de la
+captura): pelo del color del personaje, traje del color de detalle, y las mismas partes que mueve `animar`.
+`escenario: "patio"` (por defecto `liso`) pone pasto, cerca y cielo; sólo con el personaje y fondo «Color».
+
+**E3, explicar por puntos.** `puntos` (hasta 6) sale en un cartel y se resalta el que se dice
+(`src/lib/escenas3d-frases.ts`). Con Kokoro se sintetiza frase por frase y se unen con 0,25 s, así los
+tiempos son exactos; en una grabación, las frases son los tramos entre silencios de la boca. Cada punto
+empieza en la primera frase libre que comparte una palabra con él (un saludo no corre todo); si ninguna, en
+orden. Hay una pose por frase sin repetir la anterior. Sin `puntos`, el personaje se anima como antes.
+
+**E4, «Por dentro».** De 2 a 5 capas escritas por la persona (`py/blender/capas3d.py`); la interfaz dice que es
+un esquema, nada se inventa. Dos formas: discos que se separan, o un objeto de Sculta cortado por la mitad.
+En el objeto se pinta **toda** la mitad de atrás por bandas y no sólo la cara del corte: casi todos son
+huecos (taza, trofeo) y la cara de corte es un filo.
+
+**E5, ambiente.** `ambiente` (atardecer, noche, niebla, lluvia) sólo en título, personaje, producto y objeto
+(`py/blender/ambiente.py`); el resplandor y la viñeta, con ffmpeg y nunca sobre fondo transparente. La niebla
+son planos translúcidos: el volumen doblaba el tiempo por cuadro (0,77 s → 1,59 s). Con niebla se ocultan los
+planos que sólo atrapan la sombra, que cortaban la bruma con una línea recta. La lluvia da vueltas enteras en
+la duración (bucle sin salto) con claves lineales: `clave(..., "CONSTANT")` no respeta la interpolación.
+
+**Tiempos medidos en CPU** (32 hilos, producto de 3 s, calidad Rápida a 16 muestras; la tarjeta no se probó).
+Normal a 1080×1920: unos 8,4 s por cuadro (~12 min). «Juego antiguo»: 75 s en total, unas 10 veces menos.
+Ambientes, comparados entre sí al 25 %: estudio 48 s, atardecer 47 s, noche 56 s, lluvia 54 s, niebla 76 s;
+por eso `minutosEstimados` multiplica la niebla por 1,6.
+
+## 49. Claude con la suscripción de la persona, y traducir sin salir de la PC
+
+Decisión del dueño (2026-12-10).
+
+- **Traducir en «Automático» es local.** Los subtítulos ya no pasan por Nemotron.
+- **Claude como opción para escribir**, sólo si la persona lo elige y sólo en tareas que admiten internet
+  (`src/lib/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
+  en él (`claude auth login`), sin herramientas ni su configuración, y sin claves de API (no hay cobro por
+  uso). Geeper no ofrece su propio inicio de sesión ni toca credenciales: Anthropic no permite a terceros
+  ofrecer el login de claude.ai ni intermediar sus credenciales
+  (code.claude.com/docs/en/legal-and-compliance). La excepción que permiten es que cada persona use Claude
+  Code sin modificar con su propia suscripción; si Geeper se distribuye a más gente, conviene confirmarlo
+  con Anthropic.
+
+## 50. Pilas y «Tu pantalla en un aparato» (2026-12-10, `PLAN-VISUALES.md` fase 3)
+
+- **Pilas** es un tipo más del gráfico, no una plantilla: comparte disposición, rótulos y conteo con las
+  barras. Cada pieza vale un número redondo (`valorPorPieza`, hasta 24 piezas en la pila más alta) y la
+  última puede ser una parte, así la altura es exacta. La cifra escrita es siempre la de la persona.
+- Los billetes son bloques lisos con una faja: no imitan ninguna moneda real.
+- Los aparatos (teléfono, reloj, portátil) se modelan con código, genéricos y sin marcas
+  (`py/blender/aparatos3d.py`). La captura o el video se muestra con emisión, sin que la luz cambie sus
+  colores; se recorta para llenar la pantalla si la proporción difiere poco (≤ 30 %) y si no, se ve entera.
+- El video va como textura de película y se repite, sin sonido. Se acepta hasta 100 MB.
+
+## 51. Escenas con física: dominó, torre y frasco (2026-12-10, `PLAN-VISUALES.md` fase 6)
+
+- Cuerpos rígidos de Blender con pasos fijos, simulados una vez al armar la escena y pasados a fotogramas
+  clave (`py/blender/fisica3d.py`): dos corridas dan las mismas posiciones, un render cortado se retoma y
+  el `.blend` se abre sin volver a simular.
+- La física no decide el mensaje ni las cifras: el texto final aparece aparte, por encima de las piezas, y
+  el frasco suelta exactamente tantas bolitas como el porcentaje (0 a 100), con el número escrito.
+- Topes: 22 fichas, 100 bolitas y 15 s de simulación (después las piezas quedan quietas).
+- La bola de la torre la mueve la animación, no la física, para que el golpe sea siempre igual.
+
+## 52. Atardecer retro, onda de la voz y dos aspectos (2026-12-10, `PLAN-VISUALES.md` fase 7)
+
+- «Atardecer retro» es un fondo 3D más (`py/blender/atardecer3d.py`).
+- La **onda de la voz** es una capa del compilador (`onda` en `geeper.json`, opcional). El bloque
+  `waveform` del catálogo de Hyperframes se descartó: es un sombreador WebGL de adorno que no sigue el
+  audio. El volumen sale de una mezcla aparte con sólo la voz (`onda.ts`), y la figura es un SVG que se
+  desliza con un solo movimiento: igual en la vista previa y en el render.
+- «Tinta» usa efectos que ya había; «Papel recortado» suma el efecto `posterizar`. Hechos desde cero.

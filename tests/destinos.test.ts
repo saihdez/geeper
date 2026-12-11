@@ -9,6 +9,8 @@ describe("secciones de la barra y del buscador", () => {
     expect(filtrar(irA, "clips")[0]?.id).toBe("/clips");
     expect(filtrar(irA, "avatares")[0]?.id).toBe("/avatares");
     expect(filtrar(irA, "workflows")[0]?.id).toBe("/workflows");
+    expect(filtrar(irA, "estilos del canal")[0]?.id).toBe("/plantillas");
+    expect(filtrar(irA, "como les fue")[0]?.id).toBe("/resultados");
     expect(filtrar(irA, "  ").length).toBe(DESTINOS.length);
   });
 

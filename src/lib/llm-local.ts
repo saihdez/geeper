@@ -19,10 +19,13 @@
  * Traído de la rama feat/stack-llm-local (8d8cbfe y d2bc173) sin las trazas de OpenTelemetry, que esa
  * rama trae aparte (decisión 6.3 #5 de la auditoría: sólo el cliente).
  */
+import { preguntarClaude } from "./claude-texto";
 import { z } from "zod";
 import { tomarGpu, type Candado } from "./gpu";
 import { encenderIaMpt, OLLAMA_MPT, type Encendido } from "./ia-mpt";
 import { llamaDisponible, nombreMotorLlama, preguntarLlama } from "./llama-local";
+import { modeloElegido, rutaDe, type Ruta } from "./modelos-ia";
+import type { TareaIa } from "./modelos-ia-tareas";
 import { claveNvidia, MODELOS_NEMOTRON, preguntarNemotron, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
 import { MPT_CONTENEDOR } from "./rutas";
@@ -104,6 +107,8 @@ export interface OpcionesLlm {
    * falla, la IA local. Nunca para lo que lleva datos de personas reales (DECISIONES §38).
    */
   nube?: NivelNube;
+  /** La sección que pide: si la persona eligió un modelo para ella (modelos-ia.ts), manda ese. */
+  eleccion?: TareaIa;
 }
 
 export interface RespuestaLlm<T> {
@@ -183,17 +188,32 @@ function validarLlama<T>(crudo: string, esquema: z.ZodType<T>): T | null {
  * Sin llama.cpp para las imágenes ni cuando la prueba trae su propio ejecutor.
  */
 export async function pedirJson<T>(modelo: string, prompt: string, esquema: z.ZodType<T>, op: OpcionesLlm): Promise<RespuestaLlm<T>> {
+  const ruta: Ruta = op.eleccion ? rutaDe(await modeloElegido(op.eleccion), { nube: op.nube, ollama: modelo }) : { nube: op.nube, ollama: modelo };
+  modelo = ruta.ollama;
   // Nemotron primero (no usa la tarjeta). Sin imágenes ni cuando la prueba trae su propio ejecutor.
-  if (op.nube && !op.ejecutar && !op.imagenes?.length && claveNvidia()) {
+  if (ruta.nube && !op.ejecutar && !op.imagenes?.length && claveNvidia()) {
     const inicio = Date.now();
     try {
-      const crudo = await preguntarNemotron(prompt, op.nube, { sistema: op.sistema, temperatura: op.temperatura, json: true, signal: op.signal });
+      const crudo = await preguntarNemotron(prompt, ruta.nube, { sistema: op.sistema, temperatura: op.temperatura, json: true, signal: op.signal });
       const datos = validarLlama(crudo, esquema);
-      if (datos !== null) return { datos, crudo, modelo: MODELOS_NEMOTRON[op.nube].nombre, duracionMs: Date.now() - inicio };
+      if (datos !== null) return { datos, crudo, modelo: MODELOS_NEMOTRON[ruta.nube].nombre, duracionMs: Date.now() - inicio };
       op.avisar?.("La respuesta de Nemotron no tenía la forma pedida; sigo con la IA local.");
     } catch (e) {
       if (op.signal?.aborted) throw e;
       op.avisar?.(`Nemotron no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
+    }
+  }
+  // Claude, sólo si la persona lo eligió; no usa la tarjeta. Si falla, sigue la IA local.
+  if (ruta.claude && !op.ejecutar && !op.imagenes?.length) {
+    const inicio = Date.now();
+    try {
+      const crudo = await preguntarClaude(prompt, ruta.claude, { sistema: op.sistema, signal: op.signal });
+      const datos = validarLlama(crudo, esquema);
+      if (datos !== null) return { datos, crudo, modelo: `Claude (${ruta.claude})`, duracionMs: Date.now() - inicio };
+      op.avisar?.("La respuesta de Claude no tenía la forma pedida; sigo con la IA local.");
+    } catch (e) {
+      if (op.signal?.aborted) throw e;
+      op.avisar?.(`Claude no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
     }
   }
   const tomar = op.candado ?? ((t: string, esperar: boolean, alEsperar?: (quien: string) => void) => tomarGpu(t, { esperar, signal: op.signal, alEsperar }));
@@ -202,11 +222,11 @@ export async function pedirJson<T>(modelo: string, prompt: string, esquema: z.Zo
   const timeoutMs = op.timeoutMs ?? TOPE_LLM_MS;
   const inicio = Date.now();
   try {
-    if (!op.ejecutar && !op.imagenes?.length && llamaDisponible()) {
+    if (ruta.gguf !== null && !op.ejecutar && !op.imagenes?.length && llamaDisponible()) {
       const texto = op.sistema ? `${op.sistema}\n\n${prompt}` : prompt;
-      const crudo = await preguntarLlama(texto, { timeout: timeoutMs, signal: op.signal, log: op.avisar });
+      const crudo = await preguntarLlama(texto, { timeout: timeoutMs, signal: op.signal, log: op.avisar, modelo: ruta.gguf });
       const datos = crudo === null ? null : validarLlama(crudo, esquema);
-      if (crudo !== null && datos !== null) return { datos, crudo, modelo: nombreMotorLlama(), duracionMs: Date.now() - inicio };
+      if (crudo !== null && datos !== null) return { datos, crudo, modelo: nombreMotorLlama(ruta.gguf), duracionMs: Date.now() - inicio };
       if (crudo !== null) op.avisar?.("La respuesta de llama.cpp no tenía la forma pedida; sigo con Ollama.");
     }
     // Con la tarjeta en la mano: si un corte dejó apagado a Ollama, se enciende (GPU-02).

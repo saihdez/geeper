@@ -17,6 +17,8 @@ export interface AppCraft {
   /** Repo en github.com/storytold y carpeta de instalación. */
   app: string;
   nombre: string;
+  /** Para qué sirve, en palabras de quien no conoce el programa: es el título de la tarjeta. */
+  accion: string;
   version: string;
   grupo: GrupoCraft;
   /** Qué es, en palabras simples. */
@@ -30,25 +32,26 @@ export interface AppCraft {
 }
 
 export const APPS_CRAFT: AppCraft[] = [
-  { app: "photocraft", nombre: "PhotoCraft", version: "0.23.1", grupo: "Imagen y diseño", que: "Editor de fotos con capas, máscaras, filtros y archivos PSD.", comoA: "Photoshop", paraGeeper: "Retocar portadas y diseños .psd con capas @titulo/@imagen/@marca." },
-  { app: "lightcraft", nombre: "LightCraft", version: "0.21.1", grupo: "Imagen y diseño", que: "Revelado de fotos sin dañar el original: luz, color, recortes.", comoA: "Lightroom", paraGeeper: "Ajustar el color de fotos antes de usarlas en un video." },
-  { app: "vectorcraft", nombre: "VectorCraft", version: "0.24.1", grupo: "Imagen y diseño", que: "Dibujo vectorial: logos, íconos, ilustraciones; abre .ai, .pdf y .eps.", comoA: "Illustrator", paraGeeper: "Preparar logos nítidos (SVG) para superposiciones y plantillas." },
-  { app: "designcraft", nombre: "DesignCraft", version: "0.20.1", grupo: "Imagen y diseño", que: "Maquetación de páginas: revistas, folletos, afiches.", comoA: "InDesign" },
-  { app: "figcraft", nombre: "FigCraft", version: "0.18.1", grupo: "Imagen y diseño", que: "Diseño de interfaces y prototipos.", comoA: "Figma" },
-  { app: "filmcraft", nombre: "FilmCraft", version: "0.20.1", grupo: "Video y sonido", que: "Editor de video no lineal con línea de tiempo.", comoA: "Premiere o DaVinci Resolve", paraGeeper: "Terminar un video a mano: «Abrir en FilmCraft» en la página del proyecto lo abre ya cargado." },
-  { app: "effectcraft", nombre: "EffectCraft", version: "0.24.1", grupo: "Video y sonido", que: "Gráficos en movimiento y composición por capas.", comoA: "After Effects", paraGeeper: "Las transiciones y efectos de Geeper salen de sus fórmulas." },
-  { app: "soundcraft", nombre: "SoundCraft", version: "0.20.1", grupo: "Video y sonido", que: "Estudio de audio multipista: grabar, cortar, mezclar.", comoA: "Audition o Reaper" },
-  { app: "anicraft", nombre: "AniCraft", version: "0.2.1", grupo: "Video y sonido", que: "Animación 2D cuadro a cuadro.", comoA: "Animate", soloEscritorio: true },
-  { app: "deckcraft", nombre: "DeckCraft", version: "0.18.1", grupo: "Documentos", que: "Presentaciones y diapositivas.", comoA: "PowerPoint o Keynote" },
-  { app: "pdfcraft", nombre: "PdfCraft", version: "0.21.1", grupo: "Documentos", que: "Leer, anotar y editar PDF.", comoA: "Acrobat" },
-  { app: "wordcraft", nombre: "WordCraft", version: "0.18.1", grupo: "Documentos", que: "Procesador de textos.", comoA: "Word" },
-  { app: "gridcraft", nombre: "GridCraft", version: "0.19.1", grupo: "Documentos", que: "Hoja de cálculo.", comoA: "Excel" },
-  { app: "cadcraft", nombre: "CADCraft", version: "0.20.1", grupo: "3D y técnico", que: "Dibujo técnico y CAD.", comoA: "AutoCAD" },
-  { app: "materialcraft", nombre: "MaterialCraft", version: "0.4.1", grupo: "3D y técnico", que: "Materiales 3D con nodos.", comoA: "Substance Designer" },
-  { app: "texturecraft", nombre: "TextureCraft", version: "0.6.1", grupo: "3D y técnico", que: "Pintar texturas sobre modelos 3D.", comoA: "Substance Painter" },
+  { app: "photocraft", nombre: "PhotoCraft", accion: "Editar una foto", version: "0.23.1", grupo: "Imagen y diseño", que: "Editor de fotos con capas, máscaras, filtros y archivos PSD.", comoA: "Photoshop", paraGeeper: "Retocar portadas y diseños .psd con capas @titulo/@imagen/@marca." },
+  { app: "lightcraft", nombre: "LightCraft", accion: "Mejorar el color de fotos", version: "0.21.1", grupo: "Imagen y diseño", que: "Revelado de fotos sin dañar el original: luz, color, recortes.", comoA: "Lightroom", paraGeeper: "Ajustar el color de fotos antes de usarlas en un video." },
+  { app: "vectorcraft", nombre: "VectorCraft", accion: "Dibujar un logo", version: "0.24.1", grupo: "Imagen y diseño", que: "Dibujo vectorial: logos, íconos, ilustraciones; abre .ai, .pdf y .eps.", comoA: "Illustrator", paraGeeper: "Preparar logos nítidos (SVG) para superposiciones y plantillas." },
+  { app: "designcraft", nombre: "DesignCraft", accion: "Armar un folleto o afiche", version: "0.20.1", grupo: "Imagen y diseño", que: "Maquetación de páginas: revistas, folletos, afiches.", comoA: "InDesign" },
+  { app: "figcraft", nombre: "FigCraft", accion: "Diseñar pantallas", version: "0.18.1", grupo: "Imagen y diseño", que: "Diseño de interfaces y prototipos.", comoA: "Figma" },
+  { app: "filmcraft", nombre: "FilmCraft", accion: "Editar un video a mano", version: "0.20.1", grupo: "Video y sonido", que: "Editor de video no lineal con línea de tiempo.", comoA: "Premiere o DaVinci Resolve", paraGeeper: "Terminar un video a mano: «Abrir en FilmCraft» en la página del proyecto lo abre ya cargado." },
+  { app: "effectcraft", nombre: "EffectCraft", accion: "Animar textos y gráficos", version: "0.24.1", grupo: "Video y sonido", que: "Gráficos en movimiento y composición por capas.", comoA: "After Effects", paraGeeper: "Las transiciones y efectos de Geeper salen de sus fórmulas." },
+  { app: "soundcraft", nombre: "SoundCraft", accion: "Grabar y mezclar audio", version: "0.20.1", grupo: "Video y sonido", que: "Estudio de audio multipista: grabar, cortar, mezclar.", comoA: "Audition o Reaper" },
+  { app: "anicraft", nombre: "AniCraft", accion: "Hacer dibujos animados", version: "0.2.1", grupo: "Video y sonido", que: "Animación 2D cuadro a cuadro.", comoA: "Animate", soloEscritorio: true },
+  { app: "deckcraft", nombre: "DeckCraft", accion: "Hacer una presentación", version: "0.18.1", grupo: "Documentos", que: "Presentaciones y diapositivas.", comoA: "PowerPoint o Keynote" },
+  { app: "pdfcraft", nombre: "PdfCraft", accion: "Hacer o editar un PDF", version: "0.21.1", grupo: "Documentos", que: "Leer, anotar y editar PDF.", comoA: "Acrobat" },
+  { app: "wordcraft", nombre: "WordCraft", accion: "Escribir un documento", version: "0.18.1", grupo: "Documentos", que: "Procesador de textos.", comoA: "Word" },
+  { app: "gridcraft", nombre: "GridCraft", accion: "Hacer una hoja de cálculo", version: "0.19.1", grupo: "Documentos", que: "Hoja de cálculo.", comoA: "Excel" },
+  { app: "cadcraft", nombre: "CADCraft", accion: "Dibujar un plano", version: "0.20.1", grupo: "3D y técnico", que: "Dibujo técnico y CAD.", comoA: "AutoCAD" },
+  { app: "materialcraft", nombre: "MaterialCraft", accion: "Crear materiales 3D", version: "0.4.1", grupo: "3D y técnico", que: "Materiales 3D con nodos.", comoA: "Substance Designer" },
+  { app: "texturecraft", nombre: "TextureCraft", accion: "Pintar un objeto 3D", version: "0.6.1", grupo: "3D y técnico", que: "Pintar texturas sobre modelos 3D.", comoA: "Substance Painter" },
   {
     app: "craft-anything",
     nombre: "Craft Anything",
+    accion: "Copiar la idea de una web o un juego",
     version: "0.6.1",
     grupo: "3D y técnico",
     que: "Mira cómo está hecho un sitio web, una app o un juego y arma tu propia versión con ayuda de la IA. Para construir necesita Claude Code instalado y con tu sesión iniciada.",

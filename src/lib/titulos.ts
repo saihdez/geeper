@@ -96,7 +96,7 @@ export async function proponerTitulos(
 ): Promise<Propuesta> {
   const respaldo = (motivo: string): Propuesta => ({ titulos: titulosSugeridos(o.nombre, o.tema), fuente: "sugeridos", motivo });
   try {
-    const r = await pedirJson(MODELO_TITULOS, promptTitulos(o), RespuestaTitulos, { tarea: "titulos", nube: "rapido", ...op });
+    const r = await pedirJson(MODELO_TITULOS, promptTitulos(o), RespuestaTitulos, { tarea: "titulos", nube: "rapido", eleccion: "titulos", ...op });
     const titulos = limpiarTitulos(JSON.stringify(r.datos));
     return titulos.length ? { titulos, fuente: "ia" } : respaldo("La IA respondió algo que no se pudo usar.");
   } catch (e) {

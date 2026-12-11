@@ -32,6 +32,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "demo.crear": "Grabando la demo de una página web",
   "anuncios.espiar": "Buscando qué le funciona a otras cuentas",
   "anuncios.plantillas": "Armando plantillas de ganchos",
+  "anuncios.huecos": "Buscando lo que nadie está contando",
   "voz.regenerar": "Grabando la voz otra vez",
   "proyecto.traducir": "Traduciendo el video",
   "voz.disenar": "Creando una voz nueva",

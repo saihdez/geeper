@@ -1,4 +1,5 @@
 "use client";
+import { unirFalta } from "@/lib/guiada";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { mensajeHttp, traer } from "@/lib/conexion";
 import type { FiltroAviso } from "@/lib/eventos-avisos";
@@ -222,6 +223,19 @@ export function useGuardeAntes(): GuardeAntes {
 
 /** El aviso y la casilla. Va encima del botón de la acción. */
 export function AvisoTarjeta({ g, children }: { g: GuardeAntes; children?: React.ReactNode }) {
+  // Una vez marcada en la sesión, el aviso ya se leyó: queda una línea y la casilla (para quitarla).
+  if (g.guardado) {
+    return (
+      <div className="text-sm text-tenue">
+        <p id={g.idAviso} className="sr-only">{AVISO_TARJETA}</p>
+        {children && <div>{children}</div>}
+        <label className="mt-1 flex items-center gap-2">
+          <input type="checkbox" checked onChange={(e) => g.marcar(e.target.checked)} aria-describedby={g.idAviso} />
+          {YA_GUARDE}
+        </label>
+      </div>
+    );
+  }
   return (
     <Aviso tipo="alerta">
       <p id={g.idAviso} className="font-medium">{AVISO_TARJETA}</p>
@@ -262,10 +276,10 @@ export function BotonReintentar({ usaGpu, onClick, disabled, className = "boton"
   );
 }
 
-/** «Para continuar falta: …» debajo del botón apagado (UX-31). No pinta nada si no falta nada. */
+/** «Falta: …» junto al botón apagado (UX-31): una sola forma de decirlo en toda la app. */
 export function LineaFalta({ id, faltan }: { id: string; faltan: readonly string[] }) {
   if (!faltan.length) return null;
-  return <p id={id} className="text-xs text-amber-300">Para continuar falta: {faltan.join(" · ")}.</p>;
+  return <p id={id} className="text-xs text-amber-300" role="status">Falta: {unirFalta([...faltan])}.</p>;
 }
 
 /** Lo que falta para la acción: `otros` y, si la casilla está sin marcar, marcarla. */

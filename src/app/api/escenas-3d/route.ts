@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic";
 
 const MAX_ARCHIVO = 25 * 1024 * 1024;
 const EXT = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
+const MAX_VIDEO = 100 * 1024 * 1024;
+const VIDEOS = [".mp4", ".webm", ".mov"];
 
 /** Si Blender está listo, las escenas hechas y las que se están haciendo. */
 export async function GET() {
@@ -48,10 +50,10 @@ export async function POST(req: Request) {
       if (!(f instanceof File) || !f.size) return undefined;
       const ext = path.extname(f.name).toLowerCase();
       if (!extensiones.includes(ext)) throw new Error(campo === "voz" ? "Esa grabación no sirve: sube un MP3, WAV, M4A u OGG." : "Ese archivo no sirve: sube una imagen PNG, JPG o WebP, o un logo SVG.");
-      if (f.size > MAX_ARCHIVO) throw new Error("La imagen pasa de 25 MB: usa una más liviana.");
+      if (f.size > (VIDEOS.includes(ext) ? MAX_VIDEO : MAX_ARCHIVO)) throw new Error(VIDEOS.includes(ext) ? "El video pasa de 100 MB: usa uno más corto." : "La imagen pasa de 25 MB: usa una más liviana.");
       return { nombre: f.name, datos: Buffer.from(await f.arrayBuffer()) };
     };
-    const archivo = await leer("archivo", EXT);
+    const archivo = await leer("archivo", pedido.plantilla === "pantalla" ? [...EXT, ...VIDEOS] : EXT);
     const fondo = await leer("fondo", EXT.filter((e) => e !== ".svg"));
     const voz = await leer("voz", [".mp3", ".wav", ".m4a", ".ogg", ".webm"]);
     const destino = z.object({ proyecto: z.string().min(1), escena: z.string().min(1) }).safeParse({ proyecto: form.get("proyecto"), escena: form.get("escena") });

@@ -25,6 +25,7 @@ export async function leerFormulario(req: Request): Promise<{ datos: unknown; su
       audioInicio: Number(fd.get("audioInicio") ?? 0) || 0,
       quitarFoto: fd.get("quitarFoto") === "1",
       quitarAudio: fd.get("quitarAudio") === "1",
+      musicaLibre: String(fd.get("musicaLibre") ?? "") || undefined,
       permisoAudio: fd.get("permisoAudio") === "1",
     },
   };

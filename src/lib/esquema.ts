@@ -17,6 +17,7 @@
  * v1 → v2 (`migrar`): sólo agrega campos con valor por defecto; un proyecto v1 se lee igual.
  */
 import { z } from "zod";
+import { TIPOS_PLANO } from "./planos-catalogo";
 import { Curva, Efecto, Fusion, OpcionesMascara, TIPOS_MASCARA } from "./efectos-esquema";
 
 export const SCHEMA_VERSION = 2 as const;
@@ -84,8 +85,8 @@ export const Encuadre = z.object({
 export type Encuadre = z.infer<typeof Encuadre>;
 
 export const Transicion = z.object({
-  /** barrido, radial, iris y persianas revelan el clip con una máscara (efectos.ts). */
-  tipo: z.enum(["corte", "fundido", "deslizar", "zoom", ...TIPOS_MASCARA]),
+  /** luz = fundido con un destello cálido que cruza; barrido, radial, iris y persianas revelan el clip con una máscara (efectos.ts). */
+  tipo: z.enum(["corte", "fundido", "deslizar", "zoom", "luz", ...TIPOS_MASCARA]),
   /** Segundos; el fundido se monta sobre el final del clip anterior. */
   duracion: z.number().min(0.1).max(2).default(0.4),
   ...OpcionesMascara,
@@ -228,6 +229,33 @@ export const Voz = z.object({
 });
 export type Voz = z.infer<typeof Voz>;
 
+/** Un efecto animado en pixel art encima del video (efectos-animados.ts). */
+export const Animado = z.object({
+  id: z.string().min(1),
+  efecto: z.string().min(1),
+  inicio: z.number().min(0),
+  duracion: z.number().min(0.2).max(600),
+  /** Centro, de 0 a 1 (con «cubrir» no cuenta). */
+  x: z.number().min(0).max(1).default(0.5),
+  y: z.number().min(0).max(1).default(0.5),
+  tamano: z.enum(["chico", "medio", "grande", "cubrir"]).default("medio"),
+});
+export type Animado = z.infer<typeof Animado>;
+
+/** Un plano de lanzamiento a pantalla completa sobre el video (planos.ts). Sólo textos y cifras de la persona. */
+export const Plano = z.object({
+  id: z.string().min(1),
+  tipo: z.enum(TIPOS_PLANO),
+  inicio: z.number().min(0),
+  duracion: z.number().min(2).max(15),
+  titulo: z.string().trim().min(1).max(60),
+  puntos: z.array(z.string().trim().min(1).max(40)).max(4).default([]),
+  /** Ids de imágenes del proyecto. */
+  imagenes: z.array(z.string()).max(4).optional(),
+  datos: z.array(z.object({ nombre: z.string().trim().min(1).max(20), valor: z.number().min(0).max(1e12) })).max(4).optional(),
+});
+export type Plano = z.infer<typeof Plano>;
+
 /**
  * Estilo del video: aspecto (efectos), transición entre escenas y ritmo del movimiento de cámara.
  * Una escena que tiene su propio valor lo usa (excepción); si no, hereda éste. Sin estilo, cada
@@ -266,6 +294,12 @@ export const Proyecto = z
     entrega: z.object({ master: z.boolean().default(false) }).default({ master: false }),
     /** Estilo del video: lo heredan las escenas que no fijan el suyo (ver `aplicarEstilo`). */
     estilo: EstiloVideo.optional(),
+    /** La imagen sigue la música (pulsos.ts): golpes de zoom en el pulso. Sin él, no se mueve. */
+    ritmo: z.object({ intensidad: z.enum(["suave", "marcada"]) }).optional(),
+    /** «Onda de la voz»: una línea con el volumen de la voz que avanza (onda.ts). */
+    onda: z.object({ posicion: z.enum(["arriba", "centro", "abajo"]) }).optional(),
+    animados: z.array(Animado).max(12).optional(),
+    planos: z.array(Plano).max(8).optional(),
     /** Botón de la tarjeta final sólo para este video (variantes de anuncios). Sin él, el de la plantilla. */
     cta: z.string().trim().min(1).max(60).optional(),
     /** La etiqueta de marca arriba durante el video (la tarjeta final la lleva siempre). En clips react

@@ -1,3 +1,4 @@
+import { ggufElegido } from "@/lib/modelos-ia";
 import { z } from "zod";
 import { tomarGpu } from "@/lib/gpu";
 import { json, manejar } from "@/lib/http";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
     if (!candado) throw new Error("La tarjeta de video está ocupada (renderizando o generando). Prueba en un rato o elige uno de los mensajes listos.");
     let crudo: string | null;
     try {
-      crudo = await preguntarLlama(promptMensaje(d), { timeout: 150_000, log: (l) => console.info(`[mensaje de invitación] ${l}`) });
+      crudo = await preguntarLlama(promptMensaje(d), { timeout: 150_000, modelo: await ggufElegido("invitacion"), log: (l) => console.info(`[mensaje de invitación] ${l}`) });
     } finally {
       candado.liberar();
     }

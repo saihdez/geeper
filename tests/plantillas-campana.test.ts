@@ -3,11 +3,11 @@ import { DatosCampana } from "../src/lib/anuncios/esquema";
 import { CALENDARIOS } from "../src/lib/paquetes/calendarios";
 import { PERFILES, PRODUCTOS } from "../src/lib/paquetes/catalogo";
 import { CLIENTES } from "../src/lib/paquetes/clientes";
-import { construirCampana, lunesDesde, MAX_PLATAFORMAS, sumarDias } from "../src/lib/paquetes/aplicar";
+import { construirCampana, lunesDesde, recomendado, MAX_PLATAFORMAS, sumarDias } from "../src/lib/paquetes/aplicar";
 import { SECCIONES_PIEZA } from "../src/lib/paquetes/secciones";
 
 const todas = PERFILES.map((p) => p.ubicacion);
-const base = { modo: "propia" as const, plataformas: ["tiktok-infeed", "instagram-reels"], calendarioId: "lanzamiento-4", inicio: "2026-12-14", destino: "" };
+const base = { modo: "propia" as const, plataformas: ["tiktok-infeed", "instagram-reels"], calendarioId: "lanzamiento-4", inicio: "2026-12-14", destino: "https://example.com" };
 
 describe("plantillas de campaña", () => {
   it("cada producto × calendario × número de plataformas da una campaña válida", () => {
@@ -36,10 +36,10 @@ describe("plantillas de campaña", () => {
     }
   });
 
-  it("las afirmaciones nacen sin aprobar y no hay cifras inventadas", () => {
+  it("las afirmaciones quedan sin aprobar hasta que la persona confirma", () => {
     const { datos } = construirCampana({ ...base, producto: "farol" });
     expect(datos.brief.afirmaciones.length).toBeGreaterThan(0);
-    expect(datos.brief.afirmaciones.every((a) => !a.aprobada && a.prueba === "")).toBe(true);
+    expect(datos.brief.afirmaciones.every((a) => !a.aprobada)).toBe(true); // hasta que la persona confirme
     expect(datos.brief.productoDimerso).toBe("farol");
   });
 
@@ -69,6 +69,26 @@ describe("plantillas de campaña", () => {
     expect(() => construirCampana({ ...base, producto: "booka", plataformas: ["nada"] })).toThrow();
     expect(() => construirCampana({ ...base, producto: "booka", modo: "cliente", clienteId: "delfin-mensajes", negocio: "X" })).toThrow();
     expect(() => construirCampana({ ...base, producto: "booka", modo: "cliente", clienteId: "booka-belleza" })).toThrow();
+  });
+
+  it("lo recomendado de cada caso es válido y viene listo", () => {
+    for (const producto of Object.keys(PRODUCTOS) as (keyof typeof PRODUCTOS)[]) {
+      const r = recomendado(producto, "propia");
+      const { datos } = construirCampana({ ...base, producto, ...r, destino: r.destino || "https://example.com", confirmo: true });
+      expect(datos.brief.afirmaciones.every((a) => a.aprobada && a.prueba)).toBe(true);
+      expect(datos.prueba.tratamientos.length).toBeGreaterThan(0);
+      expect(datos.prueba.inicio <= datos.prueba.fin).toBe(true);
+    }
+    for (const c of CLIENTES) {
+      const r = recomendado(c.producto, "cliente", c.id);
+      expect(() => construirCampana({ ...base, producto: c.producto, modo: "cliente", clienteId: c.id, negocio: "X", ...r, destino: "https://example.com" })).not.toThrow();
+    }
+    expect(recomendado("booka", "propia").destino).toBe("https://beautybox.cr");
+  });
+
+  it("sin enlace o con un enlace roto no se crea", () => {
+    expect(() => construirCampana({ ...base, producto: "farol", destino: "" })).toThrow();
+    expect(() => construirCampana({ ...base, producto: "farol", destino: "farol.cr" })).toThrow();
   });
 
   it("lunesDesde", () => {

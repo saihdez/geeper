@@ -1,6 +1,6 @@
 /**
  * Empaqueta Geeper como app de escritorio para el sistema donde corre (Windows → instalador NSIS .exe,
- * macOS → .dmg, Linux → AppImage, sólo para probar). En CI lo corre .github/workflows/escritorio.yml en
+ * macOS → .dmg, Linux → AppImage y .deb). En CI lo corre .github/workflows/escritorio.yml en
  * una máquina de cada sistema. Ver docs/ESCRITORIO.md.
  *
  *   pnpm tsx scripts/escritorio/empaquetar.ts            todo: build + preparación + instalador
@@ -65,14 +65,14 @@ interface Archivo { url: string; sha256: string; sacar: Record<string, string> }
 interface Compilar { repo: string; tag: string; commit: string; cmake: string[]; objetivo: string; sacar: Record<string, string> }
 interface Recurso { version: string; archivos?: Archivo[]; copiarDe?: string[]; compilar?: Compilar }
 
-/** Contenido de un .zip o .tar.gz como {ruta: bytes}. El .tar.gz se abre con el `tar` del sistema (macOS y Windows lo traen). */
+/** Contenido de un .zip, .tar.gz o .tar.xz como {ruta: bytes}. Los tar se abren con el `tar` del sistema (macOS, Windows y Linux lo traen). */
 function abrir(url: string, datos: Buffer): Record<string, Uint8Array> {
   if (url.endsWith(".zip")) return unzipSync(new Uint8Array(datos));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-recurso-"));
   try {
-    fs.writeFileSync(path.join(tmp, "a.tar.gz"), datos);
+    fs.writeFileSync(path.join(tmp, "a.tar"), datos);
     fs.mkdirSync(path.join(tmp, "x"));
-    execFileSync("tar", ["-xzf", path.join(tmp, "a.tar.gz"), "-C", path.join(tmp, "x")]);
+    execFileSync("tar", ["-xf", path.join(tmp, "a.tar"), "-C", path.join(tmp, "x")]);
     const salida: Record<string, Uint8Array> = {};
     for (const e of fs.readdirSync(path.join(tmp, "x"), { recursive: true, withFileTypes: true })) {
       if (!e.isFile()) continue;
@@ -220,6 +220,9 @@ async function main() {
     console.log(`better-sqlite3 para Electron ${ELECTRON}: el ya compilado de ${armado}`);
   } else {
     correr("pnpm", ["exec", "electron-rebuild", "--version", ELECTRON, "--module-dir", APP, "--only", "better-sqlite3", "--force"]);
+    // electron-rebuild también alcanza el better-sqlite3 del repo (sube por las carpetas) y el estudio de
+    // desarrollo dejaría de abrir su base: se vuelve a dejar compilado para Node.
+    correr("pnpm", ["rebuild", "better-sqlite3"]);
   }
   // Turbopack también pide better-sqlite3 con un nombre con hash (alias de npm, ver arriba): npm le pone el
   // binario para Node, no el de Electron, y la base no abre («compiled against a different Node.js version»).
@@ -252,12 +255,14 @@ async function main() {
   if (!fs.existsSync(path.join(APP, "node_modules", "hyperframes", "dist", "hyperframe.runtime.iife.js"))) throw new Error("Falta hyperframes/dist/hyperframe.runtime.iife.js en la app (la vista previa lo necesita).");
 
   // 4. Lo que el código lee en tiempo de ejecución (RAIZ_REPO = la carpeta de la app).
-  const esquema = execFileSync(win ? "npx.cmd" : "npx", ["prisma", "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--script"], { cwd: REPO, encoding: "utf8", shell: win });
+  const esquema = execFileSync(process.execPath, [path.join(REPO, "node_modules", "prisma", "build", "index.js"), "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--script"], { cwd: REPO, encoding: "utf8" });
   fs.writeFileSync(path.join(APP, "esquema.sql"), esquema.slice(esquema.indexOf("--")));
   copiar(path.join(REPO, "py"), path.join(APP, "py"));
   fs.rmSync(path.join(APP, "py", "__pycache__"), { recursive: true, force: true });
   // Música y efectos libres (CC0, src/lib/audio-libre.ts): unos 7 MB.
   copiar(path.join(REPO, "audio-libre"), path.join(APP, "audio-libre"));
+  // Efectos animados en pixel art (MIT, src/lib/efectos-animados.ts): unos 8 MB.
+  copiar(path.join(REPO, "efectos-animados"), path.join(APP, "efectos-animados"));
   fs.mkdirSync(path.join(APP, "docs"), { recursive: true });
   fs.copyFileSync(path.join(REPO, "docs", "fuentes.json"), path.join(APP, "docs", "fuentes.json"));
 

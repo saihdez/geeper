@@ -23,6 +23,11 @@ import { lineas, lineasDePalabras } from "./subtitulos";
 import { textoSobre } from "./colores-marca";
 import { fuentesParaProyecto } from "./fuentes-letra";
 import { gsapParaProyecto } from "./gsap-local";
+import { ONDA_POR_SEGUNDO, ONDA_VENTANA, POSICIONES_ONDA, trazoOnda } from "./onda";
+import { alPulso, GOLPES, golpesDe } from "./pulsos";
+import { cajaAnimado, celda, cuadroEn, efectoAnimado } from "./efectos-animados";
+import { RAIZ_REPO } from "./rutas";
+import { CSS_PLANOS, planoHtml } from "./planos";
 
 export const VERSION_COMPILADOR = "compilador-hf-v4";
 
@@ -89,7 +94,7 @@ function filtroColor(c: Clip): string {
 
 /** Animación de entrada de una transición sobre el elemento `id`, que empieza en `t`. */
 function entrada(id: string, tipo: string, t: number, d: number, opacidad = 1): Anim | null {
-  if (tipo === "fundido") return { id, t, dur: d, desde: { opacity: 0 }, hasta: { opacity: opacidad }, ease: "none" };
+  if (tipo === "fundido" || tipo === "luz") return { id, t, dur: d, desde: { opacity: 0 }, hasta: { opacity: opacidad }, ease: "none" };
   if (tipo === "deslizar") return { id, t, dur: d, desde: { xPercent: 100 }, hasta: { xPercent: 0 }, ease: "power3.out" };
   if (tipo === "zoom") return { id, t, dur: d, desde: { scale: 1.3, opacity: 0 }, hasta: { scale: 1, opacity: opacidad }, ease: "power3.out" };
   return null;
@@ -192,6 +197,7 @@ export function assetsConFondo(original: Proyecto, W: number, H: number): Asset[
  * `fondos` (REN-09): id de asset → ruta absoluta de su fondo ya desenfocado y oscurecido con ffmpeg
  * (fondos.ts). Con él, la pieza `b-…` usa ese archivo sin `filter` de CSS: Chrome ya no desenfoca
  * cada cuadro mientras captura. Sin él, el desenfoque de CSS de siempre.
+ * `pulsos`: los de la música en la línea final (`pulsosDelVideo`); sólo cuentan si el video los sigue.
  */
 export function compilar(
   original: Proyecto,
@@ -200,6 +206,9 @@ export function compilar(
   dirProyecto: string,
   sustitutos: Record<string, string> = {},
   fondos: Record<string, string> = {},
+  pulsos: number[] = [],
+  /** Volumen de la voz (`volumenDeVoz`); sólo cuenta si el video lleva la onda. */
+  volumen: number[] = [],
 ): Compilado {
   // El estilo del video se aplica a las escenas que no tienen el suyo.
   const p = aplicarEstilo(original);
@@ -230,6 +239,14 @@ export function compilar(
     const m = mascaraTransicion({ ...tr, tipo: tr.tipo }, W, H, enc);
     pz.estilo = `${pz.estilo} ${m.estilo}`.trim();
     return { id: pz.id, t: t0, dur: d, desde: m.desde, hasta: m.hasta, ease: m.ease };
+  };
+  // Fuga de luz: un resplandor cálido que se suma sobre el cambio de escena y cruza el cuadro.
+  const fugasHtml: string[] = [];
+  const fugaDeLuz = (id: string, t: number, d: number) => {
+    fugasHtml.push(`      <div id="${id}" class="clip fuga" data-start="${f3(t)}" data-duration="${f3(d)}" data-track-index="50"></div>`);
+    anims.push({ id, t, dur: d / 2, desde: { opacity: 0 }, hasta: { opacity: 1 }, ease: "power1.in" });
+    anims.push({ id, t: t + d / 2, dur: d / 2, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power1.out" });
+    anims.push({ id, t, dur: d, desde: { xPercent: -35 }, hasta: { xPercent: 35 }, ease: "none" });
   };
   /** Avance del movimiento de cámara con su curva (After Effects: Easy Ease y variantes). */
   const curvaDe = (c: Clip) => {
@@ -306,6 +323,7 @@ export function compilar(
       const enc = v.movimiento ? mezclarEncuadre({ ...ENCUADRE_BASE, ...v.movimiento.desde }, { ...ENCUADRE_BASE, ...v.movimiento.hasta }, 0) : {};
       const an = primera ? entradaEn(primera, tr, es.inicio, d, enc) : null;
       if (an) anims.push(an);
+      if (tr.tipo === "luz") fugaDeLuz(`fuga-${es.escena.id}`, es.inicio, d);
       const fondo = piezas.find((x) => x.id === `b-${es.escena.id}-0`);
       // El fondo desenfocado está escalado 1,15 por CSS (.fondo.desenfoque).
       const anFondo = fondo ? entradaEn(fondo, tr, es.inicio, d, { scale: 1.15 }) : null;
@@ -357,6 +375,7 @@ export function compilar(
         if (c.transicion && c.transicion.tipo !== "corte") {
           const an = entradaEn(sp, c.transicion, ini, Math.min(c.transicion.duracion, dur), c.movimiento ? mezclarEncuadre(d0, d1, 0) : {}, opacidad);
           if (an) anims.push(an);
+          if (c.transicion.tipo === "luz") fugaDeLuz(`fuga-${id}`, ini, Math.min(c.transicion.duracion, dur));
         }
       });
     });
@@ -377,7 +396,11 @@ export function compilar(
     defsFx.push(fx.defs);
     granos.push(...fx.granos);
   }
-  const videos = [svgDefs(defsFx), ...[...piezas, ...superpuestas].map(media)].filter(Boolean).join("\n");
+  // La imagen sigue la música: el plano visual va en un contenedor aparte para no pisar el movimiento
+  // de cámara. Las superposiciones, los textos y los subtítulos quedan fuera: no se mueven.
+  const golpes = p.ritmo ? golpesDe(pulsos, p.ritmo.intensidad, inicioTarjeta) : [];
+  const plano = golpes.length ? [`      <div id="ritmo">`, ...piezas.map(media), "      </div>"] : piezas.map(media);
+  const videos = [svgDefs(defsFx), ...plano, ...superpuestas.map(media)].filter(Boolean).join("\n");
 
   // ---- Subtítulos.
   const gruposHtml = grupos
@@ -432,17 +455,66 @@ export function compilar(
   const textosHtml: string[] = [];
   for (const t of p.textos) {
     if (t.inicio >= inicioTarjeta) continue;
-    const dur = Math.min(t.duracion, inicioTarjeta - t.inicio);
+    // En «marcada», el texto entra en el pulso más cercano y se va a la misma hora de siempre.
+    const ini = p.ritmo?.intensidad === "marcada" ? Math.max(0, alPulso(t.inicio, pulsos)) : t.inicio;
+    const dur = Math.min(t.duracion, inicioTarjeta - t.inicio) + (t.inicio - ini);
     const caja = cajaTexto(t, m, p.marca ? chipH : 0);
     const fs = cuerpoTexto(t, m);
     cajasBase.push({ nombre: `texto «${t.texto.slice(0, 24)}»`, caja });
     const id = `t-${t.id}`;
     textosHtml.push(
-      `      <div id="${id}" class="clip texto ${ESTILOS_TEXTO[t.estilo]}" data-start="${f3(t.inicio)}" data-duration="${f3(dur)}" data-track-index="7" ` +
+      `      <div id="${id}" class="clip texto ${ESTILOS_TEXTO[t.estilo]}" data-start="${f3(ini)}" data-duration="${f3(dur)}" data-track-index="7" ` +
         `style="left: ${f3(caja.x)}px; top: ${f3(caja.y)}px; width: ${f3(caja.w)}px; font-size: ${fs}px;">${e(t.texto)}</div>`,
     );
-    anims.push({ id, t: t.inicio, dur: 0.35, desde: { opacity: 0, y: 24 }, hasta: { opacity: 1, y: 0 }, ease: "power3.out" });
-    anims.push({ id, t: Math.max(t.inicio + 0.4, t.inicio + dur - 0.25), dur: 0.25, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power2.in" });
+    anims.push({ id, t: ini, dur: 0.35, desde: { opacity: 0, y: 24 }, hasta: { opacity: 1, y: 0 }, ease: "power3.out" });
+    anims.push({ id, t: Math.max(ini + 0.4, ini + dur - 0.25), dur: 0.25, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power2.in" });
+  }
+  // ---- Planos de lanzamiento: una capa a pantalla completa, bajo la marca y los subtítulos.
+  const planosHtml: string[] = [];
+  for (const [n, pl] of (p.planos ?? []).entries()) {
+    if (pl.inicio >= inicioTarjeta) continue;
+    const imagenes = (pl.imagenes ?? []).flatMap((i) => (p.assets[i] ? [enlazar(p.assets[i])] : []));
+    const out = planoHtml({ ...pl, duracion: Math.min(pl.duracion, inicioTarjeta - pl.inicio) }, n, m, imagenes, logoHtml ? `assets/logo${path.extname(plantilla.marca.logo!)}` : null, plantilla.marca.texto);
+    planosHtml.push(out.html);
+    anims.push(...out.anims);
+  }
+  // ---- Efectos animados: la hoja entera dentro de una ventana, y un salto de cuadro cada vez (sin animación continua).
+  // «Onda de la voz»: lo ya dicho en el color del video (mitad izquierda) y lo que viene, apagado.
+  const ondaHtml: string[] = [];
+  if (p.onda && volumen.length) {
+    const pxPorSeg = W / ONDA_VENTANA;
+    const alto = Math.round(H * (vertical ? 0.09 : 0.14));
+    const largo = Math.ceil((volumen.length / ONDA_POR_SEGUNDO) * pxPorSeg);
+    const trazo = trazoOnda(volumen, pxPorSeg / ONDA_POR_SEGUNDO, alto);
+    const grosor = Math.round((pxPorSeg / ONDA_POR_SEGUNDO) * 0.6 * 10) / 10;
+    const figura = (id: string) => `<svg id="${id}" width="${largo}" height="${alto}" viewBox="0 0 ${largo} ${alto}"><path d="${trazo}" stroke-width="${grosor}" stroke-linecap="round" fill="none"/></svg>`;
+    ondaHtml.push(
+      `      <div id="onda" class="clip onda" style="top:${Math.round(H * POSICIONES_ONDA[p.onda.posicion] - alto / 2)}px;height:${alto}px" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="51"><div class="viene">${figura("onda-viene")}</div><div class="dicho">${figura("onda-dicho")}</div></div>`,
+    );
+    const hasta = W / 2 - (inicioTarjeta * pxPorSeg);
+    for (const id of ["onda-viene", "onda-dicho"]) anims.push({ id, t: 0, dur: inicioTarjeta, desde: { x: W / 2 }, hasta: { x: Math.round(hasta * 10) / 10 }, ease: "none" });
+  }
+
+  const animadosHtml: string[] = [];
+  const saltos: { id: string; t: number; x: number; y: number }[] = [];
+  for (const [n, a] of (p.animados ?? []).entries()) {
+    const ef = efectoAnimado(a.efecto);
+    if (!ef || a.inicio >= inicioTarjeta) continue;
+    const dur = Math.min(a.duracion, inicioTarjeta - a.inicio, ef.bucle ? Infinity : ef.cuadros / ef.fps);
+    const caja = cajaAnimado(ef, a.tamano, a.x, a.y, W, H);
+    const hoja = `assets/anim-${ef.id}.webp`;
+    archivos[hoja] = path.join(RAIZ_REPO, "efectos-animados", `${ef.id}.webp`);
+    const filas = Math.ceil(ef.cuadros / ef.columnas);
+    const id = `fxa-${a.id}`;
+    animadosHtml.push(
+      `      <div id="${id}" class="clip animado" data-start="${f3(a.inicio)}" data-duration="${f3(dur)}" data-track-index="${60 + n}" ` +
+        `style="left: ${f3(caja.x)}px; top: ${f3(caja.y)}px; width: ${f3(caja.w)}px; height: ${f3(caja.h)}px;">` +
+        `<img id="${id}-hoja" src="${hoja}" style="width: ${f3(caja.w * ef.columnas)}px; height: ${f3(caja.h * filas)}px;" alt="" /></div>`,
+    );
+    for (let i = 0; i < Math.ceil(dur * ef.fps - 1e-6); i++) {
+      const { col, fila } = celda(ef, cuadroEn(ef, i / ef.fps));
+      saltos.push({ id: `${id}-hoja`, t: +(a.inicio + i / ef.fps).toFixed(4), x: +(-col * caja.w).toFixed(2), y: +(-fila * caja.h).toFixed(2) });
+    }
   }
   const cajas = cajasBase.map((c) => ({ ...c, dentro: dentro(c.caja, m.segura) }));
 
@@ -483,7 +555,17 @@ ${letras.css}
       .fondo.desenfoque.horneado { filter: none; }
       .ancla-arriba { object-position: 50% 0%; }
       .ancla-abajo { object-position: 50% 100%; }
-      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
+${fugasHtml.length ? `      .fuga { position: absolute; top: 0; left: -50%; width: 200%; height: 100%; z-index: 15; opacity: 0; mix-blend-mode: screen; pointer-events: none;
+              background: radial-gradient(ellipse 26% 70% at 50% 40%, rgba(255,244,214,0.95), rgba(255,150,40,0.7) 40%, rgba(220,40,60,0.25) 70%, transparent); }
+` : ""}${golpes.length ? `      #ritmo { position: absolute; inset: 0; z-index: 1; }
+` : ""}${animadosHtml.length ? `      .animado { position: absolute; z-index: 33; overflow: hidden; mix-blend-mode: screen; pointer-events: none; }
+      .animado img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+` : ""}${ondaHtml.length ? `      .onda { position: absolute; left: 0; width: ${W}px; z-index: 32; overflow: hidden; pointer-events: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
+      .onda div { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; }
+      .onda .viene { width: 100%; stroke: rgba(255,255,255,.5); }
+      .onda .dicho { width: 50%; stroke: var(--acento1); }
+      .onda svg { display: block; }
+` : ""}${planosHtml.length ? CSS_PLANOS : ""}      #marca { position: absolute; top: ${m.marcaTop}px; left: ${S.x}px; width: ${S.w}px; z-index: 30; display: flex; justify-content: center; }
       #marca .chip { display: flex; align-items: center; gap: 14px; padding: 14px 34px 16px; border-radius: 999px;
                      background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.18); }
       #marca .logo { height: ${Math.round(m.marcaFs * 1.2)}px; width: auto; }
@@ -514,7 +596,7 @@ ${letras.css}
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${f3(total)}" data-width="${W}" data-height="${H}">
 ${videos}
-${textosHtml.join("\n")}
+${fugasHtml.map((f) => `${f}\n`).join("")}${planosHtml.map((a) => `${a}\n`).join("")}${animadosHtml.map((a) => `${a}\n`).join("")}${ondaHtml.map((a) => `${a}\n`).join("")}${textosHtml.join("\n")}
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="${f3(total)}" data-track-index="1"></audio>
 ${p.marca ? `      <div id="marca" class="clip" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="2">
         <div class="chip">${logoHtml}<span class="txt">${e(plantilla.marca.texto)}</span></div>
@@ -543,7 +625,13 @@ ${gruposHtml}
       CORTES.forEach((c) => {
         c.ids.forEach((id) => tl.fromTo("#" + id, { scale: 1.07 }, { scale: 1, duration: 0.4, ease: "power3.out" }, c.t));
       });
-      // Transiciones, movimiento de cámara y textos superpuestos (de geeper.json).
+${golpes.length ? `      // Golpes al ritmo de la música.
+      ${jsonScript(golpes.map((g) => +g.toFixed(3)))}.forEach((t) => {
+        tl.fromTo("#ritmo", { scale: ${GOLPES[p.ritmo!.intensidad].escala} }, { scale: 1, duration: 0.25, ease: "power2.out", immediateRender: false }, t);
+      });
+` : ""}${saltos.length ? `      // Efectos animados: cuadro a cuadro.
+      ${jsonScript(saltos)}.forEach((s) => tl.set("#" + s.id, { x: s.x, y: s.y }, s.t));
+` : ""}      // Transiciones, movimiento de cámara y textos superpuestos (de geeper.json).
       ANIMS.forEach((a) => {
         tl.fromTo("#" + a.id, a.desde, Object.assign({}, a.hasta, { duration: a.dur, ease: a.ease || "none", immediateRender: false }), a.t);
       });

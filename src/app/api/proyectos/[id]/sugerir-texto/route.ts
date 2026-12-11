@@ -7,6 +7,9 @@ import { json, manejar } from "@/lib/http";
 import { duracionEscenas, escenasEnLinea } from "@/lib/linea";
 import { textoADecir } from "@/lib/regenerar";
 import { versionDeProyecto } from "@/lib/render";
+import { capitulos, textoCapitulos } from "@/lib/capitulos";
+import { leerPerfil } from "@/lib/perfil-disco";
+import { enlaceUsable } from "@/lib/texto-redes";
 import { armarSugerencia, promptPublicacion } from "@/lib/texto-publicacion";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +20,7 @@ function creditoDe(origen: Record<string, unknown>): string | undefined {
   return typeof c === "string" && c.trim() ? c.trim() : undefined;
 }
 
-/** «✨ Sugerir título y descripción» del panel Publicar: modelo local, la persona revisa antes de publicar. */
+/** «Sugerir título y descripción» del panel Publicar: modelo local, la persona revisa antes de publicar. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
@@ -30,7 +33,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     // Si el video es de una campaña de un producto de Dimerso con lo real ya traído, no se sale de eso.
     const producto = (await vinculosDesdeLaBase().catch(() => null))?.get(id)?.producto ?? null;
     const ficha = await leerFichaEnCache(producto);
-    const datos = { red, guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen), ficha };
+    const perfil = leerPerfil();
+    const datos = {
+      red, guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen), ficha,
+      ciudad: perfil?.ciudad, enlace: enlaceUsable(perfil?.enlace), capitulos: textoCapitulos(capitulos(p)),
+    };
     const crudo = await preguntarModeloLocal(promptPublicacion(datos), "sugerir texto de publicación", "escríbelo a mano");
     return json(armarSugerencia(crudo, datos));
   });

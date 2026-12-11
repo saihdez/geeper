@@ -154,3 +154,54 @@ export async function proponerMusica(p: Proyecto, dirProyecto: string): Promise<
     despues: ritmo,
   };
 }
+
+// ---- La imagen late con la música (el compilador sigue siendo puro: recibe los pulsos ya detectados).
+
+/** Pulsos en la línea final de una música que se repite hasta `total` y suena desde `inicio`. */
+export function pulsosConBucle(pulsosMusica: number[], inicio: number, duracion: number, total: number): number[] {
+  if (!pulsosMusica.length) return [];
+  const out: number[] = [];
+  const vueltas = duracion > 0 ? Math.ceil((inicio + total) / duracion) : 1;
+  for (let k = 0; k < vueltas; k++) out.push(...pulsosEnLinea(pulsosMusica.map((b) => b + k * duracion), inicio, total));
+  return out.sort((a, b) => a - b);
+}
+
+/** Cada cuántos pulsos hay un golpe y cuánto se acerca la imagen. */
+export const GOLPES = { suave: { cada: 4, escala: 1.03 }, marcada: { cada: 2, escala: 1.06 } } as const;
+export type Intensidad = keyof typeof GOLPES;
+/** Nunca más de 3 golpes por segundo, aunque la pista sea muy rápida. */
+const SEPARACION_MINIMA = 0.34;
+/** Cuánto puede moverse un texto para entrar en el pulso (modo «marcada»). */
+const MAX_CORRIMIENTO = 0.15;
+
+/** Segundos en que la imagen da un golpe, antes de `fin`. */
+export function golpesDe(pulsos: number[], intensidad: Intensidad, fin: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < pulsos.length; i += GOLPES[intensidad].cada) {
+    const t = pulsos[i]!;
+    if (t > 0 && t < fin - 0.25 && t - (out.at(-1) ?? -1) >= SEPARACION_MINIMA) out.push(t);
+  }
+  return out;
+}
+
+/** El pulso más cercano a `t` si está a 0,15 s o menos; si no, `t`. */
+export function alPulso(t: number, pulsos: number[]): number {
+  let mejor = t;
+  let d = MAX_CORRIMIENTO + 1e-9;
+  for (const b of pulsos) {
+    if (Math.abs(b - t) <= d) {
+      mejor = b;
+      d = Math.abs(b - t);
+    }
+  }
+  return mejor;
+}
+
+/** Pulsos que necesita el compilador: ninguno si el video no sigue la música o no tiene con qué. */
+export async function pulsosDelVideo(p: Proyecto, dirProyecto: string, total: number): Promise<number[]> {
+  const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
+  if (!p.ritmo || !m) return [];
+  const a = p.assets[m.asset]!;
+  const pul = await detectarPulsos(path.join(dirProyecto, a.ruta), path.join(dirProyecto, "assets"));
+  return pulsosConBucle(pul.tiempos, m.rango.inicio, a.duracion ?? 0, total);
+}

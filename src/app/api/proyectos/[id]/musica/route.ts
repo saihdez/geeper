@@ -2,9 +2,25 @@ import { guardarProyecto } from "@/lib/almacen";
 import { db } from "@/lib/db";
 import { aplicarEdicion } from "@/lib/ediciones";
 import { json, manejar } from "@/lib/http";
-import { proponerMusica } from "@/lib/pulsos";
+import path from "node:path";
+import { detectarPulsos, proponerMusica } from "@/lib/pulsos";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
+
+/** Para el interruptor «que la imagen siga la música»: si hay música y si tiene un pulso estable. */
+export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  return manejar(async () => {
+    const { id } = await ctx.params;
+    const fila = await db.proyecto.findUniqueOrThrow({ where: { id } });
+    const { p } = await versionDeProyecto(id);
+    const intensidad = p.ritmo?.intensidad ?? null;
+    const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
+    if (!m) return json({ hayMusica: false, conPulso: false, intensidad });
+    const dir = dirProyecto(fila.slug);
+    const { tiempos } = await detectarPulsos(path.join(dir, p.assets[m.asset]!.ruta), path.join(dir, "assets"));
+    return json({ hayMusica: true, conPulso: tiempos.length > 0, intensidad });
+  });
+}
 
 /**
  * Alinea la música al ritmo: detecta sus pulsos (CPU, unos segundos) y elige desde qué segundo empieza

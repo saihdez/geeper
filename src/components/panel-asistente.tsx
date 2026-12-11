@@ -1,4 +1,6 @@
 "use client";
+import { SegundaMirada } from "@/components/segunda-mirada";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
 import type { Recomendacion } from "@/lib/recomendaciones";
@@ -64,7 +66,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
     localStorage.removeItem(clave);
   };
 
-  // Desde «Lo siguiente» de Inicio se llega con #asistente-titulo: el panel aparece después de traer los
+  // Desde «Hoy» de Inicio se llega con #asistente-titulo: el panel aparece después de traer los
   // datos, así que el navegador no alcanza a bajar solo.
   const bajado = useRef(false);
   const hayDatos = !!datos;
@@ -157,9 +159,10 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
                       <button type="button" className="boton py-1 text-sm" disabled={ideas[r.id]?.cargando}
                         title="La IA de tu PC lee lo que dice el video y propone 3. Usa la tarjeta de video unos segundos."
                         onClick={() => void pedirIdeas(r.id, esc.sugerir!)}>
-                        {ideas[r.id]?.cargando ? "Pensando… (hasta 1 min)" : ideas[r.id]?.ganchos ? "Otras 3 ideas" : "✨ Sugiéreme 3"}
+                        {ideas[r.id]?.cargando ? "Pensando… (hasta 1 min)" : ideas[r.id]?.ganchos ? "Otras 3 ideas" : "Sugiéreme 3"}
                       </button>
                     )}
+                    {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
                     {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">«Sugiéreme 3» usa la IA de tu PC y la tarjeta de video unos segundos.</p>}
                     {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
                     {ideas[r.id]?.ganchos && (
@@ -196,6 +199,8 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
           );
         })}
       </ul>
+      {/* La versión como clave: al cambiar el video, lo que se entendió antes ya no vale. */}
+      <SegundaMirada key={version} proyectoId={proyectoId} />
       <div className="flex flex-wrap gap-3 text-xs">
         {lista.length > VISIBLES && (
           <button type="button" className="text-acento hover:underline" onClick={() => setTodas(!todas)}>

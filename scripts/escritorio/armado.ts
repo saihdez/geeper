@@ -14,14 +14,16 @@ export const DEL_STANDALONE = ["server.js", "package.json", ".next-escritorio"] 
 
 /**
  * Copia del standalone sólo DEL_STANDALONE. Los paquetes con nombre con hash de Turbopack
- * (`.next-escritorio/node_modules`) tampoco: se instalan como alias en la raíz de la app.
+ * (`.next-escritorio/node_modules`) tampoco: se instalan como alias en la raíz de la app. Los `*.nft.json` (el
+ * rastro que Next usa al compilar para saber qué archivos copiar; las rutas de juegos solas pesan decenas de MB)
+ * no se leen al correr.
  */
 export function copiarStandalone(de: string, a: string): void {
   for (const nombre of DEL_STANDALONE) {
     const origen = path.join(de, nombre);
     if (!fs.existsSync(origen)) throw new Error(`Falta ${nombre} en el standalone de Next (${de}).`);
     const aliases = path.join(de, ".next-escritorio", "node_modules");
-    fs.cpSync(origen, path.join(a, nombre), { recursive: true, dereference: true, filter: (f) => f !== aliases });
+    fs.cpSync(origen, path.join(a, nombre), { recursive: true, dereference: true, filter: (f) => f !== aliases && !f.endsWith(".nft.json") });
   }
 }
 

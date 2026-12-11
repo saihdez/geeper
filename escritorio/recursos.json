@@ -34,10 +34,16 @@
       ]
     },
     "linux-x64": {
-      "version": "el del sistema (sólo para probar el empaquetado en Linux/WSL)",
-      "copiarDe": [
-        "~/.local/bin/ffmpeg",
-        "~/.local/bin/ffprobe"
+      "version": "BtbN autobuild 2026-12-09 (ffmpeg master, Linux x64 GPL, con NVENC). BtbN borra sus builds viejos: si la descarga da 404, fijar uno nuevo (url, carpeta y sha256).",
+      "archivos": [
+        {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-09-12-43/ffmpeg-N-129746-g840e827cc0-linux64-gpl.tar.xz",
+          "sha256": "08e71dfce0564715ce14d7d7d439e3808c605a8369adceeca53578498d058964",
+          "sacar": {
+            "ffmpeg-N-129746-g840e827cc0-linux64-gpl/bin/ffmpeg": "ffmpeg",
+            "ffmpeg-N-129746-g840e827cc0-linux64-gpl/bin/ffprobe": "ffprobe"
+          }
+        }
       ]
     }
   },
@@ -67,9 +73,15 @@
       ]
     },
     "linux-x64": {
-      "version": "el del sistema (sólo para probar)",
-      "copiarDe": [
-        "~/.local/bin/uv"
+      "version": "0.13.9",
+      "archivos": [
+        {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5",
+          "sacar": {
+            "uv-x86_64-unknown-linux-gnu/uv": "uv"
+          }
+        }
       ]
     }
   },
@@ -118,7 +130,21 @@
       }
     },
     "linux-x64": {
-      "version": "no se incluye: en Linux Hyperframes compila whisper.cpp solo"
+      "version": "whisper.cpp v1.9.5 compilado en el empaquetado (CPU)",
+      "compilar": {
+        "repo": "https://github.com/ggml-org/whisper.cpp.git",
+        "tag": "v1.9.5",
+        "commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "cmake": [
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DBUILD_SHARED_LIBS=OFF",
+          "-DWHISPER_BUILD_TESTS=OFF"
+        ],
+        "objetivo": "whisper-cli",
+        "sacar": {
+          "build/bin/whisper-cli": "whisper-cli"
+        }
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 /** Operaciones de la sección Anuncios sobre la base y los proyectos de Geeper. */
-import { leerProyecto, guardarProyecto } from "../almacen";
+import { conReintentos, leerProyecto, guardarProyecto } from "../almacen";
 import { db } from "../db";
 import { aplicarEdicion } from "../ediciones";
 import { Formato, type Plataforma, type Proyecto } from "../esquema";
@@ -92,6 +92,27 @@ export async function guardarDatos(id: string, cuerpo: { nombre?: string; estado
   if (cuerpo.estado !== undefined) data.estado = EstadoCampana.parse(cuerpo.estado);
   if (cuerpo.datos !== undefined) data.datos = DatosCampana.parse(cuerpo.datos) as object;
   return db.campana.update({ where: { id }, data });
+}
+
+/**
+ * Marca UNA entrada del calendario leyendo y guardando en la misma transacción, para no pisar lo que se
+ * esté cambiando en la campaña desde otra pestaña. Empieza escribiendo, como al publicar (SEG-04).
+ */
+export async function marcarEntrada(id: string, entradaId: string, hecho: boolean) {
+  await conReintentos(() =>
+    db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`UPDATE "Campana" SET "id" = "id" WHERE "id" = ${id}`;
+        const fila = await tx.campana.findUniqueOrThrow({ where: { id } });
+        const datos = DatosCampana.parse(fila.datos);
+        const e = datos.calendario.find((x) => x.id === entradaId);
+        if (!e) throw new Error("Esa fecha ya no está en el calendario");
+        e.hecho = hecho;
+        await tx.campana.update({ where: { id }, data: { datos: datos as object } });
+      },
+      { maxWait: 30_000, timeout: 30_000 },
+    ),
+  );
 }
 
 function concepto(datos: DatosCampana, conceptoId: string): Concepto {

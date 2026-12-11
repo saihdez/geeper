@@ -190,9 +190,9 @@ function Equipo({ hayAlguna, alImportar }: { hayAlguna: boolean; alImportar: (ap
  * «Apps de las redes»: las credenciales de OAuth de YouTube, TikTok y Meta, cargadas desde la UI (se
  * guardan en redes.json, privado). Se hace una vez; después, cada persona sólo pulsa «Conectar».
  */
-export function AppsRedes({ alCambiar }: { alCambiar: () => void }) {
+export function AppsRedes({ alCambiar, abrir = null }: { alCambiar: () => void; abrir?: string | null }) {
   const { datos, error, recargar } = useSondeo<{ apps: App[] }>("/api/cuentas/credenciales", 60_000);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(abrir);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   const [apps, setApps] = useState<App[] | null>(null);
   const lista = apps ?? datos?.apps ?? null;

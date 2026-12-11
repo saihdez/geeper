@@ -29,7 +29,7 @@ leerlo (`migrar`): v2 sólo agrega campos con valor por defecto.
   - `sincro: "voz"` en el clip visual (clips de material largo): la imagen sigue a la voz, así
     recortar palabras corta también la imagen. No lo quites a mano.
   - Efectos del clip visual de una escena: `transicion` (`corte | fundido | deslizar | zoom | barrido |
-    radial | iris | persianas`, entra sobre la escena anterior; las cuatro últimas son máscaras y aceptan
+    radial | iris | persianas | luz` (`luz` = fundido con fuga de luz cálida), entra sobre la escena anterior; las cuatro últimas son máscaras y aceptan
     `angulo` en grados (90 = de izquierda a derecha; en `radial`, el ángulo de inicio), `suavizado` en px
     (borde suave), `ancho` en px (persianas) y `sentido: horario|antihorario|ambos` (radial)),
     `movimiento` (`{ desde, hasta, curva? }` con `{ escala, x, y }`: Ken Burns, paneos; `curva`:
@@ -37,8 +37,9 @@ leerlo (`migrar`): v2 sólo agrega campos con valor por defecto.
     (0,1–10), `color` (`{ brillo, contraste, saturacion }`) y `efectos`: lista en orden de aplicación,
     de hasta 8, con `{tipo:"tinte", negro, blanco (#rrggbb), cantidad 0–1}`,
     `{tipo:"niveles", entradaNegro, entradaBlanco, gamma, salidaNegro, salidaBlanco}` (0–1; gamma
-    0,1–10), `{tipo:"vineta", cantidad 0–1, angulo 1–179}`, `{tipo:"desenfoque", radio px}` y
-    `{tipo:"grano", cantidad 0–1, color, semilla}`. Fórmulas y límites en docs/EFFECTCRAFT.md.
+    0,1–10), `{tipo:"vineta", cantidad 0–1, angulo 1–179}`, `{tipo:"desenfoque", radio px}`,
+    `{tipo:"grano", cantidad 0–1, color, semilla}`, `{tipo:"resplandor", cantidad 0–1, umbral 0–0,95,
+    radio px}` `{tipo:"aberracion", cantidad 0–40 px}` y `{tipo:"posterizar", niveles 2–8}`. Fórmulas y límites en docs/EFFECTCRAFT.md.
   - **Pistas libres** (cualquier otro `id`, p. ej. `broll`, `efectos`): superposiciones de video/imagen
     o efectos de sonido. Cada clip lleva `inicio` en la línea final, y además `opacidad`, `volumen`,
     `transicion`, `movimiento`, `efectos` y `fusion` (modo de fusión con lo de abajo: `normal |
@@ -83,7 +84,10 @@ Los subtítulos no se guardan: se calculan (grupos de hasta 4 palabras, ≤ 2 l�
      `{"tipo":"quitarSilencios","umbral":0.6,"dejar":0.25}` · `{"tipo":"quitarMuletillas"}` ·
      `{"tipo":"quitarRecortes"}` (todas aceptan `"escena"` para limitarse a una)
    - `{"tipo":"efectosVisual","escena":"e03","transicion":{"tipo":"fundido","duracion":0.5},"movimiento":{"desde":{"escala":1},"hasta":{"escala":1.15}},"velocidad":1.25,"color":{"saturacion":1.2}}` (`null` quita un efecto) · `{"tipo":"efectosVisual","escena":"e02","transicion":{"tipo":"barrido","duracion":0.6,"angulo":135,"suavizado":60},"efectos":[{"tipo":"tinte","negro":"#1f1408","blanco":"#fff1d6","cantidad":0.85},{"tipo":"grano","cantidad":0.08}]}`
-   - Estilo del video: `{"tipo":"estiloVideo","efectos":[{"tipo":"vineta","cantidad":0.35},{"tipo":"grano","cantidad":0.08}],"transicion":{"tipo":"barrido","duracion":0.6,"angulo":90,"suavizado":60},"curva":"suave"}` (`null` quita cada parte) · en una escena, `"efectos":null`, `"transicion":null` o `"curva":null` dentro de `efectosVisual` la devuelven al estilo
+   - Estilo del video: `{"tipo":"estiloVideo","efectos":[{"tipo":"vineta","cantidad":0.35},{"tipo":"grano","cantidad":0.08}],"transicion":{"tipo":"barrido","duracion":0.6,"angulo":90,"suavizado":60},"curva":"suave"}` (`null` quita cada parte)
+   - Planos de lanzamiento (pantalla completa sobre una escena): `{"tipo":"agregarPlano","plano":{"tipo":"titulo","inicio":0,"duracion":3,"titulo":"…","puntos":["…"]}}` (`tipo`: `titulo|tarjeta|selector|rejilla|barras|cierre`; `tarjeta` y `selector` piden `puntos`, `rejilla` `imagenes` con ids de assets, `barras` `datos:[{nombre,valor}]`) · `{"tipo":"quitarPlano","id":"plano-1"}`. Nunca inventes cifras ni datos del producto: pídelos
+   - Efectos animados en pixel art: `{"tipo":"agregarAnimado","animado":{"efecto":"campfire","inicio":2,"duracion":4,"x":0.5,"y":0.8,"tamano":"medio"}}` (`tamano`: `chico|medio|grande|cubrir`; ids en `efectos-animados/catalogo.json`) · `{"tipo":"quitarAnimado","id":"anim-1"}`
+   - La imagen sigue la música: `{"tipo":"fijarRitmo","intensidad":"suave"}` (`"marcada"` o `null` para quitarlo); sólo hace algo si hay música con pulso estable · en una escena, `"efectos":null`, `"transicion":null` o `"curva":null` dentro de `efectosVisual` la devuelven al estilo
    - Superposición ya agregada: `{"tipo":"editarClipLibre","clip":"broll-1","fusion":"trama","transicion":{"tipo":"iris","duracion":0.5},"efectos":null}`
    - `{"tipo":"agregarTexto","texto":{"texto":"Dato","inicio":2,"duracion":3,"estilo":"titulo","posicion":"arriba"}}` · `{"tipo":"editarTexto","id":"texto-1","cambios":{"inicio":3}}` · `{"tipo":"quitarTexto","id":"texto-1"}`
    - `{"tipo":"agregarClipLibre","pista":"broll","asset":"<id ya registrado>","inicio":6,"duracion":1.5,"fusion":"trama"}` · `{"tipo":"quitarClipLibre","clip":"broll-1"}`

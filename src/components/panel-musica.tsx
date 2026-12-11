@@ -1,4 +1,5 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
@@ -15,6 +16,57 @@ interface Datos {
   /** Crear música con ACE-Step (Wan2GP instalado) y cuánto tiene que durar. */
   ia?: { listo: boolean; segundos: number };
   creando?: { id: string; estado: string; etapa: string | null; progreso: number; error: string | null } | null;
+}
+
+const INTENSIDADES = [
+  { id: "suave", nombre: "Suave", ayuda: "La imagen se acerca un poco cada tanto." },
+  { id: "marcada", nombre: "Marcada", ayuda: "Golpes más seguidos y los textos entran con el ritmo." },
+] as const;
+
+/** «Que la imagen siga la música»: apagado de entrada; sin música o sin pulso estable, dice por qué. */
+function SeguirMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; ocupado: boolean; alCambiar: () => void }) {
+  const { datos, recargar } = useSondeo<{ hayMusica: boolean; conPulso: boolean; intensidad: "suave" | "marcada" | null }>(`/api/proyectos/${proyectoId}/musica`, () => 60_000);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!datos) return null;
+  const activa = datos.intensidad;
+  const motivo = !datos.hayMusica ? "Primero elige una canción." : !datos.conPulso ? "Esta canción no tiene un ritmo claro: prueba con otra." : null;
+
+  async function fijar(intensidad: "suave" | "marcada" | null) {
+    setEnviando(true);
+    setError(null);
+    try {
+      await postJson(`/api/proyectos/${proyectoId}/editar`, { edicion: { tipo: "fijarRitmo", intensidad } });
+      await recargar();
+      alCambiar();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={Boolean(activa)} disabled={ocupado || enviando || (!activa && Boolean(motivo))} onChange={(e) => void fijar(e.target.checked ? "suave" : null)} />
+        Que la imagen siga la música
+      </label>
+      {motivo && <p className="text-xs text-tenue">{motivo}</p>}
+      {activa && (
+        <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Cuánto sigue la música">
+          {INTENSIDADES.map((i) => (
+            <button key={i.id} type="button" role="radio" aria-checked={activa === i.id} disabled={ocupado || enviando} onClick={() => void fijar(i.id)}
+              className={`rounded-full border px-3 py-1 text-sm ${activa === i.id ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
+              {i.nombre}
+            </button>
+          ))}
+          <span className="text-xs text-tenue">{INTENSIDADES.find((i) => i.id === activa)?.ayuda}</span>
+        </div>
+      )}
+      {error && <p className="text-xs text-amber-200">{error}</p>}
+    </div>
+  );
 }
 
 /**
@@ -126,6 +178,8 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
         </ul>
       </div>
 
+      <SeguirMusica key={`${datos.actual?.id ?? ""}-${datos.creada?.nombre ?? ""}-${datos.hayMusica}`} proyectoId={proyectoId} ocupado={ocupado || enviando} alCambiar={alCambiar} />
+
       {datos.ia?.listo && (
         <div className="space-y-2 rounded-lg border border-borde p-3">
           <p className="etiqueta">3. ¿Ninguna te convence? Crea una para este video</p>
@@ -147,6 +201,7 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
               </label>
               <AvisoTarjeta g={guarde} />
               <div className="space-y-1">
+                <SelectorModelo tarea="musica" />
                 <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltaCrear.length > 0}
                   aria-describedby={faltaCrear.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
                   {enviando ? "Enviando…" : datos.creada ? "Crear otra" : "Crear la canción"}

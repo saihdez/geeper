@@ -3,6 +3,9 @@
  * «Juegos»: describes un juego con tus palabras y Geeper lo programa, dibuja y prueba en esta computadora
  * (OpenGame con la IA local; lib/juegos.ts). Aquí: preparar lo que falta, crear y la lista de juegos.
  */
+import { Vacio } from "./vacio";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 import Link from "next/link";
 import { useState } from "react";
 import { MOTORES_JUEGO, TIPOS_JUEGO, type MotorJuego } from "@/lib/juegos-texto";
@@ -135,13 +138,15 @@ export function Juegos() {
           </ul>
         </section>
       )}
-      {datos && !datos.juegos.length && !datos.falta.length && <p className="text-sm text-tenue">Todavía no hay juegos. Crea el primero arriba.</p>}
+      {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto="Todavía no hay juegos. Crea el primero arriba." ejemplo="Una cafetería hace una trivia sobre su café: cinco preguntas, tres respuestas cada una y el puntaje al final. Se juega en el celular." />}
     </div>
   );
 }
 
 function CrearJuego({ faltaRapido, alCrear }: { faltaRapido: Falta[]; alCrear: () => Promise<void> }) {
   const [descripcion, setDescripcion] = useState("");
+  const { perfil } = usePerfil();
+  const ideas = perfil ? valoresPara(perfil, "juegos").plantillas : IDEAS.slice(0, 3);
   const [motor, setMotor] = useState<MotorJuego>("calidad");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,8 +171,8 @@ function CrearJuego({ faltaRapido, alCrear }: { faltaRapido: Falta[]; alCrear: (
   }
 
   return (
-    <section aria-labelledby="titulo-crear" className="tarjeta max-w-3xl space-y-3 p-4">
-      <h2 id="titulo-crear" className="font-medium">Crear un juego</h2>
+    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta max-w-3xl space-y-3 p-4">
+      <h2 id="titulo-crear" className="font-medium">Crear un minijuego para tu negocio</h2>
       <label className="block text-sm">
         ¿Cómo es tu juego? Cuenta qué haces, contra qué o quién, cómo se gana y cómo se ve.
         <textarea className="campo mt-1 w-full" rows={4} maxLength={3000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
@@ -176,7 +181,7 @@ function CrearJuego({ faltaRapido, alCrear }: { faltaRapido: Falta[]; alCrear: (
       <div className="space-y-1">
         <p className="text-xs text-tenue">¿Sin ideas? Toca una para usarla de base:</p>
         <ul className="flex flex-wrap gap-2">
-          {IDEAS.map((i) => (
+          {ideas.map((i) => (
             <li key={i}><button type="button" className="boton text-xs" onClick={() => setDescripcion(i)}>{i.split(/[.:]/)[0]}</button></li>
           ))}
         </ul>

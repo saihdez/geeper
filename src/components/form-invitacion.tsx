@@ -1,11 +1,15 @@
 "use client";
+import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { PLANTILLAS_INFO, TIPOS_INFO } from "@/lib/invitaciones/catalogo";
+import { ruta } from "@/lib/web";
+import { PLANTILLAS_INFO, MUSICA_INVITACION, TIPOS_INFO } from "@/lib/invitaciones/catalogo";
 import { EFECTOS_SOBRE, PLANTILLAS, TIPOS, type EfectoSobre, type EstiloId, type Invitacion, type Tipo } from "@/lib/invitaciones/esquema";
 import { NOMBRES_EFECTO } from "@/lib/invitaciones/efecto-sobre";
 import { NOMBRE_ADORNO, NOMBRE_PARTICULAS, type Tema } from "@/lib/invitaciones/tema";
-import { Aviso, postJson } from "./comun";
+import { Aviso, postJson, LineaFalta } from "./comun";
+import { valoresPara } from "@/lib/presets";
+import { usePerfil } from "./use-perfil";
 
 const zonaLocal = () => {
   try {
@@ -47,6 +51,17 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
+  const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
+  // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
+  const { perfil } = usePerfil();
+  const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
+  if (perfil && !aplicadoPerfil && !ini) {
+    setAplicadoPerfil(true);
+    const v = valoresPara(perfil, "invitaciones");
+    setTipo(v.tipo);
+    setMensaje((m) => m || TIPOS_INFO[v.tipo].mensajes[0]);
+    if (/^[+\d\s().-]{8,}$/.test(v.whatsapp)) setWhatsapp((w) => w || v.whatsapp);
+  }
   const [plantilla, setPlantilla] = useState<EstiloId | "">(ini?.plantilla ?? "");
   const [tema, setTema] = useState<Tema | null>(ini?.tema ?? null);
   const [idea, setIdea] = useState(ini?.tema?.idea ?? "");
@@ -54,10 +69,13 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [avisoTema, setAvisoTema] = useState<string | null>(null);
   const [previa, setPrevia] = useState<string | null>(null);
   const [cargandoPrevia, setCargandoPrevia] = useState(false);
-  const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   const [ideasIa, setIdeasIa] = useState<string[]>([]);
   const [pensando, setPensando] = useState(false);
-  const [musicaModo, setMusicaModo] = useState<"enlace" | "archivo" | "ninguna">(inicial?.musica.tipo === "archivo" ? "archivo" : ini?.musicaEnlace ? "enlace" : "enlace");
+  const [musicaModo, setMusicaModo] = useState<"libre" | "enlace" | "archivo" | "ninguna">(
+    !inicial || inicial.musicaLibre ? "libre" : inicial.musica.tipo === "archivo" ? "archivo" : inicial.musica.tipo === "ninguna" ? "ninguna" : "enlace",
+  );
+  // Vacía = la canción que va con el tipo de evento.
+  const [pistaElegida, setPistaElegida] = useState(inicial?.musicaLibre ?? "");
   const [musicaEnlace, setMusicaEnlace] = useState(inicial?.musicaEnlace ?? "");
   const [audio, setAudio] = useState<File | null>(null);
   const [audioInicio, setAudioInicio] = useState(0);
@@ -83,6 +101,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const dressSugerido = estilo === "tema" && tema ? (tema.dress.length ? tema.dress : PLANTILLAS_INFO[info.plantilla].dress) : PLANTILLAS_INFO[estilo === "tema" ? info.plantilla : estilo].dress;
   const coloresDress = usarColores ? (colores.length ? colores : dressSugerido) : [];
   const hoy = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const pista = pistaElegida || TIPOS_INFO[tipo].musica;
   const tieneAudioPropio = inicial?.musica.tipo === "archivo";
   const digitos = whatsapp.replace(/\D/g, "");
   const listo = nombres.trim() && fecha && hora && lugarNombre.trim() && digitos.length >= 8 && (musicaModo !== "archivo" || !audio || permiso);
@@ -170,6 +189,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       if (permiso) fd.set("permisoAudio", "1");
     }
     if (musicaModo !== "archivo" && tieneAudioPropio) fd.set("quitarAudio", "1");
+    if (musicaModo === "libre") fd.set("musicaLibre", pista);
     try {
       const r = await fetch(inicial ? `/api/invitaciones/${inicial.slug}` : "/api/invitaciones", { method: inicial ? "PUT" : "POST", body: fd });
       const d = (await r.json().catch(() => ({}))) as { slug?: string; avisos?: string[]; error?: string };
@@ -247,11 +267,12 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <textarea id="inv-idea" className="campo min-h-20" maxLength={300} value={idea} onChange={(e) => setIdea(e.target.value)}
           placeholder="Un bosque encantado con luciérnagas, hongos y tonos verdes con dorado" />
         <div className="mt-2 flex flex-wrap gap-2" aria-label="Ideas de ejemplo">
-          {IDEAS.map((i) => <button key={i} type="button" className="rounded-full border border-borde px-3 py-1 text-xs text-tenue hover:text-white" onClick={() => setIdea(i)}>{i}</button>)}
+          {IDEAS.slice(0, 3).map((i) => <button key={i} type="button" className="rounded-full border border-borde px-3 py-1 text-xs text-tenue hover:text-white" onClick={() => setIdea(i)}>{i}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <SelectorModelo tarea="invitacion" />
           <button type="button" className="boton boton-primario" disabled={disenando || idea.trim().length < 3} onClick={() => disenarTema()}>
-            {disenando ? "Diseñando… (la primera vez hasta 3 min)" : tema && estilo === "tema" ? "✨ Otra versión" : "✨ Diseñar mi tema"}
+            {disenando ? "Diseñando… (la primera vez hasta 3 min)" : tema && estilo === "tema" ? "Otra versión" : "Diseñar mi tema"}
           </button>
           {tema && estilo === "tema" && <button type="button" className="boton" onClick={() => setPlantilla(info.plantilla)}>Quitar tema</button>}
         </div>
@@ -276,7 +297,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       </section>
 
       <details className="tarjeta p-4" open={!!inicial}>
-        <summary className="cursor-pointer font-medium">Más detalles (opcional: todo tiene un valor listo)</summary>
+        <summary className="cursor-pointer font-medium">Ajustes (ya vienen listos)</summary>
         <div className="mt-4 space-y-6">
           <fieldset>
             <legend className="etiqueta">Estilo</legend>
@@ -285,7 +306,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
                 <label className={`tarjeta cursor-pointer p-2 ${estilo === "tema" ? "ring-2 ring-cyan-600" : ""}`}>
                   <input type="radio" name="inv-estilo" className="sr-only" checked={estilo === "tema"} onChange={() => setPlantilla("tema")} />
                   <MuestraEstilo c={tema.colores} />
-                  <span className="mt-2 block text-sm font-medium">✨ {tema.nombre}</span>
+                  <span className="mt-2 block text-sm font-medium">{tema.nombre}</span>
                   <span className="block text-xs text-tenue">Tu tema</span>
                 </label>
               )}
@@ -337,19 +358,29 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
             </div>
             <label className="etiqueta mt-3" htmlFor="inv-mensaje">O escríbelo (puedes editar el que elegiste)</label>
             <textarea id="inv-mensaje" className="campo min-h-20" maxLength={600} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder={info.mensajes[0]} />
-            <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? "Pensando… (hasta 1 min)" : "✨ Escríbelo por mí con IA"}</button>
+            <SelectorModelo tarea="invitacion" />
+            <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? "Pensando… (hasta 1 min)" : "Escríbelo por mí con IA"}</button>
             <p className="mt-1 text-xs text-tenue">Usa el modelo de tu PC un momento. Si lo dejas vacío, va el primero de la lista.</p>
           </fieldset>
 
           <fieldset>
             <legend className="etiqueta">Música</legend>
             <div className="flex flex-wrap gap-2">
-              {([["enlace", "Canción de Spotify o YouTube"], ["archivo", "Audio propio"], ["ninguna", "Sin música"]] as const).map(([v, n]) => (
+              {([["libre", "Canción incluida"], ["enlace", "Canción de Spotify o YouTube"], ["archivo", "Audio propio"], ["ninguna", "Sin música"]] as const).map(([v, n]) => (
                 <label key={v} className={`boton cursor-pointer ${musicaModo === v ? "boton-primario" : ""}`}>
                   <input type="radio" name="inv-musica" className="sr-only" checked={musicaModo === v} onChange={() => setMusicaModo(v)} />{n}
                 </label>
               ))}
             </div>
+            {musicaModo === "libre" && (
+              <div className="mt-2 space-y-2">
+                <select aria-label="Elegir la canción" className="campo" value={pista} onChange={(e) => setPistaElegida(e.target.value)}>
+                  {MUSICA_INVITACION.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+                </select>
+                <audio key={pista} controls preload="none" className="w-full" src={ruta(`/api/audio-libre/${pista}`)} aria-label="Escuchar la canción" />
+                <p className="text-xs text-tenue">Viene con Geeper: es libre, no necesitas permiso de nadie.</p>
+              </div>
+            )}
             {musicaModo === "enlace" && (
               <>
                 <input aria-label="Enlace de la canción" className="campo mt-2" inputMode="url" value={musicaEnlace} onChange={(e) => setMusicaEnlace(e.target.value)} placeholder="https://open.spotify.com/track/…" />
@@ -435,7 +466,11 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton" disabled={cargandoPrevia} onClick={verPrevia}>{cargandoPrevia ? "Armando la vista…" : previa ? "Actualizar vista" : "Ver cómo queda"}</button>
-        <button className="boton boton-primario" disabled={enviando || !listo}>{enviando ? "Creando…" : inicial ? "Guardar cambios" : "Crear invitación"}</button>
+        <button className="boton boton-primario" disabled={enviando || !listo} aria-describedby={listo ? undefined : "inv-falta"}>{enviando ? "Creando…" : inicial ? "Guardar cambios" : "Crear invitación"}</button>
+        <LineaFalta id="inv-falta" faltan={[
+          !nombres.trim() && "los nombres", !fecha && "el día", !hora && "la hora", !lugarNombre.trim() && "el lugar", digitos.length < 8 && "tu WhatsApp",
+          musicaModo === "archivo" && !!audio && !permiso && "marcar que tienes permiso para el audio",
+        ].filter((x): x is string => !!x)} />
         <span className="text-xs text-tenue">Tarda unos segundos. No usa la tarjeta de video.</span>
       </div>
     </form>
