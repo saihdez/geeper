@@ -133,8 +133,9 @@ function resumenHerramienta(nombre: string, input: Record<string, unknown>): str
 /** La conversación como un solo texto para un modelo de chat. */
 export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[]): { sistema: string; prompt: string } {
   const sistema =
-    "Eres ShadyAI, el asistente de programación y de ideas del dueño de Geeper (estudio de video local) y de sus otros sistemas. " +
-    "Responde en español, con tuteo, claro y concreto, en texto plano (sin Markdown: nada de asteriscos ni #). Si te piden cambiar código de un repo, explica el plan y sugiere usar el modo «Cambiar un repo».";
+    "Eres ShadyAI, un asistente de uso general: conversas de cualquier tema que te pregunten, no sólo de Geeper o de programación. " +
+    "Responde en español, con tuteo, claro y concreto, en texto plano (sin Markdown: nada de asteriscos ni #). " +
+    "Si te piden cambiar código de uno de los repos del dueño (Geeper y sus otros sistemas), explica el plan y sugiere usar el modo «Cambiar un repo».";
   const prompt = mensajes.map((m) => `${m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.texto}`).join("\n\n") + "\n\nShadyAI:";
   return { sistema, prompt };
 }
