@@ -47,7 +47,8 @@ import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
 import { abrirJuegoConsola } from "@/lib/consola";
 import { trabajarJuego } from "@/lib/juegos";
 import { instalarJuegos } from "@/lib/juegos-instalar";
-import { PedidoBrag } from "@/lib/brag";
+import { dirBrag, PedidoBrag } from "@/lib/brag";
+import { guardarEnMisVideos } from "@/lib/brag-proyecto";
 import { crearBrag } from "@/lib/brag-trabajo";
 import { IdJuego } from "@/lib/juegos-texto";
 
@@ -714,7 +715,18 @@ async function juegoInstalar(_t: Trabajo, h: Herramientas): Promise<Salida> {
 }
 
 async function bragCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
-  return { resultado: await crearBrag(t.id, PedidoBrag.parse(t.payload), { log: h.log, etapa: h.etapa, signal: h.signal }) };
+  const pedido = PedidoBrag.parse(t.payload);
+  const hecho = await crearBrag(t.id, pedido, { log: h.log, etapa: h.etapa, signal: h.signal });
+  // El video ya está hecho: aparece también en «Mis videos». Si eso falla, el video sigue en su lista.
+  let proyecto: { id: string; slug: string } | null = null;
+  try {
+    const salida = path.join(dirBrag(t.id), "salida");
+    const texto = hecho.archivos.includes("share-copy.txt") ? await fs.readFile(path.join(salida, "share-copy.txt"), "utf8") : null;
+    proyecto = await guardarEnMisVideos({ salida, carpeta: path.basename(pedido.carpeta), forma: pedido.forma, pedido: pedido.pedido, texto });
+  } catch (e) {
+    h.log(`No pude guardarlo en Mis videos: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { resultado: { ...hecho, proyecto } };
 }
 
 export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Promise<Salida>> = {

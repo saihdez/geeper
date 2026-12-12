@@ -36,6 +36,7 @@ export async function GET(req: Request) {
         etapa: t.etapa,
         progreso: t.progreso,
         error: t.estado === "fallido" || t.estado === "interrumpido" ? t.error : null,
+        proyecto: (t.resultado as { proyecto?: { id?: string } | null } | null)?.proyecto?.id ?? null,
         carpeta: path.basename(String((t.payload as { carpeta?: unknown }).carpeta ?? "")),
         video: ver("brag.mp4"),
         portada: ver("brag.jpg"),

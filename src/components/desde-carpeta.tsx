@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { Aviso, archivo, Barra, Cargando, postJson, useSondeo, LineaFalta } from "./comun";
 
@@ -17,6 +18,8 @@ interface Video {
   etapa: string;
   progreso: number;
   error: string | null;
+  /** El proyecto de «Mis videos» donde quedó este video. */
+  proyecto: string | null;
   carpeta: string;
   video: string | null;
   portada: string | null;
@@ -100,6 +103,7 @@ function Tarjeta({ v, recargar }: { v: Video; recargar: () => Promise<void> }) {
         <>
           <video className="max-h-96 w-full rounded-lg bg-black" controls preload="none" src={archivo(v.video)} poster={v.portada ? archivo(v.portada) : undefined} />
           <a className="boton" href={archivo(v.video, true)}>Descargar</a>
+          {v.proyecto && <Link className="boton" href={`/proyectos/${v.proyecto}`}>Verlo en Mis videos</Link>}
           {v.texto && (
             <div>
               <p className="etiqueta">Texto para publicarlo</p>
