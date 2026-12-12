@@ -93,6 +93,9 @@ function Tarjeta({ v, recargar }: { v: Video; recargar: () => Promise<void> }) {
       )}
       {v.error && <Aviso tipo="error">{v.error}</Aviso>}
       {v.estado === "cancelado" && <p className="text-sm text-tenue">Cancelado.</p>}
+      {!haciendose && !v.video && (
+        <button type="button" className="boton" onClick={() => fetch(`/api/brag?id=${encodeURIComponent(v.id)}`, { method: "DELETE" }).then(recargar)}>Quitar de la lista</button>
+      )}
       {v.video && (
         <>
           <video className="max-h-96 w-full rounded-lg bg-black" controls preload="none" src={archivo(v.video)} poster={v.portada ? archivo(v.portada) : undefined} />

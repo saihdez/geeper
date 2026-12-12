@@ -58,3 +58,16 @@ export async function POST(req: Request) {
     return json({ id: t.id }, 201);
   });
 }
+
+/** Quita de la lista un intento que falló o se canceló (no toca los videos hechos ni los que corren). */
+export async function DELETE(req: Request) {
+  return manejar(async () => {
+    exigirEstaPc(req);
+    const id = new URL(req.url).searchParams.get("id") ?? "";
+    const t = await db.trabajo.findFirst({ where: { id, tipo: "brag.crear", estado: { in: ["fallido", "interrumpido", "cancelado"] } } });
+    if (!t) throw new Error("Ese intento ya no está.");
+    fs.rmSync(dirBrag(t.id), { recursive: true, force: true });
+    await db.trabajo.delete({ where: { id: t.id } });
+    return json({ ok: true });
+  });
+}
