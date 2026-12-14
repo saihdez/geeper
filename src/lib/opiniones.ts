@@ -204,6 +204,8 @@ const Cola = z.object({
   revisado: z.string().optional(),
   /** Último intento de enviar lo pendiente. */
   reintentado: z.string().optional(),
+  /** El último video terminado que se contó para «¿Quedó como querías?». */
+  ultimoVideo: z.string().optional(),
 });
 export type Cola = z.infer<typeof Cola>;
 

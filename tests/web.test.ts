@@ -61,6 +61,9 @@ describe("puerta del motor", () => {
     expect(decidir(pedido({ autorizacion: auth }), con).tipo).toBe("pasar");
     expect(decidir(pedido({ autorizacion: auth, ruta: "/craft/photocraft/index.html" }), con).tipo).toBe("pasar");
     expect(decidir(pedido({ autorizacion: auth, ruta: "/puerta/estado" }), con).tipo).toBe("estado");
+    // «Cuéntanos» también sirve desde la web: su ruta pasa como las demás de /api.
+    expect(decidir(pedido({ autorizacion: auth, metodo: "POST", ruta: "/api/opiniones" }), con).tipo).toBe("pasar");
+    expect(decidir(pedido({ autorizacion: auth, ruta: "/api/opiniones/ideas" }), con).tipo).toBe("pasar");
     expect(decidir(pedido(), con)).toMatchObject({ status: 401 });
     expect(decidir(pedido({ origen: "https://otro.com", autorizacion: auth }), con)).toMatchObject({ status: 403 });
     expect(decidir(pedido({ origen: undefined, autorizacion: auth }), con)).toMatchObject({ status: 403 });
