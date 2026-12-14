@@ -16,6 +16,9 @@ export interface IssueFalso {
   labels: string[];
   state: "open" | "closed";
   created_at: string;
+  state_reason?: "completed" | "not_planned" | null;
+  /** Comentarios, sólo su texto. */
+  comentarios?: string[];
 }
 
 export interface Almacen {
@@ -80,6 +83,14 @@ export function githubFalso(almacen: Almacen, ahora: () => number = Date.now): G
         .filter((i) => (estado === "all" || i.state === estado) && etiquetas.every((e) => i.labels.includes(e)))
         .sort((a, b) => b.number - a.number);
       return json(lista.slice((pagina - 1) * porPagina, pagina * porPagina).map(comoGitHub));
+    }
+    const comentario = /^\/issues\/(\d+)\/comments$/.exec(ruta);
+    if (comentario && metodo === "POST") {
+      const issue = issues.find((i) => i.number === Number(comentario[1]));
+      if (!issue) return json({ message: "Not Found" }, 404);
+      issue.comentarios = [...(issue.comentarios ?? []), (cuerpo as { body: string }).body];
+      almacen.guardar(issues);
+      return json({ id: issue.comentarios.length }, 201);
     }
     const uno = /^\/issues\/(\d+)$/.exec(ruta);
     if (uno) {

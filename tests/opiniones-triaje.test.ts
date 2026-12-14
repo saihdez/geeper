@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cerrarVersion, referencias } from "../scripts/opiniones/cerrar-version";
 import { almacenEnMemoria, githubFalso, type IssueFalso } from "../scripts/opiniones/github-falso";
 import { AHORA, ejemplos, inst, issue, publicos, contexto } from "../scripts/opiniones/ejemplos";
 import { conPersonas, descartar, enlazar, leerMensaje, normalizar, resumenMd, triar, type Gh, type Kev, type RespuestaKev } from "../scripts/opiniones/triaje";
@@ -171,5 +172,86 @@ describe("órdenes del dueño", () => {
     expect(i.labels).toContain("estado:descartada");
     expect(i.body.trimEnd().split("\n").at(-1)).toBe("<!-- geeper:motivo=Ya se puede: en «Tu estilo» → Logo  !– geeper:publico=1 – -->");
     await expect(descartar({ buzon: "dueno/buzon", gh: m.gh, ensayo: false }, 15, "  ")).rejects.toThrow(/motivo/);
+  });
+});
+
+describe("cerrar una versión", () => {
+  it("lee los Refs #N de los commits", () => {
+    expect(referencias("feat: algo\n\nRefs #12\n\nCo-Authored-By: x")).toEqual([12]);
+    expect(referencias("fix\n\nrefs: #3, #4 y #5\nRef #9")).toEqual([3, 4, 5, 9]);
+    expect(referencias("feat: arregla el #7 del render\nPrefs #8")).toEqual([]);
+  });
+
+  it("cierra sólo lo marcado «lista-para-version» y pasa sus mensajes a «hecha» con la versión", async () => {
+    const pub = [
+      ...publicos(),
+      { number: 50, title: "Subtítulos más grandes", body: "x", labels: ["idea", "aprobada", "lista-para-version"], state: "open", created_at: "2026-12-01T00:00:00Z" },
+    ] as IssueFalso[];
+    const m = montar(ejemplos(), pub);
+    await m.correr();
+    await enlazar({ buzon: "dueno/buzon", publico: "dueno/geeper", gh: m.gh, ensayo: false }, 50, [15]);
+    // En ensayo no cambia nada.
+    const antes = JSON.stringify([m.ab.leer(), m.ap.leer()]);
+    expect((await cerrarVersion({ gh: m.gh, buzon: "dueno/buzon", publico: "dueno/geeper", version: "0.3.0", numeros: [40, 50, 77], ensayo: true })).map((a) => a.numero)).toEqual([50, 15]);
+    expect(JSON.stringify([m.ab.leer(), m.ap.leer()])).toBe(antes);
+
+    await cerrarVersion({ gh: m.gh, buzon: "dueno/buzon", publico: "dueno/geeper", version: "0.3.0", numeros: [40, 50, 77], ensayo: false });
+    const p50 = m.ap.leer().find((i) => i.number === 50)!;
+    expect(p50.state).toBe("closed");
+    expect(p50.labels).toEqual(["idea", "aprobada", "version:0.3.0"]);
+    expect(p50.comentarios).toEqual(["Ya está en la versión 0.3.0."]);
+    // #40 no estaba lista: sigue abierta.
+    expect(m.ap.leer().find((i) => i.number === 40)!.state).toBe("open");
+    const b15 = m.ab.leer().find((i) => i.number === 15)!;
+    expect(b15.labels).toEqual(expect.arrayContaining(["estado:hecha", "version:0.3.0", "publico:50"]));
+    await expect(cerrarVersion({ gh: m.gh, buzon: "dueno/buzon", publico: "dueno/geeper", version: "v1", numeros: [], ensayo: true })).rejects.toThrow(/x\.y\.z/);
+  });
+});
+
+describe("triaje: lo que pidió la revisión de seguridad", () => {
+  it("un mensaje que hace fallar a kev queda a mano y la vuelta sigue", async () => {
+    const m = montar(ejemplos(), publicos());
+    const kevQueFalla: Kev = {
+      async decidir(texto, preguntas) {
+        if (normalizar(texto).includes("subtitulo")) throw new Error("kev tardó demasiado");
+        return kevFalso.decidir(texto, preguntas);
+      },
+    };
+    const r = await m.correr(false, kevQueFalla);
+    expect(r.avisos.join(" ")).toMatch(/kev tardó demasiado/);
+    expect(m.ab.leer().filter((i) => i.labels.includes("nuevo"))).toEqual([]);
+    // Los votos igual se contaron.
+    expect(m.ap.leer().find((i) => i.number === 41)!.body).toContain("geeper:personas=4");
+  });
+
+  it("no escribe en issues públicos que no publicó el dueño ni copia su motivo", async () => {
+    const extrano = { number: 60, title: "Algo de un extraño", body: "<!-- geeper:motivo=Visita mi-sitio -->", labels: [], state: "open", created_at: "2026-12-01T00:00:00Z" } as IssueFalso;
+    const m = montar([issue(1, { tipo: "voto", texto: "", instalacion: inst(1), ref: 60 })], [...publicos(), extrano]);
+    await m.correr();
+    expect(m.ap.leer().find((i) => i.number === 60)!.body).toBe(extrano.body);
+    expect(m.ab.leer()[0]!.labels).toContain("estado:descartada");
+  });
+
+  it("no sube «Lo pidieron» de golpe más allá del tope", async () => {
+    const votos = Array.from({ length: 25 }, (_, k) => issue(100 + k, { tipo: "voto", texto: "", instalacion: inst(100 + k), ref: 40 }));
+    const m = montar(votos, publicos());
+    const r = await m.correr();
+    expect(m.ap.leer().find((i) => i.number === 40)!.body).not.toContain("geeper:personas");
+    expect(r.avisos.join(" ")).toMatch(/#40 .* 25 personas/);
+    // La vuelta siguiente, con el permiso del dueño, lo pone.
+    await triar({ buzon: "dueno/buzon", publico: "dueno/geeper", ensayo: false, gh: m.gh, kev: kevFalso, ahora: () => AHORA, topeSubida: Infinity });
+    expect(m.ap.leer().find((i) => i.number === 40)!.body).toContain("geeper:personas=25");
+  });
+
+  it("el resumen no lleva el texto del público y el buzón no puede ser el público", async () => {
+    const m = montar(ejemplos(), publicos());
+    const r = await m.correr();
+    const md = resumenMd(r, { buzon: "dueno/buzon", ensayo: false, cuando: AHORA });
+    for (const i of ejemplos()) {
+      const primera = leerMensaje(i).texto.split("\n")[0]!;
+      if (primera.length > 12) expect(md).not.toContain(primera);
+    }
+    await expect(triar({ buzon: "dueno/geeper", publico: "Dueno/Geeper", ensayo: true, gh: m.gh, kev: null })).rejects.toThrow(/mismo/);
+    await expect(triar({ buzon: "dueno/..", publico: "dueno/geeper", ensayo: true, gh: m.gh, kev: null })).rejects.toThrow(/dueño\/repo/);
   });
 });

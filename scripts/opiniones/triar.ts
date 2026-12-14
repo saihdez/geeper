@@ -63,10 +63,13 @@ async function asegurarKev(): Promise<{ listo: boolean; mio: boolean }> {
 async function geeperOcupado(): Promise<boolean> {
   try {
     const r = await fetch("http://127.0.0.1:3300/api/trabajos/activos", { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return true; // Responde pero con un error: mejor no estorbar.
     const d = (await r.json()) as { trabajos?: { estado: string }[] };
-    return (d.trabajos ?? []).some((t) => t.estado === "corriendo" || t.estado === "pendiente");
-  } catch {
-    return false; // Geeper cerrado: nada que estorbar.
+    if (!Array.isArray(d.trabajos)) return true;
+    return d.trabajos.some((t) => t.estado === "corriendo" || t.estado === "pendiente");
+  } catch (e) {
+    // Geeper cerrado (nadie escucha): nada que estorbar. Cualquier otra cosa (tarda, respuesta rara): esperar.
+    return !(e instanceof TypeError);
   }
 }
 
@@ -95,6 +98,14 @@ async function main() {
     return;
   }
   const gh = falso ? ghFalso(datos!, buzon, publico) : ghReal;
+  if (!falso) {
+    // Si el buzón no es privado (una variable mal puesta), no se escribe nada: ahí van textos de la gente.
+    const info = (await gh.pedir("GET", `/repos/${buzon}`)) as { private?: boolean };
+    if (info.private !== true) {
+      console.error(`${buzon} no es privado: el triaje no escribe ahí. Revisa GEEPER_BUZON_REPO.`);
+      process.exit(1);
+    }
+  }
   let kev: { listo: boolean; mio: boolean } = { listo: false, mio: false };
   if (!args.has("--sin-kev")) {
     kev = await asegurarKev();
@@ -104,8 +115,15 @@ async function main() {
       return;
     }
   }
+  // Si systemd o la persona cortan la vuelta, kev se apaga igual (si lo prendió este script).
+  const cortar = () => {
+    if (kev.mio) spawn(KEV_BIN, ["parar"], { stdio: "ignore" });
+    process.exit(130);
+  };
+  process.once("SIGTERM", cortar);
+  process.once("SIGINT", cortar);
   try {
-    const r = await triar({ buzon, publico, ensayo, gh, kev: kev.listo ? kevReal : null });
+    const r = await triar({ buzon, publico, ensayo, gh, kev: kev.listo ? kevReal : null, topeSubida: args.has("--sin-tope") ? Infinity : undefined });
     escribir(resumenMd(r, { buzon, ensayo, cuando: new Date() }));
   } finally {
     if (kev.mio) spawn(KEV_BIN, ["parar"], { stdio: "ignore" });

@@ -97,7 +97,8 @@ function anotar(mem: Memoria, clave: string, ahora: number) {
 
 /** La dirección de quien llama, sólo para contar pedidos (se guarda como huella, en memoria). */
 function ipDe(req: Request): string {
-  return (req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip") ?? "").split(",")[0]!.trim().slice(0, 64) || "sin-ip";
+  // Vercel pone x-real-ip y reescribe x-forwarded-for: lo que mande el cliente no cuenta.
+  return (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim().slice(0, 64) || "sin-ip";
 }
 
 // ── GitHub ──────────────────────────────────────────────────────────────────────────────────────
@@ -176,7 +177,7 @@ export function cuerpoDe(o: OpinionRecibida): string {
     o.texto ? citado(o.texto) : "_(sin texto)_",
     ...(o.contacto ? [`**Contacto (no publicar):** ${citado(o.contacto).slice(2)}`] : []),
     `\`\`\`json\n${JSON.stringify(datos, null, 2).replace(/```/g, "`\u200b``")}\n\`\`\``,
-    `${MARCA_INSTALACION}${createHash("sha256").update(o.instalacion).digest("hex")} -->`,
+    `${MARCA_INSTALACION}${createHash("sha256").update(o.instalacion.toLowerCase()).digest("hex")} -->`,
   ];
   return partes.join("\n\n");
 }
@@ -260,7 +261,7 @@ async function recibir(req: Request, deps: Deps, cfg: Config, mem: Memoria): Pro
   if (!v.ok) return fallo(400, v.motivo);
 
   const ahora = deps.ahora();
-  const claves = [huella(cfg.secreto, "instalacion", v.opinion.instalacion), huella(cfg.secreto, "ip", ipDe(req))];
+  const claves = [huella(cfg.secreto, "instalacion", v.opinion.instalacion.toLowerCase()), huella(cfg.secreto, "ip", ipDe(req))];
   if (claves.some((c) => alTope(mem, c, MAX_POR_DIA, ahora))) return fallo(429, "demasiados mensajes por hoy", { "retry-after": "86400" });
   // Se anota antes de esperar a GitHub: varios pedidos a la vez no pasan todos el mismo chequeo.
   for (const c of claves) anotar(mem, c, ahora);
