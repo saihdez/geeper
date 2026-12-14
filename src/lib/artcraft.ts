@@ -3,10 +3,15 @@
  * escenas 3D. No tiene versión para el navegador ni CLI, y sus releases usan otra etiqueta que las apps
  * Craft, así que va aparte: Geeper instala el tarball oficial de Linux de la versión fijada, verificado con
  * la suma SHA-256 fijada aquí, y lo abre en su propia ventana (usa WebKitGTK 4.1 del sistema). En otros
- * sistemas queda el enlace de descarga. Genera con servicios de pago por internet: la tarjeta lo avisa.
+ * sistemas queda el enlace de descarga.
+ *
+ * No genera con su nube de pago: al abrirlo desde Geeper queda hablándole a esta PC (`artcraft-motor/`), y
+ * cada imagen o video que pide entra a la cola de Geeper y sale de los modelos locales, sin costo.
  */
 import { spawn } from "node:child_process";
 import { existsSync, readlinkSync } from "node:fs";
+import { apuntarAGeeper, dejarSesion, permitirArchivosLocales } from "./artcraft-motor/perfil";
+import { abrirPuertaArtcraft } from "./artcraft-motor/puerta";
 import path from "node:path";
 import { crearInstalador, type EstadoInstalacion } from "./instalar-craft";
 import { SISTEMA } from "./plataforma";
@@ -59,10 +64,37 @@ export function instalarArtcraft(): EstadoInstalacion {
   return instalador().iniciar();
 }
 
-/** Abre el programa en su propia ventana, sin atarlo a Geeper. */
-export function abrirArtcraft(): void {
+/** Carpetas donde GStreamer busca sus piezas en Linux (Debian/Ubuntu, Fedora, Arch). */
+const DIRS_GSTREAMER = ["/usr/lib/x86_64-linux-gnu/gstreamer-1.0", "/usr/lib64/gstreamer-1.0", "/usr/lib/gstreamer-1.0"];
+export const COMANDO_DECODIFICADOR = "sudo apt install -y gstreamer1.0-libav";
+
+/**
+ * ¿Le falta al sistema la pieza con que ArtCraft reproduce videos MP4 dentro de su ventana? Sin ella los
+ * videos se generan y se descargan bien, pero en ArtCraft se ven en negro.
+ */
+export function faltaDecodificador(dirs: readonly string[] = DIRS_GSTREAMER): boolean {
+  const hay = dirs.filter((d) => existsSync(d));
+  return hay.length > 0 && !hay.some((d) => existsSync(path.join(d, "libgstlibav.so")));
+}
+
+/**
+ * Deja a ArtCraft usando a Geeper de motor (la puerta abierta, su ajuste apuntando a esta PC, la sesión y
+ * el permiso para ver los archivos de aquí) y lo abre en su propia ventana, sin atarlo a Geeper.
+ */
+export async function abrirArtcraft(): Promise<void> {
   if (!versionArtcraft()) throw new Error("ArtCraft no está instalada.");
+  const puerta = await abrirPuertaArtcraft();
+  // Si la atiende otra copia de Geeper, sirve igual. Si el puerto lo tiene otro programa, ArtCraft no podría generar.
+  if (!puerta.abierta && !puerta.motivo.includes("otra copia de Geeper")) throw new Error(puerta.motivo);
+  await apuntarAGeeper();
+  await dejarSesion();
+  await permitirArchivosLocales(programaArtcraft());
   const hijo = spawn(programaArtcraft(), [], { cwd: dirDatos(), detached: true, stdio: "ignore" });
   hijo.on("error", () => {});
   hijo.unref();
+}
+
+/** Al arrancar Geeper: si ArtCraft está instalada, la puerta queda abierta por si la abren desde fuera. */
+export async function prepararArtcraft(): Promise<void> {
+  if (versionArtcraft()) await abrirPuertaArtcraft();
 }

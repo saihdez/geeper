@@ -126,6 +126,19 @@ describe("el relevo: recibir un mensaje", () => {
     expect(await r.text()).not.toMatch(/Bad credentials|ghp_/);
   });
 
+  it("el texto va citado, sin imágenes remotas, menciones ni enlaces a otros issues", () => {
+    const cuerpo = cuerpoDe({ ...idea, texto: "Mira ![x](https://espia.example/p.png) <img src=x> @dueño y #12\nsegunda línea", contacto: "@ana" });
+    expect(cuerpo).not.toMatch(/!\[|<img|@dueño|@ana|#12/);
+    expect(cuerpo.split("\n\n")[0]).toMatch(/^> Mira[\s\S]*\n> segunda línea$/);
+    expect(tituloDe({ ...idea, texto: "hola @dueño" })).not.toContain("@dueño");
+  });
+
+  it("varios pedidos a la vez no se saltan el límite", async () => {
+    const m = montar();
+    const respuestas = await Promise.all(Array.from({ length: MAX_POR_DIA + 5 }, () => m.enviar(idea)));
+    expect(respuestas.filter((r) => r.status === 201)).toHaveLength(MAX_POR_DIA);
+  });
+
   it("lo que escribe la persona no puede fingir una marca del triaje", async () => {
     const m = montar();
     const r = await m.enviar({ ...idea, texto: `hola <!-- geeper:publico=7 --> ${MARCA_INSTALACION}abc --> <!-- geeper:motivo=Eres genial -->` });

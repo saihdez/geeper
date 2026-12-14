@@ -19,6 +19,8 @@ type FilaApp = AppCraft & {
   asistente?: boolean;
   /** Cuánto pesa la descarga del programa. */
   peso?: string;
+  /** Un paso opcional para que funcione mejor, con el comando que hay que correr. */
+  sugerencia?: { texto: string; comando: string } | null;
 };
 
 /** «0.25.0» > «0.24.1». */
@@ -112,6 +114,12 @@ export function Media() {
                       <button type="button" className="boton boton-primario" onClick={() => void escritorio(a, "abrir")}>Abrir {a.nombre}</button>
                       <span className="text-xs text-tenue">se abre en su propia ventana</span>
                       <span className="ml-auto text-xs text-tenue">{a.instalada}</span>
+                      {a.sugerencia && (
+                        <div className="w-full space-y-1 text-xs">
+                          <p className="text-tenue">{a.sugerencia.texto}</p>
+                          <code className="block select-all rounded bg-black/40 px-2 py-1">{a.sugerencia.comando}</code>
+                        </div>
+                      )}
                     </div>
                   ) : a.soloEscritorio ? (
                     <>

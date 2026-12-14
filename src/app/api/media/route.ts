@@ -1,4 +1,4 @@
-import { ARTCRAFT, ARTCRAFT_INSTALABLE, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/lib/artcraft";
+import { ARTCRAFT, ARTCRAFT_INSTALABLE, COMANDO_DECODIFICADOR, faltaDecodificador, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/lib/artcraft";
 import { AVNAC, AVNAC_INSTALABLE, estadoAvnac, instalacionAvnac, paginaAvnac } from "@/lib/avnac";
 import { ESCRITORIO_CRAFT, instalacionEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { APPS_CRAFT, instalacionWeb, paginaRelease, versionesWeb, versionWeb } from "@/lib/craft-web";
@@ -55,7 +55,9 @@ export async function GET() {
       accion: "Crear imágenes y video con IA",
       version: ARTCRAFT.version,
       grupo: "Imagen y diseño" as const,
-      que: "Arma la escena en un lienzo o en 3D y genera la imagen o el video. Para generar usa servicios de pago por internet, con su propia cuenta.",
+      que: "Arma la escena en un lienzo o en 3D y genera la imagen o el video.",
+      paraGeeper: "todo se crea en esta computadora, gratis, y espera su turno en Trabajos. Ábrela siempre desde aquí. Verás los nombres de modelos de ArtCraft, pero los que trabajan son los de esta PC.",
+      sugerencia: ARTCRAFT_INSTALABLE && faltaDecodificador() ? { texto: "Para ver los videos dentro de ArtCraft a esta computadora le falta una pieza. Pídele a quien administra el equipo que corra esto una vez en una terminal:", comando: COMANDO_DECODIFICADOR } : null,
       comoA: "Adobe Firefly",
       soloEscritorio: true,
       peso: `unos ${ARTCRAFT.mb} MB`,

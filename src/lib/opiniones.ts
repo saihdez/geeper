@@ -91,7 +91,9 @@ const ARCHIVO_PROPIO = /(?<![\w/\\‹›])[^\s"'«»<>/\\:;,()]+\.(?:mp4|mov|mkv
 const CLAVE_CONOCIDA = /\b(?:gh[pousr]_|github_pat_|sk-|xox[abp]-|AIza|AKIA|ya29\.)[A-Za-z0-9_\-.]{8,}/g;
 /** Cadenas largas sin espacios (hex o base64). Se tapan sólo las que parecen una clave (ver `pareceClave`). */
 const CADENA_LARGA = /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{24,}={0,2}(?![A-Za-z0-9+/_=-])/g;
-const TELEFONO = /(?<![\w.‹›])\+?\(?\d[\d\s().-]{6,20}\d(?![\w])/g;
+const TELEFONO = /(?<![\w.‹›])\+?\(?\d[\d\s().-]{6,24}\d(?![\w])/g;
+/** Direcciones IP de la casa o la oficina (10.x, 172.16–31.x, 192.168.x, 100.64–127.x de Tailscale). */
+const IP_PRIVADA = /(?<![\d.])(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?![\d.])/g;
 
 /** Hex de 24 o más, o una mezcla de letras y números sin palabras separadas por guiones. */
 function pareceClave(s: string): boolean {
@@ -99,10 +101,10 @@ function pareceClave(s: string): boolean {
   return /\d/.test(s) && /[A-Za-z]/.test(s);
 }
 
-/** Entre 9 y 15 cifras y sin forma de fecha u hora («2026-12-14 10»). */
+/** Entre 9 y 19 cifras (teléfonos y tarjetas) y sin forma de fecha u hora («2026-12-14 10»). */
 function pareceTelefono(s: string): boolean {
   const cifras = s.replace(/\D/g, "").length;
-  if (cifras < 9 || cifras > 15) return false;
+  if (cifras < 9 || cifras > 19) return false;
   return !/^\(?\d{4}-\d{1,2}-\d{1,2}/.test(s) && !/^\d{1,2}[-.]\d{1,2}[-.]\d{4}/.test(s);
 }
 
@@ -123,6 +125,7 @@ export function limpiar(texto: string, ocultar: readonly string[] = []): string 
     .replace(ARCHIVO_PROPIO, TAPADO)
     .replace(CLAVE_CONOCIDA, TAPADO)
     .replace(CADENA_LARGA, (m) => (pareceClave(m) ? TAPADO : m))
+    .replace(IP_PRIVADA, TAPADO)
     .replace(TELEFONO, (m) => (pareceTelefono(m) ? TAPADO : m));
   for (const palabra of ocultar) {
     if (palabra.trim().length < 3) continue;
@@ -132,10 +135,10 @@ export function limpiar(texto: string, ocultar: readonly string[] = []): string 
   return t.replace(/‹…›(?:[\\/\s]*‹…›)+/g, TAPADO);
 }
 
-/** Palabras de esta PC que no deben salir en un mensaje: el nombre de usuario del sistema. */
+/** Palabras de esta PC que no deben salir en un mensaje: el usuario, el nombre del equipo y la carpeta personal. */
 export function palabrasDeEstaPc(): string[] {
   try {
-    return [os.userInfo().username];
+    return [...new Set([os.userInfo().username, os.hostname().split(".")[0] ?? "", path.basename(os.homedir())])].filter(Boolean);
   } catch {
     return [];
   }
@@ -143,7 +146,8 @@ export function palabrasDeEstaPc(): string[] {
 
 /** Limpia y recorta a `max` (el corte se marca con «…»). */
 export function limpiarYCortar(texto: string, max: number, ocultar: readonly string[] = palabrasDeEstaPc()): string {
-  const t = limpiar(texto, ocultar).trim();
+  // Se recorta antes de limpiar: un texto enorme haría lentas las reglas de rutas.
+  const t = limpiar(texto.slice(0, max * 2), ocultar).trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 

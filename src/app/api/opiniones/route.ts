@@ -68,8 +68,13 @@ export async function GET(req: Request) {
       const { contexto } = await armarOpinion({ tipo: "idea", texto: "…", pantalla: q.get("pantalla") ?? undefined }, cola, fuentes());
       return json({ contexto });
     }
-    if (q.has("forzar")) await mantenimiento({}, true);
-    else void mantenimiento();
+    // Un GET lo puede disparar cualquier página (una imagen que apunte aquí). El envío y la consulta al
+    // buzón sólo corren si el pedido viene de Geeper mismo.
+    const sitio = req.headers.get("sec-fetch-site");
+    if (sitio === null || sitio === "same-origin" || sitio === "none") {
+      if (q.has("forzar")) await mantenimiento({}, true);
+      else void mantenimiento();
+    }
     return json(await resumen());
   });
 }
@@ -98,8 +103,6 @@ const Cambios = z.strictObject({
   avisado: z.array(z.string().max(64)).max(200).optional(),
   /** Un video recién terminado (su id), para contar cada cuántos se pregunta. */
   videoTerminado: z.string().max(64).optional(),
-  /** Ya se mostró la pregunta: el conteo vuelve a cero. */
-  preguntado: z.literal(true).optional(),
 });
 
 /** PATCH /api/opiniones → ajustes, marcar avisos como vistos y llevar la cuenta de la pregunta al terminar un video. */
@@ -114,14 +117,16 @@ export async function PATCH(req: Request) {
         const m = cola.mensajes.find((x) => x.clave === clave);
         if (m) m.avisado = true;
       }
-      if (c.preguntado) cola.ajustes.videosDesdePregunta = 0;
       if (!c.videoTerminado) return false;
       if (cola.ultimoVideo !== c.videoTerminado) {
         // El primero de todos cuenta como si ya tocara preguntar.
         cola.ajustes.videosDesdePregunta = cola.ultimoVideo === undefined ? VIDEOS_ENTRE_PREGUNTAS : cola.ajustes.videosDesdePregunta + 1;
         cola.ultimoVideo = c.videoTerminado;
       }
-      return cola.ajustes.preguntarAlTerminar && !ocupado && cola.ajustes.videosDesdePregunta >= VIDEOS_ENTRE_PREGUNTAS;
+      const toca = cola.ajustes.preguntarAlTerminar && !ocupado && cola.ajustes.videosDesdePregunta >= VIDEOS_ENTRE_PREGUNTAS;
+      // Se pregunta una sola vez: la cuenta vuelve a cero aunque la persona no conteste.
+      if (toca) cola.ajustes.videosDesdePregunta = 0;
+      return toca;
     });
     return json({ ...(await resumen()), preguntar });
   });

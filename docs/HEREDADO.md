@@ -1034,8 +1034,28 @@ reescritos en `src/lib/planos.ts` como capa del compilador.
 ## ArtCraft (storytold/artcraft, MIT o Apache-2.0) — en Media desde 2026-12-14 (0.41.1)
 
 Programa aparte que Geeper instala y abre (`src/lib/artcraft.ts`); no se copia código. Sólo Linux x64.
-Genera con servicios de pago por internet, así que Geeper no lo usa como motor (regla de US$0). Para
-subir de versión: cambiar `version`, `archivo` y `sha256` (la suma que publica la release).
+Para subir de versión: cambiar `version`, `archivo` y `sha256` (la suma que publica la release) y repasar
+la lista de abajo, porque el motor sigue las formas de la API de esa versión.
+
+**Geeper es su motor (2026-12-14, `src/lib/artcraft-motor/`, DECISIONES §56).** ArtCraft no genera con
+su nube de pago: le habla a esta PC y cada pedido entra a la cola de Geeper. No se copió código de
+ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para saber qué pide y qué espera.
+
+| Pantalla de ArtCraft | Qué corre aquí | Estado |
+|---|---|---|
+| Crear imagen (texto) | Z-Image Turbo (Wan2GP) | Probado sin tarjeta |
+| Editar con imágenes de referencia, lienzo, escena 3D (su foto) | Qwen Image Edit 2511 | Probado sin tarjeta (lienzo y referencia); la escena 3D usa la misma ruta |
+| Ángulos | Qwen Edit con la instrucción del giro | Sólo pruebas unitarias |
+| Video desde texto o imagen | Wan 2.2 «rápido», «calidad» o I2V 14B | Probado sin tarjeta |
+| Biblioteca, visor, «recrear», renombrar, quitar | Archivos en `<datos>/_artcraft/medios/` | Probado |
+| Pintar una zona (máscara), quitar el fondo | — | No hay: avisa con palabras |
+| Objeto 3D, mundo 3D, música, voces | — | No hay modelo local conectado: avisa |
+| Personajes guardados, etiquetas, carpetas, guardar proyectos | — | Responden vacío; guardar avisa que no se puede |
+| Piezas 3D «destacadas» de su nube | — | Lista vacía (no se consulta su nube) |
+
+«Probado sin tarjeta» = el programa real 0.41.1 contra el código de la puerta, con trabajos simulados.
+La generación real con la tarjeta la prueba el dueño. Para ver videos dentro de ArtCraft hace falta
+`gstreamer1.0-libav` en el sistema (Media muestra el comando si falta).
 
 ## Wan 2.2 (Wan-Video/Wan2.2, Apache-2.0) — revisión 2026-12-14 (commit `1ea34ff`)
 

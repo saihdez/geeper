@@ -1,0 +1,65 @@
+/**
+ * Los pedidos de ArtCraft en la cola de Geeper: cada uno es un trabajo «artcraft.generar» sin proyecto, que
+ * espera su turno de la tarjeta como cualquier otro y se ve en «Trabajos». El id del trabajo es el que
+ * ArtCraft usa para preguntar cómo va.
+ */
+import { cancelar, encolar } from "../cola";
+import { db } from "../db";
+import type { TrabajoMotor } from "./api";
+import { Plan } from "./catalogo";
+
+export const TIPO_ARTCRAFT = "artcraft.generar";
+
+/** Lo que ArtCraft vuelve a ver al abrirse: los de la última semana. Los más viejos ya los cerró. */
+const DIAS_A_LA_VISTA = 7;
+const MAX_A_LA_VISTA = 200;
+
+type Fila = { id: string; estado: string; etapa: string; progreso: number; error: string | null; payload: unknown; resultado: unknown; intentos: number; creado: Date; iniciado: Date | null; terminado: Date | null };
+const CAMPOS = { id: true, estado: true, etapa: true, progreso: true, error: true, payload: true, resultado: true, intentos: true, creado: true, iniciado: true, terminado: true } as const;
+
+export function comoTrabajoMotor(t: Fila): TrabajoMotor {
+  const plan = Plan.safeParse((t.payload as { plan?: unknown } | null)?.plan);
+  const r = (t.resultado ?? {}) as { medios?: unknown; lote?: unknown };
+  return {
+    id: t.id,
+    estado: t.estado,
+    etapa: t.etapa,
+    progreso: t.progreso,
+    error: t.error,
+    plan: plan.success ? plan.data : null,
+    medios: Array.isArray(r.medios) ? r.medios.filter((m): m is string => typeof m === "string") : [],
+    lote: typeof r.lote === "string" ? r.lote : undefined,
+    intentos: t.intentos,
+    creado: t.creado,
+    iniciado: t.iniciado,
+    terminado: t.terminado,
+  };
+}
+
+export async function listarTrabajos(): Promise<TrabajoMotor[]> {
+  const desde = new Date(Date.now() - DIAS_A_LA_VISTA * 86_400_000);
+  const filas = await db.trabajo.findMany({ where: { tipo: TIPO_ARTCRAFT, creado: { gte: desde } }, select: CAMPOS, orderBy: { creado: "desc" }, take: MAX_A_LA_VISTA });
+  return filas.map(comoTrabajoMotor);
+}
+
+export async function leerTrabajo(id: string): Promise<TrabajoMotor | null> {
+  const t = await db.trabajo.findFirst({ where: { id, tipo: TIPO_ARTCRAFT }, select: CAMPOS });
+  return t ? comoTrabajoMotor(t) : null;
+}
+
+/**
+ * Pone el pedido en la cola. ArtCraft manda una clave por pedido y puede repetirlo si no le llegó la
+ * respuesta: con la misma clave se devuelve el trabajo que ya existe, no otro.
+ */
+export async function encolarPlan(plan: Plan, idempotencia: string): Promise<string> {
+  const recientes = await db.trabajo.findMany({ where: { tipo: TIPO_ARTCRAFT, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
+  const repetido = recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia);
+  if (repetido) return repetido.id;
+  return (await encolar(null, TIPO_ARTCRAFT, { plan, idempotencia })).id;
+}
+
+/** Sólo cancela trabajos de ArtCraft: desde ArtCraft no se toca el resto de la cola. */
+export async function cancelarTrabajo(id: string): Promise<void> {
+  const t = await db.trabajo.findFirst({ where: { id, tipo: TIPO_ARTCRAFT }, select: { estado: true } });
+  if (t && ["pendiente", "corriendo", "pausado", "interrumpido"].includes(t.estado)) await cancelar(id);
+}

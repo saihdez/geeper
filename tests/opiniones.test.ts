@@ -32,6 +32,9 @@ describe("limpiar: lo que identifica a la persona no sale de la PC", () => {
     ["clave en base64", "token=dGhpcyBpcyBhIHNlY3JldCBrZXkgMTIzNDU2Nzg5MA== rechazado", ["dGhpcyBpcyBh"]],
     ["clave de GitHub", "Bad credentials: ghp_A1b2C3d4E5f6G7h8I9j0", ["ghp_A1b2"]],
     ["clave corta con prefijo conocido", "la clave sk-abc123def456 no sirve", ["abc123def456"]],
+    ["tarjeta de crédito", "pagué con 4111 1111 1111 1111 y no pasó", ["4111 1111"]],
+    ["dirección de la red de casa", "no conecta con 192.168.1.5 ni con 10.0.0.12", ["192.168", "10.0.0"]],
+    ["enlace a un archivo compartido", "mi video está en https://drive.google.com/file/d/1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT/view", ["1aB2cD3eF4"]],
   ];
   for (const [nombre, texto, prohibidos] of casos) {
     it(nombre, () => {
@@ -66,6 +69,13 @@ describe("limpiar: lo que identifica a la persona no sale de la PC", () => {
     expect(limpiar(t)).toBe(limpiar(t));
     expect(limpiar(t)).toBe(TAPADO);
     expect(limpiar(limpiar(t))).toBe(TAPADO);
+  });
+
+  it("un texto enorme no traba el motor", () => {
+    const t0 = performance.now();
+    limpiarYCortar("-".repeat(20_000), 4000, []);
+    limpiarYCortar("a/".repeat(10_000), 4000, []);
+    expect(performance.now() - t0).toBeLessThan(400);
   });
 
   it("limpiarYCortar respeta el tope", () => {

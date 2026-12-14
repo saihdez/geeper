@@ -103,6 +103,12 @@ describe("enviar un mensaje", () => {
     expect(r.motivo).toMatch(/No se pudo enviar/);
   });
 
+  it("una respuesta enorme del relevo no se lee entera", async () => {
+    const m = await montar();
+    m.d.fetch = (async () => new Response(JSON.stringify({ id: "x".repeat(200_000) }), { status: 201 })) as typeof fetch;
+    expect((await enviar(await m.opinion(), m.d)).estado).toBe("pendiente");
+  });
+
   it("una respuesta rara del relevo no se guarda como recibida", async () => {
     const m = await montar();
     m.d.fetch = (async () => new Response(JSON.stringify({ id: "<script>alert(1)</script>" }), { status: 201 })) as typeof fetch;
@@ -181,6 +187,8 @@ describe("la dirección del relevo", () => {
       "http://otro-buzon.example.com", "http://localhost:3321", "http://192.168.1.10:3321", "https://192.168.1.10", "https://10.0.0.5", "https://172.20.1.1", "https://169.254.169.254",
       "https://localhost", "https://nas.local", "https://intranet", "https://[::1]", "https://[fd00::1]", "https://127.0.0.1", "https://100.100.1.1", "https://usuario:clave@example.com",
       "ftp://example.com", "file:///etc/passwd", "no es una dirección", "https://127.1",
+      "https://localhost.", "https://foo.internal.", "https://metadata.google.internal.", "https://[::7f00:1]", "https://[64:ff9b::7f00:1]", "https://[2001:db8::1]",
+      "https://127.0.0.1.nip.io", "https://app-10-0-0-1.sslip.io", "https://198.18.0.1",
     ]) expect(direccionBuzon({ GEEPER_BUZON_URL: mala }), mala).toBe(BUZON_POR_DEFECTO);
   });
 });

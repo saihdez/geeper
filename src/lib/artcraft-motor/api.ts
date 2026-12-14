@@ -1,0 +1,477 @@
+/**
+ * La parte de la API de ArtCraft que hace falta para que el programa funcione entero contra esta PC: quién
+ * eres, cuánto cuesta (nada), qué modelos hay, generar, cómo van los trabajos y la biblioteca de archivos.
+ * Cada pedido de generar entra a la cola de Geeper como un trabajo más y respeta el turno de la tarjeta.
+ *
+ * Las formas de las respuestas siguen a su cliente (0.41.1): el de Rust las lee con tipos fijos, así que un
+ * campo que falte o un valor fuera de lista corta la consulta entera. Aquí no se toca la red ni el disco:
+ * todo eso entra por `Dependencias`, y por eso se prueba sin base de datos ni tarjeta.
+ */
+import { COSTO_GRATIS, type Disponibles, listaImagen, listaVideo, motorDelPlan, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeImagen, planDeVideo } from "./catalogo";
+import { type DatosDeMedio, ES_TOKEN, type Medio } from "./medios";
+
+/** Un trabajo de la cola de Geeper, con lo que ArtCraft necesita saber de él. */
+export interface TrabajoMotor {
+  id: string;
+  estado: string;
+  etapa: string;
+  /** De 0 a 1. */
+  progreso: number;
+  error: string | null;
+  plan: Plan | null;
+  /** Tokens de los archivos que dejó, el principal primero. */
+  medios: string[];
+  lote?: string;
+  intentos: number;
+  creado: Date;
+  iniciado: Date | null;
+  terminado: Date | null;
+}
+
+export interface Dependencias {
+  disponibles: () => Disponibles;
+  medios: {
+    guardar: (bytes: Buffer, datos: DatosDeMedio) => Promise<Medio>;
+    leer: (token: string) => Promise<Medio | null>;
+    listar: () => Promise<Medio[]>;
+    quitar: (token: string) => Promise<boolean>;
+    renombrar: (token: string, nombre: string) => Promise<boolean>;
+  };
+  trabajos: {
+    /** Devuelve el id del trabajo; con la misma `idempotencia`, el del que ya se había creado. */
+    encolar: (plan: Plan, idempotencia: string) => Promise<string>;
+    listar: () => Promise<TrabajoMotor[]>;
+    leer: (id: string) => Promise<TrabajoMotor | null>;
+    cancelar: (id: string) => Promise<void>;
+  };
+  anotar?: (mensaje: string) => void;
+}
+
+export interface Pedido {
+  metodo: string;
+  ruta: string;
+  consulta: URLSearchParams;
+  /** El cuerpo, si venía en JSON. */
+  json?: unknown;
+  /** El cuerpo, si era una subida. */
+  formulario?: FormData;
+  /** `http://localhost:12345`: con eso se arman los enlaces a los archivos. */
+  base: string;
+}
+
+export interface Respuesta {
+  estado: number;
+  cuerpo: unknown;
+}
+
+const ok = (cuerpo: Record<string, unknown>): Respuesta => ({ estado: 200, cuerpo: { success: true, ...cuerpo } });
+const error = (estado: number, mensaje: string): Respuesta => ({ estado, cuerpo: { success: false, error_message: mensaje, error_reason: mensaje } });
+
+/** La única persona de este servidor: quien usa esta PC. */
+const PERSONA = { user_token: "user_geeper_local", username: "geeper", display_name: "En esta PC", gravatar_hash: "0".repeat(32), default_avatar: { image_index: 0, color_index: 0 } };
+const SESION = {
+  logged_in: true,
+  user: {
+    core_info: PERSONA,
+    user_token: PERSONA.user_token,
+    username: PERSONA.username,
+    display_name: PERSONA.display_name,
+    email_gravatar_hash: PERSONA.gravatar_hash,
+    onboarding: { email_not_set: false, email_not_confirmed: false, password_not_set: false, username_not_customized: false },
+    can_access_studio: true,
+    maybe_feature_flags: [],
+    fakeyou_plan: "pro",
+    storyteller_stream_plan: "pro",
+    can_use_tts: true,
+    can_use_w2l: true,
+    can_delete_own_tts_results: true,
+    can_delete_own_w2l_results: true,
+    can_delete_own_account: false,
+    can_upload_tts_models: false,
+    can_upload_w2l_templates: false,
+    can_delete_own_tts_models: false,
+    can_delete_own_w2l_templates: false,
+    can_approve_w2l_templates: false,
+    can_edit_other_users_profiles: false,
+    can_edit_other_users_tts_models: false,
+    can_edit_other_users_w2l_templates: false,
+    can_delete_other_users_tts_models: false,
+    can_delete_other_users_tts_results: false,
+    can_delete_other_users_w2l_templates: false,
+    can_delete_other_users_w2l_results: false,
+    can_ban_users: false,
+    can_delete_users: false,
+  },
+};
+/** Créditos de sobra y el plan más alto: así ArtCraft no muestra muros de pago. Nada de esto se cobra. */
+const CREDITOS = { free_credits: 0, monthly_credits: 999_999, banked_credits: 0, sum_total_credits: 999_999 };
+const PLAN = { subscription_token: "subscription_geeper_local", namespace: "artcraft", product_slug: "artcraft_max", next_bill_at: null, subscription_end_at: null };
+
+const CATEGORIA: Record<Plan["clase"], string> = { image: "image_generation", video: "video_generation" };
+
+export function enlaces(m: Pick<Medio, "token" | "tipo" | "clase">, base: string) {
+  const cdn_url = `${base}/medios/${m.token}/archivo.${m.tipo}`;
+  if (m.clase === "audio") return { cdn_url, maybe_thumbnail_template: null, thumbnail_template: null, maybe_video_previews: null };
+  const plantilla = `${base}/medios/${m.token}/miniatura-{WIDTH}.jpg`;
+  const quieta = `${base}/medios/${m.token}/miniatura-512.jpg`;
+  return {
+    cdn_url,
+    maybe_thumbnail_template: plantilla,
+    thumbnail_template: plantilla,
+    maybe_video_previews: m.clase === "video" ? { still: quieta, animated: quieta, still_thumbnail_template: plantilla, animated_thumbnail_template: plantilla } : null,
+  };
+}
+
+const tokenDePrompt = (m: Medio) => (m.prompt ? `prompt_${m.token.slice(2)}` : null);
+
+export function comoArchivo(m: Medio, base: string) {
+  const media_links = enlaces(m, base);
+  const origen = m.origen === "subido" ? "upload" : "inference";
+  return {
+    token: m.token,
+    media_class: m.clase,
+    media_type: m.tipo,
+    maybe_engine_category: null,
+    maybe_engine_extension: null,
+    maybe_animation_type: null,
+    maybe_batch_token: m.lote ?? null,
+    maybe_scene_source_media_file_token: null,
+    media_links,
+    public_bucket_path: `/medios/${m.token}/archivo.${m.tipo}`,
+    public_bucket_url: media_links.cdn_url,
+    cover_image: { maybe_links: null, maybe_cover_image_public_bucket_path: null, default_cover: { image_index: 0, color_index: 0 } },
+    maybe_model_weight_info: null,
+    maybe_creator_user: PERSONA,
+    creator_set_visibility: "private",
+    is_user_upload: m.origen === "subido",
+    is_intermediate_system_file: m.interno,
+    origin: { origin_category: origen, product_category: "unknown", maybe_model: m.motor ? { title: m.motor } : null },
+    origin_category: origen,
+    origin_product_category: "unknown",
+    maybe_origin_model_type: null,
+    maybe_origin_model_token: null,
+    maybe_title: m.nombre ?? null,
+    maybe_text_transcript: null,
+    maybe_style_name: null,
+    used_face_detailer: false,
+    used_upscaler: false,
+    maybe_prompt_token: tokenDePrompt(m),
+    maybe_original_filename: m.nombre ?? null,
+    maybe_duration_millis: m.milisegundos ?? null,
+    is_emulated_media_file: false,
+    is_featured: false,
+    stats: { positive_rating_count: 0, bookmark_count: 0 },
+    created_at: m.creado,
+    updated_at: m.creado,
+    maybe_moderator_fields: null,
+  };
+}
+
+/**
+ * Los datos de un pedido, como los muestra el visor de ArtCraft. En «modelo» y «proveedor» ArtCraft escribe
+ * tal cual lo que no reconoce, así que ahí va el motor de verdad y que lo hizo Geeper.
+ */
+function comoPrompt(o: { token: string; creado: string; prompt: string; motor?: string; segundos?: number | null }) {
+  return {
+    token: o.token,
+    prompt_type: "artcraft_app",
+    created_at: o.creado,
+    maybe_positive_prompt: o.prompt,
+    maybe_negative_prompt: null,
+    maybe_model_type: o.motor ?? null,
+    maybe_model_class: null,
+    maybe_generation_provider: "Geeper",
+    maybe_generation_mode: null,
+    maybe_aspect_ratio: null,
+    maybe_resolution: null,
+    maybe_batch_count: null,
+    maybe_duration_seconds: o.segundos ?? null,
+    maybe_generate_audio: null,
+    maybe_context_images: null,
+    maybe_global_ipa_image_token: null,
+    maybe_inference_duration_millis: null,
+    maybe_frame_skip: null,
+    maybe_strength: null,
+    maybe_style_name: null,
+    maybe_travel_prompt: null,
+    maybe_moderator_fields: null,
+    lcm_disabled: false,
+    lipsync_enabled: false,
+    use_cinematic: false,
+    used_face_detailer: false,
+    used_upscaler: false,
+  };
+}
+
+const promptDeMedio = (m: Medio) => comoPrompt({ token: tokenDePrompt(m)!, creado: m.creado, prompt: m.prompt ?? "", motor: m.motor, segundos: m.milisegundos ? Math.round(m.milisegundos / 1000) : null });
+/** Mientras un trabajo corre todavía no hay archivo: su pedido se lee del propio trabajo. */
+const tokenDePromptDeTrabajo = (id: string) => `prompt_job_${id}`;
+const promptDeTrabajo = (t: TrabajoMotor) =>
+  comoPrompt({ token: tokenDePromptDeTrabajo(t.id), creado: t.creado.toISOString(), prompt: t.plan?.prompt ?? "", motor: t.plan ? motorDelPlan(t.plan) : undefined, segundos: t.plan?.clase === "video" ? t.plan.segundos : null });
+
+/** Cómo se le cuenta a ArtCraft el estado de un trabajo de Geeper. Sólo «terminó bien» y «falló» cierran su tarea. */
+export function estadoParaArtcraft(t: Pick<TrabajoMotor, "estado" | "error" | "etapa">, tieneResultado: boolean): { status: string; mensaje: string | null } {
+  switch (t.estado) {
+    case "pendiente":
+      return { status: "pending", mensaje: null };
+    case "pausado":
+      return { status: "pending", mensaje: "En pausa en Geeper" };
+    case "corriendo":
+      return { status: "started", mensaje: t.etapa || null };
+    case "hecho":
+      return tieneResultado ? { status: "complete_success", mensaje: null } : { status: "complete_failure", mensaje: "Terminó sin dejar el archivo." };
+    case "interrumpido":
+      return { status: "complete_failure", mensaje: "Se cortó a medias (¿se reinició la PC?). Vuelve a pedirlo." };
+    case "cancelado":
+      return { status: "complete_failure", mensaje: "Se canceló en Geeper." };
+    default:
+      return { status: "complete_failure", mensaje: t.error?.slice(0, 400) || "No se pudo generar." };
+  }
+}
+
+export function comoJob(t: TrabajoMotor, principal: Medio | null, base: string) {
+  const e = estadoParaArtcraft(t, !!principal);
+  const termino = e.status.startsWith("complete");
+  const fallo = e.status === "complete_failure";
+  const segundos = t.iniciado ? Math.max(0, Math.round(((t.terminado ?? new Date()).getTime() - t.iniciado.getTime()) / 1000)) : null;
+  return {
+    job_token: t.id,
+    request: {
+      inference_category: CATEGORIA[t.plan?.clase ?? "image"],
+      maybe_prompt_token: t.plan ? tokenDePromptDeTrabajo(t.id) : null,
+      maybe_model_type: t.plan?.modelo ?? null,
+      maybe_model_token: null,
+      maybe_model_title: t.plan ? motorDelPlan(t.plan) : null,
+      maybe_raw_inference_text: t.plan?.prompt ?? null,
+      maybe_style_name: null,
+      maybe_live_portrait_details: null,
+      maybe_lipsync_details: null,
+    },
+    status: {
+      status: e.status,
+      maybe_extra_status_description: fallo ? null : e.mensaje,
+      maybe_assigned_worker: null,
+      maybe_assigned_cluster: null,
+      maybe_first_started_at: t.iniciado?.toISOString() ?? null,
+      maybe_current_execution_duration_seconds: segundos,
+      attempt_count: Math.min(255, Math.max(0, t.intentos)),
+      requires_keepalive: false,
+      maybe_failure_category: null,
+      maybe_failure_category_updated: fallo ? "generation_failed" : null,
+      maybe_failure_message: fallo ? e.mensaje : null,
+      progress_percentage: e.status === "complete_success" ? 100 : Math.min(99, Math.max(0, Math.round(t.progreso * 100))),
+    },
+    maybe_result: principal && e.status === "complete_success"
+      ? {
+          entity_type: "media_file",
+          entity_token: principal.token,
+          maybe_batch_token: t.lote ?? null,
+          maybe_public_bucket_media_path: `/medios/${principal.token}/archivo.${principal.tipo}`,
+          media_links: enlaces(principal, base),
+          maybe_successfully_completed_at: t.terminado?.toISOString() ?? null,
+        }
+      : null,
+    created_at: t.creado.toISOString(),
+    updated_at: (termino ? t.terminado : null)?.toISOString() ?? new Date().toISOString(),
+  };
+}
+
+const PAGINA = 60;
+const numero = (v: string | null, porDefecto: number) => (v && /^\d+$/.test(v) ? Number(v) : porDefecto);
+
+export function crearApi(d: Dependencias) {
+  const anotar = d.anotar ?? (() => {});
+  const vistos = new Set<string>();
+
+  /** Lo que se ve en la biblioteca: sin archivos de paso y sin lo que la persona quitó. */
+  async function biblioteca(consulta: URLSearchParams) {
+    const clases = (consulta.get("filter_media_classes") ?? "").split(",").filter(Boolean);
+    const soloSubidos = consulta.get("user_uploads_only") === "true";
+    const conSubidos = consulta.get("include_user_uploads") !== "false";
+    const termino = (consulta.get("search_term") ?? "").trim().toLowerCase();
+    return (await d.medios.listar()).filter((m) =>
+      !m.interno && !m.quitado
+      && (!clases.length || clases.includes(m.clase))
+      && (!soloSubidos || m.origen === "subido")
+      && (conSubidos || m.origen !== "subido")
+      && (!termino || (m.prompt ?? m.nombre ?? "").toLowerCase().includes(termino)));
+  }
+
+  async function lista(p: Pedido): Promise<Respuesta> {
+    const todos = await biblioteca(p.consulta);
+    const tamano = Math.min(200, numero(p.consulta.get("page_size"), PAGINA));
+    const desde = p.consulta.get("cursor") ? numero(p.consulta.get("cursor"), 0) : numero(p.consulta.get("page_index"), 0) * tamano;
+    const hasta = desde + tamano;
+    return ok({
+      results: todos.slice(desde, hasta).map((m) => comoArchivo(m, p.base)),
+      pagination: {
+        current: Math.floor(desde / tamano),
+        total_page_count: Math.max(1, Math.ceil(todos.length / tamano)),
+        cursor_is_reversed: false,
+        maybe_next: hasta < todos.length ? String(hasta) : null,
+        maybe_previous: desde > 0 ? String(Math.max(0, desde - tamano)) : null,
+      },
+    });
+  }
+
+  const VACIA = ok({ results: [], pagination: { current: 0, total_page_count: 1, cursor_is_reversed: false, maybe_next: null, maybe_previous: null } });
+
+  async function generar(modalidad: string, p: Pedido): Promise<Respuesta> {
+    const cuerpo = (p.json ?? {}) as Record<string, unknown>;
+    const medidas = new Map<string, Medio | null>();
+    for (const t of [...((cuerpo.image_media_tokens as unknown[]) ?? []), cuerpo.start_frame_image_media_token]) {
+      if (typeof t !== "string" || !ES_TOKEN.test(t)) continue;
+      const m = await d.medios.leer(t);
+      if (!m) return error(400, "No encuentro una de las imágenes del pedido. Vuelve a subirla.");
+      if (m.clase !== "image") return error(400, "Aquí sólo sirven imágenes de referencia.");
+      medidas.set(t, m);
+    }
+    let plan: Plan;
+    try {
+      if (modalidad === "image") plan = planDeImagen(PedidoImagen.parse(cuerpo), d.disponibles(), (t) => medidas.get(t) ?? null);
+      else if (modalidad === "video") plan = planDeVideo(PedidoVideo.parse(cuerpo), d.disponibles(), (t) => medidas.get(t) ?? null);
+      else return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen y video.");
+    } catch (e) {
+      if (e instanceof PedidoInvalido) return error(400, e.message);
+      return error(400, "No entendí el pedido de ArtCraft. Revisa lo que escribiste y vuelve a intentarlo.");
+    }
+    const idempotencia = typeof cuerpo.idempotency_token === "string" && cuerpo.idempotency_token ? cuerpo.idempotency_token : crypto.randomUUID();
+    const id = await d.trabajos.encolar(plan, idempotencia);
+    anotar(`ArtCraft pidió ${plan.clase === "image" ? "una imagen" : "un video"} con ${motorDelPlan(plan)} → trabajo ${id}`);
+    return ok({ inference_job_token: id, all_job_tokens: [id] });
+  }
+
+  /**
+   * Guarda lo que sube ArtCraft. `foto` es la instantánea del lienzo o de la escena 3D: un archivo de paso
+   * que viaja en otro campo y cuya respuesta lleva otro nombre.
+   */
+  async function subir(p: Pedido, foto = false): Promise<Respuesta> {
+    const archivo = p.formulario?.get(foto ? "snapshot" : "file");
+    if (!(archivo instanceof Blob)) return error(400, "La subida no trae el archivo.");
+    const interno = foto || p.formulario?.get("is_intermediate_system_file") === "true";
+    try {
+      const m = await d.medios.guardar(Buffer.from(await archivo.arrayBuffer()), { origen: "subido", interno, nombre: !foto && archivo instanceof File && archivo.name ? archivo.name.slice(0, 200) : undefined });
+      return ok(foto ? { snapshot_media_token: m.token } : { media_file_token: m.token });
+    } catch (e) {
+      return error(400, e instanceof Error ? e.message : "No se pudo guardar el archivo.");
+    }
+  }
+
+  /** El pedido de un archivo (`prompt_<hex>`) o de un trabajo que sigue corriendo (`prompt_job_<id>`). */
+  async function pedidoDe(token: string) {
+    let m: RegExpExecArray | null;
+    if ((m = /^prompt_([a-f0-9]{32})$/.exec(token))) {
+      const medio = await d.medios.leer(`m_${m[1]!}`);
+      return medio?.prompt ? promptDeMedio(medio) : null;
+    }
+    if ((m = /^prompt_job_([A-Za-z0-9_-]{1,80})$/.exec(token))) {
+      const t = await d.trabajos.leer(m[1]!);
+      return t?.plan ? promptDeTrabajo(t) : null;
+    }
+    return null;
+  }
+
+  async function job(id: string, base: string) {
+    const t = await d.trabajos.leer(id);
+    if (!t) return null;
+    return comoJob(t, t.medios[0] ? await d.medios.leer(t.medios[0]) : null, base);
+  }
+
+  return async function atender(p: Pedido): Promise<Respuesta> {
+    const { metodo, ruta } = p;
+    const es = (m: string, r: string) => metodo === m && ruta === r;
+    let partes: RegExpExecArray | null;
+
+    if (es("GET", "/v1/session")) return ok(SESION);
+    if (es("GET", "/v1/credits/namespace/artcraft")) return ok(CREDITOS);
+    if (metodo === "GET" && /^\/v1\/subscriptions\/namespace\/[a-z_]+$/.test(ruta)) return ok({ active_subscription: PLAN });
+    if (es("GET", "/v1/billing/active_subscriptions")) return ok({ active_subscriptions: [{ namespace: PLAN.namespace, product_slug: PLAN.product_slug }], maybe_loyalty_program: null });
+
+    if (es("GET", "/v1/omni_gen/models/image")) return { estado: 200, cuerpo: listaImagen(d.disponibles()) };
+    if (es("GET", "/v1/omni_gen/models/video")) return { estado: 200, cuerpo: listaVideo(d.disponibles()) };
+    if (metodo === "GET" && /^\/v1\/omni_gen\/models\/[a-z_]+$/.test(ruta)) return ok({ models: [], providers: [] });
+    if (metodo === "POST" && /^\/v1\/omni_gen\/cost\/[a-z_]+$/.test(ruta)) return { estado: 200, cuerpo: COSTO_GRATIS };
+    if (metodo === "POST" && (partes = /^\/v1\/omni_gen\/generate\/([a-z_]+)$/.exec(ruta))) return generar(partes[1]!, p);
+    // Las rutas viejas, una por modelo de su nube (quitar el fondo, pintar una zona, objetos y mundos 3D…).
+    if (es("POST", "/v1/generate/image/remove_background")) return error(400, "Quitar el fondo todavía no se puede hacer en esta PC.");
+    if (metodo === "POST" && ruta.startsWith("/v1/generate/")) return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen y video.");
+
+    if (es("GET", "/v1/jobs/session") || es("GET", "/v1/jobs/batch")) {
+      const trabajos = await d.trabajos.listar();
+      const jobs = await Promise.all(trabajos.map(async (t) => comoJob(t, t.medios[0] ? await d.medios.leer(t.medios[0]) : null, p.base)));
+      return ok(ruta.endsWith("batch") ? { job_states: jobs } : { jobs });
+    }
+    if ((partes = /^\/v1\/jobs\/job\/([A-Za-z0-9_-]{1,80})$/.exec(ruta))) {
+      if (metodo === "DELETE") {
+        await d.trabajos.cancelar(partes[1]!).catch(() => {});
+        return ok({});
+      }
+      const state = metodo === "GET" ? await job(partes[1]!, p.base) : null;
+      return state ? ok({ state }) : error(404, "Ese trabajo no está en esta PC.");
+    }
+
+    if (metodo === "POST" && /^\/v1\/media_files\/upload\/[a-z_]+$/.test(ruta)) return subir(p);
+    if (es("POST", "/v1/image_studio/scene_snapshot")) return subir(p, true);
+    if (metodo === "POST" && (partes = /^\/v1\/media_files\/rename\/(m_[a-f0-9]{32})$/.exec(ruta))) {
+      const nombre = (p.json as { name?: unknown } | undefined)?.name;
+      if (typeof nombre !== "string") return error(400, "Falta el nombre.");
+      return (await d.medios.renombrar(partes[1]!, nombre)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
+    }
+    // Aquí todo es privado: no hay a quién mostrárselo, así que «cambiar quién lo ve» no cambia nada.
+    if (metodo === "POST" && /^\/v1\/media_files\/visibility\/m_[a-f0-9]{32}$/.test(ruta)) return ok({});
+    if ((partes = /^\/v1\/media_files\/file\/(m_[a-f0-9]{32})$/.exec(ruta))) {
+      if (metodo === "DELETE") return (await d.medios.quitar(partes[1]!)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
+      const m = metodo === "GET" ? await d.medios.leer(partes[1]!) : null;
+      return m ? ok({ media_file: comoArchivo(m, p.base) }) : error(404, "Ese archivo no está en esta PC.");
+    }
+    if (es("GET", "/v1/media_files/batch")) {
+      const pedidos = p.consulta.getAll("tokens").flatMap((t) => t.split(",")).filter((t) => ES_TOKEN.test(t)).slice(0, 200);
+      const medios = (await Promise.all(pedidos.map((t) => d.medios.leer(t)))).filter((m): m is Medio => m !== null);
+      return ok({ media_files: medios.map((m) => comoArchivo(m, p.base)) });
+    }
+    // Las imágenes de una tanda. Su cliente pide `batch_gen_redux` al terminar un trabajo (sin eso no avisa
+    // a la pantalla que lo pidió) y su interfaz, `batch`.
+    if (metodo === "GET" && (partes = /^\/v1\/media_files\/batch(?:_gen_redux)?\/([A-Za-z0-9_-]{1,80})$/.exec(ruta))) {
+      const lote = partes[1]!;
+      const medios = (await d.medios.listar()).filter((m) => m.lote === lote && !m.quitado).reverse().map((m) => comoArchivo(m, p.base));
+      return ok({ results: medios, media_files: medios });
+    }
+    if (metodo === "GET" && (ruta === "/v1/media_files/list" || ruta === "/v1/media_files/search_session" || /^\/v1\/media_files\/list\/user\/[^/]+$/.test(ruta))) return lista(p);
+    // Mallas, mundos, proyectos y lo destacado de su nube: aquí no hay.
+    if (metodo === "GET" && /^\/v1\/media_files\/(mesh\/list|splat\/list|project\/list|list_featured|search_featured)$/.test(ruta)) return VACIA;
+
+    if (metodo === "GET" && (partes = /^\/v1\/prompts\/(prompt_[A-Za-z0-9_-]{1,90})$/.exec(ruta))) {
+      const prompt = await pedidoDe(partes[1]!);
+      return prompt ? ok({ prompt }) : error(404, "Ese pedido no está en esta PC.");
+    }
+    if (es("GET", "/v1/prompt/batch") || es("GET", "/v1/prompts/batch")) {
+      const tokens = p.consulta.getAll("tokens").flatMap((t) => t.split(",")).slice(0, 200);
+      const prompts = (await Promise.all(tokens.map(pedidoDe))).filter((x) => x !== null);
+      return ok({ prompts });
+    }
+
+    // Los personajes guardados son de la nube de ArtCraft (para Seedance): aquí la lista va vacía.
+    if (es("GET", "/v1/characters/session")) return ok({ characters: [], next_cursor: null });
+    if (ruta.startsWith("/v1/character/")) return error(400, "Los personajes guardados son de la nube de ArtCraft. Aquí, usa una imagen de inicio.");
+
+    // Etiquetas de la biblioteca: aquí todavía no se guardan. Se responde vacío para que el visor no falle.
+    if (metodo === "GET" && (ruta === "/v1/tags/list" || /^\/v1\/tags\/media_file\/list\/m_[a-f0-9]{32}$/.test(ruta))) return ok({ tags: [], maybe_next_cursor: null });
+    if (ruta.startsWith("/v1/tags/")) return error(400, "Las etiquetas todavía no se guardan en esta PC.");
+
+    // Carpetas de la biblioteca: lo mismo. Sin carpetas, todo se ve junto en la biblioteca.
+    if (es("GET", "/v1/folders/list_all")) return ok({ folders: [], maybe_cursor: null });
+    if (metodo === "GET" && (ruta === "/v1/folders/media_files_without_folder" || /^\/v1\/folders\/(media_files|subfolders)\/[A-Za-z0-9_-]{1,80}$/.test(ruta))) return ok({ media_files: [], folders: [], maybe_cursor: null });
+    if (ruta.startsWith("/v1/folders/")) return error(400, "Las carpetas todavía no se guardan en esta PC.");
+
+    // Avisos de uso (que no insista: una vez por hora) y cerrar sesión: no hay nada que hacer.
+    if (es("POST", "/v1/analytics/active_user_v2")) return ok({ wait_for_retry_millis: 3_600_000 });
+    if (es("POST", "/v1/logout") || es("GET", "/v1/test")) return ok({});
+
+    const clave = `${metodo} ${ruta.replace(/[A-Za-z0-9_-]{20,}/g, "…")}`;
+    if (!vistos.has(clave) && vistos.size < 200) {
+      vistos.add(clave);
+      anotar(`ArtCraft pidió algo que Geeper no atiende: ${clave}`);
+    }
+    return error(404, "Eso no está disponible en esta PC.");
+  };
+}

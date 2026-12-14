@@ -144,12 +144,26 @@ async function buzonLleno(deps: Deps, cfg: Config, mem: Memoria): Promise<boolea
 export const MARCA_INSTALACION = "<!-- geeper:instalacion=";
 
 /** Lo que escribió la persona no puede cerrar un comentario ni fingir una marca del triaje. */
-const sinMarcas = (t: string) => t.replace(/<!--/g, "<​!--").replace(/-->/g, "--​>");
+const sinMarcas = (t: string) => t.replace(/<!--/g, "<\u200b!--").replace(/-->/g, "--\u200b>");
+/** «@alguien» avisaría a esa cuenta de GitHub; un correo (ana@ejemplo.com) se deja como está. */
+const sinMenciones = (t: string) => t.replace(/(^|[^\w.+-])@(?=[\w-])/g, "$1@\u200b");
+
+/**
+ * Texto del público dentro del issue: sin marcas, sin imágenes remotas (avisarían a otro sitio cuando
+ * alguien lo abre), sin menciones ni referencias a otros issues, y citado para que no parezca del triaje.
+ */
+export function citado(t: string): string {
+  const limpio = sinMenciones(sinMarcas(t))
+    .replace(/!\[/g, "!\u200b[")
+    .replace(/<img\b/gi, "<\u200bimg")
+    .replace(/(^|[^\w&])#(?=\d)/g, "$1#\u200b");
+  return limpio.split("\n").map((l) => `> ${l}`).join("\n");
+}
 
 export function tituloDe(o: OpinionRecibida): string {
   const resumen =
     o.tipo === "voto" ? `#${o.ref}` : o.tipo === "uso" ? "conteos" : o.texto.replace(/\s+/g, " ").trim().slice(0, 70) || (o.contexto.valoracion === "bien" ? "quedó bien" : o.contexto.valoracion === "mal" ? "no quedó bien" : "(sin texto)");
-  return `[${o.tipo}] ${sinMarcas(resumen)}`;
+  return `[${o.tipo}] ${sinMenciones(sinMarcas(resumen))}`;
 }
 
 /**
@@ -159,9 +173,9 @@ export function tituloDe(o: OpinionRecibida): string {
 export function cuerpoDe(o: OpinionRecibida): string {
   const datos = { tipo: o.tipo, ...(o.ref === undefined ? {} : { ref: o.ref }), contexto: o.contexto };
   const partes = [
-    sinMarcas(o.texto) || "_(sin texto)_",
-    ...(o.contacto ? [`**Contacto (no publicar):** ${sinMarcas(o.contacto)}`] : []),
-    `\`\`\`json\n${JSON.stringify(datos, null, 2).replace(/```/g, "`​``")}\n\`\`\``,
+    o.texto ? citado(o.texto) : "_(sin texto)_",
+    ...(o.contacto ? [`**Contacto (no publicar):** ${citado(o.contacto).slice(2)}`] : []),
+    `\`\`\`json\n${JSON.stringify(datos, null, 2).replace(/```/g, "`\u200b``")}\n\`\`\``,
     `${MARCA_INSTALACION}${createHash("sha256").update(o.instalacion).digest("hex")} -->`,
   ];
   return partes.join("\n\n");
@@ -248,8 +262,9 @@ async function recibir(req: Request, deps: Deps, cfg: Config, mem: Memoria): Pro
   const ahora = deps.ahora();
   const claves = [huella(cfg.secreto, "instalacion", v.opinion.instalacion), huella(cfg.secreto, "ip", ipDe(req))];
   if (claves.some((c) => alTope(mem, c, MAX_POR_DIA, ahora))) return fallo(429, "demasiados mensajes por hoy", { "retry-after": "86400" });
-  if (await buzonLleno(deps, cfg, mem)) return fallo(429, "el buzón está lleno por hoy", { "retry-after": "3600" });
+  // Se anota antes de esperar a GitHub: varios pedidos a la vez no pasan todos el mismo chequeo.
   for (const c of claves) anotar(mem, c, ahora);
+  if (await buzonLleno(deps, cfg, mem)) return fallo(429, "el buzón está lleno por hoy", { "retry-after": "3600" });
 
   const creado = (await github(deps, cfg, "/issues", {
     method: "POST",

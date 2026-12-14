@@ -1001,3 +1001,33 @@ encadenados y el video nunca se arma (visto en la primera prueba real). Todos si
 - **Sin sumar** a clips de otra persona ni a videos de un producto de Dimerso con ficha. En una campaña manda
   el negocio que se llama como la marca; si ninguno coincide, no se suma nada.
 - **El segundo color** está en el perfil (`colores.secundario`), junto al principal.
+
+## 56. ArtCraft genera con Geeper, no con su nube (2026-12-14)
+
+El dueño pidió ArtCraft a costo cero con Geeper de motor. ArtCraft trae un ajuste propio para hablarle a
+un servidor local, así que Geeper atiende su API en esta PC (`src/lib/artcraft-motor/`).
+
+- **Puerto 12345, dentro de la web de Geeper.** Es el único `http://localhost` que la política de
+  contenido de ArtCraft acepta. La puerta vive en el proceso de Next (se abre al arrancar si ArtCraft
+  está instalada, y al abrirla desde Media): sin otro proceso que cuidar. Sólo escucha en esta PC y
+  revisa Host y Origin. `GEEPER_ARTCRAFT_SIN_PUERTA=1` no la abre al arrancar.
+- **Cada pedido es un trabajo «artcraft.generar»** de la cola: respeta el turno de la tarjeta, se ve en
+  Trabajos y, si la PC se reinicia, queda «interrumpido» y ArtCraft lo muestra como fallido (no se
+  reintenta solo).
+- **Los modelos llevan nombres de ArtCraft.** Cada pantalla elige un id fijo de su nube (`nano_banana_pro`,
+  `gpt_image_1p5`, `seedance_2p0`, `flux_2_lora_angles`) y el nombre del selector viene dentro del
+  programa. Esos ids se atienden con los modelos locales; el motor de verdad se dice donde sí se puede
+  (la lista de tareas, el visor: «Modelo: Wan 2.2 rápido · Proveedor: Geeper», las descripciones de
+  video y la tarjeta de Media). Los demás modelos de la nube salen apagados.
+- **Lo que se toca en el equipo** (`perfil.ts`): `~/Artcraft/settings/env_configs.json` (se guarda el
+  anterior como `.antes-de-geeper`), la cookie de sesión local en `~/.cache/ai.artcraft.app/.cookies`
+  (sólo se suma), y un texto de la política de contenido en la copia que instaló Geeper, cambiado por
+  otro del mismo largo para que deje reproducir videos de `localhost:12345`. El original queda en
+  `artcraft.original`; `GEEPER_ARTCRAFT_SIN_PERMISO=1` no lo toca. **Para volver a la nube de ArtCraft:**
+  borrar `env_configs.json` (o restaurar el respaldo) y copiar `artcraft.original` sobre `artcraft`.
+- **Alternativa descartada por ahora:** un fork de ArtCraft compilado en CI con la política cambiada
+  (lo que sugirió la segunda opinión de Nemotron). Es más limpio que cambiar el texto, pero obliga a
+  mantener una compilación propia en cada versión.
+- **Sólo imágenes, videos y audios** reconocidos por sus bytes se guardan y se sirven, con tipo fijo y
+  `nosniff`. Por eso todavía no se guardan proyectos (JSON) ni modelos 3D subidos.
+- **No se instala el decodificador de video** por el usuario: pide `sudo`. Media muestra el comando.

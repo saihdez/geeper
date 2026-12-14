@@ -22,13 +22,17 @@ type Entorno = Record<string, string | undefined>;
 
 /** ¿Es una dirección de esta red o de esta PC? (No se le manda nada, salvo a 127.0.0.1 para probar.) */
 function esDeLaRedLocal(host: string): boolean {
-  const h = host.toLowerCase().replace(/^\[|\]$/g, "");
+  // Sin el punto final («localhost.»). Ninguna dirección IPv6 escrita a mano: hay demasiadas formas de
+  // apuntar a esta PC (NAT64, mapeadas). Tampoco nombres con una IP dentro (127.0.0.1.nip.io).
+  const h = host.toLowerCase().replace(/\.+$/, "");
+  if (h.startsWith("[")) return true;
+  if (/(?:^|[.-])\d{1,3}[.-]\d{1,3}[.-]\d{1,3}[.-]\d{1,3}(?:[.-]|$)/.test(h) && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) return true;
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".lan") || !h.includes(".") && !h.includes(":")) return true;
   if (h.includes(":")) return h === "::1" || h === "::" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
   const n = h.split(".").map(Number);
   if (n.length !== 4 || n.some((x) => !Number.isInteger(x) || x < 0 || x > 255)) return /^[\d.]+$/.test(h); // números raros («127.1»): fuera
   const [a, b] = n as [number, number, number, number];
-  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
 }
 
 /** La dirección del relevo, o null si el envío está apagado. Una dirección que no se acepta vuelve a la de siempre. */
@@ -69,6 +73,27 @@ const EstadoRemoto = z.object({
 
 type Resultado = "enviado" | "rechazado" | "sin-conexion";
 
+const MAX_RESPUESTA = 64 * 1024;
+
+/** Lee la respuesta del relevo sin pasar de 64 KB: es de fuera y no se confía en su tamaño. */
+async function jsonCorto(r: Response): Promise<unknown> {
+  if (!r.body) return null;
+  const lector = r.body.getReader();
+  const trozos: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_RESPUESTA) {
+      await lector.cancel().catch(() => undefined);
+      throw new Error("respuesta demasiado grande");
+    }
+    trozos.push(value);
+  }
+  return JSON.parse(Buffer.concat(trozos).toString("utf8"));
+}
+
 async function pedir(d: DepsEnvio, url: string, init: RequestInit): Promise<Response> {
   // Sin seguir redirecciones: el mensaje sólo va a la dirección que se eligió.
   return (d.fetch ?? fetch)(url, { ...init, redirect: "error", signal: AbortSignal.timeout(ESPERA_MS) });
@@ -95,7 +120,7 @@ async function entregar(clave: string, d: DepsEnvio): Promise<Resultado> {
       return "sin-conexion";
     }
     if (r.status === 201 || r.status === 200) {
-      const id = ((await r.json().catch(() => null)) as { id?: unknown } | null)?.id;
+      const id = ((await jsonCorto(r).catch(() => null)) as { id?: unknown } | null)?.id;
       if (typeof id !== "string" || !ID_BUZON.test(id)) return "sin-conexion";
       await cambiarCola((c) => {
         const mio = c.mensajes.find((x) => x.clave === clave);
@@ -178,7 +203,7 @@ export async function sincronizarEstados(d: DepsEnvio = {}, forzar = false): Pro
       const ids = abiertos.slice(i, i + IDS_POR_PEDIDO).map((m) => m.id!);
       const r = await pedir(d, `${base}/api/estado?ids=${ids.map(encodeURIComponent).join(",")}`, { headers: { "user-agent": "geeper" } });
       if (!r.ok) throw new Error(`estado ${r.status}`);
-      const lista = z.array(z.unknown()).max(IDS_POR_PEDIDO).parse(await r.json());
+      const lista = z.array(z.unknown()).max(IDS_POR_PEDIDO).parse(await jsonCorto(r));
       for (const crudo of lista) {
         const e = EstadoRemoto.safeParse(crudo);
         // Sólo lo que se preguntó: una respuesta no puede cambiar otros mensajes.
@@ -274,7 +299,7 @@ export async function armarOpinion(entrada: Entrada, cola: Pick<Cola, "instalaci
     contexto: {
       ...(await contextoBase({ ...f, web: entrada.web ?? f.web })),
       ...(entrada.pantalla ? { pantalla: patronDeRuta(entrada.pantalla) } : {}),
-      ...(crudo ? { trabajo: { tipo: crudo.tipo.slice(0, 80), motor: crudo.motor.slice(0, 80), etapa: corta(crudo.etapa, 200), error: corta(crudo.error ?? "", MAX_ERROR) } } : {}),
+      ...(crudo ? { trabajo: { tipo: corta(crudo.tipo, 80), motor: corta(crudo.motor, 80), etapa: corta(crudo.etapa, 200), error: corta(crudo.error ?? "", MAX_ERROR) } } : {}),
       ...(entrada.valoracion && entrada.tipo !== "voto" ? { valoracion: entrada.valoracion } : {}),
     },
   });

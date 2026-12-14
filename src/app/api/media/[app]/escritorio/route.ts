@@ -23,7 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ app: string }>
     }
     if (app === ARTCRAFT.id) {
       if (accion === "abrir") {
-        abrirArtcraft();
+        await abrirArtcraft();
         return json({ ok: true });
       }
       return json(instalarArtcraft(), 202);
