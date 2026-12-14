@@ -1,4 +1,5 @@
 "use client";
+import { AjustesOpiniones } from "./dialogo-opinion";
 import Link from "next/link";
 import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -119,6 +120,7 @@ export function Sistema() {
       <AvisoPrivados alCambiar={() => void recargar()} />
       {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <LiberarEspacio />
+      <AjustesOpiniones />
       {!ES_WEB && (
         <p className="tarjeta p-3 text-sm">
           <span className="font-medium">Geeper en la web:</span> úsalo desde el navegador con la potencia de esta PC.{" "}

@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
+import { BotonCuentanos } from "@/components/dialogo-opinion";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
@@ -130,6 +131,7 @@ export function Barra() {
               <span className="panel-insignia">{enMarcha}</span>
             </Link>
           )}
+          <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
           <label className="panel-modo">
             <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />
             <span className="panel-nombre">Modo avanzado</span>

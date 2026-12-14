@@ -1,4 +1,5 @@
 "use client";
+import { PreguntaAlTerminar } from "./dialogo-opinion";
 import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
@@ -620,6 +621,7 @@ export function EditorProyecto({ id }: { id: string }) {
             <>
               <p className="min-w-0 flex-1">Tu video está listo.</p>
               {render.estado === "aprobado" && <a className="boton py-1" href={archivo(`${fila.slug}/${render.ruta}`, true)}>Descargar</a>}
+              <div className="basis-full"><PreguntaAlTerminar videoId={render.id} /></div>
             </>
           )}
         </div>

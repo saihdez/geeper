@@ -8,6 +8,7 @@ import { Aviso, Barra, BotonReintentar, Estado, haceCuanto, MotorApagado, postJs
 import { ofreceGrabacion } from "@/lib/demo-web";
 import { CambiarLink, ofreceCambiarLink } from "./cambiar-link";
 import { useModoAvanzado } from "./use-modo";
+import { AvisarFallo } from "./dialogo-opinion";
 
 interface Trabajo {
   id: string;
@@ -186,6 +187,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
         )}
         {textoIntentos(t.anteriores) && <p className="mt-1 text-xs text-tenue">{textoIntentos(t.anteriores)}</p>}
         {t.error && <ErrorTrabajo error={t.error} />}
+        {(t.estado === "fallido" || t.estado === "interrumpido") && <div className="mt-2"><AvisarFallo trabajoId={t.id} className="boton py-1 text-xs" /></div>}
         {avanzado && abierto === t.id && <Log id={t.id} vivo={vivo} />}
       </li>
     );

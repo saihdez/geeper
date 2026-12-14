@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSondeo } from "./comun";
+import { AvisarFallo } from "./dialogo-opinion";
 
 interface Trabajo {
   id: string;
@@ -47,6 +48,7 @@ function Fila({ t, ahora }: { t: Trabajo; ahora: number }) {
         {fallo ? "✗ " : hecho ? "✓ " : ""}{texto}
         {t.estado === "corriendo" && <span className="tabular-nums text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
       </p>
+      {fallo && <AvisarFallo trabajoId={t.id} className="text-xs text-tenue underline hover:text-white" />}
       {enCurso(t) && (
         <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={t.nombre} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           {t.estado === "corriendo"

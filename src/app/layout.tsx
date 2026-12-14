@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
+import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
 import { MotorWeb } from "@/components/motor-web";
 import { TrabajosFlotantes } from "@/components/trabajos-flotantes";
 import { SCRIPT_PANEL } from "@/lib/panel";
@@ -47,6 +48,8 @@ function interfaz(children: React.ReactNode) {
       <main id="contenido" tabIndex={-1} className="outline-none mx-auto max-w-7xl px-4 py-6">{children}</main>
       <TrabajosFlotantes />
       <ChatAsistente />
+      <DialogoOpinion />
+      <FranjaLoPediste />
     </>
   );
 }
