@@ -22,7 +22,6 @@ export const MAX_ERROR = 600;
 export const MAX_MENSAJES = 200;
 
 export const TIPOS_OPINION = ["error", "idea", "duda", "gusto", "voto", "uso"] as const;
-export type TipoOpinion = (typeof TIPOS_OPINION)[number];
 
 const TrabajoFallido = z.strictObject({
   tipo: z.string().max(80),
@@ -196,7 +195,6 @@ const Ajustes = z.object({
   conteos: z.boolean().default(false),
   videosDesdePregunta: z.number().int().min(0).default(0),
 });
-export type AjustesOpiniones = z.infer<typeof Ajustes>;
 
 const Cola = z.object({
   instalacion: z.uuid(),
