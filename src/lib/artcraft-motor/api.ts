@@ -8,6 +8,7 @@
  * todo eso entra por `Dependencias`, y por eso se prueba sin base de datos ni tarjeta.
  */
 import { COSTO_GRATIS, type Disponibles, listaImagen, listaVideo, motorDelPlan, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeImagen, planDeVideo } from "./catalogo";
+import type { Pieza } from "./biblioteca3d";
 import { type DatosDeMedio, ES_TOKEN, type Medio } from "./medios";
 
 /** Un trabajo de la cola de Geeper, con lo que ArtCraft necesita saber de él. */
@@ -36,6 +37,12 @@ export interface Dependencias {
     listar: () => Promise<Medio[]>;
     quitar: (token: string) => Promise<boolean>;
     renombrar: (token: string, nombre: string) => Promise<boolean>;
+  };
+  /** Los modelos de «Destacados» en la escena 3D (Poly Haven y los objetos de Geeper). */
+  biblioteca3d: {
+    listar: () => Promise<Pieza[]>;
+    /** El medio de una pieza, bajado o armado la primera vez; null si el token no es de la biblioteca. */
+    traer: (token: string) => Promise<Medio | null>;
   };
   trabajos: {
     /** Devuelve el id del trabajo; con la misma `idempotencia`, el del que ya se había creado. */
@@ -111,7 +118,7 @@ const CATEGORIA: Record<Plan["clase"], string> = { image: "image_generation", vi
 
 export function enlaces(m: Pick<Medio, "token" | "tipo" | "clase">, base: string) {
   const cdn_url = `${base}/medios/${m.token}/archivo.${m.tipo}`;
-  if (m.clase === "audio") return { cdn_url, maybe_thumbnail_template: null, thumbnail_template: null, maybe_video_previews: null };
+  if (m.clase === "audio" || m.clase === "mesh") return { cdn_url, maybe_thumbnail_template: null, thumbnail_template: null, maybe_video_previews: null };
   const plantilla = `${base}/medios/${m.token}/miniatura-{WIDTH}.jpg`;
   const quieta = `${base}/medios/${m.token}/miniatura-512.jpg`;
   return {
@@ -126,12 +133,12 @@ const tokenDePrompt = (m: Medio) => (m.prompt ? `prompt_${m.token.slice(2)}` : n
 
 export function comoArchivo(m: Medio, base: string) {
   const media_links = enlaces(m, base);
-  const origen = m.origen === "subido" ? "upload" : "inference";
+  const origen = m.origen === "subido" ? "upload" : m.origen === "biblioteca" ? "featured" : "inference";
   return {
     token: m.token,
     media_class: m.clase,
     media_type: m.tipo,
-    maybe_engine_category: null,
+    maybe_engine_category: m.categoria ?? null,
     maybe_engine_extension: null,
     maybe_animation_type: null,
     maybe_batch_token: m.lote ?? null,
@@ -159,7 +166,7 @@ export function comoArchivo(m: Medio, base: string) {
     maybe_original_filename: m.nombre ?? null,
     maybe_duration_millis: m.milisegundos ?? null,
     is_emulated_media_file: false,
-    is_featured: false,
+    is_featured: m.origen === "biblioteca",
     stats: { positive_rating_count: 0, bookmark_count: 0 },
     created_at: m.creado,
     updated_at: m.creado,
@@ -277,6 +284,21 @@ export function comoJob(t: TrabajoMotor, principal: Medio | null, base: string) 
 }
 
 const PAGINA = 60;
+
+/** Las pestañas de la escena 3D de ArtCraft que reciben un modelo GLB. */
+const CATEGORIAS_MALLA = new Set(["object", "location", "creature", "character", "set_dressing", "animation", "expression"]);
+const CATEGORIAS = new Set([...CATEGORIAS_MALLA, "image_plane", "video_plane"]);
+const lista_ = (v: string | null) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+/** Una pieza de la biblioteca 3D, como medio (aún sin bajar: su archivo se hace al pedirlo). */
+export const medioDePieza = (x: Pieza): Medio => ({ token: x.token, clase: "mesh", tipo: "glb", creado: "2026-01-01T00:00:00.000Z", origen: "biblioteca", interno: false, nombre: x.nombre, categoria: x.categoria });
+
+/** Si un medio de la persona va en una pestaña de la escena 3D (función pura). */
+export function vaEnCategoria(m: Pick<Medio, "clase" | "tipo" | "categoria">, categorias: string[]): boolean {
+  if (m.clase === "mesh") return categorias.includes(m.categoria ?? "object");
+  if (categorias.includes("image_plane") && m.clase === "image" && (m.tipo === "png" || m.tipo === "jpg")) return true;
+  return categorias.includes("video_plane") && m.clase === "video" && m.tipo === "mp4";
+}
 const numero = (v: string | null, porDefecto: number) => (v && /^\d+$/.test(v) ? Number(v) : porDefecto);
 
 export function crearApi(d: Dependencias) {
@@ -284,21 +306,39 @@ export function crearApi(d: Dependencias) {
   const vistos = new Set<string>();
 
   /** Lo que se ve en la biblioteca: sin archivos de paso y sin lo que la persona quitó. */
-  async function biblioteca(consulta: URLSearchParams) {
-    const clases = (consulta.get("filter_media_classes") ?? "").split(",").filter(Boolean);
+  async function biblioteca(consulta: URLSearchParams, forzarClases?: string[]) {
+    const clases = forzarClases ?? lista_(consulta.get("filter_media_classes"));
+    const categorias = lista_(consulta.get("filter_engine_categories"));
+    const tipos = lista_(consulta.get("filter_media_type"));
     const soloSubidos = consulta.get("user_uploads_only") === "true";
     const conSubidos = consulta.get("include_user_uploads") !== "false";
     const termino = (consulta.get("search_term") ?? "").trim().toLowerCase();
     return (await d.medios.listar()).filter((m) =>
-      !m.interno && !m.quitado
-      && (!clases.length || clases.includes(m.clase))
+      !m.interno && !m.quitado && m.origen !== "biblioteca"
+      // En la escena 3D, cada pestaña ve lo suyo; en la biblioteca, los modelos 3D sólo si se piden.
+      && (categorias.length ? vaEnCategoria(m, categorias) : clases.length ? clases.includes(m.clase) : m.clase !== "mesh")
+      && (!tipos.length || tipos.includes(m.tipo))
       && (!soloSubidos || m.origen === "subido")
       && (conSubidos || m.origen !== "subido")
       && (!termino || (m.prompt ?? m.nombre ?? "").toLowerCase().includes(termino)));
   }
 
-  async function lista(p: Pedido): Promise<Respuesta> {
-    const todos = await biblioteca(p.consulta);
+  async function lista(p: Pedido, forzarClases?: string[]): Promise<Respuesta> {
+    return paginar(await biblioteca(p.consulta, forzarClases), p);
+  }
+
+  /** «Destacados» de la escena 3D: la biblioteca de Geeper y Poly Haven, por pestaña y por lo que se busque. */
+  async function destacados(p: Pedido): Promise<Respuesta> {
+    const categorias = lista_(p.consulta.get("filter_engine_categories"));
+    const tipos = lista_(p.consulta.get("filter_media_type"));
+    const termino = (p.consulta.get("search_term") ?? "").trim().toLowerCase();
+    const clases = lista_(p.consulta.get("filter_media_classes"));
+    if ((tipos.length && !tipos.includes("glb")) || (clases.length && !clases.includes("mesh"))) return VACIA;
+    const piezas = (await d.biblioteca3d.listar()).filter((x) => (!categorias.length || categorias.includes(x.categoria)) && (!termino || x.nombre.toLowerCase().includes(termino)));
+    return paginar(piezas.map(medioDePieza), p);
+  }
+
+  function paginar(todos: Medio[], p: Pedido): Respuesta {
     const tamano = Math.min(200, numero(p.consulta.get("page_size"), PAGINA));
     const desde = p.consulta.get("cursor") ? numero(p.consulta.get("cursor"), 0) : numero(p.consulta.get("page_index"), 0) * tamano;
     const hasta = desde + tamano;
@@ -349,8 +389,13 @@ export function crearApi(d: Dependencias) {
     const archivo = p.formulario?.get(foto ? "snapshot" : "file");
     if (!(archivo instanceof Blob)) return error(400, "La subida no trae el archivo.");
     const interno = foto || p.formulario?.get("is_intermediate_system_file") === "true";
+    // Un modelo o un plano para la escena 3D viene con su pestaña y el nombre que le puso la persona.
+    const pestana = p.formulario?.get("engine_category");
+    const categoria = typeof pestana === "string" && CATEGORIAS.has(pestana) ? pestana : undefined;
+    const titulo = p.formulario?.get("maybe_title");
+    const nombre = typeof titulo === "string" && titulo.trim() ? titulo.trim() : !foto && archivo instanceof File && archivo.name ? archivo.name : undefined;
     try {
-      const m = await d.medios.guardar(Buffer.from(await archivo.arrayBuffer()), { origen: "subido", interno, nombre: !foto && archivo instanceof File && archivo.name ? archivo.name.slice(0, 200) : undefined });
+      const m = await d.medios.guardar(Buffer.from(await archivo.arrayBuffer()), { origen: "subido", interno, nombre: nombre?.slice(0, 200), categoria });
       return ok(foto ? { snapshot_media_token: m.token } : { media_file_token: m.token });
     } catch (e) {
       return error(400, e instanceof Error ? e.message : "No se pudo guardar el archivo.");
@@ -410,6 +455,12 @@ export function crearApi(d: Dependencias) {
       return state ? ok({ state }) : error(404, "Ese trabajo no está en esta PC.");
     }
 
+    // Guardar la escena 3D: ArtCraft la vuelve a abrir desde su nube (la dirección va fija en el programa), así
+    // que aquí no se podría abrir después. Mejor avisarlo al guardar que perderla al abrir.
+    if (metodo === "POST" && /^\/v1\/media_files\/upload\/(new_scene|saved_scene\/m_[a-f0-9]{32}|project\/.+)$/.test(ruta))
+      return error(400, "Guardar la escena todavía no se puede en esta PC. Para conservarla, saca la foto de la escena y guárdala.");
+    if (es("POST", "/v1/media_files/upload/spz") || es("POST", "/v1/media_files/upload/pmx"))
+      return error(400, "Ese tipo de modelo todavía no se puede usar en esta PC. Sube el modelo en formato GLB.");
     if (metodo === "POST" && /^\/v1\/media_files\/upload\/[a-z_]+$/.test(ruta)) return subir(p);
     if (es("POST", "/v1/image_studio/scene_snapshot")) return subir(p, true);
     if (metodo === "POST" && (partes = /^\/v1\/media_files\/rename\/(m_[a-f0-9]{32})$/.exec(ruta))) {
@@ -418,10 +469,19 @@ export function crearApi(d: Dependencias) {
       return (await d.medios.renombrar(partes[1]!, nombre)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
     }
     // Aquí todo es privado: no hay a quién mostrárselo, así que «cambiar quién lo ve» no cambia nada.
-    if (metodo === "POST" && /^\/v1\/media_files\/visibility\/m_[a-f0-9]{32}$/.test(ruta)) return ok({});
+    if (metodo === "POST" && /^\/v1\/media_files\/(visibility|cover_image)\/m_[a-f0-9]{32}$/.test(ruta)) return ok({});
     if ((partes = /^\/v1\/media_files\/file\/(m_[a-f0-9]{32})$/.exec(ruta))) {
       if (metodo === "DELETE") return (await d.medios.quitar(partes[1]!)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
-      const m = metodo === "GET" ? await d.medios.leer(partes[1]!) : null;
+      let m = metodo === "GET" ? await d.medios.leer(partes[1]!) : null;
+      // Un modelo de «Destacados» se baja (o se arma) la primera vez que se pone en la escena.
+      if (!m && metodo === "GET") {
+        try {
+          m = await d.biblioteca3d.traer(partes[1]!);
+        } catch (e) {
+          anotar(`No se pudo traer un modelo de la biblioteca 3D: ${e instanceof Error ? e.message : String(e)}`);
+          return error(502, "No pude bajar ese modelo. Revisa que haya internet y vuelve a ponerlo en la escena.");
+        }
+      }
       return m ? ok({ media_file: comoArchivo(m, p.base) }) : error(404, "Ese archivo no está en esta PC.");
     }
     if (es("GET", "/v1/media_files/batch")) {
@@ -437,8 +497,10 @@ export function crearApi(d: Dependencias) {
       return ok({ results: medios, media_files: medios });
     }
     if (metodo === "GET" && (ruta === "/v1/media_files/list" || ruta === "/v1/media_files/search_session" || /^\/v1\/media_files\/list\/user\/[^/]+$/.test(ruta))) return lista(p);
-    // Mallas, mundos, proyectos y lo destacado de su nube: aquí no hay.
-    if (metodo === "GET" && /^\/v1\/media_files\/(mesh\/list|splat\/list|project\/list|list_featured|search_featured)$/.test(ruta)) return VACIA;
+    if (es("GET", "/v1/media_files/mesh/list")) return lista(p, ["mesh"]);
+    if (es("GET", "/v1/media_files/list_featured") || es("GET", "/v1/media_files/search_featured")) return destacados(p);
+    // Mundos 3D (splats) y proyectos guardados: aquí no hay.
+    if (metodo === "GET" && /^\/v1\/media_files\/(splat\/list|project\/list)$/.test(ruta)) return VACIA;
 
     if (metodo === "GET" && (partes = /^\/v1\/prompts\/(prompt_[A-Za-z0-9_-]{1,90})$/.exec(ruta))) {
       const prompt = await pedidoDe(partes[1]!);

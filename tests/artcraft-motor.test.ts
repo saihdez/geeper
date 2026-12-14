@@ -6,13 +6,26 @@ import { faltaDecodificador } from "@/lib/artcraft";
 import { crearApi, type Dependencias, estadoParaArtcraft, type Pedido, type TrabajoMotor } from "@/lib/artcraft-motor/api";
 import { type Disponibles, ID_VIDEO, instruccionDeAngulo, listaImagen, listaVideo, PedidoInvalido, type Plan, planDeImagen, planDeVideo, tamanoParecido } from "@/lib/artcraft-motor/catalogo";
 import { generarParaArtcraft } from "@/lib/artcraft-motor/generar";
-import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombrarMedio, tipoDeBytes } from "@/lib/artcraft-motor/medios";
+import { categoriaPh, gltfAGlb, type Pieza, piezasGeeper, tokenDePieza } from "@/lib/artcraft-motor/biblioteca3d";
+import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombrarMedio, TIPOS_DE_MEDIO, tipoDeBytes } from "@/lib/artcraft-motor/medios";
 import { apuntarAGeeper, conPermisoLocal, conSesionLocal, dejarSesion, permitirArchivosLocales, TEXTO_NUEVO, TEXTO_ORIGINAL } from "@/lib/artcraft-motor/perfil";
 import { abrirPuertaArtcraft, cerrarPuertaArtcraft, decidir, tramo } from "@/lib/artcraft-motor/puerta";
 
 const TODO: Disponibles = { imagen: true, retoque: true, planos: { rapido: true, ti2v: true, i2v: true } };
 const T1 = `m_${"a".repeat(32)}`;
 const sinMedidas = () => null;
+/** Un GLB vacío (sólo la cabecera y un JSON mínimo). */
+const GLB = (() => {
+  const json = Buffer.from(JSON.stringify({ asset: { version: "2.0" } }).padEnd(28, " "));
+  const b = Buffer.alloc(20 + json.length);
+  b.write("glTF", 0, "latin1");
+  b.writeUInt32LE(2, 4);
+  b.writeUInt32LE(b.length, 8);
+  b.writeUInt32LE(json.length, 12);
+  b.writeUInt32LE(0x4e4f534a, 16);
+  json.copy(b, 20);
+  return b;
+})();
 /** Un PNG de 1×1. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -73,6 +86,12 @@ describe("ArtCraft con Geeper de motor: el catálogo", () => {
   });
 });
 
+const PIEZAS: Pieza[] = [
+  ...piezasGeeper().slice(0, 2),
+  { token: tokenDePieza("polyhaven", "rock_01"), fuente: "polyhaven", id: "rock_01", nombre: "Rock 01", categoria: "location" },
+  { token: tokenDePieza("polyhaven", "sin-internet"), fuente: "polyhaven", id: "sin-internet", nombre: "Lamp", categoria: "object" },
+];
+
 function falsas() {
   const medios = new Map<string, Medio>();
   const trabajos = new Map<string, TrabajoMotor>();
@@ -82,8 +101,9 @@ function falsas() {
     disponibles: () => TODO,
     medios: {
       guardar: async (bytes, datos) => {
-        if (!tipoDeBytes(bytes)) throw new Error("Ese archivo no es una imagen, un video ni un audio que se pueda usar aquí.");
-        const m: Medio = { token: `m_${String(++n).padStart(32, "0")}`, clase: "image", tipo: "png", creado: new Date(2026, 0, n).toISOString(), interno: false, ...datos };
+        const tipo = tipoDeBytes(bytes);
+        if (!tipo) throw new Error("Ese archivo no es una imagen, un video ni un audio que se pueda usar aquí.");
+        const m: Medio = { token: `m_${String(++n).padStart(32, "0")}`, clase: TIPOS_DE_MEDIO[tipo]!.clase, tipo, creado: new Date(2026, 0, n).toISOString(), interno: false, ...datos };
         medios.set(m.token, m);
         return m;
       },
@@ -94,6 +114,17 @@ function falsas() {
         const m = medios.get(t);
         if (m) medios.set(t, { ...m, nombre });
         return !!m;
+      },
+    },
+    biblioteca3d: {
+      listar: async () => PIEZAS,
+      traer: async (t) => {
+        const x = PIEZAS.find((y) => y.token === t);
+        if (!x) return null;
+        if (x.id === "sin-internet") throw new Error("fetch failed");
+        const m: Medio = { token: t, clase: "mesh", tipo: "glb", creado: new Date().toISOString(), origen: "biblioteca", interno: false, nombre: x.nombre, categoria: x.categoria };
+        medios.set(t, m);
+        return m;
       },
     },
     trabajos: {
@@ -311,6 +342,13 @@ describe("ArtCraft con Geeper de motor: los archivos y el worker", () => {
     expect(await leerMedio("../../etc/passwd")).toBeNull();
   });
 
+  it("guarda un modelo 3D con el token fijo de la biblioteca, sin miniatura", async () => {
+    const token = tokenDePieza("polyhaven", "rock_01");
+    const m = await guardarMedio({ bytes: GLB }, { origen: "biblioteca", nombre: "Rock 01", categoria: "location" }, token);
+    expect(m).toMatchObject({ token, clase: "mesh", tipo: "glb", categoria: "location" });
+    expect(await leerMedio(token)).toMatchObject({ nombre: "Rock 01" });
+  });
+
   it("el worker guarda lo que deja el modelo como una tanda", async () => {
     const salidas = [path.join(dir, "a.png"), path.join(dir, "b.png")];
     for (const s of salidas) await writeFile(s, PNG);
@@ -322,5 +360,96 @@ describe("ArtCraft con Geeper de motor: los archivos y el worker", () => {
     expect(r.lote).toMatch(/^lote_/);
     expect(await leerMedio(r.medios[0]!)).toMatchObject({ origen: "generado", prompt: "un faro", motor: "Z-Image", lote: r.lote, trabajo: "t1" });
     await expect(generarParaArtcraft(ctx, "t2", { plan: { ...plan, referencias: [T1] } }, { imagenes: async () => [], plano: async () => "" })).rejects.toThrow(/Vuelve a pedirlo/);
+  });
+});
+
+describe("ArtCraft con Geeper de motor: la biblioteca 3D", () => {
+  const consulta = (o: Record<string, string>) => new URLSearchParams(o);
+  const titulos = (r: { cuerpo: unknown }) => (r.cuerpo as { results: { maybe_title: string }[] }).results.map((x) => x.maybe_title);
+
+  it("«Destacados» muestra los objetos de Geeper y Poly Haven por pestaña y por búsqueda", async () => {
+    const api = crearApi(falsas().deps);
+    const objetos = await api(pedido("GET", "/v1/media_files/list_featured", { consulta: consulta({ filter_engine_categories: "object" }) }));
+    expect(titulos(objetos)).toEqual(["Taza (Geeper)", "Botella (Geeper)", "Lamp"]);
+    expect((objetos.cuerpo as { results: Record<string, unknown>[] }).results[0]).toMatchObject({ media_class: "mesh", media_type: "glb", maybe_engine_category: "object", is_featured: true });
+    expect(titulos(await api(pedido("GET", "/v1/media_files/list_featured", { consulta: consulta({ filter_engine_categories: "location" }) })))).toEqual(["Rock 01"]);
+    expect(titulos(await api(pedido("GET", "/v1/media_files/list_featured", { consulta: consulta({ filter_engine_categories: "character", filter_media_type: "glb" }) })))).toEqual([]);
+    expect(titulos(await api(pedido("GET", "/v1/media_files/search_featured", { consulta: consulta({ search_term: "taza" }) })))).toEqual(["Taza (Geeper)"]);
+    expect(titulos(await api(pedido("GET", "/v1/media_files/list_featured", { consulta: consulta({ filter_media_type: "spz" }) })))).toEqual([]);
+  });
+
+  it("un modelo de la biblioteca se trae al ponerlo en la escena; sin internet, lo dice", async () => {
+    const { deps, notas } = falsas();
+    const api = crearApi(deps);
+    const r = await api(pedido("GET", `/v1/media_files/file/${PIEZAS[2]!.token}`));
+    expect(r.estado).toBe(200);
+    expect((r.cuerpo as { media_file: { media_links: { cdn_url: string } } }).media_file.media_links.cdn_url).toMatch(/\/medios\/m_[a-f0-9]{32}\/archivo\.glb$/);
+    const mal = await api(pedido("GET", `/v1/media_files/file/${PIEZAS[3]!.token}`));
+    expect(mal.estado).toBe(502);
+    expect(notas.join()).toMatch(/biblioteca 3D/);
+    // Lo traído de la biblioteca no aparece entre lo de la persona.
+    expect(titulos(await api(pedido("GET", "/v1/media_files/mesh/list")))).toEqual([]);
+  });
+
+  it("sube un modelo propio en GLB a su pestaña, y las imágenes y videos sirven de planos", async () => {
+    const { deps } = falsas();
+    const api = crearApi(deps);
+    const f = new FormData();
+    f.append("file", new File([new Uint8Array(GLB)], "silla.glb"));
+    f.append("engine_category", "object");
+    f.append("maybe_title", "Mi silla");
+    expect((await api(pedido("POST", "/v1/media_files/upload/new_engine_asset", { formulario: f }))).estado).toBe(200);
+    await api(pedido("POST", "/v1/media_files/upload/image", { formulario: formulario("file", PNG) }));
+    const mios = (cat: string) => api(pedido("GET", "/v1/media_files/list/user/yo", { consulta: consulta({ filter_engine_categories: cat }) }));
+    expect(titulos(await mios("object"))).toEqual(["Mi silla"]);
+    expect(titulos(await mios("location"))).toEqual([]);
+    expect(titulos(await mios("image_plane"))).toEqual(["foto.png"]);
+    expect(titulos(await api(pedido("GET", "/v1/media_files/mesh/list")))).toEqual(["Mi silla"]);
+    // En la biblioteca de imágenes y videos no se mezclan los modelos.
+    expect(titulos(await api(pedido("GET", "/v1/media_files/list")))).toEqual(["foto.png"]);
+    const raro = await api(pedido("POST", "/v1/media_files/upload/new_engine_asset", { formulario: formulario("file", Buffer.from("o cubo\nv 0 0 0\n")) }));
+    expect(raro.estado).toBe(400);
+  });
+
+  it("avisa lo que no puede guardar: escenas y otros formatos 3D", async () => {
+    const api = crearApi(falsas().deps);
+    const escena = await api(pedido("POST", "/v1/media_files/upload/new_scene", { formulario: formulario("file", Buffer.from("{}")) }));
+    expect(escena).toMatchObject({ estado: 400, cuerpo: { error_message: expect.stringMatching(/Guardar la escena/) } });
+    expect((await api(pedido("POST", "/v1/media_files/upload/spz"))).cuerpo).toMatchObject({ error_message: expect.stringMatching(/GLB/) });
+    expect((await api(pedido("POST", `/v1/media_files/cover_image/${T1}`))).estado).toBe(200);
+  });
+
+  it("reparte Poly Haven en objetos, lugares y criaturas, con tokens que no cambian", () => {
+    expect(categoriaPh(["furniture", "props"])).toBe("object");
+    expect(categoriaPh(["nature", "rocks"])).toBe("location");
+    expect(categoriaPh(["creature"])).toBe("creature");
+    expect(tokenDePieza("polyhaven", "rock_01")).toBe(tokenDePieza("polyhaven", "rock_01"));
+    expect(tokenDePieza("polyhaven", "rock_01")).toMatch(/^m_[a-f0-9]{32}$/);
+    expect(tokenDePieza("geeper", "taza")).not.toBe(tokenDePieza("polyhaven", "taza"));
+  });
+
+  it("junta un glTF con su .bin y su textura en un GLB, sin leer fuera de su carpeta", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "geeper-gltf-"));
+    try {
+      await writeFile(path.join(dir, "m.bin"), Buffer.from([1, 2, 3, 4, 5, 6]));
+      await writeFile(path.join(dir, "tex.png"), PNG);
+      const gltf = { asset: { version: "2.0" }, buffers: [{ uri: "m.bin", byteLength: 6 }], bufferViews: [{ buffer: 0, byteOffset: 2, byteLength: 4 }], images: [{ uri: "tex.png" }] };
+      await writeFile(path.join(dir, "m.gltf"), JSON.stringify(gltf));
+      const glb = await gltfAGlb(path.join(dir, "m.gltf"));
+      expect(tipoDeBytes(glb)).toBe("glb");
+      expect(glb.readUInt32LE(8)).toBe(glb.length);
+      const largoJson = glb.readUInt32LE(12);
+      const j = JSON.parse(glb.toString("utf8", 20, 20 + largoJson)) as typeof gltf & { images: { bufferView: number; mimeType: string; uri?: string }[]; buffers: { uri?: string; byteLength: number }[] };
+      expect(j.images[0]).toMatchObject({ bufferView: 1, mimeType: "image/png" });
+      expect(j.images[0]!.uri).toBeUndefined();
+      expect(j.buffers).toEqual([{ byteLength: 8 + PNG.length + ((4 - (PNG.length % 4)) % 4) }]);
+      const bin = glb.subarray(20 + largoJson + 8);
+      expect([...bin.subarray(2, 6)]).toEqual([3, 4, 5, 6]);
+      expect(bin.subarray(8, 8 + PNG.length).equals(PNG)).toBe(true);
+      await writeFile(path.join(dir, "malo.gltf"), JSON.stringify({ asset: { version: "2.0" }, buffers: [{ uri: "../../etc/passwd", byteLength: 1 }] }));
+      await expect(gltfAGlb(path.join(dir, "malo.gltf"))).rejects.toThrow(/fuera de su carpeta/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

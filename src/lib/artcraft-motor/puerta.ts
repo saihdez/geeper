@@ -16,6 +16,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import { crearApi, type Dependencias, type Pedido } from "./api";
 import { disponibles } from "./catalogo";
+import { catalogo3d, traerPieza } from "./biblioteca3d";
 import { ES_TOKEN, guardarMedio, leerMedio, listarMedios, quitarMedio, renombrarMedio, rutaArchivo, rutaMiniatura, TIPOS_DE_MEDIO } from "./medios";
 import { cancelarTrabajo, encolarPlan, leerTrabajo, listarTrabajos } from "./trabajos";
 
@@ -169,6 +170,7 @@ export function crearManejador(deps: Dependencias, puerto: number): Manejador {
 export const dependenciasReales = (anotar?: (m: string) => void): Dependencias => ({
   disponibles: () => disponibles(),
   medios: { guardar: (bytes, datos) => guardarMedio({ bytes }, datos), leer: leerMedio, listar: listarMedios, quitar: quitarMedio, renombrar: renombrarMedio },
+  biblioteca3d: { listar: catalogo3d, traer: (token) => traerPieza(token, anotar) },
   trabajos: { encolar: encolarPlan, listar: listarTrabajos, leer: leerTrabajo, cancelar: cancelarTrabajo },
   anotar,
 });

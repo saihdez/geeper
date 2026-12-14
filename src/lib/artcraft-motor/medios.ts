@@ -4,8 +4,8 @@
  * el archivo, una miniatura y sus datos. El token es al azar (128 bits): quien no lo tiene no puede pedir
  * el archivo, que es lo único que protege las descargas (el `<img>` de ArtCraft no manda la sesión).
  *
- * Sólo se guardan imágenes, videos y audios reconocidos por sus primeros bytes: nada que un navegador
- * pudiera ejecutar. Quitar algo desde ArtCraft lo saca de su biblioteca, pero el archivo se queda.
+ * Sólo se guardan imágenes, videos, audios y modelos 3D (GLB) reconocidos por sus primeros bytes: nada que
+ * un navegador pudiera ejecutar. Quitar algo desde ArtCraft lo saca de su biblioteca, pero el archivo se queda.
  */
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -14,15 +14,17 @@ import path from "node:path";
 import { correr } from "../proceso";
 import { dirDatos, FFMPEG, FFPROBE } from "../rutas";
 
-export type ClaseMedio = "image" | "video" | "audio";
+/** «mesh» es un modelo 3D (GLB) para la escena 3D de ArtCraft. */
+export type ClaseMedio = "image" | "video" | "audio" | "mesh";
 
 export interface Medio {
   token: string;
   clase: ClaseMedio;
-  /** Extensión y tipo a la vez: png, jpg, webp, mp4, webm, mov, wav, mp3. */
+  /** Extensión y tipo a la vez: png, jpg, webp, mp4, webm, mov, wav, mp3, glb. */
   tipo: string;
   creado: string;
-  origen: "generado" | "subido";
+  /** «biblioteca»: un modelo de la biblioteca 3D (Poly Haven o los objetos de Geeper), bajado al elegirlo. */
+  origen: "generado" | "subido" | "biblioteca";
   /** Archivo de paso que ArtCraft sube solo (el lienzo, una máscara): no va a la biblioteca. */
   interno: boolean;
   /** Las imágenes de una misma tanda comparten lote. */
@@ -38,6 +40,8 @@ export interface Medio {
   alto?: number;
   milisegundos?: number;
   nombre?: string;
+  /** Dónde lo pone la escena 3D de ArtCraft: object, location, creature, character, image_plane… */
+  categoria?: string;
   /** Cuándo lo quitó la persona de la biblioteca de ArtCraft. */
   quitado?: string;
 }
@@ -51,6 +55,7 @@ export const TIPOS_DE_MEDIO: Record<string, { clase: ClaseMedio; mime: string }>
   mov: { clase: "video", mime: "video/quicktime" },
   wav: { clase: "audio", mime: "audio/wav" },
   mp3: { clase: "audio", mime: "audio/mpeg" },
+  glb: { clase: "mesh", mime: "model/gltf-binary" },
 };
 
 export const ES_TOKEN = /^m_[a-f0-9]{32}$/;
@@ -76,6 +81,7 @@ export function tipoDeBytes(b: Buffer): string | null {
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE") return "wav";
   if (ascii(4, 8) === "ftyp") return ascii(8, 10) === "qt" ? "mov" : "mp4";
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webm";
+  if (ascii(0, 4) === "glTF" && b.readUInt32LE(4) === 2) return "glb";
   if (ascii(0, 3) === "ID3" || (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0)) return "mp3";
   return null;
 }
@@ -117,21 +123,23 @@ async function escribirDatos(m: Medio): Promise<void> {
   cache().set(m.token, m);
 }
 
-export type DatosDeMedio = Partial<Pick<Medio, "interno" | "lote" | "prompt" | "modelo" | "motor" | "trabajo" | "nombre">> & Pick<Medio, "origen">;
+export type DatosDeMedio = Partial<Pick<Medio, "interno" | "lote" | "prompt" | "modelo" | "motor" | "trabajo" | "nombre" | "categoria">> & Pick<Medio, "origen">;
 
-/** Guarda un archivo (por ruta o por sus bytes) como medio nuevo. Lanza si no es imagen, video ni audio. */
-export async function guardarMedio(fuente: { ruta: string } | { bytes: Buffer }, datos: DatosDeMedio): Promise<Medio> {
+/**
+ * Guarda un archivo (por ruta o por sus bytes) como medio nuevo. Lanza si no es imagen, video, audio ni GLB.
+ * `token` fija el token (los modelos de la biblioteca 3D tienen uno que no cambia); si no, uno al azar.
+ */
+export async function guardarMedio(fuente: { ruta: string } | { bytes: Buffer }, datos: DatosDeMedio, token = nuevoToken()): Promise<Medio> {
   const cabeza = "bytes" in fuente ? fuente.bytes.subarray(0, 16) : await primerosBytes(fuente.ruta);
   const tipo = tipoDeBytes(cabeza);
-  if (!tipo) throw new Error("Ese archivo no es una imagen, un video ni un audio que se pueda usar aquí.");
-  const token = nuevoToken();
+  if (!tipo) throw new Error("Ese archivo no es una imagen, un video, un audio ni un modelo 3D (GLB) que se pueda usar aquí.");
   await fs.mkdir(dirDe(token), { recursive: true });
   const archivo = rutaArchivo({ token, tipo });
   if ("bytes" in fuente) await fs.writeFile(archivo, fuente.bytes);
   else await fs.copyFile(fuente.ruta, archivo);
   const clase = TIPOS_DE_MEDIO[tipo]!.clase;
-  const medidas = await medir(archivo);
-  if (clase !== "audio") {
+  const medidas = clase === "mesh" ? {} : await medir(archivo);
+  if (clase === "image" || clase === "video") {
     // Una miniatura liviana para las listas. Si ffmpeg no puede, se sirve el archivo entero (imagen) o nada.
     await correr(FFMPEG, ["-v", "error", "-y", "-i", archivo, "-frames:v", "1", "-vf", "scale='min(768,iw)':-2", "-q:v", "4", rutaMiniatura(token)], { permitirFallo: true }).catch(() => {});
   }
