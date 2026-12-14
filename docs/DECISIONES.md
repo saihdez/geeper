@@ -1042,20 +1042,27 @@ escena no se ofrece: ArtCraft la reabre con `cdn-2.fakeyou.com` + la ruta, fijo 
 
 ## 57. ChatGPT con la suscripción de la persona (2026-12-14)
 
-Pedido del dueño: lo mismo que §49, pero con ChatGPT.
+Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en ShadyAI.
 
 - **Por el Codex CLI oficial de OpenAI** (`src/lib/chatgpt-texto.ts`), con la sesión que la persona inició
   con «Sign in with ChatGPT» (`codex login`). Geeper no ofrece su propio inicio de sesión ni lee
   `~/.codex/auth.json`. Se quitan `OPENAI_API_KEY` y `CODEX_API_KEY` del entorno: nunca cobra por uso. Sólo
-  aparece si `codex login status` dice ChatGPT (con clave de API no se ofrece).
-- **Sólo escribe:** `codex exec --sandbox read-only`, sin los conectores MCP de la persona, desde una carpeta
-  temporal vacía que se borra al terminar; la respuesta se lee de `--output-last-message`.
-- **Qué se elige:** «ChatGPT» (el modelo que la persona tenga en Codex), «rápido» y «pensando más» (cambian
-  `model_reasoning_effort`). Los nombres de modelo cambian seguido y no se fijan en el código: un modelo
-  concreto se suma con `GEEPER_CHATGPT_MODELOS=nombre1,nombre2`. `GEEPER_CHATGPT=0` lo apaga.
-- Mismo alcance que Claude: sólo en tareas que admiten internet y sólo si la persona lo elige; si falla,
-  sigue la IA local. OpenAI permite usar Codex con la cuenta de ChatGPT de cada persona; si Geeper se
-  distribuye a más gente, conviene revisar sus términos.
+  aparece si `codex login status` dice ChatGPT (con clave de API no se ofrece). `GEEPER_CHATGPT=0` lo apaga.
+- **Los modelos salen del catálogo del propio Codex** (`codex debug models`, los visibles), no del código:
+  cambian seguido. «ChatGPT: el que Codex usa por defecto» va primero.
+- **Para escribir** (todas las tareas de texto que admiten internet y la charla de ShadyAI): `codex exec` con
+  `--ignore-user-config` (sin los conectores ni el modelo de la persona), `--ephemeral`, sandbox de sólo
+  lectura, sin terminal, navegador, control de pantalla, apps, complementos, memorias ni búsqueda web, desde
+  una carpeta temporal vacía. Si falla, sigue la IA local.
+- **Asistente de programas:** Codex con sólo el servidor MCP del programa abierto (en `-c mcp_servers…`,
+  porque Codex no lee el `mcp.json`) y sin terminal. Las vueltas siguen la misma conversación con
+  `codex exec resume <hilo>`.
+- **ShadyAI «Cambiar un repo»:** Codex con terminal, escribiendo sólo en la copia aparte y sin red (sandbox
+  `workspace-write`): no puede subir nada. No hace commit (el gitdir de la copia queda fuera de lo que puede
+  escribir); ShadyAI guarda sus cambios al integrar. A diferencia de Claude Code, Codex no tiene una lista de
+  archivos prohibidos: puede *leer* fuera de la copia, así que lo de no leer secretos va en sus instrucciones.
+- OpenAI permite usar Codex con la cuenta de ChatGPT de cada persona; si Geeper se distribuye a más gente,
+  conviene revisar sus términos.
 
 ## 58. «Cuéntanos»: el público ayuda a mejorar Geeper (2026-12-14, `PLAN-OPINIONES.md`, `OPINIONES.md`)
 

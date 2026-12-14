@@ -1,6 +1,6 @@
 /**
  * ShadyAI (docs/DECISIONES.md §39): un chat que conversa con Nemotron o con la IA local y que, con
- * Claude Code, cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
+ * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
  * Aquí lo que no toca nada: motores, repos, órdenes y cómo se leen los eventos de Claude Code.
  */
 import { z } from "zod";
@@ -15,6 +15,12 @@ export type MotorCharla = (typeof MOTORES_CHARLA)[number];
 export const MODELOS_CLAUDE = ["auto", "opus", "sonnet"] as const;
 export type ModeloClaude = (typeof MODELOS_CLAUDE)[number];
 
+/** Codex con la suscripción de ChatGPT: `chatgpt:auto` o `chatgpt:<modelo>` (los de `modelosChatgpt`). */
+const MODELO_CODEX = /^chatgpt:[a-z0-9][\w.-]{0,60}$/i;
+export const esModeloCodex = (m: string) => MODELO_CODEX.test(m);
+/** Quién cambia el repo: un modelo de Claude Code o uno de ChatGPT por Codex. */
+export type ModeloCambio = ModeloClaude | `chatgpt:${string}`;
+
 export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string> = {
   auto: "Automático",
   "nemotron-ultra": "Nemotron Ultra (el más capaz, gratis)",
@@ -27,8 +33,8 @@ export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string
 
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
-/** Un modelo concreto: los de `modelosLocales` y `modelosClaude` (modelos-ia.ts). */
-const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
+/** Un modelo concreto: los de `modelosLocales`, `modelosClaude` y `modelosChatgpt` (modelos-ia.ts). */
+const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
 
 export const PedidoCharla = z.object({
   modo: z.literal("charlar"),
@@ -39,7 +45,7 @@ export const PedidoCharla = z.object({
 export const PedidoCambio = z.object({
   modo: z.literal("cambiar"),
   repo: NombreRepo,
-  modelo: z.enum(MODELOS_CLAUDE).default("auto"),
+  modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
   pedido: z.string().trim().min(3).max(8000),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
@@ -72,6 +78,33 @@ export function instruccionesClaude(rama: string): string {
     "Sigue el CLAUDE.md/AGENTS.md del repo. Si vas a correr pruebas y falta node_modules, primero `pnpm install --frozen-lockfile --prefer-offline`.",
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
     "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
+  ].join(" ");
+}
+
+/**
+ * Los argumentos de `codex exec --json` para una vuelta de una tarea. Escribe sólo dentro de la copia aparte y
+ * sin red (así no puede subir nada); sin navegador, pantalla ni conectores. No hace commit: el gitdir de la copia
+ * está fuera de lo que puede escribir; ShadyAI guarda los cambios al integrar. El pedido va por la entrada.
+ */
+export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string }): string[] {
+  return [
+    "exec",
+    ...(o.hilo ? ["resume"] : []),
+    "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
+    "-c", 'sandbox_mode="workspace-write"', "-c", 'approval_policy="never"',
+    ...o.sinHerramientas,
+    ...o.modelo,
+    ...(o.hilo ? [o.hilo] : []),
+    "-",
+  ];
+}
+
+export function instruccionesCodex(rama: string): string {
+  return [
+    `Trabajas desde ShadyAI, en una copia aparte del repo (rama ${rama}). La persona revisa tus cambios y decide si se integran.`,
+    "Sigue el AGENTS.md/CLAUDE.md del repo. No tienes red: no instales nada que la pida.",
+    "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
+    "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
 }
 

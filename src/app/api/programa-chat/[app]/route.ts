@@ -3,7 +3,7 @@ import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/
 import { json, manejar } from "@/lib/http";
 import { modeloElegido } from "@/lib/modelos-ia";
 import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude } from "@/lib/programa-chat";
-import { leerEventoClaude } from "@/lib/shady/texto";
+import { rutaCodex } from "@/lib/chatgpt-texto";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export async function GET(_req: Request, ctx: Ctx) {
       instalada: await versionEscritorio(a.app),
       instalacion: instalacionEscritorio(a),
       abierto: estaAbierto(a.app),
-      claude: rutaClaude() !== null,
+      claude: rutaClaude() !== null || rutaCodex() !== null,
       carpeta: carpetaProgramas(),
     });
   });
@@ -42,14 +42,14 @@ export async function POST(req: Request, ctx: Ctx) {
       await abrirConControl(a);
       return json({ ok: true });
     }
-    const p = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
+    const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
     const flujo = new ReadableStream<Uint8Array>({
       start(c) {
         let resto = "";
         let errores = "";
         let cerrado = false;
         const mandar = (lineas: string[]) => {
-          for (const l of lineas) for (const e of leerEventoClaude(l)) if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
+          for (const l of lineas) for (const e of leer(l)) if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
         };
         p.stdout!.on("data", (b: Buffer) => {
           resto += b.toString("utf8");
@@ -61,7 +61,7 @@ export async function POST(req: Request, ctx: Ctx) {
         p.on("close", (codigo) => {
           mandar(resto ? [resto] : []);
           if (codigo !== 0 && !cerrado) {
-            const texto = errores.trim().split("\n").slice(-2).join(" ") || "Claude Code no pudo responder. Revisa que tengas la sesión iniciada.";
+            const texto = errores.trim().split("\n").slice(-2).join(" ") || `${quien} no pudo responder. Revisa que tengas la sesión iniciada.`;
             c.enqueue(new TextEncoder().encode(`${JSON.stringify({ tipo: "error", texto })}\n`));
           }
           if (!cerrado) c.close();

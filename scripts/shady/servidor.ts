@@ -1,5 +1,5 @@
 /**
- * ShadyAI: el servicio que corre en Linux (WSL), donde están los repos, git, pnpm y Claude Code
+ * ShadyAI: el servicio que corre en Linux (WSL), donde están los repos, git, pnpm, Claude Code y Codex
  * (docs/DECISIONES.md §39). Geeper (Windows o Linux) lo muestra en /shady por /api/shady.
  *
  *   pnpm run shady        (escucha en 127.0.0.1:3322; pide la clave de ~/.config/geeper/shady.token)
@@ -20,11 +20,12 @@ import { correr } from "../../src/lib/proceso";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla, promptCharla, PUERTO_SHADY,
-  type EventoShady, type ModeloClaude,
+  argsClaude, argsCodex, esModeloCodex, instruccionesCodex, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla,
+  promptCharla, PUERTO_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
-import { modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
+import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { preguntarClaude } from "../../src/lib/claude-texto";
+import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_CLAVE = path.join(dirConfig(), "shady.token");
@@ -64,7 +65,9 @@ interface Tarea {
   base: string;
   ramaBase: string;
   sesion: string;
-  modelo: ModeloClaude;
+  modelo: ModeloCambio;
+  /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
+  hilo?: string;
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -83,7 +86,7 @@ async function git(cwd: string, args: string[]) {
   return correr("git", args, { cwd, permitirFallo: true, timeout: 120_000, signal: null });
 }
 
-/** El entorno de Claude Code sin claves de otros servicios (su sesión está en ~/.claude). */
+/** El entorno de Claude Code y de Codex sin claves de otros servicios (sus sesiones están en ~/.claude y ~/.codex). */
 function entornoClaude(): NodeJS.ProcessEnv {
   return <NodeJS.ProcessEnv>Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i.test(k) || k === "PATH"));
 }
@@ -102,24 +105,49 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean) {
   t.pedidos.push(pedido);
   t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
   guardar(t);
-  const p = spawn("claude", argsClaude({ pedido, rama: t.rama, modelo: t.modelo, sesion: t.sesion, nueva }), {
-    cwd: t.worktree, env: entornoClaude(), stdio: ["ignore", "pipe", "pipe"],
-  });
+  const codex = esModeloCodex(t.modelo) ? rutaCodex() : null;
+  if (esModeloCodex(t.modelo) && !codex) {
+    t.eventos.push({ tipo: "error", texto: "No encontré Codex en esta computadora." });
+    t.estado = "error";
+    guardar(t);
+    return;
+  }
+  const leer = (l: string): EventoShady[] => {
+    if (!codex) return leerEventoClaude(l);
+    const r = leerEventoCodex(l);
+    if (r.hilo && r.hilo !== t.hilo) {
+      t.hilo = r.hilo;
+      guardar(t);
+    }
+    return r.eventos;
+  };
+  const quien = codex ? "Codex" : "Claude Code";
+  const p = codex
+    ? spawn(codex, argsCodex({ modelo: argModeloCodex(t.modelo.slice("chatgpt:".length)), sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo }), {
+      cwd: t.worktree, env: { ...entornoClaude(), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
+    })
+    : spawn("claude", argsClaude({ pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, sesion: t.sesion, nueva }), {
+      cwd: t.worktree, env: entornoClaude(), stdio: ["ignore", "pipe", "pipe"],
+    });
+  if (codex) {
+    p.stdin?.on("error", () => {});
+    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${pedido}` : pedido);
+  }
   procesos.set(t.id, p);
   let resto = "";
   let errores = "";
-  p.stdout.on("data", (d: Buffer) => {
+  p.stdout!.on("data", (d: Buffer) => {
     resto += d.toString("utf8");
     const lineas = resto.split("\n");
     resto = lineas.pop() ?? "";
-    for (const l of lineas) agregar(t, leerEventoClaude(l));
+    for (const l of lineas) agregar(t, leer(l));
   });
-  p.stderr.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
+  p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
   p.on("close", (codigo) => {
     procesos.delete(t.id);
-    if (resto) agregar(t, leerEventoClaude(resto));
+    if (resto) agregar(t, leer(resto));
     const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
-    if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `Claude Code terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
+    if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
     guardar(t);
   });
@@ -184,8 +212,9 @@ async function descartar(t: Tarea) {
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
   const motor = motorElegido(d.motor, !!claveNvidia());
   const { sistema, prompt } = promptCharla(d.mensajes);
-  const { claude } = rutaDe(motor, { ollama: "" });
+  const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
   if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false }), motor };
+  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false }), motor };
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
     try {
       return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
@@ -231,7 +260,12 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   const url = new URL(req.url ?? "/", "http://x");
   const partes = url.pathname.split("/").filter(Boolean);
   if (req.method === "GET" && url.pathname === "/estado") {
-    return [200, { repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...(await modelosClaude()), ...(await modelosLocales())], claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0 }];
+    const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
+    return [200, {
+      repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...claude, ...chatgpt, ...locales],
+      claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
+      codex: conCodex,
+    }];
   }
   if (req.method === "POST" && url.pathname === "/charla") return [200, await charlar(PedidoCharla.parse(await leerCuerpo(req)))];
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];

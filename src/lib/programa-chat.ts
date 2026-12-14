@@ -1,6 +1,7 @@
 /**
  * «Abrir X con asistente»: abre el programa de escritorio de una app Craft con su canal de control y, por cada
- * pedido, corre Claude Code (la suscripción de la persona) con sólo las herramientas MCP de esa app abierta.
+ * pedido, corre Claude Code o Codex (la suscripción de Claude o de ChatGPT de la persona) con sólo las
+ * herramientas MCP de esa app abierta.
  * No tiene acceso a la computadora: ni terminal ni archivos fuera de la carpeta de programas.
  */
 import { type ChildProcess, spawn } from "node:child_process";
@@ -11,7 +12,9 @@ import os from "node:os";
 import path from "node:path";
 import { APPS_CRAFT, type AppCraft } from "./craft-web";
 import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "./craft-escritorio";
-import { argsApp, argsChat, argsMcp, type Control, controlDe } from "./programa-chat-texto";
+import { argModeloCodex, entornoCodex, leerEventoCodex, rutaCodex, sinHerramientasCodex } from "./chatgpt-texto";
+import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, instrucciones, mcpCodex } from "./programa-chat-texto";
+import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
 
@@ -38,6 +41,8 @@ interface Abierto {
   puerto: number;
   control: Control;
   config: string;
+  /** El servidor MCP del programa, para Codex (que no lee el mcp.json). */
+  mcp: { comando: string; args: string[] };
   error: string;
 }
 const g = globalThis as unknown as { __programasAbiertos?: Map<string, Abierto> };
@@ -78,9 +83,10 @@ export async function abrirConControl(a: AppCraft): Promise<void> {
   writeFileSync(clave, randomBytes(32).toString("hex"), { mode: 0o600 });
   const puerto = await puertoLibre();
   const config = path.join(privado, "mcp.json");
-  writeFileSync(config, JSON.stringify({ mcpServers: { programa: { command: cliEscritorio(a.app), args: argsMcp(control, puerto, { clave, carpeta }) } } }), { mode: 0o600 });
+  const mcp = { comando: cliEscritorio(a.app), args: argsMcp(control, puerto, { clave, carpeta }) };
+  writeFileSync(config, JSON.stringify({ mcpServers: { programa: { command: mcp.comando, args: mcp.args } } }), { mode: 0o600 });
   const proceso = spawn(programa(a.app), argsApp(control, puerto, { clave, carpeta }), { cwd: carpeta, detached: true, stdio: ["ignore", "ignore", "pipe"], windowsHide: false });
-  const abierto: Abierto = { proceso, puerto, control, config, error: "" };
+  const abierto: Abierto = { proceso, puerto, control, config, mcp, error: "" };
   abiertos.set(a.app, abierto);
   proceso.on("error", (e) => (abierto.error = e.message));
   proceso.stderr?.on("data", (d: Buffer) => (abierto.error = (abierto.error + d.toString("utf8")).slice(-2000)));
@@ -94,20 +100,53 @@ export async function abrirConControl(a: AppCraft): Promise<void> {
   }
 }
 
-/** Corre un pedido en Claude Code; devuelve el proceso (su salida es stream-json). */
-export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): ChildProcess {
+/** La conversación de Codex que sigue cada sesión del chat (Codex pone su propio id al empezar). */
+const hilos = ((globalThis as unknown as { __hilosCodex?: Map<string, string> }).__hilosCodex ??= new Map<string, string>());
+
+export interface PedidoEnCurso {
+  proceso: ChildProcess;
+  /** Una línea de la salida en pasos para la persona. */
+  leer: (linea: string) => EventoShady[];
+  /** Quién responde, para los mensajes de error. */
+  quien: string;
+}
+
+/** Corre un pedido en Claude Code o, si se eligió ChatGPT (`chatgpt:<modelo>`), en Codex. */
+export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): PedidoEnCurso {
   const abierto = abiertos.get(a.app);
   if (!abierto || abierto.proceso.exitCode !== null) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
+  if (modelo.startsWith("chatgpt:")) return pedirConCodex(a, abierto, pedido, sesion, nueva, modelo.slice("chatgpt:".length));
   const claude = rutaClaude();
   if (!claude) throw new Error("No encontré Claude Code en esta computadora. Instálalo e inicia sesión para usar el asistente.");
   const env: NodeJS.ProcessEnv = { ...process.env };
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
-  return spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo }), {
+  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo }), {
     cwd: path.dirname(abierto.config),
     env,
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });
+  return { proceso, leer: leerEventoClaude, quien: "Claude Code" };
+}
+
+function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: string, nueva: boolean, modelo: string): PedidoEnCurso {
+  const codex = rutaCodex();
+  if (!codex) throw new Error("No encontré Codex en esta computadora. Instálalo e inicia sesión con ChatGPT para usar el asistente.");
+  if (nueva) hilos.delete(sesion);
+  const hilo = hilos.get(sesion);
+  const proceso = spawn(
+    codex,
+    argsChatCodex({ mcp: mcpCodex("programa", abierto.mcp.comando, abierto.mcp.args), sinHerramientas: sinHerramientasCodex(), modelo: argModeloCodex(modelo), hilo }),
+    { cwd: path.dirname(abierto.config), env: entornoCodex(codex), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
+  );
+  proceso.stdin?.on("error", () => {});
+  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas())}\n\nPedido de la persona: ${pedido}`);
+  const leer = (linea: string) => {
+    const r = leerEventoCodex(linea);
+    if (r.hilo) hilos.set(sesion, r.hilo);
+    return r.eventos;
+  };
+  return { proceso, leer, quien: "Codex" };
 }

@@ -108,7 +108,7 @@ function Chat({ app }: { app: string }) {
         <p className="text-xs text-tenue">Pide cambios y se hacen en el programa abierto. Sus archivos van en {estado.carpeta}.</p>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {!estado.claude && <Aviso tipo="error">Para el asistente hace falta Claude Code instalado y con tu sesión iniciada.</Aviso>}
+      {!estado.claude && <Aviso tipo="error">Para el asistente hace falta Claude Code o Codex (ChatGPT) instalado y con tu sesión iniciada.</Aviso>}
       {instalando ? (
         <div className="space-y-1">
           <Barra valor={estado.instalacion!.progreso} etiqueta={`Avance: instalando ${estado.nombre}`} />

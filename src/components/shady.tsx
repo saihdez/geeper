@@ -5,9 +5,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloClaude, type MotorCharla } from "@/lib/shady/texto";
+import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
 
-interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; modelos?: { id: string; nombre: string }[] }
+interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string }[] }
 interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
@@ -146,7 +146,9 @@ function Charla({ estado }: { estado: Estado }) {
 
 function Cambios({ estado }: { estado: Estado }) {
   const [repo, setRepo] = useState(estado.repos[0] ?? "");
-  const [modelo, setModelo] = useState<ModeloClaude>("auto");
+  const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
+  // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
+  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
   const [pedido, setPedido] = useState("");
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -168,7 +170,7 @@ function Cambios({ estado }: { estado: Estado }) {
     }
   }
 
-  if (!estado.claude) return <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code en Linux (el comando <code>claude</code>), con tu sesión iniciada.</Aviso>;
+  if (!estado.claude && !deChatgpt.length) return <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.</Aviso>;
   return (
     <div className="space-y-3">
       <form onSubmit={(e) => void empezar(e)} className="tarjeta space-y-2 p-3 text-sm">
@@ -181,8 +183,9 @@ function Cambios({ estado }: { estado: Estado }) {
           </label>
           <label>
             <span className="text-tenue">Motor</span>
-            <select className="campo mt-1 block" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloClaude)}>
-              {MODELOS_CLAUDE.map((m) => <option key={m} value={m}>{NOMBRE_MOTOR[`claude-${m}`]}</option>)}
+            <select className="campo mt-1 block" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
+              {estado.claude && MODELOS_CLAUDE.map((m) => <option key={m} value={m}>{NOMBRE_MOTOR[`claude-${m}`]}</option>)}
+              {deChatgpt.map((m) => <option key={m.id} value={m.id}>{`Codex: ${m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}`}</option>)}
             </select>
           </label>
         </div>
@@ -277,7 +280,7 @@ function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) 
       </ol>
       {tarea?.estado === "trabajando" && (
         <div className="flex flex-wrap items-center gap-2">
-          <Cargando>Claude Code está trabajando…</Cargando>
+          <Cargando>La IA está trabajando…</Cargando>
           <button type="button" className="boton" onClick={() => void accion("detener")}>Detener</button>
         </div>
       )}

@@ -5,7 +5,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
-import { haySuscripcionChatgpt, modeloChatgptValido, modelosChatgptExtra, MODELOS_CHATGPT_TEXTO } from "./chatgpt-texto";
+import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
@@ -121,16 +121,18 @@ export async function modelosClaude(): Promise<OpcionModelo[]> {
 
 /** ChatGPT con la suscripción de la persona (sólo si tiene la sesión de ChatGPT iniciada en Codex). */
 export async function modelosChatgpt(): Promise<OpcionModelo[]> {
-  if (!(await haySuscripcionChatgpt())) return [];
+  const modelos = await modelosDeChatgpt();
+  if (!modelos.length) return [];
   return [
-    ...MODELOS_CHATGPT_TEXTO.map((m) => ({ id: `chatgpt:${m.valor}`, nombre: `${m.nombre} (internet, tu suscripción)` })),
-    ...modelosChatgptExtra().map((m) => ({ id: `chatgpt:${m}`, nombre: `ChatGPT ${m} (internet, tu suscripción)` })),
+    { id: "chatgpt:auto", nombre: "ChatGPT: el que Codex usa por defecto (internet, tu suscripción)" },
+    ...modelos.map((m) => ({ id: `chatgpt:${m.slug}`, nombre: `${m.nombre} (internet, tu suscripción de ChatGPT)` })),
   ];
 }
 
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
-  if (t.tipo === "claude") return CLAUDE;
+  // El asistente de programas: Claude Code o Codex, cada uno con la suscripción de la persona.
+  if (t.tipo === "claude") return [...CLAUDE, ...(await modelosChatgpt())];
   if (t.tipo === "fijo") return [{ id: "auto", nombre: t.nombre }];
   const nube: OpcionModelo[] =
     t.nube && claveNvidia()
