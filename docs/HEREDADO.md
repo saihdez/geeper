@@ -1036,3 +1036,22 @@ reescritos en `src/lib/planos.ts` como capa del compilador.
 Programa aparte que Geeper instala y abre (`src/lib/artcraft.ts`); no se copia código. Sólo Linux x64.
 Genera con servicios de pago por internet, así que Geeper no lo usa como motor (regla de US$0). Para
 subir de versión: cambiar `version`, `archivo` y `sha256` (la suma que publica la release).
+
+## Wan 2.2 (Wan-Video/Wan2.2, Apache-2.0) — revisión 2026-12-14 (commit `1ea34ff`)
+
+El repo oficial de los modelos de video. Geeper los corre con Wan2GP (sección de Open-Generative-AI y
+de ComfyUI, arriba), que ya trae su código de inferencia, los valores oficiales de cada modelo (pasos,
+guidance, shift, cuadros), el negativo por defecto y el manejo de memoria para 16 GB.
+
+| Pieza | Qué hace | Estado en Geeper |
+|---|---|---|
+| `wan/utils/system_prompt.py`, `prompt_extend.py` | «Prompt extension»: un modelo de texto reescribe la descripción antes de generar. Wan lo recomienda: imagen → video quiere sólo lo que se mueve; texto → video, la escena completa con las etiquetas de luz, plano y composición con las que se entrenó | **Traído** a `src/lib/prompt-video.ts`, con la IA local de Geeper (el original usa Dashscope, de pago, o baja Qwen2.5 aparte). Casilla «Que la IA describa mejor el movimiento» en «Animar esta escena» y automático al animar todas las escenas de un video nuevo (un solo pedido para todas). Si la respuesta no sirve, se anima con la descripción de siempre. `GEEPER_MEJORAR_PROMPT=0` lo apaga |
+| TI2V-5B, I2V-A14B (`wan/textimage2video.py`, `image2video.py`, `configs/`) | Imagen o texto → video | **Ya estaba** (Wan2GP): «Rápido», «Calidad» e I2V en `src/lib/wan2gp.ts`. Los valores de `configs/` coinciden con los de `<Wan2GP>/defaults/` |
+| Animate-14B (`wan/animate.py`), reiluminación (`relighting_lora`) | Cambiar a la persona de un video o animar un personaje con el movimiento de otro | **Ya estaba** el reemplazo, con reiluminación («Cambiar la persona», `src/lib/rehacer.ts`). El modo que copia el movimiento sobre un personaje nuevo no tiene pantalla |
+| `wan/modules/animate/preprocess/` | Esqueleto (ViTPose), máscara (SAM 2) y ajuste de proporciones con FLUX.1 Kontext | **No hace falta**: Wan2GP hace su propio preproceso y la máscara sale de SAM 3.1 (`py/mascara_persona.py`). FLUX.1 Kontext dev no permite uso comercial |
+| T2V-A14B (`wan/text2video.py`) | Texto → video con el modelo grande | **No**: sin imagen de partida, TI2V-5B da 720p en menos tiempo; `t2v_2_2` está en Wan2GP si hace falta |
+| S2V-14B (`wan/speech2video.py`, `modules/s2v/`) | Una foto y un audio → persona que habla o canta, con cuerpo y cámara | **No por ahora**: Wan2GP v20 no lo trae y el código oficial pide 80 GB de VRAM (o descarga a RAM, sin medir en 16 GB). El presentador usa InfiniteTalk |
+| CosyVoice para S2V (`requirements_s2v.txt`) | Voz sintética para S2V | **No**: la voz de Geeper es otra |
+| `wan/distributed/` (FSDP, Ulysses) | Repartir el modelo entre varias tarjetas | **No aplica**: una sola tarjeta |
+
+Las reglas del original que reemplazan un pedido por otro distinto no se trajeron.

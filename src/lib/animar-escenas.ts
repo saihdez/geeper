@@ -19,7 +19,8 @@ import type { Proyecto } from "./esquema";
 import { escenasEnLinea } from "./linea";
 import { faltaCamara3d, generarCamara3dEscena } from "./camara3d";
 import { dirigir3d } from "./director3d";
-import { generarPlanoEscena, planearPlano, type ContextoPlano } from "./plano";
+import { escenaParaMejorar, generarPlanoEscena, planearPlano, type ContextoPlano } from "./plano";
+import { mejorarPromptsVideo } from "./prompt-video";
 import { versionDeProyecto } from "./render";
 import { dirProyecto } from "./rutas";
 import { animarDe, estiloVideoDe, promptSetup, SetupVideo } from "./setup-video";
@@ -106,10 +107,21 @@ export async function animarEscenasDelVideo(ctx: ContextoPlano, proyectoId: stri
     }
     return { estilo: g.estilo, hechas };
   }
+  // Las descripciones de todas las escenas se mejoran en un solo pedido, antes de que el modelo de video
+  // tome la tarjeta (una por una habría que cargar y soltar la IA de texto entre escena y escena).
+  const mejoradas = new Map<string, string>();
+  try {
+    const planes = lista.map((x) => planearPlano(p, x.escena, { modelo: animar.modelo }));
+    const r = await mejorarPromptsVideo(planes.map((plan) => escenaParaMejorar(p, plan, animar.camara)), ctx);
+    for (const [i, x] of lista.entries()) if (r[i]?.mejorado) mejoradas.set(x.escena, r[i].prompt);
+  } catch (e) {
+    if (ctx.signal?.aborted) throw e;
+    // Una escena sin descripción falla más abajo, en su turno, y cae a la cámara 3D.
+  }
   for (const [i, x] of lista.entries()) {
     await alEmpezar({ numero: x.numero, indice: i, total: lista.length });
     try {
-      const base = planearPlano(p, x.escena, { modelo: animar.modelo }).promptBase;
+      const base = mejoradas.get(x.escena) ?? planearPlano(p, x.escena, { modelo: animar.modelo }).promptBase;
       const { prompt, negativo } = promptSetup(g.setup, base);
       await generarPlanoEscena(ctx, proyectoId, p, x.escena, {
         modelo: animar.modelo, prompt, negativo, camara: animar.camara, extra: animar.extra, nota: `Escena ${x.numero} animada («${nombre}»)`,

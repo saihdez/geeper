@@ -23,6 +23,7 @@ export interface OpcionesAnimar {
   semilla?: number;
   sinImagen?: boolean;
   camara?: Camara;
+  mejorar?: boolean;
 }
 
 const MOVS: { id: keyof typeof NOMBRES.movimiento; icono: string }[] = [
@@ -94,6 +95,7 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
   const [camara, setCamara] = useState<Camara["camara"]>();
   const [sinImagen, setSinImagen] = useState(false);
   const [semilla, setSemilla] = useState("");
+  const [mejorar, setMejorar] = useState(true);
   const guarde = useGuardeAntes();
 
   const opciones: OpcionesAnimar = useMemo(() => {
@@ -103,10 +105,11 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
     if (prompt.trim()) o.prompt = prompt.trim();
     if (segundos) o.segundos = segundos;
     if (sinImagen) o.sinImagen = true;
+    if (mejorar) o.mejorar = true;
     if (semilla.trim() && /^\d+$/.test(semilla.trim())) o.semilla = Number(semilla.trim());
     if (Object.values(cam).some((v) => v !== undefined)) o.camara = Object.fromEntries(Object.entries(cam).filter(([, v]) => v !== undefined)) as Camara;
     return o;
-  }, [modelo, mov, segundos, prompt, lente, focal, apertura, camara, plano, luz, look, sinImagen, semilla]);
+  }, [modelo, mov, segundos, prompt, lente, focal, apertura, camara, plano, luz, look, sinImagen, semilla, mejorar]);
 
   // El plan se vuelve a pedir con las opciones elegidas (descripción final, avisos, duración real), sin
   // hacerlo en cada tecla.
@@ -200,7 +203,13 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
             <span className="text-xs text-tenue">
               {plan?.origenPrompt === "imagen" && !prompt ? "Vacío: se usa la descripción con la que se hizo la imagen. " : ""}
               {plan?.origenPrompt === "texto" && !prompt ? "Vacío: se usa lo que se dice en la escena. " : ""}
-              En inglés suele funcionar mejor (p. ej. «waves crash against the rocks, seagulls fly»).
+              {mejorar ? "Puedes escribirlo en español." : "En inglés suele funcionar mejor (p. ej. «waves crash against the rocks, seagulls fly»)."}
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={mejorar} onChange={(ev) => setMejorar(ev.target.checked)} />
+            <span>Que la IA describa mejor el movimiento <span className="text-tenue">(recomendado)</span>
+              <span className="block text-xs text-tenue">Antes de animar, la IA de tu equipo reescribe la descripción para que el video se mueva de forma más natural. Suma menos de un minuto.</span>
             </span>
           </label>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -230,7 +239,7 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
           <label className="etiqueta block">Semilla <span className="text-tenue">(el mismo número repite el mismo resultado; vacío = al azar)</span>
             <input className="campo mt-1 w-40" inputMode="numeric" value={semilla} onChange={(ev) => setSemilla(ev.target.value.replace(/\D/g, "").slice(0, 10))} />
           </label>
-          {plan && <p className="text-xs text-tenue">Se pedirá: «{plan.prompt}»</p>}
+          {plan && <p className="text-xs text-tenue">{mejorar ? "La IA parte de esto para describir el movimiento" : "Se pedirá"}: «{plan.prompt}»</p>}
         </div>
       </details>
 

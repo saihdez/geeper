@@ -13,6 +13,7 @@ import { escenasEnLinea, type EscenaEnLinea } from "./linea";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { promptConCamara, type Camara } from "./prompt-camara";
+import { mejorarPromptsVideo, type EscenaParaMejorar } from "./prompt-video";
 import { FFMPEG } from "./rutas";
 import { aceleradorDe } from "./lightning";
 import { ajustesWan2gp, generarPlano, instalacionWan2gp, MODELO_POR_DEFECTO, modeloPlano, probarWan2gp, type AjustesWan2gp, type Avance, type ModeloPlano } from "./wan2gp";
@@ -34,6 +35,8 @@ export interface OpcionesPlano {
   extra?: AjustesWan2gp;
   /** Nota de la versión en «Historial» (por defecto, «Escena N animada»). */
   nota?: string;
+  /** Que la IA local reescriba la descripción pensando en el movimiento antes de animar (prompt-video.ts). */
+  mejorar?: boolean;
 }
 
 export interface PlanPlano {
@@ -126,6 +129,20 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
   };
 }
 
+/** Lo que la IA necesita para describir mejor el movimiento de esta escena (prompt-video.ts). Función pura. */
+export function escenaParaMejorar(p: Proyecto, plan: PlanPlano, camara: Camara = {}): EscenaParaMejorar {
+  const elegido = promptConCamara("", camara);
+  return {
+    base: plan.promptBase,
+    narracion: buscarEscena(p, plan.escena).escena.texto,
+    conImagen: plan.conImagen,
+    // Lo que se dice en la escena no cuenta qué hay en la imagen; la descripción de la imagen y lo que escribió la persona, sí.
+    describeImagen: plan.origenPrompt !== "texto",
+    segundos: plan.segundos,
+    elegido: elegido ? [elegido] : [],
+  };
+}
+
 /** Imagen de inicio: la de la escena o, si es un video (los de MPT son un zoom sobre la imagen generada), su cuadro donde empieza el clip. */
 async function imagenDeInicio(dir: string, p: Proyecto, plan: PlanPlano, corrida: string, propia?: string): Promise<string | undefined> {
   if (!plan.conImagen) return undefined;
@@ -190,7 +207,11 @@ export interface ContextoPlano extends Contexto {
 export async function generarPlanoEscena(ctx: ContextoPlano, proyectoId: string, p: Proyecto, escena: string, op: OpcionesPlano = {}) {
   // Lo guardado al empezar: al terminar se compara para saber si alguien editó mientras tanto.
   const guardada = await leerGuardado(proyectoId);
-  const plan = planearPlano(p, escena, op);
+  let plan = planearPlano(p, escena, op);
+  if (op.mejorar) {
+    const [m] = await mejorarPromptsVideo([escenaParaMejorar(p, plan, op.camara)], ctx);
+    if (m?.mejorado) plan = planearPlano(p, escena, { ...op, prompt: m.prompt });
+  }
   const corrida = dirCorrida(ctx.dir, plan.escena);
   const ajustes = ajustesDe(p, plan, op, await imagenDeInicio(ctx.dir, p, plan, corrida, op.imagen));
   ctx.log(`Escena ${plan.numero}: ${plan.modelo.nombre}, ${ajustes.resolution}, ${ajustes.video_length} cuadros. Prompt: ${plan.prompt}`);

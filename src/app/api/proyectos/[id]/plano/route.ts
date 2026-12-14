@@ -20,6 +20,7 @@ const Opciones = z.object({
   pasos: z.number().int().min(1).max(80).optional(),
   negativo: z.string().max(500).optional(),
   sinImagen: z.boolean().optional(),
+  mejorar: z.boolean().optional(),
   camara: z.object({
     camara: z.enum(claves(CAMARAS)).optional(),
     lente: z.enum(claves(LENTES)).optional(),
