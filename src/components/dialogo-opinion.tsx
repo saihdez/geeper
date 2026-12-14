@@ -71,7 +71,7 @@ interface Previa {
   };
 }
 
-const enviarOpinion = (cuerpo: Record<string, unknown>, previa = false) =>
+export const enviarOpinion = (cuerpo: Record<string, unknown>, previa = false) =>
   pedir<Respuesta & Previa>(`/api/opiniones${previa ? "?vista=previa" : ""}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cuerpo, ...(ES_WEB ? { web: true } : {}) }) });
 
 const cambiarAjustes = (cuerpo: Record<string, unknown>) =>

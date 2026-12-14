@@ -2,7 +2,14 @@
 /** «Ideas y pedidos» (/opiniones): tus mensajes con su estado y lo que otros pidieron (docs/OPINIONES.md). */
 import { useEffect, useState } from "react";
 import { Aviso, Cargando, fecha, pedir } from "./comun";
-import { abrirCuentanos, type MensajeOpinion, type ResumenOpiniones } from "./dialogo-opinion";
+import { abrirCuentanos, enviarOpinion, type MensajeOpinion, type ResumenOpiniones } from "./dialogo-opinion";
+
+interface Idea {
+  numero: number;
+  titulo: string;
+  resumen: string;
+  personas: number;
+}
 
 const NOMBRE_TIPO: Record<MensajeOpinion["tipo"], string> = { error: "Algo no funcionó", idea: "Idea", duda: "Duda", gusto: "¿Quedó como querías?", voto: "Voto", uso: "Números" };
 
@@ -82,6 +89,66 @@ export function Opiniones() {
           })}
         </ul>
       </section>
+
+      <LoQueOtrosPidieron />
+    </section>
+  );
+}
+
+/** Las ideas públicas abiertas, con «Yo también lo quiero» (un voto por idea desde esta PC). */
+function LoQueOtrosPidieron() {
+  const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [votos, setVotos] = useState<number[]>([]);
+  const [enviando, setEnviando] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    pedir<{ ideas: Idea[]; votos: number[] }>("/api/opiniones/ideas")
+      .then((d) => {
+        setIdeas(d.ideas);
+        setVotos(d.votos);
+      })
+      .catch(() => setIdeas([]));
+  }, []);
+
+  async function sumarme(numero: number) {
+    setEnviando(numero);
+    setError(null);
+    try {
+      await enviarOpinion({ tipo: "voto", ref: numero, pantalla: location.pathname });
+      setVotos((v) => [...v, numero]);
+      window.dispatchEvent(new Event("geeper:opiniones"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setEnviando(null);
+    }
+  }
+
+  return (
+    <section className="space-y-2" aria-labelledby="otros-pidieron">
+      <h2 id="otros-pidieron" className="font-medium">Lo que otros pidieron</h2>
+      <p className="text-sm text-tenue">Si también lo quieres, súmate: lo que más gente pide se hace antes.</p>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {!ideas && <Cargando />}
+      {ideas && !ideas.length && <p className="text-sm text-tenue">Por ahora no hay ideas para mostrar.</p>}
+      <ul className="space-y-2">
+        {ideas?.map((i) => {
+          const votada = votos.includes(i.numero);
+          return (
+            <li key={i.numero} className="tarjeta flex flex-wrap items-start justify-between gap-3 p-3 text-sm">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-medium [overflow-wrap:anywhere]">{i.titulo}</p>
+                {i.resumen && <p className="text-tenue [overflow-wrap:anywhere]">{i.resumen}</p>}
+                {i.personas > 0 && <p className="text-xs text-tenue">{i.personas === 1 ? "La pidió 1 persona" : `La pidieron ${i.personas} personas`}</p>}
+              </div>
+              <button type="button" className="boton shrink-0" disabled={votada || enviando !== null} aria-pressed={votada} onClick={() => void sumarme(i.numero)}>
+                {votada ? "✓ Te sumaste" : enviando === i.numero ? "Enviando…" : "Yo también lo quiero"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
