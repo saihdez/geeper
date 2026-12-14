@@ -1031,3 +1031,20 @@ un servidor local, así que Geeper atiende su API en esta PC (`src/lib/artcraft-
 - **Sólo imágenes, videos y audios** reconocidos por sus bytes se guardan y se sirven, con tipo fijo y
   `nosniff`. Por eso todavía no se guardan proyectos (JSON) ni modelos 3D subidos.
 - **No se instala el decodificador de video** por el usuario: pide `sudo`. Media muestra el comando.
+
+## 57. ChatGPT con la suscripción de la persona (2026-12-14)
+
+Pedido del dueño: lo mismo que §49, pero con ChatGPT.
+
+- **Por el Codex CLI oficial de OpenAI** (`src/lib/chatgpt-texto.ts`), con la sesión que la persona inició
+  con «Sign in with ChatGPT» (`codex login`). Geeper no ofrece su propio inicio de sesión ni lee
+  `~/.codex/auth.json`. Se quitan `OPENAI_API_KEY` y `CODEX_API_KEY` del entorno: nunca cobra por uso. Sólo
+  aparece si `codex login status` dice ChatGPT (con clave de API no se ofrece).
+- **Sólo escribe:** `codex exec --sandbox read-only`, sin los conectores MCP de la persona, desde una carpeta
+  temporal vacía que se borra al terminar; la respuesta se lee de `--output-last-message`.
+- **Qué se elige:** «ChatGPT» (el modelo que la persona tenga en Codex), «rápido» y «pensando más» (cambian
+  `model_reasoning_effort`). Los nombres de modelo cambian seguido y no se fijan en el código: un modelo
+  concreto se suma con `GEEPER_CHATGPT_MODELOS=nombre1,nombre2`. `GEEPER_CHATGPT=0` lo apaga.
+- Mismo alcance que Claude: sólo en tareas que admiten internet y sólo si la persona lo elige; si falla,
+  sigue la IA local. OpenAI permite usar Codex con la cuenta de ChatGPT de cada persona; si Geeper se
+  distribuye a más gente, conviene revisar sus términos.

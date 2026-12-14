@@ -5,6 +5,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
+import { haySuscripcionChatgpt, modeloChatgptValido, modelosChatgptExtra, MODELOS_CHATGPT_TEXTO } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
@@ -66,8 +67,8 @@ const AUTO_NUBE: Partial<Record<TareaIa, NivelNube>> = {
 const LOCAL_AGIL = /^gguf:Qwen3\.8.*IQ3/i;
 const RESTO = [/^lms:huihui/i, /^lms:.*qwen4.*abliterated/i, /^lms:.*gemma-4-26b/i, /^gguf:/, /^lms:openai/, /^lms:/, /^ollama:/];
 const ORDEN: Record<"pensar" | "rapido" | "local", RegExp[]> = {
-  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^basalt:/, LOCAL_AGIL, ...RESTO],
-  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, LOCAL_AGIL, /^basalt:/, ...RESTO],
+  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^chatgpt:/, /^basalt:/, LOCAL_AGIL, ...RESTO],
+  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, /^chatgpt:/, LOCAL_AGIL, /^basalt:/, ...RESTO],
   local: [LOCAL_AGIL, /^basalt:/, ...RESTO],
 };
 
@@ -118,6 +119,15 @@ export async function modelosClaude(): Promise<OpcionModelo[]> {
   return MODELOS_CLAUDE_TEXTO.map((m) => ({ id: `claude:${m.valor}`, nombre: `${m.nombre} (internet, tu suscripción)` }));
 }
 
+/** ChatGPT con la suscripción de la persona (sólo si tiene la sesión de ChatGPT iniciada en Codex). */
+export async function modelosChatgpt(): Promise<OpcionModelo[]> {
+  if (!(await haySuscripcionChatgpt())) return [];
+  return [
+    ...MODELOS_CHATGPT_TEXTO.map((m) => ({ id: `chatgpt:${m.valor}`, nombre: `${m.nombre} (internet, tu suscripción)` })),
+    ...modelosChatgptExtra().map((m) => ({ id: `chatgpt:${m}`, nombre: `ChatGPT ${m} (internet, tu suscripción)` })),
+  ];
+}
+
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
   if (t.tipo === "claude") return CLAUDE;
@@ -131,8 +141,8 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   if ("soloGguf" in t) return [auto, ...gguf];
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
   // Claude sale de la PC: sólo en las tareas que admiten internet.
-  const claude = t.nube ? await modelosClaude() : [];
-  return ordenar([auto, ...nube, ...claude, ...gguf, ...ollama], perfil(tarea));
+  const [claude, chatgpt] = t.nube ? await Promise.all([modelosClaude(), modelosChatgpt()]) : [[], []];
+  return ordenar([auto, ...nube, ...claude, ...chatgpt, ...gguf, ...ollama], perfil(tarea));
 }
 
 export async function modeloElegido(tarea: TareaIa): Promise<string> {
@@ -161,6 +171,8 @@ export interface Ruta {
   nube?: NivelNube;
   /** Modelo de Claude, con la suscripción de la persona. */
   claude?: string;
+  /** Modelo de ChatGPT (por Codex), con la suscripción de la persona. */
+  chatgpt?: string;
   /** Modelo concreto: ruta de un GGUF, `lms:<clave>` o `basalt:qwen4`; null = ir directo a Ollama. */
   gguf?: string | null;
   /** Modelo de Ollama. */
@@ -174,6 +186,7 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
   if (tipo === "claude" && MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor)) return { claude: valor, ollama: porDefecto.ollama };
+  if (tipo === "chatgpt" && modeloChatgptValido(valor)) return { chatgpt: valor, ollama: porDefecto.ollama };
   if (elegido === MODELO_BASALT || (tipo === "lms" && /^[\w.@/][\w.@/-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };
   return { ...porDefecto };
