@@ -1048,3 +1048,21 @@ Pedido del dueño: lo mismo que §49, pero con ChatGPT.
 - Mismo alcance que Claude: sólo en tareas que admiten internet y sólo si la persona lo elige; si falla,
   sigue la IA local. OpenAI permite usar Codex con la cuenta de ChatGPT de cada persona; si Geeper se
   distribuye a más gente, conviene revisar sus términos.
+
+## 58. «Cuéntanos»: el público ayuda a mejorar Geeper (2026-12-14, `PLAN-OPINIONES.md`, `OPINIONES.md`)
+
+- **El motor llama al relevo, no el navegador.** Sirve igual en el escritorio y en la web, sin CORS, y el
+  service worker no estorba. El relevo no manda cabeceras CORS.
+- **El relevo es otro proyecto de Vercel** (`geeper-buzon`, carpeta `buzon/`), no una función en
+  `geeper.vercel.app`, cuyo `/api` es del motor (`docs/WEB.md` «Seguridad»). `buzon/src/manejar.ts` no
+  depende de Vercel: si Geeper pasa a cobrarse (Hobby es sólo para uso no comercial), se muda tal cual.
+- **Buzón privado primero.** Lo que escribe la gente nunca llega tal cual al repo público. Publicar una idea
+  nueva y aprobarla es del dueño; lo automático sólo clasifica, junta, cuenta y sincroniza estados.
+- **El texto del público es dato, nunca instrucción.** El agente que programa lee sólo el issue público
+  aprobado. El triaje lo pasa a kev (en la PC) y a `gh` por stdin, nunca en argumentos; el resumen no lo copia.
+- **Sin tabla nueva en Prisma:** la cola es `<datos>/opiniones.json` (la cubre el respaldo). Sin dependencias.
+- **Sin capturas de pantalla** (pueden mostrar el contenido de la persona). **Conteos de uso apagados** y sin
+  hacer hasta el «sí» del dueño.
+- Después de la revisión de seguridad: el relevo cuenta por `x-real-ip` y por instalación (en minúsculas);
+  «Lo pidieron N» es una orientación y no sube más de 20 por vuelta sin `--sin-tope`; el triaje sólo escribe
+  en issues públicos con `idea`, `bug` o `area:*` y se niega a correr si el buzón no es privado.

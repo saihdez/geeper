@@ -33,3 +33,7 @@ apaga el modo en vivo, y el modo en vivo no arranca si «Geeper» está abierto.
 2. `GEEPER_RELEASE=1 git push origin integracion/sesiones-2026-11-19`.
 3. GitHub arma los instaladores y los deja en la release `integracion`; «Geeper» (producto) se actualiza solo.
    Mira que la corrida termine bien: `gh run list --limit 1`.
+4. Avisa a quienes pidieron lo que entró (`docs/OPINIONES.md`): con la versión que armó GitHub (`0.1.<número de la
+   corrida>`), `pnpm tsx scripts/opiniones/cerrar-version.ts 0.1.N --ensayo` y, si la lista está bien, sin
+   `--ensayo`. Cierra los issues públicos `lista-para-version` que nombran los commits (`Refs #N`) y su app
+   les muestra «Lo que pediste ya está».

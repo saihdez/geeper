@@ -104,6 +104,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Tocar la interfaz: animar algo, que se sienta bien en el teléfono, saltos al cargar, datos extremos | Las skills de Emil Kowalski (`/ask-emil` dice cuál). Curvas `--ease-out` / `--ease-in-out` y reglas de tocar en `src/app/globals.css`: úsalas, no inventes otras |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | VPN para el equipo | `docs/VPN.md` |
+| «Cuéntanos», el buzón del público, el triaje o la skill `/opiniones` | `docs/OPINIONES.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |
 | El alcance original del MVP | `docs/ENCARGO-MVP.md` |
 
