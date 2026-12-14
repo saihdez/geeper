@@ -259,7 +259,8 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
     formato: d.formato,
     plantilla: d.plantilla.slug,
     fps: 30,
-    voz: { ...d.plantilla.datos.voz },
+    // La voz elegida en «Nuevo»: el trabajo «voz.regenerar» que sigue la pone en todo el guion.
+    voz: pedido.voz ? { ...d.plantilla.datos.voz, ...pedido.voz } : { ...d.plantilla.datos.voz },
     guion: { texto: script.script },
     mostrar: d.plantilla.datos.mostrar,
     assets,

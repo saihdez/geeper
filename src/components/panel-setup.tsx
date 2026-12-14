@@ -23,7 +23,7 @@ const CAMPOS: { campo: CampoCamara; nombre: string }[] = [
   { campo: "look", nombre: "Color" },
 ];
 
-export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = false, alCambiar }: {
+export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = false, alCambiar, voz }: {
   setup: SetupVideo;
   preset: SetupVideo;
   nombrePreset: string;
@@ -31,6 +31,8 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = fa
   /** «Todo en 3D»: las escenas las arma Blender; del setup sólo cuenta la segunda pasada. */
   todo3d?: boolean;
   alCambiar: (s: SetupVideo) => void;
+  /** El selector de la voz del video (lo maneja «Nuevo»). */
+  voz?: React.ReactNode;
 }) {
   const personalizado = !mismoSetup(setup, preset);
   const pasada = conAvatar ? "no" : conSegundaPasada(setup, todo3d);
@@ -55,7 +57,7 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = fa
           <p className="etiqueta">Paso 1 · Guion, imágenes y voz</p>
           <SelectorModelo tarea="guion" etiqueta="Guion:" />
           <SelectorModelo tarea="imagen-video" etiqueta="Imágenes" />
-          <p className="text-xs opacity-70">Voz: la del estilo del canal (o la de tu avatar)</p>
+          {conAvatar || !voz ? <p className="text-xs opacity-70">Voz: {conAvatar ? "la de tu avatar" : "la del estilo del canal"}</p> : voz}
         </div>
 
         {todo3d && <p className="text-xs text-tenue">Paso 2 · Cada escena se arma en 3D: un personaje que habla, gráficos, títulos y fotos con cámara 3D.</p>}

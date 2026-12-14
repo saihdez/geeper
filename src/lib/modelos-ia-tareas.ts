@@ -2,10 +2,11 @@
  * Qué se genera con IA en Geeper y con qué modelo. Sin dependencias: lo usan la pantalla y el servidor.
  * `texto`: se puede elegir entre la IA local y Nemotron. `claude`: el asistente de programas.
  * `fijo`: sólo hay un modelo instalado para eso; el selector lo muestra.
+ * `imagen`: «Automático» (`nombre`) o uno de los modelos de imagen de Wan2GP (modelos-imagen.ts).
  */
 export const TAREAS_IA = {
   guion: { tipo: "texto", nube: true },
-  "imagen-video": { tipo: "fijo", nombre: "Z-Image Turbo" },
+  "imagen-video": { tipo: "imagen", nombre: "Automático: Z-Image Turbo (rápida, la de siempre)" },
   ganchos: { tipo: "texto", nube: true },
   "segunda-mirada": { tipo: "texto", nube: true },
   "ideas-tema": { tipo: "texto", nube: true },
@@ -21,7 +22,8 @@ export const TAREAS_IA = {
   // Sólo llama.cpp (descripción a escena y director 3D).
   escenas: { tipo: "texto", nube: false, soloGguf: true },
   "programa-chat": { tipo: "claude", nube: true },
-  "imagen-escena": { tipo: "fijo", nombre: "Z-Image Turbo (nueva) · Qwen Image Edit (retocar)" },
+  // Al retocar siempre va Qwen Image Edit: lo elegido es para crear una imagen nueva.
+  "imagen-escena": { tipo: "imagen", nombre: "Automático: Z-Image Turbo (rápida, la de siempre)" },
   retrato: { tipo: "fijo", nombre: "Z-Image Turbo (desde texto) · Qwen Image Edit (desde foto)" },
   "invitacion-foto": { tipo: "fijo", nombre: "Z-Image Turbo" },
   "invitacion-qr": { tipo: "fijo", nombre: "DreamShaper 8 + QR Code Monster" },

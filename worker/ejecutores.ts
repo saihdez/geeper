@@ -24,6 +24,7 @@ import { generarPlanoEscena, type OpcionesPlano } from "@/lib/plano";
 import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador";
 import { PedidoRehacer, rehacerEscena } from "@/lib/rehacer";
 import { animarEscenasDelVideo } from "@/lib/animar-escenas";
+import { escenasEnLinea } from "@/lib/linea";
 import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/lib/actuar";
 import { protagonizarVideo } from "@/lib/protagonista";
 import { correrWorkflow, PedidoWorkflow } from "@/lib/workflows";
@@ -33,6 +34,7 @@ import { generarCamara3dEscena, type OpcionesCamara3d } from "@/lib/camara3d";
 import { regenerarVoz, textoADecir } from "@/lib/regenerar";
 import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
+import { adelantarEstudio, crearMuestrasEstudio } from "@/lib/voces-estudio";
 import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
@@ -335,7 +337,11 @@ async function vozRegenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const { p } = await versionDeProyecto(t.proyectoId!);
   // Una voz diseñada (VoxCPM2) espera la tarjeta: en la fila «voz» frenaría importar, clips y demos (GPU-06).
   if (p.voz.motor === "voxcpm" && (t.motor ?? "voz") === "voz") throw new CambiarDeFila("tarjeta", "En cola: espera la tarjeta de video (voz diseñada)");
-  const varias = escenasDelPedido(t.payload);
+  // Una voz de estudio usa toda la tarjeta (Wan2GP): espera en la fila de MPT y Wan.
+  if (p.voz.motor === "wan2gp" && (t.motor ?? "voz") !== "mpt") throw new CambiarDeFila("mpt", "En cola: espera la tarjeta de video (voz de estudio)");
+  // Una voz de estudio dice escena por escena (cada modelo tiene un tope de segundos por toma), todas en
+  // una sola carga del modelo.
+  const varias = escenasDelPedido(t.payload) ?? (!escena && p.voz.motor === "wan2gp" ? escenasEnLinea(p).map((e) => e.escena.id) : null);
   if (varias) return vozRegenerarVarias(t, h, varias);
   await h.etapa(escena ? `Voz nueva para ${escena} y subtítulos realineados` : "Voz nueva del guion completo y subtítulos realineados", 0.1);
   const r = await regenerarVoz(h, t.proyectoId!, p, escena);
@@ -354,6 +360,11 @@ async function vozRegenerarVarias(t: Trabajo, h: Herramientas, escenas: string[]
     await h.etapa(`Voz nueva de ${escenas.length} escenas (una sola carga de la voz diseñada)`, 0.05);
     const textos = escenas.flatMap((id) => (p.escenas[id] ? [palabrasDe(textoADecir(p.escenas[id]))] : []));
     await adelantarVoxcpm(h, textos, p.voz.voz);
+  }
+  if (p.voz.motor === "wan2gp") {
+    await h.etapa(`Voz nueva de ${escenas.length} escenas (una sola carga del modelo de voz)`, 0.05);
+    const textos = escenas.flatMap((id) => (p.escenas[id] ? [palabrasDe(textoADecir(p.escenas[id]))] : []));
+    await adelantarEstudio(h, textos, p.voz.voz, p.voz.idioma);
   }
   let ultima: { version: number; asset: string } | null = null;
   const hechas: string[] = [];
@@ -416,6 +427,12 @@ async function escenaImagen(t: Trabajo, h: Herramientas): Promise<Salida> {
 async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Esperando la tarjeta de video", 0.01);
   return { resultado: await generarParaArtcraft(conAvance(h, "Generando"), t.id, t.payload) };
+}
+
+/** Las muestras de las voces de estudio de un idioma, para elegir escuchándolas (voces-estudio.ts). */
+async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.05);
+  return { resultado: await crearMuestrasEstudio(h, String(t.payload.idioma ?? "es")) };
 }
 
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */
@@ -561,6 +578,7 @@ async function avatarEscenas(t: Trabajo, h: Herramientas): Promise<Salida> {
 async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
   const r = await animarEscenasDelVideo(conAvance(h, "Animando"), t.proyectoId!, fila.slug, async (a) => {
+    if (a.paso === "imagenes") return void (await h.etapa(`Dibujando las imágenes de las ${a.total} escenas con el modelo elegido`, 0.01));
     await h.etapa(`${a.paso === "segunda-pasada" ? "Segunda pasada de" : "Animando"} la escena ${a.numero} (${a.indice + 1} de ${a.total})`, a.indice / Math.max(1, a.total));
   });
   h.log(r.hechas.length ? `Escenas animadas: ${r.hechas.join(", ")}` : "No había escenas para animar");
@@ -766,6 +784,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "voz.regenerar": vozRegenerar,
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,
+  "voz.muestras": vozMuestras,
   "voz.clonar": vozClonar,
   "efecto.generar": efectoGenerar,
   "efectos.preparar": efectosPreparar,

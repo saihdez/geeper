@@ -1,11 +1,14 @@
 import path from "node:path";
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
+import { existsSync } from "node:fs";
 import { KOKORO, LICENCIA_VOXCPM, dirVoces, guardarVoz, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
+import { CLONADORES, MOTORES_ESTUDIO, rutaMuestraEstudio, VOCES_ZONOS } from "@/lib/voces-estudio";
+import { faltaEnInstalacion, instalacionWan2gp } from "@/lib/wan2gp";
 
 export const dynamic = "force-dynamic";
 
-/** Voces para elegir: las fijas de Kokoro y las diseñadas de la biblioteca, con su muestra. */
+/** Voces para elegir: las fijas de Kokoro, las de estudio (Wan2GP) y las de la biblioteca, con su muestra. */
 export async function GET(req: Request) {
   return manejar(async () => {
     const guardadas = (await listarGuardadas()).map((v) => ({
@@ -13,7 +16,16 @@ export async function GET(req: Request) {
       muestra: relativaADatos(path.join(dirVoces(), v.id, "referencia.wav")),
     }));
     const idioma = new URL(req.url).searchParams.get("idioma") ?? "es";
-    return json({ instalada: vozInstalada(), licencia: LICENCIA_VOXCPM, kokoro: KOKORO[idioma] ?? [], guardadas });
+    const estudio = {
+      listo: !faltaEnInstalacion(instalacionWan2gp()),
+      voces: (VOCES_ZONOS[idioma] ?? []).map((x) => {
+        const voz = `zonos3:${x.voz}`;
+        const m = rutaMuestraEstudio(voz, idioma);
+        return { voz, nombre: x.nombre, detalle: x.detalle, muestra: existsSync(m) ? relativaADatos(m) : null };
+      }),
+      clonadores: CLONADORES.map((c) => ({ motor: c.motor, nombre: MOTORES_ESTUDIO[c.motor].nombre, detalle: c.detalle })),
+    };
+    return json({ instalada: vozInstalada(), licencia: LICENCIA_VOXCPM, kokoro: KOKORO[idioma] ?? [], guardadas, estudio });
   });
 }
 

@@ -3,17 +3,18 @@ import { useState } from "react";
 import { Aviso, archivo, pedir, useSondeo } from "./comun";
 import { ClonarVoz } from "./clonar-voz";
 import { DisenarVoz } from "./disenar-voz";
+import { VocesEstudio, type DatosEstudio } from "./voces-estudio";
 
 interface Kokoro { voz: string; nombre: string; detalle: string }
 interface Guardada { id: string; nombre: string; descripcion: string; muestra: string }
-interface Voces { instalada: boolean; licencia: string; kokoro: Kokoro[]; guardadas: Guardada[] }
+interface Voces { instalada: boolean; licencia: string; kokoro: Kokoro[]; guardadas: Guardada[]; estudio?: DatosEstudio }
 
-export type MotorVoz = "kokoro" | "mpt" | "voxcpm";
+export type MotorVoz = "kokoro" | "mpt" | "voxcpm" | "wan2gp";
 
 /** ¿Es ésta la voz que tiene el proyecto? (MPT antepone «kokoro:»). */
 function enUso(actual: { motor: string; voz: string }, motor: MotorVoz, voz: string): boolean {
-  if (motor === "voxcpm") return actual.motor === "voxcpm" && actual.voz === voz;
-  return actual.motor !== "voxcpm" && actual.voz.split(":").pop() === voz;
+  if (motor === "voxcpm" || motor === "wan2gp") return actual.motor === motor && actual.voz === voz;
+  return actual.motor !== "voxcpm" && actual.motor !== "wan2gp" && actual.voz.split(":").pop() === voz;
 }
 
 export function Escuchar({ ruta, kokoro }: { ruta?: string; kokoro?: string }) {
@@ -70,6 +71,10 @@ export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: 
         {(datos?.kokoro ?? []).map((k) => tarjeta(k.voz, k.nombre, `${k.detalle} · rápida, no usa la tarjeta de video`, <Escuchar kokoro={k.voz} />, "kokoro", k.voz))}
         {(datos?.guardadas ?? []).map((g) => tarjeta(g.id, g.nombre, `${g.descripcion ? `Creada por ti: «${g.descripcion}»` : "Tu voz"} · más natural, usa la tarjeta de video`, <Escuchar ruta={g.muestra} />, "voxcpm", g.id))}
       </ul>
+      {datos?.estudio && (
+        <VocesEstudio datos={datos.estudio} guardadas={datos.guardadas} idioma={idioma} actual={actual} ocupado={ocupado}
+          usar={(voz, nombre) => usar("wan2gp", voz, nombre)} alCambiar={recargar} />
+      )}
 
       {datos && (abierto ? (
         <DisenarVoz instalada={datos.instalada} alInstalar={recargar} alCancelar={() => setAbierto(false)} alGuardar={(v) => {

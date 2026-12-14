@@ -5,6 +5,9 @@
  * dentro de Wan2GP, así que no bajan pesos nuevos. Es lo local del «Image Studio» de Open-Generative-AI,
  * que allí pasa por una nube de pago (HEREDADO.md).
  *
+ * Para crear se puede elegir otro modelo de imagen (modelos-imagen.ts: Qwen Image 2512, HiDream…), con el
+ * selector de la tarea «imagen-escena»; retocar siempre usa Qwen Image Edit.
+ *
  * Los dos modelos leen español (su codificador de texto es Qwen), como en Avatares: no hace falta traducir.
  * La imagen nueva reemplaza el visual de la escena en una versión nueva («Historial» la deshace); después
  * se puede animar con «Animar esta escena con IA».
@@ -17,6 +20,8 @@ import { describirAsset, guardarEncima, leerGuardado, registrarAssetsEnDb } from
 import { sha256Archivo } from "./archivos";
 import { LICENCIA_RETOQUE, LORA_RETOQUE, LICENCIA_RETRATO, MODELO_RETOQUE, MODELO_RETRATO } from "./avatares";
 import { reemplazarVisual } from "./ediciones";
+import { imagenElegida } from "./modelos-ia";
+import { ajustesImagen, modeloImagen } from "./modelos-imagen";
 import type { Formato, Proyecto } from "./esquema";
 import { escenasEnLinea } from "./linea";
 import type { Contexto } from "./pasos";
@@ -40,9 +45,10 @@ export const PedidoImagenEscena = z.object({
 });
 export type PedidoImagenEscena = z.infer<typeof PedidoImagenEscena>;
 
-export function ajustesImagenEscena(pedido: PedidoImagenEscena, formato: Formato, referencia?: string): AjustesWan2gp {
+export function ajustesImagenEscena(pedido: PedidoImagenEscena, formato: Formato, referencia?: string, modelo?: string | null): AjustesWan2gp {
   const semilla = pedido.semilla ?? randomInt(2_147_483_647);
   const resolution = RESOLUCION_IMAGEN[formato];
+  if (pedido.modo === "crear" && modelo) return ajustesImagen(modelo, pedido.texto, formato, semilla);
   if (pedido.modo === "crear") return { model_type: MODELO_RETRATO, image_mode: 1, prompt: `${pedido.texto}. ${ACABADO}`, resolution, batch_size: 1, seed: semilla };
   if (!referencia) throw new Error("Falta la imagen de la escena para retocarla.");
   return {
@@ -87,7 +93,8 @@ export async function generarImagenEscena(ctx: ContextoImagen, proyectoId: strin
   const numero = es.indice + 1;
   const corrida = dirCorrida(ctx.dir, es.escena.id);
   const referencia = pedido.modo === "retocar" ? await imagenDeEscena(ctx.dir, p, es.escena.id, corrida) : undefined;
-  const ajustes = ajustesImagenEscena(pedido, p.formato, referencia);
+  const modelo = pedido.modo === "crear" ? await imagenElegida("imagen-escena") : null;
+  const ajustes = ajustesImagenEscena(pedido, p.formato, referencia, modelo);
   ctx.log(`Escena ${numero}: ${pedido.modo === "crear" ? "imagen nueva" : "retoque"} con ${ajustes.model_type}, ${ajustes.resolution}. Prompt: ${ajustes.prompt}`);
   const visualDe = es.visual.asset;
   const [img] = await generarImagenes({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
@@ -102,7 +109,7 @@ export async function generarImagenEscena(ctx: ContextoImagen, proyectoId: strin
     id,
     tipo: "imagen",
     source: "wan",
-    licencia: pedido.modo === "crear" ? LICENCIA_RETRATO : LICENCIA_RETOQUE,
+    licencia: modelo ? modeloImagen(modelo).licencia : pedido.modo === "crear" ? LICENCIA_RETRATO : LICENCIA_RETOQUE,
     regenerar: { motor: "wan2gp", modelo: ajustes.model_type, modo: pedido.modo, texto: pedido.texto, ajustes, imagenDe: pedido.modo === "retocar" ? visualDe : null },
   });
   let final = p;
@@ -117,5 +124,6 @@ export async function probarImagenEscena(dir: string, p: Proyecto, escena: strin
   const es = buscarEscena(p, escena);
   const corrida = dirCorrida(dir, es.escena.id);
   const referencia = pedido.modo === "retocar" ? await imagenDeEscena(dir, p, es.escena.id, corrida) : undefined;
-  return probarWan2gp(instalacionWan2gp(), ajustesImagenEscena(pedido, p.formato, referencia), corrida);
+  const modelo = pedido.modo === "crear" ? await imagenElegida("imagen-escena") : null;
+  return probarWan2gp(instalacionWan2gp(), ajustesImagenEscena(pedido, p.formato, referencia, modelo), corrida);
 }

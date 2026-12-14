@@ -1081,3 +1081,23 @@ Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en Shad
 - Después de la revisión de seguridad: el relevo cuenta por `x-real-ip` y por instalación (en minúsculas);
   «Lo pidieron N» es una orientación y no sube más de 20 por vuelta sin `--sin-tope`; el triaje sólo escribe
   en issues públicos con `idea`, `bug` o `area:*` y se niega a correr si el buzón no es privado.
+
+## 60. Elegir el modelo de las imágenes y de la voz (2026-12-14)
+
+Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una plataforma de primera calidad».
+
+- **Todo pasa por Wan2GP**, que ya está instalado: ningún entorno nuevo ni dependencia nueva. Cada modelo baja sus
+  pesos la primera vez que se usa (se avisa en la lista).
+- **Imágenes** (`src/lib/modelos-imagen.ts`): «Automático» sigue siendo Z-Image Turbo dentro de MPT. Si se elige
+  otro modelo, MPT arma el video como siempre y después `repintarEscenas` (`src/lib/repintar.ts`) vuelve a dibujar
+  las escenas de MPT en un solo lote. Sólo pisa una escena si sigue con la imagen de MPT, y si el lote falla quedan
+  las de MPT. Las escenas repintadas se marcan con `regenerar.repintada` y siguen contando como «de la fábrica»
+  para animar y para la cámara 3D (`src/lib/fabrica.ts`). La misma elección vale para «Imagen nueva» de una escena.
+- **Voz** (`src/lib/voces-estudio.ts`): se suma el motor `wan2gp` a `Voz.motor` (cambio de esquema, sólo suma). Hay
+  voces de estudio con nombre (ZONOS3) y dos formas de decir el guion con una voz guardada: Chatterbox («más
+  expresiva») y Qwen3-TTS («más fiel a la muestra»). La voz se elige al crear el video y se rehace escena por
+  escena (ZONOS3 tiene un tope de 60 s), adelantando todas las escenas en un solo lote. Las muestras para escuchar
+  se crean bajo pedido (trabajo `voz.muestras`).
+- **Excluidos por licencia** (fichas de Hugging Face, 2026-12-14): Qwen Image 2.1 (qwen-research), FLUX 3 Klein,
+  FLUX.2 Klein 9B y Dev (no comerciales), Krea 2 (sin licencia clara), IndexTTS 2.5 («other»), OmniVoice (sin
+  licencia clara). Qwen3-TTS CustomVoice no tiene voces en español: sólo se usa la versión Base, que clona.

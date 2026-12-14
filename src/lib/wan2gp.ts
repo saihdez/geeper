@@ -142,7 +142,8 @@ export interface PedidoPlano {
   semilla?: number;
 }
 
-export type AjustesWan2gp = Record<string, string | number | string[]>;
+/** Ajustes de `wgp.py --process`; `custom_settings` (voces) es un objeto. */
+export type AjustesWan2gp = Record<string, string | number | string[] | Record<string, string | number>>;
 
 /**
  * Ajustes para `wgp.py --process`. Sólo se fija lo que se pidió; el resto queda con los valores por
@@ -345,7 +346,7 @@ export function faltaEnInstalacion(i: InstalacionWan2gp): string | null {
  * «sin-pesos» (los baja Wan2GP la primera vez), «definido» (no se pudo saber qué pesos usa) o
  * «no-existe» (esa versión de Wan2GP no lo trae).
  */
-export function estadoModelos(i: InstalacionWan2gp, modelos: readonly ModeloPlano[] = MODELOS_PLANO): Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> {
+export function estadoModelos(i: InstalacionWan2gp, modelos: readonly Pick<ModeloPlano, "id" | "modelType">[] = MODELOS_PLANO): Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> {
   const r: Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> = {};
   for (const m of modelos) {
     const def = path.join(i.dir, "defaults", `${m.modelType}.json`);
@@ -536,10 +537,10 @@ export async function generarPlanos(op: Omit<OpcionesGenerar, "ajustes"> & { aju
  * video sin posprocesar si ése falló). Si la línea no está (la salida guardada tiene tope), se busca en
  * `out` el video con esa semilla en el nombre. `existe` se inyecta para las pruebas.
  */
-export function rutasPorSemilla(salida: string, semillas: number[], out?: string, existe: (r: string) => boolean = existsSync): (string | null)[] {
+export function rutasPorSemilla(salida: string, semillas: number[], out?: string, existe: (r: string) => boolean = existsSync, extensiones: Set<string> = MEDIOS): (string | null)[] {
   const rutas = [...sinAnsi(salida).matchAll(/saved to Path:\s*(.+?)\s*$/gm)].map((m) => m[1]!);
   // Del más viejo al más nuevo: gana el último con esa semilla.
-  const enCarpeta = out && existe(out) ? archivosDe(out, MEDIOS) : [];
+  const enCarpeta = out && existe(out) ? archivosDe(out, extensiones) : [];
   return semillas.map((s) => {
     const marca = `seed${s}_`;
     return rutas.filter((r) => path.basename(r).includes(marca) && existe(r)).at(-1)
@@ -554,6 +555,23 @@ export function rutasPorSemilla(salida: string, semillas: number[], out?: string
  */
 export async function generarImagenes(op: OpcionesGenerar): Promise<string[]> {
   return (await correrWan2gp(op, "imagen")) as string[];
+}
+
+/** Varias imágenes con ajustes distintos en una sola carga del modelo (cada una con su `seed`). */
+export async function generarImagenesLote(op: Omit<OpcionesGenerar, "ajustes"> & { ajustes: AjustesWan2gp[] }): Promise<(string | null)[]> {
+  revisarSemillas(op.ajustes);
+  return correrWan2gp({ ...op, ajustes: op.ajustes[0]! }, "imagen", op.ajustes);
+}
+
+/** Varios audios (p. ej. la voz de cada escena) en una sola carga del modelo (cada uno con su `seed`). */
+export async function generarAudiosLote(op: Omit<OpcionesGenerar, "ajustes"> & { ajustes: AjustesWan2gp[] }): Promise<(string | null)[]> {
+  revisarSemillas(op.ajustes);
+  return correrWan2gp({ ...op, ajustes: op.ajustes[0]! }, "audio", op.ajustes);
+}
+
+function revisarSemillas(ajustes: AjustesWan2gp[]) {
+  const semillas = ajustes.map((a) => Number(a.seed));
+  if (semillas.some((s) => !Number.isInteger(s) || s < 0) || new Set(semillas).size !== semillas.length) throw new Error("Cada pedido del lote necesita su propia semilla");
 }
 
 /**
@@ -610,8 +628,9 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
           const r = resumirCorrida(codigo, senal, salida());
           if (lote) {
             // Un video que falla no tumba a los demás: se devuelve lo que salió (null en los que no).
-            const rutas = senal || signal?.aborted ? [] : rutasPorSemilla(salida(), lote.map((a) => Number(a.seed)), out);
-            if (!rutas.some(Boolean)) return mal(new Error(r.ok ? `Wan2GP dijo que terminó pero no hay videos en ${out}.\n\n${colaLog(salida())}` : r.error));
+            const ext = tipo === "imagen" ? IMAGENES : tipo === "audio" ? AUDIOS : MEDIOS;
+            const rutas = senal || signal?.aborted ? [] : rutasPorSemilla(salida(), lote.map((a) => Number(a.seed)), out, existsSync, ext);
+            if (!rutas.some(Boolean)) return mal(new Error(r.ok ? `Wan2GP dijo que terminó pero no hay ${tipo === "imagen" ? "imágenes" : tipo === "audio" ? "audios" : "videos"} en ${out}.\n\n${colaLog(salida())}` : r.error));
             return ok(rutas);
           }
           if (!r.ok) return mal(new Error(r.error));

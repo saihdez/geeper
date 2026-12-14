@@ -19,11 +19,12 @@ import { ruta } from "@/lib/web";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { useModoAvanzado } from "./use-modo";
+import { SelectorVozNuevo, type VozNuevo } from "./selector-voz-nuevo";
 
 interface Plantilla {
   slug: string;
   nombre: string;
-  datos: { descripcion: string };
+  datos: { descripcion: string; voz?: { idioma?: string } };
 }
 
 /** El código (task_id) de un video de MoneyPrinterTurbo, como lo valida el servidor (servicios.ts). */
@@ -76,6 +77,9 @@ export function FormNuevo() {
   }, [perfil]);
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
+  // Otra voz que la del estilo (selector-voz-nuevo.tsx); con avatar habla el avatar.
+  const [voz, setVoz] = useState<VozNuevo | null>(null);
+  const idiomaVoz = datos?.plantillas.find((x) => x.slug === plantilla)?.datos.voz?.idioma ?? "es";
   const [usarDatos, setUsarDatos] = useState(true);
   const { datos: delNegocio, cambiar } = useMemoria();
   const propios = temasPropios(delNegocio?.memoria.diferencia);
@@ -93,7 +97,7 @@ export function FormNuevo() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, usarDatos });
+      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, voz: !importa && !avatar && voz ? voz : undefined, usarDatos });
       // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
       const negocio = delNegocio?.negocio;
       const creados = new Set(lista.map(llano));
@@ -217,7 +221,8 @@ export function FormNuevo() {
               </button>
             ))}
           </div>
-          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup} />}
+          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup}
+            voz={<SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} etiqueta="Voz:" />} />}
           <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita el programa de 3D (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
         </fieldset>
       )}
@@ -254,6 +259,7 @@ export function FormNuevo() {
           {/* En modo avanzado, los modelos de cada paso se eligen juntos en «Personalizar el setup». */}
           {!avanzado && <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />}
           {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />}
+          {!avanzado && !avatar && <SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} />}
         </div>
       )}
       {necesitaGpu && (

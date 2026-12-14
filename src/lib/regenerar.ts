@@ -15,6 +15,7 @@ import { correr } from "./proceso";
 import { HYPERFRAMES_VERSION, MPT_CONTENEDOR, MPT_TAREAS } from "./rutas";
 import { huellaPesos } from "./modelos";
 import { LICENCIA_VOXCPM, sintetizarVoxcpm } from "./voces";
+import { leerVozEstudio, licenciaVozEstudio, MOTORES_ESTUDIO, sintetizarEstudio } from "./voces-estudio";
 import { alinearVozNueva, MODELO_WHISPER, noSeAcomoda, sintetizar, type ProblemaVoz } from "./voz";
 
 const tokens = (s: string) => s.split(/\s+/).filter(Boolean);
@@ -33,7 +34,7 @@ export async function sintetizarAsset(
   const r = await paso(
     ctx,
     "voz.sintetizar",
-    { archivos: [], params: { texto, motor, voz, velocidad }, motor: motor === "mpt" ? "mpt-api-audio+kokoro-82m" : motor === "voxcpm" ? "voxcpm2+atempo" : `hyperframes@${HYPERFRAMES_VERSION}+kokoro-82m` },
+    { archivos: [], params: { texto, motor, voz, velocidad }, motor: motor === "mpt" ? "mpt-api-audio+kokoro-82m" : motor === "voxcpm" ? "voxcpm2+atempo" : motor === "wan2gp" ? `wan2gp+${voz.split(":")[0]}+atempo` : `hyperframes@${HYPERFRAMES_VERSION}+kokoro-82m` },
     [path.join(ctx.dir, ruta)],
     async ([tmp]) => {
       if (motor === "mpt") {
@@ -49,6 +50,11 @@ export async function sintetizarAsset(
         await sintetizarVoxcpm(ctx, texto, voz, velocidad, tmp!);
         return { id, tareaMpt: null };
       }
+      if (motor === "wan2gp") {
+        // Voz de estudio (ZONOS3, Chatterbox o Qwen3-TTS en Wan2GP; toda la GPU, por su cola).
+        await sintetizarEstudio(ctx, texto, voz, velocidad, idioma, tmp!);
+        return { id, tareaMpt: null };
+      }
       await sintetizar(texto, voz, velocidad, tmp!, ctx.log);
       return { id, tareaMpt: null };
     },
@@ -57,9 +63,9 @@ export async function sintetizarAsset(
     id,
     tipo: "audio",
     source: "tts",
-    licencia: motor === "voxcpm" ? LICENCIA_VOXCPM : LICENCIAS.kokoro!,
+    licencia: motor === "voxcpm" ? LICENCIA_VOXCPM : motor === "wan2gp" ? licenciaVozEstudio(voz) : LICENCIAS.kokoro!,
     regenerar: {
-      motor, voz, velocidad, texto, modelo: motor === "voxcpm" ? "voxcpm2" : "kokoro-82m", tareaMpt: r.resultado.tareaMpt,
+      motor, voz, velocidad, texto, modelo: motor === "voxcpm" ? "voxcpm2" : motor === "wan2gp" ? MOTORES_ESTUDIO[leerVozEstudio(voz).motor].modelType : "kokoro-82m", tareaMpt: r.resultado.tareaMpt,
       // El Kokoro de MPT vive en su contenedor: sólo se conoce la huella de los pesos locales.
       pesos: motor === "kokoro" ? await huellaPesos("kokoro-82m-onnx") : null,
       alineacion: { modelo: `whisper-${MODELO_WHISPER}`, pesos: await huellaPesos(`whisper-${MODELO_WHISPER}`) },

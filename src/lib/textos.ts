@@ -36,6 +36,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "voz.regenerar": "Grabando la voz otra vez",
   "proyecto.traducir": "Traduciendo el video",
   "voz.disenar": "Creando una voz nueva",
+  "voz.muestras": "Creando las muestras de las voces de estudio",
   "voz.clonar": "Aprendiendo tu voz",
   "efecto.generar": "Creando un efecto de sonido",
   "musica.generar": "Creando la música del video",

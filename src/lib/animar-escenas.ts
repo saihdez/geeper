@@ -11,9 +11,13 @@
  * siguiendo su movimiento (rehacer.ts, tipo «realista»). Si esa pasada falla, la escena se queda con su
  * toma 3D: nunca deja el video peor de lo que estaba.
  *
+ * Si en «Nuevo» se eligió otro modelo de imagen (modelos-imagen.ts), antes de todo se vuelven a dibujar
+ * las escenas de MPT con él (repintar.ts).
+ *
  * El estilo elegido en «Nuevo» se guarda en la carpeta del proyecto (`generacion.json`), porque la cadena
  * de trabajos sólo lleva los pasos que faltan.
  */
+import { esDeLaFabrica } from "./fabrica";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -25,32 +29,39 @@ import { faltaCamara3d, generarCamara3dEscena } from "./camara3d";
 import { dirigir3d } from "./director3d";
 import { escenaParaMejorar, generarPlanoEscena, planearPlano, type ContextoPlano } from "./plano";
 import { mejorarPromptsVideo } from "./prompt-video";
+import { esModeloImagen } from "./modelos-imagen";
+import { repintarEscenas } from "./repintar";
 import { esToma3d, FUERZAS_REALISTA, rehacerEscena } from "./rehacer";
 import { versionDeProyecto } from "./render";
 import { dirProyecto } from "./rutas";
 import { animarDe, conSegundaPasada, estiloVideoDe, promptSetup, SetupVideo, type SegundaPasada } from "./setup-video";
 
 /** Lo que se eligió en «Nuevo»: el preset y, si se personalizó, su setup. */
-const Generacion = z.object({ estilo: EstiloGeneracion, setup: SetupVideo.optional() });
+const Generacion = z.object({
+  estilo: EstiloGeneracion,
+  setup: SetupVideo.optional(),
+  /** El modelo de imagen elegido al crear (id de modelos-imagen.ts); sin él, las imágenes de MPT. */
+  imagenes: z.string().refine(esModeloImagen).optional(),
+});
 export type Generacion = z.infer<typeof Generacion>;
 const rutaGeneracion = (slug: string) => path.join(dirProyecto(slug), "generacion.json");
 
-export async function guardarEstiloGeneracion(slug: string, estilo: EstiloGeneracion, setup?: SetupVideo) {
+export async function guardarEstiloGeneracion(slug: string, estilo: EstiloGeneracion, setup?: SetupVideo, imagenes?: string | null) {
   await fs.mkdir(dirProyecto(slug), { recursive: true });
-  await fs.writeFile(rutaGeneracion(slug), JSON.stringify(Generacion.parse({ estilo, setup }), null, 2));
+  await fs.writeFile(rutaGeneracion(slug), JSON.stringify(Generacion.parse({ estilo, setup, imagenes: imagenes ?? undefined }), null, 2));
 }
 
 /** El setup guardado; los proyectos de antes (sólo el preset) usan el setup de su preset. */
-export async function leerEstiloGeneracion(slug: string): Promise<{ estilo: EstiloGeneracion; setup: SetupVideo; personalizado: boolean } | null> {
+export async function leerEstiloGeneracion(slug: string): Promise<{ estilo: EstiloGeneracion; setup: SetupVideo; personalizado: boolean; imagenes: string | null } | null> {
   const g = await fs.readFile(rutaGeneracion(slug), "utf8").then((t) => Generacion.parse(JSON.parse(t)), () => null);
   if (!g) return null;
-  return { estilo: g.estilo, setup: g.setup ?? ESTILOS_GENERACION[g.estilo].setup, personalizado: !!g.setup };
+  return { estilo: g.estilo, setup: g.setup ?? ESTILOS_GENERACION[g.estilo].setup, personalizado: !!g.setup, imagenes: g.imagenes ?? null };
 }
 
 /** Escenas que siguen con la imagen de MPT (las que el avatar ya rehízo, no). Función pura. */
 export function escenasParaAnimar(p: Proyecto): { escena: string; numero: number }[] {
   return escenasEnLinea(p)
-    .filter((e) => p.assets[e.visual.asset]?.source === "mpt")
+    .filter((e) => esDeLaFabrica(p.assets[e.visual.asset]))
     .map((e) => ({ escena: e.escena.id, numero: e.indice + 1 }));
 }
 
@@ -67,7 +78,7 @@ export interface AvanceEscenas {
   indice: number;
   total: number;
   /** Qué se le está haciendo a la escena (si falta: animarla). */
-  paso?: "segunda-pasada";
+  paso?: "segunda-pasada" | "imagenes";
 }
 
 /** Las descripciones en inglés de las escenas, mejoradas por la IA en un solo pedido (prompt-video.ts). */
@@ -123,6 +134,13 @@ export async function segundaPasadaDelVideo(
 export async function animarEscenasDelVideo(ctx: ContextoPlano, proyectoId: string, slug: string, alEmpezar: (a: AvanceEscenas) => void | Promise<void>): Promise<{ estilo: EstiloGeneracion | null; hechas: number[] }> {
   const g = await leerEstiloGeneracion(slug);
   if (!g) return { estilo: null, hechas: [] };
+  if (g.imagenes) {
+    const antes = escenasParaAnimar((await versionDeProyecto(proyectoId)).p);
+    if (antes.length) {
+      await alEmpezar({ numero: antes[0]!.numero, indice: 0, total: antes.length, paso: "imagenes" });
+      await repintarEscenas(ctx, proyectoId, g.imagenes);
+    }
+  }
   // «Todo en 3D»: el director arma cada escena en Blender (director3d.ts).
   if (g.estilo === "3d") {
     if (await faltaCamara3d()) {

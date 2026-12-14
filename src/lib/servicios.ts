@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { guardarAvatarDelVideo, type CuerpoAvatar } from "./actuar";
 import { guardarEstiloGeneracion } from "./animar-escenas";
+import { imagenElegida } from "./modelos-ia";
 import { ESTILOS_GENERACION, type EstiloGeneracion } from "./estilos-generacion";
 import { necesitaPasoAnimar, type SetupVideo } from "./setup-video";
 import { crearCarpetas } from "./almacen";
@@ -10,7 +11,7 @@ import { db } from "./db";
 import type { Formato } from "./esquema";
 import type { ContextoNegocio } from "./memoria";
 import { asegurarApi } from "./mpt";
-import { guardarPedido } from "./pedido-video";
+import { guardarPedido, type VozPedida } from "./pedido-video";
 import type { FilaVideo } from "./tabla-videos";
 
 /** Lo que ve la persona si el generador de videos (MPT, en Docker) está apagado (UX-07). */
@@ -58,6 +59,8 @@ export interface NuevoProyecto {
   setup?: SetupVideo;
   /** Frase del final de este video, en vez de la del estilo (p. ej. de una fila de la tabla). */
   cta?: string;
+  /** Otra voz que la del estilo (de estudio o de la biblioteca): dice el guion completo al importar. Con avatar no cuenta. */
+  voz?: VozPedida;
 }
 
 async function crearFila(n: NuevoProyecto) {
@@ -92,10 +95,14 @@ export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boole
   // anima («Rápido»), con la cámara 3D de Blender (animar-escenas.ts).
   const setupElegido = n.estilo ? (n.setup ?? ESTILOS_GENERACION[n.estilo].setup) : null;
   const anima = !!setupElegido && (necesitaPasoAnimar(setupElegido) || setupElegido.modelo === "zoom");
-  const cadena: TipoTrabajo[] = anima ? [...base.slice(0, -1), "escenas.animar", base[base.length - 1]!] : base;
+  const conAnimar: TipoTrabajo[] = anima ? [...base.slice(0, -1), "escenas.animar", base[base.length - 1]!] : base;
+  // La voz elegida va antes que todo lo demás: cambia lo que dura cada escena.
+  const voz = n.avatar ? undefined : n.voz;
+  const cadena: TipoTrabajo[] = voz ? [conAnimar[0]!, "voz.regenerar", ...conAnimar.slice(1)] : conAnimar;
   if (n.avatar) await guardarAvatarDelVideo(p.slug, { avatar: n.avatar, cuerpo: n.cuerpo ?? "medio" });
-  if (anima) await guardarEstiloGeneracion(p.slug, n.estilo!, n.setup);
-  if (n.cta?.trim()) await guardarPedido(p.slug, { cta: n.cta.trim() });
+  // El modelo de imagen elegido queda fijado al crear (cambiarlo después no cambia este video).
+  if (anima) await guardarEstiloGeneracion(p.slug, n.estilo!, n.setup, await imagenElegida("imagen-video"));
+  if (n.cta?.trim() || voz) await guardarPedido(p.slug, { ...(n.cta?.trim() ? { cta: n.cta.trim() } : {}), ...(voz ? { voz } : {}) });
   await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim() } : { cadena, ...(n.datosNegocio ? { datosNegocio: n.datosNegocio } : {}) });
   return p;
 }
@@ -104,7 +111,7 @@ export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boole
  * Un tema por línea, o una fila de tabla por video (tema y, si se quiere, título, guion y frase final:
  * tabla-videos.ts). Cada uno es un proyecto con su cadena; los terminados no se repiten.
  */
-export async function crearLote(temas: (string | FilaVideo)[], formato: Formato, plantilla: string, nombre?: string, avatar?: string, estilo?: EstiloGeneracion, cuerpo?: CuerpoAvatar, setup?: SetupVideo, datosNegocio?: ContextoNegocio | null) {
+export async function crearLote(temas: (string | FilaVideo)[], formato: Formato, plantilla: string, nombre?: string, avatar?: string, estilo?: EstiloGeneracion, cuerpo?: CuerpoAvatar, setup?: SetupVideo, datosNegocio?: ContextoNegocio | null, voz?: VozPedida) {
   const filas = temas.map((t): FilaVideo => (typeof t === "string" ? { tema: t.trim() } : { ...t, tema: t.tema.trim() })).filter((f) => f.tema);
   const limpios = filas.map((f) => f.tema);
   if (!limpios.length) throw new Error("El lote no tiene temas");
@@ -114,7 +121,7 @@ export async function crearLote(temas: (string | FilaVideo)[], formato: Formato,
   });
   const proyectos = [];
   for (const [i, f] of filas.entries()) {
-    proyectos.push(await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato, plantilla, loteId: lote.id, orden: i, avatar, estilo, cuerpo, setup, datosNegocio }, { yaComprobado: true }));
+    proyectos.push(await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato, plantilla, loteId: lote.id, orden: i, avatar, estilo, cuerpo, setup, datosNegocio, voz }, { yaComprobado: true }));
   }
   return { lote, proyectos };
 }

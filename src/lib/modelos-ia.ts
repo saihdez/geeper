@@ -10,6 +10,7 @@ import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
+import { MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
 
@@ -134,6 +135,17 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   // El asistente de programas: Claude Code o Codex, cada uno con la suscripción de la persona.
   if (t.tipo === "claude") return [...CLAUDE, ...(await modelosChatgpt())];
   if (t.tipo === "fijo") return [{ id: "auto", nombre: t.nombre }];
+  if (t.tipo === "imagen") {
+    const { estadoModelos, instalacionWan2gp, faltaEnInstalacion } = await import("./wan2gp");
+    const i = instalacionWan2gp();
+    // Sin Wan2GP sólo queda la de MoneyPrinterTurbo.
+    if (faltaEnInstalacion(i)) return [{ id: "auto", nombre: t.nombre }];
+    const estado = estadoModelos(i, MODELOS_IMAGEN);
+    return [
+      { id: "auto", nombre: t.nombre },
+      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe").map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo") })),
+    ];
+  }
   const nube: OpcionModelo[] =
     t.nube && claveNvidia()
       ? (["pensar", "rapido"] as const).map((n) => ({ id: `nube:${n}`, nombre: `${MODELOS_NEMOTRON[n].nombre} (internet, gratis)` }))
@@ -161,6 +173,13 @@ export async function elegirModelo(tarea: TareaIa, modelo: string): Promise<void
   if (!(await opcionesDe(tarea)).some((o) => o.id === modelo)) throw new Error("Ese modelo no está disponible.");
   const { db } = await import("./db");
   await db.sistema.upsert({ where: { clave: clave(tarea) }, create: { clave: clave(tarea), valor: modelo }, update: { valor: modelo } });
+}
+
+/** El modelo de imagen elegido para la tarea (id de modelos-imagen.ts); null = «Automático». */
+export async function imagenElegida(tarea: "imagen-video" | "imagen-escena"): Promise<string | null> {
+  const e = await modeloElegido(tarea);
+  const id = e.startsWith("imagen:") ? e.slice("imagen:".length) : null;
+  return id && MODELOS_IMAGEN.some((m) => m.id === id) ? id : null;
 }
 
 /** El GGUF elegido para lo que sólo corre en llama.cpp; undefined = el de siempre. */

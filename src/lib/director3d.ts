@@ -13,6 +13,7 @@
  * propia escena y sin inventar cifras (nunca escribe código). Cada escena entra en una versión nueva del
  * proyecto (se deshace desde «Historial»); una escena que falla queda con su imagen y no tumba el video.
  */
+import { esDeLaFabrica } from "./fabrica";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -180,7 +181,7 @@ export const SEGUNDOS_POR_CUADRO_3D = 5.2;
 
 /** Las escenas que el director todavía tiene que hacer en 3D: las que siguen con la imagen de MPT (función pura). */
 export function pendientes3d(p: Proyecto): { numero: number; bloque: PlanEscena3d["bloque"]; segundos: number }[] {
-  const deMpt = new Set(escenasEnLinea(p).filter((e) => p.assets[e.visual.asset]?.source === "mpt").map((e) => e.escena.id));
+  const deMpt = new Set(escenasEnLinea(p).filter((e) => esDeLaFabrica(p.assets[e.visual.asset])).map((e) => e.escena.id));
   return planearDirector(p).filter((x) => deMpt.has(x.escena)).map((x) => ({ numero: x.numero, bloque: x.bloque, segundos: x.segundos }));
 }
 
@@ -226,7 +227,7 @@ export async function dirigir3d(
   let { p } = await versionDeProyecto(proyectoId);
   const dirP = dirProyecto(slug);
   // Sólo las escenas que siguen siendo de MPT (las que ya rehízo el avatar no se tocan).
-  const deMpt = new Set(escenasEnLinea(p).filter((e) => p.assets[e.visual.asset]?.source === "mpt").map((e) => e.escena.id));
+  const deMpt = new Set(escenasEnLinea(p).filter((e) => esDeLaFabrica(p.assets[e.visual.asset])).map((e) => e.escena.id));
   let plan = planearDirector(p).filter((x) => deMpt.has(x.escena));
   const textos = () => plan.map((x) => escenasEnLinea(p).find((e) => e.escena.id === x.escena)?.escena.texto ?? "");
   const nube = plan.length ? await nemotronOpcional(promptDirector(plan, textos()), "pensar", ctx.log, { json: true, signal: ctx.signal }) : null;

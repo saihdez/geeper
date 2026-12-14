@@ -33,6 +33,13 @@ guarda su licencia en `geeper.json` y en la tabla `Asset`; el QC avisa (sin bloq
 | Wan2.2 Animate 14B + lightx2v 4 pasos (vía Wan2GP) | «Cambiar la persona» de una escena por un avatar (`src/lib/rehacer.ts`) | GPU (Wan2GP) | [Wan-AI/Wan2.2-Animate-14B](https://huggingface.co/Wan-AI/Wan2.2-Animate-14B) | Apache 2.0 (verificado 2026-11-21) | Sí |
 | SAM 3.1 (vía Wan2GP, `preprocessing/sam3`) | Máscara de la persona para «Cambiar la persona» (`py/mascara_persona.py`) | GPU (Wan2GP) | [facebook/sam3.1](https://huggingface.co/facebook/sam3.1) | SAM License de Meta: uso comercial sin regalías; acompañar la licencia si se redistribuye | Sí |
 | ReCamMaster 1.3B (Wan 2.1, vía Wan2GP) | «Mover la cámara» de una escena (`src/lib/rehacer.ts`) | GPU (Wan2GP) | [KlingTeam/ReCamMaster-Wan2.1](https://huggingface.co/KlingTeam/ReCamMaster-Wan2.1) | Apache 2.0 (código: MIT), verificado 2026-11-21 | Sí |
+| Qwen-Image-2512 20B + Lightning 8 pasos (vía Wan2GP, `qwen_image_2512_20B`) | Imágenes de las escenas, opción «la más realista» (`src/lib/modelos-imagen.ts`, `src/lib/repintar.ts`) | GPU (Wan2GP); baja ~21 GB la primera vez | [Qwen/Qwen-Image-2512](https://huggingface.co/Qwen/Qwen-Image-2512) | Apache 2.0 (modelo y LoRA) | Sí |
+| HiDream O1 Dev (vía Wan2GP, `hidream_o1_dev`) | Imágenes de las escenas, opción «mucho detalle» | GPU (Wan2GP); ~11 GB | [HiDream-ai](https://huggingface.co/HiDream-ai) | MIT | Sí |
+| Z-Image Base 6B (vía Wan2GP, `z_image_base`) | Imágenes de las escenas, opción «más variada y artística» | GPU (Wan2GP); ~7 GB | [Tongyi-MAI/Z-Image](https://huggingface.co/Tongyi-MAI) | Apache 2.0 | Sí |
+| FLUX.2 Klein 4B (vía Wan2GP, `flux2_klein_4b`) | Imágenes de las escenas, opción «rápida y limpia» | GPU (Wan2GP); ~8 GB | [black-forest-labs/FLUX.2-klein-4B](https://huggingface.co/black-forest-labs) | Apache 2.0 (sólo la 4B; la 9B y Dev no son comerciales) | Sí |
+| ZONOS3 Mini (vía Wan2GP, `zonos3_mini`) | Voces de estudio con nombre (Ximena, Rodrigo…; `src/lib/voces-estudio.ts`) | GPU (Wan2GP) | [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra) | Apache 2.0 | Sí |
+| Chatterbox multilingüe (vía Wan2GP, `chatterbox`) | Decir el guion con una voz guardada, «más expresiva» | GPU (Wan2GP) | [ResembleAI/chatterbox](https://huggingface.co/ResembleAI/chatterbox) | MIT | Sí |
+| Qwen3-TTS 1.7B Base (vía Wan2GP, `qwen3_tts_base`) | Decir el guion con una voz guardada, «más fiel a la muestra» | GPU (Wan2GP) | [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen) | Apache 2.0 | Sí |
 | MiniMax H3 (Reshoot, Openjutsu) | Sólo experimental, sin integrar | — | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | **revisar**: MiniMax H3 Community License | Por revisar |
 
 ## Motores y bibliotecas
