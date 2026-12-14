@@ -69,7 +69,7 @@ export async function cerrarVersion(o: { gh: Gh; buzon: string; publico: string;
   return acciones;
 }
 
-const REGISTRO = path.join(os.homedir(), ".local", "share", "geeper", "opiniones", "ultima-version.json");
+const REGISTRO_REAL = path.join(os.homedir(), ".local", "share", "geeper", "opiniones", "ultima-version.json");
 
 async function main() {
   const args = process.argv.slice(2);
@@ -81,6 +81,9 @@ async function main() {
   const buzon = process.env.GEEPER_BUZON_REPO ?? (falso ? "falso/geeper-buzon" : "");
   const publico = process.env.GEEPER_REPO_PUBLICO ?? (falso ? "falso/geeper" : "");
   if (!buzon || !publico) throw new Error("Faltan GEEPER_BUZON_REPO y GEEPER_REPO_PUBLICO.");
+  // Con --falso todo queda en GEEPER_DATA, sin tocar el registro de verdad.
+  const REGISTRO = falso ? path.join(process.env.GEEPER_DATA ?? "", "opiniones-ultima-version.json") : REGISTRO_REAL;
+  if (falso && !process.env.GEEPER_DATA) throw new Error("--falso necesita GEEPER_DATA.");
   if (desdeArg !== undefined && !/^[\w./-]{1,100}$/.test(desdeArg)) throw new Error("--desde no parece un commit.");
 
   let desde = desdeArg;
