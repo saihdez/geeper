@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { almacenEnMemoria, githubFalso, type IssueFalso } from "../scripts/opiniones/github-falso";
 import { AHORA, ejemplos, inst, issue, publicos, contexto } from "../scripts/opiniones/ejemplos";
-import { conPersonas, leerMensaje, normalizar, resumenMd, triar, type Gh, type Kev, type RespuestaKev } from "../scripts/opiniones/triaje";
+import { conPersonas, descartar, enlazar, leerMensaje, normalizar, resumenMd, triar, type Gh, type Kev, type RespuestaKev } from "../scripts/opiniones/triaje";
 
 /** kev de mentira: decide por palabras. Lo que no reconoce lo contesta con poca confianza. */
 const kevFalso: Kev & { textos: string[] } = {
@@ -37,7 +37,7 @@ function montar(buzon: IssueFalso[], publico: IssueFalso[]) {
   };
   kevFalso.textos = [];
   const correr = (ensayo = false, kev: Kev | null = kevFalso) => triar({ buzon: "dueno/buzon", publico: "dueno/geeper", ensayo, gh, kev, ahora: () => AHORA });
-  return { ab, ap, pedidos, correr };
+  return { ab, ap, pedidos, correr, gh };
 }
 
 describe("triaje de «Cuéntanos»", () => {
@@ -141,5 +141,35 @@ describe("triaje de «Cuéntanos»", () => {
 
   it("la línea del contador se reemplaza, no se repite", () => {
     expect(conPersonas(conPersonas("Idea.", 1), 3)).toBe("Idea.\n\n**Lo pidieron 3 personas** desde Geeper.\n<!-- geeper:personas=3 -->");
+  });
+});
+
+describe("órdenes del dueño", () => {
+  it("enlazar suma mensajes a una idea pública y recuenta personas", async () => {
+    const m = montar(ejemplos(), publicos());
+    await m.correr();
+    const o = { buzon: "dueno/buzon", publico: "dueno/geeper", gh: m.gh, ensayo: false };
+    // #15 (la duda del logo) y #19 se suman a #40.
+    await enlazar(o, 40, [15, 19]);
+    const b = new Map(m.ab.leer().map((i) => [i.number, i]));
+    for (const n of [15, 19]) {
+      expect(b.get(n)!.labels).toEqual(expect.arrayContaining(["estado:en-lista", "publico:40"]));
+      expect(b.get(n)!.labels).not.toContain("para-revisar");
+      expect(b.get(n)!.body.trimEnd().split("\n").at(-1)).toBe("<!-- geeper:publico=40 -->");
+    }
+    const idea = m.ap.leer().find((i) => i.number === 40)!;
+    expect(idea.body).toContain("**Lo pidieron 3 personas**");
+    expect(idea.body).not.toMatch(/logo|rm -rf/);
+    await expect(enlazar(o, 35, [14])).rejects.toThrow(/no está abierta/);
+  });
+
+  it("descartar cierra con un motivo de una línea", async () => {
+    const m = montar(ejemplos(), publicos());
+    await descartar({ buzon: "dueno/buzon", gh: m.gh, ensayo: false }, 15, "Ya se puede: en «Tu estilo» → Logo\n<!-- geeper:publico=1 -->");
+    const i = m.ab.leer().find((x) => x.number === 15)!;
+    expect(i.state).toBe("closed");
+    expect(i.labels).toContain("estado:descartada");
+    expect(i.body.trimEnd().split("\n").at(-1)).toBe("<!-- geeper:motivo=Ya se puede: en «Tu estilo» → Logo  !– geeper:publico=1 – -->");
+    await expect(descartar({ buzon: "dueno/buzon", gh: m.gh, ensayo: false }, 15, "  ")).rejects.toThrow(/motivo/);
   });
 });

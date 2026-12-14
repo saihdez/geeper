@@ -12,52 +12,18 @@
  * No corre si Geeper tiene un trabajo en marcha (kev ocupa ~17 GB de RAM). Resumen en
  * ~/.local/share/geeper/opiniones/ultimo.md.
  */
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { almacenEnArchivo, githubFalso } from "./github-falso";
-import { resumenMd, triar, type Gh, type Kev, type RespuestaKev } from "./triaje";
+import { ghFalso, ghReal } from "./gh";
+import { resumenMd, triar, type Kev, type RespuestaKev } from "./triaje";
 
 const args = new Set(process.argv.slice(2));
 const ensayo = args.has("--ensayo");
 const falso = args.has("--falso");
 const KEV_URL = `http://127.0.0.1:${process.env.KEV_PUERTO ?? "8009"}`;
 const KEV_BIN = path.join(os.homedir(), "dev", "video-tools", "bin", "kev");
-
-/** `gh api` con la sesión del dueño. El cuerpo va por stdin, nunca armado en los argumentos. */
-const ghReal: Gh = {
-  pedir(metodo, ruta, cuerpo) {
-    return new Promise((ok, mal) => {
-      const hijo = execFile("gh", ["api", "--method", metodo, ruta, ...(cuerpo === undefined ? [] : ["--input", "-"])], { maxBuffer: 64 * 1024 * 1024 }, (e, salida) => {
-        if (e) return mal(new Error(`gh api ${metodo} ${ruta.split("?")[0]} falló`));
-        try {
-          ok(salida.trim() ? JSON.parse(salida) : null);
-        } catch {
-          mal(new Error(`gh api ${ruta.split("?")[0]}: respuesta que no es JSON`));
-        }
-      });
-      if (cuerpo !== undefined) hijo.stdin?.end(JSON.stringify(cuerpo));
-    });
-  },
-};
-
-/** Dos repos de mentira (buzón y público) guardados en JSON en $GEEPER_DATA. */
-function ghFalso(datos: string, buzon: string, publico: string): Gh {
-  const repos = new Map([
-    [buzon, githubFalso(almacenEnArchivo(path.join(datos, "buzon-falso.json")))],
-    [publico, githubFalso(almacenEnArchivo(path.join(datos, "publico-falso.json")))],
-  ]);
-  return {
-    async pedir(metodo, ruta, cuerpo) {
-      const repo = /^\/repos\/([^/]+\/[^/]+)\//.exec(ruta)?.[1] ?? "";
-      const gh = repos.get(repo);
-      if (!gh) throw new Error(`repo desconocido: ${repo}`);
-      const r = await gh.fetch(`https://api.github.com${ruta}`, { method: metodo, ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }) });
-      return r.json();
-    },
-  };
-}
 
 const kevReal: Kev = {
   async decidir(texto, preguntas) {

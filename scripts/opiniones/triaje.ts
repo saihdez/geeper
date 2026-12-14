@@ -105,7 +105,7 @@ export function leerMensaje(i: IssueGh): Mensaje {
 export const normalizar = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Lo que un motivo puede decir dentro de una marca: una línea, sin «<» ni «>». */
-const motivoSeguro = (t: string) => t.replace(/[\n\r<>]/g, " ").slice(0, 200).trim();
+const motivoSeguro = (t: string) => t.replace(/[\n\r<>]/g, " ").replace(/-{2,}/g, "–").slice(0, 200).trim();
 
 /** Quita y pone marcas al final del cuerpo (después de la huella; ahí sólo escribe el triaje). */
 export function conMarca(cuerpo: string, nombre: "publico" | "motivo", valor: string): string {
@@ -390,3 +390,39 @@ export function resumenMd(r: Resultado, o: { buzon: string; ensayo: boolean; cua
 
 /** Huella de una instalación como la pone el relevo (para las pruebas y ejemplos). */
 export const huellaDe = (instalacion: string) => createHash("sha256").update(instalacion).digest("hex");
+
+// ── Órdenes del dueño (las usa la skill /opiniones con scripts/opiniones/buzon.ts) ──────────────
+
+/**
+ * Suma mensajes del buzón a una idea pública que el dueño ya creó o eligió: los marca «en la lista» con
+ * `publico:N` y sube la línea «Lo pidieron N personas» de esa idea. No copia nada del buzón al público.
+ */
+export async function enlazar(o: Pick<OpcionesTriaje, "buzon" | "publico" | "gh" | "ensayo">, publico: number, numeros: number[]): Promise<Accion[]> {
+  if (!REPO.test(o.buzon) || !REPO.test(o.publico)) throw new Error("Los repos tienen la forma dueño/repo.");
+  const acciones: Accion[] = [];
+  const idea = (await o.gh.pedir("GET", `/repos/${o.publico}/issues/${publico}`)) as IssueGh;
+  if (idea.state !== "open") throw new Error(`La idea #${publico} no está abierta.`);
+  for (const n of numeros) {
+    const m = leerMensaje((await o.gh.pedir("GET", `/repos/${o.buzon}/issues/${n}`)) as IssueGh);
+    const labels = etiquetasCon(m.etiquetas, ["estado:en-lista", `publico:${publico}`], ["publico:"]);
+    acciones.push({ repo: "buzon", numero: n, que: `sumado a #${publico}` });
+    if (!o.ensayo) await o.gh.pedir("PATCH", `/repos/${o.buzon}/issues/${n}`, { labels, body: conMarca(m.cuerpo, "publico", String(publico)) });
+  }
+  const todos = (await listar(o.gh, o.buzon, `state=all&labels=${encodeURIComponent(`publico:${publico}`)}`, 5000)).map(leerMensaje);
+  const huellas = new Set(todos.filter((m) => !m.etiquetas.includes("estado:descartada")).map((m) => m.huella));
+  // En ensayo los recién sumados todavía no tienen la etiqueta: se cuentan igual.
+  if (o.ensayo) for (const n of numeros) huellas.add(`ensayo-${n}`);
+  acciones.push({ repo: "publico", numero: publico, que: `ahora lo pidieron ${huellas.size}` });
+  if (!o.ensayo) await o.gh.pedir("PATCH", `/repos/${o.publico}/issues/${publico}`, { body: conPersonas(idea.body ?? "", huellas.size) });
+  return acciones;
+}
+
+/** Cierra un mensaje del buzón como «No se hará», con el motivo que verá la persona en su app. */
+export async function descartar(o: Pick<OpcionesTriaje, "buzon" | "gh" | "ensayo">, numero: number, motivo: string): Promise<Accion> {
+  if (!REPO.test(o.buzon)) throw new Error("El buzón tiene la forma dueño/repo.");
+  if (!motivoSeguro(motivo)) throw new Error("Falta el motivo.");
+  const m = leerMensaje((await o.gh.pedir("GET", `/repos/${o.buzon}/issues/${numero}`)) as IssueGh);
+  const labels = etiquetasCon(m.etiquetas, ["estado:descartada"]);
+  if (!o.ensayo) await o.gh.pedir("PATCH", `/repos/${o.buzon}/issues/${numero}`, { labels, body: conMarca(m.cuerpo, "motivo", motivo), state: "closed" });
+  return { repo: "buzon", numero, que: `no se hará: ${motivoSeguro(motivo)}` };
+}
