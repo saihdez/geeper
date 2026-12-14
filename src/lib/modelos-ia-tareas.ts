@@ -30,6 +30,7 @@ export const TAREAS_IA = {
   efectos: { tipo: "fijo", nombre: "MOSS-SoundEffect 2.0" },
   persona: { tipo: "fijo", nombre: "Wan 2.2 Animate" },
   camara: { tipo: "fijo", nombre: "ReCamMaster" },
+  "segunda-pasada": { tipo: "fijo", nombre: "Wan 2.2 I2V 14B + Lightning (video a video)" },
   "voz-disenada": { tipo: "fijo", nombre: "VoxCPM2" },
 } as const;
 export type TareaIa = keyof typeof TAREAS_IA;

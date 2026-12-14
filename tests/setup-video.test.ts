@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EstiloVideo } from "@/lib/esquema";
 import { ESTILOS_GENERACION, pasosDe, tiempoEstimado } from "@/lib/estilos-generacion";
 import { CAMARAS, NOMBRES, promptConCamara } from "@/lib/prompt-camara";
-import { animarDe, estiloVideoDe, mismoSetup, necesitaPasoAnimar, pasosSetup, promptSetup, SetupVideo } from "@/lib/setup-video";
+import { animarDe, conSegundaPasada, estiloVideoDe, minutosPorEscena, mismoSetup, necesitaPasoAnimar, pasosSetup, promptSetup, SetupVideo } from "@/lib/setup-video";
 import { modeloPlano } from "@/lib/wan2gp";
 
 const BASE: SetupVideo = { modelo: "i2v", fluidez: true, camara: {}, desenfoqueMovimiento: false, grano: "no", vineta: false, realista: false };
@@ -63,5 +63,39 @@ describe("setup del video («Personalizar el setup» de «Nuevo»)", () => {
     const pasos = pasosDe({ ...BASE, grano: "35mm", desenfoqueMovimiento: true }, true);
     expect(pasos.find((x) => x.paso === "Acabado")?.workflow).toBe("Grano de 35mm");
     expect(pasos.map((x) => x.paso)).not.toContain("Video");
+  });
+});
+
+describe("segunda pasada sobre las tomas de la cámara 3D", () => {
+  const rapido = ESTILOS_GENERACION.rapido.setup;
+
+  it("un setup guardado antes (sin el campo) sigue valiendo y no la pide", () => {
+    const viejo = SetupVideo.parse({ modelo: "zoom", fluidez: false, camara: {}, desenfoqueMovimiento: false, grano: "no", vineta: false, realista: false });
+    expect(conSegundaPasada(viejo)).toBe("no");
+    expect(mismoSetup(viejo, { ...viejo, segundaPasada: "no" })).toBe(true);
+    expect(mismoSetup(viejo, { ...viejo, segundaPasada: "suave" })).toBe(false);
+  });
+
+  it("sólo cuenta con la cámara 3D: con Wan la escena ya es video real", () => {
+    expect(conSegundaPasada({ ...rapido, segundaPasada: "suave" })).toBe("suave");
+    expect(conSegundaPasada({ ...ESTILOS_GENERACION.real.setup, segundaPasada: "fuerte" })).toBe("no");
+    expect(conSegundaPasada({ ...ESTILOS_GENERACION.real.setup, segundaPasada: "fuerte" }, true)).toBe("fuerte");
+  });
+
+  it("se ve en los pasos, suma tiempo y hace falta el paso de animar", () => {
+    const s: SetupVideo = { ...rapido, segundaPasada: "suave", realista: true };
+    const pasos = pasosSetup(s);
+    expect(pasos.map((x) => x.paso)).toEqual(["Movimiento", "Segunda pasada", "Acabado"]);
+    expect(pasos[1]!.workflow).toMatch(/Wan 2\.2 I2V 14B/);
+    expect(necesitaPasoAnimar(s)).toBe(true);
+    expect(minutosPorEscena(s).minutos!).toBeGreaterThan(minutosPorEscena(rapido).minutos!);
+    expect(minutosPorEscena(s).medido).toBe(false);
+    expect(tiempoEstimado(s)).toMatch(/^Estimado/);
+  });
+
+  it("«Todo en 3D» la muestra sólo si se pidió; con avatar no aparece en los otros presets", () => {
+    expect(pasosDe("3d", false).some((x) => x.paso.startsWith("Segunda pasada"))).toBe(false);
+    expect(pasosDe("3d", false, { ...rapido, segundaPasada: "fuerte" }).some((x) => x.paso.startsWith("Segunda pasada"))).toBe(true);
+    expect(pasosDe({ ...rapido, segundaPasada: "suave" }, true).some((x) => x.paso.startsWith("Segunda pasada"))).toBe(false);
   });
 });

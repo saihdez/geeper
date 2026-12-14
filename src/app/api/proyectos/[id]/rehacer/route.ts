@@ -21,7 +21,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const w = revisarWan2gp();
     const { p } = await versionDeProyecto(id);
     const planes: Record<string, unknown> = {};
-    for (const [tipo, pedido] of [["persona", { tipo: "persona", avatar: "x" }], ["camara", { tipo: "camara", movimiento: 1 }]] as const) {
+    for (const [tipo, pedido] of [["persona", { tipo: "persona", avatar: "x" }], ["camara", { tipo: "camara", movimiento: 1 }], ["realista", { tipo: "realista" }]] as const) {
       try {
         const x = planearRehacer(p, escena, PedidoRehacer.parse(pedido));
         planes[tipo] = { ok: true, notas: x.notas, segundos: x.tramo.largo };

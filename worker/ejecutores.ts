@@ -561,7 +561,7 @@ async function avatarEscenas(t: Trabajo, h: Herramientas): Promise<Salida> {
 async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
   const r = await animarEscenasDelVideo(conAvance(h, "Animando"), t.proyectoId!, fila.slug, async (a) => {
-    await h.etapa(`Animando la escena ${a.numero} (${a.indice + 1} de ${a.total})`, a.indice / Math.max(1, a.total));
+    await h.etapa(`${a.paso === "segunda-pasada" ? "Segunda pasada de" : "Animando"} la escena ${a.numero} (${a.indice + 1} de ${a.total})`, a.indice / Math.max(1, a.total));
   });
   h.log(r.hechas.length ? `Escenas animadas: ${r.hechas.join(", ")}` : "No había escenas para animar");
   return { resultado: r, siguiente: siguienteDe(t.payload) };
@@ -571,7 +571,7 @@ async function escenaRehacer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoRehacer.parse(t.payload.pedido);
   await h.etapa(pedido.tipo === "persona" ? "Buscando a la persona en cada cuadro" : "Preparando la toma", 0.01);
   const { p } = await versionDeProyecto(t.proyectoId!);
-  const r = await rehacerEscena(conAvance(h, pedido.tipo === "persona" ? "Cambiando la persona" : "Moviendo la cámara"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
+  const r = await rehacerEscena(conAvance(h, pedido.tipo === "persona" ? "Cambiando la persona" : pedido.tipo === "camara" ? "Moviendo la cámara" : "Haciéndola más real"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
   h.log(`Toma rehecha en ${r.segundos} s → versión ${r.version}`);
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }

@@ -206,7 +206,7 @@ export function FormNuevo() {
                 <span className="block text-xs text-tenue">{d.descripcion}</span>
                 {avanzado && (
                   <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-xs">
-                    {pasosDe(d.id, !!avatar).map((x) => (
+                    {(d.id !== estilo ? pasosDe(d.id, !!avatar) : d.id === "3d" ? pasosDe("3d", !!avatar, setup) : pasosDe(setup, !!avatar)).map((x) => (
                       <div key={x.paso} className="flex gap-1">
                         <dt className="shrink-0 text-tenue">{x.paso}:</dt>
                         <dd className="min-w-0">{x.workflow}</dd>
@@ -217,7 +217,7 @@ export function FormNuevo() {
               </button>
             ))}
           </div>
-          {avanzado && estilo !== "3d" && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} alCambiar={setSetup} />}
+          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup} />}
           <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita el programa de 3D (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
         </fieldset>
       )}
@@ -251,8 +251,9 @@ export function FormNuevo() {
       {!importa && (
         <div className="space-y-2">
           <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
-          <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />
-          <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />
+          {/* En modo avanzado, los modelos de cada paso se eligen juntos en «Personalizar el setup». */}
+          {!avanzado && <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />}
+          {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />}
         </div>
       )}
       {necesitaGpu && (

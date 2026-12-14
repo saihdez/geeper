@@ -13,11 +13,21 @@ interface Datos {
   avatares: AvatarV[];
   movimientos: MovimientoV[];
   limites: { persona: number; camara: number };
-  planes: { persona: PlanV; camara: PlanV };
+  planes: { persona: PlanV; camara: PlanV; realista: PlanV };
   trabajos: { id: string; estado: string; etapa: string; progreso: number; escena: string | null }[];
 }
 
-type Modo = "persona" | "camara";
+type Modo = "persona" | "camara" | "realista";
+
+const MODOS: readonly (readonly [Modo, string, string])[] = [
+  ["persona", "Cambiar la persona", "Pon a uno de tus avatares en lugar de quien sale. Copia sus movimientos, sus gestos y su boca."],
+  ["camara", "Mover la cámara", "La misma toma, filmada otra vez con otro movimiento de cámara."],
+  ["realista", "Hacerla más real", "Para una toma de la cámara 3D: otro modelo la rehace siguiendo su movimiento, y la gente y las cosas se mueven de verdad."],
+];
+const FUERZAS = [
+  ["suave", "Suave", "Respeta la cámara de la toma y le da vida y textura real."],
+  ["fuerte", "Fuerte", "Más movimiento propio; la cámara puede cambiar un poco."],
+] as const;
 
 /** Abierto: cada 3 s. Cerrado: sólo mientras la escena tiene un trabajo, para el avance del título. */
 export function intervaloRehacer(abierto: boolean, conTrabajo: boolean): number {
@@ -27,7 +37,8 @@ export function intervaloRehacer(abierto: boolean, conTrabajo: boolean): number 
 
 /**
  * «Rehacer la toma» (comfy-openjutsu y comfy-reshoot en Geeper): cambiar a la persona del video por un
- * avatar, o volver a filmar la escena con otro movimiento de cámara. Solo aparece en escenas con video.
+ * avatar, volver a filmar la escena con otro movimiento de cámara, o darle una segunda pasada a una toma de
+ * la cámara 3D para que se vea real (Wan 2.2 I2V 14B, video a video). Solo aparece en escenas con video.
  */
 export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }: { proyectoId: string; escena: string; numero: number; ocupado: boolean; miniatura: string }) {
   const [abierto, setAbierto] = useState(false);
@@ -39,6 +50,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
   const [reiluminar, setReiluminar] = useState(true);
   const [movimiento, setMovimiento] = useState<number | null>(null);
   const [descripcion, setDescripcion] = useState("");
+  const [fuerza, setFuerza] = useState<(typeof FUERZAS)[number][0]>("suave");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
@@ -46,7 +58,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
   const guarde = useGuardeAntes();
   const trabajo = datos?.trabajos.find((t) => t.escena === escena) ?? null;
   const plan = modo ? datos?.planes[modo] : null;
-  const listo = modo === "persona" ? !!avatar : modo === "camara" ? movimiento !== null : false;
+  const listo = modo === "persona" ? !!avatar : modo === "camara" ? movimiento !== null : modo === "realista";
   const faltan = faltanConGuardar(guarde, listo ? [] : [modo === "persona" ? "elegir quién aparece" : "elegir cómo se mueve la cámara"]);
 
   async function rehacer() {
@@ -54,7 +66,8 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
     setError(null);
     setEnviando(true);
     try {
-      const pedido = modo === "persona" ? { tipo: "persona", avatar, reiluminar } : { tipo: "camara", movimiento, ...(descripcion.trim() ? { descripcion: descripcion.trim() } : {}) };
+      const detalle = descripcion.trim() ? { descripcion: descripcion.trim() } : {};
+      const pedido = modo === "persona" ? { tipo: "persona", avatar, reiluminar } : modo === "camara" ? { tipo: "camara", movimiento, ...detalle } : { tipo: "realista", fuerza, ...detalle };
       await postJson(`/api/proyectos/${proyectoId}/rehacer`, { escena, pedido });
       setEnviado(true);
       await recargar();
@@ -72,7 +85,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
       if (abre) void recargar(); // al abrir, datos frescos y vuelve el ritmo de 3 s
     }}>
       <summary className="cursor-pointer text-tenue">
-        Rehacer la toma con IA <span className="text-xs">(cambiar la persona o mover la cámara{trabajo ? ` · ${trabajo.estado === "pendiente" ? "en espera" : trabajo.etapa || "trabajando"}` : ""})</span>
+        Rehacer la toma con IA <span className="text-xs">(cambiar la persona, mover la cámara o hacerla más real{trabajo ? ` · ${trabajo.estado === "pendiente" ? "en espera" : trabajo.etapa || "trabajando"}` : ""})</span>
       </summary>
       {abierto && datos && (
         <div className="mt-3 space-y-4 rounded border border-borde p-3">
@@ -87,8 +100,8 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
             <>
               <fieldset className="space-y-2">
                 <legend className="font-medium">1. ¿Qué quieres cambiar?</legend>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {([["persona", "Cambiar la persona", "Pon a uno de tus avatares en lugar de quien sale. Copia sus movimientos, sus gestos y su boca."], ["camara", "Mover la cámara", "La misma toma, filmada otra vez con otro movimiento de cámara."]] as const).map(([id, titulo, texto]) => (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {MODOS.map(([id, titulo, texto]) => (
                     <button key={id} type="button" aria-pressed={modo === id} onClick={() => { setModo(id); setEnviado(false); setError(null); }}
                       className={`rounded border p-3 text-left ${modo === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
                       <span className="block font-medium">{titulo}</span>
@@ -149,12 +162,34 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
                 </fieldset>
               )}
 
+              {modo === "realista" && plan?.ok && (
+                <fieldset className="space-y-2">
+                  <legend className="font-medium">2. ¿Cuánto puede cambiar?</legend>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="¿Cuánto puede cambiar?">
+                    {FUERZAS.map(([id, titulo, texto]) => (
+                      <button key={id} type="button" role="radio" aria-checked={fuerza === id} onClick={() => setFuerza(id)}
+                        className={`rounded border p-3 text-left ${fuerza === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
+                        <span className="block font-medium">{titulo}</span>
+                        <span className="block text-xs text-tenue">{texto}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-tenue">Más opciones</summary>
+                    <label className="mt-2 block space-y-1">
+                      <span>Qué pasa en la toma (opcional; en inglés sale mejor)</span>
+                      <textarea className="campo min-h-16" maxLength={600} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="A woman walks through a market, people passing by, handheld camera" />
+                    </label>
+                  </details>
+                </fieldset>
+              )}
+
               {plan?.ok && (
                 <>
                   {plan.notas?.map((n) => <p key={n} className="text-xs text-tenue">{n}</p>)}
                   {!enviado && (
                     <AvisoTarjeta g={guarde}>
-                      Tarda varios minutos{modo === "persona" ? " (más cuanto más larga sea la escena)" : ""}. La primera vez baja el modelo ({modo === "persona" ? "unos 23 GB" : "unos 3 GB"}).
+                      Tarda varios minutos{modo === "persona" ? " (más cuanto más larga sea la escena)" : ""}. {modo === "realista" ? "Usa el mismo modelo que «Máxima calidad»." : `La primera vez baja el modelo (${modo === "persona" ? "unos 23 GB" : "unos 3 GB"}).`}
                     </AvisoTarjeta>
                   )}
                   {error && <Aviso tipo="error">{error}</Aviso>}
@@ -162,7 +197,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
                     <Aviso tipo="ok">Listo: está en camino. Lo ves avanzar aquí mismo.</Aviso>
                   ) : (
                     <div className="space-y-1">
-                      <SelectorModelo tarea={modo === "persona" ? "persona" : "camara"} />
+                      <SelectorModelo tarea={modo === "realista" ? "segunda-pasada" : modo === "persona" ? "persona" : "camara"} />
                       <button type="button" className="boton boton-primario" disabled={faltan.length > 0 || enviando || ocupado || !datos.wan2gp.listo}
                         aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void rehacer()}>
                         {enviando ? "Enviando…" : `3. Rehacer la escena ${numero}`}

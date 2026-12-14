@@ -15,7 +15,9 @@
  * - **Todo en 3D** (id `3d`, decisión del dueño 2026-11-27): el director de Geeper (director3d.ts) arma cada
  *   escena en Blender con piezas probadas: un personaje que habla al abrir y al cerrar, gráficos con las
  *   cifras del guion, títulos 3D sobre la imagen de la escena y la cámara 3D sobre las fotos. El modelo local
- *   sólo elige pieza y frase. Su setup es el de «Rápido» (no anima con Wan) y no se personaliza.
+ *   sólo elige pieza y frase. Su setup es el de «Rápido» (no anima con Wan); de él sólo cuenta la segunda
+ *   pasada, que rehace con Wan las escenas de foto con cámara 3D (los títulos, los gráficos y el personaje
+ *   se quedan como salen de Blender: llevan letras o una boca que sigue a la voz).
  *
  * Cada preset es un setup ya armado (setup-video.ts): modelo, fluidez, cámara y acabado. En «Nuevo» se
  * puede partir de uno y personalizarlo.
@@ -26,7 +28,7 @@
 import { z } from "zod";
 import type { EstiloVideo } from "./esquema";
 import type { Camara } from "./prompt-camara";
-import { animarDe, estiloVideoDe, minutosPorEscena, NEGATIVO_REALISTA, pasosSetup, PROMPT_REALISTA, promptSetup, type SetupVideo } from "./setup-video";
+import { animarDe, conSegundaPasada, estiloVideoDe, minutosPorEscena, NEGATIVO_REALISTA, pasosSetup, PROMPT_REALISTA, promptSetup, SEGUNDAS_PASADAS, type SetupVideo } from "./setup-video";
 import type { AjustesWan2gp } from "./wan2gp";
 
 export { NEGATIVO_REALISTA, PROMPT_REALISTA };
@@ -153,10 +155,14 @@ export function tiempoEstimado(estilo: EstiloGeneracion | SetupVideo, escenas = 
  * imagen (el avatar ya es video en cada escena): se muestran sus pasos en lugar de los de video, y del
  * acabado sólo lo que va encima del video (grano, viñeta).
  */
-export function pasosDe(estilo: EstiloGeneracion | SetupVideo, conAvatar: boolean): DefinicionEstilo["pasos"] {
-  if (estilo === "3d") return conAvatar ? [...ESTILOS_GENERACION["3d"].pasos, ...PASOS_AVATAR] : ESTILOS_GENERACION["3d"].pasos;
+export function pasosDe(estilo: EstiloGeneracion | SetupVideo, conAvatar: boolean, setup3d?: SetupVideo): DefinicionEstilo["pasos"] {
+  if (estilo === "3d") {
+    const pasada = setup3d ? conSegundaPasada(setup3d, true) : "no";
+    const pasos = pasada === "no" ? ESTILOS_GENERACION["3d"].pasos : [...ESTILOS_GENERACION["3d"].pasos, { paso: "Segunda pasada (fotos)", workflow: `${SEGUNDAS_PASADAS[pasada].nombre} + RIFE → 32 cuadros por segundo` }];
+    return conAvatar ? [...pasos, ...PASOS_AVATAR] : pasos;
+  }
   const setup = typeof estilo === "string" ? ESTILOS_GENERACION[estilo].setup : estilo;
   if (!conAvatar) return [...BASE, ...pasosSetup(setup)];
-  const encima = pasosSetup({ ...setup, modelo: "zoom", desenfoqueMovimiento: false }).filter((x) => x.paso === "Acabado");
+  const encima = pasosSetup({ ...setup, modelo: "zoom", segundaPasada: "no", desenfoqueMovimiento: false }).filter((x) => x.paso === "Acabado");
   return [...BASE, ...encima, ...PASOS_AVATAR];
 }
