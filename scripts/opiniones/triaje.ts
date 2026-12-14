@@ -1,0 +1,392 @@
+/**
+ * Ordenar solo los mensajes de «Cuéntanos» (docs/OPINIONES.md). Lo usa scripts/opiniones/triar.ts, una
+ * vez al día en la PC del dueño. Lo automático sólo clasifica, junta, cuenta y sincroniza estados:
+ * **nunca publica una idea nueva ni la aprueba**. Eso es del dueño, con `/opiniones revisar`.
+ *
+ * El texto del público es dato: no se ejecuta, no se pone en un comando (a `gh` le llega por stdin como
+ * JSON) y nunca se copia al repo público. A kev le llega como el texto sobre el que decide (kev no tiene
+ * herramientas: sólo elige entre opciones).
+ */
+import { createHash } from "node:crypto";
+
+export const UMBRAL = 0.75;
+const MAX_PUBLICOS = 30;
+const MIN_TEXTO = 8;
+const MARCA_INSTALACION = "<!-- geeper:instalacion=";
+
+// ── Lo que se inyecta ───────────────────────────────────────────────────────────────────────────
+
+/** La API de GitHub (con `gh` en la terminal del dueño, o una de mentira en las pruebas). */
+export interface Gh {
+  pedir(metodo: "GET" | "POST" | "PATCH", ruta: string, cuerpo?: unknown): Promise<unknown>;
+}
+
+export interface RespuestaKev {
+  choice?: string;
+  confidence?: number;
+}
+
+/** kev: elige una opción por pregunta, con su confianza. */
+export interface Kev {
+  decidir(texto: string, preguntas: Record<string, { type: "choice"; instructions: string; criteria: Record<string, string> }>): Promise<Record<string, RespuestaKev>>;
+}
+
+export interface OpcionesTriaje {
+  buzon: string;
+  publico: string;
+  ensayo: boolean;
+  gh: Gh;
+  /** Null si kev no está: entonces no se toca nada que necesite clasificar. */
+  kev: Kev | null;
+  ahora?: () => Date;
+}
+
+// ── Issues ──────────────────────────────────────────────────────────────────────────────────────
+
+interface IssueGh {
+  number: number;
+  title: string;
+  body?: string | null;
+  state: "open" | "closed";
+  state_reason?: string | null;
+  labels: (string | { name?: string })[];
+  created_at: string;
+  closed_at?: string | null;
+  pull_request?: unknown;
+}
+
+export interface Mensaje {
+  numero: number;
+  tipo: string;
+  texto: string;
+  huella: string;
+  ref?: number;
+  trabajo?: { tipo?: string; etapa?: string; error?: string };
+  valoracion?: string;
+  etiquetas: string[];
+  cuerpo: string;
+  estado: "open" | "closed";
+  creado: string;
+}
+
+const nombres = (i: IssueGh) => i.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean);
+
+/** Lee un issue del buzón: el texto (sin la cita), el bloque JSON del contexto y la huella de la instalación. */
+export function leerMensaje(i: IssueGh): Mensaje {
+  const cuerpo = i.body ?? "";
+  const etiquetas = nombres(i);
+  const tipo = etiquetas.find((e) => e.startsWith("tipo:"))?.slice(5) ?? "desconocido";
+  const huella = /<!-- geeper:instalacion=([0-9a-f]{64}) -->/.exec(cuerpo.slice(cuerpo.lastIndexOf(MARCA_INSTALACION)))?.[1] ?? "";
+  const bloque = /```json\n([\s\S]*?)\n```/.exec(cuerpo)?.[1];
+  let datos: { ref?: unknown; contexto?: { trabajo?: Mensaje["trabajo"]; valoracion?: unknown } } = {};
+  try {
+    datos = bloque ? (JSON.parse(bloque.replace(/​/g, "")) as typeof datos) : {};
+  } catch {
+    // Un bloque roto no detiene el triaje: el mensaje se lee sin contexto.
+  }
+  const antes = cuerpo.split(/\n\n(?:\*\*Contacto|```json)/)[0] ?? "";
+  const texto = antes === "_(sin texto)_" ? "" : antes.split("\n").map((l) => l.replace(/^> ?/, "")).join("\n").replace(/​/g, "").trim();
+  return {
+    numero: i.number,
+    tipo,
+    texto,
+    huella,
+    ref: typeof datos.ref === "number" ? datos.ref : undefined,
+    trabajo: datos.contexto?.trabajo,
+    valoracion: typeof datos.contexto?.valoracion === "string" ? datos.contexto.valoracion : undefined,
+    etiquetas,
+    cuerpo,
+    estado: i.state,
+    creado: i.created_at,
+  };
+}
+
+/** Para comparar repetidos: minúsculas, sin acentos ni signos. */
+export const normalizar = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Lo que un motivo puede decir dentro de una marca: una línea, sin «<» ni «>». */
+const motivoSeguro = (t: string) => t.replace(/[\n\r<>]/g, " ").slice(0, 200).trim();
+
+/** Quita y pone marcas al final del cuerpo (después de la huella; ahí sólo escribe el triaje). */
+export function conMarca(cuerpo: string, nombre: "publico" | "motivo", valor: string): string {
+  const desde = cuerpo.lastIndexOf(MARCA_INSTALACION);
+  const cabeza = desde < 0 ? cuerpo : cuerpo.slice(0, desde);
+  const cola = desde < 0 ? "" : cuerpo.slice(desde).replace(new RegExp(`\\n?<!-- geeper:${nombre}=[^\\n]*? -->`, "g"), "");
+  return `${cabeza}${cola}\n<!-- geeper:${nombre}=${nombre === "motivo" ? motivoSeguro(valor) : valor} -->`;
+}
+
+/** Cambia las etiquetas de estado: quita `nuevo`, el estado anterior y las que se reemplazan. */
+export function etiquetasCon(actuales: string[], poner: string[], quitarPrefijos: string[] = []): string[] {
+  const prefijos = new Set(poner.map((p) => (p.includes(":") ? `${p.split(":")[0]}:` : p)));
+  for (const q of quitarPrefijos) prefijos.add(q);
+  const quedan = actuales.filter((e) => e !== "nuevo" && e !== "para-revisar" && e !== "revisar-a-mano" && ![...prefijos].some((p) => (p.endsWith(":") ? e.startsWith(p) : e === p)));
+  return [...new Set([...quedan, ...poner])];
+}
+
+// ── Preguntas a kev ─────────────────────────────────────────────────────────────────────────────
+
+export const CLASES = {
+  error: "Algo de Geeper no funciona o falla",
+  idea: "Pide algo nuevo o una mejora",
+  duda: "Pregunta cómo hacer algo",
+  elogio: "Sólo agradece o dice que le gusta",
+  ruido: "No se entiende, es una prueba, spam o no tiene que ver con Geeper",
+};
+export const AREAS = {
+  "crear-video": "Crear un video nuevo desde una idea o un tema",
+  editar: "Editar un video: escenas, cortes, música, efectos",
+  subtitulos: "Subtítulos y textos en pantalla",
+  voz: "Voces, narración y doblaje",
+  clips: "Sacar clips de un video largo o un directo",
+  avatares: "Avatares y presentadores",
+  anuncios: "Anuncios y campañas",
+  publicar: "Publicar en redes y cuentas",
+  instalar: "Instalar Geeper, el equipo, la tarjeta de video, lentitud",
+  web: "Geeper en la web o en el teléfono",
+  juegos: "Juegos",
+  "3d": "Escenas 3D y objetos 3D",
+  otra: "Otra cosa",
+};
+export const GRAVEDADES = {
+  "no-puedo-trabajar": "No puede usar Geeper o perdió su trabajo",
+  molesta: "Molesta pero puede seguir",
+  detalle: "Un detalle chico o algo de gusto",
+};
+
+type Clase = keyof typeof CLASES;
+
+function textoParaKev(m: Mensaje): string {
+  const partes = [m.texto];
+  if (m.trabajo?.error) partes.push(`Error del trabajo (${m.trabajo.tipo ?? ""}, ${m.trabajo.etapa ?? ""}): ${m.trabajo.error}`);
+  return partes.filter(Boolean).join("\n").slice(0, 6000);
+}
+
+// ── El triaje ───────────────────────────────────────────────────────────────────────────────────
+
+export interface Accion {
+  repo: "buzon" | "publico";
+  numero: number;
+  que: string;
+}
+
+export interface Resultado {
+  llegaron: number;
+  votos: number;
+  usos: number;
+  gustos: { bien: number; mal: number };
+  descartados: number;
+  juntados: number;
+  paraRevisar: number;
+  revisarAMano: number;
+  sincronizados: number;
+  sinKev: number;
+  acciones: Accion[];
+  /** Para el resumen: lo que espera al dueño. */
+  espera: { numero: number; titulo: string; clase?: string; area?: string; gravedad?: string }[];
+}
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+async function listar(gh: Gh, repo: string, consulta: string, max = 1000): Promise<IssueGh[]> {
+  const todos: IssueGh[] = [];
+  for (let pagina = 1; todos.length < max; pagina++) {
+    const lista = (await gh.pedir("GET", `/repos/${repo}/issues?${consulta}&per_page=100&page=${pagina}`)) as IssueGh[];
+    if (!Array.isArray(lista)) break;
+    todos.push(...lista.filter((i) => !i.pull_request));
+    if (lista.length < 100) break;
+  }
+  return todos.slice(0, max);
+}
+
+export async function triar(o: OpcionesTriaje): Promise<Resultado> {
+  if (!REPO.test(o.buzon) || !REPO.test(o.publico)) throw new Error("GEEPER_BUZON_REPO y GEEPER_REPO_PUBLICO tienen la forma dueño/repo.");
+  const r: Resultado = { llegaron: 0, votos: 0, usos: 0, gustos: { bien: 0, mal: 0 }, descartados: 0, juntados: 0, paraRevisar: 0, revisarAMano: 0, sincronizados: 0, sinKev: 0, acciones: [], espera: [] };
+  const ahora = (o.ahora ?? (() => new Date()))();
+  const mes = ahora.toISOString().slice(0, 7);
+
+  const editar = async (repo: "buzon" | "publico", numero: number, que: string, cambios: { labels?: string[]; body?: string; state?: "open" | "closed"; state_reason?: string }) => {
+    r.acciones.push({ repo, numero, que });
+    if (!o.ensayo) await o.gh.pedir("PATCH", `/repos/${repo === "buzon" ? o.buzon : o.publico}/issues/${numero}`, cambios);
+  };
+  const cerrarComo = (m: Mensaje, estado: "descartada" | "en-lista" | "recibida", que: string, extra: { labels?: string[]; motivo?: string; publico?: number; cerrar?: boolean } = {}) => {
+    let body = m.cuerpo;
+    if (extra.publico !== undefined) body = conMarca(body, "publico", String(extra.publico));
+    if (extra.motivo) body = conMarca(body, "motivo", extra.motivo);
+    const labels = etiquetasCon(m.etiquetas, [`estado:${estado}`, ...(extra.labels ?? [])]);
+    const cambiaCuerpo = body !== m.cuerpo;
+    m.etiquetas = labels;
+    m.cuerpo = body;
+    return editar("buzon", m.numero, que, { labels, ...(cambiaCuerpo ? { body } : {}), ...(extra.cerrar ? { state: "closed" } : {}) });
+  };
+
+  // Todo el buzón (abiertos y cerrados): para votos repetidos, repetidos de la misma instalación y conteos.
+  const todos = (await listar(o.gh, o.buzon, "state=all&sort=created&direction=asc", 5000)).map(leerMensaje).sort((a, b) => a.numero - b.numero);
+  const nuevos = todos.filter((m) => m.etiquetas.includes("nuevo") && m.estado === "open");
+  r.llegaron = nuevos.length;
+  const publicosAbiertos = await listar(o.gh, o.publico, "state=open", 1000);
+  const abiertoPublico = new Map(publicosAbiertos.map((i) => [i.number, i]));
+  /** Ideas públicas a las que se sumó alguien en esta vuelta: se recuenta su línea «Lo pidieron». */
+  const recontar = new Set<number>();
+  const yaVistos = new Map<string, number>(); // huella + texto normalizado → primer número
+
+  for (const m of todos) {
+    if (m.etiquetas.includes("nuevo")) continue;
+    if (m.texto || m.trabajo?.error) yaVistos.set(`${m.huella}|${normalizar(m.texto)}|${m.trabajo?.error ?? ""}`, m.numero);
+  }
+
+  const porClasificar: Mensaje[] = [];
+  for (const m of nuevos) {
+    if (m.tipo === "voto") {
+      r.votos++;
+      const ref = m.ref;
+      const repetido = todos.some((x) => x !== m && x.tipo === "voto" && x.ref === ref && x.huella === m.huella && !x.etiquetas.includes("nuevo") && x.etiquetas.includes(`publico:${ref}`));
+      if (ref === undefined || !abiertoPublico.has(ref)) await cerrarComo(m, "descartada", "voto a una idea que ya no está abierta", { motivo: "Esa idea ya no está abierta", cerrar: true });
+      else if (repetido) await cerrarComo(m, "descartada", `voto repetido a #${ref}`, { motivo: "Ya habías apoyado esta idea", cerrar: true });
+      else {
+        await cerrarComo(m, "en-lista", `voto a #${ref}`, { labels: [`publico:${ref}`], publico: ref, cerrar: true });
+        recontar.add(ref);
+      }
+      continue;
+    }
+    if (m.tipo === "uso") {
+      r.usos++;
+      await cerrarComo(m, "recibida", `conteos de ${mes}`, { labels: [`uso:${mes}`], cerrar: true });
+      continue;
+    }
+    if (m.tipo === "gusto") {
+      if (m.valoracion === "mal") r.gustos.mal++;
+      else r.gustos.bien++;
+      await cerrarComo(m, "recibida", `valoración (${m.valoracion ?? "?"})`, { labels: [`gusto:${m.valoracion === "mal" ? "mal" : "bien"}`, `mes:${mes}`], cerrar: true });
+      continue;
+    }
+    const clave = `${m.huella}|${normalizar(m.texto)}|${m.trabajo?.error ?? ""}`;
+    const vacio = normalizar(m.texto).length < MIN_TEXTO && !(m.tipo === "error" && m.trabajo?.error);
+    if (vacio) {
+      r.descartados++;
+      await cerrarComo(m, "descartada", "vacío o muy corto", { motivo: "No se entendió", cerrar: true });
+      continue;
+    }
+    if (yaVistos.has(clave)) {
+      r.descartados++;
+      await cerrarComo(m, "descartada", `repetido de #${yaVistos.get(clave)}`, { motivo: "Ya lo habías enviado", cerrar: true });
+      continue;
+    }
+    yaVistos.set(clave, m.numero);
+    porClasificar.push(m);
+  }
+
+  for (const m of porClasificar) {
+    if (!o.kev) {
+      r.sinKev++;
+      continue;
+    }
+    const resp = await o.kev.decidir(textoParaKev(m), {
+      clase: { type: "choice", instructions: "¿Qué es este mensaje que alguien le mandó a Geeper, un estudio de video?", criteria: CLASES },
+      area: { type: "choice", instructions: "¿De qué parte de Geeper habla?", criteria: AREAS },
+      gravedad: { type: "choice", instructions: "¿Cuánto le afecta a la persona?", criteria: GRAVEDADES },
+    });
+    const seguro = (k: string, opciones: object) => {
+      const a = resp[k];
+      return a?.choice && a.choice in opciones && (a.confidence ?? 0) >= UMBRAL ? a.choice : null;
+    };
+    const clase = seguro("clase", CLASES) as Clase | null;
+    const area = seguro("area", AREAS);
+    const gravedad = seguro("gravedad", GRAVEDADES);
+    if (!clase || !area || !gravedad) {
+      r.revisarAMano++;
+      m.etiquetas = etiquetasCon(m.etiquetas, ["revisar-a-mano"]);
+      await editar("buzon", m.numero, "kev no está seguro: a mano", { labels: m.etiquetas });
+      r.espera.push({ numero: m.numero, titulo: "(revisar a mano)" });
+      continue;
+    }
+    const etiquetas = [`clase:${clase}`, `area:${area}`, `gravedad:${gravedad}`];
+    if (clase === "ruido") {
+      r.descartados++;
+      await cerrarComo(m, "descartada", "ruido", { labels: etiquetas, motivo: "No se entendió", cerrar: true });
+      continue;
+    }
+    if (clase === "elogio") {
+      await cerrarComo(m, "recibida", "elogio", { labels: etiquetas, cerrar: true });
+      continue;
+    }
+    // ¿Es lo mismo que una idea o un fallo público abierto de esa área?
+    const candidatos = publicosAbiertos.filter((i) => nombres(i).includes(`area:${area}`)).slice(0, MAX_PUBLICOS);
+    let igual: number | null = null;
+    if (candidatos.length) {
+      const criterios: Record<string, string> = { ninguna: "No es lo mismo que ninguna de las otras" };
+      for (const c of candidatos) criterios[`n${c.number}`] = c.title.slice(0, 160);
+      const d = (await o.kev.decidir(textoParaKev(m), { igual: { type: "choice", instructions: "¿Este mensaje pide lo mismo que alguno de estos?", criteria: criterios } })).igual;
+      if (d?.choice && d.choice !== "ninguna" && d.choice in criterios && (d.confidence ?? 0) >= UMBRAL) igual = Number(d.choice.slice(1));
+    }
+    if (igual !== null) {
+      r.juntados++;
+      await cerrarComo(m, "en-lista", `es lo mismo que #${igual} del público`, { labels: [...etiquetas, `publico:${igual}`], publico: igual });
+      recontar.add(igual);
+      continue;
+    }
+    r.paraRevisar++;
+    m.etiquetas = etiquetasCon(m.etiquetas, [...etiquetas, "para-revisar"]);
+    await editar("buzon", m.numero, `para revisar (${clase}, ${area}, ${gravedad})`, { labels: m.etiquetas });
+    r.espera.push({ numero: m.numero, titulo: m.texto.split("\n")[0]!.slice(0, 80), clase, area, gravedad });
+  }
+
+  // «Lo pidieron N personas»: instalaciones distintas que apoyan cada idea pública tocada en esta vuelta.
+  for (const n of recontar) {
+    const publico = abiertoPublico.get(n);
+    if (!publico) continue;
+    const personas = new Set(todos.filter((m) => m.etiquetas.includes(`publico:${n}`) && !m.etiquetas.includes("estado:descartada")).map((m) => m.huella)).size;
+    await editar("publico", n, `ahora lo pidieron ${personas}`, { body: conPersonas(publico.body ?? "", personas) });
+  }
+
+  // Hacia atrás: una idea pública cerrada cierra los mensajes del buzón que se sumaron a ella.
+  const cerrados = await listar(o.gh, o.publico, `state=closed&since=${new Date(ahora.getTime() - 60 * 24 * 3600_000).toISOString()}`, 500);
+  for (const p of cerrados) {
+    const hecho = p.state_reason !== "not_planned";
+    const version = nombres(p).find((e) => /^version:\d+\.\d+\.\d+$/.test(e));
+    const motivo = /<!-- geeper:motivo=([^\n<>]{1,200}?) -->/.exec(p.body ?? "")?.[1] ?? "No está en los planes por ahora";
+    for (const m of todos.filter((x) => x.etiquetas.includes(`publico:${p.number}`) && !x.etiquetas.includes("estado:hecha") && !x.etiquetas.includes("estado:descartada"))) {
+      r.sincronizados++;
+      if (hecho) {
+        m.etiquetas = etiquetasCon(m.etiquetas, ["estado:hecha", ...(version ? [version] : [])], ["version:"]);
+        await editar("buzon", m.numero, `#${p.number} ya está${version ? ` (${version})` : ""}`, { labels: m.etiquetas, state: "closed" });
+      } else await cerrarComo(m, "descartada", `#${p.number} no se hará`, { motivo, cerrar: true });
+    }
+  }
+  return r;
+}
+
+/** La línea visible «Lo pidieron N personas» y su marca, en el cuerpo de una idea pública. */
+export function conPersonas(cuerpo: string, n: number): string {
+  const linea = `**Lo pidieron ${n} ${n === 1 ? "persona" : "personas"}** desde Geeper.\n<!-- geeper:personas=${n} -->`;
+  const re = /\*\*Lo pidieron \d+ personas?\*\* desde Geeper\.\n<!-- geeper:personas=\d+ -->/;
+  return re.test(cuerpo) ? cuerpo.replace(re, linea) : `${cuerpo.trimEnd()}\n\n${linea}`;
+}
+
+/** El resumen para el dueño (ultimo.md). Sólo números y títulos del buzón privado, en su PC. */
+export function resumenMd(r: Resultado, o: { buzon: string; ensayo: boolean; cuando: Date; aviso?: string }): string {
+  const l = [
+    `# Opiniones: ${o.cuando.toISOString().slice(0, 16).replace("T", " ")}${o.ensayo ? " (ensayo: no se cambió nada)" : ""}`,
+    "",
+    ...(o.aviso ? [`> ${o.aviso}`, ""] : []),
+    `- Llegaron: ${r.llegaron} (votos ${r.votos}, conteos ${r.usos}, valoraciones 👍 ${r.gustos.bien} / 👎 ${r.gustos.mal})`,
+    `- Juntados con una idea pública: ${r.juntados}`,
+    `- Descartados (vacíos, repetidos o ruido): ${r.descartados}`,
+    `- Ideas públicas cerradas que cerraron mensajes: ${r.sincronizados}`,
+    `- Para revisar: ${r.paraRevisar} · a mano: ${r.revisarAMano}${r.sinKev ? ` · sin clasificar (kev no estaba): ${r.sinKev}` : ""}`,
+    "",
+  ];
+  if (r.espera.length) {
+    l.push("## Te esperan (`/opiniones revisar`)", "");
+    for (const e of r.espera) l.push(`- ${o.buzon}#${e.numero} ${e.clase ? `[${e.clase} · ${e.area} · ${e.gravedad}] ` : ""}${e.titulo.replace(/[`\n]/g, " ")}`);
+    l.push("");
+  }
+  if (o.ensayo && r.acciones.length) {
+    l.push("## Lo que haría", "");
+    for (const a of r.acciones) l.push(`- ${a.repo} #${a.numero}: ${a.que}`);
+    l.push("");
+  }
+  return l.join("\n");
+}
+
+/** Huella de una instalación como la pone el relevo (para las pruebas y ejemplos). */
+export const huellaDe = (instalacion: string) => createHash("sha256").update(instalacion).digest("hex");
