@@ -14,9 +14,9 @@ function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantil
       <div className="flex -space-x-1" aria-hidden>
         {[c.acento1, c.acento2, c.activa, c.tinta].map((x, i) => <span key={i} className="h-6 w-6 rounded-full border-2 border-[#141821]" style={{ background: x }} />)}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="font-medium">{p.nombre}</h2>
-        <p className="truncate text-xs text-tenue">
+        <p className="line-clamp-2 text-xs text-tenue">
           {p.datos.tipografia.titulos} · {p.usos ? `la usan ${p.usos} proyecto${p.usos === 1 ? "" : "s"}` : "sin proyectos"}{p.datos.descripcion ? ` · ${p.datos.descripcion}` : ""}
         </p>
       </div>

@@ -19,8 +19,22 @@ const VISIBLES = 3;
  * Las recomendaciones salen de src/lib/recomendaciones.ts (sin GPU). «Ahora no» se recuerda en este
  * navegador por proyecto.
  */
-export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, renderizar, alinearMusica, volverA }: {
+export type DatosAsistente = { recomendaciones: Recomendacion[] };
+
+/**
+ * Las recomendaciones del asistente. Se piden desde que se abre el editor, a la vez que el video (y no
+ * cuando el video ya llegó): así el panel aparece con el resto de la página en lugar de entrar después y
+ * empujar «1. Mira tu video» fuera de la pantalla. La versión en la URL las recalcula al guardar un cambio.
+ */
+export function useAsistente(proyectoId: string, version: number | undefined) {
+  const { datos, error } = useSondeo<DatosAsistente>(`/api/proyectos/${proyectoId}/asistente?v=${version ?? 0}`, 15_000);
+  return { datos, listo: datos !== null || error !== null };
+}
+
+export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVarias, renderizar, alinearMusica, volverA }: {
   proyectoId: string;
+  /** Las recomendaciones; las pide el editor junto con el video (useAsistente), así llegan a la vez. */
+  datos: DatosAsistente | null;
   version: number;
   ocupado: boolean;
   editarVarias: (eds: object[]) => Promise<void>;
@@ -29,8 +43,6 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   /** Vuelve a una versión anterior (queda como versión nueva). */
   volverA: (numero: number) => Promise<void>;
 }) {
-  // La versión en la URL hace que se recalcule en cuanto se guarda un cambio.
-  const { datos } = useSondeo<{ recomendaciones: Recomendacion[] }>(`/api/proyectos/${proyectoId}/asistente?v=${version}`, 15_000);
   const clave = `geeper:asistente:${proyectoId}`;
   // El panel no se pinta hasta tener datos (sólo en el navegador), así que leer aquí no desincroniza.
   const [descartadas, setDescartadas] = useState<string[]>(() => {

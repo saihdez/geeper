@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /** Cuánto sigue a la vista una tarea que terminó, para que se vea que acabó (o que falló). */
 const RECIENTE_MS = 20_000;
 
-const nombreDe = (tipo: string) => (TIPOS as Record<string, { nombre: string }>)[tipo]?.nombre ?? tipo;
+const nombreDe = (tipo: string) => (TIPOS as Record<string, { nombre: string }>)[tipo]?.nombre ?? "Trabajo de Geeper";
 
 /** Tareas en curso (y las que acaban de terminar) para el panel flotante: liviano, se consulta seguido. */
 export async function GET() {

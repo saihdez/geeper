@@ -4,7 +4,7 @@ import { ChatAsistente } from "@/components/chat-asistente";
 import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
 import { MotorWeb } from "@/components/motor-web";
 import { TrabajosFlotantes } from "@/components/trabajos-flotantes";
-import { SCRIPT_PANEL } from "@/lib/panel";
+import { SCRIPT_MOTOR, SCRIPT_PANEL } from "@/lib/panel";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import "./globals.css";
 
@@ -28,10 +28,10 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    // data-panel lo pone SCRIPT_PANEL antes de pintar (panel de la izquierda cerrado o abierto).
+    // data-panel y data-motor los ponen SCRIPT_PANEL y SCRIPT_MOTOR antes de pintar (panel de la izquierda cerrado o abierto).
     <html lang="es" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR }} />
       </head>
       <body className="min-h-dvh">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}

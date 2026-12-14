@@ -15,11 +15,13 @@ import { MAX_CTA, MAX_FILAS } from "@/lib/tabla-videos";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  // Sólo lo que pintan las listas (lista-proyectos, anuncios/conceptos, workflows): sin informes de QC,
-  // payloads (la sesión de subida de una publicación no debe salir) ni resultados.
-  const proyectos = await db.proyecto.findMany({
-    orderBy: [{ creado: "desc" }],
+const TANDA = 400;
+
+function tandaDeProyectos(desde: number) {
+  return db.proyecto.findMany({
+    orderBy: [{ creado: "desc" }, { id: "asc" }],
+    skip: desde,
+    take: TANDA,
     select: {
       id: true, slug: true, nombre: true, tema: true, formato: true, plantilla: true, estado: true, versionActual: true, creado: true,
       renders: { orderBy: { creado: "desc" }, take: 1, select: { estado: true, ruta: true, creado: true } },
@@ -27,6 +29,19 @@ export async function GET() {
       lote: { select: { nombre: true } },
     },
   });
+}
+
+export async function GET() {
+  // Sólo lo que pintan las listas (lista-proyectos, anuncios/conceptos, workflows): sin informes de QC,
+  // payloads (la sesión de subida de una publicación no debe salir) ni resultados.
+  // Por tandas: SQLite acepta pocos parámetros por consulta y Prisma pone un id por proyecto al traer su
+  // último render y trabajo; con unos mil videos de una vez, la consulta falla (P2029) y la portada queda vacía.
+  const proyectos: Awaited<ReturnType<typeof tandaDeProyectos>> = [];
+  for (let desde = 0; ; desde += TANDA) {
+    const tanda = await tandaDeProyectos(desde);
+    proyectos.push(...tanda);
+    if (tanda.length < TANDA) break;
+  }
   // Con dos negocios o más, la lista dice de cuál es cada video (por su estilo).
   const lista = leerNegocios().negocios;
   if (lista.length < 2) return json({ proyectos });

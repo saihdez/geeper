@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { useSondeo } from "./comun";
 
-interface Estado { disponible: boolean; corriendo: boolean; pasos: { estado: string }[] }
+export interface EstadoEstudio { disponible: boolean; corriendo: boolean; pasos: { estado: string }[] }
 
 /** Cuántas cosas le faltan al equipo (0 si no es la app de escritorio o ya está todo). */
-export function faltanEnEstudio(e: Estado | null): number {
+export function faltanEnEstudio(e: EstadoEstudio | null): number {
   if (!e?.disponible) return 0;
   return e.pasos.filter((p) => p.estado === "falta" || p.estado === "error").length;
 }
@@ -14,8 +14,13 @@ export function faltanEnEstudio(e: Estado | null): number {
  * Tarjeta de la portada que lleva a «Preparar el estudio» (en Sistema) cuando a este equipo le falta
  * algo para hacer videos. En un equipo recién instalado es lo primero que hay que hacer.
  */
-export function AvisoEstudio() {
-  const { datos: e } = useSondeo<Estado>("/api/sistema/estudio", 60_000);
+export function useEstudio() {
+  const { datos, error } = useSondeo<EstadoEstudio>("/api/sistema/estudio", 60_000, undefined, { recordar: true });
+  return { datos, listo: datos !== null || error !== null };
+}
+
+/** `e` lo pide la portada (useEstudio) junto con la lista, para que todo entre a la vez. */
+export function AvisoEstudio({ e }: { e: EstadoEstudio | null }) {
   const faltan = faltanEnEstudio(e);
   if (!e || (faltan === 0 && !e.corriendo)) return null;
   return (

@@ -25,6 +25,7 @@ const enCurso = (t: Trabajo) => t.estado === "pendiente" || t.estado === "corrie
 function transcurrido(desde: string | null, ahora: number): string {
   if (!desde) return "";
   const s = Math.max(0, Math.round((ahora - new Date(desde).getTime()) / 1000));
+  if (s >= 48 * 3600) return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
   return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 }
 
@@ -40,8 +41,8 @@ function Fila({ t, ahora }: { t: Trabajo; ahora: number }) {
   return (
     <li className="space-y-1 py-2">
       <div className="flex items-baseline gap-2 text-sm">
-        <span className="font-medium">{t.nombre}</span>
-        {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="min-w-0 truncate text-xs text-tenue underline hover:text-white">{t.proyecto.nombre}</Link>}
+        <span className="shrink-0 font-medium">{t.nombre}</span>
+        {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="min-w-0 truncate text-xs text-tenue underline hover:text-white" title={t.proyecto.nombre}>{t.proyecto.nombre}</Link>}
         <span className="ml-auto shrink-0 text-xs tabular-nums text-tenue">{enCurso(t) ? (t.estado === "corriendo" ? `${pct}%` : "") : ""}</span>
       </div>
       <p className={`line-clamp-2 text-xs ${fallo ? "text-red-300" : hecho ? "text-emerald-300" : "text-tenue"}`}>
@@ -72,7 +73,10 @@ export function TrabajosFlotantes() {
   // Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor).
   const [abierto, setAbierto] = useState(() => {
     try {
-      return typeof window === "undefined" || localStorage.getItem(CLAVE) !== "0";
+      // Sin elección previa: abierto en pantalla grande; en el teléfono, achicado (abierto tapa media pantalla).
+      if (typeof window === "undefined") return true;
+      const guardado = localStorage.getItem(CLAVE);
+      return guardado === null ? window.matchMedia("(min-width: 768px)").matches : guardado !== "0";
     } catch {
       return true;
     }
@@ -108,7 +112,7 @@ export function TrabajosFlotantes() {
           {datos && !datos.workerVivo && activos.length > 0 && (
             <p className="pt-2 text-xs text-amber-300">El procesador de tareas no responde: si no avanza en un minuto, cierra y vuelve a abrir Geeper.</p>
           )}
-          <ul className="max-h-[50vh] divide-y divide-borde overflow-y-auto">
+          <ul className="max-h-[50dvh] divide-y divide-borde overflow-y-auto overscroll-contain">
             {lista.map((t) => <Fila key={t.id} t={t} ahora={datos!.ahora} />)}
           </ul>
           <div className="py-2 text-right text-xs"><Link href="/trabajos" className="text-tenue underline hover:text-white">Ver todas en Trabajos</Link></div>

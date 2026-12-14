@@ -41,7 +41,7 @@ export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: 
 export function FormNuevo() {
   const router = useRouter();
   const temaDelEnlace = useSearchParams().get("tema") ?? "";
-  const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000);
+  const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   // Un tema que llega por el enlace (los de la portada).
   const [temas, setTemas] = useState(temaDelEnlace);
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
@@ -55,7 +55,7 @@ export function FormNuevo() {
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
   // Tu avatar en el video (protagonista.ts): protagoniza cada escena, dentro de su fondo, y es la única persona.
-  const { datos: lib } = useSondeo<{ avatares: { id: string; nombre: string; retrato: string }[] }>("/api/avatares", 60_000);
+  const { datos: lib } = useSondeo<{ avatares: { id: string; nombre: string; retrato: string }[] }>("/api/avatares", 60_000, undefined, { recordar: true });
   const [avatar, setAvatar] = useState<string | null>(null);
   // Qué tan real (estilos-generacion.ts): «Máxima calidad» anima cada escena con Wan 2.2 y la interpola a 32 fps.
   const [estilo, setEstilo] = useState<EstiloGeneracion>("rapido");

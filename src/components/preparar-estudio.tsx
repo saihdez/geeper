@@ -23,7 +23,7 @@ export const ICONO: Record<string, [string, string, string]> = {
 export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
   // activo: sondeo rápido (se pidió una preparación o ya venía corriendo al abrir la página).
   const [activo, setActivo] = useState(false);
-  const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/estudio", activo ? 1500 : 60_000);
+  const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/estudio", activo ? 1500 : 60_000, undefined, { recordar: true });
   const [error, setError] = useState<string | null>(null);
   const [verRegistro, setVerRegistro] = useState(false);
 

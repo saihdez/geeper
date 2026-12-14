@@ -124,7 +124,7 @@ export function LiberarEspacio() {
               <ul className="mt-2 space-y-1">
                 {datos.proyectos.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline gap-2">
-                    <Link className="underline" href={`/proyectos/${p.id}`}>{p.nombre}</Link>
+                    <Link className="min-w-0 underline" href={`/proyectos/${p.id}`}>{p.nombre}</Link>
                     <span className="tabular-nums">{bytesLegibles(p.total)}</span>
                     <span className="text-xs text-tenue">(videos terminados {bytesLegibles(p.videos)} · archivos de trabajo {bytesLegibles(p.crudos)})</span>
                   </li>

@@ -100,7 +100,7 @@ function FilaVideo({ v, puesto, alCambiar }: { v: VideoV; puesto: number; alCamb
   return (
     <li className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-borde py-3 first:border-t-0">
       <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-tenue" aria-label={`Puesto ${puesto}`}>{puesto}</span>
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 basis-48 space-y-1">
         <p className="break-words font-medium">
           {v.url ? <a className="hover:underline" href={v.url} target="_blank" rel="noreferrer">{v.titulo || "Sin título"}</a> : v.titulo || "Sin título"}
         </p>
@@ -115,7 +115,7 @@ function FilaVideo({ v, puesto, alCambiar }: { v: VideoV; puesto: number; alCamb
               <div>
                 <dt className="sr-only">Sin vistas</dt>
                 <dd>
-                  {[v.meGusta !== null ? `${numero(v.meGusta)} me gusta` : null, v.comentarios !== null ? `${numero(v.comentarios)} comentarios` : null].filter(Boolean).join(" · ")}
+                  {[v.meGusta !== null ? `${numero(v.meGusta)} me gusta` : null, v.comentarios !== null ? `${numero(v.comentarios)} ${v.comentarios === 1 ? "comentario" : "comentarios"}` : null].filter(Boolean).join(" · ")}
                   <span className="text-tenue"> · sin vistas: anótalas a mano</span>
                 </dd>
               </div>

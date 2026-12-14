@@ -25,7 +25,7 @@ import { PanelRehacer } from "./panel-rehacer";
 import { PanelAvatarEscena, PanelAvatarVideo } from "./panel-avatar";
 import { PanelEscena3d } from "./panel-escena3d";
 import { EditarEnBlender } from "./editar-en-blender";
-import { PanelAsistente } from "./panel-asistente";
+import { PanelAsistente, useAsistente } from "./panel-asistente";
 import { PanelTodo3d } from "./panel-todo3d";
 import { PanelCamara3d } from "./panel-camara3d";
 import { SelectorEncuadre, type EncuadreV } from "./selector-encuadre";
@@ -400,8 +400,9 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
 }
 
 export function EditorProyecto({ id }: { id: string }) {
-  const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`]);
-  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000);
+  const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`], { recordar: true });
+  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
+  const asistente = useAsistente(id, v?.fila.versionActual);
   const [msg, setMsg] = useState<MensajeEditor | null>(null);
   const cerrarMsg = useCallback(() => setMsg(null), []);
   const [ocupado, setOcupado] = useState(false);
@@ -535,7 +536,9 @@ export function EditorProyecto({ id }: { id: string }) {
   } : null);
 
   if (error && !v) return <Aviso tipo="error">{error}</Aviso>;
-  if (!v) return <p className="text-tenue">Cargando…</p>;
+  // Se espera también al asistente (se piden a la vez y tarda lo mismo): si entrara después, empujaría
+  // toda la página hacia abajo.
+  if (!v || !asistente.listo) return <p className="text-tenue">Cargando…</p>;
   const { fila, p, escenas } = v;
   const render = fila.renders[0];
   // UX-21: «al día» por contenido (hash), no por número de versión.
@@ -570,7 +573,9 @@ export function EditorProyecto({ id }: { id: string }) {
       <header id="arriba" className="flex scroll-mt-4 flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{fila.nombre}</h1>
-          <p className="text-sm text-tenue">{fila.tema !== fila.nombre ? `${fila.tema} · ` : ""}versión {fila.versionActual} · {escenas.length} escenas · {segundos(v.total)}{fila.lote ? ` · ${fila.lote.nombre}` : ""}</p>
+          {/* Un tema pegado entero (puede ser un texto largo) no empuja el editor hacia abajo: dos líneas y el resto al pasar el ratón. */}
+          {fila.tema !== fila.nombre && <p className="line-clamp-2 text-sm text-tenue" title={fila.tema}>{fila.tema}</p>}
+          <p className="text-sm text-tenue">versión {fila.versionActual} · {escenas.length} escenas · {segundos(v.total)}{fila.lote ? ` · ${fila.lote.nombre}` : ""}</p>
           {v.extras?.clip && (
             <p className="text-xs text-tenue">
               Clip de <a className="hover:underline" href={v.extras.clip.url} target="_blank" rel="noreferrer">{v.extras.clip.titulo}</a>
@@ -674,7 +679,7 @@ export function EditorProyecto({ id }: { id: string }) {
         );
       })()}
       {p && <PanelTodo3d proyectoId={id} alCambiar={() => void recargar()} />}
-      {p && <PanelAsistente proyectoId={id} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
+      {p && <PanelAsistente proyectoId={id} datos={asistente.datos} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
         volverA={(numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), `Volviste a como estaba antes (versión ${numero}, guardada como versión nueva).`)} />}
       {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}
 

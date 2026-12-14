@@ -1082,6 +1082,23 @@ Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en Shad
   «Lo pidieron N» es una orientación y no sube más de 20 por vuelta sin `--sin-tope`; el triaje sólo escribe
   en issues públicos con `idea`, `bug` o `area:*` y se niega a correr si el buzón no es privado.
 
+## 59. Pantallas quietas al cargar y con datos difíciles (2026-12-14, skills `fix-layout-shift` y `break-ui`)
+
+- **Cada pantalla recuerda su última respuesta** (`src/lib/recuerdo.ts`, `useSondeo(..., { recordar: true })`):
+  en la segunda visita se pinta ya con forma y luego se actualiza. Se guarda en el `localStorage` del navegador
+  (tope de 200 000 letras por respuesta); son datos de la propia persona y en su propio equipo. Se usa sólo en
+  las pantallas de lectura que vuelven a pedirse sin parar, no en formularios.
+- **El aviso «el motor está apagado» se decide antes de pintar** (`SCRIPT_MOTOR` en `src/lib/panel.ts`, mismo
+  patrón que el panel plegado): el último estado conocido queda en `localStorage`, y el aviso tiene su lugar desde
+  el primer cuadro.
+- **Una pantalla espera a todo lo que va arriba de lo que se puede tocar** (portada: «Tu semana» y el aviso del
+  estudio; video: el asistente) en vez de pintar por partes. Las piezas se piden a la vez, no una tras otra.
+- **Textos y números largos**: `overflow-wrap: break-word` en todo y `min-width: 0` en las celdas de grilla;
+  las iniciales salen de grafemas (`inicial()` en `comun.tsx`); los tiempos de 48 h o más se dicen en días.
+- **Para volver a medir** (siempre sobre una copia, nunca con `~/geeper-data`): `scripts/ui/saltos.ts` (saltos
+  con red lenta, 390 y 1440 px, videos), `scripts/ui/datos-extremos.ts extremo|vacio|uno|mil|demo` y
+  `scripts/ui/romper.ts` (busca desbordes a 320, 390 y 1440 px).
+
 ## 60. Elegir el modelo de las imágenes y de la voz (2026-12-14)
 
 Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una plataforma de primera calidad».

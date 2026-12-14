@@ -4,9 +4,16 @@ import { useState } from "react";
 import type { PuntoSemana } from "@/lib/semana";
 import { Aviso, pedir, useSondeo } from "./comun";
 
-/** Tarjeta de Inicio: lo principal de hoy y, plegado, el resto de la semana (src/lib/semana.ts). */
-export function TuSemana() {
-  const { datos, recargar } = useSondeo<{ puntos: PuntoSemana[] }>("/api/semana", 60_000);
+export function useSemana() {
+  const { datos, error, recargar } = useSondeo<{ puntos: PuntoSemana[] }>("/api/semana", 60_000, undefined, { recordar: true });
+  return { datos, recargar, listo: datos !== null || error !== null };
+}
+
+/**
+ * Tarjeta de Inicio: lo principal de hoy y, plegado, el resto de la semana (src/lib/semana.ts). Los datos los
+ * pide la portada (useSemana) junto con la lista de videos, para que la tarjeta no entre después y la empuje.
+ */
+export function TuSemana({ datos, recargar }: { datos: { puntos: PuntoSemana[] } | null; recargar: () => Promise<void> }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [principal, ...resto] = datos?.puntos ?? [];

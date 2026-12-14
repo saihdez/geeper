@@ -3,7 +3,7 @@ import { AjustesOpiniones } from "./dialogo-opinion";
 import Link from "next/link";
 import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Aviso, Cargando, pedir } from "./comun";
+import { Aviso, pedir } from "./comun";
 import { IDIOMA_FORMATO } from "@/lib/formato";
 import { IaNemotron } from "./ia-nemotron";
 import { InstalarHerramienta } from "./instalar-herramienta";
@@ -114,11 +114,13 @@ export function Sistema() {
         </button>
         {datos && <span className="text-xs text-tenue" role="status">Revisado a las {hora(datos.revisado)}</span>}
       </div>
-      {resumen && <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>}
+      {/* El resumen ocupa desde el principio el recuadro de «Revisando…»: al llegar no empuja lo de abajo. */}
+      {resumen ? <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>
+        : error ? <Aviso tipo="error">{error}</Aviso>
+        : <Aviso tipo="info"><p className="font-medium">Revisando… puede tardar unos segundos.</p></Aviso>}
       <PrepararEstudio alTerminar={() => void recargar()} />
       {!ES_WEB && <IaNemotron />}
       <AvisoPrivados alCambiar={() => void recargar()} />
-      {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <LiberarEspacio />
       <AjustesOpiniones />
       {!ES_WEB && (
@@ -127,8 +129,8 @@ export function Sistema() {
           <Link href="/sistema/web" className="underline">Conectar o desconectar</Link>
         </p>
       )}
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {!datos && !error && <Cargando>Revisando… puede tardar unos segundos.</Cargando>}
+      {/* Llega con la revisión, como la lista: va junto a ella para no empujar las tarjetas de arriba. */}
+      {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <ul className="space-y-2">
         {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
           const e = estadoChequeo(c);

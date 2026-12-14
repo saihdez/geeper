@@ -1,7 +1,8 @@
 "use client";
 /** Aviso común «Geeper está en pausa», visible en todas las páginas cuando el motor no corre. */
 import { SoloAvanzado } from "./solo-avanzado";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { CLAVE_MOTOR } from "@/lib/panel";
 import { canalDeLaPagina } from "@/lib/eventos-cliente";
 import { crearSondeo, type Sondeo } from "@/lib/sondeo";
 
@@ -51,11 +52,21 @@ export function textoEspera(vivo: boolean | null): string {
   return vivo === false ? "En espera: Geeper está en pausa (mira el aviso de arriba)." : "En espera: la tarjeta de video está ocupada.";
 }
 
+/**
+ * Siempre está en la página; se ve con html[data-motor="apagado"] (globals.css). Lo marca SCRIPT_MOTOR antes
+ * de pintar con el último estado conocido, y aquí se corrige cuando llega el de verdad.
+ */
 export function AvisoMotor() {
   const vivo = useMotorVivo();
-  if (vivo !== false) return null;
+  useEffect(() => {
+    if (vivo === null) return; // todavía no se sabe: queda lo de la última vez
+    const raiz = document.documentElement;
+    if (vivo) delete raiz.dataset.motor;
+    else raiz.dataset.motor = "apagado";
+    try { localStorage.setItem(CLAVE_MOTOR, vivo ? "vivo" : "apagado"); } catch { /* sin almacenamiento */ }
+  }, [vivo]);
   return (
-    <div role="alert" className="border-b border-amber-700 bg-amber-950/60 px-4 py-2 text-sm">
+    <div role="alert" className="aviso-motor border-b border-amber-700 bg-amber-950/60 px-4 py-2 text-sm">
       <div className="mx-auto max-w-7xl">
         <p><strong>Geeper está en pausa: nada avanza.</strong> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.</p>
         <SoloAvanzado>

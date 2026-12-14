@@ -384,11 +384,11 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
               const publicada = ya.has(c.id);
               return (
                 <div key={c.id} className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
+                  <label className="flex flex-wrap items-center gap-x-2 text-sm">
+                    <input type="checkbox" className="shrink-0" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
                     <span className="font-medium">{red.nombre}</span>
-                    <span>{c.alias ?? c.usuario}</span>
-                    {c.alias && <span className="text-tenue">{c.usuario}</span>}
+                    <span className="min-w-0">{c.alias ?? c.usuario}</span>
+                    {c.alias && <span className="min-w-0 text-tenue">{c.usuario}</span>}
                     {publicada && <span className="text-xs text-tenue">(este video ya está en esta cuenta)</span>}
                   </label>
                   {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}

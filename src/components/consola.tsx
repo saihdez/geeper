@@ -28,7 +28,7 @@ const AVISO_PROPIO = "Sólo con juegos que tengas: usa la imagen de tu propio di
 
 export function JuegosConsola() {
   const { datos, error, recargar } = useSondeo<{ juegos: Meta[]; trabajos: TrabajoConsola[] }>(
-    "/api/consola", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 30_000));
+    "/api/consola", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 30_000), undefined, { recordar: true });
   const [subida, setSubida] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const entrada = useRef<HTMLInputElement>(null);

@@ -15,8 +15,15 @@
 
 /* En el teléfono: sin el destello gris al tocar (cada cosa tocable marca su propio :active, más abajo) y
    sin que el texto crezca solo al girar la pantalla. */
+/* El sitio de la barra de desplazamiento queda reservado: la página no se corre de lado cuando llega
+   contenido y pasa a necesitarla, ni cuando se abre algo que la quita. */
+html { scrollbar-gutter: stable; }
 html { color-scheme: dark; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { background: var(--color-fondo); color: #e6e9ef; }
+/* Un nombre sin espacios (un archivo, un enlace, un correo) se parte antes que salirse de su caja. */
+body { background: var(--color-fondo); color: #e6e9ef; overflow-wrap: break-word; }
+/* Una celda de cuadrícula o un grupo de opciones no se ensancha por lo que lleva dentro: sin esto, un solo
+   nombre largo sacaba de la pantalla a toda la lista. */
+:where(.grid) > *, fieldset { min-width: 0; }
 .tarjeta { background: var(--color-panel); border: 1px solid var(--color-borde); border-radius: 12px; }
 .boton { display: inline-flex; align-items: center; gap: .4rem; border-radius: 8px; padding: .45rem .8rem; font-size: .875rem;
          background: #232a38; border: 1px solid var(--color-borde); }
@@ -74,6 +81,9 @@ label:has(input.sr-only:focus-visible), label:has(input[type="file"]:focus-visib
   :where(a, button, summary, [role="button"]):active:not(:disabled, .boton, [class*="opcion"]) { opacity: .7; }
 }
 @media (prefers-reduced-motion: reduce) { .boton:active:not(:disabled) { transform: none; } }
+/* Aviso «Geeper está en pausa» (components/motor.tsx): oculto salvo con html[data-motor="apagado"]. */
+.aviso-motor { display: none; }
+html[data-motor="apagado"] .aviso-motor { display: block; }
 .etiqueta { font-size: .8rem; color: var(--color-tenue); display: block; margin-bottom: .25rem; }
 
 /* Panel de la izquierda (src/components/barra.tsx): todas las secciones a un clic, con icono.

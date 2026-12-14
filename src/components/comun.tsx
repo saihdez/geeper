@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { mensajeHttp, traer } from "@/lib/conexion";
 import type { FiltroAviso } from "@/lib/eventos-avisos";
 import { canalDeLaPagina } from "@/lib/eventos-cliente";
+import { recordar, useRecordado } from "@/lib/recuerdo";
 import { crearSondeo, type Sondeo } from "@/lib/sondeo";
 import { ESTADOS, nombreEstado } from "@/lib/textos";
 
@@ -42,8 +43,12 @@ export function postJson<T>(url: string, cuerpo: unknown): Promise<T> {
  * (y un respaldo cada minuto); si el canal se corta, vuelve a pedir cada `ms`. Sólo para datos que salen
  * de la base: lo que se lee de otro lado (una instalación en curso) no avisa.
  */
-export function useSondeo<T>(url: string, ms: number | ((datos: T | null) => number) = 3000, avisos?: readonly FiltroAviso[]) {
+export function useSondeo<T>(url: string, ms: number | ((datos: T | null) => number) = 3000, avisos?: readonly FiltroAviso[], op?: { recordar?: boolean }) {
   const [datos, setDatos] = useState<T | null>(null);
+  // `recordar`: mientras llega la primera respuesta se pinta lo último que respondió esta dirección
+  // (lib/recuerdo.ts), para que la página no se arme a saltos.
+  const conRecuerdo = op?.recordar === true;
+  const previo = useRecordado<T>(conRecuerdo ? url : null);
   const [error, setError] = useState<string | null>(null);
   const intervalo = useRef(ms);
   const sondeo = useRef<Sondeo | null>(null);
@@ -60,7 +65,10 @@ export function useSondeo<T>(url: string, ms: number | ((datos: T | null) => num
         const m = intervalo.current;
         return typeof m === "function" ? m(d) : m;
       },
-      alDatos: setDatos,
+      alDatos: (d) => {
+        setDatos(d);
+        if (conRecuerdo) recordar(url, d);
+      },
       alError: setError,
     });
     sondeo.current = s;
@@ -69,14 +77,14 @@ export function useSondeo<T>(url: string, ms: number | ((datos: T | null) => num
       s.detener();
       if (sondeo.current === s) sondeo.current = null;
     };
-  }, [url, claveAvisos]);
+  }, [url, claveAvisos, conRecuerdo]);
   // Si cambia un intervalo fijo (p. ej. un panel que se abre), la próxima consulta se reprograma.
   const fijo = typeof ms === "number" ? ms : null;
   useEffect(() => {
     if (fijo !== null) sondeo.current?.reprogramar();
   }, [fijo]);
   const recargar = useCallback(() => sondeo.current?.recargar() ?? Promise.resolve(), []);
-  return { datos, error, recargar };
+  return { datos: datos ?? previo, error, recargar };
 }
 
 const COLORES: Record<string, string> = {
@@ -113,16 +121,23 @@ export const NOMBRES = ESTADOS;
 
 export function Estado({ valor }: { valor: string }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${COLORES[valor] ?? "bg-slate-700"}`}>
+    <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${COLORES[valor] ?? "bg-slate-700"}`}>
       {nombreEstado(valor)}
     </span>
   );
 }
 
+/** Inicial para el círculo de una cuenta o persona: salta la @ y los espacios, y no parte un emoji ni una letra con acento. */
+export function inicial(texto: string): string {
+  const limpio = texto.trim().replace(/^@+/, "").trim();
+  const primera = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(limpio)][0]?.segment ?? "";
+  return primera.toLocaleUpperCase() || "?";
+}
+
 /** Barra de avance. `etiqueta` dice de qué es («Avance: instalando PhotoCraft») para el lector de pantalla. */
 export function Barra({ valor, etiqueta = "Avance" }: { valor: number; etiqueta?: string }) {
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={etiqueta} aria-valuenow={Math.round(valor * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={etiqueta} aria-valuenow={Math.round(Math.min(1, Math.max(0, valor)) * 100)} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, Math.max(0, valor))})` }} />
     </div>
   );
