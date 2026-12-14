@@ -7,7 +7,7 @@
  * puede intentar llamar a localhost:
  * - Host tiene que ser localhost/127.0.0.1/[::1] con el puerto (contra el rebinding de DNS).
  * - Si el pedido trae Origin, tiene que ser el de ArtCraft. Un navegador siempre manda Origin en lo que
- *   cambia algo (POST, DELETE), así que una página ajena no puede generar ni borrar.
+ *   cambia algo (POST, PUT, DELETE), así que una página ajena no puede generar ni borrar.
  * - Los archivos se piden con un token imposible de adivinar y se sirven con su tipo fijo y `nosniff`.
  * La cookie de sesión no protege nada: es lo que ArtCraft necesita ver para darse por «conectado».
  */
@@ -18,7 +18,8 @@ import { crearApi, type Dependencias, type Pedido } from "./api";
 import { disponibles } from "./catalogo";
 import { catalogo3d, traerPieza } from "./biblioteca3d";
 import { ES_TOKEN, guardarMedio, leerMedio, listarMedios, quitarMedio, renombrarMedio, rutaArchivo, rutaMiniatura, TIPOS_DE_MEDIO } from "./medios";
-import { cancelarTrabajo, encolarPlan, leerTrabajo, listarTrabajos } from "./trabajos";
+import { almacenOrganizar } from "./organizar";
+import { cancelarTrabajo, encolarFondo, encolarPlan, leerTrabajo, listarTrabajos } from "./trabajos";
 
 export const PUERTO_ARTCRAFT = 12345;
 
@@ -38,7 +39,7 @@ export function decidir(p: { metodo: string; host?: string; origen?: string }, p
   const host = (p.host ?? "").toLowerCase();
   if (![`localhost:${puerto}`, `127.0.0.1:${puerto}`, `[::1]:${puerto}`].includes(host)) return { pasa: false, estado: 403, motivo: "Host no permitido" };
   if (p.origen !== undefined && !ORIGENES.has(p.origen)) return { pasa: false, estado: 403, motivo: "Origen no permitido" };
-  if (!["GET", "HEAD", "POST", "DELETE", "OPTIONS"].includes(p.metodo)) return { pasa: false, estado: 405, motivo: "Método no permitido" };
+  if (!["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"].includes(p.metodo)) return { pasa: false, estado: 405, motivo: "Método no permitido" };
   return { pasa: true };
 }
 
@@ -124,7 +125,7 @@ export function crearManejador(deps: Dependencias, puerto: number): Manejador {
     // El lienzo y el visor 3D de ArtCraft leen los archivos con fetch: necesitan el permiso de CORS (sólo ArtCraft).
     const cors: Record<string, string> = origen ? { "access-control-allow-origin": origen, "access-control-allow-credentials": "true", vary: "Origin" } : {};
     if (metodo === "OPTIONS") {
-      res.writeHead(204, { ...cors, "access-control-allow-methods": "GET, HEAD, POST, DELETE", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "content-type", "access-control-max-age": "600" }).end();
+      res.writeHead(204, { ...cors, "access-control-allow-methods": "GET, HEAD, POST, PUT, DELETE", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "content-type", "access-control-max-age": "600" }).end();
       return;
     }
     const url = new URL(req.url ?? "/", `http://localhost:${puerto}`);
@@ -143,7 +144,7 @@ export function crearManejador(deps: Dependencias, puerto: number): Manejador {
     }
     const pedido: Pedido = { metodo: metodo === "HEAD" ? "GET" : metodo, ruta: url.pathname.replace(/\/+$/, "") || "/", consulta: url.searchParams, base: `http://localhost:${puerto}` };
     const tipo = req.headers["content-type"] ?? "";
-    if (metodo === "POST" || metodo === "DELETE") {
+    if (metodo === "POST" || metodo === "PUT" || metodo === "DELETE") {
       const subida = tipo.startsWith("multipart/form-data");
       let cuerpo: Buffer;
       try {
@@ -171,7 +172,11 @@ export const dependenciasReales = (anotar?: (m: string) => void): Dependencias =
   disponibles: () => disponibles(),
   medios: { guardar: (bytes, datos) => guardarMedio({ bytes }, datos), leer: leerMedio, listar: listarMedios, quitar: quitarMedio, renombrar: renombrarMedio },
   biblioteca3d: { listar: catalogo3d, traer: (token) => traerPieza(token, anotar) },
-  trabajos: { encolar: encolarPlan, listar: listarTrabajos, leer: leerTrabajo, cancelar: cancelarTrabajo },
+  trabajos: { encolar: encolarPlan, encolarFondo, listar: listarTrabajos, leer: leerTrabajo, cancelar: cancelarTrabajo },
+  get organizar() {
+    // Se pide en cada uso: si cambia la carpeta de datos (pruebas), sigue a la nueva.
+    return almacenOrganizar();
+  },
   anotar,
 });
 

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import type { AppCraft, GrupoCraft } from "@/lib/craft-web";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 
@@ -11,8 +11,18 @@ interface EstadoInstalacion {
   detalle: string;
 }
 interface Lanzamiento { version: string; fecha: string; url: string; notas: string }
-type FilaApp = AppCraft & {
+export type FilaApp = AppCraft & {
   release: string; instalada: string | null; versiones: string[]; ultima: Lanzamiento | null; instalacion: EstadoInstalacion | null; escritorio?: boolean;
+  /** owner/repo en GitHub (null si no está en GitHub). */
+  repo?: string | null;
+  /** Quién la hace («ArtCraft», «Tangency Labs»…). */
+  editor?: string;
+  /** Color de la app en el catálogo del ArtCraft Launcher, [r, g, b]. */
+  color?: [number, number, number] | null;
+  /** Cuándo salió su última versión (ISO). */
+  actualizada?: string | null;
+  /** Cuándo se revisó el catálogo (ISO). */
+  comprobado?: string | null;
   /** Falta un paso en la computadora para que abra (el comando que hay que correr). */
   falta?: string | null;
   /** Se puede abrir el programa de escritorio con un asistente al lado (Linux). */
@@ -32,20 +42,345 @@ const masNueva = (a: string, b: string) => {
   return false;
 };
 
-const GRUPOS: GrupoCraft[] = ["Imagen y diseño", "Video y sonido", "Documentos", "3D y técnico"];
 const instalando = (e: EstadoInstalacion | null) => !!e && ["descargando", "verificando", "descomprimiendo"].includes(e.fase);
 /** 1,5 s mientras alguna app se instala; 30 s en reposo. */
 export const intervaloMedia = (filas: { instalacion: EstadoInstalacion | null }[] | null) =>
   filas?.some((a) => instalando(a.instalacion)) ? 1500 : 30_000;
 
-/** Media: las apps Craft con su interfaz original, instalables con un clic y abiertas dentro de Geeper. */
+type Tono = "libre" | "lista" | "nueva" | "curso" | "falta" | "descarga";
+/** Lo que dice la insignia de una tarjeta (función pura). */
+export function estadoDeApp(a: Pick<FilaApp, "soloEscritorio" | "escritorio" | "instalada" | "instalacion" | "falta" | "ultima">): { texto: string; tono: Tono } {
+  if (instalando(a.instalacion)) return { texto: "Instalando", tono: "curso" };
+  if (a.soloEscritorio && !a.escritorio) return { texto: "Sólo se descarga", tono: "descarga" };
+  if (a.instalada && a.falta) return { texto: "Falta un paso", tono: "falta" };
+  if (a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada)) return { texto: "Hay una versión nueva", tono: "nueva" };
+  if (a.instalada) return { texto: "Instalada", tono: "lista" };
+  return { texto: "Disponible para instalar", tono: "libre" };
+}
+
+export type Orden = "nombre" | "nombre-desc" | "recientes" | "instaladas" | "tarea";
+const ORDENES: { valor: Orden; texto: string }[] = [
+  { valor: "nombre", texto: "Nombre (A–Z)" },
+  { valor: "nombre-desc", texto: "Nombre (Z–A)" },
+  { valor: "recientes", texto: "Actualizadas hace poco" },
+  { valor: "instaladas", texto: "Instaladas primero" },
+  { valor: "tarea", texto: "Por tipo de tarea" },
+];
+const GRUPOS = ["Imagen y diseño", "Video y sonido", "Documentos", "3D y técnico"];
+
+/** Las apps que coinciden con lo buscado, en el orden elegido; las fijadas, siempre primero (función pura). */
+export function ordenarApps<T extends Pick<FilaApp, "app" | "nombre" | "accion" | "que" | "comoA" | "grupo" | "instalada" | "editor" | "actualizada">>(filas: T[], orden: Orden, buscar: string, fijadas: ReadonlySet<string>): T[] {
+  const sinAcentos = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const q = sinAcentos(buscar.trim());
+  const elegidas = q ? filas.filter((a) => sinAcentos([a.nombre, a.accion, a.que, a.comoA, a.editor ?? ""].join(" ")).includes(q)) : filas;
+  const porNombre = (a: T, b: T) => a.nombre.localeCompare(b.nombre, "es");
+  const criterio: Record<Orden, (a: T, b: T) => number> = {
+    nombre: porNombre,
+    "nombre-desc": (a, b) => -porNombre(a, b),
+    recientes: (a, b) => (b.actualizada ?? "").localeCompare(a.actualizada ?? "") || porNombre(a, b),
+    instaladas: (a, b) => Number(!!b.instalada) - Number(!!a.instalada) || porNombre(a, b),
+    tarea: (a, b) => GRUPOS.indexOf(a.grupo) - GRUPOS.indexOf(b.grupo) || porNombre(a, b),
+  };
+  return [...elegidas].sort((a, b) => Number(fijadas.has(b.app)) - Number(fijadas.has(a.app)) || criterio[orden](a, b));
+}
+
+/** «hace 5 min», «ahora mismo»… (función pura). */
+export function haceCuanto(iso: string | null | undefined, ahora = Date.now()): string {
+  if (!iso) return "sin revisar todavía";
+  const min = Math.round((ahora - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(min)) return "sin revisar todavía";
+  if (min < 1) return "ahora mismo";
+  if (min < 60) return `hace ${min} min`;
+  if (min < 48 * 60) return `hace ${Math.round(min / 60)} h`;
+  return `el ${fechaCorta(iso)}`;
+}
+
+const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+
+/** Lo que se recuerda en este navegador: la vista, el orden y las apps fijadas arriba. */
+const AVISO_RECORDADO = "geeper-media-recordado";
+function suscribirRecordado(avisar: () => void) {
+  window.addEventListener(AVISO_RECORDADO, avisar);
+  window.addEventListener("storage", avisar);
+  return () => {
+    window.removeEventListener(AVISO_RECORDADO, avisar);
+    window.removeEventListener("storage", avisar);
+  };
+}
+function useRecordar<T>(clave: string, inicial: T): [T, (v: T) => void] {
+  // El texto guardado (estable entre lecturas); se interpreta aparte.
+  const crudo = useSyncExternalStore(suscribirRecordado, () => {
+    try {
+      return localStorage.getItem(clave);
+    } catch {
+      return null;
+    }
+  }, () => null);
+  const valor = useMemo(() => {
+    if (crudo === null) return inicial;
+    try {
+      return JSON.parse(crudo) as T;
+    } catch {
+      return inicial;
+    }
+    // `inicial` es un valor fijo de quien llama.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crudo]);
+  const poner = (nuevo: T) => {
+    try {
+      localStorage.setItem(clave, JSON.stringify(nuevo));
+    } catch {
+      /* sin almacenamiento: vale para esta visita */
+    }
+    window.dispatchEvent(new Event(AVISO_RECORDADO));
+  };
+  return [valor, poner];
+}
+
+// ---- Íconos (trazos simples, del tamaño del texto) ----
+const Icono = ({ d, className = "size-4" }: { d: string; className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d={d} /></svg>
+);
+const I = {
+  refrescar: "M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6",
+  cuadricula: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
+  lista: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  fijar: "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
+  mas: "M5 12h.01M12 12h.01M19 12h.01",
+  buscar: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35",
+  afuera: "M7 17L17 7M7 7h10v10",
+};
+
+/** «PhotoCraft» con «Craft» más apagado, como en el ArtCraft Launcher. */
+function NombreApp({ nombre }: { nombre: string }) {
+  const m = /^(.+?)(Craft)$/.exec(nombre);
+  return m ? <>{m[1]}<span className="text-tenue">{m[2]}</span></> : <>{nombre}</>;
+}
+
+/** El cuadro de la app: su inicial sobre su color (los íconos de ArtCraft son marca suya y no se copian). */
+function Inicial({ a, chica = false }: { a: Pick<FilaApp, "nombre" | "color">; chica?: boolean }) {
+  const [r, g, b] = a.color ?? [125, 211, 252];
+  return (
+    <span aria-hidden="true" className={`${chica ? "size-9 text-base" : "size-14 text-2xl"} grid shrink-0 place-items-center rounded-md border font-semibold`}
+      style={{ background: `rgb(${r} ${g} ${b} / .16)`, borderColor: `rgb(${r} ${g} ${b} / .45)`, color: `rgb(${Math.min(255, r + 70)} ${Math.min(255, g + 70)} ${Math.min(255, b + 70)})` }}>
+      {a.nombre.charAt(0)}
+    </span>
+  );
+}
+
+const TONOS: Record<Tono, string> = {
+  libre: "border-sky-800/80 text-sky-300",
+  lista: "border-emerald-800/80 text-emerald-300",
+  nueva: "border-amber-700/80 text-amber-300",
+  curso: "border-sky-700 text-sky-200",
+  falta: "border-amber-700/80 text-amber-300",
+  descarga: "border-borde text-tenue",
+};
+const Insignia = ({ e }: { e: { texto: string; tono: Tono } }) => (
+  <span className={`inline-block border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[.12em] ${TONOS[e.tono]}`}>{e.texto}</span>
+);
+
+/** El botón grande de la tarjeta (blanco, como en el Launcher). */
+const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-[3px] bg-white px-4 text-xs font-semibold uppercase tracking-[.18em] text-black transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-zinc-200";
+const CHICO = "grid size-10 shrink-0 place-items-center rounded-[3px] border border-borde text-tenue transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-pressed:text-white";
+
+/** Un menú chico («…»): se cierra al tocar afuera o con Escape. */
+function Menu({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && setAbierto(false);
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [abierto]);
+  return (
+    <div ref={caja} className="relative">
+      <button type="button" className={CHICO} aria-label={etiqueta} aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto(!abierto)}><Icono d={I.mas} /></button>
+      {abierto && (
+        <div id={id} role="menu" onClick={() => setAbierto(false)}
+          className="absolute bottom-full right-0 z-20 mb-1 flex min-w-56 origin-bottom-right flex-col rounded-md border border-borde bg-panel p-1 text-sm shadow-xl shadow-black/40 [&>*]:rounded [&>*]:px-3 [&>*]:py-2 [&>*]:text-left [@media(hover:hover)_and_(pointer:fine)]:[&>*:hover]:bg-white/5">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface Acciones {
+  enviar: (a: FilaApp, cuerpo?: { version?: string; usar?: string }) => Promise<void>;
+  escritorio: (a: FilaApp, accion: "instalar" | "abrir") => Promise<void>;
+  recargar: () => Promise<void>;
+  fijada: boolean;
+  alternarFijada: () => void;
+  guarde: ReturnType<typeof useGuardeAntes>;
+  faltan: string[];
+}
+
+/** El menú «…» de una app: lo que no es el botón grande. */
+function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
+  const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
+  return (
+    <Menu etiqueta={`Más opciones de ${a.nombre}`}>
+      {a.asistente && <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>Abrir con asistente</button>}
+      {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>}
+      {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">Qué cambió en la {a.ultima.version}</a>}
+      {anteriores.map((v) => <button key={v} type="button" role="menuitem" onClick={() => void x.enviar(a, { usar: v })}>Volver a la {v} (si algo no anda)</button>)}
+      {a.soloEscritorio && <a role="menuitem" href={a.release} target="_blank" rel="noreferrer">Página de descarga</a>}
+      {a.repo && <a role="menuitem" href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer">Ver en GitHub</a>}
+    </Menu>
+  );
+}
+
+/** El botón grande y lo que va con él, según en qué está la app. */
+function AccionPrincipal({ a, x }: { a: FilaApp; x: Acciones }) {
+  if (instalando(a.instalacion)) {
+    return (
+      <div className="min-w-0 flex-1 space-y-1">
+        <Barra valor={a.instalacion!.progreso} etiqueta={`Avance: instalando ${a.nombre}`} />
+        <p className="truncate text-xs text-tenue" role="status">{a.instalacion!.detalle}</p>
+      </div>
+    );
+  }
+  if (a.soloEscritorio && !a.escritorio) return <a className={GRANDE} href={a.release} target="_blank" rel="noreferrer">Descargar</a>;
+  if (a.instalada && a.falta) return <button type="button" className={GRANDE} onClick={() => void x.recargar()}>Ya lo hice, revisar</button>;
+  if (a.soloEscritorio && a.instalada) {
+    const frenada = !!a.usaTarjeta && x.faltan.length > 0;
+    return <button type="button" className={GRANDE} disabled={frenada} aria-describedby={frenada ? x.guarde.idFalta : undefined} onClick={() => void x.escritorio(a, "abrir")}>Abrir</button>;
+  }
+  if (a.soloEscritorio) return <button type="button" className={GRANDE} onClick={() => void x.escritorio(a, "instalar")}>Instalar</button>;
+  if (a.instalada) return <Link href={`/media/${a.app}`} className={GRANDE}>Abrir</Link>;
+  return <button type="button" className={GRANDE} onClick={() => void x.enviar(a)}>Instalar</button>;
+}
+
+/** Lo que va debajo de la descripción: pasos que faltan, avisos de la tarjeta y la versión nueva. */
+function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
+  const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  return (
+    <>
+      {a.instalada && a.falta && (
+        <div className="space-y-1 text-xs">
+          <p className="text-amber-300">Ya está instalada, pero a esta computadora le falta una pieza para abrirla. Pídele a quien administra el equipo que corra esto una vez en una terminal:</p>
+          <code className="block select-all rounded bg-black/40 px-2 py-1">{a.falta}</code>
+        </div>
+      )}
+      {a.soloEscritorio && a.instalada && !a.falta && a.sugerencia && (
+        <div className="space-y-1 text-xs">
+          <p className="text-tenue">{a.sugerencia.texto}</p>
+          <code className="block select-all rounded bg-black/40 px-2 py-1">{a.sugerencia.comando}</code>
+        </div>
+      )}
+      {a.usaTarjeta && a.soloEscritorio && a.instalada && !a.falta && (
+        <>
+          <AvisoTarjeta g={x.guarde} />
+          <LineaFalta id={x.guarde.idFalta} faltan={x.faltan} />
+        </>
+      )}
+      {nueva && !instalando(a.instalacion) && (
+        <button type="button" className="flex w-full items-center justify-between gap-2 rounded-[3px] border border-amber-800/70 bg-amber-950/30 px-3 py-2 text-left text-xs transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-amber-950/50"
+          onClick={() => void x.enviar(a, { version: nueva.version })}>
+          <span>Actualizar a la <strong>{nueva.version}</strong>{nueva.fecha && <span className="text-tenue"> ({fechaCorta(nueva.fecha)})</span>}</span>
+          <Icono d={I.refrescar} className="size-3.5 shrink-0" />
+        </button>
+      )}
+      {a.instalacion?.fase === "error" && <p className="text-xs text-red-300" role="alert">{a.instalada ? "No se actualizó" : "No se instaló"}: {a.instalacion.detalle}</p>}
+    </>
+  );
+}
+
+const versionVisible = (a: FilaApp) => (a.instalada && /^\d+\.\d+\.\d+$/.test(a.instalada) ? a.instalada : (a.ultima?.version ?? a.version));
+
+function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
+  const estado = estadoDeApp(a);
+  return (
+    <li className="flex flex-col bg-fondo">
+      <div className="flex items-center justify-between border-b border-borde px-5 py-2.5 font-mono text-[11px] uppercase tracking-[.14em] text-tenue">
+        <span>v{versionVisible(a)}</span>
+        {a.repo && (
+          <a href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-white">
+            GitHub <Icono d={I.afuera} className="size-3" /><span className="sr-only">de {a.nombre}</span>
+          </a>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start gap-3">
+          <Inicial a={a} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="text-2xl font-semibold leading-tight tracking-tight"><NombreApp nombre={a.nombre} /></h3>
+              {a.editor && <span className="border border-sky-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[.12em] text-sky-300">por {a.editor}</span>}
+            </div>
+            <p className="mt-0.5 text-sm text-tenue">{a.accion} · como {a.comoA}</p>
+          </div>
+        </div>
+        <div><Insignia e={estado} /></div>
+        <p className="text-sm">{a.que}</p>
+        {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
+        <p className="text-xs text-tenue">
+          {a.actualizada ? <>Última actualización: {fechaCorta(a.actualizada)}</> : a.instalada ? <>Instalada: {a.instalada}</> : null}
+          {!a.instalada && <>{a.actualizada ? " · " : ""}Descarga: {a.peso ?? "entre 15 y 100 MB"}</>}
+        </p>
+        <Detalles a={a} x={x} />
+        <div className="mt-auto flex items-center gap-2 pt-2">
+          <AccionPrincipal a={a} x={x} />
+          <button type="button" className={CHICO} aria-pressed={x.fijada} aria-label={x.fijada ? `Dejar de fijar ${a.nombre}` : `Fijar ${a.nombre} arriba`} title={x.fijada ? "Fijada arriba" : "Fijar arriba"} onClick={x.alternarFijada}>
+            <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
+          </button>
+          <MenuApp a={a} x={x} />
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
+  return (
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 bg-fondo px-4 py-3 md:grid-cols-[minmax(14rem,1.2fr)_2fr_8rem_6rem_auto]">
+      <div className="flex min-w-0 items-center gap-3">
+        <Inicial a={a} chica />
+        <div className="min-w-0">
+          <p className="truncate font-semibold"><NombreApp nombre={a.nombre} /></p>
+          <p className="truncate text-xs text-tenue">{a.accion}</p>
+        </div>
+      </div>
+      <div className="col-span-2 min-w-0 space-y-1 text-sm md:col-span-1">
+        <p className="text-tenue">{a.que}</p>
+        <Insignia e={estadoDeApp(a)} />
+        <Detalles a={a} x={x} />
+      </div>
+      <p className="hidden font-mono text-[11px] uppercase tracking-[.12em] text-tenue md:block">{a.editor ?? "—"}</p>
+      <p className="hidden font-mono text-xs text-tenue md:block">v{versionVisible(a)}</p>
+      <div className="col-start-2 row-start-1 flex items-center gap-2 md:col-start-auto md:row-start-auto md:w-60">
+        <AccionPrincipal a={a} x={x} />
+        <MenuApp a={a} x={x} />
+      </div>
+    </li>
+  );
+}
+
+/** Media: las apps de la Craft App Suite, como en el ArtCraft Launcher: instalar, actualizar y abrir. */
 export function Media() {
   // Seguido sólo mientras algo se instala; en reposo, cada 30 s (por si llega una versión nueva).
-  const { datos, error, recargar } = useSondeo<FilaApp[]>("/api/media", intervaloMedia);
+  const { datos, error, recargar } = useSondeo<FilaApp[]>("/api/media", intervaloMedia, undefined, { recordar: true });
   const [msg, setMsg] = useState<string | null>(null);
-
+  const [pestana, setPestana] = useState<"apps" | "fuentes">("apps");
+  const [buscar, setBuscar] = useState("");
+  const [orden, setOrden] = useRecordar<Orden>("geeper:media:orden", "nombre");
+  const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
+  const [fijadasLista, setFijadas] = useRecordar<string[]>("geeper:media:fijadas", []);
+  const [revisando, setRevisando] = useState(false);
+  const fijadas = useMemo(() => new Set(fijadasLista), [fijadasLista]);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
+  const idBuscar = useId();
+  const idOrden = useId();
+
   async function escritorio(a: FilaApp, accion: "instalar" | "abrir") {
     setMsg(null);
     try {
@@ -66,116 +401,109 @@ export function Media() {
     await recargar();
   }
 
+  async function revisarAhora() {
+    setRevisando(true);
+    try {
+      await pedir("/api/media?revisar=1");
+    } catch {
+      /* el aviso de error lo da la lista */
+    }
+    await recargar();
+    setRevisando(false);
+  }
+
+  const visibles = datos ? ordenarApps(datos, orden, buscar, fijadas) : [];
+  const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
+  const acciones = (a: FilaApp): Acciones => ({
+    enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan,
+    fijada: fijadas.has(a.app),
+    alternarFijada: () => setFijadas(fijadas.has(a.app) ? fijadasLista.filter((x) => x !== a.app) : [...fijadasLista, a.app]),
+  });
+  const fuentes = datos ? [...new Map(datos.filter((a) => a.repo).map((a) => [a.editor ?? "", a])).values()] : [];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">Mis archivos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Programas para fotos, video, documentos y 3D. Elige qué quieres hacer: cada uno se instala una vez y se abre a pantalla completa.
-          Lo que guardes va a tu carpeta de Descargas. Son los programas de <a className="underline" href="https://github.com/storytold" target="_blank" rel="noreferrer">storytold</a>, con los menús en inglés.
+          Programas para fotos, video, documentos y 3D: cada uno se instala una vez y se abre a pantalla completa. Lo que guardes va a tu carpeta de Descargas.
+          Son los de la Craft App Suite (la misma lista del ArtCraft Launcher), con los menús en inglés.
         </p>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
+        <div role="tablist" aria-label="Qué ver" className="flex">
+          {([["apps", "Aplicaciones"], ["fuentes", "Fuentes"]] as const).map(([valor, texto]) => (
+            <button key={valor} type="button" role="tab" aria-selected={pestana === valor} onClick={() => setPestana(valor)}
+              className={`border px-3 py-2 font-mono text-[11px] uppercase tracking-[.14em] transition-colors first:rounded-l-[3px] last:rounded-r-[3px] ${pestana === valor ? "border-white bg-white text-black" : "border-borde text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+              {texto}
+            </button>
+          ))}
+        </div>
+        <button type="button" className={CHICO} aria-label="Revisar si hay versiones nuevas" title="Revisar si hay versiones nuevas" disabled={revisando} onClick={() => void revisarAhora()}>
+          <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
+        </button>
+        {pestana === "apps" && (
+          <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <label htmlFor={idOrden} className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">Ordenar</label>
+            <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[3px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
+              {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+            </select>
+            <div className="relative order-first w-full min-w-0 sm:order-none sm:w-56">
+              <label htmlFor={idBuscar} className="sr-only">Buscar aplicaciones</label>
+              <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
+              <input id={idBuscar} type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar aplicaciones"
+                className="h-10 w-full rounded-[3px] border border-borde bg-panel pl-8 pr-2 text-base sm:text-sm" />
+            </div>
+            <div className="flex" role="group" aria-label="Cómo verlas">
+              <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label="En cuadrícula" onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
+              <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label="En lista" onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}
       {!datos && !error && <Cargando>Cargando las apps…</Cargando>}
-      {/* Plegados: al llegar se ven cuatro tipos de tarea, no veinte programas. */}
-      {datos && GRUPOS.map((g, i) => (
-        <details key={g}>
-          <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-${i}`} className="inline">{g}</h2></summary>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {datos.filter((a) => a.grupo === g).map((a) => (
-              <li key={a.app} className="tarjeta flex flex-col gap-2 p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-medium">{a.accion}</h3>
-                  <span className="text-xs text-tenue">{a.nombre} · como {a.comoA}</span>
-                </div>
-                <p className="text-sm">{a.que}</p>
-                {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
-                <div className="mt-auto space-y-2 pt-2">
-                  {a.asistente && (
-                    <button type="button" className="boton boton-primario" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>
-                      Abrir {a.nombre} con asistente
-                    </button>
-                  )}
-                  {a.soloEscritorio && !a.escritorio ? (
-                    <p className="text-xs text-tenue">
-                      No tiene versión para el navegador.{" "}
-                      <a className="underline" href={a.release} target="_blank" rel="noreferrer">Descargarla desde su página</a>
-                    </p>
-                  ) : a.soloEscritorio && instalando(a.instalacion) ? (
-                    <>
-                      <Barra valor={a.instalacion!.progreso} etiqueta={`Avance: instalando ${a.nombre}`} />
-                      <p className="text-xs text-tenue" role="status">{a.instalacion!.detalle}</p>
-                    </>
-                  ) : a.soloEscritorio && a.instalada && a.falta ? (
-                    <div className="space-y-1 text-xs">
-                      <p className="text-amber-300">Ya está instalada, pero a esta computadora le falta una pieza para abrirla. Pídele a quien administra el equipo que corra esto una vez en una terminal:</p>
-                      <code className="block select-all rounded bg-black/40 px-2 py-1">{a.falta}</code>
-                      <button type="button" className="boton" onClick={() => void recargar()}>Ya lo hice, revisar otra vez</button>
-                    </div>
-                  ) : a.soloEscritorio && a.instalada ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {a.usaTarjeta && <div className="w-full"><AvisoTarjeta g={guarde} /></div>}
-                      <button type="button" className="boton boton-primario" disabled={!!a.usaTarjeta && faltan.length > 0} aria-describedby={a.usaTarjeta && faltan.length ? guarde.idFalta : undefined} onClick={() => void escritorio(a, "abrir")}>Abrir {a.nombre}</button>
-                      <span className="text-xs text-tenue">se abre en su propia ventana</span>
-                      {a.usaTarjeta && <div className="w-full"><LineaFalta id={guarde.idFalta} faltan={faltan} /></div>}
-                      <span className="ml-auto text-xs text-tenue">{a.instalada}</span>
-                      {a.sugerencia && (
-                        <div className="w-full space-y-1 text-xs">
-                          <p className="text-tenue">{a.sugerencia.texto}</p>
-                          <code className="block select-all rounded bg-black/40 px-2 py-1">{a.sugerencia.comando}</code>
-                        </div>
-                      )}
-                    </div>
-                  ) : a.soloEscritorio ? (
-                    <>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button type="button" className="boton" onClick={() => void escritorio(a, "instalar")}>Instalar ({a.version})</button>
-                        <span className="text-xs text-tenue">{a.peso ?? "unos 20 MB"}</span>
-                      </div>
-                      <p className="text-xs text-tenue">No tiene versión para el navegador: se instala su programa oficial y se abre en su propia ventana.</p>
-                    </>
-                  ) : instalando(a.instalacion) ? (
-                    <>
-                      <Barra valor={a.instalacion!.progreso} etiqueta={`Avance: instalando ${a.nombre}`} />
-                      <p className="text-xs text-tenue" role="status">{a.instalacion!.detalle}</p>
-                    </>
-                  ) : a.instalada ? (
-                    <>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/media/${a.app}`} className="boton boton-primario">Abrir {a.nombre}</Link>
-                        <a href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer" className="text-xs text-tenue underline">en otra pestaña</a>
-                        <span className="ml-auto text-xs text-tenue">{a.instalada}</span>
-                      </div>
-                      {a.ultima && masNueva(a.ultima.version, a.instalada) && (
-                        <div className="flex flex-wrap items-center gap-2 rounded border border-sky-800 bg-sky-950/40 px-2 py-1.5 text-xs">
-                          <span>Hay una versión nueva: <strong>{a.ultima.version}</strong> ({a.ultima.fecha})</span>
-                          <a href={a.ultima.url} target="_blank" rel="noreferrer" className="underline">qué cambió</a>
-                          <button type="button" className="boton ml-auto py-0.5 text-xs" onClick={() => void enviar(a, { version: a.ultima!.version })}>Actualizar</button>
-                        </div>
-                      )}
-                      {a.versiones.filter((v) => v !== a.instalada).length > 0 && (
-                        <p className="text-xs text-tenue">
-                          ¿Algo no anda?{" "}
-                          {a.versiones.filter((v) => v !== a.instalada).slice(0, 2).map((v) => (
-                            <button key={v} type="button" className="mr-2 underline" onClick={() => void enviar(a, { usar: v })}>Volver a la {v}</button>
-                          ))}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" className="boton" onClick={() => void enviar(a)}>Instalar ({a.version})</button>
-                      <span className="text-xs text-tenue">entre 15 y 100 MB</span>
-                    </div>
-                  )}
-                  {a.instalacion?.fase === "error" && <p className="text-xs text-red-300" role="alert">{a.instalada ? "No se actualizó" : "No se instaló"}: {a.instalacion.detalle}</p>}
-                </div>
-              </li>
-            ))}
+
+      {datos && pestana === "apps" && (
+        visibles.length === 0 ? (
+          <p className="py-10 text-center text-sm text-tenue">Ninguna app coincide con «{buscar}».</p>
+        ) : (
+          <ul className={vista === "cuadricula"
+            ? "grid grid-cols-1 border-l border-t border-borde sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&>li]:border-b [&>li]:border-r [&>li]:border-borde"
+            : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
+            {visibles.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
           </ul>
-        </details>
-      ))}
+        )
+      )}
+
+      {datos && pestana === "fuentes" && (
+        <div className="space-y-3 text-sm">
+          <p className="max-w-3xl text-tenue">
+            De dónde sale cada programa. Antes de instalar, Geeper comprueba la firma del catálogo del ArtCraft Launcher y la suma de cada archivo contra la que publica su autor en GitHub: si no coinciden, no se instala.
+          </p>
+          <ul className="grid border-l border-t border-borde sm:grid-cols-2 [&>li]:border-b [&>li]:border-r [&>li]:border-borde">
+            {fuentes.map((a) => {
+              const suyas = datos.filter((x) => x.editor === a.editor);
+              return (
+                <li key={a.editor} className="space-y-1 bg-fondo p-4">
+                  <p className="font-semibold">{a.editor}</p>
+                  <p className="text-xs text-tenue">{suyas.length === 1 ? "1 programa" : `${suyas.length} programas`}: {suyas.map((x) => x.nombre).join(", ")}</p>
+                  <a className="inline-flex items-center gap-1 text-xs underline" href={`https://github.com/${a.repo!.split("/")[0]}`} target="_blank" rel="noreferrer">github.com/{a.repo!.split("/")[0]} <Icono d={I.afuera} className="size-3" /></a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {datos && (
+        <p className="border-t border-borde pt-3 font-mono text-[11px] uppercase tracking-[.14em] text-tenue">
+          Comprobado {haceCuanto(comprobado)} · con el catálogo de ArtCraft y GitHub
+        </p>
+      )}
     </div>
   );
 }

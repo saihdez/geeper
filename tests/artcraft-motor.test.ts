@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { faltaDecodificador } from "@/lib/artcraft";
 import { crearApi, type Dependencias, estadoParaArtcraft, type Pedido, type TrabajoMotor } from "@/lib/artcraft-motor/api";
 import { type Disponibles, ID_MUSICA, ID_VIDEO, ID_VOZ, instruccionDeAngulo, listaAudio, listaImagen, listaVideo, PedidoInvalido, type Plan, planDeAudio, planDeImagen, planDeVideo, tamanoParecido } from "@/lib/artcraft-motor/catalogo";
-import { generarParaArtcraft } from "@/lib/artcraft-motor/generar";
+import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/lib/artcraft-motor/generar";
+import { almacenEnMemoria, almacenOrganizar } from "@/lib/artcraft-motor/organizar";
 import { categoriaPh, gltfAGlb, type Pieza, piezasGeeper, tokenDePieza } from "@/lib/artcraft-motor/biblioteca3d";
 import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombrarMedio, TIPOS_DE_MEDIO, tipoDeBytes } from "@/lib/artcraft-motor/medios";
 import { apuntarAGeeper, conPermisoLocal, conSesionLocal, dejarSesion, permitirArchivosLocales, TEXTO_NUEVO, TEXTO_ORIGINAL } from "@/lib/artcraft-motor/perfil";
@@ -154,10 +155,18 @@ function falsas() {
         trabajos.set(t.id, t);
         return t.id;
       },
+      encolarFondo: async (imagen, idem) => {
+        const previo = [...trabajos.values()].find((t) => (t as TrabajoMotor & { idem?: string }).idem === idem);
+        if (previo) return previo.id;
+        const t = { id: `t${trabajos.size + 1}`, tipo: "fondo" as const, estado: "pendiente", etapa: "", progreso: 0, error: null, plan: null, medios: [], intentos: 0, creado: new Date(), iniciado: null, terminado: null, idem, imagen };
+        trabajos.set(t.id, t);
+        return t.id;
+      },
       listar: async () => [...trabajos.values()],
       leer: async (id) => trabajos.get(id) ?? null,
       cancelar: async (id) => void trabajos.delete(id),
     },
+    organizar: almacenEnMemoria(),
     anotar: (m) => notas.push(m),
   };
   return { deps, medios, trabajos, notas };
@@ -208,7 +217,8 @@ describe("ArtCraft con Geeper de motor: la API", () => {
     const api = crearApi(falsas().deps);
     expect((await api(pedido("POST", "/v1/omni_gen/generate/image", { json: { model: "x", prompt: "y", image_media_tokens: [T1] } }))).estado).toBe(400);
     expect((await api(pedido("POST", "/v1/omni_gen/generate/audio", { json: {} }))).estado).toBe(400);
-    expect((await api(pedido("POST", "/v1/generate/image/remove_background", { json: {} }))).cuerpo).toMatchObject({ success: false, error_message: expect.stringContaining("fondo") });
+    expect((await api(pedido("POST", "/v1/generate/image/remove_background", { json: {} }))).cuerpo).toMatchObject({ success: false, error_message: expect.stringContaining("imagen") });
+    expect((await api(pedido("POST", "/v1/generate/image/inpaint", { json: {} }))).estado).toBe(400);
     expect((await api(pedido("GET", "/v1/algo/que/no/existe"))).estado).toBe(404);
   });
 
@@ -228,12 +238,13 @@ describe("ArtCraft con Geeper de motor: la API", () => {
     expect((await api(pedido("DELETE", `/v1/media_files/file/${subida.media_file_token}`))).estado).toBe(200);
   });
 
-  it("carpetas, etiquetas y personajes responden vacío, y avisan al querer guardar", async () => {
+  it("sin carpetas ni etiquetas todavía, las listas van vacías; personajes también", async () => {
     const api = crearApi(falsas().deps);
     expect((await api(pedido("GET", "/v1/folders/list_all"))).cuerpo).toMatchObject({ success: true, folders: [] });
     expect((await api(pedido("GET", "/v1/tags/list"))).cuerpo).toMatchObject({ tags: [] });
     expect((await api(pedido("GET", "/v1/characters/session"))).cuerpo).toMatchObject({ characters: [] });
     expect((await api(pedido("POST", "/v1/folders/create", { json: {} }))).estado).toBe(400);
+    expect((await api(pedido("GET", "/v1/folders/folder/folder_000000000000000000000000"))).estado).toBe(404);
     expect((await api(pedido("POST", "/v1/analytics/active_user_v2", { json: {} }))).cuerpo).toMatchObject({ wait_for_retry_millis: expect.any(Number) });
   });
 
@@ -251,7 +262,8 @@ describe("ArtCraft con Geeper de motor: la puerta", () => {
     expect(decidir({ metodo: "POST", host: "localhost:12345", origen: "tauri://localhost" }, 12345).pasa).toBe(true);
     expect(decidir({ metodo: "GET", host: "malo.example:12345" }, 12345).pasa).toBe(false);
     expect(decidir({ metodo: "POST", host: "localhost:12345", origen: "https://malo.example" }, 12345).pasa).toBe(false);
-    expect(decidir({ metodo: "PUT", host: "localhost:12345" }, 12345).pasa).toBe(false);
+    expect(decidir({ metodo: "PATCH", host: "localhost:12345" }, 12345).pasa).toBe(false);
+    expect(decidir({ metodo: "PUT", host: "localhost:12345", origen: "tauri://localhost" }, 12345).pasa).toBe(true);
   });
 
   it("entiende los tramos de un video", () => {
@@ -508,5 +520,148 @@ describe("ArtCraft con Geeper de motor: la biblioteca 3D", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("ArtCraft con Geeper de motor: carpetas y etiquetas", () => {
+  async function conDos() {
+    const f = falsas();
+    const api = crearApi(f.deps);
+    const a = await f.deps.medios.guardar(PNG, { origen: "subido", nombre: "playa.png" });
+    const b = await f.deps.medios.guardar(PNG, { origen: "generado", prompt: "un faro" });
+    return { ...f, api, a, b };
+  }
+  type Carpeta = { token: string; name: string; maybe_parent_folder_token: string | null; last_media_thumbnails: { token: string; cdn_url: string }[]; has_star: boolean; maybe_color_code: string | null };
+
+  it("crea carpetas y subcarpetas, las renombra, marca y pinta, y las borra sin perder archivos", async () => {
+    const { api, a, b, deps } = await conDos();
+    const viaje = ((await api(pedido("POST", "/v1/folders/create", { json: { name: "  Viaje\n2026 ", maybe_color_code: "blue" } }))).cuerpo as { folder: Carpeta }).folder;
+    expect(viaje).toMatchObject({ name: "Viaje 2026", maybe_color_code: "blue", has_star: false, maybe_parent_folder_token: null });
+    expect(viaje.token).toMatch(/^folder_[a-f0-9]{24}$/);
+    const fotos = ((await api(pedido("POST", "/v1/folders/create", { json: { name: "Fotos", maybe_parent_folder_token: viaje.token } }))).cuerpo as { folder: Carpeta }).folder;
+    expect(fotos.maybe_parent_folder_token).toBe(viaje.token);
+    // Meter a la madre dentro de su hija armaría un ciclo: se ignora.
+    expect((await api(pedido("POST", `/v1/folders/subfolders/${fotos.token}/bulk_add`, { json: { subfolder_tokens: [viaje.token] } }))).cuerpo).toMatchObject({ accepted_subfolder_tokens: [] });
+    expect(((await api(pedido("GET", `/v1/folders/subfolders/${viaje.token}`))).cuerpo as { subfolders: Carpeta[] }).subfolders.map((c) => c.name)).toEqual(["Fotos"]);
+
+    for (const [ruta, json] of [["rename", { new_name: "Vacaciones" }], ["star", { has_star: true }], ["color_code", { maybe_color_code: "<script>" }]] as const)
+      expect((await api(pedido("PUT", `/v1/folders/folder/${viaje.token}/${ruta}`, { json }))).estado).toBe(200);
+    expect(((await api(pedido("GET", `/v1/folders/folder/${viaje.token}`))).cuerpo as { folder: Carpeta }).folder).toMatchObject({ name: "Vacaciones", has_star: true, maybe_color_code: null });
+
+    expect((await api(pedido("POST", `/v1/folders/media_files/${viaje.token}/bulk_add`, { json: { media_file_tokens: [a.token, b.token, "m_" + "f".repeat(32), "basura"] } }))).cuerpo).toMatchObject({ accepted_media_file_tokens: [a.token, b.token] });
+    const dentro = ((await api(pedido("GET", `/v1/folders/media_files/${viaje.token}`))).cuerpo as { media_files: { token: string; added_to_folder_at: string; media_links: { cdn_url: string } }[] }).media_files;
+    expect(dentro.map((m) => m.token).sort()).toEqual([a.token, b.token].sort());
+    expect(dentro[0]!.media_links.cdn_url).toMatch(/^http:\/\/localhost:12345\/medios\/m_/);
+    expect(((await api(pedido("GET", "/v1/folders/list_all"))).cuerpo as { folders: Carpeta[] }).folders[0]!.last_media_thumbnails).toHaveLength(2);
+    expect(((await api(pedido("GET", "/v1/folders/media_files_without_folder"))).cuerpo as { media_files: unknown[] }).media_files).toHaveLength(0);
+
+    const r = (await api(pedido("POST", `/v1/folders/media_files/${fotos.token}/bulk_move`, { json: { media_file_tokens: [a.token], source_folder: viaje.token } }))).cuerpo;
+    expect(r).toMatchObject({ added_to_destination_count: 1, removed_from_source_count: 1 });
+    expect((await api(pedido("PUT", `/v1/folders/folder/${fotos.token}/cover_image`, { json: { maybe_media_file_token: a.token } }))).cuerpo).toMatchObject({ maybe_resolved_cover_media_file_token: a.token });
+
+    // Un archivo quitado de la biblioteca deja de verse dentro de la carpeta.
+    await deps.medios.quitar(b.token);
+    expect(((await api(pedido("GET", `/v1/folders/media_files/${viaje.token}`))).cuerpo as { media_files: unknown[] }).media_files).toHaveLength(0);
+
+    expect((await api(pedido("DELETE", `/v1/folders/folder/${viaje.token}`))).estado).toBe(200);
+    const quedan = ((await api(pedido("GET", "/v1/folders/list_all"))).cuerpo as { folders: Carpeta[] }).folders;
+    expect(quedan).toHaveLength(1);
+    expect(quedan[0]).toMatchObject({ name: "Fotos", maybe_parent_folder_token: null });
+    expect(await deps.medios.leer(a.token)).not.toBeNull();
+  });
+
+  it("etiqueta archivos sin repetir, cuenta usos y busca por etiqueta", async () => {
+    const { api, a, b } = await conDos();
+    type Etiqueta = { tag_token: string; tag_value: string; tag_value_lowercase: string; use_count: number };
+    const puestas = ((await api(pedido("POST", `/v1/tags/media_file/add/${a.token}`, { json: { maybe_tags_list: ["Playa", "#verano", "playa", "  ", 7] } }))).cuerpo as { tags: Etiqueta[] }).tags;
+    expect(puestas.map((t) => t.tag_value)).toEqual(["Playa", "verano"]);
+    expect((await api(pedido("POST", "/v1/tags/bulk_add", { json: { media_file_tokens: [a.token, b.token], maybe_tags_list: ["PLAYA"] } }))).cuerpo).toMatchObject({ accepted_media_file_tokens: [a.token, b.token] });
+    const lista = ((await api(pedido("GET", "/v1/tags/list"))).cuerpo as { tags: Etiqueta[] }).tags;
+    expect(lista[0]).toMatchObject({ tag_value: "Playa", tag_value_lowercase: "playa", use_count: 2 });
+    const playa = lista[0]!.tag_token;
+    expect(((await api(pedido("GET", `/v1/tags/media_files/with_tag/${playa}`))).cuerpo as { media_files: unknown[] }).media_files).toHaveLength(2);
+    expect(((await api(pedido("POST", "/v1/tags/media_files/bulk_list_tags", { json: { media_file_tokens: [b.token] } }))).cuerpo as { media_files: { tags: Etiqueta[] }[] }).media_files[0]!.tags.map((t) => t.tag_value)).toEqual(["Playa"]);
+
+    expect((await api(pedido("PUT", `/v1/tags/rename/${playa}`, { json: { new_tag_value: "verano" } }))).estado).toBe(400);
+    expect((await api(pedido("PUT", `/v1/tags/rename/${playa}`, { json: { new_tag_value: "Mar" } }))).cuerpo).toMatchObject({ tag: { tag_value: "Mar" } });
+    expect((await api(pedido("POST", `/v1/tags/media_file/set/${a.token}`, { json: { maybe_tags_list: ["Mar"] } }))).cuerpo).toMatchObject({ removed_count: 1 });
+    // «verano» ya no está en ningún archivo: desaparece de la lista.
+    expect(((await api(pedido("GET", "/v1/tags/list"))).cuerpo as { tags: Etiqueta[] }).tags.map((t) => t.tag_value)).toEqual(["Mar"]);
+    expect((await api(pedido("DELETE", `/v1/tags/${playa}`, { json: {} }))).cuerpo).toMatchObject({ removed_link_count: 2 });
+    expect(((await api(pedido("GET", "/v1/tags/media_files/list_untagged"))).cuerpo as { media_files: unknown[] }).media_files).toHaveLength(2);
+  });
+
+  it("quitar el fondo entra a la cola como un trabajo aparte, con su categoría", async () => {
+    const { api, a, trabajos, deps } = await conDos();
+    const json = { media_file_token: a.token, uuid_idempotency_token: "u1" };
+    const r1 = (await api(pedido("POST", "/v1/generate/image/remove_background", { json }))).cuerpo as { inference_job_token: string };
+    const r2 = (await api(pedido("POST", "/v1/generate/image/remove_background", { json }))).cuerpo as { inference_job_token: string };
+    expect(r1.inference_job_token).toBe(r2.inference_job_token);
+    expect(trabajos.get(r1.inference_job_token)).toMatchObject({ tipo: "fondo", imagen: a.token });
+    const sinFondo = await deps.medios.guardar(PNG, { origen: "generado", motor: "BiRefNet" });
+    trabajos.set(r1.inference_job_token, { ...trabajos.get(r1.inference_job_token)!, estado: "hecho", medios: [sinFondo.token] });
+    const job = ((await api(pedido("GET", `/v1/jobs/job/${r1.inference_job_token}`))).cuerpo as { state: { request: { inference_category: string; maybe_model_title: string }; status: { status: string }; maybe_result: { entity_token: string } } }).state;
+    expect(job).toMatchObject({ request: { inference_category: "background_removal", maybe_model_title: "BiRefNet" }, status: { status: "complete_success" }, maybe_result: { entity_token: sinFondo.token } });
+    const audio = await deps.medios.guardar(Buffer.concat([Buffer.from("RIFF\0\0\0\0WAVE", "latin1"), Buffer.alloc(8)]), { origen: "subido" });
+    expect((await api(pedido("POST", "/v1/generate/image/remove_background", { json: { media_file_token: audio.token } }))).estado).toBe(400);
+  });
+});
+
+describe("ArtCraft con Geeper de motor: carpetas guardadas y fondo en el worker", () => {
+  let dir = "";
+  const antes = process.env.GEEPER_DATA;
+  beforeAll(async () => {
+    dir = await mkdtemp(path.join(os.tmpdir(), "geeper-artcraft-organizar-"));
+    process.env.GEEPER_DATA = dir;
+  });
+  afterAll(async () => {
+    if (antes === undefined) delete process.env.GEEPER_DATA;
+    else process.env.GEEPER_DATA = antes;
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("guarda carpetas en disco, en orden aunque lleguen juntas, y no guarda un cambio que falla", async () => {
+    const almacen = almacenOrganizar();
+    const nombres = await Promise.all(["A", "B", "C"].map((n) => almacen.cambiar((o) => {
+      const t = `folder_${n.charCodeAt(0).toString(16).padStart(24, "0")}`;
+      o.carpetas[t] = { token: t, nombre: n, estrella: false, creado: "", actualizado: "", medios: {} };
+      return n;
+    })));
+    expect(nombres).toEqual(["A", "B", "C"]);
+    await expect(almacen.cambiar((o) => {
+      o.carpetas = {};
+      throw new Error("no");
+    })).rejects.toThrow("no");
+    const enDisco = JSON.parse(await readFile(path.join(dir, "_artcraft", "organizar.json"), "utf8")) as { carpetas: Record<string, { nombre: string }> };
+    expect(Object.values(enDisco.carpetas).map((c) => c.nombre).sort()).toEqual(["A", "B", "C"]);
+  });
+
+  it("un archivo roto no tumba la biblioteca: empieza de cero y lo deja al lado", async () => {
+    const otro = await mkdtemp(path.join(os.tmpdir(), "geeper-artcraft-roto-"));
+    process.env.GEEPER_DATA = otro;
+    try {
+      await writeFile(path.join(otro, "_artcraft-nada"), "");
+      const { mkdir, readdir } = await import("node:fs/promises");
+      await mkdir(path.join(otro, "_artcraft"), { recursive: true });
+      await writeFile(path.join(otro, "_artcraft", "organizar.json"), "{roto");
+      expect((await almacenOrganizar().leer()).carpetas).toEqual({});
+      expect((await readdir(path.join(otro, "_artcraft"))).some((f) => f.startsWith("organizar.json.roto-"))).toBe(true);
+    } finally {
+      process.env.GEEPER_DATA = dir;
+      await rm(otro, { recursive: true, force: true });
+    }
+  });
+
+  it("el worker guarda la imagen sin fondo como archivo nuevo y deja la original", async () => {
+    const original = await guardarMedio({ bytes: PNG }, { origen: "subido", nombre: "perro.jpg" });
+    const ctx = { log: () => {} } as unknown as Parameters<typeof quitarFondoParaArtcraft>[0];
+    const r = await quitarFondoParaArtcraft(ctx, "t9", { fondo: { imagen: original.token } }, async (_foto, salida) => {
+      await writeFile(salida, PNG);
+      return { ancho: 1, alto: 1, cubre: 0.4 };
+    });
+    expect(await leerMedio(r.medios[0]!)).toMatchObject({ clase: "image", tipo: "png", nombre: "perro (sin fondo)", motor: "BiRefNet", trabajo: "t9" });
+    expect(await leerMedio(original.token)).toMatchObject({ nombre: "perro.jpg" });
+    await expect(quitarFondoParaArtcraft(ctx, "t10", { fondo: { imagen: original.token } }, async (_f, salida) => (await writeFile(salida, PNG), { ancho: 1, alto: 1, cubre: 0 }))).rejects.toThrow(/nada delante/);
+    await expect(quitarFondoParaArtcraft(ctx, "t11", { fondo: { imagen: "m_" + "0".repeat(32) } })).rejects.toThrow(/Ya no está/);
   });
 });

@@ -8,12 +8,16 @@
  * todo eso entra por `Dependencias`, y por eso se prueba sin base de datos ni tarjeta.
  */
 import { COSTO_GRATIS, type Disponibles, listaAudio, listaImagen, listaVideo, motorDelPlan, PedidoAudio, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeAudio, planDeImagen, planDeVideo } from "./catalogo";
+import { crearOrganizar } from "./api-organizar";
 import type { Pieza } from "./biblioteca3d";
 import { type DatosDeMedio, ES_TOKEN, type Medio } from "./medios";
+import type { AlmacenOrganizar } from "./organizar";
 
 /** Un trabajo de la cola de Geeper, con lo que ArtCraft necesita saber de él. */
 export interface TrabajoMotor {
   id: string;
+  /** «fondo»: quitar el fondo de una imagen (sin plan). Si falta, es un pedido de generar. */
+  tipo?: "fondo";
   estado: string;
   etapa: string;
   /** De 0 a 1. */
@@ -47,10 +51,14 @@ export interface Dependencias {
   trabajos: {
     /** Devuelve el id del trabajo; con la misma `idempotencia`, el del que ya se había creado. */
     encolar: (plan: Plan, idempotencia: string) => Promise<string>;
+    /** Quitar el fondo de una imagen ya guardada; misma regla de `idempotencia`. */
+    encolarFondo: (imagen: string, idempotencia: string) => Promise<string>;
     listar: () => Promise<TrabajoMotor[]>;
     leer: (id: string) => Promise<TrabajoMotor | null>;
     cancelar: (id: string) => Promise<void>;
   };
+  /** Carpetas y etiquetas de la biblioteca. */
+  organizar: AlmacenOrganizar;
   anotar?: (mensaje: string) => void;
 }
 
@@ -244,11 +252,11 @@ export function comoJob(t: TrabajoMotor, principal: Medio | null, base: string) 
   return {
     job_token: t.id,
     request: {
-      inference_category: CATEGORIA[t.plan?.clase ?? "image"],
+      inference_category: t.tipo === "fondo" ? "background_removal" : CATEGORIA[t.plan?.clase ?? "image"],
       maybe_prompt_token: t.plan ? tokenDePromptDeTrabajo(t.id) : null,
       maybe_model_type: t.plan?.modelo ?? null,
       maybe_model_token: null,
-      maybe_model_title: t.plan ? motorDelPlan(t.plan) : null,
+      maybe_model_title: t.plan ? motorDelPlan(t.plan) : t.tipo === "fondo" ? "BiRefNet" : null,
       maybe_raw_inference_text: t.plan?.prompt ?? null,
       maybe_style_name: null,
       maybe_live_portrait_details: null,
@@ -304,6 +312,7 @@ const numero = (v: string | null, porDefecto: number) => (v && /^\d+$/.test(v) ?
 export function crearApi(d: Dependencias) {
   const anotar = d.anotar ?? (() => {});
   const vistos = new Set<string>();
+  const organizar = crearOrganizar(d, comoArchivo);
 
   /** Lo que se ve en la biblioteca: sin archivos de paso y sin lo que la persona quitó. */
   async function biblioteca(consulta: URLSearchParams, forzarClases?: string[]) {
@@ -417,6 +426,19 @@ export function crearApi(d: Dependencias) {
     return null;
   }
 
+  /** Quitar el fondo de una imagen ya subida o generada: entra a la cola y va con el procesador. */
+  async function quitarFondo(p: Pedido): Promise<Respuesta> {
+    const cuerpo = (p.json ?? {}) as { media_file_token?: unknown; uuid_idempotency_token?: unknown };
+    const token = typeof cuerpo.media_file_token === "string" ? cuerpo.media_file_token : "";
+    const m = ES_TOKEN.test(token) ? await d.medios.leer(token) : null;
+    if (!m) return error(400, "No encuentro la imagen. Vuelve a subirla.");
+    if (m.clase !== "image") return error(400, "Sólo se le puede quitar el fondo a una imagen.");
+    const idempotencia = typeof cuerpo.uuid_idempotency_token === "string" && cuerpo.uuid_idempotency_token ? cuerpo.uuid_idempotency_token : crypto.randomUUID();
+    const id = await d.trabajos.encolarFondo(token, idempotencia);
+    anotar(`ArtCraft pidió quitar el fondo de ${token} → trabajo ${id}`);
+    return ok({ inference_job_token: id });
+  }
+
   async function job(id: string, base: string) {
     const t = await d.trabajos.leer(id);
     if (!t) return null;
@@ -440,7 +462,7 @@ export function crearApi(d: Dependencias) {
     if (metodo === "POST" && /^\/v1\/omni_gen\/cost\/[a-z_]+$/.test(ruta)) return { estado: 200, cuerpo: COSTO_GRATIS };
     if (metodo === "POST" && (partes = /^\/v1\/omni_gen\/generate\/([a-z_]+)$/.exec(ruta))) return generar(partes[1]!, p);
     // Las rutas viejas, una por modelo de su nube (quitar el fondo, pintar una zona, objetos y mundos 3D…).
-    if (es("POST", "/v1/generate/image/remove_background")) return error(400, "Quitar el fondo todavía no se puede hacer en esta PC.");
+    if (es("POST", "/v1/generate/image/remove_background")) return quitarFondo(p);
     if (metodo === "POST" && ruta.startsWith("/v1/generate/")) return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen, video, música y voz.");
     // La voz por la ruta vieja (texto a voz con una voz de su nube): aquí la lee Kokoro.
     if (es("POST", "/v1/tts/inference")) {
@@ -527,14 +549,9 @@ export function crearApi(d: Dependencias) {
     if (es("GET", "/v1/characters/session")) return ok({ characters: [], next_cursor: null });
     if (ruta.startsWith("/v1/character/")) return error(400, "Los personajes guardados son de la nube de ArtCraft. Aquí, usa una imagen de inicio.");
 
-    // Etiquetas de la biblioteca: aquí todavía no se guardan. Se responde vacío para que el visor no falle.
-    if (metodo === "GET" && (ruta === "/v1/tags/list" || /^\/v1\/tags\/media_file\/list\/m_[a-f0-9]{32}$/.test(ruta))) return ok({ tags: [], maybe_next_cursor: null });
-    if (ruta.startsWith("/v1/tags/")) return error(400, "Las etiquetas todavía no se guardan en esta PC.");
-
-    // Carpetas de la biblioteca: lo mismo. Sin carpetas, todo se ve junto en la biblioteca.
-    if (es("GET", "/v1/folders/list_all")) return ok({ folders: [], maybe_cursor: null });
-    if (metodo === "GET" && (ruta === "/v1/folders/media_files_without_folder" || /^\/v1\/folders\/(media_files|subfolders)\/[A-Za-z0-9_-]{1,80}$/.test(ruta))) return ok({ media_files: [], folders: [], maybe_cursor: null });
-    if (ruta.startsWith("/v1/folders/")) return error(400, "Las carpetas todavía no se guardan en esta PC.");
+    // Carpetas y etiquetas de la biblioteca, guardadas en esta PC (api-organizar.ts).
+    const organizado = await organizar(p);
+    if (organizado) return organizado;
 
     // Avisos de uso (que no insista: una vez por hora) y cerrar sesión: no hay nada que hacer.
     if (es("POST", "/v1/analytics/active_user_v2")) return ok({ wait_for_retry_millis: 3_600_000 });

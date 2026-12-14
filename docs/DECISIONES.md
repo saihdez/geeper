@@ -1101,3 +1101,17 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 - **Excluidos por licencia** (fichas de Hugging Face, 2026-12-14): Qwen Image 2.1 (qwen-research), FLUX 3 Klein,
   FLUX.2 Klein 9B y Dev (no comerciales), Krea 2 (sin licencia clara), IndexTTS 2.5 («other»), OmniVoice (sin
   licencia clara). Qwen3-TTS CustomVoice no tiene voces en español: sólo se usa la versión Base, que clona.
+
+## 61. Instalar la última versión del catálogo firmado y quitar fondos en CPU (2026-12-14)
+
+- **«Instalar» en Media baja la última versión estable del catálogo del ArtCraft Launcher** cuando es más nueva
+  que la fijada en `craft-web.ts` y tiene compilación web (`versionParaInstalar`). Se confía en el catálogo sólo
+  si su firma Ed25519 cuadra con la clave fijada en `catalogo-launcher.ts`; cada archivo se sigue comprobando con
+  el `SHA256SUMS.txt` de su release. Si cambian la clave, el catálogo deja de usarse y vuelven las versiones
+  fijadas: hay que poner la nueva clave a mano tras revisarla.
+- **Quitar el fondo corre en el procesador, no en la tarjeta**: BiRefNet lite (ONNX, MIT) con onnxruntime de
+  CPU tarda 11-15 s por imagen y no compite con la cola de GPU (PC inestable con la tarjeta). Pico de ~7 GB de
+  RAM: por eso va en la fila del motor `voz` (uno a la vez) y con `enable_cpu_mem_arena = False`.
+- **Carpetas y etiquetas de ArtCraft en un JSON** (`<datos>/_artcraft/organizar.json`), no en Prisma: son de
+  ArtCraft, nadie más las lee y así no se toca el esquema.
+

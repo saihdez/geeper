@@ -7,13 +7,15 @@
 import { randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { z } from "zod";
 import type { Contexto } from "../pasos";
 import { correr } from "../proceso";
 import { FFMPEG } from "../rutas";
+import { quitarFondo } from "../quitar-fondo";
 import { sintetizar } from "../voz";
 import { generarAudio, generarImagenes, generarPlano, instalacionWan2gp, type Avance } from "../wan2gp";
 import { ajustesDelPlan, motorDelPlan, Plan, VOZ_KOKORO } from "./catalogo";
-import { dirMotor, guardarMedio, leerMedio, nuevoToken, rutaArchivo } from "./medios";
+import { dirMotor, ES_TOKEN, guardarMedio, leerMedio, nuevoToken, rutaArchivo } from "./medios";
 
 export interface ContextoArtcraft extends Contexto {
   signal?: AbortSignal;
@@ -78,4 +80,30 @@ export async function generarParaArtcraft(ctx: ContextoArtcraft, trabajo: string
   }
   ctx.log(`ArtCraft: ${medios.length === 1 ? "listo el archivo" : `listos ${medios.length} archivos`} (${medios.join(", ")})`);
   return { medios, lote };
+}
+
+/** Lo que pide un trabajo «artcraft.fondo»: la imagen a la que hay que quitarle el fondo. */
+export const PedidoFondo = z.object({ imagen: z.string().regex(ES_TOKEN) });
+
+/**
+ * Quita el fondo de una imagen de ArtCraft (BiRefNet en CPU) y la guarda como archivo nuevo, PNG con
+ * transparencia. La original se queda como estaba.
+ */
+export async function quitarFondoParaArtcraft(ctx: ContextoArtcraft, trabajo: string, payload: unknown, quitar: typeof quitarFondo = quitarFondo): Promise<{ medios: string[] }> {
+  const { imagen } = PedidoFondo.parse((payload as { fondo?: unknown } | null)?.fondo);
+  const original = await leerMedio(imagen);
+  if (!original || original.clase !== "image") throw new Error("Ya no está la imagen. Vuelve a pedirlo desde ArtCraft.");
+  const dirCorrida = path.join(dirMotor(), "corridas", `${new Date().toISOString().replace(/[:.]/g, "-")}-${trabajo}`);
+  await fs.mkdir(dirCorrida, { recursive: true });
+  const salida = path.join(dirCorrida, "sin-fondo.png");
+  try {
+    const info = await quitar(rutaArchivo(original), salida, { log: ctx.log, signal: ctx.signal });
+    if (info.cubre < 0.002) throw new Error("No encontré nada delante del fondo en esa imagen.");
+    const nombre = original.nombre ? `${original.nombre.replace(/\.[a-z0-9]{2,4}$/i, "")} (sin fondo)` : "Sin fondo";
+    const m = await guardarMedio({ ruta: salida }, { origen: "generado", nombre: nombre.slice(0, 200), prompt: original.prompt, motor: "BiRefNet", trabajo });
+    ctx.log(`ArtCraft: fondo quitado (${m.token}, queda el ${Math.round(info.cubre * 100)} % de la imagen)`);
+    return { medios: [m.token] };
+  } finally {
+    await fs.rm(dirCorrida, { recursive: true, force: true });
+  }
 }

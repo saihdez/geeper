@@ -1052,14 +1052,27 @@ ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para sa
 | Escena 3D: «Mis objetos» y subir modelos | Los GLB que suba la persona, por pestaña; sus imágenes y videos como planos | Probado sin ArtCraft (HTTP) |
 | Audio: música | ACE-Step 1.5 (Wan2GP), 60 s; con «estilo» y sin «instrumental» lo escrito es la letra | Pruebas unitarias; se ofrece cuando el modelo esté en el disco |
 | Audio: voz (Seed Audio y la ruta vieja de texto a voz) | Kokoro (`ef_dora`), con su velocidad | Pruebas unitarias |
-| Pintar una zona (máscara), quitar el fondo, efectos de sonido, remezclar | — | No hay: avisa con palabras |
+| Quitar el fondo (Remove BG) | BiRefNet lite en ONNX (MIT, 224 MB, se baja la primera vez y se comprueba su suma) por CPU con onnxruntime del entorno de caras (`src/lib/quitar-fondo.ts`, `py/quitar_fondo.py`, trabajo `artcraft.fondo`, sin tarjeta) | Probado con una foto real: 11-15 s y ~7 GB de RAM de pico |
+| Pintar una zona (máscara), efectos de sonido, remezclar | — | No hay: avisa con palabras |
 | Objeto 3D desde una imagen, mundo 3D | — | No hay modelo local conectado: avisa |
 | Guardar la escena 3D | — | Avisa: ArtCraft la reabre desde su CDN fijo (`cdn-2.fakeyou.com`), así que guardada aquí no se podría abrir |
-| Personajes guardados, etiquetas, carpetas, proyectos | — | Responden vacío |
+| Carpetas (crear, subcarpetas, color, estrella, portada, mover medios) y etiquetas | `<datos>/_artcraft/organizar.json` (`organizar.ts`, `api-organizar.ts`); las rutas `/v1/folders/*` y `/v1/tags/*` como las pide su `FoldersApi`/`TagsApi` | Pruebas unitarias y de la puerta |
+| Moodboard | Lo guarda ArtCraft en su propio almacenamiento local, igual que el original (su adaptador de escritorio no tiene servidor); las imágenes subidas se pierden al recargar, las elegidas de la biblioteca quedan | Sin cambios en Geeper |
+| Personajes guardados, proyectos | — | Responden vacío |
 
 «Probado sin tarjeta» = el programa real 0.41.1 contra el código de la puerta, con trabajos simulados.
 La generación real con la tarjeta la prueba el dueño. Para ver videos dentro de ArtCraft hace falta
 `gstreamer1.0-libav` en el sistema (Media muestra el comando si falta).
+
+**Media al estilo del ArtCraft Launcher (2026-12-14, `src/components/media.tsx`, `src/lib/catalogo-launcher.ts`).**
+La pantalla de Media copia el orden del Launcher (storytold/craft-launcher): rejilla o lista, ordenar, buscar,
+fijar, pestaña «Fuentes» y «comprobado hace…». Lee el catálogo firmado del Launcher
+(`getartcraft.com/launcher-catalog.toml` + `.sig`, Ed25519 con la clave pública fijada en el código): si la
+firma no cuadra no se usa; se guarda una copia en `<datos>` para cuando no hay internet. De ahí salen la última
+versión estable, la fecha y dos apps de la comunidad: **SolidCraft** (tangency-labs, Apache-2.0, zip web) y
+**MailCraft** (UCSLabs, Apache-2.0, tar.gz web), las dos instaladas y abiertas en una copia de prueba. NoteCraft
+no entra: no tiene versión estable. **Los íconos y el logo del Launcher no se copian**: su
+`assets/app-icon/LICENSE.txt` dice que son marcas y no son libres; Geeper usa su propio cuadro con la inicial.
 
 ## Wan 2.2 (Wan-Video/Wan2.2, Apache-2.0) — revisión 2026-12-14 (commit `1ea34ff`)
 

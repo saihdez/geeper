@@ -1,0 +1,98 @@
+import { generateKeyPairSync, sign } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { firmaValida, leerCatalogo } from "@/lib/catalogo-launcher";
+
+/** Un trozo del catálogo real del ArtCraft Launcher, con lo que lee Geeper y lo que ignora. */
+const CATALOGO = `
+generated_at = "2026-12-14T16:20:05.208Z"
+
+[launcher]
+id = "artcraft-launcher"
+repo = "storytold/craft-launcher"
+[launcher.releases.stable]
+version = "0.20.9"
+
+[[apps]]
+color = [47, 123, 245]
+id = "photocraft"
+name = "PhotoCraft"
+publisher = "ArtCraft"
+repo = "storytold/photocraft"
+tagline = "Image editing"
+kind = "official"
+[apps.details]
+headline = "The image editor you already know how to use."
+about = "Layers, masks.\\n\\nPhotoCraft keeps the menus \\"you know\\"."
+[[apps.details.features]]
+title = "Native GPU canvas"
+[apps.releases.stable]
+tag = "v0.24.6"
+version = "0.24.6"
+html_url = "https://github.com/storytold/photocraft/releases/tag/v0.24.6"
+published_at = "2026-12-10T22:33:27Z"
+[[apps.releases.stable.assets]]
+name = "photocraft-0.24.6-linux-x86_64.tar.gz"
+sha256 = "${"a".repeat(64)}"
+[[apps.releases.stable.assets]]
+name = "photocraft-web-0.24.6.zip"
+sha256 = "${"B".repeat(64)}"
+[apps.releases.nightly]
+version = "0.25.0"
+
+[[apps]]
+id = "mailcraft"
+name = "MailCraft"
+publisher = "UCS Labs"
+repo = "UCSLabs/mailcraft"
+kind = "community"
+about = """
+Un texto de varias líneas
+version = "9.9.9"
+"""
+[apps.releases.stable]
+version = "0.18.0"
+published_at = "2026-12-14T01:00:00Z"
+html_url = "https://github.com/UCSLabs/mailcraft/releases/tag/v0.18.0"
+[[apps.releases.stable.assets]]
+name = "mailcraft-web-0.18.0.tar.gz"
+sha256 = "${"c".repeat(64)}"
+
+[[apps]]
+id = "notecraft"
+name = "NoteCraft"
+publisher = "AlienTech"
+repo = "AlienTechSoftware/notecraft"
+kind = "community"
+
+[[apps]]
+id = "../malo"
+name = "Malo"
+repo = "x/y"
+`;
+
+describe("El catálogo del ArtCraft Launcher", () => {
+  it("lee cada app con su última versión estable y su archivo web", () => {
+    const apps = leerCatalogo(CATALOGO);
+    expect(apps.map((a) => a.id)).toEqual(["photocraft", "mailcraft", "notecraft"]);
+    expect(apps[0]).toEqual({
+      id: "photocraft", nombre: "PhotoCraft", editor: "ArtCraft", repo: "storytold/photocraft", lema: "Image editing", comunidad: false,
+      color: [47, 123, 245], version: "0.24.6", fecha: "2026-12-10T22:33:27Z", url: "https://github.com/storytold/photocraft/releases/tag/v0.24.6",
+      web: { archivo: "photocraft-web-0.24.6.zip", sha256: "b".repeat(64) },
+    });
+    // La versión de «nightly» y lo que va dentro de un texto de varias líneas no se confunden con la estable.
+    expect(apps[1]).toMatchObject({ editor: "UCS Labs", comunidad: true, version: "0.18.0", web: { archivo: "mailcraft-web-0.18.0.tar.gz" } });
+    expect(apps[2]).toMatchObject({ version: null, web: null });
+  });
+
+  it("sólo acepta la firma de la clave fija sobre esos mismos bytes", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    const bytes = Buffer.from(CATALOGO);
+    const firma = sign(null, bytes, privateKey).toString("base64");
+    expect(firmaValida(bytes, firma, pem)).toBe(true);
+    expect(firmaValida(Buffer.concat([bytes, Buffer.from(" ")]), firma, pem)).toBe(false);
+    expect(firmaValida(bytes, "no-es-una-firma", pem)).toBe(false);
+    // Con la clave del Launcher, una firma hecha con otra clave no vale.
+    expect(firmaValida(bytes, firma)).toBe(false);
+  });
+});

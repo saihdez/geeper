@@ -61,6 +61,8 @@ export const TIPOS = {
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
   // Lo que pide ArtCraft (artcraft-motor/): imagen o video con los mismos modelos de Wan2GP, toda la GPU.
   "artcraft.generar": { motor: "mpt", usaGpu: true, nombre: "Crear con ArtCraft" },
+  // Quitar el fondo desde ArtCraft (quitar-fondo.ts): BiRefNet en CPU, unos segundos, no espera a la tarjeta.
+  "artcraft.fondo": { motor: "voz", usaGpu: false, nombre: "Quitar el fondo (ArtCraft)" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
   "workflow.correr": { motor: "mpt", usaGpu: true, nombre: "Workflow de ComfyUI" },
   // Escenas 3D (Blender, Cycles en la GPU): en la misma fila que lo que usa toda la tarjeta.

@@ -39,7 +39,7 @@ import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
 import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
-import { generarParaArtcraft } from "@/lib/artcraft-motor/generar";
+import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/lib/artcraft-motor/generar";
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
@@ -429,6 +429,12 @@ async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: await generarParaArtcraft(conAvance(h, "Generando"), t.id, t.payload) };
 }
 
+/** Quitar el fondo de una imagen que pidió ArtCraft: con el procesador, sin esperar a la tarjeta. */
+async function artcraftFondo(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Quitando el fondo (con el procesador)", 0.05);
+  return { resultado: await quitarFondoParaArtcraft(conAvance(h, "Quitando el fondo"), t.id, t.payload) };
+}
+
 /** Las muestras de las voces de estudio de un idioma, para elegir escuchándolas (voces-estudio.ts). */
 async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.05);
@@ -791,6 +797,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "musica.generar": musicaGenerar,
   "escena.imagen": escenaImagen,
   "artcraft.generar": artcraftGenerar,
+  "artcraft.fondo": artcraftFondo,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,

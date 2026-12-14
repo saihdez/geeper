@@ -1,0 +1,189 @@
+/**
+ * El catálogo del ArtCraft Launcher (github.com/storytold/craft-launcher): la lista de la Craft App Suite,
+ * con la última versión estable de cada app y la suma SHA-256 de cada archivo. Lo publica getartcraft.com
+ * firmado con Ed25519; la clave pública va fija aquí (la misma que el Launcher compila en
+ * crates/core/assets/launcher-catalog-public-key.pem). Un catálogo cuya firma no coincide se descarta.
+ *
+ * Media lo usa para saber qué versión es la última y cuándo salió. Instalar sigue comprobando el archivo
+ * contra el SHA256SUMS.txt de la release en GitHub. Se pide como mucho una vez por hora y queda en disco
+ * (`<datos>/launcher-catalog.toml`): sin internet, sirve la última copia buena.
+ */
+import { createPublicKey, verify } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { escribirAtomico } from "./archivos";
+import { dirDatos } from "./rutas";
+
+export const CATALOGO_URL = "https://getartcraft.com/launcher-catalog.toml";
+export const FIRMA_URL = "https://getartcraft.com/launcher-catalog.toml.sig";
+const CLAVE = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEArvYP9xTYyIXT+nJ3kRzhHtkTqbC1UnDCHPvO8iP/qRs=\n-----END PUBLIC KEY-----\n";
+/** El Launcher no acepta catálogos más grandes ni firmas más largas. */
+const MAX_CATALOGO = 8 * 1024 * 1024;
+const MAX_FIRMA = 128;
+const VIGENCIA_MS = 60 * 60_000;
+
+export interface AppLauncher {
+  id: string;
+  nombre: string;
+  /** Quién la hace: «ArtCraft» o el equipo de una app de la comunidad. */
+  editor: string;
+  /** owner/repo en GitHub. */
+  repo: string;
+  /** La frase corta del catálogo, en inglés («Image editing»). */
+  lema: string;
+  comunidad: boolean;
+  /** Color de la app [r, g, b]. */
+  color: [number, number, number] | null;
+  version: string | null;
+  /** Cuándo salió la versión estable (ISO). */
+  fecha: string | null;
+  /** Página de la release. */
+  url: string | null;
+  /** El archivo web de la versión estable, si tiene. */
+  web: { archivo: string; sha256: string } | null;
+}
+
+/** ¿La firma es del catálogo y de la clave fija? (función pura; `clave` sólo cambia en las pruebas). */
+export function firmaValida(bytes: Buffer, firmaBase64: string, clave: string = CLAVE): boolean {
+  const firma = Buffer.from(firmaBase64.trim(), "base64");
+  if (firma.length !== 64 || bytes.length > MAX_CATALOGO) return false;
+  try {
+    return verify(null, bytes, createPublicKey(clave), firma);
+  } catch {
+    return false;
+  }
+}
+
+/** Un valor TOML de una línea: texto, número, booleano o lista de números. null si es otra cosa. */
+function valor(crudo: string): unknown {
+  const v = crudo.trim();
+  if (v.startsWith('"') && !v.startsWith('"""')) {
+    // Los escapes de TOML de una línea son los de JSON (salvo \U y \e, que el catálogo no usa).
+    try {
+      return JSON.parse(v.replace(/\s+#.*$/, ""));
+    } catch {
+      return null;
+    }
+  }
+  if (v === "true" || v === "false") return v === "true";
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  if (/^\[[\d\s,]*\]$/.test(v)) return v.slice(1, -1).split(",").map((x) => x.trim()).filter(Boolean).map(Number);
+  return null;
+}
+
+/**
+ * Lee del catálogo lo que usa Geeper (función pura). No es un lector de TOML completo: entiende las
+ * secciones y las claves de una línea del catálogo del Launcher, e ignora el resto.
+ */
+export function leerCatalogo(texto: string): AppLauncher[] {
+  const apps: AppLauncher[] = [];
+  let actual: AppLauncher | null = null;
+  let seccion = "";
+  let archivo: { name?: string; sha256?: string } | null = null;
+  let multilinea = false;
+  const cerrarArchivo = () => {
+    if (actual && archivo?.name && archivo.sha256 && /^[a-f0-9]{64}$/.test(archivo.sha256) && /-web-[\d.]+\.(zip|tar\.gz)$/.test(archivo.name)) {
+      actual.web ??= { archivo: archivo.name, sha256: archivo.sha256 };
+    }
+    archivo = null;
+  };
+  for (const linea of texto.split(/\r?\n/)) {
+    if (multilinea) {
+      if (linea.includes('"""')) multilinea = false;
+      continue;
+    }
+    const encabezado = /^\s*(\[\[?)([A-Za-z0-9_.]+)\]\]?\s*$/.exec(linea);
+    if (encabezado) {
+      cerrarArchivo();
+      seccion = encabezado[2]!;
+      if (encabezado[1] === "[[" && seccion === "apps") {
+        actual = { id: "", nombre: "", editor: "ArtCraft", repo: "", lema: "", comunidad: false, color: null, version: null, fecha: null, url: null, web: null };
+        apps.push(actual);
+      } else if (encabezado[1] === "[[" && seccion === "apps.releases.stable.assets") archivo = {};
+      continue;
+    }
+    const par = /^\s*([A-Za-z0-9_-]+)\s*=\s*(.*)$/.exec(linea);
+    if (!par || !actual) continue;
+    const [, clave, crudo] = par as unknown as [string, string, string];
+    if (crudo.trim().startsWith('"""') && !crudo.trim().slice(3).includes('"""')) {
+      multilinea = true;
+      continue;
+    }
+    const v = valor(crudo);
+    if (seccion === "apps") {
+      if (clave === "id" && typeof v === "string") actual.id = v;
+      else if (clave === "name" && typeof v === "string") actual.nombre = v;
+      else if (clave === "publisher" && typeof v === "string") actual.editor = v;
+      else if (clave === "repo" && typeof v === "string") actual.repo = v;
+      else if (clave === "tagline" && typeof v === "string") actual.lema = v;
+      else if (clave === "kind") actual.comunidad = v === "community";
+      else if (clave === "color" && Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) actual.color = v as [number, number, number];
+    } else if (seccion === "apps.releases.stable") {
+      if (clave === "version" && typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)) actual.version = v;
+      else if (clave === "published_at" && typeof v === "string" && !Number.isNaN(Date.parse(v))) actual.fecha = v;
+      else if (clave === "html_url" && typeof v === "string" && v.startsWith("https://github.com/")) actual.url = v;
+    } else if (seccion === "apps.releases.stable.assets" && archivo) {
+      if (clave === "name" && typeof v === "string") archivo.name = v;
+      else if (clave === "sha256" && typeof v === "string") archivo.sha256 = v.toLowerCase();
+    }
+  }
+  cerrarArchivo();
+  return apps.filter((a) => /^[a-z0-9-]+$/.test(a.id) && a.nombre && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(a.repo));
+}
+
+export interface Catalogo {
+  apps: AppLauncher[];
+  /** Cuándo se comprobó contra getartcraft.com (ISO). */
+  comprobado: string;
+}
+
+const rutaCopia = () => path.join(dirDatos(), "launcher-catalog.toml");
+
+async function bajar(url: string, maximo: number): Promise<Buffer> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { "user-agent": "geeper-media" } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const b = Buffer.from(await r.arrayBuffer());
+  if (b.length > maximo) throw new Error("demasiado grande");
+  return b;
+}
+
+const g = globalThis as unknown as { __catalogoLauncher?: { ruta: string; catalogo: Catalogo; hasta: number }; __catalogoLauncherPidiendo?: Promise<Catalogo | null> };
+
+/** La copia en disco, si su firma sigue valiendo. */
+async function copiaEnDisco(): Promise<Catalogo | null> {
+  try {
+    const [bytes, firma, st] = await Promise.all([fs.readFile(rutaCopia()), fs.readFile(`${rutaCopia()}.sig`, "utf8"), fs.stat(rutaCopia())]);
+    return firmaValida(bytes, firma) ? { apps: leerCatalogo(bytes.toString("utf8")), comprobado: st.mtime.toISOString() } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * El catálogo: el de memoria si es de la última hora; si no, el de getartcraft.com (firmado) y, si no hay
+ * red, la última copia buena del disco. `forzar` lo vuelve a pedir ya. null si nunca se pudo leer.
+ */
+export async function catalogoLauncher(op: { forzar?: boolean } = {}): Promise<Catalogo | null> {
+  const ruta = rutaCopia();
+  const memoria = g.__catalogoLauncher?.ruta === ruta ? g.__catalogoLauncher : undefined;
+  if (memoria && !op.forzar && Date.now() < memoria.hasta) return memoria.catalogo;
+  g.__catalogoLauncherPidiendo ??= (async () => {
+    try {
+      const [bytes, firma] = await Promise.all([bajar(CATALOGO_URL, MAX_CATALOGO), bajar(FIRMA_URL, MAX_FIRMA)]);
+      if (!firmaValida(bytes, firma.toString("utf8"))) throw new Error("la firma del catálogo no coincide");
+      const catalogo = { apps: leerCatalogo(bytes.toString("utf8")), comprobado: new Date().toISOString() };
+      await escribirAtomico(ruta, bytes);
+      await escribirAtomico(`${ruta}.sig`, firma);
+      g.__catalogoLauncher = { ruta, catalogo, hasta: Date.now() + VIGENCIA_MS };
+      return catalogo;
+    } catch {
+      // Sin red (o con un catálogo que no es el firmado): la última copia buena, y se reintenta en 10 min.
+      const copia = memoria?.catalogo ?? (await copiaEnDisco());
+      if (copia) g.__catalogoLauncher = { ruta, catalogo: copia, hasta: Date.now() + 10 * 60_000 };
+      return copia;
+    } finally {
+      g.__catalogoLauncherPidiendo = undefined;
+    }
+  })();
+  return g.__catalogoLauncherPidiendo;
+}

@@ -42,6 +42,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "musica.generar": "Creando la música del video",
   "escena.imagen": "Dibujando la imagen de una escena",
   "artcraft.generar": "Creando lo que pediste en ArtCraft",
+  "artcraft.fondo": "Quitando el fondo de una imagen de ArtCraft",
   "efectos.preparar": "Preparando los sonidos listos",
   "render.entregar": "Armando el video final y revisándolo",
   "publicar.subir": "Subiendo el video a tus redes",

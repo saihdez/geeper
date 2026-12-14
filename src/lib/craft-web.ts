@@ -1,5 +1,6 @@
 /**
- * Media: las apps Craft de storytold (github.com/storytold) con su interfaz original, en su versión
+ * Media: las apps de la Craft App Suite (las de github.com/storytold y las de la comunidad que lista el
+ * ArtCraft Launcher, catalogo-launcher.ts) con su interfaz original, en su versión
  * web oficial (WebAssembly + WebGPU, sin servidor). Cada una se instala bajo pedido desde su release
  * fijada, verificada con SHA256, en ~/dev/video-tools/<app>-web/<versión>, y Geeper la sirve en
  * /craft/<app>/ para abrirla a pantalla completa. Nada de la app se modifica (sólo se corrige un
@@ -7,6 +8,7 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
+import { catalogoLauncher } from "./catalogo-launcher";
 import { apuntar, crearInstalador } from "./instalar-craft";
 import { compararVersiones } from "./novedades";
 import { ESTUDIO } from "./rutas";
@@ -29,6 +31,12 @@ export interface AppCraft {
   paraGeeper?: string;
   /** Sin versión web: sólo se ofrece el instalador de escritorio. */
   soloEscritorio?: boolean;
+  /** owner/repo en GitHub, si no es storytold/<app> (las apps de la comunidad). */
+  repo?: string;
+  /** Quién la hace, si no es ArtCraft. */
+  editor?: string;
+  /** Cómo viene la versión web (por defecto, zip). */
+  formatoWeb?: "zip" | "tar";
 }
 
 export const APPS_CRAFT: AppCraft[] = [
@@ -45,7 +53,10 @@ export const APPS_CRAFT: AppCraft[] = [
   { app: "pdfcraft", nombre: "PdfCraft", accion: "Hacer o editar un PDF", version: "0.21.1", grupo: "Documentos", que: "Leer, anotar y editar PDF.", comoA: "Acrobat" },
   { app: "wordcraft", nombre: "WordCraft", accion: "Escribir un documento", version: "0.18.1", grupo: "Documentos", que: "Procesador de textos.", comoA: "Word" },
   { app: "gridcraft", nombre: "GridCraft", accion: "Hacer una hoja de cálculo", version: "0.19.1", grupo: "Documentos", que: "Hoja de cálculo.", comoA: "Excel" },
+  { app: "mailcraft", nombre: "MailCraft", accion: "Leer tu correo y tu agenda", version: "0.18.0", grupo: "Documentos", que: "Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP).", comoA: "Outlook", repo: "UCSLabs/mailcraft", editor: "UCS Labs", formatoWeb: "tar" },
   { app: "cadcraft", nombre: "CADCraft", accion: "Dibujar un plano", version: "0.20.1", grupo: "3D y técnico", que: "Dibujo técnico y CAD.", comoA: "AutoCAD" },
+  // De la comunidad (Apache-2.0), aprobadas en el catálogo del ArtCraft Launcher.
+  { app: "solidcraft", nombre: "SolidCraft", accion: "Diseñar una pieza en 3D", version: "0.64.0", grupo: "3D y técnico", que: "CAD 3D paramétrico: bocetos y sólidos que se pueden cambiar después.", comoA: "SolidWorks o Fusion 360", repo: "tangency-labs/solidcraft", editor: "Tangency Labs" },
   { app: "materialcraft", nombre: "MaterialCraft", accion: "Crear materiales 3D", version: "0.4.1", grupo: "3D y técnico", que: "Materiales 3D con nodos.", comoA: "Substance Designer" },
   { app: "texturecraft", nombre: "TextureCraft", accion: "Pintar un objeto 3D", version: "0.6.1", grupo: "3D y técnico", que: "Pintar texturas sobre modelos 3D.", comoA: "Substance Painter" },
   {
@@ -66,7 +77,9 @@ export const appCraft = (app: string) => APPS_CRAFT.find((a) => a.app === app &&
 /** Carpeta del sitio web instalado (enlace `actual`). */
 export const dirWeb = (app: string) => path.join(ESTUDIO, `${app}-web`, "actual");
 
-export const paginaRelease = (a: AppCraft) => `https://github.com/storytold/${a.app}/releases/tag/v${a.version}`;
+/** owner/repo de la app en GitHub. */
+export const repoDe = (a: Pick<AppCraft, "app" | "repo">) => a.repo ?? `storytold/${a.app}`;
+export const paginaRelease = (a: AppCraft, version = a.version) => `https://github.com/${repoDe(a)}/releases/tag/v${version}`;
 
 /** Versión web instalada (la de la carpeta a la que apunta `actual`) o null. */
 export async function versionWeb(app: string): Promise<string | null> {
@@ -105,12 +118,14 @@ export function instaladorWeb(a: AppCraft, version = a.version): Instalador {
   const clave = `${a.app}@${version}`;
   let i = instaladores.get(clave);
   if (!i) {
+    const tar = a.formatoWeb === "tar";
     i = crearInstalador({
       app: a.app,
       version,
-      archivo: `${a.app}-web-${version}.zip`,
+      base: `https://github.com/${repoDe(a)}/releases/download/v${version}`,
+      archivo: `${a.app}-web-${version}.${tar ? "tar.gz" : "zip"}`,
       carpeta: `${a.app}-web`,
-      extraer: "zip",
+      extraer: tar ? "tar" : "zip",
       raiz: `${a.app}-web-${version}`,
       preparar: prepararWeb,
       verificar: async () => {
@@ -121,6 +136,15 @@ export function instaladorWeb(a: AppCraft, version = a.version): Instalador {
     instaladores.set(clave, i);
   }
   return i;
+}
+
+/**
+ * La versión web que instala «Instalar»: la estable del catálogo del ArtCraft Launcher si es más nueva que
+ * la fijada aquí y publica su versión web; si no (o sin catálogo), la fijada.
+ */
+export async function versionParaInstalar(a: AppCraft): Promise<string> {
+  const c = (await catalogoLauncher())?.apps.find((x) => x.id === a.app && x.repo.toLowerCase() === repoDe(a).toLowerCase());
+  return c?.version && c.web && compararVersiones(c.version, a.version) > 0 ? c.version : a.version;
 }
 
 /** La instalación en curso (o la última) de cualquier versión de la app. */
