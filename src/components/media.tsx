@@ -17,6 +17,8 @@ type FilaApp = AppCraft & {
   falta?: string | null;
   /** Se puede abrir el programa de escritorio con un asistente al lado (Linux). */
   asistente?: boolean;
+  /** Cuánto pesa la descarga del programa. */
+  peso?: string;
 };
 
 /** «0.25.0» > «0.24.1». */
@@ -115,7 +117,7 @@ export function Media() {
                     <>
                       <div className="flex flex-wrap items-center gap-2">
                         <button type="button" className="boton" onClick={() => void escritorio(a, "instalar")}>Instalar ({a.version})</button>
-                        <span className="text-xs text-tenue">unos 20 MB</span>
+                        <span className="text-xs text-tenue">{a.peso ?? "unos 20 MB"}</span>
                       </div>
                       <p className="text-xs text-tenue">No tiene versión para el navegador: se instala su programa oficial y se abre en su propia ventana.</p>
                     </>

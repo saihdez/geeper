@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { abrirArtcraft, ARTCRAFT, instalarArtcraft } from "@/lib/artcraft";
 import { abrirAvnac, AVNAC, instalarAvnac } from "@/lib/avnac";
 import { abrirEscritorio, appEscritorio, instalarEscritorio } from "@/lib/craft-escritorio";
 import { json, manejar } from "@/lib/http";
@@ -19,6 +20,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ app: string }>
         return json({ ok: true });
       }
       return json(instalarAvnac(), 202);
+    }
+    if (app === ARTCRAFT.id) {
+      if (accion === "abrir") {
+        abrirArtcraft();
+        return json({ ok: true });
+      }
+      return json(instalarArtcraft(), 202);
     }
     const a = appEscritorio(app);
     if (!a) return json({ error: "Esa app no es de escritorio" }, 404);

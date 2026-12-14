@@ -1030,3 +1030,9 @@ con `scripts/exportar-efectos-animados.mjs`. El compilador las reproduce con un 
 reescritos en `src/lib/planos.ts` como capa del compilador.
 
 **No traído:** su código Remotion, plantillas, sonidos ni el taller.
+
+## ArtCraft (storytold/artcraft, MIT o Apache-2.0) — en Media desde 2026-12-14 (0.41.1)
+
+Programa aparte que Geeper instala y abre (`src/lib/artcraft.ts`); no se copia código. Sólo Linux x64.
+Genera con servicios de pago por internet, así que Geeper no lo usa como motor (regla de US$0). Para
+subir de versión: cambiar `version`, `archivo` y `sha256` (la suma que publica la release).

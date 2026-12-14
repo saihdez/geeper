@@ -1,3 +1,4 @@
+import { ARTCRAFT, ARTCRAFT_INSTALABLE, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/lib/artcraft";
 import { AVNAC, AVNAC_INSTALABLE, estadoAvnac, instalacionAvnac, paginaAvnac } from "@/lib/avnac";
 import { ESCRITORIO_CRAFT, instalacionEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { APPS_CRAFT, instalacionWeb, paginaRelease, versionesWeb, versionWeb } from "@/lib/craft-web";
@@ -31,6 +32,8 @@ export async function GET() {
     const filaAvnac = {
       app: AVNAC.id,
       nombre: AVNAC.nombre,
+      accion: "Diseñar una portada o un póster",
+      peso: "unos 20 MB",
       version: AVNAC.version,
       grupo: "Imagen y diseño" as const,
       que: "Diseño de portadas, pósters y piezas para redes: textos, formas, fotos, capas y varias páginas.",
@@ -45,6 +48,24 @@ export async function GET() {
       instalacion: instalacionAvnac(),
       escritorio: AVNAC_INSTALABLE,
     };
-    return json([...craft.slice(0, 1), filaAvnac, ...craft.slice(1)]);
+    // ArtCraft: es de storytold, pero no sigue el molde de las apps Craft (artcraft.ts).
+    const filaArtcraft = {
+      app: ARTCRAFT.id,
+      nombre: ARTCRAFT.nombre,
+      accion: "Crear imágenes y video con IA",
+      version: ARTCRAFT.version,
+      grupo: "Imagen y diseño" as const,
+      que: "Arma la escena en un lienzo o en 3D y genera la imagen o el video. Para generar usa servicios de pago por internet, con su propia cuenta.",
+      comoA: "Adobe Firefly",
+      soloEscritorio: true,
+      peso: `unos ${ARTCRAFT.mb} MB`,
+      release: paginaArtcraft,
+      instalada: versionArtcraft(),
+      versiones: [],
+      ultima: null,
+      instalacion: instalacionArtcraft(),
+      escritorio: ARTCRAFT_INSTALABLE,
+    };
+    return json([...craft.slice(0, 1), filaAvnac, filaArtcraft, ...craft.slice(1)]);
   });
 }
