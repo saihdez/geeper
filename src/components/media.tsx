@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { AppCraft, GrupoCraft } from "@/lib/craft-web";
-import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
+import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 
 interface EstadoInstalacion {
@@ -21,6 +21,8 @@ type FilaApp = AppCraft & {
   peso?: string;
   /** Un paso opcional para que funcione mejor, con el comando que hay que correr. */
   sugerencia?: { texto: string; comando: string } | null;
+  /** Lo que se crea con este programa usa toda la tarjeta de video: abrirlo pide el aviso de siempre. */
+  usaTarjeta?: boolean;
 };
 
 /** «0.25.0» > «0.24.1». */
@@ -42,6 +44,8 @@ export function Media() {
   const { datos, error, recargar } = useSondeo<FilaApp[]>("/api/media", intervaloMedia);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const guarde = useGuardeAntes();
+  const faltan = faltanConGuardar(guarde);
   async function escritorio(a: FilaApp, accion: "instalar" | "abrir") {
     setMsg(null);
     try {
@@ -111,8 +115,10 @@ export function Media() {
                     </div>
                   ) : a.soloEscritorio && a.instalada ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" className="boton boton-primario" onClick={() => void escritorio(a, "abrir")}>Abrir {a.nombre}</button>
+                      {a.usaTarjeta && <div className="w-full"><AvisoTarjeta g={guarde} /></div>}
+                      <button type="button" className="boton boton-primario" disabled={!!a.usaTarjeta && faltan.length > 0} aria-describedby={a.usaTarjeta && faltan.length ? guarde.idFalta : undefined} onClick={() => void escritorio(a, "abrir")}>Abrir {a.nombre}</button>
                       <span className="text-xs text-tenue">se abre en su propia ventana</span>
+                      {a.usaTarjeta && <div className="w-full"><LineaFalta id={guarde.idFalta} faltan={faltan} /></div>}
                       <span className="ml-auto text-xs text-tenue">{a.instalada}</span>
                       {a.sugerencia && (
                         <div className="w-full space-y-1 text-xs">

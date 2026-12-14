@@ -89,7 +89,7 @@ export async function abrirArtcraft(): Promise<void> {
   await apuntarAGeeper();
   await dejarSesion();
   await permitirArchivosLocales(programaArtcraft());
-  const hijo = spawn(programaArtcraft(), [], { cwd: dirDatos(), detached: true, stdio: "ignore" });
+  const hijo = spawn(programaArtcraft(), [], { cwd: dirDatos(), detached: true, stdio: "ignore", windowsHide: false });
   hijo.on("error", () => {});
   hijo.unref();
 }

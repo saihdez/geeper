@@ -37,6 +37,7 @@ import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
 import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
+import { generarParaArtcraft } from "@/lib/artcraft-motor/generar";
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
@@ -411,6 +412,12 @@ async function escenaImagen(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }
 
+/** Un pedido de ArtCraft (Media): imagen o video con los modelos de esta PC; ArtCraft lo recoge de la puerta. */
+async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  return { resultado: await generarParaArtcraft(conAvance(h, "Generando"), t.id, t.payload) };
+}
+
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */
 async function efectosPreparar(_t: Trabajo, h: Herramientas): Promise<Salida> {
   const faltan = await presetsQueFaltan();
@@ -764,6 +771,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "efectos.preparar": efectosPreparar,
   "musica.generar": musicaGenerar,
   "escena.imagen": escenaImagen,
+  "artcraft.generar": artcraftGenerar,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,

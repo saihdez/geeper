@@ -57,6 +57,8 @@ export const TIPOS = {
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
   // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
+  // Lo que pide ArtCraft (artcraft-motor/): imagen o video con los mismos modelos de Wan2GP, toda la GPU.
+  "artcraft.generar": { motor: "mpt", usaGpu: true, nombre: "Crear con ArtCraft" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
   "workflow.correr": { motor: "mpt", usaGpu: true, nombre: "Workflow de ComfyUI" },
   // Escenas 3D (Blender, Cycles en la GPU): en la misma fila que lo que usa toda la tarjeta.

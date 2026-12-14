@@ -85,6 +85,7 @@ function archivos(dir: string): string[] {
 
 /** Las pantallas con una acción que encola un trabajo de toda la tarjeta (cola.ts: motor «mpt» o «tarjeta»). */
 const SITIOS = [
+  "src/components/media.tsx",
   "src/components/form-nuevo.tsx",
   "src/components/anuncios/conceptos.tsx",
   "src/components/anuncios/espia.tsx",
@@ -115,6 +116,8 @@ const SITIOS = [
  * tipo nuevo, esta prueba falla hasta que su botón pida guardar antes.
  */
 const QUIEN_LO_LANZA: Record<string, string[]> = {
+  // Lo pide ArtCraft desde su ventana: el aviso va en el botón que la abre, en Media.
+  "artcraft.generar": ["src/components/media.tsx"],
   "mpt.generar": ["src/components/form-nuevo.tsx", "src/components/anuncios/conceptos.tsx"],
   "escenas.animar": ["src/components/form-nuevo.tsx", "src/components/panel-todo3d.tsx"],
   "avatar.escenas": ["src/components/form-nuevo.tsx", "src/components/panel-avatar.tsx"],
