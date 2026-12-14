@@ -101,6 +101,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Publicar en redes | `docs/PUBLICAR.md` y `docs/TRAMITES.md` |
 | Anuncios | `docs/ANUNCIOS.md` |
 | Conectar Geeper con otro sistema por API, o que un producto le dé contenido real (no inventar) | `docs/INTEGRACIONES.md` |
+| Tocar la interfaz: animar algo, que se sienta bien en el teléfono, saltos al cargar, datos extremos | Las skills de Emil Kowalski (`/ask-emil` dice cuál). Curvas `--ease-out` / `--ease-in-out` y reglas de tocar en `src/app/globals.css`: úsalas, no inventes otras |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | VPN para el equipo | `docs/VPN.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |

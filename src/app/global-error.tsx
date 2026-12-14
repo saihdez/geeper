@@ -4,7 +4,7 @@ export default function ErrorGlobal({ reset }: { error: Error & { digest?: strin
   return (
     <html lang="es">
       <head><title>Algo falló · Geeper</title></head>
-      <body style={{ background: "#0b0d12", color: "#e6e9ef", fontFamily: "system-ui, sans-serif", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0 }}>
+      <body style={{ background: "#0b0d12", color: "#e6e9ef", fontFamily: "system-ui, sans-serif", display: "grid", placeItems: "center", minHeight: "100dvh", margin: 0 }}>
         <main role="alert" style={{ maxWidth: "28rem", padding: "1rem", textAlign: "center" }}>
           <h1 style={{ fontSize: "1.25rem" }}>Algo falló al abrir Geeper.</h1>
           <p style={{ color: "#8b93a7", fontSize: ".9rem" }}>Tus videos están a salvo. Prueba otra vez; si sigue pasando, cierra Geeper y ábrelo de nuevo.</p>

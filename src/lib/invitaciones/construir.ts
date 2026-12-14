@@ -688,7 +688,7 @@ export function htmlPortada(inv: Invitacion, fuentesCss: string, fotoB64?: strin
  */
 const CSS_FOTO_SOBRE = `html,body{overflow:hidden!important}
 .portada>*:not(.sobre){display:none!important}
-.portada{min-height:100vh!important;padding:0!important;margin:0!important;display:flex!important;align-items:center;justify-content:center}
+.portada{min-height:100vh!important;min-height:100svh!important;padding:0!important;margin:0!important;display:flex!important;align-items:center;justify-content:center}
 .resto,.musica,.pista,.desliza{display:none!important}
 .sobre{margin:0!important;transform-origin:50% 50%}`;
 

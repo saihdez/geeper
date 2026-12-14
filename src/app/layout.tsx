@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
 import { MotorWeb } from "@/components/motor-web";
@@ -15,6 +15,16 @@ export const metadata: Metadata = {
   ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
 };
 
+// En el teléfono: la barra del navegador toma el color de la franja de arriba, y el teclado achica la
+// página (así el chat y lo que va pegado abajo no quedan tapados).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#141821",
+  colorScheme: "dark",
+  interactiveWidget: "resizes-content",
+};
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     // data-panel lo pone SCRIPT_PANEL antes de pintar (panel de la izquierda cerrado o abierto).
@@ -22,7 +32,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL }} />
       </head>
-      <body className="min-h-screen">
+      <body className="min-h-dvh">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}
         {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
       </body>

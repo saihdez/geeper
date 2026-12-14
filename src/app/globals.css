@@ -7,17 +7,30 @@
   --color-tenue: #8b93a7;
   --color-acento: #7dd3fc;
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Curvas de movimiento (las de Tailwind son flojas): `ease-out` para lo que entra, sale o responde a un
+     toque; `ease-in-out` para lo que se mueve dentro de la pantalla. Nunca `ease-in` en la interfaz. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-html { color-scheme: dark; }
+/* En el teléfono: sin el destello gris al tocar (cada cosa tocable marca su propio :active, más abajo) y
+   sin que el texto crezca solo al girar la pantalla. */
+html { color-scheme: dark; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { background: var(--color-fondo); color: #e6e9ef; }
 .tarjeta { background: var(--color-panel); border: 1px solid var(--color-borde); border-radius: 12px; }
 .boton { display: inline-flex; align-items: center; gap: .4rem; border-radius: 8px; padding: .45rem .8rem; font-size: .875rem;
          background: #232a38; border: 1px solid var(--color-borde); }
-.boton:hover:not(:disabled) { background: #2c3445; }
 .boton:disabled { opacity: .5; cursor: not-allowed; }
 .boton-primario { background: #0e7490; border-color: #0891b2; color: white; }
-.boton-primario:hover:not(:disabled) { background: #0b7a96; }
+/* El :hover sólo con ratón: con el dedo se queda pegado después de tocar. */
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) { background: #2c3445; }
+  .boton-primario:hover:not(:disabled) { background: #0b7a96; }
+}
+/* Al apretar, el botón responde en el momento (no al soltar). */
+.boton { transition: transform .12s var(--ease-out), background-color .12s ease; }
+.boton:active:not(:disabled) { transform: scale(.97); background: #2c3445; }
+.boton-primario:active:not(:disabled) { background: #0b7a96; }
 .boton-peligro { background: #3b1219; border-color: #7f1d1d; }
 /* Opciones elegibles (A11-08): lo elegido se marca con borde celeste, fondo suave y ✓, y sale de
    aria-pressed / aria-checked o del radio marcado de adentro. El relleno de .boton-primario queda sólo
@@ -29,7 +42,11 @@ body { background: var(--color-fondo); color: #e6e9ef; }
             background: #1a1f2b; border: 1px solid var(--color-borde); cursor: pointer; text-align: left; }
   .opcion-tarjeta { position: relative; display: block; border-radius: 12px; background: var(--color-panel);
                     border: 1px solid var(--color-borde); cursor: pointer; text-align: left; }
-  .opcion:hover, .opcion-tarjeta:hover { background: #1f2533; }
+  @media (hover: hover) and (pointer: fine) { .opcion:hover, .opcion-tarjeta:hover { background: #1f2533; } }
+  .opcion, .opcion-tarjeta { transition: transform .12s var(--ease-out), background-color .12s ease; }
+  .opcion:active { transform: scale(.97); }
+  .opcion-tarjeta:active { transform: scale(.985); }
+  @media (prefers-reduced-motion: reduce) { .opcion:active, .opcion-tarjeta:active { transform: none; } }
   .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)),
   .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)) {
     border-color: var(--color-acento); background: rgb(125 211 252 / .1); box-shadow: inset 0 0 0 1px var(--color-acento); }
@@ -39,6 +56,8 @@ body { background: var(--color-fondo); color: #e6e9ef; }
     display: grid; place-items: center; background: var(--color-acento); color: #0b0d12; font-size: .7rem; font-weight: 700; }
 }
 .campo { width: 100%; background: #0f131a; border: 1px solid #5f6b80; border-radius: 8px; padding: .5rem .65rem; font-size: .9rem; }
+/* Con el dedo, menos de 16 px hace que el iPhone acerque la página al escribir y no la devuelva. */
+@media (pointer: coarse) { input, textarea, select, .campo { font-size: 16px; } }
 .campo:focus { outline: 2px solid #0891b2; outline-offset: 0; }
 /* Fecha y hora: el foco entra a las partes de dentro y la caja también debe marcarse. */
 .campo:focus-within { outline: 2px solid #0891b2; outline-offset: 0; }
@@ -47,6 +66,14 @@ body { background: var(--color-fondo); color: #e6e9ef; }
    (formato, subir archivo, tarjetas elegibles), que si no quedaban sin anillo. */
 :where(a, button, summary, select, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 label:has(input.sr-only:focus-visible), label:has(input[type="file"]:focus-visible) { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+/* Tocar: sin la espera del doble toque; mantener apretado no selecciona el texto de un botón; y, como ya no
+   hay destello del navegador, lo que no tiene su propio :active se atenúa al apretarlo. */
+:where(a, button, summary, label, [role="button"]) { touch-action: manipulation; }
+:where(button, summary, [role="button"]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) {
+  :where(a, button, summary, [role="button"]):active:not(:disabled, .boton, [class*="opcion"]) { opacity: .7; }
+}
+@media (prefers-reduced-motion: reduce) { .boton:active:not(:disabled) { transform: none; } }
 .etiqueta { font-size: .8rem; color: var(--color-tenue); display: block; margin-bottom: .25rem; }
 
 /* Panel de la izquierda (src/components/barra.tsx): todas las secciones a un clic, con icono.
@@ -59,26 +86,29 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 .panel-marca { margin-right: auto; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
 .panel-menu, .panel-plegar { display: flex; height: 2.5rem; width: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center;
   border-radius: .6rem; color: var(--color-tenue); }
-.panel-menu:hover, .panel-plegar:hover { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-menu:active, .panel-plegar:active { background: rgb(255 255 255 / .05); color: #fff; }
 .panel-plegar { display: none; }
 .panel-secciones { display: none; }
 .panel-secciones ul { display: flex; flex-direction: column; gap: 2px; }
 .panel-secciones ul[hidden] { display: none; }
 .panel-grupo-titulo { display: flex; width: 100%; align-items: center; justify-content: space-between; border-radius: .6rem; padding: .5rem .75rem; font-size: .8rem;
   font-weight: 600; letter-spacing: .03em; color: var(--color-tenue, #94a3b8); }
-.panel-grupo-titulo:not(:disabled):hover { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-grupo-titulo:not(:disabled):active { background: rgb(255 255 255 / .05); color: #fff; }
 .panel-grupo-titulo:disabled { cursor: default; }
 .panel-grupo ul { padding-left: .25rem; }
 .panel-modo { display: flex; align-items: center; gap: .6rem; margin-top: 1rem; padding: .5rem .75rem; font-size: .8rem; color: var(--color-tenue, #94a3b8); cursor: pointer; }
 .panel-negocio { display: block; padding: 0 .25rem .5rem; font-size: .8rem; }
 .panel-enlace { display: flex; align-items: center; gap: .75rem; border-radius: .6rem; padding: .55rem .75rem; font-size: .875rem;
   color: var(--color-tenue); white-space: nowrap; }
-.panel-enlace:hover { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-enlace:active { background: rgb(255 255 255 / .05); color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .panel-menu:hover, .panel-plegar:hover, .panel-grupo-titulo:not(:disabled):hover, .panel-enlace:hover { background: rgb(255 255 255 / .05); color: #fff; }
+}
 .panel-enlace[aria-current="page"] { background: rgb(125 211 252 / .12); color: #fff; font-weight: 500; box-shadow: inset 3px 0 0 var(--color-acento); }
 .panel-fondo { position: fixed; inset: var(--alto-cabeza) 0 0 0; z-index: 39; background: rgb(0 0 0 / .55); }
 @media (max-width: 767.98px) {
   .panel-lateral[data-menu="abierto"] .panel-secciones { display: block; position: fixed; top: var(--alto-cabeza); bottom: 0; left: 0; z-index: 41;
-    width: min(18rem, 85vw); overflow-y: auto; padding: .5rem; background: var(--color-panel); border-right: 1px solid var(--color-borde); }
+    width: min(18rem, 85vw); overflow-y: auto; overscroll-behavior: contain; padding: .5rem; background: var(--color-panel); border-right: 1px solid var(--color-borde); }
   /* Con el menú abierto, el botón del asistente no lo tapa. */
   body:has(.panel-lateral[data-menu="abierto"]) .flotante-izq { display: none; }
 }
@@ -103,7 +133,7 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   html[data-panel="cerrado"] .panel-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  body:has(.panel-lateral), .panel-lateral, .flotante-izq { transition: padding-left .18s ease, width .18s ease, left .18s ease; }
+  body:has(.panel-lateral), .panel-lateral, .flotante-izq { transition: padding-left .18s var(--ease-out), width .18s var(--ease-out), left .18s var(--ease-out); }
 }
 /* Con el dedo, cada sección es fácil de tocar (44 px). */
 @media (pointer: coarse) { .panel-enlace { min-height: 44px; } }

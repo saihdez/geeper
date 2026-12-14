@@ -41,16 +41,16 @@ function Fila({ t, ahora }: { t: Trabajo; ahora: number }) {
       <div className="flex items-baseline gap-2 text-sm">
         <span className="font-medium">{t.nombre}</span>
         {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="min-w-0 truncate text-xs text-tenue underline hover:text-white">{t.proyecto.nombre}</Link>}
-        <span className="ml-auto shrink-0 text-xs text-tenue">{enCurso(t) ? (t.estado === "corriendo" ? `${pct}%` : "") : ""}</span>
+        <span className="ml-auto shrink-0 text-xs tabular-nums text-tenue">{enCurso(t) ? (t.estado === "corriendo" ? `${pct}%` : "") : ""}</span>
       </div>
       <p className={`line-clamp-2 text-xs ${fallo ? "text-red-300" : hecho ? "text-emerald-300" : "text-tenue"}`}>
         {fallo ? "✗ " : hecho ? "✓ " : ""}{texto}
-        {t.estado === "corriendo" && <span className="text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
+        {t.estado === "corriendo" && <span className="tabular-nums text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
       </p>
       {enCurso(t) && (
         <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={t.nombre} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           {t.estado === "corriendo"
-            ? <div className="h-full bg-sky-500 transition-all" style={{ width: `${Math.max(pct, 2)}%` }} />
+            ? <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(100, Math.max(pct, 2)) / 100})` }} />
             : <div className="h-full w-1/4 animate-pulse bg-slate-600" />}
         </div>
       )}
@@ -95,11 +95,11 @@ export function TrabajosFlotantes() {
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
         <span className="font-medium">{titulo}</span>
-        {!abierto && corriendo.length > 0 && <span className="text-xs text-tenue">{Math.round(promedio * 100)}%</span>}
+        {!abierto && corriendo.length > 0 && <span className="text-xs tabular-nums text-tenue">{Math.round(promedio * 100)}%</span>}
         <span className="ml-auto text-xs text-tenue">{abierto ? "▾ achicar" : "▴ ver"}</span>
       </button>
       {!abierto && corriendo.length > 0 && (
-        <div className="mx-3 mb-2 h-1 overflow-hidden rounded bg-slate-800"><div className="h-full bg-sky-500 transition-all" style={{ width: `${Math.max(2, Math.round(promedio * 100))}%` }} /></div>
+        <div className="mx-3 mb-2 h-1 overflow-hidden rounded bg-slate-800"><div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, promedio))})` }} /></div>
       )}
       {abierto && (
         <div className="border-t border-borde px-3">
