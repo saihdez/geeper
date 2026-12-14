@@ -7,7 +7,7 @@
  * campo que falte o un valor fuera de lista corta la consulta entera. Aquí no se toca la red ni el disco:
  * todo eso entra por `Dependencias`, y por eso se prueba sin base de datos ni tarjeta.
  */
-import { COSTO_GRATIS, type Disponibles, listaImagen, listaVideo, motorDelPlan, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeImagen, planDeVideo } from "./catalogo";
+import { COSTO_GRATIS, type Disponibles, listaAudio, listaImagen, listaVideo, motorDelPlan, PedidoAudio, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeAudio, planDeImagen, planDeVideo } from "./catalogo";
 import type { Pieza } from "./biblioteca3d";
 import { type DatosDeMedio, ES_TOKEN, type Medio } from "./medios";
 
@@ -114,7 +114,7 @@ const SESION = {
 const CREDITOS = { free_credits: 0, monthly_credits: 999_999, banked_credits: 0, sum_total_credits: 999_999 };
 const PLAN = { subscription_token: "subscription_geeper_local", namespace: "artcraft", product_slug: "artcraft_max", next_bill_at: null, subscription_end_at: null };
 
-const CATEGORIA: Record<Plan["clase"], string> = { image: "image_generation", video: "video_generation" };
+const CATEGORIA: Record<Plan["clase"], string> = { image: "image_generation", video: "video_generation", audio: "audio_generation" };
 
 export function enlaces(m: Pick<Medio, "token" | "tipo" | "clase">, base: string) {
   const cdn_url = `${base}/medios/${m.token}/archivo.${m.tipo}`;
@@ -370,14 +370,15 @@ export function crearApi(d: Dependencias) {
     try {
       if (modalidad === "image") plan = planDeImagen(PedidoImagen.parse(cuerpo), d.disponibles(), (t) => medidas.get(t) ?? null);
       else if (modalidad === "video") plan = planDeVideo(PedidoVideo.parse(cuerpo), d.disponibles(), (t) => medidas.get(t) ?? null);
-      else return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen y video.");
+      else if (modalidad === "audio") plan = planDeAudio(PedidoAudio.parse(cuerpo), d.disponibles());
+      else return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen, video, música y voz.");
     } catch (e) {
       if (e instanceof PedidoInvalido) return error(400, e.message);
       return error(400, "No entendí el pedido de ArtCraft. Revisa lo que escribiste y vuelve a intentarlo.");
     }
     const idempotencia = typeof cuerpo.idempotency_token === "string" && cuerpo.idempotency_token ? cuerpo.idempotency_token : crypto.randomUUID();
     const id = await d.trabajos.encolar(plan, idempotencia);
-    anotar(`ArtCraft pidió ${plan.clase === "image" ? "una imagen" : "un video"} con ${motorDelPlan(plan)} → trabajo ${id}`);
+    anotar(`ArtCraft pidió ${plan.clase === "image" ? "una imagen" : plan.clase === "video" ? "un video" : "un audio"} con ${motorDelPlan(plan)} → trabajo ${id}`);
     return ok({ inference_job_token: id, all_job_tokens: [id] });
   }
 
@@ -434,12 +435,22 @@ export function crearApi(d: Dependencias) {
 
     if (es("GET", "/v1/omni_gen/models/image")) return { estado: 200, cuerpo: listaImagen(d.disponibles()) };
     if (es("GET", "/v1/omni_gen/models/video")) return { estado: 200, cuerpo: listaVideo(d.disponibles()) };
+    if (es("GET", "/v1/omni_gen/models/audio")) return { estado: 200, cuerpo: listaAudio(d.disponibles()) };
     if (metodo === "GET" && /^\/v1\/omni_gen\/models\/[a-z_]+$/.test(ruta)) return ok({ models: [], providers: [] });
     if (metodo === "POST" && /^\/v1\/omni_gen\/cost\/[a-z_]+$/.test(ruta)) return { estado: 200, cuerpo: COSTO_GRATIS };
     if (metodo === "POST" && (partes = /^\/v1\/omni_gen\/generate\/([a-z_]+)$/.exec(ruta))) return generar(partes[1]!, p);
     // Las rutas viejas, una por modelo de su nube (quitar el fondo, pintar una zona, objetos y mundos 3D…).
     if (es("POST", "/v1/generate/image/remove_background")) return error(400, "Quitar el fondo todavía no se puede hacer en esta PC.");
-    if (metodo === "POST" && ruta.startsWith("/v1/generate/")) return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen y video.");
+    if (metodo === "POST" && ruta.startsWith("/v1/generate/")) return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen, video, música y voz.");
+    // La voz por la ruta vieja (texto a voz con una voz de su nube): aquí la lee Kokoro.
+    if (es("POST", "/v1/tts/inference")) {
+      const texto = (p.json as { inference_text?: unknown } | undefined)?.inference_text;
+      const idem = (p.json as { uuid_idempotency_token?: unknown } | undefined)?.uuid_idempotency_token;
+      const r = await generar("audio", { ...p, json: { model: "seed_audio_1p0", prompt: typeof texto === "string" ? texto : "", idempotency_token: idem } });
+      const id = (r.cuerpo as { inference_job_token?: string }).inference_job_token;
+      // Su cliente de voz lee el error de «BadInput».
+      return id ? ok({ inference_job_token: id, inference_job_token_type: "generic" }) : { estado: r.estado, cuerpo: { ...(r.cuerpo as object), BadInput: (r.cuerpo as { error_message?: string }).error_message } };
+    }
 
     if (es("GET", "/v1/jobs/session") || es("GET", "/v1/jobs/batch")) {
       const trabajos = await d.trabajos.listar();

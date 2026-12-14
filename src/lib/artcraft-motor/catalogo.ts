@@ -14,8 +14,11 @@
  * Sólo se ofrece un modelo cuando sus pesos ya están en el disco: pedir uno que falta bajaría decenas de GB
  * sin que la persona lo hubiera pedido.
  */
+import { existsSync } from "node:fs";
 import { z } from "zod";
 import { LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO } from "../avatares";
+import { MODELO_MUSICA } from "../musica-ia";
+import { PYTHON_VOZ } from "../rutas";
 import type { Formato } from "../esquema";
 import { ajustesWan2gp, estadoModelos, faltaEnInstalacion, instalacionWan2gp, modeloPlano, MODELOS_PLANO, type AjustesWan2gp, type ModeloPlano } from "../wan2gp";
 
@@ -51,12 +54,24 @@ const VIDEO_DE_NUBE = [
   "preview_model", "preview_model_fast", "switch_x",
 ];
 
+/** En la pantalla de audio, ArtCraft deja elegir el modelo: éstos se ofrecen con el motor de esta PC. */
+export const ID_MUSICA = "suno_music";
+export const ID_VOZ = "seed_audio_1p0";
+const AUDIO_DE_NUBE = ["suno_music", "suno_remix", "suno_sounds", "suno_sample", "seed_audio_1p0"];
+/** La voz de Kokoro que usa Geeper por defecto (español). */
+export const VOZ_KOKORO = "ef_dora";
+export const SEGUNDOS_MUSICA = 60;
+
 /** Qué hay listo en el disco para generar. */
 export interface Disponibles {
   imagen: boolean;
   retoque: boolean;
   /** Por id de plano de Geeper («rapido», «ti2v», «i2v»). */
   planos: Record<string, boolean>;
+  /** ACE-Step (música, por Wan2GP). */
+  musica?: boolean;
+  /** Kokoro (voz, por el Python de voz de Geeper). */
+  voz?: boolean;
 }
 
 const g = globalThis as unknown as { __artcraftDisponibles?: { cuando: number; valor: Disponibles } };
@@ -66,15 +81,17 @@ export function disponibles(ahora = Date.now()): Disponibles {
   const previo = g.__artcraftDisponibles;
   if (previo && ahora - previo.cuando < 60_000) return previo.valor;
   const i = instalacionWan2gp();
-  let valor: Disponibles = { imagen: false, retoque: false, planos: {} };
+  let valor: Disponibles = { imagen: false, retoque: false, planos: {}, voz: existsSync(PYTHON_VOZ) };
   if (!faltaEnInstalacion(i)) {
-    const sueltos = [MODELO_RETRATO, MODELO_RETOQUE].map((m) => ({ id: m, modelType: m }) as ModeloPlano);
+    const sueltos = [MODELO_RETRATO, MODELO_RETOQUE, MODELO_MUSICA].map((m) => ({ id: m, modelType: m }) as ModeloPlano);
     const e = estadoModelos(i, [...MODELOS_PLANO, ...sueltos]);
     const listo = (id: string) => e[id] === "listo";
     valor = {
       imagen: listo(MODELO_RETRATO),
       retoque: listo(MODELO_RETOQUE),
       planos: Object.fromEntries(Object.values(VIDEO_LOCAL).map((v) => [v.plano, listo(v.plano)])),
+      musica: listo(MODELO_MUSICA),
+      voz: valor.voz,
     };
   }
   g.__artcraftDisponibles = { cuando: ahora, valor };
@@ -162,6 +179,27 @@ export function listaImagen(d: Disponibles) {
   }
   const encendidos = new Set(models.map((m) => m.model));
   return { success: true, models: [...models, ...IMAGEN_DE_NUBE.filter((id) => !encendidos.has(id)).map(apagado)], providers: [] };
+}
+
+/** Música con ACE-Step y voz con Kokoro; remezclar, sonidos y muestras siguen siendo de su nube. */
+export function listaAudio(d: Disponibles) {
+  const models: Record<string, unknown>[] = [];
+  if (d.musica) {
+    models.push({
+      model: ID_MUSICA, model_creator: "ace_step", full_name: "ACE-Step · música en esta PC", extra_info_short: "Canción o música de fondo",
+      extra_info: "Escribe de qué trata o la letra; en «estilo», el género y los instrumentos.", text_prompt_supported: true, style_prompt_supported: true,
+      instrumental_toggle_supported: true, audio_references_supported: false, image_references_supported: false, is_disabled: false,
+    });
+  }
+  if (d.voz) {
+    models.push({
+      model: ID_VOZ, model_creator: "kokoro", full_name: "Kokoro · voz en esta PC", extra_info_short: "Una voz que lee tu texto",
+      extra_info: "Escribe lo que debe decir la voz.", text_prompt_supported: true, speed_supported: true, audio_references_supported: false,
+      image_references_supported: false, is_disabled: false,
+    });
+  }
+  const encendidos = new Set(models.map((m) => m.model));
+  return { success: true, models: [...models, ...AUDIO_DE_NUBE.filter((id) => !encendidos.has(id)).map(apagado)], providers: [] };
 }
 
 /** El plano que se usa cuando ArtCraft no pide uno de los de esta PC: el más rápido que haya. */
@@ -252,6 +290,17 @@ export const PedidoVideo = z.object({
 });
 export type PedidoVideo = z.infer<typeof PedidoVideo>;
 
+export const PedidoAudio = z.object({
+  model: z.string(),
+  prompt: texto.nullish(),
+  style_prompt: texto.nullish(),
+  is_instrumental: z.boolean().nullish(),
+  speed: z.number().nullish(),
+  audio_media_tokens: z.array(z.string()).nullish(),
+  image_media_tokens: z.array(z.string()).nullish(),
+});
+export type PedidoAudio = z.infer<typeof PedidoAudio>;
+
 /** Lo que guarda el trabajo de Geeper: ya validado y con todo resuelto menos las rutas de los archivos. */
 export const Plan = z.discriminatedUnion("clase", [
   z.object({
@@ -272,6 +321,19 @@ export const Plan = z.discriminatedUnion("clase", [
     inicio: token.optional(),
     formato: z.enum(["9:16", "16:9", "1:1"]),
     segundos: z.number().min(1).max(10),
+  }),
+  z.object({
+    clase: z.literal("audio"),
+    modelo: z.string(),
+    /** Lo que escribió la persona (de qué trata la canción, o lo que dice la voz). */
+    prompt: z.string(),
+    modo: z.enum(["musica", "voz"]),
+    /** Música: la letra que se canta («[Instrumental]» si no lleva voz) y el estilo, para ACE-Step. */
+    letra: z.string().optional(),
+    estilo: z.string().optional(),
+    segundos: z.number().min(10).max(240).optional(),
+    /** Voz: la velocidad de lectura (0,5 a 2). */
+    velocidad: z.number().min(0.5).max(2).optional(),
   }),
 ]);
 export type Plan = z.infer<typeof Plan>;
@@ -365,8 +427,40 @@ export function planDeVideo(pedido: PedidoVideo, d: Disponibles, medidas: Medida
   };
 }
 
+/**
+ * Un pedido de audio. Con «estilo» y sin «instrumental», lo escrito es la letra que se canta; si no, es la
+ * descripción de la música, que va sin voz.
+ */
+export function planDeAudio(pedido: PedidoAudio, d: Disponibles): Plan {
+  const prompt = (pedido.prompt ?? "").trim();
+  if (pedido.model === "suno_sounds") throw new PedidoInvalido("Los efectos de sonido todavía no se crean en esta PC. Aquí puedes crear música o una voz.");
+  if (/^suno_(remix|sample)$/.test(pedido.model) || pedido.audio_media_tokens?.length || pedido.image_media_tokens?.length)
+    throw new PedidoInvalido("Aquí la música y la voz se crean sólo con texto: todavía no se puede partir de otro audio ni de una imagen.");
+  if (!prompt) throw new PedidoInvalido("Escribe qué quieres escuchar.");
+  if (pedido.model === ID_VOZ) {
+    if (!d.voz) throw new PedidoInvalido("La voz todavía no está instalada en esta PC.");
+    return { clase: "audio", modelo: pedido.model, prompt, modo: "voz", velocidad: Math.min(2, Math.max(0.5, pedido.speed ?? 1)) };
+  }
+  if (!d.musica) throw new PedidoInvalido("El modelo de música todavía no está descargado en esta PC.");
+  const estilo = (pedido.style_prompt ?? "").trim();
+  const conLetra = !!estilo && !pedido.is_instrumental;
+  return {
+    clase: "audio",
+    modelo: pedido.model,
+    prompt,
+    modo: "musica",
+    letra: conLetra ? prompt : "[Instrumental]",
+    estilo: conLetra ? estilo : ["instrumental, no vocals", estilo, prompt].filter(Boolean).join(", "),
+    segundos: SEGUNDOS_MUSICA,
+  };
+}
+
 /** Los ajustes de Wan2GP de un plan, con las rutas de sus archivos ya resueltas. */
 export function ajustesDelPlan(plan: Plan, rutas: { referencias: string[]; inicio?: string }, semilla: number): AjustesWan2gp {
+  if (plan.clase === "audio") {
+    if (plan.modo !== "musica") throw new Error("La voz no pasa por Wan2GP.");
+    return { model_type: MODELO_MUSICA, prompt: plan.letra ?? "[Instrumental]", alt_prompt: plan.estilo ?? "", duration_seconds: plan.segundos ?? SEGUNDOS_MUSICA, seed: semilla };
+  }
   if (plan.clase === "video") {
     return ajustesWan2gp(modeloPlano(plan.plano), { prompt: plan.prompt, formato: plan.formato, segundos: plan.segundos, imagen: rutas.inicio, negativo: plan.negativo, semilla });
   }
@@ -391,6 +485,7 @@ export function ajustesDelPlan(plan: Plan, rutas: { referencias: string[]; inici
 
 /** El motor que de verdad hace un plan: es el «modelo» que ArtCraft muestra en su cola y en el visor. */
 export function motorDelPlan(plan: Plan): string {
+  if (plan.clase === "audio") return plan.modo === "voz" ? "Kokoro" : "ACE-Step";
   if (plan.clase === "image") return plan.referencias.length ? "Qwen Edit" : "Z-Image";
   return Object.values(VIDEO_LOCAL).find((v) => v.plano === plan.plano)?.nombre ?? "Wan 2.2";
 }

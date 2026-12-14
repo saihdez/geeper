@@ -1048,10 +1048,14 @@ ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para sa
 | Ángulos | Qwen Edit con la instrucción del giro | Sólo pruebas unitarias |
 | Video desde texto o imagen | Wan 2.2 «rápido», «calidad» o I2V 14B | Probado sin tarjeta |
 | Biblioteca, visor, «recrear», renombrar, quitar | Archivos en `<datos>/_artcraft/medios/` | Probado |
-| Pintar una zona (máscara), quitar el fondo | — | No hay: avisa con palabras |
-| Objeto 3D, mundo 3D, música, voces | — | No hay modelo local conectado: avisa |
-| Personajes guardados, etiquetas, carpetas, guardar proyectos | — | Responden vacío; guardar avisa que no se puede |
-| Piezas 3D «destacadas» de su nube | — | Lista vacía (no se consulta su nube) |
+| Escena 3D: «Destacados» (objetos, lugares, criaturas) | Los 8 objetos de Sculta y los 488 modelos CC0 de Poly Haven (`biblioteca3d.ts`): se bajan o arman al ponerlos en la escena y se juntan en un GLB | Probado sin ArtCraft (HTTP y GLB abiertos en Blender); sin miniaturas: ArtCraft las pide a su CDN fijo, y no se le manda nada |
+| Escena 3D: «Mis objetos» y subir modelos | Los GLB que suba la persona, por pestaña; sus imágenes y videos como planos | Probado sin ArtCraft (HTTP) |
+| Audio: música | ACE-Step 1.5 (Wan2GP), 60 s; con «estilo» y sin «instrumental» lo escrito es la letra | Pruebas unitarias; se ofrece cuando el modelo esté en el disco |
+| Audio: voz (Seed Audio y la ruta vieja de texto a voz) | Kokoro (`ef_dora`), con su velocidad | Pruebas unitarias |
+| Pintar una zona (máscara), quitar el fondo, efectos de sonido, remezclar | — | No hay: avisa con palabras |
+| Objeto 3D desde una imagen, mundo 3D | — | No hay modelo local conectado: avisa |
+| Guardar la escena 3D | — | Avisa: ArtCraft la reabre desde su CDN fijo (`cdn-2.fakeyou.com`), así que guardada aquí no se podría abrir |
+| Personajes guardados, etiquetas, carpetas, proyectos | — | Responden vacío |
 
 «Probado sin tarjeta» = el programa real 0.41.1 contra el código de la puerta, con trabajos simulados.
 La generación real con la tarjeta la prueba el dueño. Para ver videos dentro de ArtCraft hace falta

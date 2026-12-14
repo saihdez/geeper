@@ -1032,6 +1032,14 @@ un servidor local, así que Geeper atiende su API en esta PC (`src/lib/artcraft-
   `nosniff`. Por eso todavía no se guardan proyectos (JSON) ni modelos 3D subidos.
 - **No se instala el decodificador de video** por el usuario: pide `sudo`. Media muestra el comando.
 
+**Biblioteca 3D y audio (2026-12-14, después).** La escena 3D lista como «Destacados» los objetos de Sculta y
+los modelos de Poly Haven; cada uno se baja la primera vez que se usa y se guarda con un token fijo (md5 de
+fuente e id), así que el mismo modelo nunca se baja dos veces. Los GLB que sube la persona se guardan como
+los demás medios (se reconocen por sus bytes; se sirven como `model/gltf-binary`, nada ejecutable). Guardar la
+escena no se ofrece: ArtCraft la reabre con `cdn-2.fakeyou.com` + la ruta, fijo en el programa. Audio:
+«Suno Music» se atiende con ACE-Step y «Seed Audio» con Kokoro; lo demás de su nube se lista apagado.
+
+
 ## 57. ChatGPT con la suscripción de la persona (2026-12-14)
 
 Pedido del dueño: lo mismo que §49, pero con ChatGPT.

@@ -4,14 +4,14 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { faltaDecodificador } from "@/lib/artcraft";
 import { crearApi, type Dependencias, estadoParaArtcraft, type Pedido, type TrabajoMotor } from "@/lib/artcraft-motor/api";
-import { type Disponibles, ID_VIDEO, instruccionDeAngulo, listaImagen, listaVideo, PedidoInvalido, type Plan, planDeImagen, planDeVideo, tamanoParecido } from "@/lib/artcraft-motor/catalogo";
+import { type Disponibles, ID_MUSICA, ID_VIDEO, ID_VOZ, instruccionDeAngulo, listaAudio, listaImagen, listaVideo, PedidoInvalido, type Plan, planDeAudio, planDeImagen, planDeVideo, tamanoParecido } from "@/lib/artcraft-motor/catalogo";
 import { generarParaArtcraft } from "@/lib/artcraft-motor/generar";
 import { categoriaPh, gltfAGlb, type Pieza, piezasGeeper, tokenDePieza } from "@/lib/artcraft-motor/biblioteca3d";
 import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombrarMedio, TIPOS_DE_MEDIO, tipoDeBytes } from "@/lib/artcraft-motor/medios";
 import { apuntarAGeeper, conPermisoLocal, conSesionLocal, dejarSesion, permitirArchivosLocales, TEXTO_NUEVO, TEXTO_ORIGINAL } from "@/lib/artcraft-motor/perfil";
 import { abrirPuertaArtcraft, cerrarPuertaArtcraft, decidir, tramo } from "@/lib/artcraft-motor/puerta";
 
-const TODO: Disponibles = { imagen: true, retoque: true, planos: { rapido: true, ti2v: true, i2v: true } };
+const TODO: Disponibles = { imagen: true, retoque: true, planos: { rapido: true, ti2v: true, i2v: true }, musica: true, voz: true };
 const T1 = `m_${"a".repeat(32)}`;
 const sinMedidas = () => null;
 /** Un GLB vacío (sólo la cabecera y un JSON mínimo). */
@@ -77,6 +77,25 @@ describe("ArtCraft con Geeper de motor: el catálogo", () => {
     const p = planDeImagen({ model: "flux_2_lora_angles", prompt: "", image_media_tokens: [T1, T1], adjust_horizontal_angle: 90, image_batch_count: 4 }, TODO, sinMedidas);
     expect(p).toMatchObject({ cantidad: 1, referencias: [T1] });
     expect(() => planDeImagen({ model: "flux_2_lora_angles", prompt: "" }, TODO, sinMedidas)).toThrow(/hace falta una imagen/);
+  });
+
+  it("en audio ofrece música (ACE-Step) y voz (Kokoro), y apaga lo demás", () => {
+    const audio = listaAudio(TODO).models as { model: string; is_disabled?: boolean; full_name?: string }[];
+    expect(audio.find((m) => m.model === ID_MUSICA)).toMatchObject({ is_disabled: false, full_name: expect.stringContaining("ACE-Step") });
+    expect(audio.find((m) => m.model === ID_VOZ)).toMatchObject({ is_disabled: false, full_name: expect.stringContaining("Kokoro") });
+    expect(audio.find((m) => m.model === "suno_sounds")?.is_disabled).toBe(true);
+    expect((listaAudio({ ...TODO, musica: false }).models as { model: string; is_disabled?: boolean }[]).find((m) => m.model === ID_MUSICA)?.is_disabled).toBe(true);
+  });
+
+  it("la música lleva letra sólo con estilo y sin «instrumental»; la voz lee el texto", () => {
+    expect(planDeAudio({ model: ID_MUSICA, prompt: "una tarde en la playa" }, TODO)).toMatchObject({ modo: "musica", letra: "[Instrumental]", estilo: "instrumental, no vocals, una tarde en la playa" });
+    expect(planDeAudio({ model: ID_MUSICA, prompt: "Te quiero ver", style_prompt: "pop, guitarra" }, TODO)).toMatchObject({ letra: "Te quiero ver", estilo: "pop, guitarra" });
+    expect(planDeAudio({ model: ID_MUSICA, prompt: "olas", style_prompt: "lofi", is_instrumental: true }, TODO)).toMatchObject({ letra: "[Instrumental]", estilo: "instrumental, no vocals, lofi, olas" });
+    expect(planDeAudio({ model: ID_VOZ, prompt: "Hola", speed: 5 }, TODO)).toMatchObject({ modo: "voz", velocidad: 2 });
+    expect(() => planDeAudio({ model: "suno_sounds", prompt: "trueno" }, TODO)).toThrow(/efectos de sonido/);
+    expect(() => planDeAudio({ model: "suno_remix", prompt: "x" }, TODO)).toThrow(/sólo con texto/);
+    expect(() => planDeAudio({ model: ID_MUSICA, prompt: " " }, TODO)).toThrow(PedidoInvalido);
+    expect(() => planDeAudio({ model: ID_VOZ, prompt: "x" }, { ...TODO, voz: false })).toThrow(/voz/);
   });
 
   it("el video usa el modelo local pedido o el más rápido que haya", () => {
@@ -349,6 +368,28 @@ describe("ArtCraft con Geeper de motor: los archivos y el worker", () => {
     expect(await leerMedio(token)).toMatchObject({ nombre: "Rock 01" });
   });
 
+  it("el worker deja la música y la voz en WAV", async () => {
+    const wav = path.join(dir, "fuente.wav");
+    const muestras = 4800;
+    const b = Buffer.alloc(44 + muestras * 2);
+    b.write("RIFF", 0, "latin1"); b.writeUInt32LE(36 + muestras * 2, 4); b.write("WAVEfmt ", 8, "latin1");
+    b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(96000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+    b.write("data", 36, "latin1"); b.writeUInt32LE(muestras * 2, 40);
+    await writeFile(wav, b);
+    const ctx = { log: () => {} } as unknown as Parameters<typeof generarParaArtcraft>[0];
+    const sinVideo = { imagenes: async () => [], plano: async () => "" };
+    const musica: Plan = { clase: "audio", modelo: ID_MUSICA, prompt: "olas", modo: "musica", letra: "[Instrumental]", estilo: "lofi", segundos: 60 };
+    let pedidoMusica: Record<string, unknown> = {};
+    const r = await generarParaArtcraft(ctx, "t3", { plan: musica }, { ...sinVideo, audio: async (op) => ((pedidoMusica = op.ajustes as Record<string, unknown>), wav) });
+    expect(pedidoMusica).toMatchObject({ model_type: "ace_step_v1_5", prompt: "[Instrumental]", alt_prompt: "lofi", duration_seconds: 60 });
+    expect(await leerMedio(r.medios[0]!)).toMatchObject({ clase: "audio", tipo: "wav", motor: "ACE-Step", prompt: "olas" });
+    const voz: Plan = { clase: "audio", modelo: ID_VOZ, prompt: "Hola", modo: "voz", velocidad: 1.2 };
+    const dicho: unknown[] = [];
+    const v = await generarParaArtcraft(ctx, "t4", { plan: voz }, { ...sinVideo, voz: async (texto, quien, vel, salida) => { dicho.push(texto, quien, vel); await writeFile(salida, b); } });
+    expect(dicho).toEqual(["Hola", "ef_dora", 1.2]);
+    expect(await leerMedio(v.medios[0]!)).toMatchObject({ tipo: "wav", motor: "Kokoro" });
+  });
+
   it("el worker guarda lo que deja el modelo como una tanda", async () => {
     const salidas = [path.join(dir, "a.png"), path.join(dir, "b.png")];
     for (const s of salidas) await writeFile(s, PNG);
@@ -360,6 +401,22 @@ describe("ArtCraft con Geeper de motor: los archivos y el worker", () => {
     expect(r.lote).toMatch(/^lote_/);
     expect(await leerMedio(r.medios[0]!)).toMatchObject({ origen: "generado", prompt: "un faro", motor: "Z-Image", lote: r.lote, trabajo: "t1" });
     await expect(generarParaArtcraft(ctx, "t2", { plan: { ...plan, referencias: [T1] } }, { imagenes: async () => [], plano: async () => "" })).rejects.toThrow(/Vuelve a pedirlo/);
+  });
+});
+
+describe("ArtCraft con Geeper de motor: audio", () => {
+  it("encola música y voz, también por la ruta vieja de texto a voz", async () => {
+    const { deps, trabajos } = falsas();
+    const api = crearApi(deps);
+    const r = await api(pedido("POST", "/v1/omni_gen/generate/audio", { json: { model: ID_MUSICA, prompt: "lluvia suave", idempotency_token: "a1" } }));
+    expect(r.cuerpo).toMatchObject({ success: true, inference_job_token: "t1" });
+    const tts = await api(pedido("POST", "/v1/tts/inference", { json: { tts_model_token: "weight_x", inference_text: "Hola", uuid_idempotency_token: "a2" } }));
+    expect(tts.cuerpo).toMatchObject({ success: true, inference_job_token: "t2" });
+    expect(trabajos.get("t2")?.plan).toMatchObject({ clase: "audio", modo: "voz", prompt: "Hola" });
+    const mal = await api(pedido("POST", "/v1/tts/inference", { json: { inference_text: "" } }));
+    expect(mal.cuerpo).toMatchObject({ success: false, BadInput: expect.any(String) });
+    const job = await api(pedido("GET", "/v1/jobs/job/t1"));
+    expect((job.cuerpo as { state: { request: Record<string, unknown> } }).state.request).toMatchObject({ inference_category: "audio_generation", maybe_model_title: "ACE-Step" });
   });
 });
 

@@ -55,7 +55,7 @@ export async function GET() {
       accion: "Crear imágenes y video con IA",
       version: ARTCRAFT.version,
       grupo: "Imagen y diseño" as const,
-      que: "Arma la escena en un lienzo o en 3D y genera la imagen o el video.",
+      que: "Arma la escena en un lienzo o en 3D y crea la imagen, el video, la música o una voz.",
       usaTarjeta: true,
       paraGeeper: "todo se crea en esta computadora, gratis, y espera su turno en Trabajos. Ábrela siempre desde aquí. Verás los nombres de modelos de ArtCraft, pero los que trabajan son los de esta PC.",
       sugerencia: ARTCRAFT_INSTALABLE && faltaDecodificador() ? { texto: "Para ver los videos dentro de ArtCraft a esta computadora le falta una pieza. Pídele a quien administra el equipo que corra esto una vez en una terminal:", comando: COMANDO_DECODIFICADOR } : null,
