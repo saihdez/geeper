@@ -1157,25 +1157,6 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 - Las subidas a `/api/biblioteca` (hasta 40 MB) están en la lista de subidas de `src/proxy.ts`.
 - Avnac («Diseñar una portada») sigue abriéndose como programa aparte.
 
-## 61. Uso personal: lo mejor del mercado, también con licencia no comercial (2026-12-15)
-
-Regla del dueño: «nada es de uso comercial en Geeper, todo es para uso propio local y Geeper es open source».
-Cambia lo que §60 excluía por licencia.
-
-- **Se ofrecen los modelos de licencia no comercial o propia** con la licencia anotada como «uso personal: …»
-  (`MODELOS.md`, columna «¿Comercial?»). `usoComercial()` la cuenta como «no»: el QC avisa y sólo bloquea si un
-  proyecto se marca de uso comercial, así que quien use el código abierto para vender queda avisado.
-- **Sumados:** imágenes Krea 2 Turbo, FLUX 3 Klein, Qwen Image 2.1 Turbo 7B y FLUX.2 Klein 9B; voz IndexTTS 2.5
-  (español e inglés), Fish Audio Drama 3, OmniVoice y MOSS-TTS 1.5; animar con LTX-2.5 destilado NVFP4 (reemplaza
-  a LTX-2.3 Q4 en la misma opción `ltx2`); presentador con LongCat Avatar 1.6 (calidad «Más natural»). Todos
-  validados con `wgp.py --dry-run`; sin probar con la tarjeta.
-- **Bajar todo de una vez** (Sistema → «Modelos de IA», trabajo `modelos.bajar` en la fila nueva `descargas`):
-  `py/wan2gp_bajar.py` corre la descarga de `load_models` de Wan2GP con la tarjeta escondida y se detiene antes de
-  cargar. Fila propia porque tarda horas y no debe frenar la voz ni los videos.
-- **Wan2GP no se actualizó** (sigue en v20, f4cfc125): la copia instalada tiene un cambio local y Geeper le aplica
-  parches. Se actualizó después, en §65.
-- **MiniMax H3 sigue experimental** (decisión del dueño de 2026-11-21, `plan-comfyui-avatar`).
-
 ## 63. Sin aviso de «guarda antes» al usar la tarjeta de video; Media con íconos oficiales y a todo el ancho (2026-12-15)
 
 - **El aviso «Esto usa toda la tarjeta de video… guarda antes lo que tengas abierto» y su casilla «Ya guardé lo
@@ -1222,19 +1203,6 @@ estimaba ~14), con respuestas correctas en texto y JSON. Por eso queda para lo q
 «lo más capaz»), no para el trabajo de todos los días. Recién abierto, `/inference/v1/models` sale vacío 1-3 min
 (sólo lista lo que entra); Geeper espera hasta 5 min y le da 2 min para cerrar.
 
-## 66. «Configuración» de todo Geeper y «Apps» en el menú (2026-12-15)
-
-**Qué:** el menú tiene «Apps» (arriba, con Inicio y Mis videos: las aplicaciones y las letras que antes eran «Mis
-archivos») y «Configuración» (al pie, junto a «Cuéntanos»). Configuración es de todo Geeper, en una página propia con
-el formato del ArtCraft Launcher: General (modo avanzado, el botón del asistente, Cuéntanos y tus opiniones),
-Inteligencia artificial (qué modelo usa cada cosa, la IA de Geeper y bajar los modelos), y las secciones de las apps
-(Apps, Actualizaciones, Apariencia, Almacenamiento, Fuentes y Avanzado). Almacenamiento suma «Liberar espacio» de los
-videos. El engranaje de Apps lleva a `/configuracion?seccion=apps`.
-
-**Por qué:** el dueño pidió que la configuración fuera de todo Geeper y que las apps tuvieran su propia entrada. Se
-reutilizan las piezas que ya estaban en Sistema (IA, modelos, espacio, opiniones); Sistema sigue siendo la revisión
-del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada se migra.
-
 ## 65. Wan2GP v21.31, SageGP, Vidu S3 y las listas de modelos por uso y eficiencia (2026-12-15)
 
 - **Wan2GP pasa a v21.31** (`34499591`, 2026-12-15), no a la v20.10: Ideogram 4.6, Magi 2 y Vidu S3 llegaron en la
@@ -1255,20 +1223,18 @@ del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada 
   (`CATEGORIAS_VOZ`) y texto (`agruparTexto`: rápidos, capaces, sin censura). Los tiempos son estimados por tamaño de
   modelo, sin medir en la tarjeta; al medirlos, se corrigen en esos catálogos.
 
-## 64. Media → Fuentes y Configuración, como el ArtCraft Launcher (2026-12-15)
+## 66. «Configuración» de todo Geeper y «Apps» en el menú (2026-12-15)
 
-- **Fuentes** es el catálogo de Google Fonts (fonts.google.com/metadata/fonts, copia de un día en
-  `<datos>/letras/catalogo.json`), sólo las familias con letras latinas. «Instalar» baja los TTF de cada peso
-  desde fonts.gstatic.com a `<datos>/letras/<slug>/`; desde ahí las usan los videos y las webs
-  (`fuentesParaProyecto`), «Tu estilo» y la pantalla (`/api/fuentes/css`). No se copian a las fuentes del
-  sistema: Geeper no toca la configuración de Windows ni de macOS.
-- La vista previa de las no instaladas pide a Google sólo los caracteres del texto de prueba (`text=`): pesa
-  pocos KB y sale con tildes. Se apaga en Configuración → Fuentes.
-- **Configuración** (engranaje) guarda sus ajustes en el navegador. Lo que no aplica a Geeper no está: idioma,
-  bandeja, iniciar con Windows, canal beta, logos y temas de ArtCraft (marca registrada) y fuentes de letras de
-  terceros sin revisar. «Borrar anteriores» deja sólo la versión en uso de cada app.
-- **Campana**: versiones nuevas (con «Actualizar»), instalaciones en curso o con error y lo que se acaba de
-  hacer. «Instalar las actualizaciones solas» instala de a una y no reintenta sola una que falló.
+**Qué:** el menú tiene «Apps» (arriba, con Inicio y Mis videos: las aplicaciones y las letras que antes eran «Mis
+archivos») y «Configuración» (al pie, junto a «Cuéntanos»). Configuración es de todo Geeper, en una página propia con
+el formato del ArtCraft Launcher: General (modo avanzado, el botón del asistente, Cuéntanos y tus opiniones),
+Inteligencia artificial (qué modelo usa cada cosa, la IA de Geeper y bajar los modelos), y las secciones de las apps
+(Apps, Actualizaciones, Apariencia, Almacenamiento, Fuentes y Avanzado). Almacenamiento suma «Liberar espacio» de los
+videos. El engranaje de Apps lleva a `/configuracion?seccion=apps`.
+
+**Por qué:** el dueño pidió que la configuración fuera de todo Geeper y que las apps tuvieran su propia entrada. Se
+reutilizan las piezas que ya estaban en Sistema (IA, modelos, espacio, opiniones); Sistema sigue siendo la revisión
+del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada se migra.
 
 ## 67. Los programas instalados se abren dentro de Geeper (2026-12-15)
 
@@ -1305,3 +1271,37 @@ programa a una página propia (no escala a «cualquiera que se sume»).
 se deshace (`merge --abort`) y no queda la carpeta a medias. `pnpm install` sólo si cambian las dependencias, y
 el reinicio completo sólo si cambia algo que se lee al arrancar, nunca con una tarea corriendo. Detalle en
 `docs/EN-VIVO.md`. La app instalada sigue con su actualización propia (electron-updater).
+
+## 69. Uso personal: lo mejor del mercado, también con licencia no comercial (2026-12-15)
+
+Regla del dueño: «nada es de uso comercial en Geeper, todo es para uso propio local y Geeper es open source».
+Cambia lo que §60 excluía por licencia.
+
+- **Se ofrecen los modelos de licencia no comercial o propia** con la licencia anotada como «uso personal: …»
+  (`MODELOS.md`, columna «¿Comercial?»). `usoComercial()` la cuenta como «no»: el QC avisa y sólo bloquea si un
+  proyecto se marca de uso comercial, así que quien use el código abierto para vender queda avisado.
+- **Sumados:** imágenes Krea 2 Turbo, FLUX 3 Klein, Qwen Image 2.1 Turbo 7B y FLUX.2 Klein 9B; voz IndexTTS 2.5
+  (español e inglés), Fish Audio Drama 3, OmniVoice y MOSS-TTS 1.5; animar con LTX-2.5 destilado NVFP4 (reemplaza
+  a LTX-2.3 Q4 en la misma opción `ltx2`); presentador con LongCat Avatar 1.6 (calidad «Más natural»). Todos
+  validados con `wgp.py --dry-run`; sin probar con la tarjeta.
+- **Bajar todo de una vez** (Sistema → «Modelos de IA», trabajo `modelos.bajar` en la fila nueva `descargas`):
+  `py/wan2gp_bajar.py` corre la descarga de `load_models` de Wan2GP con la tarjeta escondida y se detiene antes de
+  cargar. Fila propia porque tarda horas y no debe frenar la voz ni los videos.
+- **Wan2GP no se actualizó** (sigue en v20, f4cfc125): la copia instalada tiene un cambio local y Geeper le aplica
+  parches. Se actualizó después, en §65.
+- **MiniMax H3 sigue experimental** (decisión del dueño de 2026-11-21, `plan-comfyui-avatar`).
+
+## 70. Media → Fuentes y Configuración, como el ArtCraft Launcher (2026-12-15)
+
+- **Fuentes** es el catálogo de Google Fonts (fonts.google.com/metadata/fonts, copia de un día en
+  `<datos>/letras/catalogo.json`), sólo las familias con letras latinas. «Instalar» baja los TTF de cada peso
+  desde fonts.gstatic.com a `<datos>/letras/<slug>/`; desde ahí las usan los videos y las webs
+  (`fuentesParaProyecto`), «Tu estilo» y la pantalla (`/api/fuentes/css`). No se copian a las fuentes del
+  sistema: Geeper no toca la configuración de Windows ni de macOS.
+- La vista previa de las no instaladas pide a Google sólo los caracteres del texto de prueba (`text=`): pesa
+  pocos KB y sale con tildes. Se apaga en Configuración → Fuentes.
+- **Configuración** (engranaje) guarda sus ajustes en el navegador. Lo que no aplica a Geeper no está: idioma,
+  bandeja, iniciar con Windows, canal beta, logos y temas de ArtCraft (marca registrada) y fuentes de letras de
+  terceros sin revisar. «Borrar anteriores» deja sólo la versión en uso de cada app.
+- **Campana**: versiones nuevas (con «Actualizar»), instalaciones en curso o con error y lo que se acaba de
+  hacer. «Instalar las actualizaciones solas» instala de a una y no reintenta sola una que falló.
