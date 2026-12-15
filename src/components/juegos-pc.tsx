@@ -116,7 +116,11 @@ export function JuegosPc() {
                     </p>
                     <p className="mt-1 text-sm text-tenue">{j.motivo}</p>
                     {(j.veredicto === "listo" || j.veredicto === "puesto") && !j.probado && (
-                      <p className="mt-1 text-xs text-tenue">Sólo está probado en Cyberpunk 2077. En este juego puede no notarse o verse raro; si pasa, quítaselo.</p>
+                      <p className="mt-1 text-xs text-tenue">
+                        {j.enPruebas
+                          ? "En pruebas: nadie lo ha jugado así todavía. El juego tiene que correr en DirectX 12 y con la generación de fotogramas de DLSS encendida. Úsalo sólo en tu mundo, no en servidores públicos. Si se ve raro o no abre, quítaselo."
+                          : "Sólo está probado en Cyberpunk 2077. En este juego puede no notarse o verse raro; si pasa, quítaselo."}
+                      </p>
                     )}
                   </div>
                   {j.veredicto === "listo" && (

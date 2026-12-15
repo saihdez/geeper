@@ -116,6 +116,20 @@ describe("juegos de la computadora: a cuáles se les puede poner", () => {
     expect((await lib.revisarJuego(viejo)).veredicto).toBe("sin-dlss");
   });
 
+  it("el de Unreal cuyo ejecutable importa dxgi.dll queda listo y en pruebas, y recibe la versión propia del complemento", async () => {
+    const exe = Buffer.concat([exeFalso({ "dxgi.dll": ["CreateDXGIFactory1"], "USER32.dll": ["GetRawInputData"] }), relleno]);
+    const c = await juego("De Unreal", { "Juego/Binaries/Win64/DeUnreal-Win64-Shipping.exe": exe, "Juego/Plugins/StreamlineCore/Win64/sl.interposer.dll": "x" });
+    const j = await lib.revisarJuego(c);
+    expect([j.veredicto, j.enPruebas]).toEqual(["listo", true]);
+    const id = (await lib.juegosPc(true)).find((x) => x.nombre === "De Unreal")!.id;
+    await lib.ponerEnJuego(id);
+    const bin = path.join(c, "Juego", "Binaries", "Win64");
+    expect(await fs.readFile(path.join(bin, "FrameWarp.addon64"), "utf8")).toBe("pieza FrameWarp-universal.addon64");
+    expect(JSON.parse(await fs.readFile(path.join(bin, "FrameWarp.setup.json"), "utf8"))["FrameWarp.addon64"]).toBe(lib.HUELLAS["FrameWarp-universal.addon64"]);
+    await lib.quitarDeJuego(id);
+    expect((await fs.readdir(bin)).sort()).toEqual(["DeUnreal-Win64-Shipping.exe", "ReShade.ini"]);
+  });
+
   it("los de la tienda de Xbox y los que ya traen otro dxgi.dll no se tocan", async () => {
     const xbox = await juego("De Xbox", { "Content/Juego.exe": exeBueno(), "Content/sl.interposer.dll": "x", "Content/appxmanifest.xml": "x" });
     const otro = await juego("Con Mod", { "ConMod.exe": exeBueno(), "sl.interposer.dll": "x", "dxgi.dll": "otro mod" });

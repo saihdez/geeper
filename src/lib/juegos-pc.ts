@@ -4,9 +4,9 @@
  * imagen con el último movimiento del mouse justo antes de mostrarla (Reflex 2 Frame Warp de NVIDIA).
  *
  * Qué pide el complemento, y cómo se comprueba sin abrir el juego:
- * - El ejecutable llama directo a Streamline, la capa de DLSS: FrameWarp cambia las entradas de
- *   `sl.interposer.dll` en la tabla de importaciones del .exe, así que se lee esa tabla (importsDeExe).
- *   Un juego que carga Streamline por otro lado (los de Unreal, con un plugin) no le sirve.
+ * - El juego usa Streamline, la capa de DLSS. Si el .exe la importa directo (se lee su tabla de importaciones,
+ *   importsDeExe), va el complemento oficial. Si la carga por un plugin (los de Unreal), va la versión propia, que
+ *   la engancha dentro de `sl.interposer.dll`; ahí el juego sale «en pruebas».
  * - El juego lee el mouse con `GetRawInputData`, también importado por el .exe.
  * - Sin protección contra trampas: el complemento cambia el juego en memoria y una cuenta en línea puede
  *   quedar suspendida. Esos juegos no se tocan nunca.
@@ -29,6 +29,11 @@ const NVIDIA = "nvngx_latewarp.dll";
 const COMPLEMENTO = "FrameWarp.addon64";
 const REGISTRO = "FrameWarp.setup.json";
 const AJUSTES = "ReShade.ini";
+/**
+ * La versión propia del complemento (~/dev/externos/framewarp-universal, rama «universal»): además engancha los
+ * juegos que cargan la capa de DLSS por un plugin (Unreal). Se compila en esta PC; no hay de dónde bajarla.
+ */
+const UNIVERSAL = "FrameWarp-universal.addon64";
 
 /** Huellas (SHA-256) que fija el instalador del autor para la versión de arriba. */
 export const HUELLAS: Record<string, string> = {
@@ -37,6 +42,7 @@ export const HUELLAS: Record<string, string> = {
   "dxil.dll": "5f85c590a2580c261c8969d1667b8ffeb9bd4bb4e983e067ec880ae4e7039b85",
   [COMPLEMENTO]: "b01a21ef6b5b3c5bb42eff6f1fc20a3a997dc2310ebe7a95d07f652a23d85c3c",
   [NVIDIA]: "4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2",
+  [UNIVERSAL]: "ef53ac360baf337400398f829a8407de9c3128b315c0a4e7d0b0417017b42798",
 };
 const PUBLICAS = ["dxgi.dll", "dxcompiler.dll", "dxil.dll", COMPLEMENTO] as const;
 
@@ -170,6 +176,8 @@ export interface JuegoPc {
   probado: boolean;
   /** Ya tiene el complemento pero le falta el archivo de NVIDIA. */
   faltaNvidia: boolean;
+  /** Carga DLSS por un plugin (Unreal): lleva la versión propia del complemento, que nadie ha probado jugando. */
+  enPruebas: boolean;
 }
 interface Revisado extends JuegoPc { carpeta: string; dirExe: string | null }
 
@@ -227,7 +235,7 @@ async function recorrer(carpeta: string, hondo = 6): Promise<Hallazgos> {
 export async function revisarJuego(carpeta: string, tienda: Tienda = "otra"): Promise<Revisado> {
   const real = await fs.realpath(carpeta).catch(() => carpeta);
   const nombre = path.basename(carpeta);
-  const base = { id: createHash("sha1").update(real).digest("hex").slice(0, 12), nombre, tienda, carpeta: real, probado: /cyberpunk/i.test(nombre), faltaNvidia: false };
+  const base = { id: createHash("sha1").update(real).digest("hex").slice(0, 12), nombre, tienda, carpeta: real, probado: /cyberpunk/i.test(nombre), faltaNvidia: false, enPruebas: false };
   const con = (veredicto: Veredicto, dirExe: string | null = null, extra: Partial<Revisado> = {}): Revisado => ({ ...base, veredicto, motivo: MOTIVOS[veredicto], dirExe, ...extra });
   const h = await recorrer(real);
   if (h.proteccion) return con("en-linea");
@@ -239,13 +247,23 @@ export async function revisarJuego(carpeta: string, tienda: Tienda = "otra"): Pr
     if (!imp || !sl || !existsSync(path.join(path.dirname(exe.ruta), "sl.interposer.dll"))) continue;
     const mouse = imp.funciones["user32.dll"]?.includes("GetRawInputData");
     if (!mouse || NECESITA_SL.some((f) => !sl.includes(f))) return con("no-sirve");
-    const dirExe = path.dirname(exe.ruta);
-    if (existsSync(path.join(dirExe, COMPLEMENTO))) return con("puesto", dirExe, { faltaNvidia: (await huellaDe(path.join(dirExe, NVIDIA))) !== HUELLAS[NVIDIA] });
+    return conExe(path.dirname(exe.ruta), false);
+  }
+  if (!h.streamline) return con("sin-dlss");
+  // Carga la capa de DLSS por un plugin (Unreal). Sirve el ejecutable que importa dxgi.dll: así ReShade entra antes
+  // que esa capa y el complemento la alcanza a enganchar al cargarse.
+  for (const exe of h.exes.slice(0, 6)) {
+    const imp = await importsDeExe(exe.ruta, []);
+    if (imp?.dlls.includes("dxgi.dll")) return conExe(path.dirname(exe.ruta), true);
+  }
+  return con("no-sirve");
+
+  async function conExe(dirExe: string, enPruebas: boolean): Promise<Revisado> {
+    if (existsSync(path.join(dirExe, COMPLEMENTO))) return con("puesto", dirExe, { enPruebas, faltaNvidia: (await huellaDe(path.join(dirExe, NVIDIA))) !== HUELLAS[NVIDIA] });
     const dxgi = await huellaDe(path.join(dirExe, "dxgi.dll"));
     if (dxgi && dxgi !== HUELLAS["dxgi.dll"]) return con("otro-cambio");
-    return con("listo", dirExe);
+    return con("listo", dirExe, { enPruebas });
   }
-  return con(h.streamline ? "no-sirve" : "sin-dlss");
 }
 
 let memoria: { cuando: number; juegos: Revisado[] } | null = null;
@@ -334,10 +352,14 @@ async function traerNvidia(juegos: readonly Revisado[]): Promise<boolean> {
 async function leerRegistro(dirExe: string): Promise<Record<string, string>> {
   try {
     const r: unknown = JSON.parse(await fs.readFile(path.join(dirExe, REGISTRO), "utf8"));
-    if (r && typeof r === "object") return Object.fromEntries(Object.entries(r).filter(([k, v]) => k in HUELLAS && typeof v === "string")) as Record<string, string>;
+    if (r && typeof r === "object") return Object.fromEntries(Object.entries(r).filter(([k, v]) => k in HUELLAS && k !== UNIVERSAL && typeof v === "string")) as Record<string, string>;
   } catch { /* sin registro: nada es de Geeper */ }
   return {};
 }
+
+/** De dónde sale cada pieza y qué huella debe tener: el complemento cambia según cómo cargue DLSS el juego. */
+const origenDe = (p: string, enPruebas: boolean) => (p === COMPLEMENTO && enPruebas ? UNIVERSAL : p);
+const esComplemento = (huella: string) => huella === HUELLAS[COMPLEMENTO] || huella === HUELLAS[UNIVERSAL];
 
 const ocupado = (e: unknown) => ["EBUSY", "EPERM", "EACCES"].includes((e as NodeJS.ErrnoException)?.code ?? "");
 const CIERRA = "Cierra el juego y vuelve a intentar.";
@@ -359,21 +381,25 @@ export async function ponerEnJuego(id: string): Promise<Resultado> {
   if ((j.veredicto !== "listo" && j.veredicto !== "puesto") || !j.dirExe) throw new Error(j.motivo);
   const dir = j.dirExe;
   if ((await prepararKit()).faltan.length) throw new Error("No pude juntar las piezas. Revisa tu conexión y vuelve a intentar.");
+  if (j.enPruebas && (await huellaDe(path.join(dirKit(), UNIVERSAL))) !== HUELLAS[UNIVERSAL])
+    throw new Error("Falta la versión del complemento para este tipo de juego. Hay que compilarla en esta computadora.");
   const hayNvidia = await traerNvidia(await revisarTodos());
   const registro = await leerRegistro(dir);
   const piezas = [...PUBLICAS, ...(hayNvidia ? [NVIDIA] : [])];
   for (const p of piezas) {
     const actual = await huellaDe(path.join(dir, p));
-    if (actual && actual !== HUELLAS[p] && !(p === COMPLEMENTO && registro[p] === actual)) throw new Error(MOTIVOS["otro-cambio"]);
+    const esperada = HUELLAS[origenDe(p, j.enPruebas)];
+    if (actual && actual !== esperada && !(p === COMPLEMENTO && (registro[p] === actual || esComplemento(actual)))) throw new Error(MOTIVOS["otro-cambio"]);
   }
   try {
     for (const p of piezas) {
       const destino = path.join(dir, p);
-      if ((await huellaDe(destino)) === HUELLAS[p]) continue;
+      const esperada = HUELLAS[origenDe(p, j.enPruebas)] ?? "";
+      if ((await huellaDe(destino)) === esperada) continue;
       const temporal = `${destino}.geeper-nuevo`;
-      await fs.copyFile(path.join(dirKit(), p), temporal);
+      await fs.copyFile(path.join(dirKit(), origenDe(p, j.enPruebas)), temporal);
       await fs.rename(temporal, destino);
-      registro[p] = HUELLAS[p] ?? "";
+      registro[p] = esperada;
     }
     await fs.writeFile(path.join(dir, REGISTRO), JSON.stringify(registro));
     if (!existsSync(path.join(dir, AJUSTES))) await fs.writeFile(path.join(dir, AJUSTES), AJUSTES_INICIALES);
