@@ -73,8 +73,10 @@ describe("del pedido al plan", () => {
 describe("el worker con las voces y la música de Geeper", () => {
   let dir = "";
   let wav = "";
+  const antes = process.env.GEEPER_DATA;
   beforeAll(async () => {
     dir = await mkdtemp(path.join(os.tmpdir(), "geeper-audio-"));
+    process.env.GEEPER_DATA = path.join(dir, "datos");
     wav = path.join(dir, "fuente.wav");
     const muestras = 4800;
     const b = Buffer.alloc(44 + muestras * 2);
@@ -83,7 +85,11 @@ describe("el worker con las voces y la música de Geeper", () => {
     b.write("data", 36, "latin1"); b.writeUInt32LE(muestras * 2, 40);
     await writeFile(wav, b);
   });
-  afterAll(() => rm(dir, { recursive: true, force: true }));
+  afterAll(async () => {
+    if (antes === undefined) delete process.env.GEEPER_DATA;
+    else process.env.GEEPER_DATA = antes;
+    await rm(dir, { recursive: true, force: true });
+  });
 
   const ctx = { log: () => {} } as unknown as Parameters<typeof generarParaArtcraft>[0];
   const sinVideo = { imagenes: async () => [], plano: async () => "" };

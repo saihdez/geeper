@@ -22,10 +22,10 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("a la vista sólo hay Inicio y cuatro grupos; lo técnico queda oculto hasta el Modo avanzado", () => {
+  it("a la vista sólo hay Inicio y cinco grupos; lo técnico queda oculto hasta el Modo avanzado", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Crear", "Publicar", "Mi negocio"]);
+    expect(titulos).toEqual(["Crear", "Editar", "Publicar", "Mi negocio"]);
     expect(nav).not.toContain('data-grupo="avanzado"');
     // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
     expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);
@@ -42,7 +42,7 @@ describe("panel de la izquierda", () => {
   });
 
   it("todos los destinos están en un grupo y tienen icono y nombre", () => {
-    const grupos = new Set(["inicio", "crear", "publicar", "negocio", "avanzado"]);
+    const grupos = new Set(["inicio", "crear", "editar", "publicar", "negocio", "avanzado"]);
     for (const d of DESTINOS) {
       expect(grupos.has(d.grupo), d.titulo).toBe(true);
       expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);

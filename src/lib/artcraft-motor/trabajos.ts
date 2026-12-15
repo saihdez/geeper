@@ -14,7 +14,7 @@ export const TIPO_FONDO = "artcraft.fondo";
 /** Una voz de Kokoro: corre en el procesador, así que no espera a la tarjeta. */
 export const TIPO_VOZ = "artcraft.voz" as const;
 const TIPOS_PLAN = [TIPO_ARTCRAFT, TIPO_VOZ];
-const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO];
+export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO];
 
 /** En qué fila va un plan: la voz de Kokoro en la del procesador; lo demás espera la tarjeta. */
 export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
@@ -62,19 +62,23 @@ export async function leerTrabajo(id: string): Promise<TrabajoMotor | null> {
  * Pone el pedido en la cola. ArtCraft manda una clave por pedido y puede repetirlo si no le llegó la
  * respuesta: con la misma clave se devuelve el trabajo que ya existe, no otro.
  */
-export async function encolarPlan(plan: Plan, idempotencia: string): Promise<string> {
+/**
+ * `herramienta`: la página de Geeper que lo pidió («angulos», «tablero»…), para que cada una muestre lo suyo.
+ * ArtCraft no la manda.
+ */
+export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string): Promise<string> {
   const recientes = await db.trabajo.findMany({ where: { tipo: { in: TIPOS_PLAN }, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
   const repetido = recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia);
   if (repetido) return repetido.id;
-  return (await encolar(null, tipoDelPlan(plan), { plan, idempotencia })).id;
+  return (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
 }
 
 /** Quitar el fondo de una imagen; como al generar, la misma clave devuelve el mismo trabajo. */
-export async function encolarFondo(imagen: string, idempotencia: string): Promise<string> {
+export async function encolarFondo(imagen: string, idempotencia: string, herramienta?: string): Promise<string> {
   const recientes = await db.trabajo.findMany({ where: { tipo: TIPO_FONDO, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
   const repetido = recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia);
   if (repetido) return repetido.id;
-  return (await encolar(null, TIPO_FONDO, { fondo: { imagen }, idempotencia })).id;
+  return (await encolar(null, TIPO_FONDO, { fondo: { imagen }, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
 }
 
 /** Sólo cancela trabajos de ArtCraft: desde ArtCraft no se toca el resto de la cola. */

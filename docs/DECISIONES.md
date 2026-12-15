@@ -1132,3 +1132,21 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 - **Carpetas y etiquetas de ArtCraft en un JSON** (`<datos>/_artcraft/organizar.json`), no en Prisma: son de
   ArtCraft, nadie más las lee y así no se toca el esquema.
 
+
+## 62. Las herramientas de ArtCraft, también dentro de Geeper (2026-12-15)
+
+Ángulos (`/angulos`), Tablero de ideas (`/tablero`), Quitar el fondo (`/fondo`) y Fotos de un video
+(`/fotos-de-video`) son páginas propias de Geeper; ya no hace falta abrir ArtCraft para usarlas.
+
+- **Un solo motor y una sola biblioteca.** Usan los mismos trabajos que ArtCraft (`artcraft.generar`,
+  `artcraft.fondo`) y guardan en `<datos>/_artcraft/medios`, así que lo hecho en una aparece en la otra. El
+  pedido lleva `herramienta` para que cada página muestre sólo lo suyo (`src/lib/estudio-imagenes.ts`).
+- **Ángulos** usa Qwen Edit con una sola imagen. **El tablero** usa Qwen Edit con hasta 3 imágenes, o
+  Z-Image sin ninguna; sus notas se suman al pedido como «Ideas». Con Wan2GP instalado, el modelo que falte se
+  baja la primera vez.
+- **Los tableros** se guardan en `<datos>/_artcraft/tableros.json`, de a un cambio por vez. Si el archivo se
+  rompe, se aparta como `.roto-<hora>` en vez de pisarlo.
+- **Fotos de un video** saca los cuadros en el navegador (canvas), sin la tarjeta ni el worker, y sólo sube
+  las fotos que se guardan.
+- Las subidas a `/api/biblioteca` (hasta 40 MB) están en la lista de subidas de `src/proxy.ts`.
+- Avnac («Diseñar una portada») sigue abriéndose como programa aparte.

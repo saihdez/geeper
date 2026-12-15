@@ -2,11 +2,12 @@
  * Las secciones de Geeper, en un solo sitio: la barra de arriba y el «Ir a» del buscador Ctrl+K
  * salen de esta lista, así no se separan (antes el buscador no conocía Clips, Avatares ni Workflows).
  */
-export type GrupoDestino = "inicio" | "crear" | "publicar" | "negocio" | "avanzado";
+export type GrupoDestino = "inicio" | "crear" | "editar" | "publicar" | "negocio" | "avanzado";
 
 export const GRUPOS: { id: GrupoDestino; titulo: string }[] = [
   { id: "inicio", titulo: "Inicio" },
   { id: "crear", titulo: "Crear" },
+  { id: "editar", titulo: "Editar" },
   { id: "publicar", titulo: "Publicar" },
   { id: "negocio", titulo: "Mi negocio" },
   { id: "avanzado", titulo: "Avanzado" },
@@ -29,8 +30,12 @@ export const DESTINOS: Destino[] = [
   { titulo: "Invitaciones", ruta: "/invitaciones", grupo: "crear", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
   { titulo: "Webs", ruta: "/webs", grupo: "crear", palabras: "pagina web sitio landing crear publicar negocio link en la bio" },
   { titulo: "Música y voz", ruta: "/audio", grupo: "crear", palabras: "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step" },
+  { titulo: "Ángulos", ruta: "/angulos", grupo: "crear", palabras: "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma" },
+  { titulo: "Tablero de ideas", ruta: "/tablero", grupo: "crear", palabras: "moodboard tablero referencias inspiracion ideas collage notas crear imagen" },
   { titulo: "Escenas 3D", ruta: "/escenas-3d", grupo: "crear", palabras: "blender 3d logo producto titulo animacion personaje graficos" },
   { titulo: "Juegos", ruta: "/juegos", grupo: "crear", palabras: "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod" },
+  { titulo: "Quitar el fondo", ruta: "/fondo", grupo: "editar", palabras: "quitar fondo recortar sin fondo transparente png remove background" },
+  { titulo: "Fotos de un video", ruta: "/fotos-de-video", grupo: "editar", palabras: "fotos de un video sacar cuadros fotogramas captura frame extractor" },
   { titulo: "Anuncios", ruta: "/anuncios", grupo: "publicar", palabras: "campañas ads publicidad calendario" },
   { titulo: "Cuentas", ruta: "/cuentas", grupo: "publicar", palabras: "redes youtube tiktok instagram facebook conectar vpn publicar" },
   { titulo: "Resultados", ruta: "/resultados", grupo: "publicar", palabras: "como les fue estadisticas numeros vistas me gusta comentarios compartidos rendimiento redes mejores videos" },

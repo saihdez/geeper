@@ -28,12 +28,12 @@ describe("herramientas de la portada", () => {
   });
 
   it("dice «se instala una vez» sólo cuando falta el programa", () => {
-    const angulos = HERRAMIENTAS.find((h) => h.id === "angulos")!;
+    const portada = HERRAMIENTAS.find((h) => h.id === "portada")!;
     const video = HERRAMIENTAS.find((h) => h.id === "video")!;
-    const media = [{ app: "artcraft", nombre: "ArtCraft", instalada: null }];
-    expect(faltaInstalar(angulos, media)).toBe("Se instala una vez (ArtCraft)");
-    expect(faltaInstalar(angulos, [{ ...media[0]!, instalada: "0.41.1" }])).toBeNull();
-    expect(faltaInstalar(angulos, null)).toBeNull();
+    const media = [{ app: portada.escritorio!.app, nombre: "Avnac", instalada: null }];
+    expect(faltaInstalar(portada, media)).toBe("Se instala una vez (Avnac)");
+    expect(faltaInstalar(portada, [{ ...media[0]!, instalada: "1.0.0" }])).toBeNull();
+    expect(faltaInstalar(portada, null)).toBeNull();
     expect(faltaInstalar(video, media)).toBeNull();
   });
 
