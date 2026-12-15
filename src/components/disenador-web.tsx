@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ESTILOS } from "@/lib/webs/catalogo";
+import { cuentaRegresiva } from "@/lib/webs/disenador-cuenta";
 import { DISPOSITIVOS, MENSAJES_ES, sectores, type IdDispositivo } from "@/lib/webs/disenador-config";
 import type { Bloque } from "@/lib/webs/diseno";
 import { TEMAS, type IdTema, type Web } from "@/lib/webs/esquema";
@@ -22,6 +23,16 @@ interface Abrir {
   inicial: string | null;
   bloques: Bloque[];
   familias: string[];
+  plantillas: PlantillaLista[];
+}
+
+interface PlantillaLista {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  recomendada: boolean;
+  html: string;
+  css: string;
 }
 
 type Estado = "cargando" | "guardado" | "pendiente" | "guardando" | "error";
@@ -48,7 +59,8 @@ export function DisenadorWeb({ id }: { id: string }) {
   const [web, setWeb] = useState<Web | null>(null);
   const [estado, setEstado] = useState<Estado>("cargando");
   const [falla, setFalla] = useState<string | null>(null);
-  const [izquierda, setIzquierda] = useState<"agregar" | "capas">("agregar");
+  const [izquierda, setIzquierda] = useState<"plantillas" | "agregar" | "capas">("agregar");
+  const [plantillas, setPlantillas] = useState<PlantillaLista[]>([]);
   const [derecha, setDerecha] = useState<"estilo" | "ajustes" | "web">("estilo");
   const [dispositivo, setDispositivo] = useState<IdDispositivo>("computadora");
   const angosta = useSyncExternalStore(escucharPantalla, () => matchMedia(PANTALLA_ANGOSTA).matches, () => false);
@@ -84,13 +96,17 @@ export function DisenadorWeb({ id }: { id: string }) {
 
     void (async () => {
       try {
-        const [{ default: grapesjs }, { default: fondos }, datos] = await Promise.all([
+        const [{ default: grapesjs }, { default: fondos }, { default: lectorCss }, datos] = await Promise.all([
           import("grapesjs"),
           import("grapesjs-style-bg"),
+          // El lector del navegador pierde `background`, `border` o `font` con var(--…): éste los deja como están.
+          import("grapesjs-parser-postcss"),
           pedir<Abrir>(`/api/webs/${id}/diseno`),
         ]);
         if (cancelado || !lienzo.current) return;
         setWeb(datos.web);
+        setPlantillas(datos.plantillas);
+        if (new URLSearchParams(location.search).has("plantillas")) setIzquierda("plantillas");
         editor = grapesjs.init({
           container: lienzo.current,
           height: "100%",
@@ -111,7 +127,9 @@ export function DisenadorWeb({ id }: { id: string }) {
           canvas: { styles: [`/api/webs/${id}/hoja`] },
           parser: { optionsHtml: { allowScripts: false } },
           plugins: [
+            (ed) => lectorCss(ed, {}),
             (ed) => fondos(ed, {}),
+            cuentaRegresiva,
             (ed) =>
               ed.Storage.add("geeper", {
                 async load() {
@@ -187,6 +205,15 @@ export function DisenadorWeb({ id }: { id: string }) {
     }
   }
 
+  function usarPlantilla(p: PlantillaLista) {
+    const ed = editorRef.current;
+    if (!ed) return;
+    if (!confirm(`¿Cambiar toda tu página por «${p.nombre}»? Si no te convence, pulsa «Deshacer».`)) return;
+    ed.setComponents(p.html);
+    ed.setStyle(p.css);
+    setIzquierda("agregar");
+  }
+
   async function irA(href: string) {
     await guardarYa.current();
     router.push(href);
@@ -222,12 +249,29 @@ export function DisenadorWeb({ id }: { id: string }) {
       </div>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[15rem_minmax(0,1fr)_17rem] gap-2">
+      <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)_17rem] gap-2">
         <aside className="tarjeta flex min-h-0 flex-col overflow-hidden" aria-label="Piezas y capas">
           <div className="flex gap-1 border-b border-borde p-1.5">
-            <button type="button" className="opcion flex-1" aria-pressed={izquierda === "agregar"} onClick={() => setIzquierda("agregar")}>Agregar</button>
-            <button type="button" className="opcion flex-1" aria-pressed={izquierda === "capas"} onClick={() => setIzquierda("capas")}>Capas</button>
+            <button type="button" className="opcion flex-1 px-1" aria-pressed={izquierda === "plantillas"} onClick={() => setIzquierda("plantillas")}>Páginas</button>
+            <button type="button" className="opcion flex-1 px-1" aria-pressed={izquierda === "agregar"} onClick={() => setIzquierda("agregar")}>Agregar</button>
+            <button type="button" className="opcion flex-1 px-1" aria-pressed={izquierda === "capas"} onClick={() => setIzquierda("capas")}>Capas</button>
           </div>
+          {izquierda === "plantillas" && (
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2">
+              <p className="px-1 text-xs text-tenue">Páginas completas, listas con tus datos. Después cambias cada pieza a tu gusto.</p>
+              {plantillas.map((p) => (
+                <div key={p.id} className="space-y-1.5 rounded-[10px] border border-borde p-2">
+                  <div className="pointer-events-none relative h-36 overflow-hidden rounded-md bg-white" aria-hidden>
+                    <iframe title={`Vista de la página ${p.nombre}`} src={`/api/webs/${id}/plantilla/${p.id}`} loading="lazy" tabIndex={-1}
+                      className="absolute left-0 top-0 h-[852px] w-[1280px] origin-top-left scale-[0.18] border-0" sandbox="allow-scripts" />
+                  </div>
+                  <p className="text-sm font-medium">{p.nombre}{p.recomendada && <span className="ml-1 text-xs font-normal text-acento">Recomendada</span>}</p>
+                  <p className="text-xs text-tenue">{p.descripcion}</p>
+                  <button type="button" className="boton w-full" onClick={() => usarPlantilla(p)}>Usar esta</button>
+                </div>
+              ))}
+            </div>
+          )}
           {izquierda === "agregar" && <p className="px-3 pt-2 text-xs text-tenue">Arrastra una pieza a la página.</p>}
           <div ref={bloques} className="min-h-0 flex-1 overflow-y-auto" hidden={izquierda !== "agregar"} />
           <div ref={capas} className="min-h-0 flex-1 overflow-y-auto" hidden={izquierda !== "capas"} />

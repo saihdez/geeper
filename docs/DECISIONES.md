@@ -1326,3 +1326,11 @@ Cambia lo que §60 excluía por licencia.
   suben a `medios/` con nombre limpio (WebP, PNG, JPG, SVG, GIF, hasta 8 MB) y se sirven con `sandbox`.
   `/api/webs/<id>/medios` es una ruta de subida en `src/proxy.ts`.
 - El editor necesita pantalla grande: en el teléfono se avisa y se sigue con el modo guiado.
+- **Páginas listas** (`src/lib/webs/plantillas.ts`; en pantalla no se dicen «plantillas», que son del video): 8
+  páginas completas (servicios, restaurante, producto, belleza, portafolio, evento, lanzamiento, tarjeta de
+  enlaces) armadas con los datos del negocio y una recomendada según su tipo y objetivo. No inventan precios,
+  opiniones ni horarios: dejan «Escribe aquí…», «Tu precio» o una foto de ejemplo, y «Publica» avisa si quedan.
+- **Cuenta regresiva:** pieza con fecha y texto al terminar (`data-cuenta`, `data-fin`); en el lienzo muestra lo
+  que falta, al cambiar la fecha deja los números en el HTML y en el sitio la actualiza `web.js` cada segundo.
+- **`grapesjs-parser-postcss`** (BSD-3) lee el CSS en el editor: el lector del navegador pierde `background`,
+  `border`, `font` o `border-radius` cuando llevan `var(--…)`, que es como el estilo de la web pasa sus colores.

@@ -24,6 +24,7 @@ interface Resumen {
   nombre: string;
   tema: IdTema;
   elegido: boolean;
+  libre: boolean;
 }
 
 export function PaginaWebs() {
@@ -34,21 +35,23 @@ export function PaginaWebs() {
         <h1 className="titulo-pagina">Webs</h1>
         {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">Nueva web</Link>}
       </div>
-      <p className="text-sm text-tenue">Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis.</p>
+      <p className="text-sm text-tenue">Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis.
+        Con «Diseñar a mano» eliges una página completa lista para usar y mueves todo a tu gusto.</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !datos.webs.length && (
         <Vacio texto="Todavía no tienes ninguna web." accion={{ texto: "Crear mi primera web", href: "/webs/nueva" }} ejemplo="Para una panadería: el nombre en grande, un botón para pedir por WhatsApp, cómo funciona, preguntas frecuentes y dónde están." />
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {datos?.webs.map((w) => (
-          <li key={w.id}>
-            <Link href={`/webs/${w.id}`} className="tarjeta flex items-center gap-3 p-3 hover:bg-white/5">
+          <li key={w.id} className="tarjeta flex items-center gap-2 p-2 pr-3">
+            <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
               <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${ESTILOS[w.tema].fondo} 55%, ${ESTILOS[w.tema].acento} 55%)` }} aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{w.nombre}</span>
-                <span className="block text-xs text-tenue">{w.elegido ? `Estilo ${ESTILOS[w.tema].nombre}` : "Falta elegir el estilo"}</span>
+                <span className="block text-xs text-tenue">{w.libre ? "Diseñada a mano" : w.elegido ? `Estilo ${ESTILOS[w.tema].nombre}` : "Falta elegir el estilo"}</span>
               </span>
             </Link>
+            <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? "Abrir el diseñador" : "Diseñar a mano"}</Link>
           </li>
         ))}
       </ul>
@@ -247,7 +250,7 @@ function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; anch
 
 export function VistaWeb({ id }: { id: string }) {
   const router = useRouter();
-  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean }>(`/api/webs/${id}`, 600_000);
+  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean }>(`/api/webs/${id}`, 600_000);
   // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
   const [paso, setPaso] = useState<number | null>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("paso") === "3" ? 3 : null));
   const [vista, setVista] = useState<"telefono" | "computadora">("telefono");
@@ -306,6 +309,13 @@ export function VistaWeb({ id }: { id: string }) {
               </li>
             ))}
           </ul>
+          <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-medium">¿Prefieres moverlo todo a tu gusto?</h2>
+              <p className="text-sm text-tenue">Elige una página completa lista para usar (restaurante, servicios, evento con cuenta regresiva y más) y cámbiala pieza por pieza.</p>
+            </div>
+            <Link href={`/webs/${id}/disenar?plantillas=1`} className="boton">Diseñar a mano</Link>
+          </div>
         </>
       )}
 
@@ -364,7 +374,7 @@ export function VistaWeb({ id }: { id: string }) {
         </div>
       )}
 
-      {actual === 3 && <Publicar web={web} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
+      {actual === 3 && <Publicar web={web} relleno={!!datos.relleno} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
     </div>
   );
 }
@@ -438,10 +448,10 @@ function Agregar({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: H
   );
 }
 
-function Publicar({ web, ocupado, hacer, irA, borrar }: { web: Web; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
+function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; relleno: boolean; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
-  const falta = pendientes(web);
+  const falta = pendientes(web, { relleno });
   return (
     <div className="space-y-5">
       {falta.length ? (

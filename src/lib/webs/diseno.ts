@@ -9,6 +9,7 @@ import { CATALOGO } from "./catalogo";
 import { compilar, type Piezas } from "./compilar";
 import { TIPOS_SECCION, type Web } from "./esquema";
 import { contactoDe, contactos } from "./contacto";
+import { CSS_CUENTA, cuentaRegresiva, fechaDePartida } from "./plantillas";
 import { PINTORES, type Ctx } from "./secciones";
 import { seccionNueva } from "./textos";
 
@@ -111,6 +112,7 @@ export function bloquesBasicos(web: Web): Bloque[] {
     b("galeria", "Galería", BASICOS, `<div class="g-columnas"><img alt=""><img alt=""><img alt=""></div>${CSS_COLUMNAS}`),
     b("video", "Video (YouTube o archivo)", BASICOS, { type: "video", provider: "yt", style: { width: "100%", height: "360px" } }),
     b("mapa", "Mapa", BASICOS, { type: "map", address: lugar || "Costa Rica", style: { width: "100%", height: "320px", border: "0" } }),
+    b("cuenta", "Cuenta regresiva", BASICOS, `${cuentaRegresiva(fechaDePartida())}<style>${CSS_CUENTA}</style>`),
     b("cita", "Cita", BASICOS, `<blockquote style="border-left:4px solid var(--acento);padding-left:1.25rem"><p>Escribe aquí lo que dijo una persona real.</p><p style="color:var(--tenue)">— Su nombre</p></blockquote>`),
   ];
 }

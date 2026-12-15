@@ -17,6 +17,7 @@ import { bloquesCatalogo, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido
 import { hojaEstilos } from "./estilos-css";
 import { IdObjetivo, NegocioWeb, SLUG, VERSION, Web } from "./esquema";
 import { migrar } from "./migrar";
+import { armarPlantilla, IDS_PLANTILLA, listaPlantillas, RELLENO, type IdPlantilla } from "./plantillas";
 import { seccionesIniciales } from "./textos";
 import { z } from "zod";
 
@@ -42,7 +43,7 @@ export async function listarWebs() {
   const webs = await Promise.all(ids.map((id) => leerWeb(id).catch(() => null)));
   return webs
     .filter((w): w is Web => !!w)
-    .map((w) => ({ id: w.id, nombre: w.negocio.nombre, tema: w.estilo.tema, elegido: !!w.elegido, actualizada: w.actualizada }))
+    .map((w) => ({ id: w.id, nombre: w.negocio.nombre, tema: w.estilo.tema, elegido: !!w.elegido, libre: !!w.libre, actualizada: w.actualizada }))
     .sort((a, b) => b.actualizada.localeCompare(a.actualizada));
 }
 
@@ -231,8 +232,10 @@ export async function abrirDiseno(id: string) {
   const hay = new Set(await fs.readdir(path.join(dirWeb(id), "medios")).catch(() => [] as string[]));
   const medio = (n: string) => (hay.has(n) ? `${prefijoMedios(id)}${n}` : null);
   const diseno = web.libre ? await leerDiseno(id) : null;
+  const fotos = [...hay].filter((n) => n !== web.negocio.logo && nombreMedioValido(n)).sort().map((n) => `${prefijoMedios(id)}${n}`);
   return {
     web,
+    plantillas: listaPlantillas(web).map((p) => ({ ...p, ...armarPlantilla(p.id, web, medio, fotos) })),
     proyecto: diseno?.proyecto ?? null,
     inicial: diseno ? null : compilar(web, medio).cuerpo,
     bloques: bloquesCatalogo(web, medio),
@@ -301,4 +304,22 @@ export async function subirMedio(id: string, nombreOriginal: string, datos: Uint
   for (let i = 2; usados.has(nombre); i++) nombre = `${base}-${i}${ext}`;
   await fs.writeFile(path.join(dir, nombre), datos, { flag: "wx" });
   return nombre;
+}
+
+/** Una plantilla en una sola página, con las letras dentro, para su vista previa. */
+export async function vistaPlantilla(id: string, plantilla: string): Promise<string> {
+  if (!(IDS_PLANTILLA as readonly string[]).includes(plantilla)) throw new Error("No encontramos esa plantilla.");
+  const web = await leerWeb(id);
+  const medios = await mediosDataUrl(id);
+  const medio = (n: string) => medios.get(n) ?? null;
+  const fotos = [...medios.keys()].filter((n) => n !== web.negocio.logo).sort().map((n) => medios.get(n)!);
+  const piezas = piezasDiseno(web, armarPlantilla(plantilla as IdPlantilla, web, medio, fotos), medio, FAMILIAS_LOCALES);
+  const { css, archivos } = fuentesParaProyecto(piezas.familias);
+  return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
+}
+
+/** Quedan textos o fotos de ejemplo en el diseño a mano. */
+export async function quedaRelleno(id: string): Promise<boolean> {
+  const d = await leerDiseno(id);
+  return !!d && RELLENO.test(d.html);
 }

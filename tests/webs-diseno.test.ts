@@ -120,3 +120,64 @@ describe("diseño a mano: en disco", () => {
     await expect(guardarDiseno(web.id, { proyecto: {}, html: 1, css: "" })).rejects.toThrow();
   });
 });
+
+describe("plantillas de página completa y cuenta regresiva", () => {
+  it("cada plantilla se arma con los datos del negocio, escapados, y marca lo que falta escribir", async () => {
+    const { armarPlantilla, IDS_PLANTILLA, RELLENO } = await import("@/lib/webs/plantillas");
+    const web = await crearWeb({ negocio: { ...NEGOCIO, direccion: "Calle 1" }, objetivo: "evento" });
+    for (const id of IDS_PLANTILLA) {
+      const { html, css } = armarPlantilla(id, web, () => null);
+      expect(html, id).toContain("Taller &lt;Sol&gt;");
+      expect(html, id).not.toContain("<Sol>");
+      expect(html, id).not.toMatch(/<script/i);
+      expect(css, id).toContain(".g-cuenta");
+      expect(RELLENO.test(html), id).toBe(true);
+    }
+    expect(armarPlantilla("evento", web, () => null).html).toContain('data-cuenta="');
+    expect(armarPlantilla("restaurante", web, () => null).html).toContain("maps.google.com/maps?q=Calle%201%2C%20Cartago");
+    // Con fotos propias no queda la de ejemplo.
+    expect(armarPlantilla("portafolio", web, () => null, ["/api/webs/x/medios/a.png"]).html).not.toContain("geeper-relleno");
+  });
+
+  it("recomienda según el negocio y lo que quiere lograr", async () => {
+    const { plantillaRecomendada } = await import("@/lib/webs/plantillas");
+    const web = await crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
+    expect(plantillaRecomendada(web)).toBe("servicios");
+    expect(plantillaRecomendada({ ...web, objetivo: "evento" })).toBe("evento");
+    expect(plantillaRecomendada({ ...web, negocio: { ...web.negocio, preset: "restaurante" } })).toBe("restaurante");
+  });
+
+  it("la vista previa de una plantilla es una página entera y no acepta nombres raros", async () => {
+    const { vistaPlantilla } = await import("@/lib/webs/disco");
+    const web = await crearWeb({ negocio: NEGOCIO, objetivo: "lanzamiento" });
+    const html = await vistaPlantilla(web.id, "lanzamiento");
+    expect(html).toMatch(/^<!doctype html>/);
+    expect(html).toContain("data-cuenta");
+    expect(html).toContain("@font-face");
+    await expect(vistaPlantilla(web.id, "../web")).rejects.toThrow(/plantilla/);
+    expect((await abrirDiseno(web.id)).plantillas.find((p) => p.recomendada)?.id).toBe("lanzamiento");
+  });
+
+  it("antes de publicar avisa si quedan textos de ejemplo", async () => {
+    const { armarPlantilla } = await import("@/lib/webs/plantillas");
+    const { quedaRelleno } = await import("@/lib/webs/disco");
+    const web = await crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
+    await guardarDiseno(web.id, { proyecto: {}, ...armarPlantilla("servicios", web, () => null) });
+    expect(await quedaRelleno(web.id)).toBe(true);
+    expect(pendientes(await leerWeb(web.id), { relleno: true }).some((p) => p.importante && /ejemplo/.test(p.texto))).toBe(true);
+    await guardarDiseno(web.id, { proyecto: {}, html: "<h1>Listo</h1>", css: "" });
+    expect(await quedaRelleno(web.id)).toBe(false);
+  });
+
+  it("la cuenta regresiva cuenta bien y el sitio trae su código", async () => {
+    const { falta } = await import("@/lib/webs/disenador-cuenta");
+    const { SCRIPT } = await import("@/lib/webs/estilos-css");
+    const ahora = new Date("2027-01-01T10:00").getTime();
+    expect(falta("2027-01-02T12:30", ahora)).toEqual({ d: 1, h: 2, m: 30, s: 0 });
+    expect(falta("2026-01-01T00:00", ahora)).toEqual({ d: 0, h: 0, m: 0, s: 0 });
+    expect(falta("no es fecha", ahora)).toBeNull();
+    expect(SCRIPT).toContain("[data-cuenta]");
+    const ids = bloquesCatalogo(await crearWeb({ negocio: NEGOCIO, objetivo: "escriban" }), () => null).map((b) => b.id);
+    expect(ids).toContain("geeper-cuenta");
+  });
+});

@@ -29,6 +29,9 @@ importers:
       grapesjs:
         specifier: 0.23.9
         version: 0.23.9
+      grapesjs-parser-postcss:
+        specifier: 1.0.3
+        version: 1.0.3
       grapesjs-style-bg:
         specifier: 2.0.2
         version: 2.0.2
@@ -2612,6 +2615,9 @@ packages:
 
   grammex@3.1.13:
     resolution: {integrity: sha512-LnPnhOBLEJEVKS8WFDVaA397L9Kq55Q9oSITJiVLHVdhAclfUkWzQv74KhvZHKL2Q09Pb1XdsrOsZ4LfTFFTEg==}
+
+  grapesjs-parser-postcss@1.0.3:
+    resolution: {integrity: sha512-lfiNRDGdYQT259fUudYD0Z9EKB0DeS9GdCjVqGuJo28rv0WPAdGlpFnvlYgNGurX38ZjIi8qnbEuSSDl8AXFSw==}
 
   grapesjs-style-bg@2.0.2:
     resolution: {integrity: sha512-LFPRjWeGpnwW6WbbxvbQIG6F52RAFuHyO5L7Rov39rltvERlyrE1n/xaZW8arFAF4yxylPHQ/hhxJaVlILf2Iw==}
@@ -7038,6 +7044,8 @@ snapshots:
   graceful-fs@4.2.12: {}
 
   grammex@3.1.13: {}
+
+  grapesjs-parser-postcss@1.0.3: {}
 
   grapesjs-style-bg@2.0.2:
     dependencies:

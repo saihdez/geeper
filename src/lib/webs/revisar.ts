@@ -11,9 +11,10 @@ export interface Pendiente {
   seccion?: string;
 }
 
-export function pendientes(web: Web): Pendiente[] {
+export function pendientes(web: Web, extra: { relleno?: boolean } = {}): Pendiente[] {
   const out: Pendiente[] = [];
   if (!contactoDe(web.negocio)) out.push({ texto: "Falta cómo te escriben: agrega tu WhatsApp, correo o página.", importante: true });
+  if (web.libre && extra.relleno) out.push({ texto: "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.", importante: true });
   // Diseñada a mano: las secciones guiadas ya no son la página.
   for (const s of web.libre ? [] : web.secciones) {
     const nombre = CATALOGO[s.tipo].nombre;
