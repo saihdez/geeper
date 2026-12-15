@@ -41,6 +41,8 @@ export interface AppLauncher {
   url: string | null;
   /** El archivo web de la versión estable, si tiene. */
   web: { archivo: string; sha256: string } | null;
+  /** El ícono oficial de la app (PNG en getartcraft.com) y su SHA-256. */
+  icono: { url: string; sha256: string } | null;
 }
 
 /** ¿La firma es del catálogo y de la clave fija? (función pura; `clave` sólo cambia en las pruebas). */
@@ -97,7 +99,7 @@ export function leerCatalogo(texto: string): AppLauncher[] {
       cerrarArchivo();
       seccion = encabezado[2]!;
       if (encabezado[1] === "[[" && seccion === "apps") {
-        actual = { id: "", nombre: "", editor: "ArtCraft", repo: "", lema: "", comunidad: false, color: null, version: null, fecha: null, url: null, web: null };
+        actual = { id: "", nombre: "", editor: "ArtCraft", repo: "", lema: "", comunidad: false, color: null, version: null, fecha: null, url: null, web: null, icono: null };
         apps.push(actual);
       } else if (encabezado[1] === "[[" && seccion === "apps.releases.stable.assets") archivo = {};
       continue;
@@ -117,6 +119,8 @@ export function leerCatalogo(texto: string): AppLauncher[] {
       else if (clave === "repo" && typeof v === "string") actual.repo = v;
       else if (clave === "tagline" && typeof v === "string") actual.lema = v;
       else if (clave === "kind") actual.comunidad = v === "community";
+      else if (clave === "icon_url" && typeof v === "string" && /^https:\/\/getartcraft\.com\/launcher-app-icons\/[a-z0-9-]+\.png$/.test(v)) actual.icono = { url: v, sha256: actual.icono?.sha256 ?? "" };
+      else if (clave === "icon_sha256" && typeof v === "string" && /^[a-f0-9]{64}$/i.test(v)) actual.icono = { url: actual.icono?.url ?? "", sha256: v.toLowerCase() };
       else if (clave === "color" && Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) actual.color = v as [number, number, number];
     } else if (seccion === "apps.releases.stable") {
       if (clave === "version" && typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)) actual.version = v;
@@ -128,6 +132,7 @@ export function leerCatalogo(texto: string): AppLauncher[] {
     }
   }
   cerrarArchivo();
+  for (const a of apps) if (a.icono && (!a.icono.url || !a.icono.sha256)) a.icono = null;
   return apps.filter((a) => /^[a-z0-9-]+$/.test(a.id) && a.nombre && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(a.repo));
 }
 
@@ -137,6 +142,8 @@ export interface Catalogo {
   comprobado: string;
 }
 
+/** Sube cuando leerCatalogo lee algo nuevo (2: los íconos). */
+const LECTOR = 2;
 const rutaCopia = () => path.join(dirDatos(), "launcher-catalog.toml");
 
 async function bajar(url: string, maximo: number): Promise<Buffer> {
@@ -164,7 +171,8 @@ async function copiaEnDisco(): Promise<Catalogo | null> {
  * red, la última copia buena del disco. `forzar` lo vuelve a pedir ya. null si nunca se pudo leer.
  */
 export async function catalogoLauncher(op: { forzar?: boolean } = {}): Promise<Catalogo | null> {
-  const ruta = rutaCopia();
+  // La clave lleva la versión del lector: si cambia lo que se lee del catálogo, la copia en memoria no sirve.
+  const ruta = `${rutaCopia()}#${LECTOR}`;
   const memoria = g.__catalogoLauncher?.ruta === ruta ? g.__catalogoLauncher : undefined;
   if (memoria && !op.forzar && Date.now() < memoria.hasta) return memoria.catalogo;
   g.__catalogoLauncherPidiendo ??= (async () => {
@@ -172,8 +180,8 @@ export async function catalogoLauncher(op: { forzar?: boolean } = {}): Promise<C
       const [bytes, firma] = await Promise.all([bajar(CATALOGO_URL, MAX_CATALOGO), bajar(FIRMA_URL, MAX_FIRMA)]);
       if (!firmaValida(bytes, firma.toString("utf8"))) throw new Error("la firma del catálogo no coincide");
       const catalogo = { apps: leerCatalogo(bytes.toString("utf8")), comprobado: new Date().toISOString() };
-      await escribirAtomico(ruta, bytes);
-      await escribirAtomico(`${ruta}.sig`, firma);
+      await escribirAtomico(rutaCopia(), bytes);
+      await escribirAtomico(`${rutaCopia()}.sig`, firma);
       g.__catalogoLauncher = { ruta, catalogo, hasta: Date.now() + VIGENCIA_MS };
       return catalogo;
     } catch {

@@ -20,6 +20,10 @@ publisher = "ArtCraft"
 repo = "storytold/photocraft"
 tagline = "Image editing"
 kind = "official"
+icon_url = "https://getartcraft.com/launcher-app-icons/photocraft-abc.png"
+icon_sha256 = "${"D".repeat(64)}"
+nightly_icon_url = "https://getartcraft.com/launcher-nightly-icons/photocraft-def.png"
+nightly_icon_sha256 = "${"e".repeat(64)}"
 [apps.details]
 headline = "The image editor you already know how to use."
 about = "Layers, masks.\\n\\nPhotoCraft keeps the menus \\"you know\\"."
@@ -45,6 +49,8 @@ name = "MailCraft"
 publisher = "UCS Labs"
 repo = "UCSLabs/mailcraft"
 kind = "community"
+icon_url = "https://otro-sitio.example/icono.png"
+icon_sha256 = "${"f".repeat(64)}"
 about = """
 Un texto de varias líneas
 version = "9.9.9"
@@ -78,7 +84,10 @@ describe("El catálogo del ArtCraft Launcher", () => {
       id: "photocraft", nombre: "PhotoCraft", editor: "ArtCraft", repo: "storytold/photocraft", lema: "Image editing", comunidad: false,
       color: [47, 123, 245], version: "0.24.6", fecha: "2026-12-10T22:33:27Z", url: "https://github.com/storytold/photocraft/releases/tag/v0.24.6",
       web: { archivo: "photocraft-web-0.24.6.zip", sha256: "b".repeat(64) },
+      icono: { url: "https://getartcraft.com/launcher-app-icons/photocraft-abc.png", sha256: "d".repeat(64) },
     });
+    // Un ícono fuera de getartcraft.com no se acepta (y sin dirección, la huella sola tampoco).
+    expect(apps[1]!.icono).toBeNull();
     // La versión de «nightly» y lo que va dentro de un texto de varias líneas no se confunden con la estable.
     expect(apps[1]).toMatchObject({ editor: "UCS Labs", comunidad: true, version: "0.18.0", web: { archivo: "mailcraft-web-0.18.0.tar.gz" } });
     expect(apps[2]).toMatchObject({ version: null, web: null });

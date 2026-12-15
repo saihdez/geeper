@@ -19,6 +19,8 @@ export type FilaApp = AppCraft & {
   editor?: string;
   /** Color de la app en el catálogo del ArtCraft Launcher, [r, g, b]. */
   color?: [number, number, number] | null;
+  /** SHA-256 de su ícono oficial (se sirve en /api/media/<app>/icono), o null si no tiene. */
+  icono?: string | null;
   /** Cuándo salió su última versión (ISO). */
   actualizada?: string | null;
   /** Cuándo se revisó el catálogo (ISO). */
@@ -151,17 +153,28 @@ const I = {
   afuera: "M7 17L17 7M7 7h10v10",
 };
 
-/** «PhotoCraft» con «Craft» más apagado, como en el ArtCraft Launcher. */
+/** El nombre sin «Craft» («PhotoCraft» → «Photo», «Craft Anything» → «Anything»), como pidió el dueño. */
+const sinCraft = (nombre: string) => nombre.replace(/^Craft\s+(?=\S)/, "").replace(/(?<=\S)Craft$/, "") || nombre;
+
 function NombreApp({ nombre }: { nombre: string }) {
-  const m = /^(.+?)(Craft)$/.exec(nombre);
-  return m ? <>{m[1]}<span className="text-tenue">{m[2]}</span></> : <>{nombre}</>;
+  return <>{nombre}</>;
 }
 
-/** El cuadro de la app: su inicial sobre su color (los íconos de ArtCraft son marca suya y no se copian). */
-function Inicial({ a, chica = false }: { a: Pick<FilaApp, "nombre" | "color">; chica?: boolean }) {
+/** El cuadro de la app: su ícono oficial (como en el Launcher) o, si no tiene o no carga, su inicial sobre su color. */
+function Inicial({ a, chica = false }: { a: Pick<FilaApp, "app" | "nombre" | "color" | "icono">; chica?: boolean }) {
+  const [fallo, setFallo] = useState(false);
+  const tam = chica ? "size-9 text-base" : "size-14 text-2xl";
+  if (a.icono && !fallo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={ruta(`/api/media/${a.app}/icono?v=${a.icono.slice(0, 12)}`)} alt="" aria-hidden="true" width={chica ? 36 : 56} height={chica ? 36 : 56}
+        loading="lazy" decoding="async" draggable={false} onError={() => setFallo(true)}
+        className={`${tam} shrink-0 select-none rounded-md object-contain`} />
+    );
+  }
   const [r, g, b] = a.color ?? [125, 211, 252];
   return (
-    <span aria-hidden="true" className={`${chica ? "size-9 text-base" : "size-14 text-2xl"} grid shrink-0 place-items-center rounded-md border font-semibold`}
+    <span aria-hidden="true" className={`${tam} grid shrink-0 place-items-center rounded-md border font-semibold`}
       style={{ background: `rgb(${r} ${g} ${b} / .16)`, borderColor: `rgb(${r} ${g} ${b} / .45)`, color: `rgb(${Math.min(255, r + 70)} ${Math.min(255, g + 70)} ${Math.min(255, b + 70)})` }}>
       {a.nombre.charAt(0)}
     </span>
@@ -412,7 +425,7 @@ export function Media() {
     setRevisando(false);
   }
 
-  const visibles = datos ? ordenarApps(datos, orden, buscar, fijadas) : [];
+  const visibles = datos ? ordenarApps(datos.map((a) => ({ ...a, nombre: sinCraft(a.nombre) })), orden, buscar, fijadas) : [];
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan,
@@ -472,7 +485,7 @@ export function Media() {
           <p className="py-10 text-center text-sm text-tenue">Ninguna app coincide con «{buscar}».</p>
         ) : (
           <ul className={vista === "cuadricula"
-            ? "grid grid-cols-1 border-l border-t border-borde sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&>li]:border-b [&>li]:border-r [&>li]:border-borde"
+            ? "rejilla-tarjetas border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"
             : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
             {visibles.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
           </ul>

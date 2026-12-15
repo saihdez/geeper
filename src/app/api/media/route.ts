@@ -4,6 +4,7 @@ import { ESCRITORIO_CRAFT, instalacionEscritorio, versionEscritorio } from "@/li
 import { catalogoLauncher } from "@/lib/catalogo-launcher";
 import { APPS_CRAFT, instalacionWeb, paginaRelease, repoDe, versionesWeb, versionWeb } from "@/lib/craft-web";
 import { json, manejar } from "@/lib/http";
+import { ICONOS_FIJOS } from "@/lib/iconos-apps";
 import { leerCache } from "@/lib/novedades";
 import { SISTEMA } from "@/lib/plataforma";
 import { appConChat } from "@/lib/programa-chat";
@@ -30,6 +31,7 @@ export async function GET(req: Request) {
           repo: repoDe(a),
           editor: c?.editor ?? a.editor ?? "ArtCraft",
           color: c?.color ?? null,
+          icono: c?.icono?.sha256 ?? null,
           comprobado,
           instalada: a.soloEscritorio ? await versionEscritorio(a.app) : await versionWeb(a.app),
           versiones: a.soloEscritorio ? [] : await versionesWeb(a.app),
@@ -53,6 +55,7 @@ export async function GET(req: Request) {
       editor: "Avnac",
       repo: null,
       color: null,
+      icono: ICONOS_FIJOS.avnac?.sha256 ?? null,
       comprobado,
       actualizada: null,
       accion: "Diseñar una portada o un póster",
@@ -78,6 +81,7 @@ export async function GET(req: Request) {
       editor: "ArtCraft",
       repo: "storytold/artcraft",
       color: null,
+      icono: ICONOS_FIJOS.artcraft?.sha256 ?? null,
       comprobado,
       actualizada: null,
       accion: "Crear imágenes y video con IA",
