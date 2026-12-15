@@ -429,6 +429,12 @@ async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: await generarParaArtcraft(conAvance(h, "Generando"), t.id, t.payload) };
 }
 
+/** Una voz de Kokoro (ArtCraft o «Música y voz»): con el procesador, sin esperar a la tarjeta. */
+async function artcraftVoz(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Leyendo el texto en voz alta (con el procesador)", 0.05);
+  return { resultado: await generarParaArtcraft(conAvance(h, "Leyendo"), t.id, t.payload) };
+}
+
 /** Quitar el fondo de una imagen que pidió ArtCraft: con el procesador, sin esperar a la tarjeta. */
 async function artcraftFondo(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Quitando el fondo (con el procesador)", 0.05);
@@ -798,6 +804,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "escena.imagen": escenaImagen,
   "artcraft.generar": artcraftGenerar,
   "artcraft.fondo": artcraftFondo,
+  "artcraft.voz": artcraftVoz,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,

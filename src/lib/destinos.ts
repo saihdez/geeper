@@ -28,6 +28,7 @@ export const DESTINOS: Destino[] = [
   { titulo: "Avatares", ruta: "/avatares", grupo: "crear", palabras: "presentador personaje cara voz propia" },
   { titulo: "Invitaciones", ruta: "/invitaciones", grupo: "crear", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
   { titulo: "Webs", ruta: "/webs", grupo: "crear", palabras: "pagina web sitio landing crear publicar negocio link en la bio" },
+  { titulo: "Música y voz", ruta: "/audio", grupo: "crear", palabras: "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step" },
   { titulo: "Escenas 3D", ruta: "/escenas-3d", grupo: "crear", palabras: "blender 3d logo producto titulo animacion personaje graficos" },
   { titulo: "Juegos", ruta: "/juegos", grupo: "crear", palabras: "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod" },
   { titulo: "Anuncios", ruta: "/anuncios", grupo: "publicar", palabras: "campañas ads publicidad calendario" },

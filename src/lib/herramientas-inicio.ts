@@ -57,7 +57,7 @@ const I = {
 export const HERRAMIENTAS: Herramienta[] = [
   { id: "video", grupo: "crear", titulo: "Crear un video", texto: "De una idea a un video con voz, música y subtítulos.", color: "#60a5fa", icono: I.video, ruta: "/nuevo" },
   { id: "imagen", grupo: "crear", titulo: "Crear una imagen", texto: "Escribe lo que quieres ver y sale la imagen.", color: "#a78bfa", icono: I.imagen, ruta: "/workflows" },
-  { id: "audio", grupo: "crear", titulo: "Música y voz", texto: "Una canción o una voz que lee tu texto.", color: "#f472b6", icono: I.musica, escritorio: { app: "artcraft", donde: "Audio" } },
+  { id: "audio", grupo: "crear", titulo: "Música y voz", texto: "Una canción o una voz que lee tu texto.", color: "#f472b6", icono: I.musica, ruta: "/audio", insignia: "nuevo" },
   { id: "clips", grupo: "crear", titulo: "Clips de un video largo", texto: "Saca los mejores momentos de un directo o una grabación.", color: "#fb923c", icono: I.tijera, ruta: "/clips" },
   { id: "avatar", grupo: "crear", titulo: "Un presentador", texto: "Una cara que habla con tu voz o con una voz de Geeper.", color: "#34d399", icono: I.persona, ruta: "/avatares" },
   { id: "escena3d", grupo: "crear", titulo: "Escena en 3D", texto: "Títulos, logos, gráficos y productos en 3D para tus videos.", color: "#facc15", icono: I.escena, ruta: "/escenas-3d" },

@@ -11,7 +11,10 @@ import { z } from "zod";
 import type { Contexto } from "../pasos";
 import { correr } from "../proceso";
 import { FFMPEG } from "../rutas";
+import { estiloEnIngles } from "../musica-ia";
 import { quitarFondo } from "../quitar-fondo";
+import { sintetizarVoxcpm } from "../voces";
+import { sintetizarEstudio } from "../voces-estudio";
 import { sintetizar } from "../voz";
 import { generarAudio, generarImagenes, generarPlano, instalacionWan2gp, type Avance } from "../wan2gp";
 import { ajustesDelPlan, motorDelPlan, Plan, VOZ_KOKORO } from "./catalogo";
@@ -28,6 +31,10 @@ export interface Motores {
   plano: typeof generarPlano;
   audio?: typeof generarAudio;
   voz?: typeof sintetizar;
+  /** Voces de estudio (Wan2GP) y voces guardadas (VoxCPM2): las dos usan la tarjeta. */
+  estudio?: typeof sintetizarEstudio;
+  voxcpm?: typeof sintetizarVoxcpm;
+  ingles?: typeof estiloEnIngles;
 }
 
 /** Música (ACE-Step por Wan2GP) o voz (Kokoro), en un WAV de la corrida. */
@@ -35,9 +42,18 @@ async function generarSonido(ctx: ContextoArtcraft, plan: Extract<Plan, { clase:
   await fs.mkdir(dirCorrida, { recursive: true });
   const wav = path.join(dirCorrida, plan.modo === "voz" ? "voz.wav" : "musica.wav");
   if (plan.modo === "voz") {
-    ctx.log(`ArtCraft: Kokoro (${VOZ_KOKORO}, velocidad ${plan.velocidad ?? 1}). Texto: ${plan.prompt}`);
-    await (motores.voz ?? sintetizar)(plan.prompt, VOZ_KOKORO, plan.velocidad ?? 1, wav, ctx.log);
+    const voz = plan.voz ?? VOZ_KOKORO;
+    const velocidad = plan.velocidad ?? 1;
+    ctx.log(`Voz: ${motorDelPlan(plan)} (${voz}, velocidad ${velocidad}). Texto: ${plan.prompt}`);
+    if (plan.motorVoz === "wan2gp") await (motores.estudio ?? sintetizarEstudio)(ctx, plan.prompt, voz, velocidad, plan.idioma ?? "es", wav);
+    else if (plan.motorVoz === "voxcpm") await (motores.voxcpm ?? sintetizarVoxcpm)(ctx, plan.prompt, voz, velocidad, wav);
+    else await (motores.voz ?? sintetizar)(plan.prompt, voz, velocidad, wav, ctx.log);
     return wav;
+  }
+  if (plan.descripcion) {
+    // Lo que escribió la persona en español, al inglés del modelo, delante del estilo elegido.
+    const ingles = await (motores.ingles ?? estiloEnIngles)(plan.descripcion, ctx);
+    plan = { ...plan, estilo: [ingles, plan.estilo].filter(Boolean).join(", ") };
   }
   const ajustes = ajustesDelPlan(plan, { referencias: [] }, randomInt(2_147_483_647));
   ctx.log(`ArtCraft: ACE-Step, ${ajustes.duration_seconds} s. Estilo: ${ajustes.alt_prompt}`);
@@ -58,7 +74,7 @@ export async function generarParaArtcraft(ctx: ContextoArtcraft, trabajo: string
   const dirCorrida = path.join(dirMotor(), "corridas", `${new Date().toISOString().replace(/[:.]/g, "-")}-${trabajo}`);
   if (plan.clase === "audio") {
     const wav = await generarSonido(ctx, plan, dirCorrida, motores);
-    const m = await guardarMedio({ ruta: wav }, { origen: "generado", prompt: plan.prompt, modelo: plan.modelo, motor: motorDelPlan(plan), trabajo });
+    const m = await guardarMedio({ ruta: wav }, { origen: "generado", prompt: plan.prompt, modelo: plan.modelo, motor: motorDelPlan(plan), trabajo, ...(plan.nombre ? { nombre: plan.nombre } : {}) });
     await fs.rm(wav, { force: true });
     ctx.log(`ArtCraft: listo el audio (${m.token})`);
     return { medios: [m.token] };

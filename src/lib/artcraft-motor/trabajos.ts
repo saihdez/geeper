@@ -9,9 +9,16 @@ import { db } from "../db";
 import type { TrabajoMotor } from "./api";
 import { Plan } from "./catalogo";
 
-export const TIPO_ARTCRAFT = "artcraft.generar";
+export const TIPO_ARTCRAFT = "artcraft.generar" as const;
 export const TIPO_FONDO = "artcraft.fondo";
-const TIPOS_MOTOR = [TIPO_ARTCRAFT, TIPO_FONDO];
+/** Una voz de Kokoro: corre en el procesador, así que no espera a la tarjeta. */
+export const TIPO_VOZ = "artcraft.voz" as const;
+const TIPOS_PLAN = [TIPO_ARTCRAFT, TIPO_VOZ];
+const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO];
+
+/** En qué fila va un plan: la voz de Kokoro en la del procesador; lo demás espera la tarjeta. */
+export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
+  plan.clase === "audio" && plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro" ? TIPO_VOZ : TIPO_ARTCRAFT;
 
 /** Lo que ArtCraft vuelve a ver al abrirse: los de la última semana. Los más viejos ya los cerró. */
 const DIAS_A_LA_VISTA = 7;
@@ -56,10 +63,10 @@ export async function leerTrabajo(id: string): Promise<TrabajoMotor | null> {
  * respuesta: con la misma clave se devuelve el trabajo que ya existe, no otro.
  */
 export async function encolarPlan(plan: Plan, idempotencia: string): Promise<string> {
-  const recientes = await db.trabajo.findMany({ where: { tipo: TIPO_ARTCRAFT, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
+  const recientes = await db.trabajo.findMany({ where: { tipo: { in: TIPOS_PLAN }, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
   const repetido = recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia);
   if (repetido) return repetido.id;
-  return (await encolar(null, TIPO_ARTCRAFT, { plan, idempotencia })).id;
+  return (await encolar(null, tipoDelPlan(plan), { plan, idempotencia })).id;
 }
 
 /** Quitar el fondo de una imagen; como al generar, la misma clave devuelve el mismo trabajo. */

@@ -334,6 +334,14 @@ export const Plan = z.discriminatedUnion("clase", [
     segundos: z.number().min(10).max(240).optional(),
     /** Voz: la velocidad de lectura (0,5 a 2). */
     velocidad: z.number().min(0.5).max(2).optional(),
+    /** Voz: cuál y con qué motor (sin valor: Kokoro con `VOZ_KOKORO`, lo que pide ArtCraft). */
+    voz: z.string().max(120).optional(),
+    motorVoz: z.enum(["kokoro", "wan2gp", "voxcpm"]).optional(),
+    idioma: z.string().regex(/^[a-z]{2}$/).optional(),
+    /** Música pedida desde Geeper: cómo la quiere la persona, en sus palabras (se pasa al inglés al crearla). */
+    descripcion: z.string().max(300).optional(),
+    /** El nombre con el que se guarda en la biblioteca. */
+    nombre: z.string().max(80).optional(),
   }),
 ]);
 export type Plan = z.infer<typeof Plan>;
@@ -485,7 +493,12 @@ export function ajustesDelPlan(plan: Plan, rutas: { referencias: string[]; inici
 
 /** El motor que de verdad hace un plan: es el «modelo» que ArtCraft muestra en su cola y en el visor. */
 export function motorDelPlan(plan: Plan): string {
-  if (plan.clase === "audio") return plan.modo === "voz" ? "Kokoro" : "ACE-Step";
+  if (plan.clase === "audio") {
+    if (plan.modo === "musica") return "ACE-Step";
+    if (plan.motorVoz === "voxcpm") return "VoxCPM2";
+    if (plan.motorVoz === "wan2gp") return plan.voz?.startsWith("zonos3:") ? "ZONOS3" : plan.voz?.startsWith("chatterbox:") ? "Chatterbox" : "Qwen3-TTS";
+    return "Kokoro";
+  }
   if (plan.clase === "image") return plan.referencias.length ? "Qwen Edit" : "Z-Image";
   return Object.values(VIDEO_LOCAL).find((v) => v.plano === plan.plano)?.nombre ?? "Wan 2.2";
 }
