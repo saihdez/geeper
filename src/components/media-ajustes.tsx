@@ -161,8 +161,8 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     general: (
       <>
         <Caja>
-          <Fila titulo="Al abrir Media, mostrar" ayuda="La pestaña con la que empieza esta pantalla.">
-            <Opciones etiqueta="Al abrir Media" valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: "Aplicaciones" }, { valor: "fuentes", texto: "Fuentes" }]} />
+          <Fila titulo="Al abrir Mis archivos, mostrar" ayuda="La pestaña con la que empieza esta pantalla.">
+            <Opciones etiqueta="Al abrir Mis archivos" valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: "Aplicaciones" }, { valor: "fuentes", texto: "Fuentes" }]} />
           </Fila>
           <Fila titulo="Ocultar aplicaciones de la comunidad" ayuda={`Muestra sólo las del equipo de ArtCraft (las de la comunidad son ${comunidad.length}).`}>
             <Interruptor etiqueta="Ocultar aplicaciones de la comunidad" activo={ajustes.ocultarComunidad} cambiar={(v) => cambiar({ ocultarComunidad: v })} />
@@ -295,7 +295,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
       <>
         <Caja titulo="Restablecer">
           <Fila titulo="Volver a los ajustes de fábrica" ayuda="Borra estos ajustes, el orden, las apps fijadas y el texto de prueba. Las apps y las letras instaladas se quedan.">
-            <button type="button" className={BOTON} onClick={() => { if (window.confirm("¿Volver a los ajustes de fábrica de Media?")) { restablecer(); setMsg({ tipo: "ok", texto: "Listo: Media volvió a los ajustes de fábrica." }); } }}>Restablecer…</button>
+            <button type="button" className={BOTON} onClick={() => { if (window.confirm("¿Volver a los ajustes de fábrica de Mis archivos?")) { restablecer(); setMsg({ tipo: "ok", texto: "Listo: Media volvió a los ajustes de fábrica." }); } }}>Restablecer…</button>
           </Fila>
         </Caja>
       </>
@@ -377,7 +377,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
         Volver
       </button>
-      <h2 ref={titulo} tabIndex={-1} className="sr-only">Configuración de Media</h2>
+      <h2 ref={titulo} tabIndex={-1} className="sr-only">Configuración de Mis archivos</h2>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,46rem)_minmax(16rem,20rem)]">
         <nav aria-label="Secciones de la configuración" id={idSecciones}>
           <ul className="flex gap-1 overflow-x-auto rounded-[3px] border border-borde lg:flex-col lg:gap-0 lg:overflow-visible">

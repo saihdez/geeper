@@ -632,7 +632,7 @@ export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre:
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-borde bg-[#0f131a] px-3 text-sm">
-        <Link href="/media" className="text-tenue hover:text-white">← Media</Link>
+        <Link href="/media" className="text-tenue hover:text-white">← Mis archivos</Link>
         <span className="font-medium">{nombre}</span>
         {version && <span className="text-xs text-tenue">{version}</span>}
         <span className="hidden text-xs text-tenue sm:inline">Guarda antes de salir: lo que no descargues se pierde.</span>
@@ -644,7 +644,7 @@ export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre:
       ) : (
         <div className="m-auto max-w-md p-6 text-center text-sm">
           <p>{nombre} todavía no está instalada.</p>
-          <Link href="/media" className="boton mt-3 inline-block">Ir a Media para instalarla</Link>
+          <Link href="/media" className="boton mt-3 inline-block">Ir a Mis archivos para instalarla</Link>
         </div>
       )}
     </div>
