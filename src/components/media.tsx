@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
-import { AJUSTES_INICIALES, ANCHO_TARJETA, Campana, ConfiguracionMedia, ESPERA_REVISAR, TAM_ICONO, type AjustesMedia, type AvisoMedia } from "./media-ajustes";
+import { AJUSTES_INICIALES, ANCHO_TARJETA, Campana, ESPERA_REVISAR, TAM_ICONO, type AjustesMedia, type AvisoMedia } from "./media-ajustes";
 import { PestanaFuentes, TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 
 interface EstadoInstalacion {
@@ -102,7 +102,7 @@ export function haceCuanto(iso: string | null | undefined, ahora = Date.now()): 
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
 
 /** Lo que se recuerda en este navegador: la vista, el orden y las apps fijadas arriba. */
-const AVISO_RECORDADO = "geeper-media-recordado";
+export const AVISO_RECORDADO = "geeper-media-recordado";
 function suscribirRecordado(avisar: () => void) {
   window.addEventListener(AVISO_RECORDADO, avisar);
   window.addEventListener("storage", avisar);
@@ -111,7 +111,7 @@ function suscribirRecordado(avisar: () => void) {
     window.removeEventListener("storage", avisar);
   };
 }
-function useRecordar<T>(clave: string, inicial: T): [T, (v: T) => void] {
+export function useRecordar<T>(clave: string, inicial: T): [T, (v: T) => void] {
   // El texto guardado (estable entre lecturas); se interpreta aparte.
   const crudo = useSyncExternalStore(suscribirRecordado, () => {
     try {
@@ -157,7 +157,7 @@ const I = {
 };
 
 /** El nombre sin «Craft» («PhotoCraft» → «Photo», «Craft Anything» → «Anything»), como pidió el dueño. */
-const sinCraft = (nombre: string) => nombre.replace(/^Craft\s+(?=\S)/, "").replace(/(?<=\S)Craft$/, "") || nombre;
+export const sinCraft = (nombre: string) => nombre.replace(/^Craft\s+(?=\S)/, "").replace(/(?<=\S)Craft$/, "") || nombre;
 
 function NombreApp({ nombre }: { nombre: string }) {
   return <>{nombre}</>;
@@ -381,10 +381,9 @@ function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
 }
 
 /** Media: las apps de la Craft App Suite y las letras de Google Fonts, como en el ArtCraft Launcher. */
-export function Media({ enConfiguracion = false }: { enConfiguracion?: boolean } = {}) {
-  const [ajustesGuardados, setAjustes] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
+export function Media() {
+  const [ajustesGuardados] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
   const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
-  const cambiarAjustes = (a: Partial<AjustesMedia>) => setAjustes({ ...ajustesGuardados, ...a });
   const [fuentesGuardadas, setFuentes] = useRecordar<Partial<AjustesFuentes>>("geeper:media:letras", {});
   const ajustesFuentes: AjustesFuentes = { sub: "todas", categoria: "todas", orden: "popular", soloVariables: false, variosEstilos: false, texto: TEXTO_PRUEBA, tamano: 36, ...fuentesGuardadas };
   const cambiarFuentes = (a: Partial<AjustesFuentes>) => setFuentes({ ...fuentesGuardadas, ...a });
@@ -393,9 +392,6 @@ export function Media({ enConfiguracion = false }: { enConfiguracion?: boolean }
   const [msg, setMsg] = useState<string | null>(null);
   const [pestanaElegida, setPestana] = useState<"apps" | "fuentes" | null>(null);
   const pestana = pestanaElegida ?? ajustes.abrirEn;
-  const [configurandoAqui, setConfigurando] = useState(false);
-  // En «Configuración» (del menú) la pantalla es la configuración; «Volver» lleva a Mis archivos.
-  const configurando = enConfiguracion || configurandoAqui;
   const [buscar, setBuscar] = useState("");
   const [origen, setOrigen] = useRecordar<"todas" | "artcraft" | "comunidad">("geeper:media:origen", "todas");
   const [grupo, setGrupo] = useRecordar<string>("geeper:media:grupo", "todas");
@@ -418,7 +414,6 @@ export function Media({ enConfiguracion = false }: { enConfiguracion?: boolean }
     const tecla = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setConfigurando(false);
         refBuscar.current?.focus();
       }
     };
@@ -514,54 +509,41 @@ export function Media({ enConfiguracion = false }: { enConfiguracion?: boolean }
     <div className="space-y-4" data-densidad={ajustes.densidad}
       style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
       <div>
-        <h1 className="text-xl font-semibold">{enConfiguracion ? "Configuración" : "Mis archivos"}</h1>
+        <h1 className="text-xl font-semibold">Apps</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          {enConfiguracion
-            ? "Cómo se ve y cómo funciona Geeper: actualizaciones de tus programas, apariencia, espacio en el disco, letras y el modo avanzado."
-            : "Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas."}
+          Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
-        {!enConfiguracion && <div role="tablist" aria-label="Qué ver" className="flex">
+        <div role="tablist" aria-label="Qué ver" className="flex">
           {([["apps", "Aplicaciones"], ["fuentes", "Fuentes"]] as const).map(([valor, texto]) => (
-            <button key={valor} type="button" role="tab" aria-selected={!configurando && pestana === valor} onClick={() => { setPestana(valor); setConfigurando(false); }}
-              className={`${PESTANA} ${elegida(!configurando && pestana === valor)}`}>
+            <button key={valor} type="button" role="tab" aria-selected={pestana === valor} onClick={() => setPestana(valor)}
+              className={`${PESTANA} ${elegida(pestana === valor)}`}>
               {texto}
             </button>
           ))}
-        </div>}
-        {!enConfiguracion && <div className="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-md sm:flex-1">
+        </div>
+        <div className="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-md sm:flex-1">
           <label htmlFor={idBuscar} className="sr-only">Buscar aplicaciones y letras</label>
           <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
-          <input ref={refBuscar} id={idBuscar} type="search" value={buscar} onChange={(e) => { setBuscar(e.target.value); setConfigurando(false); }}
+          <input ref={refBuscar} id={idBuscar} type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)}
             placeholder={pestana === "fuentes" ? "Buscar letras" : "Buscar aplicaciones"}
             className="h-10 w-full rounded-[3px] border border-borde bg-panel pl-8 pr-14 text-base sm:text-sm" />
           <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 font-mono text-[11px] text-tenue [@media(hover:hover)_and_(pointer:fine)]:block">Ctrl+K</kbd>
-        </div>}
+        </div>
         <div className="ml-auto flex items-center gap-2 sm:ml-0">
           <button type="button" className={CHICO} aria-label="Buscar actualizaciones" title="Buscar actualizaciones" disabled={revisando} onClick={() => void revisarAhora()}>
             <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </button>
           <Campana avisos={avisos} vistos={vistos} marcarVistos={() => setVistos([...new Set([...vistosLista, ...avisos.map((a) => a.id)])].slice(-300))} />
-          {!enConfiguracion && <button type="button" className={CHICO} aria-pressed={configurando} aria-label="Configuración" title="Configuración" onClick={() => setConfigurando(!configurando)}>
+          <Link href="/configuracion?seccion=apps" className={CHICO} aria-label="Configuración de las apps" title="Configuración de las apps">
             <Icono d={I.engranaje} />
-          </button>}
+          </Link>
         </div>
       </div>
 
-      {configurando ? (
-        <ConfiguracionMedia ajustes={ajustes} cambiar={cambiarAjustes} fuentes={ajustesFuentes} cambiarFuentes={cambiarFuentes}
-          vista={vista} cambiarVista={setVista} apps={nombres} comprobado={comprobado} revisarAhora={() => void revisarAhora()} revisando={revisando}
-          volver={enConfiguracion ? undefined : () => setConfigurando(false)}
-          restablecer={() => {
-            for (const k of ["ajustes", "letras", "origen", "grupo", "orden", "vista", "fijadas", "vistos"]) {
-              try { localStorage.removeItem(`geeper:media:${k}`); } catch { /* sin almacenamiento */ }
-            }
-            window.dispatchEvent(new Event(AVISO_RECORDADO));
-          }} />
-      ) : (
-        <>
+      <>
           {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
           {msg && <Aviso tipo="error">{msg}</Aviso>}
 
@@ -625,8 +607,7 @@ export function Media({ enConfiguracion = false }: { enConfiguracion?: boolean }
               Comprobado {haceCuanto(comprobado)} · con el catálogo de ArtCraft, Google Fonts y GitHub
             </p>
           )}
-        </>
-      )}
+      </>
     </div>
   );
 }
@@ -636,7 +617,7 @@ export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre:
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-borde bg-[#0f131a] px-3 text-sm">
-        <Link href="/media" className="text-tenue hover:text-white">← Mis archivos</Link>
+        <Link href="/media" className="text-tenue hover:text-white">← Apps</Link>
         <span className="font-medium">{nombre}</span>
         {version && <span className="text-xs text-tenue">{version}</span>}
         <span className="hidden text-xs text-tenue sm:inline">Guarda antes de salir: lo que no descargues se pierde.</span>
@@ -648,7 +629,7 @@ export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre:
       ) : (
         <div className="m-auto max-w-md p-6 text-center text-sm">
           <p>{nombre} todavía no está instalada.</p>
-          <Link href="/media" className="boton mt-3 inline-block">Ir a Mis archivos para instalarla</Link>
+          <Link href="/media" className="boton mt-3 inline-block">Ir a Apps para instalarla</Link>
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
+import { CLAVE_POSICION_ASISTENTE, aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 import type { Recomendacion } from "@/lib/recomendaciones";
@@ -56,7 +56,6 @@ function irA(destino: string) {
   return true;
 }
 
-const CLAVE_POSICION = "geeper:asistente:posicion";
 /** Lado del botón (h-12) en px. */
 const TAM_BOTON = 48;
 /** Cuánto hay que mover el dedo o el ratón para que cuente como arrastrar y no como tocar. */
@@ -92,11 +91,11 @@ export function ChatAsistente() {
   useEffect(() => {
     // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
     const leer = () => {
-      try { setFraccion(leerFraccion(localStorage.getItem(CLAVE_POSICION))); } catch { /* sin almacenamiento */ }
+      try { setFraccion(leerFraccion(localStorage.getItem(CLAVE_POSICION_ASISTENTE))); } catch { /* sin almacenamiento */ }
     };
     leer();
     // Otra ventana de Geeper lo movió: aquí también.
-    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_POSICION) leer(); };
+    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_POSICION_ASISTENTE) leer(); };
     window.addEventListener("storage", alCambiar);
     return () => window.removeEventListener("storage", alCambiar);
   }, []);
@@ -110,7 +109,7 @@ export function ChatAsistente() {
 
   const guardar = (f: Fraccion | null) => {
     setFraccion(f);
-    try { if (f) localStorage.setItem(CLAVE_POSICION, JSON.stringify(f)); else localStorage.removeItem(CLAVE_POSICION); } catch { /* sin almacenamiento */ }
+    try { if (f) localStorage.setItem(CLAVE_POSICION_ASISTENTE, JSON.stringify(f)); else localStorage.removeItem(CLAVE_POSICION_ASISTENTE); } catch { /* sin almacenamiento */ }
   };
 
   const boton = arrastre ?? (fraccion && pantalla ? aPixeles(fraccion, pantalla, TAM_BOTON) : null);

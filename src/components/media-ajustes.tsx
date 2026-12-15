@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Aviso, pedir } from "./comun";
 import { abrirCuentanos } from "./dialogo-opinion";
-import { useModoAvanzado } from "./use-modo";
+import { LiberarEspacio } from "./liberar-espacio";
 import Link from "next/link";
 import type { DatosFuentes } from "./media-fuentes";
 import { CATEGORIAS, ORDENES_FUENTES, type AjustesFuentes } from "./media-fuentes";
@@ -30,9 +30,9 @@ export const ANCHO_TARJETA: Record<AjustesMedia["tarjetas"], string> = { chicas:
 
 export interface AvisoMedia { id: string; texto: string; tipo: "nueva" | "curso" | "error" | "ok"; accion?: { texto: string; hacer: () => void } }
 
-type Seccion = "general" | "actualizaciones" | "apariencia" | "almacenamiento" | "fuentes" | "avanzado";
+type Seccion = "apps" | "actualizaciones" | "apariencia" | "almacenamiento" | "fuentes" | "avanzado";
 const SECCIONES: { valor: Seccion; texto: string }[] = [
-  { valor: "general", texto: "General" },
+  { valor: "apps", texto: "Apps" },
   { valor: "actualizaciones", texto: "Actualizaciones" },
   { valor: "apariencia", texto: "Apariencia" },
   { valor: "almacenamiento", texto: "Almacenamiento" },
@@ -40,7 +40,7 @@ const SECCIONES: { valor: Seccion; texto: string }[] = [
   { valor: "avanzado", texto: "Avanzado" },
 ];
 
-const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[3px] border border-borde px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:border-white";
+export const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[3px] border border-borde px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:border-white";
 
 export const formatoBytes = (b: number) => {
   if (b < 1024) return `${b} B`;
@@ -51,7 +51,7 @@ export const formatoBytes = (b: number) => {
   return `${v.toLocaleString("es", { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
 };
 
-function Interruptor({ activo, cambiar, etiqueta }: { activo: boolean; cambiar: (v: boolean) => void; etiqueta: string }) {
+export function Interruptor({ activo, cambiar, etiqueta }: { activo: boolean; cambiar: (v: boolean) => void; etiqueta: string }) {
   return (
     <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} onClick={() => cambiar(!activo)}
       className={`relative h-7 w-12 shrink-0 rounded-[3px] border transition-colors duration-150 ${activo ? "border-sky-400 bg-sky-500" : "border-borde bg-panel"}`}>
@@ -73,7 +73,7 @@ function Opciones<T extends string>({ valor, opciones, cambiar, etiqueta }: { va
   );
 }
 
-function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
+export function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde px-5 py-4 last:border-b-0">
       <div className="min-w-0 flex-1 basis-56">
@@ -85,20 +85,20 @@ function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: string; chi
   );
 }
 
-const Caja = ({ titulo, children }: { titulo?: string; children: React.ReactNode }) => (
+export const Caja = ({ titulo, children }: { titulo?: string; children: React.ReactNode }) => (
   <section className="space-y-3">
     {titulo && <h2 className="text-lg font-semibold">{titulo}</h2>}
     <div className="rounded-[3px] border border-borde bg-fondo">{children}</div>
   </section>
 );
 
-const Lateral = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
+export const Lateral = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
   <aside className="space-y-3 self-start rounded-[3px] border border-borde bg-fondo p-5">
     <h2 className="text-lg font-semibold">{titulo}</h2>
     {children}
   </aside>
 );
-const Dato = ({ k, v }: { k: string; v: React.ReactNode }) => (
+export const Dato = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div className="flex items-baseline justify-between gap-3 text-sm"><span className="text-tenue">{k}</span><span className="text-right">{v}</span></div>
 );
 
@@ -113,7 +113,10 @@ interface DatosAlmacenamiento {
 }
 
 /** Media → Configuración, como la del ArtCraft Launcher: secciones a la izquierda, ajustes al centro y un resumen a la derecha. */
-export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, vista, cambiarVista, apps, comprobado, revisarAhora, revisando, volver, restablecer }: {
+/** Una sección de la configuración que no es de las apps (la pone la página de Configuración de Geeper). */
+export interface SeccionExtra { valor: string; texto: string; centro: React.ReactNode; lateral?: React.ReactNode }
+
+export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, vista, cambiarVista, apps, comprobado, revisarAhora, revisando, volver, restablecer, extras = [], inicial }: {
   ajustes: AjustesMedia;
   cambiar: (a: Partial<AjustesMedia>) => void;
   fuentes: AjustesFuentes;
@@ -127,9 +130,13 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
   /** Sin él (página «Configuración» del menú) no hay botón «Volver». */
   volver?: () => void;
   restablecer: () => void;
+  /** Van antes de las de las apps, en este orden. */
+  extras?: SeccionExtra[];
+  /** La sección con la que se abre (si existe). */
+  inicial?: string;
 }) {
-  const [seccion, setSeccion] = useState<Seccion>("general");
-  const [avanzado, ponerAvanzado] = useModoAvanzado();
+  const todas = [...extras.map((e) => ({ valor: e.valor, texto: e.texto })), ...SECCIONES];
+  const [seccion, setSeccion] = useState<string>(() => (inicial && todas.some((t) => t.valor === inicial) ? inicial : (todas[0]?.valor ?? "apps")));
   const [almac, setAlmac] = useState<DatosAlmacenamiento | null>(null);
   const [letras, setLetras] = useState<DatosFuentes | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
@@ -162,14 +169,11 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
   const editores = [...new Map(apps.filter((a) => a.repo).map((a) => [a.editor ?? "", a])).values()];
 
   const centro: Record<Seccion, React.ReactNode> = {
-    general: (
+    apps: (
       <>
         <Caja>
-          <Fila titulo="Al abrir Mis archivos, mostrar" ayuda="La pestaña con la que empieza esta pantalla.">
-            <Opciones etiqueta="Al abrir Mis archivos" valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: "Aplicaciones" }, { valor: "fuentes", texto: "Fuentes" }]} />
-          </Fila>
-          <Fila titulo="Modo avanzado" ayuda="Muestra en el menú las secciones técnicas: En marcha, Sistema y Conectar otros programas.">
-            <Interruptor etiqueta="Modo avanzado" activo={avanzado} cambiar={ponerAvanzado} />
+          <Fila titulo="Al abrir Apps, mostrar" ayuda="La pestaña con la que empieza esta pantalla.">
+            <Opciones etiqueta="Al abrir Apps" valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: "Aplicaciones" }, { valor: "fuentes", texto: "Fuentes" }]} />
           </Fila>
           <Fila titulo="Ocultar aplicaciones de la comunidad" ayuda={`Muestra sólo las del equipo de ArtCraft (las de la comunidad son ${comunidad.length}).`}>
             <Interruptor etiqueta="Ocultar aplicaciones de la comunidad" activo={ajustes.ocultarComunidad} cambiar={(v) => cambiar({ ocultarComunidad: v })} />
@@ -228,7 +232,8 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     ),
     almacenamiento: (
       <>
-        <Caja>
+        <LiberarEspacio />
+        <Caja titulo="Apps">
           <Fila titulo="Versiones anteriores" ayuda={almac ? `${formatoBytes(almac.apps.reduce((s, a) => s + a.anteriores.reduce((t, v) => t + v.bytes, 0), 0))} en versiones que ya no usas. Sirven para volver atrás desde el menú «…» de cada app.` : "Calculando…"}>
             <button type="button" className={BOTON} disabled={ocupado || !almac || almac.apps.every((a) => a.anteriores.length === 0)}
               onClick={() => void hacer(async () => {
@@ -306,8 +311,8 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
           </Fila>
         </Caja>
         <Caja titulo="Restablecer">
-          <Fila titulo="Volver a los ajustes de fábrica" ayuda="Borra estos ajustes, el orden, las apps fijadas y el texto de prueba. Las apps y las letras instaladas se quedan.">
-            <button type="button" className={BOTON} onClick={() => { if (window.confirm("¿Volver a los ajustes de fábrica de Mis archivos?")) { restablecer(); setMsg({ tipo: "ok", texto: "Listo: Mis archivos volvió a los ajustes de fábrica." }); } }}>Restablecer…</button>
+          <Fila titulo="Volver a los ajustes de fábrica de las apps" ayuda="Borra cómo se ven y se ordenan las apps, las fijadas y el texto de prueba de las letras. Las apps, las letras instaladas y tus videos se quedan.">
+            <button type="button" className={BOTON} onClick={() => { if (window.confirm("¿Volver a los ajustes de fábrica de las apps?")) { restablecer(); setMsg({ tipo: "ok", texto: "Listo: las apps volvieron a los ajustes de fábrica." }); } }}>Restablecer…</button>
           </Fila>
         </Caja>
       </>
@@ -315,7 +320,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
   };
 
   const lateral: Record<Seccion, React.ReactNode> = {
-    general: (
+    apps: (
       <Lateral titulo="Programas y origen">
         <Dato k="Apps instaladas" v={`${instaladas.length} de ${apps.length}`} />
         <Dato k="De la comunidad" v={comunidad.length} />
@@ -385,15 +390,15 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
 
   return (
     <div className="space-y-4">
-      {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[3px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label="Volver a Mis archivos">
+      {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[3px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label="Volver">
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
         Volver
       </button>}
-      <h2 ref={titulo} tabIndex={-1} className="sr-only">Configuración de Mis archivos</h2>
+      <h2 ref={titulo} tabIndex={-1} className="sr-only">Secciones de la configuración</h2>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,46rem)_minmax(16rem,20rem)]">
         <nav aria-label="Secciones de la configuración" id={idSecciones}>
           <ul className="flex gap-1 overflow-x-auto rounded-[3px] border border-borde lg:flex-col lg:gap-0 lg:overflow-visible">
-            {SECCIONES.map((s) => (
+            {todas.map((s) => (
               <li key={s.valor} className="shrink-0 lg:border-b lg:border-borde lg:last:border-b-0">
                 <button type="button" aria-current={seccion === s.valor ? "page" : undefined} onClick={() => { setSeccion(s.valor); setMsg(null); }}
                   className={`h-11 w-full whitespace-nowrap px-4 text-left text-sm transition-colors ${seccion === s.valor ? "border-b-2 border-sky-400 bg-panel font-semibold text-white" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:bg-panel [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
@@ -405,9 +410,9 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
         </nav>
         <div className="min-w-0 space-y-6">
           {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
-          {centro[seccion]}
+          {extras.find((e) => e.valor === seccion)?.centro ?? centro[seccion as Seccion]}
         </div>
-        <div className="min-w-0 lg:col-start-2 xl:col-start-auto">{lateral[seccion]}</div>
+        <div className="min-w-0 lg:col-start-2 xl:col-start-auto">{extras.find((e) => e.valor === seccion)?.lateral ?? lateral[seccion as Seccion]}</div>
       </div>
     </div>
   );

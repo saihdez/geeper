@@ -8,6 +8,9 @@ export interface Fraccion { fx: number; fy: number }
 export interface Punto { x: number; y: number }
 export interface Pantalla { ancho: number; alto: number }
 
+/** Dónde se guarda la posición del botón del asistente (localStorage). */
+export const CLAVE_POSICION_ASISTENTE = "geeper:asistente:posicion";
+
 /** Margen mínimo con el borde de la pantalla, en px. */
 export const MARGEN = 16;
 

@@ -1211,6 +1211,19 @@ palabra con 16 GB de VRAM y 40 GB de RAM en WSL: siguen archivados.
 
 **Costo:** US$0, nada sale de la PC. La primera carga de cada modelo ajusta los kernels en la tarjeta (la hace el dueño).
 
+## 66. «Configuración» de todo Geeper y «Apps» en el menú (2026-12-15)
+
+**Qué:** el menú tiene «Apps» (arriba, con Inicio y Mis videos: las aplicaciones y las letras que antes eran «Mis
+archivos») y «Configuración» (al pie, junto a «Cuéntanos»). Configuración es de todo Geeper, en una página propia con
+el formato del ArtCraft Launcher: General (modo avanzado, el botón del asistente, Cuéntanos y tus opiniones),
+Inteligencia artificial (qué modelo usa cada cosa, la IA de Geeper y bajar los modelos), y las secciones de las apps
+(Apps, Actualizaciones, Apariencia, Almacenamiento, Fuentes y Avanzado). Almacenamiento suma «Liberar espacio» de los
+videos. El engranaje de Apps lleva a `/configuracion?seccion=apps`.
+
+**Por qué:** el dueño pidió que la configuración fuera de todo Geeper y que las apps tuvieran su propia entrada. Se
+reutilizan las piezas que ya estaban en Sistema (IA, modelos, espacio, opiniones); Sistema sigue siendo la revisión
+del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada se migra.
+
 ## 65. Wan2GP v21.31, SageGP, Vidu S3 y las listas de modelos por uso y eficiencia (2026-12-15)
 
 - **Wan2GP pasa a v21.31** (`34499591`, 2026-12-15), no a la v20.10: Ideogram 4.6, Magi 2 y Vidu S3 llegaron en la

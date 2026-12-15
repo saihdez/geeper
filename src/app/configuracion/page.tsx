@@ -1,5 +1,6 @@
-import { Media } from "@/components/media";
+import { ConfiguracionGeeper } from "@/components/configuracion-geeper";
 
-export default function Pagina() {
-  return <Media enConfiguracion />;
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ seccion?: string }> }) {
+  const { seccion } = await searchParams;
+  return <ConfiguracionGeeper inicial={seccion} />;
 }

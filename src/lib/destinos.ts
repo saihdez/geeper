@@ -27,6 +27,7 @@ export interface Destino {
 export const DESTINOS: Destino[] = [
   { titulo: "Inicio", ruta: "/", grupo: "inicio", palabras: "portada crear herramientas que vas a crear hoy hub empezar" },
   { titulo: "Mis videos", ruta: "/videos", grupo: "inicio", palabras: "mis videos proyectos lista hoy semana campaña eliminar abrir" },
+  { titulo: "Apps", ruta: "/media", grupo: "inicio", palabras: "mis archivos aplicaciones programas fuentes letras tipografias google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
   { titulo: "Nuevo video", ruta: "/nuevo", grupo: "crear", palabras: "crear generar tema lote proyecto pagina web" },
   { titulo: "Imágenes con IA", ruta: "/workflows", grupo: "crear", palabras: "workflows recetas comfyui imagen ia quitar fondo" },
   { titulo: "Música y voz", ruta: "/audio", grupo: "crear", palabras: "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step" },
@@ -39,7 +40,6 @@ export const DESTINOS: Destino[] = [
   { titulo: "Ángulos", ruta: "/angulos", grupo: "editar", palabras: "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma" },
   { titulo: "Fotos de un video", ruta: "/fotos-de-video", grupo: "editar", palabras: "fotos de un video sacar cuadros fotogramas captura frame extractor" },
   { titulo: "Animar textos", ruta: "/media/effectcraft", grupo: "editar", palabras: "animar textos graficos movimiento after effects effectcraft titulos" },
-  { titulo: "Mis archivos", ruta: "/media", grupo: "editar", palabras: "media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
   { titulo: "Tablero de ideas", ruta: "/tablero", grupo: "extras", palabras: "moodboard tablero referencias inspiracion ideas collage notas crear imagen" },
   { titulo: "Invitaciones", ruta: "/invitaciones", grupo: "extras", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
   { titulo: "Webs", ruta: "/webs", grupo: "extras", palabras: "pagina web sitio landing crear publicar negocio link en la bio" },
