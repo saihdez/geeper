@@ -17,7 +17,7 @@ import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, ins
 import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
-import { type Donde, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
+import { type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
 
 /** Las apps que se pueden abrir con asistente (Craft Anything es un taller con su propia IA). */
 export const appConChat = (app: string): AppCraft | null => (app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app) ?? null));
@@ -38,7 +38,8 @@ export function rutaClaude(env = process.env, home = os.homedir()): string | nul
 }
 
 interface Abierto {
-  proceso: ChildProcess;
+  /** null mientras el programa espera que se abra su vista dentro de Geeper. */
+  proceso: ChildProcess | null;
   puerto: number;
   control: Control;
   config: string;
@@ -51,7 +52,11 @@ interface Abierto {
 const g = globalThis as unknown as { __programasAbiertos?: Map<string, Abierto> };
 const abiertos = (g.__programasAbiertos ??= new Map<string, Abierto>());
 
-export const estaAbierto = (app: string) => abiertos.get(app)?.proceso.exitCode === null;
+export function estaAbierto(app: string): boolean {
+  const a = abiertos.get(app);
+  if (!a) return false;
+  return a.proceso ? a.proceso.exitCode === null : integradaAbierta(app) !== null;
+}
 
 /** Si el programa del asistente se ve dentro de Geeper, el puerto de su vista. */
 export const vistaAbierta = (app: string) => (estaAbierto(app) ? (abiertos.get(app)?.vista ?? null) : null);
@@ -93,15 +98,24 @@ export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Pro
   writeFileSync(config, JSON.stringify({ mcpServers: { programa: { command: mcp.comando, args: mcp.args } } }), { mode: 0o600 });
   const lanzar = (env: NodeJS.ProcessEnv) =>
     spawn(programa(a.app), argsApp(control, puerto, { clave, carpeta }), { cwd: carpeta, env, detached: true, stdio: ["ignore", "ignore", "pipe"], windowsHide: false });
-  // Dentro de Geeper si se puede (y la persona no eligió su propia ventana); si no, en su ventana.
-  let proceso: ChildProcess | null = null;
-  const vista = donde === "dentro" && !motivoSinIntegrar() ? await lanzarIntegrado(a.app, (env) => (proceso = lanzar(env))) : null;
-  proceso ??= lanzar(process.env);
-  const abierto: Abierto = { proceso, puerto, control, config, mcp, error: "", vista };
+  const abierto: Abierto = { proceso: null, puerto, control, config, mcp, error: "", vista: null };
+  const vigilar = (proceso: ChildProcess) => {
+    abierto.proceso = proceso;
+    proceso.on("error", (e) => (abierto.error = e.message));
+    proceso.stderr?.on("data", (d: Buffer) => (abierto.error = (abierto.error + d.toString("utf8")).slice(-2000)));
+    proceso.unref();
+  };
+  // Dentro de Geeper si se puede (y la persona no eligió su propia ventana): el programa arranca cuando la
+  // vista se conecta. Si no, en su propia ventana.
+  const integrado = donde === "dentro" && !motivoSinIntegrar() ? await lanzarIntegrado(a.app, lanzar) : null;
   abiertos.set(a.app, abierto);
-  proceso.on("error", (e) => (abierto.error = e.message));
-  proceso.stderr?.on("data", (d: Buffer) => (abierto.error = (abierto.error + d.toString("utf8")).slice(-2000)));
-  proceso.unref();
+  if (integrado) {
+    abierto.vista = integrado.puerto;
+    void integrado.proceso.then((p) => (p ? vigilar(p) : abiertos.get(a.app) === abierto && abiertos.delete(a.app)));
+    return;
+  }
+  const proceso = lanzar(process.env);
+  vigilar(proceso);
   // Si le falta una librería del sistema se cierra enseguida: mejor decirlo que dejar el chat sin programa.
   await new Promise((r) => setTimeout(r, 3000));
   if (proceso.exitCode !== null) {
@@ -125,7 +139,8 @@ export interface PedidoEnCurso {
 /** Corre un pedido en Claude Code o, si se eligió ChatGPT (`chatgpt:<modelo>`), en Codex. */
 export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): PedidoEnCurso {
   const abierto = abiertos.get(a.app);
-  if (!abierto || abierto.proceso.exitCode !== null) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
+  if (!abierto || !estaAbierto(a.app)) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
+  if (!abierto.proceso) throw new Error(`${a.nombre} todavía se está abriendo. Espera un momento y vuelve a pedirlo.`);
   if (modelo.startsWith("chatgpt:")) return pedirConCodex(a, abierto, pedido, sesion, nueva, modelo.slice("chatgpt:".length));
   const claude = rutaClaude();
   if (!claude) throw new Error("No encontré Claude Code en esta computadora. Instálalo e inicia sesión para usar el asistente.");

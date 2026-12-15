@@ -2,7 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ruta } from "@/lib/web";
-import { dondeAbrir, enEstaComputadora } from "./abrir-apps";
+import { dondeAbrir, enEstaComputadora, useEmpujeTamano } from "./abrir-apps";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
 
 interface Estado {
@@ -101,6 +101,8 @@ function Chat({ app }: { app: string }) {
     }
   }
 
+  const empuje = useEmpujeTamano(estado?.abierto && estado.vista ? estado.vista : null);
+
   if (!estado) return error ? <Aviso tipo="error">{error}</Aviso> : <Cargando>Preparando el asistente…</Cargando>;
   const instalando = ["descargando", "verificando", "descomprimiendo"].includes(estado.instalacion?.fase ?? "");
 
@@ -165,7 +167,7 @@ function Chat({ app }: { app: string }) {
   // El programa a la izquierda y el chat a la derecha; en el teléfono, uno debajo del otro.
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className="h-[60dvh] w-full rounded-[10px] border border-borde bg-white lg:h-[calc(100dvh-4rem)]"
+      <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className="h-[60dvh] w-full rounded-[10px] border border-borde bg-white lg:h-[calc(100dvh-4rem)]" style={{ marginBottom: empuje }}
         allow="clipboard-read; clipboard-write; fullscreen" />
       {chat}
     </div>

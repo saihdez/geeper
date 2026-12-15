@@ -53,31 +53,63 @@ require("node:net").createServer(() => {}).listen(puerto, a[a.indexOf("--address
     return cond();
   };
 
-  it("abre dentro, reusa la misma vista y al cerrar no queda nada escuchando", async () => {
+  it("lanza el programa cuando la página se conecta, reusa la vista y al cerrar no queda nada escuchando", async () => {
     const m = await import("@/lib/ventana-integrada");
     expect(m.motivoSinIntegrar()).toBeNull();
-    let envDado = {} as NodeJS.ProcessEnv;
-    const puerto = await m.lanzarIntegrado("prueba", (env) => {
+    let envDado: NodeJS.ProcessEnv | null = null;
+    const l = await m.lanzarIntegrado("prueba", (env) => {
       envDado = env;
       return spawn("sleep", ["30"], { stdio: "ignore" });
     }, { DISPLAY: ":0" } as unknown as NodeJS.ProcessEnv);
-    expect(puerto).toBeTypeOf("number");
-    expect(envDado.GDK_BACKEND).toBe("broadway");
-    expect(envDado.DISPLAY).toBeUndefined();
+    expect(l).not.toBeNull();
+    const puerto = l!.puerto;
     expect(m.integradaAbierta("prueba")).toBe(puerto);
-    expect(await escucha(puerto!)).toBe(true);
+    // Sin la página todavía no se lanza.
+    await new Promise((r) => setTimeout(r, 400));
+    expect(envDado).toBeNull();
+    const pagina = net.connect({ host: "127.0.0.1", port: puerto });
+    const proceso = await l!.proceso;
+    expect(proceso).not.toBeNull();
+    expect(envDado!.GDK_BACKEND).toBe("broadway");
+    expect(envDado!.DISPLAY).toBeUndefined();
     // Abrir otra vez el mismo programa da la misma vista (no otra copia).
     await expect(m.abrirPrograma({ id: "prueba", ruta: "sleep", args: ["30"], cwd: dir }, "dentro")).resolves.toEqual({ donde: "dentro", puerto });
+    pagina.destroy();
     m.cerrarIntegrada("prueba");
     expect(m.integradaAbierta("prueba")).toBeNull();
-    expect(await esperar(async () => !(await escucha(puerto!)))).toBe(true);
+    expect(await esperar(async () => !(await escucha(puerto)))).toBe(true);
   });
 
   it("si el programa se cierra solo, su Broadway también se apaga", async () => {
     const m = await import("@/lib/ventana-integrada");
-    const puerto = await m.lanzarIntegrado("se-cierra", () => spawn("true", [], { stdio: "ignore" }));
-    expect(puerto).toBeTypeOf("number");
+    const l = await m.lanzarIntegrado("se-cierra", () => spawn("true", [], { stdio: "ignore" }));
+    const pagina = net.connect({ host: "127.0.0.1", port: l!.puerto });
+    await l!.proceso;
+    pagina.destroy();
     expect(await esperar(async () => m.integradaAbierta("se-cierra") === null)).toBe(true);
-    expect(await esperar(async () => !(await escucha(puerto!)))).toBe(true);
+    expect(await esperar(async () => !(await escucha(l!.puerto)))).toBe(true);
+  });
+
+  it("cerrar antes de que se conecte la página no lanza el programa", async () => {
+    const m = await import("@/lib/ventana-integrada");
+    let lanzado = false;
+    const l = await m.lanzarIntegrado("sin-pagina", () => ((lanzado = true), spawn("true")));
+    m.cerrarIntegrada("sin-pagina");
+    await expect(l!.proceso).resolves.toBeNull();
+    expect(lanzado).toBe(false);
+  });
+});
+
+describe("ventana integrada: ver si la página se conectó", () => {
+  const tabla = [
+    "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+    "   0: 0100007F:46A6 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 1",
+    "   1: 0100007F:46A6 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 2",
+  ].join("\n");
+  it("cuenta sólo una conexión establecida al puerto de la vista", async () => {
+    const { hayConexion } = await import("@/lib/ventana-integrada");
+    expect(hayConexion(tabla, 0x46a6)).toBe(true);
+    expect(hayConexion(tabla, 0xc350)).toBe(false); // ése es el puerto del otro lado
+    expect(hayConexion(tabla.split("\n").slice(0, 2).join("\n"), 0x46a6)).toBe(false); // sólo escuchando
   });
 });

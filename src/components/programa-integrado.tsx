@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { dondeAbrir, enEstaComputadora, type Apertura } from "./abrir-apps";
+import { dondeAbrir, enEstaComputadora, useEmpujeTamano, type Apertura } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 
 type Estado =
@@ -20,6 +20,19 @@ type Estado =
 export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: string; nombre: string; importar?: string; elige?: string }) {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>({ fase: "abriendo" });
+  const empuje = useEmpujeTamano(estado.fase === "dentro" ? estado.puerto : null);
+
+  // A pantalla completa: sin la barra de desplazamiento de la página de atrás.
+  useEffect(() => {
+    const html = document.documentElement.style;
+    const { overflow, scrollbarGutter } = html;
+    html.overflow = "hidden";
+    html.scrollbarGutter = "auto";
+    return () => {
+      html.overflow = overflow;
+      html.scrollbarGutter = scrollbarGutter;
+    };
+  }, []);
 
   async function abrir(donde: "dentro" | "ventana") {
     try {
@@ -58,9 +71,6 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
         <Link href="/media" className="text-tenue hover:text-white">← Apps</Link>
         <span className="font-medium">{nombre}</span>
         {estado.fase === "dentro" && (
-          <span className="hidden text-xs text-tenue md:inline">Para usar toda la pantalla, toca ▢ arriba del programa.</span>
-        )}
-        {estado.fase === "dentro" && (
           <span className="ml-auto flex items-center gap-3">
             <button type="button" className="text-xs text-tenue underline" onClick={() => void aSuVentana()}>Abrir en su propia ventana</button>
             <button type="button" className="text-xs text-tenue underline" onClick={() => void cerrar(true)}>Cerrar {nombre}</button>
@@ -78,7 +88,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
         </p>
       )}
       {estado.fase === "dentro" ? (
-        <iframe title={nombre} src={`http://127.0.0.1:${estado.puerto}/`} className="w-full flex-1 border-0 bg-white"
+        <iframe title={nombre} src={`http://127.0.0.1:${estado.puerto}/`} className="w-full flex-1 border-0 bg-white" style={{ marginBottom: empuje }}
           allow="clipboard-read; clipboard-write; fullscreen" />
       ) : (
         <div className="m-auto max-w-md space-y-3 p-6 text-center text-sm">

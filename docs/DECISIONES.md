@@ -1291,5 +1291,7 @@ programa a una página propia (no escala a «cualquiera que se sume»).
 - Programas que no son GTK (Blender, apps Qt) siguen en su ventana.
 - Sólo se ve desde la misma computadora: la vista escucha en 127.0.0.1, así que desde la web, la Mac o el teléfono
   se avisa en vez de mostrarla.
-- El programa sale en su tamaño, con su barra de título; se agranda con su botón ▢.
+- El programa llena el marco solo: se lanza cuando la página ya se conectó a su Broadway (si arranca antes, GTK no
+  sabe el tamaño y queda en 600×600), y la vista mueve el marco 1 px unas veces al abrir para que Broadway le
+  pase el tamaño. Conserva su barra de título.
 - Si falta `broadwayd`, se abre en su ventana y Apps dice el comando para instalarlo.

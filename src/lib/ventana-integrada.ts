@@ -7,11 +7,14 @@
  * `broadwayd` sólo para ese programa, escuchando sólo en 127.0.0.1, y la pantalla de la app lo muestra en
  * un marco. No usa la tarjeta de video. Probado con Avnac Studio 0.4.1 (dibuja y responde a los clics).
  *
+ * El programa se lanza recién cuando la página ya se conectó a su Broadway: así GTK conoce el tamaño del
+ * marco y la ventana (maximizada) lo llena y lo sigue al cambiar. Lanzado antes, a veces se queda en 600×600.
+ *
  * Si no se puede (Windows, macOS, sin broadwayd o un programa que no es GTK), o si la persona eligió
  * «En su propia ventana» en Configuración → Apps, se abre como siempre: en su propia ventana.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { SISTEMA } from "./plataforma";
@@ -33,7 +36,15 @@ interface Integrada {
   puerto: number;
   pantalla: number;
   broadway: ChildProcess;
-  app: ChildProcess;
+  /** null mientras espera que la página se conecte. */
+  app: ChildProcess | null;
+  cerrada: boolean;
+}
+
+/** Un programa integrado: su vista y el proceso, que llega cuando la página se conecta. */
+export interface Lanzamiento {
+  puerto: number;
+  proceso: Promise<ChildProcess | null>;
 }
 
 /** Pantallas :40 a :79 de Broadway: lejos de las de WSLg (:0) y de pruebas a mano. */
@@ -41,6 +52,10 @@ const PRIMERA_PANTALLA = 40;
 const MAX_PANTALLAS = 40;
 /** Lo que tarda broadwayd en escuchar; si no, se abre en su propia ventana. */
 const ESPERA_BROADWAY_MS = 5000;
+/** Si nadie abre la vista en este tiempo, el programa se lanza igual (y se ve al entrar). */
+const ESPERA_PAGINA_MS = 30_000;
+/** Margen tras conectarse la página, para que le diga a Broadway su tamaño. */
+const MARGEN_PAGINA_MS = 500;
 
 const g = globalThis as unknown as { __ventanasIntegradas?: Map<string, Integrada>; __abriendoIntegradas?: Map<string, Promise<Apertura>> };
 const abiertas = (g.__ventanasIntegradas ??= new Map());
@@ -90,6 +105,35 @@ function escucha(puerto: number): Promise<boolean> {
   });
 }
 
+/**
+ * Si en una tabla de /proc/net/tcp (o tcp6) hay una conexión establecida al puerto local (función pura).
+ * Columnas: `sl local_address rem_address st …`, con el puerto en hexadecimal y `01` = ESTABLISHED.
+ */
+export function hayConexion(tabla: string, puerto: number): boolean {
+  const hex = puerto.toString(16).toUpperCase().padStart(4, "0");
+  return tabla.split("\n").slice(1).some((linea) => {
+    const c = linea.trim().split(/\s+/);
+    return c.length > 3 && c[1]?.split(":")[1] === hex && c[3] === "01";
+  });
+}
+
+function conectado(puerto: number): boolean {
+  for (const f of ["/proc/net/tcp", "/proc/net/tcp6"]) {
+    try {
+      if (hayConexion(readFileSync(f, "utf8"), puerto)) return true;
+    } catch {
+      // Sin /proc (no debería pasar en Linux): se sigue con el otro o se espera el plazo.
+    }
+  }
+  return false;
+}
+
+async function esperarPagina(i: Integrada): Promise<void> {
+  const hasta = Date.now() + ESPERA_PAGINA_MS;
+  while (Date.now() < hasta && !i.cerrada && !conectado(i.puerto)) await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, MARGEN_PAGINA_MS));
+}
+
 async function esperarPuerto(puerto: number, ms: number): Promise<boolean> {
   const hasta = Date.now() + ms;
   while (Date.now() < hasta) {
@@ -125,11 +169,11 @@ function enSuVentana(p: Programa): void {
 }
 
 /**
- * Arranca un Broadway para `id` y lanza el programa con `lanzar(env)` (el entorno ya preparado para dibujar
- * ahí). Devuelve el puerto de la vista, o null si Broadway no arrancó (entonces no lanza nada). Si ya había
- * uno integrado con ese id, lo cierra antes.
+ * Arranca un Broadway para `id` y devuelve el puerto de la vista enseguida; el programa se lanza con
+ * `lanzar(env)` (el entorno ya preparado para dibujar ahí) cuando la página se conecta. null si Broadway no
+ * arrancó (entonces no lanza nada). Si ya había uno integrado con ese id, lo cierra antes.
  */
-export async function lanzarIntegrado(id: string, lanzar: (env: NodeJS.ProcessEnv) => ChildProcess, base: NodeJS.ProcessEnv = process.env): Promise<number | null> {
+export async function lanzarIntegrado(id: string, lanzar: (env: NodeJS.ProcessEnv) => ChildProcess, base: NodeJS.ProcessEnv = process.env): Promise<Lanzamiento | null> {
   const bin = broadwayd();
   if (!bin) return null;
   cerrarIntegrada(id);
@@ -142,29 +186,39 @@ export async function lanzarIntegrado(id: string, lanzar: (env: NodeJS.ProcessEn
     broadway.kill();
     return null;
   }
-  const app = lanzar(entornoBroadway(base, pantalla));
-  const integrada: Integrada = { puerto, pantalla, broadway, app };
+  const integrada: Integrada = { puerto, pantalla, broadway, app: null, cerrada: false };
   abiertas.set(id, integrada);
-  // Al cerrar el programa se apaga su Broadway: no queda nada escuchando.
-  app.once("exit", () => {
+  broadway.once("exit", () => {
+    integrada.cerrada = true;
     if (abiertas.get(id) === integrada) abiertas.delete(id);
-    broadway.kill();
   });
-  return puerto;
+  const proceso = esperarPagina(integrada).then(() => {
+    if (integrada.cerrada) return null;
+    const app = lanzar(entornoBroadway(base, pantalla));
+    integrada.app = app;
+    // Al cerrar el programa se apaga su Broadway: no queda nada escuchando.
+    app.once("exit", () => {
+      integrada.cerrada = true;
+      if (abiertas.get(id) === integrada) abiertas.delete(id);
+      broadway.kill();
+    });
+    return app;
+  });
+  return { puerto, proceso };
 }
 
 async function integrar(p: Programa): Promise<Apertura> {
-  const puerto = await lanzarIntegrado(p.id, (env) => {
+  const l = await lanzarIntegrado(p.id, (env) => {
     const app = spawn(p.ruta, p.args ?? [], { cwd: p.cwd, env, detached: true, stdio: "ignore", windowsHide: true });
     app.on("error", () => {});
     app.unref();
     return app;
   }, p.env ?? process.env);
-  if (puerto === null) {
+  if (l === null) {
     enSuVentana(p);
     return { donde: "ventana", motivo: "No se pudo preparar la vista dentro de Geeper: se abrió en su propia ventana." };
   }
-  return { donde: "dentro", puerto };
+  return { donde: "dentro", puerto: l.puerto };
 }
 
 /**
@@ -181,9 +235,9 @@ export async function abrirPrograma(p: Programa, donde: Donde): Promise<Apertura
     enSuVentana(p);
     return { donde: "ventana", motivo };
   }
-  const ya = abiertas.get(p.id);
-  if (ya && vivo(ya.app) && vivo(ya.broadway)) return { donde: "dentro", puerto: ya.puerto };
-  if (ya) cerrarIntegrada(p.id);
+  const ya = integradaAbierta(p.id);
+  if (ya !== null) return { donde: "dentro", puerto: ya };
+  cerrarIntegrada(p.id);
   // Dos pedidos a la vez (la página montada dos veces) esperan la misma apertura.
   const enCurso = abriendo.get(p.id);
   if (enCurso) return enCurso;
@@ -192,10 +246,10 @@ export async function abrirPrograma(p: Programa, donde: Donde): Promise<Apertura
   return promesa;
 }
 
-/** Si el programa está abierto dentro de Geeper, su puerto. */
+/** Si el programa está abierto dentro de Geeper (o esperando que se abra su vista), su puerto. */
 export function integradaAbierta(id: string): number | null {
   const a = abiertas.get(id);
-  return a && vivo(a.app) && vivo(a.broadway) ? a.puerto : null;
+  return a && !a.cerrada && vivo(a.broadway) && (a.app === null || vivo(a.app)) ? a.puerto : null;
 }
 
 /** Cierra el programa integrado y su Broadway. */
@@ -203,6 +257,7 @@ export function cerrarIntegrada(id: string): void {
   const a = abiertas.get(id);
   if (!a) return;
   abiertas.delete(id);
-  a.app.kill();
+  a.cerrada = true;
+  a.app?.kill();
   a.broadway.kill();
 }
