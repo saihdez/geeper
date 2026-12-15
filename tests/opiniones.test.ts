@@ -12,6 +12,19 @@ const INSTALACION = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
 const contexto = { version: "0.1.0", plataforma: "linux", modo: "dev" } as const;
 const base = { v: 1, tipo: "idea", texto: "Quiero subtítulos de colores", instalacion: INSTALACION, contexto } as const;
 
+describe("limpiar: las rutas del código de Geeper sí pasan (un plan las necesita)", () => {
+  for (const texto of [
+    "Cambiar src/lib/cola.ts y src/app/proyectos/[id]/page.tsx",
+    "Ver docs/OPINIONES.md, .claude/skills/opiniones/SKILL.md y tests/opiniones.test.ts",
+    "En py/caras.py, prisma/schema.prisma y scripts/opiniones/triar.ts",
+  ]) {
+    it(texto, () => expect(limpiar(texto)).toBe(texto));
+  }
+  it("junto a una carpeta personal, sólo pasa la del código", () => {
+    expect(limpiar("Mira src/lib/cola.ts y boda-de-lucia/renders/final.mp4")).toBe(`Mira src/lib/cola.ts y ${TAPADO}`);
+  });
+});
+
 describe("limpiar: lo que identifica a la persona no sale de la PC", () => {
   const casos: [string, string, string[]][] = [
     ["carpeta personal en Linux", "ENOENT: no such file, open '/home/ana/geeper-data/boda-de-lucia/renders/v3.mp4'", ["ana", "boda-de-lucia", "v3.mp4", "/home"]],
@@ -34,6 +47,9 @@ describe("limpiar: lo que identifica a la persona no sale de la PC", () => {
     ["clave corta con prefijo conocido", "la clave sk-abc123def456 no sirve", ["abc123def456"]],
     ["tarjeta de crédito", "pagué con 4111 1111 1111 1111 y no pasó", ["4111 1111"]],
     ["dirección de la red de casa", "no conecta con 192.168.1.5 ni con 10.0.0.12", ["192.168", "10.0.0"]],
+    ["carpeta personal que imita una del código", "Lo guardé en docs/contrato-ana.md y en src/Mis Videos/boda.ts", ["contrato-ana", "Videos", "boda"]],
+    ["ruta del código que se sale del repo", "Lee src/../../etc/passwd.json", ["passwd", "etc"]],
+    ["ruta del código dentro de una carpeta personal", "Abrí /home/ana/geeper/src/lib/cola.ts", ["ana", "/home"]],
     ["enlace a un archivo compartido", "mi video está en https://drive.google.com/file/d/1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT/view", ["1aB2cD3eF4"]],
   ];
   for (const [nombre, texto, prohibidos] of casos) {

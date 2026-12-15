@@ -23,7 +23,7 @@ app ─► motor /api/opiniones ─► relevo (Vercel, buzon/) ─► repo PRIVA
 | Pantalla | `src/components/dialogo-opinion.tsx`, `opiniones.tsx` | «Cuéntanos», «Avisar a Geeper de este fallo», 👍/👎, `/opiniones`, la franja «Lo que pediste ya está», el bloque de Sistema |
 | Relevo | `buzon/` (otro proyecto de Vercel, sin dependencias) | `POST /api/opinion` crea el issue privado; `GET /api/estado` devuelve sólo el estado de ids firmados |
 | Triaje | `scripts/opiniones/triar.ts` (+ `systemd/`) | Cada día: votos, repetidos, kev clasifica, junta con ideas públicas, recuenta «Lo pidieron N» |
-| Órdenes del dueño | `scripts/opiniones/buzon.ts`, skill `.claude/skills/opiniones/` | `enlazar` y `descartar`; `/opiniones revisar` y `/opiniones hacer` |
+| Órdenes del dueño | `scripts/opiniones/buzon.ts`, skill `.claude/skills/opiniones/` | `publicar` (comprueba que no lleve nada del público y que esté el plan, crea la idea o le pone el plan a una que existe, y suma los mensajes), `enlazar` y `descartar`; `/opiniones revisar` y `/opiniones hacer` |
 | Cierre | `scripts/opiniones/cerrar-version.ts` | Paso 4 de «Publicar una versión» (`docs/EN-VIVO.md`) |
 | Puesta en marcha | `scripts/opiniones/preparar.sh` | Asistente para el dueño: repo, token, Vercel y temporizador |
 
@@ -55,7 +55,7 @@ pnpm tsx scripts/opiniones/ejemplos.ts               # 20 mensajes de ejemplo y 
 pnpm tsx scripts/opiniones/triar.ts --falso --ensayo --sin-kev
 ```
 
-Pruebas: `tests/opiniones*.test.ts` y `tests/buzon.test.ts`.
+Pruebas: `tests/opiniones*.test.ts` (el viaje entero en `opiniones-flujo.test.ts`) y `tests/buzon.test.ts`.
 
 ## Lo que hay que saber
 
@@ -66,6 +66,11 @@ Pruebas: `tests/opiniones*.test.ts` y `tests/buzon.test.ts`.
   `--sin-tope` y avisa en el resumen.
 - **Entrega «al menos una vez»:** si se corta la red justo después de crear el issue, el reintento puede
   duplicarlo. El triaje descarta el repetido de la misma instalación.
+- **Las rutas del código pasan la limpieza** («src/lib/cola.ts», «docs/OPINIONES.md»): empiezan en una carpeta
+  del repo, no tienen espacios y terminan en un archivo de código (`esRutaDeCodigo`). Todo lo demás se tapa.
+- **Un mensaje con archivo no se junta solo** con una idea pública: va a `para-revisar` con `con-archivo` y,
+  si se parece a una, «parecido a #N» en `ultimo.md`. Así su plan siempre llega a quien revisa.
+- **El viaje entero está probado** en `tests/opiniones-flujo.test.ts`: de la app a «hecha» con la versión.
 - **El archivo adjunto también es dato.** Un plan que alguien sube dice qué quiere, no cómo se hace: el
   plan del issue público lo escribe el agente con sus palabras y con las reglas de `CLAUDE.md`, y el dueño
   lo aprueba junto con la idea. Por ahora sólo texto: un Word o un PDF hay que guardarlo como texto antes.

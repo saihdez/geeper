@@ -162,6 +162,9 @@ export const GRAVEDADES = {
 
 type Clase = keyof typeof CLASES;
 
+/** Los mensajes con archivo llevan `con-archivo`: de ahí sale un plan de implementación. */
+const conArchivo = (m: Mensaje) => (m.adjunto ? ["con-archivo"] : []);
+
 function textoParaKev(m: Mensaje): string {
   const partes = [m.texto];
   // Del archivo basta el comienzo para clasificar: kev decide con el sentido, no con cada paso.
@@ -191,7 +194,7 @@ export interface Resultado {
   sinKev: number;
   acciones: Accion[];
   /** Para el resumen: lo que espera al dueño. Sin el texto del público (lo lee en el buzón, como dato). */
-  espera: { numero: number; clase?: string; area?: string; gravedad?: string }[];
+  espera: { numero: number; clase?: string; area?: string; gravedad?: string; archivo?: boolean; parecido?: number }[];
   /** Lo que salió raro y conviene mirar (errores de un mensaje, topes alcanzados). */
   avisos: string[];
 }
@@ -261,9 +264,9 @@ export async function triar(o: OpcionesTriaje): Promise<Resultado> {
   const aMano = async (m: Mensaje, e: unknown) => {
     r.revisarAMano++;
     r.avisos.push(`#${m.numero}: ${e instanceof Error ? e.message.slice(0, 120) : "falló"}; quedó para revisar a mano.`);
-    r.espera.push({ numero: m.numero });
+    r.espera.push({ numero: m.numero, ...(m.adjunto ? { archivo: true } : {}) });
     try {
-      m.etiquetas = etiquetasCon(m.etiquetas, ["revisar-a-mano"]);
+      m.etiquetas = etiquetasCon(m.etiquetas, ["revisar-a-mano", ...conArchivo(m)]);
       await editar("buzon", m.numero, "falló: a mano", { labels: m.etiquetas });
     } catch {
       // Si GitHub tampoco responde, sigue «nuevo» y se intenta la próxima vuelta.
@@ -335,9 +338,9 @@ export async function triar(o: OpcionesTriaje): Promise<Resultado> {
       const gravedad = seguro("gravedad", GRAVEDADES);
       if (!clase || !area || !gravedad) {
         r.revisarAMano++;
-        m.etiquetas = etiquetasCon(m.etiquetas, ["revisar-a-mano"]);
+        m.etiquetas = etiquetasCon(m.etiquetas, ["revisar-a-mano", ...conArchivo(m)]);
         await editar("buzon", m.numero, "kev no está seguro: a mano", { labels: m.etiquetas });
-        r.espera.push({ numero: m.numero });
+        r.espera.push({ numero: m.numero, ...(m.adjunto ? { archivo: true } : {}) });
         continue;
       }
       const etiquetas = [`clase:${clase}`, `area:${area}`, `gravedad:${gravedad}`];
@@ -359,16 +362,17 @@ export async function triar(o: OpcionesTriaje): Promise<Resultado> {
         const d = (await o.kev.decidir(textoParaKev(m), { igual: { type: "choice", instructions: "¿Este mensaje pide lo mismo que alguno de estos?", criteria: criterios } })).igual;
         if (d?.choice && d.choice !== "ninguna" && Object.hasOwn(criterios, d.choice) && (d.confidence ?? 0) >= UMBRAL) igual = Number(d.choice.slice(1));
       }
-      if (igual !== null) {
+      // Con un archivo no se junta solo: su plan tiene que llegar a quien revisa (puede sumarse a esa idea).
+      if (igual !== null && !m.adjunto) {
         r.juntados++;
         await cerrarComo(m, "en-lista", `es lo mismo que #${igual} del público`, { labels: [...etiquetas, `publico:${igual}`], publico: igual });
         recontar.add(igual);
         continue;
       }
       r.paraRevisar++;
-      m.etiquetas = etiquetasCon(m.etiquetas, [...etiquetas, "para-revisar"]);
-      await editar("buzon", m.numero, `para revisar (${clase}, ${area}, ${gravedad})`, { labels: m.etiquetas });
-      r.espera.push({ numero: m.numero, clase, area, gravedad });
+      m.etiquetas = etiquetasCon(m.etiquetas, [...etiquetas, "para-revisar", ...conArchivo(m)]);
+      await editar("buzon", m.numero, `para revisar (${clase}, ${area}, ${gravedad})${m.adjunto ? " con archivo" : ""}`, { labels: m.etiquetas });
+      r.espera.push({ numero: m.numero, clase, area, gravedad, ...(m.adjunto ? { archivo: true } : {}), ...(igual !== null ? { parecido: igual } : {}) });
     } catch (e) {
       await aMano(m, e);
     }
@@ -435,7 +439,12 @@ export function resumenMd(r: Resultado, o: { buzon: string; ensayo: boolean; cua
   ];
   if (r.espera.length) {
     l.push("## Te esperan (`/opiniones revisar`)", "");
-    for (const e of r.espera) l.push(`- ${o.buzon}#${e.numero} ${e.clase ? `${e.clase} · ${e.area} · ${e.gravedad}` : "a mano"}`);
+    // Primero los que traen archivo: de ellos sale un plan de implementación.
+    const orden = [...r.espera].sort((a, b) => Number(!!b.archivo) - Number(!!a.archivo));
+    for (const e of orden) {
+      const extra = [e.archivo ? "📎 con archivo: armar el plan" : "", e.parecido ? `parecido a #${e.parecido} del público` : ""].filter(Boolean).join(" · ");
+      l.push(`- ${o.buzon}#${e.numero} ${e.clase ? `${e.clase} · ${e.area} · ${e.gravedad}` : "a mano"}${extra ? ` · ${extra}` : ""}`);
+    }
     l.push("");
   }
   if (o.ensayo && r.acciones.length) {
@@ -483,4 +492,100 @@ export async function descartar(o: Pick<OpcionesTriaje, "buzon" | "gh" | "ensayo
   const labels = etiquetasCon(m.etiquetas, ["estado:descartada"]);
   if (!o.ensayo) await o.gh.pedir("PATCH", `/repos/${o.buzon}/issues/${numero}`, { labels, body: conMarca(m.cuerpo, "motivo", motivo), state: "closed" });
   return { repo: "buzon", numero, que: `no se hará: ${motivoSeguro(motivo)}` };
+}
+
+// ── Publicar una propuesta (la usa /opiniones revisar con el «sí» del dueño) ────────────────────
+
+export const TITULO_PLAN = "## Plan de implementación";
+const SECCIONES_PLAN = ["Qué se pide", "Pasos", "Pruebas"];
+
+/** Frases del público de 60 o más caracteres: si aparecen igual en el texto público, se copiaron. */
+function frasesDe(m: Mensaje): string[] {
+  return [m.texto, m.adjunto]
+    .flatMap((t) => t.split(/[\n.!?]+/))
+    .map(normalizar)
+    .filter((f) => f.length >= 60);
+}
+
+/**
+ * Lo que impide publicar un título y un cuerpo en el repo público: datos de la persona, marcas, frases
+ * copiadas de los mensajes y, si alguno trae archivo, el plan de implementación (con sus partes).
+ */
+export function problemasPublicos(titulo: string, cuerpo: string, mensajes: Mensaje[]): string[] {
+  const p: string[] = [];
+  const todo = `${titulo}\n${cuerpo}`;
+  if (!titulo.trim() || titulo.length > 120) p.push("El título va de 1 a 120 caracteres.");
+  if (/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.test(todo)) p.push("Tiene un correo.");
+  if (/\b[a-z][a-z0-9+.-]*:\/\//i.test(todo)) p.push("Tiene un enlace.");
+  if (/(^|[^\w.+-])@[\w-]/.test(todo)) p.push("Tiene una mención con @.");
+  if (/(^|[^\w&])#\d/.test(todo)) p.push("Nombra otro issue con #N: escríbelo con palabras.");
+  if (todo.includes("‹…›")) p.push("Tiene un ‹…› del texto limpio: rehazlo con tus palabras.");
+  if (/<!--|\*\*Contacto/i.test(todo)) p.push("Tiene marcas o el contacto del buzón.");
+  if (/(?<![\w.])\+?\d[\d\s().-]{7,}\d(?![\w])/.test(todo.replace(/\d{4}-\d{2}-\d{2}/g, ""))) p.push("Tiene algo que parece un teléfono.");
+  const publico = normalizar(todo);
+  if (mensajes.some((m) => frasesDe(m).some((f) => publico.includes(f)))) p.push("Copia una frase de un mensaje: escríbelo con tus palabras.");
+  if (mensajes.some((m) => m.adjunto)) {
+    const plan = cuerpo.split(TITULO_PLAN)[1];
+    if (plan === undefined) p.push(`Algún mensaje trae archivo: falta «${TITULO_PLAN}».`);
+    else for (const s of SECCIONES_PLAN) if (!plan.includes(`**${s}`)) p.push(`Al plan le falta «${s}».`);
+  }
+  return p;
+}
+
+/** Pone (o cambia) la sección del plan en un cuerpo público, antes de «Lo pidieron N». */
+export function conPlan(cuerpo: string, plan: string): string {
+  const seccion = plan.slice(plan.indexOf(TITULO_PLAN)).trim();
+  const desdeLinea = cuerpo.search(/\n*\*\*Lo pidieron \d+/);
+  const [base, cola] = desdeLinea < 0 ? [cuerpo, ""] : [cuerpo.slice(0, desdeLinea), cuerpo.slice(desdeLinea)];
+  const sinPlan = base.split(TITULO_PLAN)[0]!.trimEnd();
+  return `${sinPlan ? `${sinPlan}\n\n` : ""}${seccion}${cola ? `\n\n${cola.trimStart()}` : ""}\n`;
+}
+
+export interface Propuesta {
+  titulo: string;
+  tipo: "idea" | "bug";
+  area: string;
+  /** Escrito por quien revisa, nunca copiado del buzón. Con archivo, lleva el plan. */
+  cuerpo: string;
+  /** Mensajes del buzón que se suman. */
+  mensajes: number[];
+  /** Sumar a una idea pública que ya existe (se le pone o cambia el plan) en vez de crear otra. */
+  en?: number;
+}
+
+/**
+ * Publica una propuesta ya aprobada por el dueño: comprueba que no lleve nada del público, crea el issue
+ * público (o le pone el plan a uno que ya existe) y le suma los mensajes. Nunca pone «aprobada».
+ */
+export async function publicar(o: Pick<OpcionesTriaje, "buzon" | "publico" | "gh" | "ensayo">, p: Propuesta): Promise<Accion[]> {
+  if (!REPO.test(o.buzon) || !REPO.test(o.publico)) throw new Error("Los repos tienen la forma dueño/repo.");
+  if (!Object.hasOwn(AREAS, p.area)) throw new Error(`Área desconocida: ${p.area}. Son: ${Object.keys(AREAS).join(", ")}.`);
+  if (!p.mensajes.length) throw new Error("Falta al menos un mensaje del buzón.");
+  const mensajes: Mensaje[] = [];
+  for (const n of p.mensajes) mensajes.push(leerMensaje((await o.gh.pedir("GET", `/repos/${o.buzon}/issues/${n}`)) as IssueGh));
+  const problemas = problemasPublicos(p.en === undefined ? p.titulo : "título", p.cuerpo, mensajes);
+  if (problemas.length) throw new Error(`No se publica:\n- ${problemas.join("\n- ")}`);
+
+  const acciones: Accion[] = [];
+  let numero: number;
+  if (p.en !== undefined) {
+    const idea = (await o.gh.pedir("GET", `/repos/${o.publico}/issues/${p.en}`)) as IssueGh;
+    if (idea.state !== "open" || !delDueno(idea)) throw new Error(`#${p.en} no es una idea abierta publicada por el dueño.`);
+    numero = p.en;
+    if (p.cuerpo.includes(TITULO_PLAN)) {
+      acciones.push({ repo: "publico", numero, que: "plan de implementación puesto" });
+      if (!o.ensayo) await o.gh.pedir("PATCH", `/repos/${o.publico}/issues/${numero}`, { body: conPlan(idea.body ?? "", p.cuerpo) });
+    }
+  } else {
+    const labels = [p.tipo, `area:${p.area}`];
+    if (o.ensayo) numero = 0;
+    else numero = Number(((await o.gh.pedir("POST", `/repos/${o.publico}/issues`, { title: p.titulo.trim(), body: `${p.cuerpo.trim()}\n`, labels })) as { number?: unknown }).number);
+    if (!o.ensayo && (!Number.isSafeInteger(numero) || numero < 1)) throw new Error("GitHub no devolvió el número del issue.");
+    acciones.push({ repo: "publico", numero, que: `creado: ${p.titulo.trim()}` });
+    if (o.ensayo) {
+      for (const n of p.mensajes) acciones.push({ repo: "buzon", numero: n, que: "se sumaría a la idea nueva" });
+      return acciones;
+    }
+  }
+  return [...acciones, ...(await enlazar(o, numero, p.mensajes))];
 }

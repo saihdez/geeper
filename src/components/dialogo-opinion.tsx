@@ -46,7 +46,7 @@ interface Adjunto {
 export async function leerAdjunto(archivo: File): Promise<Adjunto> {
   const ext = archivo.name.split(".").pop()?.toLowerCase() ?? "";
   const formato = EXTENSIONES[ext];
-  if (!formato) throw new Error("Por ahora sólo puedo leer archivos de texto: .md, .txt, .json, .csv, .yaml, .html o .log. Si es un Word o un PDF, guárdalo como texto o copia lo importante en el mensaje.");
+  if (!formato) throw new Error("Por ahora sólo puedo leer archivos de texto, como .md, .txt, .json, .csv o .html. Si es un Word o un PDF, guárdalo como texto o copia lo importante en el mensaje.");
   if (archivo.size > MAX_BYTES_ADJUNTO) throw new Error("Ese archivo es muy grande. Sube uno de menos de 1 MB, o copia sólo la parte importante.");
   const texto = await archivo.text();
   if (texto.includes("\u0000")) throw new Error("Ese archivo no parece de texto. Prueba con un .md o un .txt.");
@@ -285,7 +285,7 @@ export function DialogoOpinion() {
                   <button type="button" className="boton py-1 text-sm" onClick={() => selector.current?.click()}>Adjuntar un archivo</button>
                 )}
                 <p className="text-xs text-tenue">
-                  {tipo === "idea" ? "¿Ya tienes tu idea escrita paso a paso? Súbela (.md o .txt) y la usamos para planear cómo hacerla." : "Opcional: un archivo de texto (.md, .txt, .log…) con más detalle."} El nombre del archivo no se envía.
+                  {tipo === "idea" ? "¿Ya tienes tu idea escrita paso a paso? Súbela (.md o .txt) y la usamos para planear cómo hacerla." : "Opcional: un archivo de texto (.md, .txt…) con más detalle, o el registro de un fallo."} El nombre del archivo no se envía.
                 </p>
               </div>
               <div className="space-y-1">

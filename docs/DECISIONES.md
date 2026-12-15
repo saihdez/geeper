@@ -1081,6 +1081,12 @@ Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en Shad
 - Después de la revisión de seguridad: el relevo cuenta por `x-real-ip` y por instalación (en minúsculas);
   «Lo pidieron N» es una orientación y no sube más de 20 por vuelta sin `--sin-tope`; el triaje sólo escribe
   en issues públicos con `idea`, `bug` o `area:*` y se niega a correr si el buzón no es privado.
+- 2026-12-15, archivo adjunto y plan (pedido del dueño): se puede subir un archivo de texto con el mensaje; sale
+  limpio pero **las rutas del código de Geeper pasan** (un plan sin ellas no sirve; las personales se siguen
+  tapando). Un mensaje con archivo nunca se junta solo. El plan de implementación lo escribe el agente en el
+  issue público con `buzon.ts publicar`, que se niega a publicar datos del público, frases copiadas o un plan
+  incompleto; el dueño lo aprueba junto con la idea y `/opiniones hacer` lo sigue. Sólo texto: PDF y Word
+  pedirían una dependencia nueva.
 
 ## 59. Pantallas quietas al cargar y con datos difíciles (2026-12-14, skills `fix-layout-shift` y `break-ui`)
 

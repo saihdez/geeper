@@ -94,7 +94,7 @@ const RUTA_WINDOWS = new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:[A-Za-z]:[\\/]|\
 const RUTA_UNIX = new RegExp(String.raw`(?<![\p{L}\p{N}_:/.~‹›])~?/(?:${TRAMO}/)+[^\s"'«»<>|*?\\/:;,()]*`, "gu");
 const RUTA_CASA = /(?<![\p{L}\p{N}_/.])~\/[^\s"'«»<>:;,()]*/gu;
 /** Una carpeta relativa que termina en un archivo: «mi-video/renders/final.mp4». */
-const RUTA_RELATIVA = /(?<![\p{L}\p{N}_:/.‹›])[\p{L}\p{N}_.-]*[\p{L}\p{N}_-](?:[\\/][\p{L}\p{N}_ .-]+)+\.[\p{L}\p{N}]{1,11}(?![\p{L}\p{N}_/])/gu;
+const RUTA_RELATIVA = /(?<![\p{L}\p{N}_:/.‹›[])[\p{L}\p{N}_.-]*[\p{L}\p{N}_-](?:[\\/][\p{L}\p{N}_ .[\]-]+)+\.[\p{L}\p{N}]{1,11}(?![\p{L}\p{N}_/])/gu;
 /** Archivos de la persona nombrados sin carpeta (videos, fotos, audios, documentos). */
 const ARCHIVO_PROPIO = /(?<![\w/\\‹›])[^\s"'«»<>/\\:;,()]+\.(?:mp4|mov|mkv|webm|avi|m4v|m4a|wav|mp3|flac|ogg|aac|png|jpe?g|webp|gif|heic|svg|psd|ai|pdf|srt|vtt|ass|txt|docx?|xlsx?|pptx?|csv|blend|glb|gltf|fbx|obj|zip|rar|7z|iso)(?![\w])/gi;
 /** Claves con prefijo conocido, aunque sean cortas. */
@@ -104,6 +104,31 @@ const CADENA_LARGA = /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{24,}={0,2}(?![A-Za-z0-
 const TELEFONO = /(?<![\w.‹›])\+?\(?\d[\d\s().-]{6,24}\d(?![\w])/g;
 /** Direcciones IP de la casa o la oficina (10.x, 172.16–31.x, 192.168.x, 100.64–127.x de Tailscale). */
 const IP_PRIVADA = /(?<![\d.])(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?![\d.])/g;
+
+/**
+ * Rutas del código de Geeper («src/lib/cola.ts», «docs/OPINIONES.md»): son públicas y un plan sin ellas no
+ * sirve. Pasan sólo si empiezan en una carpeta del repo, no tienen espacios (las carpetas personales suelen
+ * tenerlos), terminan en un archivo de código y, en docs/, en uno de sus nombres en mayúsculas.
+ */
+const CARPETAS_CODIGO = new Set(["src", "scripts", "py", "tests", "prisma", "escritorio", "buzon", "worker", "public", "packages", ".claude", ".github", "docs"]);
+const EXT_CODIGO = /\.(?:tsx?|mts|cts|jsx?|mjs|cjs|py|json|md|css|prisma|sh|ya?ml|toml|html|sql)$/i;
+export function esRutaDeCodigo(ruta: string): boolean {
+  const partes = ruta.split("/");
+  if (partes.length < 2 || !CARPETAS_CODIGO.has(partes[0]!) || !EXT_CODIGO.test(ruta)) return false;
+  if (!partes.every((p) => /^[A-Za-z0-9_.@()[\]-]+$/.test(p) && p !== "..")) return false;
+  return partes[0] !== "docs" || /^[A-Z0-9_-]+\.md$/.test(partes.at(-1)!);
+}
+
+/**
+ * Una ruta relativa puede juntar varias separadas por espacios («src/a.ts y src/b.ts»). Si alguna es del
+ * código, se miran por separado: pasan las del código y se tapa todo trozo que parezca carpeta o archivo.
+ * Si ninguna lo es, se tapa entera, como siempre (una carpeta personal con espacios no deja ver su nombre).
+ */
+function conRutasDeCodigo(m: string): string {
+  const trozos = m.split(/(\s+)/);
+  if (!trozos.some(esRutaDeCodigo)) return TAPADO;
+  return trozos.map((t) => (esRutaDeCodigo(t) || /^\s*$/.test(t) || !/[\\/]|\.[\p{L}\p{N}]{1,11}$/u.test(t) ? t : TAPADO)).join("");
+}
 
 /** Hex de 24 o más, o una mezcla de letras y números sin palabras separadas por guiones. */
 function pareceClave(s: string): boolean {
@@ -131,7 +156,7 @@ export function limpiar(texto: string, ocultar: readonly string[] = []): string 
     .replace(RUTA_WINDOWS, TAPADO)
     .replace(RUTA_UNIX, TAPADO)
     .replace(RUTA_CASA, TAPADO)
-    .replace(RUTA_RELATIVA, TAPADO)
+    .replace(RUTA_RELATIVA, conRutasDeCodigo)
     .replace(ARCHIVO_PROPIO, TAPADO)
     .replace(CLAVE_CONOCIDA, TAPADO)
     .replace(CADENA_LARGA, (m) => (pareceClave(m) ? TAPADO : m))
