@@ -39,6 +39,8 @@ export const PISTA_PRESENTADOR = "presentador";
 export const CALIDADES = {
   normal: { nombre: "Normal (480p)", resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "640x640" } satisfies Record<Formato, string>, flowShift: 7 },
   alta: { nombre: "Alta (720p, mucho más lenta)", resoluciones: { "9:16": "720x1280", "16:9": "1280x720", "1:1": "960x960" } satisfies Record<Formato, string>, flowShift: 11 },
+  // LongCat Avatar 1.6 (Meituan, MIT): otro motor, más natural al hablar y con menos deriva de la cara.
+  natural: { nombre: "Más natural (otro motor, 480p)", resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "640x640" } satisfies Record<Formato, string>, flowShift: 7 },
 } as const;
 export type Calidad = keyof typeof CALIDADES;
 
@@ -206,7 +208,31 @@ export function argsAudio(plan: Pick<PlanPresentador, "tramos" | "silencioInicia
   return ["-hide_banner", "-nostdin", "-v", "error", "-y", ...entradas, "-filter_complex", partes.join(";"), "-map", "[a]", "-ac", "1", "-ar", "16000", salida];
 }
 
+/** LongCat Avatar 1.6: mismos 25 cuadros por segundo que InfiniteTalk; 8 pasos sin acelerador aparte. */
+export const MODELO_HABLAR_NATURAL = "longcat_avatar_v1_6";
+export const LICENCIA_HABLAR_NATURAL = "MIT (meituan-longcat/LongCat-Video-Avatar); generado con WanGP";
+
 export function ajustesHablar(plan: PlanPresentador, retrato: string, audio: string, calidad: Calidad = "normal", semilla?: number): AjustesWan2gp {
+  const seed = semilla !== undefined && semilla >= 0 ? Math.round(semilla) : Math.floor(Math.random() * 2147483647);
+  if (calidad === "natural") {
+    return {
+      model_type: MODELO_HABLAR_NATURAL,
+      prompt: plan.prompt,
+      resolution: plan.resolucion,
+      image_prompt_type: "",
+      image_refs: [retrato],
+      video_prompt_type: "KI",
+      audio_guide: audio,
+      audio_prompt_type: "A",
+      video_length: plan.cuadros,
+      sliding_window_size: 93,
+      sliding_window_overlap: 13,
+      num_inference_steps: 8,
+      guidance_scale: 1,
+      audio_guidance_scale: 1,
+      seed,
+    };
+  }
   return {
     model_type: MODELO_HABLAR,
     prompt: plan.prompt,
@@ -225,7 +251,7 @@ export function ajustesHablar(plan: PlanPresentador, retrato: string, audio: str
     num_inference_steps: 4,
     guidance_scale: 1,
     audio_guidance_scale: 1,
-    seed: semilla !== undefined && semilla >= 0 ? Math.round(semilla) : Math.floor(Math.random() * 2147483647),
+    seed,
   };
 }
 
@@ -366,7 +392,7 @@ async function armarToma(ctx: ContextoPresentador, p: Proyecto, t: TomaPreparada
     id,
     tipo: "video",
     source: "wan",
-    licencia: `${LICENCIA_HABLAR}; avatar: ${avatar.licencia}; generado con WanGP (citar a WanGP si se vende el video)`,
+    licencia: `${ajustes.model_type === MODELO_HABLAR_NATURAL ? LICENCIA_HABLAR_NATURAL : LICENCIA_HABLAR}; avatar: ${avatar.licencia}; generado con WanGP (citar a WanGP si se vende el video)`,
     regenerar: { motor: MODELO_HABLAR, avatar: avatar.id, modo: plan.modo, huella: plan.huella, voces: vocesDe(p, plan), ajustes: { ...ajustes, image_refs: ["retrato.png"], audio_guide: "voz-16k.wav" }, segundos },
   });
   // Video más corto que la voz (InfiniteTalk corta en el último cuadro entero): no debería pasar, pero se avisa.

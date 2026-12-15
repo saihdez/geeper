@@ -25,14 +25,25 @@ export const MOTORES_ESTUDIO = {
   zonos3: { nombre: "ZONOS3", modelType: "zonos3_mini", licencia: "Apache-2.0 (Zyphra/ZONOS3-Mini); generado con WanGP", clona: false },
   chatterbox: { nombre: "Chatterbox", modelType: "chatterbox", licencia: "MIT (ResembleAI/chatterbox, multilingüe); generado con WanGP", clona: true },
   qwen3: { nombre: "Qwen3-TTS", modelType: "qwen3_tts_base", licencia: "Apache-2.0 (Qwen/Qwen3-TTS-12Hz-1.7B-Base); generado con WanGP", clona: true },
+  indextts: { nombre: "IndexTTS 2.5", modelType: "index_tts25", licencia: "uso personal: IndexTTS 2.5 (bilibili, licencia propia); generado con WanGP", clona: true },
+  fish: { nombre: "Fish Audio Drama 3", modelType: "fish_drama3", licencia: "uso personal: Fish Audio (licencia de investigación, no comercial); generado con WanGP", clona: true },
+  omnivoice: { nombre: "OmniVoice", modelType: "omnivoice", licencia: "uso personal: OmniVoice (licencia sin revisar); generado con WanGP", clona: true },
+  moss: { nombre: "MOSS-TTS 1.5", modelType: "moss_tts_v1_5", licencia: "Apache-2.0 (OpenMOSS/MOSS-TTS v1.5); generado con WanGP", clona: true },
 } as const;
 export type MotorEstudio = keyof typeof MOTORES_ESTUDIO;
 
 /** Los motores que dicen una voz de la biblioteca, con lo que gana cada uno (para elegir). */
-export const CLONADORES: { motor: Exclude<MotorEstudio, "zonos3">; detalle: string }[] = [
+export const CLONADORES: { motor: Exclude<MotorEstudio, "zonos3">; detalle: string; idiomas?: readonly string[] }[] = [
+  { motor: "indextts", detalle: "la más natural, con emociones", idiomas: ["es", "en"] },
+  { motor: "fish", detalle: "la más actuada, como de doblaje" },
   { motor: "chatterbox", detalle: "más expresiva" },
   { motor: "qwen3", detalle: "más fiel a la muestra" },
+  { motor: "omnivoice", detalle: "clara y pareja" },
+  { motor: "moss", detalle: "tranquila, para narrar" },
 ];
+
+/** Los clonadores que hablan `idioma` (IndexTTS 2.5 sólo dice español, inglés, chino, japonés y árabe). */
+export const clonadoresPara = (idioma: string) => CLONADORES.filter((c) => !c.idiomas || c.idiomas.includes(idioma.slice(0, 2)));
 
 export interface VozEstudio { voz: string; nombre: string; detalle: string }
 
@@ -65,6 +76,9 @@ export const VOCES_ZONOS: Record<string, VozEstudio[]> = {
 const IDIOMA_ZONOS: Record<string, string> = { es: "es", en: "en_us", pt: "pt_br", fr: "fr_fr", it: "it", de: "de" };
 /** Chatterbox usa el código de dos letras; Qwen3-TTS, el nombre del idioma en inglés. */
 const IDIOMA_QWEN3: Record<string, string> = { es: "spanish", en: "english", pt: "portuguese", fr: "french", it: "italian", de: "german" };
+/** IndexTTS 2.5: su código de idioma. MOSS-TTS: el nombre en inglés. */
+const IDIOMA_INDEX: Record<string, string> = { es: "ES", en: "EN" };
+const IDIOMA_MOSS: Record<string, string> = { es: "Spanish", en: "English", pt: "Portuguese", fr: "French", it: "Italian", de: "German" };
 
 export interface VozElegida { motor: MotorEstudio; voz: string }
 
@@ -89,8 +103,26 @@ export function ajustesVozEstudio(v: string, texto: string, idioma: string, semi
     return { ...base, audio_prompt_type: "", custom_settings: { voice: voz, language: IDIOMA_ZONOS[idioma] ?? "en_us", speaking_rate: "auto" } };
   }
   if (!referencia) throw new Error(`${m.nombre} necesita la muestra de la voz`);
-  if (motor === "chatterbox") return { ...base, model_mode: idioma.slice(0, 2), audio_prompt_type: "A", audio_guide: referencia.audio };
-  return { ...base, model_mode: IDIOMA_QWEN3[idioma] ?? "auto", audio_prompt_type: "A", audio_guide: referencia.audio, alt_prompt: referencia.texto };
+  const clon = { audio_prompt_type: "A", audio_guide: referencia.audio };
+  const corto = idioma.slice(0, 2);
+  switch (motor) {
+    case "chatterbox":
+      return { ...base, ...clon, model_mode: corto };
+    case "indextts":
+      if (!IDIOMA_INDEX[corto]) throw new Error("IndexTTS 2.5 sólo dice español o inglés");
+      // Sin instrucción de emoción: copia la de la muestra.
+      return { ...base, ...clon, model_mode: IDIOMA_INDEX[corto], alt_prompt: "" };
+    case "fish":
+      // alt_prompt: lo que dice la muestra (mejora mucho el parecido).
+      return { ...base, ...clon, alt_prompt: referencia.texto };
+    case "omnivoice":
+      return { ...base, ...clon, model_mode: IDIOMA_QWEN3[corto] ?? "auto", alt_prompt: referencia.texto };
+    case "moss":
+      // En MOSS-TTS, alt_prompt es el idioma en que se habla.
+      return { ...base, ...clon, alt_prompt: IDIOMA_MOSS[corto] ?? "" };
+    default:
+      return { ...base, ...clon, model_mode: IDIOMA_QWEN3[corto] ?? "auto", alt_prompt: referencia.texto };
+  }
 }
 
 const dirCorridas = () => path.join(dirDatos(), "voces", "_estudio");

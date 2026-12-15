@@ -36,6 +36,8 @@ export const TIPOS = {
   "voz.disenar": { motor: "tarjeta", usaGpu: true, nombre: "Diseñar una voz" },
   // Las muestras de las voces de estudio (ZONOS3 en Wan2GP, voces-estudio.ts): toda la tarjeta.
   "voz.muestras": { motor: "mpt", usaGpu: true, nombre: "Muestras de voces de estudio" },
+  // Bajar los pesos de los modelos de IA (bajar-modelos.ts): horas de red y disco, sin la tarjeta; fila propia.
+  "modelos.bajar": { motor: "descargas", usaGpu: false, nombre: "Bajar los modelos de IA" },
   // Whisper puede usar la tarjeta: espera su turno con las demás voces.
   "voz.clonar": { motor: "tarjeta", usaGpu: true, nombre: "Aprender tu voz" },
   // Casi 16 GB de VRAM con gpu-solo: en la fila de MPT y Wan, que también usan toda la GPU.
@@ -98,7 +100,7 @@ export const TIPOS = {
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;
 export type TipoTrabajo = keyof typeof TIPOS;
-export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta", "brag"] as const;
+export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta", "brag", "descargas"] as const;
 export type Motor = (typeof MOTORES)[number];
 
 const PIDELO_DE_NUEVO = "Para volver a hacerlo, pídelo otra vez en «Nuevo video → Desde una carpeta».";

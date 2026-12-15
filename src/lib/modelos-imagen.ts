@@ -1,16 +1,15 @@
 /**
  * Los modelos de imagen que se pueden elegir para las escenas, además de «Automático» (el Z-Image Turbo de
- * MoneyPrinterTurbo, que no vuelve a dibujar nada). Todos corren en Wan2GP en esta PC y tienen licencia
- * que permite uso comercial (revisada en sus fichas de Hugging Face, 2026-12-14):
+ * MoneyPrinterTurbo, que no vuelve a dibujar nada). Todos corren en Wan2GP en esta PC. Geeper es para uso
+ * propio: se ofrecen también los de licencia no comercial, con la licencia anotada (MODELOS.md).
  *
- * - **Qwen Image 2512** (Apache-2.0) con el acelerador Lightning de 8 pasos (lightx2v, Apache-2.0): la más
- *   realista con personas, piel y detalles. Comparte el codificador de texto con Qwen Image Edit, que ya
- *   está bajado; el modelo pesa unos 20 GB.
- * - **HiDream O1 Dev** (MIT): mucho detalle en alta resolución.
- * - **Z-Image Base** (Apache-2.0): el modelo del que sale Z-Image Turbo; más variado y artístico, más lento.
- * - **FLUX.2 Klein 4B** (Apache-2.0): rápida, 4 pasos. (El Klein 9B y FLUX.2 Dev no: su licencia no
- *   permite uso comercial. Qwen Image 2.1, FLUX 3 y Krea 2 tampoco entran: licencias de investigación o
- *   propias sin revisar.)
+ * - **Qwen Image 2512** + Lightning 8 pasos: la más realista con personas y piel.
+ * - **Krea 2 Turbo**: la de mejor estética según sus autores; 8 pasos.
+ * - **FLUX 3 Klein**: la más nueva de Black Forest Labs; 16 pasos sin CFG.
+ * - **Qwen Image 2.1 Turbo 7B**: buena con escenas complejas y más liviana que la 2512.
+ * - **HiDream O1 Dev**: mucho detalle en alta resolución.
+ * - **FLUX.2 Klein 9B**: rápida (4 pasos) y con más calidad que la 4B.
+ * - **Z-Image Base** y **FLUX.2 Klein 4B**: variada y artística / la más rápida.
  *
  * Función pura, sin Node: la usan el formulario, el selector de modelos y los trabajos.
  */
@@ -55,6 +54,39 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
     gb: 21,
   },
   {
+    id: "krea2",
+    nombre: "Krea 2 Turbo",
+    descripcion: "La de mejor estética: luz y color de foto de revista.",
+    modelType: "krea2_turbo",
+    licencia: "uso personal: Krea 2 (krea-ai, licencia propia); generado con WanGP",
+    resoluciones: ALTA,
+    extra: {},
+    segundos: 20,
+    gb: 20,
+  },
+  {
+    id: "flux3",
+    nombre: "FLUX 3 Klein",
+    descripcion: "La más nueva: limpia, precisa y fiel a lo que pides.",
+    modelType: "flux3_klein",
+    licencia: "uso personal: FLUX 3 Klein (black-forest-labs, flux-kommunity, no comercial); generado con WanGP",
+    resoluciones: ALTA,
+    extra: {},
+    segundos: 25,
+    gb: 12,
+  },
+  {
+    id: "qwen21",
+    nombre: "Qwen Image 2.1 Turbo",
+    descripcion: "Entiende bien las escenas con muchas cosas; más liviana que la más realista.",
+    modelType: "qwen_image_21_turbo_7B",
+    licencia: "uso personal: Qwen Image 2.1 (qwen-research, no comercial); generado con WanGP",
+    resoluciones: { "9:16": "928x1664", "16:9": "1664x928", "1:1": "1328x1328" },
+    extra: {},
+    segundos: 25,
+    gb: 16,
+  },
+  {
     id: "hidream",
     nombre: "HiDream O1 Dev",
     descripcion: "Mucho detalle, en alta resolución.",
@@ -64,6 +96,17 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
     extra: {},
     segundos: 60,
     gb: 11,
+  },
+  {
+    id: "klein9b",
+    nombre: "FLUX.2 Klein 9B",
+    descripcion: "Rápida y con más calidad que la Klein chica.",
+    modelType: "flux2_klein_9b",
+    licencia: "uso personal: FLUX.2 Klein 9B (black-forest-labs, no comercial); generado con WanGP",
+    resoluciones: { "9:16": "768x1344", "16:9": "1344x768", "1:1": "1024x1024" },
+    extra: {},
+    segundos: 12,
+    gb: 18,
   },
   {
     id: "zbase",

@@ -40,6 +40,16 @@ guarda su licencia en `geeper.json` y en la tabla `Asset`; el QC avisa (sin bloq
 | ZONOS3 Mini (vía Wan2GP, `zonos3_mini`) | Voces de estudio con nombre (Ximena, Rodrigo…; `src/lib/voces-estudio.ts`) | GPU (Wan2GP) | [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra) | Apache 2.0 | Sí |
 | Chatterbox multilingüe (vía Wan2GP, `chatterbox`) | Decir el guion con una voz guardada, «más expresiva» | GPU (Wan2GP) | [ResembleAI/chatterbox](https://huggingface.co/ResembleAI/chatterbox) | MIT | Sí |
 | Qwen3-TTS 1.7B Base (vía Wan2GP, `qwen3_tts_base`) | Decir el guion con una voz guardada, «más fiel a la muestra» | GPU (Wan2GP) | [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen) | Apache 2.0 | Sí |
+| Krea 2 Turbo (vía Wan2GP, `krea2_turbo`) | Imágenes de las escenas, «la de mejor estética» (`src/lib/modelos-imagen.ts`) | GPU (Wan2GP) | [krea-ai](https://huggingface.co/krea) | Licencia propia de Krea | Uso personal |
+| FLUX 3 Klein 5.6B (vía Wan2GP, `flux3_klein`) | Imágenes de las escenas, «la más nueva» | GPU (Wan2GP) | [black-forest-labs](https://huggingface.co/black-forest-labs) | flux-kommunity (no comercial) | Uso personal |
+| Qwen Image 2.1 Turbo 7B (vía Wan2GP, `qwen_image_21_turbo_7B`) | Imágenes de las escenas, escenas con muchas cosas | GPU (Wan2GP) | [Qwen](https://huggingface.co/Qwen) | qwen-research (no comercial) | Uso personal |
+| FLUX.2 Klein 9B (vía Wan2GP, `flux2_klein_9b`) | Imágenes de las escenas, rápida con más calidad | GPU (Wan2GP) | [black-forest-labs](https://huggingface.co/black-forest-labs) | FLUX non-commercial | Uso personal |
+| IndexTTS 2.5 (vía Wan2GP, `index_tts25`) | Decir el guion con una voz guardada, «la más natural» (sólo español e inglés; `src/lib/voces-estudio.ts`) | GPU (Wan2GP) | [IndexTeam](https://huggingface.co/IndexTeam) | Licencia propia de bilibili | Uso personal |
+| Fish Audio Drama 3 (vía Wan2GP, `fish_drama3`) | Decir el guion con una voz guardada, «la más actuada» | GPU (Wan2GP; expertos en CPU) | [fishaudio](https://huggingface.co/fishaudio) | Licencia de investigación (no comercial) | Uso personal |
+| OmniVoice (vía Wan2GP, `omnivoice`) | Decir el guion con una voz guardada, «clara y pareja» | GPU (Wan2GP) | OmniVoice | Sin revisar | Uso personal |
+| MOSS-TTS v1.5 8B (vía Wan2GP, `moss_tts_v1_5`) | Decir el guion con una voz guardada, «tranquila, para narrar» | GPU (Wan2GP) | [OpenMOSS](https://huggingface.co/OpenMOSS-Team) | Apache 2.0 | Sí |
+| LTX-2.5 22B destilado NVFP4 (vía Wan2GP, `ltx2_25_22B_distilled_nvfp4`) | «Animar esta escena», opción de hasta 10 s (`src/lib/wan2gp.ts`, id `ltx2`) | GPU (Wan2GP, 4 bits de la RTX 50) | [Lightricks](https://huggingface.co/Lightricks) | LTX-2 Community License (condicionada a ingresos) | Uso personal |
+| LongCat Avatar 1.6 (vía Wan2GP, `longcat_avatar_v1_6`) | Presentador, calidad «Más natural» (`src/lib/presentador.ts`) | GPU (Wan2GP) | [meituan-longcat](https://huggingface.co/meituan-longcat) | MIT | Sí |
 | MiniMax H3 (Reshoot, Openjutsu) | Sólo experimental, sin integrar | — | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | **revisar**: MiniMax H3 Community License | Por revisar |
 
 ## Motores y bibliotecas

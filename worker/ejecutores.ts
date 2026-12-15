@@ -35,6 +35,7 @@ import { regenerarVoz, textoADecir } from "@/lib/regenerar";
 import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
 import { adelantarEstudio, crearMuestrasEstudio } from "@/lib/voces-estudio";
+import { bajarModelos } from "@/lib/bajar-modelos";
 import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
@@ -441,6 +442,17 @@ async function artcraftFondo(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: await quitarFondoParaArtcraft(conAvance(h, "Quitando el fondo"), t.id, t.payload) };
 }
 
+/** Bajar los modelos de IA que faltan (o los pedidos en `ids`), sin la tarjeta (bajar-modelos.ts). */
+async function modelosBajar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const ids = Array.isArray(t.payload.ids) ? t.payload.ids.map(String) : undefined;
+  const r = await bajarModelos({
+    ...h,
+    avance: (n, total, nombre) => h.etapa(nombre ? `Bajando ${nombre} (${n + 1} de ${total})` : "Revisando lo bajado", total ? Math.min(0.99, 0.02 + (0.97 * n) / total) : 0.99),
+  }, ids);
+  if (r.fallidos.length && !r.bajados.length) throw new Error(`No se pudo bajar: ${r.fallidos.map((f) => `${f.nombre} (${f.motivo})`).join("; ")}`);
+  return { resultado: r };
+}
+
 /** Las muestras de las voces de estudio de un idioma, para elegir escuchándolas (voces-estudio.ts). */
 async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.05);
@@ -797,6 +809,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,
   "voz.muestras": vozMuestras,
+  "modelos.bajar": modelosBajar,
   "voz.clonar": vozClonar,
   "efecto.generar": efectoGenerar,
   "efectos.preparar": efectosPreparar,

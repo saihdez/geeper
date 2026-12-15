@@ -112,6 +112,7 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
   if (velocidad) notas.push(`El video nuevo dura ${segundos.toFixed(1)} s y la escena ${largo.toFixed(1)} s: se pasa un poco más lento (${Math.round(velocidad * 100)} %) para llenarla.`);
   else if (largo > segundos + 0.05) avisos.push(`El video nuevo dura ${segundos.toFixed(1)} s y la escena ${largo.toFixed(1)} s: se repite desde el comienzo para llenarla. Puedes acortar la escena o elegir más segundos.`);
   if (/^revisar|desconocid/i.test(modelo.licencia)) avisos.push(`${modelo.nombre}: licencia por revisar. Si el proyecto es de uso comercial, el QC no lo deja pasar.`);
+  else if (/^uso personal/i.test(modelo.licencia)) avisos.push(`${modelo.nombre}: licencia sólo para uso personal. Si el proyecto es de uso comercial, el QC no lo deja pasar.`);
   return {
     escena: es.escena.id,
     numero: es.indice + 1,

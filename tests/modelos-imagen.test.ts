@@ -8,8 +8,11 @@ import { pista, validarProyecto } from "@/lib/esquema";
 import { proyectoDePrueba } from "./fixtures";
 
 describe("modelos de imagen para elegir", () => {
-  it("todos permiten uso comercial (si no, el QC bloquearía el video)", () => {
-    for (const m of MODELOS_IMAGEN) expect(usoComercial(m.licencia), m.id).toBe("si");
+  it("cada licencia es comercial o dice «uso personal» (y entonces el QC no la da por comercial)", () => {
+    for (const m of MODELOS_IMAGEN) {
+      if (m.licencia.startsWith("uso personal")) expect(usoComercial(m.licencia), m.id).not.toBe("si");
+      else expect(usoComercial(m.licencia), m.id).toBe("si");
+    }
   });
 
   it("los ajustes: el modelo, el tamaño del formato en múltiplos de 16, la semilla y el acabado", () => {

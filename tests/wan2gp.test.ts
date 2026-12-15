@@ -72,7 +72,7 @@ describe("catálogo y valores del modelo", () => {
     expect(MODELO_POR_DEFECTO).toBe("rapido");
     expect(MODELOS_PLANO.filter((m) => m.simple).map((m) => m.id)).toEqual(["rapido", "ti2v"]);
     for (const m of MODELOS_PLANO.filter((x) => x.simple)) expect(m.licencia).toMatch(/^Apache-2\.0/);
-    expect(modeloPlano("ltx2").licencia).toMatch(/^revisar/);
+    expect(modeloPlano("ltx2").licencia).toMatch(/^uso personal/);
   });
 
   it("los valores de defaults/<modelo>.json van debajo de lo pedido (sin «model» ni su prompt de ejemplo)", async () => {
@@ -120,11 +120,11 @@ describe("plan de una escena", () => {
     expect(planearPlano(p, "e01", { prompt: " waves " }).promptBase).toBe("waves");
   });
 
-  it("errores claros: escena que no existe, I2V sin imagen, licencia por revisar", () => {
+  it("errores claros: escena que no existe, I2V sin imagen, licencia de uso personal", () => {
     const p = proyectoDePrueba();
     expect(() => planearPlano(p, "e09")).toThrow(/No hay escena e09 \(hay 3\)/);
     expect(() => planearPlano(p, "e01", { modelo: "i2v", sinImagen: true })).toThrow(/necesita partir de la imagen/);
-    expect(planearPlano(p, "e01", { modelo: "ltx2" }).avisos.join(" ")).toMatch(/licencia por revisar/);
+    expect(planearPlano(p, "e01", { modelo: "ltx2" }).avisos.join(" ")).toMatch(/sólo para uso personal/);
   });
 });
 

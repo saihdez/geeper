@@ -7,8 +7,11 @@ import { ajustesVozEstudio, CLONADORES, leerVozEstudio, licenciaVozEstudio, MOTO
 const ref = { audio: "/v/referencia.wav", texto: "Hola, ésta es mi voz." };
 
 describe("voces de estudio", () => {
-  it("todas permiten uso comercial", () => {
-    for (const m of Object.values(MOTORES_ESTUDIO)) expect(usoComercial(m.licencia)).toBe("si");
+  it("cada licencia es comercial o dice «uso personal» (y entonces el QC no la da por comercial)", () => {
+    for (const m of Object.values(MOTORES_ESTUDIO)) {
+      if (m.licencia.startsWith("uso personal")) expect(usoComercial(m.licencia), m.nombre).not.toBe("si");
+      else expect(usoComercial(m.licencia), m.nombre).toBe("si");
+    }
     expect(usoComercial(licenciaVozEstudio("zonos3:Ximena_es_F_1"))).toBe("si");
   });
 

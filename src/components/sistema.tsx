@@ -11,6 +11,7 @@ import { InstalarWan2gp } from "./instalar-wan2gp";
 import { LiberarEspacio } from "./liberar-espacio";
 import { Novedades } from "./novedades";
 import { PrepararEstudio } from "./preparar-estudio";
+import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { ES_WEB } from "@/lib/web";
 
 interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string }
@@ -119,6 +120,7 @@ export function Sistema() {
         : error ? <Aviso tipo="error">{error}</Aviso>
         : <Aviso tipo="info"><p className="font-medium">Revisando… puede tardar unos segundos.</p></Aviso>}
       <PrepararEstudio alTerminar={() => void recargar()} />
+      {!ES_WEB && <ModelosIaBajar />}
       {!ES_WEB && <IaNemotron />}
       <AvisoPrivados alCambiar={() => void recargar()} />
       <LiberarEspacio />

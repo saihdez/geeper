@@ -96,7 +96,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
           <ul className="space-y-2">
             {guardadas.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="min-w-0 font-medium">{g.nombre}</span>
+                <span className="w-full min-w-0 font-medium">{g.nombre}</span>
                 {datos.clonadores.map((c) => {
                   const voz = `${c.motor}:${g.id}`;
                   return enUso(voz)

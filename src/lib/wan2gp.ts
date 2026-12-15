@@ -100,18 +100,18 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "ltx2",
-    nombre: "LTX-2.3 22B destilado (GGUF Q4)",
-    modelType: "ltx2_22B_distilled_gguf_q4_k_m",
+    nombre: "LTX-2.5 22B destilado (NVFP4)",
+    modelType: "ltx2_25_22B_distilled_nvfp4",
     fps: 24,
     bloque: 8,
     maxSegundos: 10,
     resoluciones: { "9:16": "704x1280", "16:9": "1280x704", "1:1": "960x960" },
     necesitaImagen: false,
-    // Licencia propia de Lightricks, condicionada a ingresos (MODELOS.md): el QC la bloquea en uso comercial.
-    licencia: "revisar: LTX-2 Community License de Lightricks (condicionada a ingresos)",
-    nota: "8 pasos. Licencia por revisar: no sirve para uso comercial hasta revisarla.",
+    // Licencia propia de Lightricks, gratis por debajo de un tope de ingresos: Geeper es para uso propio.
+    licencia: "uso personal: LTX-2 Community License de Lightricks",
+    nota: "LTX-2.5 destilado, 8 pasos, en NVFP4 (el formato de 4 bits de la RTX 50).",
     simple: false,
-    descripcion: "Otro motor; su licencia está por revisar.",
+    descripcion: "Tomas de hasta 10 segundos con movimiento fluido, en buena resolución.",
   },
 ];
 

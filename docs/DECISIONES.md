@@ -1150,3 +1150,22 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
   las fotos que se guardan.
 - Las subidas a `/api/biblioteca` (hasta 40 MB) están en la lista de subidas de `src/proxy.ts`.
 - Avnac («Diseñar una portada») sigue abriéndose como programa aparte.
+
+## 61. Uso personal: lo mejor del mercado, también con licencia no comercial (2026-12-15)
+
+Regla del dueño: «nada es de uso comercial en Geeper, todo es para uso propio local y Geeper es open source».
+Cambia lo que §60 excluía por licencia.
+
+- **Se ofrecen los modelos de licencia no comercial o propia** con la licencia anotada como «uso personal: …»
+  (`MODELOS.md`, columna «¿Comercial?»). `usoComercial()` la cuenta como «no»: el QC avisa y sólo bloquea si un
+  proyecto se marca de uso comercial, así que quien use el código abierto para vender queda avisado.
+- **Sumados:** imágenes Krea 2 Turbo, FLUX 3 Klein, Qwen Image 2.1 Turbo 7B y FLUX.2 Klein 9B; voz IndexTTS 2.5
+  (español e inglés), Fish Audio Drama 3, OmniVoice y MOSS-TTS 1.5; animar con LTX-2.5 destilado NVFP4 (reemplaza
+  a LTX-2.3 Q4 en la misma opción `ltx2`); presentador con LongCat Avatar 1.6 (calidad «Más natural»). Todos
+  validados con `wgp.py --dry-run`; sin probar con la tarjeta.
+- **Bajar todo de una vez** (Sistema → «Modelos de IA», trabajo `modelos.bajar` en la fila nueva `descargas`):
+  `py/wan2gp_bajar.py` corre la descarga de `load_models` de Wan2GP con la tarjeta escondida y se detiene antes de
+  cargar. Fila propia porque tarda horas y no debe frenar la voz ni los videos.
+- **Wan2GP no se actualizó** (sigue en v20, f4cfc125): v20.10 trae Ideogram 4.6, Magi 2 y Vidu S3, pero la copia
+  instalada tiene un cambio local y Geeper le aplica parches; actualizar pide probar con la tarjeta.
+- **MiniMax H3 sigue experimental** (decisión del dueño de 2026-11-21, `plan-comfyui-avatar`).
