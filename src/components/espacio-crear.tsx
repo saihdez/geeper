@@ -1,11 +1,12 @@
 "use client";
 /**
- * La parte de arriba de la portada: «¿Qué vas a crear hoy?» y las herramientas de Geeper en tarjetas, por grupo
- * (Crear, Editar, Publicar). Cada tarjeta lleva a algo que ya funciona (src/lib/herramientas-inicio.ts); las
+ * La portada: «¿Qué vas a crear hoy?» y las herramientas de Geeper en tarjetas, por grupo (Crear, Editar,
+ * Extras, Publicar), con un botón a «Mis videos» (/videos). Cada tarjeta lleva a algo que ya funciona (src/lib/herramientas-inicio.ts); las
  * que abren un programa aparte (ArtCraft, Avnac) lo abren desde aquí y dicen qué elegir dentro.
  */
 import Link from "next/link";
 import { useState } from "react";
+import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
 
@@ -64,6 +65,7 @@ const TARJETA = "group flex h-full w-full items-start gap-4 rounded-[4px] border
 export function EspacioCrear() {
   const { datos: media } = useSondeo<FilaMedia[]>("/api/media", 60_000, undefined, { recordar: true });
   const [abriendo, setAbriendo] = useState<string | null>(null);
+  const estudio = useEstudio();
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
 
   async function abrir(h: Herramienta) {
@@ -83,8 +85,12 @@ export function EspacioCrear() {
 
   return (
     <div className="mb-10">
+      {estudio.listo && <AvisoEstudio e={estudio.datos} />}
       <header className="space-y-3 border-b border-borde pb-8">
-        <p className="font-mono text-[11px] uppercase tracking-[.18em] text-sky-300">Tu estudio para crear</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-mono text-[11px] uppercase tracking-[.18em] text-sky-300">Tu estudio para crear</p>
+          <Link href="/videos" className="boton">Mis videos</Link>
+        </div>
         <h1 className="text-balance text-4xl font-extrabold leading-[1.05] tracking-[-.02em] sm:text-5xl">
           ¿Qué vas a <span className="text-acento">crear</span> hoy?
         </h1>

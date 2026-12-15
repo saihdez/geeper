@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
-import { EspacioCrear } from "./espacio-crear";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
 import { TuSemana, useSemana } from "./tu-semana";
 import { PrimerArranque, PrimerVideo } from "./primer-arranque";
@@ -99,9 +98,8 @@ export function ListaProyectos() {
   return (
     <section>
       {encimaListo && <AvisoEstudio e={estudio.datos} />}
-      <EspacioCrear />
       <div id="mis-videos" className="mb-4 flex scroll-mt-4 items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Mis videos</h2>
+        <h1 className="text-xl font-semibold">Mis videos</h1>
         <Link href="/nuevo" className="boton boton-primario">Nuevo video</Link>
       </div>
       {sinPerfil && !ahoraNo && lista && lista.length > 0 && (

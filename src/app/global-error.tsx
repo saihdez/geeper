@@ -12,7 +12,7 @@ export default function ErrorGlobal({ reset }: { error: Error & { digest?: strin
             <button type="button" onClick={reset} style={{ background: "#0e7490", color: "white", border: 0, borderRadius: 8, padding: ".5rem .9rem" }}>Volver a intentar</button>
             {/* Un <a> normal: recarga todo, que es lo que hace falta si falló la estructura de la app. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/" style={{ color: "#7dd3fc", padding: ".5rem .9rem" }}>Ir a mis videos</a>
+            <a href="/" style={{ color: "#7dd3fc", padding: ".5rem .9rem" }}>Ir al inicio</a>
           </p>
         </main>
       </body>

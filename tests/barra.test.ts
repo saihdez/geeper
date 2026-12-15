@@ -57,7 +57,7 @@ describe("panel de la izquierda", () => {
     expect(secciones(pintar("/cuentas"))).toMatch(/<a[^>]*href="\/cuentas"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/cuentas"/);
     const enProyecto = secciones(pintar("/proyectos/abc"));
     expect(enProyecto.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(enProyecto).toMatch(/<a[^>]*href="\/"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/"/);
+    expect(enProyecto).toMatch(/<a[^>]*href="\/videos"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/videos"/);
   });
 
   it("trae el botón para ocultarlo o mostrarlo y el menú del teléfono, los dos atados a las secciones", () => {

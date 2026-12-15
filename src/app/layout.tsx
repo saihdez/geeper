@@ -10,7 +10,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
-  title: { default: "Mis videos · Geeper", template: "%s · Geeper" },
+  title: { default: "Inicio · Geeper", template: "%s · Geeper" },
   description: "Estudio de video local de Dimerso",
   // En la web se puede instalar como app (docs/WEB.md).
   ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),

@@ -24,7 +24,8 @@ export interface Destino {
 }
 
 export const DESTINOS: Destino[] = [
-  { titulo: "Inicio", ruta: "/", grupo: "inicio", palabras: "mis videos proyectos lista portada crear herramientas que vas a crear hoy" },
+  { titulo: "Inicio", ruta: "/", grupo: "inicio", palabras: "portada crear herramientas que vas a crear hoy hub empezar" },
+  { titulo: "Mis videos", ruta: "/videos", grupo: "inicio", palabras: "mis videos proyectos lista hoy semana campaña eliminar abrir" },
   { titulo: "Nuevo video", ruta: "/nuevo", grupo: "crear", palabras: "crear generar tema lote proyecto pagina web" },
   { titulo: "Imágenes con IA", ruta: "/workflows", grupo: "crear", palabras: "workflows recetas comfyui imagen ia quitar fondo" },
   { titulo: "Música y voz", ruta: "/audio", grupo: "crear", palabras: "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step" },
@@ -60,7 +61,7 @@ export const destinosDe = (g: GrupoDestino): Destino[] => DESTINOS.filter((d) =>
 export function destinoActual(ruta: string): Destino | null {
   let mejor: Destino | null = null;
   for (const d of DESTINOS) {
-    const coincide = d.ruta === "/" ? ruta === "/" || ruta.startsWith("/proyectos/") : ruta === d.ruta || ruta.startsWith(`${d.ruta}/`);
+    const coincide = d.ruta === "/" ? ruta === "/" : d.ruta === "/videos" && ruta.startsWith("/proyectos/") ? true : ruta === d.ruta || ruta.startsWith(`${d.ruta}/`);
     if (coincide && (!mejor || d.ruta.length > mejor.ruta.length)) mejor = d;
   }
   return mejor;

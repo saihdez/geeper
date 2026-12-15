@@ -3,8 +3,10 @@
  * trazo, para que se reconozcan también con el panel cerrado (sólo iconos).
  */
 const TRAZOS: Record<string, React.ReactNode> = {
+  // Inicio: cuatro cuadros (todas las herramientas).
+  "/": <><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><path d="M16.75 13.5v6.5M13.5 16.75H20" /></>,
   // Mis videos: una pantalla con «reproducir».
-  "/": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></>,
+  "/videos": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></>,
   // Nuevo video: un más en un círculo.
   "/nuevo": <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>,
   // Clips: tijeras.

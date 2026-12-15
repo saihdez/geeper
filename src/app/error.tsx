@@ -15,7 +15,7 @@ export default function ErrorPagina({ error, reset }: { error: Error & { digest?
       <p className="mt-2 text-sm text-tenue">Tus videos están a salvo. Prueba otra vez; si sigue pasando, mira «Sistema».</p>
       <div className="mt-5 flex justify-center gap-2">
         <button type="button" className="boton boton-primario" onClick={reset}>Volver a intentar</button>
-        <Link href="/" className="boton">Ir a mis videos</Link>
+        <Link href="/" className="boton">Ir al inicio</Link>
       </div>
       <div className="mt-3">
         <AvisarFallo texto={`La pantalla falló al abrirse: ${error.message || "sin detalle"}${error.digest ? ` (${error.digest})` : ""}`} />
