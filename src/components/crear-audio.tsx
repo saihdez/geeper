@@ -9,6 +9,7 @@ import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, nombreIdioma, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
+import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
 interface DatosAudio {
   musica: { lista: boolean; modeloBajado: boolean };
@@ -240,7 +241,7 @@ export function CrearAudio() {
       )}
 
       <div className="space-y-2">
-        <h2 className="titulo-grupo">Tus audios</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="titulo-grupo">Tus audios</h2><VerEnBiblioteca categoria="audio" /></div>
         {!datos && !error && <p className="text-sm text-tenue" role="status">Cargando tus audios…</p>}
         {datos && datos.audios.length === 0 && (
           <p className="text-sm text-tenue">Todavía no creaste ninguno. Lo que crees aquí o en ArtCraft aparece en esta lista.</p>

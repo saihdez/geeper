@@ -45,7 +45,7 @@ describe("panel de la izquierda", () => {
     const grupos = new Set(["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado", "pie"]);
     for (const d of DESTINOS) {
       expect(grupos.has(d.grupo), d.titulo).toBe(true);
-      expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);
+      expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.titulo).toBe(true);
     }
     const nav = secciones(pintar("/trabajos"));
     for (const d of DESTINOS.filter((x) => x.grupo === "avanzado" || x.ruta === "/trabajos")) {

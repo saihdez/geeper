@@ -4,6 +4,7 @@
  * se agrandan y se eligen; con lo elegido se crea una imagen nueva (Qwen Edit con hasta 3 referencias, o Z-Image
  * si no hay ninguna). Se guarda solo, en esta PC.
  */
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { AvisoModelos, CabeceraEstudio, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio } from "./estudio-comun";
@@ -258,7 +259,9 @@ export function TableroIdeas() {
   const [creando, setCreando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const tableros = datos?.tableros ?? [];
-  const actual = abierto ?? tableros[0]?.id ?? null;
+  // «?t=<id>»: la Biblioteca abre ese tablero (si todavía existe).
+  const pedido = useSearchParams().get("t");
+  const actual = abierto ?? (pedido && tableros.some((t) => t.id === pedido) ? pedido : null) ?? tableros[0]?.id ?? null;
 
   async function nuevo() {
     setCreando(true);

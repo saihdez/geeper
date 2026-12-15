@@ -110,7 +110,7 @@ export function Barra() {
                       <li key={d.ruta}>
                         <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
                           className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-                          <Icono ruta={d.ruta} />
+                          <Icono ruta={d.seccion ?? d.ruta} />
                           <span className="panel-nombre">{d.titulo}</span>
                           {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
                         </Link>
@@ -124,7 +124,7 @@ export function Barra() {
           {destinosDe("pie").map((d) => (
             <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? d.titulo : undefined}
               className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-              <Icono ruta={d.ruta} />
+              <Icono ruta={d.seccion ?? d.ruta} />
               <span className="panel-nombre">{d.titulo}</span>
             </Link>
           ))}

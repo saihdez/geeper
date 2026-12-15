@@ -22,10 +22,16 @@ export interface Destino {
   palabras: string;
   /** En qué grupo del menú vive. «avanzado» sólo se ve con el «Modo avanzado» (el buscador lo encuentra siempre). */
   grupo: GrupoDestino;
+  /**
+   * Si `ruta` va directo a crear («/webs/nueva»), la sección entera: así el menú la marca también en las
+   * demás páginas de esa sección («/webs/abc»).
+   */
+  seccion?: string;
 }
 
 export const DESTINOS: Destino[] = [
   { titulo: "Inicio", ruta: "/", grupo: "inicio", palabras: "portada crear herramientas que vas a crear hoy hub empezar" },
+  { titulo: "Biblioteca", ruta: "/biblioteca", grupo: "inicio", palabras: "biblioteca todo lo que hice mis cosas archivos creaciones galeria imagenes audios avatares escenas 3d tableros invitaciones webs juegos clips historial" },
   { titulo: "Mis videos", ruta: "/videos", grupo: "inicio", palabras: "mis videos proyectos lista hoy semana campaña eliminar abrir" },
   { titulo: "Apps", ruta: "/media", grupo: "inicio", palabras: "mis archivos aplicaciones programas fuentes letras tipografias google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
   { titulo: "Nuevo video", ruta: "/nuevo", grupo: "crear", palabras: "crear generar tema lote proyecto pagina web" },
@@ -41,8 +47,8 @@ export const DESTINOS: Destino[] = [
   { titulo: "Fotos de un video", ruta: "/fotos-de-video", grupo: "editar", palabras: "fotos de un video sacar cuadros fotogramas captura frame extractor" },
   { titulo: "Animar textos", ruta: "/media/effectcraft", grupo: "editar", palabras: "animar textos graficos movimiento after effects effectcraft titulos" },
   { titulo: "Tablero de ideas", ruta: "/tablero", grupo: "extras", palabras: "moodboard tablero referencias inspiracion ideas collage notas crear imagen" },
-  { titulo: "Invitaciones", ruta: "/invitaciones", grupo: "extras", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
-  { titulo: "Webs", ruta: "/webs", grupo: "extras", palabras: "pagina web sitio landing crear publicar negocio link en la bio" },
+  { titulo: "Invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "extras", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
+  { titulo: "Webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "extras", palabras: "pagina web sitio landing crear publicar negocio link en la bio" },
   { titulo: "Juegos", ruta: "/juegos", grupo: "extras", palabras: "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod" },
   { titulo: "Anuncios", ruta: "/anuncios", grupo: "publicar", palabras: "campañas ads publicidad calendario" },
   { titulo: "Cuentas", ruta: "/cuentas", grupo: "publicar", palabras: "redes youtube tiktok instagram facebook conectar vpn publicar" },
@@ -63,7 +69,8 @@ export const destinosDe = (g: GrupoDestino): Destino[] => DESTINOS.filter((d) =>
 export function destinoActual(ruta: string): Destino | null {
   let mejor: Destino | null = null;
   for (const d of DESTINOS) {
-    const coincide = d.ruta === "/" ? ruta === "/" : d.ruta === "/videos" && ruta.startsWith("/proyectos/") ? true : ruta === d.ruta || ruta.startsWith(`${d.ruta}/`);
+    const base = d.seccion ?? d.ruta;
+    const coincide = d.ruta === "/" ? ruta === "/" : d.ruta === "/videos" && ruta.startsWith("/proyectos/") ? true : ruta === base || ruta.startsWith(`${base}/`);
     if (coincide && (!mejor || d.ruta.length > mejor.ruta.length)) mejor = d;
   }
   return mejor;

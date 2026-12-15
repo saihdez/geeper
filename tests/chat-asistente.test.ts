@@ -22,7 +22,7 @@ describe("chat del asistente: entender sin IA", () => {
     ["quiero un avatar que presente", "ir:/avatares"],
     ["crea el video", "render"],
     ["cambia la voz", "voz"],
-    ["hacer una invitación de cumpleaños", "ir:/invitaciones"],
+    ["hacer una invitación de cumpleaños", "ir:/invitaciones/nueva"],
   ])("«%s» → %s", (mensaje, id) => {
     expect(primera(mensaje)).toBe(id);
   });

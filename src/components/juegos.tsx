@@ -12,6 +12,7 @@ import { MOTORES_JUEGO, TIPOS_JUEGO, type MotorJuego } from "@/lib/juegos-texto"
 import { etapaSimple } from "@/lib/textos";
 import { JuegosInstalados } from "./juegos-pc";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
 export interface Falta { que: string; instalable: boolean }
 export interface TrabajoJuego {
@@ -131,7 +132,7 @@ export function Juegos() {
 
       {datos && datos.juegos.length > 0 && (
         <section aria-labelledby="titulo-mis-juegos" className="space-y-2">
-          <h2 id="titulo-mis-juegos" className="font-medium">Creados por ti</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="titulo-mis-juegos" className="font-medium">Creados por ti</h2><VerEnBiblioteca categoria="juegos" /></div>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {datos.juegos.map((j) => (
               <li key={j.id} className="tarjeta flex flex-col overflow-hidden">

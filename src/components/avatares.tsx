@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { KOKORO } from "@/lib/voces-kokoro";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { Vacio } from "./vacio";
@@ -10,6 +11,7 @@ import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAv
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
+import { useIrAlAncla } from "./ir-al-ancla";
 
 export interface AvatarV {
   id: string;
@@ -63,6 +65,7 @@ function guardarEnUrl(e: EstadoAsistente | null) {
 /** Avatares: crear (describirlo o desde una foto), elegir entre varias tomas, nombrarlo y retocarlo. */
 export function PaginaAvatares() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
+  useIrAlAncla(!!datos?.avatares.length);
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).
@@ -78,6 +81,9 @@ export function PaginaAvatares() {
     const e = leerEstadoAsistente(window.location.search) ?? (t ? { propuesta: t.propuesta!, trabajo: t.id } : null);
     if (e && datos.wan2gp.listo) {
       setInicial(e);
+      setCreando(true);
+    } else if (datos.wan2gp.listo && !window.location.hash) {
+      // Se entra directo a crear. Desde la Biblioteca («#avatar-…») se muestra ese avatar, sin el asistente.
       setCreando(true);
     }
   }
@@ -95,7 +101,7 @@ export function PaginaAvatares() {
       </header>
       {guardado && (
         <Aviso tipo="ok">
-          Listo: ya está en tu biblioteca.{" "}
+          Listo: ya está en «Tus avatares», aquí abajo, y en la Biblioteca.{" "}
           {volver ? <>Ahora vuelve a tu video y elígelo en «Presentador». <a className="boton boton-primario ml-2 inline-block" href={volver}>Volver a tu video</a></> : "Ya lo puedes elegir en «Presentador» desde cualquier video."}
         </Aviso>
       )}
@@ -117,7 +123,10 @@ export function PaginaAvatares() {
       )}
       {datos.avatares.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Tu biblioteca</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">Tus avatares</h2>
+            <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">Ver todo en la Biblioteca</Link>
+          </div>
           <div className="rejilla-miniaturas gap-3">
             {datos.avatares.map((a) => (
               <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((t) => t.tipo === "avatar.retocar" && t.avatar === a.id) ?? null} cambio={() => void recargar()} />
@@ -461,7 +470,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
   const patch = (cuerpo: unknown) => pedir(`/api/avatares/${a.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
   const retocando = trabajo && enCurso(trabajo.estado);
   return (
-    <article className="tarjeta overflow-hidden">
+    <article id={`avatar-${a.id}`} className="tarjeta overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={a.retrato} alt={`Retrato de ${a.nombre}`} className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
       <div className="space-y-2 p-3">

@@ -15,6 +15,7 @@ import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
 import { useMemoria } from "./use-memoria";
 import { etapaSimple, explicarError, ERROR_GENERICO } from "@/lib/textos";
+import { useIrAlAncla } from "./ir-al-ancla";
 
 interface Vista { video: string; poster: string; desde: number; hasta: number }
 interface Candidato { n: number; inicio: number; fin: number; puntaje: number; motivos: string[]; texto?: string; vista?: Vista }
@@ -112,6 +113,7 @@ function Pasos({ actual, ir }: { actual: number; ir: (n: number) => void }) {
 // ---- Paso 1 ---------------------------------------------------------------------------------------
 
 export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { datos: Datos; recargar: () => Promise<void>; elegir: (id: string) => void; trabajoInicial?: string | null }) {
+  useIrAlAncla(datos.fuentes.length > 0);
   const [modo, setModo] = useState<"enlace" | "archivo">("enlace");
   const [url, setUrl] = useState("");
   const [idioma, setIdioma] = useState("es");
@@ -256,7 +258,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
             {conMomentos.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
               return (
-                <li key={f.id}>
+                <li key={f.id} id={`fuente-${f.id}`}>
                   <button type="button" onClick={() => elegir(f.id)} className="tarjeta flex w-full items-center gap-3 p-3 text-left hover:border-cyan-700">
                     {poster
                       // eslint-disable-next-line @next/next/no-img-element

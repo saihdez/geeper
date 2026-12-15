@@ -16,6 +16,8 @@ import {
   type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
+import { useIrAlAncla } from "./ir-al-ancla";
+import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
 interface EstadoInstalacion { fase: string; progreso: number; detalle: string; disponible: boolean; mb: number | null }
 export interface CorridaV {
@@ -908,6 +910,7 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
 
 function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
   const visibles = corridas.filter((c) => !ocupadas.has(c.id));
+  useIrAlAncla(visibles.length > 0);
   if (!visibles.length) return <p className="text-sm text-tenue">Todavía no hiciste ninguna. Los videos de arriba son un ejemplo de cada forma: cuando crees la tuya, aparece aquí.</p>;
   async function borrar(id: string) {
     if (!confirm("¿Borrar esta escena 3D? Los videos donde ya la usaste la conservan.")) return;
@@ -917,7 +920,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
   return (
     <ul className="rejilla-tarjetas gap-3">
       {visibles.map((c) => (
-        <li key={c.id} className="tarjeta space-y-2 p-3 text-sm">
+        <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
           {c.estado === "hecha" && c.imagen ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className={`max-h-80 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={c.titulo} />
@@ -1004,7 +1007,7 @@ export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
       )}
       {datos && (
         <div className="space-y-2">
-          <h2 className="font-medium">Tus escenas 3D</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-medium">Tus escenas 3D</h2><VerEnBiblioteca categoria="3d" /></div>
           <TusEscenas corridas={datos.corridas} ocupadas={ocupadas} recargar={() => void recargar()} />
         </div>
       )}
