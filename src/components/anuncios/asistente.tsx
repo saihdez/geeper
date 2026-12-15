@@ -112,7 +112,7 @@ export function Asistente() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <Link href="/anuncios" className="text-sm text-tenue hover:text-white">← Anuncios</Link>
         <span className="text-sm text-tenue tabular-nums" aria-live="polite">Paso {paso + 1} de {pasos.length}</span>

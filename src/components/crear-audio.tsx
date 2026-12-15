@@ -106,7 +106,7 @@ export function CrearAudio() {
 
   const enCurso = datos?.trabajos ?? [];
   return (
-    <section className="mx-auto max-w-4xl space-y-8">
+    <section className="space-y-8">
       <header>
         <h1 className="titulo-pagina">Crear audio</h1>
         <p>Una canción para tus videos o una voz que lee tu texto. Se hace en esta computadora, gratis.</p>

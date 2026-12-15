@@ -29,7 +29,7 @@ interface Resumen {
 export function PaginaWebs() {
   const { datos, error } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo-pagina">Webs</h1>
         {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">Nueva web</Link>}
@@ -170,7 +170,7 @@ export function NuevaWeb() {
 
   if (!lista && origen === null) return <p className="text-sm text-tenue">Cargando…</p>;
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
       <Pasos actual={0} />
       <h1 className="titulo-pagina">¿Para qué es tu web?</h1>
@@ -418,7 +418,7 @@ function Publicar({ web, ocupado, hacer, irA, borrar }: { web: Web; ocupado: boo
   const [d, setD] = useState<Borrador>(inicial);
   const falta = pendientes(web);
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="space-y-5">
       {falta.length ? (
         <section className="tarjeta space-y-2 p-4">
           <h2 className="font-medium">Antes de publicar</h2>

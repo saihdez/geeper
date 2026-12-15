@@ -7,6 +7,9 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
 
 - **Una página empieza igual siempre:** `<h1 className="titulo-pagina">` y, justo debajo, un `<p>` con qué se hace
   ahí (sale con el estilo de bajada solo). Las acciones de la página van a la derecha del título.
+- **Ancho:** todas las páginas van en el mismo contenedor centrado (`#contenido`, hasta 140rem) y sus bloques usan
+  todo ese ancho. No pongas `max-w-*` ni `mx-auto` en el bloque de una página; sólo en un párrafo largo, para que se
+  lea bien, o en algo que tiene su propia medida (el marco de un teléfono, un juego).
 - **Colores:** los del `@theme` de `src/app/globals.css` (`fondo`, `panel`, `elevado`, `borde`, `tenue`, `acento`).
   Un solo azul de acción (`acento`, #0a84ff). Verde #30d158 para «listo» o encendido; naranja #ff9f0a para avisos.
 - **Formas:** tarjetas con `rounded-[var(--radius-tarjeta)]` (14 px), `bg-panel` y borde `border-white/[.06]`; controles

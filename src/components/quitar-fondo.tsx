@@ -27,7 +27,7 @@ export function QuitarFondo() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl space-y-8">
+    <section className="space-y-8">
       <CabeceraEstudio titulo="Quitar el fondo" texto="Deja sólo a la persona o el objeto de una foto, con el fondo transparente. Sirve para portadas, anuncios o para ponerla encima de un video." />
       <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
         {imagen ? (

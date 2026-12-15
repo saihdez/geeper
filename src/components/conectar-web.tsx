@@ -54,7 +54,7 @@ export function ConectarWeb() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="space-y-4">
       <Link href="/sistema" className="text-xs text-tenue hover:text-white">← Sistema</Link>
       <h1 className="titulo-pagina">Geeper en la web</h1>
       <p className="text-sm">

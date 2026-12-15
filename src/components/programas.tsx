@@ -103,7 +103,7 @@ export function Programas() {
       {!datos && !error && <Cargando>Cargando los programas…</Cargando>}
 
       {datos && !datos.listo && (
-        <div className="tarjeta max-w-2xl space-y-2 p-4">
+        <div className="tarjeta space-y-2 p-4">
           <p>Para empezar, Geeper necesita instalar una pieza pequeña (unos 30 MB). Se hace una sola vez.</p>
           {instalando.has("") || datos.trabajos.some((t) => t.tipo === "programa.instalar" && !t.payload?.programa && (t.estado === "pendiente" || t.estado === "corriendo"))
             ? <p className="text-sm text-tenue" role="status">Preparando… puedes seguir en otra parte, el avance está en Trabajos.</p>
@@ -202,7 +202,7 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
   }
 
   return (
-    <div className="tarjeta max-w-3xl space-y-3 p-4">
+    <div className="tarjeta space-y-3 p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-medium">{nombreDe(p)}</p>
         <button type="button" className="text-xs text-tenue underline" onClick={alCerrar}>Elegir otro</button>
@@ -256,7 +256,7 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
   return (
     <section aria-labelledby="titulo-recientes">
       <h2 id="titulo-recientes" className="mb-2 font-medium">Lo último que hicieron</h2>
-      <ul className="max-w-3xl space-y-2">
+      <ul className="space-y-2">
         {trabajos.slice(0, 8).map((t) => {
           const prog = t.payload?.programa ?? null;
           const archivos = t.resultado?.archivos ?? [];
@@ -298,7 +298,7 @@ function ProgramaNuevo({ pip }: { pip: string }) {
   const valida = pareceFuente(fuente);
   const texto = valida ? instruccionClaude(fuente, pip) : "";
   return (
-    <section aria-labelledby="titulo-nuevo" className="tarjeta max-w-3xl space-y-2 p-4">
+    <section aria-labelledby="titulo-nuevo" className="tarjeta space-y-2 p-4">
       <h2 id="titulo-nuevo" className="font-medium">¿No está el programa que quieres?</h2>
       <p className="text-sm text-tenue">
         Claude puede prepararlo. Pega aquí el enlace de su código (GitHub) o la carpeta donde está, copia la instrucción y pégala en Claude Code.

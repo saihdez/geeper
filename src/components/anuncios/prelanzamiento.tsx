@@ -153,7 +153,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
   const m = (v: number | null) => (v == null ? "—" : dinero(v, 2));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="space-y-4">
       <div className={`rounded-xl border p-4 ${COLOR_VEREDICTO[resultado.veredicto]}`} role="status">
         <p className="text-xs font-semibold text-tenue">Antes de gastar en anuncios</p>
         <h2 className="text-xl font-bold">{TITULO_VEREDICTO[resultado.veredicto]}</h2>

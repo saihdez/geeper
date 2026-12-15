@@ -73,7 +73,7 @@ export function PaginaClips() {
   const paso = cand ? 3 : fuente ? 2 : 1;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="titulo-pagina">Hacer clips de un video largo</h1>
         <p className="text-sm text-tenue">Geeper encuentra los mejores momentos de un video y los convierte en clips verticales listos para redes.</p>

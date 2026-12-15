@@ -129,7 +129,7 @@ export function FotosDeVideo() {
 
   const porGuardar = fotos.filter((f) => elegidas.includes(f.id) && !f.guardada).length;
   return (
-    <section className="mx-auto max-w-5xl space-y-8">
+    <section className="space-y-8">
       <CabeceraEstudio titulo="Fotos de un video" texto="Saca fotos de los mejores momentos de un video: para portadas, publicaciones o para usarlas en Ángulos y el Tablero de ideas. El video no se sube a ningún lado." />
       {!fuente ? (
         <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">

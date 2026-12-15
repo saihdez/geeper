@@ -18,7 +18,7 @@ export function Nuevo() {
   const modo = MODOS.find((m) => m.id === pedido)?.id ?? "tema";
   const elegir = (id: (typeof MODOS)[number]["id"]) => router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <h1 className="titulo-pagina">Nuevo video</h1>
       <div className="grid gap-2">
         {/* El enlace a Clips va fuera del grupo de opciones (A11-09): no es una de ellas, lleva a otra página. */}

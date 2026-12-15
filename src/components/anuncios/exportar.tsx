@@ -39,7 +39,7 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
   return (
     <div className="space-y-4">
       <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="max-w-2xl">
+        <div className="">
           <h3 className="font-semibold">Cómo publicar tus anuncios</h3>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-300">
             <li>Descarga el video de cada idea desde su proyecto («Abrir el video» en Ideas → Descargar).</li>

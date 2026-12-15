@@ -107,7 +107,7 @@ export function Angulos() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl space-y-8">
+    <section className="space-y-8">
       <CabeceraEstudio titulo="Ángulos" insignia="Nuevo" texto="La misma foto vista desde otro lado: de lado, desde atrás, desde arriba o más de cerca. Ideal para tener varias tomas de tu producto o personaje." />
       <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
         {!imagen ? (

@@ -26,7 +26,7 @@ const archivo = (slug: string, nombre: string, v?: string) => `/api/invitaciones
 export function PaginaInvitaciones() {
   const { datos, error, recargar } = useSondeo<{ invitaciones: Resumen[] }>("/api/invitaciones", 30_000, undefined, { recordar: true });
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo-pagina">Invitaciones interactivas</h1>
         {datos?.invitaciones.length !== 0 && <Link href="/invitaciones/nueva" className="boton boton-primario">Crear invitación</Link>}
@@ -184,7 +184,7 @@ export function EditarInvitacion({ slug }: { slug: string }) {
   if (error) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-sm text-tenue">Cargando…</p>;
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">← Volver a la invitación</Link>
       <h1 className="titulo-pagina">Cambiar la invitación</h1>
       <FormInvitacion key={datos.invitacion.actualizada} inicial={datos.invitacion} />

@@ -101,7 +101,7 @@ export function Juegos() {
       )}
 
       {datos && instalables.length > 0 && (
-        <div className="tarjeta max-w-2xl space-y-2 p-4">
+        <div className="tarjeta space-y-2 p-4">
           <p>Para empezar, Geeper tiene que preparar el creador de juegos (unos 2 GB, una sola vez). No usa la tarjeta de video.</p>
           {preparando
             ? <p className="text-sm text-tenue" role="status">Preparando… puedes seguir en otra parte; el avance está en Trabajos.</p>
@@ -114,7 +114,7 @@ export function Juegos() {
       {activos.length > 0 && (
         <section aria-labelledby="titulo-en-marcha" className="space-y-2">
           <h2 id="titulo-en-marcha" className="font-medium">Haciéndose ahora</h2>
-          <ul className="max-w-3xl space-y-2">
+          <ul className="space-y-2">
             {activos.map((t) => (
               <li key={t.id} className="tarjeta space-y-2 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +191,7 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
   }
 
   return (
-    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta max-w-3xl space-y-3 p-4">
+    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta space-y-3 p-4">
       <h2 id="titulo-crear" className="font-medium">Crear un minijuego para tu negocio</h2>
       <label className="block text-sm">
         ¿Cómo es tu juego? Cuenta qué haces, contra qué o quién, cómo se gana y cómo se ve.

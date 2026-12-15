@@ -275,7 +275,7 @@ export function TableroIdeas() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-8">
+    <section className="space-y-8">
       <CabeceraEstudio titulo="Tablero de ideas" insignia="Beta" texto="Junta fotos de referencia y notas en un mismo lugar, ordénalas a tu gusto y crea imágenes nuevas a partir de ellas. Se guarda solo, en esta computadora." />
       <div className="flex flex-wrap items-center gap-2">
         {tableros.map((t) => (

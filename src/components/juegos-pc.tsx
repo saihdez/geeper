@@ -90,15 +90,15 @@ export function JuegosPc() {
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
       {!datos && !error && <Cargando>Buscando tus juegos… puede tardar unos segundos.</Cargando>}
-      {datos && faltaNvidia && <div className="max-w-3xl"><FaltaNvidia /></div>}
+      {datos && faltaNvidia && <div className=""><FaltaNvidia /></div>}
       {datos && puestos.length > 0 && (
-        <section aria-labelledby="titulo-pasos" className="tarjeta max-w-3xl space-y-2 p-4">
+        <section aria-labelledby="titulo-pasos" className="tarjeta space-y-2 p-4">
           <h2 id="titulo-pasos" className="font-medium">Qué hacer dentro del juego</h2>
           <Pasos />
         </section>
       )}
       {datos && (
-        <section aria-labelledby="titulo-lista" className="max-w-3xl space-y-3">
+        <section aria-labelledby="titulo-lista" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="titulo-lista" className="font-medium">Tus juegos</h2>
             <button type="button" className="boton" disabled={buscando} onClick={() => void buscar()}>{buscando ? "Buscando…" : "Buscar otra vez"}</button>

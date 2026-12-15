@@ -73,7 +73,7 @@ export function JuegosConsola() {
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {!datos && !error && <Cargando>Cargando tus juegos de consola…</Cargando>}
 
-      <section aria-labelledby="titulo-subir" className="tarjeta max-w-3xl space-y-3 p-4">
+      <section aria-labelledby="titulo-subir" className="tarjeta space-y-3 p-4">
         <h2 id="titulo-subir" className="font-medium">Abrir un juego</h2>
         <p className="text-sm">Elige el archivo de tu disco (termina en .iso o .bin). Si todavía no lo tienes, cópialo de tu disco con un programa para hacer imágenes de discos.</p>
         <p className="text-xs text-tenue">{AVISO_PROPIO}</p>
@@ -97,7 +97,7 @@ export function JuegosConsola() {
       {datos && datos.juegos.length > 0 && (
         <section aria-labelledby="titulo-consola" className="space-y-2">
           <h2 id="titulo-consola" className="font-medium">Tus juegos abiertos</h2>
-          <ul className="max-w-3xl space-y-2">
+          <ul className="space-y-2">
             {datos.juegos.map((j) => {
               const t = trabajoDe(j.id);
               return (
@@ -225,7 +225,7 @@ export function JuegoConsola({ id }: { id: string }) {
             </ul>
           )}
           {pestana === "sonidos" && (
-            <ul className="max-w-3xl space-y-2">
+            <ul className="space-y-2">
               {sonidos.slice(0, cuantas).map((s) => (
                 <PiezaSonido key={s.id} juego={id} s={s} cambio={cambios[s.id]} version={version} alCambiar={alCambiar} />
               ))}
