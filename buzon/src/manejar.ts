@@ -32,7 +32,8 @@ export interface Deps {
   memoria?: Memoria;
 }
 
-export const MAX_CUERPO = 16 * 1024;
+/** Alcanza para el mensaje y un archivo adjunto de 20.000 caracteres aunque todos sean de 4 bytes en UTF-8. */
+export const MAX_CUERPO = 128 * 1024;
 export const MAX_POR_DIA = 10;
 export const MAX_ESTADOS_POR_DIA = 60;
 export const TOPE_GLOBAL = 300;
@@ -171,12 +172,16 @@ export function tituloDe(o: OpinionRecibida): string {
  * Cuerpo del issue: el texto, el contacto (si lo dio), el contexto en un bloque JSON y la huella de la
  * instalación. Todo lo que el triaje agregue después va debajo de esa última línea.
  */
+/** Título del bloque del archivo adjunto; el triaje lo busca para leerlo aparte del mensaje. */
+export const MARCA_ADJUNTO = "Archivo adjunto: .";
+
 export function cuerpoDe(o: OpinionRecibida): string {
   const datos = { tipo: o.tipo, ...(o.ref === undefined ? {} : { ref: o.ref }), contexto: o.contexto };
   const partes = [
     o.texto ? citado(o.texto) : "_(sin texto)_",
     ...(o.contacto ? [`**Contacto (no publicar):** ${citado(o.contacto).slice(2)}`] : []),
     `\`\`\`json\n${JSON.stringify(datos, null, 2).replace(/```/g, "`\u200b``")}\n\`\`\``,
+    ...(o.adjunto ? [`<details><summary>${MARCA_ADJUNTO}${o.adjunto.formato} (${o.adjunto.texto.length} caracteres)</summary>\n\n${citado(o.adjunto.texto)}\n\n</details>`] : []),
     `${MARCA_INSTALACION}${createHash("sha256").update(o.instalacion.toLowerCase()).digest("hex")} -->`,
   ];
   return partes.join("\n\n");

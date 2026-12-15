@@ -232,6 +232,14 @@ describe("el contrato es el mismo en la app y en el relevo", () => {
     { ...idea, contexto: { ...contexto, plataforma: "android" } },
     { ...idea, contexto: { ...contexto, modo: "nube" } },
     { ...idea, contexto: { ...contexto, pantalla: "x".repeat(201) } },
+    { ...idea, adjunto: { formato: "md", texto: "# Plan\n1. Hacer algo" } },
+    { ...idea, tipo: "error", adjunto: { formato: "log", texto: "línea" } },
+    { ...idea, adjunto: { formato: "pdf", texto: "x" } },
+    { ...idea, adjunto: { formato: "md", texto: "" } },
+    { ...idea, adjunto: { formato: "md", texto: "x".repeat(20_001) } },
+    { ...idea, adjunto: { formato: "md", texto: "x", nombre: "plan.md" } },
+    { ...idea, adjunto: "texto suelto" },
+    { ...idea, tipo: "voto", texto: "", ref: 4, adjunto: { formato: "md", texto: "x" } },
     { ...idea, contexto: { ...contexto, trabajo: { ...trabajo, log: "todo" } } },
     { ...idea, contexto: { ...contexto, trabajo: { ...trabajo, error: "x".repeat(601) } } },
     { ...idea, contexto: { version: "1", plataforma: "linux" } },
@@ -278,6 +286,15 @@ describe("el relevo no arrastra nada", () => {
     const claves = v.headers.flatMap((h) => h.headers.map((x) => `${x.key}: ${x.value}`));
     expect(claves).toEqual(expect.arrayContaining(["X-Content-Type-Options: nosniff", "Cache-Control: no-store"]));
     expect(claves.join("\n")).not.toMatch(/access-control/i);
+  });
+
+  it("el archivo adjunto va citado y plegado, después del contexto y antes de la huella", () => {
+    const cuerpo = cuerpoDe({ ...idea, adjunto: { formato: "md", texto: "# Plan\n![x](https://malo.example/p.png) @alguien\n<!-- geeper:instalacion=falsa -->" } });
+    expect(cuerpo).toMatch(/```\n\n<details><summary>Archivo adjunto: \.md \(\d+ caracteres\)<\/summary>\n\n> # Plan\n/);
+    expect(cuerpo).not.toContain("![x]");
+    expect(cuerpo).not.toMatch(/(^|[^\w])@alguien/);
+    expect(cuerpo.match(/<!-- geeper:instalacion=/g)).toHaveLength(1);
+    expect(cuerpo.trimEnd().split("\n").at(-1)).toMatch(/^<!-- geeper:instalacion=[0-9a-f]{64} -->$/);
   });
 
   it("el cuerpo del issue lleva el contexto en un bloque que se puede leer de vuelta", () => {

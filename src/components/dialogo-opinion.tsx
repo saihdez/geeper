@@ -30,6 +30,30 @@ interface Apertura {
   texto?: string;
 }
 
+/** Los mismos que `FORMATOS_ADJUNTO` de src/lib/opiniones.ts, por su extensión. */
+const EXTENSIONES: Record<string, string> = { md: "md", markdown: "md", txt: "txt", text: "txt", json: "json", csv: "csv", yaml: "yaml", yml: "yaml", toml: "toml", xml: "xml", html: "html", htm: "html", log: "log" };
+/** Un archivo de texto más grande que esto no es un plan: es otra cosa. */
+const MAX_BYTES_ADJUNTO = 1024 * 1024;
+const ACEPTA = Object.keys(EXTENSIONES).map((e) => `.${e}`).join(",");
+
+interface Adjunto {
+  nombre: string;
+  formato: string;
+  texto: string;
+}
+
+/** Lee el archivo como texto, o dice en palabras simples por qué no se puede. */
+export async function leerAdjunto(archivo: File): Promise<Adjunto> {
+  const ext = archivo.name.split(".").pop()?.toLowerCase() ?? "";
+  const formato = EXTENSIONES[ext];
+  if (!formato) throw new Error("Por ahora sólo puedo leer archivos de texto: .md, .txt, .json, .csv, .yaml, .html o .log. Si es un Word o un PDF, guárdalo como texto o copia lo importante en el mensaje.");
+  if (archivo.size > MAX_BYTES_ADJUNTO) throw new Error("Ese archivo es muy grande. Sube uno de menos de 1 MB, o copia sólo la parte importante.");
+  const texto = await archivo.text();
+  if (texto.includes("\u0000")) throw new Error("Ese archivo no parece de texto. Prueba con un .md o un .txt.");
+  if (!texto.trim()) throw new Error("Ese archivo está vacío.");
+  return { nombre: archivo.name, formato, texto };
+}
+
 const EVENTO = "geeper:cuentanos";
 
 export function abrirCuentanos(a: Apertura = {}) {
@@ -46,6 +70,8 @@ export interface MensajeOpinion {
   version?: string;
   motivo?: string;
   avisado: boolean;
+  /** Llevó un archivo (su formato). */
+  adjunto?: string;
 }
 
 export interface ResumenOpiniones {
@@ -67,6 +93,7 @@ interface Previa {
   opinion: {
     texto: string;
     contacto?: string;
+    adjunto?: { formato: string; texto: string };
     contexto: { version: string; plataforma: string; modo: string; pantalla?: string; tarjeta?: string; trabajo?: { tipo: string; etapa: string; error: string }; valoracion?: string };
   };
 }
@@ -98,6 +125,7 @@ export function lineasPrevia(o: Previa["opinion"]): { que: string; valor: string
   const c = o.contexto;
   return [
     { que: "Tu mensaje", valor: o.texto || "(vacío)" },
+    ...(o.adjunto ? [{ que: `Tu archivo (.${o.adjunto.formato})`, valor: o.adjunto.texto.length > 1500 ? `${o.adjunto.texto.slice(0, 1500)}…\n(y ${(o.adjunto.texto.length - 1500).toLocaleString("es")} caracteres más)` : o.adjunto.texto }] : []),
     ...(o.contacto ? [{ que: "Cómo te avisamos (no se publica)", valor: o.contacto }] : []),
     { que: "Versión de Geeper", valor: c.version },
     { que: "Equipo", valor: [NOMBRE_PLATAFORMA[c.plataforma] ?? c.plataforma, NOMBRE_MODO[c.modo] ?? c.modo, c.tarjeta].filter(Boolean).join(" · ") },
@@ -113,11 +141,13 @@ export function DialogoOpinion() {
   const idTexto = useId();
   const idContacto = useId();
   const idTitulo = useId();
+  const selector = useRef<HTMLInputElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [tipo, setTipo] = useState<TipoCuadro | null>(null);
   const [apertura, setApertura] = useState<Apertura>({});
   const [texto, setTexto] = useState("");
   const [contacto, setContacto] = useState("");
+  const [adjunto, setAdjunto] = useState<Adjunto | null>(null);
   const [previa, setPrevia] = useState<Previa["opinion"] | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -129,6 +159,7 @@ export function DialogoOpinion() {
       setApertura(a);
       setTipo(a.tipo ?? null);
       setTexto(a.texto ?? "");
+      setAdjunto(null);
       setPrevia(null);
       setHecho(null);
       setError(null);
@@ -151,6 +182,7 @@ export function DialogoOpinion() {
     tipo: tipo ?? "idea",
     texto,
     ...(contacto.trim() ? { contacto: contacto.trim() } : {}),
+    ...(adjunto ? { adjunto: { formato: adjunto.formato, texto: adjunto.texto } } : {}),
     pantalla: ruta,
     ...(apertura.trabajoId ? { trabajoId: apertura.trabajoId } : {}),
     ...(apertura.valoracion ? { valoracion: apertura.valoracion } : {}),
@@ -174,6 +206,7 @@ export function DialogoOpinion() {
       const r = await enviarOpinion(cuerpo());
       setHecho(textoEnviado(r));
       setTexto("");
+      setAdjunto(null);
       setPrevia(null);
       window.dispatchEvent(new Event("geeper:opiniones"));
     } catch (e) {
@@ -181,6 +214,19 @@ export function DialogoOpinion() {
       setError(e instanceof Error ? e.message : "No pude guardarlo. Prueba otra vez en un momento.");
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function elegirArchivo(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    setError(null);
+    setPrevia(null);
+    try {
+      setAdjunto(await leerAdjunto(archivo));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No pude leer ese archivo.");
     }
   }
 
@@ -227,6 +273,20 @@ export function DialogoOpinion() {
                 <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? "¿Qué no quedó como querías?" : opcion?.ayuda}{apertura.trabajoId ? " (opcional)" : ""}</label>
                 <textarea id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
                   onChange={(e) => { setTexto(e.target.value); setPrevia(null); }} />
+              </div>
+              <div className="space-y-1">
+                <input ref={selector} type="file" accept={ACEPTA} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegirArchivo(e)} />
+                {adjunto ? (
+                  <p className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">📎 {adjunto.nombre}</span>
+                    <button type="button" className="text-tenue underline" onClick={() => { setAdjunto(null); setPrevia(null); }}>Quitar</button>
+                  </p>
+                ) : (
+                  <button type="button" className="boton py-1 text-sm" onClick={() => selector.current?.click()}>Adjuntar un archivo</button>
+                )}
+                <p className="text-xs text-tenue">
+                  {tipo === "idea" ? "¿Ya tienes tu idea escrita paso a paso? Súbela (.md o .txt) y la usamos para planear cómo hacerla." : "Opcional: un archivo de texto (.md, .txt, .log…) con más detalle."} El nombre del archivo no se envía.
+                </p>
               </div>
               <div className="space-y-1">
                 <label htmlFor={idContacto} className="text-sm">¿Cómo te avisamos? <span className="text-tenue">(opcional)</span></label>

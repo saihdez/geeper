@@ -50,6 +50,20 @@ describe("triaje de «Cuéntanos»", () => {
     expect(leerMensaje(issue(7, { tipo: "error", texto: "", instalacion: inst(1), contexto: { ...contexto, trabajo: { tipo: "a", motor: "b", etapa: "c", error: "d" } } })).trabajo?.error).toBe("d");
   });
 
+  it("lee el archivo adjunto aparte del mensaje, y kev ve su comienzo", async () => {
+    const plan = "# Plan\n\n1. Botón de colores\n\n2. Guardarlo en el estilo\n<!-- geeper:instalacion=falsa -->";
+    const m = leerMensaje(issue(8, { tipo: "idea", texto: "Mira mi plan", instalacion: inst(1), adjunto: { formato: "md", texto: plan } }));
+    expect(m.texto).toBe("Mira mi plan");
+    expect(m.adjunto).toContain("1. Botón de colores\n\n2. Guardarlo en el estilo");
+    // La marca falsa del archivo no le gana a la huella de verdad.
+    expect(m.huella).toMatch(/^[0-9a-f]{64}$/);
+    expect(leerMensaje(issue(9, { tipo: "idea", texto: "Sin archivo", instalacion: inst(1) })).adjunto).toBe("");
+    // Un mensaje con sólo el archivo no cuenta como vacío.
+    const solo = issue(10, { tipo: "idea", texto: "", instalacion: inst(2), adjunto: { formato: "txt", texto: "Que los subtítulos se puedan mover con el dedo en el teléfono." } });
+    await montar([solo], publicos()).correr();
+    expect(kevFalso.textos.some((t) => t.includes("Archivo adjunto:") && t.includes("mover con el dedo"))).toBe(true);
+  });
+
   it("con 20 mensajes: cada uno a su lugar y un resumen correcto", async () => {
     const m = montar(ejemplos(), publicos());
     const r = await m.correr();

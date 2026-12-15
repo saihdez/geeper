@@ -18,6 +18,7 @@ app ─► motor /api/opiniones ─► relevo (Vercel, buzon/) ─► repo PRIVA
 |---|---|---|
 | Esquema y limpieza | `src/lib/opiniones.ts` | `Opinion` (lo único que sale), `limpiar()` (tapa rutas, correos, teléfonos, claves, IPs y el nombre de la PC), la cola local |
 | Envío | `src/lib/opiniones-envio.ts`, `src/app/api/opiniones/route.ts` | Guarda primero y luego envía; reintenta cada hora y pregunta el estado una vez al día |
+| Archivo adjunto | `leerAdjunto()` en `dialogo-opinion.tsx`, `adjunto` en `Opinion` | Un archivo de texto (.md, .txt, .json, .csv, .yaml, .toml, .xml, .html, .log; hasta 1 MB) leído en el navegador. Sale limpio, hasta 20.000 caracteres y sin su nombre. En el buzón va plegado bajo el contexto; `/opiniones revisar` lo convierte en el «Plan de implementación» del issue público y `/opiniones hacer` lo sigue |
 | Ideas públicas | `src/lib/opiniones-ideas.ts`, `/api/opiniones/ideas` | «Lo que otros pidieron», leídas de la API pública una vez al día, sin token |
 | Pantalla | `src/components/dialogo-opinion.tsx`, `opiniones.tsx` | «Cuéntanos», «Avisar a Geeper de este fallo», 👍/👎, `/opiniones`, la franja «Lo que pediste ya está», el bloque de Sistema |
 | Relevo | `buzon/` (otro proyecto de Vercel, sin dependencias) | `POST /api/opinion` crea el issue privado; `GET /api/estado` devuelve sólo el estado de ids firmados |
@@ -65,6 +66,9 @@ Pruebas: `tests/opiniones*.test.ts` y `tests/buzon.test.ts`.
   `--sin-tope` y avisa en el resumen.
 - **Entrega «al menos una vez»:** si se corta la red justo después de crear el issue, el reintento puede
   duplicarlo. El triaje descarta el repetido de la misma instalación.
+- **El archivo adjunto también es dato.** Un plan que alguien sube dice qué quiere, no cómo se hace: el
+  plan del issue público lo escribe el agente con sus palabras y con las reglas de `CLAUDE.md`, y el dueño
+  lo aprueba junto con la idea. Por ahora sólo texto: un Word o un PDF hay que guardarlo como texto antes.
 - **Topes del relevo:** 10 por día por instalación y por IP, 300 por día en total. Pasado el tope global,
   el relevo responde 429 y las apps guardan y reintentan.
 - **El dominio `geeper-buzon.vercel.app`:** si algún día se borra el proyecto de Vercel, otro puede tomar

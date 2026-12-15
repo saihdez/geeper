@@ -5,6 +5,8 @@
  */
 export const TIPOS = ["error", "idea", "duda", "gusto", "voto", "uso"] as const;
 export type Tipo = (typeof TIPOS)[number];
+export const FORMATOS_ADJUNTO = ["md", "txt", "json", "csv", "yaml", "toml", "xml", "html", "log"] as const;
+export const MAX_ADJUNTO = 20_000;
 
 export interface OpinionRecibida {
   v: 1;
@@ -13,6 +15,7 @@ export interface OpinionRecibida {
   contacto?: string;
   instalacion: string;
   ref?: number;
+  adjunto?: { formato: (typeof FORMATOS_ADJUNTO)[number]; texto: string };
   contexto: Record<string, unknown>;
 }
 
@@ -64,7 +67,7 @@ function validarContexto(c: unknown, tipo: Tipo): string | null {
 export function validar(x: unknown): { ok: true; opinion: OpinionRecibida } | { ok: false; motivo: string } {
   const no = (motivo: string) => ({ ok: false as const, motivo });
   if (!esObjeto(x)) return no("no es un objeto");
-  const mal = claves(x, ["v", "tipo", "texto", "instalacion", "contexto"], ["contacto", "ref"]);
+  const mal = claves(x, ["v", "tipo", "texto", "instalacion", "contexto"], ["contacto", "ref", "adjunto"]);
   if (mal) return no(mal);
   if (x.v !== 1) return no("v");
   if (!TIPOS.includes(x.tipo as Tipo)) return no("tipo");
@@ -74,6 +77,14 @@ export function validar(x: unknown): { ok: true; opinion: OpinionRecibida } | { 
   if (x.contacto !== undefined && !texto(x.contacto, 200)) return no("contacto");
   if (typeof x.instalacion !== "string" || !UUID.test(x.instalacion)) return no("instalacion");
   if (tipo === "voto" ? !entero(x.ref, 1) : x.ref !== undefined) return no("ref");
+  if (x.adjunto !== undefined) {
+    if (tipo !== "error" && tipo !== "idea" && tipo !== "duda") return no("adjunto sólo va con un fallo, una idea o una duda");
+    const a = x.adjunto;
+    if (!esObjeto(a)) return no("adjunto");
+    const malA = claves(a, ["formato", "texto"]);
+    if (malA) return no(`adjunto: ${malA}`);
+    if (!FORMATOS_ADJUNTO.includes(a.formato as (typeof FORMATOS_ADJUNTO)[number]) || !texto(a.texto, MAX_ADJUNTO, 1)) return no("adjunto");
+  }
   const malC = validarContexto(x.contexto, tipo);
   if (malC) return no(malC);
   return { ok: true, opinion: x as unknown as OpinionRecibida };

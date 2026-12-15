@@ -84,6 +84,7 @@ export function Opiniones() {
                   <span className="text-xs text-tenue">{fecha(m.creado)}</span>
                 </div>
                 {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
+                {m.adjunto && <p className="text-xs text-tenue">📎 Con un archivo .{m.adjunto}</p>}
               </li>
             );
           })}

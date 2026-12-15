@@ -20,6 +20,14 @@ export const MAX_TEXTO = 4000;
 export const MAX_CONTACTO = 200;
 export const MAX_ERROR = 600;
 export const MAX_MENSAJES = 200;
+/** Lo que cabe del archivo adjunto, ya limpio (el issue de GitHub acepta 65.536 caracteres en total). */
+export const MAX_ADJUNTO = 20_000;
+
+/**
+ * Archivos de texto que se pueden adjuntar: un plan, una lista de pasos, un registro. Se leen en el
+ * navegador y viajan como texto limpio; el nombre del archivo nunca sale, sólo su tipo.
+ */
+export const FORMATOS_ADJUNTO = ["md", "txt", "json", "csv", "yaml", "toml", "xml", "html", "log"] as const;
 
 export const TIPOS_OPINION = ["error", "idea", "duda", "gusto", "voto", "uso"] as const;
 
@@ -55,12 +63,15 @@ export const Opinion = z
     instalacion: z.uuid(),
     /** En un «voto»: el número de la idea pública. */
     ref: z.number().int().positive().optional(),
+    /** Un archivo de texto que la persona sumó (un plan, una especificación, un registro), ya limpio. */
+    adjunto: z.strictObject({ formato: z.enum(FORMATOS_ADJUNTO), texto: z.string().min(1).max(MAX_ADJUNTO) }).optional(),
     contexto: Contexto,
   })
   .superRefine((o, ctx) => {
     if ((o.tipo === "voto" || o.tipo === "uso") && o.texto !== "") ctx.addIssue({ code: "custom", path: ["texto"], message: "va vacío en un voto y en los conteos" });
     if (o.tipo === "voto" && o.ref === undefined) ctx.addIssue({ code: "custom", path: ["ref"], message: "un voto dice a qué idea va" });
     if (o.tipo !== "voto" && o.ref !== undefined) ctx.addIssue({ code: "custom", path: ["ref"], message: "sólo va en un voto" });
+    if (o.adjunto && o.tipo !== "error" && o.tipo !== "idea" && o.tipo !== "duda") ctx.addIssue({ code: "custom", path: ["adjunto"], message: "sólo va con un fallo, una idea o una duda" });
     if (o.tipo === "uso" && !o.contexto.uso) ctx.addIssue({ code: "custom", path: ["contexto", "uso"], message: "faltan los conteos" });
     if (o.tipo !== "uso" && o.contexto.uso) ctx.addIssue({ code: "custom", path: ["contexto", "uso"], message: "sólo va en los conteos" });
   });

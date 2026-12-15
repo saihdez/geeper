@@ -8,7 +8,7 @@
  *   (para probar con scripts/opiniones/buzon-local.ts).
  */
 import { z } from "zod";
-import { agregarMensaje, cambiarCola, contextoBase, estaCerrado, leerCola, limpiarYCortar, MAX_CONTACTO, MAX_ERROR, MAX_TEXTO, Opinion, palabrasDeEstaPc, patronDeRuta, type Cola, type FuentesContexto, type Mensaje } from "./opiniones";
+import { agregarMensaje, cambiarCola, contextoBase, estaCerrado, FORMATOS_ADJUNTO, leerCola, limpiarYCortar, MAX_ADJUNTO, MAX_CONTACTO, MAX_ERROR, MAX_TEXTO, Opinion, palabrasDeEstaPc, patronDeRuta, type Cola, type FuentesContexto, type Mensaje } from "./opiniones";
 
 export const BUZON_POR_DEFECTO = "https://geeper-buzon.vercel.app";
 const ESPERA_MS = 10_000;
@@ -257,6 +257,8 @@ export const Entrada = z.strictObject({
     trabajoId: z.string().max(64).optional(),
     valoracion: z.enum(["bien", "mal"]).optional(),
     ref: z.number().int().positive().optional(),
+    /** Un archivo de texto leído en el navegador: sólo su tipo y su contenido, nunca su nombre. */
+    adjunto: z.strictObject({ formato: z.enum(FORMATOS_ADJUNTO), texto: z.string().max(200_000) }).optional(),
     /** La interfaz es la de Geeper en la web (la puerta le quita al pedido las señas de dónde viene). */
     web: z.boolean().optional(),
 });
@@ -286,9 +288,12 @@ export async function armarOpinion(entrada: Entrada, cola: Pick<Cola, "instalaci
   const crudo = entrada.trabajoId && f.trabajo ? await f.trabajo(entrada.trabajoId) : null;
   if (entrada.tipo === "voto" && entrada.ref === undefined) throw new Error("Falta decir a qué idea te sumas.");
   if (entrada.tipo === "gusto" && !entrada.valoracion) throw new Error("Falta decir si quedó como querías.");
-  if ((entrada.tipo === "idea" || entrada.tipo === "duda") && !texto) throw new Error("Escribe tu mensaje antes de enviarlo.");
-  if (entrada.tipo === "error" && !texto && !crudo) throw new Error("Cuéntanos qué pasó antes de enviarlo.");
+  const traeArchivo = !!entrada.adjunto?.texto.trim();
+  if ((entrada.tipo === "idea" || entrada.tipo === "duda") && !texto && !traeArchivo) throw new Error("Escribe tu mensaje antes de enviarlo.");
+  if (entrada.tipo === "error" && !texto && !crudo && !traeArchivo) throw new Error("Cuéntanos qué pasó antes de enviarlo.");
   const corta = (s: string, max: number) => limpiarYCortar(s, max, ocultar);
+  const conAdjunto = entrada.tipo === "error" || entrada.tipo === "idea" || entrada.tipo === "duda";
+  const adjunto = entrada.adjunto && conAdjunto ? corta(entrada.adjunto.texto, MAX_ADJUNTO) : "";
   return Opinion.parse({
     v: 1,
     tipo: entrada.tipo,
@@ -296,6 +301,7 @@ export async function armarOpinion(entrada: Entrada, cola: Pick<Cola, "instalaci
     ...(contacto && entrada.tipo !== "voto" ? { contacto } : {}),
     instalacion: cola.instalacion,
     ...(entrada.tipo === "voto" ? { ref: entrada.ref } : {}),
+    ...(adjunto && entrada.adjunto ? { adjunto: { formato: entrada.adjunto.formato, texto: adjunto } } : {}),
     contexto: {
       ...(await contextoBase({ ...f, web: entrada.web ?? f.web })),
       ...(entrada.pantalla ? { pantalla: patronDeRuta(entrada.pantalla) } : {}),
@@ -316,8 +322,10 @@ export interface MensajeVisible {
   version?: string;
   motivo?: string;
   avisado: boolean;
+  /** Llevó un archivo adjunto (su formato). */
+  adjunto?: string;
 }
 
 export function visible(m: Mensaje): MensajeVisible {
-  return { clave: m.clave, creado: m.creado, tipo: m.opinion.tipo, texto: m.opinion.texto, estado: m.estado, publico: m.publico, version: m.version, motivo: m.motivo, avisado: !!m.avisado };
+  return { clave: m.clave, creado: m.creado, tipo: m.opinion.tipo, texto: m.opinion.texto, estado: m.estado, publico: m.publico, version: m.version, motivo: m.motivo, avisado: !!m.avisado, ...(m.opinion.adjunto ? { adjunto: m.opinion.adjunto.formato } : {}) };
 }

@@ -4,7 +4,7 @@ import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { manejar, memoriaNueva } from "../buzon/src/manejar.js";
 import { almacenEnMemoria, ENTORNO_FALSO, githubFalso } from "../scripts/opiniones/github-falso";
-import { leerCola, TAPADO } from "@/lib/opiniones";
+import { leerCola, MAX_ADJUNTO, TAPADO } from "@/lib/opiniones";
 import { armarOpinion, BUZON_POR_DEFECTO, direccionBuzon, Entrada, enviar, reintentarPendientes, sincronizarEstados, visible, type DepsEnvio } from "@/lib/opiniones-envio";
 import { motivoDeRechazo } from "@/proxy";
 
@@ -216,6 +216,20 @@ describe("armar el mensaje en el motor", () => {
   it("tapa el nombre de usuario de la PC aunque venga suelto", async () => {
     const o = await armarOpinion({ tipo: "idea", texto: "soy shade y quiero más voces" }, cola, { ...fuentes, ocultar: ["shade"] });
     expect(o.texto).toBe(`soy ${TAPADO} y quiero más voces`);
+  });
+
+  it("el archivo adjunto sale limpio, recortado y sin su nombre; con él basta para una idea", async () => {
+    const texto = `# Mi plan\nGuardar en /home/ana/geeper-data/boda/v3.mp4 y avisar a ana@ejemplo.com\n${"paso\n".repeat(6000)}`;
+    const o = await armarOpinion({ tipo: "idea", texto: "", adjunto: { formato: "md", texto } }, cola, fuentes);
+    expect(o.texto).toBe("");
+    expect(o.adjunto?.formato).toBe("md");
+    expect(o.adjunto!.texto.startsWith(`# Mi plan\nGuardar en ${TAPADO} y avisar a ${TAPADO}`)).toBe(true);
+    expect(o.adjunto!.texto.length).toBeLessThanOrEqual(MAX_ADJUNTO);
+    expect(visible({ clave: "c", creado: "x", opinion: o, estado: "pendiente" }).adjunto).toBe("md");
+    // En un voto o una valoración no viaja.
+    const g = await armarOpinion({ tipo: "gusto", texto: "", valoracion: "bien", adjunto: { formato: "md", texto: "x" } }, cola, fuentes);
+    expect(g.adjunto).toBeUndefined();
+    expect(() => Entrada.parse({ tipo: "idea", adjunto: { formato: "md", texto: "x", nombre: "plan.md" } })).toThrow();
   });
 
   it("pide lo mínimo con palabras para la persona", async () => {

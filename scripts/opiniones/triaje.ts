@@ -61,6 +61,8 @@ export interface Mensaje {
   numero: number;
   tipo: string;
   texto: string;
+  /** El archivo que la persona adjuntó, sin la cita («» si no trajo). */
+  adjunto: string;
   huella: string;
   ref?: number;
   trabajo?: { tipo?: string; etapa?: string; error?: string };
@@ -88,10 +90,13 @@ export function leerMensaje(i: IssueGh): Mensaje {
   }
   const antes = cuerpo.split(/\n\n(?:\*\*Contacto|```json)/)[0] ?? "";
   const texto = antes === "_(sin texto)_" ? "" : antes.split("\n").map((l) => l.replace(/^> ?/, "")).join("\n").replace(/​/g, "").trim();
+  const bloqueAdjunto = /<details><summary>Archivo adjunto: \.[a-z]+[^<]*<\/summary>\n\n([\s\S]*?)\n\n<\/details>/.exec(cuerpo)?.[1] ?? "";
+  const adjunto = bloqueAdjunto.split("\n").map((l) => l.replace(/^> ?/, "")).join("\n").replace(/​/g, "").trim();
   return {
     numero: i.number,
     tipo,
     texto,
+    adjunto,
     huella,
     ref: typeof datos.ref === "number" ? datos.ref : undefined,
     trabajo: datos.contexto?.trabajo,
@@ -159,6 +164,8 @@ type Clase = keyof typeof CLASES;
 
 function textoParaKev(m: Mensaje): string {
   const partes = [m.texto];
+  // Del archivo basta el comienzo para clasificar: kev decide con el sentido, no con cada paso.
+  if (m.adjunto) partes.push(`Archivo adjunto:\n${m.adjunto.slice(0, 3000)}`);
   if (m.trabajo?.error) partes.push(`Error del trabajo (${m.trabajo.tipo ?? ""}, ${m.trabajo.etapa ?? ""}): ${m.trabajo.error}`);
   return partes.filter(Boolean).join("\n").slice(0, 6000);
 }
@@ -290,7 +297,7 @@ export async function triar(o: OpcionesTriaje): Promise<Resultado> {
         continue;
       }
       const clave = `${m.huella}|${normalizar(m.texto)}|${m.trabajo?.error ?? ""}`;
-      const vacio = normalizar(m.texto).length < MIN_TEXTO && !(m.tipo === "error" && m.trabajo?.error);
+      const vacio = normalizar(m.texto).length < MIN_TEXTO && !m.adjunto && !(m.tipo === "error" && m.trabajo?.error);
       if (vacio) {
         r.descartados++;
         await cerrarComo(m, "descartada", "vacío o muy corto", { motivo: "No se entendió", cerrar: true });
