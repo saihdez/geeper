@@ -156,7 +156,7 @@ export function limpiarYCortar(texto: string, max: number, ocultar: readonly str
  */
 export const PARTES_FIJAS = new Set([
   "a-mano", "angulos", "anuncios", "audio", "avatares", "clips", "consola", "craft", "cuentas", "editar", "escenas-3d", "filmcraft", "fondo", "fotos-de-video", "invitaciones", "juegos", "media",
-  "negocios", "nueva", "nuevo", "opiniones", "plantillas", "programa-chat", "programas", "proyectos", "resultados", "shady", "sistema", "tablero", "trabajos", "web",
+  "negocios", "nueva", "nuevo", "opiniones", "pc", "plantillas", "programa-chat", "programas", "proyectos", "resultados", "shady", "sistema", "tablero", "trabajos", "web",
   "webs", "workflows",
 ]);
 
