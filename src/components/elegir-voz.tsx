@@ -67,7 +67,7 @@ export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: 
         <p className="text-xs text-tenue">Escucha cada una y elige la que más te guste. Al cambiarla, la voz nueva dice el mismo guion y los subtítulos se acomodan solos.</p>
       </div>
       {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="rejilla-tarjetas gap-2">
         {(datos?.kokoro ?? []).map((k) => tarjeta(k.voz, k.nombre, `${k.detalle} · rápida, no usa la tarjeta de video`, <Escuchar kokoro={k.voz} />, "kokoro", k.voz))}
         {(datos?.guardadas ?? []).map((g) => tarjeta(g.id, g.nombre, `${g.descripcion ? `Creada por ti: «${g.descripcion}»` : "Tu voz"} · más natural, usa la tarjeta de video`, <Escuchar ruta={g.muestra} />, "voxcpm", g.id))}
       </ul>

@@ -70,7 +70,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
         <p className="text-xs text-tenue">Más naturales y con más emoción. Usan la tarjeta de video al decir el guion, así que tardan un poco más.</p>
       </div>
       {datos.voces.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="rejilla-tarjetas gap-2">
           {datos.voces.map((v) => tarjeta(v.voz, v.nombre, v.detalle, v.muestra
             ? <audio controls preload="none" src={archivo(v.muestra)} className="h-8 w-full" />
             : <p className="text-xs text-tenue">Sin muestra todavía</p>, v.voz))}

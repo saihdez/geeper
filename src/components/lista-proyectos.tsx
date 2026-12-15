@@ -136,7 +136,7 @@ export function ListaProyectos() {
           <p className="mt-1">Eliges un tema y Geeper arma el video por ti. <Link className="text-acento underline" href="/nuevo">Haz el primero</Link>.</p>
         </div>
       )}
-      {lista && lista.length > 0 && <ul aria-label="Tus videos" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {lista && lista.length > 0 && <ul aria-label="Tus videos" className="rejilla-tarjetas gap-3">
         {lista.map((p) => {
           const t = p.trabajos[0];
           const activo = t && (t.estado === "corriendo" || t.estado === "pendiente");

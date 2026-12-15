@@ -196,7 +196,7 @@ export function FotosDeVideo() {
               {guardando ? "Guardando…" : `Guardar ${porGuardar || ""} en tu biblioteca`.replace("  ", " ")}
             </button>
           </div>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="rejilla-miniaturas gap-3">
             {fotos.map((f) => {
               const elegida = elegidas.includes(f.id);
               return (

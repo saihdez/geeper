@@ -65,7 +65,7 @@ export function Negocios() {
       {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">Todavía no has agregado ninguno.</p>}
       {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
       {otros.length > 0 && <h2 className="pt-2 font-semibold">Tus otros negocios</h2>}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="rejilla-tarjetas gap-3">
         {otros.map((n) => (
           <li key={n.id} className="tarjeta space-y-2 p-4">
             <div className="flex items-center gap-2">

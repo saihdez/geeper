@@ -118,7 +118,7 @@ export function PaginaAvatares() {
       {datos.avatares.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Tu biblioteca</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="rejilla-miniaturas gap-3">
             {datos.avatares.map((a) => (
               <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((t) => t.tipo === "avatar.retocar" && t.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}

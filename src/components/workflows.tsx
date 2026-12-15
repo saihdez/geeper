@@ -119,7 +119,7 @@ export function PaginaWorkflows() {
             {lista.length === 0 ? (
               <p className="text-sm text-tenue">No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="rejilla-miniaturas gap-3">
                 {lista.slice(0, cuantos).map((w) => (
                   <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
                     <div className="relative aspect-video bg-slate-800">
@@ -458,7 +458,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">Lo que estás creando</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="rejilla-tarjetas gap-3">
         {visibles.map((c) => {
           const t = trabajos.find((x) => x.corrida === c.id);
           return (

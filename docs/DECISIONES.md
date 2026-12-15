@@ -1169,3 +1169,19 @@ Cambia lo que §60 excluía por licencia.
 - **Wan2GP no se actualizó** (sigue en v20, f4cfc125): v20.10 trae Ideogram 4.6, Magi 2 y Vidu S3, pero la copia
   instalada tiene un cambio local y Geeper le aplica parches; actualizar pide probar con la tarjeta.
 - **MiniMax H3 sigue experimental** (decisión del dueño de 2026-11-21, `plan-comfyui-avatar`).
+
+## 63. Sin aviso de «guarda antes» al usar la tarjeta de video; Media con íconos oficiales y a todo el ancho (2026-12-15)
+
+- **El aviso «Esto usa toda la tarjeta de video… guarda antes lo que tengas abierto» y su casilla «Ya guardé lo
+  que tenía abierto» se quitaron de todas las pantallas** a pedido del dueño. Ninguna acción espera a que se
+  marque nada. `useGuardeAntes` y `AvisoTarjeta` (src/components/comun.tsx) quedan para el texto propio de
+  cada acción; `tests/aviso-tarjeta.test.ts` cuida que el aviso no vuelva. Volver atrás: recuperar esa parte de
+  `comun.tsx` y sus pruebas del commit anterior a este cambio.
+- **Media muestra el ícono oficial de cada app**, como el ArtCraft Launcher: los de la Craft App Suite salen del
+  catálogo firmado (`icon_url`, sólo de getartcraft.com, e `icon_sha256`); ArtCraft y Avnac Studio van fijos a
+  un commit de su repo. Se bajan una vez, se comprueba la huella y quedan en `<datos>/iconos-apps/`
+  (src/lib/iconos-apps.ts). Esto reemplaza la decisión anterior de no usar sus íconos. Los nombres se muestran
+  sin «Craft» («Photo», «Anything»).
+- **La página usa todo el ancho** (sin la columna de 1.280 px) y las listas de tarjetas y miniaturas se reparten
+  solas (`.rejilla-tarjetas`, `.rejilla-miniaturas`, `.rejilla-mini` en globals.css). El panel de la izquierda
+  pasa a 14,5 rem, los nombres largos bajan de línea y la página no tiene barra de desplazamiento horizontal.

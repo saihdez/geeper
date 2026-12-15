@@ -82,7 +82,7 @@ export function EspacioCrear() {
   }
 
   return (
-    <div className="mb-10 max-w-6xl">
+    <div className="mb-10">
       <header className="space-y-3 border-b border-borde pb-8">
         <p className="font-mono text-[11px] uppercase tracking-[.18em] text-sky-300">Tu estudio para crear</p>
         <h1 className="text-balance text-4xl font-extrabold leading-[1.05] tracking-[-.02em] sm:text-5xl">
@@ -99,7 +99,7 @@ export function EspacioCrear() {
       {GRUPOS_HERRAMIENTAS.map((g, i) => (
         <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={`pt-8 ${i > 0 ? "mt-8 border-t border-borde" : ""}`}>
           <h2 id={`herramientas-${g.id}`} className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-tenue">{g.titulo}</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="rejilla-tarjetas gap-3">
             {herramientasDe(g.id).map((h) => {
               const falta = faltaInstalar(h, media);
               return (

@@ -37,7 +37,7 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {!lugares && !fallo && <p className="text-xs text-tenue" aria-live="polite">Buscando lugares…</p>}
       {lugares && (
-        <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="rejilla-miniaturas max-h-80 gap-2 overflow-y-auto pr-1">
           {lugares.map((l) => (
             <button key={l.id} type="button" aria-pressed={valor === l.id} onClick={() => { setElegido(l); cambiar(l.id); }}
               className={`overflow-hidden rounded-lg border text-left ${valor === l.id ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>

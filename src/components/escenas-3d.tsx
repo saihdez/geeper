@@ -261,7 +261,7 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
   return (
     <div className="space-y-2">
       <p className="text-sm">¿Qué objeto?</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+      <div className="rejilla-miniaturas gap-2">
         {OBJETOS_3D.map((o) => {
           const sel = e.objeto === o.id;
           return (
@@ -571,7 +571,7 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   return (
     <div className="space-y-6">
       <Paso n={1} titulo="¿Cómo empieza?">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rejilla-tarjetas gap-3">
           {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
             const p = INFO_PLANTILLAS[id];
             const sel = e.plantilla === id;
@@ -915,7 +915,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
     recargar();
   }
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="rejilla-tarjetas gap-3">
       {visibles.map((c) => (
         <li key={c.id} className="tarjeta space-y-2 p-3 text-sm">
           {c.estado === "hecha" && c.imagen ? (

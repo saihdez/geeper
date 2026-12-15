@@ -133,7 +133,7 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
           {vigente.capturas.length > 0 && (
             <div>
               <h4 className="text-sm font-semibold">Capturas</h4>
-              <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-2 rejilla-tarjetas gap-3">
                 {vigente.capturas.map((c) => (
                   <li key={c.id} className="rounded-lg border border-borde bg-[#0f131a] p-2">
                     {c.ruta ? (

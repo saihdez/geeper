@@ -67,7 +67,7 @@ export function AvisoMotor() {
   }, [vivo]);
   return (
     <div role="alert" className="aviso-motor border-b border-amber-700 bg-amber-950/60 px-4 py-2 text-sm">
-      <div className="mx-auto max-w-7xl">
+      <div>
         <p><strong>Geeper está en pausa: nada avanza.</strong> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.</p>
         <SoloAvanzado>
         <details className="mt-1 text-xs text-tenue">

@@ -107,7 +107,7 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
   return (
     <div className="space-y-3">
       <p className="text-sm font-medium">{titulo}</p>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+      <ul className="rejilla-mini gap-2">
         <li>
           <label htmlFor={idEntrada}
             onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}

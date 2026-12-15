@@ -218,7 +218,7 @@ export function JuegoConsola({ id }: { id: string }) {
           </p>
 
           {pestana === "texturas" && (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <ul className="rejilla-miniaturas gap-3">
               {texturas.slice(0, cuantas).map((t) => (
                 <PiezaTextura key={t.id} juego={id} t={t} cambio={cambios[t.id]} version={version} alCambiar={alCambiar} />
               ))}

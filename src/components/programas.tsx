@@ -128,7 +128,7 @@ export function Programas() {
             return del.length ? (
               <details key={g}>
                 <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-prog-${i}`} className="inline">{g}</h2></summary>
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{del.map(tarjeta)}</ul>
+                <ul className="rejilla-tarjetas gap-3">{del.map(tarjeta)}</ul>
               </details>
             ) : null;
           })}
@@ -138,7 +138,7 @@ export function Programas() {
             <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: craft, diagrama, 3d, música)"
               aria-label="Buscar un programa" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
             {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos los programas; sin búsqueda se ven sólo los que ya instalaste de esta lista.</p>}
-            {otrosFiltrados.length > 0 && <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{otrosFiltrados.map(tarjeta)}</ul>}
+            {otrosFiltrados.length > 0 && <ul className="rejilla-tarjetas gap-3">{otrosFiltrados.map(tarjeta)}</ul>}
             {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún programa coincide con «{busqueda}».</p>}
           </details>
 
