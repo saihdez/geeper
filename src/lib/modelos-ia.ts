@@ -9,6 +9,7 @@ import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
+import { MAGNITUDE_AUTO, magnitudeInstalado, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
 import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
@@ -67,10 +68,11 @@ const AUTO_NUBE: Partial<Record<TareaIa, NivelNube>> = {
 // Orden de la lista: primero lo que mejor se acopla al tipo de tarea.
 const LOCAL_AGIL = /^gguf:Qwen3\.8.*IQ3/i;
 const RESTO = [/^lms:huihui/i, /^lms:.*qwen4.*abliterated/i, /^lms:.*gemma-4-26b/i, /^gguf:/, /^lms:openai/, /^lms:/, /^ollama:/];
+const MAGNITUDE = /^magnitude:/;
 const ORDEN: Record<"pensar" | "rapido" | "local", RegExp[]> = {
-  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^chatgpt:/, /^basalt:/, LOCAL_AGIL, ...RESTO],
-  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, /^chatgpt:/, LOCAL_AGIL, /^basalt:/, ...RESTO],
-  local: [LOCAL_AGIL, /^basalt:/, ...RESTO],
+  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^chatgpt:/, /^basalt:/, MAGNITUDE, LOCAL_AGIL, ...RESTO],
+  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, /^chatgpt:/, LOCAL_AGIL, /^basalt:/, MAGNITUDE, ...RESTO],
+  local: [LOCAL_AGIL, /^basalt:/, MAGNITUDE, ...RESTO],
 };
 
 /** El perfil de una tarea; en escenas manda la calidad. */
@@ -147,16 +149,27 @@ function nombreAuto(tarea: TareaIa): string {
   if (nube && claveNvidia()) return `Automático: ${MODELOS_NEMOTRON[nube].nombre} (internet)`;
   if (tarea === "guion") return "Automático: el de MoneyPrinterTurbo (Qwen3.8 27B)";
   if (!llamaDisponible()) return "Automático: la IA de Docker";
-  const largo = basaltInstalado() ? "; Qwen4 35B si el pedido es largo" : "";
+  const largo = basaltInstalado() ? "; Qwen4 35B si el pedido es largo" : magnitudeInstalado() ? "; Magnitude si el pedido es largo" : "";
   return `Automático: ${nombreGguf(path.basename(LLAMA_MODELO))}${largo}`;
 }
 
-/** Los modelos que corren en esta PC con basalt, llama.cpp o LM Studio. */
+/** Los de Magnitude: el más capaz siempre que esté instalado o abierto, y cada modelo si el servicio está abierto. */
+export async function opcionesMagnitude(): Promise<OpcionModelo[]> {
+  const ids = await modelosMagnitude();
+  if (!ids.length && !magnitudeInstalado()) return [];
+  return [
+    { id: MAGNITUDE_AUTO, nombre: "Magnitude: el más grande que tengas (en esta PC; tarda más, piensa mejor)" },
+    ...ids.map((id) => ({ id: `${PREFIJO_MAGNITUDE}${id}`, nombre: `${nombreMagnitude(id)} (en esta PC, Magnitude)` })),
+  ];
+}
+
+/** Los modelos que corren en esta PC con basalt, Magnitude, llama.cpp o LM Studio. */
 export async function modelosLocales(como: keyof typeof ORDEN = "pensar"): Promise<OpcionModelo[]> {
   const archivos = ggufInstalados();
   const conBasalt = basaltInstalado();
   return ordenar([
-    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, el más capaz)" }] : []),
+    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, rápido y capaz)" }] : []),
+    ...(await opcionesMagnitude()),
     ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${nombreGguf(f)} (en esta PC)` })),
     ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
   ], como);
@@ -242,7 +255,7 @@ export interface Ruta {
   claude?: string;
   /** Modelo de ChatGPT (por Codex), con la suscripción de la persona. */
   chatgpt?: string;
-  /** Modelo concreto: ruta de un GGUF, `lms:<clave>` o `basalt:qwen4`; null = ir directo a Ollama. */
+  /** Modelo concreto: ruta de un GGUF, `lms:<clave>`, `basalt:qwen4` o `magnitude:<id>`; null = ir directo a Ollama. */
   gguf?: string | null;
   /** Modelo de Ollama. */
   ollama: string;
@@ -256,7 +269,7 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
   if (tipo === "claude" && MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor)) return { claude: valor, ollama: porDefecto.ollama };
   if (tipo === "chatgpt" && modeloChatgptValido(valor)) return { chatgpt: valor, ollama: porDefecto.ollama };
-  if (elegido === MODELO_BASALT || (tipo === "lms" && /^[\w.@/][\w.@/-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
+  if (elegido === MODELO_BASALT || ((tipo === "lms" || tipo === "magnitude") && /^[\w.@/][\w.@/:-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };
   return { ...porDefecto };
 }

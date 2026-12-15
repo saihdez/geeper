@@ -14,8 +14,9 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { preguntarBasalt } from "./basalt-local";
 import { preguntarLmStudio } from "./lmstudio-local";
+import { basaltInstalado, preguntarBasalt } from "./basalt-local";
+import { PREFIJO_MAGNITUDE, preguntarMagnitude } from "./magnitude-local";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
@@ -41,7 +42,7 @@ export interface OpcionesLlama {
   timeout: number;
   signal?: AbortSignal;
   log?: (linea: string) => void;
-  /** Otro modelo distinto del de siempre (lo elige la persona): un GGUF, `lms:<clave>` o `basalt:qwen4`. */
+  /** Otro modelo distinto del de siempre (lo elige la persona): un GGUF, `lms:<clave>`, `basalt:qwen4` o `magnitude:<id>`. */
   modelo?: string;
   /** false = respuesta en texto (conversar); por defecto se pide JSON. */
   json?: boolean;
@@ -112,6 +113,16 @@ const dormir = (ms: number, signal: AbortSignal) =>
 export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
   if (op.modelo === MODELO_BASALT) return (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? preguntarLmStudio(QWEN4_LMS, prompt, op);
   if (op.modelo?.startsWith("lms:")) return preguntarLmStudio(op.modelo.slice(4), prompt, op);
+  if (op.modelo?.startsWith(PREFIJO_MAGNITUDE)) {
+    const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: op.modelo.slice(PREFIJO_MAGNITUDE.length) });
+    if (deMagnitude !== null) return deMagnitude;
+    op = { ...op, modelo: undefined };
+  }
+  // Sin basalt (la app de escritorio, otra PC), los pedidos largos van al Magnitude de la persona si lo tiene.
+  if (!op.modelo && !basaltInstalado()) {
+    const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: undefined });
+    if (deMagnitude !== null) return deMagnitude;
+  }
   if (!llamaDisponible()) return null;
   // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
   if (!op.modelo) {

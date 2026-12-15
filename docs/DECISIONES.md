@@ -1186,6 +1186,31 @@ Cambia lo que §60 excluía por licencia.
   solas (`.rejilla-tarjetas`, `.rejilla-miniaturas`, `.rejilla-mini` en globals.css). El panel de la izquierda
   pasa a 14,5 rem, los nombres largos bajan de línea y la página no tiene barra de desplazamiento horizontal.
 
+## 64. Magnitude para los modelos que no caben en la tarjeta (2026-12-15)
+
+**Qué:** [Magnitude](https://github.com/magnitudedev/magnitude) (Apache-2.0) es un motor de IA local que reparte los
+modelos MoE grandes entre la tarjeta, la RAM y el SSD: los expertos que no caben se leen del disco en cada palabra,
+con prefetch, kernels ajustados a la tarjeta en la primera carga y un borrador para la decodificación especulativa.
+Da una API compatible con OpenAI en `127.0.0.1:10100/inference/v1`.
+
+**Decisión:** se suma como un motor más, sin reemplazar a basalt (`src/lib/magnitude-local.ts`):
+
+- **Modelo elegido** `magnitude:<id>` o `magnitude:auto` (el más capaz que haya) en el selector de cada tarea.
+- **Automático:** en una PC sin basalt (la app de escritorio en Windows o Mac) los pedidos largos van al Magnitude de
+  la persona si lo tiene abierto o instalado. En la PC del estudio basalt sigue primero: Qwen4 a 160-220 tok/s es
+  mucho más rápido que un modelo de 180B leído del SSD, y Geeper pide sobre todo JSON corto.
+- Si Geeper abre el servicio, lo cierra al terminar (como basalt y llama.cpp, con el candado de GPU de quien llama).
+  Uno que abrió la persona se usa tal cual y no se cierra. `GEEPER_MAGNITUDE=0` lo apaga.
+
+**Por qué no en Windows en la PC del estudio:** el dueño pidió tenerlo donde corre todo (WSL). Los modelos van en el
+disco de Linux (`~/ia-modelos`, dentro del NVMe C:), no en `/mnt/c` ni `/mnt/e`, que desde WSL se leen a ~300 MB/s.
+
+**Modelos:** sólo Qwen3.8 Flash Next 180B-A6B (UD-Q4_K_XL, 105 GB, copiado del archivo en F:). GLM-5.3 Flash
+(18B activos, 186 GB) y DeepSeek V4.1 Flash (552B, 467 GB, versión 1017 ya reemplazada) leerían demasiado del SSD por
+palabra con 16 GB de VRAM y 40 GB de RAM en WSL: siguen archivados.
+
+**Costo:** US$0, nada sale de la PC. La primera carga de cada modelo ajusta los kernels en la tarjeta (la hace el dueño).
+
 ## 65. Wan2GP v21.31, SageGP, Vidu S3 y las listas de modelos por uso y eficiencia (2026-12-15)
 
 - **Wan2GP pasa a v21.31** (`34499591`, 2026-12-15), no a la v20.10: Ideogram 4.6, Magi 2 y Vidu S3 llegaron en la
