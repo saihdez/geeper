@@ -6,11 +6,56 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
+import { esMotorLocal, recortarCharla, separarPensamiento, textoEspera } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string }[] }
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
+
+/** Mientras espera la respuesta: cuenta los segundos, para que se note que sigue viva. */
+export function EsperandoRespuesta({ local }: { local: boolean }) {
+  const [segundos, setSegundos] = useState(0);
+  useEffect(() => {
+    const reloj = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(reloj);
+  }, []);
+  // El lector de pantalla oye «Pensando…» una vez; los segundos sólo se ven.
+  return (
+    <p className="text-sm text-tenue" role="status">
+      <span className="sr-only">Pensando…</span>
+      <span aria-hidden="true" className="tabular-nums">{textoEspera(segundos, local)}</span>
+    </p>
+  );
+}
+
+/** Una respuesta de ShadyAI. Si el modelo escribió su razonamiento, va aparte y plegado. */
+export function RespuestaIa({ texto }: { texto: string }) {
+  const { pensamiento, respuesta, incompleta } = separarPensamiento(texto);
+  return (
+    <>
+      {pensamiento && (
+        <details className="mb-2 rounded border border-borde px-2 py-1 text-xs text-tenue">
+          <summary className="cursor-pointer select-none">💭 Cómo lo pensó</summary>
+          <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{pensamiento}</p>
+        </details>
+      )}
+      {respuesta ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{respuesta}</span> : null}
+      {!respuesta && incompleta && <span className="text-tenue">Se quedó pensando y no llegó a responder. Prueba otra vez o con otro modelo.</span>}
+    </>
+  );
+}
+
+/** Aviso de que la charla ya no entra entera, con la salida: empezar otra. */
+export function AvisoOlvido({ olvidados, nueva }: { olvidados: number; nueva: () => void }) {
+  if (!olvidados) return null;
+  return (
+    <p className="text-xs text-tenue">
+      La charla es larga: ShadyAI ya no ve {olvidados === 1 ? "el primer mensaje" : `los primeros ${olvidados} mensajes`}.{" "}
+      <button type="button" className="underline" onClick={nueva}>Empezar una charla nueva</button>
+    </p>
+  );
+}
 
 export const ESTADO_TAREA: Record<Tarea["estado"], string> = {
   trabajando: "Trabajando…", lista: "Lista para revisar", error: "Se detuvo", integrada: "Integrada", descartada: "Descartada",
@@ -98,7 +143,14 @@ function Charla({ estado }: { estado: Estado }) {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
+  const [olvidados, setOlvidados] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  function nueva() {
+    setMensajes([]);
+    setOlvidados(0);
+    setError(null);
+  }
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -107,10 +159,10 @@ function Charla({ estado }: { estado: Estado }) {
     setTexto("");
     setPensando(true);
     setError(null);
+    const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
+    setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", {
-        modo: "charlar", motor, mensajes: nuevos.slice(-40).map(({ rol, texto }) => ({ rol, texto })),
-      });
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
       setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor }]);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -136,16 +188,20 @@ function Charla({ estado }: { estado: Estado }) {
         {mensajes.map((m, i) => (
           <li key={i} className={`tarjeta whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-6" : "mr-6"}`}>
             <p className="mb-1 text-xs text-tenue">{m.rol === "persona" ? "Tú" : `ShadyAI · ${NOMBRE_MOTOR[m.motor as MotorCharla] ?? estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor}`}</p>
-            {m.texto}
+            {m.rol === "ia" ? <RespuestaIa texto={m.texto} /> : m.texto}
           </li>
         ))}
-        {pensando && <li><Cargando>Pensando…</Cargando></li>}
+        {pensando && <li><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} /></li>}
       </ul>
+      <AvisoOlvido olvidados={olvidados} nueva={nueva} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       <form onSubmit={(e) => void enviar(e)} className="space-y-2">
         <label className="sr-only" htmlFor="shady-texto">Tu mensaje</label>
         <textarea id="shady-texto" className="campo min-h-24 w-full text-base sm:text-sm" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregúntale algo o pídele ideas…" />
-        <button type="submit" className="boton boton-primario" disabled={pensando || texto.trim().length < 2}>Enviar</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="boton boton-primario" disabled={pensando || texto.trim().length < 2}>Enviar</button>
+          {mensajes.length > 0 && <button type="button" className="boton" disabled={pensando} onClick={nueva}>Charla nueva</button>}
+        </div>
       </form>
     </div>
   );

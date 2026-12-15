@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { DetalleTarea, ESTADO_TAREA, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { AvisoOlvido, DetalleTarea, ESTADO_TAREA, EsperandoRespuesta, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { esMotorLocal, recortarCharla } from "@/lib/shady/charla";
 
 const CLAVE_MODELO = "geeper:shady:modelo";
 const REPO = "geeper";
@@ -49,6 +50,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const [tareas, setTareas] = useState<Record<string, Tarea>>({});
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pensando, setPensando] = useState(false);
+  const [olvidados, setOlvidados] = useState(0);
   const [fallo, setFallo] = useState<string | null>(null);
   const idTexto = useId();
   const entrada = useRef<HTMLTextAreaElement>(null);
@@ -123,12 +125,10 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const charla = [...items.flatMap((x) => (x.tipo === "mensaje" ? [x.mensaje] : [])), nuevo];
     setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
     setPensando(true);
+    const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })));
+    setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", {
-        modo: "charlar",
-        motor,
-        mensajes: charla.slice(-40).map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })),
-      });
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
       setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor } }]);
     } catch (err) {
       setFallo(err instanceof Error ? err.message : String(err));
@@ -136,6 +136,14 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
       setPensando(false);
     }
   }
+
+  /** Quita la conversación; las tareas siguen ahí. */
+  function charlaNueva() {
+    setItems((xs) => xs.filter((x) => x.tipo === "tarea"));
+    setOlvidados(0);
+    setFallo(null);
+  }
+  const hayCharla = items.some((x) => x.tipo === "mensaje");
 
   const nombreMotor = (m?: string) => (m ? NOMBRE_MOTOR[m as MotorCharla] ?? estado?.modelos?.find((x) => x.id === m)?.nombre ?? m : "");
   const sinRepo = estado && !estado.repos.includes(REPO);
@@ -166,7 +174,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
                 <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
                   {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
-                  <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
+                  {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} /></div> : <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>}
                 </div>
               </div>
             );
@@ -186,7 +194,8 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
             </div>
           );
         })}
-        {pensando && <Cargando>Pensando…</Cargando>}
+        {pensando && <EsperandoRespuesta local={esMotorLocal(valor.slice("hablar:".length), !!estado?.nube)} />}
+        <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
         <div ref={final} />
       </div>
@@ -206,6 +215,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
               <span className="max-w-[10rem] truncate">Sobre «{pagina}»</span>
             </label>
+            {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>Charla nueva</button>}
           </div>
           {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes.</p>}
           <div className="flex gap-2">

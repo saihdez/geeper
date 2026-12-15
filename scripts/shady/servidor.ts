@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { tomarGpu } from "../../src/lib/gpu";
 import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
+import { recortarCharla } from "../../src/lib/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
 import { correr } from "../../src/lib/proceso";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
@@ -211,7 +212,8 @@ async function descartar(t: Tarea) {
 
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
   const motor = motorElegido(d.motor, !!claveNvidia());
-  const { sistema, prompt } = promptCharla(d.mensajes);
+  // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
+  const { sistema, prompt } = promptCharla(recortarCharla(d.mensajes).mensajes);
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
   if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false }), motor };
   if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false }), motor };
@@ -229,7 +231,7 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
   if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
   try {
     const texto = await preguntarLlama(`${sistema}\n\n${prompt}`, { timeout: 300_000, modelo, json: false });
-    if (!texto) throw new ErrorPedido("La IA local no respondió.");
+    if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {
     candado.liberar();
