@@ -20,6 +20,22 @@ apaga el modo en vivo, y el modo en vivo no arranca si «Geeper» está abierto.
 - Apagarlo: `scripts/escritorio/en-vivo.sh parar`. Registro: `~/.local/share/geeper/en-vivo.log`.
 - Los programas empaquetados (ffmpeg, uv, whisper) están en `~/.local/share/geeper/recursos`.
 
+## «Actualizar Geeper»: traer lo que se subió
+
+Cuando alguien sube cambios a la rama que sigue esta carpeta (`origin/integracion/sesiones-2026-11-19`), el menú
+muestra «Actualizar Geeper» con cuántos cambios llegaron y cuáles son. Geeper mira la rama cada 10 min
+(`src/lib/actualizar-geeper.ts`; por SSH y, sin llave, por https). Al tocar «Actualizar ahora»:
+
+1. Junta la rama remota con lo de aquí (`git merge`; nunca reescribe commits). Si choca con commits de aquí o
+   tocaría archivos sin guardar, no cambia nada y lo dice.
+2. Si cambiaron `package.json` o `pnpm-lock.yaml`, corre `pnpm install --frozen-lockfile`.
+3. Si cambió algo que sólo se lee al arrancar (dependencias, `prisma/schema.prisma`, `next.config`, el lanzador),
+   reinicia Geeper en vivo con `en-vivo.sh` (sólo sin tareas corriendo) y la página vuelve sola. Si no, la web se
+   recarga y el motor se reinicia solo al quedar libre.
+
+Sólo aparece en una copia de git en desarrollo y sólo responde a pedidos desde esta PC (`SOLO_PC`). La app
+instalada se actualiza con su propio aviso.
+
 ## Reglas para las sesiones
 
 - Trabaja en la carpeta principal, en `integracion/sesiones-2026-11-19`: lo que esté en un worktree o en otra

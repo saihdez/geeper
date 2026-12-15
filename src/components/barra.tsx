@@ -8,6 +8,7 @@
  *   secciones encima de la página y se cierra al elegir una, con Escape o tocando fuera.
  * Los estilos están en globals.css («Panel de la izquierda»).
  */
+import { BotonActualizar } from "@/components/actualizar-geeper";
 import { useSondeo } from "@/components/comun";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -83,6 +84,7 @@ export function Barra() {
         </div>
         <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
           <SelectorNegocio />
+          <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
           {GRUPOS.map((g) => {
             const items = destinosDe(g.id);
             const hayActual = actual?.grupo === g.id;

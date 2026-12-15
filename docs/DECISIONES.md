@@ -1295,3 +1295,13 @@ programa a una página propia (no escala a «cualquiera que se sume»).
   sabe el tamaño y queda en 600×600), y la vista mueve el marco 1 px unas veces al abrir para que Broadway le
   pase el tamaño. Conserva su barra de título.
 - Si falta `broadwayd`, se abre en su ventana y Apps dice el comando para instalarlo.
+
+## 68. «Actualizar Geeper» desde el repo, con un botón (2026-12-15)
+
+**Pedido:** si se suben cambios, que salga un botón que actualice todo Geeper a lo último del repo.
+
+**Decisión:** en Geeper en vivo (copia de git), `git merge` de la rama remota que sigue la carpeta, no
+`pull --rebase` ni `reset`: aquí casi siempre hay commits sin subir, y juntar no reescribe nada. Ante un choque
+se deshace (`merge --abort`) y no queda la carpeta a medias. `pnpm install` sólo si cambian las dependencias, y
+el reinicio completo sólo si cambia algo que se lee al arrancar, nunca con una tarea corriendo. Detalle en
+`docs/EN-VIVO.md`. La app instalada sigue con su actualización propia (electron-updater).
