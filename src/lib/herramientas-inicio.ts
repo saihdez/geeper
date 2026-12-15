@@ -5,7 +5,7 @@
  * - `escritorio`: un programa aparte que Geeper abre (ArtCraft, Avnac); `donde` dice qué elegir dentro.
  * Los iconos son trazos propios de 24×24 (no se copian los de ArtCraft, que son marca).
  */
-export type GrupoHerramienta = "crear" | "editar" | "publicar";
+export type GrupoHerramienta = "crear" | "editar" | "extras" | "publicar";
 
 export interface Herramienta {
   id: string;
@@ -27,6 +27,7 @@ export interface Herramienta {
 export const GRUPOS_HERRAMIENTAS: { id: GrupoHerramienta; titulo: string }[] = [
   { id: "crear", titulo: "Crear" },
   { id: "editar", titulo: "Editar" },
+  { id: "extras", titulo: "Extras" },
   { id: "publicar", titulo: "Publicar" },
 ];
 
@@ -62,19 +63,17 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: "avatar", grupo: "crear", titulo: "Un presentador", texto: "Una cara que habla con tu voz o con una voz de Geeper.", color: "#34d399", icono: I.persona, ruta: "/avatares" },
   { id: "escena3d", grupo: "crear", titulo: "Escena en 3D", texto: "Títulos, logos, gráficos y productos en 3D para tus videos.", color: "#facc15", icono: I.escena, ruta: "/escenas-3d" },
   { id: "objeto3d", grupo: "crear", titulo: "Un objeto en 3D", texto: "Una taza, un trofeo o un letrero con tus colores y tu texto.", color: "#22d3ee", icono: I.cubo, ruta: "/escenas-3d?forma=objeto" },
-  { id: "angulos", grupo: "crear", titulo: "Ángulos", texto: "La misma foto vista desde otro lado.", color: "#a3e635", icono: I.angulos, ruta: "/angulos", insignia: "nuevo" },
-  { id: "moodboard", grupo: "crear", titulo: "Tablero de ideas", texto: "Junta imágenes de referencia y crea a partir de ellas.", color: "#818cf8", icono: I.tablero, ruta: "/tablero", insignia: "beta" },
-  { id: "invitacion", grupo: "crear", titulo: "Una invitación", texto: "Para una boda, un cumpleaños o tu evento, lista para mandar.", color: "#fda4af", icono: I.sobre, ruta: "/invitaciones" },
-  { id: "web", grupo: "crear", titulo: "Una página web", texto: "La página de tu negocio, lista para compartir.", color: "#2dd4bf", icono: I.web, ruta: "/webs" },
-  { id: "juego", grupo: "crear", titulo: "Un juego", texto: "Un juego sencillo que puedes jugar y grabar.", color: "#c084fc", icono: I.juego, ruta: "/juegos" },
-
   { id: "editar-foto", grupo: "editar", titulo: "Editar una foto", texto: "Recorta, retoca y arregla tus fotos.", color: "#38bdf8", icono: I.lapiz, ruta: "/media/photocraft", app: "photocraft" },
   { id: "editar-video", grupo: "editar", titulo: "Editar un video a mano", texto: "Corta y une tus videos en una línea de tiempo.", color: "#f87171", icono: I.peliculas, ruta: "/media/filmcraft", app: "filmcraft" },
   { id: "quitar-fondo", grupo: "editar", titulo: "Quitar el fondo", texto: "Deja sólo a la persona o el objeto de una foto.", color: "#a78bfa", icono: I.varita, ruta: "/fondo", insignia: "nuevo" },
+  { id: "angulos", grupo: "editar", titulo: "Ángulos", texto: "La misma foto vista desde otro lado.", color: "#a3e635", icono: I.angulos, ruta: "/angulos", insignia: "nuevo" },
   { id: "cuadros", grupo: "editar", titulo: "Fotos de un video", texto: "Saca imágenes de los mejores momentos de un video.", color: "#fb923c", icono: I.cuadros, ruta: "/fotos-de-video" },
   { id: "portada", grupo: "editar", titulo: "Diseñar una portada", texto: "Portadas, pósters y piezas para redes, a mano.", color: "#60a5fa", icono: I.pluma, escritorio: { app: "avnac" } },
   { id: "animar", grupo: "editar", titulo: "Animar textos", texto: "Textos y gráficos que se mueven, para poner encima.", color: "#f472b6", icono: I.destello, ruta: "/media/effectcraft", app: "effectcraft" },
-
+  { id: "moodboard", grupo: "extras", titulo: "Tablero de ideas", texto: "Junta imágenes de referencia y crea a partir de ellas.", color: "#818cf8", icono: I.tablero, ruta: "/tablero", insignia: "beta" },
+  { id: "invitacion", grupo: "extras", titulo: "Una invitación", texto: "Para una boda, un cumpleaños o tu evento, lista para mandar.", color: "#fda4af", icono: I.sobre, ruta: "/invitaciones" },
+  { id: "web", grupo: "extras", titulo: "Una página web", texto: "La página de tu negocio, lista para compartir.", color: "#2dd4bf", icono: I.web, ruta: "/webs" },
+  { id: "juego", grupo: "extras", titulo: "Un juego", texto: "Un juego sencillo que puedes jugar y grabar.", color: "#c084fc", icono: I.juego, ruta: "/juegos" },
   { id: "anuncios", grupo: "publicar", titulo: "Anuncios", texto: "Campañas y su calendario, con ideas para empezar.", color: "#fbbf24", icono: I.megafono, ruta: "/anuncios" },
   { id: "cuentas", grupo: "publicar", titulo: "Conectar tus redes", texto: "YouTube, TikTok, Instagram y Facebook.", color: "#34d399", icono: I.enlace, ruta: "/cuentas" },
   { id: "resultados", grupo: "publicar", titulo: "Cómo te fue", texto: "Vistas, me gusta y tus mejores videos.", color: "#60a5fa", icono: I.grafica, ruta: "/resultados" },
