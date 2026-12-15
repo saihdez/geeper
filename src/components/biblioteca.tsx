@@ -1,6 +1,7 @@
 "use client";
 /**
- * «Biblioteca»: todo lo que hiciste, por categorías, con un botón para crear más de cada cosa. Cada tarjeta
+ * «Biblioteca»: al entrar, un menú con una tarjeta por categoría (cuántas cosas hay y la más nueva); al elegir
+ * una, sólo lo de esa categoría, con un botón para crear más. Buscar desde el menú busca en todo. Cada tarjeta
  * abre lo suyo (el video, el avatar en su página, la web…). La lista sale de /api/biblioteca/todo.
  */
 import Link from "next/link";
@@ -57,7 +58,7 @@ export function Biblioteca() {
   // La categoría vive en la dirección («?c=avatares»): se puede enlazar y volver atrás.
   const params = useSearchParams();
   const router = useRouter();
-  const categoria = (params.get("c") ?? "todo") as Categoria | "todo";
+  const categoria = (params.get("c") ?? "menu") as Categoria | "menu";
   const [busqueda, setBusqueda] = useState("");
   const [cuantos, setCuantos] = useState(TANDA);
 
@@ -69,62 +70,101 @@ export function Biblioteca() {
   }, [datos]);
   const visibles = useMemo(() => {
     const q = sinAcentos(busqueda.trim());
-    return (datos?.elementos ?? []).filter((e) => (categoria === "todo" || e.categoria === categoria) && (!q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q)));
+    // En el menú no se muestra nada hasta que se busca algo (y entonces se busca en todo).
+    if (categoria === "menu" && !q) return [];
+    return (datos?.elementos ?? []).filter((e) => (categoria === "menu" || e.categoria === categoria) && (!q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q)));
   }, [datos, categoria, busqueda]);
   const actual = categorias.find((c) => c.id === categoria);
   const nombreDe = (id: Categoria) => categorias.find((c) => c.id === id)?.titulo;
 
-  function elegir(c: Categoria | "todo") {
+  /** Lo más nuevo de cada categoría, para la tarjeta del menú. */
+  const ultimo = useMemo(() => {
+    const u = new Map<string, ElementoBiblioteca>();
+    for (const e of datos?.elementos ?? []) {
+      const ya = u.get(e.categoria);
+      if (!ya || e.fecha > ya.fecha) u.set(e.categoria, e);
+    }
+    return u;
+  }, [datos]);
+  const conMiniatura = useMemo(() => {
+    const u = new Map<string, string>();
+    for (const e of [...(datos?.elementos ?? [])].sort((a, b) => (a.fecha < b.fecha ? 1 : -1))) if (e.miniatura && !u.has(e.categoria)) u.set(e.categoria, e.miniatura);
+    return u;
+  }, [datos]);
+
+  function elegir(c: Categoria | "menu") {
     setCuantos(TANDA);
-    router.replace(c === "todo" ? "/biblioteca" : `/biblioteca?c=${c}`, { scroll: false });
+    setBusqueda("");
+    // push: «Atrás» del navegador vuelve al menú.
+    router.push(c === "menu" ? "/biblioteca" : `/biblioteca?c=${c}`, { scroll: false });
   }
 
   return (
     <section className="space-y-6">
-      <CabeceraEstudio titulo="Biblioteca" texto="Todo lo que hiciste con Geeper, ordenado por tipo. Toca algo para abrirlo, o crea algo nuevo desde aquí." />
+      <CabeceraEstudio titulo="Biblioteca" texto="Todo lo que hiciste con Geeper, por tipo. Elige una categoría para ver lo que hay y crear más." />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Crear algo nuevo">
-        {(actual ? [actual] : categorias).map((c) => (
-          <Link key={c.id} href={c.crear.ruta} className={actual ? "boton boton-primario" : "boton py-1 text-sm"}>
-            <span aria-hidden="true">{ICONO[c.id]}</span> {c.crear.texto}
-          </Link>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Categorías">
-          {[{ id: "todo" as const, titulo: "Todo" }, ...categorias].map((c) => {
-            const n = c.id === "todo" ? (datos?.elementos.length ?? 0) : (cuenta.get(c.id) ?? 0);
-            if (c.id !== "todo" && n === 0 && categoria !== c.id) return null;
-            const activa = categoria === c.id;
-            return (
-              <button key={c.id} type="button" role="tab" aria-selected={activa} onClick={() => elegir(c.id)}
-                className={`rounded-full border px-3 py-1 text-sm transition-colors duration-150 ${activa ? "border-sky-500 bg-sky-500/15 text-white" : "border-borde text-tenue hover:text-white"}`}>
-                {c.titulo} <span className="tabular-nums text-xs opacity-70">{n}</span>
-              </button>
-            );
-          })}
+      {actual ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="boton py-1 text-sm" onClick={() => elegir("menu")}>
+            <span aria-hidden="true">‹</span> Todas las categorías
+          </button>
+          <h2 className="text-xl font-semibold"><span aria-hidden="true">{ICONO[actual.id]}</span> {actual.titulo}</h2>
+          <span className="text-sm tabular-nums text-tenue">{cuenta.get(actual.id) ?? 0}</span>
+          <Link href={actual.crear.ruta} className="boton boton-primario">{actual.crear.texto}</Link>
         </div>
-        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder="Buscar por nombre"
-          aria-label="Buscar en la biblioteca" className="campo ml-auto w-full text-base sm:w-64 sm:text-sm" />
-      </div>
-
+      ) : null}
+      {actual ? (
+        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder={`Buscar en ${actual.titulo.toLowerCase()}`}
+          aria-label={`Buscar en ${actual.titulo.toLowerCase()}`} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+      ) : (
+        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder="Buscar en toda la biblioteca"
+          aria-label="Buscar en toda la biblioteca" className="campo w-full text-base sm:max-w-md sm:text-sm" />
+      )}
       {error && <Aviso tipo="error">No pude leer la biblioteca: {error}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">Una parte no se pudo leer esta vez y no aparece. Prueba de nuevo en un momento.</Aviso>}
 
-      {!datos && !error ? (
+      {categoria === "menu" && !busqueda.trim() ? (
+        <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label="Categorías">
+          {(datos ? categorias : []).map((c) => {
+            const n = cuenta.get(c.id) ?? 0;
+            const u = ultimo.get(c.id);
+            const mini = conMiniatura.get(c.id);
+            return (
+              <li key={c.id} className="tarjeta overflow-hidden">
+                <button type="button" onClick={() => elegir(c.id)} className="group block w-full text-left">
+                  <div className="relative grid aspect-[16/9] place-items-center overflow-hidden bg-black/30 sm:aspect-[16/7]">
+                    {mini && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={mini} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
+                    )}
+                    {!mini && <span className="text-3xl sm:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
+                  </div>
+                  <div className="flex items-center gap-2 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
+                      <p className="truncate text-xs text-tenue">{n === 0 ? "Todavía vacío" : `${n} ${n === 1 ? "cosa" : "cosas"}${u && fecha(u.fecha) ? ` · lo último, ${fecha(u.fecha)}` : ""}`}</p>
+                    </div>
+                    <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+          {!datos && !error && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse" aria-hidden="true" />)}
+        </ul>
+      ) : !datos && !error ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-hidden="true">
           {Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[4/3] animate-pulse" />)}
         </ul>
       ) : visibles.length === 0 ? (
         <div className="tarjeta space-y-3 p-6 text-center">
-          <p>{busqueda ? "No encontré nada con ese nombre." : actual ? `Todavía no hay ${actual.titulo.toLowerCase()}.` : "Todavía no hiciste nada. ¡Empieza por algo!"}</p>
+          <p>{busqueda ? "No encontré nada con ese nombre." : actual ? `Todavía no hay ${actual.titulo.toLowerCase()}.` : "Todavía no hiciste nada."}</p>
           {actual && !busqueda && <Link href={actual.crear.ruta} className="boton boton-primario inline-flex">{actual.crear.texto}</Link>}
         </div>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {visibles.slice(0, cuantos).map((e) => <Tarjeta key={e.clave} e={e} categoria={categoria === "todo" ? nombreDe(e.categoria) : undefined} />)}
+          <ul className="rejilla-tarjetas gap-3" style={{ "--min-tarjeta": "15rem" } as React.CSSProperties}>
+            {visibles.slice(0, cuantos).map((e) => <Tarjeta key={e.clave} e={e} categoria={categoria === "menu" ? nombreDe(e.categoria) : undefined} />)}
           </ul>
           {visibles.length > cuantos && (
             <div className="text-center">
