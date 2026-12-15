@@ -75,7 +75,7 @@ export function PaginaClips() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Hacer clips de un video largo</h1>
+        <h1 className="titulo-pagina">Hacer clips de un video largo</h1>
         <p className="text-sm text-tenue">Geeper encuentra los mejores momentos de un video y los convierte en clips verticales listos para redes.</p>
       </div>
       <Pasos actual={paso} ir={(n) => (n === 1 ? ir(null) : n === 2 && fuente ? ir(fuente.id) : undefined)} />
@@ -261,7 +261,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
                     {poster
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={archivo(poster)} alt="" className="h-16 w-28 shrink-0 rounded object-cover" />
-                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-[#0f131a] text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
+                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-fondo text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{f.info.titulo}</span>
                       <span className="block text-xs text-tenue">{f.info.canal ?? "Video tuyo"} · {f.candidatos!.length === 1 ? "1 momento" : `${f.candidatos!.length} momentos`}</span>
@@ -481,7 +481,7 @@ export function revisadoParcial(f: Pick<Fuente, "info" | "revisado">): string | 
 /** Miniatura que, al darle play, reproduce sólo el momento (dentro de la vista previa con aire). */
 function VistaMomento({ c }: { c: Candidato }) {
   const ref = useRef<HTMLVideoElement>(null);
-  if (!c.vista) return <div className="grid aspect-video place-items-center bg-[#0f131a] text-sm text-tenue">Sin vista previa</div>;
+  if (!c.vista) return <div className="grid aspect-video place-items-center bg-fondo text-sm text-tenue">Sin vista previa</div>;
   const v = c.vista;
   return (
     <video ref={ref} src={archivo(v.video)} poster={archivo(v.poster)} controls preload="none" className="aspect-video w-full bg-black"
@@ -499,7 +499,7 @@ const ESTILOS = [
 ] as const;
 
 function Dibujo({ id }: { id: string }) {
-  const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-[#0f131a]";
+  const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-fondo";
   if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-lg">🙂</span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
   if (id === "cara") return <span className={`${caja} place-items-center bg-[#334155] text-2xl`} aria-hidden>🙂</span>;
   if (id === "contener") return <span className={`${caja} place-items-center bg-gradient-to-b from-[#1e293b] to-[#0f172a]`} aria-hidden><span className="h-7 w-full bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;

@@ -35,26 +35,16 @@ export async function subirImagen(archivo: Blob, nombre: string): Promise<Imagen
   return r.imagen;
 }
 
-function Esquinas() {
-  return (
-    <>
-      {["-left-1.5 -top-1.5", "-right-1.5 -top-1.5", "-bottom-1.5 -left-1.5", "-bottom-1.5 -right-1.5"].map((p) => (
-        <svg key={p} viewBox="0 0 12 12" className={`pointer-events-none absolute size-3 text-tenue/70 ${p}`} aria-hidden="true"><path d="M6 0v12M0 6h12" stroke="currentColor" strokeWidth="1" /></svg>
-      ))}
-    </>
-  );
-}
 
-/** La cabecera grande con marco y esquinas, como las pantallas de ArtCraft. */
+/** La cabecera de las páginas de herramientas: título, insignia y qué se hace aquí. */
 export function CabeceraEstudio({ titulo, texto, insignia }: { titulo: string; texto: string; insignia?: string }) {
   return (
-    <header className="relative border border-borde px-6 py-10 sm:px-10 sm:py-12">
-      <Esquinas />
-      <h1 className="flex flex-wrap items-center gap-3 text-balance text-4xl font-extrabold leading-[1.05] tracking-[-.02em] sm:text-5xl">
+    <header>
+      <h1 className="titulo-pagina flex flex-wrap items-center gap-3">
         {titulo}
-        {insignia && <span className="rounded-[3px] border border-sky-700/70 px-1.5 py-px font-mono text-[11px] font-normal uppercase tracking-[.12em] text-sky-300">{insignia}</span>}
+        {insignia && <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-[#64b5ff]">{insignia}</span>}
       </h1>
-      <p className="mt-3 max-w-2xl text-tenue">{texto}</p>
+      <p>{texto}</p>
     </header>
   );
 }
@@ -112,7 +102,7 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
           <label htmlFor={idEntrada}
             onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}
             onDrop={(e) => { e.preventDefault(); setEncima(false); void subir(e.dataTransfer.files); }}
-            className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[4px] border border-dashed p-2 text-center text-xs transition-colors ${encima ? "border-sky-400 bg-sky-950/40 text-white" : "border-borde text-tenue hover:border-white/40 hover:text-white"}`}>
+            className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed p-2 text-center text-xs transition-colors ${encima ? "border-sky-400 bg-sky-950/40 text-white" : "border-borde text-tenue hover:border-white/40 hover:text-white"}`}>
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
             {subiendo ? "Subiendo…" : "Subir una foto"}
           </label>
@@ -123,7 +113,7 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
           return (
             <li key={img.token}>
               <button type="button" onClick={() => alElegir(img)} aria-pressed={marcada} title={img.nombre}
-                className={`group relative block aspect-square w-full overflow-hidden rounded-[4px] border bg-[#0f131a] ${marcada ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
+                className={`group relative block aspect-square w-full overflow-hidden rounded-[10px] border bg-fondo ${marcada ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local, sin optimizar */}
                 <img src={urlImagen(img.token, true)} alt={img.nombre} loading="lazy" className="size-full object-cover" />
                 {marcada && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-sky-400 text-[11px] font-bold text-black">✓</span>}
@@ -161,12 +151,12 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTr
   const visibles = trabajos.filter((t) => t.estado !== "cancelado");
   return (
     <div className="space-y-3">
-      <h2 className="font-mono text-[11px] uppercase tracking-[.18em] text-tenue">Lo que hiciste</h2>
+      <h2 className="titulo-grupo">Lo que hiciste</h2>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {visibles.length === 0 && <p className="text-sm text-tenue">{vacio}</p>}
       <ul className="space-y-3">
         {visibles.map((t) => (
-          <li key={t.id} className="space-y-3 rounded-[4px] border border-borde bg-panel p-3">
+          <li key={t.id} className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 text-sm">{t.que || "Imagen"}</p>
               <span className="shrink-0 text-xs text-tenue">{haceCuanto(t.creado)}</span>
@@ -187,12 +177,12 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTr
               <ul className="grid gap-3 sm:grid-cols-2">
                 {[...t.origen.slice(0, 1).map((o) => ({ token: o, antes: true })), ...t.medios.map((m) => ({ token: m, antes: false }))].map(({ token, antes }) => (
                   <li key={`${antes ? "a" : "d"}-${token}`} className="space-y-2">
-                    <a href={urlImagen(token)} target="_blank" rel="noreferrer" className={`block overflow-hidden rounded-[4px] border border-borde ${!antes && fondoTransparente ? CUADRITOS : "bg-[#0f131a]"}`}>
+                    <a href={urlImagen(token)} target="_blank" rel="noreferrer" className={`block overflow-hidden rounded-[10px] border border-borde ${!antes && fondoTransparente ? CUADRITOS : "bg-fondo"}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
                       <img src={urlImagen(token, antes)} alt={antes ? "Antes" : "Resultado"} loading="lazy" className="mx-auto max-h-80 w-auto object-contain" />
                     </a>
                     <div className="flex flex-wrap items-center gap-3 text-xs">
-                      <span className="font-mono uppercase tracking-[.14em] text-tenue">{antes ? "Antes" : "Resultado"}</span>
+                      <span className="font-medium text-tenue">{antes ? "Antes" : "Resultado"}</span>
                       {!antes && <a className="text-acento underline" href={`${urlImagen(token)}?descargar`} download>Descargar</a>}
                       {!antes && acciones?.(token)}
                     </div>

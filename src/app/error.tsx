@@ -11,7 +11,7 @@ export default function ErrorPagina({ error, reset }: { error: Error & { digest?
   }, [error]);
   return (
     <section className="mx-auto max-w-md py-12 text-center" role="alert">
-      <h1 className="text-xl font-semibold">Algo falló al abrir esta pantalla.</h1>
+      <h1 className="titulo-pagina">Algo falló al abrir esta pantalla.</h1>
       <p className="mt-2 text-sm text-tenue">Tus videos están a salvo. Prueba otra vez; si sigue pasando, mira «Sistema».</p>
       <div className="mt-5 flex justify-center gap-2">
         <button type="button" className="boton boton-primario" onClick={reset}>Volver a intentar</button>

@@ -290,7 +290,7 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-xl font-semibold">Cuentas conectadas</h1>
+        <h1 className="titulo-pagina">Cuentas conectadas</h1>
         <p className="text-sm text-tenue">
           Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.
         </p>

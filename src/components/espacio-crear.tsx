@@ -34,14 +34,14 @@ function Icono({ d, className = "size-5" }: { d: string; className?: string }) {
 function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
   return (
     <>
-      <span className="grid size-10 shrink-0 place-items-center rounded-[4px] border" style={{ color: h.color, borderColor: `${h.color}59`, background: `${h.color}1f` }}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)]" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
         <Icono d={h.icono} />
       </span>
       <span className="min-w-0 flex-1 space-y-1.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold uppercase leading-tight tracking-[.01em] text-white">{h.titulo}</span>
+          <span className="text-[15px] font-semibold leading-snug text-white">{h.titulo}</span>
           {h.insignia && (
-            <span className="rounded-[3px] border border-sky-700/70 px-1.5 py-px font-mono text-[10px] uppercase tracking-[.12em] text-sky-300">
+            <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-[#64b5ff]">
               {h.insignia === "nuevo" ? "Nuevo" : "Beta"}
             </span>
           )}
@@ -53,14 +53,14 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
           </span>
         )}
       </span>
-      <span className="grid size-7 shrink-0 place-items-center rounded-[3px] border border-borde text-tenue transition-colors group-hover:border-white/40 group-hover:text-white">
-        <Icono d="M5 12h14M13 6l6 6-6 6" className="size-3.5" />
+      <span className="self-center text-[#636366] transition-colors group-hover:text-tenue" aria-hidden="true">
+        <Icono d="m9 6 6 6-6 6" className="size-4" />
       </span>
     </>
   );
 }
 
-const TARJETA = "group flex h-full w-full items-start gap-4 rounded-[4px] border border-borde bg-panel p-5 text-left transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-white/25 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#181d28] active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
+const TARJETA = "group flex h-full w-full items-start gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
 
 export function EspacioCrear() {
   const { datos: media } = useSondeo<FilaMedia[]>("/api/media", 60_000, undefined, { recordar: true });
@@ -86,25 +86,22 @@ export function EspacioCrear() {
   return (
     <div className="mb-10">
       {estudio.listo && <AvisoEstudio e={estudio.datos} />}
-      <header className="space-y-3 border-b border-borde pb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-[11px] uppercase tracking-[.18em] text-sky-300">Tu estudio para crear</p>
-          <Link href="/videos" className="boton">Mis videos</Link>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">¿Qué vas a crear hoy?</h1>
+          <p>Empieza con una idea. Elige una herramienta y Geeper hace el resto.</p>
         </div>
-        <h1 className="text-balance text-4xl font-extrabold leading-[1.05] tracking-[-.02em] sm:text-5xl">
-          ¿Qué vas a <span className="text-acento">crear</span> hoy?
-        </h1>
-        <p className="text-tenue">Empieza con una idea. Elige una herramienta y Geeper hace el resto.</p>
+        <Link href="/videos" className="boton">Mis videos</Link>
       </header>
       {aviso && (
         <p role={aviso.tipo === "error" ? "alert" : "status"}
-          className={`mt-6 rounded-[4px] border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-800 bg-emerald-950/50" : "border-red-800 bg-red-950/50"}`}>
+          className={`mt-6 rounded-[var(--radius-control)] border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-800 bg-emerald-950/50" : "border-red-800 bg-red-950/50"}`}>
           {aviso.texto}
         </p>
       )}
       {GRUPOS_HERRAMIENTAS.map((g, i) => (
-        <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={`pt-8 ${i > 0 ? "mt-8 border-t border-borde" : ""}`}>
-          <h2 id={`herramientas-${g.id}`} className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-tenue">{g.titulo}</h2>
+        <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={i > 0 ? "mt-10" : "mt-8"}>
+          <h2 id={`herramientas-${g.id}`} className="mb-3 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
           <ul className="rejilla-tarjetas gap-3">
             {herramientasDe(g.id).map((h) => {
               const falta = faltaInstalar(h, media);

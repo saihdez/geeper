@@ -31,7 +31,7 @@ export function PaginaWebs() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Webs</h1>
+        <h1 className="titulo-pagina">Webs</h1>
         {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">Nueva web</Link>}
       </div>
       <p className="text-sm text-tenue">Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis.</p>
@@ -173,7 +173,7 @@ export function NuevaWeb() {
     <div className="mx-auto max-w-2xl space-y-5">
       <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
       <Pasos actual={0} />
-      <h1 className="text-xl font-semibold">¿Para qué es tu web?</h1>
+      <h1 className="titulo-pagina">¿Para qué es tu web?</h1>
 
       <fieldset className="space-y-2">
         <legend className="etiqueta">¿De qué negocio?</legend>
@@ -284,7 +284,7 @@ export function VistaWeb({ id }: { id: string }) {
     <div className="space-y-5">
       <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
       <Pasos actual={actual} ir={setPaso} />
-      <h1 className="text-xl font-semibold">{web.negocio.nombre}</h1>
+      <h1 className="titulo-pagina">{web.negocio.nombre}</h1>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
 
       {actual === 1 && (

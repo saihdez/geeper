@@ -97,7 +97,7 @@ export function TrabajosFlotantes() {
     : "Tareas terminadas";
 
   return (
-    <aside aria-label="Tareas en curso" className="fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-borde bg-[#0f131a]/95 shadow-2xl backdrop-blur">
+    <aside aria-label="Tareas en curso" className="fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-borde bg-[#1c1c1e]/90 shadow-2xl backdrop-blur">
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
         <span className="font-medium">{titulo}</span>

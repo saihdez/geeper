@@ -71,7 +71,7 @@ export function Juegos() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Juegos</h1>
+        <h1 className="titulo-pagina">Juegos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Tu biblioteca: los juegos que creaste con Geeper y los que tienes instalados en esta computadora. Cuenta con tus palabras
           el juego que imaginas y Geeper lo programa, dibuja a sus personajes y lo prueba; después lo juegas aquí, grabas partidas

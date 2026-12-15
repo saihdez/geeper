@@ -187,7 +187,7 @@ function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string
 
 function Detalle({ ctx, ch, titulo, arreglar, trabajando }: { ctx: Ctx; ch: Chequeo; titulo: string; arreglar: (c: Chequeo) => void; trabajando: boolean }) {
   return (
-    <div className="mt-3 rounded-lg border border-cyan-900 bg-[#0f131a] p-3 text-sm">
+    <div className="mt-3 rounded-lg border border-cyan-900 bg-fondo p-3 text-sm">
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">{titulo}</p>
         <Resultado valor={ch.estado} />
@@ -233,7 +233,7 @@ function EditorManual({ ctx, ch, compacto = false }: { ctx: Ctx; ch: Chequeo; co
             role="radio"
             aria-checked={(m?.estado ?? "unknown") === o}
             onClick={() => guardar({ estado: o })}
-            className={`px-2.5 py-1 text-xs ${(m?.estado ?? "unknown") === o ? "bg-cyan-900 text-white" : "bg-[#0f131a] text-tenue hover:text-white"}`}
+            className={`px-2.5 py-1 text-xs ${(m?.estado ?? "unknown") === o ? "bg-cyan-900 text-white" : "bg-fondo text-tenue hover:text-white"}`}
           >
             {NOMBRE_RESULTADO[o]}
           </button>
@@ -295,7 +295,7 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
       <h3 id="lo-que-falta" className="font-semibold">Lo que falta, en orden</h3>
       <ol className="mt-3 space-y-2">
         {visibles.map((i, n) => (
-          <li key={i.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borde bg-[#0f131a] p-3 sm:flex-nowrap">
+          <li key={i.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borde bg-fondo p-3 sm:flex-nowrap">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold tabular-nums">{n + 1}</span>
             <div className="min-w-0 flex-1 basis-48 text-sm">
               <p><span className="font-medium">{i.ch.nombre}</span> <span className="text-tenue">· {i.idea}{i.donde ? ` · ${i.donde}` : ""}</span></p>

@@ -132,11 +132,11 @@ export function FotosDeVideo() {
     <section className="mx-auto max-w-5xl space-y-8">
       <CabeceraEstudio titulo="Fotos de un video" texto="Saca fotos de los mejores momentos de un video: para portadas, publicaciones o para usarlas en Ángulos y el Tablero de ideas. El video no se sube a ningún lado." />
       {!fuente ? (
-        <div className="space-y-4 rounded-[4px] border border-borde bg-panel p-4">
+        <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
           <label htmlFor={idEntrada}
             onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}
             onDrop={(e) => { e.preventDefault(); setEncima(false); abrirArchivo(e.dataTransfer.files[0]); }}
-            className={`flex cursor-pointer flex-col items-center gap-2 rounded-[4px] border border-dashed px-4 py-10 text-center transition-colors ${encima ? "border-sky-400 bg-sky-950/40" : "border-borde hover:border-white/40"}`}>
+            className={`flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border border-dashed px-4 py-10 text-center transition-colors ${encima ? "border-sky-400 bg-sky-950/40" : "border-borde hover:border-white/40"}`}>
             <span className="font-medium">Elige un video de tu computadora</span>
             <span className="text-sm text-tenue">o suéltalo aquí (MP4, MOV o WebM)</span>
           </label>
@@ -147,7 +147,7 @@ export function FotosDeVideo() {
               <ul className="grid gap-2 sm:grid-cols-2">
                 {conVideos.map((p) => (
                   <li key={p.slug}>
-                    <button type="button" className="w-full truncate rounded-[4px] border border-borde px-3 py-2 text-left text-sm hover:border-white/40"
+                    <button type="button" className="w-full truncate rounded-[10px] border border-borde px-3 py-2 text-left text-sm hover:border-white/40"
                       onClick={() => setFuente({ url: archivo(`${p.slug}/${p.renders[0]!.ruta}`), nombre: p.nombre, local: false })}>{p.nombre}</button>
                   </li>
                 ))}
@@ -156,12 +156,12 @@ export function FotosDeVideo() {
           )}
         </div>
       ) : (
-        <div className="space-y-4 rounded-[4px] border border-borde bg-panel p-4">
+        <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 truncate font-medium">{fuente.nombre}</p>
             <button type="button" className="boton" disabled={!!sacando} onClick={() => { setFuente(null); quitarFotos(fotos.map((f) => f.id)); }}>Elegir otro video</button>
           </div>
-          <video ref={video} src={fuente.url} controls preload="metadata" playsInline className="max-h-[60vh] w-full rounded-[4px] bg-black"
+          <video ref={video} src={fuente.url} controls preload="metadata" playsInline className="max-h-[60vh] w-full rounded-[10px] bg-black"
             onError={() => setAviso({ tipo: "error", texto: "Este video no se puede abrir aquí. Prueba con un MP4." })} />
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="boton boton-primario" disabled={!!sacando} onClick={() => void tomarAhora()}>Tomar esta foto</button>
@@ -169,7 +169,7 @@ export function FotosDeVideo() {
             <span className="text-sm text-tenue">o</span>
             <label className="flex items-center gap-2 text-sm">
               una cada
-              <select className="h-9 rounded-[3px] border border-borde bg-[#1a1f2b] px-2" value={cada} onChange={(e) => setCada(Number(e.target.value))} disabled={!!sacando}>
+              <select className="h-9 rounded-[10px] border border-borde bg-panel px-2" value={cada} onChange={(e) => setCada(Number(e.target.value))} disabled={!!sacando}>
                 {CADA.map((c) => <option key={c} value={c}>{c} {c === 1 ? "segundo" : "segundos"}</option>)}
               </select>
             </label>
@@ -187,7 +187,7 @@ export function FotosDeVideo() {
       {fotos.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-mono text-[11px] uppercase tracking-[.18em] text-tenue">Tus fotos ({fotos.length})</h2>
+            <h2 className="mr-auto titulo-grupo">Tus fotos ({fotos.length})</h2>
             <button type="button" className="text-xs text-tenue underline" onClick={() => setElegidas(elegidas.length === fotos.length ? [] : fotos.map((f) => f.id))}>
               {elegidas.length === fotos.length ? "No elegir ninguna" : "Elegir todas"}
             </button>
@@ -202,7 +202,7 @@ export function FotosDeVideo() {
               return (
                 <li key={f.id} className="space-y-1">
                   <button type="button" aria-pressed={elegida} onClick={() => setElegidas((e) => (elegida ? e.filter((x) => x !== f.id) : [...e, f.id]))}
-                    className={`relative block w-full overflow-hidden rounded-[4px] border bg-black ${elegida ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
+                    className={`relative block w-full overflow-hidden rounded-[10px] border bg-black ${elegida ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- foto recién sacada, en el navegador */}
                     <img src={f.url} alt={`Foto del segundo ${reloj(f.segundo)}`} className="aspect-video w-full object-contain" />
                     {elegida && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-sky-400 text-[11px] font-bold text-black">✓</span>}

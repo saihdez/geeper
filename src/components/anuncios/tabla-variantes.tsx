@@ -114,7 +114,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
               const vaciaFila = !f.gancho && !f.texto && !f.cta && !f.imagen;
               const bloqueada = Boolean(f.concepto);
               return (
-                <li key={f.id} className={`grid gap-2 rounded-lg border p-2 lg:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.4fr)_8.5rem_minmax(0,1fr)_2.5rem] lg:items-start ${bloqueada ? "border-emerald-900 bg-emerald-950/20" : f.error ? "border-red-900 bg-red-950/20" : "border-borde bg-[#0f131a]"}`}>
+                <li key={f.id} className={`grid gap-2 rounded-lg border p-2 lg:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.4fr)_8.5rem_minmax(0,1fr)_2.5rem] lg:items-start ${bloqueada ? "border-emerald-900 bg-emerald-950/20" : f.error ? "border-red-900 bg-red-950/20" : "border-borde bg-fondo"}`}>
                   <span className="pt-2 text-sm tabular-nums text-tenue">{i + 1}</span>
                   <label className="block">
                     <span className="etiqueta lg:sr-only">Gancho (lo primero que se dice)</span>

@@ -185,20 +185,20 @@ function Inicial({ a, chica = false }: { a: Pick<FilaApp, "app" | "nombre" | "co
 }
 
 const TONOS: Record<Tono, string> = {
-  libre: "border-sky-800/80 text-sky-300",
-  lista: "border-emerald-800/80 text-emerald-300",
-  nueva: "border-amber-700/80 text-amber-300",
-  curso: "border-sky-700 text-sky-200",
-  falta: "border-amber-700/80 text-amber-300",
-  descarga: "border-borde text-tenue",
+  libre: "bg-[#0a84ff]/15 text-[#64b5ff]",
+  lista: "bg-[#30d158]/15 text-[#5fe08a]",
+  nueva: "bg-[#ff9f0a]/15 text-[#ffb340]",
+  curso: "bg-[#0a84ff]/15 text-[#64b5ff]",
+  falta: "bg-[#ff9f0a]/15 text-[#ffb340]",
+  descarga: "bg-white/[.06] text-tenue",
 };
 const Insignia = ({ e }: { e: { texto: string; tono: Tono } }) => (
-  <span className={`inline-block border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[.12em] ${TONOS[e.tono]}`}>{e.texto}</span>
+  <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONOS[e.tono]}`}>{e.texto}</span>
 );
 
-/** El botón grande de la tarjeta (blanco, como en el Launcher). */
-const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-[3px] bg-white px-4 text-xs font-semibold uppercase tracking-[.18em] text-black transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-zinc-200";
-const CHICO = "grid size-10 shrink-0 place-items-center rounded-[3px] border border-borde text-tenue transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-pressed:text-white";
+/** El botón principal de la tarjeta: azul, redondeado, en minúsculas normales. */
+const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#0a84ff] px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] active:bg-[#0071e3] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#1a8cff]";
+const CHICO = "grid size-10 shrink-0 place-items-center rounded-full bg-white/[.06] text-tenue transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-pressed:text-[#0a84ff]";
 
 /** Un menú chico («…»): se cierra al tocar afuera o con Escape. */
 function Menu({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
@@ -299,7 +299,7 @@ function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
         </>
       )}
       {nueva && !instalando(a.instalacion) && (
-        <button type="button" className="flex w-full items-center justify-between gap-2 rounded-[3px] border border-amber-800/70 bg-amber-950/30 px-3 py-2 text-left text-xs transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-amber-950/50"
+        <button type="button" className="flex w-full items-center justify-between gap-2 rounded-[10px] border border-amber-800/70 bg-amber-950/30 px-3 py-2 text-left text-xs transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-amber-950/50"
           onClick={() => void x.enviar(a, { version: nueva.version })}>
           <span>Actualizar a la <strong>{nueva.version}</strong>{nueva.fecha && <span className="text-tenue"> ({fechaCorta(nueva.fecha)})</span>}</span>
           <Icono d={I.refrescar} className="size-3.5 shrink-0" />
@@ -315,27 +315,20 @@ const versionVisible = (a: FilaApp) => (a.instalada && /^\d+\.\d+\.\d+$/.test(a.
 function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
   const estado = estadoDeApp(a);
   return (
-    <li className="flex flex-col bg-fondo">
-      <div className="flex items-center justify-between border-b border-borde px-5 py-2.5 font-mono text-[11px] uppercase tracking-[.14em] text-tenue">
-        <span>v{versionVisible(a)}</span>
-        {a.repo && (
-          <a href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-white">
-            GitHub <Icono d={I.afuera} className="size-3" /><span className="sr-only">de {a.nombre}</span>
-          </a>
-        )}
-      </div>
+    <li className="flex flex-col rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel">
       <div className="tarjeta-app flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
           <Inicial a={a} />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="text-2xl font-semibold leading-tight tracking-tight"><NombreApp nombre={a.nombre} /></h3>
-              {a.editor && <span className="border border-sky-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[.12em] text-sky-300">por {a.editor}</span>}
-            </div>
-            <p className="mt-0.5 text-sm text-tenue">{a.accion} · como {a.comoA}</p>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-semibold leading-tight tracking-[-.01em]"><NombreApp nombre={a.nombre} /></h3>
+            <p className="mt-0.5 text-sm text-tenue">{a.accion}</p>
+            <p className="mt-0.5 text-xs text-tenue">
+              {a.editor ? `De ${a.editor} · ` : ""}v{versionVisible(a)}
+              {a.repo && <> · <a href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer" className="underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white [@media(hover:hover)_and_(pointer:fine)]:hover:underline">GitHub<span className="sr-only"> de {a.nombre}</span></a></>}
+            </p>
           </div>
+          <Insignia e={estado} />
         </div>
-        <div><Insignia e={estado} /></div>
         <p className="text-sm">{a.que}</p>
         {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
         <p className="text-xs text-tenue">
@@ -357,7 +350,7 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
 
 function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 bg-fondo px-4 py-3 md:grid-cols-[minmax(14rem,1.2fr)_2fr_8rem_6rem_auto]">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(14rem,1.2fr)_2fr_8rem_6rem_auto]">
       <div className="flex min-w-0 items-center gap-3">
         <Inicial a={a} chica />
         <div className="min-w-0">
@@ -370,8 +363,8 @@ function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
         <Insignia e={estadoDeApp(a)} />
         <Detalles a={a} x={x} />
       </div>
-      <p className="hidden font-mono text-[11px] uppercase tracking-[.12em] text-tenue md:block">{a.editor ?? "—"}</p>
-      <p className="hidden font-mono text-xs text-tenue md:block">v{versionVisible(a)}</p>
+      <p className="hidden text-xs font-medium text-tenue md:block">{a.editor ?? "—"}</p>
+      <p className="hidden text-xs text-tenue tabular-nums md:block">v{versionVisible(a)}</p>
       <div className="col-start-2 row-start-1 flex items-center gap-2 md:col-start-auto md:row-start-auto md:w-60">
         <AccionPrincipal a={a} x={x} />
         <MenuApp a={a} x={x} />
@@ -497,26 +490,26 @@ export function Media() {
   ];
   const lista = (filas: FilaApp[]) => (
     <ul className={vista === "cuadricula"
-      ? "rejilla-tarjetas border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"
-      : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
+      ? "rejilla-tarjetas gap-4"
+      : "overflow-hidden rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel divide-y divide-white/[.06]"}>
       {filas.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
     </ul>
   );
-  const PESTANA = "-ml-px flex h-10 items-center gap-2 border border-borde px-3 text-sm first:ml-0 first:rounded-l-[3px] last:rounded-r-[3px]";
-  const elegida = (si: boolean) => (si ? "border-b-2 border-b-sky-400 bg-panel font-semibold text-white" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white");
+  const PESTANA = "segmento";
+  const elegida = (_si: boolean) => "";
 
   return (
     <div className="space-y-4" data-densidad={ajustes.densidad}
       style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
       <div>
-        <h1 className="text-xl font-semibold">Apps</h1>
+        <h1 className="titulo-pagina">Apps</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
-        <div role="tablist" aria-label="Qué ver" className="flex">
+        <div role="tablist" aria-label="Qué ver" className="segmentado">
           {([["apps", "Aplicaciones"], ["fuentes", "Fuentes"]] as const).map(([valor, texto]) => (
             <button key={valor} type="button" role="tab" aria-selected={pestana === valor} onClick={() => setPestana(valor)}
               className={`${PESTANA} ${elegida(pestana === valor)}`}>
@@ -529,8 +522,8 @@ export function Media() {
           <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
           <input ref={refBuscar} id={idBuscar} type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)}
             placeholder={pestana === "fuentes" ? "Buscar letras" : "Buscar aplicaciones"}
-            className="h-10 w-full rounded-[3px] border border-borde bg-panel pl-8 pr-14 text-base sm:text-sm" />
-          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 font-mono text-[11px] text-tenue [@media(hover:hover)_and_(pointer:fine)]:block">Ctrl+K</kbd>
+            className="h-10 w-full rounded-[10px] border border-borde bg-panel pl-8 pr-14 text-base sm:text-sm" />
+          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 text-xs text-tenue tabular-nums [@media(hover:hover)_and_(pointer:fine)]:block">Ctrl+K</kbd>
         </div>
         <div className="ml-auto flex items-center gap-2 sm:ml-0">
           <button type="button" className={CHICO} aria-label="Buscar actualizaciones" title="Buscar actualizaciones" disabled={revisando} onClick={() => void revisarAhora()}>
@@ -550,17 +543,17 @@ export function Media() {
           {pestana === "apps" && (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <div role="tablist" aria-label="De quién son" className="flex min-w-0 flex-wrap">
+                <div role="tablist" aria-label="De quién son" className="segmentado min-w-0">
                   {ORIGENES.map((o) => (
                     <button key={o.valor} type="button" role="tab" aria-selected={(ajustes.ocultarComunidad && o.valor === "comunidad" ? "todas" : origen) === o.valor} onClick={() => setOrigen(o.valor)}
                       className={`${PESTANA} ${elegida(origen === o.valor)}`}>
-                      {o.texto}<span className="font-mono text-[11px] text-tenue">{o.n}</span>
+                      {o.texto}<span className="text-xs text-tenue tabular-nums">{o.n}</span>
                     </button>
                   ))}
                 </div>
                 <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                  <label htmlFor={idOrden} className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">Ordenar</label>
-                  <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[3px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
+                  <label htmlFor={idOrden} className="text-xs font-medium text-tenue">Ordenar</label>
+                  <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[10px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
                     {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
                   </select>
                   <div className="flex" role="group" aria-label="Cómo verlas">
@@ -572,7 +565,7 @@ export function Media() {
               <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías">
                 {["todas", ...grupos].map((g) => (
                   <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
-                    className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-white bg-white text-black" : "border-borde text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+                    className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-[#d1d1d6] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
                     {g === "todas" ? "Todas" : g}
                   </button>
                 ))}
@@ -587,7 +580,7 @@ export function Media() {
                     const suyas = visibles.filter((a) => a.grupo === g);
                     return suyas.length ? (
                       <section key={g} className="space-y-2">
-                        <h2 className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">{g} · {suyas.length}</h2>
+                        <h2 className="text-xs font-medium text-tenue">{g} · {suyas.length}</h2>
                         {lista(suyas)}
                       </section>
                     ) : null;
@@ -603,7 +596,7 @@ export function Media() {
           )}
 
           {datos && (
-            <p className="border-t border-borde pt-3 font-mono text-[11px] uppercase tracking-[.14em] text-tenue">
+            <p className="border-t border-borde pt-3 text-xs font-medium text-tenue">
               Comprobado {haceCuanto(comprobado)} · con el catálogo de ArtCraft, Google Fonts y GitHub
             </p>
           )}
@@ -616,7 +609,7 @@ export function Media() {
 export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre: string; version: string | null }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-borde bg-[#0f131a] px-3 text-sm">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-borde bg-fondo px-3 text-sm">
         <Link href="/media" className="text-tenue hover:text-white">← Apps</Link>
         <span className="font-medium">{nombre}</span>
         {version && <span className="text-xs text-tenue">{version}</span>}

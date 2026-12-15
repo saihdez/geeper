@@ -51,7 +51,7 @@ export function Muestras({ colores, alElegir, titulo }: { colores: ColorPaleta[]
       {colores.map((c) => (
         <li key={c.hex}>
           <button type="button" onClick={() => alElegir(c.hex)}
-            className="flex items-center gap-1.5 rounded-md border border-borde bg-[#0f131a] px-1.5 py-1 text-xs hover:border-slate-500"
+            className="flex items-center gap-1.5 rounded-md border border-borde bg-fondo px-1.5 py-1 text-xs hover:border-slate-500"
             title={`${c.hex} · ${Math.round(c.parte * 100)} % de la imagen`}>
             <span className="h-5 w-5 rounded border border-white/20" style={{ background: c.hex }} />
             <span className="tabular-nums">{c.hex}</span>

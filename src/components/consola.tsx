@@ -64,7 +64,7 @@ export function JuegosConsola() {
     <div className="space-y-6">
       <div>
         <p className="text-sm"><Link className="text-tenue underline" href="/juegos">Juegos</Link></p>
-        <h1 className="text-xl font-semibold">Tus juegos de consola</h1>
+        <h1 className="titulo-pagina">Tus juegos de consola</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Sube la imagen de un disco de PlayStation 2 que tengas y Geeper saca sus texturas y sonidos. Puedes verlos, bajarlos para
           tus videos o cambiarlos por los tuyos y llevarte tus cambios. No usa la tarjeta de video y nada sale de esta computadora.
@@ -188,7 +188,7 @@ export function JuegoConsola({ id }: { id: string }) {
     <div className="space-y-5">
       <div>
         <p className="text-sm"><Link className="text-tenue underline" href="/juegos/consola">Tus juegos de consola</Link></p>
-        <h1 className="text-xl font-semibold">{meta.nombre}</h1>
+        <h1 className="titulo-pagina">{meta.nombre}</h1>
         {indice && <p className="mt-1 text-sm text-tenue">{cuantos(indice.texturas.length, "textura", "texturas")} y {cuantos(indice.sonidos.length, "sonido", "sonidos")}.</p>}
       </div>
       {meta.estado === "abriendo" && <Aviso>Todavía se está abriendo. El avance está en <Link className="underline" href="/juegos/consola">Tus juegos de consola</Link>.</Aviso>}

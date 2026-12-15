@@ -86,7 +86,7 @@ export function PaginaAvatares() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">Avatares</h1>
+        <h1 className="titulo-pagina">Avatares</h1>
         <p className="text-sm text-tenue">
           Un personaje, realista o animado, que presenta tus videos hablando con la voz del video. Se crea una vez y después lo eliges desde
           cualquier proyecto («Presentador»). Todo se hace en esta computadora, sin pagar nada.

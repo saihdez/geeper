@@ -169,7 +169,7 @@ export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
-      <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-b border-borde bg-[#0f131a] px-3 py-1 text-sm">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-b border-borde bg-fondo px-3 py-1 text-sm">
         <Link href={`/proyectos/${proyectoId}`} className="text-tenue hover:text-white" onClick={(e) => {
           if (sucio.current && !confirm("Hay cambios sin guardar en FilmCraft. ¿Salir igual?")) e.preventDefault();
         }}>← Volver al proyecto</Link>

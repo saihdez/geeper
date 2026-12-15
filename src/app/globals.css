@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-fondo: #0b0d12;
-  --color-panel: #141821;
-  --color-borde: #262c3a;
-  --color-tenue: #8b93a7;
-  --color-acento: #7dd3fc;
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Paleta oscura al estilo de Apple: fondo casi negro, grupos en gris, separadores finos y un solo azul de acción. */
+  --color-fondo: #0d0d0f;
+  --color-panel: #1c1c1e;
+  --color-elevado: #2c2c2e;
+  --color-borde: #38383a;
+  --color-tenue: #98989f;
+  --color-acento: #0a84ff;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  --radius-tarjeta: 14px;
+  --radius-control: 10px;
   /* Curvas de movimiento (las de Tailwind son flojas): `ease-out` para lo que entra, sale o responde a un
      toque; `ease-in-out` para lo que se mueve dentro de la pantalla. Nunca `ease-in` en la interfaz. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -20,55 +24,72 @@
 html { scrollbar-gutter: stable; }
 html { color-scheme: dark; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Un nombre sin espacios (un archivo, un enlace, un correo) se parte antes que salirse de su caja. */
-body { background: var(--color-fondo); color: #e6e9ef; overflow-wrap: break-word; }
+body { background: var(--color-fondo); color: #f2f2f7; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+       font-feature-settings: "kern"; letter-spacing: -.003em; }
+/* El título de cada página: grande, firme y con las letras un poco más juntas (como los títulos de Apple). */
+.titulo-pagina { font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
+@media (min-width: 768px) { .titulo-pagina { font-size: 2rem; } }
+/* La frase debajo del título: qué se hace aquí, en una o dos líneas. */
+.bajada-pagina { margin-top: .375rem; max-width: 46rem; font-size: .9375rem; line-height: 1.45; color: var(--color-tenue); }
+/* La frase que va justo debajo del título se ve igual en todas las páginas. */
+.titulo-pagina + p { margin-top: .375rem; max-width: 46rem; font-size: .9375rem; line-height: 1.45; color: var(--color-tenue); }
+/* Título de un grupo dentro de una página (como «Crear», «Editar»): chico y gris, en minúsculas normales. */
+.titulo-grupo { font-size: .8125rem; font-weight: 600; color: var(--color-tenue); letter-spacing: 0; }
 /* Una celda de cuadrícula o un grupo de opciones no se ensancha por lo que lleva dentro: sin esto, un solo
    nombre largo sacaba de la pantalla a toda la lista. */
 :where(.grid) > *, fieldset { min-width: 0; }
-.tarjeta { background: var(--color-panel); border: 1px solid var(--color-borde); border-radius: 12px; }
-.boton { display: inline-flex; align-items: center; gap: .4rem; border-radius: 8px; padding: .45rem .8rem; font-size: .875rem;
-         background: #232a38; border: 1px solid var(--color-borde); }
-.boton:disabled { opacity: .5; cursor: not-allowed; }
-.boton-primario { background: #0e7490; border-color: #0891b2; color: white; }
+.tarjeta { background: var(--color-panel); border: 1px solid rgb(255 255 255 / .06); border-radius: var(--radius-tarjeta); }
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: var(--radius-control); padding: .5rem .9rem;
+         font-size: .875rem; font-weight: 500; background: var(--color-elevado); border: 1px solid transparent; color: #f2f2f7; }
+.boton:disabled { opacity: .45; cursor: not-allowed; }
+.boton-primario { background: var(--color-acento); color: white; }
 /* El :hover sólo con ratón: con el dedo se queda pegado después de tocar. */
 @media (hover: hover) and (pointer: fine) {
-  .boton:hover:not(:disabled) { background: #2c3445; }
-  .boton-primario:hover:not(:disabled) { background: #0b7a96; }
+  .boton:hover:not(:disabled) { background: #3a3a3c; }
+  .boton-primario:hover:not(:disabled) { background: #1a8cff; }
 }
 /* Al apretar, el botón responde en el momento (no al soltar). */
 .boton { transition: transform .12s var(--ease-out), background-color .12s ease; }
-.boton:active:not(:disabled) { transform: scale(.97); background: #2c3445; }
-.boton-primario:active:not(:disabled) { background: #0b7a96; }
-.boton-peligro { background: #3b1219; border-color: #7f1d1d; }
+.boton:active:not(:disabled) { transform: scale(.97); background: #3a3a3c; }
+.boton-primario:active:not(:disabled) { background: #0071e3; }
+.boton-peligro { background: rgb(255 69 58 / .16); color: #ff6961; }
 /* Opciones elegibles (A11-08): lo elegido se marca con borde celeste, fondo suave y ✓, y sale de
    aria-pressed / aria-checked o del radio marcado de adentro. El relleno de .boton-primario queda sólo
    para la acción siguiente. .opcion es una pastilla; .opcion-tarjeta, una tarjeta con su ✓ en la esquina.
    Van en @layer components para que las utilidades (flex, p-3, w-20…) les ganen: fuera de capa, su
    display:block pisaba el `flex items-center` de «Sin avatar». */
 @layer components {
-  .opcion { display: inline-flex; align-items: center; gap: .4rem; border-radius: 8px; padding: .45rem .8rem; font-size: .875rem;
-            background: #1a1f2b; border: 1px solid var(--color-borde); cursor: pointer; text-align: left; }
-  .opcion-tarjeta { position: relative; display: block; border-radius: 12px; background: var(--color-panel);
-                    border: 1px solid var(--color-borde); cursor: pointer; text-align: left; }
-  @media (hover: hover) and (pointer: fine) { .opcion:hover, .opcion-tarjeta:hover { background: #1f2533; } }
+  .opcion { display: inline-flex; align-items: center; gap: .4rem; border-radius: var(--radius-control); padding: .5rem .85rem; font-size: .875rem;
+            background: var(--color-panel); border: 1px solid var(--color-borde); cursor: pointer; text-align: left; }
+  .opcion-tarjeta { position: relative; display: block; border-radius: var(--radius-tarjeta); background: var(--color-panel);
+                    border: 1px solid rgb(255 255 255 / .06); cursor: pointer; text-align: left; }
+  @media (hover: hover) and (pointer: fine) { .opcion:hover, .opcion-tarjeta:hover { background: var(--color-elevado); } }
   .opcion, .opcion-tarjeta { transition: transform .12s var(--ease-out), background-color .12s ease; }
   .opcion:active { transform: scale(.97); }
   .opcion-tarjeta:active { transform: scale(.985); }
   @media (prefers-reduced-motion: reduce) { .opcion:active, .opcion-tarjeta:active { transform: none; } }
   .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)),
   .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)) {
-    border-color: var(--color-acento); background: rgb(125 211 252 / .1); box-shadow: inset 0 0 0 1px var(--color-acento); }
+    border-color: var(--color-acento); background: rgb(10 132 255 / .14); box-shadow: inset 0 0 0 1px var(--color-acento); }
   .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::before { content: "✓"; color: var(--color-acento); font-weight: 700; }
   .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::after {
     content: "✓"; position: absolute; top: .35rem; right: .35rem; width: 1.15rem; height: 1.15rem; border-radius: 999px;
-    display: grid; place-items: center; background: var(--color-acento); color: #0b0d12; font-size: .7rem; font-weight: 700; }
+    display: grid; place-items: center; background: var(--color-acento); color: #fff; font-size: .7rem; font-weight: 700; }
 }
-.campo { width: 100%; background: #0f131a; border: 1px solid #5f6b80; border-radius: 8px; padding: .5rem .65rem; font-size: .9rem; }
+/* Control segmentado (como en Apple): una pastilla gris con la opción elegida resaltada encima. Sirve para
+   pestañas (role="tab" + aria-selected) y para elegir entre pocas opciones (aria-pressed). */
+.segmentado { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--radius-control); background: rgb(118 118 128 / .24); }
+.segmento { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2rem; padding: .3rem .85rem;
+  border-radius: 8px; font-size: .875rem; font-weight: 500; color: #f2f2f7; transition: background-color .15s var(--ease-out), color .15s ease; }
+.segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: #636366; color: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+@media (hover: hover) and (pointer: fine) { .segmento:not([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):hover { background: rgb(255 255 255 / .06); } }
+.campo { width: 100%; background: var(--color-panel); border: 1px solid #48484a; border-radius: var(--radius-control); padding: .55rem .75rem; font-size: .9rem; }
 /* Con el dedo, menos de 16 px hace que el iPhone acerque la página al escribir y no la devuelva. */
 @media (pointer: coarse) { input, textarea, select, .campo { font-size: 16px; } }
-.campo:focus { outline: 2px solid #0891b2; outline-offset: 0; }
+.campo:focus { outline: 3px solid rgb(10 132 255 / .55); outline-offset: 0; border-color: var(--color-acento); }
 /* Fecha y hora: el foco entra a las partes de dentro y la caja también debe marcarse. */
-.campo:focus-within { outline: 2px solid #0891b2; outline-offset: 0; }
-.panel-insignia { margin-left: auto; border-radius: 999px; background: #0e7490; color: #fff; padding: 0 .45rem; font-size: .75rem; font-weight: 600; }
+.campo:focus-within { outline: 3px solid rgb(10 132 255 / .55); outline-offset: 0; }
+.panel-insignia { margin-left: auto; border-radius: 999px; background: var(--color-acento); color: #fff; padding: 0 .45rem; font-size: .75rem; font-weight: 600; }
 /* Foco del teclado: visible también en las opciones hechas con un input oculto dentro de un label
    (formato, subir archivo, tarjetas elegibles), que si no quedaban sin anillo. */
 :where(a, button, summary, select, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
@@ -101,7 +122,10 @@ html, body { overflow-x: clip; }
    Ancho: fijo a la izquierda, abierto (iconos y nombres) o cerrado (sólo iconos, html[data-panel="cerrado"]). */
 :root { --ancho-panel: 14.5rem; --alto-cabeza: 3.5rem; }
 html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
-.panel-lateral { position: sticky; top: 0; z-index: 40; background: var(--color-panel); border-bottom: 1px solid var(--color-borde); }
+/* Material translúcido (como la barra lateral de macOS): lo de atrás se ve difuminado. */
+.panel-lateral { position: sticky; top: 0; z-index: 40; background: rgb(22 22 24 / .78); -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%); border-bottom: 1px solid rgb(255 255 255 / .08); }
+@media (prefers-reduced-transparency: reduce) { .panel-lateral { background: #161618; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .panel-cabeza { display: flex; align-items: center; gap: .5rem; height: var(--alto-cabeza); padding: 0 .75rem; }
 .panel-marca { margin-right: auto; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
 .panel-menu, .panel-plegar { display: flex; height: 2.5rem; width: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center;
@@ -127,7 +151,8 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 @media (hover: hover) and (pointer: fine) {
   .panel-menu:hover, .panel-plegar:hover, .panel-grupo-titulo:not(:disabled):hover, .panel-enlace:hover { background: rgb(255 255 255 / .05); color: #fff; }
 }
-.panel-enlace[aria-current="page"] { background: rgb(125 211 252 / .12); color: #fff; font-weight: 500; box-shadow: inset 3px 0 0 var(--color-acento); }
+.panel-enlace[aria-current="page"] { background: rgb(255 255 255 / .1); color: #fff; font-weight: 500; }
+.panel-enlace[aria-current="page"] svg { color: var(--color-acento); }
 .panel-fondo { position: fixed; inset: var(--alto-cabeza) 0 0 0; z-index: 39; background: rgb(0 0 0 / .55); }
 @media (max-width: 767.98px) {
   .panel-lateral[data-menu="abierto"] .panel-secciones { display: block; position: fixed; top: var(--alto-cabeza); bottom: 0; left: 0; z-index: 41;
@@ -139,7 +164,7 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   body:has(.panel-lateral) { padding-left: var(--ancho-panel); }
   body:has(.panel-lateral) .flotante-izq { left: calc(var(--ancho-panel) + 1rem); }
   .panel-lateral { position: fixed; inset: 0 auto 0 0; display: flex; width: var(--ancho-panel); flex-direction: column;
-    border-bottom: 0; border-right: 1px solid var(--color-borde); }
+    border-bottom: 0; border-right: 1px solid rgb(255 255 255 / .08); }
   .panel-cabeza { padding: 0 .5rem 0 1rem; }
   .panel-menu, .panel-fondo { display: none; }
   .panel-plegar { display: flex; }

@@ -109,13 +109,13 @@ export function Angulos() {
   return (
     <section className="mx-auto max-w-5xl space-y-8">
       <CabeceraEstudio titulo="Ángulos" insignia="Nuevo" texto="La misma foto vista desde otro lado: de lado, desde atrás, desde arriba o más de cerca. Ideal para tener varias tomas de tu producto o personaje." />
-      <div className="space-y-4 rounded-[4px] border border-borde bg-panel p-4">
+      <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
         {!imagen ? (
           <ElegirImagen titulo="Elige la foto" alElegir={setImagen} />
         ) : (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="space-y-3">
-              <div className="overflow-hidden rounded-[4px] border border-borde bg-[#0f131a]">
+              <div className="overflow-hidden rounded-[10px] border border-borde bg-fondo">
                 {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
                 <img src={urlImagen(imagen.token)} alt={imagen.nombre} className="mx-auto max-h-96 w-auto object-contain" />
               </div>
@@ -146,7 +146,7 @@ export function Angulos() {
                 <p className="etiqueta">Atajos</p>
                 <div className="flex flex-wrap gap-2">
                   {ATAJOS.map((a) => (
-                    <button key={a.nombre} type="button" className="rounded-[3px] border border-borde px-2.5 py-1 text-xs text-tenue hover:border-white/30 hover:text-white"
+                    <button key={a.nombre} type="button" className="rounded-[10px] border border-borde px-2.5 py-1 text-xs text-tenue hover:border-white/30 hover:text-white"
                       onClick={() => { setGiro(a.giro); setAltura(a.altura); setCerca(a.cerca); }}>{a.nombre}</button>
                   ))}
                 </div>

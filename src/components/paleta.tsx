@@ -187,7 +187,7 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
                 const titulo = i === 0 || lista[i - 1]!.grupo !== a.grupo ? a.grupo : null;
                 return (
                   <li key={a.id} role="presentation">
-                    {titulo && <p className="px-4 pb-1 pt-2 text-xs uppercase tracking-wide text-tenue" aria-hidden>{titulo}</p>}
+                    {titulo && <p className="px-4 pb-1 pt-2 text-xs font-semibold text-tenue" aria-hidden>{titulo}</p>}
                     <div id={`${idLista}-${i}`} role="option" aria-selected={i === activa} aria-disabled={a.deshabilitada || undefined}
                       onMouseMove={() => setActiva(i)} onClick={() => void ejecutar(a)}
                       className={`mx-1 cursor-pointer rounded px-3 py-2 ${i === activa ? "bg-sky-800/70" : ""} ${a.deshabilitada ? "cursor-not-allowed opacity-50" : ""}`}>

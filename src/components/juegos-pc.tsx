@@ -81,7 +81,7 @@ export function JuegosPc() {
     <div className="space-y-6">
       <div>
         <p className="text-sm"><Link className="text-tenue underline" href="/juegos">Juegos</Link></p>
-        <h1 className="text-xl font-semibold">Los juegos de tu computadora</h1>
+        <h1 className="titulo-pagina">Los juegos de tu computadora</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Geeper le pone a tus juegos un complemento que hace que la cámara siga a tu mouse más rápido, aunque el juego vaya a pocas
           imágenes por segundo. Sólo para juegos de un jugador, con tarjeta NVIDIA RTX. Se quita con un clic y tu partida no cambia.

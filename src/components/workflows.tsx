@@ -76,7 +76,7 @@ export function PaginaWorkflows() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">Imágenes con IA</h1>
+        <h1 className="titulo-pagina">Imágenes con IA</h1>
         <p className="text-sm text-tenue">
           Escribe lo que quieres ver y Geeper lo dibuja en esta computadora. La primera vez descarga lo que necesita.
         </p>

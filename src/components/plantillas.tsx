@@ -85,7 +85,7 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
       {!camino && (
         <div className="grid gap-2 sm:grid-cols-3">
           {CAMINOS.map((c) => (
-            <button key={c.id} type="button" onClick={() => setCamino(c.id)} className="rounded-lg border border-borde bg-[#0f131a] p-3 text-left hover:border-slate-500">
+            <button key={c.id} type="button" onClick={() => setCamino(c.id)} className="rounded-lg border border-borde bg-fondo p-3 text-left hover:border-slate-500">
               <span className="block font-medium">{c.titulo}{c.recomendado && <span className="ml-2 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs text-cyan-200">Recomendado</span>}</span>
               <span className="block text-xs text-tenue">{c.detalle}</span>
             </button>
@@ -166,7 +166,7 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
     <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold">Tu estilo</h1>
+          <h1 className="titulo-pagina">Tu estilo</h1>
           <p className="text-sm text-tenue">El aspecto de tus videos: marca, logo, colores, letra y cierre. Cambiar un estilo no toca los videos ya hechos; se aplica cuando los vuelves a crear.</p>
         </div>
         {!nueva && <button type="button" className="boton boton-primario" onClick={() => { setAbierta(null); setColor(null); setNueva(true); }}>Nuevo estilo</button>}

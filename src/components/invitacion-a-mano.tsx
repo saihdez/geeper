@@ -100,7 +100,7 @@ export function InvitacionAMano({ slug }: { slug: string }) {
       <div className="space-y-5">
         <div>
           <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">← Volver a la invitación</Link>
-          <h1 className="text-xl font-semibold">Corregir textos</h1>
+          <h1 className="titulo-pagina">Corregir textos</h1>
           <p className="text-sm text-tenue">{inv.nombres}</p>
         </div>
         <ol className="list-decimal space-y-2 pl-5 text-sm">

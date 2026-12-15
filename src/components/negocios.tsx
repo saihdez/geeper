@@ -56,7 +56,7 @@ export function Negocios() {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Mi negocio</h1>
+        <h1 className="titulo-pagina">Mi negocio</h1>
         <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>Agregar otro negocio</button>
       </div>
       <p className="max-w-2xl text-sm text-tenue">Lo que crees (videos, anuncios, invitaciones, clips) sale con el estilo del negocio que esté en uso. Lo que ya hiciste no cambia.</p>

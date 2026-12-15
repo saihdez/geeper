@@ -78,7 +78,7 @@ function Lienzo({ piezas, setPiezas, elegidas, setElegidas, escala }: {
   };
 
   return (
-    <div className="h-[65vh] min-h-80 overflow-auto rounded-[4px] border border-borde bg-[#0d1016] [background-image:radial-gradient(#262c3a_1px,transparent_1px)] [background-size:24px_24px]">
+    <div className="h-[65vh] min-h-80 overflow-auto rounded-[10px] border border-borde bg-fondo [background-image:radial-gradient(#262c3a_1px,transparent_1px)] [background-size:24px_24px]">
       <div style={{ width: LIENZO.ancho * escala, height: LIENZO.alto * escala }} className="relative">
         <div style={{ width: LIENZO.ancho, height: LIENZO.alto, transform: `scale(${escala})` }} className="absolute left-0 top-0 origin-top-left"
           onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
@@ -88,11 +88,11 @@ function Lienzo({ piezas, setPiezas, elegidas, setElegidas, escala }: {
               <div key={p.id} role="button" tabIndex={0} aria-pressed={elegida}
                 aria-label={p.tipo === "imagen" ? "Imagen del tablero" : `Nota: ${p.texto.slice(0, 40)}`}
                 style={{ left: p.x, top: p.y, width: p.ancho }}
-                className={`group absolute cursor-grab touch-none select-none rounded-[4px] shadow-lg shadow-black/40 outline-none active:cursor-grabbing ${elegida ? "ring-4 ring-sky-400" : "ring-1 ring-white/10 focus-visible:ring-4 focus-visible:ring-sky-200"}`}
+                className={`group absolute cursor-grab touch-none select-none rounded-[10px] shadow-lg shadow-black/40 outline-none active:cursor-grabbing ${elegida ? "ring-4 ring-sky-400" : "ring-1 ring-white/10 focus-visible:ring-4 focus-visible:ring-sky-200"}`}
                 onPointerDown={(e) => empezar(e, p, "mover")} onPointerMove={mover} onPointerUp={soltar} onKeyDown={(e) => tecla(e, p)}>
                 {p.tipo === "imagen" ? (
                   // eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca
-                  <img src={urlImagen(p.token, p.ancho <= 768)} alt="" draggable={false} className="pointer-events-none block w-full rounded-[4px]" />
+                  <img src={urlImagen(p.token, p.ancho <= 768)} alt="" draggable={false} className="pointer-events-none block w-full rounded-[10px]" />
                 ) : (
                   <>
                   <span aria-hidden="true" className="block h-6 rounded-t-[4px] bg-amber-300/90 text-center text-xs leading-6 text-amber-900">⠿⠿⠿</span>
@@ -199,20 +199,20 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
         <button type="button" className="boton" disabled={!elegidas.length} onClick={quitarElegidas}>Quitar lo elegido</button>
         <label className="ml-auto flex items-center gap-2 text-xs text-tenue">
           Tamaño
-          <select className="h-9 rounded-[3px] border border-borde bg-[#1a1f2b] px-2 text-sm text-white" value={escala} onChange={(e) => setEscala(Number(e.target.value))}>
+          <select className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-sm text-white" value={escala} onChange={(e) => setEscala(Number(e.target.value))}>
             {ESCALAS.map((s) => <option key={s} value={s}>{Math.round(s * 100)} %</option>)}
           </select>
         </label>
       </div>
       {agregando && (
-        <div className="rounded-[4px] border border-borde bg-panel p-3">
+        <div className="rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
           <ElegirImagen titulo="Toca una imagen para ponerla en el tablero, o sube las tuyas" alElegir={(img) => agregarImagen(img.token)} />
         </div>
       )}
       <Lienzo piezas={piezas} setPiezas={setPiezas} elegidas={elegidas} setElegidas={setElegidas} escala={escala} />
       <p className="text-xs text-tenue">Arrastra para mover; el punto azul de la esquina cambia el tamaño. Toca una pieza para elegirla (con el teclado: Enter elige, las flechas mueven, Supr quita).</p>
 
-      <div className="space-y-3 rounded-[4px] border border-borde bg-panel p-4">
+      <div className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
         <p className="text-sm font-medium">Crear a partir de lo elegido</p>
         <p className="text-xs text-tenue">
           {imagenesElegidas.length ? `${imagenesElegidas.length} ${imagenesElegidas.length === 1 ? "imagen elegida" : "imágenes elegidas"}` : "Ninguna imagen elegida: se crea sólo con lo que escribas"}
@@ -222,7 +222,7 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
           <ul className="flex gap-2">
             {imagenesElegidas.map((p) => (
               // eslint-disable-next-line @next/next/no-img-element -- miniatura local
-              <li key={p.id}><img src={urlImagen(p.token, true)} alt="" className="size-14 rounded-[3px] border border-borde object-cover" /></li>
+              <li key={p.id}><img src={urlImagen(p.token, true)} alt="" className="size-14 rounded-[10px] border border-borde object-cover" /></li>
             ))}
           </ul>
         )}
@@ -235,7 +235,7 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
           ))}
           <label className="flex items-center gap-2 text-sm text-tenue">
             Cuántas
-            <select className="h-9 rounded-[3px] border border-borde bg-[#1a1f2b] px-2 text-sm text-white" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>
+            <select className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-sm text-white" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
@@ -280,7 +280,7 @@ export function TableroIdeas() {
       <div className="flex flex-wrap items-center gap-2">
         {tableros.map((t) => (
           <button key={t.id} type="button" aria-pressed={t.id === actual} onClick={() => setAbierto(t.id)}
-            className={`flex items-center gap-2 rounded-[4px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-white bg-white text-black" : "border-borde text-tenue hover:text-white"}`}>
+            className={`flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-[#d1d1d6] hover:text-white"}`}>
             <span className="flex -space-x-2">
               {t.portada.slice(0, 3).map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element -- miniatura local
@@ -297,7 +297,7 @@ export function TableroIdeas() {
       {error && <Aviso tipo="error">No se pudieron leer tus tableros: {error}</Aviso>}
       {!datos && !error && <p className="text-sm text-tenue" role="status">Cargando tus tableros…</p>}
       {datos && !actual && (
-        <div className="rounded-[4px] border border-dashed border-borde p-8 text-center">
+        <div className="rounded-[10px] border border-dashed border-borde p-8 text-center">
           <p className="font-medium">Todavía no tienes tableros</p>
           <p className="mt-1 text-sm text-tenue">Crea uno y ve juntando las fotos que te inspiran.</p>
           <button type="button" className="boton boton-primario mt-4" disabled={creando} onClick={() => void nuevo()}>Crear mi primer tablero</button>

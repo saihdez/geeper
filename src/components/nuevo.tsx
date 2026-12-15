@@ -19,7 +19,7 @@ export function Nuevo() {
   const elegir = (id: (typeof MODOS)[number]["id"]) => router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-xl font-semibold">Nuevo video</h1>
+      <h1 className="titulo-pagina">Nuevo video</h1>
       <div className="grid gap-2">
         {/* El enlace a Clips va fuera del grupo de opciones (A11-09): no es una de ellas, lleva a otra página. */}
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="¿De dónde sale el video?"

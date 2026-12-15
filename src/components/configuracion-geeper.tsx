@@ -151,7 +151,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Configuración</h1>
+        <h1 className="titulo-pagina">Configuración</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Cómo se ve y cómo funciona Geeper: la IA, tus apps y letras, el espacio en el disco y lo avanzado. Todo se guarda en esta computadora.
         </p>

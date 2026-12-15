@@ -19,7 +19,7 @@ export default async function NuevaInvitacion({ searchParams }: { searchParams: 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">← Invitaciones</Link>
-      <h1 className="text-xl font-semibold">Nueva invitación interactiva</h1>
+      <h1 className="titulo-pagina">Nueva invitación interactiva</h1>
       {ES_WEB ? <NuevaInvitacionWeb desdeCero={desdeCero} /> : formulario ? <DesdeFormulario id={formulario} /> : desdeCero}
     </div>
   );

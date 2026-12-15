@@ -128,7 +128,7 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
         {afs.length === 0 && <p className="text-sm text-tenue">Ninguno todavía. Si una idea dice algo como «el más rápido» o «30 % menos», Geeper te lo pedirá aquí. <span className="text-slate-300">{QUE.afirmaciones}</span></p>}
         <ul className="space-y-3">
           {afs.map((a, i) => (
-            <li key={a.id} className={`rounded-lg border p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-[#0f131a]"}`}>
+            <li key={a.id} className={`rounded-lg border p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-fondo"}`}>
               <div className="flex gap-2">
                 <input className="campo" placeholder="El dato (ej.: «Envío gratis en todo el país»)" value={a.texto} maxLength={500} onChange={(e) => setAf(i, { texto: e.target.value })} aria-label="Afirmación" />
                 <button className="boton shrink-0" aria-label="Quitar afirmación" onClick={() => set("afirmaciones", afs.filter((_, j) => j !== i))}>✕</button>

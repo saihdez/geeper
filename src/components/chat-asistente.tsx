@@ -160,7 +160,7 @@ export function ChatAsistente() {
       {/* Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo en la misma página. */}
       <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
         style={panel && tamPanel ? { left: panel.x, top: panel.y, bottom: "auto", width: tamPanel.ancho, height: tamPanel.alto } : undefined}
-        className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-[#0f131a]/95 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
+        className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-[#1c1c1e]/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
         <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto} mensajes={mensajes} setMensajes={setMensajes}
           reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }}
           volverALugar={fraccion ? () => guardar(null) : undefined} />

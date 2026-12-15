@@ -92,7 +92,7 @@ export function SiguientePaso({ ctx, paso }: { ctx: Ctx; paso: Paso }) {
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-acento">Siguiente paso</p>
+          <p className="text-xs font-semibold text-acento">Siguiente paso</p>
           <h2 id="siguiente-paso" className="text-lg font-semibold">{paso.titulo}</h2>
           <p className="text-sm text-slate-300">{paso.detalle}</p>
         </div>

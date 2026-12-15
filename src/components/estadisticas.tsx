@@ -176,7 +176,7 @@ export function ComoLesFue() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-xl font-semibold">Resultados</h1>
+        <h1 className="titulo-pagina">Resultados</h1>
         <p className="text-sm text-tenue">
           Tus videos publicados, por red, del que más se vio por día al que menos. Así ves qué tipo de video sirve más y haces más de eso.
           Geeper lee los números solo cada 6 horas.

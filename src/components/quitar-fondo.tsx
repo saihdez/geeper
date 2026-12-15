@@ -29,10 +29,10 @@ export function QuitarFondo() {
   return (
     <section className="mx-auto max-w-5xl space-y-8">
       <CabeceraEstudio titulo="Quitar el fondo" texto="Deja sólo a la persona o el objeto de una foto, con el fondo transparente. Sirve para portadas, anuncios o para ponerla encima de un video." />
-      <div className="space-y-4 rounded-[4px] border border-borde bg-panel p-4">
+      <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
         {imagen ? (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_16rem]">
-            <div className={`overflow-hidden rounded-[4px] border border-borde ${CUADRITOS}`}>
+            <div className={`overflow-hidden rounded-[10px] border border-borde ${CUADRITOS}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
               <img src={urlImagen(imagen.token)} alt={imagen.nombre} className="mx-auto max-h-[28rem] w-auto object-contain" />
             </div>

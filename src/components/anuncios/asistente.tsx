@@ -122,7 +122,7 @@ export function Asistente() {
       </div>
 
       <form onSubmit={siguiente} className="tarjeta space-y-5 p-6">
-        <h1 ref={titulo} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">{actual.titulo}</h1>
+        <h1 ref={titulo} tabIndex={-1} className="titulo-pagina focus:outline-none">{actual.titulo}</h1>
 
         {paso === 0 && (
           <div className="space-y-4">
@@ -149,7 +149,7 @@ export function Asistente() {
             <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Objetivo">
               {ORDEN_OBJETIVOS.map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={objetivo === k} onClick={() => setObjetivo(k)}
-                  className={`rounded-xl border p-4 text-left transition-colors ${objetivo === k ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-[#0f131a] hover:border-slate-500"}`}>
+                  className={`rounded-xl border p-4 text-left transition-colors ${objetivo === k ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
                   <span className="block font-semibold">{OBJETIVO_SIMPLE[k]!.titulo}</span>
                   <span className="mt-0.5 block text-sm text-tenue">{OBJETIVO_SIMPLE[k]!.detalle}</span>
                 </button>
@@ -166,7 +166,7 @@ export function Asistente() {
                 const sel = redes.includes(r.id);
                 return (
                   <button key={r.id} type="button" aria-pressed={sel} onClick={() => setRedes(sel ? redes.filter((x) => x !== r.id) : [...redes, r.id])}
-                    className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${sel ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-[#0f131a] hover:border-slate-500"}`}>
+                    className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${sel ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${sel ? "border-cyan-400 bg-cyan-600 text-white" : "border-slate-500"}`} aria-hidden>{sel ? "✓" : ""}</span>
                     <span>
                       <span className="block font-semibold">{r.nombre}</span>

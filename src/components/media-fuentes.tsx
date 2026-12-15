@@ -122,7 +122,7 @@ function recargarCssInstaladas() {
   viejo?.remove();
 }
 
-const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[3px] border px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50";
+const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] border px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50";
 
 /** Media → Fuentes: el catálogo de Google Fonts, como en el ArtCraft Launcher. */
 export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true, avisar }: {
@@ -203,33 +203,33 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Qué letras ver" className="flex min-w-0 flex-wrap">
+        <div role="tablist" aria-label="Qué letras ver" className="segmentado min-w-0">
           {SUBS.map((s) => (
             <button key={s.valor} type="button" role="tab" aria-selected={ajustes.sub === s.valor} onClick={() => cambiar({ sub: s.valor })}
-              className={`-ml-px flex h-10 items-center gap-2 border border-borde px-3 text-sm first:ml-0 first:rounded-l-[3px] last:rounded-r-[3px] ${ajustes.sub === s.valor ? "border-b-2 border-b-sky-400 bg-panel font-semibold text-white" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
-              {s.texto}{s.n !== undefined && <span className="font-mono text-[11px] text-tenue">{s.n}</span>}
+              className="segmento">
+              {s.texto}{s.n !== undefined && <span className="text-xs text-tenue tabular-nums">{s.n}</span>}
             </button>
           ))}
         </div>
-        <p className="ml-auto font-mono text-[11px] text-tenue tabular-nums">{filas.length.toLocaleString("es")} {filas.length === 1 ? "fuente" : "fuentes"}</p>
+        <p className="ml-auto text-xs text-tenue tabular-nums tabular-nums">{filas.length.toLocaleString("es")} {filas.length === 1 ? "fuente" : "fuentes"}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Categorías">
         {([{ valor: "todas", texto: "Todas" }, ...CATEGORIAS] as const).map((c) => (
           <button key={c.valor} type="button" aria-pressed={ajustes.categoria === c.valor} onClick={() => cambiar({ categoria: c.valor })}
-            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c.valor ? "border-white bg-white text-black" : "border-borde text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c.valor ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-[#d1d1d6] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
             {c.texto}
           </button>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[3px] border border-borde bg-panel px-3 py-2">
-        <label htmlFor={idTexto} className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">Vista previa</label>
+      <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-borde bg-panel px-3 py-2">
+        <label htmlFor={idTexto} className="text-xs font-medium text-tenue">Vista previa</label>
         <input id={idTexto} value={ajustes.texto} maxLength={80} onChange={(e) => cambiar({ texto: e.target.value })} placeholder={TEXTO_PRUEBA}
           className="h-9 min-w-0 flex-1 basis-48 bg-transparent text-base outline-none sm:text-sm" />
-        <label htmlFor={idTamano} className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">Tamaño</label>
+        <label htmlFor={idTamano} className="text-xs font-medium text-tenue">Tamaño</label>
         <input id={idTamano} type="range" min={12} max={96} step={2} value={tamano} onChange={(e) => cambiar({ tamano: Number(e.target.value) })} className="w-32 accent-sky-400" />
-        <span className="w-12 text-right font-mono text-xs tabular-nums text-tenue">{tamano} pt</span>
+        <span className="w-12 text-right text-xs tabular-nums text-tenue">{tamano} pt</span>
       </div>
 
       {error && <Aviso tipo="error">No se pudo leer el catálogo de letras: {error}</Aviso>}
@@ -263,7 +263,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
           const estrella = (
             <button type="button" aria-pressed={favorita} aria-label={favorita ? `Quitar ${familia} de favoritas` : `Marcar ${familia} como favorita`}
               onClick={() => void accion(familia, favorita ? "no-favorita" : "favorita")}
-              className={`grid size-9 shrink-0 place-items-center rounded-[3px] border border-borde transition-colors ${favorita ? "text-amber-300" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+              className={`grid size-9 shrink-0 place-items-center rounded-[10px] border border-borde transition-colors ${favorita ? "text-amber-300" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
               <svg viewBox="0 0 24 24" className="size-4" fill={favorita ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
               </svg>
@@ -276,12 +276,12 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
               {ocupada ? "Quitando…" : "Quitar"}
             </button>
           ) : (
-            <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-white bg-white text-black [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
+            <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-transparent bg-[#0a84ff] text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
               {ocupada ? "Instalando…" : "Instalar"}
             </button>
           );
           return vista === "cuadricula" ? (
-            <li key={familia} className="flex min-w-0 flex-col rounded-[3px] border border-borde bg-fondo p-4">
+            <li key={familia} className="flex min-w-0 flex-col rounded-[10px] border border-borde bg-fondo p-4">
               <div className="flex min-h-[5.5rem] items-start gap-3 border-b border-borde pb-3">
                 <div className="min-w-0 flex-1">{muestra}</div>
                 {estrella}

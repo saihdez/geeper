@@ -42,17 +42,6 @@ export function gruposDeVoces(voces: OpcionVoz[]): { titulo: string; voces: Opci
   return grupos;
 }
 
-function Esquinas() {
-  const cruz = "pointer-events-none absolute size-3 text-tenue/70";
-  const d = "M6 0v12M0 6h12";
-  return (
-    <>
-      {["-left-1.5 -top-1.5", "-right-1.5 -top-1.5", "-bottom-1.5 -left-1.5", "-bottom-1.5 -right-1.5"].map((p) => (
-        <svg key={p} viewBox="0 0 12 12" className={`${cruz} ${p}`} aria-hidden="true"><path d={d} stroke="currentColor" strokeWidth="1" /></svg>
-      ))}
-    </>
-  );
-}
 
 export function CrearAudio() {
   const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((t) => t.estado === "pendiente" || t.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
@@ -118,17 +107,16 @@ export function CrearAudio() {
   const enCurso = datos?.trabajos ?? [];
   return (
     <section className="mx-auto max-w-4xl space-y-8">
-      <header className="relative border border-borde px-6 py-10 sm:px-10 sm:py-14">
-        <Esquinas />
-        <h1 className="text-balance text-4xl font-extrabold leading-[1.05] tracking-[-.02em] sm:text-5xl">Crear audio</h1>
-        <p className="mt-3 text-tenue">Una canción para tus videos o una voz que lee tu texto. Se hace en esta computadora, gratis.</p>
+      <header>
+        <h1 className="titulo-pagina">Crear audio</h1>
+        <p>Una canción para tus videos o una voz que lee tu texto. Se hace en esta computadora, gratis.</p>
       </header>
 
-      <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[4px] border border-borde bg-panel p-4">
-        <div role="tablist" aria-label="Qué crear" className="flex">
+      <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
+        <div role="tablist" aria-label="Qué crear" className="segmentado">
           {([["musica", "Música"], ["voz", "Voz"]] as const).map(([valor, nombre]) => (
             <button key={valor} type="button" role="tab" aria-selected={modo === valor} onClick={() => { setModo(valor); setAviso(null); }}
-              className={`border px-4 py-2 font-mono text-[11px] uppercase tracking-[.14em] transition-colors first:rounded-l-[3px] last:rounded-r-[3px] ${modo === valor ? "border-white bg-white text-black" : "border-borde text-tenue hover:text-white"}`}>
+              className="segmento min-w-24">
               {nombre}
             </button>
           ))}
@@ -188,7 +176,7 @@ export function CrearAudio() {
           {modo === "voz" ? (
             <label className="min-w-0 flex-1 sm:flex-none">
               <span className="sr-only">Qué voz</span>
-              <select className="h-10 w-full rounded-[3px] border border-borde bg-[#1a1f2b] px-2 text-base sm:w-72 sm:text-sm" value={voz} onChange={(e) => setVoz(e.target.value)}>
+              <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={voz} onChange={(e) => setVoz(e.target.value)}>
                 {gruposDeVoces(datos?.voces ?? []).map((g) => (
                   <optgroup key={g.titulo} label={g.titulo}>
                     {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
@@ -197,9 +185,9 @@ export function CrearAudio() {
               </select>
             </label>
           ) : (
-            <span className="inline-flex h-10 items-center rounded-[3px] border border-borde px-3 text-sm text-tenue">ACE-Step · música en esta PC</span>
+            <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">ACE-Step · música en esta PC</span>
           )}
-          <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[3px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
+          <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
             Ajustes
           </button>
@@ -227,10 +215,10 @@ export function CrearAudio() {
 
       {enCurso.length > 0 && (
         <div className="space-y-2">
-          <h2 className="font-mono text-[11px] uppercase tracking-[.18em] text-tenue">Haciéndose ahora</h2>
+          <h2 className="titulo-grupo">Haciéndose ahora</h2>
           <ul className="space-y-2">
             {enCurso.map((t) => (
-              <li key={t.id} className="space-y-2 rounded-[4px] border border-borde bg-panel p-3">
+              <li key={t.id} className="space-y-2 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 text-sm font-medium">{t.nombre}</p>
                   {(t.estado === "pendiente" || t.estado === "corriendo") && (
@@ -252,13 +240,13 @@ export function CrearAudio() {
       )}
 
       <div className="space-y-2">
-        <h2 className="font-mono text-[11px] uppercase tracking-[.18em] text-tenue">Tus audios</h2>
+        <h2 className="titulo-grupo">Tus audios</h2>
         {!datos && !error && <p className="text-sm text-tenue" role="status">Cargando tus audios…</p>}
         {datos && datos.audios.length === 0 && (
           <p className="text-sm text-tenue">Todavía no creaste ninguno. Lo que crees aquí o en ArtCraft aparece en esta lista.</p>
         )}
         {datos && datos.audios.length > 0 && (
-          <ul className="divide-y divide-borde rounded-[4px] border border-borde">
+          <ul className="divide-y divide-borde rounded-[10px] border border-borde">
             {datos.audios.map((a) => (
               <li key={a.token} className="space-y-2 p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

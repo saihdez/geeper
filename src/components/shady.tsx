@@ -55,7 +55,7 @@ export function Shady() {
 
   return (
     <section className="space-y-3">
-      <h1 className="text-xl font-semibold">ShadyAI</h1>
+      <h1 className="titulo-pagina">ShadyAI</h1>
       <p className="text-sm text-tenue">
         Conversa con la IA o pídele que mejore Geeper, Farol u otro de tus sistemas. Los cambios se hacen en una copia aparte y sólo
         entran cuando tú dices que sí. Nunca sube nada a internet.

@@ -107,7 +107,7 @@ export function Sistema() {
   const resumen = datos ? resumenChequeos(datos.chequeos) : null;
   return (
     <section className="space-y-3">
-      <h1 className="text-xl font-semibold">Sistema</h1>
+      <h1 className="titulo-pagina">Sistema</h1>
       <p className="text-sm text-tenue">Revisa qué programas están instalados y si funcionan. Mirar no cambia nada; sólo cambian cosas los botones de instalar o arreglar.</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton" disabled={revisando} onClick={() => void recargar()}>

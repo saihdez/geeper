@@ -96,7 +96,7 @@ export function PlantillasCampana() {
     <div className="space-y-5">
       <div>
         <Link href="/anuncios" className="text-sm text-tenue hover:text-white">← Anuncios</Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">Campaña desde un modelo</h1>
+        <h1 className="titulo-pagina mt-1">Campaña desde un modelo</h1>
         <p className="mt-1 max-w-2xl text-sm text-tenue">
           Contesta lo de abajo, que es lo único que sólo tú puedes decidir. Todo lo demás (ideas, guiones, plataformas, calendario, comparación y textos para publicar) ya viene listo.
           No genera ni sube nada.
@@ -149,7 +149,7 @@ export function PlantillasCampana() {
           {inicio !== lunesDesde(inicio) && <span className="mt-1 block text-xs text-tenue">Ese día no es lunes: empezará el {lunesDesde(inicio)}.</span>}
         </label>
 
-        <div className="rounded-lg border border-borde bg-[#0f131a] p-3">
+        <div className="rounded-lg border border-borde bg-fondo p-3">
           <p className="text-sm font-medium">5. Confirma que esto es cierto hoy</p>
           <p className="mt-0.5 text-xs text-tenue">Es lo que dirán los videos. Si algo no es cierto, no lo confirmes y corrígelo en «Tu negocio» después.</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
@@ -169,7 +169,7 @@ export function PlantillasCampana() {
             <ul className="flex flex-wrap gap-2 text-sm">
               {[...porSeccion].map(([s, n]) => {
                 const sec = SECCIONES_PIEZA[s as keyof typeof SECCIONES_PIEZA];
-                return <li key={s} className="rounded-md border border-borde bg-[#0f131a] px-2 py-1" title={sec.que}>{sec.nombre} · {n}</li>;
+                return <li key={s} className="rounded-md border border-borde bg-fondo px-2 py-1" title={sec.que}>{sec.nombre} · {n}</li>;
               })}
             </ul>
           </>
@@ -201,7 +201,7 @@ export function PlantillasCampana() {
             <div className="grid gap-2 md:grid-cols-3">
               {CALENDARIOS.map((c) => (
                 <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
-                  className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-[#0f131a] hover:border-cyan-800"}`}>
+                  className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
                   <span className="block font-semibold">{c.nombre}</span>
                   <span className="mt-1 block text-tenue">{c.que}</span>
                 </button>

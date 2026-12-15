@@ -56,7 +56,7 @@ export function Opiniones() {
   return (
     <section className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-xl font-semibold">Ideas y pedidos</h1>
+        <h1 className="titulo-pagina">Ideas y pedidos</h1>
         <p className="text-sm text-tenue">Lo que nos contaste y en qué va. Cuando algo que pediste sale en una versión nueva, te avisamos aquí.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="boton boton-primario" onClick={() => abrirCuentanos()}>Cuéntanos algo</button>

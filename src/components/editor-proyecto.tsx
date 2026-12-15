@@ -572,7 +572,7 @@ export function EditorProyecto({ id }: { id: string }) {
       </nav>
       <header id="arriba" className="flex scroll-mt-4 flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">{fila.nombre}</h1>
+          <h1 className="titulo-pagina">{fila.nombre}</h1>
           {/* Un tema pegado entero (puede ser un texto largo) no empuja el editor hacia abajo: dos líneas y el resto al pasar el ratón. */}
           {fila.tema !== fila.nombre && <p className="line-clamp-2 text-sm text-tenue" title={fila.tema}>{fila.tema}</p>}
           <p className="text-sm text-tenue">versión {fila.versionActual} · {escenas.length} escenas · {segundos(v.total)}{fila.lote ? ` · ${fila.lote.nombre}` : ""}</p>

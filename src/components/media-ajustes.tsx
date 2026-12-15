@@ -40,7 +40,7 @@ const SECCIONES: { valor: Seccion; texto: string }[] = [
   { valor: "avanzado", texto: "Avanzado" },
 ];
 
-export const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[3px] border border-borde px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:border-white";
+export const BOTON = "boton shrink-0";
 
 export const formatoBytes = (b: number) => {
   if (b < 1024) return `${b} B`;
@@ -54,18 +54,18 @@ export const formatoBytes = (b: number) => {
 export function Interruptor({ activo, cambiar, etiqueta }: { activo: boolean; cambiar: (v: boolean) => void; etiqueta: string }) {
   return (
     <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} onClick={() => cambiar(!activo)}
-      className={`relative h-7 w-12 shrink-0 rounded-[3px] border transition-colors duration-150 ${activo ? "border-sky-400 bg-sky-500" : "border-borde bg-panel"}`}>
-      <span className={`absolute top-1 size-5 rounded-[2px] bg-white transition-[left] duration-150 ease-[var(--ease-out)] ${activo ? "left-6" : "left-1"}`} />
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${activo ? "bg-[#30d158]" : "bg-[#78788052]"}`}>
+      <span className={`absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/.15),0_3px_1px_rgb(0_0_0/.06)] transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none ${activo ? "translate-x-5" : "translate-x-0"}`} />
     </button>
   );
 }
 
 function Opciones<T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { valor: T; texto: string }[]; cambiar: (v: T) => void; etiqueta: string }) {
   return (
-    <div role="radiogroup" aria-label={etiqueta} className="flex shrink-0 flex-wrap">
+    <div role="radiogroup" aria-label={etiqueta} className="segmentado shrink-0">
       {opciones.map((o) => (
         <button key={o.valor} type="button" role="radio" aria-checked={valor === o.valor} onClick={() => cambiar(o.valor)}
-          className={`-ml-px h-9 border border-borde px-3 text-sm first:ml-0 first:rounded-l-[3px] last:rounded-r-[3px] ${valor === o.valor ? "bg-white font-semibold text-black" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+          className="segmento">
           {o.texto}
         </button>
       ))}
@@ -75,7 +75,7 @@ function Opciones<T extends string>({ valor, opciones, cambiar, etiqueta }: { va
 
 export function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde px-5 py-4 last:border-b-0">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 [&+&]:border-t [&+&]:border-white/[.08]">
       <div className="min-w-0 flex-1 basis-56">
         <p className="font-medium">{titulo}</p>
         {ayuda && <p className="mt-0.5 text-sm text-tenue">{ayuda}</p>}
@@ -86,15 +86,15 @@ export function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: stri
 }
 
 export const Caja = ({ titulo, children }: { titulo?: string; children: React.ReactNode }) => (
-  <section className="space-y-3">
-    {titulo && <h2 className="text-lg font-semibold">{titulo}</h2>}
-    <div className="rounded-[3px] border border-borde bg-fondo">{children}</div>
+  <section className="space-y-2">
+    {titulo && <h2 className="titulo-grupo px-4">{titulo}</h2>}
+    <div className="rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel">{children}</div>
   </section>
 );
 
 export const Lateral = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
-  <aside className="space-y-3 self-start rounded-[3px] border border-borde bg-fondo p-5">
-    <h2 className="text-lg font-semibold">{titulo}</h2>
+  <aside className="space-y-3 self-start rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-5">
+    <h2 className="text-[15px] font-semibold">{titulo}</h2>
     {children}
   </aside>
 );
@@ -194,7 +194,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
         <Caja>
           <Fila titulo="Buscar actualizaciones" ayuda="Cada cuánto Geeper revisa si hay versiones nuevas.">
             <select value={ajustes.buscarCada} onChange={(e) => cambiar({ buscarCada: e.target.value as AjustesMedia["buscarCada"] })} aria-label="Buscar actualizaciones"
-              className="h-9 rounded-[3px] border border-borde bg-panel px-2 text-base sm:text-sm">
+              className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm">
               <option value="auto">Automáticamente</option>
               <option value="hora">Una vez por hora</option>
               <option value="manual">Sólo cuando lo pida</option>
@@ -275,7 +275,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
           </Fila>
           <Fila titulo="Ordenar las letras por">
             <select value={fuentes.orden} onChange={(e) => cambiarFuentes({ orden: e.target.value as AjustesFuentes["orden"] })} aria-label="Ordenar las letras por"
-              className="h-9 rounded-[3px] border border-borde bg-panel px-2 text-base sm:text-sm">
+              className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm">
               {ORDENES_FUENTES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
             </select>
           </Fila>
@@ -344,12 +344,12 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     apariencia: (
       <Lateral titulo="Así se verá">
         <p className="text-sm text-sky-300">{ajustes.densidad === "comoda" ? "Cómoda" : "Compacta"} · Tarjetas {ajustes.tarjetas} · Íconos {ajustes.iconos === "chico" ? "pequeños" : ajustes.iconos === "mediano" ? "medianos" : "grandes"}</p>
-        <div className={`rounded-[3px] border border-borde ${ajustes.densidad === "comoda" ? "space-y-3 p-4" : "space-y-2 p-3"}`}>
+        <div className={`rounded-[10px] border border-borde ${ajustes.densidad === "comoda" ? "space-y-3 p-4" : "space-y-2 p-3"}`}>
           <div className="flex items-center gap-3">
             <span className="grid shrink-0 place-items-center rounded-md border border-sky-800 bg-sky-950 font-semibold text-sky-200" style={{ width: TAM_ICONO[ajustes.iconos], height: TAM_ICONO[ajustes.iconos] }}>P</span>
             <div><p className="font-semibold">Photo</p><p className="text-xs text-tenue">Editar fotos</p></div>
           </div>
-          <div className="flex gap-2"><span className={BOTON}>Abrir</span><span className={`${BOTON} border-white bg-white text-black`}>Actualizar</span></div>
+          <div className="flex gap-2"><span className={BOTON}>Abrir</span><span className={`${BOTON} border-transparent bg-[#0a84ff] text-white`}>Actualizar</span></div>
         </div>
       </Lateral>
     ),
@@ -390,18 +390,18 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
 
   return (
     <div className="space-y-4">
-      {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[3px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label="Volver">
+      {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[10px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label="Volver">
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
         Volver
       </button>}
       <h2 ref={titulo} tabIndex={-1} className="sr-only">Secciones de la configuración</h2>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,46rem)_minmax(16rem,20rem)]">
         <nav aria-label="Secciones de la configuración" id={idSecciones}>
-          <ul className="flex gap-1 overflow-x-auto rounded-[3px] border border-borde lg:flex-col lg:gap-0 lg:overflow-visible">
+          <ul className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
             {todas.map((s) => (
-              <li key={s.valor} className="shrink-0 lg:border-b lg:border-borde lg:last:border-b-0">
+              <li key={s.valor} className="shrink-0">
                 <button type="button" aria-current={seccion === s.valor ? "page" : undefined} onClick={() => { setSeccion(s.valor); setMsg(null); }}
-                  className={`h-11 w-full whitespace-nowrap px-4 text-left text-sm transition-colors ${seccion === s.valor ? "border-b-2 border-sky-400 bg-panel font-semibold text-white" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:bg-panel [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+                  className={`h-9 w-full whitespace-nowrap rounded-lg px-3 text-left text-sm transition-colors ${seccion === s.valor ? "bg-white/10 font-medium text-white" : "text-[#d1d1d6] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06]"}`}>
                   {s.texto}
                 </button>
               </li>
@@ -437,14 +437,14 @@ export function Campana({ avisos, vistos, marcarVistos }: { avisos: AvisoMedia[]
     <div ref={caja} className="relative">
       <button type="button" aria-expanded={abierta} aria-controls={id} aria-label={nuevos ? `Avisos: ${nuevos} sin ver` : "Avisos"} title="Avisos"
         onClick={() => { setAbierta(!abierta); if (!abierta) marcarVistos(); }}
-        className="relative grid size-10 shrink-0 place-items-center rounded-[3px] border border-borde text-tenue transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-white">
+        className="relative grid size-10 shrink-0 place-items-center rounded-[10px] border border-borde text-tenue transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-white">
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
         </svg>
         {nuevos > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-sky-400 ring-2 ring-fondo" aria-hidden="true" />}
       </button>
       {abierta && (
-        <div id={id} role="dialog" aria-label="Avisos" className="absolute right-0 top-12 z-30 w-[min(22rem,calc(100vw-2rem))] origin-top-right rounded-[3px] border border-borde bg-panel shadow-xl">
+        <div id={id} role="dialog" aria-label="Avisos" className="absolute right-0 top-12 z-30 w-[min(22rem,calc(100vw-2rem))] origin-top-right rounded-[10px] border border-borde bg-panel shadow-xl">
           <p className="border-b border-borde px-4 py-3 text-sm font-semibold">Avisos</p>
           {avisos.length === 0 ? <p className="px-4 py-6 text-center text-sm text-tenue">Todo al día.</p> : (
             <ul className="max-h-96 overflow-y-auto">

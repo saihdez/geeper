@@ -112,7 +112,7 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Mejora mínima">
               {MEJORAS.map((x) => (
                 <button key={x.v} type="button" role="radio" aria-checked={p.efectoMinimo === x.v} onClick={() => set("efectoMinimo", x.v)}
-                  className={`rounded-lg border p-3 text-left text-sm ${p.efectoMinimo === x.v ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-[#0f131a] hover:border-slate-500"}`}>
+                  className={`rounded-lg border p-3 text-left text-sm ${p.efectoMinimo === x.v ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
                   <span className="block font-medium">{x.t}</span>
                   <span className="block text-xs text-tenue">{x.d}</span>
                 </button>
@@ -199,9 +199,9 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
 const COLOR_VEREDICTO: Record<Veredicto, string> = {
   gana: "border-emerald-700 bg-emerald-950/40",
   pierde: "border-red-800 bg-red-950/40",
-  "sin-diferencia": "border-borde bg-[#0f131a]",
+  "sin-diferencia": "border-borde bg-fondo",
   temprano: "border-amber-700 bg-amber-950/30",
-  falta: "border-borde bg-[#0f131a]",
+  falta: "border-borde bg-fondo",
   invalido: "border-red-800 bg-red-950/40",
 };
 
@@ -269,7 +269,7 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
         <div className="inline-flex overflow-hidden rounded-lg border border-borde" role="radiogroup" aria-label="Lo que no podía empeorar">
           {(["pass", "fail", "unknown"] as const).map((o) => (
             <button key={o} type="button" role="radio" aria-checked={p.guardarrailesOk === o} onClick={() => set("guardarrailesOk", o)}
-              className={`px-3 py-1.5 text-xs ${p.guardarrailesOk === o ? "bg-cyan-900 text-white" : "bg-[#0f131a] text-tenue hover:text-white"}`}>
+              className={`px-3 py-1.5 text-xs ${p.guardarrailesOk === o ? "bg-cyan-900 text-white" : "bg-fondo text-tenue hover:text-white"}`}>
               {o === "pass" ? "Sí" : o === "fail" ? "No, empeoró" : NOMBRE_RESULTADO.unknown}
             </button>
           ))}

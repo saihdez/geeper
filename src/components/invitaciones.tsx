@@ -28,7 +28,7 @@ export function PaginaInvitaciones() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Invitaciones interactivas</h1>
+        <h1 className="titulo-pagina">Invitaciones interactivas</h1>
         {datos?.invitaciones.length !== 0 && <Link href="/invitaciones/nueva" className="boton boton-primario">Crear invitación</Link>}
       </div>
       <p className="text-sm text-tenue">
@@ -118,7 +118,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
       <div className="space-y-5">
         <div>
           <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">← Invitaciones</Link>
-          <h1 className="text-xl font-semibold">{inv.nombres}</h1>
+          <h1 className="titulo-pagina">{inv.nombres}</h1>
           <p className="text-sm text-tenue">{inv.fecha} · {inv.hora} · {inv.lugar.nombre}</p>
         </div>
         {avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
@@ -186,7 +186,7 @@ export function EditarInvitacion({ slug }: { slug: string }) {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">← Volver a la invitación</Link>
-      <h1 className="text-xl font-semibold">Cambiar la invitación</h1>
+      <h1 className="titulo-pagina">Cambiar la invitación</h1>
       <FormInvitacion key={datos.invitacion.actualizada} inicial={datos.invitacion} />
     </div>
   );

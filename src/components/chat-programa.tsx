@@ -104,7 +104,7 @@ function Chat({ app }: { app: string }) {
   return (
     <div className="flex h-[calc(100dvh-4rem)] flex-col gap-3">
       <div>
-        <h1 className="text-lg font-semibold">Asistente de {estado.nombre}</h1>
+        <h1 className="titulo-pagina">Asistente de {estado.nombre}</h1>
         <p className="text-xs text-tenue">Pide cambios y se hacen en el programa abierto. Sus archivos van en {estado.carpeta}.</p>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}

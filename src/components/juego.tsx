@@ -129,7 +129,7 @@ function Titulo({ juego, alGuardar }: { juego: MetaJuego; alGuardar: (t: string)
   if (!editando) {
     return (
       <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="text-xl font-semibold">{juego.titulo}</h1>
+        <h1 className="titulo-pagina">{juego.titulo}</h1>
         <button type="button" className="text-xs text-tenue underline" onClick={() => { setTitulo(juego.titulo); setEditando(true); }}>Cambiar nombre</button>
       </div>
     );
