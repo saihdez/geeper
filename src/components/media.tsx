@@ -381,7 +381,7 @@ function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
 }
 
 /** Media: las apps de la Craft App Suite y las letras de Google Fonts, como en el ArtCraft Launcher. */
-export function Media() {
+export function Media({ enConfiguracion = false }: { enConfiguracion?: boolean } = {}) {
   const [ajustesGuardados, setAjustes] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
   const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
   const cambiarAjustes = (a: Partial<AjustesMedia>) => setAjustes({ ...ajustesGuardados, ...a });
@@ -393,7 +393,9 @@ export function Media() {
   const [msg, setMsg] = useState<string | null>(null);
   const [pestanaElegida, setPestana] = useState<"apps" | "fuentes" | null>(null);
   const pestana = pestanaElegida ?? ajustes.abrirEn;
-  const [configurando, setConfigurando] = useState(false);
+  const [configurandoAqui, setConfigurando] = useState(false);
+  // En «Configuración» (del menú) la pantalla es la configuración; «Volver» lleva a Mis archivos.
+  const configurando = enConfiguracion || configurandoAqui;
   const [buscar, setBuscar] = useState("");
   const [origen, setOrigen] = useRecordar<"todas" | "artcraft" | "comunidad">("geeper:media:origen", "todas");
   const [grupo, setGrupo] = useRecordar<string>("geeper:media:grupo", "todas");
@@ -512,44 +514,46 @@ export function Media() {
     <div className="space-y-4" data-densidad={ajustes.densidad}
       style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
       <div>
-        <h1 className="text-xl font-semibold">Mis archivos</h1>
+        <h1 className="text-xl font-semibold">{enConfiguracion ? "Configuración" : "Mis archivos"}</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas.
+          {enConfiguracion
+            ? "Cómo se ve y cómo funciona Geeper: actualizaciones de tus programas, apariencia, espacio en el disco, letras y el modo avanzado."
+            : "Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas."}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
-        <div role="tablist" aria-label="Qué ver" className="flex">
+        {!enConfiguracion && <div role="tablist" aria-label="Qué ver" className="flex">
           {([["apps", "Aplicaciones"], ["fuentes", "Fuentes"]] as const).map(([valor, texto]) => (
             <button key={valor} type="button" role="tab" aria-selected={!configurando && pestana === valor} onClick={() => { setPestana(valor); setConfigurando(false); }}
               className={`${PESTANA} ${elegida(!configurando && pestana === valor)}`}>
               {texto}
             </button>
           ))}
-        </div>
-        <div className="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-md sm:flex-1">
+        </div>}
+        {!enConfiguracion && <div className="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-md sm:flex-1">
           <label htmlFor={idBuscar} className="sr-only">Buscar aplicaciones y letras</label>
           <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
           <input ref={refBuscar} id={idBuscar} type="search" value={buscar} onChange={(e) => { setBuscar(e.target.value); setConfigurando(false); }}
             placeholder={pestana === "fuentes" ? "Buscar letras" : "Buscar aplicaciones"}
             className="h-10 w-full rounded-[3px] border border-borde bg-panel pl-8 pr-14 text-base sm:text-sm" />
           <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 font-mono text-[11px] text-tenue [@media(hover:hover)_and_(pointer:fine)]:block">Ctrl+K</kbd>
-        </div>
+        </div>}
         <div className="ml-auto flex items-center gap-2 sm:ml-0">
           <button type="button" className={CHICO} aria-label="Buscar actualizaciones" title="Buscar actualizaciones" disabled={revisando} onClick={() => void revisarAhora()}>
             <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </button>
           <Campana avisos={avisos} vistos={vistos} marcarVistos={() => setVistos([...new Set([...vistosLista, ...avisos.map((a) => a.id)])].slice(-300))} />
-          <button type="button" className={CHICO} aria-pressed={configurando} aria-label="Configuración" title="Configuración" onClick={() => setConfigurando(!configurando)}>
+          {!enConfiguracion && <button type="button" className={CHICO} aria-pressed={configurando} aria-label="Configuración" title="Configuración" onClick={() => setConfigurando(!configurando)}>
             <Icono d={I.engranaje} />
-          </button>
+          </button>}
         </div>
       </div>
 
       {configurando ? (
         <ConfiguracionMedia ajustes={ajustes} cambiar={cambiarAjustes} fuentes={ajustesFuentes} cambiarFuentes={cambiarFuentes}
           vista={vista} cambiarVista={setVista} apps={nombres} comprobado={comprobado} revisarAhora={() => void revisarAhora()} revisando={revisando}
-          volver={() => setConfigurando(false)}
+          volver={enConfiguracion ? undefined : () => setConfigurando(false)}
           restablecer={() => {
             for (const k of ["ajustes", "letras", "origen", "grupo", "orden", "vista", "fijadas", "vistos"]) {
               try { localStorage.removeItem(`geeper:media:${k}`); } catch { /* sin almacenamiento */ }

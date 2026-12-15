@@ -124,6 +124,13 @@ export function Barra() {
               </div>
             );
           })}
+          {destinosDe("pie").map((d) => (
+            <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? d.titulo : undefined}
+              className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+              <Icono ruta={d.ruta} />
+              <span className="panel-nombre">{d.titulo}</span>
+            </Link>
+          ))}
           <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
           <label className="panel-modo">
             <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />

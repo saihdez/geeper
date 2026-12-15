@@ -42,7 +42,7 @@ describe("panel de la izquierda", () => {
   });
 
   it("todos los destinos están en un grupo y tienen icono y nombre", () => {
-    const grupos = new Set(["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado"]);
+    const grupos = new Set(["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado", "pie"]);
     for (const d of DESTINOS) {
       expect(grupos.has(d.grupo), d.titulo).toBe(true);
       expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);

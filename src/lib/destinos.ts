@@ -2,7 +2,8 @@
  * Las secciones de Geeper, en un solo sitio: la barra de arriba y el «Ir a» del buscador Ctrl+K
  * salen de esta lista, así no se separan (antes el buscador no conocía Clips, Avatares ni Workflows).
  */
-export type GrupoDestino = "inicio" | "crear" | "editar" | "extras" | "publicar" | "negocio" | "avanzado";
+/** «pie» va al final del menú, sin título, junto a «Cuéntanos» (no está en GRUPOS). */
+export type GrupoDestino = "inicio" | "crear" | "editar" | "extras" | "publicar" | "negocio" | "avanzado" | "pie";
 
 export const GRUPOS: { id: GrupoDestino; titulo: string }[] = [
   { id: "inicio", titulo: "Inicio" },
@@ -50,6 +51,7 @@ export const DESTINOS: Destino[] = [
   { titulo: "Tu estilo", ruta: "/plantillas", grupo: "negocio", palabras: "estilos del canal plantillas diseño marca colores logo" },
   { titulo: "En marcha", ruta: "/trabajos", grupo: "avanzado", palabras: "trabajos cola avance log progreso" },
   { titulo: "Conectar otros programas", ruta: "/programas", grupo: "avanzado", palabras: "programas cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar apps conexiones" },
+  { titulo: "Configuración", ruta: "/configuracion", grupo: "pie", palabras: "configuracion ajustes preferencias opciones engranaje actualizaciones apariencia almacenamiento espacio disco fuentes letras modo avanzado restablecer" },
   { titulo: "Sistema", ruta: "/sistema", grupo: "avanzado", palabras: "diagnostico doctor problemas estado revisar" },
   { titulo: "ShadyAI", ruta: "/shady", grupo: "avanzado", palabras: "chat ia asistente programar mejorar geeper farol codigo agente claude nemotron modelo" },
 ];
