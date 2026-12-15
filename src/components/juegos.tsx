@@ -71,6 +71,9 @@ export function Juegos() {
         <p className="mt-2 text-sm">
           ¿Tienes un juego de PlayStation 2? <Link className="underline" href="/juegos/consola">Saca sus texturas y sonidos o cámbialos por los tuyos</Link>.
         </p>
+        <p className="mt-1 text-sm">
+          ¿Juegas en esta computadora? <Link className="underline" href="/juegos/pc">Haz que la cámara de tus juegos responda más rápido</Link>.
+        </p>
       </div>
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}
