@@ -7,20 +7,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
 
-interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string }[] }
-interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string }[] }
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
+export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
 
-const ESTADO_TAREA: Record<Tarea["estado"], string> = {
+export const ESTADO_TAREA: Record<Tarea["estado"], string> = {
   trabajando: "Trabajando…", lista: "Lista para revisar", error: "Se detuvo", integrada: "Integrada", descartada: "Descartada",
 };
 
-export function Shady() {
+/** El estado del servicio de ShadyAI (corre en Linux) y cómo encenderlo. Lo usan esta página y la pestaña del asistente. */
+export function useShady() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [apagado, setApagado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [modo, setModo] = useState<"charlar" | "cambiar">("charlar");
   const [encendiendo, setEncendiendo] = useState(false);
 
   const cargar = useCallback(
@@ -52,6 +52,13 @@ export function Shady() {
       setEncendiendo(false);
     }
   }
+
+  return { estado, apagado, error, encendiendo, encender };
+}
+
+export function Shady() {
+  const { estado, apagado, error, encendiendo, encender } = useShady();
+  const [modo, setModo] = useState<"charlar" | "cambiar">("charlar");
 
   return (
     <section className="space-y-3">
@@ -156,6 +163,8 @@ function Cambios({ estado }: { estado: Estado }) {
 
   const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}), []);
   useEffect(() => void cargarTareas(), [cargarTareas]);
+  // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
+  const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
 
   async function empezar(e: React.FormEvent) {
     e.preventDefault();
@@ -204,7 +213,7 @@ function Cambios({ estado }: { estado: Estado }) {
               <span className="font-medium">{t.repo}</span> · <span className="text-tenue">{ESTADO_TAREA[t.estado]}</span>
               <span className="block truncate text-tenue">{t.pedido}</span>
             </button>
-            {abierta === t.id && <DetalleTarea id={t.id} alCambiar={() => void cargarTareas()} />}
+            {abierta === t.id && <DetalleTarea id={t.id} alCambiar={alCambiarTarea} />}
           </li>
         ))}
       </ul>
@@ -212,7 +221,7 @@ function Cambios({ estado }: { estado: Estado }) {
   );
 }
 
-function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
+export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);

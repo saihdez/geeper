@@ -1,0 +1,225 @@
+"use client";
+/**
+ * La pestaña «ShadyAI» del asistente flotante. Con un modelo que hace cambios (Claude Code o Codex), lo que
+ * pides se vuelve una tarea de ShadyAI sobre Geeper: trabaja en una copia aparte y sólo entra cuando pulsas
+ * «Integrar». Con un modelo que sólo conversa (Nemotron, la IA de esta computadora…), responde aquí mismo.
+ * En los dos casos le dice en qué página estás, para que «esto» o «esta página» se entienda.
+ */
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
+import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { DetalleTarea, ESTADO_TAREA, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+
+const CLAVE_MODELO = "geeper:shady:modelo";
+const REPO = "geeper";
+
+interface Opcion { valor: string; nombre: string }
+
+/** «hacer:<modelo>» crea una tarea que cambia Geeper; «hablar:<motor>» sólo responde. */
+export function opcionesShady(estado: Estado): { hacer: Opcion[]; hablar: Opcion[] } {
+  const chatgpt = (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:"));
+  const hacer: Opcion[] = [
+    ...(estado.claude ? MODELOS_CLAUDE.map((m) => ({ valor: `hacer:${m}`, nombre: NOMBRE_MOTOR[`claude-${m}`] })) : []),
+    ...(estado.codex ? chatgpt.map((m) => ({ valor: `hacer:${m.id}`, nombre: `Codex: ${m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}` })) : []),
+  ];
+  const hablar: Opcion[] = [
+    ...MOTORES_CHARLA.filter((m) => (m === "auto" ? estado.nube || estado.local : m === "local" ? estado.local : estado.nube)).map((m) => ({
+      valor: `hablar:${m}`,
+      nombre: m === "auto" ? (estado.nube ? "Automático: Nemotron Ultra" : "Automático: la IA de esta computadora") : NOMBRE_MOTOR[m],
+    })),
+    ...(estado.modelos ?? []).map((m) => ({ valor: `hablar:${m.id}`, nombre: m.nombre })),
+  ];
+  return { hacer, hablar };
+}
+
+/** Lo que se le agrega al pedido para que sepa dónde estás. */
+export function contextoPagina(pagina: string, ruta: string): string {
+  const proyecto = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1];
+  return `(Contexto: lo pido desde Geeper, en la página «${pagina}», ruta ${ruta}${proyecto ? `, con el proyecto ${proyecto} abierto` : ""}.)`;
+}
+
+type Item = { tipo: "tarea"; id: string } | { tipo: "mensaje"; mensaje: Mensaje };
+
+export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina: string; visible: boolean }) {
+  const { estado, apagado, error, encendiendo, encender } = useShady();
+  const [eleccion, setEleccion] = useState<string | null>(null);
+  const [conPagina, setConPagina] = useState(true);
+  const [texto, setTexto] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [tareas, setTareas] = useState<Record<string, Tarea>>({});
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [pensando, setPensando] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const idTexto = useId();
+  const entrada = useRef<HTMLTextAreaElement>(null);
+  const final = useRef<HTMLDivElement>(null);
+
+  const cargarTareas = useCallback(
+    () =>
+      pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then(
+        (r) => {
+          const deGeeper = r.tareas.filter((t) => t.repo === REPO);
+          setTareas(Object.fromEntries(deGeeper.map((t) => [t.id, t])));
+          // Las de antes que siguen pendientes (trabajando o por revisar) quedan arriba; las nuevas se suman abajo.
+          const pendientes = deGeeper.filter((t) => t.estado !== "integrada" && t.estado !== "descartada").slice(0, 5).reverse();
+          setItems((xs) => (xs.length ? xs : pendientes.map((t) => ({ tipo: "tarea", id: t.id }))));
+        },
+        () => undefined,
+      ),
+    [],
+  );
+  useEffect(() => {
+    if (estado) void cargarTareas();
+  }, [estado, cargarTareas]);
+  // Estable: DetalleTarea vuelve a mirar cada vez que cambia.
+  const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
+
+  const ops = estado ? opcionesShady(estado) : null;
+  const todas = ops ? [...ops.hacer, ...ops.hablar] : [];
+  // La elegida antes (si sigue disponible) o la primera que hace cambios.
+  const valor = eleccion && todas.some((o) => o.valor === eleccion) ? eleccion : (ops?.hacer[0] ?? ops?.hablar[0])?.valor ?? "";
+  const hace = valor.startsWith("hacer:");
+
+  useEffect(() => {
+    // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
+    const leer = () => {
+      try { setEleccion(localStorage.getItem(CLAVE_MODELO)); } catch { /* sin almacenamiento */ }
+    };
+    leer();
+  }, []);
+  useEffect(() => {
+    if (visible) entrada.current?.focus();
+  }, [visible]);
+  useEffect(() => {
+    final.current?.scrollIntoView({ block: "end" });
+  }, [items.length, pensando]);
+
+  function elegir(v: string) {
+    setEleccion(v);
+    try { localStorage.setItem(CLAVE_MODELO, v); } catch { /* sin almacenamiento */ }
+  }
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    const pedido = texto.trim();
+    if (pedido.length < 3 || !valor) return;
+    const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
+    setFallo(null);
+    setTexto("");
+    if (hace) {
+      try {
+        const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", repo: REPO, modelo: valor.slice("hacer:".length), pedido: `${pedido}${contexto}` });
+        setTareas((ts) => ({ ...ts, [t.id]: { ...t, pedido } }));
+        setItems((xs) => [...xs, { tipo: "tarea", id: t.id }]);
+        setAbierta(t.id);
+      } catch (err) {
+        setTexto(pedido);
+        setFallo(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    const motor = valor.slice("hablar:".length);
+    const nuevo: Mensaje = { rol: "persona", texto: pedido };
+    const charla = [...items.flatMap((x) => (x.tipo === "mensaje" ? [x.mensaje] : [])), nuevo];
+    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
+    setPensando(true);
+    try {
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", {
+        modo: "charlar",
+        motor,
+        mensajes: charla.slice(-40).map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })),
+      });
+      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor } }]);
+    } catch (err) {
+      setFallo(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPensando(false);
+    }
+  }
+
+  const nombreMotor = (m?: string) => (m ? NOMBRE_MOTOR[m as MotorCharla] ?? estado?.modelos?.find((x) => x.id === m)?.nombre ?? m : "");
+  const sinRepo = estado && !estado.repos.includes(REPO);
+
+  return (
+    <>
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        {apagado && (
+          <Aviso tipo="alerta">
+            <p>ShadyAI corre en Linux y ahora está apagado.</p>
+            <button type="button" className="boton boton-primario mt-2" disabled={encendiendo} onClick={() => void encender()}>
+              {encendiendo ? "Encendiendo…" : "Encender ShadyAI"}
+            </button>
+          </Aviso>
+        )}
+        {!estado && !apagado && !error && <Cargando>Buscando a ShadyAI…</Cargando>}
+        {estado && !items.length && (
+          <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+            <p>Pídeme lo que sea sobre Geeper: arreglar algo de esta página, cambiar cómo se ve o agregar algo nuevo.</p>
+            <p className="mt-1 text-xs text-tenue">Lo hago en una copia aparte y te muestro los cambios. Nada cambia hasta que pulses «Integrar».</p>
+          </div>
+        )}
+        {items.map((x, i) => {
+          if (x.tipo === "mensaje") {
+            const m = x.mensaje;
+            return (
+              <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
+                <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
+                  {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
+                  <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
+                </div>
+              </div>
+            );
+          }
+          const t = tareas[x.id];
+          if (!t) return null;
+          const abiertaEsta = abierta === t.id;
+          return (
+            <div key={t.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+              <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : t.id)}>
+                <span className="line-clamp-2 wrap-break-word">{t.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
+                <span className={`mt-1 block text-xs ${t.estado === "lista" ? "text-emerald-300" : t.estado === "error" ? "text-red-300" : "text-tenue"}`}>
+                  {ESTADO_TAREA[t.estado]}{abiertaEsta ? "" : " · ver detalle"}
+                </span>
+              </button>
+              {abiertaEsta && <DetalleTarea id={t.id} alCambiar={alCambiarTarea} />}
+            </div>
+          );
+        })}
+        {pensando && <Cargando>Pensando…</Cargando>}
+        {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+        <div ref={final} />
+      </div>
+      {estado && (
+        <form className="space-y-2 border-t border-borde p-3" onSubmit={(e) => void enviar(e)}>
+          {sinRepo && <Aviso tipo="alerta">ShadyAI no tiene Geeper entre sus repos.</Aviso>}
+          {ops && !ops.hacer.length && (
+            <p className="text-xs text-tenue">Para que haga cambios hace falta Claude Code o Codex en Linux, con tu sesión iniciada. Mientras, sólo puede conversar.</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor={`${idTexto}-modelo`}>Modelo</label>
+            <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
+              {ops?.hacer.length ? <optgroup label="Hacen cambios en Geeper">{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+              {ops?.hablar.length ? <optgroup label="Sólo responden">{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+            </select>
+            <label className="flex items-center gap-1.5 text-xs text-tenue" title="Le dice en qué página estás">
+              <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
+              <span className="max-w-[10rem] truncate">Sobre «{pagina}»</span>
+            </label>
+          </div>
+          {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes.</p>}
+          <div className="flex gap-2">
+            <label htmlFor={idTexto} className="sr-only">Lo que quieres que haga</label>
+            <textarea id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={6000}
+              placeholder={hace ? "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…" : "Pregúntale algo…"}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+            <button type="submit" className="boton boton-primario self-end" disabled={texto.trim().length < 3 || pensando || !valor || !!sinRepo}>
+              {hace ? "Hacer" : "Enviar"}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}

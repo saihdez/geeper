@@ -6,6 +6,7 @@
  * persona pulsa «Preguntarle a la IA» (src/lib/chat-asistente.ts).
  */
 import { SelectorModelo } from "@/components/selector-modelo";
+import { ShadyFlotante } from "@/components/shady-flotante";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CLAVE_POSICION_ASISTENTE, aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
@@ -56,6 +57,9 @@ function irA(destino: string) {
   return true;
 }
 
+const CLAVE_PESTANA = "geeper:asistente:pestana";
+type Pestana = "asistente" | "shady";
+
 /** Lado del botón (h-12) en px. */
 const TAM_BOTON = 48;
 /** Cuánto hay que mover el dedo o el ratón para que cuente como arrastrar y no como tocar. */
@@ -85,6 +89,9 @@ export function ChatAsistente() {
   const [fraccion, setFraccion] = useState<Fraccion | null>(null);
   /** Mientras se arrastra, la esquina en px (sigue al dedo 1:1). */
   const [arrastre, setArrastre] = useState<Punto | null>(null);
+  /** Pestaña elegida: el asistente de siempre o ShadyAI. ShadyAI se monta la primera vez que se abre y sigue viva. */
+  const [pestana, setPestana] = useState<Pestana>("asistente");
+  const [shadyVisto, setShadyVisto] = useState(false);
   const gesto = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; movio: boolean } | null>(null);
   const recienArrastrado = useRef(false);
 
@@ -93,7 +100,13 @@ export function ChatAsistente() {
     const leer = () => {
       try { setFraccion(leerFraccion(localStorage.getItem(CLAVE_POSICION_ASISTENTE))); } catch { /* sin almacenamiento */ }
     };
+    const leerPestana = () => {
+      try {
+        if (localStorage.getItem(CLAVE_PESTANA) === "shady") { setPestana("shady"); setShadyVisto(true); }
+      } catch { /* sin almacenamiento */ }
+    };
     leer();
+    leerPestana();
     // Otra ventana de Geeper lo movió: aquí también.
     const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_POSICION_ASISTENTE) leer(); };
     window.addEventListener("storage", alCambiar);
@@ -112,8 +125,17 @@ export function ChatAsistente() {
     try { if (f) localStorage.setItem(CLAVE_POSICION_ASISTENTE, JSON.stringify(f)); else localStorage.removeItem(CLAVE_POSICION_ASISTENTE); } catch { /* sin almacenamiento */ }
   };
 
+  const cambiarPestana = (p: Pestana) => {
+    setPestana(p);
+    if (p === "shady") setShadyVisto(true);
+    try { localStorage.setItem(CLAVE_PESTANA, p); } catch { /* sin almacenamiento */ }
+  };
+  const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
+  const pagina = proyectoId ? "Editor del proyecto" : destinoActual(ruta)?.titulo ?? "Geeper";
+  const idPestanas = useId();
+
   const boton = arrastre ?? (fraccion && pantalla ? aPixeles(fraccion, pantalla, TAM_BOTON) : null);
-  const tamPanel = pantalla ? { ancho: Math.min(400, pantalla.ancho - 32), alto: Math.min(576, pantalla.alto - 112) } : null;
+  const tamPanel = pantalla ? { ancho: Math.min(pestana === "shady" ? 460 : 400, pantalla.ancho - 32), alto: Math.min(576, pantalla.alto - 112) } : null;
   const panel = boton && pantalla && tamPanel ? lugarPanel(boton, TAM_BOTON, tamPanel, pantalla) : null;
 
   const alBajar = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -148,7 +170,7 @@ export function ChatAsistente() {
       <button type="button" aria-expanded={abierto} aria-controls={idPanel}
         onClick={() => { if (recienArrastrado.current) { recienArrastrado.current = false; return; } setAbierto(!abierto); }}
         onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
-        aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente: pídeme lo que quieras hacer. Arrástrame para ponerme donde quieras."
+        aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras."
         style={boton ? { left: boton.x, top: boton.y, bottom: "auto", transition: arrastre ? "none" : undefined } : undefined}
         className={`flotante-izq fixed z-50 flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition-colors hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${boton ? "" : "bottom-4 left-4"} ${arrastre ? "cursor-grabbing scale-105 shadow-2xl" : "cursor-grab"}`}>
         {abierto
@@ -161,9 +183,28 @@ export function ChatAsistente() {
       <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
         style={panel && tamPanel ? { left: panel.x, top: panel.y, bottom: "auto", width: tamPanel.ancho, height: tamPanel.alto } : undefined}
         className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-[#1c1c1e]/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
-        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto} mensajes={mensajes} setMensajes={setMensajes}
-          reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }}
-          volverALugar={fraccion ? () => guardar(null) : undefined} />
+        <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
+          <div className="segmentado" role="tablist" aria-label="Con quién hablar">
+            {(["asistente", "shady"] as const).map((p) => (
+              <button key={p} type="button" role="tab" id={`${idPestanas}-${p}`} aria-controls={`${idPestanas}-${p}-panel`} aria-selected={pestana === p}
+                className="segmento py-0.5 text-sm" onClick={() => cambiarPestana(p)}
+                onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const otra = p === "asistente" ? "shady" : "asistente"; cambiarPestana(otra); document.getElementById(`${idPestanas}-${otra}`)?.focus(); } }}
+                tabIndex={pestana === p ? 0 : -1}>
+                {p === "asistente" ? "Asistente" : "ShadyAI"}
+              </button>
+            ))}
+          </div>
+          {fraccion && <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={() => guardar(null)} title="El botón del asistente vuelve abajo a la izquierda">Volver a su lugar</button>}
+        </div>
+        <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+          <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
+            reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
+        </div>
+        {shadyVisto && (
+          <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+            <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} />
+          </div>
+        )}
       </section>
     </>
   );
@@ -173,12 +214,11 @@ export function ChatAsistente() {
  * La conversación en la página actual. Al navegar se monta otra (con su saludo y las acciones de esa
  * página); lo dicho antes sigue arriba, sólo como texto: sus botones eran de la otra página.
  */
-function Conversacion({ ruta, abierto, reiniciar, volverALugar, mensajes: todos, setMensajes }: {
+function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }: {
   ruta: string;
   abierto: boolean;
   reiniciar: () => void;
   /** Sólo si la persona movió el botón: lo devuelve a su lugar de siempre. */
-  volverALugar?: () => void;
   mensajes: Mensaje[];
   setMensajes: React.Dispatch<React.SetStateAction<Mensaje[]>>;
 }) {
@@ -416,11 +456,10 @@ function Conversacion({ ruta, abierto, reiniciar, volverALugar, mensajes: todos,
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-borde px-4 py-3">
-        <h2 className="font-medium">Asistente</h2>
+      <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
+        <h2 className="sr-only">Asistente</h2>
         <span className="truncate text-xs text-tenue">{pagina}</span>
-        {volverALugar && <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={volverALugar} title="El botón del asistente vuelve abajo a la izquierda">Volver a su lugar</button>}
-        <button type="button" className={`${volverALugar ? "" : "ml-auto "}text-xs text-tenue hover:text-white`} onClick={reiniciar}>Empezar de nuevo</button>
+        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>Empezar de nuevo</button>
       </header>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {antes.map((m) => (
