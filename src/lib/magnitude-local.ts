@@ -84,13 +84,17 @@ export function elegirModeloMagnitude(ids: string[], pedido?: string): string | 
   return ordenarMagnitude(ids)[0] ?? null;
 }
 
+/** Cuánto esperar, tras abrir el servicio, a que aparezcan los modelos que entran. */
+const ESPERA_MODELOS_MS = 300_000;
+
 let cache: { cuando: number; ids: string[] } | null = null;
 
 /** Los modelos que ofrece el servicio abierto, de más capaz a menos; vacío si no hay servicio. */
 export async function modelosMagnitude(): Promise<string[]> {
   if (cache && Date.now() - cache.cuando < 60_000) return cache.ids;
   const ids = (await magnitudeVivo()) ? ordenarMagnitude(await listar().catch(() => [])) : [];
-  cache = { cuando: Date.now(), ids };
+  // Vacía no se guarda: recién abierto, Magnitude tarda en mostrar los modelos que entran.
+  cache = ids.length ? { cuando: Date.now(), ids } : null;
   return ids;
 }
 
@@ -161,7 +165,15 @@ export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude):
         await new Promise((ok) => setTimeout(ok, 500));
       }
     }
-    const modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), op.modelo);
+    // La lista sólo trae los modelos que entran, y eso se sabe cuando Magnitude termina de medir la tarjeta:
+    // recién abierto puede tardar un par de minutos en mostrarlos.
+    const hasta = Date.now() + (hijo ? ESPERA_MODELOS_MS : 0);
+    let modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), op.modelo);
+    while (!modelo && Date.now() < hasta) {
+      if (signal.aborted) throw signal.reason;
+      await new Promise((ok) => setTimeout(ok, 3000));
+      modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), op.modelo);
+    }
     if (!modelo) throw new Error(op.modelo && op.modelo !== "auto" ? `no tiene «${op.modelo}»` : "no tiene modelos descargados");
     op.log?.(`Pidiendo a ${nombreMagnitude(modelo)} (Magnitude)…`);
     const r = await fetch(`${base()}/inference/v1/chat/completions`, {

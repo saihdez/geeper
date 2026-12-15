@@ -6,6 +6,7 @@ import {
   magnitudeVivo,
   nombreMagnitude,
   ordenarMagnitude,
+  modelosMagnitude,
   preguntarMagnitude,
 } from "@/lib/magnitude-local";
 import { rutaDe } from "@/lib/modelos-ia";
@@ -51,11 +52,12 @@ describe("Magnitude: elegir el modelo", () => {
 describe("Magnitude: pedir a un servicio abierto (falso, sin GPU)", () => {
   let servidor: Server;
   const pedidos: { model?: string; response_format?: unknown }[] = [];
+  let listaVacia = false;
 
   beforeAll(async () => {
     servidor = createServer((req, res) => {
       if (req.url === "/health") return res.end("ok");
-      if (req.url === "/inference/v1/models") return res.end(JSON.stringify({ data: IDS.map((id) => ({ id })) }));
+      if (req.url === "/inference/v1/models") return res.end(JSON.stringify({ data: listaVacia ? [] : IDS.map((id) => ({ id })) }));
       if (req.url === "/inference/v1/chat/completions") {
         let cuerpo = "";
         req.on("data", (d) => (cuerpo += d));
@@ -75,6 +77,16 @@ describe("Magnitude: pedir a un servicio abierto (falso, sin GPU)", () => {
   afterAll(async () => {
     delete process.env.GEEPER_MAGNITUDE_URL;
     await new Promise((ok) => servidor.close(ok));
+  });
+
+  it("recién abierto, una lista vacía no queda guardada", async () => {
+    listaVacia = true;
+    try {
+      expect(await modelosMagnitude()).toEqual([]);
+    } finally {
+      listaVacia = false;
+    }
+    expect((await modelosMagnitude())[0]).toContain("Flash-Next");
   });
 
   it("responde con el más capaz y pide JSON", async () => {
