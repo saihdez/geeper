@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Aviso, postJson, useSondeo } from "./comun";
 
 interface Paso { id: string; nombre: string; estado: "pendiente" | "trabajando" | "listo" | "error" }
-interface Estado { disponible: boolean; falta: string | null; corriendo: boolean; pasos: Paso[]; error: string | null; registro: string[]; inicio: string | null }
+interface Estado { disponible: boolean; falta: string | null; corriendo: boolean; desactualizado?: boolean; pasos: Paso[]; error: string | null; registro: string[]; inicio: string | null }
 
 const MARCA: Record<Paso["estado"], string> = { pendiente: "○", trabajando: "…", listo: "✓", error: "✗" };
 const COLOR: Record<Paso["estado"], string> = { pendiente: "text-tenue", trabajando: "text-sky-300", listo: "text-emerald-300", error: "text-red-300" };
@@ -13,7 +13,8 @@ export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
   const [activo, setActivo] = useState(false);
   const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/wan2gp", activo ? 1500 : 30_000);
   const [error, setError] = useState<string | null>(null);
-  const listo = !!e && !e.falta && !e.corriendo;
+  const listo = !!e && !e.falta && !e.corriendo && !e.desactualizado;
+  const actualizar = !!e && !e.falta && !e.corriendo && !!e.desactualizado;
   // Al terminar una instalación lanzada aquí, Sistema vuelve a revisar (el chequeo pasa a verde).
   const avisado = useRef(false);
   useEffect(() => {
@@ -23,7 +24,7 @@ export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
   }, [activo, listo, alTerminar]);
 
   async function instalar() {
-    if (!confirm("Se van a descargar unos 10 GB (Wan2GP, Python y PyTorch) en la carpeta de herramientas. Tarda entre 15 y 30 minutos según la conexión, y puedes seguir usando Geeper mientras tanto.\n\n¿Instalar ahora?")) return;
+    if (actualizar ? !confirm("Se actualiza el motor de animación a la versión nueva (trae más modelos y es más rápido en tu tarjeta). Tarda unos minutos; lo que ya bajaste se conserva.\n\n¿Actualizar ahora?") : !confirm("Se van a descargar unos 10 GB (Wan2GP, Python y PyTorch) en la carpeta de herramientas. Tarda entre 15 y 30 minutos según la conexión, y puedes seguir usando Geeper mientras tanto.\n\n¿Instalar ahora?")) return;
     setError(null);
     setActivo(true);
     try {
@@ -41,12 +42,16 @@ export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
   }
   return (
     <div className="mt-2 space-y-2">
+      {actualizar ? (
+        <p className="text-xs text-tenue">Hay una versión nueva del motor de animación, con más modelos y más rápida en tu tarjeta. Lo que ya bajaste se conserva.</p>
+      ) : (
       <p className="text-xs text-tenue">
-        Sirve para <strong>animar escenas</strong>: convierte la imagen de una escena en un video corto con movimiento, usando la tarjeta de video de este equipo (gratis, sin
-        internet después de instalar). Ocupa unos 10 GB; cada motor de animación baja además su modelo la primera vez que lo usas.
-      </p>
+          Sirve para <strong>animar escenas</strong>: convierte la imagen de una escena en un video corto con movimiento, usando la tarjeta de video de este equipo (gratis, sin
+          internet después de instalar). Ocupa unos 10 GB; cada motor de animación baja además su modelo la primera vez que lo usas.
+        </p>
+      )}
       {!e.corriendo && (
-        <button type="button" className="boton boton-primario" onClick={() => void instalar()}>{e.error ? "Volver a intentar" : "Instalar con un clic"}</button>
+        <button type="button" className="boton boton-primario" onClick={() => void instalar()}>{e.error ? "Volver a intentar" : actualizar ? "Actualizar" : "Instalar con un clic"}</button>
       )}
       {(e.corriendo || e.error) && (
         <ol className="space-y-0.5 text-xs" aria-live="polite">

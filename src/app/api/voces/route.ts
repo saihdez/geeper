@@ -3,7 +3,7 @@ import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { existsSync } from "node:fs";
 import { KOKORO, LICENCIA_VOXCPM, dirVoces, guardarVoz, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
-import { clonadoresPara, MOTORES_ESTUDIO, rutaMuestraEstudio, VOCES_ZONOS } from "@/lib/voces-estudio";
+import { CATEGORIAS_VOZ, clonadoresPara, MOTORES_ESTUDIO, rutaMuestraEstudio, VOCES_ZONOS } from "@/lib/voces-estudio";
 import { faltaEnInstalacion, instalacionWan2gp } from "@/lib/wan2gp";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
         const m = rutaMuestraEstudio(voz, idioma);
         return { voz, nombre: x.nombre, detalle: x.detalle, muestra: existsSync(m) ? relativaADatos(m) : null };
       }),
-      clonadores: clonadoresPara(idioma).map((c) => ({ motor: c.motor, nombre: MOTORES_ESTUDIO[c.motor].nombre, detalle: c.detalle })),
+      clonadores: clonadoresPara(idioma).map((c) => ({ motor: c.motor, nombre: MOTORES_ESTUDIO[c.motor].nombre, detalle: c.detalle, grupo: CATEGORIAS_VOZ[c.categoria] })),
     };
     return json({ instalada: vozInstalada(), licencia: LICENCIA_VOXCPM, kokoro: KOKORO[idioma] ?? [], guardadas, estudio });
   });

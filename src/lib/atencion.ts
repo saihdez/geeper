@@ -127,3 +127,52 @@ export async function instalarAtencionRapida(python: string, log: Registro, env?
     return false;
   }
 }
+
+// ---------------------------------------------------------------------------------------------------
+// SageGP: Sage Attention 2.2 con núcleos para la RTX 50 (Precise / Adaptive / Fast). Wan2GP v21 la usa por
+// delante de todo cuando está; trae también el módulo `sageattention`, así que atencionInstalada() la ve.
+
+export const SAGEGP_VERSION = "1.0.6";
+/** Ruedas oficiales (deepbeepmeep/SageGP, Apache-2.0) para CUDA 13 y torch 2.10 o más nuevo; abi3 desde Python 3.10. */
+export const RUEDAS_SAGEGP: Record<string, string> = {
+  linux_x86_64: `https://github.com/deepbeepmeep/SageGP/releases/download/v${SAGEGP_VERSION}/sagegp-${SAGEGP_VERSION}+cu130torch2.10.0andhigher-cp310-abi3-linux_x86_64.whl`,
+  win_amd64: `https://github.com/deepbeepmeep/SageGP/releases/download/v${SAGEGP_VERSION}/sagegp-${SAGEGP_VERSION}+cu130torch2.10.0andhigher-cp310-abi3-win_amd64.whl`,
+};
+
+/** La rueda de SageGP para esa plataforma y ese torch, o null (función pura). */
+export function ruedaSageGp(plataforma: string, torch: string): string | null {
+  const [mayor, menor] = torch.split(".").map((n) => Number.parseInt(n, 10));
+  if (!mayor || menor === undefined || mayor < 2 || (mayor === 2 && menor < 10) || !/cu13/.test(torch)) return null;
+  return RUEDAS_SAGEGP[plataforma] ?? null;
+}
+
+const PRUEBA_SAGEGP = "import importlib.metadata as m, sageattention, sagegp; print(m.version('sagegp'))";
+
+/** Pone SageGP en el venv de Wan2GP. Como FlashAttention: nunca hace fallar la instalación y no usa la GPU. */
+export async function instalarSageGp(python: string, log: Registro, env?: Record<string, string>): Promise<boolean> {
+  try {
+    const ya = await correr(python, ["-c", PRUEBA_SAGEGP], { permitirFallo: true, timeout: 120_000 });
+    if (ya.codigo === 0 && ya.stdout.trim().startsWith(SAGEGP_VERSION)) {
+      log(`Atención rápida: SageGP ${SAGEGP_VERSION} ya estaba.`);
+      return true;
+    }
+    const sonda = await correr(python, ["-c", SONDA], { permitirFallo: true, timeout: 120_000 });
+    const [, torch, plataforma] = sonda.stdout.trim().split(/\s+/);
+    const rueda = sonda.codigo === 0 && torch && plataforma ? ruedaSageGp(plataforma, torch) : null;
+    if (!rueda) {
+      log(`Atención rápida: no hay SageGP para este equipo (torch ${torch ?? "?"}, ${plataforma ?? "?"}).`);
+      return false;
+    }
+    await correr(UV, ["pip", "install", "--python", python, "--no-deps", rueda], { env, log, timeout: 20 * 60_000 });
+    if ((await correr(python, ["-c", PRUEBA_SAGEGP], { permitirFallo: true, timeout: 120_000 })).codigo === 0) {
+      log(`Atención rápida: SageGP ${SAGEGP_VERSION} instalado (núcleos para la RTX 50).`);
+      return true;
+    }
+    log("Atención rápida: SageGP no cargó con este PyTorch; se quita.");
+    await correr(UV, ["pip", "uninstall", "--python", python, "sagegp"], { env, log, permitirFallo: true, timeout: 5 * 60_000 });
+    return false;
+  } catch (x) {
+    log(`Atención rápida: se sigue sin SageGP (${x instanceof Error ? x.message.split("\n")[0] : x}).`);
+    return false;
+  }
+}

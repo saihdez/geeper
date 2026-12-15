@@ -24,6 +24,7 @@ import { juzgar, leerAjustes, salidaActual, verificarSalida } from "./redes/sali
 import { REDES_IDS } from "./redes/tipos";
 import { envModelos, PYTHON_CARAS } from "./caras";
 import { estadoModelos, faltaEnInstalacion, instalacionWan2gp, MODELOS_PLANO } from "./wan2gp";
+import { wan2gpDesactualizado } from "./instalar-wan2gp";
 import { existsSync } from "node:fs";
 import { BLENDER_VERSION, binBlender, rutaHdri, versionBlender } from "./blender";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, nombreMotorLlama } from "./llama-local";
@@ -123,13 +124,14 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   const wan = instalacionWan2gp();
   const faltaWan = faltaEnInstalacion(wan);
   const modelosWan = faltaWan ? null : estadoModelos(wan);
+  const viejoWan = !faltaWan && (await wan2gpDesactualizado(wan.dir));
   c.push({
-    nombre: "Wan2GP (animar escenas, opcional)", ok: !faltaWan, aviso: true,
+    nombre: "Wan2GP (animar escenas, opcional)", ok: !faltaWan && !viejoWan, aviso: true,
     detalle: faltaWan ?? (() => {
       const bajados = MODELOS_PLANO.filter((m) => modelosWan![m.id] === "listo").map((m) => m.nombre);
-      return `instalado en ${wan.dir} · ${bajados.length ? `motores descargados: ${bajados.join(", ")}` : "ningún motor descargado todavía (se baja al animar la primera vez)"}`;
+      return `${viejoWan ? "versión vieja · " : ""}instalado en ${wan.dir} · ${bajados.length ? `motores descargados: ${bajados.join(", ")}` : "ningún motor descargado todavía (se baja al animar la primera vez)"}`;
     })(),
-    arreglo: faltaWan ? (ESCRITORIO ? "Sólo si quieres animar escenas: botón «Instalar con un clic» aquí abajo." : "Sólo si quieres animar escenas: botón «Instalar con un clic» aquí abajo (o pnpm tsx scripts/instalar-wan2gp.ts).") : undefined,
+    arreglo: viejoWan ? "Hay una versión nueva del motor de animación: botón «Actualizar» aquí abajo." : faltaWan ? (ESCRITORIO ? "Sólo si quieres animar escenas: botón «Instalar con un clic» aquí abajo." : "Sólo si quieres animar escenas: botón «Instalar con un clic» aquí abajo (o pnpm tsx scripts/instalar-wan2gp.ts).") : undefined,
   });
   // Texto local (títulos, ganchos, traducción): llama.cpp si está; si no, el Ollama de MPT (llama-local.ts).
   if (!ESCRITORIO) {

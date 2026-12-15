@@ -10,7 +10,7 @@ import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
-import { MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
+import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
 
@@ -86,6 +86,54 @@ export function ordenar(opciones: OpcionModelo[], como: keyof typeof ORDEN): Opc
   return [...opciones].sort((a, b) => rango(a.id) - rango(b.id));
 }
 
+export const GRUPOS_TEXTO = {
+  rapidos: "Rápidos: títulos, ideas y textos cortos",
+  capaces: "Más capaces: guiones y textos largos",
+  libres: "Sin censura: sólo si otro se niega",
+} as const;
+
+/**
+ * Del más eficiente al menos (respuesta más rápida por la calidad que da), con su grupo. Medido en esta
+ * PC: basalt da 160-220 tok/s con Qwen4 35B-A3B; el Qwen3.8 27B a 3 bits, ~60 con MTP; Nemotron
+ * Lightning responde en segundos por internet.
+ */
+const EFICIENCIA_TEXTO: readonly (readonly [RegExp, keyof typeof GRUPOS_TEXTO])[] = [
+  [/abliterated|uncensored|heretic|huihui/i, "libres"],
+  [/^nube:rapido/, "rapidos"],
+  [/^claude:haiku/, "rapidos"],
+  [/^chatgpt:.*mini/i, "rapidos"],
+  [LOCAL_AGIL, "rapidos"],
+  [/^lms:.*e[24]b/i, "rapidos"],
+  [/^ollama:.*(:e?[1-9]b|:1[0-4]b)/i, "rapidos"],
+  [/^basalt:/, "capaces"],
+  [/^nube:pensar/, "capaces"],
+  [/^gguf:/, "capaces"],
+  [/^lms:.*qwen4/i, "capaces"],
+  [/^claude:sonnet/, "capaces"],
+  [/^chatgpt:/, "capaces"],
+  [/^claude:opus/, "capaces"],
+  // Magnitude lee del disco los expertos de un modelo de 180B: el más lento de todos.
+  [/^magnitude:/, "capaces"],
+  [/^lms:/, "capaces"],
+  [/^ollama:/, "capaces"],
+];
+const ORDEN_LIBRES = [/qwen4/i, /e4b|26b/i];
+
+/** «Automático» arriba; el resto, por grupo de uso y del más eficiente al menos (pura y estable). */
+export function agruparTexto(opciones: readonly OpcionModelo[]): OpcionModelo[] {
+  const grupos = Object.keys(GRUPOS_TEXTO) as (keyof typeof GRUPOS_TEXTO)[];
+  const clase = (o: OpcionModelo) => {
+    const i = EFICIENCIA_TEXTO.findIndex(([r]) => r.test(o.id));
+    const g = i < 0 ? "capaces" : EFICIENCIA_TEXTO[i]![1];
+    const dentro = g === "libres" ? (ORDEN_LIBRES.findIndex((r) => r.test(o.id)) + ORDEN_LIBRES.length + 1) % (ORDEN_LIBRES.length + 1) : i < 0 ? EFICIENCIA_TEXTO.length : i;
+    return { g, rango: grupos.indexOf(g) * 1000 + dentro };
+  };
+  const auto = opciones.filter((o) => o.id === "auto");
+  const resto = opciones.filter((o) => o.id !== "auto").map((o, n) => ({ o, n, ...clase(o) }));
+  resto.sort((a, b) => a.rango - b.rango || a.n - b.n);
+  return [...auto, ...resto.map(({ o, g }) => ({ ...o, grupo: GRUPOS_TEXTO[g] }))];
+}
+
 /** «Qwen3.8-27B-UD-IQ3_S.gguf» → «Qwen3.8 27B (rápido)». */
 export function nombreGguf(archivo: string): string {
   const base = archivo.replace(/\.gguf$/, "");
@@ -143,7 +191,7 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
     const estado = estadoModelos(i, MODELOS_IMAGEN);
     return [
       { id: "auto", nombre: t.nombre },
-      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe").map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo") })),
+      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe").map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo"), grupo: CATEGORIAS_IMAGEN[m.categoria] })),
     ];
   }
   const nube: OpcionModelo[] =
@@ -152,11 +200,11 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
       : [];
   const auto = { ...AUTO, nombre: nombreAuto(tarea) };
   const gguf = await modelosLocales(perfil(tarea));
-  if ("soloGguf" in t) return [auto, ...gguf];
+  if ("soloGguf" in t) return agruparTexto([auto, ...gguf]);
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
   // Claude sale de la PC: sólo en las tareas que admiten internet.
   const [claude, chatgpt] = t.nube ? await Promise.all([modelosClaude(), modelosChatgpt()]) : [[], []];
-  return ordenar([auto, ...nube, ...claude, ...chatgpt, ...gguf, ...ollama], perfil(tarea));
+  return agruparTexto(ordenar([auto, ...nube, ...claude, ...chatgpt, ...gguf, ...ollama], perfil(tarea)));
 }
 
 export async function modeloElegido(tarea: TareaIa): Promise<string> {

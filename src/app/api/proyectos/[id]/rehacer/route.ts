@@ -4,7 +4,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { MAX_CAMARA, MAX_PERSONA, MOVIMIENTOS, PedidoRehacer, planearRehacer } from "@/lib/rehacer";
+import { MAX_CAMARA, MAX_EDITAR, MAX_PERSONA, MOVIMIENTOS, PedidoRehacer, planearRehacer } from "@/lib/rehacer";
 import { versionDeProyecto } from "@/lib/render";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const w = revisarWan2gp();
     const { p } = await versionDeProyecto(id);
     const planes: Record<string, unknown> = {};
-    for (const [tipo, pedido] of [["persona", { tipo: "persona", avatar: "x" }], ["camara", { tipo: "camara", movimiento: 1 }], ["realista", { tipo: "realista" }]] as const) {
+    for (const [tipo, pedido] of [["persona", { tipo: "persona", avatar: "x" }], ["camara", { tipo: "camara", movimiento: 1 }], ["realista", { tipo: "realista" }], ["editar", { tipo: "editar", instruccion: "xxx" }]] as const) {
       try {
         const x = planearRehacer(p, escena, PedidoRehacer.parse(pedido));
         planes[tipo] = { ok: true, notas: x.notas, segundos: x.tramo.largo };
@@ -33,7 +33,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       wan2gp: { listo: !w.falta, falta: w.falta },
       avatares: (await listarAvatares()).map(vistaAvatar),
       movimientos: MOVIMIENTOS,
-      limites: { persona: MAX_PERSONA, camara: Math.round(MAX_CAMARA) },
+      limites: { persona: MAX_PERSONA, camara: Math.round(MAX_CAMARA), editar: MAX_EDITAR },
       planes,
       trabajos: (await activos(id)).map((t) => ({ id: t.id, estado: t.estado, etapa: t.etapa, progreso: t.progreso, escena: (t.payload as { escena?: string }).escena ?? null })),
     });

@@ -7,7 +7,7 @@ import { json, manejar } from "@/lib/http";
 import { zonasDelVideo } from "@/lib/caras-zonas";
 import { metricas } from "@/lib/formatos";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { CALIDADES, estadoPresentador, MAX_SEGUNDOS, planearPresentador, type OpcionesPresentador } from "@/lib/presentador";
+import { CALIDADES, CALIDADES_ORDENADAS, estadoPresentador, MAX_SEGUNDOS, planearPresentador, type OpcionesPresentador } from "@/lib/presentador";
 import { guardarProyecto } from "@/lib/almacen";
 import { clipBurbuja, notaReubicar, reubicarPresentador } from "@/lib/presentador-ubicar";
 import { versionDeProyecto } from "@/lib/render";
@@ -56,7 +56,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       zonas: zonasDelVideo(p, metricas(p.formato).W, metricas(p.formato).H),
       vozVideo: { motor: p.voz.motor, voz: p.voz.voz, idioma: p.voz.idioma },
       maxSegundos: MAX_SEGUNDOS,
-      calidades: Object.entries(CALIDADES).map(([k, c]) => ({ id: k, nombre: c.nombre })),
+      calidades: CALIDADES_ORDENADAS,
       estado: estadoPresentador(p),
       // Dónde está ahora la burbuja: si sólo cambia esto, se mueve al instante (PATCH) sin generar.
       marcoActual: clipBurbuja(p)?.marco ?? null,

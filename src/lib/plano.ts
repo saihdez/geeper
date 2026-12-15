@@ -16,7 +16,7 @@ import { promptConCamara, type Camara } from "./prompt-camara";
 import { mejorarPromptsVideo, type EscenaParaMejorar } from "./prompt-video";
 import { FFMPEG } from "./rutas";
 import { aceleradorDe } from "./lightning";
-import { ajustesWan2gp, generarPlano, instalacionWan2gp, MODELO_POR_DEFECTO, modeloPlano, probarWan2gp, type AjustesWan2gp, type Avance, type ModeloPlano } from "./wan2gp";
+import { ajustesWan2gp, generarPlano, instalacionWan2gp, MODELO_POR_DEFECTO, modeloPlano, probarWan2gp, type AjustesWan2gp, type Avance, type ModeloPlano, cabeEnRam, ramEquipoGb } from "./wan2gp";
 
 export interface OpcionesPlano {
   modelo?: string;
@@ -89,6 +89,7 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
   const es = buscarEscena(p, escena);
   const actual = p.assets[es.visual.asset]!;
   const modelo = modeloPlano(op.modelo ?? MODELO_POR_DEFECTO);
+  if (!cabeEnRam(modelo)) throw new Error(`${modelo.nombre} necesita ${modelo.ramMinGb} GB de memoria y este equipo tiene ${ramEquipoGb()} GB`);
   const conImagen = !op.sinImagen;
   if (conImagen && actual.tipo === "audio") throw new Error(`El visual de la escena ${es.indice + 1} es un audio`);
   if (!conImagen && modelo.necesitaImagen) throw new Error(`${modelo.nombre} necesita partir de la imagen de la escena`);

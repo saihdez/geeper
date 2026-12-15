@@ -9,15 +9,27 @@
  * - **Qwen Image 2.1 Turbo 7B**: buena con escenas complejas y más liviana que la 2512.
  * - **HiDream O1 Dev**: mucho detalle en alta resolución.
  * - **FLUX.2 Klein 9B**: rápida (4 pasos) y con más calidad que la 4B.
- * - **Z-Image Base** y **FLUX.2 Klein 4B**: variada y artística / la más rápida.
+ * - **Z-Image Base** y **FLUX.2 Klein 4B**: variada y artística / rápida.
+ * - **NitroFusion2** (Z-Image Turbo en 2 pasos): la más rápida. **Ideogram 4.6**: estilo gráfico.
  *
  * Función pura, sin Node: la usan el formulario, el selector de modelos y los trabajos.
  */
 import type { Formato } from "./esquema";
 import type { AjustesWan2gp } from "./wan2gp";
 
+/** Para qué sirve cada grupo; las listas salen en este orden y, dentro de cada grupo, del más rápido al más lento. */
+export const CATEGORIAS_IMAGEN = {
+  rapidas: "Rápidas, para probar ideas",
+  realistas: "Fotos realistas: personas y lugares",
+  creativas: "Creativas y artísticas",
+  diseno: "Diseño gráfico e ilustración",
+  detalle: "Máximo detalle",
+} as const;
+export type CategoriaImagen = keyof typeof CATEGORIAS_IMAGEN;
+
 export interface ModeloImagen {
   id: string;
+  categoria: CategoriaImagen;
   nombre: string;
   /** Para quien no sabe: qué gana y cuánto tarda. */
   descripcion: string;
@@ -35,9 +47,34 @@ export interface ModeloImagen {
 
 const ALTA: Record<Formato, string> = { "9:16": "896x1600", "16:9": "1600x896", "1:1": "1280x1280" };
 
-export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
+const CATALOGO: ModeloImagen[] = [
+  {
+    id: "nitro",
+    categoria: "rapidas",
+    nombre: "NitroFusion2",
+    descripcion: "La más rápida: 2 pasos, nítida.",
+    modelType: "z_image_nitrofusion2",
+    licencia: "uso personal: Z-Image Turbo (Apache-2.0) + NitroFusion2 (licencia sin revisar); generado con WanGP",
+    resoluciones: ALTA,
+    extra: {},
+    segundos: 3,
+    gb: 1,
+  },
+  {
+    id: "ideogram",
+    categoria: "diseno",
+    nombre: "Ideogram 4.6",
+    descripcion: "Estilo gráfico: ilustración, póster y composición cuidada.",
+    modelType: "ideogram4_6",
+    licencia: "uso personal: Ideogram v4.6 Dev (licencia propia de Ideogram); generado con WanGP",
+    resoluciones: { "9:16": "832x1472", "16:9": "1472x832", "1:1": "1152x1152" },
+    extra: {},
+    segundos: 20,
+    gb: 19,
+  },
   {
     id: "qwen2512",
+    categoria: "realistas",
     nombre: "Qwen Image 2512",
     descripcion: "La más realista: personas, piel y detalles creíbles.",
     modelType: "qwen_image_2512_20B",
@@ -55,6 +92,7 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
   {
     id: "krea2",
+    categoria: "realistas",
     nombre: "Krea 2 Turbo",
     descripcion: "La de mejor estética: luz y color de foto de revista.",
     modelType: "krea2_turbo",
@@ -66,6 +104,7 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
   {
     id: "flux3",
+    categoria: "creativas",
     nombre: "FLUX 3 Klein",
     descripcion: "La más nueva: limpia, precisa y fiel a lo que pides.",
     modelType: "flux3_klein",
@@ -77,17 +116,20 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
   {
     id: "qwen21",
+    categoria: "realistas",
     nombre: "Qwen Image 2.1 Turbo",
     descripcion: "Entiende bien las escenas con muchas cosas; más liviana que la más realista.",
-    modelType: "qwen_image_21_turbo_7B",
+    // DWD: el último paso escribe los píxeles sin el VAE; casi igual a Turbo, más rápida y liviana.
+    modelType: "qwen_image_21_turbo_dwd_7B",
     licencia: "uso personal: Qwen Image 2.1 (qwen-research, no comercial); generado con WanGP",
     resoluciones: { "9:16": "928x1664", "16:9": "1664x928", "1:1": "1328x1328" },
     extra: {},
-    segundos: 25,
+    segundos: 15,
     gb: 16,
   },
   {
     id: "hidream",
+    categoria: "detalle",
     nombre: "HiDream O1 Dev",
     descripcion: "Mucho detalle, en alta resolución.",
     modelType: "hidream_o1_dev",
@@ -99,6 +141,7 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
   {
     id: "klein9b",
+    categoria: "rapidas",
     nombre: "FLUX.2 Klein 9B",
     descripcion: "Rápida y con más calidad que la Klein chica.",
     modelType: "flux2_klein_9b",
@@ -110,6 +153,7 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
   {
     id: "zbase",
+    categoria: "creativas",
     nombre: "Z-Image Base",
     descripcion: "Más variada y artística que la de siempre; algo más lenta.",
     modelType: "z_image_base",
@@ -121,6 +165,7 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
   {
     id: "klein4b",
+    categoria: "rapidas",
     nombre: "FLUX.2 Klein 4B",
     descripcion: "Rápida y limpia.",
     modelType: "flux2_klein_4b",
@@ -131,6 +176,14 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
     gb: 8,
   },
 ];
+
+/** Orden de las listas: por categoría y, dentro de cada una, del más rápido al más lento (función pura). */
+export function ordenarImagenes<T extends Pick<ModeloImagen, "categoria" | "segundos">>(lista: readonly T[]): T[] {
+  const orden = Object.keys(CATEGORIAS_IMAGEN);
+  return [...lista].sort((a, b) => orden.indexOf(a.categoria) - orden.indexOf(b.categoria) || a.segundos - b.segundos);
+}
+
+export const MODELOS_IMAGEN: readonly ModeloImagen[] = ordenarImagenes(CATALOGO);
 
 export const esModeloImagen = (id: string) => MODELOS_IMAGEN.some((m) => m.id === id);
 

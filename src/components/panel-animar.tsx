@@ -4,7 +4,7 @@ import { Aviso, AvisoTarjeta, LineaFalta, faltanConGuardar, numero as cifra, use
 import { NOMBRES, type Camara } from "@/lib/prompt-camara";
 import { ruta } from "@/lib/web";
 
-interface ModeloV { id: string; nombre: string; nota: string; descripcion: string; simple: boolean; maxSegundos: number; necesitaImagen: boolean; licencia: string; estado: string | null }
+interface ModeloV { id: string; categoria: string; minutos: number; cabe: boolean; ramMinGb: number | null; nombre: string; nota: string; descripcion: string; simple: boolean; maxSegundos: number; necesitaImagen: boolean; licencia: string; estado: string | null }
 interface TrabajoV { id: string; estado: string; etapa: string; progreso: number; escena: string | null }
 interface PlanV { numero: number; duracionEscena: number; modelo: string; promptBase: string; origenPrompt: "pedido" | "imagen" | "texto"; prompt: string; segundos: number; notas: string[]; avisos: string[]; largo: number; velocidad: number | null }
 interface Datos {
@@ -224,11 +224,18 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
           <fieldset>
             <legend className="etiqueta mb-1">Motor</legend>
             <div className="space-y-1">
-              {d.modelos.map((m) => (
-                <label key={m.id} className="flex items-start gap-2">
-                  <input type="radio" name={`modelo-${escena}`} className="mt-1" checked={elegido.id === m.id} onChange={() => setModelo(m.id)} />
-                  <span>{m.nombre} <span className="text-xs text-tenue">· {m.nota} · {m.licencia}{m.estado ? ` · ${ESTADO_PESOS[m.estado] ?? m.estado}` : ""}</span></span>
-                </label>
+              {/* Ya vienen por categoría y, dentro de cada una, del más rápido al más lento. */}
+              {d.modelos.map((m, i) => (
+                <div key={m.id}>
+                  {d.modelos[i - 1]?.categoria !== m.categoria && <p className="mt-2 text-xs font-medium text-tenue">{m.categoria}</p>}
+                  <label className={`flex items-start gap-2 ${m.cabe ? "" : "opacity-60"}`}>
+                    <input type="radio" name={`modelo-${escena}`} className="mt-1" disabled={!m.cabe} checked={elegido.id === m.id} onChange={() => setModelo(m.id)} />
+                    <span>
+                      {m.nombre} <span className="text-xs text-tenue">· unos {m.minutos} min por toma · {m.nota} · {m.licencia}{m.estado ? ` · ${ESTADO_PESOS[m.estado] ?? m.estado}` : ""}</span>
+                      {!m.cabe && <span className="block text-xs text-amber-300">Necesita {m.ramMinGb} GB de memoria: este equipo no alcanza.</span>}
+                    </span>
+                  </label>
+                </div>
               ))}
             </div>
           </fieldset>

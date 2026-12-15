@@ -14,13 +14,14 @@ interface Voces { instalada: boolean; guardadas: { id: string; nombre: string }[
 export function SelectorVozNuevo({ idioma, valor, alCambiar, etiqueta = "Voz del video" }: { idioma: string; valor: VozNuevo | null; alCambiar: (v: VozNuevo | null) => void; etiqueta?: string }) {
   const { datos } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 120_000);
   if (!datos) return null;
-  const opciones: { id: string; nombre: string; v: VozNuevo; muestra?: string | null }[] = [
-    ...(datos.estudio?.listo ? datos.estudio.voces.map((x) => ({ id: `wan2gp|${x.voz}`, nombre: `${x.nombre} · voz de estudio (${x.detalle.toLowerCase()})`, v: { motor: "wan2gp" as const, voz: x.voz }, muestra: x.muestra })) : []),
-    ...datos.guardadas.flatMap((g) => [
-      ...(datos.instalada ? [{ id: `voxcpm|${g.id}`, nombre: `${g.nombre} · tu voz`, v: { motor: "voxcpm" as const, voz: g.id } }] : []),
-      ...(datos.estudio?.listo ? datos.estudio.clonadores.map((c) => ({ id: `wan2gp|${c.motor}:${g.id}`, nombre: `${g.nombre} · tu voz, ${c.detalle}`, v: { motor: "wan2gp" as const, voz: `${c.motor}:${g.id}` } })) : []),
-    ]),
+  // Por para qué sirve cada una y, dentro, de la más rápida a la más lenta (los clonadores ya vienen así).
+  const clonadores = datos.estudio?.listo ? datos.estudio.clonadores : [];
+  const opciones: { id: string; nombre: string; v: VozNuevo; muestra?: string | null; grupo: string }[] = [
+    ...(datos.estudio?.listo ? datos.estudio.voces.map((x) => ({ id: `wan2gp|${x.voz}`, nombre: `${x.nombre} (${x.detalle.toLowerCase()})`, v: { motor: "wan2gp" as const, voz: x.voz }, muestra: x.muestra, grupo: "Voces de estudio, listas para usar" })) : []),
+    ...(datos.instalada ? datos.guardadas.map((g) => ({ id: `voxcpm|${g.id}`, nombre: `${g.nombre} · tu voz`, v: { motor: "voxcpm" as const, voz: g.id }, grupo: "Tu voz, la de siempre" })) : []),
+    ...clonadores.flatMap((c) => datos.guardadas.map((g) => ({ id: `wan2gp|${c.motor}:${g.id}`, nombre: `${g.nombre} · ${c.detalle}`, v: { motor: "wan2gp" as const, voz: `${c.motor}:${g.id}` }, grupo: `Tu voz · ${(c.grupo ?? "otro modelo").toLowerCase()}` }))),
   ];
+  const grupos = [...new Set(opciones.map((o) => o.grupo))];
   if (!opciones.length) return null;
   const actual = valor ? `${valor.motor}|${valor.voz}` : "";
   const elegida = opciones.find((o) => o.id === actual);
@@ -30,7 +31,11 @@ export function SelectorVozNuevo({ idioma, valor, alCambiar, etiqueta = "Voz del
         <span className="opacity-70">{etiqueta}</span>
         <select className="campo w-auto max-w-full" value={elegida ? actual : ""} onChange={(e) => alCambiar(opciones.find((o) => o.id === e.target.value)?.v ?? null)}>
           <option value="">La del estilo del canal (rápida)</option>
-          {opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+          {grupos.map((g) => (
+            <optgroup key={g} label={g}>
+              {opciones.filter((o) => o.grupo === g).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+            </optgroup>
+          ))}
         </select>
       </label>
       {elegida?.muestra && <audio controls preload="none" src={archivo(elegida.muestra)} className="h-8 w-full max-w-sm" />}

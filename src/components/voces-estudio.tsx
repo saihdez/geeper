@@ -5,7 +5,8 @@ import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, pedir, post
 export interface DatosEstudio {
   listo: boolean;
   voces: { voz: string; nombre: string; detalle: string; muestra: string | null }[];
-  clonadores: { motor: string; nombre: string; detalle: string }[];
+  /** Ya ordenados: por para qué sirven (`grupo`) y del más rápido al más lento. */
+  clonadores: { motor: string; nombre: string; detalle: string; grupo?: string }[];
 }
 
 /**
@@ -97,11 +98,12 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
             {guardadas.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="w-full min-w-0 font-medium">{g.nombre}</span>
-                {datos.clonadores.map((c) => {
+                {datos.clonadores.map((c, i) => {
                   const voz = `${c.motor}:${g.id}`;
-                  return enUso(voz)
+                  const titulo = c.grupo && c.grupo !== datos.clonadores[i - 1]?.grupo ? <span key={`g-${c.grupo}`} className="w-full text-xs text-tenue">{c.grupo}</span> : null;
+                  return [titulo, enUso(voz)
                     ? <span key={c.motor} className="rounded bg-sky-800 px-1.5 py-0.5 text-xs">En uso · {c.detalle}</span>
-                    : <button key={c.motor} type="button" className="boton text-xs" disabled={ocupado} onClick={() => void usar(voz, `${g.nombre} (${c.detalle})`)}>{c.detalle.replace(/^./, (x) => x.toUpperCase())}</button>;
+                    : <button key={c.motor} type="button" className="boton text-xs" disabled={ocupado} onClick={() => void usar(voz, `${g.nombre} (${c.detalle})`)}>{c.detalle.replace(/^./, (x) => x.toUpperCase())}</button>];
                 })}
               </li>
             ))}

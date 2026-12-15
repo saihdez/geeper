@@ -5,6 +5,18 @@ import type { OpcionModelo, TareaIa } from "@/lib/modelos-ia-tareas";
 
 type Estado = { opciones: OpcionModelo[]; elegido: string; fija: boolean };
 
+/** Las opciones en bloques seguidos del mismo grupo, en el orden en que llegan (las sin grupo, sueltas). */
+export function gruposDe(opciones: readonly OpcionModelo[]): [string, OpcionModelo[]][] {
+  const r: [string, OpcionModelo[]][] = [];
+  for (const o of opciones) {
+    const g = o.grupo ?? "";
+    const ultimo = r.at(-1);
+    if (ultimo && ultimo[0] === g) ultimo[1].push(o);
+    else r.push([g, [o]]);
+  }
+  return r;
+}
+
 /** Con qué modelo de IA se va a generar, y cambiarlo. La elección queda guardada para esa sección. */
 export function SelectorModelo({ tarea, className = "", etiqueta = "Modelo de IA" }: { tarea: TareaIa; className?: string; etiqueta?: string }) {
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -43,11 +55,14 @@ export function SelectorModelo({ tarea, className = "", etiqueta = "Modelo de IA
     <label className={`flex flex-wrap items-center gap-2 text-xs ${className}`}>
       <span className="opacity-70">{etiqueta}</span>
       <select className="campo w-auto max-w-full" value={estado.elegido} onChange={(e) => void cambiar(e.target.value)}>
-        {estado.opciones.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.nombre}
-          </option>
-        ))}
+        {gruposDe(estado.opciones).map(([grupo, opciones]) => {
+          const lista = opciones.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.nombre}
+            </option>
+          ));
+          return grupo ? <optgroup key={grupo} label={grupo}>{lista}</optgroup> : lista;
+        })}
       </select>
       {error && <span role="alert">{error}</span>}
     </label>

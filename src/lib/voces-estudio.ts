@@ -32,14 +32,24 @@ export const MOTORES_ESTUDIO = {
 } as const;
 export type MotorEstudio = keyof typeof MOTORES_ESTUDIO;
 
-/** Los motores que dicen una voz de la biblioteca, con lo que gana cada uno (para elegir). */
-export const CLONADORES: { motor: Exclude<MotorEstudio, "zonos3">; detalle: string; idiomas?: readonly string[] }[] = [
-  { motor: "indextts", detalle: "la más natural, con emociones", idiomas: ["es", "en"] },
-  { motor: "fish", detalle: "la más actuada, como de doblaje" },
-  { motor: "chatterbox", detalle: "más expresiva" },
-  { motor: "qwen3", detalle: "más fiel a la muestra" },
-  { motor: "omnivoice", detalle: "clara y pareja" },
-  { motor: "moss", detalle: "tranquila, para narrar" },
+export const CATEGORIAS_VOZ = {
+  narrar: "Para narrar: clara y pareja",
+  actuar: "Con emoción y actuación",
+  fiel: "Lo más parecida a tu muestra",
+} as const;
+export type CategoriaVoz = keyof typeof CATEGORIAS_VOZ;
+
+/**
+ * Los motores que dicen una voz de la biblioteca, con lo que gana cada uno (para elegir): por categoría y,
+ * dentro de cada una, del más rápido al más lento (por el tamaño de cada modelo; sin medir en la tarjeta).
+ */
+export const CLONADORES: { motor: Exclude<MotorEstudio, "zonos3">; categoria: CategoriaVoz; detalle: string; idiomas?: readonly string[] }[] = [
+  { motor: "omnivoice", categoria: "narrar", detalle: "clara y pareja" },
+  { motor: "moss", categoria: "narrar", detalle: "tranquila, para narrar" },
+  { motor: "chatterbox", categoria: "actuar", detalle: "más expresiva" },
+  { motor: "indextts", categoria: "actuar", detalle: "la más natural, con emociones", idiomas: ["es", "en"] },
+  { motor: "fish", categoria: "actuar", detalle: "la más actuada, como de doblaje" },
+  { motor: "qwen3", categoria: "fiel", detalle: "más fiel a la muestra" },
 ];
 
 /** Los clonadores que hablan `idioma` (IndexTTS 2.5 sólo dice español, inglés, chino, japonés y árabe). */

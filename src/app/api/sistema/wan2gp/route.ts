@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { instalarWan2gp, revisarWan2gp } from "@/lib/instalar-wan2gp";
+import { instalarWan2gp, revisarWan2gp, wan2gpDesactualizado } from "@/lib/instalar-wan2gp";
 import { estadoModelos, instalacionWan2gp } from "@/lib/wan2gp";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return manejar(async () => {
     const e = revisarWan2gp();
-    return json({ ...e, modelos: e.falta ? null : estadoModelos(instalacionWan2gp()) });
+    return json({ ...e, modelos: e.falta ? null : estadoModelos(instalacionWan2gp()), desactualizado: !e.falta && !e.corriendo && (await wan2gpDesactualizado()) });
   });
 }
 

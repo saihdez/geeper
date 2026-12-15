@@ -11,13 +11,13 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { MODELO_RETOQUE } from "./avatares";
 import { MODELOS_IMAGEN } from "./modelos-imagen";
-import { MODELO_HABLAR, MODELO_HABLAR_NATURAL } from "./presentador";
+import { MODELO_HABLAR, MODELO_HABLAR_NATURAL, MODELO_HABLAR_VIDU } from "./presentador";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
-import { MODELO_CAMARA, MODELO_PERSONA } from "./rehacer";
+import { MODELO_CAMARA, MODELO_EDITAR, MODELO_PERSONA } from "./rehacer";
 import { RAIZ_REPO } from "./rutas";
 import { MOTORES_ESTUDIO } from "./voces-estudio";
-import { estadoModelos, faltaEnInstalacion, instalacionWan2gp, MODELOS_PLANO, type InstalacionWan2gp } from "./wan2gp";
+import { cabeEnRam, estadoModelos, faltaEnInstalacion, instalacionWan2gp, MODELOS_PLANO, type InstalacionWan2gp } from "./wan2gp";
 
 export type GrupoModelos = "imagenes" | "voces" | "video" | "presentador" | "musica";
 
@@ -47,11 +47,14 @@ export function modelosParaBajar(): ModeloParaBajar[] {
     { id: MODELO_RETOQUE, modelType: MODELO_RETOQUE, nombre: "Qwen Image Edit", grupo: "imagenes" },
     ...MODELOS_IMAGEN.map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "imagenes" as const, loras: loraDe(m.extra) })),
     ...Object.values(MOTORES_ESTUDIO).map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "voces" as const })),
-    ...MODELOS_PLANO.map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "video" as const })),
+    // Los que no caben en la memoria de este equipo (Magi 2) no se bajan: serían decenas de GB sin uso.
+    ...MODELOS_PLANO.filter((m) => cabeEnRam(m)).map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "video" as const })),
     { id: MODELO_PERSONA, modelType: MODELO_PERSONA, nombre: "Cambiar la persona", grupo: "video" },
     { id: MODELO_CAMARA, modelType: MODELO_CAMARA, nombre: "Mover la cámara", grupo: "video" },
+    { id: MODELO_EDITAR, modelType: MODELO_EDITAR, nombre: "Cambiar con palabras (Vidu S3 Editing)", grupo: "video" },
     { id: MODELO_HABLAR, modelType: MODELO_HABLAR, nombre: "InfiniteTalk", grupo: "presentador" },
     { id: MODELO_HABLAR_NATURAL, modelType: MODELO_HABLAR_NATURAL, nombre: "LongCat Avatar", grupo: "presentador" },
+    { id: MODELO_HABLAR_VIDU, modelType: MODELO_HABLAR_VIDU, nombre: "Vidu S3 Avatar", grupo: "presentador" },
     { id: "ace_step_v1_5", modelType: "ace_step_v1_5", nombre: "ACE-Step", grupo: "musica" },
   ];
   const vistos = new Set<string>();

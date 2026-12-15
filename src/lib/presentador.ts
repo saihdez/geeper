@@ -36,13 +36,24 @@ export const LICENCIA_HABLAR =
 export const MAX_SEGUNDOS = 120;
 export const PISTA_PRESENTADOR = "presentador";
 
+/** Grupos de motores del avatar que habla; las listas salen en este orden y, dentro, del más rápido al más lento. */
+export const CATEGORIAS_HABLAR = { rapido: "Rápido", natural: "Más natural", definicion: "Alta definición" } as const;
+
 export const CALIDADES = {
-  normal: { nombre: "Normal (480p)", resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "640x640" } satisfies Record<Formato, string>, flowShift: 7 },
-  alta: { nombre: "Alta (720p, mucho más lenta)", resoluciones: { "9:16": "720x1280", "16:9": "1280x720", "1:1": "960x960" } satisfies Record<Formato, string>, flowShift: 11 },
+  normal: { categoria: "rapido", minutos: 3, nombre: "Normal (480p)", resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "640x640" } satisfies Record<Formato, string>, flowShift: 7 },
+  alta: { categoria: "definicion", minutos: 9, nombre: "Alta (720p, mucho más lenta)", resoluciones: { "9:16": "720x1280", "16:9": "1280x720", "1:1": "960x960" } satisfies Record<Formato, string>, flowShift: 11 },
   // LongCat Avatar 1.6 (Meituan, MIT): otro motor, más natural al hablar y con menos deriva de la cara.
-  natural: { nombre: "Más natural (otro motor, 480p)", resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "640x640" } satisfies Record<Formato, string>, flowShift: 7 },
+  natural: { categoria: "natural", minutos: 5, nombre: "Más natural (otro motor, 480p)", resoluciones: { "9:16": "480x832", "16:9": "832x480", "1:1": "640x640" } satisfies Record<Formato, string>, flowShift: 7 },
+  // Vidu S3 Avatar Mini en NVFP4 (RTX 50): 3 pasos, 1080p, gestos y expresión siguiendo el audio.
+  vidu: { categoria: "definicion", minutos: 4, nombre: "Alta definición 1080p (otro motor, gestos)", resoluciones: { "9:16": "1088x1920", "16:9": "1920x1088", "1:1": "1440x1440" } satisfies Record<Formato, string>, flowShift: 5 },
 } as const;
 export type Calidad = keyof typeof CALIDADES;
+
+/** Las calidades por categoría y, dentro, de la más rápida a la más lenta (para elegir). */
+export const CALIDADES_ORDENADAS: { id: Calidad; nombre: string; categoria: string; minutos: number }[] = (Object.entries(CALIDADES) as [Calidad, (typeof CALIDADES)[Calidad]][])
+  .map(([id, c]) => ({ id, nombre: c.nombre, categoria: c.categoria as keyof typeof CATEGORIAS_HABLAR, minutos: c.minutos }))
+  .sort((a, b) => Object.keys(CATEGORIAS_HABLAR).indexOf(a.categoria) - Object.keys(CATEGORIAS_HABLAR).indexOf(b.categoria) || a.minutos - b.minutos)
+  .map((c) => ({ ...c, categoria: CATEGORIAS_HABLAR[c.categoria] }));
 
 /** La burbuja es un recorte de la cara: alcanza con 480p cuadrado-vertical. */
 const RESOLUCION_BURBUJA = "480x640";
@@ -210,10 +221,31 @@ export function argsAudio(plan: Pick<PlanPresentador, "tramos" | "silencioInicia
 
 /** LongCat Avatar 1.6: mismos 25 cuadros por segundo que InfiniteTalk; 8 pasos sin acelerador aparte. */
 export const MODELO_HABLAR_NATURAL = "longcat_avatar_v1_6";
+/** Vidu S3 Avatar Mini (NVFP4, para la RTX 50): 24 cuadros por segundo, el primero y luego bloques de 12. */
+export const MODELO_HABLAR_VIDU = "vidu_s3_avatar_mini_nvfp4";
+export const LICENCIA_HABLAR_VIDU = "uso personal: Vidu S3 Mini (ShengShu, licencia propia); generado con WanGP";
+export const cuadrosVidu = (segundos: number) => 13 + Math.max(0, Math.ceil((segundos * 24 - 13) / 12)) * 12;
 export const LICENCIA_HABLAR_NATURAL = "MIT (meituan-longcat/LongCat-Video-Avatar); generado con WanGP";
 
 export function ajustesHablar(plan: PlanPresentador, retrato: string, audio: string, calidad: Calidad = "normal", semilla?: number): AjustesWan2gp {
   const seed = semilla !== undefined && semilla >= 0 ? Math.round(semilla) : Math.floor(Math.random() * 2147483647);
+  if (calidad === "vidu") {
+    return {
+      model_type: MODELO_HABLAR_VIDU,
+      prompt: plan.prompt,
+      resolution: plan.resolucion,
+      image_prompt_type: "S",
+      image_start: retrato,
+      video_prompt_type: "",
+      audio_guide: audio,
+      audio_prompt_type: "A",
+      video_length: cuadrosVidu(plan.segundos),
+      num_inference_steps: 3,
+      guidance_scale: 1,
+      custom_settings: { live_audio: "off", kv_cache: "bf16" },
+      seed,
+    };
+  }
   if (calidad === "natural") {
     return {
       model_type: MODELO_HABLAR_NATURAL,
@@ -392,7 +424,7 @@ async function armarToma(ctx: ContextoPresentador, p: Proyecto, t: TomaPreparada
     id,
     tipo: "video",
     source: "wan",
-    licencia: `${ajustes.model_type === MODELO_HABLAR_NATURAL ? LICENCIA_HABLAR_NATURAL : LICENCIA_HABLAR}; avatar: ${avatar.licencia}; generado con WanGP (citar a WanGP si se vende el video)`,
+    licencia: `${ajustes.model_type === MODELO_HABLAR_NATURAL ? LICENCIA_HABLAR_NATURAL : ajustes.model_type === MODELO_HABLAR_VIDU ? LICENCIA_HABLAR_VIDU : LICENCIA_HABLAR}; avatar: ${avatar.licencia}; generado con WanGP (citar a WanGP si se vende el video)`,
     regenerar: { motor: MODELO_HABLAR, avatar: avatar.id, modo: plan.modo, huella: plan.huella, voces: vocesDe(p, plan), ajustes: { ...ajustes, image_refs: ["retrato.png"], audio_guide: "voz-16k.wav" }, segundos },
   });
   // Video más corto que la voz (InfiniteTalk corta en el último cuadro entero): no debería pasar, pero se avisa.

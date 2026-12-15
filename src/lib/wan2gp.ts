@@ -16,6 +16,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { argsAtencionWan2gp, atencionInstalada, elegirAtencion } from "./atencion";
 import { exigirEspacio, type OpcionesEspacio } from "./espacio";
@@ -29,8 +30,22 @@ import { matarArbol, patronComando } from "./proceso";
 import { anotarProceso } from "./procesos-largos";
 import { GPU_SOLO_BIN, WAN2GP_DIR, WAN2GP_PYTHON } from "./rutas";
 
+/** Para qué sirve cada grupo de motores de video; las listas salen en este orden y, dentro, del más rápido al más lento. */
+export const CATEGORIAS_VIDEO = {
+  rapido: "Rápido, para probar",
+  calidad: "Calidad",
+  largo: "Tomas largas",
+  sonido: "Con sonido propio",
+} as const;
+export type CategoriaVideo = keyof typeof CATEGORIAS_VIDEO;
+
 export interface ModeloPlano {
   id: string;
+  categoria: CategoriaVideo;
+  /** Minutos por toma en la RTX 5080 (estimados salvo «rapido»): ordena del más eficiente al menos. */
+  minutos: number;
+  /** RAM mínima del equipo (GB) para cargarlo; si no alcanza, se muestra pero no se puede elegir ni se baja. */
+  ramMinGb?: number;
   nombre: string;
   /** `model_type` de Wan2GP: el nombre de `<Wan2GP>/defaults/<modelType>.json`. */
   modelType: string;
@@ -53,9 +68,11 @@ export interface ModeloPlano {
  * Lo que cabe en la RTX 5080 (16 GB) con el manejo de memoria de Wan2GP. TI2V-5B es el mismo modelo que
  * ya se midió con OpenMontage (ESTUDIO.md); los demás quedan para probar antes de usarlos en serio.
  */
-export const MODELOS_PLANO: readonly ModeloPlano[] = [
+const CATALOGO_PLANO: ModeloPlano[] = [
   {
     id: "rapido",
+    categoria: "rapido",
+    minutos: 2,
     nombre: "Rápido",
     modelType: "ti2v_2_2_fastwan",
     fps: 24,
@@ -71,6 +88,8 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "ti2v",
+    categoria: "calidad",
+    minutos: 8,
     nombre: "Calidad",
     modelType: "ti2v_2_2",
     fps: 24,
@@ -86,6 +105,8 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "i2v",
+    categoria: "calidad",
+    minutos: 5,
     nombre: "Wan 2.2 I2V-A14B",
     modelType: "i2v_2_2",
     fps: 16,
@@ -100,6 +121,8 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "ltx2",
+    categoria: "largo",
+    minutos: 4,
     nombre: "LTX-2.5 22B destilado (NVFP4)",
     modelType: "ltx2_25_22B_distilled_nvfp4",
     fps: 24,
@@ -113,7 +136,38 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
     simple: false,
     descripcion: "Tomas de hasta 10 segundos con movimiento fluido, en buena resolución.",
   },
+  {
+    id: "magi2",
+    categoria: "sonido",
+    minutos: 60,
+    // 114B de parámetros (6B activos): los pesos NVFP4 pesan unos 57 GB y se cargan en la RAM.
+    ramMinGb: 96,
+    nombre: "MAGI-2 Preview 114B",
+    modelType: "magi2",
+    fps: 12.5,
+    bloque: 4,
+    maxSegundos: 10,
+    resoluciones: { "9:16": "512x896", "16:9": "896x512", "1:1": "640x640" },
+    necesitaImagen: false,
+    licencia: "Apache-2.0 (SandAI/MAGI-2); generado con WanGP",
+    nota: "10 s con su propio sonido (voces, ambiente, efectos). Muy grande: necesita mucha memoria.",
+    simple: false,
+    descripcion: "Video de 10 segundos con su propio sonido. Muy lento.",
+  },
 ];
+
+/** Por categoría y, dentro de cada una, del más rápido al más lento (función pura). */
+export function ordenarPlanos<T extends Pick<ModeloPlano, "categoria" | "minutos">>(lista: readonly T[]): T[] {
+  const orden = Object.keys(CATEGORIAS_VIDEO);
+  return [...lista].sort((a, b) => orden.indexOf(a.categoria) - orden.indexOf(b.categoria) || a.minutos - b.minutos);
+}
+
+export const MODELOS_PLANO: readonly ModeloPlano[] = ordenarPlanos(CATALOGO_PLANO);
+
+/** GB de RAM de este equipo (en WSL, lo que tiene asignado WSL). */
+export const ramEquipoGb = () => Math.round(os.totalmem() / 1024 ** 3);
+/** ¿Cabe en la memoria de este equipo? */
+export const cabeEnRam = (m: Pick<ModeloPlano, "ramMinGb">, ram = ramEquipoGb()) => !m.ramMinGb || ram >= m.ramMinGb;
 
 export const MODELO_POR_DEFECTO = "rapido";
 

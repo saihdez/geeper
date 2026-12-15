@@ -1166,8 +1166,8 @@ Cambia lo que §60 excluía por licencia.
 - **Bajar todo de una vez** (Sistema → «Modelos de IA», trabajo `modelos.bajar` en la fila nueva `descargas`):
   `py/wan2gp_bajar.py` corre la descarga de `load_models` de Wan2GP con la tarjeta escondida y se detiene antes de
   cargar. Fila propia porque tarda horas y no debe frenar la voz ni los videos.
-- **Wan2GP no se actualizó** (sigue en v20, f4cfc125): v20.10 trae Ideogram 4.6, Magi 2 y Vidu S3, pero la copia
-  instalada tiene un cambio local y Geeper le aplica parches; actualizar pide probar con la tarjeta.
+- **Wan2GP no se actualizó** (sigue en v20, f4cfc125): la copia instalada tiene un cambio local y Geeper le aplica
+  parches. Se actualizó después, en §65.
 - **MiniMax H3 sigue experimental** (decisión del dueño de 2026-11-21, `plan-comfyui-avatar`).
 
 ## 63. Sin aviso de «guarda antes» al usar la tarjeta de video; Media con íconos oficiales y a todo el ancho (2026-12-15)
@@ -1185,3 +1185,23 @@ Cambia lo que §60 excluía por licencia.
 - **La página usa todo el ancho** (sin la columna de 1.280 px) y las listas de tarjetas y miniaturas se reparten
   solas (`.rejilla-tarjetas`, `.rejilla-miniaturas`, `.rejilla-mini` en globals.css). El panel de la izquierda
   pasa a 14,5 rem, los nombres largos bajan de línea y la página no tiene barra de desplazamiento horizontal.
+
+## 65. Wan2GP v21.31, SageGP, Vidu S3 y las listas de modelos por uso y eficiencia (2026-12-15)
+
+- **Wan2GP pasa a v21.31** (`34499591`, 2026-12-15), no a la v20.10: Ideogram 4.6, Magi 2 y Vidu S3 llegaron en la
+  v21. El botón de Sistema dice «Actualizar» cuando el commit instalado no es el fijado (`wan2gpDesactualizado`) y el
+  doctor lo avisa. Con un checkout de git, la actualización deshace los parches de Geeper (sólo si el cambio local
+  es exactamente un parche; otro cambio la frena), cambia de versión y los vuelve a aplicar. Dependencia nueva:
+  `py3langid`.
+- **SageGP 1.0.6** (Sage Attention 2.2 con núcleos para RTX 50) se instala en el venv de Wan2GP junto con
+  FlashAttention, con la rueda oficial (torch ≥ 2.10, CUDA 13). Si no carga, se desinstala y la instalación sigue.
+- **Nuevos:** imágenes Ideogram 4.6 (diseño, letras) y Z-Image NitroFusion2 (2 pasos); Qwen Image 2.1 pasa a la
+  versión DWD, más rápida. Presentador «Alta definición 1080p» con Vidu S3 Avatar. «Rehacer la toma» → «Cambiar con
+  palabras» con Vidu S3 Editing: edita con una instrucción (la IA local la pasa al inglés) y conserva cada
+  movimiento, así que sirve en escenas que siguen a su voz.
+- **Magi 2 se ve pero no se puede elegir ni se baja** si el equipo tiene menos de 96 GB de RAM (`cabeEnRam`): sus
+  pesos NVFP4 ocupan ~57 GB y WSL tiene 39 GB. Subir la memoria de WSL es decisión del dueño.
+- **Todas las listas de modelos van por para qué sirven y, dentro de cada grupo, del más eficiente al menos** (pedido
+  del dueño): imágenes (`CATEGORIAS_IMAGEN`), animar (`CATEGORIAS_VIDEO`), presentador (`CATEGORIAS_HABLAR`), voces
+  (`CATEGORIAS_VOZ`) y texto (`agruparTexto`: rápidos, capaces, sin censura). Los tiempos son estimados por tamaño de
+  modelo, sin medir en la tarjeta; al medirlos, se corrigen en esos catálogos.
