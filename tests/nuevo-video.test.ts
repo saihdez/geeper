@@ -27,8 +27,8 @@ describe("Nuevo video simple (F2)", () => {
     expect(iAjustes).toBeGreaterThan(iTema);
     // Forma, estilo del canal, qué tan real y la tabla viven dentro de Ajustes.
     for (const t of ["Forma del video", "Estilo del canal", "¿Qué tan real?", "Muchos videos a la vez"]) expect(html.indexOf(t), t).toBeGreaterThan(iAjustes);
-    // «Todo en 3D» sólo en Modo avanzado; las tarjetas dicen cuánto tardan, en minutos.
-    expect(html).not.toContain("Todo en 3D");
+    // «Todo en 3D» se ve siempre (ya no hay modo simple); las tarjetas dicen cuánto tardan, en minutos.
+    expect(html).toContain("Todo en 3D");
     expect(html).toMatch(/Rápido · <span[^>]*>unos \d+ minutos/);
   });
   it("«Invitación interactiva» ya no está aquí: vive en Crear", () => {
@@ -153,10 +153,9 @@ describe("el botón apagado dice qué falta (UX-31)", () => {
 });
 
 describe("usar un video de MoneyPrinterTurbo (UX-39)", () => {
-  it("importar un video de otro programa sólo se ve en Modo avanzado, y dice dónde está el código", () => {
+  it("importar un video de otro programa se ve siempre, sin jerga, y dice dónde está el código", () => {
     const html = pintar();
-    // En modo simple (por defecto) no hay nada de esto a la vista.
-    expect(html).not.toContain("Código del video");
+    expect(html).toContain("Usar un video que ya hice con MoneyPrinterTurbo");
     expect(html).not.toMatch(/task_id|\bMPT\b|Kokoro|\bQC\b/);
     const fuente = readFileSync(path.join(process.cwd(), "src/components/form-nuevo.tsx"), "utf8");
     expect(fuente).toContain("{(avanzado || importa) && (");

@@ -13,10 +13,9 @@ import { AvisoPrivados } from "./aviso-privados";
 import { IaNemotron } from "./ia-nemotron";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
-import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Interruptor, Lateral, type AjustesMedia } from "./media-ajustes";
+import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 import { SelectorModelo } from "./selector-modelo";
-import { useModoAvanzado } from "./use-modo";
 import { CLAVE_POSICION_ASISTENTE } from "@/lib/posicion-flotante";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
@@ -64,7 +63,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
   const { datos, recargar } = useSondeo<FilaApp[]>("/api/media", Infinity, undefined, { recordar: true });
   const [revisando, setRevisando] = useState(false);
-  const [avanzado, ponerAvanzado] = useModoAvanzado();
   const [asistenteMovido, setAsistenteMovido] = useState(false);
 
   const apps = (datos ?? []).map((a) => ({ ...a, nombre: sinCraft(a.nombre) }));
@@ -92,9 +90,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
         <>
           <AvisoPrivados />
           <Caja>
-            <Fila titulo="Modo avanzado" ayuda="Muestra en el menú las secciones técnicas: En marcha, Sistema, Conectar otros programas y ShadyAI.">
-              <Interruptor etiqueta="Modo avanzado" activo={avanzado} cambiar={ponerAvanzado} />
-            </Fila>
             <Fila titulo="El botón del asistente" ayuda="Lo puedes arrastrar a cualquier lugar de la pantalla. Aquí lo devuelves abajo a la izquierda.">
               <button type="button" className={BOTON} onClick={asistenteASuLugar}>{asistenteMovido ? "Listo" : "Volver a su lugar"}</button>
             </Fila>
@@ -109,7 +104,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       ),
       lateral: (
         <Lateral titulo="Tu Geeper">
-          <Dato k="Modo" v={avanzado ? "Avanzado" : "Simple"} />
           <Dato k="Apps instaladas" v={datos ? `${apps.filter((a) => a.instalada).length} de ${apps.length}` : "…"} />
           <div className="space-y-2 border-t border-borde pt-3 text-sm">
             <p className="text-tenue">Todo se hace en esta computadora y gratis. La IA de internet sólo se usa si la eliges.</p>

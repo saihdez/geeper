@@ -17,7 +17,6 @@ import { BotonCuentanos } from "@/components/dialogo-opinion";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
-import { useModoAvanzado } from "@/components/use-modo";
 import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
 
@@ -46,8 +45,7 @@ export function Barra() {
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
-  const [avanzado, ponerAvanzado] = useModoAvanzado();
-  // Lo que se está haciendo ahora, a la vista aunque «En marcha» sea de Modo avanzado.
+  // Cuántas tareas corren o esperan: la insignia de «En marcha».
   const { datos: activos } = useSondeo<{ trabajos: { estado: string }[] }>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 5000 : 30_000), ["trabajos"], { recordar: true });
   const enMarcha = activos?.trabajos.filter((t) => t.estado === "corriendo" || t.estado === "pendiente").length ?? 0;
   // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
@@ -88,7 +86,6 @@ export function Barra() {
           {GRUPOS.map((g) => {
             const items = destinosDe(g.id);
             const hayActual = actual?.grupo === g.id;
-            if (g.id === "avanzado" && !avanzado && !hayActual) return null;
             // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
             const plegable = g.id !== "inicio";
             const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
@@ -132,18 +129,6 @@ export function Barra() {
             </Link>
           ))}
           <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
-          <label className="panel-modo">
-            <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />
-            <span className="panel-nombre">Modo avanzado</span>
-          </label>
-          {/* Al final: cuando aparece (al empezar una tarea) no empuja nada de lo de arriba. */}
-          {enMarcha > 0 && !avanzado && actual?.ruta !== "/trabajos" && (
-            <Link href="/trabajos" className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-              <Icono ruta="/trabajos" />
-              <span className="panel-nombre">En marcha</span>
-              <span className="panel-insignia">{enMarcha}</span>
-            </Link>
-          )}
         </nav>
       </header>
       {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}
