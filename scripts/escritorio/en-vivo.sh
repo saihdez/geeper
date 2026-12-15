@@ -11,9 +11,18 @@ REGISTRO="$CARPETA/en-vivo.log"
 URL="http://localhost:3300"
 
 vivo() { [ -f "$FICHA" ] && kill -0 "$(cat "$FICHA")" 2>/dev/null; }
+# Edge reabre la ventana minimizada si así se cerró: por eso, si ya hay una, se trae al frente,
+# y si no, se abre y luego se trae al frente.
+traer() {
+  command -v powershell.exe >/dev/null || return 1
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$REPO/scripts/escritorio/traer-ventana.ps1")" >/dev/null 2>&1
+}
 ventana() {
   local edge="/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-  if [ -x "$edge" ]; then "$edge" --app="$URL" >/dev/null 2>&1 &
+  if [ -x "$edge" ]; then
+    traer && return 0
+    (cd /mnt/c && "$edge" --app="$URL" >/dev/null 2>&1)
+    for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 1; traer && break; done
   elif command -v xdg-open >/dev/null; then xdg-open "$URL" >/dev/null 2>&1 &
   fi
 }
