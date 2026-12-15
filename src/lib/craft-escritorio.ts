@@ -13,6 +13,7 @@ import { crearInstalador, type EstadoInstalacion } from "./instalar-craft";
 import { cliCraft, exe, SISTEMA } from "./plataforma";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
+import { abrirPrograma, type Apertura, type Donde } from "./ventana-integrada";
 
 /** Este sistema puede instalar y abrir los programas de escritorio de Craft. */
 export const ESCRITORIO_CRAFT = SISTEMA === "windows" || (SISTEMA === "linux" && process.arch === "x64");
@@ -129,13 +130,11 @@ function encenderLmStudio(): void {
   hijo.unref();
 }
 
-/** Abre el programa en su propia ventana, sin atarlo a Geeper (sigue abierto si Geeper se cierra). */
-export function abrirEscritorio(a: AppCraft): void {
+/** Abre el programa dentro de Geeper o en su propia ventana (ver ventana-integrada.ts). Vale para toda app de escritorio. */
+export function abrirEscritorio(a: AppCraft, donde: Donde = "dentro"): Promise<Apertura> {
   const p = programa(a.app);
   if (!existsSync(p)) throw new Error(`${a.nombre} no está instalada.`);
   if (USAN_LM_STUDIO.has(a.app)) encenderLmStudio();
   const env = { ...process.env, ...prepararDatos(a.app) };
-  const hijo = spawn(p, [], { cwd: dirDatos(), env, detached: true, stdio: "ignore", windowsHide: false });
-  hijo.on("error", () => {});
-  hijo.unref();
+  return abrirPrograma({ id: a.app, ruta: p, cwd: dirDatos(), env }, donde);
 }

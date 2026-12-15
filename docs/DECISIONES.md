@@ -1269,3 +1269,27 @@ del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada 
   terceros sin revisar. «Borrar anteriores» deja sólo la versión en uso de cada app.
 - **Campana**: versiones nuevas (con «Actualizar»), instalaciones en curso o con error y lo que se acaba de
   hacer. «Instalar las actualizaciones solas» instala de a una y no reintenta sola una que falló.
+
+## 67. Los programas instalados se abren dentro de Geeper (2026-12-15)
+
+**Pedido:** ArtCraft, Avnac Studio, Craft Anything, AniCraft y cualquier programa de escritorio que se sume se
+abren dentro de Geeper. Otra ventana, sólo si la persona lo elige (Configuración → Apps → «Dónde se abren las
+apps», o «Abrir en su propia ventana» en la barra o en el menú ⋯ de la app).
+
+**Decisión:** en Linux, Broadway de GTK 3 (`broadwayd`, del paquete `libgtk-3-bin`): todos estos programas son
+GTK (WebKitGTK con Tauri o Wails), así que dibujan su ventana como una página web. `src/lib/ventana-integrada.ts`
+arranca un `broadwayd` por programa (pantallas :40–:79, sólo en 127.0.0.1, puerto libre), lanza el programa con
+`GDK_BACKEND=broadway` y sin `DISPLAY`/`WAYLAND_DISPLAY`, y `/media/<app>` lo muestra en un marco. Al cerrarse el
+programa se apaga su Broadway. El asistente de los programas también lo muestra al lado del chat. No usa la
+tarjeta (WebKit dibuja por software). Probado con Avnac Studio 0.4.1.
+
+**Descartado:** xpra o VNC con noVNC (dependencias nuevas y no están en la PC); copiar la interfaz de cada
+programa a una página propia (no escala a «cualquiera que se sume»).
+
+**Límites:**
+- Windows y macOS no tienen Broadway: ahí se abren en su ventana y la pantalla lo dice.
+- Programas que no son GTK (Blender, apps Qt) siguen en su ventana.
+- Sólo se ve desde la misma computadora: la vista escucha en 127.0.0.1, así que desde la web, la Mac o el teléfono
+  se avisa en vez de mostrarla.
+- El programa sale en su tamaño, con su barra de título; se agranda con su botón ▢.
+- Si falta `broadwayd`, se abre en su ventana y Apps dice el comando para instalarlo.

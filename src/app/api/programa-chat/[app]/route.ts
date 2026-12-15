@@ -2,14 +2,14 @@ import { z } from "zod";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, manejar } from "@/lib/http";
 import { modeloElegido } from "@/lib/modelos-ia";
-import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude } from "@/lib/programa-chat";
+import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/lib/programa-chat";
 import { rutaCodex } from "@/lib/chatgpt-texto";
 
 export const dynamic = "force-dynamic";
 
 const Pedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("instalar") }).strict(),
-  z.object({ accion: z.literal("abrir") }).strict(),
+  z.object({ accion: z.literal("abrir"), donde: z.enum(["dentro", "ventana"]).default("dentro") }).strict(),
   z.object({ accion: z.literal("pedir"), texto: z.string().min(1).max(4000), sesion: z.string().uuid(), nueva: z.boolean() }).strict(),
 ]);
 
@@ -25,6 +25,7 @@ export async function GET(_req: Request, ctx: Ctx) {
       instalada: await versionEscritorio(a.app),
       instalacion: instalacionEscritorio(a),
       abierto: estaAbierto(a.app),
+      vista: vistaAbierta(a.app),
       claude: rutaClaude() !== null || rutaCodex() !== null,
       carpeta: carpetaProgramas(),
     });
@@ -39,7 +40,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const d = Pedido.parse(await req.json());
     if (d.accion === "instalar") return json(instalarEscritorio(a), 202);
     if (d.accion === "abrir") {
-      await abrirConControl(a);
+      await abrirConControl(a, d.donde);
       return json({ ok: true });
     }
     const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));

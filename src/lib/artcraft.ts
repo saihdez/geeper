@@ -8,7 +8,6 @@
  * No genera con su nube de pago: al abrirlo desde Geeper queda hablándole a esta PC (`artcraft-motor/`), y
  * cada imagen o video que pide entra a la cola de Geeper y sale de los modelos locales, sin costo.
  */
-import { spawn } from "node:child_process";
 import { existsSync, readlinkSync } from "node:fs";
 import { apuntarAGeeper, dejarSesion, permitirArchivosLocales } from "./artcraft-motor/perfil";
 import { abrirPuertaArtcraft } from "./artcraft-motor/puerta";
@@ -16,6 +15,7 @@ import path from "node:path";
 import { crearInstalador, type EstadoInstalacion } from "./instalar-craft";
 import { SISTEMA } from "./plataforma";
 import { dirDatos, ESTUDIO } from "./rutas";
+import { abrirPrograma, type Apertura, type Donde } from "./ventana-integrada";
 
 export const ARTCRAFT = {
   id: "artcraft",
@@ -79,9 +79,9 @@ export function faltaDecodificador(dirs: readonly string[] = DIRS_GSTREAMER): bo
 
 /**
  * Deja a ArtCraft usando a Geeper de motor (la puerta abierta, su ajuste apuntando a esta PC, la sesión y
- * el permiso para ver los archivos de aquí) y lo abre en su propia ventana, sin atarlo a Geeper.
+ * el permiso para ver los archivos de aquí) y lo abre dentro de Geeper o en su propia ventana.
  */
-export async function abrirArtcraft(): Promise<void> {
+export async function abrirArtcraft(donde: Donde = "dentro"): Promise<Apertura> {
   if (!versionArtcraft()) throw new Error("ArtCraft no está instalada.");
   const puerta = await abrirPuertaArtcraft();
   // Si la atiende otra copia de Geeper, sirve igual. Si el puerto lo tiene otro programa, ArtCraft no podría generar.
@@ -89,9 +89,7 @@ export async function abrirArtcraft(): Promise<void> {
   await apuntarAGeeper();
   await dejarSesion();
   await permitirArchivosLocales(programaArtcraft());
-  const hijo = spawn(programaArtcraft(), [], { cwd: dirDatos(), detached: true, stdio: "ignore", windowsHide: false });
-  hijo.on("error", () => {});
-  hijo.unref();
+  return abrirPrograma({ id: ARTCRAFT.id, ruta: programaArtcraft(), cwd: dirDatos() }, donde);
 }
 
 /** Al arrancar Geeper: si ArtCraft está instalada, la puerta queda abierta por si la abren desde fuera. */

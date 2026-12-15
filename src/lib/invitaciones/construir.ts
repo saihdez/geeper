@@ -28,6 +28,7 @@ import { cambiosDesdeAvnac, disenoAvnac, leerDisenoAvnac, nombreArchivoAvnac } f
 import { abrirAvnac } from "../avnac";
 import { SISTEMA } from "../plataforma";
 import { spawn } from "node:child_process";
+import type { Donde } from "../ventana-integrada";
 
 export const ARCHIVOS_PUBLICOS = ["index.html", "invitacion.ics", "portada-og.jpg", "qr.svg", "qr.png", "invitacion.zip"] as const;
 export const EXT_FOTO = new Set([".jpg", ".jpeg", ".png", ".webp", ".heic", ".avif"]);
@@ -448,16 +449,17 @@ export async function archivoAvnac(slug: string): Promise<{ nombre: string; cont
  * Deja el diseño en la carpeta «Avnac» de los datos de Geeper (fácil de encontrar desde «Import» de Avnac),
  * abre Avnac Studio si está instalada y muestra el archivo en el explorador. Devuelve qué se pudo hacer.
  */
-export async function abrirEnAvnac(slug: string): Promise<{ archivo: string; abierta: boolean; motivo?: string }> {
+export async function abrirEnAvnac(slug: string, donde: Donde = "dentro"): Promise<{ archivo: string; abierta: boolean; dentro?: boolean; motivo?: string }> {
   const { nombre, contenido } = await archivoAvnac(slug);
   const carpeta = path.join(dirDatos(), "Avnac");
   await fs.mkdir(carpeta, { recursive: true });
   const ruta = path.join(carpeta, nombre);
   await escribirAtomico(ruta, contenido);
-  mostrarEnCarpeta(ruta);
   try {
-    await abrirAvnac();
-    return { archivo: nombre, abierta: true };
+    const a = await abrirAvnac(donde);
+    // Dentro de Geeper no se abre otra ventana: el archivo se trae con «Import workspace» de Avnac.
+    if (a.donde === "ventana") mostrarEnCarpeta(ruta);
+    return { archivo: nombre, abierta: true, ...(a.donde === "dentro" ? { dentro: true } : a.motivo ? { motivo: a.motivo } : {}) };
   } catch (e) {
     return { archivo: nombre, abierta: false, motivo: e instanceof Error ? e.message : String(e) };
   }

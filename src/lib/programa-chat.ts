@@ -17,6 +17,7 @@ import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, ins
 import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
+import { type Donde, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
 
 /** Las apps que se pueden abrir con asistente (Craft Anything es un taller con su propia IA). */
 export const appConChat = (app: string): AppCraft | null => (app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app) ?? null));
@@ -44,11 +45,16 @@ interface Abierto {
   /** El servidor MCP del programa, para Codex (que no lee el mcp.json). */
   mcp: { comando: string; args: string[] };
   error: string;
+  /** Puerto de la vista dentro de Geeper (Broadway), o null si está en su propia ventana. */
+  vista: number | null;
 }
 const g = globalThis as unknown as { __programasAbiertos?: Map<string, Abierto> };
 const abiertos = (g.__programasAbiertos ??= new Map<string, Abierto>());
 
 export const estaAbierto = (app: string) => abiertos.get(app)?.proceso.exitCode === null;
+
+/** Si el programa del asistente se ve dentro de Geeper, el puerto de su vista. */
+export const vistaAbierta = (app: string) => (estaAbierto(app) ? (abiertos.get(app)?.vista ?? null) : null);
 
 const puertoLibre = () =>
   new Promise<number>((ok, mal) => {
@@ -70,7 +76,7 @@ async function controlDeApp(app: string): Promise<Control | null> {
 }
 
 /** Abre la app con control (o deja la que ya está abierta). */
-export async function abrirConControl(a: AppCraft): Promise<void> {
+export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Promise<void> {
   if (!ESCRITORIO_CRAFT || !(await versionEscritorio(a.app))) throw new Error(`${a.nombre} todavía no está instalada.`);
   if (estaAbierto(a.app)) return;
   const control = await controlDeApp(a.app);
@@ -85,8 +91,13 @@ export async function abrirConControl(a: AppCraft): Promise<void> {
   const config = path.join(privado, "mcp.json");
   const mcp = { comando: cliEscritorio(a.app), args: argsMcp(control, puerto, { clave, carpeta }) };
   writeFileSync(config, JSON.stringify({ mcpServers: { programa: { command: mcp.comando, args: mcp.args } } }), { mode: 0o600 });
-  const proceso = spawn(programa(a.app), argsApp(control, puerto, { clave, carpeta }), { cwd: carpeta, detached: true, stdio: ["ignore", "ignore", "pipe"], windowsHide: false });
-  const abierto: Abierto = { proceso, puerto, control, config, mcp, error: "" };
+  const lanzar = (env: NodeJS.ProcessEnv) =>
+    spawn(programa(a.app), argsApp(control, puerto, { clave, carpeta }), { cwd: carpeta, env, detached: true, stdio: ["ignore", "ignore", "pipe"], windowsHide: false });
+  // Dentro de Geeper si se puede (y la persona no eligió su propia ventana); si no, en su ventana.
+  let proceso: ChildProcess | null = null;
+  const vista = donde === "dentro" && !motivoSinIntegrar() ? await lanzarIntegrado(a.app, (env) => (proceso = lanzar(env))) : null;
+  proceso ??= lanzar(process.env);
+  const abierto: Abierto = { proceso, puerto, control, config, mcp, error: "", vista };
   abiertos.set(a.app, abierto);
   proceso.on("error", (e) => (abierto.error = e.message));
   proceso.stderr?.on("data", (d: Buffer) => (abierto.error = (abierto.error + d.toString("utf8")).slice(-2000)));

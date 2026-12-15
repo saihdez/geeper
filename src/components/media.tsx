@@ -231,12 +231,14 @@ function Menu({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 
 interface Acciones {
   enviar: (a: FilaApp, cuerpo?: { version?: string; usar?: string }) => Promise<void>;
-  escritorio: (a: FilaApp, accion: "instalar" | "abrir") => Promise<void>;
+  escritorio: (a: FilaApp, accion: "instalar" | "abrir", donde?: "dentro" | "ventana") => Promise<void>;
   recargar: () => Promise<void>;
   fijada: boolean;
   alternarFijada: () => void;
   guarde: ReturnType<typeof useGuardeAntes>;
   faltan: string[];
+  /** Dónde se abren las apps (Apps → Ajustes): dentro de Geeper o en su propia ventana. */
+  abrirApps: AjustesMedia["abrirApps"];
 }
 
 /** El menú «…» de una app: lo que no es el botón grande. */
@@ -244,7 +246,10 @@ function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
   return (
     <Menu etiqueta={`Más opciones de ${a.nombre}`}>
-      {a.asistente && <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>Abrir con asistente</button>}
+      {a.asistente && (x.abrirApps === "ventana"
+        ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>Abrir con asistente</button>
+        : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>Abrir con asistente</Link>)}
+      {a.soloEscritorio && a.instalada && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>Abrir en su propia ventana</button>}
       {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>}
       {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">Qué cambió en la {a.ultima.version}</a>}
       {anteriores.map((v) => <button key={v} type="button" role="menuitem" onClick={() => void x.enviar(a, { usar: v })}>Volver a la {v} (si algo no anda)</button>)}
@@ -268,9 +273,11 @@ function AccionPrincipal({ a, x }: { a: FilaApp; x: Acciones }) {
   if (a.instalada && a.falta) return <button type="button" className={GRANDE} onClick={() => void x.recargar()}>Ya lo hice, revisar</button>;
   if (a.soloEscritorio && a.instalada) {
     const frenada = !!a.usaTarjeta && x.faltan.length > 0;
-    return <button type="button" className={GRANDE} disabled={frenada} aria-describedby={frenada ? x.guarde.idFalta : undefined} onClick={() => void x.escritorio(a, "abrir")}>Abrir</button>;
+    if (x.abrirApps === "dentro" && !frenada) return <Link href={`/media/${a.app}`} className={GRANDE}>Abrir</Link>;
+    return <button type="button" className={GRANDE} disabled={frenada} aria-describedby={frenada ? x.guarde.idFalta : undefined} onClick={() => void x.escritorio(a, "abrir", "ventana")}>Abrir</button>;
   }
   if (a.soloEscritorio) return <button type="button" className={GRANDE} onClick={() => void x.escritorio(a, "instalar")}>Instalar</button>;
+  if (a.instalada && x.abrirApps === "ventana") return <a href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer" className={GRANDE}>Abrir</a>;
   if (a.instalada) return <Link href={`/media/${a.app}`} className={GRANDE}>Abrir</Link>;
   return <button type="button" className={GRANDE} onClick={() => void x.enviar(a)}>Instalar</button>;
 }
@@ -414,10 +421,10 @@ export function Media() {
     return () => window.removeEventListener("keydown", tecla);
   }, []);
 
-  async function escritorio(a: FilaApp, accion: "instalar" | "abrir") {
+  async function escritorio(a: FilaApp, accion: "instalar" | "abrir", donde: "dentro" | "ventana" = "ventana") {
     setMsg(null);
     try {
-      await pedir(`/api/media/${a.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion }) });
+      await pedir(`/api/media/${a.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(accion === "abrir" ? { accion, donde } : { accion }) });
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
@@ -479,7 +486,7 @@ export function Media() {
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
-    enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan,
+    enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: ajustes.abrirApps,
     fijada: fijadas.has(a.app),
     alternarFijada: () => setFijadas(fijadas.has(a.app) ? fijadasLista.filter((x) => x !== a.app) : [...fijadasLista, a.app]),
   });

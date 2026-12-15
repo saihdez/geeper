@@ -10,7 +10,6 @@
  *   de administrador una vez). Instala también WebView2 si falta.
  * - macOS: sólo publica un .dmg; queda el enlace de descarga.
  */
-import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -19,6 +18,7 @@ import { apuntar, bajar, estadoDescarga, type EstadoInstalacion } from "./instal
 import { SISTEMA } from "./plataforma";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
+import { abrirPrograma, type Apertura, type Donde } from "./ventana-integrada";
 
 export const AVNAC = {
   id: "avnac",
@@ -152,14 +152,12 @@ export function instalarAvnac(): EstadoInstalacion {
   return s.estado;
 }
 
-/** Abre Avnac Studio en su propia ventana, sin atarlo a Geeper (sigue abierto si Geeper se cierra). */
-export async function abrirAvnac(): Promise<void> {
+/** Abre Avnac Studio dentro de Geeper o en su propia ventana (ver ventana-integrada.ts). */
+export async function abrirAvnac(donde: Donde = "dentro"): Promise<Apertura> {
   const e = await estadoAvnac();
   if (!e.instalada) throw new Error(`${AVNAC.nombre} no está instalada.`);
   if (e.falta) throw new Error(`Para abrirla falta un paso en esta computadora. Corre esto en una terminal y vuelve a intentar: ${e.falta}`);
   // WebKitGTK con NVIDIA (y en WSL) a veces deja la ventana en blanco con su renderizado DMA-BUF.
   const env = SISTEMA === "linux" ? { ...process.env, WEBKIT_DISABLE_DMABUF_RENDERER: "1" } : process.env;
-  const hijo = spawn(programaAvnac(), [], { cwd: dirDatos(), env, detached: true, stdio: "ignore", windowsHide: false });
-  hijo.on("error", () => {});
-  hijo.unref();
+  return abrirPrograma({ id: AVNAC.id, ruta: programaAvnac(), cwd: dirDatos(), env }, donde);
 }

@@ -18,10 +18,12 @@ export interface AjustesMedia {
   iconos: "chico" | "mediano" | "grande";
   tarjetas: "chicas" | "normales" | "grandes";
   previas: boolean;
+  /** Dónde se abren las apps y los programas instalados: dentro de Geeper o en su propia ventana. */
+  abrirApps: "dentro" | "ventana";
 }
 export const AJUSTES_INICIALES: AjustesMedia = {
   ocultarComunidad: false, abrirEn: "apps", buscarCada: "auto", instalarSolas: false, avisar: true,
-  densidad: "comoda", iconos: "mediano", tarjetas: "normales", previas: true,
+  densidad: "comoda", iconos: "mediano", tarjetas: "normales", previas: true, abrirApps: "dentro",
 };
 /** Cada cuánto se revisa si hay versiones nuevas cuando no se instala nada. */
 export const ESPERA_REVISAR: Record<AjustesMedia["buscarCada"], number> = { auto: 30_000, hora: 3_600_000, manual: Infinity };
@@ -172,6 +174,9 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     apps: (
       <>
         <Caja>
+          <Fila titulo="Dónde se abren las apps" ayuda="Dentro de Geeper, sin salir de esta ventana. Si un programa no puede abrirse dentro, se abre en su ventana y te avisa.">
+            <Opciones etiqueta="Dónde se abren las apps" valor={ajustes.abrirApps} cambiar={(v) => cambiar({ abrirApps: v })} opciones={[{ valor: "dentro", texto: "Dentro de Geeper" }, { valor: "ventana", texto: "En su propia ventana" }]} />
+          </Fila>
           <Fila titulo="Al abrir Apps, mostrar" ayuda="La pestaña con la que empieza esta pantalla.">
             <Opciones etiqueta="Al abrir Apps" valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: "Aplicaciones" }, { valor: "fuentes", texto: "Fuentes" }]} />
           </Fila>

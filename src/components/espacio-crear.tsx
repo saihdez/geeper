@@ -5,7 +5,9 @@
  * que abren un programa aparte (ArtCraft, Avnac) lo abren desde aquí y dicen qué elegir dentro.
  */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
@@ -67,13 +69,19 @@ export function EspacioCrear() {
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const estudio = useEstudio();
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const router = useRouter();
 
   async function abrir(h: Herramienta) {
     const e = h.escritorio!;
+    // Dentro de Geeper: a la pantalla del programa, que lo abre ahí mismo.
+    if (dondeAbrir() === "dentro") {
+      router.push(`/media/${e.app}${e.donde ? `?elige=${encodeURIComponent(e.donde)}` : ""}`);
+      return;
+    }
     setAbriendo(h.id);
     setAviso(null);
     try {
-      await pedir(`/api/media/${e.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir" }) });
+      await pedir(`/api/media/${e.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir", donde: "ventana" }) });
       const nombre = NOMBRE_PROGRAMA[e.app];
       setAviso({ tipo: "ok", texto: e.donde ? `${nombre} se está abriendo en otra ventana. En su menú de la izquierda, elige «${e.donde}».` : `${nombre} se está abriendo en otra ventana.` });
     } catch (err) {
