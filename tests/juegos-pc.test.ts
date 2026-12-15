@@ -58,6 +58,7 @@ beforeAll(async () => {
   raiz = await fs.mkdtemp(path.join(os.tmpdir(), "geeper-juegos-pc-"));
   process.env.GEEPER_JUEGOS_PC = path.join(raiz, "juegos");
   process.env.GEEPER_FRAMEWARP = path.join(raiz, "piezas");
+  process.env.GEEPER_FICHAS_EPIC = path.join(raiz, "fichas-epic");
   lib = await import("@/lib/juegos-pc");
   // Piezas de mentira con huellas de mentira: la prueba no baja nada.
   await fs.mkdir(process.env.GEEPER_FRAMEWARP, { recursive: true });
@@ -165,5 +166,65 @@ describe("juegos de la computadora: poner y quitar", () => {
   it("no pone nada en un juego con protección contra trampas", async () => {
     const id = (await lib.juegosPc(true)).find((j) => j.nombre === "En Linea")!.id;
     await expect(lib.ponerEnJuego(id)).rejects.toThrow(/suspendan/);
+  });
+});
+
+describe("juegos de la computadora: abrir y sacar ideas", () => {
+  it("lee las fichas de Steam y de Epic, y de Epic sólo el juego (no sus extras)", () => {
+    expect(lib.leerFichaSteam('"AppState"\n{\n\t"appid"\t\t"1623730"\n\t"name"\t\t"Palworld"\n\t"installdir"\t\t"Palworld"\n}')).toEqual({ appid: "1623730", nombre: "Palworld", carpeta: "Palworld" });
+    expect(lib.leerFichaSteam('"appid" "1; calc"')).toBeNull();
+    const epic = { DisplayName: "Mi Juego", InstallLocation: "C:\\Juegos\\MiJuego", AppName: "Ginger", CatalogNamespace: "77f2", CatalogItemId: "5bee", LaunchExecutable: "juego.exe", MainGameAppName: "" };
+    expect(lib.leerFichaEpic(JSON.stringify(epic))?.abrir).toBe("com.epicgames.launcher://apps/77f2%3A5bee%3AGinger?action=launch&silent=true");
+    expect(lib.leerFichaEpic(JSON.stringify({ ...epic, MainGameAppName: "Ginger" }))).toBeNull();
+    expect(lib.leerFichaEpic(JSON.stringify({ ...epic, AppName: "a b&calc" }))).toBeNull();
+    expect(lib.leerFichaEpic("no es json")).toBeNull();
+  });
+
+  it("las rutas van y vienen entre Windows y aquí", () => {
+    expect(lib.deWindows("C:\\Program Files\\Epic Games\\X", true)).toBe("/mnt/c/Program Files/Epic Games/X");
+    expect(lib.aWindows("/mnt/d/Juegos/X/juego.exe")).toBe("D:\\Juegos\\X\\juego.exe");
+  });
+
+  it("se abre por la tienda si se sabe y, si no, por su ejecutable; sin ninguno, no hay cómo", () => {
+    expect(lib.comandoAbrir({ abrir: "steam://rungameid/1623730", exe: "/mnt/d/x.exe" }, false)).toEqual({ programa: "rundll32.exe", args: ["url.dll,FileProtocolHandler", "steam://rungameid/1623730"] });
+    expect(lib.comandoAbrir({ abrir: null, exe: "/mnt/d/Juegos/x.exe" }, false)?.args[1]).toBe("D:\\Juegos\\x.exe");
+    expect(lib.comandoAbrir({ abrir: null, exe: null })).toBeNull();
+  });
+
+  it("no abre un juego mientras Geeper usa la tarjeta, y cuando está libre lanza lo que toca", async () => {
+    const j = (await lib.juegosPc(true)).find((x) => x.nombre === "Mi Juego")!;
+    expect(j.sePuedeAbrir).toBe(true);
+    const lanzados: string[][] = [];
+    const lanzar = (_p: string, args: string[]) => void lanzados.push(args);
+    await expect(lib.abrirJuego(j.id, { ocupada: async () => true, lanzar })).rejects.toThrow(/tarjeta/);
+    expect(lanzados).toEqual([]);
+    await lib.abrirJuego(j.id, { ocupada: async () => false, lanzar });
+    expect(lanzados[0]![1]).toMatch(/MiJuego\.exe$/);
+  });
+
+  it("las ideas que nombran al juego original se descartan", async () => {
+    const r = lib.ideasOriginales("Cyberpunk 2077", {
+      tipo: "rol de acción en una ciudad del futuro", mecanicas: ["misiones", "mejorar al personaje"],
+      ideas: [
+        { titulo: "Luces de Neón", descripcion: "Repartes paquetes en moto por una ciudad de neón esquivando drones. Ganas si entregas diez antes del amanecer." },
+        { titulo: "Cyberpunk en casa", descripcion: "Lo mismo que el original pero más corto, con sus personajes y su ciudad." },
+      ],
+    });
+    expect(r.ideas.map((i) => i.titulo)).toEqual(["Luces de Neón"]);
+    expect(lib.promptIdeas("Palworld")).toMatch(/Prohibido usar el nombre/);
+  });
+
+  it("pide las ideas a la IA local con el nombre del juego y devuelve sólo las originales", async () => {
+    const id = (await lib.juegosPc()).find((x) => x.nombre === "Mi Juego")!.id;
+    let visto = "";
+    const respuesta = { tipo: "plataformas", mecanicas: ["saltar"], ideas: [{ titulo: "Rana Saltarina", descripcion: "Una rana salta entre hojas para cruzar el río. Ganas al llegar a la otra orilla." }] };
+    const r = await lib.ideasDeJuego(id, {
+      ejecutar: async (cuerpo) => ((visto = cuerpo), { codigo: 0, stdout: JSON.stringify({ message: { content: JSON.stringify(respuesta) } }), stderr: "" }),
+      candado: async () => ({ liberar: async () => undefined }) as never,
+      encender: async () => ({ encendidos: [], faltan: [] }),
+    });
+    expect(visto).toContain("Mi Juego");
+    expect(r.ideas).toHaveLength(1);
+    expect(r.nombre).toBe("Mi Juego");
   });
 });

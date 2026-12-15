@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MOTORES_JUEGO, TIPOS_JUEGO, type MotorJuego } from "@/lib/juegos-texto";
 import { etapaSimple } from "@/lib/textos";
+import { JuegosInstalados } from "./juegos-pc";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
 
 export interface Falta { que: string; instalable: boolean }
@@ -43,6 +44,13 @@ export const NOMBRE_ESTADO_JUEGO: Record<string, string> = {
 export function Juegos() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
   const [msg, setMsg] = useState<string | null>(null);
+  // Lo que se va a crear: lo escribe la persona o llega de una idea sacada de un juego instalado.
+  const [descripcion, setDescripcion] = useState("");
+
+  function usarIdea(texto: string) {
+    setDescripcion(texto);
+    document.getElementById("crear-juego")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function preparar() {
     setMsg(null);
@@ -65,8 +73,14 @@ export function Juegos() {
       <div>
         <h1 className="text-xl font-semibold">Juegos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Cuenta con tus palabras el juego que imaginas y Geeper lo programa, dibuja a sus personajes y lo prueba, todo en esta
-          computadora. Después lo juegas aquí, grabas partidas para tus videos o lo descargas para subirlo a internet.
+          Tu biblioteca: los juegos que creaste con Geeper y los que tienes instalados en esta computadora. Cuenta con tus palabras
+          el juego que imaginas y Geeper lo programa, dibuja a sus personajes y lo prueba; después lo juegas aquí, grabas partidas
+          para tus videos o lo descargas.
+        </p>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <a className="underline" href="#titulo-mis-juegos">Creados por ti</a>
+          <a className="underline" href="#titulo-instalados">Instalados</a>
+          <a className="underline" href="#crear-juego">Crear uno nuevo</a>
         </p>
         <p className="mt-2 text-sm">
           ¿Tienes un juego de PlayStation 2? <Link className="underline" href="/juegos/consola">Saca sus texturas y sonidos o cámbialos por los tuyos</Link>.
@@ -95,7 +109,7 @@ export function Juegos() {
         </div>
       )}
 
-      {datos && !datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} />}
+      {datos && !datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} descripcion={descripcion} setDescripcion={setDescripcion} />}
 
       {activos.length > 0 && (
         <section aria-labelledby="titulo-en-marcha" className="space-y-2">
@@ -117,7 +131,7 @@ export function Juegos() {
 
       {datos && datos.juegos.length > 0 && (
         <section aria-labelledby="titulo-mis-juegos" className="space-y-2">
-          <h2 id="titulo-mis-juegos" className="font-medium">Tus juegos</h2>
+          <h2 id="titulo-mis-juegos" className="font-medium">Creados por ti</h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {datos.juegos.map((j) => (
               <li key={j.id} className="tarjeta flex flex-col overflow-hidden">
@@ -135,19 +149,22 @@ export function Juegos() {
                     {j.grabaciones ? ` · ${j.grabaciones} ${j.grabaciones === 1 ? "partida grabada" : "partidas grabadas"}` : ""}
                   </p>
                   <p className="mt-auto text-xs text-tenue">Cambiado {haceCuanto(j.actualizado)}</p>
+                  {j.jugable && <Link href={`/juegos/${j.id}`} className="boton mt-1 self-start text-sm">Jugar</Link>}
                 </div>
               </li>
             ))}
           </ul>
         </section>
       )}
+      <JuegosInstalados alElegirIdea={datos && !datos.falta.length ? usarIdea : undefined} />
       {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto="Todavía no hay juegos. Crea el primero arriba." ejemplo="Una cafetería hace una trivia sobre su café: cinco preguntas, tres respuestas cada una y el puntaje al final. Se juega en el celular." />}
     </div>
   );
 }
 
-function CrearJuego({ faltaRapido, alCrear }: { faltaRapido: Falta[]; alCrear: () => Promise<void> }) {
-  const [descripcion, setDescripcion] = useState("");
+function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
+  faltaRapido: Falta[]; alCrear: () => Promise<void>; descripcion: string; setDescripcion: (texto: string) => void;
+}) {
   const { perfil } = usePerfil();
   const ideas = perfil ? valoresPara(perfil, "juegos").plantillas : IDEAS.slice(0, 3);
   const [motor, setMotor] = useState<MotorJuego>("calidad");

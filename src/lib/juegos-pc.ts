@@ -16,13 +16,17 @@
  *
  * El registro `FrameWarp.setup.json` es el mismo del instalador del autor, para que los dos se entiendan.
  */
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { unzipSync } from "fflate";
+import { z } from "zod";
+import { MODELO_GANCHOS } from "./ganchos";
+import { pedirJson, type OpcionesLlm } from "./llm-local";
 import { esWsl, SISTEMA } from "./plataforma";
-import { ESTUDIO } from "./rutas";
+import { ESTUDIO, GPU_LOCK_FILE } from "./rutas";
 
 export const VERSION_FRAMEWARP = "v0.6.0";
 const NVIDIA = "nvngx_latewarp.dll";
@@ -178,8 +182,10 @@ export interface JuegoPc {
   faltaNvidia: boolean;
   /** Carga DLSS por un plugin (Unreal): lleva la versión propia del complemento, que nadie ha probado jugando. */
   enPruebas: boolean;
+  /** Geeper sabe cómo abrirlo (por su tienda o por su ejecutable). */
+  sePuedeAbrir: boolean;
 }
-interface Revisado extends JuegoPc { carpeta: string; dirExe: string | null }
+interface Revisado extends JuegoPc { carpeta: string; dirExe: string | null; abrir: string | null; exe: string | null }
 
 const PROTECCION = /^(easyanticheat|eaanticheat|battleye|beservice|beclient|gameguard|vgk|vanguard|anti-?cheat|xigncode|nprotect|punkbuster|faceit)/i;
 const NO_ES_EL_JUEGO = /crash|report|redist|setup|unins|launcher|prelaunch|cef|helper|installer|bootstrap|benchmark|vc_?redist|dxsetup|ue4prereq|ueprereq/i;
@@ -235,9 +241,14 @@ async function recorrer(carpeta: string, hondo = 6): Promise<Hallazgos> {
 export async function revisarJuego(carpeta: string, tienda: Tienda = "otra"): Promise<Revisado> {
   const real = await fs.realpath(carpeta).catch(() => carpeta);
   const nombre = path.basename(carpeta);
-  const base = { id: createHash("sha1").update(real).digest("hex").slice(0, 12), nombre, tienda, carpeta: real, probado: /cyberpunk/i.test(nombre), faltaNvidia: false, enPruebas: false };
-  const con = (veredicto: Veredicto, dirExe: string | null = null, extra: Partial<Revisado> = {}): Revisado => ({ ...base, veredicto, motivo: MOTIVOS[veredicto], dirExe, ...extra });
   const h = await recorrer(real);
+  // Los de la tienda de Xbox sólo se abren desde su app.
+  const exe = h.tienda || tienda === "xbox" ? null : (h.exes[0]?.ruta ?? null);
+  const base = {
+    id: createHash("sha1").update(real).digest("hex").slice(0, 12), nombre, tienda, carpeta: real, probado: /cyberpunk/i.test(nombre),
+    faltaNvidia: false, enPruebas: false, abrir: null, exe, sePuedeAbrir: exe !== null,
+  };
+  const con = (veredicto: Veredicto, dirExe: string | null = null, extra: Partial<Revisado> = {}): Revisado => ({ ...base, veredicto, motivo: MOTIVOS[veredicto], dirExe, ...extra });
   if (h.proteccion) return con("en-linea");
   if (h.tienda || tienda === "xbox") return con("tienda");
   for (const exe of h.exes.slice(0, 6)) {
@@ -276,17 +287,27 @@ async function revisarTodos(fresco = false): Promise<Revisado[]> {
     const carpetas = entradas.filter((e) => e.isDirectory() || e.isSymbolicLink()).map((e) => path.join(raiz.carpeta, e.name));
     for (const j of await Promise.all(carpetas.map((c) => revisarJuego(c, raiz.tienda)))) if (!vistos.has(j.id)) vistos.set(j.id, j);
   }
+  // Lo que saben las tiendas: el nombre de verdad y cómo abrirlo.
+  const fichas = await fichasDeTiendas();
+  for (const j of vistos.values()) {
+    const f = fichas.get(j.carpeta);
+    if (!f) continue;
+    j.nombre = f.nombre || j.nombre;
+    j.abrir = f.abrir;
+    j.sePuedeAbrir = true;
+  }
   const orden: Veredicto[] = ["puesto", "listo", "no-sirve", "otro-cambio", "en-linea", "tienda", "sin-dlss"];
   const juegos = [...vistos.values()].sort((a, b) => orden.indexOf(a.veredicto) - orden.indexOf(b.veredicto) || a.nombre.localeCompare(b.nombre, "es"));
   memoria = { cuando: Date.now(), juegos };
   return juegos;
 }
 
-const publico = ({ carpeta: _c, dirExe: _d, ...j }: Revisado): JuegoPc => j;
+const publico = ({ carpeta: _c, dirExe: _d, abrir: _a, exe: _e, ...j }: Revisado): JuegoPc => j;
 
 /** Los juegos de la computadora, sin rutas: los que ya lo tienen y los que pueden primero. Lo que no es un juego (sin ejecutable propio) no sale. */
 export async function juegosPc(fresco = false): Promise<JuegoPc[]> {
-  return (await revisarTodos(fresco)).filter((j) => j.veredicto === "puesto" || j.veredicto === "listo" || !/redist|shared|configs|launcher|bonus|steamvr|gamesave/i.test(j.nombre)).map(publico);
+  // (Una carpeta sin ejecutable es un resto de un juego que ya se quitó.)
+  return (await revisarTodos(fresco)).filter((j) => j.sePuedeAbrir || j.tienda === "xbox").filter((j) => j.veredicto === "puesto" || j.veredicto === "listo" || !/redist|shared|configs|launcher|bonus|steamvr|gamesave/i.test(j.nombre)).map(publico);
 }
 
 // --- Las piezas ----------------------------------------------------------------------------------
@@ -430,4 +451,129 @@ export async function quitarDeJuego(id: string): Promise<Resultado> {
   }
   memoria = null;
   return { juego: publico(await revisarJuego(j.carpeta, j.tienda)), faltaNvidia: false };
+}
+
+// --- Lo que saben las tiendas --------------------------------------------------------------------
+
+interface Ficha { nombre: string; abrir: string }
+
+/** `C:\\Juegos\\X` → la misma carpeta vista desde aquí (en WSL, `/mnt/c/Juegos/X`). */
+export function deWindows(ruta: string, wsl = esWsl()): string {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(ruta);
+  return wsl && m ? `/mnt/${m[1]!.toLowerCase()}/${m[2]!.replace(/\\/g, "/")}` : ruta;
+}
+
+/** Lo contrario: `/mnt/d/Juegos/X.exe` → `D:\\Juegos\\X.exe`, que es lo que entiende Windows. */
+export function aWindows(ruta: string): string {
+  const m = /^\/mnt\/([a-z])\/(.*)$/.exec(ruta);
+  return m ? `${m[1]!.toUpperCase()}:\\${m[2]!.replace(/\//g, "\\")}` : ruta;
+}
+
+/** La ficha de Steam de un juego (`appmanifest_*.acf`): su número, su nombre y su carpeta. */
+export function leerFichaSteam(texto: string): { appid: string; nombre: string; carpeta: string } | null {
+  const campo = (c: string) => new RegExp(`"${c}"\\s+"([^"]*)"`, "i").exec(texto)?.[1] ?? "";
+  const appid = campo("appid"), carpeta = campo("installdir");
+  return /^\d+$/.test(appid) && carpeta ? { appid, nombre: campo("name"), carpeta } : null;
+}
+
+/** La ficha de Epic (`*.item`). Sólo el juego en sí: ni sus extras ni sus herramientas. */
+export function leerFichaEpic(texto: string): { nombre: string; carpeta: string; abrir: string } | null {
+  try {
+    const d = JSON.parse(texto) as Record<string, unknown>;
+    const t = (c: string) => (typeof d[c] === "string" ? (d[c] as string) : "");
+    const partes = [t("CatalogNamespace"), t("CatalogItemId"), t("AppName")];
+    if (t("MainGameAppName") || !/\.exe$/i.test(t("LaunchExecutable")) || !t("InstallLocation") || partes.some((x) => !/^[\w-]+$/.test(x))) return null;
+    return { nombre: t("DisplayName"), carpeta: t("InstallLocation"), abrir: `com.epicgames.launcher://apps/${partes.join("%3A")}?action=launch&silent=true` };
+  } catch {
+    return null;
+  }
+}
+
+async function fichasDeTiendas(): Promise<Map<string, Ficha>> {
+  const fichas = new Map<string, Ficha>();
+  const real = (c: string) => fs.realpath(c).catch(() => null);
+  const leer = async (dir: string, termina: string) =>
+    Promise.all((await fs.readdir(dir).catch(() => [])).filter((n) => n.endsWith(termina)).map((n) => fs.readFile(path.join(dir, n), "utf8").catch(() => "")));
+  for (const raiz of await raicesDeJuegos()) {
+    if (raiz.tienda !== "steam") continue;
+    for (const texto of await leer(path.dirname(raiz.carpeta), ".acf")) {
+      const f = leerFichaSteam(texto);
+      const carpeta = f && (await real(path.join(raiz.carpeta, f.carpeta)));
+      if (f && carpeta) fichas.set(carpeta, { nombre: f.nombre, abrir: `steam://rungameid/${f.appid}` });
+    }
+  }
+  const epic = process.env.GEEPER_FICHAS_EPIC ?? deWindows("C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests");
+  for (const texto of await leer(epic, ".item")) {
+    const f = leerFichaEpic(texto);
+    const carpeta = f && (await real(deWindows(f.carpeta)));
+    if (f && carpeta) fichas.set(carpeta, { nombre: f.nombre, abrir: f.abrir });
+  }
+  return fichas;
+}
+
+// --- Abrir un juego ------------------------------------------------------------------------------
+
+/** ¿Está Geeper usando la tarjeta de video ahora? (El candado deja escrito quién lo tiene.) */
+async function tarjetaOcupada(): Promise<boolean> {
+  return (await fs.readFile(`${GPU_LOCK_FILE}.owner`, "utf8").catch(() => "")).trim() !== "";
+}
+
+/** Cómo se abre: por su tienda si se sabe (así entra con tu cuenta y tus partidas); si no, su ejecutable. Windows decide con qué. */
+export function comandoAbrir(j: { abrir: string | null; exe: string | null }, wsl = esWsl()): { programa: string; args: string[] } | null {
+  const destino = j.abrir ?? (j.exe ? aWindows(j.exe) : null);
+  if (!destino) return null;
+  const propio = deWindows("C:\\Windows\\System32\\rundll32.exe", wsl);
+  return { programa: wsl && existsSync(propio) ? propio : "rundll32.exe", args: ["url.dll,FileProtocolHandler", destino] };
+}
+
+/** Abre un juego instalado, como si lo abrieras tú. No si Geeper tiene la tarjeta ocupada: los dos a la vez cuelgan la computadora. */
+export async function abrirJuego(id: string, op: { ocupada?: () => Promise<boolean>; lanzar?: (programa: string, args: string[]) => void } = {}): Promise<{ nombre: string }> {
+  const j = await elJuego(id);
+  const c = comandoAbrir(j);
+  if (!c) throw new Error(j.tienda === "xbox" ? "Los juegos de la tienda de Xbox se abren desde la app de Xbox." : "No sé cómo abrir este juego. Ábrelo desde su tienda.");
+  if (await (op.ocupada ?? tarjetaOcupada)()) throw new Error("Geeper está usando la tarjeta de video ahora. Espera a que termine ese trabajo (está en Trabajos) y abre el juego después.");
+  (op.lanzar ?? ((programa, args) => execFile(programa, args, { windowsHide: true }, () => undefined).unref()))(c.programa, c.args);
+  return { nombre: j.nombre };
+}
+
+// --- Ideas para un juego propio ------------------------------------------------------------------
+
+const IdeasJuego = z.object({
+  tipo: z.string().max(200),
+  mecanicas: z.array(z.string().max(160)).max(6),
+  ideas: z.array(z.object({ titulo: z.string().min(2).max(80), descripcion: z.string().min(15).max(900) })).min(1).max(5),
+});
+export type IdeasJuego = z.infer<typeof IdeasJuego>;
+
+/** Lo que se le pide a la IA: mirar el tipo de juego, nunca copiarlo. */
+export function promptIdeas(nombre: string): string {
+  return [
+    `Eres diseñador de minijuegos. La persona tiene instalado el videojuego «${nombre}» y quiere crear un juego PROPIO y original del mismo tipo. No quiere una copia.`,
+    "1. En `tipo`, di en una frase corta qué tipo de juego es (por ejemplo: «aventura de mundo abierto con criaturas que atrapas»). Si no lo conoces, escribe «No lo conozco» y guíate por lo que sugiere su nombre.",
+    "2. En `mecanicas`, de 3 a 5 mecánicas generales de ese tipo de juego, cada una en pocas palabras.",
+    "3. En `ideas`, 3 minijuegos distintos que usen esas mecánicas. Cada uno con `titulo` (un nombre nuevo) y `descripcion` (de 2 a 4 frases: qué haces, contra qué o quién, cómo se gana y cómo se ve).",
+    "Reglas de las ideas:",
+    `- Todo nuevo: personajes, mundo, historia y nombre inventados por ti. Prohibido usar el nombre, los personajes, los lugares, la historia, las marcas o el estilo visual de «${nombre}» o de cualquier otro juego, película o serie que exista.`,
+    "- Son minijuegos en 2D para el navegador, sencillos: una pantalla o pocos niveles, de plataformas, vista desde arriba, tablero o casillas, defender una ruta, o de menús y preguntas.",
+    "- En español, con tuteo, palabras simples.",
+    "Responde sólo con el JSON.",
+  ].join("\n");
+}
+
+const sinSignos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+/** Quita las ideas que nombran al juego original (o a una de sus palabras largas): tienen que ser juegos nuevos. */
+export function ideasOriginales(nombre: string, r: IdeasJuego): IdeasJuego {
+  const palabras = sinSignos(nombre).split(" ").filter((p) => p.length >= 5 && !/^\d+$/.test(p));
+  const nombra = (t: string) => palabras.some((p) => sinSignos(t).includes(p));
+  return { ...r, mecanicas: r.mecanicas.filter((m) => !nombra(m)), ideas: r.ideas.filter((i) => !nombra(i.titulo) && !nombra(i.descripcion)) };
+}
+
+/** Mira qué tipo de juego es uno instalado y propone juegos propios de ese tipo, para el creador de Juegos. Usa la IA local. */
+export async function ideasDeJuego(id: string, op: Partial<OpcionesLlm> = {}): Promise<IdeasJuego & { nombre: string }> {
+  const j = await elJuego(id);
+  const r = await pedirJson(MODELO_GANCHOS, promptIdeas(j.nombre), IdeasJuego, { tarea: "juegos: ideas", temperatura: 0.7, timeoutMs: 240_000, ...op });
+  const limpio = ideasOriginales(j.nombre, r.datos);
+  if (!limpio.ideas.length) throw new Error("Las ideas salieron demasiado parecidas al juego original. Vuelve a pedirlas.");
+  return { ...limpio, nombre: j.nombre };
 }
