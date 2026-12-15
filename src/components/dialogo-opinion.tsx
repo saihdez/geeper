@@ -54,6 +54,24 @@ export async function leerAdjunto(archivo: File): Promise<Adjunto> {
   return { nombre: archivo.name, formato, texto };
 }
 
+/** Lo que entra en el cuadro de texto (`MAX_TEXTO` de src/lib/opiniones.ts) y lo que se manda de un archivo. */
+const MAX_TEXTO_CUADRO = 4000;
+const MAX_ADJUNTO_ENVIADO = 20_000;
+
+/**
+ * Al pegar algo que no entra en el cuadro: en vez de cortarlo sin avisar, lo pegado entero va como archivo
+ * (.md) y en el cuadro queda lo que ya había, o el título de lo pegado. null si entra o si ya hay archivo.
+ */
+export function repartirPegado(actual: string, pegado: string, hayAdjunto: boolean): { texto: string; adjunto: Adjunto; cortado: boolean } | null {
+  if (hayAdjunto || actual.length + pegado.length <= MAX_TEXTO_CUADRO) return null;
+  const titulo = pegado.split("\n").map((l) => l.replace(/^[#>*\-\s]+/, "").trim()).find(Boolean) ?? "";
+  return {
+    texto: actual.trim() ? actual : titulo.slice(0, 300),
+    adjunto: { nombre: "Texto pegado.md", formato: "md", texto: pegado },
+    cortado: pegado.length > MAX_ADJUNTO_ENVIADO,
+  };
+}
+
 const EVENTO = "geeper:cuentanos";
 
 export function abrirCuentanos(a: Apertura = {}) {
@@ -148,6 +166,7 @@ export function DialogoOpinion() {
   const [texto, setTexto] = useState("");
   const [contacto, setContacto] = useState("");
   const [adjunto, setAdjunto] = useState<Adjunto | null>(null);
+  const [avisoPegado, setAvisoPegado] = useState<string | null>(null);
   const [previa, setPrevia] = useState<Previa["opinion"] | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -160,6 +179,7 @@ export function DialogoOpinion() {
       setTipo(a.tipo ?? null);
       setTexto(a.texto ?? "");
       setAdjunto(null);
+      setAvisoPegado(null);
       setPrevia(null);
       setHecho(null);
       setError(null);
@@ -272,7 +292,22 @@ export function DialogoOpinion() {
               <div className="space-y-1">
                 <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? "¿Qué no quedó como querías?" : opcion?.ayuda}{apertura.trabajoId ? " (opcional)" : ""}</label>
                 <textarea id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
-                  onChange={(e) => { setTexto(e.target.value); setPrevia(null); }} />
+                  onChange={(e) => { setTexto(e.target.value); setPrevia(null); }}
+                  onPaste={(e) => {
+                    const c = e.currentTarget;
+                    const sinSeleccion = c.value.slice(0, c.selectionStart) + c.value.slice(c.selectionEnd);
+                    const r = repartirPegado(sinSeleccion, e.clipboardData.getData("text"), !!adjunto);
+                    if (!r) return;
+                    e.preventDefault();
+                    setTexto(r.texto);
+                    setAdjunto(r.adjunto);
+                    setPrevia(null);
+                    setAvisoPegado(`Era muy largo para el cuadro: lo pusimos entero como archivo adjunto.${r.cortado ? " Se mandan las primeras 20.000 letras." : ""} Si quieres, escribe arriba en pocas palabras qué pides.`);
+                  }} />
+                {texto.length > MAX_TEXTO_CUADRO - 500 && (
+                  <p className="text-xs text-tenue tabular-nums">{texto.length.toLocaleString("es")} de {MAX_TEXTO_CUADRO.toLocaleString("es")} letras. Si necesitas más, adjúntalo como archivo.</p>
+                )}
+                {avisoPegado && adjunto && <p className="text-xs text-sky-300" role="status">{avisoPegado}</p>}
               </div>
               <div className="space-y-1">
                 <input ref={selector} type="file" accept={ACEPTA} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegirArchivo(e)} />

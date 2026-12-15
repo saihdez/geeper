@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineasPrevia, resumir, textoEnviado } from "@/components/dialogo-opinion";
+import { lineasPrevia, repartirPegado, resumir, textoEnviado } from "@/components/dialogo-opinion";
 import { textoEstado } from "@/components/opiniones";
 
 describe("«Cuéntanos» en pantalla", () => {
@@ -27,5 +27,32 @@ describe("«Cuéntanos» en pantalla", () => {
     expect(textoEstado({ estado: "hecha", version: "0.3.0" }).texto).toBe("Ya está en la versión 0.3.0");
     expect(textoEstado({ estado: "descartada", motivo: "No se entendió" }).texto).toBe("No se hará: No se entendió");
     expect(resumir("x".repeat(100), 10)).toHaveLength(10);
+  });
+});
+
+describe("pegar un texto largo en «Cuéntanos»", () => {
+  const largo = `# Mi plan para el chat\n\n${"paso ".repeat(1200)}`;
+
+  it("si entra, no se toca", () => {
+    expect(repartirPegado("", "hola", false)).toBeNull();
+  });
+
+  it("si no entra, va entero como archivo y el título queda en el cuadro", () => {
+    const r = repartirPegado("", largo, false);
+    expect(r?.adjunto).toEqual({ nombre: "Texto pegado.md", formato: "md", texto: largo });
+    expect(r?.texto).toBe("Mi plan para el chat");
+    expect(r?.cortado).toBe(false);
+  });
+
+  it("lo que ya habías escrito se queda", () => {
+    expect(repartirPegado("Quiero esto", largo, false)?.texto).toBe("Quiero esto");
+  });
+
+  it("con un archivo ya puesto no lo reemplaza", () => {
+    expect(repartirPegado("", largo, true)).toBeNull();
+  });
+
+  it("avisa si el archivo pasa de lo que se manda", () => {
+    expect(repartirPegado("", "x".repeat(25_000), false)?.cortado).toBe(true);
   });
 });
