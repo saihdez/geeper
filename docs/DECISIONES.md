@@ -1209,7 +1209,12 @@ disco de Linux (`~/ia-modelos`, dentro del NVMe C:), no en `/mnt/c` ni `/mnt/e`,
 (18B activos, 186 GB) y DeepSeek V4.1 Flash (552B, 467 GB, versión 1017 ya reemplazada) leerían demasiado del SSD por
 palabra con 16 GB de VRAM y 40 GB de RAM en WSL: siguen archivados.
 
-**Costo:** US$0, nada sale de la PC. La primera carga de cada modelo ajusta los kernels en la tarjeta (la hace el dueño).
+**Costo:** US$0, nada sale de la PC. La primera carga de cada modelo ajusta los kernels en la tarjeta.
+
+**Medido con la tarjeta (2026-12-15):** primera carga ~5 min; después ~5,5 tok/s con el pedido incluido (Magnitude
+estimaba ~14), con respuestas correctas en texto y JSON. Por eso queda para lo que basalt no puede (pedidos enormes o
+«lo más capaz»), no para el trabajo de todos los días. Recién abierto, `/inference/v1/models` sale vacío 1-3 min
+(sólo lista lo que entra); Geeper espera hasta 5 min y le da 2 min para cerrar.
 
 ## 66. «Configuración» de todo Geeper y «Apps» en el menú (2026-12-15)
 
