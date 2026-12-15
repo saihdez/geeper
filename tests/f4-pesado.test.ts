@@ -19,7 +19,9 @@ describe("lo pesado, en simple (F4)", () => {
 
   it("el editor guarda lo de cada escena y las herramientas extra bajo un resumen", () => {
     const e = leer("editor-proyecto.tsx");
-    for (const t of ["Más para esta escena", "Efectos de sonido y más opciones", "Avatar y presentador"]) expect(e, t).toContain(`<Plegado titulo="${t}">`);
+    expect(e).toContain('<Plegado titulo="Más para esta escena">');
+    // Las herramientas extra van cada una en su ventana del paso 3.
+    for (const t of ["Efectos de sonido", "Avatar y presentador", "Más opciones"]) expect(e, t).toContain(`titulo: "${t}"`);
   });
 
   it("Imágenes con IA no habla de «recetas» ni de ComfyUI en la cabecera", () => {

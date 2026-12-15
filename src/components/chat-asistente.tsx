@@ -7,6 +7,7 @@
  */
 import { SelectorModelo } from "@/components/selector-modelo";
 import { ShadyFlotante } from "@/components/shady-flotante";
+import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CLAVE_POSICION_ASISTENTE, aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
@@ -49,12 +50,11 @@ const mensaje = (m: Omit<Mensaje, "id">): Mensaje => ({ ...m, id: siguienteId++ 
 
 /** Lleva a una parte de la página y la marca un momento (como «Ir ahí» del panel). */
 function irA(destino: string) {
-  const el = document.querySelector<HTMLElement>(destino);
-  if (!el) return false;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-  el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
-  setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
-  return true;
+  // Si está dentro de una ventana cerrada (los pasos del editor), primero se abre.
+  return mostrarLugar(destino, (el) => {
+    el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
+    setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
+  });
 }
 
 const CLAVE_PESTANA = "geeper:asistente:pestana";

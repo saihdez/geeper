@@ -1,4 +1,5 @@
 "use client";
+import { mostrarLugar } from "./ventanas";
 import { SegundaMirada } from "@/components/segunda-mirada";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
@@ -111,13 +112,13 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
   /** Lleva a la parte de la página y la marca un momento, para que se vea dónde hay que mirar. */
   const irA = (e: React.MouseEvent, destino: string) => {
     if (!destino.startsWith("#")) return;
-    const el = document.querySelector<HTMLElement>(destino);
-    if (!el) return;
     e.preventDefault();
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Si está dentro de una ventana cerrada (los pasos del editor), primero se abre.
+    if (!mostrarLugar(destino, (el) => {
+      el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
+      setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
+    })) return;
     history.replaceState(null, "", destino);
-    el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
-    setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
   };
   const deshacible = hecho && version > hecho.antes ? hecho : null;
 
