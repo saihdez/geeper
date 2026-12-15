@@ -113,7 +113,7 @@ sección no entra al menú hasta la fase 1.
 | 4. Imagen y movimiento | Fotos propias, Z-Image, portada en video corto, tus videos, Poly Haven, objeto 3D que gira al bajar | Alto (tarjeta) | Cada medio tiene imagen fija de respaldo y crédito |
 | 5. Revisar y publicar | Contraste, desbordes, enlaces, textos alternativos, peso; título, imagen para compartir, favicon, `sitemap.xml`, datos del negocio para buscadores (detalle abajo); guía de publicación; ofrecer la dirección como enlace del negocio | Medio | La web de ejemplo pasa la revisión |
 | 6. Conexiones | «Haz un video de mi web» (con la web ya publicada), página para una campaña de Anuncios, Geeper en la web | Medio | Se llega desde cada lado con un botón |
-| 7. Diseño libre (opcional) | Un agente (Claude con tu suscripción o local) escribe el código en una carpeta aislada, como en Juegos | Alto | La decide el dueño al terminar la fase 5 |
+| 7. Diseño libre (opcional) — **hecho a mano, no por IA: «Diseñar a mano» con GrapesJS (`DECISIONES.md` §71)**; el agente que escribe código sigue pendiente | Un agente (Claude con tu suscripción o local) escribe el código en una carpeta aislada, como en Juegos | Alto | La decide el dueño al terminar la fase 5 |
 
 **Primera entrega útil: fases 0 y 1.** Luego 2 y 5 (calidad), después 3, 4 y 6.
 

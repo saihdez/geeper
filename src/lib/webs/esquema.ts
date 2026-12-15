@@ -74,6 +74,8 @@ export const Web = z.object({
   secciones: z.array(Seccion).max(20),
   /** La persona ya eligió su estilo (paso 2). */
   elegido: z.boolean().optional(),
+  /** Se diseña a mano en el editor visual: el sitio sale de `diseno.json` (diseno.ts). */
+  libre: z.boolean().optional(),
   actualizada: z.string(),
 });
 export type Web = z.infer<typeof Web>;

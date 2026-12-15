@@ -14,7 +14,8 @@ export interface Pendiente {
 export function pendientes(web: Web): Pendiente[] {
   const out: Pendiente[] = [];
   if (!contactoDe(web.negocio)) out.push({ texto: "Falta cómo te escriben: agrega tu WhatsApp, correo o página.", importante: true });
-  for (const s of web.secciones) {
+  // Diseñada a mano: las secciones guiadas ya no son la página.
+  for (const s of web.libre ? [] : web.secciones) {
     const nombre = CATALOGO[s.tipo].nombre;
     if ((s.tipo === "beneficios" || s.tipo === "preguntas") && !s.datos.items?.length) {
       out.push({ texto: `«${nombre}» no tiene puntos y no saldrá en la web.`, importante: false, seccion: s.id });

@@ -1305,3 +1305,24 @@ Cambia lo que §60 excluía por licencia.
   terceros sin revisar. «Borrar anteriores» deja sólo la versión en uso de cada app.
 - **Campana**: versiones nuevas (con «Actualizar»), instalaciones en curso o con error y lo que se acaba de
   hacer. «Instalar las actualizaciones solas» instala de a una y no reintenta sola una que falló.
+
+## 71. Webs: «Diseñar a mano» con GrapesJS (2026-12-15)
+
+- **Se suma, no reemplaza a la §53.** El modo guiado (catálogo + IA que sólo elige y rellena) sigue siendo la
+  entrada. «Diseñar a mano» abre un editor de arrastrar y soltar (GrapesJS 0.23.9, BSD-3) para quien quiera
+  mover todo a su gusto, como Elementor o Astra. La IA sigue sin escribir código: lo arma la persona.
+- **Fuente de verdad:** mientras `web.json` tenga `libre: true`, el sitio sale de `diseno.json` (proyecto
+  del editor + HTML y CSS exportados, `src/lib/webs/diseno.ts`). Encima del CSS del diseño va siempre la hoja
+  del estilo elegido: letras, colores y movimiento son el kit global y se cambian desde el editor. «Volver al
+  modo guiado» guarda el diseño en `disenos-anteriores/` (los últimos 5), fuera de `historial/`.
+- **Qué entra de GrapesJS:** sólo el núcleo y `grapesjs-style-bg` (fondos con degradado). Los paneles se montan
+  en la interfaz de Geeper, en español con tuteo y con nombres simples. **Telemetría apagada**
+  (`telemetry: false`; por defecto manda dominio y versión a GrapesJS).
+- **Qué no entra:** el Studio SDK (de pago), `grapesjs-preset-webpage` y los plugins de 2023 en inglés,
+  `grapesjs-tailwind` (carga de CDN), formularios (no hay a dónde enviarlos; se usan los botones de contacto),
+  código propio y `@grapesjs/webmcp` (experimental; sirve más adelante para que el asistente local edite la
+  página con herramientas).
+- **Seguridad:** al guardar se quitan `<script>`, atributos `on*` y enlaces `javascript:`; las imágenes se
+  suben a `medios/` con nombre limpio (WebP, PNG, JPG, SVG, GIF, hasta 8 MB) y se sirven con `sandbox`.
+  `/api/webs/<id>/medios` es una ruta de subida en `src/proxy.ts`.
+- El editor necesita pantalla grande: en el teléfono se avisa y se sigue con el modo guiado.

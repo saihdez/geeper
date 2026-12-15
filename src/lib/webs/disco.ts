@@ -8,11 +8,13 @@ import path from "node:path";
 import { zipSync } from "fflate";
 import { escribirAtomico } from "../archivos";
 import { nombreProhibido } from "../archivos-servibles";
-import { fuentesParaProyecto, FUENTES_EN_PROYECTO } from "../fuentes-letra";
+import { FAMILIAS_LOCALES, fuentesParaProyecto, FUENTES_EN_PROYECTO } from "../fuentes-letra";
 import { dirDatos } from "../rutas";
 import { aplicar, type Accion } from "./acciones";
-import { temaRecomendado } from "./catalogo";
+import { ESTILOS, temaRecomendado } from "./catalogo";
 import { compilar, documento } from "./compilar";
+import { bloquesCatalogo, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "./diseno";
+import { hojaEstilos } from "./estilos-css";
 import { IdObjetivo, NegocioWeb, SLUG, VERSION, Web } from "./esquema";
 import { migrar } from "./migrar";
 import { seccionesIniciales } from "./textos";
@@ -20,7 +22,7 @@ import { z } from "zod";
 
 const MAX_HISTORIAL = 20;
 const MAX_LOGO = 5 * 1024 ** 2;
-const MIME: Record<string, string> = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml" };
+export const MIME: Record<string, string> = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".gif": "image/gif" };
 
 export const dirWebs = () => path.join(dirDatos(), "webs");
 export function dirWeb(id: string): string {
@@ -76,7 +78,9 @@ export async function vistaPrevia(id: string, tema?: Web["estilo"]["tema"]): Pro
   let web = await leerWeb(id);
   if (tema) web = { ...web, estilo: { ...web.estilo, tema } };
   const medios = await mediosDataUrl(id);
-  const piezas = compilar(web, (n) => medios.get(n) ?? null);
+  const medio = (n: string) => medios.get(n) ?? null;
+  const diseno = web.libre ? await leerDiseno(id) : null;
+  const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
 }
@@ -87,11 +91,13 @@ export async function construirSitio(web: Web): Promise<void> {
   const medios = path.join(dir, "medios");
   const hay = new Set(await fs.readdir(medios).catch(() => [] as string[]));
   const usados = new Set<string>();
-  const piezas = compilar(web, (n) => {
+  const medio = (n: string) => {
     if (!hay.has(n)) return null;
     usados.add(n);
     return `medios/${n}`;
-  });
+  };
+  const diseno = web.libre ? await leerDiseno(web.id) : null;
+  const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   const letras = fuentesParaProyecto(piezas.familias);
   const archivos: Record<string, Uint8Array> = {
     "index.html": Buffer.from(documento(web, piezas)),
@@ -203,3 +209,96 @@ export function deshacerWeb(id: string): Promise<Web> {
 }
 
 export const borrarWeb = (id: string) => enFila(id, () => fs.rm(dirWeb(id), { recursive: true, force: true }));
+
+// ── Diseñar a mano (editor visual) ──────────────────────────────────────────────────────────────
+
+const MAX_MEDIO = 8 * 1024 ** 2;
+const MAX_DISENOS_ANTERIORES = 5;
+const archivoDiseno = (id: string) => path.join(dirWeb(id), "diseno.json");
+// Fuera de `historial/`: allí cada `.json` es un `web.json` que «Deshacer» restaura.
+const dirDisenosAnteriores = (id: string) => path.join(dirWeb(id), "disenos-anteriores");
+
+export async function leerDiseno(id: string): Promise<Diseno | null> {
+  const crudo = await fs.readFile(archivoDiseno(id), "utf8").catch(() => null);
+  if (!crudo) return null;
+  const d = Diseno.safeParse(JSON.parse(crudo));
+  return d.success ? d.data : null;
+}
+
+/** Lo que necesita el editor para abrir: su proyecto guardado o, la primera vez, la web guiada en HTML. */
+export async function abrirDiseno(id: string) {
+  const web = await leerWeb(id);
+  const hay = new Set(await fs.readdir(path.join(dirWeb(id), "medios")).catch(() => [] as string[]));
+  const medio = (n: string) => (hay.has(n) ? `${prefijoMedios(id)}${n}` : null);
+  const diseno = web.libre ? await leerDiseno(id) : null;
+  return {
+    web,
+    proyecto: diseno?.proyecto ?? null,
+    inicial: diseno ? null : compilar(web, medio).cuerpo,
+    bloques: bloquesCatalogo(web, medio),
+    familias: FAMILIAS_LOCALES,
+  };
+}
+
+export function guardarDiseno(id: string, entrada: unknown): Promise<Web> {
+  return enFila(id, async () => {
+    const d = limpiarDiseno(Diseno.parse(entrada), id);
+    const json = JSON.stringify(d);
+    if (json.length > MAX_PROYECTO) throw new Error("El diseño es demasiado grande. Quita imágenes pegadas o secciones repetidas.");
+    const web = await leerWeb(id);
+    await escribirAtomico(archivoDiseno(id), json);
+    return web.libre ? (await construirSitio(web), web) : guardar({ ...web, libre: true });
+  });
+}
+
+/** Vuelve a la web guiada. El diseño a mano queda guardado aparte (los últimos 5). */
+export function volverAlGuiado(id: string): Promise<Web> {
+  return enFila(id, async () => {
+    const web = await leerWeb(id);
+    const dir = dirDisenosAnteriores(id);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.rename(archivoDiseno(id), path.join(dir, `${Date.now()}.json`)).catch(() => {});
+    const viejos = (await fs.readdir(dir)).filter((n) => n.endsWith(".json")).sort();
+    for (const n of viejos.slice(0, Math.max(0, viejos.length - MAX_DISENOS_ANTERIORES))) await fs.rm(path.join(dir, n), { force: true });
+    return guardar({ ...web, libre: false });
+  });
+}
+
+/** Letras y estilo elegido, para el lienzo del editor: el diseño se ve con el kit real de la web. */
+export async function hojaEditor(id: string): Promise<string> {
+  const web = await leerWeb(id);
+  const tema = ESTILOS[web.estilo.tema];
+  // Todas las que trae Geeper, así cualquier letra elegida en el editor se ve al instante.
+  const { css, archivos } = fuentesParaProyecto([...new Set([tema.titulos, tema.texto, ...FAMILIAS_LOCALES])]);
+  return `${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}`;
+}
+
+export async function listarMedios(id: string): Promise<string[]> {
+  await leerWeb(id);
+  const nombres = await fs.readdir(path.join(dirWeb(id), "medios")).catch(() => [] as string[]);
+  return nombres.filter(nombreMedioValido).sort();
+}
+
+export async function leerMedio(id: string, nombre: string): Promise<{ datos: Buffer; mime: string }> {
+  if (!nombreMedioValido(nombre)) throw new Error("No encontramos esa imagen.");
+  const datos = await fs.readFile(path.join(dirWeb(id), "medios", nombre)).catch(() => {
+    throw new Error("No encontramos esa imagen.");
+  });
+  return { datos, mime: MIME[path.extname(nombre).toLowerCase()]! };
+}
+
+/** Guarda una imagen subida desde el editor con un nombre seguro que no pisa otra. */
+export async function subirMedio(id: string, nombreOriginal: string, datos: Uint8Array): Promise<string> {
+  await leerWeb(id);
+  const ext = path.extname(nombreOriginal).toLowerCase();
+  if (!MIME[ext]) throw new Error("Sólo se pueden subir imágenes (WebP, PNG, JPG, SVG o GIF).");
+  if (datos.byteLength > MAX_MEDIO) throw new Error("La imagen pesa más de 8 MB. Achícala antes de subirla.");
+  const base = path.basename(nombreOriginal, path.extname(nombreOriginal)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "imagen";
+  const dir = path.join(dirWeb(id), "medios");
+  await fs.mkdir(dir, { recursive: true });
+  const usados = new Set(await fs.readdir(dir));
+  let nombre = `${base}${ext}`;
+  for (let i = 2; usados.has(nombre); i++) nombre = `${base}-${i}${ext}`;
+  await fs.writeFile(path.join(dir, nombre), datos, { flag: "wx" });
+  return nombre;
+}

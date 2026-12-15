@@ -248,7 +248,8 @@ function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; anch
 export function VistaWeb({ id }: { id: string }) {
   const router = useRouter();
   const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean }>(`/api/webs/${id}`, 600_000);
-  const [paso, setPaso] = useState<number | null>(null);
+  // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
+  const [paso, setPaso] = useState<number | null>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("paso") === "3" ? 3 : null));
   const [vista, setVista] = useState<"telefono" | "computadora">("telefono");
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
@@ -308,9 +309,33 @@ export function VistaWeb({ id }: { id: string }) {
         </>
       )}
 
-      {actual === 2 && (
+      {actual === 2 && web.libre && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          <div className="tarjeta min-w-0 space-y-3 p-4">
+            <h2 className="font-medium">Esta web la diseñas a mano</h2>
+            <p className="text-sm text-tenue">Arrastras piezas, cambias letras, colores y espacios, y ves cómo queda en teléfono, tableta y computadora.</p>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/webs/${id}/disenar`} className="boton boton-primario">Abrir el diseñador</Link>
+              <button type="button" className="boton" onClick={() => setPaso(3)}>Seguir: publicar</button>
+            </div>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <div className="flex gap-2">
+              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>Teléfono</button>
+              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>Computadora</button>
+            </div>
+            <Marco key={vista} src={urlVista(web)} titulo="Vista de tu web" ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+          </div>
+        </div>
+      )}
+
+      {actual === 2 && !web.libre && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-3">
+            <div className="tarjeta flex flex-wrap items-center justify-between gap-2 p-3">
+              <p className="min-w-0 flex-1 text-sm text-tenue">¿Quieres moverlo todo a tu gusto? Arrastra piezas, cambia letras, colores y espacios.</p>
+              <Link href={`/webs/${id}/disenar`} className="boton">Diseñar a mano</Link>
+            </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>↩ Deshacer</button>
               <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
