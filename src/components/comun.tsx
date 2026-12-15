@@ -1,6 +1,6 @@
 "use client";
 import { unirFalta } from "@/lib/guiada";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { mensajeHttp, traer } from "@/lib/conexion";
 import type { FiltroAviso } from "@/lib/eventos-avisos";
 import { canalDeLaPagina } from "@/lib/eventos-cliente";
@@ -178,117 +178,33 @@ export function Cargando({ children = "Cargando…" }: { children?: React.ReactN
 }
 
 /**
- * UX-09: el aviso antes de lo que usa toda la tarjeta de video (crear un video, animar, avatares, el
- * presentador, recetas, sonidos nuevos…). La PC del dueño se ha reiniciado sola con la tarjeta a tope: se
- * pide guardar antes, con las mismas palabras en todas las pantallas.
+ * Lo que una acción de tarjeta de video dice antes de su botón (cuánto tarda, qué hace). El aviso de
+ * «guarda antes» y su casilla se quitaron a pedido del dueño (docs/DECISIONES.md §63): ninguna acción
+ * espera a que se marque nada.
  */
-export const AVISO_TARJETA = "Esto usa toda la tarjeta de video unos minutos. A veces la computadora se reinicia sola: guarda antes lo que tengas abierto.";
-export const YA_GUARDE = "Ya guardé lo que tenía abierto";
-/** Lo que va en «Para continuar falta: …» mientras la casilla está sin marcar. */
-export const FALTA_GUARDAR = `marcar «${YA_GUARDE}»`;
-const CLAVE_GUARDE = "geeper:ya-guarde";
-
-// Marcada una vez, vale para toda la pestaña (sessionStorage) y para las otras acciones de tarjeta de la
-// misma sesión, sin volver a pedirla. Si el navegador no deja guardar, se recuerda mientras la página viva.
-let guardeEnMemoria = false;
-const oyentesGuarde = new Set<() => void>();
-
-export function leerGuarde(): boolean {
-  try {
-    return window.sessionStorage.getItem(CLAVE_GUARDE) === "1" || guardeEnMemoria;
-  } catch {
-    return guardeEnMemoria;
-  }
-}
-
-export function escribirGuarde(v: boolean) {
-  guardeEnMemoria = v;
-  try {
-    if (v) window.sessionStorage.setItem(CLAVE_GUARDE, "1");
-    else window.sessionStorage.removeItem(CLAVE_GUARDE);
-  } catch {
-    /* sin sessionStorage: queda en memoria */
-  }
-  for (const o of oyentesGuarde) o();
-}
-
-function suscribirGuarde(o: () => void) {
-  oyentesGuarde.add(o);
-  return () => {
-    oyentesGuarde.delete(o);
-  };
-}
-
 export interface GuardeAntes {
-  /** Marcó «Ya guardé lo que tenía abierto» (en esta pestaña). */
-  guardado: boolean;
-  marcar: (v: boolean) => void;
-  /** id del texto del aviso (lo nombra la casilla). */
+  /** Siempre true: nada que marcar antes de usar la tarjeta. */
+  guardado: true;
+  /** id del texto que va antes del botón. */
   idAviso: string;
-  /** id de la línea «Para continuar falta: …» (la nombra el botón con aria-describedby). */
+  /** id de la línea «Falta: …» (la nombra el botón con aria-describedby). */
   idFalta: string;
 }
 
-/** Estado de la casilla «Ya guardé…»: el botón de la acción queda apagado hasta que `guardado` sea true. */
 export function useGuardeAntes(): GuardeAntes {
-  const guardado = useSyncExternalStore(suscribirGuarde, leerGuarde, () => false);
   const base = useId();
-  return { guardado, marcar: escribirGuarde, idAviso: `${base}-aviso-tarjeta`, idFalta: `${base}-falta` };
+  return { guardado: true, idAviso: `${base}-aviso-tarjeta`, idFalta: `${base}-falta` };
 }
 
-/** El aviso y la casilla. Va encima del botón de la acción. */
+/** El texto de la acción, si trae uno. Va encima del botón. */
 export function AvisoTarjeta({ g, children }: { g: GuardeAntes; children?: React.ReactNode }) {
-  // Una vez marcada en la sesión, el aviso ya se leyó: queda una línea y la casilla (para quitarla).
-  if (g.guardado) {
-    return (
-      <div className="text-sm text-tenue">
-        <p id={g.idAviso} className="sr-only">{AVISO_TARJETA}</p>
-        {children && <div>{children}</div>}
-        <label className="mt-1 flex items-center gap-2">
-          <input type="checkbox" checked onChange={(e) => g.marcar(e.target.checked)} aria-describedby={g.idAviso} />
-          {YA_GUARDE}
-        </label>
-      </div>
-    );
-  }
-  return (
-    <Aviso tipo="alerta">
-      <p id={g.idAviso} className="font-medium">{AVISO_TARJETA}</p>
-      {children && <div className="mt-1">{children}</div>}
-      <label className="mt-2 flex items-center gap-2">
-        <input type="checkbox" checked={g.guardado} onChange={(e) => g.marcar(e.target.checked)} aria-describedby={g.idAviso} />
-        {YA_GUARDE}
-      </label>
-    </Aviso>
-  );
+  if (!children) return null;
+  return <div id={g.idAviso} className="text-sm text-tenue">{children}</div>;
 }
 
-/**
- * «Volver a intentar» de un trabajo. Si usa la tarjeta y todavía no se marcó «Ya guardé…» en esta
- * pestaña, el primer clic muestra el aviso con la casilla; el reintento queda apagado hasta marcarla.
- */
-export function BotonReintentar({ usaGpu, onClick, disabled, className = "boton", texto = "Volver a intentar" }: { usaGpu?: boolean; onClick: () => void; disabled?: boolean; className?: string; texto?: string }) {
-  const g = useGuardeAntes();
-  const [pidiendo, setPidiendo] = useState(false);
-  if (!usaGpu || (g.guardado && !pidiendo)) {
-    return <button type="button" className={className} disabled={disabled} onClick={onClick}>{texto}</button>;
-  }
-  if (!pidiendo) {
-    return <button type="button" className={className} disabled={disabled} aria-expanded={false} onClick={() => setPidiendo(true)}>{texto}</button>;
-  }
-  const faltan = faltanConGuardar(g);
-  return (
-    <div className="w-full basis-full space-y-2">
-      <AvisoTarjeta g={g} />
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={className} disabled={disabled || !g.guardado}
-          aria-describedby={faltan.length ? g.idFalta : undefined}
-          onClick={() => { setPidiendo(false); onClick(); }}>{texto}</button>
-        <button type="button" className="boton" onClick={() => setPidiendo(false)}>Ahora no</button>
-      </div>
-      <LineaFalta id={g.idFalta} faltan={faltan} />
-    </div>
-  );
+/** «Volver a intentar» de un trabajo. */
+export function BotonReintentar({ onClick, disabled, className = "boton", texto = "Volver a intentar" }: { usaGpu?: boolean; onClick: () => void; disabled?: boolean; className?: string; texto?: string }) {
+  return <button type="button" className={className} disabled={disabled} onClick={onClick}>{texto}</button>;
 }
 
 /** «Falta: …» junto al botón apagado (UX-31): una sola forma de decirlo en toda la app. */
@@ -297,7 +213,7 @@ export function LineaFalta({ id, faltan }: { id: string; faltan: readonly string
   return <p id={id} className="text-xs text-amber-300" role="status">Falta: {unirFalta([...faltan])}.</p>;
 }
 
-/** Lo que falta para la acción: `otros` y, si la casilla está sin marcar, marcarla. */
-export function faltanConGuardar(g: GuardeAntes, otros: readonly string[] = []): string[] {
-  return g.guardado ? [...otros] : [...otros, FALTA_GUARDAR];
+/** Lo que falta para la acción. */
+export function faltanConGuardar(_g: GuardeAntes, otros: readonly string[] = []): string[] {
+  return [...otros];
 }

@@ -4,7 +4,7 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
-import { Aviso, AvisoTarjeta, FALTA_GUARDAR, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { Aviso, AvisoTarjeta, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ESTILOS_GENERACION, pasosDe, tiempoCorto, tiempoEstimado, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { mismoSetup, type SetupVideo } from "@/lib/setup-video";
 import { PanelSetup } from "./panel-setup";
@@ -34,7 +34,6 @@ export const CODIGO_MPT = /^[0-9a-f-]{36}$/;
 export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: boolean }): string[] {
   const falta: string[] = [];
   if (o.temas === 0) falta.push("escribir el tema");
-  if (o.necesitaGpu && !o.aceptoGpu) falta.push(FALTA_GUARDAR);
   return falta;
 }
 

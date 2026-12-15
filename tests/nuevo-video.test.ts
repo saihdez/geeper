@@ -123,9 +123,9 @@ describe("lo elegido no se pinta como el botón principal (A11-08)", () => {
 });
 
 describe("el botón apagado dice qué falta (UX-31)", () => {
-  it("Desde un tema: el tema y la casilla", async () => {
+  it("Desde un tema: sólo el tema (sin casilla de la tarjeta)", async () => {
     const { faltaNuevo } = await import("@/components/form-nuevo");
-    expect(faltaNuevo({ temas: 0, necesitaGpu: true, aceptoGpu: false })).toEqual(["escribir el tema", "marcar «Ya guardé lo que tenía abierto»"]);
+    expect(faltaNuevo({ temas: 0, necesitaGpu: true, aceptoGpu: false })).toEqual(["escribir el tema"]);
     expect(faltaNuevo({ temas: 1, necesitaGpu: true, aceptoGpu: true })).toEqual([]);
     expect(faltaNuevo({ temas: 1, necesitaGpu: false, aceptoGpu: false })).toEqual([]);
   });
@@ -141,7 +141,7 @@ describe("el botón apagado dice qué falta (UX-31)", () => {
 
   it("la línea va debajo del botón y el botón la nombra", () => {
     const html = pintar();
-    expect(html).toMatch(/disabled=""[^>]*aria-describedby="([^"]+-falta)"[^>]*>Crear el video<\/button><p id="\1"[^>]*>Falta: escribir el tema y marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
+    expect(html).toMatch(/disabled=""[^>]*aria-describedby="([^"]+-falta)"[^>]*>Crear el video<\/button><p id="\1"[^>]*>Falta: escribir el tema\.<\/p>/);
     expect(html).toMatch(/aria-describedby="demo-falta"[^>]*>Crear video de la página<\/button><p id="demo-falta"[^>]*>Falta: el link de la página y lo que dice la voz/);
   });
 
