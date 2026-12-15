@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sincronizarEstiloNegocio, slugEnUso } from "@/lib/estilo-negocio";
+import { fuentesInstaladas } from "@/lib/catalogo-fuentes";
 import { FAMILIAS_LOCALES } from "@/lib/fuentes-letra";
 import { json, manejar } from "@/lib/http";
 import { AccionMemoria, memoriaVacia } from "@/lib/memoria";
@@ -8,13 +9,16 @@ import { leerNegocios } from "@/lib/perfil-disco";
 
 export const dynamic = "force-dynamic";
 
+/** Las que trae Geeper y las instaladas desde Media → Fuentes. */
+const familias = () => [...new Set([...FAMILIAS_LOCALES, ...fuentesInstaladas().map((f) => f.familia)])];
+
 /** Los datos del negocio en uso. */
 export async function GET() {
   return manejar(async () => {
     const a = memoriaActiva();
     return json({
       negocio: a ? { id: a.negocio.id, nombre: a.negocio.nombre } : null, memoria: a?.memoria ?? memoriaVacia(), roto: a?.roto ?? false,
-      familias: FAMILIAS_LOCALES, estilo: await slugEnUso().catch(() => undefined),
+      familias: familias(), estilo: await slugEnUso().catch(() => undefined),
     });
   });
 }
@@ -26,7 +30,7 @@ export async function POST(req: Request) {
     const d = Pedido.parse(await req.json());
     if (d.cambio.accion === "imagen") {
       const { titulos, texto } = d.cambio.imagen;
-      if ([titulos, texto].some((f) => f && !FAMILIAS_LOCALES.includes(f))) throw new Error("Esa letra no está en Geeper.");
+      if ([titulos, texto].some((f) => f && !familias().includes(f))) throw new Error("Esa letra no está en Geeper.");
     }
     const imagenAntes = d.cambio.accion === "imagen" ? (leerMemoria(d.negocio).memoria.imagen ?? {}) : undefined;
     const memoria = await accionMemoria(d.negocio, d.cambio);

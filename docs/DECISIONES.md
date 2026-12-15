@@ -1230,3 +1230,18 @@ palabra con 16 GB de VRAM y 40 GB de RAM en WSL: siguen archivados.
   del dueño): imágenes (`CATEGORIAS_IMAGEN`), animar (`CATEGORIAS_VIDEO`), presentador (`CATEGORIAS_HABLAR`), voces
   (`CATEGORIAS_VOZ`) y texto (`agruparTexto`: rápidos, capaces, sin censura). Los tiempos son estimados por tamaño de
   modelo, sin medir en la tarjeta; al medirlos, se corrigen en esos catálogos.
+
+## 64. Media → Fuentes y Configuración, como el ArtCraft Launcher (2026-12-15)
+
+- **Fuentes** es el catálogo de Google Fonts (fonts.google.com/metadata/fonts, copia de un día en
+  `<datos>/letras/catalogo.json`), sólo las familias con letras latinas. «Instalar» baja los TTF de cada peso
+  desde fonts.gstatic.com a `<datos>/letras/<slug>/`; desde ahí las usan los videos y las webs
+  (`fuentesParaProyecto`), «Tu estilo» y la pantalla (`/api/fuentes/css`). No se copian a las fuentes del
+  sistema: Geeper no toca la configuración de Windows ni de macOS.
+- La vista previa de las no instaladas pide a Google sólo los caracteres del texto de prueba (`text=`): pesa
+  pocos KB y sale con tildes. Se apaga en Configuración → Fuentes.
+- **Configuración** (engranaje) guarda sus ajustes en el navegador. Lo que no aplica a Geeper no está: idioma,
+  bandeja, iniciar con Windows, canal beta, logos y temas de ArtCraft (marca registrada) y fuentes de letras de
+  terceros sin revisar. «Borrar anteriores» deja sólo la versión en uso de cada app.
+- **Campana**: versiones nuevas (con «Actualizar»), instalaciones en curso o con error y lo que se acaba de
+  hacer. «Instalar las actualizaciones solas» instala de a una y no reintenta sola una que falló.

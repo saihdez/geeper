@@ -88,7 +88,9 @@ html[data-motor="apagado"] .aviso-motor { display: block; }
 
 /* Rejillas que se reparten solas: tantas columnas como quepan en el ancho que haya, sin pasarse nunca
    del ancho de la pantalla (min(100%, …)). Tarjetas, miniaturas y miniaturas chicas. */
-.rejilla-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.rejilla-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min-tarjeta, 19rem)), 1fr)); }
+/* Media → Configuración → Apariencia → Densidad «Compacta». */
+[data-densidad="compacta"] .tarjeta-app { padding: .875rem; gap: .5rem; }
 .rejilla-miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
 .rejilla-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr)); }
 /* Nada se sale de lado: sin barra de desplazamiento horizontal en la página. */

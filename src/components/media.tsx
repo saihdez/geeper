@@ -4,6 +4,8 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
+import { AJUSTES_INICIALES, ANCHO_TARJETA, Campana, ConfiguracionMedia, ESPERA_REVISAR, TAM_ICONO, type AjustesMedia, type AvisoMedia } from "./media-ajustes";
+import { PestanaFuentes, TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 
 interface EstadoInstalacion {
   fase: "inactiva" | "descargando" | "verificando" | "descomprimiendo" | "lista" | "error";
@@ -46,8 +48,8 @@ const masNueva = (a: string, b: string) => {
 
 const instalando = (e: EstadoInstalacion | null) => !!e && ["descargando", "verificando", "descomprimiendo"].includes(e.fase);
 /** 1,5 s mientras alguna app se instala; 30 s en reposo. */
-export const intervaloMedia = (filas: { instalacion: EstadoInstalacion | null }[] | null) =>
-  filas?.some((a) => instalando(a.instalacion)) ? 1500 : 30_000;
+export const intervaloMedia = (filas: { instalacion: EstadoInstalacion | null }[] | null, enReposo = 30_000) =>
+  filas?.some((a) => instalando(a.instalacion)) ? 1500 : enReposo;
 
 type Tono = "libre" | "lista" | "nueva" | "curso" | "falta" | "descarga";
 /** Lo que dice la insignia de una tarjeta (función pura). */
@@ -151,6 +153,7 @@ const I = {
   mas: "M5 12h.01M12 12h.01M19 12h.01",
   buscar: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35",
   afuera: "M7 17L17 7M7 7h10v10",
+  engranaje: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
 
 /** El nombre sin «Craft» («PhotoCraft» → «Photo», «Craft Anything» → «Anything»), como pidió el dueño. */
@@ -163,7 +166,7 @@ function NombreApp({ nombre }: { nombre: string }) {
 /** El cuadro de la app: su ícono oficial (como en el Launcher) o, si no tiene o no carga, su inicial sobre su color. */
 function Inicial({ a, chica = false }: { a: Pick<FilaApp, "app" | "nombre" | "color" | "icono">; chica?: boolean }) {
   const [fallo, setFallo] = useState(false);
-  const tam = chica ? "size-9 text-base" : "size-14 text-2xl";
+  const tam = chica ? "size-9 text-base" : "size-[var(--icono-app,3.5rem)] text-2xl";
   if (a.icono && !fallo) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -321,7 +324,7 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
           </a>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className="tarjeta-app flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
           <Inicial a={a} />
           <div className="min-w-0">
@@ -377,22 +380,49 @@ function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
   );
 }
 
-/** Media: las apps de la Craft App Suite, como en el ArtCraft Launcher: instalar, actualizar y abrir. */
+/** Media: las apps de la Craft App Suite y las letras de Google Fonts, como en el ArtCraft Launcher. */
 export function Media() {
-  // Seguido sólo mientras algo se instala; en reposo, cada 30 s (por si llega una versión nueva).
-  const { datos, error, recargar } = useSondeo<FilaApp[]>("/api/media", intervaloMedia, undefined, { recordar: true });
+  const [ajustesGuardados, setAjustes] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
+  const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
+  const cambiarAjustes = (a: Partial<AjustesMedia>) => setAjustes({ ...ajustesGuardados, ...a });
+  const [fuentesGuardadas, setFuentes] = useRecordar<Partial<AjustesFuentes>>("geeper:media:letras", {});
+  const ajustesFuentes: AjustesFuentes = { sub: "todas", categoria: "todas", orden: "popular", soloVariables: false, variosEstilos: false, texto: TEXTO_PRUEBA, tamano: 36, ...fuentesGuardadas };
+  const cambiarFuentes = (a: Partial<AjustesFuentes>) => setFuentes({ ...fuentesGuardadas, ...a });
+  // Seguido sólo mientras algo se instala; en reposo, cada cuánto diga la configuración.
+  const { datos, error, recargar } = useSondeo<FilaApp[]>("/api/media", (d) => intervaloMedia(d, ESPERA_REVISAR[ajustes.buscarCada]), undefined, { recordar: true });
   const [msg, setMsg] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<"apps" | "fuentes">("apps");
+  const [pestanaElegida, setPestana] = useState<"apps" | "fuentes" | null>(null);
+  const pestana = pestanaElegida ?? ajustes.abrirEn;
+  const [configurando, setConfigurando] = useState(false);
   const [buscar, setBuscar] = useState("");
+  const [origen, setOrigen] = useRecordar<"todas" | "artcraft" | "comunidad">("geeper:media:origen", "todas");
+  const [grupo, setGrupo] = useRecordar<string>("geeper:media:grupo", "todas");
   const [orden, setOrden] = useRecordar<Orden>("geeper:media:orden", "nombre");
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
   const [fijadasLista, setFijadas] = useRecordar<string[]>("geeper:media:fijadas", []);
+  const [vistosLista, setVistos] = useRecordar<string[]>("geeper:media:vistos", []);
+  const [sesion, setSesion] = useState<AvisoMedia[]>([]);
   const [revisando, setRevisando] = useState(false);
   const fijadas = useMemo(() => new Set(fijadasLista), [fijadasLista]);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
   const idBuscar = useId();
   const idOrden = useId();
+  const refBuscar = useRef<HTMLInputElement>(null);
+  const autoIntentadas = useRef(new Set<string>());
+
+  // Ctrl+K (o ⌘K) lleva al buscador, como en el Launcher.
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setConfigurando(false);
+        refBuscar.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
 
   async function escritorio(a: FilaApp, accion: "instalar" | "abrir") {
     setMsg(null);
@@ -425,97 +455,173 @@ export function Media() {
     setRevisando(false);
   }
 
-  const visibles = datos ? ordenarApps(datos.map((a) => ({ ...a, nombre: sinCraft(a.nombre) })), orden, buscar, fijadas) : [];
+  const conNueva = (datos ?? []).filter((a) => a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada));
+  const algoInstalando = (datos ?? []).some((a) => instalando(a.instalacion));
+
+  // «Instalar las actualizaciones solas»: de a una, y una sola vez por versión (si falla, no se reintenta sola).
+  useEffect(() => {
+    if (!ajustes.instalarSolas || algoInstalando) return;
+    const siguiente = conNueva.find((a) => !autoIntentadas.current.has(`${a.app}@${a.ultima!.version}`));
+    if (!siguiente) return;
+    autoIntentadas.current.add(`${siguiente.app}@${siguiente.ultima!.version}`);
+    void enviar(siguiente);
+  });
+
+  const avisos: AvisoMedia[] = [
+    ...(datos ?? []).filter((a) => instalando(a.instalacion)).map((a): AvisoMedia => ({
+      id: `curso:${a.app}`, tipo: "curso", texto: `Instalando ${sinCraft(a.nombre)}: ${a.instalacion!.detalle || `${Math.round(a.instalacion!.progreso * 100)} %`}`,
+    })),
+    ...(datos ?? []).filter((a) => a.instalacion?.fase === "error").map((a): AvisoMedia => ({
+      id: `error:${a.app}:${a.instalacion!.detalle}`, tipo: "error", texto: `No se pudo instalar ${sinCraft(a.nombre)}: ${a.instalacion!.detalle}`,
+    })),
+    ...(ajustes.avisar ? conNueva.filter((a) => !instalando(a.instalacion)).map((a): AvisoMedia => ({
+      id: `nueva:${a.app}@${a.ultima!.version}`, tipo: "nueva", texto: `Hay una versión nueva de ${sinCraft(a.nombre)}: la ${a.ultima!.version}.`,
+      accion: { texto: "Actualizar", hacer: () => void enviar(a) },
+    })) : []),
+    ...sesion,
+  ];
+  const vistos = new Set(vistosLista);
+
+  const nombres = datos ? datos.map((a) => ({ ...a, nombre: sinCraft(a.nombre) })) : [];
+  const deArtCraft = (a: FilaApp) => (a.editor ?? "ArtCraft") === "ArtCraft";
+  const porOrigen = nombres.filter((a) => (ajustes.ocultarComunidad || origen === "artcraft" ? deArtCraft(a) : origen === "comunidad" ? !deArtCraft(a) : true));
+  const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
+  const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan,
     fijada: fijadas.has(a.app),
     alternarFijada: () => setFijadas(fijadas.has(a.app) ? fijadasLista.filter((x) => x !== a.app) : [...fijadasLista, a.app]),
   });
-  const fuentes = datos ? [...new Map(datos.filter((a) => a.repo).map((a) => [a.editor ?? "", a])).values()] : [];
+  const ORIGENES = [
+    { valor: "todas" as const, texto: "Todas las aplicaciones", n: nombres.length },
+    { valor: "artcraft" as const, texto: "ArtCraft", n: nombres.filter(deArtCraft).length },
+    ...(ajustes.ocultarComunidad ? [] : [{ valor: "comunidad" as const, texto: "Comunidad", n: nombres.filter((a) => !deArtCraft(a)).length }]),
+  ];
+  const lista = (filas: FilaApp[]) => (
+    <ul className={vista === "cuadricula"
+      ? "rejilla-tarjetas border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"
+      : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
+      {filas.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
+    </ul>
+  );
+  const PESTANA = "-ml-px flex h-10 items-center gap-2 border border-borde px-3 text-sm first:ml-0 first:rounded-l-[3px] last:rounded-r-[3px]";
+  const elegida = (si: boolean) => (si ? "border-b-2 border-b-sky-400 bg-panel font-semibold text-white" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-densidad={ajustes.densidad}
+      style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
       <div>
         <h1 className="text-xl font-semibold">Mis archivos</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Programas para fotos, video, documentos y 3D: cada uno se instala una vez y se abre a pantalla completa. Lo que guardes va a tu carpeta de Descargas.
-          Son los de la Craft App Suite (la misma lista del ArtCraft Launcher), con los menús en inglés.
+          Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
         <div role="tablist" aria-label="Qué ver" className="flex">
           {([["apps", "Aplicaciones"], ["fuentes", "Fuentes"]] as const).map(([valor, texto]) => (
-            <button key={valor} type="button" role="tab" aria-selected={pestana === valor} onClick={() => setPestana(valor)}
-              className={`border px-3 py-2 font-mono text-[11px] uppercase tracking-[.14em] transition-colors first:rounded-l-[3px] last:rounded-r-[3px] ${pestana === valor ? "border-white bg-white text-black" : "border-borde text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+            <button key={valor} type="button" role="tab" aria-selected={!configurando && pestana === valor} onClick={() => { setPestana(valor); setConfigurando(false); }}
+              className={`${PESTANA} ${elegida(!configurando && pestana === valor)}`}>
               {texto}
             </button>
           ))}
         </div>
-        <button type="button" className={CHICO} aria-label="Revisar si hay versiones nuevas" title="Revisar si hay versiones nuevas" disabled={revisando} onClick={() => void revisarAhora()}>
-          <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
-        </button>
-        {pestana === "apps" && (
-          <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <label htmlFor={idOrden} className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">Ordenar</label>
-            <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[3px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
-              {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
-            </select>
-            <div className="relative order-first w-full min-w-0 sm:order-none sm:w-56">
-              <label htmlFor={idBuscar} className="sr-only">Buscar aplicaciones</label>
-              <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
-              <input id={idBuscar} type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar aplicaciones"
-                className="h-10 w-full rounded-[3px] border border-borde bg-panel pl-8 pr-2 text-base sm:text-sm" />
-            </div>
-            <div className="flex" role="group" aria-label="Cómo verlas">
-              <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label="En cuadrícula" onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
-              <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label="En lista" onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
-            </div>
-          </div>
-        )}
+        <div className="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-md sm:flex-1">
+          <label htmlFor={idBuscar} className="sr-only">Buscar aplicaciones y letras</label>
+          <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
+          <input ref={refBuscar} id={idBuscar} type="search" value={buscar} onChange={(e) => { setBuscar(e.target.value); setConfigurando(false); }}
+            placeholder={pestana === "fuentes" ? "Buscar letras" : "Buscar aplicaciones"}
+            className="h-10 w-full rounded-[3px] border border-borde bg-panel pl-8 pr-14 text-base sm:text-sm" />
+          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 font-mono text-[11px] text-tenue [@media(hover:hover)_and_(pointer:fine)]:block">Ctrl+K</kbd>
+        </div>
+        <div className="ml-auto flex items-center gap-2 sm:ml-0">
+          <button type="button" className={CHICO} aria-label="Buscar actualizaciones" title="Buscar actualizaciones" disabled={revisando} onClick={() => void revisarAhora()}>
+            <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
+          </button>
+          <Campana avisos={avisos} vistos={vistos} marcarVistos={() => setVistos([...new Set([...vistosLista, ...avisos.map((a) => a.id)])].slice(-300))} />
+          <button type="button" className={CHICO} aria-pressed={configurando} aria-label="Configuración" title="Configuración" onClick={() => setConfigurando(!configurando)}>
+            <Icono d={I.engranaje} />
+          </button>
+        </div>
       </div>
 
-      {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
-      {msg && <Aviso tipo="error">{msg}</Aviso>}
-      {!datos && !error && <Cargando>Cargando las apps…</Cargando>}
+      {configurando ? (
+        <ConfiguracionMedia ajustes={ajustes} cambiar={cambiarAjustes} fuentes={ajustesFuentes} cambiarFuentes={cambiarFuentes}
+          vista={vista} cambiarVista={setVista} apps={nombres} comprobado={comprobado} revisarAhora={() => void revisarAhora()} revisando={revisando}
+          volver={() => setConfigurando(false)}
+          restablecer={() => {
+            for (const k of ["ajustes", "letras", "origen", "grupo", "orden", "vista", "fijadas", "vistos"]) {
+              try { localStorage.removeItem(`geeper:media:${k}`); } catch { /* sin almacenamiento */ }
+            }
+            window.dispatchEvent(new Event(AVISO_RECORDADO));
+          }} />
+      ) : (
+        <>
+          {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
+          {msg && <Aviso tipo="error">{msg}</Aviso>}
 
-      {datos && pestana === "apps" && (
-        visibles.length === 0 ? (
-          <p className="py-10 text-center text-sm text-tenue">Ninguna app coincide con «{buscar}».</p>
-        ) : (
-          <ul className={vista === "cuadricula"
-            ? "rejilla-tarjetas border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"
-            : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
-            {visibles.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
-          </ul>
-        )
-      )}
+          {pestana === "apps" && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <div role="tablist" aria-label="De quién son" className="flex min-w-0 flex-wrap">
+                  {ORIGENES.map((o) => (
+                    <button key={o.valor} type="button" role="tab" aria-selected={(ajustes.ocultarComunidad && o.valor === "comunidad" ? "todas" : origen) === o.valor} onClick={() => setOrigen(o.valor)}
+                      className={`${PESTANA} ${elegida(origen === o.valor)}`}>
+                      {o.texto}<span className="font-mono text-[11px] text-tenue">{o.n}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <label htmlFor={idOrden} className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">Ordenar</label>
+                  <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[3px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
+                    {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+                  </select>
+                  <div className="flex" role="group" aria-label="Cómo verlas">
+                    <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label="En cuadrícula" onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
+                    <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label="En lista" onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías">
+                {["todas", ...grupos].map((g) => (
+                  <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
+                    className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-white bg-white text-black" : "border-borde text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+                    {g === "todas" ? "Todas" : g}
+                  </button>
+                ))}
+              </div>
 
-      {datos && pestana === "fuentes" && (
-        <div className="space-y-3 text-sm">
-          <p className="max-w-3xl text-tenue">
-            De dónde sale cada programa. Antes de instalar, Geeper comprueba la firma del catálogo del ArtCraft Launcher y la suma de cada archivo contra la que publica su autor en GitHub: si no coinciden, no se instala.
-          </p>
-          <ul className="grid border-l border-t border-borde sm:grid-cols-2 [&>li]:border-b [&>li]:border-r [&>li]:border-borde">
-            {fuentes.map((a) => {
-              const suyas = datos.filter((x) => x.editor === a.editor);
-              return (
-                <li key={a.editor} className="space-y-1 bg-fondo p-4">
-                  <p className="font-semibold">{a.editor}</p>
-                  <p className="text-xs text-tenue">{suyas.length === 1 ? "1 programa" : `${suyas.length} programas`}: {suyas.map((x) => x.nombre).join(", ")}</p>
-                  <a className="inline-flex items-center gap-1 text-xs underline" href={`https://github.com/${a.repo!.split("/")[0]}`} target="_blank" rel="noreferrer">github.com/{a.repo!.split("/")[0]} <Icono d={I.afuera} className="size-3" /></a>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+              {!datos && !error && <Cargando>Cargando las apps…</Cargando>}
+              {datos && (visibles.length === 0 ? (
+                <p className="py-10 text-center text-sm text-tenue">{buscar ? `Ninguna app coincide con «${buscar}».` : "No hay apps con estos filtros."}</p>
+              ) : orden === "tarea" && grupo === "todas" ? (
+                <div className="space-y-6">
+                  {grupos.map((g) => {
+                    const suyas = visibles.filter((a) => a.grupo === g);
+                    return suyas.length ? (
+                      <section key={g} className="space-y-2">
+                        <h2 className="font-mono text-[11px] uppercase tracking-[.14em] text-tenue">{g} · {suyas.length}</h2>
+                        {lista(suyas)}
+                      </section>
+                    ) : null;
+                  })}
+                </div>
+              ) : lista(visibles))}
+            </>
+          )}
 
-      {datos && (
-        <p className="border-t border-borde pt-3 font-mono text-[11px] uppercase tracking-[.14em] text-tenue">
-          Comprobado {haceCuanto(comprobado)} · con el catálogo de ArtCraft y GitHub
-        </p>
+          {pestana === "fuentes" && (
+            <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} previas={ajustes.previas}
+              avisar={(texto, tipo) => setSesion((s) => [{ id: `sesion:${Date.now()}`, texto, tipo }, ...s].slice(0, 20))} />
+          )}
+
+          {datos && (
+            <p className="border-t border-borde pt-3 font-mono text-[11px] uppercase tracking-[.14em] text-tenue">
+              Comprobado {haceCuanto(comprobado)} · con el catálogo de ArtCraft, Google Fonts y GitHub
+            </p>
+          )}
+        </>
       )}
     </div>
   );

@@ -32,6 +32,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="es" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR }} />
+        {/* Las letras instaladas desde Media → Fuentes (el navegador baja sólo las que se usan). */}
+        {/* eslint-disable-next-line @next/next/no-css-tags -- es CSS dinámico de la API, no un archivo del proyecto */}
+        {!ES_WEB && <link id="letras-instaladas" rel="stylesheet" href="/api/fuentes/css" />}
       </head>
       <body className="min-h-dvh">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}
