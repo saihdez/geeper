@@ -22,7 +22,7 @@ export interface Destino {
 }
 
 export const DESTINOS: Destino[] = [
-  { titulo: "Mis videos", ruta: "/", grupo: "inicio", palabras: "proyectos inicio lista portada" },
+  { titulo: "Inicio", ruta: "/", grupo: "inicio", palabras: "mis videos proyectos lista portada crear herramientas que vas a crear hoy" },
   { titulo: "Nuevo video", ruta: "/nuevo", grupo: "crear", palabras: "crear generar tema lote proyecto pagina web" },
   { titulo: "Clips", ruta: "/clips", grupo: "crear", palabras: "recortes momentos directo vod stream largo cortar" },
   { titulo: "Avatares", ruta: "/avatares", grupo: "crear", palabras: "presentador personaje cara voz propia" },

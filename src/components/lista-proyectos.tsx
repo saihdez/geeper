@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
+import { EspacioCrear } from "./espacio-crear";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
 import { TuSemana, useSemana } from "./tu-semana";
 import { PrimerArranque, PrimerVideo } from "./primer-arranque";
@@ -97,11 +98,12 @@ export function ListaProyectos() {
   }
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Mis videos</h1>
+      {encimaListo && <AvisoEstudio e={estudio.datos} />}
+      <EspacioCrear />
+      <div id="mis-videos" className="mb-4 flex scroll-mt-4 items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Mis videos</h2>
         <Link href="/nuevo" className="boton boton-primario">Nuevo video</Link>
       </div>
-      {encimaListo && <AvisoEstudio e={estudio.datos} />}
       {sinPerfil && !ahoraNo && lista && lista.length > 0 && (
         <div className="tarjeta mb-4 space-y-2 p-4">
           {abrirPerfil ? (
@@ -134,7 +136,7 @@ export function ListaProyectos() {
           <p className="mt-1">Eliges un tema y Geeper arma el video por ti. <Link className="text-acento underline" href="/nuevo">Haz el primero</Link>.</p>
         </div>
       )}
-      {lista && lista.length > 0 && <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {lista && lista.length > 0 && <ul aria-label="Tus videos" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {lista.map((p) => {
           const t = p.trabajos[0];
           const activo = t && (t.estado === "corriendo" || t.estado === "pendiente");

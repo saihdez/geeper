@@ -214,8 +214,8 @@ export function numeroEscrito(t: string): number | null {
 
 const UNIDADES = [{ id: "", titulo: "Ninguna" }, { id: "%", titulo: "%" }, { id: "$", titulo: "$" }, { id: "kg", titulo: "kg" }] as const;
 
-const inicial = (destino?: Destino3d): Estado3d => ({
-  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
+const inicial = (destino?: Destino3d, plantilla: Plantilla3d | null = null): Estado3d => ({
+  plantilla, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
   paleta: PALETAS_3D[0]!.id, colores: { ...PALETAS_3D[0]!.colores },
   formato: destino?.formato ?? "9:16",
   duracion: Math.min(DURACION_3D.max, Math.max(DURACION_3D.min, Math.round(destino?.duracion ?? DURACION_3D.porDefecto))),
@@ -447,8 +447,8 @@ function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) 
 /** Formas que se ven al llegar; el resto, con «Ver más formas». */
 const GALERIA_3D = 6;
 
-export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCrear?: () => void }) {
-  const [e, setE] = useState<Estado3d>(() => inicial(destino));
+export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Destino3d; alCrear?: () => void; plantilla?: Plantilla3d }) {
+  const [e, setE] = useState<Estado3d>(() => inicial(destino, plantilla ?? null));
   const [todas, setTodas] = useState(false);
   // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
   const { perfil } = usePerfil();
@@ -977,7 +977,9 @@ function DePago() {
   );
 }
 
-export function PaginaEscenas3d() {
+/** `forma`: la forma que viene elegida al llegar (p. ej. «objeto» desde la portada), si existe. */
+export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
+  const plantilla = forma && forma in INFO_PLANTILLAS ? (forma as Plantilla3d) : undefined;
   const { datos, error, recargar } = useEscenas3d(4000);
   const ocupadas = useMemo(() => new Set((datos?.trabajos ?? []).map((t) => t.corrida).filter(Boolean) as string[]), [datos]);
   return (
@@ -991,7 +993,7 @@ export function PaginaEscenas3d() {
       {datos && !datos.blender.listo && <PrepararBlender datos={datos} recargar={() => void recargar()} />}
       {datos?.blender.listo && (
         <div className="tarjeta p-4">
-          <CrearEscena3d alCrear={() => void recargar()} />
+          <CrearEscena3d plantilla={plantilla} alCrear={() => void recargar()} />
         </div>
       )}
       {datos && datos.trabajos.length > 0 && (
