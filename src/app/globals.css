@@ -155,6 +155,9 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 .panel-enlace[aria-current="page"] svg { color: var(--color-acento); }
 .panel-fondo { position: fixed; inset: var(--alto-cabeza) 0 0 0; z-index: 39; background: rgb(0 0 0 / .55); }
 @media (max-width: 767.98px) {
+  /* El difuminado hace que el menú se mida contra la cabeza y no contra la pantalla (queda de 16 px): se apaga
+     mientras el menú está abierto. */
+  .panel-lateral[data-menu="abierto"] { background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .panel-lateral[data-menu="abierto"] .panel-secciones { display: block; position: fixed; top: var(--alto-cabeza); bottom: 0; left: 0; z-index: 41;
     width: min(18rem, 85vw); overflow-y: auto; overscroll-behavior: contain; padding: .5rem; background: var(--color-panel); border-right: 1px solid var(--color-borde); }
   /* Con el menú abierto, el botón del asistente no lo tapa. */
