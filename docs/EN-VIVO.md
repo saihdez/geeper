@@ -30,6 +30,9 @@ apaga el modo en vivo, y el modo en vivo no arranca si «Geeper» está abierto.
 ## Publicar una versión (sólo cuando el dueño lo pida)
 
 1. Todo commiteado; `pnpm typecheck && pnpm lint && pnpm test` y `pnpm exec next build` en verde.
+   `next build` escribe en la misma `.next` que usa Geeper en vivo y deja su caché desfasada: después, la web
+   recarga sin parar («HMR hash mismatch» en el registro) o sirve pantallas viejas. Corre el build con Geeper en
+   vivo apagado y, antes de volver a abrirlo, borra la caché: `rm -rf .next`.
 2. `GEEPER_RELEASE=1 git push origin integracion/sesiones-2026-11-19`.
 3. GitHub arma los instaladores y los deja en la release `integracion`; «Geeper» (producto) se actualiza solo.
    Mira que la corrida termine bien: `gh run list --limit 1`.
