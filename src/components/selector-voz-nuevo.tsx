@@ -12,7 +12,7 @@ interface Voces { instalada: boolean; guardadas: { id: string; nombre: string }[
  * de crearlo (usan la tarjeta de video).
  */
 export function SelectorVozNuevo({ idioma, valor, alCambiar, etiqueta = "Voz del video" }: { idioma: string; valor: VozNuevo | null; alCambiar: (v: VozNuevo | null) => void; etiqueta?: string }) {
-  const { datos } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 120_000);
+  const { datos } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 120_000, undefined, { recordar: true });
   if (!datos) return null;
   // Por para qué sirve cada una y, dentro, de la más rápida a la más lenta (los clonadores ya vienen así).
   const clonadores = datos.estudio?.listo ? datos.estudio.clonadores : [];
