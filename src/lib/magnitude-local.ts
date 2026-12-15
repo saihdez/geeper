@@ -120,7 +120,8 @@ async function cerrar(hijo: ChildProcess): Promise<void> {
     }
   };
   señalar(false);
-  const forzar = setTimeout(() => señalar(true), 30_000);
+  // Magnitude tarda hasta ~1 min en cerrar con un modelo grande cargado: forzar antes deja su servicio suelto.
+  const forzar = setTimeout(() => señalar(true), 120_000);
   await salio;
   clearTimeout(forzar);
 }
