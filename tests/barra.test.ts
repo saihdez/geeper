@@ -78,8 +78,9 @@ describe("panel de la izquierda", () => {
     expect(css).toContain('html[data-panel="cerrado"] { --ancho-panel:');
     expect(css).toContain("body:has(.panel-lateral) { padding-left: var(--ancho-panel); }");
     // El botón del asistente (abajo a la izquierda) se corre para no quedar debajo del panel.
-    expect(css).toContain("body:has(.panel-lateral) .flotante-izq");
-    expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("flotante-izq");
+    // El panel del asistente va a la derecha: la página le deja sitio en pantallas anchas.
+    expect(css).toContain("html[data-asistente] body { padding-right: var(--ancho-asistente); }");
+    expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("asistente-lateral");
   });
 
   it("dentro de una app Craft no hay panel", () => {
