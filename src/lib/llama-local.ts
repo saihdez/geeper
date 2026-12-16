@@ -73,7 +73,7 @@ export function nombreMotorLlama(modelo = LLAMA_MODELO): string {
  */
 export function argsMtp(modelo: string): string[] {
   if (process.env.GEEPER_LLAMA_MTP === "0") return [];
-  return /qwen3\.[5-9]|mtp/i.test(path.basename(modelo)) ? ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] : [];
+  return /qwen3\.[5-9]|qwen4|mtp/i.test(path.basename(modelo)) ? ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] : [];
 }
 
 export function argsServidor(contexto: number, modelo = LLAMA_MODELO): string[] {

@@ -534,9 +534,10 @@ Código en `src/lib/juegos*.ts`, pantallas en `src/components/juego(s).tsx`.
   con Z-Image por Wan2GP. Video (I2V) apagado: OpenGame cae solo a cuadros por imagen. La música la
   escribe el modelo en ABC y la pasa a WAV symusic en CPU (fijado a 0.5.8 con numpy<2: la 0.6.0 falla al
   devolver el audio). El recorte de fondo (imgly, onnxruntime) se instaló sin CUDA: va en CPU.
-- **Modelo:** GameCoder-27B (el de OpenGame) no está publicado. «Mejor resultado» usa Qwen3.8-27B
-  (`modelos/gguf/qwen3.8-27b.gguf`, copiado de `D:\IA\lmstudio-models`, ~10 tokens/s: 1 a 3 horas por
-  juego); «Más rápido», el Gemma 4 26B MoE del resto de Geeper. Contexto 64K con caché en 8 bits y
+- **Modelo:** GameCoder-27B (el de OpenGame) no está publicado. «Mejor resultado» usa Qwen4-35B-A3B
+  (desde 2026-12-16; enlace en `modelos/gguf` al de LM Studio en E:, con los expertos en la RAM, como
+  `llama atajos qwen4`): empata en capacidad con el Qwen3.8-27B Q4 de antes, que no cabía en la tarjeta e iba a
+  ~10 tokens/s, y usa sólo ~3B por palabra. «Más rápido», el Qwen3.8-27B IQ3_S del resto de Geeper. Contexto 64K con caché en 8 bits y
   compresión de OpenGame al 38 %; sin razonamiento (`GEEPER_JUEGOS_PENSAR=1` lo prende).
 - **Toda la tarjeta todo el trabajo**, en la fila de MPT y Wan, con gpu-solo (pausa MPT y lo devuelve al
   terminar o si el worker muere). Texto y dibujos no caben juntos en 16 GB: el puente cierra llama.cpp
