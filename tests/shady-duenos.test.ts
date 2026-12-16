@@ -64,6 +64,13 @@ describe("modelos por dueño, del más capaz al menos", () => {
   });
 });
 
+describe("DeepSeek con su dueño", () => {
+  it("Magnitude va con el dueño del modelo que corre", () => {
+    expect(duenoDe({ id: "magnitude:auto", nombre: "Magnitude: DeepSeek V4.1 Flash 1214 (en esta PC)" })).toBe("deepseek");
+    expect(duenoDe({ id: "magnitude:auto", nombre: "Magnitude: Qwen3.8 Flash Next (en esta PC)" })).toBe("qwen");
+  });
+});
+
 describe("sin los que otro supera en todo", () => {
   const locales = ["lms:qwen3.8-27b@iq3_s", "lms:qwen3.8-27b@q4_k_xl", "lms:qwen4-35b-a3b", "lms:gemma-4-e4b-it", "lms:openai/gpt-oss-20b",
     "lms:qwen4-35b-a3b-abliterated-ud", "lms:huihui-qwen3.8-27b-abliterated", "lms:gemma-4-26b-a4b-it-uncensored-heretic", "lms:gemma-4-31b-it-qat-uncensored-heretic"].map((id) => ({ id }));

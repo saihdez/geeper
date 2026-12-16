@@ -1,6 +1,6 @@
 /**
  * Magnitude (magnitude.dev, Apache-2.0): motor de IA local que reparte los modelos grandes entre la tarjeta, la RAM y
- * el SSD. Corre modelos que no caben en la tarjeta (Qwen3.8 Flash Next 180B, GLM-5.3 Flash…) y, en una PC sin basalt
+ * el SSD. Corre modelos que no caben en la tarjeta (DeepSeek V4.1 Flash, Qwen3.8 Flash Next 180B…) y, en una PC sin basalt
  * (la app de escritorio en Windows o Mac), es el motor rápido para los pedidos largos.
  *
  * Dos maneras de tenerlo, las dos sin costo:
@@ -12,7 +12,7 @@
  * `GEEPER_MAGNITUDE_URL` apunta a otro servicio; `GEEPER_MAGNITUDE_MODELO` fija el modelo de «automático».
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -49,6 +49,56 @@ function apagado(): boolean {
   if (process.env.GEEPER_MAGNITUDE === "0") return true;
   // En las pruebas nunca se habla con un Magnitude real (usaría la GPU): sólo con el que la prueba levanta.
   return Boolean(process.env.VITEST) && !process.env.GEEPER_MAGNITUDE_URL;
+}
+
+/** Las carpetas de modelos de Magnitude (las de su config; si no hay, la de esta PC). */
+function carpetasModelos(): string[] {
+  try {
+    const c = JSON.parse(readFileSync(path.join(os.homedir(), ".magnitude", "config.json"), "utf8")) as { models?: { paths?: string[] } };
+    if (c.models?.paths?.length) return c.models.paths;
+  } catch {
+    // sin config
+  }
+  return [path.join(os.homedir(), "ia-modelos", "gguf")];
+}
+
+/**
+ * Los modelos completos en una lista de archivos (pura): un GGUF en partes cuenta sólo si están todas; los
+ * borradores (MTP, DSpark), los de imagen (mmproj) y las descargas a medias (.part) no cuentan.
+ */
+export function modelosCompletos(archivos: string[]): string[] {
+  const nombres = new Set(archivos.map((f) => path.basename(f)));
+  return archivos.filter((f) => {
+    const n = path.basename(f);
+    if (!n.endsWith(".gguf") || /mmproj|^mtp-|dspark/i.test(n)) return false;
+    const partes = /-(\d{5})-of-(\d{5})\.gguf$/.exec(n);
+    if (!partes) return true;
+    if (partes[1] !== "00001") return false;
+    const total = Number(partes[2]);
+    return Array.from({ length: total }, (_, i) => n.replace(/-\d{5}-of-/, `-${String(i + 1).padStart(5, "0")}-of-`)).every((p) => nombres.has(p));
+  });
+}
+
+function gguf(dir: string, hondo = 0): string[] {
+  if (hondo > 4) return [];
+  try {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? gguf(path.join(dir, e.name), hondo + 1) : e.name.endsWith(".gguf") ? [path.join(dir, e.name)] : []);
+  } catch {
+    return [];
+  }
+}
+
+let grande: { cuando: number; nombre: string | null } | null = null;
+
+/** El nombre del modelo más capaz que Magnitude tiene en el disco (sin abrir el servicio); null si ninguno. */
+export function modeloGrandeEnDisco(): string | null {
+  if (apagado()) return null;
+  if (grande && Date.now() - grande.cuando < 60_000) return grande.nombre;
+  const completos = modelosCompletos(carpetasModelos().flatMap((d) => gguf(d)));
+  const mejor = ordenarMagnitude(completos.map((f) => path.basename(f)))[0];
+  grande = { cuando: Date.now(), nombre: mejor ? nombreMagnitude(mejor) : null };
+  return grande.nombre;
 }
 
 /** ¿Está instalado el CLI? (sin mirar si hay servicio). */

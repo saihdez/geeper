@@ -9,7 +9,7 @@ import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
-import { MAGNITUDE_AUTO, magnitudeInstalado, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
+import { MAGNITUDE_AUTO, magnitudeInstalado, modeloGrandeEnDisco, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
 import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
@@ -158,7 +158,7 @@ export async function opcionesMagnitude(): Promise<OpcionModelo[]> {
   const ids = await modelosMagnitude();
   if (!ids.length && !magnitudeInstalado()) return [];
   return [
-    { id: MAGNITUDE_AUTO, nombre: "Magnitude: el más grande que tengas (en esta PC; tarda más, piensa mejor)" },
+    { id: MAGNITUDE_AUTO, nombre: `Magnitude: ${modeloGrandeEnDisco() ?? "el más grande que tengas"} (en esta PC; tarda más, piensa mejor)` },
     ...ids.map((id) => ({ id: `${PREFIJO_MAGNITUDE}${id}`, nombre: `${nombreMagnitude(id)} (en esta PC, Magnitude)` })),
   ];
 }

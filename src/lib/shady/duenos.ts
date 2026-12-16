@@ -4,7 +4,7 @@
  * Los «sin censura» y las versiones anteriores van al final de su dueño.
  */
 
-export const DUENOS = ["claude", "chatgpt", "nemotron", "qwen", "gemma", "otros"] as const;
+export const DUENOS = ["claude", "chatgpt", "deepseek", "nemotron", "qwen", "gemma", "otros"] as const;
 export type Dueno = (typeof DUENOS)[number];
 type Idioma = "es" | "en";
 
@@ -51,6 +51,7 @@ export function duenoDe(o: Opcion): Dueno {
   const t = texto(o);
   if (/^(auto|fable|opus|sonnet|haiku|claude-.*)$/.test(o.id) || t.includes("claude")) return "claude";
   if (t.includes("chatgpt") || t.includes("gpt-oss") || t.includes("openai")) return "chatgpt";
+  if (t.includes("deepseek")) return "deepseek";
   if (t.includes("nemotron")) return "nemotron";
   if (/qwen|huihui|magnitude/.test(t)) return "qwen";
   if (t.includes("gemma")) return "gemma";
@@ -70,6 +71,7 @@ function nuevasGpt(lista: readonly Opcion[]) {
 
 /** De más capaz a menos, por dueño; lo que no aparece va después, en el orden en que llegó. */
 const ESCALA: Record<Exclude<Dueno, "claude" | "chatgpt">, RegExp[]> = {
+  deepseek: [/magnitude/],
   nemotron: [/ultra/, /super/, /lightning|bolt|nano/],
   // Magnitude corre el de 180B desde el disco; Qwen4 35B es el más nuevo y capaz de los que caben en la tarjeta.
   qwen: [/magnitude/, /qwen4/, /q4_k_xl|más fino/, /qwen3\.8-27b\.gguf/, /iq3|rápido/],

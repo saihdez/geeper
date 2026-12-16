@@ -54,6 +54,7 @@
     "duenos": {
       "claude": "Claude · Anthropic",
       "chatgpt": "ChatGPT · OpenAI",
+      "deepseek": "DeepSeek",
       "nemotron": "Nemotron · NVIDIA",
       "qwen": "Qwen · Alibaba",
       "gemma": "Gemma · Google",
