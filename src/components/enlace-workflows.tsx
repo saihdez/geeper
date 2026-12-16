@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { enlaceWorkflows, type DestinoWorkflow } from "@/lib/destino-workflow";
 
 /**
@@ -12,10 +13,11 @@ export function EnlaceWorkflows({ texto, className = "", aparte = false, ...dest
   /** En otra pestaña: para cuando salir de la página perdería lo que la persona lleva escrito. */
   aparte?: boolean;
 }) {
+  const t = useTranslations("escenas.enlaceWorkflows");
   return (
     <Link href={enlaceWorkflows(destino)} className={`inline-block text-xs text-acento underline ${className}`}
       {...(aparte ? { target: "_blank", rel: "noopener" } : {})}>
-      {texto ?? "Más formas de hacerlo: con un workflow"}
+      {texto ?? t("texto")}
     </Link>
   );
 }

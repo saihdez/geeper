@@ -1,1 +1,1057 @@
-{}
+{
+  "espera": {
+    "enPausa": "Waiting: Geeper is paused (see the notice above).",
+    "tarjetaOcupada": "Waiting: the video card is busy."
+  },
+  "enlaceWorkflows": {
+    "texto": "More ways to do it: with a workflow"
+  },
+  "juegosPc": {
+    "faltaTitulo": "A file from NVIDIA is missing, so this won't work yet.",
+    "faltaExplica": "Geeper can't download it for you: it comes from your Steam account. You only do this once, and it works for all your games.",
+    "falta1": "In Steam, add the free game \"THE FINALS\" to your library. You don't need to install it.",
+    "falta2": "Download and open <a>the add-on installer</a> (FrameWarp-Setup.exe).",
+    "falta3": "Choose Cyberpunk 2077, press install, and scan the code with the Steam app on your phone.",
+    "falta4": "Come back here and press \"Search again\".",
+    "paso1": "Open the game. In its graphics settings, turn on \"DLSS\" and \"DLSS Frame Generation\".",
+    "paso2": "Load your save and press the Home key. \"Frame Warp\" is under \"Add-ons\", with its options.",
+    "paso3": "Turn the camera and press F10 to compare it on and off.",
+    "okPuesto": "Done: {nombre} has it now.",
+    "okQuitado": "I removed it from {nombre}. Your settings are kept in case you add it again.",
+    "errorHacer": "That didn't work. Try again.",
+    "volver": "Games",
+    "titulo": "The games on your computer",
+    "intro": "Geeper adds a plugin to your games that makes the camera follow your mouse faster, even when the game runs at a low frame rate. Only for single-player games, with an NVIDIA RTX card. You can remove it with one click and your save doesn't change.",
+    "errorLista": "Couldn't read the list: {error}",
+    "buscando": "Looking for your games… this can take a few seconds.",
+    "queHacer": "What to do inside the game",
+    "tusJuegos": "Your games",
+    "buscandoBoton": "Searching…",
+    "buscarOtraVez": "Search again",
+    "sinJuegos": "I didn't find any Steam, Epic or Xbox games on this computer.",
+    "etiqueta": {
+      "puesto": "Added",
+      "listo": "Can add",
+      "no-sirve": "Not yet",
+      "otro-cambio": "Left alone",
+      "en-linea": "Left alone",
+      "tienda": "Can't add",
+      "sin-dlss": "Can't add"
+    },
+    "motivo": {
+      "puesto": "It already has it.",
+      "listo": "It can be added.",
+      "en-linea": "It's played online and has cheat protection. Changing it could get your account suspended, so Geeper leaves it alone.",
+      "tienda": "It's from the Xbox store, which doesn't allow adding anything to the game.",
+      "otro-cambio": "It already has another graphics mod installed. So as not to break it, Geeper leaves it alone.",
+      "sin-dlss": "It doesn't use NVIDIA DLSS, which is where the plugin gets what it needs.",
+      "no-sirve": "It uses DLSS, but in a way this plugin can't read yet."
+    },
+    "enPruebas": "Experimental: nobody has played it like this yet. The game has to run in DirectX 12 with DLSS frame generation on. Use it only in your own world, not on public servers. If it looks odd or won't open, remove it.",
+    "soloCyberpunk": "It's only been tested on Cyberpunk 2077. In this game you may not notice it or it may look odd; if that happens, remove it.",
+    "poniendo": "Adding it…",
+    "poner": "Add it",
+    "quitando": "Removing it…",
+    "quitar": "Remove it",
+    "cierraElJuego": "Close the game before adding or removing it.",
+    "abriendoOk": "Opening {nombre}… it may take a moment to show up.",
+    "errorAbrir": "Couldn't open it. Try again.",
+    "errorIdeas": "No ideas came out. Try again.",
+    "instalados": "Installed on your computer",
+    "instaladosIntro": "Open them from here, or ask Geeper to look at what kind of game one is and suggest new games of your own in that style. The ideas come from the AI on this computer, so they use the video card for a moment.",
+    "buscandoInstalados": "Looking for your installed games… this can take a few seconds.",
+    "tienda": {
+      "steam": "Steam",
+      "epic": "Epic",
+      "xbox": "Xbox",
+      "otra": "Installed"
+    },
+    "camaraPuesta": "faster camera added",
+    "camaraSePuede": "faster camera can be added",
+    "abriendo": "Opening…",
+    "abrir": "Open",
+    "seAbreXbox": "Opens from the Xbox app.",
+    "pensando": "Thinking…",
+    "ideasBoton": "Ideas for a game of my own",
+    "despertando": "The AI is waking up: it can take up to 3 min.",
+    "es": "It's:",
+    "usarIdea": "Use this idea",
+    "juegosNuevos": "These are new games: they take the style, not the characters or the world of the original."
+  },
+  "consola": {
+    "errorRecibir": "I couldn't receive the disc. Try again.",
+    "subidaCortada": "The upload was cut off. Check that Geeper is still open and try again.",
+    "volver": "Games",
+    "titulo": "Your console games",
+    "intro": "Upload the image of a PlayStation 2 disc you own and Geeper pulls out its textures and sounds. You can look at them, download them for your videos, or swap them for your own and take your changes with you. It doesn't use the video card and nothing leaves this computer.",
+    "errorLista": "Couldn't read the list: {error}",
+    "cargando": "Loading your console games…",
+    "abrirJuego": "Open a game",
+    "elegirArchivo": "Choose the file from your disc (it ends in .iso or .bin). If you don't have it yet, copy it from your disc with a disc-imaging program.",
+    "avisoPropio": "Only with games you own: use the image of your own disc. What you pull out is for you; before you publish it in a video, check that you're allowed to use it.",
+    "elegirDisco": "Choose the disc",
+    "subiendo": "Uploading your disc… {pct}%",
+    "avanceSubida": "Disc upload progress",
+    "abiertos": "Your open games",
+    "texturas": "{n, plural, one {# texture} other {# textures}}",
+    "sonidos": "{n, plural, one {# sound} other {# sounds}}",
+    "avanceDe": "Progress of {nombre}",
+    "seDetuvo": "It stopped before finishing. Remove it and upload it again.",
+    "noAbrio": "Couldn't open it: {error}",
+    "errorDesconocido": "unknown error",
+    "confirmarQuitar": "Remove \"{nombre}\" from Geeper? The copy of the disc and your changes are deleted. Your original file isn't touched.",
+    "quitar": "Remove from Geeper",
+    "errorJuego": "Couldn't open the game: {error}",
+    "abriendoJuego": "Opening your game…",
+    "textura_y_sonido": "{texturas, plural, one {# texture} other {# textures}} and {sonidos, plural, one {# sound} other {# sounds}}.",
+    "todaviaAbriendo": "It's still opening. You can follow its progress in <a>Your console games</a>.",
+    "incompleta": "The disc image looks incomplete: some textures or sounds may be missing. If you can, copy it again from your disc.",
+    "nadaLegible": "I didn't find any textures or sounds that Geeper can read. Many games store them compressed or in their own way, and those can't be opened yet.",
+    "muchasPiezas": "This game has a huge number of pieces: I'm showing the first 50,000.",
+    "queVer": "What to look at",
+    "pestanaTexturas": "Textures",
+    "pestanaSonidos": "Sounds",
+    "soloMias": "Only the ones I changed",
+    "mostrarChicas": "Also show the very small ones",
+    "descargarCambios": "Download my changes ({n})",
+    "comoCambiar": "To change a piece, upload your own version: Geeper fits it to the size of the texture or the length of the original sound. The disc isn't touched; your changes download separately, with the same folder layout as the disc.",
+    "verMas": "Show more ({n} more)",
+    "sinTexturas": "There are no textures to show with these filters.",
+    "sinSonidos": "There are no sounds to show.",
+    "errorCambiar": "Couldn't change it",
+    "poniendo": "Adding…",
+    "texturaAlt": "Texture, {ancho} by {alto}",
+    "texturaAltTuya": "Texture, {ancho} by {alto}, with your version",
+    "enLugares": "in {n} places",
+    "tuVersion": "your version",
+    "descargarTextura": "Download the {ancho} by {alto} texture",
+    "descargar": "Download",
+    "cambiar": "Change",
+    "cambiarTextura": "Replace the {ancho} by {alto} texture with an image of yours",
+    "volverOriginalF": "Back to the original",
+    "sonidoN": "Sound {id}",
+    "escuchar": "Listen to {titulo}",
+    "nombreArchivoSonido": "sound-{titulo}",
+    "cambiarPorMio": "Replace with mine",
+    "cambiarSonido": "Replace {titulo} with audio of yours",
+    "volverOriginalM": "Back to the original",
+    "audioLargo": "If your audio is longer, Geeper trims it to the length of the original with a soft ending."
+  },
+  "juegos": {
+    "unJuego": "a game",
+    "titulo": "Games",
+    "intro": "Your library: the games you made with Geeper and the ones installed on this computer. Describe the game you imagine in your own words and Geeper programs it, draws its characters and tests it; then you play it here, record matches for your videos, or download it.",
+    "creadosPorTi": "Made by you",
+    "instalados": "Installed",
+    "crearNuevo": "Make a new one",
+    "ps2": "Have a PlayStation 2 game? <a>Pull out its textures and sounds, or swap them for your own</a>.",
+    "pc": "Do you play on this computer? <a>Make the camera in your games respond faster</a>.",
+    "errorLista": "Couldn't read the list: {error}",
+    "cargando": "Loading your games…",
+    "faltaEsto": "To make games, this is missing:",
+    "preparar": "To start, Geeper has to set up the game maker (about 2 GB, just once). It doesn't use the video card.",
+    "preparando": "Setting up… you can carry on elsewhere; progress is under Tasks.",
+    "prepararBoton": "Set up Games",
+    "haciendose": "Being made now",
+    "desde": "since {cuando}",
+    "avanceDe": "Progress of {titulo}",
+    "capturaDe": "Screenshot of \"{titulo}\"",
+    "sinCaptura": "No screenshot yet",
+    "estado": {
+      "nuevo": "Not made yet",
+      "listo": "Ready to play",
+      "con-problemas": "Playable, with some flaws",
+      "fallido": "It didn't work out"
+    },
+    "tipo": {
+      "platformer": "Platformer (side view, with jumps)",
+      "top_down": "Top-down view (move freely)",
+      "grid_logic": "Board or puzzle",
+      "tower_defense": "Tower defense",
+      "ui_heavy": "Cards, questions or menus"
+    },
+    "grabadas": "{n, plural, one {# recorded match} other {# recorded matches}}",
+    "cambiado": "Changed {cuando}",
+    "jugar": "Play",
+    "vacio": "There are no games yet. Make the first one above.",
+    "vacioEjemplo": "A coffee shop makes a trivia game about its coffee: five questions, three answers each and the score at the end. It's played on a phone.",
+    "ideas": {
+      "0": "An astronaut cat jumps between floating planets and collects stars. If it falls into the void it loses a life; with 3 stars the door to the next level opens.",
+      "1": "Defend a bakery from an ant invasion: you place bakers who throw bread along the path. Each round more and faster ants arrive.",
+      "2": "Addition and subtraction questions for elementary school kids: each right answer moves a rocket toward the Moon; three mistakes and the game is over.",
+      "3": "A ship dodges asteroids and shoots. Every 30 seconds a harder boss appears. 90s pixel art style, with neon colors."
+    },
+    "faltaContar": "describe what your game is like",
+    "crearTitulo": "Make a mini-game for your business",
+    "comoEs": "What is your game like? Say what you do, against what or whom, how you win and how it looks.",
+    "ejemplo": "For example: a dog that runs through the city jumping over puddles and collecting bones…",
+    "sinIdeas": "No ideas? Tap one to use it as a starting point:",
+    "comoLoHago": "How should I make it?",
+    "motor": {
+      "calidad": {
+        "nombre": "Best result",
+        "descripcion": "It programs more carefully. A game takes 1 to 3 hours."
+      },
+      "rapido": {
+        "nombre": "Faster",
+        "descripcion": "About 3 times faster, for simple ideas or to try things out."
+      }
+    },
+    "recomendado": "(recommended)",
+    "avisoTarjeta": "This isn't a matter of minutes: making a game keeps the video card busy for 1 to 3 hours with \"Best result\". Meanwhile, other tasks that use the card wait their turn.",
+    "enviando": "Sending…",
+    "crearBoton": "Make the game",
+    "loHaceLaIa": "The AI on this computer does it; nothing goes out to the internet.",
+    "creado": "Done, it's in the queue. You can follow its progress here or <a>open the game</a>."
+  },
+  "juego": {
+    "revisionNo": "It hasn't been checked yet.",
+    "revisionOk": "It opened in the browser with no errors.",
+    "revisionVacia": "It opens, but the screen stays empty. Ask for a change describing what should show up.",
+    "revisionErrores": "It opens, but with {n, plural, one {one error} other {# errors}}. You can play it anyway or ask \"Fix it\".",
+    "queHace": {
+      "juego_crear": "Making the game",
+      "juego_cambiar": "Making your change",
+      "juego_arreglar": "Fixing the game"
+    },
+    "trabajando": "Working",
+    "esperando": "(waiting for its turn)",
+    "abriendo": "Opening the game…",
+    "nombreGuardado": "Name saved.",
+    "volver": "← Games",
+    "estado": {
+      "nuevo": "Not made yet",
+      "listo": "Ready to play",
+      "con-problemas": "Playable, with some flaws",
+      "fallido": "It didn't work out"
+    },
+    "tipo": {
+      "platformer": "Platformer (side view, with jumps)",
+      "top_down": "Top-down view (move freely)",
+      "grid_logic": "Board or puzzle",
+      "tower_defense": "Tower defense",
+      "ui_heavy": "Cards, questions or menus"
+    },
+    "motor": {
+      "calidad": "Best result",
+      "rapido": "Faster"
+    },
+    "hechoCon": "made with \"{motor}\" · changed {cuando}",
+    "avance": "Game progress",
+    "puedesCerrar": "You can close this page: it stays in the queue. The details are in <a>Tasks</a>.",
+    "interrumpido": "The last thing you asked for was left half-done (the computer shut down or restarted). Ask for it again whenever you like.",
+    "revision": "Check",
+    "verLoQueVio": "See what it found",
+    "partidaBorrada": "Match deleted.",
+    "cambioEnFila": "Done, your change is in the queue.",
+    "arreglarEnFila": "Done, it's in the queue to be fixed.",
+    "mas": "More",
+    "descargarZip": "Download the game (.zip)",
+    "zipExplica": "The .zip is a complete web page: upload it as is to itch.io or any hosting so others can play it.",
+    "loQuePediste": "What you asked for",
+    "cambiarNombre": "Rename",
+    "nombreDelJuego": "Game name",
+    "guardar": "Save",
+    "cancelar": "Cancel",
+    "noGraba": "This game can't be recorded from here (it doesn't draw on a canvas). You can record the screen with another program.",
+    "noGuardo": "Couldn't save the match.",
+    "jugar": "Play",
+    "elJuego": "The game",
+    "empezarDeNuevo": "Start over",
+    "pantallaCompleta": "Full screen",
+    "pararGuardar": "Stop and save",
+    "grabar": "Record a match",
+    "clicTeclado": "Click the game to use the keyboard. \"Record a match\" records what happens in the game, with its sound, while you play.",
+    "guardando": "Saving the match as a video…",
+    "partidaGuardada": "Match saved. It's below, under \"Recorded matches\".",
+    "partidas": "Recorded matches",
+    "partidasExplica": "To put one in a video: download it and, in the video editor, use \"Replace clip…\" on the scene where you want it to appear.",
+    "partidaDel": "Match from {fecha}",
+    "descargar": "Download",
+    "borrar": "Delete",
+    "faltaCambio": "say what to change",
+    "volverIntentar": "Try again",
+    "pedirCambio": "Ask for a change",
+    "noQuedo": "The game didn't come out. You can ask for it again in more detail: what it looks like, how it's played and how you win.",
+    "dilo": "Say it as you would to a person: \"make the character jump higher\", \"add a second level in the snow\", \"happier music\".",
+    "comoDeberia": "What it should be like",
+    "queCambio": "What change do you want?",
+    "hacerloCon": "Make it with",
+    "avisoTarjeta": "A change can keep the card busy for up to an hour, depending on what you ask.",
+    "intentarOtraVez": "Try again",
+    "hacerCambio": "Make the change",
+    "arreglalo": "Fix it (what the check found)",
+    "borrarJuego": "Delete the game",
+    "seguroBorrar": "Delete the game and its recorded matches? This can't be undone.",
+    "siBorrar": "Yes, delete",
+    "no": "No"
+  },
+  "workflows": {
+    "sinEspacio": "There isn't enough space: this recipe downloads about {bajar} and the disk has {libre} free. Free up some space or pick a lighter recipe.",
+    "preguntaDescarga": "This recipe downloads about {bajar}. It can take a long time and may not fit on your video card.{hayLibre, select, si { The disk has {libre} free.} other {}} Continue?",
+    "categoria": {
+      "Imágenes": "Images",
+      "Video": "Video",
+      "Herramientas de video": "Video tools",
+      "Herramientas de imagen": "Image tools",
+      "3D": "3D",
+      "Audio y música": "Audio and music",
+      "Personajes y moda": "Characters and fashion",
+      "Texto con IA": "Text with AI",
+      "Productos y anuncios": "Products and ads",
+      "Marca y diseño": "Brand and design",
+      "Vectores": "Vectors",
+      "Básicos": "Basics",
+      "Otros": "Other"
+    },
+    "cargando": "Loading…",
+    "titulo": "Workflows",
+    "intro": "Ready-made AI recipes for images, video, sound and 3D, on this computer. Write what you want and Geeper does the rest; the first time, it downloads what it needs.",
+    "destinoInfo": "What you create here can go straight into your video's scene with \"Put in my scene\".",
+    "volverVideo": "Back to the video",
+    "queImagen": "What image do you want?",
+    "queImagenEjemplo": "E.g.: a steaming cup of coffee on a wooden table, morning light",
+    "prepararImagen": "Get my image ready",
+    "workflowsDe": "{categoria} workflows",
+    "masTipos": "More kinds of image, video and sound",
+    "buscarEjemplo": "Search: portrait, music, remove background, video…",
+    "buscarEtiqueta": "Search for a kind of image",
+    "queTipos": "Which kinds to show",
+    "filtroLigeras": "Recommended ({n})",
+    "filtroLocal": "All on your PC ({n})",
+    "filtroTodos": "All ({n})",
+    "filtroPago": "Paid ({n})",
+    "ligerasExplica": "The ones that download little and usually fit on your computer, from lightest to heaviest. The rest are under \"All on your PC\".",
+    "pagoExplica": "Paid ones use Comfy cloud services that charge per use: they show up so you know about them, but they're locked because Geeper works for free.",
+    "todas": "All",
+    "nadaBusqueda": "Nothing matches that search. Try fewer words or different ones (for example \"portrait\", \"music\", \"voice\" or \"remove background\").",
+    "dePago": "🔒 Paid",
+    "codigoNoDisponible": "Community code not available",
+    "experimental": "Experimental",
+    "usaCodigo": "{categoria} · uses community code",
+    "baja": "downloads {gb}",
+    "nubePago": "Paid cloud · locked",
+    "verMas": "Show more ({n} more)",
+    "ejemploResultado": "Example result",
+    "escuchaEjemplo": "Listen to an example",
+    "necesitaNvidia": "Workflows need an NVIDIA video card: they can't be used on this computer.",
+    "terminarInstalar": "Finish installing ComfyUI",
+    "instalarUnaVez": "Install ComfyUI (just once)",
+    "aMedias": "The previous install didn't finish (for example, the computer shut down, the internet dropped or Geeper was closed). \"Repair the install\" picks up where it left off: what already downloaded isn't downloaded again.",
+    "comfyExplica": "ComfyUI is the free program that runs these recipes using this computer's video card. It takes about 10 GB and 15 to 30 minutes; you can keep using Geeper in the meantime. After that, each recipe downloads its models (1 to 50 GB) only when you use it.",
+    "quePaso": "What happened (to ask for help)",
+    "volverIntentar": "Try again",
+    "repararBoton": "Repair the install",
+    "instalarClic": "Install with one click",
+    "puedesCerrar": "You can close this page: the install keeps going. Latest: {ultimo}",
+    "empezando": "starting…",
+    "noInstalo": "Couldn't install: {error}",
+    "verRegistro": "See the log (to ask for help if something fails)",
+    "tuArchivo": {
+      "image": "your image",
+      "video": "your video",
+      "audio": "your audio",
+      "otro": "your file"
+    },
+    "subir": {
+      "image": "Upload an image",
+      "video": "Upload a video",
+      "audio": "Upload audio",
+      "otro": "Upload a file"
+    },
+    "cargandoReceta": "Loading the recipe…",
+    "receta": "Recipe {titulo}",
+    "nombreOriginal": "Original name: <o>{original}</o>",
+    "cerrar": "Close",
+    "editando": "You're editing a result: what you asked for last time is already filled in. Change what you like and press \"Create\". The previous result isn't deleted.",
+    "tusArchivos": "1. Your files",
+    "usaEjemplo": "(if you upload nothing, it uses the example)",
+    "archivoAnterior": "Your file from last time",
+    "ejemplo": "Example",
+    "cambiar": "Change",
+    "mismoAnterior": "The same one as last time",
+    "ejemploReceta": "Example from the recipe",
+    "subeTu": "Upload {archivo} (needed to start)",
+    "loQueQuieres1": "1. What you want",
+    "loQueQuieres2": "2. What you want",
+    "enIngles": "(English usually works better)",
+    "expertosInstrucciones": "For experts: the instructions for the AI that improves your request (you don't need to touch them)",
+    "noDejaEscribir": "This recipe doesn't let you write what you want yet: it will make the author's example.",
+    "primeraVez": "The first time it downloads {n, plural, one {# model} other {# models}}{hayBajar, select, si { (about {bajar})} other {}}; after that, it doesn't.{hayLibre, select, si { The disk has {libre} free.} other {}}",
+    "modelosListos": "The models are already on this computer.",
+    "notasAutor": "Author's notes (in English)",
+    "codigoComunidad": "Community code",
+    "codigoExplica": "This recipe uses pieces that don't come with ComfyUI: other people made them and they run on your computer. Geeper only installs the reviewed version from Comfy's official registry, and only loads them when you use a recipe that asks for them.",
+    "version": "version {v}",
+    "de": "by {autor}",
+    "verCodigo": "see code",
+    "yaInstalado": "already installed",
+    "bajaMb": "downloads {n} MB",
+    "yaPermitiste": "You already allowed it.",
+    "permito": "I allow installing this community code on my computer.",
+    "listoCamino": "Done: it's on its way (you can watch it above, under \"What you're making\"). Want another version? Change the text and press \"Create another\".",
+    "avisoTarjeta": "While it works, video generation is paused.",
+    "enviando": "Sending…",
+    "crearOtra": "Create another",
+    "crear": "Create",
+    "faltaSubir": "You still need to upload {lista}.",
+    "loQueCreas": "What you're making",
+    "trabajando": "Working…",
+    "avanceDe": "Progress of \"{titulo}\"",
+    "confirmarCancelar": "Cancel?",
+    "cancelar": "Cancel",
+    "cancelaste": "You cancelled it before it finished.",
+    "secorto": "It was cut off before finishing.",
+    "noCreo": "Couldn't create it.",
+    "editar": "Edit",
+    "descargar": "Download",
+    "editarTitulo": "Opens the recipe with what you asked for, so you can change it and make another version",
+    "tardo": "Took {tiempo}",
+    "minutos": "{n} min",
+    "segundos": "{n} s",
+    "confirmarEliminar": "Delete this result from \"{titulo}\"? This can't be undone. If you already put it in a video, it stays there.",
+    "eliminando": "Deleting…",
+    "eliminar": "Delete",
+    "yaEnEscena": "Done: it's in your scene now.",
+    "poniendo": "Putting it in…",
+    "ponerEnEscena": "Put in my scene",
+    "enOtroVideo": "In another video",
+    "usarEnVideo": "Use in a video",
+    "yaEnLaEscena": "Done: it's in the scene now.",
+    "abrirVideo": "Open the video",
+    "enQueVideo": "1. Which video?",
+    "eligeVideo": "Choose a video…",
+    "sinVideos": "You don't have any videos yet: make one first.",
+    "enQueEscena": "2. Which scene? (it replaces its image or video)",
+    "eligeEscena": "Choose a scene…",
+    "ponerAqui": "Put it here",
+    "deshacer": "You can undo it from the video's version history.",
+    "editorExpertos": "For experts: the ComfyUI editor",
+    "editorExplica": "Opens ComfyUI as it is, with its nodes, for recipes that need add-ons or to build your own. While it's open it uses the video card: close it when you're done.",
+    "irEditor": "Go to the editor",
+    "cerrarEditor": "Close the editor",
+    "abriendoEditor": "Opening (up to 1 minute)…",
+    "abrirEditor": "Open the ComfyUI editor"
+  },
+  "escenas3d": {
+    "noSeInstala": "On this computer the 3D program doesn't install by itself: tell whoever installed Geeper.",
+    "necesitaPrograma": "To make 3D scenes, Geeper needs a 3D program",
+    "programaExplica": "It's a free 3D program used by studios all over the world. Geeper uses it behind the scenes: you don't have to open it or learn to use it. It downloads just once (about {mb} MB) from the official site and is checked to be the original file.",
+    "instalando": "Installing…",
+    "instalarClic": "Install it with one click",
+    "noInstalo": "Couldn't install: {detalle} Check your connection and try again.",
+    "queObjeto": "Which object?",
+    "formaAlt": "Shape of a {objeto} in your colors",
+    "previaFallo": "I couldn't show the preview right now, but you can still create it.",
+    "previaExplica": "This is how the shape looks in your colors. In the video it will have light, shine and movement.",
+    "describir": {
+      "e0": "A golden title that says \"Grand opening\"",
+      "e1": "A bar chart: January 120, February 340, March 510",
+      "e2": "My logo spinning in metal on a black background",
+      "e3": "A pink gift box that reveals \"Giveaway!\"",
+      "titulo": "Or describe it in your own words and I'll build it",
+      "placeholder": "E.g.: a red 3D title that says \"2x1 Promo\" and drops with a bounce",
+      "etiqueta": "Describe the 3D scene",
+      "pensando": "Thinking…",
+      "armar": "Build it from this description",
+      "leyendo": "The assistant on your PC is reading what you wrote (it can take up to a minute)."
+    },
+    "quitar": "Remove",
+    "personaje": {
+      "quienHabla": "Who's talking?",
+      "dondeEsta": "Where are they?",
+      "patioColor": "The yard only works with the \"Color\" background.",
+      "queDice": "What do they say?",
+      "escribir": "I'll write it and pick a voice",
+      "subir": "I'll upload my recording",
+      "dialogoEjemplo": "E.g.: Hi! Today I'll tell you three tricks to save at the supermarket.",
+      "dialogoEtiqueta": "What the character says",
+      "letras": "{n} of {max} letters{conSeg, select, si { · about {seg} seconds} other {}}. Write the way you talk, with commas and periods.",
+      "eligeVoz": "Pick the voice by listening to it",
+      "cambiarGrabacion": "Change the recording",
+      "subirGrabacion": "Upload my recording",
+      "grabacionExplica": "A recording of up to one minute, in your voice or someone's who gave you permission. It sounds better without music or background noise.",
+      "puntos": "Does it explain in points? (optional)",
+      "punto": "Point {n}",
+      "puntoEjemplo": "E.g.: Make a list",
+      "quitarPunto": "Remove point {n}",
+      "agregarPunto": "Add a point",
+      "puntosExplica": "They show on a sign, and the one being said is highlighted.",
+      "puntosEscribir": "Above, write a sentence for each point, in the same order.",
+      "puntosGrabar": "In your recording, make a short pause before each point."
+    },
+    "capas": {
+      "titulo": "The layers, from top to bottom",
+      "color": "Color of layer {n}",
+      "nombre": "Name of layer {n}",
+      "quitar": "Remove layer {n}",
+      "ejemplo": {
+        "e0": "E.g.: Bun",
+        "e1": "E.g.: Cheese",
+        "e2": "E.g.: Meat",
+        "e3": "E.g.: Lettuce",
+        "e4": "E.g.: Bottom bun"
+      },
+      "agregar": "Add a layer",
+      "esquema": "It's a diagram to explain, not a picture of the real product."
+    },
+    "falta": {
+      "empieza": "Choose how it starts.",
+      "texto": "Write the text.",
+      "foto": "Upload your product photo.",
+      "logo": "Upload your logo.",
+      "pantalla": "Upload the screenshot or video that will show on the screen.",
+      "fila": "In row {n}, the number isn't understood (write only digits, like 1200 or 3.5).",
+      "numero": "Write at least one number.",
+      "anillo": "The ring needs at least two parts.",
+      "fondoFoto": "Upload the background photo (or choose another background).",
+      "fotoLugar": "Choose the photo of the place (or choose another background).",
+      "lugar": "Choose the place (or choose another background).",
+      "capas": "Write at least two layers.",
+      "dialogo": "Write what the character says.",
+      "grabacion": "Upload your recording."
+    },
+    "listo": {
+      "camino": "On its way! It takes about {min} min.",
+      "conDestino": "When it finishes, scene {n} changes by itself (if you don't like it, go back in the history).",
+      "sinDestino": "You can keep using Geeper: you'll see it below, under \"Your 3D scenes\"."
+    },
+    "hacerOtra": "Make another",
+    "paso1": "How does it start?",
+    "verMasFormas": "Show more kinds ({n})",
+    "revisaPasos": "Check the steps below and change what you like.",
+    "paso2": "Adjust it",
+    "tuVideo": "Your video",
+    "tuImagen": "Your image",
+    "cambiar": "Change",
+    "subirLogo": "Upload your logo",
+    "subirCaptura": "Upload your screenshot or video",
+    "subirProducto": "Upload your product photo",
+    "subirFoto": "Upload a photo (optional)",
+    "ayudaPantalla": "A screenshot or recording of your app or page (for example, the one from \"From a web page\"). The video loops and has no sound.",
+    "ayudaLogo": "With an SVG logo it becomes truly 3D, with relief and its colors. A PNG comes out as a flat sheet.",
+    "ayudaProducto": "Better a photo of the product alone, with a transparent (PNG) or plain background.",
+    "quePorcentaje": "What percentage? <b>{n}%</b>",
+    "caenBolitas": "Exactly {n} balls fall.",
+    "enQueAparato": "Which device?",
+    "texto": "Text",
+    "ejemploTexto": "E.g.: {texto}",
+    "cortoMejor": "Short reads better: up to about 6 words.",
+    "datos": {
+      "tipo": "What kind of chart?",
+      "pilasDe": "Stacks of what?",
+      "tuNumero": "Your number (and what it is)",
+      "tusDatos": "Your data",
+      "nombre": "Name {n}",
+      "ejemploNumero": "E.g.: happy customers",
+      "ejemploMes": {
+        "m0": "E.g.: January",
+        "m1": "E.g.: February",
+        "m2": "E.g.: March"
+      },
+      "nombreCorto": "Name",
+      "numero": "Number {n}",
+      "quitarFila": "Remove row {n}",
+      "agregarFila": "+ Add another row",
+      "pastelAyuda": "Write how much each part is: Geeper works out the percentages.",
+      "filasAyuda": "Up to {max} rows. Write only the number (1200, 3.5).",
+      "unidad": "What are they measured in?",
+      "ninguna": "None",
+      "otra": "Other (e.g.: liters)",
+      "otraEtiqueta": "Other unit"
+    },
+    "ambiente": "Mood",
+    "comoSeMueve": "How does it move?",
+    "queFlota": "What floats?",
+    "deQueMaterial": "What material?",
+    "pedestal": "What is the pedestal made of?",
+    "lados": "What goes on the sides?",
+    "adornosCredito": "Real 3D objects, from Poly Haven (polyhaven.com), free for any use. They download once.",
+    "coloresLogo": "Logo colors",
+    "colores": "Colors",
+    "elegirMisColores": "Choose my colors",
+    "misColores": "My colors",
+    "fondo": "Background",
+    "degradado": "Gradient background",
+    "degradadoColor": "Bottom color of the gradient",
+    "queDetras": "What goes behind?",
+    "deDondeFoto": "Where the photo comes from",
+    "fotoTuya": "A photo of yours",
+    "fotoLugar": "A photo of a real place",
+    "tuFotoFondo": "Your background photo",
+    "cambiarFondo": "Change the background photo",
+    "subirFondo": "Upload the background photo",
+    "fondoAyuda": "It's cropped to fill the frame. Good for covers: your photo with the 3D title in front.",
+    "transparenteAyuda": "It also gives you a file with no background to put over another video or image. The background color is only used in the preview.",
+    "paso3Imagen": "Size and quality",
+    "paso3Video": "Size, length and quality",
+    "videoOImagen": "Video or image?",
+    "mismaForma": "It's made in the same shape as your video.",
+    "duraVoz": "It lasts as long as the voice{conSeg, select, si { (about {seg} seconds)} other {}}.",
+    "duracion": "Length: <b>{n} seconds</b>",
+    "aspecto": "Look",
+    "unosMin": "About {n} min.",
+    "avisoTarjeta": "Making the scene uses the video card. If it's busy, it waits its turn on its own.",
+    "enviando": "Sending…",
+    "crearYPoner": "Create and put in scene {n}",
+    "crearImagen": "Create my 3D image",
+    "crearEscena": "Create my 3D scene",
+    "usarEnVideo": "Use in a video",
+    "yaEnEscena": "Done: it's in the scene now.",
+    "abrirVideo": "Open the video",
+    "enQueVideo": "1. Which video?",
+    "eligeVideo": "Choose a video…",
+    "sinVideos": "You don't have any videos yet: make one first.",
+    "enQueEscena": "2. Which scene? (it replaces its image or video)",
+    "eligeEscena": "Choose a scene…",
+    "poniendo": "Putting it in…",
+    "ponerAqui": "Put it here",
+    "cancelar": "Cancel",
+    "deshacer": "You can undo it from the video's history.",
+    "escena3d": "3D scene",
+    "confirmarCancelar": "Cancel this 3D scene?",
+    "enEspera": "Waiting: the video card is busy with something else.",
+    "empezando": "Starting…",
+    "ninguna": "You haven't made any yet. The videos above are an example of each kind: when you make yours, it shows up here.",
+    "confirmarBorrar": "Delete this 3D scene? The videos where you already used it keep it.",
+    "noSalio": "It didn't work: {error}",
+    "errorDesconocido": "unknown error",
+    "aMedias": "It was left half-done (did the PC shut off?). Delete it and make it again.",
+    "imagen": "image",
+    "segundos": "{n} s",
+    "sinFondo": "no background",
+    "descargarImagen": "Download image",
+    "descargarConFondo": "Download with background",
+    "descargar": "Download",
+    "descargarSinFondo": "Download without background",
+    "borrar": "Delete",
+    "dePago": {
+      "titulo": "🔒 3D objects made with cloud AI (paid, locked)",
+      "explica": "These services create 3D objects with artificial intelligence on the internet. Each one charges per use with its own account, so they're locked: Geeper does everything for free on your PC. If you ever want to use one, you need your key for that service and to know how much it costs.",
+      "dePago": "paid",
+      "crea": "Makes {que}.",
+      "meshy": "a 3D object from a phrase or a photo",
+      "tripo": "a 3D object from a photo",
+      "rodin": "very detailed 3D objects",
+      "worldLabs": "a whole 3D place from an image"
+    },
+    "titulo": "3D scenes",
+    "intro": "3D videos and images: a title, a chart with your numbers, your logo, your product or a surprise box. They work for your videos, covers, posts, or to put over another video. You choose, change the text and the colors, and Geeper does it on its own.",
+    "cargando": "Loading…",
+    "haciendose": "Being made now",
+    "tusEscenas": "Your 3D scenes",
+    "catalogo": {
+      "estilos": {
+        "brillante": {
+          "titulo": "Glossy",
+          "texto": "Like polished plastic: vivid colors."
+        },
+        "metal": {
+          "titulo": "Metal",
+          "texto": "Reflects light like metal."
+        },
+        "mate": {
+          "titulo": "Matte",
+          "texto": "Soft, no shine."
+        }
+      },
+      "movimientos": {
+        "entra": {
+          "titulo": "Spins in",
+          "texto": "Appears from far away, turning halfway."
+        },
+        "rebota": {
+          "titulo": "Drops and bounces",
+          "texto": "Drops from above and bounces."
+        },
+        "gira": {
+          "titulo": "Sways",
+          "texto": "Already in place and moves gently."
+        }
+      },
+      "fondos": {
+        "burbujas": {
+          "titulo": "Bubbles",
+          "texto": "Big drops that merge and split."
+        },
+        "particulas": {
+          "titulo": "Light particles",
+          "texto": "Little dots that rise, glowing."
+        },
+        "atardecer": {
+          "titulo": "Retro sunset",
+          "texto": "A striped sun and a line floor that moves forward."
+        }
+      },
+      "objetos": {
+        "taza": {
+          "titulo": "Mug",
+          "texto": "For coffee, a brand or a special day."
+        },
+        "botella": {
+          "titulo": "Bottle",
+          "texto": "With a cap and a label in your colors."
+        },
+        "trofeo": {
+          "titulo": "Trophy",
+          "texto": "A cup with handles and a plate with your text."
+        },
+        "moneda": {
+          "titulo": "Coin",
+          "texto": "A coin with your number or word."
+        },
+        "letrero": {
+          "titulo": "Sign",
+          "texto": "A sign with your message."
+        },
+        "estrella": {
+          "titulo": "Star",
+          "texto": "For awards, achievements or the best of the day."
+        },
+        "corazon": {
+          "titulo": "Heart",
+          "texto": "For Valentine's Day, thank-yous or \"likes\"."
+        },
+        "engranaje": {
+          "titulo": "Gear",
+          "texto": "For work, settings or something that works."
+        }
+      },
+      "personajes": {
+        "bolita": {
+          "titulo": "Ball",
+          "texto": "A round, friendly mascot with big eyes."
+        },
+        "robot": {
+          "titulo": "Robot",
+          "texto": "A robot with a screen for a face and lights."
+        },
+        "mapache": {
+          "titulo": "Raccoon",
+          "texto": "In a suit, with a mask and a striped tail. Good for explaining."
+        }
+      },
+      "aparatos": {
+        "telefono": {
+          "titulo": "Phone",
+          "texto": "For apps and pages on a mobile."
+        },
+        "portatil": {
+          "titulo": "Laptop",
+          "texto": "For pages and programs. It opens at the start."
+        },
+        "reloj": {
+          "titulo": "Watch",
+          "texto": "For alerts and short things."
+        }
+      },
+      "pilas": {
+        "billetes": {
+          "titulo": "Stacks of bills",
+          "texto": "For money. The bills are made up."
+        },
+        "monedas": {
+          "titulo": "Coins",
+          "texto": "Golden. For savings, points or sales."
+        }
+      },
+      "tiposDatos": {
+        "barras": {
+          "titulo": "Bars",
+          "texto": "To compare things (months, products, countries)."
+        },
+        "numero": {
+          "titulo": "One big number",
+          "texto": "A figure that makes an impact. With \"%\" a ring fills up."
+        },
+        "pastel": {
+          "titulo": "Ring in parts",
+          "texto": "How a whole is split up (percentages)."
+        },
+        "pilas": {
+          "titulo": "Stacks",
+          "texto": "Bills or coins piled up: you see which is more."
+        }
+      },
+      "salidas": {
+        "video": {
+          "titulo": "Video",
+          "texto": "With movement."
+        },
+        "imagen": {
+          "titulo": "Image",
+          "texto": "A still picture: cover, post or product photo."
+        }
+      },
+      "fondosSalida": {
+        "color": {
+          "titulo": "Color",
+          "texto": "The colors you chose."
+        },
+        "foto": {
+          "titulo": "A photo",
+          "texto": "The 3D appears in front of a photo of yours or of a real place."
+        },
+        "lugar": {
+          "titulo": "A real place",
+          "texto": "Inside a real place, with its light and a blurred background."
+        },
+        "transparente": {
+          "titulo": "Transparent",
+          "texto": "No background: to put over another video or image."
+        }
+      },
+      "coloresLogo": {
+        "originales": {
+          "titulo": "Your logo's colors",
+          "texto": "Only with an SVG logo."
+        },
+        "principal": {
+          "titulo": "One color",
+          "texto": "The whole logo in the color you choose."
+        }
+      },
+      "acabados": {
+        "normal": {
+          "titulo": "Normal",
+          "texto": "Smooth and detailed."
+        },
+        "retro": {
+          "titulo": "Old game",
+          "texto": "Blocky and shaky."
+        }
+      },
+      "escenarios": {
+        "liso": {
+          "titulo": "Plain background",
+          "texto": "Just your colors."
+        },
+        "patio": {
+          "titulo": "In a yard",
+          "texto": "With grass, a fence and sky."
+        }
+      },
+      "ambientes": {
+        "ninguno": {
+          "titulo": "Studio",
+          "texto": "Even light and your colors."
+        },
+        "atardecer": {
+          "titulo": "Sunset",
+          "texto": "Warm light and an orange sky."
+        },
+        "noche": {
+          "titulo": "Night",
+          "texto": "Dark, with blue light."
+        },
+        "niebla": {
+          "titulo": "Fog",
+          "texto": "Soft and mysterious."
+        },
+        "lluvia": {
+          "titulo": "Rain",
+          "texto": "Drops and a wet floor."
+        }
+      },
+      "cortes": {
+        "bloque": {
+          "titulo": "Layers that separate",
+          "texto": "Like a cake opened in mid-air."
+        },
+        "objeto": {
+          "titulo": "A cut-open object",
+          "texto": "It splits in half and shows its layers."
+        }
+      },
+      "calidades": {
+        "rapida": {
+          "titulo": "Fast",
+          "texto": "For trying out. A little grain in the shadows."
+        },
+        "normal": {
+          "titulo": "Normal",
+          "texto": "Ready to publish."
+        },
+        "alta": {
+          "titulo": "High",
+          "texto": "The cleanest, with motion blur."
+        }
+      },
+      "formatos": {
+        "9:16": {
+          "titulo": "Vertical",
+          "texto": "TikTok, Reels, Shorts"
+        },
+        "1:1": {
+          "titulo": "Square",
+          "texto": "Instagram post"
+        },
+        "16:9": {
+          "titulo": "Horizontal",
+          "texto": "YouTube"
+        }
+      },
+      "superficies": {
+        "color": {
+          "titulo": "Your color",
+          "texto": "The main color you chose."
+        },
+        "madera": {
+          "titulo": "Wood",
+          "texto": "Dark table wood."
+        },
+        "madera_clara": {
+          "titulo": "Light wood",
+          "texto": "Light oak."
+        },
+        "piedra": {
+          "titulo": "Light stone",
+          "texto": "Beige marble tiles."
+        },
+        "marmol_oscuro": {
+          "titulo": "Dark marble",
+          "texto": "Grey with veins."
+        },
+        "concreto": {
+          "titulo": "Concrete",
+          "texto": "Grey, modern."
+        },
+        "terrazo": {
+          "titulo": "Terrazzo",
+          "texto": "Fine chips, brown."
+        },
+        "cuero": {
+          "titulo": "Leather",
+          "texto": "Brown leather."
+        }
+      },
+      "adornos": {
+        "ninguno": {
+          "titulo": "Nothing",
+          "texto": "Just your product."
+        },
+        "plantas": {
+          "titulo": "Plants",
+          "texto": "A potted plant on each side."
+        },
+        "florero": {
+          "titulo": "Vase and books",
+          "texto": "For a home or office table."
+        },
+        "frutas": {
+          "titulo": "Fruit",
+          "texto": "A lemon and an apple: for food or cosmetics."
+        },
+        "elegante": {
+          "titulo": "Elegant",
+          "texto": "A bronze vase and a marble bust."
+        }
+      },
+      "paletas": {
+        "noche": "Golden night",
+        "neon": "Neon",
+        "fresco": "Fresh",
+        "pastel": "Pastel",
+        "fuego": "Fire",
+        "limpio": "Clean"
+      },
+      "plantillas": {
+        "texto": {
+          "nombre": "3D title",
+          "para": "A big phrase in 3D that comes in with movement. To open a video or announce something.",
+          "colorPrincipal": "Letter color",
+          "ejemploTexto": "Deal of the day!",
+          "etiquetaTexto": "What does it say?"
+        },
+        "personaje": {
+          "nombre": "Talking character",
+          "para": "A 3D character says what you write in the voice you choose: it moves its mouth, blinks and gestures.",
+          "colorPrincipal": "Character color",
+          "colorAcento": "Details color"
+        },
+        "datos": {
+          "nombre": "Chart with your data",
+          "para": "Bars, a ring or a big number that build themselves from your figures. To explain something with numbers.",
+          "colorPrincipal": "Bar color",
+          "colorAcento": "Highlight color",
+          "ejemploTexto": "Sales per month",
+          "etiquetaTexto": "Chart title (optional)"
+        },
+        "logo": {
+          "nombre": "Your logo in 3D",
+          "para": "Your logo spins, comes in and gets a shine. For the start or the end.",
+          "colorPrincipal": "Logo color (if you don't use its own)"
+        },
+        "producto": {
+          "nombre": "Your product on a pedestal",
+          "para": "Your product photo floats over a spinning pedestal, with its price above.",
+          "colorPrincipal": "Pedestal color",
+          "colorAcento": "Price and ring color",
+          "ejemploTexto": "$19.99",
+          "etiquetaTexto": "Price or short phrase (optional)"
+        },
+        "objeto": {
+          "nombre": "A 3D object",
+          "para": "Pick an object (mug, trophy, coin, sign…), give it your colors and your text, and it comes into the scene spinning.",
+          "colorPrincipal": "Object color",
+          "colorAcento": "Details color",
+          "ejemploTexto": "Champion!",
+          "etiquetaTexto": "What does it say? (optional)"
+        },
+        "fondo": {
+          "nombre": "Moving background",
+          "para": "Shapes that float non-stop (it loops with no cuts). To put behind text.",
+          "colorPrincipal": "Color 1",
+          "colorAcento": "Color 2"
+        },
+        "caja": {
+          "nombre": "Surprise box",
+          "para": "A gift box shakes, opens with confetti and shows your message or your photo.",
+          "colorPrincipal": "Box color",
+          "colorAcento": "Ribbon and message color",
+          "ejemploTexto": "New!",
+          "etiquetaTexto": "What shows up? (or upload a photo)"
+        },
+        "capas": {
+          "nombre": "Inside look",
+          "para": "A diagram that opens up and names each layer: a cake, a mattress, a burger, a filter.",
+          "colorPrincipal": "Outer part color",
+          "ejemploTexto": "This is our cake",
+          "etiquetaTexto": "Title (optional)"
+        },
+        "pantalla": {
+          "nombre": "Your screen on a device",
+          "para": "Your screenshot or video shows on a 3D phone, computer or watch. To show an app or a page.",
+          "colorPrincipal": "Device color",
+          "colorAcento": "Title color",
+          "ejemploTexto": "Order in 1 minute",
+          "etiquetaTexto": "Phrase above (optional)"
+        },
+        "domino": {
+          "nombre": "Dominoes with your words",
+          "para": "Tiles with your letters fall one after another and your message appears big at the end.",
+          "colorPrincipal": "Tile color",
+          "colorAcento": "Second color and message",
+          "ejemploTexto": "We're open",
+          "etiquetaTexto": "Your message"
+        },
+        "torre": {
+          "nombre": "The tower falls",
+          "para": "A ball knocks down a tower of blocks and your message appears. To announce a change or a deal.",
+          "colorPrincipal": "Block color",
+          "colorAcento": "Second color and message",
+          "ejemploTexto": "Prices through the floor!",
+          "etiquetaTexto": "Your message"
+        },
+        "frasco": {
+          "nombre": "A jar that fills up",
+          "para": "Balls fall into a jar: one for each point of your percentage, with the number in view.",
+          "colorPrincipal": "Ball color",
+          "colorAcento": "Second color and number",
+          "ejemploTexto": "already sold",
+          "etiquetaTexto": "What does it mean? (optional)"
+        }
+      }
+    }
+  }
+}

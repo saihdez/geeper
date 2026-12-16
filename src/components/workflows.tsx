@@ -1,11 +1,13 @@
 "use client";
 import { useSearchParams } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
+import { libre, useTextoEspera } from "@/i18n/escenas";
 import { useModoAvanzado } from "./use-modo";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflow";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
-import { textoEspera, useMotorVivo } from "./motor";
-import { avisoDescarga, coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, textoFaltaArchivo, textoGb, tipoMiniatura, tuArchivo } from "@/lib/workflows-texto";
+import { useMotorVivo } from "./motor";
+import { coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, MARGEN_DISCO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
 import { ruta } from "@/lib/web";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; uso: number; fecha: string | null; miniaturas: string[] }
@@ -26,12 +28,30 @@ interface Detalle {
 }
 
 const gb = textoGb;
-const MEDIO: Record<string, string> = { image: "una imagen", video: "un video", audio: "un audio" };
+/** Lo que hay que subir, por tipo de entrada; el texto es «workflows.medio.<tipo>» y «workflows.tuArchivo.<tipo>». */
+const MEDIOS = ["image", "video", "audio"];
 const ACEPTA: Record<string, string> = { image: ".png,.jpg,.jpeg,.webp", video: ".mp4,.mov,.webm", audio: ".wav,.mp3,.flac,.m4a,.ogg" };
 type Filtro = "ligeras" | "local" | "todos" | "pago";
 /** Corre en esta PC y baja menos de 10 GB: con lo que se abre la galería (UX-36). */
 const esLigera = (w: { local: boolean; tamano: number }) => w.local && w.tamano < LIGERA;
 const enFiltro = (w: { local: boolean; tamano: number }, f: Filtro) => (f === "ligeras" ? esLigera(w) : f === "local" ? w.local : f === "pago" ? !w.local : true);
+
+/** El nombre de una categoría de receta (llega en español del catálogo): «workflows.categoria.<nombre>»; las que no están, como vienen. */
+function useNombreCategoria() {
+  const dic = libre(useTranslations("escenas.workflows"));
+  return useCallback((c: string) => (dic.tiene(`categoria.${c}`) ? dic(`categoria.${c}`) : c), [dic]);
+}
+
+/** Qué decir antes de «Crear» por lo que hay que bajar, como `avisoDescarga` de workflows-texto.ts (UX-36). */
+function useAvisoDescarga() {
+  const tr = useTranslations("escenas.workflows");
+  return useCallback((bytes: number, libre: number | null): { bloqueo?: string; pregunta?: string } => {
+    if (bytes <= 0) return {};
+    if (libre != null && bytes + MARGEN_DISCO > libre) return { bloqueo: tr("sinEspacio", { bajar: gb(bytes), libre: gb(libre) }) };
+    if (bytes > LIGERA) return { pregunta: tr("preguntaDescarga", { bajar: gb(bytes), hayLibre: libre == null ? "no" : "si", libre: libre == null ? "" : gb(libre) }) };
+    return {};
+  }, [tr]);
+}
 
 /** La receta para «¿Qué imagen quieres?»: de texto a imagen, en esta PC, sin avisos, la más usada. */
 export function recetaDeFrase<T extends { id: string; titulo: string; categoria: string; local: boolean; uso: number; bloqueo?: unknown; aviso?: unknown; comunidad?: unknown }>(lista: T[]): T | null {
@@ -43,6 +63,8 @@ export const DestinoCtx = createContext<DestinoWorkflow>({});
 
 /** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
 export function PaginaWorkflows() {
+  const tr = useTranslations("escenas.workflows");
+  const nombreCategoria = useNombreCategoria();
   const { datos, error, recargar } = useSondeo<Datos>("/api/workflows", 4000);
   const [buscar, setBuscar] = useState("");
   // Llegar desde una escena o una sección: el tipo ya filtrado (entre todos los de la PC, para que esté).
@@ -76,7 +98,7 @@ export function PaginaWorkflows() {
   }, [abierto]);
 
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
-  if (!datos) return <p className="text-tenue">Cargando…</p>;
+  if (!datos) return <p className="text-tenue">{tr("cargando")}</p>;
   const total = datos.workflows.length;
   const receta = recetaDeFrase(datos.workflows);
   const locales = datos.workflows.filter((w) => w.local).length;
@@ -85,16 +107,15 @@ export function PaginaWorkflows() {
     <DestinoCtx.Provider value={destino}>
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="titulo-pagina">Workflows</h1>
+        <h1 className="titulo-pagina">{tr("titulo")}</h1>
         <p className="text-sm text-tenue">
-          Recetas listas de IA para imágenes, video, sonido y 3D, en esta computadora. Escribe lo que quieres y Geeper hace el resto;
-          la primera vez descarga lo que necesita.
+          {tr("intro")}
         </p>
       </header>
       {destino.proyecto && (
         <Aviso tipo="info">
-          Lo que crees aquí lo puedes poner directo en la escena de tu video con «Poner en mi escena».{" "}
-          <a className="underline" href={ruta(`/proyectos/${destino.proyecto}`)}>Volver al video</a>
+          {tr("destinoInfo")}{" "}
+          <a className="underline" href={ruta(`/proyectos/${destino.proyecto}`)}>{tr("volverVideo")}</a>
         </Aviso>
       )}
 
@@ -107,53 +128,53 @@ export function PaginaWorkflows() {
           {receta && (!destino.categoria || destino.categoria === "Imágenes") && (
             <form className="tarjeta space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setAbierto({ id: receta.id, frase: frase.trim() }); }}>
               <label className="block">
-                <span className="font-medium">¿Qué imagen quieres?</span>
-                <textarea className="campo mt-2 min-h-20" maxLength={5000} value={frase} onChange={(e) => setFrase(e.target.value)} placeholder="Ej.: una taza de café humeante sobre una mesa de madera, luz de mañana" />
+                <span className="font-medium">{tr("queImagen")}</span>
+                <textarea className="campo mt-2 min-h-20" maxLength={5000} value={frase} onChange={(e) => setFrase(e.target.value)} placeholder={tr("queImagenEjemplo")} />
               </label>
-              <button type="submit" className="boton boton-primario" disabled={frase.trim().length < 3}>Preparar mi imagen</button>
+              <button type="submit" className="boton boton-primario" disabled={frase.trim().length < 3}>{tr("prepararImagen")}</button>
             </form>
           )}
           <details className="space-y-3" open={!receta || (destino.categoria && destino.categoria !== "Imágenes") || undefined}>
-            <summary className="cursor-pointer font-medium">{destino.categoria && destino.categoria !== "Imágenes" ? `Workflows de ${destino.categoria.toLowerCase()}` : "Más tipos de imagen, video y sonido"}</summary>
+            <summary className="cursor-pointer font-medium">{destino.categoria && destino.categoria !== "Imágenes" ? tr("workflowsDe", { categoria: nombreCategoria(destino.categoria).toLocaleLowerCase() }) : tr("masTipos")}</summary>
             <div className="flex flex-wrap items-center gap-2">
-              <input className="campo max-w-sm" type="search" placeholder="Buscar: retrato, música, quitar fondo, video…" value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label="Buscar un tipo de imagen" />
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Qué tipos mostrar">
-                {([["ligeras", `Recomendados (${ligeras})`], ["local", `Todos los de tu PC (${locales})`], ...(avanzado ? ([["todos", `Todos (${total})`], ["pago", `De pago (${total - locales})`]] as const) : [])] as const).map(([id, n]) => (
+              <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label={tr("buscarEtiqueta")} />
+              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("queTipos")}>
+                {([["ligeras", tr("filtroLigeras", { n: ligeras })], ["local", tr("filtroLocal", { n: locales })], ...(avanzado ? ([["todos", tr("filtroTodos", { n: total })], ["pago", tr("filtroPago", { n: total - locales })]] as const) : [])] as const).map(([id, n]) => (
                   <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); setCuantos(48); }}>{n}</button>
                 ))}
               </div>
             </div>
-            {filtro === "ligeras" && <p className="text-xs text-tenue">Los que descargan poco y suelen caber en tu equipo, del más liviano al más pesado. Los demás están en «Todos los de tu PC».</p>}
-            {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">Los de pago usan servicios de la nube de Comfy que cobran por uso: aparecen para que los conozcas, pero están bloqueados porque Geeper funciona gratis.</p>}
+            {filtro === "ligeras" && <p className="text-xs text-tenue">{tr("ligerasExplica")}</p>}
+            {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">{tr("pagoExplica")}</p>}
             <div className="flex flex-wrap gap-1">
               {[["Todas", lista.length] as const, ...categorias].map(([c, n]) => (
                 <button key={c} type="button" aria-pressed={categoria === c} className="opcion rounded-full text-xs" onClick={() => { setCategoria(c); setCuantos(48); }}>
-                  {c}{c !== "Todas" ? ` · ${n}` : ""}
+                  {c === "Todas" ? tr("todas") : `${nombreCategoria(c)} · ${n}`}
                 </button>
               ))}
             </div>
             {lista.length === 0 ? (
-              <p className="text-sm text-tenue">No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
+              <p className="text-sm text-tenue">{tr("nadaBusqueda")}</p>
             ) : (
               <div className="rejilla-miniaturas gap-3">
                 {lista.slice(0, cuantos).map((w) => (
                   <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
                     <div className="relative aspect-video bg-slate-800">
                       <Miniatura key={w.id} urls={w.miniaturas} tipo={w.tipo} apagada={!!w.bloqueo} />
-                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">🔒 De pago</span>}
+                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">{tr("dePago")}</span>}
                     </div>
                     <div className="space-y-1 p-2">
                       <p className="line-clamp-2 text-sm font-medium">{w.titulo}</p>
                       {w.original && <p className="line-clamp-1 text-xs text-tenue" lang="en">{w.original}</p>}
                       <p className="text-xs text-tenue">
-                        {w.local ? (w.bloqueo ? "Código de la comunidad no disponible" : w.aviso ? "Experimental" : w.comunidad ? `${w.categoria} · usa código de la comunidad` : `${w.categoria}${w.tamano ? ` · baja ${gb(w.tamano)}` : ""}`) : "Nube de pago · bloqueado"}
+                        {w.local ? (w.bloqueo ? tr("codigoNoDisponible") : w.aviso ? tr("experimental") : w.comunidad ? tr("usaCodigo", { categoria: nombreCategoria(w.categoria) }) : `${nombreCategoria(w.categoria)}${w.tamano ? ` · ${tr("baja", { gb: gb(w.tamano) })}` : ""}`) : tr("nubePago")}
                       </p>
                     </div>
                   </button>
                 ))}
               </div>
             )}
-            {lista.length > cuantos && <button className="boton" onClick={() => setCuantos((n) => n + 48)}>Ver más ({lista.length - cuantos} más)</button>}
+            {lista.length > cuantos && <button className="boton" onClick={() => setCuantos((n) => n + 48)}>{tr("verMas", { n: lista.length - cuantos })}</button>}
             <Editor />
           </details>
         </>
@@ -179,6 +200,7 @@ function Miniatura({ urls, tipo, apagada }: { urls: string[]; tipo: string; apag
 
 /** El ejemplo de resultado en el detalle: la primera imagen o video que cargue y, si la receta trae, su audio (UX-25). */
 function Ejemplo({ urls }: { urls: string[] }) {
+  const tr = useTranslations("escenas.workflows");
   const [malas, setMalas] = useState<string[]>([]);
   const vista = urls.find((u) => !malas.includes(u) && tipoMiniatura(decodeURIComponent(u)) !== "audio");
   const audio = urls.find((u) => !malas.includes(u) && tipoMiniatura(decodeURIComponent(u)) === "audio");
@@ -190,11 +212,11 @@ function Ejemplo({ urls }: { urls: string[] }) {
         <video key={vista} src={vista} controls muted playsInline preload="metadata" className="max-h-56 w-full rounded object-contain" onError={fallo(vista)} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={vista} src={vista} alt="Ejemplo de resultado" className="max-h-56 w-full rounded object-contain sm:w-auto" onError={fallo(vista)} />
+        <img key={vista} src={vista} alt={tr("ejemploResultado")} className="max-h-56 w-full rounded object-contain sm:w-auto" onError={fallo(vista)} />
       ))}
       {audio && (
         <label className="block space-y-1 text-xs text-tenue">
-          <span>Escucha un ejemplo</span>
+          <span>{tr("escuchaEjemplo")}</span>
           <audio key={audio} src={audio} controls preload="none" className="w-full" onError={fallo(audio)} />
         </label>
       )}
@@ -203,6 +225,7 @@ function Ejemplo({ urls }: { urls: string[] }) {
 }
 
 function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: () => void }) {
+  const tr = useTranslations("escenas.workflows");
   const [activo, setActivo] = useState(comfy.instalando);
   const { datos: e, recargar } = useSondeo<{ corriendo: boolean; falta: string | null; error: string | null; pasos: { id: string; nombre: string; estado: string }[]; registro: string[] }>("/api/sistema/comfyui", activo ? 1500 : 30_000);
   const [error, setError] = useState<string | null>(null);
@@ -214,23 +237,21 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
       alTerminar();
     }
   }, [listo, alTerminar]);
-  if (!comfy.disponible) return <Aviso tipo="info">Los workflows necesitan una tarjeta de video NVIDIA: en este equipo no se pueden usar.</Aviso>;
+  if (!comfy.disponible) return <Aviso tipo="info">{tr("necesitaNvidia")}</Aviso>;
   return (
     <section className="tarjeta space-y-3 p-4">
-      <h2 className="font-semibold">{comfy.aMedias ? "Terminar de instalar ComfyUI" : "Instalar ComfyUI (una sola vez)"}</h2>
+      <h2 className="font-semibold">{comfy.aMedias ? tr("terminarInstalar") : tr("instalarUnaVez")}</h2>
       {comfy.aMedias ? (
         <p className="text-sm text-tenue">
-          La instalación anterior no llegó al final (por ejemplo, se apagó la computadora, se cortó internet o se cerró Geeper). Con «Reparar la instalación» sigue
-          donde quedó: lo que ya bajó no se vuelve a bajar.
+          {tr("aMedias")}
         </p>
       ) : (
         <p className="text-sm text-tenue">
-          ComfyUI es el programa gratuito que ejecuta estas recetas con la tarjeta de video de este equipo. Ocupa unos 10 GB y tarda entre 15 y 30 minutos; puedes seguir
-          usando Geeper mientras tanto. Después, cada receta baja sus modelos (de 1 a 50 GB) sólo cuando la usas.
+          {tr("comfyExplica")}
         </p>
       )}
       {comfy.detalle && !e?.corriendo && !e?.error && (
-        <details className="text-xs"><summary className="cursor-pointer text-tenue">Qué pasó (para pedir ayuda)</summary><p className="mt-1 font-mono">{comfy.detalle}</p></details>
+        <details className="text-xs"><summary className="cursor-pointer text-tenue">{tr("quePaso")}</summary><p className="mt-1 font-mono">{comfy.detalle}</p></details>
       )}
       {!e?.corriendo && (
         <button className="boton boton-primario" onClick={async () => {
@@ -242,18 +263,18 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
           } catch (x) {
             setError((x as Error).message);
           }
-        }}>{e?.error ? "Volver a intentar" : comfy.aMedias ? "Reparar la instalación" : "Instalar con un clic"}</button>
+        }}>{e?.error ? tr("volverIntentar") : comfy.aMedias ? tr("repararBoton") : tr("instalarClic")}</button>
       )}
       {e && (e.corriendo || e.error) && (
         <ol className="space-y-0.5 text-xs" aria-live="polite">
           {e.pasos.map((p) => <li key={p.id} className={p.estado === "listo" ? "text-emerald-300" : p.estado === "error" ? "text-red-300" : p.estado === "trabajando" ? "text-sky-300" : "text-tenue"}>{p.estado === "listo" ? "✓" : p.estado === "error" ? "✗" : p.estado === "trabajando" ? "…" : "○"} {p.nombre}</li>)}
         </ol>
       )}
-      {e?.corriendo && <p className="text-xs text-tenue">Puedes cerrar esta página: la instalación sigue. Lo último: {e.registro.at(-1) ?? "empezando…"}</p>}
-      {e?.error && <Aviso tipo="error">No se pudo instalar: {e.error}</Aviso>}
+      {e?.corriendo && <p className="text-xs text-tenue">{tr("puedesCerrar", { ultimo: e.registro.at(-1) ?? tr("empezando") })}</p>}
+      {e?.error && <Aviso tipo="error">{tr("noInstalo", { error: e.error })}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {e && e.registro.length > 0 && (
-        <details className="text-xs"><summary className="cursor-pointer text-tenue">Ver el registro (para pedir ayuda si algo falla)</summary>
+        <details className="text-xs"><summary className="cursor-pointer text-tenue">{tr("verRegistro")}</summary>
           <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-black/40 p-2 font-mono">{e.registro.slice(-80).join("\n")}</pre>
         </details>
       )}
@@ -264,6 +285,12 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
 interface PedidoAnterior { textos: { nodo: string; indice: number; valor: string }[]; archivos: { nodo: number; nombre: string }[] }
 
 function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: string; frase?: string; cerrar: () => void; creado: () => void }) {
+  const tr = useTranslations("escenas.workflows");
+  const formato = useFormatter();
+  const avisoDescarga = useAvisoDescarga();
+  const nombreCategoria = useNombreCategoria();
+  const dic = libre(tr);
+  const tuArchivo = (medio: string) => (MEDIOS.includes(medio) ? dic(`tuArchivo.${medio}`) : tr("tuArchivo.otro"));
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [textos, setTextos] = useState<Record<string, string>>({});
@@ -331,23 +358,23 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
   }
 
   if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
-  if (!d) return <p className="text-sm text-tenue">Cargando la receta…</p>;
+  if (!d) return <p className="text-sm text-tenue">{tr("cargandoReceta")}</p>;
   const w = d.workflow;
   const previo = (nodo: number) => (desde ? previos.find((p) => p.nodo === nodo) : undefined);
   const sinArchivo = entradasSinArchivo(d.entradas, Object.keys(archivos).filter((n) => archivos[Number(n)]), (e) => !!e.ejemplo || !!previo(e.nodo));
   const descarga = avisoDescarga(d.porBajar, d.libre);
   const faltaGuardar = faltanConGuardar(guarde);
   return (
-    <section className="tarjeta space-y-4 p-4" aria-label={`Receta ${w.titulo}`}>
+    <section className="tarjeta space-y-4 p-4" aria-label={tr("receta", { titulo: w.titulo })}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">{w.titulo}</h2>
-          {w.original && <p className="text-xs text-tenue">Nombre original: <span lang="en">{w.original}</span></p>}
-          <p className="text-xs text-tenue">{w.categoria}{w.modelos.length ? ` · ${w.modelos.join(", ")}` : ""}</p>
+          {w.original && <p className="text-xs text-tenue">{tr.rich("nombreOriginal", { original: w.original, o: (c) => <span lang="en">{c}</span> })}</p>}
+          <p className="text-xs text-tenue">{nombreCategoria(w.categoria)}{w.modelos.length ? ` · ${w.modelos.join(", ")}` : ""}</p>
         </div>
-        <button className="boton" onClick={cerrar}>Cerrar</button>
+        <button className="boton" onClick={cerrar}>{tr("cerrar")}</button>
       </div>
-      {desde && <Aviso tipo="info">Estás editando un resultado: ya está lo que pediste la vez anterior. Cambia lo que quieras y pulsa «Crear». El resultado anterior no se borra.</Aviso>}
+      {desde && <Aviso tipo="info">{tr("editando")}</Aviso>}
       <div className="flex flex-wrap gap-4">
         <Ejemplo urls={w.miniaturas} />
         <p className="min-w-0 flex-1 text-sm">{w.descripcion}</p>
@@ -361,8 +388,8 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
           {d.entradas.length > 0 && (
             <fieldset className="space-y-3">
               <legend className="font-medium">
-                1. Tus archivos{" "}
-                {d.entradas.every((e) => e.ejemplo) && <span className="text-xs font-normal text-tenue">(si no subes nada, usa el de ejemplo)</span>}
+                {tr("tusArchivos")}{" "}
+                {d.entradas.every((e) => e.ejemplo) && <span className="text-xs font-normal text-tenue">{tr("usaEjemplo")}</span>}
               </legend>
               {d.entradas.map((e, i) => {
                 const antes = previo(e.nodo);
@@ -370,17 +397,17 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
                 <div key={e.nodo} className="flex flex-wrap items-center gap-3">
                   {antes && !archivos[e.nodo] && e.medio === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={archivo(`workflows/${desde}/entradas/${antes.nombre}`)} alt="Tu archivo de la vez anterior" className="h-16 w-16 rounded object-cover" />
+                    <img src={archivo(`workflows/${desde}/entradas/${antes.nombre}`)} alt={tr("archivoAnterior")} className="h-16 w-16 rounded object-cover" />
                   ) : e.ejemplo && e.medio === "image" && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={e.ejemplo} alt="Ejemplo" className="h-16 w-16 rounded object-cover" />
+                    <img src={e.ejemplo} alt={tr("ejemplo")} className="h-16 w-16 rounded object-cover" />
                   )}
                   <label className="boton cursor-pointer">
-                    {archivos[e.nodo] || antes ? "Cambiar" : `Subir ${MEDIO[e.medio] ?? "un archivo"}${d.entradas.length > 1 ? ` (${i + 1})` : ""}`}
+                    {archivos[e.nodo] || antes ? tr("cambiar") : `${dic(`subir.${MEDIOS.includes(e.medio) ? e.medio : "otro"}`)}${d.entradas.length > 1 ? ` (${i + 1})` : ""}`}
                     <input type="file" className="sr-only" accept={ACEPTA[e.medio] ?? ""} onChange={(ev) => setArchivos((x) => ({ ...x, [e.nodo]: ev.target.files?.[0] ?? null }))} />
                   </label>
                   <span className={`text-xs ${!archivos[e.nodo] && !e.ejemplo && !antes ? "text-amber-300" : "text-tenue"}`}>
-                    {archivos[e.nodo]?.name ?? (antes ? "El mismo de la vez anterior" : e.ejemplo ? "Ejemplo de la receta" : `Sube ${tuArchivo(e.medio)} (hace falta para empezar)`)}
+                    {archivos[e.nodo]?.name ?? (antes ? tr("mismoAnterior") : e.ejemplo ? tr("ejemploReceta") : tr("subeTu", { archivo: tuArchivo(e.medio) }))}
                   </span>
                 </div>
                 );
@@ -389,7 +416,7 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
           )}
           {d.textos.some((t) => !t.experto) && (
             <fieldset className="space-y-3">
-              <legend className="font-medium">{d.entradas.length ? "2." : "1."} Lo que quieres <span className="text-xs font-normal text-tenue">(en inglés suele salir mejor)</span></legend>
+              <legend className="font-medium">{tr(d.entradas.length ? "loQueQuieres2" : "loQueQuieres1")} <span className="text-xs font-normal text-tenue">{tr("enIngles")}</span></legend>
               {d.textos.filter((t) => !t.experto).map((t) => (
                 <label key={`${t.nodo}/${t.indice}`} className="block space-y-1">
                   <span className="text-xs text-tenue">{t.etiqueta}</span>
@@ -400,7 +427,7 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
           )}
           {d.textos.some((t) => t.experto) && (
             <details className="text-sm">
-              <summary className="cursor-pointer text-tenue">Para expertos: las instrucciones para la IA que mejora tu pedido (no hace falta tocarlas)</summary>
+              <summary className="cursor-pointer text-tenue">{tr("expertosInstrucciones")}</summary>
               <div className="mt-2 space-y-3">
                 {d.textos.filter((t) => t.experto).map((t) => (
                   <textarea key={`${t.nodo}/${t.indice}`} aria-label={t.etiqueta} className="campo min-h-20 text-xs" maxLength={5000} value={textos[`${t.nodo}/${t.indice}`] ?? ""} onChange={(ev) => setTextos((x) => ({ ...x, [`${t.nodo}/${t.indice}`]: ev.target.value }))} />
@@ -409,56 +436,56 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
             </details>
           )}
           {!d.textos.some((t) => !t.experto) && d.entradas.length === 0 && (
-            <Aviso tipo="info">Esta receta todavía no deja escribir lo que quieres: hará el ejemplo del autor.</Aviso>
+            <Aviso tipo="info">{tr("noDejaEscribir")}</Aviso>
           )}
           <div className="space-y-1 text-xs text-tenue">
             <p>
               {d.faltan
-                ? `La primera vez baja ${d.faltan} modelo${d.faltan === 1 ? "" : "s"}${d.porBajar ? ` (unos ${gb(d.porBajar)})` : ""}; después ya no.${d.libre != null ? ` En el disco quedan ${gb(d.libre)} libres.` : ""}`
-                : "Los modelos ya están en esta computadora."}
+                ? tr("primeraVez", { n: d.faltan, hayBajar: d.porBajar ? "si" : "no", bajar: gb(d.porBajar), hayLibre: d.libre != null ? "si" : "no", libre: d.libre != null ? gb(d.libre) : "" })
+                : tr("modelosListos")}
             </p>
             {d.notas.length > 0 && (
-              <details><summary className="cursor-pointer">Notas del autor (en inglés)</summary>
+              <details><summary className="cursor-pointer">{tr("notasAutor")}</summary>
                 <div className="mt-1 max-h-48 space-y-2 overflow-auto whitespace-pre-wrap rounded bg-black/30 p-2">{d.notas.map((n, i) => <p key={i}>{n}</p>)}</div>
               </details>
             )}
           </div>
           {d.nodos.length > 0 && (
             <fieldset className="space-y-2 rounded border border-amber-400/30 p-3 text-sm">
-              <legend className="px-1 font-medium">Código de la comunidad</legend>
+              <legend className="px-1 font-medium">{tr("codigoComunidad")}</legend>
               <p className="text-xs text-tenue">
-                Esta receta usa piezas que no vienen con ComfyUI: las hizo otra gente y corren en tu computadora. Geeper solo instala la versión revisada del registro oficial de Comfy, y solo las carga cuando usas una receta que las pide.
+                {tr("codigoExplica")}
               </p>
               <ul className="space-y-1 text-xs">
                 {d.nodos.map((n) => (
                   <li key={n.id}>
-                    <span className="font-medium">{n.nombre}</span> {n.version && <span className="text-tenue">versión {n.version}</span>}
-                    {n.autor && <span className="text-tenue"> · de {n.autor}</span>}
-                    {n.repo && <> · <a href={n.repo} target="_blank" rel="noreferrer" className="text-acento hover:underline">ver código</a></>}
-                    <span className="text-tenue"> · {n.instalado ? "ya instalado" : `baja ${n.megas} MB`}</span>
+                    <span className="font-medium">{n.nombre}</span> {n.version && <span className="text-tenue">{tr("version", { v: n.version })}</span>}
+                    {n.autor && <span className="text-tenue"> · {tr("de", { autor: n.autor })}</span>}
+                    {n.repo && <> · <a href={n.repo} target="_blank" rel="noreferrer" className="text-acento hover:underline">{tr("verCodigo")}</a></>}
+                    <span className="text-tenue"> · {n.instalado ? tr("yaInstalado") : tr("bajaMb", { n: n.megas })}</span>
                   </li>
                 ))}
               </ul>
               {d.nodos.every((n) => n.permitido) ? (
-                <p className="text-xs text-emerald-300">Ya lo permitiste.</p>
+                <p className="text-xs text-emerald-300">{tr("yaPermitiste")}</p>
               ) : (
                 <label className="flex items-start gap-2">
                   <input type="checkbox" className="mt-1" checked={permiso} onChange={(e) => setPermiso(e.target.checked)} />
-                  <span>Permito instalar este código de la comunidad en mi computadora.</span>
+                  <span>{tr("permito")}</span>
                 </label>
               )}
             </fieldset>
           )}
           {error && <Aviso tipo="error">{error}</Aviso>}
           {listo && (
-            <Aviso tipo="ok">Listo: está en camino (lo ves avanzar arriba, en «Lo que estás creando»). ¿Otra versión? Cambia el texto y pulsa «Crear otra».</Aviso>
+            <Aviso tipo="ok">{tr("listoCamino")}</Aviso>
           )}
-          <AvisoTarjeta g={guarde}>Mientras trabaja se pausa la generación de videos.</AvisoTarjeta>
+          <AvisoTarjeta g={guarde}>{tr("avisoTarjeta")}</AvisoTarjeta>
           <div className="space-y-1">
             {descarga.bloqueo && <Aviso tipo="alerta">{descarga.bloqueo}</Aviso>}
             <button className="boton boton-primario" disabled={enviando || !!descarga.bloqueo || sinArchivo.length > 0 || (d.nodos.some((n) => !n.permitido) && !permiso) || faltaGuardar.length > 0}
-              aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void crear()}>{enviando ? "Enviando…" : listo ? "Crear otra" : "Crear"}</button>
-            {sinArchivo.length > 0 && <p className="text-xs text-amber-300">{textoFaltaArchivo(sinArchivo.map((e) => e.medio))}</p>}
+              aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void crear()}>{enviando ? tr("enviando") : listo ? tr("crearOtra") : tr("crear")}</button>
+            {sinArchivo.length > 0 && <p className="text-xs text-amber-300">{tr("faltaSubir", { lista: formato.list([...new Set(sinArchivo.map((e) => tuArchivo(e.medio)))], { type: "conjunction" }) })}</p>}
             <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
           </div>
         </>
@@ -468,13 +495,15 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
 }
 
 function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV[]; trabajos: TrabajoV[]; cambio: () => void; editar: (c: CorridaV) => void }) {
+  const tr = useTranslations("escenas.workflows");
+  const textoEspera = useTextoEspera();
   const motorVivo = useMotorVivo();
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
   const visibles = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo).slice(0, 12);
   if (!visibles.length && !trabajos.length) return null;
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Lo que estás creando</h2>
+      <h2 className="text-lg font-semibold">{tr("loQueCreas")}</h2>
       <div className="rejilla-tarjetas gap-3">
         {visibles.map((c) => {
           const t = trabajos.find((x) => x.corrida === c.id);
@@ -483,20 +512,20 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
               <p className="text-sm font-medium">{c.titulo}</p>
               {t ? (
                 <div className="space-y-1">
-                  <p className="text-xs">{t.estado === "pendiente" ? textoEspera(motorVivo) : t.etapa || "Trabajando…"}</p>
-                  <Barra valor={t.progreso} etiqueta={`Avance de «${c.titulo}»`} />
-                  <button className="boton text-xs" onClick={async () => { if (confirm("¿Cancelar?")) { await postJson(`/api/trabajos/${t.id}`, { accion: "cancelar" }).catch(() => {}); cambio(); } }}>Cancelar</button>
+                  <p className="text-xs">{t.estado === "pendiente" ? textoEspera(motorVivo) : t.etapa || tr("trabajando")}</p>
+                  <Barra valor={t.progreso} etiqueta={tr("avanceDe", { titulo: c.titulo })} />
+                  <button className="boton text-xs" onClick={async () => { if (confirm(tr("confirmarCancelar"))) { await postJson(`/api/trabajos/${t.id}`, { accion: "cancelar" }).catch(() => {}); cambio(); } }}>{tr("cancelar")}</button>
                 </div>
               ) : c.estado !== "hecha" ? (
                 <div className="space-y-2">
                   {c.cancelada ? (
-                    <Aviso tipo="info">Lo cancelaste antes de terminar.</Aviso>
+                    <Aviso tipo="info">{tr("cancelaste")}</Aviso>
                   ) : (
-                    <Aviso tipo="error">{c.estado === "preparada" ? "Se cortó antes de terminar." : c.error?.split("\n")[0] ?? "No se pudo crear."}</Aviso>
+                    <Aviso tipo="error">{c.estado === "preparada" ? tr("secorto") : c.error?.split("\n")[0] ?? tr("noCreo")}</Aviso>
                   )}
                   {c.trabajo && <Reintentar trabajo={c.trabajo} cambio={cambio} />}
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="boton text-xs" onClick={() => editar(c)}>Editar</button>
+                    <button type="button" className="boton text-xs" onClick={() => editar(c)}>{tr("editar")}</button>
                     <Eliminar corrida={c} cambio={cambio} />
                   </div>
                 </div>
@@ -515,16 +544,16 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
                           <audio src={src} controls className="w-full" />
                         ) : null}
                         <div className="flex flex-wrap items-center gap-3">
-                          <a className="text-xs text-acento underline" href={archivo(`workflows/${c.id}/${s.archivo}`, true)}>Descargar</a>
+                          <a className="text-xs text-acento underline" href={archivo(`workflows/${c.id}/${s.archivo}`, true)}>{tr("descargar")}</a>
                           {(s.tipo === "imagen" || s.tipo === "video") && <UsarEnVideo corrida={c.id} archivo={s.archivo} />}
                         </div>
                       </div>
                     );
                   })}
                   <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
-                    <button type="button" className="boton text-xs" onClick={() => editar(c)} title="Abre la receta con lo que pediste, para cambiarlo y crear otra versión">Editar</button>
+                    <button type="button" className="boton text-xs" onClick={() => editar(c)} title={tr("editarTitulo")}>{tr("editar")}</button>
                     <Eliminar corrida={c} cambio={cambio} />
-                    {c.segundos !== undefined && <span className="ml-auto text-xs text-tenue">Tardó {c.segundos >= 60 ? `${Math.round(c.segundos / 60)} min` : `${c.segundos} s`}</span>}
+                    {c.segundos !== undefined && <span className="ml-auto text-xs text-tenue">{tr("tardo", { tiempo: c.segundos >= 60 ? tr("minutos", { n: Math.round(c.segundos / 60) }) : tr("segundos", { n: c.segundos }) })}</span>}
                   </div>
                 </div>
               )}
@@ -538,12 +567,13 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
 
 /** Borra un resultado de la lista (y su archivo). Lo que ya se puso en un video sigue en el video. */
 function Eliminar({ corrida: c, cambio }: { corrida: CorridaV; cambio: () => void }) {
+  const tr = useTranslations("escenas.workflows");
   const [borrando, setBorrando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <>
       <button type="button" className="boton text-xs" disabled={borrando} onClick={async () => {
-        if (c.estado === "hecha" && !confirm(`¿Eliminar este resultado de «${c.titulo}»? No se puede deshacer. Si ya lo pusiste en un video, ahí se queda.`)) return;
+        if (c.estado === "hecha" && !confirm(tr("confirmarEliminar", { titulo: c.titulo }))) return;
         setError(null);
         setBorrando(true);
         try {
@@ -553,7 +583,7 @@ function Eliminar({ corrida: c, cambio }: { corrida: CorridaV; cambio: () => voi
           setError((e as Error).message);
           setBorrando(false);
         }
-      }}>{borrando ? "Eliminando…" : "Eliminar"}</button>
+      }}>{borrando ? tr("eliminando") : tr("eliminar")}</button>
       {error && <Aviso tipo="error">{error}</Aviso>}
     </>
   );
@@ -561,6 +591,7 @@ function Eliminar({ corrida: c, cambio }: { corrida: CorridaV; cambio: () => voi
 
 /** Relanza el mismo pedido (mismos textos y archivos) con el trabajo que falló o se cortó. */
 function Reintentar({ trabajo, cambio }: { trabajo: string; cambio: () => void }) {
+  const tr = useTranslations("escenas.workflows");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -576,7 +607,7 @@ function Reintentar({ trabajo, cambio }: { trabajo: string; cambio: () => void }
         } finally {
           setEnviando(false);
         }
-      }}>{enviando ? "Enviando…" : "Volver a intentar"}</button>
+      }}>{enviando ? tr("enviando") : tr("volverIntentar")}</button>
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );
@@ -587,6 +618,7 @@ interface EscenaV { id: string; indice: number; texto: string }
 
 /** Pone un resultado como imagen o video de una escena: elige el video y la escena. */
 export function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; archivo: string }) {
+  const tr = useTranslations("escenas.workflows");
   const destino = useContext(DestinoCtx);
   const [directo, setDirecto] = useState<"" | "enviando" | "listo">("");
   const [abierto, setAbierto] = useState(false);
@@ -648,45 +680,45 @@ export function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; arc
 
   // Se llegó desde una escena: un botón la pone ahí sin elegir nada.
   if (destino.proyecto && !abierto) {
-    if (directo === "listo") return <Aviso tipo="ok">Listo: ya está en tu escena. <a className="underline" href={ruta(`/proyectos/${destino.proyecto}`)}>Volver al video</a></Aviso>;
+    if (directo === "listo") return <Aviso tipo="ok">{tr("yaEnEscena")} <a className="underline" href={ruta(`/proyectos/${destino.proyecto}`)}>{tr("volverVideo")}</a></Aviso>;
     return (
       <span className="flex flex-wrap gap-2">
-        <button className="boton boton-primario text-xs" disabled={directo === "enviando"} onClick={() => void ponerDirecto()}>{directo === "enviando" ? "Poniendo…" : "Poner en mi escena"}</button>
-        <button className="boton text-xs" onClick={() => void abrir()}>En otro video</button>
+        <button className="boton boton-primario text-xs" disabled={directo === "enviando"} onClick={() => void ponerDirecto()}>{directo === "enviando" ? tr("poniendo") : tr("ponerEnEscena")}</button>
+        <button className="boton text-xs" onClick={() => void abrir()}>{tr("enOtroVideo")}</button>
         {error && <Aviso tipo="error">{error}</Aviso>}
       </span>
     );
   }
-  if (!abierto) return <button className="boton text-xs" onClick={() => void abrir()}>Usar en un video</button>;
+  if (!abierto) return <button className="boton text-xs" onClick={() => void abrir()}>{tr("usarEnVideo")}</button>;
   return (
     <div className="w-full space-y-2 rounded border border-white/10 p-2 text-xs">
       {estado === "listo" ? (
-        <Aviso tipo="ok">Listo: ya está en la escena. <a className="underline" href={ruta(`/proyectos/${proyecto}`)}>Abrir el video</a></Aviso>
+        <Aviso tipo="ok">{tr("yaEnLaEscena")} <a className="underline" href={ruta(`/proyectos/${proyecto}`)}>{tr("abrirVideo")}</a></Aviso>
       ) : (
         <>
           <label className="block space-y-1">
-            <span>1. ¿En qué video?</span>
+            <span>{tr("enQueVideo")}</span>
             <select className="campo" value={proyecto} onChange={(e) => void elegirProyecto(e.target.value)}>
-              <option value="">Elige un video…</option>
+              <option value="">{tr("eligeVideo")}</option>
               {proyectos?.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
             </select>
           </label>
-          {proyectos?.length === 0 && <p className="text-tenue">Todavía no tienes videos: crea uno primero.</p>}
+          {proyectos?.length === 0 && <p className="text-tenue">{tr("sinVideos")}</p>}
           {escenas && (
             <label className="block space-y-1">
-              <span>2. ¿En qué escena? (reemplaza su imagen o video)</span>
+              <span>{tr("enQueEscena")}</span>
               <select className="campo" value={escena} onChange={(e) => setEscena(e.target.value)}>
-                <option value="">Elige una escena…</option>
+                <option value="">{tr("eligeEscena")}</option>
                 {escenas.map((e) => <option key={e.id} value={e.id}>{`${e.indice + 1}. ${e.texto.slice(0, 70)}${e.texto.length > 70 ? "…" : ""}`}</option>)}
               </select>
             </label>
           )}
           {error && <Aviso tipo="error">{error}</Aviso>}
           <div className="flex gap-2">
-            <button className="boton boton-primario" disabled={!escena || estado === "enviando"} onClick={() => void poner()}>{estado === "enviando" ? "Poniendo…" : "Poner aquí"}</button>
-            <button className="boton" onClick={() => setAbierto(false)}>Cancelar</button>
+            <button className="boton boton-primario" disabled={!escena || estado === "enviando"} onClick={() => void poner()}>{estado === "enviando" ? tr("poniendo") : tr("ponerAqui")}</button>
+            <button className="boton" onClick={() => setAbierto(false)}>{tr("cancelar")}</button>
           </div>
-          <p className="text-tenue">Puedes deshacerlo desde el historial de versiones del video.</p>
+          <p className="text-tenue">{tr("deshacer")}</p>
         </>
       )}
     </div>
@@ -695,6 +727,7 @@ export function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; arc
 
 /** Para los workflows que Geeper no corre solo: abrir el editor completo de ComfyUI. */
 function Editor() {
+  const tr = useTranslations("escenas.workflows");
   const { datos, recargar } = useSondeo<{ abierto: boolean; arrancando: boolean; url: string | null }>("/api/workflows/editor", 10_000);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -713,16 +746,16 @@ function Editor() {
   };
   return (
     <details className="tarjeta p-4 text-sm">
-      <summary className="cursor-pointer font-medium">Para expertos: el editor de ComfyUI</summary>
+      <summary className="cursor-pointer font-medium">{tr("editorExpertos")}</summary>
       <div className="mt-2 space-y-2">
-        <p className="text-tenue">Abre ComfyUI tal cual, con sus nodos, para las recetas que necesitan complementos o para armar las tuyas. Mientras está abierto usa la tarjeta de video: ciérralo al terminar.</p>
+        <p className="text-tenue">{tr("editorExplica")}</p>
         {datos?.abierto ? (
           <div className="flex flex-wrap gap-2">
-            <a className="boton boton-primario" href={datos.url ?? "#"} target="_blank" rel="noopener">Ir al editor</a>
-            <button className="boton" disabled={ocupado} onClick={() => void accion("cerrar")}>Cerrar el editor</button>
+            <a className="boton boton-primario" href={datos.url ?? "#"} target="_blank" rel="noopener">{tr("irEditor")}</a>
+            <button className="boton" disabled={ocupado} onClick={() => void accion("cerrar")}>{tr("cerrarEditor")}</button>
           </div>
         ) : (
-          <button className="boton" disabled={ocupado || datos?.arrancando} onClick={() => void accion("abrir")}>{ocupado || datos?.arrancando ? "Abriendo (hasta 1 minuto)…" : "Abrir el editor de ComfyUI"}</button>
+          <button className="boton" disabled={ocupado || datos?.arrancando} onClick={() => void accion("abrir")}>{ocupado || datos?.arrancando ? tr("abriendoEditor") : tr("abrirEditor")}</button>
         )}
         {error && <Aviso tipo="error">{error}</Aviso>}
       </div>
