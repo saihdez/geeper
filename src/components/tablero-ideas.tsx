@@ -283,7 +283,7 @@ export function TableroIdeas() {
       <div className="flex flex-wrap items-center gap-2">
         {tableros.map((t) => (
           <button key={t.id} type="button" aria-pressed={t.id === actual} onClick={() => setAbierto(t.id)}
-            className={`flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-[#d1d1d6] hover:text-white"}`}>
+            className={`flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 hover:text-white"}`}>
             <span className="flex -space-x-2">
               {t.portada.slice(0, 3).map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element -- miniatura local

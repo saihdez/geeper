@@ -42,7 +42,7 @@ export function CabeceraEstudio({ titulo, texto, insignia }: { titulo: string; t
     <header>
       <h1 className="titulo-pagina flex flex-wrap items-center gap-3">
         {titulo}
-        {insignia && <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-[#64b5ff]">{insignia}</span>}
+        {insignia && <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">{insignia}</span>}
       </h1>
       <p>{texto}</p>
     </header>

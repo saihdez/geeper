@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tema-claro.css";
 
 @theme {
   /* Paleta oscura al estilo de Apple: fondo casi negro, grupos en gris, separadores finos y un solo azul de acción. */
@@ -8,6 +9,15 @@
   --color-borde: #38383a;
   --color-tenue: #98989f;
   --color-acento: #0a84ff;
+  /* Texto principal y secundario, y lo que cambia con el modo claro (tema-claro.css). */
+  --color-texto: #f2f2f7;
+  --color-texto-2: #d1d1d6;
+  --color-presionado: #3a3a3c;
+  --color-segmento: #636366;
+  --color-campo-borde: #48484a;
+  --color-enlace: #64b5ff;
+  --color-verde: #5fe08a;
+  --color-naranja: #ffb340;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
   --radius-tarjeta: 14px;
   --radius-control: 10px;
@@ -24,7 +34,7 @@
 html { scrollbar-gutter: stable; }
 html { color-scheme: dark; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Un nombre sin espacios (un archivo, un enlace, un correo) se parte antes que salirse de su caja. */
-body { background: var(--color-fondo); color: #f2f2f7; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap: break-word; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
        font-feature-settings: "kern"; letter-spacing: -.003em; }
 /* El título de cada página: grande, firme y con las letras un poco más juntas (como los títulos de Apple). */
 .titulo-pagina { font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
@@ -38,19 +48,19 @@ body { background: var(--color-fondo); color: #f2f2f7; overflow-wrap: break-word
 /* Una celda de cuadrícula o un grupo de opciones no se ensancha por lo que lleva dentro: sin esto, un solo
    nombre largo sacaba de la pantalla a toda la lista. */
 :where(.grid) > *, fieldset { min-width: 0; }
-.tarjeta { background: var(--color-panel); border: 1px solid rgb(255 255 255 / .06); border-radius: var(--radius-tarjeta); }
+.tarjeta { background: var(--color-panel); border: 1px solid rgb(var(--tinta) / .06); border-radius: var(--radius-tarjeta); }
 .boton { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: var(--radius-control); padding: .5rem .9rem;
-         font-size: .875rem; font-weight: 500; background: var(--color-elevado); border: 1px solid transparent; color: #f2f2f7; }
+         font-size: .875rem; font-weight: 500; background: var(--color-elevado); border: 1px solid transparent; color: var(--color-texto); }
 .boton:disabled { opacity: .45; cursor: not-allowed; }
 .boton-primario { background: var(--color-acento); color: white; }
 /* El :hover sólo con ratón: con el dedo se queda pegado después de tocar. */
 @media (hover: hover) and (pointer: fine) {
-  .boton:hover:not(:disabled) { background: #3a3a3c; }
+  .boton:hover:not(:disabled) { background: var(--color-presionado); }
   .boton-primario:hover:not(:disabled) { background: #1a8cff; }
 }
 /* Al apretar, el botón responde en el momento (no al soltar). */
 .boton { transition: transform .12s var(--ease-out), background-color .12s ease; }
-.boton:active:not(:disabled) { transform: scale(.97); background: #3a3a3c; }
+.boton:active:not(:disabled) { transform: scale(.97); background: var(--color-presionado); }
 .boton-primario:active:not(:disabled) { background: #0071e3; }
 .boton-peligro { background: rgb(255 69 58 / .16); color: #ff6961; }
 /* Opciones elegibles (A11-08): lo elegido se marca con borde celeste, fondo suave y ✓, y sale de
@@ -62,7 +72,7 @@ body { background: var(--color-fondo); color: #f2f2f7; overflow-wrap: break-word
   .opcion { display: inline-flex; align-items: center; gap: .4rem; border-radius: var(--radius-control); padding: .5rem .85rem; font-size: .875rem;
             background: var(--color-panel); border: 1px solid var(--color-borde); cursor: pointer; text-align: left; }
   .opcion-tarjeta { position: relative; display: block; border-radius: var(--radius-tarjeta); background: var(--color-panel);
-                    border: 1px solid rgb(255 255 255 / .06); cursor: pointer; text-align: left; }
+                    border: 1px solid rgb(var(--tinta) / .06); cursor: pointer; text-align: left; }
   @media (hover: hover) and (pointer: fine) { .opcion:hover, .opcion-tarjeta:hover { background: var(--color-elevado); } }
   .opcion, .opcion-tarjeta { transition: transform .12s var(--ease-out), background-color .12s ease; }
   .opcion:active { transform: scale(.97); }
@@ -80,10 +90,10 @@ body { background: var(--color-fondo); color: #f2f2f7; overflow-wrap: break-word
    pestañas (role="tab" + aria-selected) y para elegir entre pocas opciones (aria-pressed). */
 .segmentado { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--radius-control); background: rgb(118 118 128 / .24); }
 .segmento { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2rem; padding: .3rem .85rem;
-  border-radius: 8px; font-size: .875rem; font-weight: 500; color: #f2f2f7; transition: background-color .15s var(--ease-out), color .15s ease; }
-.segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: #636366; color: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
-@media (hover: hover) and (pointer: fine) { .segmento:not([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):hover { background: rgb(255 255 255 / .06); } }
-.campo { width: 100%; background: var(--color-panel); border: 1px solid #48484a; border-radius: var(--radius-control); padding: .55rem .75rem; font-size: .9rem; }
+  border-radius: 8px; font-size: .875rem; font-weight: 500; color: var(--color-texto); transition: background-color .15s var(--ease-out), color .15s ease; }
+.segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-segmento); color: var(--color-texto); box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+@media (hover: hover) and (pointer: fine) { .segmento:not([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):hover { background: rgb(var(--tinta) / .06); } }
+.campo { width: 100%; background: var(--color-panel); border: 1px solid var(--color-campo-borde); border-radius: var(--radius-control); padding: .55rem .75rem; font-size: .9rem; }
 /* Con el dedo, menos de 16 px hace que el iPhone acerque la página al escribir y no la devuelva. */
 @media (pointer: coarse) { input, textarea, select, .campo { font-size: 16px; } }
 .campo:focus { outline: 3px solid rgb(10 132 255 / .55); outline-offset: 0; border-color: var(--color-acento); }
@@ -120,24 +130,24 @@ html, body { overflow-x: clip; }
 /* Panel de la izquierda (src/components/barra.tsx): todas las secciones a un clic, con icono.
    Teléfono (< 768 px): franja arriba con menú, «Geeper» y lupa; el menú abre las secciones encima.
    Ancho: fijo a la izquierda, abierto (iconos y nombres) o cerrado (sólo iconos, html[data-panel="cerrado"]). */
-:root { --ancho-panel: 14.5rem; --alto-cabeza: 3.5rem; }
+:root { --ancho-panel: 14.5rem; --alto-cabeza: 3.5rem; --tinta: 255 255 255; --material: 22 22 24; }
 html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 /* Material translúcido (como la barra lateral de macOS): lo de atrás se ve difuminado. */
-.panel-lateral { position: sticky; top: 0; z-index: 40; background: rgb(22 22 24 / .78); -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%); border-bottom: 1px solid rgb(255 255 255 / .08); }
-@media (prefers-reduced-transparency: reduce) { .panel-lateral { background: #161618; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.panel-lateral { position: sticky; top: 0; z-index: 40; background: rgb(var(--material) / .78); -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%); border-bottom: 1px solid rgb(var(--tinta) / .08); }
+@media (prefers-reduced-transparency: reduce) { .panel-lateral { background: rgb(var(--material)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .panel-cabeza { display: flex; align-items: center; gap: .5rem; height: var(--alto-cabeza); padding: 0 .75rem; }
 .panel-marca { margin-right: auto; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
 .panel-menu, .panel-plegar { display: flex; height: 2.5rem; width: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center;
   border-radius: .6rem; color: var(--color-tenue); }
-.panel-menu:active, .panel-plegar:active { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-menu:active, .panel-plegar:active { background: rgb(var(--tinta) / .05); color: var(--color-texto); }
 .panel-plegar { display: none; }
 .panel-secciones { display: none; }
 .panel-secciones ul { display: flex; flex-direction: column; gap: 2px; }
 .panel-secciones ul[hidden] { display: none; }
 .panel-grupo-titulo { display: flex; width: 100%; align-items: center; justify-content: space-between; border-radius: .6rem; padding: .5rem .75rem; font-size: .8rem;
   font-weight: 600; letter-spacing: .03em; color: var(--color-tenue, #94a3b8); }
-.panel-grupo-titulo:not(:disabled):active { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-grupo-titulo:not(:disabled):active { background: rgb(var(--tinta) / .05); color: var(--color-texto); }
 .panel-grupo-titulo:disabled { cursor: default; }
 .panel-grupo ul { padding-left: .25rem; }
 .panel-modo { display: flex; align-items: center; gap: .6rem; margin-top: 1rem; padding: .5rem .75rem; font-size: .8rem; color: var(--color-tenue, #94a3b8); cursor: pointer; }
@@ -147,11 +157,11 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 /* Un nombre largo baja a una segunda línea: el panel nunca se desborda ni pide barra de lado. */
 .panel-nombre { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .panel-enlace > svg, .panel-modo > input { flex-shrink: 0; }
-.panel-enlace:active { background: rgb(255 255 255 / .05); color: #fff; }
+.panel-enlace:active { background: rgb(var(--tinta) / .05); color: var(--color-texto); }
 @media (hover: hover) and (pointer: fine) {
-  .panel-menu:hover, .panel-plegar:hover, .panel-grupo-titulo:not(:disabled):hover, .panel-enlace:hover { background: rgb(255 255 255 / .05); color: #fff; }
+  .panel-menu:hover, .panel-plegar:hover, .panel-grupo-titulo:not(:disabled):hover, .panel-enlace:hover { background: rgb(var(--tinta) / .05); color: var(--color-texto); }
 }
-.panel-enlace[aria-current="page"] { background: rgb(255 255 255 / .1); color: #fff; font-weight: 500; }
+.panel-enlace[aria-current="page"] { background: rgb(var(--tinta) / .1); color: var(--color-texto); font-weight: 500; }
 .panel-enlace[aria-current="page"] svg { color: var(--color-acento); }
 .panel-fondo { position: fixed; inset: var(--alto-cabeza) 0 0 0; z-index: 39; background: rgb(0 0 0 / .55); }
 @media (max-width: 767.98px) {
@@ -167,7 +177,7 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   body:has(.panel-lateral) { padding-left: var(--ancho-panel); }
   body:has(.panel-lateral) .flotante-izq { left: calc(var(--ancho-panel) + 1rem); }
   .panel-lateral { position: fixed; inset: 0 auto 0 0; display: flex; width: var(--ancho-panel); flex-direction: column;
-    border-bottom: 0; border-right: 1px solid rgb(255 255 255 / .08); }
+    border-bottom: 0; border-right: 1px solid rgb(var(--tinta) / .08); }
   .panel-cabeza { padding: 0 .5rem 0 1rem; }
   .panel-menu, .panel-fondo { display: none; }
   .panel-plegar { display: flex; }
@@ -211,4 +221,19 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
     linear-gradient(45deg, transparent 75%, #3a3a3a 75%), linear-gradient(-45deg, transparent 75%, #3a3a3a 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* El encabezado de todas las secciones (cabecera.tsx): fijo arriba, translúcido, con los botones a la derecha.
+   En el teléfono no se ve: sus botones van en la franja del menú. */
+.cabecera-global { display: none; }
+@media (min-width: 768px) {
+  .cabecera-global { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: flex-end;
+    height: 3.25rem; padding: 0 1rem; background: rgb(var(--material) / .72); -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%); border-bottom: 1px solid rgb(var(--tinta) / .06); }
+  @media (prefers-reduced-transparency: reduce) { .cabecera-global { background: rgb(var(--material)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+}
+/* Lo que se despliega de un botón (la campana) nace de él. */
+@media (prefers-reduced-motion: no-preference) {
+  .aviso-entra { animation: aviso-entra .16s var(--ease-out); }
+  @keyframes aviso-entra { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
 }

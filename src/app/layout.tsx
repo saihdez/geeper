@@ -5,6 +5,8 @@ import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
 import { MotorWeb } from "@/components/motor-web";
 import { TrabajosFlotantes } from "@/components/trabajos-flotantes";
 import { SCRIPT_MOTOR, SCRIPT_PANEL } from "@/lib/panel";
+import { SCRIPT_TEMA } from "@/lib/tema";
+import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import "./globals.css";
 
@@ -22,7 +24,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#141821",
-  colorScheme: "dark",
+  colorScheme: "dark light",
   interactiveWidget: "resizes-content",
 };
 
@@ -31,7 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     // data-panel y data-motor los ponen SCRIPT_PANEL y SCRIPT_MOTOR antes de pintar (panel de la izquierda cerrado o abierto).
     <html lang="es" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR + SCRIPT_TEMA }} />
         {/* Las letras instaladas desde Media → Fuentes (el navegador baja sólo las que se usan). */}
         {/* eslint-disable-next-line @next/next/no-css-tags -- es CSS dinámico de la API, no un archivo del proyecto */}
         {!ES_WEB && <link id="letras-instaladas" rel="stylesheet" href="/api/fuentes/css" />}
@@ -48,6 +50,7 @@ function interfaz(children: React.ReactNode) {
   return (
     <>
       <Barra />
+      <CabeceraGlobal />
       <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-6 outline-none sm:px-6 2xl:px-10">{children}</main>
       <TrabajosFlotantes />
       <ChatAsistente />

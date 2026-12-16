@@ -18,7 +18,7 @@ export function enLinea(texto: string): React.ReactNode[] {
     if (m.index > desde) partes.push(texto.slice(desde, m.index));
     if (m[1]) partes.push(<strong key={m.index}>{m[1]}</strong>);
     else if (m[2]) partes.push(<code key={m.index} className="rounded bg-white/[.08] px-1 text-[.85em]">{m[2]}</code>);
-    else partes.push(<a key={m.index} href={m[4] ?? m[5]} target="_blank" rel="noreferrer" className="break-all text-[#64b5ff] underline-offset-2 hover:underline">{m[3] ?? m[5]!.replace(/^https:\/\/(github\.com\/)?/, "")}</a>);
+    else partes.push(<a key={m.index} href={m[4] ?? m[5]} target="_blank" rel="noreferrer" className="break-all text-enlace underline-offset-2 hover:underline">{m[3] ?? m[5]!.replace(/^https:\/\/(github\.com\/)?/, "")}</a>);
     desde = m.index + m[0].length;
   }
   if (desde < texto.length) partes.push(texto.slice(desde));
@@ -44,7 +44,7 @@ export function NotasMarkdown({ texto }: { texto: string }) {
     else bloques.push(<p key={bloques.length}>{enLinea(l)}</p>);
   }
   cerrarLista();
-  return <div className="space-y-2 text-sm leading-relaxed text-[#d1d1d6]">{bloques}</div>;
+  return <div className="space-y-2 text-sm leading-relaxed text-texto-2">{bloques}</div>;
 }
 
 function Galeria({ app, capturas }: { app: string; capturas: Ficha["capturas"] }) {
@@ -102,9 +102,9 @@ function Novedades({ app, instalada }: { app: string; instalada: string | null }
         <li key={n.version} className="space-y-2">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <h3 className="text-base font-semibold">Versión {n.version}</h3>
-            {n.version === instalada && <span className="rounded-full bg-[#30d158]/15 px-2 py-0.5 text-[11px] font-semibold text-[#5fe08a]">La que tienes</span>}
+            {n.version === instalada && <span className="rounded-full bg-[#30d158]/15 px-2 py-0.5 text-[11px] font-semibold text-verde">La que tienes</span>}
             <span className="text-xs text-tenue">{fecha(n.fecha)}</span>
-            <a href={n.url} target="_blank" rel="noreferrer" className="ml-auto text-xs text-[#64b5ff] hover:underline">Ver en GitHub</a>
+            <a href={n.url} target="_blank" rel="noreferrer" className="ml-auto text-xs text-enlace hover:underline">Ver en GitHub</a>
           </div>
           {n.texto ? <NotasMarkdown texto={n.texto} /> : <p className="text-sm text-tenue">Sin notas para esta versión.</p>}
         </li>
@@ -146,13 +146,13 @@ export function HojaApp({ app, nombre, accion, editor, version, instalada, icono
   const repo = ficha?.repo;
   return createPortal(
     <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) dialogo.current?.close(); }} aria-labelledby={idTitulo}
-      className="hoja-app m-auto w-[min(64rem,calc(100vw-1.5rem))] overflow-hidden rounded-[20px] border border-white/10 bg-panel p-0 text-[#f2f2f7] shadow-2xl shadow-black/60 backdrop:bg-black/55 backdrop:backdrop-blur-sm">
+      className="hoja-app m-auto w-[min(64rem,calc(100vw-1.5rem))] overflow-hidden rounded-[20px] border border-white/10 bg-panel p-0 text-texto shadow-2xl shadow-black/60 backdrop:bg-black/55 backdrop:backdrop-blur-sm">
       <div className="flex max-h-[min(88dvh,56rem)] flex-col">
         <header className="flex flex-wrap items-center gap-4 border-b border-white/[.06] p-5 sm:p-6">
           {icono}
           <div className="min-w-0 flex-1">
             <h2 id={idTitulo} className="text-2xl font-semibold leading-tight tracking-[-.02em]">{nombre}</h2>
-            <p className="mt-0.5 text-sm text-[#d1d1d6]">{accion}</p>
+            <p className="mt-0.5 text-sm text-texto-2">{accion}</p>
             <p className="mt-0.5 text-xs text-tenue">De {editor} · v{version}</p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -182,7 +182,7 @@ export function HojaApp({ app, nombre, accion, editor, version, instalada, icono
               <div className="space-y-6">
                 <div className="space-y-2">
                   {ficha.titular && <p className="text-xl font-semibold leading-snug tracking-[-.01em]">{ficha.titular}</p>}
-                  {ficha.acerca && <p className="max-w-3xl text-[.9375rem] leading-relaxed text-[#d1d1d6]">{ficha.acerca}</p>}
+                  {ficha.acerca && <p className="max-w-3xl text-[.9375rem] leading-relaxed text-texto-2">{ficha.acerca}</p>}
                   {paraGeeper && <p className="max-w-3xl text-sm text-tenue">En Geeper: {paraGeeper}</p>}
                 </div>
                 {ficha.capturas[0] && (

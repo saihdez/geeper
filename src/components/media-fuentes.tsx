@@ -217,7 +217,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Categorías">
         {([{ valor: "todas", texto: "Todas" }, ...CATEGORIAS] as const).map((c) => (
           <button key={c.valor} type="button" aria-pressed={ajustes.categoria === c.valor} onClick={() => cambiar({ categoria: c.valor })}
-            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c.valor ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-[#d1d1d6] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c.valor ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
             {c.texto}
           </button>
         ))}

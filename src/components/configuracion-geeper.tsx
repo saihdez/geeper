@@ -19,6 +19,7 @@ import { SelectorModelo } from "./selector-modelo";
 import { CLAVE_POSICION_ASISTENTE } from "@/lib/posicion-flotante";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
+import { useTema } from "./tema";
 
 /** Lo que se genera con IA, en palabras de la persona. Las que no están aquí no se muestran. */
 const QUE_HACE: Partial<Record<TareaIa, string>> = {
@@ -58,6 +59,7 @@ const fijas = tareas.filter(([t, d]) => d.tipo === "fijo" && QUE_HACE[t]);
 export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const [ajustesGuardados, setAjustes] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
   const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
+  const { tema, elegir: elegirTema } = useTema();
   const [fuentesGuardadas, setFuentes] = useRecordar<Partial<AjustesFuentes>>("geeper:media:letras", {});
   const ajustesFuentes: AjustesFuentes = { sub: "todas", categoria: "todas", orden: "popular", soloVariables: false, variosEstilos: false, texto: TEXTO_PRUEBA, tamano: 36, ...fuentesGuardadas };
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
@@ -90,6 +92,13 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
         <>
           <AvisoPrivados />
           <Caja>
+            <Fila titulo="Modo" ayuda="Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.">
+              <div role="radiogroup" aria-label="Modo" className="segmentado shrink-0">
+                {([["oscuro", "Oscuro"], ["claro", "Claro"], ["automatico", "Automático"]] as const).map(([v, texto]) => (
+                  <button key={v} type="button" role="radio" aria-checked={tema === v} className="segmento" onClick={() => elegirTema(v)}>{texto}</button>
+                ))}
+              </div>
+            </Fila>
             <Fila titulo="El botón del asistente" ayuda="Lo puedes arrastrar a cualquier lugar de la pantalla. Aquí lo devuelves abajo a la izquierda.">
               <button type="button" className={BOTON} onClick={asistenteASuLugar}>{asistenteMovido ? "Listo" : "Volver a su lugar"}</button>
             </Fila>

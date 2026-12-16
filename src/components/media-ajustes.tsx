@@ -406,7 +406,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
             {todas.map((s) => (
               <li key={s.valor} className="shrink-0">
                 <button type="button" aria-current={seccion === s.valor ? "page" : undefined} onClick={() => { setSeccion(s.valor); setMsg(null); }}
-                  className={`h-9 w-full whitespace-nowrap rounded-lg px-3 text-left text-sm transition-colors ${seccion === s.valor ? "bg-white/10 font-medium text-white" : "text-[#d1d1d6] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06]"}`}>
+                  className={`h-9 w-full whitespace-nowrap rounded-lg px-3 text-left text-sm transition-colors ${seccion === s.valor ? "bg-white/10 font-medium text-white" : "text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06]"}`}>
                   {s.texto}
                 </button>
               </li>
@@ -423,47 +423,3 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
   );
 }
 
-/** La campana de Media: versiones nuevas, instalaciones en curso, errores y lo que acabas de hacer. */
-export function Campana({ avisos, vistos, marcarVistos }: { avisos: AvisoMedia[]; vistos: ReadonlySet<string>; marcarVistos: () => void }) {
-  const [abierta, setAbierta] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const id = useId();
-  const nuevos = avisos.filter((a) => !vistos.has(a.id)).length;
-  useEffect(() => {
-    if (!abierta) return;
-    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierta(false); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierta(false); };
-    document.addEventListener("pointerdown", fuera);
-    document.addEventListener("keydown", tecla);
-    return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", tecla); };
-  }, [abierta]);
-  const color = { nueva: "bg-sky-400", curso: "bg-amber-300", error: "bg-red-400", ok: "bg-emerald-400" };
-  return (
-    <div ref={caja} className="relative">
-      <button type="button" aria-expanded={abierta} aria-controls={id} aria-label={nuevos ? `Avisos: ${nuevos} sin ver` : "Avisos"} title="Avisos"
-        onClick={() => { setAbierta(!abierta); if (!abierta) marcarVistos(); }}
-        className="relative grid size-10 shrink-0 place-items-center rounded-[10px] border border-borde text-tenue transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-white">
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
-        {nuevos > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-sky-400 ring-2 ring-fondo" aria-hidden="true" />}
-      </button>
-      {abierta && (
-        <div id={id} role="dialog" aria-label="Avisos" className="absolute right-0 top-12 z-30 w-[min(22rem,calc(100vw-2rem))] origin-top-right rounded-[10px] border border-borde bg-panel shadow-xl">
-          <p className="border-b border-borde px-4 py-3 text-sm font-semibold">Avisos</p>
-          {avisos.length === 0 ? <p className="px-4 py-6 text-center text-sm text-tenue">Todo al día.</p> : (
-            <ul className="max-h-96 overflow-y-auto">
-              {avisos.map((a) => (
-                <li key={a.id} className="flex items-start gap-3 border-b border-borde px-4 py-3 text-sm last:border-b-0">
-                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${color[a.tipo]}`} aria-hidden="true" />
-                  <p className="min-w-0 flex-1">{a.texto}</p>
-                  {a.accion && <button type="button" className="shrink-0 text-sm font-medium text-sky-300 underline" onClick={() => { a.accion!.hacer(); setAbierta(false); }}>{a.accion.texto}</button>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}

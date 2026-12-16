@@ -20,3 +20,16 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
   `.segmento` dentro (marca lo elegido con `aria-selected`, `aria-pressed` o `aria-checked`). Interruptores como los
   de iOS (`Interruptor` en `media-ajustes.tsx`). Ajustes en grupos (`Caja` + `Fila`).
 - **Movimiento:** las curvas `--ease-out` / `--ease-in-out`; responder al apretar, no al soltar.
+
+## Encabezado y modo claro
+
+- **Encabezado igual en todas las secciones** (`src/components/cabecera.tsx`): Asistente, avisos (campana),
+  modo claro u oscuro y Configuración, a la derecha. En pantallas anchas es una franja translúcida fija arriba;
+  en el teléfono los mismos botones van en la franja del menú. Una sección no pone su propia campana ni su
+  engranaje: si quiere avisar algo, lo publica con `publicarAviso` (`src/lib/avisos-cliente.ts`).
+- **Modo claro sin reescribir pantallas** (`src/app/tema-claro.css`): con `<html data-tema="claro">` se
+  invierten las variables de Tailwind (el blanco pasa a ser la tinta y cada escala de color se da vuelta). Por
+  eso, en un componente nuevo: colores de Tailwind o tokens (`text-texto`, `text-texto-2`, `bg-panel`,
+  `text-enlace`, `text-verde`, `text-naranja`, `rgb(var(--tinta) / x)`), nunca un `#hex` para texto o
+  superficies. Lo que va sobre el azul de acción queda en blanco solo. Algo que debe seguir oscuro en los dos
+  modos (un visor de video) lleva la clase `siempre-oscuro`.

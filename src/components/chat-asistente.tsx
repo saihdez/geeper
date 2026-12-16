@@ -17,6 +17,7 @@ import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
 import { usePasoNegocio } from "./use-paso-negocio";
+import { EVENTO_ASISTENTE } from "./cabecera";
 
 interface Mensaje {
   id: number;
@@ -113,6 +114,13 @@ export function ChatAsistente() {
     return () => window.removeEventListener("storage", alCambiar);
   }, []);
 
+  // El botón «Asistente» del encabezado (cabecera.tsx) lo abre o lo cierra.
+  useEffect(() => {
+    const alternar = () => setAbierto((a) => !a);
+    window.addEventListener(EVENTO_ASISTENTE, alternar);
+    return () => window.removeEventListener(EVENTO_ASISTENTE, alternar);
+  }, []);
+
   useEffect(() => {
     if (!abierto) return;
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
@@ -182,7 +190,7 @@ export function ChatAsistente() {
       {/* Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo en la misma página. */}
       <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
         style={panel && tamPanel ? { left: panel.x, top: panel.y, bottom: "auto", width: tamPanel.ancho, height: tamPanel.alto } : undefined}
-        className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-[#1c1c1e]/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
+        className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
         <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
           <div className="segmentado" role="tablist" aria-label="Con quién hablar">
             {(["asistente", "shady"] as const).map((p) => (

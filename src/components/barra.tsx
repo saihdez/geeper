@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
 import { BotonCuentanos } from "@/components/dialogo-opinion";
+import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
@@ -43,6 +44,7 @@ export function Barra() {
   const ruta = usePathname() ?? "/";
   const idSecciones = useId();
   const cerrado = useSyncExternalStore(suscribir, estaCerrado, () => false);
+  const ancha = useEsAncha();
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
@@ -76,6 +78,8 @@ export function Barra() {
           </button>
           <Link href="/" className="panel-marca">Geeper</Link>
           <Paleta claseBoton="panel-lupa" />
+          {/* En el teléfono, el asistente, los avisos, el modo y la configuración van aquí (cabecera.tsx). */}
+          {!ancha && <div className="ml-auto"><AccionesGlobales compacta /></div>}
           <button type="button" className="panel-plegar" aria-expanded={!cerrado} aria-controls={idSecciones}
             aria-label={cerrado ? "Mostrar el panel" : "Ocultar el panel"} title={cerrado ? "Mostrar el panel" : "Ocultar el panel"}
             onClick={() => plegar(!cerrado)}>

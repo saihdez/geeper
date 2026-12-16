@@ -43,7 +43,7 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[15px] font-semibold leading-snug text-white">{h.titulo}</span>
           {h.insignia && (
-            <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-[#64b5ff]">
+            <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
               {h.insignia === "nuevo" ? "Nuevo" : "Beta"}
             </span>
           )}

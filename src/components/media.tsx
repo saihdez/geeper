@@ -4,7 +4,8 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
-import { AJUSTES_INICIALES, ANCHO_TARJETA, Campana, ESPERA_REVISAR, Interruptor, TAM_ICONO, type AjustesMedia, type AvisoMedia } from "./media-ajustes";
+import { AJUSTES_INICIALES, ANCHO_TARJETA, ESPERA_REVISAR, Interruptor, TAM_ICONO, type AjustesMedia } from "./media-ajustes";
+import { publicarAviso } from "@/lib/avisos-cliente";
 import { PestanaFuentes, TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 import { HojaApp } from "./media-ficha";
 
@@ -186,11 +187,11 @@ function Inicial({ a, chica = false }: { a: Pick<FilaApp, "app" | "nombre" | "co
 }
 
 const TONOS: Record<Tono, string> = {
-  libre: "bg-[#0a84ff]/15 text-[#64b5ff]",
-  lista: "bg-[#30d158]/15 text-[#5fe08a]",
-  nueva: "bg-[#ff9f0a]/15 text-[#ffb340]",
-  curso: "bg-[#0a84ff]/15 text-[#64b5ff]",
-  falta: "bg-[#ff9f0a]/15 text-[#ffb340]",
+  libre: "bg-[#0a84ff]/15 text-enlace",
+  lista: "bg-[#30d158]/15 text-verde",
+  nueva: "bg-[#ff9f0a]/15 text-naranja",
+  curso: "bg-[#0a84ff]/15 text-enlace",
+  falta: "bg-[#ff9f0a]/15 text-naranja",
   descarga: "bg-white/[.06] text-tenue",
 };
 const Insignia = ({ e }: { e: { texto: string; tono: Tono } }) => (
@@ -436,8 +437,6 @@ export function Media() {
   const [orden, setOrden] = useRecordar<Orden>("geeper:media:orden", "nombre");
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
   const [fijadasLista, setFijadas] = useRecordar<string[]>("geeper:media:fijadas", []);
-  const [vistosLista, setVistos] = useRecordar<string[]>("geeper:media:vistos", []);
-  const [sesion, setSesion] = useState<AvisoMedia[]>([]);
   const [revisando, setRevisando] = useState(false);
   const [ficha, setFicha] = useState<string | null>(null);
   const fijadas = useMemo(() => new Set(fijadasLista), [fijadasLista]);
@@ -503,20 +502,14 @@ export function Media() {
     void enviar(siguiente);
   });
 
-  const avisos: AvisoMedia[] = [
-    ...(datos ?? []).filter((a) => instalando(a.instalacion)).map((a): AvisoMedia => ({
-      id: `curso:${a.app}`, tipo: "curso", texto: `Instalando ${sinCraft(a.nombre)}: ${a.instalacion!.detalle || `${Math.round(a.instalacion!.progreso * 100)} %`}`,
-    })),
-    ...(datos ?? []).filter((a) => a.instalacion?.fase === "error").map((a): AvisoMedia => ({
-      id: `error:${a.app}:${a.instalacion!.detalle}`, tipo: "error", texto: `No se pudo instalar ${sinCraft(a.nombre)}: ${a.instalacion!.detalle}`,
-    })),
-    ...(ajustes.avisar ? conNueva.filter((a) => !instalando(a.instalacion)).map((a): AvisoMedia => ({
-      id: `nueva:${a.app}@${a.ultima!.version}`, tipo: "nueva", texto: `Hay una versión nueva de ${sinCraft(a.nombre)}: la ${a.ultima!.version}.`,
-      accion: { texto: "Actualizar", hacer: () => void enviar(a) },
-    })) : []),
-    ...sesion,
-  ];
-  const vistos = new Set(vistosLista);
+  // Lo que no se pudo instalar va también a la campana del encabezado (las versiones nuevas ya las avisa ella).
+  const errores = (datos ?? []).filter((a) => a.instalacion?.fase === "error").map((a) => `${a.app}\u0000${sinCraft(a.nombre)}\u0000${a.instalacion!.detalle}`).join("\n");
+  useEffect(() => {
+    for (const linea of errores ? errores.split("\n") : []) {
+      const [app, nombre, detalle] = linea.split("\u0000");
+      publicarAviso({ id: `error:${app}:${detalle}`, tipo: "error", texto: `No se pudo instalar ${nombre}: ${detalle}`, enlace: "/media" });
+    }
+  }, [errores]);
 
   const nombres = datos ? datos.map((a) => ({ ...a, nombre: sinCraft(a.nombre) })) : [];
   const deArtCraft = (a: FilaApp) => (a.editor ?? "ArtCraft") === "ArtCraft";
@@ -576,10 +569,6 @@ export function Media() {
           <button type="button" className={CHICO} aria-label="Buscar actualizaciones" title="Buscar actualizaciones" disabled={revisando} onClick={() => void revisarAhora()}>
             <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </button>
-          <Campana avisos={avisos} vistos={vistos} marcarVistos={() => setVistos([...new Set([...vistosLista, ...avisos.map((a) => a.id)])].slice(-300))} />
-          <Link href="/configuracion?seccion=apps" className={CHICO} aria-label="Configuración de las apps" title="Configuración de las apps">
-            <Icono d={I.engranaje} />
-          </Link>
         </div>
       </div>
 
@@ -612,7 +601,7 @@ export function Media() {
               <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías">
                 {["todas", ...grupos].map((g) => (
                   <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
-                    className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-[#d1d1d6] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+                    className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
                     {g === "todas" ? "Todas" : g}
                   </button>
                 ))}
@@ -639,7 +628,7 @@ export function Media() {
 
           {pestana === "fuentes" && (
             <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} previas={ajustes.previas}
-              avisar={(texto, tipo) => setSesion((s) => [{ id: `sesion:${Date.now()}`, texto, tipo }, ...s].slice(0, 20))} />
+              avisar={(texto, tipo) => publicarAviso({ texto, tipo })} />
           )}
 
           {(() => {
