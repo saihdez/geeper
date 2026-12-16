@@ -12,6 +12,7 @@ import invitaciones from "../../mensajes/es/invitaciones.json";
 import escenas from "../../mensajes/es/escenas.json";
 import shady from "../../mensajes/es/shady.json";
 import servidor from "../../mensajes/es/servidor.json";
+import voces from "../../mensajes/es/voces.json";
 
-const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, servidor };
+const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, servidor, voces };
 export default mensajes;
