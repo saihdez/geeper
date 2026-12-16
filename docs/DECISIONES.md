@@ -1334,3 +1334,14 @@ Cambia lo que §60 excluía por licencia.
   que falta, al cambiar la fecha deja los números en el HTML y en el sitio la actualiza `web.js` cada segundo.
 - **`grapesjs-parser-postcss`** (BSD-3) lee el CSS en el editor: el lector del navegador pierde `background`,
   `border`, `font` o `border-radius` cuando llevan `var(--…)`, que es como el estilo de la web pasa sus colores.
+- **«Pídeselo a la IA»** (`src/lib/webs/disenador-ia*.ts`, `POST /api/webs/<id>/ia`, `src/components/disenador-ia.tsx`):
+  un chat debajo del lienzo. La IA no escribe la página: recibe el mapa de piezas (con la elegida y cómo se ve) y
+  devuelve cambios de una lista cerrada (texto, estilo por pantalla, quitar, mover, duplicar, agregar una pieza
+  o HTML simple, reemplazar, enlace, foto del negocio, página lista, estilo de la web). El servidor revisa cada
+  uno (piezas que existen, CSS de una lista sin `url()` de fuera, enlaces seguros, HTML sin código y fotos sólo
+  del negocio) y el editor los aplica con una foto previa para deshacer el pedido entero. Va por `pedirJson` con
+  la tarea `webs` (la IA local por defecto; se puede elegir otra en Configuración), sin esperar la tarjeta.
+  Probado con un modelo chico (Nemotron Lightning): se equivoca de forma («oscuro» por «nocturno», la pantalla
+  que se ve, el estilo de la web por el fondo de una sección); por eso la respuesta se lee con textos libres,
+  se traducen sinónimos, la pantalla vale sólo si el pedido la nombra y el estilo de la web sólo cambia si el
+  pedido habla de eso. Si nada se pudo hacer, el chat lo dice en vez de repetir el «Cambié…» del modelo.
