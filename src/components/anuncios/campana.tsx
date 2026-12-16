@@ -4,6 +4,7 @@ import { PASOS_CAMPANA, pasoDe, type Pestana } from "@/lib/anuncios/pasos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ESTADOS_CAMPANA, type DatosCampana } from "@/lib/anuncios/esquema";
 import type { Revision } from "@/lib/anuncios/revision";
 import type { Paso } from "@/lib/anuncios/siguiente";
@@ -27,14 +28,6 @@ interface Vista {
   siguiente: Paso;
 }
 
-const NOMBRES_ESTADO: Record<(typeof ESTADOS_CAMPANA)[number], string> = {
-  borrador: "Borrador",
-  "en-revision": "En revisión",
-  lista: "Lista para lanzar",
-  activa: "Activa",
-  archivada: "Archivada",
-};
-
 type Guardado = "guardado" | "pendiente" | "guardando" | "error";
 
 /** Lo que las pestañas necesitan para leer y cambiar la campaña. */
@@ -53,6 +46,7 @@ export interface Ctx {
 }
 
 export function Campana({ id }: { id: string }) {
+  const t = useTranslations("anuncios.campana");
   const [vista, setVista] = useState<Vista | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pestana, setPestana] = useState<Pestana>("brief");
@@ -171,7 +165,7 @@ export function Campana({ id }: { id: string }) {
     };
   }, [guardarAhora, guardado]);
 
-  if (!vista) return error ? <Aviso tipo="error">{error}</Aviso> : <p className="text-sm text-tenue">Cargando…</p>;
+  if (!vista) return error ? <Aviso tipo="error">{error}</Aviso> : <p className="text-sm text-tenue">{t("cargando")}</p>;
 
   const { campana, datos, revision } = vista;
   const pendientes = revision.resumen.fail + revision.resumen.unknown;
@@ -185,13 +179,13 @@ export function Campana({ id }: { id: string }) {
   };
 
   const PESTANAS: { id: Pestana; nombre: string; insignia?: number; alerta?: boolean }[] = [
-    { id: "brief", nombre: "Tu negocio" },
-    { id: "antes", nombre: "Antes de lanzar" },
-    { id: "conceptos", nombre: "Ideas", insignia: datos.conceptos.length },
-    ...(datos.calendario.length ? [{ id: "calendario" as const, nombre: "Calendario", insignia: datos.calendario.filter((e) => !e.hecho).length }] : []),
-    { id: "revision", nombre: "Revisión", insignia: pendientes || undefined, alerta: revision.resumen.fail > 0 },
-    { id: "prueba", nombre: "Comparar" },
-    { id: "exportar", nombre: "Lanzar" },
+    { id: "brief", nombre: t("pestanas.brief") },
+    { id: "antes", nombre: t("pestanas.antes") },
+    { id: "conceptos", nombre: t("pestanas.conceptos"), insignia: datos.conceptos.length },
+    ...(datos.calendario.length ? [{ id: "calendario" as const, nombre: t("pestanas.calendario"), insignia: datos.calendario.filter((e) => !e.hecho).length }] : []),
+    { id: "revision", nombre: t("pestanas.revision"), insignia: pendientes || undefined, alerta: revision.resumen.fail > 0 },
+    { id: "prueba", nombre: t("pestanas.prueba") },
+    { id: "exportar", nombre: t("pestanas.exportar") },
   ];
   const pasoActual = pasoDe(pestana);
   // En el modo simple sólo se ven las pestañas del paso en el que estás.
@@ -199,12 +193,12 @@ export function Campana({ id }: { id: string }) {
 
   async function duplicar() {
     await guardarAhora();
-    const r = await postJson<{ campana: { id: string } }>("/api/anuncios", { nombre: `${campana.nombre} (copia)`, duplicarDe: id });
+    const r = await postJson<{ campana: { id: string } }>("/api/anuncios", { nombre: t("copia", { nombre: campana.nombre }), duplicarDe: id });
     router.push(`/anuncios/${r.campana.id}`);
   }
 
   async function borrar() {
-    if (!confirm(`¿Borrar la campaña «${campana.nombre}»? Los videos vinculados no se borran.`)) return;
+    if (!confirm(t("confirmarBorrar", { nombre: campana.nombre }))) return;
     await pedir(`/api/anuncios/${id}`, { method: "DELETE" });
     router.push("/anuncios");
   }
@@ -212,34 +206,34 @@ export function Campana({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">← Anuncios</Link>
+        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
         <input
           className="min-w-0 flex-1 basis-full rounded-md border border-transparent bg-transparent px-1 text-xl font-bold tracking-tight hover:border-borde focus:border-borde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento sm:basis-auto"
           defaultValue={campana.nombre}
-          aria-label="Nombre de la campaña"
+          aria-label={t("nombreCampana")}
           maxLength={120}
           onBlur={(e) => {
             const n = e.target.value.trim();
             if (n && n !== campana.nombre) void guardarAhora({ nombre: n });
           }}
         />
-        <select className="campo !w-auto" value={campana.estado} aria-label="Estado de la campaña" onChange={(e) => void guardarAhora({ estado: e.target.value })}>
-          {ESTADOS_CAMPANA.map((e) => <option key={e} value={e}>{NOMBRES_ESTADO[e]}</option>)}
+        <select className="campo !w-auto" value={campana.estado} aria-label={t("estadoCampana")} onChange={(e) => void guardarAhora({ estado: e.target.value })}>
+          {ESTADOS_CAMPANA.map((e) => <option key={e} value={e}>{t(`estados.${e}`)}</option>)}
         </select>
         <IndicadorGuardado estado={guardado} />
         <EnvioConsola guardados={guardados} guardar={guardarAhora} />
         <TraerLoReal ctx={ctx} />
         <details className="relative">
-          <summary className="boton cursor-pointer list-none" aria-label="Más acciones">⋯</summary>
+          <summary className="boton cursor-pointer list-none" aria-label={t("masAcciones")}>⋯</summary>
           <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-borde bg-panel p-1 shadow-xl">
-            <button className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-[#232a38]" onClick={() => void duplicar()}>Duplicar campaña</button>
-            <button className="w-full rounded-md px-3 py-2 text-left text-sm text-red-300 hover:bg-[#3b1219]" onClick={() => void borrar()}>Borrar campaña</button>
+            <button className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-[#232a38]" onClick={() => void duplicar()}>{t("duplicar")}</button>
+            <button className="w-full rounded-md px-3 py-2 text-left text-sm text-red-300 hover:bg-[#3b1219]" onClick={() => void borrar()}>{t("borrar")}</button>
           </div>
         </details>
       </div>
 
       {!avanzado && (
-        <nav aria-label="Pasos de la campaña">
+        <nav aria-label={t("pasosCampana")}>
           <ol className="grid gap-2 sm:grid-cols-4">
             {PASOS_CAMPANA.map((p, i) => {
               const actual = p.id === pasoActual.id;
@@ -249,7 +243,7 @@ export function Campana({ id }: { id: string }) {
                   <button type="button" aria-current={actual ? "step" : undefined} onClick={() => setPestana(p.pestanas[0]!)}
                     className={`flex w-full items-center gap-2 rounded-lg border border-borde px-3 py-2 text-left text-sm ${actual ? CLASE_PASO.actual : hecho ? CLASE_PASO.hecho : CLASE_PASO.pendiente}`}>
                     <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs ${actual ? CIRCULO_PASO.actual : hecho ? CIRCULO_PASO.hecho : CIRCULO_PASO.pendiente}`}>{hecho ? "✓" : i + 1}</span>
-                    {p.nombre}
+                    {t(`pasos.${p.id}`)}
                   </button>
                 </li>
               );
@@ -259,7 +253,7 @@ export function Campana({ id }: { id: string }) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde">
-        <nav className="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label="Secciones de la campaña">
+        <nav className="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label={t("seccionesCampana")}>
           {aLaVista.map((p) => (
             <button
               key={p.id}
@@ -298,7 +292,7 @@ export function Campana({ id }: { id: string }) {
 }
 
 function IndicadorGuardado({ estado }: { estado: Guardado }) {
-  const t = { guardado: "Guardado", pendiente: "Sin guardar…", guardando: "Guardando…", error: "No se guardó" }[estado];
+  const t = useTranslations("anuncios.campana.guardado");
   const c = { guardado: "text-tenue", pendiente: "text-amber-300", guardando: "text-sky-300", error: "text-red-300" }[estado];
-  return <span className={`text-xs ${c}`} role="status" aria-live="polite">{t}</span>;
+  return <span className={`text-xs ${c}`} role="status" aria-live="polite">{t(estado)}</span>;
 }

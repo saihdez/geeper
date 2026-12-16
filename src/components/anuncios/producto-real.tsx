@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { PRODUCTOS_DIMERSO, type Afirmacion } from "@/lib/anuncios/esquema";
 import { avisoDeConsulta, fechaCorta } from "@/lib/anuncios/producto-real";
 import { Aviso, archivo, haceCuanto, pedir } from "../comun";
@@ -54,6 +55,7 @@ function useAccion(ctx: Ctx) {
 
 /** «Traer lo real de <Producto>», junto a «Enviar a la consola». */
 export function TraerLoReal({ ctx }: { ctx: Ctx }) {
+  const t = useTranslations("anuncios.real");
   const conectada = useConsolaConectada();
   const { ocupado, salida, correr } = useAccion(ctx);
   const nombre = nombreDe(ctx);
@@ -61,8 +63,8 @@ export function TraerLoReal({ ctx }: { ctx: Ctx }) {
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
       {salida && <span className={salida.ok ? "text-emerald-300" : "text-amber-300"}>{salida.mensaje}</span>}
-      <button type="button" className="boton !px-2 !py-1 text-xs" disabled={ocupado} onClick={() => void correr({ tipo: "traerLoReal" })} title={`Trae de ${nombre} lo que de verdad hace, con sus capturas, para que los anuncios no inventen nada.`}>
-        {ocupado ? "Trayendo…" : `Traer lo real de ${nombre}`}
+      <button type="button" className="boton !px-2 !py-1 text-xs" disabled={ocupado} onClick={() => void correr({ tipo: "traerLoReal" })} title={t("traerTitulo", { nombre })}>
+        {ocupado ? t("trayendo") : t("traer", { nombre })}
       </button>
     </span>
   );
@@ -70,6 +72,7 @@ export function TraerLoReal({ ctx }: { ctx: Ctx }) {
 
 /** Junto a un dato sin aprobar: «Preguntarle a <Producto>» y lo que respondió la última vez. */
 export function PreguntarAlProducto({ ctx, afirmacion, conectada }: { ctx: Ctx; afirmacion: Afirmacion; conectada: boolean }) {
+  const t = useTranslations("anuncios.real");
   const { ocupado, salida, correr } = useAccion(ctx);
   const nombre = nombreDe(ctx);
   if (!nombre) return null;
@@ -80,7 +83,7 @@ export function PreguntarAlProducto({ ctx, afirmacion, conectada }: { ctx: Ctx; 
     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
       {puede && (
         <button type="button" className="boton !px-2 !py-1 text-xs" disabled={ocupado} onClick={() => void correr({ tipo: "preguntarProducto", afirmacion: afirmacion.id })}>
-          {ocupado ? "Preguntando…" : `Preguntarle a ${nombre}`}
+          {ocupado ? t("preguntando") : t("preguntarle", { nombre })}
         </button>
       )}
       {salida ? (
@@ -94,6 +97,7 @@ export function PreguntarAlProducto({ ctx, afirmacion, conectada }: { ctx: Ctx; 
 
 /** Lo real del producto en «Tu negocio»: qué es, lo que no hace y sus capturas. */
 export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
+  const t = useTranslations("anuncios.real");
   const real = ctx.datos.productoReal;
   const conectada = useConsolaConectada();
   const { ocupado, salida, correr } = useAccion(ctx);
@@ -105,26 +109,26 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
 
   return (
     <Seccion
-      titulo={`Lo real de ${nombre}`}
-      descripcion={`Lo que ${nombre} confirma que hace, con capturas de sus cuentas de prueba. Los anuncios sólo dicen lo que está aquí o en «Datos que puedes decir».`}
+      titulo={t("lo.titulo", { nombre })}
+      descripcion={t("lo.descripcion", { nombre })}
       accion={conectada ? (
         <button className="boton shrink-0" disabled={ocupado} onClick={() => void correr({ tipo: "traerLoReal" })}>
-          {ocupado ? "Trayendo…" : vigente ? "Actualizar" : `Traer lo real de ${nombre}`}
+          {ocupado ? t("trayendo") : vigente ? t("lo.actualizar") : t("traer", { nombre })}
         </button>
       ) : undefined}
     >
       {salida && <Aviso tipo={salida.ok ? "ok" : "alerta"}>{salida.mensaje}</Aviso>}
       {!vigente ? (
-        <p className="text-sm text-tenue">Todavía no se trajo nada. Al traerlo, cada dato de {nombre} queda aprobado en «Datos que puedes decir».</p>
+        <p className="text-sm text-tenue">{t("lo.nada", { nombre })}</p>
       ) : (
         <>
           <p className="text-sm">{vigente.resumen}</p>
           <p className="text-xs text-tenue">
-            {vigente.hechos} {vigente.hechos === 1 ? "dato" : "datos"} · ficha del {fechaCorta(vigente.generadaEn)} · traída {haceCuanto(vigente.traidaEn)}
+            {t("lo.resumen", { n: vigente.hechos, ficha: fechaCorta(vigente.generadaEn), traida: haceCuanto(vigente.traidaEn) })}
           </p>
           {vigente.noHace.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold">Lo que {nombre} no hace (nunca se dice)</h4>
+              <h4 className="text-sm font-semibold">{t("lo.noHace", { nombre })}</h4>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-amber-200">
                 {vigente.noHace.map((n) => <li key={n}>{n}</li>)}
               </ul>
@@ -132,7 +136,7 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
           )}
           {vigente.capturas.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold">Capturas</h4>
+              <h4 className="text-sm font-semibold">{t("lo.capturas")}</h4>
               <ul className="mt-2 rejilla-tarjetas gap-3">
                 {vigente.capturas.map((c) => (
                   <li key={c.id} className="rounded-lg border border-borde bg-fondo p-2">
@@ -140,7 +144,7 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={archivo(c.ruta)} alt={c.descripcion} width={c.ancho} height={c.alto} className="mx-auto h-auto max-h-80 w-auto max-w-full rounded object-contain" loading="lazy" />
                     ) : (
-                      <p className="rounded bg-slate-900 p-3 text-xs text-tenue">No se pudo bajar: toca «Actualizar».</p>
+                      <p className="rounded bg-slate-900 p-3 text-xs text-tenue">{t("lo.noBajo")}</p>
                     )}
                     <p className="mt-2 text-sm font-medium">{c.titulo}</p>
                     <p className="text-xs text-tenue">{c.descripcion}</p>
@@ -157,20 +161,21 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
 }
 
 function UsarEnVideo({ ctx, captura, conVideo }: { ctx: Ctx; captura: string; conVideo: { id: string; nombre: string }[] }) {
+  const t = useTranslations("anuncios.real");
   const [concepto, setConcepto] = useState("");
   const { ocupado, salida, correr } = useAccion(ctx);
-  if (!conVideo.length) return <p className="mt-2 text-xs text-tenue">Para usarla en un video, primero haz el video de una idea.</p>;
+  if (!conVideo.length) return <p className="mt-2 text-xs text-tenue">{t("usar.primeroVideo")}</p>;
   const elegido = concepto || conVideo[0]!.id;
   return (
     <div className="mt-2 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         {conVideo.length > 1 && (
-          <select className="campo !w-auto text-xs" value={elegido} onChange={(e) => setConcepto(e.target.value)} aria-label="En qué idea usarla">
+          <select className="campo !w-auto text-xs" value={elegido} onChange={(e) => setConcepto(e.target.value)} aria-label={t("usar.enQueIdea")}>
             {conVideo.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
         )}
         <button type="button" className="boton !px-2 !py-1 text-xs" disabled={ocupado} onClick={() => void correr({ tipo: "usarCaptura", captura, concepto: elegido }).then((s) => s.ok && ctx.irA("conceptos", elegido))}>
-          {ocupado ? "Un momento…" : "Usar en un video"}
+          {ocupado ? t("usar.momento") : t("usar.usar")}
         </button>
       </div>
       {salida && !salida.ok && <p className="text-xs text-amber-300" role="status">{salida.mensaje}</p>}

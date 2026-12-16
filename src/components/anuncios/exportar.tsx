@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Aviso } from "../comun";
 import type { Ctx } from "./campana";
 import { ruta } from "@/lib/web";
 
 export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Promise<void> }) {
+  const t = useTranslations("anuncios.exportar");
   const [md, setMd] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -15,9 +17,9 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
       try {
         await guardar();
         const r = await fetch(`/api/anuncios/${ctx.id}/exportar?formato=md`);
-        if (!r.ok) throw new Error(`Error ${r.status}`);
-        const t = await r.text();
-        if (vivo) setMd(t);
+        if (!r.ok) throw new Error(t("errorHttp", { n: r.status }));
+        const texto = await r.text();
+        if (vivo) setMd(texto);
       } catch (e) {
         if (vivo) setError(e instanceof Error ? e.message : String(e));
       }
@@ -40,23 +42,23 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
     <div className="space-y-4">
       <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="">
-          <h3 className="font-semibold">Cómo publicar tus anuncios</h3>
+          <h3 className="font-semibold">{t("titulo")}</h3>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-300">
-            <li>Descarga el video de cada idea desde su proyecto («Abrir el video» en Ideas → Descargar).</li>
-            <li>En Meta (Instagram y Facebook), TikTok o Google (YouTube), crea un anuncio nuevo, sube el video y copia el texto de este resumen.</li>
-            <li>Antes de publicar, mira la vista previa y marca lo revisado en «Revisión».</li>
-            <li>Arriba, cambia el estado de la campaña a «Activa». Cuando termine, carga los números en «Comparar».</li>
+            <li>{t("paso1")}</li>
+            <li>{t("paso2")}</li>
+            <li>{t("paso3")}</li>
+            <li>{t("paso4")}</li>
           </ol>
-          <p className="mt-2 text-xs text-tenue">El resumen (.md) es para leer y aprobar; la lista (.csv) se abre en Excel o Google Sheets y sirve a quien arma los anuncios.</p>
+          <p className="mt-2 text-xs text-tenue">{t("notaArchivos")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="boton" onClick={() => void copiar()} disabled={!md}>{copiado ? "Copiado ✓" : "Copiar el resumen"}</button>
-          <a className="boton" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=md`)}>Descargar resumen (.md)</a>
-          <a className="boton boton-primario" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=csv`)}>Descargar lista (.csv)</a>
+          <button className="boton" onClick={() => void copiar()} disabled={!md}>{copiado ? t("copiado") : t("copiar")}</button>
+          <a className="boton" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=md`)}>{t("descargarMd")}</a>
+          <a className="boton boton-primario" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=csv`)}>{t("descargarCsv")}</a>
         </div>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <pre className="tarjeta max-h-[70vh] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-relaxed text-slate-300">{md ?? "Armando…"}</pre>
+      <pre className="tarjeta max-h-[70vh] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-relaxed text-slate-300">{md ?? t("armando")}</pre>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { haceCuanto, pedir } from "../comun";
 
 interface Estado {
@@ -15,6 +16,7 @@ const ESPERA_TRAS_GUARDAR_MS = 3500;
  * consola no está configurada en este equipo.
  */
 export function EnvioConsola({ guardados, guardar }: { guardados: number; guardar: () => Promise<void> }) {
+  const t = useTranslations("anuncios.envio");
   const [estado, setEstado] = useState<Estado | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [, setReloj] = useState(0);
@@ -56,10 +58,10 @@ export function EnvioConsola({ guardados, guardar }: { guardados: number; guarda
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
       {u && (u.ok
-        ? <span className="text-tenue">Enviado a la consola {haceCuanto(u.cuando)}</span>
-        : <span className="text-amber-300">No se pudo enviar: {u.mensaje.charAt(0).toLowerCase() + u.mensaje.slice(1)}</span>)}
+        ? <span className="text-tenue">{t("enviado", { cuando: haceCuanto(u.cuando) })}</span>
+        : <span className="text-amber-300">{t("noSePudo", { mensaje: u.mensaje.charAt(0).toLowerCase() + u.mensaje.slice(1) })}</span>)}
       <button type="button" className="boton !px-2 !py-1 text-xs" disabled={enviando} onClick={() => void enviar()}>
-        {enviando ? "Enviando…" : "Enviar a la consola"}
+        {enviando ? t("enviando") : t("enviar")}
       </button>
     </span>
   );

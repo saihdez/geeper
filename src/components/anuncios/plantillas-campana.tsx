@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { PRODUCTOS_DIMERSO, type ProductoDimerso } from "@/lib/anuncios/esquema";
-import { ubicacion } from "@/lib/anuncios/catalogo";
+import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { construirCampana, lunesDesde, MAX_PLATAFORMAS, recomendado } from "@/lib/paquetes/aplicar";
 import { CALENDARIOS } from "@/lib/paquetes/calendarios";
 import { PERFILES, PRODUCTOS } from "@/lib/paquetes/catalogo";
@@ -17,6 +18,8 @@ import { Chip, hoy, Seccion } from "./ui";
 type Modo = "propia" | "cliente";
 
 export function PlantillasCampana() {
+  const t = useTranslations("anuncios.plantillas");
+  const cat = useCatalogoAnuncios();
   const router = useRouter();
   const inicial = recomendado("booka", "propia");
   const [producto, setProducto] = useState<ProductoDimerso>("booka");
@@ -66,11 +69,11 @@ export function PlantillasCampana() {
 
   // Lo que falta decidir, en el orden en que aparece arriba.
   const faltan: string[] = [];
-  if (modo === "cliente" && !negocio.trim()) faltan.push("el nombre del negocio");
-  if (!destino.trim()) faltan.push("el enlace a donde llevas a la gente");
-  else if (!/^https?:\/\/\S+\.\S+/.test(destino.trim())) faltan.push("un enlace completo (con https://)");
-  if (!confirmo) faltan.push("confirmar que lo que dice la campaña es cierto");
-  if (!plataformas.length) faltan.push("al menos una plataforma");
+  if (modo === "cliente" && !negocio.trim()) faltan.push(t("faltaNombre"));
+  if (!destino.trim()) faltan.push(t("faltaEnlace"));
+  else if (!/^https?:\/\/\S+\.\S+/.test(destino.trim())) faltan.push(t("faltaEnlaceCompleto"));
+  if (!confirmo) faltan.push(t("faltaConfirmar"));
+  if (!plataformas.length) faltan.push(t("faltaPlataforma"));
 
   const alternar = (u: string) =>
     setPlataformas((p) => (p.includes(u) ? p.filter((x) => x !== u) : p.length >= MAX_PLATAFORMAS ? p : [...p, u]));
@@ -95,80 +98,79 @@ export function PlantillasCampana() {
   return (
     <div className="space-y-5">
       <div>
-        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">← Anuncios</Link>
-        <h1 className="titulo-pagina mt-1">Campaña desde un modelo</h1>
+        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
+        <h1 className="titulo-pagina mt-1">{t("titulo")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-tenue">
-          Contesta lo de abajo, que es lo único que sólo tú puedes decidir. Todo lo demás (ideas, guiones, plataformas, calendario, comparación y textos para publicar) ya viene listo.
-          No genera ni sube nada.
+          {t("intro")}
         </p>
       </div>
 
-      <Seccion titulo="Lo que sólo tú decides" descripcion="Cuatro cosas. Sin ellas no se puede crear la campaña.">
+      <Seccion titulo={t("decides.titulo")} descripcion={t("decides.descripcion")}>
         <div>
-          <p className="etiqueta">1. ¿De qué producto?</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Producto">
+          <p className="etiqueta">{t("q1")}</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("producto")}>
             {(Object.keys(PRODUCTOS_DIMERSO) as ProductoDimerso[]).map((p) => (
-              <Chip key={p} activo={producto === p} onClick={() => elegir(p, modo)}>{PRODUCTOS_DIMERSO[p]}</Chip>
+              <Chip key={p} activo={producto === p} onClick={() => elegir(p, modo)}>{cat.producto(p)}</Chip>
             ))}
           </div>
           <p className="mt-1 text-sm text-tenue">{PRODUCTOS[producto].que}</p>
         </div>
 
         <div>
-          <p className="etiqueta">2. ¿Para quién es?</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Para quién">
-            <Chip activo={modo === "propia"} onClick={() => elegir(producto, "propia")}>Para vender {PRODUCTOS[producto].nombre}</Chip>
-            <Chip activo={modo === "cliente"} onClick={() => elegir(producto, "cliente", cliente?.id)}>Para un cliente que usa {PRODUCTOS[producto].nombre}</Chip>
+          <p className="etiqueta">{t("q2")}</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("paraQuien")}>
+            <Chip activo={modo === "propia"} onClick={() => elegir(producto, "propia")}>{t("paraVender", { nombre: PRODUCTOS[producto].nombre })}</Chip>
+            <Chip activo={modo === "cliente"} onClick={() => elegir(producto, "cliente", cliente?.id)}>{t("paraCliente", { nombre: PRODUCTOS[producto].nombre })}</Chip>
           </div>
           {modo === "cliente" && cliente && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
-                <span className="etiqueta">Tipo de negocio</span>
+                <span className="etiqueta">{t("tipoNegocio")}</span>
                 <select className="campo" value={cliente.id} onChange={(e) => elegir(producto, "cliente", e.target.value)}>
                   {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
               </label>
               <label className="block text-sm">
-                <span className="etiqueta">Nombre del negocio</span>
-                <input className="campo" value={negocio} maxLength={80} placeholder="Salón Luna" onChange={(e) => setNegocio(e.target.value)} />
+                <span className="etiqueta">{t("nombreNegocio")}</span>
+                <input className="campo" value={negocio} maxLength={80} placeholder={t("negocioEjemplo")} onChange={(e) => setNegocio(e.target.value)} />
               </label>
-              <p className="text-sm text-tenue sm:col-span-2">Le habla a: {cliente.audiencia}</p>
+              <p className="text-sm text-tenue sm:col-span-2">{t("leHabla", { audiencia: cliente.audiencia })}</p>
             </div>
           )}
         </div>
 
         <label className="block text-sm">
-          <span className="etiqueta">3. ¿A dónde llevas a la gente? (el enlace del botón «{modo === "cliente" ? cliente?.botonCta : PRODUCTOS[producto].botonCta}»)</span>
+          <span className="etiqueta">{t("q3", { boton: modo === "cliente" ? cliente?.botonCta ?? "" : PRODUCTOS[producto].botonCta })}</span>
           <input className="campo" value={destino} inputMode="url" placeholder="https://" onChange={(e) => setDestino(e.target.value)} />
-          {destino && destino === PRODUCTOS[producto].destino && modo === "propia" && <span className="mt-1 block text-xs text-tenue">Ya puse el sitio de {PRODUCTOS[producto].nombre}; cámbialo si es otro.</span>}
+          {destino && destino === PRODUCTOS[producto].destino && modo === "propia" && <span className="mt-1 block text-xs text-tenue">{t("yaPuse", { nombre: PRODUCTOS[producto].nombre })}</span>}
         </label>
 
         <label className="block max-w-xs text-sm">
-          <span className="etiqueta">4. ¿Desde qué lunes empieza?</span>
+          <span className="etiqueta">{t("q4")}</span>
           <input type="date" className="campo" value={inicio} onChange={(e) => e.target.value && setInicio(e.target.value)} />
-          {inicio !== lunesDesde(inicio) && <span className="mt-1 block text-xs text-tenue">Ese día no es lunes: empezará el {lunesDesde(inicio)}.</span>}
+          {inicio !== lunesDesde(inicio) && <span className="mt-1 block text-xs text-tenue">{t("noEsLunes", { fecha: lunesDesde(inicio) })}</span>}
         </label>
 
         <div className="rounded-lg border border-borde bg-fondo p-3">
-          <p className="text-sm font-medium">5. Confirma que esto es cierto hoy</p>
-          <p className="mt-0.5 text-xs text-tenue">Es lo que dirán los videos. Si algo no es cierto, no lo confirmes y corrígelo en «Tu negocio» después.</p>
+          <p className="text-sm font-medium">{t("q5")}</p>
+          <p className="mt-0.5 text-xs text-tenue">{t("q5Detalle")}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
             {afirmaciones.map((a) => <li key={a.id}>{a.texto}</li>)}
           </ul>
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 h-5 w-5" checked={confirmo} onChange={(e) => setConfirmo(e.target.checked)} />
-            <span>Confirmo que {modo === "cliente" ? "el negocio ofrece" : `${PRODUCTOS[producto].nombre} hace`} todo lo anterior hoy.</span>
+            <span>{modo === "cliente" ? t("confirmoCliente") : t("confirmoPropia", { nombre: PRODUCTOS[producto].nombre })}</span>
           </label>
         </div>
       </Seccion>
 
-      <Seccion titulo="Lo que se va a crear">
+      <Seccion titulo={t("seCrea.titulo")}>
         {vista.plan && (
           <>
-            <p className="text-sm"><strong>{vista.plan.nombre}</strong>: {vista.plan.datos.conceptos.length} ideas con guion, {vista.plan.datos.calendario.length} fechas con su texto para publicar y una comparación de mensajes ya armada.</p>
+            <p className="text-sm">{t.rich("seCrea.resumen", { nombre: vista.plan.nombre, ideas: vista.plan.datos.conceptos.length, fechas: vista.plan.datos.calendario.length, strong: (c) => <strong>{c}</strong> })}</p>
             <ul className="flex flex-wrap gap-2 text-sm">
               {[...porSeccion].map(([s, n]) => {
-                const sec = SECCIONES_PIEZA[s as keyof typeof SECCIONES_PIEZA];
+                const sec = cat.seccion(s as keyof typeof SECCIONES_PIEZA);
                 return <li key={s} className="rounded-md border border-borde bg-fondo px-2 py-1" title={sec.que}>{sec.nombre} · {n}</li>;
               })}
             </ul>
@@ -178,26 +180,26 @@ export function PlantillasCampana() {
         {faltan.length === 0 && vista.fallos.length > 0 && <Aviso tipo="alerta">{vista.fallos[0]}</Aviso>}
         {error && <Aviso tipo="error">{error}</Aviso>}
         <button className="boton boton-primario px-4" disabled={!listo || creando} aria-describedby={faltan.length ? "plantilla-falta" : undefined} onClick={() => void crear()}>
-          {creando ? "Creando…" : "Crear la campaña"}
+          {creando ? t("creando") : t("crearLaCampana")}
         </button>
       </Seccion>
 
       <details className="tarjeta p-4">
-        <summary className="cursor-pointer font-semibold">Ajustes (ya vienen listos)</summary>
+        <summary className="cursor-pointer font-semibold">{t("ajustes")}</summary>
         <div className="mt-4 space-y-4">
           <div>
-            <p className="etiqueta">Plataformas (hasta {MAX_PLATAFORMAS}; ya van las que mejor encajan con su público)</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Plataformas">
+            <p className="etiqueta">{t("plataformas", { max: MAX_PLATAFORMAS })}</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t("plataformasLabel")}>
               {PERFILES.map((p) => (
-                <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{ubicacion(p.ubicacion)?.nombre}</Chip>
+                <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{cat.ubicacion(p.ubicacion)}</Chip>
               ))}
             </div>
             <ul className="mt-2 space-y-1 text-sm text-tenue">
-              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{ubicacion(u)?.nombre}:</strong> {PERFILES.find((p) => p.ubicacion === u)?.consejos[0]}</li>)}
+              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {PERFILES.find((p) => p.ubicacion === u)?.consejos[0]}</li>)}
             </ul>
           </div>
           <div>
-            <p className="etiqueta">Calendario</p>
+            <p className="etiqueta">{t("calendario")}</p>
             <div className="grid gap-2 md:grid-cols-3">
               {CALENDARIOS.map((c) => (
                 <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
@@ -209,8 +211,8 @@ export function PlantillasCampana() {
             </div>
           </div>
           <label className="block text-sm">
-            <span className="etiqueta">Oferta (opcional)</span>
-            <input className="campo" value={oferta} maxLength={600} placeholder="Algo que sea cierto: una demostración sin costo, una prueba…" onChange={(e) => setOferta(e.target.value)} />
+            <span className="etiqueta">{t("oferta")}</span>
+            <input className="campo" value={oferta} maxLength={600} placeholder={t("ofertaEjemplo")} onChange={(e) => setOferta(e.target.value)} />
           </label>
         </div>
       </details>
