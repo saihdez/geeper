@@ -15,6 +15,7 @@ import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
+import type { ResumenModelo } from "@/lib/shady/rendimiento";
 import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
@@ -27,9 +28,11 @@ import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
 import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] }
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
+  /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
+  rendimiento?: Record<string, ResumenModelo> }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
-export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; visible?: string; adjunto?: string; segundos?: number; imagen?: string }
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
@@ -606,6 +609,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
 
 function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
+  const tR = useTranslations("shady.rendimiento");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
   const idioma = useLocale() === "en" ? "en" : "es";
@@ -727,7 +731,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     setPensando(true);
     setEstimado(mediana(leerTiempos()[motor] ?? []));
     setError(null);
-    const inicio = Date.now();
+    const inicio = ahora();
     const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
@@ -737,11 +741,11 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       const aEnviar = ctx?.texto && paraEnviar.mensajes[0]
         ? [{ ...paraEnviar.mensajes[0], texto: `${ctx.texto}\n\n${paraEnviar.mensajes[0].texto}` }, ...paraEnviar.mensajes.slice(1)]
         : paraEnviar.mensajes;
-      const r = await postJson<{ texto: string; motor: string; razon?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
+      const r = await postJson<{ texto: string; motor: string; razon?: string; rid?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
       contextoIA.limpiar();
-      const segundos = Math.round((Date.now() - inicio) / 1000);
+      const segundos = Math.round((ahora() - inicio) / 1000);
       try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
-      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, ...(r.razon ? { razon: r.razon } : {}), segundos }];
+      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, ...(r.razon ? { razon: r.razon } : {}), ...(r.rid ? { rid: r.rid } : {}), segundos }];
       setMensajes(conRespuesta);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
       await guardar(conRespuesta);
@@ -754,6 +758,15 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     }
   }
 
+  /** El 👍/👎 de una respuesta: lo anota ShadyAI (para que el Automático aprenda) y queda en la conversación. */
+  async function votarRespuesta(i: number, voto: 1 | -1 | undefined) {
+    const rid = mensajes[i]?.rid;
+    if (!rid) return;
+    await postJson("/api/shady/charla/voto", { rid, voto: voto ?? 0 });
+    const nuevos = mensajes.map((x, j) => (j === i ? { ...x, voto } : x));
+    setMensajes(nuevos);
+    await guardar(nuevos);
+  }
   const sale = motor.startsWith("nemotron") || (motor === "auto" && estado.nube);
   // Las variantes que sobran del mismo modelo no se muestran (se deja la más eficiente).
   const utiles = new Set(sinRedundancias(estado.modelos ?? [], motor).map((m) => m.id));
@@ -768,6 +781,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
             <li key={i} className={`whitespace-pre-wrap rounded-2xl p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-auto max-w-[85%] bg-[rgb(var(--tinta)/.08)]" : "mr-6"}`}>
               {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : (estado.modelos?.find((x) => x.id === m.motor) ? presentar(estado.modelos.find((x) => x.id === m.motor)!, idioma, undefined, estado.modelos).nombre : m.motor ?? "") })}{m.razon && <span title={m.razon}> · {t("porAuto", { razon: m.razon })}</span>}</p>}
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
+              {m.rol === "ia" && m.rid && <Votar voto={m.voto} cambiar={(voto) => votarRespuesta(i, voto)} />}
               {m.imagen && <div className="mt-2"><ImagenDeTrabajo trabajoId={m.imagen} alPedirDeNuevo={(p) => { setHerramienta("imagen"); setTexto(p); }} /></div>}
             </li>
           ))}
@@ -817,7 +831,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
             grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
               ...((estado.modelos ?? []).some((m) => esSinCensura(m.id)) ? [{ id: AUTO_SIN_CENSURA, nombre: tGrupos("autoSinCensuraNombre"), detalle: tGrupos("autoSinCensuraDetalle") }] : [])]],
-              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.filter((m) => utiles.has(m.id) || !estado.modelos?.some((x) => x.id === m.id)).map((m) => presentar(m, idioma, g, estado.modelos ?? []))])],
+              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.filter((m) => utiles.has(m.id) || !estado.modelos?.some((x) => x.id === m.id)).map((m) => conRendimiento(presentar(m, idioma, g, estado.modelos ?? []), estado.rendimiento?.[m.id], tR))])],
             (d) => tGrupos(`duenos.${d}`))} />
           </>
         }
@@ -1083,6 +1097,39 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       )}
       {tarea && !abierta && tarea.estado !== "trabajando" && <div className="flex flex-wrap gap-2">{botonBorrar}</div>}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+    </div>
+  );
+}
+
+/** La hora en milisegundos, para medir cuánto tardó una respuesta (fuera del render). */
+const ahora = () => Date.now();
+
+/** «… · responde en ~4 s · 👍 90 %»: lo que se ha medido de un modelo (desde 3 respuestas). */
+export function conRendimiento<T extends { detalle?: string }>(o: T, r: ResumenModelo | undefined, t: (k: "segundos" | "aprobacion" | "falla", v: Record<string, number>) => string): T {
+  if (!r || r.n < 3) return o;
+  const partes = [
+    r.segundos !== null ? t("segundos", { s: r.segundos < 10 ? Math.round(r.segundos * 10) / 10 : Math.round(r.segundos) }) : null,
+    r.aprobacion !== null ? t("aprobacion", { p: Math.round(r.aprobacion * 100) }) : null,
+    r.fiable < 0.9 ? t("falla", { p: Math.round((1 - r.fiable) * 100) }) : null,
+  ].filter(Boolean);
+  return partes.length ? { ...o, detalle: [o.detalle, ...partes].filter(Boolean).join(" · ") } : o;
+}
+
+/** 👍/👎 debajo de una respuesta: el Automático aprende de esto. Tocar el mismo otra vez lo quita. */
+function Votar({ voto, cambiar }: { voto?: 1 | -1; cambiar: (v: 1 | -1 | undefined) => Promise<void> }) {
+  const t = useTranslations("shady.voto");
+  const [ocupado, setOcupado] = useState(false);
+  const boton = (v: 1 | -1, etiqueta: string, d: string) => (
+    <button type="button" aria-label={etiqueta} title={etiqueta} aria-pressed={voto === v} disabled={ocupado}
+      className={`grid size-7 place-items-center rounded-md transition-colors hover:bg-[rgb(var(--tinta)/.08)] ${voto === v ? "text-[var(--color-acento)]" : "text-tenue"}`}
+      onClick={async () => { setOcupado(true); try { await cambiar(voto === v ? undefined : v); } catch { /* sin conexión: queda como estaba */ } finally { setOcupado(false); } }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill={voto === v ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+    </button>
+  );
+  return (
+    <div className="mt-1 flex items-center gap-0.5">
+      {boton(1, t("bien"), "M7 10v11H3V10h4Zm0 0 4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.6 21H7")}
+      {boton(-1, t("mal"), "M17 14V3h4v11h-4Zm0 0-4 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.4 3H17")}
     </div>
   );
 }

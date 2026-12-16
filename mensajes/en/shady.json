@@ -213,8 +213,6 @@
     "sinDescripcion": "No description",
     "conectado": "✓ Connected",
     "noConecta": "Does not connect",
-    "automaticas": "{solas} run on their own when needed · {manuales} only when you ask by name",
-    "manual": "only when asked",
     "manualAyuda": "Its author made it this way on purpose: it runs when you name it (e.g. /grill-me).",
     "sobra": "extra",
     "repiten": {
@@ -312,7 +310,19 @@
       "confirmarConsolidar": "Keep only the ★ of each group? {n, plural, one {# skill is} other {# skills are}} removed; they are kept in a backup and you can undo it."
     },
     "mejor": "the best",
-    "otra": "removed when keeping only the best"
+    "otra": "removed when keeping only the best",
+    "comoUsar": "type /{nombre}",
+    "uso": {
+      "etiqueta": "How they are used",
+      "todas": "All · {n}",
+      "solas": "Run on their own · {n}",
+      "manuales": "Only when asked · {n}",
+      "ayuda": {
+        "todas": "Every installed skill, sorted by topic.",
+        "solas": "Claude Code and Codex use them on their own when your request needs them. Nothing to do.",
+        "manuales": "They only run when you name them: type /name in your request to ShadyAI (for example, /grill-me before a plan). Their authors made them this way on purpose."
+      }
+    }
   },
   "contexto": {
     "niveles": {
@@ -553,5 +563,14 @@
     "terminar": "End",
     "sinMicrofono": "This browser can't use the microphone.",
     "permiso": "I don't have permission to use the microphone. Allow it and try again."
+  },
+  "voto": {
+    "bien": "Good answer",
+    "mal": "Bad answer"
+  },
+  "rendimiento": {
+    "segundos": "answers in ~{s} s",
+    "aprobacion": "👍 {p}%",
+    "falla": "fails {p}%"
   }
 }

@@ -213,8 +213,6 @@
     "sinDescripcion": "Sin descripción",
     "conectado": "✓ Conectado",
     "noConecta": "No conecta",
-    "automaticas": "{solas} se usan solas cuando hacen falta · {manuales} sólo si las pides por su nombre",
-    "manual": "sólo si la pides",
     "manualAyuda": "Su autor la dejó así a propósito: se usa cuando la nombras (p. ej. /grill-me).",
     "sobra": "sobra",
     "repiten": {
@@ -312,7 +310,19 @@
       "confirmarConsolidar": "¿Dejar sólo la ★ de cada grupo? Se quitan {n, plural, one {# skill} other {# skills}}; se guardan en un respaldo y puedes deshacerlo."
     },
     "mejor": "la mejor",
-    "otra": "se quita al dejar sólo la mejor"
+    "otra": "se quita al dejar sólo la mejor",
+    "comoUsar": "escribe /{nombre}",
+    "uso": {
+      "etiqueta": "Cómo se usan",
+      "todas": "Todas · {n}",
+      "solas": "Se usan solas · {n}",
+      "manuales": "Sólo si las pides · {n}",
+      "ayuda": {
+        "todas": "Todas las skills instaladas, ordenadas por tema.",
+        "solas": "Claude Code y Codex las usan solos cuando tu pedido lo necesita. No tienes que hacer nada.",
+        "manuales": "Sólo corren si las nombras: escribe /nombre en tu pedido a ShadyAI (por ejemplo, /grill-me antes de un plan). Sus autores las dejaron así a propósito."
+      }
+    }
   },
   "contexto": {
     "niveles": {
@@ -553,5 +563,14 @@
     "terminar": "Terminar",
     "sinMicrofono": "Este navegador no permite usar el micrófono.",
     "permiso": "No tengo permiso para usar el micrófono. Actívalo y vuelve a intentar."
+  },
+  "voto": {
+    "bien": "Buena respuesta",
+    "mal": "Mala respuesta"
+  },
+  "rendimiento": {
+    "segundos": "responde en ~{s} s",
+    "aprobacion": "👍 {p} %",
+    "falla": "falla {p} %"
   }
 }

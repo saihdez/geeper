@@ -11,6 +11,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { contextoCodex } from "../../src/lib/chatgpt-texto";
 import { entradaClaude, type Contexto } from "../../src/lib/shady/contexto";
+import { z } from "zod";
 import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -32,6 +33,7 @@ import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
+import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
@@ -287,6 +289,8 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     t.estado = fallo ? "error" : "lista";
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
     if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
+    registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
+    guardarRendimiento();
     guardar(t);
     if (t.integrarAlTerminar) {
       t.integrarAlTerminar = false;
@@ -363,6 +367,9 @@ async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
   await git(raiz, ["worktree", "remove", "--force", t.worktree]);
   t.estado = "integrada";
   guardar(t);
+  // Integrar es la mejor señal de que el cambio salió bien; descartarlo, de que no.
+  calificar(rendimiento, t.modelo, "repo", 1);
+  guardarRendimiento();
   return `Integrado en ${t.ramaBase}. No se subió nada.`;
 }
 
@@ -419,8 +426,10 @@ async function descartar(t: Tarea) {
     await git(raiz, ["worktree", "remove", "--force", t.worktree]);
     await git(raiz, ["branch", "-D", t.rama]);
   }
+  const venia = t.estado;
   t.estado = "descartada";
   guardar(t);
+  if (venia === "lista") { calificar(rendimiento, t.modelo, "repo", -1); guardarRendimiento(); }
 }
 
 /** Borra la tarea de la lista; si no estaba integrada, también su copia aparte y su rama. */
@@ -459,32 +468,75 @@ async function disponibles() {
   return { modelos: sinRedundancias([...claude, ...chatgpt, ...locales]).map((m) => m.id), nube: !!claveNvidia(), local: llamaDisponible() };
 }
 
-async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string }> {
+// Cómo rinde cada modelo (src/lib/shady/rendimiento.ts): se guarda en un archivo y el Automático aprende de él.
+const RUTA_RENDIMIENTO = path.join(DATOS, "rendimiento.json");
+const rendimiento = leerRendimiento(existsSync(RUTA_RENDIMIENTO) ? readFileSync(RUTA_RENDIMIENTO, "utf8") : null);
+function guardarRendimiento() {
+  try {
+    mkdirSync(DATOS, { recursive: true });
+    writeFileSync(RUTA_RENDIMIENTO, JSON.stringify(rendimiento));
+  } catch (e) {
+    console.warn("[shady] no pude guardar el rendimiento", e);
+  }
+}
+
+/** Responde con un modelo y anota cómo le fue (tiempo, fallo o negativa). */
+async function medir(motor: string, clave: string, d: PedidoCharla, sistema: string, prompt: string) {
+  const inicio = Date.now();
+  try {
+    const r = await responderCon(motor, d, sistema, prompt);
+    const negativa = esNegativa(r.texto);
+    const id = randomUUID();
+    registrar(rendimiento, { motor: r.motor, clave, resultado: negativa ? "negativa" : "ok", ms: Date.now() - inicio, id });
+    guardarRendimiento();
+    return { ...r, negativa, rid: negativa ? undefined : id };
+  } catch (e) {
+    registrar(rendimiento, { motor, clave, resultado: "fallo" });
+    guardarRendimiento();
+    throw e;
+  }
+}
+
+async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string; rid?: string }> {
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const mensajes = recortarCharla(d.mensajes).mensajes;
   const { sistema, prompt } = promptCharla(mensajes);
-  if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) return responderCon(d.motor, d, sistema, prompt);
-  // Automático: elige por pedido y, si el elegido falla, salta al siguiente.
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
+  const clave = `${c.nivel}:${c.tipo}`;
+  if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) {
+    const { negativa: _n, ...r } = await medir(d.motor, clave, d, sistema, prompt);
+    void _n;
+    return r;
+  }
+  // Automático: elige por pedido, en el orden que fue aprendiendo; si el elegido falla o se niega, salta al siguiente.
   const sinCensura = d.motor === AUTO_SIN_CENSURA;
   if (sinCensura) c.privado = false; // todo queda en esta PC: no hace falta avisarlo.
   if (sinCensura && c.imagenes) throw new ErrorPedido("Los modelos sin censura no ven imágenes: quita la imagen o elige Claude o ChatGPT.");
-  const ruta = sinCensura ? rutaSinCensura(c, await disponibles(), d.evitar ?? []) : rutaAutomatica(c, await disponibles(), d.evitar ?? [], prompt.length);
-  if (!ruta.length) {
+  const base = sinCensura ? rutaSinCensura(c, await disponibles(), d.evitar ?? []) : rutaAutomatica(c, await disponibles(), d.evitar ?? [], prompt.length);
+  if (!base.length) {
     throw new ErrorPedido(sinCensura ? "No hay modelos sin censura en esta computadora: se agregan en LM Studio."
       : c.imagenes ? "Para ver imágenes conecta Claude o ChatGPT en «Cuentas»." : "No hay ningún modelo disponible: conecta una cuenta o prende la IA de esta computadora.");
   }
+  const { ruta, aprendido, probando } = ordenarPorRendimiento(base, rendimiento, `${sinCensura ? "libre:" : ""}${clave}`);
+  guardarRendimiento();
+  const nota = [sinCensura ? "sin censura" : null, null, aprendido ? "por cómo ha rendido" : null, probando ? "probando otro para aprender" : null];
   let ultimo: unknown;
+  let negada: { texto: string; motor: string } | null = null;
   for (const [i, motor] of ruta.entries()) {
     try {
       // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
       const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
-      return { ...(await responderCon(motor, pedido, sistema, prompt)), razon: `${sinCensura ? "sin censura · " : ""}${razonDe(c, i)}` };
+      const r = await medir(motor, clave, pedido, sistema, prompt);
+      // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
+      if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
+      nota[1] = razonDe(c, i);
+      return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
     } catch (e) {
       ultimo = e;
       console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
     }
   }
+  if (negada) return { ...negada, razon: "todos se negaron" };
   throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
 }
 
@@ -526,7 +578,14 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...claude, ...chatgpt, ...locales],
       claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
       codex: conCodex,
+      rendimiento: resumenRendimiento(rendimiento),
     }];
+  }
+  if (req.method === "POST" && url.pathname === "/charla/voto") {
+    const v = z.object({ rid: z.string().uuid(), voto: z.union([z.literal(1), z.literal(-1), z.literal(0)]) }).parse(await leerCuerpo(req));
+    if (!votar(rendimiento, v.rid, v.voto)) return [404, { error: "Esa respuesta ya no se puede votar." }];
+    guardarRendimiento();
+    return [200, { ok: true }];
   }
   if (req.method === "POST" && url.pathname === "/charla") {
     const pedido = PedidoCharla.parse(await leerCuerpo(req));
