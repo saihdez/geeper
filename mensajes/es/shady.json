@@ -295,6 +295,15 @@
         "titulo": "¿Vale la pena construirlo?",
         "motivo": "product-lens es para funciones de una app; founder-board, para ideas de negocio. Se quedan las dos."
       }
+    },
+    "limpieza": {
+      "limpiar": "Limpiar ({n})",
+      "confirmar": "¿Quitar {n, plural, one {# skill} other {# skills}}? Se guardan en un respaldo y puedes deshacerlo.",
+      "si": "Sí, limpiar",
+      "limpiando": "Limpiando…",
+      "cancelar": "Cancelar",
+      "hecha": "Quitaste {n, plural, one {# skill} other {# skills}} el {fecha}. Están en un respaldo.",
+      "deshacer": "Deshacer"
     }
   },
   "contexto": {

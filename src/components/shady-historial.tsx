@@ -278,7 +278,8 @@ type Categoria = (typeof CATEGORIAS)[number];
 interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
 interface Conector { nombre: string; conectado: boolean | null; de: string }
 interface Grupo { id: string; skills: string[]; sobran: string[] }
-interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[] }
+interface Limpieza { fecha: string; nombres: string[] }
+interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null }
 
 const inicial = (n: string) => n.replace(/^[^a-z0-9]+/i, "").charAt(0).toUpperCase() || "·";
 const FILA_PLUGIN = "flex items-start gap-3 border-b border-white/[.06] py-2.5";
@@ -336,7 +337,7 @@ export function VistaPlugins() {
           )}
         </section>
       )}
-      {datos && filtro !== "conectores" && !buscado && (datos.parecidas?.length ?? 0) > 0 && <SeRepiten grupos={datos.parecidas} />}
+      {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} limpieza={datos.limpieza ?? null} alCambiar={setDatos} />}
       {datos && filtro !== "conectores" && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">{t("skills")} <span className="font-normal text-tenue">· {skills.length}</span></h3>
@@ -375,17 +376,36 @@ export function VistaPlugins() {
   );
 }
 
-/** Los grupos de skills que hacen casi lo mismo, con cuál conviene dejar. */
-function SeRepiten({ grupos }: { grupos: Grupo[] }) {
+/** Los grupos de skills que hacen casi lo mismo, con cuál conviene dejar, y el botón para quitar las que sobran. */
+function SeRepiten({ grupos, limpieza, alCambiar }: { grupos: Grupo[]; limpieza: Limpieza | null; alCambiar: (d: Datos) => void }) {
   const t = useTranslations("shady.plugins");
-  const conSobra = grupos.filter((g) => g.sobran.length > 0);
+  const idioma = useLocale();
+  const [confirmar, setConfirmar] = useState(false);
+  const [trabajando, setTrabajando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sobran = grupos.reduce((a, g) => a + g.sobran.length, 0);
+  const pedirAccion = (accion: "limpiar" | "deshacer") => {
+    setTrabajando(true); setError(null);
+    postJson<Datos>("/api/shady/complementos/limpiar", { accion })
+      .then((d) => { alCambiar(d); setConfirmar(false); }, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setTrabajando(false));
+  };
+  if (grupos.length === 0 && !limpieza) return null;
+  const fecha = limpieza ? new Date(limpieza.fecha).toLocaleDateString(idioma, { day: "numeric", month: "long" }) : "";
   return (
     <section className="space-y-2">
+      {limpieza && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white/[.04] px-3 py-2 text-sm" role="status">
+          <span className="min-w-0 flex-1">{t("limpieza.hecha", { n: limpieza.nombres.length, fecha })}</span>
+          <button type="button" className="boton min-h-9 text-sm" disabled={trabajando} onClick={() => pedirAccion("deshacer")}>{t("limpieza.deshacer")}</button>
+        </p>
+      )}
+      {grupos.length > 0 && (
       <details className="group rounded-lg border border-white/[.08] px-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
           {t("repiten.titulo")}
-          <span className="font-normal text-tenue">· {t("repiten.cuantas", { n: conSobra.reduce((a, g) => a + g.sobran.length, 0) })}</span>
+          {sobran > 0 && <span className="font-normal text-tenue">· {t("repiten.cuantas", { n: sobran })}</span>}
         </summary>
         <p className="pb-2 text-xs text-tenue">{t("repiten.intro")}</p>
         <ul className="space-y-3 pb-3">
@@ -407,6 +427,21 @@ function SeRepiten({ grupos }: { grupos: Grupo[] }) {
           ))}
         </ul>
       </details>
+      )}
+      {sobran > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {!confirmar ? (
+            <button type="button" className="boton min-h-9 text-sm" onClick={() => setConfirmar(true)}>{t("limpieza.limpiar", { n: sobran })}</button>
+          ) : (
+            <>
+              <span className="text-sm">{t("limpieza.confirmar", { n: sobran })}</span>
+              <button type="button" className="boton boton-primario min-h-9 text-sm" disabled={trabajando} onClick={() => pedirAccion("limpiar")}>{trabajando ? t("limpieza.limpiando") : t("limpieza.si")}</button>
+              <button type="button" className="boton min-h-9 text-sm" disabled={trabajando} onClick={() => setConfirmar(false)}>{t("limpieza.cancelar")}</button>
+            </>
+          )}
+        </div>
+      )}
+      {error && <p className="text-sm text-naranja" role="alert">{error}</p>}
     </section>
   );
 }

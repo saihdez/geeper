@@ -87,7 +87,10 @@ function skillsDePlugins(casa: string, todas: Map<string, Skill>) {
 }
 
 const CACHE_MS = 5 * 60_000;
-const almacen = globalThis as typeof globalThis & { __geeperComplementosV2?: { cuando: number; datos: Promise<Complementos> } };
+const almacen = globalThis as typeof globalThis & {
+  __geeperComplementosV2?: { cuando: number; datos: Promise<Complementos> };
+  __geeperConectoresPrevios?: Promise<Conector[]>;
+};
 
 export function complementos(): Promise<Complementos> {
   const c = almacen.__geeperComplementosV2;
@@ -100,11 +103,14 @@ export function complementos(): Promise<Complementos> {
     skillsEn(path.join(casa, ".agents", "skills"), "Codex", todas);
     skillsEn(path.join(casa, ".codex", "skills"), "Codex", todas);
     const conectores: Conector[] = [];
-    if (!process.env.VITEST && process.env.GEEPER_CLAUDE !== "0") {
+    const previos = almacen.__geeperConectoresPrevios;
+    delete almacen.__geeperConectoresPrevios;
+    if (previos) conectores.push(...await previos);
+    else if (!process.env.VITEST && process.env.GEEPER_CLAUDE !== "0") {
       const r = await correr(process.env.GEEPER_CLAUDE || "claude", ["mcp", "list"], { permitirFallo: true, timeout: 90_000, signal: null }).catch(() => null);
       if (r) conectores.push(...conectoresDeClaude(r.stdout));
     }
-    try {
+    if (!previos) try {
       const toml = fs.readFileSync(path.join(casa, ".codex", "config.toml"), "utf8");
       for (const m of toml.matchAll(/^\[mcp_servers\.("?)([^\]"]+)\1\]/gm)) conectores.push({ nombre: m[2]!, conectado: null, de: "Codex" });
     } catch { /* sin Codex */ }
@@ -113,4 +119,12 @@ export function complementos(): Promise<Complementos> {
   })();
   almacen.__geeperComplementosV2 = { cuando: Date.now(), datos };
   return datos;
+}
+
+/** Para volver a leer el disco en el próximo pedido (tras limpiar o deshacer). */
+export function olvidarComplementos() {
+  const previo = almacen.__geeperComplementosV2?.datos;
+  delete almacen.__geeperComplementosV2;
+  // Limpiar no cambia los conectores: se reutilizan para no esperar otra vez a `claude mcp list`.
+  if (previo) almacen.__geeperConectoresPrevios = previo.then((d) => d.conectores, () => []);
 }

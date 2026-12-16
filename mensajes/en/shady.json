@@ -295,6 +295,15 @@
         "titulo": "Is it worth building?",
         "motivo": "product-lens is for app features; founder-board, for business ideas. Both stay."
       }
+    },
+    "limpieza": {
+      "limpiar": "Clean up ({n})",
+      "confirmar": "Remove {n, plural, one {# skill} other {# skills}}? They are kept in a backup and you can undo it.",
+      "si": "Yes, clean up",
+      "limpiando": "Cleaning up…",
+      "cancelar": "Cancel",
+      "hecha": "You removed {n, plural, one {# skill} other {# skills}} on {fecha}. They are in a backup.",
+      "deshacer": "Undo"
     }
   },
   "contexto": {
