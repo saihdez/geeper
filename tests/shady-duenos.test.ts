@@ -80,7 +80,7 @@ describe("sin los que otro supera en todo", () => {
 
   it("las versiones anteriores de Claude y ChatGPT, cuando está la nueva", () => {
     const nube = ["claude:fable", "claude:claude-fable-5-1", "claude:haiku", "claude:claude-haiku-4-5", "chatgpt:auto", "chatgpt:gpt-6.3-astra", "chatgpt:gpt-6.2-astra", "chatgpt:gpt-6.2-sol", "chatgpt:gpt-6-sol", "chatgpt:gpt-6-luna"].map((id) => ({ id }));
-    expect(ids(sinRedundancias(nube))).toEqual(["claude:fable", "claude:haiku", "chatgpt:auto", "chatgpt:gpt-6.3-astra", "chatgpt:gpt-6.2-sol", "chatgpt:gpt-6-luna"]);
+    expect(ids(sinRedundancias(nube))).toEqual(["claude:fable", "claude:haiku", "chatgpt:gpt-6.3-astra", "chatgpt:gpt-6.2-sol", "chatgpt:gpt-6-luna"]);
     expect(ids(sinRedundancias([{ id: "fable" }, { id: "claude-fable-5-1" }]))).toEqual(["fable"]);
   });
 

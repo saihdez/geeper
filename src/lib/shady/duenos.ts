@@ -136,6 +136,8 @@ const REDUNDANTES: { quita: RegExp; si: RegExp }[] = [
 
 /** Una versión anterior de Claude o de ChatGPT cuando está la nueva de la misma familia. */
 function anteriorConNueva(id: string, ids: readonly string[]): boolean {
+  // «ChatGPT» a secas (el que Codex use por defecto) repite uno de la lista: con otros de ChatGPT, sobra.
+  if (id === "chatgpt:auto") return ids.some((x) => x.startsWith("chatgpt:") && x !== id);
   const c = /^(claude:)?claude-([a-z]+)-\d/.exec(id);
   if (c) return ids.includes(`claude:${c[2]}`) || ids.includes(c[2]!);
   const v = versionGpt(id), f = familiaGpt(id);
