@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useState } from "react";
 import type { Traductor } from "@/i18n/ajustes";
 import { AvisoPrivados } from "./aviso-privados";
@@ -50,8 +51,8 @@ const COLOR_VPN: Record<Vpn["estado"], string> = {
  * El aviso del VPN con la hora de la medida: la lista de cuentas ya no mide en cada refresco (WEB-09),
  * así que la medida puede ser de hace un rato.
  */
-export function textoVpn(vpn: Pick<Vpn, "detalle" | "salida">, t: Traductor<"ajustes.cuentas">): string {
-  return vpn.salida?.medido ? t("vpn.medido", { detalle: vpn.detalle, fecha: fecha(vpn.salida.medido) }) : vpn.detalle;
+export function textoVpn(vpn: Pick<Vpn, "detalle" | "salida">, t: Traductor<"ajustes.cuentas">, decir: (texto: string) => string = (x) => x): string {
+  return vpn.salida?.medido ? t("vpn.medido", { detalle: decir(vpn.detalle), fecha: fecha(vpn.salida.medido) }) : decir(vpn.detalle);
 }
 
 function FormAjustes({ inicial, alGuardar }: { inicial: Ajustes; alGuardar: (v: { ajustes: Ajustes; vpn: Vpn }) => void }) {
@@ -105,6 +106,7 @@ function FormAjustes({ inicial, alGuardar }: { inicial: Ajustes; alGuardar: (v: 
 
 function BarraVpn({ ajustes, vpn, alCambiar }: { ajustes: Ajustes; vpn: Vpn; alCambiar: () => void }) {
   const t = useTranslations("ajustes.cuentas");
+  const fr = useFraseServidor();
   const [medido, setMedido] = useState<{ ajustes: Ajustes; vpn: Vpn } | null>(null);
   const [midiendo, setMidiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +136,7 @@ function BarraVpn({ ajustes, vpn, alCambiar }: { ajustes: Ajustes; vpn: Vpn; alC
           <button type="button" className="boton" aria-expanded={abierto} aria-controls="vpn-ajustes" onClick={() => setAbierto(!abierto)}>{t("vpn.ajustes")}</button>
         </div>
       </div>
-      <p className="text-sm text-tenue">{textoVpn(actual, t)}</p>
+      <p className="text-sm text-tenue">{textoVpn(actual, t, fr)}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {abierto && (
         <div id="vpn-ajustes">
@@ -150,6 +152,7 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
 }) {
   const t = useTranslations("ajustes.cuentas.tarjeta");
+  const fr = useFraseServidor();
   const [editando, setEditando] = useState(false);
   const [alias, setAlias] = useState(c.alias ?? "");
   const [ocupado, setOcupado] = useState(false);
@@ -206,7 +209,7 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
         <p className="text-xs text-tenue">
           {c.estado === "desconectada" ? t("sinPermiso") : c.expira ? t("vence", { fecha: fecha(c.expira) }) : t("noVence")}
         </p>
-        {c.error && <p className="line-clamp-3 text-xs text-red-300" title={c.error}>{c.error}</p>}
+        {c.error && <p className="line-clamp-3 text-xs text-red-300" title={fr(c.error, true)}>{fr(c.error, true)}</p>}
         {c.publicaciones.length > 0 && (
           <ul className="space-y-0.5 text-xs">
             {c.publicaciones.map((p) => (
@@ -236,6 +239,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
 }) {
   const t = useTranslations("ajustes.cuentas");
+  const fr = useFraseServidor();
   const puedeConectar = red.configurada && vpn.ok;
   return (
     <section className="space-y-3" aria-labelledby={`red-${red.id}`}>
@@ -245,7 +249,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
         {red.configurada && (
           puedeConectar
             ? <a className="boton boton-primario ml-auto" href={enPc(`/api/cuentas/conectar/${red.id}`)}>{t("red.conectar", { red: red.nombre })}</a>
-            : <button type="button" className="boton boton-primario ml-auto" disabled title={vpn.detalle}>{t("red.conectar", { red: red.nombre })}</button>
+            : <button type="button" className="boton boton-primario ml-auto" disabled title={fr(vpn.detalle)}>{t("red.conectar", { red: red.nombre })}</button>
         )}
       </div>
       {!red.configurada && bloqueada && (
@@ -267,7 +271,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
           })}
         </p>
       )}
-      {red.configurada && !vpn.ok && <p className="text-xs text-amber-300">{t("red.noSePuede", { detalle: vpn.detalle })}</p>}
+      {red.configurada && !vpn.ok && <p className="text-xs text-amber-300">{t("red.noSePuede", { detalle: fr(vpn.detalle) })}</p>}
       {cuentas.length > 0 ? (
         <ul className="grid gap-3 md:grid-cols-2">
           {cuentas.map((c) => <TarjetaCuenta key={c.id} c={c} red={red} puedeConectar={puedeConectar} alCambiar={alCambiar} avisar={avisar} />)}
@@ -279,6 +283,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
 
 export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string | null; aviso: string | null }) {
   const t = useTranslations("ajustes.cuentas");
+  const fr = useFraseServidor();
   const { datos, error: errorCarga, recargar } = useSondeo<DatosCuentas>("/api/cuentas", 30_000, undefined, { recordar: true });
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   const [vuelta] = useState(() => ({ ok, error, aviso }));
@@ -303,8 +308,8 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
         </p>
       </header>
       {vuelta.ok && <Aviso tipo="ok">{t("seConecto", { n })}</Aviso>}
-      {vuelta.aviso && <Aviso tipo="alerta">{vuelta.aviso}</Aviso>}
-      {vuelta.error && <Aviso tipo="error">{t("noSePudo", { error: vuelta.error })}</Aviso>}
+      {vuelta.aviso && <Aviso tipo="alerta">{fr(vuelta.aviso, true)}</Aviso>}
+      {vuelta.error && <Aviso tipo="error">{t("noSePudo", { error: fr(vuelta.error, true) })}</Aviso>}
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
       {errorCarga && !datos && <Aviso tipo="error">{errorCarga}</Aviso>}
       {!datos && !errorCarga && <p className="text-tenue">{t("cargando")}</p>}

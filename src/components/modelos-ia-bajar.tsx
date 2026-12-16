@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import { Aviso, postJson, useSondeo } from "./comun";
 
@@ -19,6 +20,7 @@ const corriendo = (d: Estado | null) => !!d?.trabajo && ["pendiente", "corriendo
  */
 export function ModelosIaBajar() {
   const t = useTranslations("ajustes.modelosIaBajar");
+  const fr = useFraseServidor();
   const { datos, recargar } = useSondeo<Estado>("/api/sistema/modelos", (d) => (corriendo(d) ? 5000 : 60_000));
   const [error, setError] = useState<string | null>(null);
   const [pidiendo, setPidiendo] = useState(false);
@@ -49,12 +51,12 @@ export function ModelosIaBajar() {
         {datos.grupos.map((g) => (
           <li key={g.id} className="min-w-0">
             <span aria-hidden className={g.listos === g.total ? "text-emerald-400" : "text-tenue"}>{g.listos === g.total ? "✓" : "·"}</span>{" "}
-            <span className="font-medium">{g.nombre}</span>: <span className="text-tenue">{t("listos", { listos: g.listos, total: g.total })}</span>
+            <span className="font-medium">{fr(g.nombre)}</span>: <span className="text-tenue">{t("listos", { listos: g.listos, total: g.total })}</span>
           </li>
         ))}
       </ul>
       {enCurso ? (
-        <p role="status" className="text-sky-300">{t("seguirUsando", { etapa: (trabajo?.etapa ?? t("enFila")).replace(/[.…]*$/, ".") })}</p>
+        <p role="status" className="text-sky-300">{t("seguirUsando", { etapa: fr(trabajo?.etapa ?? t("enFila")).replace(/[.…]*$/, ".") })}</p>
       ) : datos.faltan > 0 ? (
         <>
           <p className="text-tenue">{t("faltan", { n: datos.faltan })}</p>
@@ -65,7 +67,7 @@ export function ModelosIaBajar() {
       ) : (
         <p className="text-emerald-400">{t("todos")}</p>
       )}
-      {trabajo?.estado === "fallido" && !enCurso && trabajo.error && <Aviso tipo="alerta">{t("ultimaFallo", { error: trabajo.error })}</Aviso>}
+      {trabajo?.estado === "fallido" && !enCurso && trabajo.error && <Aviso tipo="alerta">{t("ultimaFallo", { error: fr(trabajo.error, true) })}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );

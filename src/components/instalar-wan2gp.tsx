@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, postJson, useSondeo } from "./comun";
 
@@ -12,6 +13,7 @@ const COLOR: Record<Paso["estado"], string> = { pendiente: "text-tenue", trabaja
 /** Instalar Wan2GP (para «Animar esta escena») con un clic, con sus pasos y el registro por si algo falla. */
 export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
   const t = useTranslations("ajustes.instalarWan2gp");
+  const fr = useFraseServidor();
   const [activo, setActivo] = useState(false);
   const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/wan2gp", activo ? 1500 : 30_000);
   const [error, setError] = useState<string | null>(null);
@@ -57,12 +59,12 @@ export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
       {(e.corriendo || e.error) && (
         <ol className="space-y-0.5 text-xs" aria-live="polite">
           {e.pasos.map((p) => (
-            <li key={p.id} className={COLOR[p.estado]}><span aria-hidden className="inline-block w-4">{MARCA[p.estado]}</span>{p.nombre}</li>
+            <li key={p.id} className={COLOR[p.estado]}><span aria-hidden className="inline-block w-4">{MARCA[p.estado]}</span>{fr(p.nombre)}</li>
           ))}
         </ol>
       )}
       {e.corriendo && <p className="text-xs text-tenue">{t("puedesCerrar", { ultimo: e.registro.at(-1) ?? t("empezando") })}</p>}
-      {e.error && <Aviso tipo="error">{t("noSePudo", { error: e.error })}</Aviso>}
+      {e.error && <Aviso tipo="error">{t("noSePudo", { error: fr(e.error, true) })}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {e.registro.length > 0 && (
         <details className="text-xs">

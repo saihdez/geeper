@@ -15,6 +15,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import type { Traductor } from "@/i18n/ajustes";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ES_WEB } from "@/lib/web";
 import { pedir } from "./comun";
@@ -45,16 +46,19 @@ interface Adjunto {
 }
 
 /** Lee el archivo como texto, o dice en palabras simples por qué no se puede. */
-export async function leerAdjunto(archivo: File): Promise<Adjunto> {
+export async function leerAdjunto(archivo: File, t: Traductor<"ajustes.dialogoOpinion">): Promise<Adjunto> {
   const ext = archivo.name.split(".").pop()?.toLowerCase() ?? "";
   const formato = EXTENSIONES[ext];
-  if (!formato) throw new Error("Por ahora sólo puedo leer archivos de texto, como .md, .txt, .json, .csv o .html. Si es un Word o un PDF, guárdalo como texto o copia lo importante en el mensaje.");
-  if (archivo.size > MAX_BYTES_ADJUNTO) throw new Error("Ese archivo es muy grande. Sube uno de menos de 1 MB, o copia sólo la parte importante.");
+  if (!formato) throw new Error(t("errores.noEsTexto"));
+  if (archivo.size > MAX_BYTES_ADJUNTO) throw new Error(t("errores.muyGrande"));
   const texto = await archivo.text();
-  if (texto.includes("\u0000")) throw new Error("Ese archivo no parece de texto. Prueba con un .md o un .txt.");
-  if (!texto.trim()) throw new Error("Ese archivo está vacío.");
+  if (texto.includes("\u0000")) throw new Error(t("errores.noParece"));
+  if (!texto.trim()) throw new Error(t("errores.vacio"));
   return { nombre: archivo.name, formato, texto };
 }
+
+/** El nombre del archivo que se arma al pegar un texto largo; en pantalla se dice en el idioma de la interfaz. */
+export const NOMBRE_PEGADO = "Texto pegado.md";
 
 /** Lo que entra en el cuadro de texto (`MAX_TEXTO` de src/lib/opiniones.ts) y lo que se manda de un archivo. */
 const MAX_TEXTO_CUADRO = 4000;
@@ -69,7 +73,7 @@ export function repartirPegado(actual: string, pegado: string, hayAdjunto: boole
   const titulo = pegado.split("\n").map((l) => l.replace(/^[#>*\-\s]+/, "").trim()).find(Boolean) ?? "";
   return {
     texto: actual.trim() ? actual : titulo.slice(0, 300),
-    adjunto: { nombre: "Texto pegado.md", formato: "md", texto: pegado },
+    adjunto: { nombre: NOMBRE_PEGADO, formato: "md", texto: pegado },
     cortado: pegado.length > MAX_ADJUNTO_ENVIADO,
   };
 }
@@ -130,35 +134,32 @@ export function claveEnviado(r: Pick<Respuesta, "enviado" | "envioApagado">): "a
   return r.envioApagado ? "apagado" : r.enviado ? "enviado" : "guardado";
 }
 
-export function textoEnviado(r: Pick<Respuesta, "enviado" | "envioApagado">): string {
-  return { apagado: "Lo guardé en esta computadora. El envío está apagado, así que no sale de aquí.", enviado: "¡Gracias! Ya nos llegó. Verás cómo avanza en «Ideas y pedidos».", guardado: "Lo guardé. Se envía solo cuando haya conexión." }[claveEnviado(r)];
+export function textoEnviado(r: Pick<Respuesta, "enviado" | "envioApagado">, t: Traductor<"opiniones">): string {
+  return t(`enviado.${claveEnviado(r)}`);
 }
 
-const OPCIONES: { tipo: TipoCuadro; titulo: string; ayuda: string; ejemplo: string }[] = [
-  { tipo: "error", titulo: "Algo no funcionó", ayuda: "Qué intentabas hacer y qué pasó.", ejemplo: "Quise crear el video y se quedó en «Armando» mucho rato." },
-  { tipo: "idea", titulo: "Tengo una idea", ayuda: "Qué te gustaría que Geeper hiciera.", ejemplo: "Que pueda elegir el color de los subtítulos." },
-  { tipo: "duda", titulo: "Tengo una duda", ayuda: "Lo que no te quedó claro.", ejemplo: "¿Cómo pongo mi logo en todos los videos?" },
-];
-
-const NOMBRE_PLATAFORMA: Record<string, string> = { windows: "Windows", mac: "Mac", linux: "Linux", wsl: "Windows (con Linux)" };
-const NOMBRE_MODO: Record<string, string> = { escritorio: "app de escritorio", web: "Geeper en la web", dev: "versión de desarrollo" };
+const TIPOS_CUADRO: TipoCuadro[] = ["error", "idea", "duda"];
 
 /** Lo que sale de la PC, en palabras: una línea por cosa. */
-export function lineasPrevia(o: Previa["opinion"]): { que: string; valor: string }[] {
+export function lineasPrevia(o: Previa["opinion"], t: Traductor<"ajustes.dialogoOpinion">): { que: string; valor: string }[] {
   const c = o.contexto;
+  const plataforma = ["windows", "mac", "linux", "wsl"].includes(c.plataforma) ? t(`plataforma.${c.plataforma as "windows"}`) : c.plataforma;
+  const modo = ["escritorio", "web", "dev"].includes(c.modo) ? t(`modo.${c.modo as "web"}`) : c.modo;
   return [
-    { que: "Tu mensaje", valor: o.texto || "(vacío)" },
-    ...(o.adjunto ? [{ que: `Tu archivo (.${o.adjunto.formato})`, valor: o.adjunto.texto.length > 1500 ? `${o.adjunto.texto.slice(0, 1500)}…\n(y ${(o.adjunto.texto.length - 1500).toLocaleString("es")} caracteres más)` : o.adjunto.texto }] : []),
-    ...(o.contacto ? [{ que: "Cómo te avisamos (no se publica)", valor: o.contacto }] : []),
-    { que: "Versión de Geeper", valor: c.version },
-    { que: "Equipo", valor: [NOMBRE_PLATAFORMA[c.plataforma] ?? c.plataforma, NOMBRE_MODO[c.modo] ?? c.modo, c.tarjeta].filter(Boolean).join(" · ") },
-    ...(c.pantalla ? [{ que: "Pantalla", valor: c.pantalla }] : []),
-    ...(c.trabajo ? [{ que: "El fallo", valor: [c.trabajo.etapa, c.trabajo.error].filter(Boolean).join(" — ") || c.trabajo.tipo }] : []),
-    ...(c.valoracion ? [{ que: "¿Quedó como querías?", valor: c.valoracion === "bien" ? "Sí" : "No" }] : []),
+    { que: t("previa.mensaje"), valor: o.texto || t("previa.vacio") },
+    ...(o.adjunto ? [{ que: t("previa.archivo", { extension: o.adjunto.formato }), valor: o.adjunto.texto.length > 1500 ? t("previa.archivoMas", { inicio: o.adjunto.texto.slice(0, 1500), n: o.adjunto.texto.length - 1500 }) : o.adjunto.texto }] : []),
+    ...(o.contacto ? [{ que: t("previa.contacto"), valor: o.contacto }] : []),
+    { que: t("previa.version"), valor: c.version },
+    { que: t("previa.equipo"), valor: [plataforma, modo, c.tarjeta].filter(Boolean).join(" · ") },
+    ...(c.pantalla ? [{ que: t("previa.pantalla"), valor: c.pantalla }] : []),
+    ...(c.trabajo ? [{ que: t("previa.fallo"), valor: [c.trabajo.etapa, c.trabajo.error].filter(Boolean).join(" — ") || c.trabajo.tipo }] : []),
+    ...(c.valoracion ? [{ que: t("previa.gusto"), valor: c.valoracion === "bien" ? t("previa.si") : t("previa.no") }] : []),
   ];
 }
 
 export function DialogoOpinion() {
+  const t = useTranslations("ajustes.dialogoOpinion");
+  const tOp = useTranslations("opiniones");
   const ruta = usePathname() ?? "/";
   const dialogo = useRef<HTMLDialogElement>(null);
   const idTexto = useId();
@@ -231,14 +232,14 @@ export function DialogoOpinion() {
     setError(null);
     try {
       const r = await enviarOpinion(cuerpo());
-      setHecho(textoEnviado(r));
+      setHecho(textoEnviado(r, tOp));
       setTexto("");
       setAdjunto(null);
       setPrevia(null);
       window.dispatchEvent(new Event("geeper:opiniones"));
     } catch (e) {
       // Sólo llega aquí si el motor de esta PC no responde, o si falta escribir algo.
-      setError(e instanceof Error ? e.message : "No pude guardarlo. Prueba otra vez en un momento.");
+      setError(e instanceof Error ? e.message : t("errores.noGuardo"));
     } finally {
       setEnviando(false);
     }
@@ -251,53 +252,53 @@ export function DialogoOpinion() {
     setError(null);
     setPrevia(null);
     try {
-      setAdjunto(await leerAdjunto(archivo));
+      setAdjunto(await leerAdjunto(archivo, t));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pude leer ese archivo.");
+      setError(err instanceof Error ? err.message : t("errores.noLeyo"));
     }
   }
 
-  const opcion = OPCIONES.find((o) => o.tipo === tipo);
+  const opcion = tipo ? { titulo: t(`opciones.${tipo}.titulo`), ayuda: t(`opciones.${tipo}.ayuda`), ejemplo: t(`opciones.${tipo}.ejemplo`) } : null;
   return (
     <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={idTitulo}
       className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-lg border border-borde bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-black/60">
       {abierto && (
         <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-5">
           <div className="flex items-start gap-3">
-            <h2 id={idTitulo} className="flex-1 text-lg font-semibold">{hecho ? "Listo" : "Cuéntanos"}</h2>
-            <button type="button" className="boton py-1" onClick={cerrar} aria-label="Cerrar">✕</button>
+            <h2 id={idTitulo} className="flex-1 text-lg font-semibold">{hecho ? t("listo") : t("titulo")}</h2>
+            <button type="button" className="boton py-1" onClick={cerrar} aria-label={t("cerrarAria")}>✕</button>
           </div>
 
           {hecho ? (
             <>
               <p role="status">{hecho}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="boton boton-primario" onClick={cerrar}>Cerrar</button>
-                <Link href="/opiniones" className="boton" onClick={cerrar}>Ver mis mensajes</Link>
+                <button type="button" className="boton boton-primario" onClick={cerrar}>{t("cerrar")}</button>
+                <Link href="/opiniones" className="boton" onClick={cerrar}>{t("verMensajes")}</Link>
               </div>
             </>
           ) : !tipo ? (
             <>
-              <p className="text-sm text-tenue">Tu mensaje llega a quienes hacen Geeper. No hace falta ninguna cuenta.</p>
+              <p className="text-sm text-tenue">{t("intro")}</p>
               <div className="grid gap-2">
-                {OPCIONES.map((o) => (
-                  <button key={o.tipo} type="button" className="tarjeta p-3 text-left hover:bg-white/5" onClick={() => setTipo(o.tipo)}>
-                    <span className="block font-medium">{o.titulo}</span>
-                    <span className="block text-sm text-tenue">{o.ayuda}</span>
+                {TIPOS_CUADRO.map((o) => (
+                  <button key={o} type="button" className="tarjeta p-3 text-left hover:bg-white/5" onClick={() => setTipo(o)}>
+                    <span className="block font-medium">{t(`opciones.${o}.titulo`)}</span>
+                    <span className="block text-sm text-tenue">{t(`opciones.${o}.ayuda`)}</span>
                   </button>
                 ))}
               </div>
-              <p className="text-sm"><Link href="/opiniones" className="underline" onClick={cerrar}>Ver lo que ya pediste y lo que otros piden</Link></p>
+              <p className="text-sm"><Link href="/opiniones" className="underline" onClick={cerrar}>{t("verPedidos")}</Link></p>
             </>
           ) : (
             <form className="space-y-3" onSubmit={(e) => void enviar(e)}>
               <p className="text-sm">
                 <span className="font-medium">{opcion?.titulo}</span>{" "}
-                {!apertura.tipo && <button type="button" className="text-tenue underline" onClick={() => { setTipo(null); setPrevia(null); }}>Cambiar</button>}
+                {!apertura.tipo && <button type="button" className="text-tenue underline" onClick={() => { setTipo(null); setPrevia(null); }}>{t("cambiar")}</button>}
               </p>
-              {apertura.trabajoId && <p className="text-sm text-tenue">Ya va el detalle del fallo: no hace falta que lo copies.</p>}
+              {apertura.trabajoId && <p className="text-sm text-tenue">{t("detalleFallo")}</p>}
               <div className="space-y-1">
-                <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? "¿Qué no quedó como querías?" : opcion?.ayuda}{apertura.trabajoId ? " (opcional)" : ""}</label>
+                <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? t("queNoQuedo") : opcion?.ayuda}{apertura.trabajoId ? t("opcional") : ""}</label>
                 <textarea ref={campoTexto} id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
                   onChange={(e) => { setTexto(e.target.value); setPrevia(null); }}
                   onPaste={(e) => {
@@ -309,10 +310,10 @@ export function DialogoOpinion() {
                     setTexto(r.texto);
                     setAdjunto(r.adjunto);
                     setPrevia(null);
-                    setAvisoPegado(`Era muy largo para el cuadro: lo pusimos entero como archivo adjunto.${r.cortado ? " Se mandan las primeras 20.000 letras." : ""} Si quieres, escribe arriba en pocas palabras qué pides.`);
+                    setAvisoPegado(t("pegado", { corte: r.cortado ? t("pegadoCorte") : "" }));
                   }} />
                 {texto.length > MAX_TEXTO_CUADRO - 500 && (
-                  <p className="text-xs text-tenue tabular-nums">{texto.length.toLocaleString("es")} de {MAX_TEXTO_CUADRO.toLocaleString("es")} letras. Si necesitas más, adjúntalo como archivo.</p>
+                  <p className="text-xs text-tenue tabular-nums">{t("contador", { n: texto.length, max: MAX_TEXTO_CUADRO })}</p>
                 )}
                 {avisoPegado && adjunto && <p className="text-xs text-sky-300" role="status">{avisoPegado}</p>}
               </div>
@@ -320,34 +321,34 @@ export function DialogoOpinion() {
                 <input ref={selector} type="file" accept={ACEPTA} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegirArchivo(e)} />
                 {adjunto ? (
                   <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">📎 {adjunto.nombre}</span>
-                    <button type="button" className="text-tenue underline" onClick={() => { setAdjunto(null); setPrevia(null); }}>Quitar</button>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">📎 {adjunto.nombre === NOMBRE_PEGADO ? t("textoPegado") : adjunto.nombre}</span>
+                    <button type="button" className="text-tenue underline" onClick={() => { setAdjunto(null); setPrevia(null); }}>{t("quitar")}</button>
                   </p>
                 ) : (
-                  <button type="button" className="boton py-1 text-sm" onClick={() => selector.current?.click()}>Adjuntar un archivo</button>
+                  <button type="button" className="boton py-1 text-sm" onClick={() => selector.current?.click()}>{t("adjuntar")}</button>
                 )}
                 <p className="text-xs text-tenue">
-                  {tipo === "idea" ? "¿Ya tienes tu idea escrita paso a paso? Súbela (.md o .txt) y la usamos para planear cómo hacerla." : "Opcional: un archivo de texto (.md, .txt…) con más detalle, o el registro de un fallo."} El nombre del archivo no se envía.
+                  {t("adjuntoAyuda", { ayuda: tipo === "idea" ? t("adjuntoAyudaIdea") : t("adjuntoAyudaOtro") })}
                 </p>
               </div>
               <div className="space-y-1">
-                <label htmlFor={idContacto} className="text-sm">¿Cómo te avisamos? <span className="text-tenue">(opcional)</span></label>
-                <input id={idContacto} className="campo w-full" maxLength={200} value={contacto} autoComplete="email" placeholder="Tu correo o tu usuario, si quieres que te respondamos"
+                <label htmlFor={idContacto} className="text-sm">{t("contactoEtiqueta")} <span className="text-tenue">{t("opcional").trim()}</span></label>
+                <input id={idContacto} className="campo w-full" maxLength={200} value={contacto} autoComplete="email" placeholder={t("contactoEjemplo")}
                   onChange={(e) => { setContacto(e.target.value); setPrevia(null); }} />
-                <p className="text-xs text-tenue">Sólo lo vemos nosotros. Nunca se publica.</p>
+                <p className="text-xs text-tenue">{t("contactoNota")}</p>
               </div>
               {error && <p className="rounded border border-red-800 bg-red-950/50 px-3 py-2 text-sm" role="alert">{error}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <BotonDictar {...voz.boton} disabled={enviando} />
-                <button type="submit" className="boton boton-primario" disabled={enviando}>{enviando ? "Enviando…" : "Enviar"}</button>
-                <button type="button" className="text-sm text-tenue underline" aria-expanded={!!previa} onClick={() => void verPrevia()}>Ver lo que se envía</button>
+                <button type="submit" className="boton boton-primario" disabled={enviando}>{enviando ? t("enviando") : t("enviar")}</button>
+                <button type="button" className="text-sm text-tenue underline" aria-expanded={!!previa} onClick={() => void verPrevia()}>{t("verEnvio")}</button>
               </div>
               <AvisoDictado aviso={voz.aviso} />
               {previa && (
                 <div className="tarjeta space-y-2 p-3 text-sm">
-                  <p className="text-tenue">Esto es todo lo que sale de tu computadora. Las carpetas, nombres de archivos, correos y claves se cambian por ‹…›. No van tus videos, ni tus proyectos, ni tus cuentas.</p>
+                  <p className="text-tenue">{t("previaExplica")}</p>
                   <dl className="space-y-1">
-                    {lineasPrevia(previa).map((l) => (
+                    {lineasPrevia(previa, t).map((l) => (
                       <div key={l.que} className="[overflow-wrap:anywhere]"><dt className="inline text-tenue">{l.que}: </dt><dd className="inline whitespace-pre-wrap">{l.valor}</dd></div>
                     ))}
                   </dl>
@@ -438,6 +439,7 @@ export function AvisarFallo({ trabajoId, texto, className = "boton" }: { trabajo
  * nunca con algo trabajando, y no si la persona pidió no volver a preguntar).
  */
 export function PreguntaAlTerminar({ videoId }: { videoId: string }) {
+  const t = useTranslations("ajustes.dialogoOpinion.pregunta");
   const [mostrar, setMostrar] = useState(false);
   const [gracias, setGracias] = useState<string | null>(null);
 
@@ -455,7 +457,7 @@ export function PreguntaAlTerminar({ videoId }: { videoId: string }) {
   if (!mostrar) return null;
 
   async function valorar(v: "bien" | "mal") {
-    setGracias("¡Gracias!");
+    setGracias(t("gracias"));
     try {
       await enviarOpinion({ tipo: "gusto", valoracion: v, pantalla: "/proyectos/[id]" });
     } catch {
@@ -465,13 +467,13 @@ export function PreguntaAlTerminar({ videoId }: { videoId: string }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="¿Quedó como querías?">
-      <span>¿Quedó como querías?</span>
-      <button type="button" className="boton py-1" aria-label="Sí, quedó bien" onClick={() => void valorar("bien")}>👍</button>
-      <button type="button" className="boton py-1" aria-label="No, algo no quedó bien" onClick={() => void valorar("mal")}>👎</button>
+    <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={t("titulo")}>
+      <span>{t("titulo")}</span>
+      <button type="button" className="boton py-1" aria-label={t("bien")} onClick={() => void valorar("bien")}>👍</button>
+      <button type="button" className="boton py-1" aria-label={t("mal")} onClick={() => void valorar("mal")}>👎</button>
       <button type="button" className="text-xs text-tenue underline"
-        onClick={() => { setGracias("Listo, no volveremos a preguntar. Puedes cambiarlo en Sistema."); void cambiarAjustes({ preguntarAlTerminar: false }).catch(() => undefined); }}>
-        No volver a preguntar
+        onClick={() => { setGracias(t("noVolveremos")); void cambiarAjustes({ preguntarAlTerminar: false }).catch(() => undefined); }}>
+        {t("noVolver")}
       </button>
     </div>
   );
@@ -482,6 +484,7 @@ export const resumir = (t: string, max = 80) => (t.length > max ? `${t.slice(0, 
 
 /** «Lo que pediste ya está»: una franja, una sola vez por pedido. */
 export function FranjaLoPediste() {
+  const t = useTranslations("ajustes.dialogoOpinion.franja");
   const [hechos, setHechos] = useState<MensajeOpinion[]>([]);
 
   useEffect(() => {
@@ -506,11 +509,10 @@ export function FranjaLoPediste() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4">
       <div role="status" className="pointer-events-auto flex w-full max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-emerald-800 bg-emerald-950 px-3 py-2 text-sm shadow-lg">
         <p className="min-w-0 flex-1">
-          Lo que pediste ya está{primero.version ? ` en la versión ${primero.version}` : ""}: «{resumir(primero.texto || "tu pedido")}»
-          {hechos.length > 1 ? ` y ${hechos.length - 1} más` : ""}.
+          {t("texto", { version: primero.version ? t("version", { version: primero.version }) : "", pedido: resumir(primero.texto || t("tuPedido")), mas: hechos.length > 1 ? t("mas", { n: hechos.length - 1 }) : "" })}
         </p>
-        <Link href="/opiniones" className="boton py-1" onClick={() => setHechos([])}>Ver</Link>
-        <button type="button" className="boton py-1" onClick={() => setHechos([])} aria-label="Cerrar el aviso">✕</button>
+        <Link href="/opiniones" className="boton py-1" onClick={() => setHechos([])}>{t("ver")}</Link>
+        <button type="button" className="boton py-1" onClick={() => setHechos([])} aria-label={t("cerrar")}>✕</button>
       </div>
     </div>
   );
@@ -518,6 +520,7 @@ export function FranjaLoPediste() {
 
 /** El bloque «Tus opiniones» de Sistema. */
 export function AjustesOpiniones() {
+  const t = useTranslations("ajustes.dialogoOpinion.ajustes");
   const [datos, setDatos] = useState<ResumenOpiniones | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -535,24 +538,22 @@ export function AjustesOpiniones() {
 
   return (
     <section className="tarjeta space-y-2 p-3 text-sm" aria-labelledby="tus-opiniones">
-      <h2 id="tus-opiniones" className="font-medium">Tus opiniones</h2>
+      <h2 id="tus-opiniones" className="font-medium">{t("titulo")}</h2>
       <p className="text-tenue">
-        Con «Cuéntanos» nos llega lo que escribes, la versión de Geeper, tu sistema y tu tarjeta de video, y en qué pantalla
-        estabas. <strong className="font-medium text-slate-200">Nunca</strong> tus videos, tus proyectos, los nombres de tus archivos ni tus cuentas.
-        Nada se envía sin que pulses «Enviar».
+        {t.rich("intro", { b: (c) => <strong className="font-medium text-slate-200">{c}</strong> })}
       </p>
-      {datos?.envioApagado && <p className="text-amber-200">El envío está apagado en esta computadora: los mensajes se guardan aquí y no salen.</p>}
-      {datos && datos.pendientes > 0 && !datos.envioApagado && <p className="text-tenue">{datos.pendientes === 1 ? "Un mensaje espera" : `${datos.pendientes} mensajes esperan`} a que haya conexión.</p>}
+      {datos?.envioApagado && <p className="text-amber-200">{t("envioApagado")}</p>}
+      {datos && datos.pendientes > 0 && !datos.envioApagado && <p className="text-tenue">{t("pendientes", { n: datos.pendientes })}</p>}
       {datos && (
         <div className="space-y-1">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={datos.ajustes.preguntarAlTerminar} onChange={(e) => void cambiar({ preguntarAlTerminar: e.target.checked })} />
-            Preguntar «¿Quedó como querías?» de vez en cuando al terminar un video
+            {t("preguntar")}
           </label>
         </div>
       )}
       {error && <p className="text-red-300" role="alert">{error}</p>}
-      <p><Link href="/opiniones" className="underline">Ver tus mensajes e ideas</Link></p>
+      <p><Link href="/opiniones" className="underline">{t("verMensajes")}</Link></p>
     </section>
   );
 }

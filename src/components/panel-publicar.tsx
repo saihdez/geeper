@@ -2,6 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useState } from "react";
 import { useNombreForma, type Traductor } from "@/i18n/ajustes";
 import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJson, useSondeo } from "./comun";
@@ -74,6 +75,7 @@ const titulosDe = (publicaciones: PublicacionV[], cuentaId: string, deTodos: Rec
 /** Lo que revisa `revision-texto.ts`, con el botón de arreglo cuando Geeper lo puede hacer solo. */
 function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas: Problema[]; alArreglar: (id: string) => void }) {
   const t = useTranslations("ajustes.publicar");
+  const fr = useFraseServidor();
   if (problemas.length === 0) {
     return <p className="text-xs text-emerald-300 sm:col-span-2" role="status">{t("textoListo", { red: red.nombre })}</p>;
   }
@@ -85,8 +87,8 @@ function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas
           <li key={x.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${g.clase}`}>
             <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full border border-current text-[10px] font-bold">{g.icono}</span>
             <span className="sr-only">{t(`gravedad.${x.gravedad}`)}:</span>
-            <span>{x.que} {x.hacer}</span>
-            {x.arreglo && <button type="button" className="boton py-0.5 text-xs" onClick={() => alArreglar(x.id)}>{x.arreglo}</button>}
+            <span>{fr(x.que)} {fr(x.hacer)}</span>
+            {x.arreglo && <button type="button" className="boton py-0.5 text-xs" onClick={() => alArreglar(x.id)}>{fr(x.arreglo)}</button>}
           </li>
         );
       })}
@@ -96,6 +98,7 @@ function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas
 
 export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones: PublicacionV[]; alCambiar: () => void }) {
   const t = useTranslations("ajustes.publicar");
+  const fr = useFraseServidor();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [anotando, setAnotando] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
@@ -132,7 +135,7 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
                 <button type="button" className="boton boton-peligro py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "cancelar")}>{t("cancelar")}</button>
               )}
             </span>
-            {p.error && <p className={`w-full text-xs ${p.estado === "fallida" ? "text-red-300" : "text-amber-300"}`}>{p.error}</p>}
+            {p.error && <p className={`w-full text-xs ${p.estado === "fallida" ? "text-red-300" : "text-amber-300"}`}>{fr(p.error, true)}</p>}
             {p.estado === "publicada" && textoCifras(p, t) && (
               <p className="w-full text-xs text-tenue">
                 {textoCifras(p, t)}{p.estadisticasFuente === "manual" ? t("anotadoAMano") : ""} · <Link className="underline" href="/resultados">{t("comoLesFue")}</Link>

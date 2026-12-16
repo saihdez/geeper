@@ -1,3 +1,4 @@
+import { enIdioma } from "@/lib/http";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { guardarCuentas } from "@/lib/redes/cuentas";
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ red: string
     const code = q.get("code");
     if (!code) return volver(req, { error: `${red.nombre} volvió sin código de autorización` });
     const vpn = await verificarSalida();
-    if (!vpn.ok) return volver(req, { error: `No se canjea el permiso con el VPN en este estado: ${vpn.detalle}` });
+    if (!vpn.ok) return volver(req, { error: await enIdioma(`No se canjea el permiso con el VPN en este estado: ${await enIdioma(vpn.detalle)}`) });
 
     const nuevas = await red.canjear(code, estado.verifier);
     if (nuevas.length === 0) return volver(req, { error: `${red.nombre} no devolvió ninguna cuenta (¿la cuenta es del tipo que pide la red?)` });

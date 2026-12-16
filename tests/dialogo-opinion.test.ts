@@ -5,9 +5,9 @@ import { tEs } from "./ayudas/traductor-ajustes";
 
 describe("«Cuéntanos» en pantalla", () => {
   it("sin conexión nunca es un error", () => {
-    expect(textoEnviado({ enviado: true, envioApagado: false })).toMatch(/Ya nos llegó/);
-    expect(textoEnviado({ enviado: false, envioApagado: false })).toBe("Lo guardé. Se envía solo cuando haya conexión.");
-    expect(textoEnviado({ enviado: false, envioApagado: true })).toMatch(/no sale de aquí/);
+    expect(textoEnviado({ enviado: true, envioApagado: false }, tEs("opiniones"))).toMatch(/Ya nos llegó/);
+    expect(textoEnviado({ enviado: false, envioApagado: false }, tEs("opiniones"))).toBe("Lo guardé. Se envía solo cuando haya conexión.");
+    expect(textoEnviado({ enviado: false, envioApagado: true }, tEs("opiniones"))).toMatch(/no sale de aquí/);
   });
 
   it("«Ver lo que se envía» lo dice en palabras, una línea por cosa", () => {
@@ -15,10 +15,10 @@ describe("«Cuéntanos» en pantalla", () => {
       texto: "Se quedó en ‹…›",
       contacto: "ana@ejemplo.com",
       contexto: { version: "0.1.0", plataforma: "wsl", modo: "dev", tarjeta: "RTX 5080 16 GB", pantalla: "/proyectos/[id]", trabajo: { tipo: "render.entregar", etapa: "Armando", error: "falló" } },
-    });
+    }, tEs("ajustes.dialogoOpinion"));
     expect(lineas.map((l) => l.que)).toEqual(["Tu mensaje", "Cómo te avisamos (no se publica)", "Versión de Geeper", "Equipo", "Pantalla", "El fallo"]);
     expect(lineas.find((l) => l.que === "Equipo")!.valor).toBe("Windows (con Linux) · versión de desarrollo · RTX 5080 16 GB");
-    expect(lineasPrevia({ texto: "", contexto: { version: "1", plataforma: "mac", modo: "escritorio" } }).map((l) => l.valor)).toEqual(["(vacío)", "1", "Mac · app de escritorio"]);
+    expect(lineasPrevia({ texto: "", contexto: { version: "1", plataforma: "mac", modo: "escritorio" } }, tEs("ajustes.dialogoOpinion")).map((l) => l.valor)).toEqual(["(vacío)", "1", "Mac · app de escritorio"]);
   });
 
   it("cada estado tiene su texto", () => {

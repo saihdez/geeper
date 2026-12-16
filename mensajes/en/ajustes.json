@@ -905,5 +905,108 @@
   },
   "selectorNegocio": {
     "trabajandoCon": "Working with"
+  },
+  "dialogoOpinion": {
+    "titulo": "Tell us",
+    "listo": "Done",
+    "cerrar": "Close",
+    "cerrarAria": "Close",
+    "intro": "Your message goes to the people who make Geeper. You do not need an account.",
+    "opciones": {
+      "error": {
+        "titulo": "Something did not work",
+        "ayuda": "What you were trying to do and what happened.",
+        "ejemplo": "I tried to create the video and it stayed on \"Building\" for a long time."
+      },
+      "idea": {
+        "titulo": "I have an idea",
+        "ayuda": "What you would like Geeper to do.",
+        "ejemplo": "Let me choose the color of the subtitles."
+      },
+      "duda": {
+        "titulo": "I have a question",
+        "ayuda": "What was not clear to you.",
+        "ejemplo": "How do I put my logo on all my videos?"
+      }
+    },
+    "verPedidos": "See what you already asked for and what others ask for",
+    "verMensajes": "See my messages",
+    "cambiar": "Change",
+    "detalleFallo": "The details of the problem are already included: you do not need to copy them.",
+    "queNoQuedo": "What did not turn out the way you wanted?",
+    "opcional": " (optional)",
+    "pegado": "It was too long for the box: we attached all of it as a file.{corte} If you like, write a few words above about what you are asking for.",
+    "pegadoCorte": " The first 20,000 letters are sent.",
+    "contador": "{n, number} of {max, number} letters. If you need more, attach it as a file.",
+    "textoPegado": "Pasted text.md",
+    "quitar": "Remove",
+    "adjuntar": "Attach a file",
+    "adjuntoAyuda": "{ayuda} The file name is not sent.",
+    "adjuntoAyudaIdea": "Already have your idea written step by step? Upload it (.md or .txt) and we will use it to plan how to build it.",
+    "adjuntoAyudaOtro": "Optional: a text file (.md, .txt…) with more detail, or the log of a problem.",
+    "contactoEtiqueta": "How can we reach you?",
+    "contactoEjemplo": "Your email or username, if you want us to reply",
+    "contactoNota": "Only we can see it. It is never published.",
+    "enviando": "Sending…",
+    "enviar": "Send",
+    "verEnvio": "See what is sent",
+    "previaExplica": "This is everything that leaves your computer. Folders, file names, emails and keys are replaced with ‹…›. Your videos, projects and accounts are not included.",
+    "previa": {
+      "mensaje": "Your message",
+      "vacio": "(empty)",
+      "archivo": "Your file (.{extension})",
+      "archivoMas": "{inicio}…\n(and {n, number} more characters)",
+      "contacto": "How we reach you (not published)",
+      "version": "Geeper version",
+      "equipo": "Computer",
+      "pantalla": "Screen",
+      "fallo": "The problem",
+      "gusto": "Did it turn out as you wanted?",
+      "si": "Yes",
+      "no": "No"
+    },
+    "plataforma": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux",
+      "wsl": "Windows (with Linux)"
+    },
+    "modo": {
+      "escritorio": "desktop app",
+      "web": "Geeper on the web",
+      "dev": "development version"
+    },
+    "errores": {
+      "noEsTexto": "For now I can only read text files, like .md, .txt, .json, .csv or .html. If it is a Word file or a PDF, save it as text or copy the important part into the message.",
+      "muyGrande": "That file is too big. Upload one under 1 MB, or copy only the important part.",
+      "noParece": "That file does not look like text. Try a .md or a .txt.",
+      "vacio": "That file is empty.",
+      "noGuardo": "I could not save it. Try again in a moment.",
+      "noLeyo": "I could not read that file."
+    },
+    "pregunta": {
+      "titulo": "Did it turn out as you wanted?",
+      "bien": "Yes, it turned out well",
+      "mal": "No, something did not turn out well",
+      "noVolver": "Do not ask again",
+      "gracias": "Thank you!",
+      "noVolveremos": "Done, we will not ask again. You can change this in System."
+    },
+    "franja": {
+      "texto": "What you asked for is ready{version}: \"{pedido}\"{mas}.",
+      "version": " in version {version}",
+      "mas": " and {n, number} more",
+      "tuPedido": "your request",
+      "ver": "See",
+      "cerrar": "Close the notice"
+    },
+    "ajustes": {
+      "titulo": "Your feedback",
+      "intro": "With \"Tell us\", we receive what you write, the Geeper version, your system and your graphics card, and which screen you were on. We <b>never</b> get your videos, your projects, your file names or your accounts. Nothing is sent until you press \"Send\".",
+      "envioApagado": "Sending is turned off on this computer: messages are saved here and do not leave.",
+      "pendientes": "{n, plural, one {One message is} other {# messages are}} waiting for a connection.",
+      "preguntar": "Ask \"Did it turn out as you wanted?\" from time to time when a video is finished",
+      "verMensajes": "See your messages and ideas"
+    }
   }
 }

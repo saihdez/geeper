@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import type { Informe, Novedad } from "@/lib/novedades";
 import { Aviso, fecha, pedir, useSondeo } from "./comun";
@@ -13,6 +14,7 @@ const pedido = (n: Novedad) => `/novedades ${n.id}`;
 /** Novedades de los repos de los que salió Geeper (docs/fuentes.json): versiones nuevas y commits desde la última revisión. */
 export function Novedades() {
   const t = useTranslations("ajustes.novedades");
+  const fr = useFraseServidor();
   const { datos, error, recargar } = useSondeo<Informe>("/api/novedades", 60_000, undefined, { recordar: true });
   const [buscando, setBuscando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -100,7 +102,7 @@ export function Novedades() {
           </li>
         ))}
       </ul>
-      {errores.length > 0 && <p className="text-xs text-amber-200">{t("noRevisar", { lista: errores.map((n) => `${n.repo} (${n.error})`).join("; ") })}</p>}
+      {errores.length > 0 && <p className="text-xs text-amber-200">{t("noRevisar", { lista: errores.map((n) => `${n.repo} (${fr(n.error ?? "", true)})`).join("; ") })}</p>}
     </section>
   );
 }

@@ -5,6 +5,7 @@
  * si está todo bien.
  */
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import { Aviso, postJson, useSondeo } from "./comun";
 
@@ -21,6 +22,7 @@ interface ArchivoPrivado {
 
 export function AvisoPrivados({ alCambiar }: { alCambiar?: () => void }) {
   const t = useTranslations("ajustes.avisoPrivados");
+  const fr = useFraseServidor();
   const { datos, recargar } = useSondeo<{ archivos: ArchivoPrivado[] }>("/api/sistema/privados", 30_000, undefined, { recordar: true });
   const [ocupado, setOcupado] = useState(false);
   const [resultado, setResultado] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
@@ -55,7 +57,7 @@ export function AvisoPrivados({ alCambiar }: { alCambiar?: () => void }) {
         {t("riesgo")}
       </p>
       <ul className="list-disc space-y-1 pl-5">
-        {problemas.map((a) => <li key={a.id}><span className="font-medium">{a.nombre}:</span> {a.mensaje}</li>)}
+        {problemas.map((a) => <li key={a.id}><span className="font-medium">{fr(a.nombre)}:</span> {fr(a.mensaje)}</li>)}
       </ul>
       {arreglables.length > 0 && (
         <button type="button" className="boton boton-primario" disabled={ocupado} onClick={() => void proteger()}>

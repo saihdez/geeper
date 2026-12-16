@@ -4,6 +4,7 @@
  * cada servicio para entrar; Geeper no ve la contraseña ni la cuenta.
  */
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useCallback, useEffect, useState } from "react";
 import { idiomaFormato } from "@/lib/formato";
 import { pedir, postJson } from "./comun";
@@ -34,6 +35,7 @@ export function CuentasIa({ alConectar, sutil }: { alConectar?: () => void; suti
 /** Claude, ChatGPT y Nemotron: conectar, y cuánto queda de cada plan. */
 export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConectar?: () => void; alContar?: (n: number) => void; conUso?: boolean }) {
   const t = useTranslations("ajustes.cuentasIa");
+  const fr = useFraseServidor();
   const [cuentas, setCuentas] = useState<Cuentas | null>(null);
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
                   )}
                 </div>
                 {e.sesion && hayUso && <BarrasUso uso={uso?.[c]} />}
-                {e.entrando?.error && <p className="text-xs text-naranja">{e.entrando.error}</p>}
+                {e.entrando?.error && <p className="text-xs text-naranja">{fr(e.entrando.error, true)}</p>}
                 {e.entrando && !e.entrando.error && (
                   <div className="space-y-2">
                     {e.entrando.url ? (
@@ -169,21 +171,22 @@ export function cuandoReinicia(t: string): string {
 
 function BarrasUso({ uso }: { uso?: UsoCuenta }) {
   const t = useTranslations("ajustes.cuentasIa");
+  const fr = useFraseServidor();
   if (!uso) return <p className="text-xs text-tenue">{t("viendo")}</p>;
-  if (uso.error && !uso.limites.length) return <p className="text-xs text-tenue">{uso.error}</p>;
+  if (uso.error && !uso.limites.length) return <p className="text-xs text-tenue">{fr(uso.error, true)}</p>;
   return (
     <div className="space-y-2">
-      {uso.plan && <p className="text-xs text-tenue">{uso.plan}</p>}
+      {uso.plan && <p className="text-xs text-tenue">{fr(uso.plan)}</p>}
       {uso.limites.map((l) => {
         const pct = Math.max(0, Math.min(100, l.usado));
         const color = pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-naranja" : "bg-acento";
         return (
           <div key={l.nombre} className="space-y-1">
             <div className="flex justify-between gap-2 text-xs">
-              <span>{l.nombre}</span>
+              <span>{fr(l.nombre)}</span>
               <span className="tabular-nums text-tenue">{t("usado", { pct: Math.round(pct) })}</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={l.nombre} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={fr(l.nombre)} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
               <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
             </div>
             {l.reinicia && <p className="text-[11px] text-tenue">{t("reinicia", { cuando: cuandoReinicia(l.reinicia) })}</p>}
@@ -197,6 +200,7 @@ function BarrasUso({ uso }: { uso?: UsoCuenta }) {
 /** Nemotron (NVIDIA): no es una suscripción, va con una clave gratis que se pega aquí. */
 function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
   const t = useTranslations("ajustes.cuentasIa");
+  const fr = useFraseServidor();
   const { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar, quitar } = n;
   if (!estado) return null;
   const pedirClave = !estado.configurada || cambiando;
@@ -231,7 +235,7 @@ function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
           <button type="button" className="text-enlace" onClick={() => { setCambiando(false); setClave(""); }}>{t("nemotron.cancelar")}</button>
         </div>
       )}
-      {aviso && <p className={`text-xs ${aviso.tipo === "ok" ? "text-verde" : "text-naranja"}`}>{aviso.texto}</p>}
+      {aviso && <p className={`text-xs ${aviso.tipo === "ok" ? "text-verde" : "text-naranja"}`}>{fr(aviso.texto, true)}</p>}
     </div>
   );
 }

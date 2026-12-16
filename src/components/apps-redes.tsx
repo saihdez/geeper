@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import { Aviso, pedir, useSondeo } from "./comun";
 
@@ -31,6 +32,7 @@ function Copiar({ texto }: { texto: string }) {
 
 function FormApp({ app, alGuardar, alCancelar }: { app: App; alGuardar: (apps: App[]) => void; alCancelar: () => void }) {
   const t = useTranslations("ajustes.appsRedes");
+  const fr = useFraseServidor();
   const [datos, setDatos] = useState<Record<string, string | boolean>>(() => ({ ...app.opciones }));
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -51,7 +53,7 @@ function FormApp({ app, alGuardar, alCancelar }: { app: App; alGuardar: (apps: A
   return (
     <form className="mt-3 space-y-3 border-t border-borde pt-3" onSubmit={(e) => void guardar(e)}>
       <ol className="list-decimal space-y-1 pl-5 text-sm">
-        {app.pasos.map((p) => <li key={p}>{p}</li>)}
+        {app.pasos.map((p) => <li key={p}>{fr(p)}</li>)}
       </ol>
       <p className="text-sm">
         <a className="underline" href={app.consola} target="_blank" rel="noreferrer">{t("abrirConsola", { nombre: app.nombre })}</a>
@@ -67,11 +69,11 @@ function FormApp({ app, alGuardar, alCancelar }: { app: App; alGuardar: (apps: A
         c.tipo === "si-no" ? (
           <label key={c.clave} className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={datos[c.clave] === true} onChange={(e) => setDatos({ ...datos, [c.clave]: e.target.checked })} />
-            <span>{c.etiqueta}{c.ayuda && <span className="block text-xs text-tenue">{c.ayuda}</span>}</span>
+            <span>{fr(c.etiqueta)}{c.ayuda && <span className="block text-xs text-tenue">{fr(c.ayuda)}</span>}</span>
           </label>
         ) : (
           <label key={c.clave} className="block text-sm">
-            <span className="mb-1 block">{c.etiqueta}{app.configurada && c.secreto && <span className="text-xs text-tenue">{t("vuelvePegar")}</span>}</span>
+            <span className="mb-1 block">{fr(c.etiqueta)}{app.configurada && c.secreto && <span className="text-xs text-tenue">{t("vuelvePegar")}</span>}</span>
             <input
               className="campo w-full font-mono text-xs"
               type={c.secreto ? "password" : "text"}

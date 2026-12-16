@@ -15,6 +15,7 @@ import { Novedades } from "./novedades";
 import { PrepararEstudio } from "./preparar-estudio";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { ES_WEB } from "@/lib/web";
+import { useFraseServidor } from "@/i18n/textos";
 
 interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string; reparo?: string }
 interface Hecho { reparo: string; ok: boolean; texto: string }
@@ -66,10 +67,10 @@ export function estadoChequeo(c: Pick<Chequeo, "ok" | "aviso">, t: Traductor<"aj
 const fechaLarga = (iso: string) => new Date(iso).toLocaleString(idiomaFormato(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Qué decir de la copia de seguridad: aviso si no hay, si tiene más de 2 días o si no llegó al otro disco. */
-export function textoRespaldo(r: Respaldo, t: Traductor<"ajustes.sistema">, fecha: (iso: string) => string = fechaLarga): { tipo: "ok" | "alerta"; titulo: string; detalle: string } {
+export function textoRespaldo(r: Respaldo, t: Traductor<"ajustes.sistema">, fecha: (iso: string) => string = fechaLarga, decir: (texto: string) => string = (x) => x): { tipo: "ok" | "alerta"; titulo: string; detalle: string } {
   if (r.aviso) {
     const detalle = r.dias === null || r.dias > 2 ? t("respaldo.unaVezAlDia") : t("respaldo.otroDiscoConectado");
-    return { tipo: "alerta", titulo: r.aviso, detalle };
+    return { tipo: "alerta", titulo: decir(r.aviso), detalle };
   }
   const donde = r.copia ? t("respaldo.enOtroDisco") : r.otroDisco ? t("respaldo.proximaOtroDisco") : t("respaldo.soloAqui");
   return { tipo: "ok", titulo: t("respaldo.alDia", { fecha: r.hecho ? fecha(r.hecho) : "—" }), detalle: donde };
@@ -77,7 +78,8 @@ export function textoRespaldo(r: Respaldo, t: Traductor<"ajustes.sistema">, fech
 
 function CopiaSeguridad({ respaldo }: { respaldo: Respaldo }) {
   const tr = useTranslations("ajustes.sistema");
-  const t = textoRespaldo(respaldo, tr);
+  const fr = useFraseServidor();
+  const t = textoRespaldo(respaldo, tr, undefined, fr);
   return (
     <Aviso tipo={t.tipo}>
       <p className="font-medium">{t.titulo}</p>
@@ -89,10 +91,10 @@ function CopiaSeguridad({ respaldo }: { respaldo: Respaldo }) {
 const hora = (iso: string) => new Date(iso).toLocaleTimeString(idiomaFormato(), { hour: "2-digit", minute: "2-digit" });
 
 /** «Todo bien» o qué falta, en una línea, antes de la lista. */
-export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso">[], t: Traductor<"ajustes.sistema">): { bien: boolean; texto: string } {
+export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso">[], t: Traductor<"ajustes.sistema">, decir: (texto: string) => string = (x) => x): { bien: boolean; texto: string } {
   const mal = chequeos.filter((c) => !c.ok && !c.aviso);
   if (!mal.length) return { bien: true, texto: t("resumenBien") };
-  return { bien: false, texto: t("resumenFalta", { n: mal.length, lista: mal.map((c) => c.nombre).join(", ") }) };
+  return { bien: false, texto: t("resumenFalta", { n: mal.length, lista: mal.map((c) => decir(c.nombre)).join(", ") }) };
 }
 
 /** Problemas que se ven al llegar: al arreglar uno aparece el siguiente. */
@@ -104,6 +106,7 @@ const PROBLEMAS_A_LA_VEZ = 3;
  */
 function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTerminar: () => Promise<void> }) {
   const t = useTranslations("ajustes.sistema");
+  const fr = useFraseServidor();
   const [arreglando, setArreglando] = useState(false);
   const [hechos, setHechos] = useState<Hecho[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +132,7 @@ function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTermina
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p>
             <span className="font-medium">{t("arreglar.una", { n: pendientes.length })}</span>
-            <span className="block text-xs text-tenue">{pendientes.map((c) => c.nombre).join(" · ")}</span>
+            <span className="block text-xs text-tenue">{pendientes.map((c) => fr(c.nombre)).join(" · ")}</span>
           </p>
           <button type="button" className="boton boton-primario" disabled={arreglando} onClick={() => void arreglar()}>
             {arreglando ? t("arreglar.arreglando") : t("arreglar.todo")}
@@ -140,7 +143,7 @@ function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTermina
         <ul className="space-y-1" role="status">
           {hechos.length === 0 && <li className="text-tenue">{t("arreglar.nada")}</li>}
           {hechos.map((h) => (
-            <li key={h.reparo}><span aria-hidden className={h.ok ? "text-emerald-400" : "text-red-400"}>{h.ok ? "✓" : "✗"}</span> {h.texto}</li>
+            <li key={h.reparo}><span aria-hidden className={h.ok ? "text-emerald-400" : "text-red-400"}>{h.ok ? "✓" : "✗"}</span> {fr(h.texto)}</li>
           ))}
         </ul>
       )}
@@ -151,9 +154,10 @@ function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTermina
 
 export function Sistema() {
   const t = useTranslations("ajustes.sistema");
+  const fr = useFraseServidor();
   const { datos, error, revisando, recargar } = useRevision();
   const [verTodo, setVerTodo] = useState(false);
-  const resumen = datos ? resumenChequeos(datos.chequeos, t) : null;
+  const resumen = datos ? resumenChequeos(datos.chequeos, t, fr) : null;
   return (
     <section className="space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
@@ -188,11 +192,11 @@ export function Sistema() {
           return (
             <li key={c.nombre} id={c.nombre.startsWith("Wan2GP") ? "wan2gp" : undefined} className="tarjeta scroll-mt-4 p-3 text-sm [overflow-wrap:anywhere]">
               <span aria-hidden className={e.clase}>{e.signo}</span> <span className="sr-only">{e.texto}:</span>{" "}
-              <span className="font-medium">{c.nombre}</span>: <span className="text-tenue">{c.detalle}</span>
+              <span className="font-medium">{fr(c.nombre)}</span>: <span className="text-tenue">{fr(c.detalle)}</span>
               {c.arreglo && (!c.ok || c.aviso) && (
                 <details className="mt-1 text-xs">
                   <summary className="cursor-pointer text-tenue">{t("verComoArreglarlo")}</summary>
-                  <p className="mt-1 font-mono text-amber-200">→ {c.arreglo}</p>
+                  <p className="mt-1 font-mono text-amber-200">→ {fr(c.arreglo)}</p>
                 </details>
               )}
               {c.nombre.startsWith("PhotoCraft") && !c.ok && <InstalarHerramienta api="/api/sistema/photocraft" alTerminar={() => void recargar()} paraQue={t("photocraft")} />}

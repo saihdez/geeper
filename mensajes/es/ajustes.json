@@ -905,5 +905,108 @@
   },
   "selectorNegocio": {
     "trabajandoCon": "Trabajando con"
+  },
+  "dialogoOpinion": {
+    "titulo": "Cuéntanos",
+    "listo": "Listo",
+    "cerrar": "Cerrar",
+    "cerrarAria": "Cerrar",
+    "intro": "Tu mensaje llega a quienes hacen Geeper. No hace falta ninguna cuenta.",
+    "opciones": {
+      "error": {
+        "titulo": "Algo no funcionó",
+        "ayuda": "Qué intentabas hacer y qué pasó.",
+        "ejemplo": "Quise crear el video y se quedó en «Armando» mucho rato."
+      },
+      "idea": {
+        "titulo": "Tengo una idea",
+        "ayuda": "Qué te gustaría que Geeper hiciera.",
+        "ejemplo": "Que pueda elegir el color de los subtítulos."
+      },
+      "duda": {
+        "titulo": "Tengo una duda",
+        "ayuda": "Lo que no te quedó claro.",
+        "ejemplo": "¿Cómo pongo mi logo en todos los videos?"
+      }
+    },
+    "verPedidos": "Ver lo que ya pediste y lo que otros piden",
+    "verMensajes": "Ver mis mensajes",
+    "cambiar": "Cambiar",
+    "detalleFallo": "Ya va el detalle del fallo: no hace falta que lo copies.",
+    "queNoQuedo": "¿Qué no quedó como querías?",
+    "opcional": " (opcional)",
+    "pegado": "Era muy largo para el cuadro: lo pusimos entero como archivo adjunto.{corte} Si quieres, escribe arriba en pocas palabras qué pides.",
+    "pegadoCorte": " Se mandan las primeras 20.000 letras.",
+    "contador": "{n, number} de {max, number} letras. Si necesitas más, adjúntalo como archivo.",
+    "textoPegado": "Texto pegado.md",
+    "quitar": "Quitar",
+    "adjuntar": "Adjuntar un archivo",
+    "adjuntoAyuda": "{ayuda} El nombre del archivo no se envía.",
+    "adjuntoAyudaIdea": "¿Ya tienes tu idea escrita paso a paso? Súbela (.md o .txt) y la usamos para planear cómo hacerla.",
+    "adjuntoAyudaOtro": "Opcional: un archivo de texto (.md, .txt…) con más detalle, o el registro de un fallo.",
+    "contactoEtiqueta": "¿Cómo te avisamos?",
+    "contactoEjemplo": "Tu correo o tu usuario, si quieres que te respondamos",
+    "contactoNota": "Sólo lo vemos nosotros. Nunca se publica.",
+    "enviando": "Enviando…",
+    "enviar": "Enviar",
+    "verEnvio": "Ver lo que se envía",
+    "previaExplica": "Esto es todo lo que sale de tu computadora. Las carpetas, nombres de archivos, correos y claves se cambian por ‹…›. No van tus videos, ni tus proyectos, ni tus cuentas.",
+    "previa": {
+      "mensaje": "Tu mensaje",
+      "vacio": "(vacío)",
+      "archivo": "Tu archivo (.{extension})",
+      "archivoMas": "{inicio}…\n(y {n, number} caracteres más)",
+      "contacto": "Cómo te avisamos (no se publica)",
+      "version": "Versión de Geeper",
+      "equipo": "Equipo",
+      "pantalla": "Pantalla",
+      "fallo": "El fallo",
+      "gusto": "¿Quedó como querías?",
+      "si": "Sí",
+      "no": "No"
+    },
+    "plataforma": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux",
+      "wsl": "Windows (con Linux)"
+    },
+    "modo": {
+      "escritorio": "app de escritorio",
+      "web": "Geeper en la web",
+      "dev": "versión de desarrollo"
+    },
+    "errores": {
+      "noEsTexto": "Por ahora sólo puedo leer archivos de texto, como .md, .txt, .json, .csv o .html. Si es un Word o un PDF, guárdalo como texto o copia lo importante en el mensaje.",
+      "muyGrande": "Ese archivo es muy grande. Sube uno de menos de 1 MB, o copia sólo la parte importante.",
+      "noParece": "Ese archivo no parece de texto. Prueba con un .md o un .txt.",
+      "vacio": "Ese archivo está vacío.",
+      "noGuardo": "No pude guardarlo. Prueba otra vez en un momento.",
+      "noLeyo": "No pude leer ese archivo."
+    },
+    "pregunta": {
+      "titulo": "¿Quedó como querías?",
+      "bien": "Sí, quedó bien",
+      "mal": "No, algo no quedó bien",
+      "noVolver": "No volver a preguntar",
+      "gracias": "¡Gracias!",
+      "noVolveremos": "Listo, no volveremos a preguntar. Puedes cambiarlo en Sistema."
+    },
+    "franja": {
+      "texto": "Lo que pediste ya está{version}: «{pedido}»{mas}.",
+      "version": " en la versión {version}",
+      "mas": " y {n, number} más",
+      "tuPedido": "tu pedido",
+      "ver": "Ver",
+      "cerrar": "Cerrar el aviso"
+    },
+    "ajustes": {
+      "titulo": "Tus opiniones",
+      "intro": "Con «Cuéntanos» nos llega lo que escribes, la versión de Geeper, tu sistema y tu tarjeta de video, y en qué pantalla estabas. <b>Nunca</b> tus videos, tus proyectos, los nombres de tus archivos ni tus cuentas. Nada se envía sin que pulses «Enviar».",
+      "envioApagado": "El envío está apagado en esta computadora: los mensajes se guardan aquí y no salen.",
+      "pendientes": "{n, plural, one {Un mensaje espera} other {# mensajes esperan}} a que haya conexión.",
+      "preguntar": "Preguntar «¿Quedó como querías?» de vez en cuando al terminar un video",
+      "verMensajes": "Ver tus mensajes e ideas"
+    }
   }
 }

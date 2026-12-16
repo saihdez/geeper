@@ -1,3 +1,4 @@
+import { enIdioma } from "@/lib/http";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { configurada } from "@/lib/redes/config";
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ red: string
     if (privadosBloquean()) return volver("Tus datos de acceso no están protegidos. Pulsa «Protegerlos ahora» en esta página y vuelve a intentarlo.");
     if (!configurada(idRed)) return volver(`Falta la app de ${red.nombre}: cárgala en «Apps de las redes».`);
     const vpn = await verificarSalida();
-    if (!vpn.ok) return volver(`No se conecta con el VPN en este estado: ${vpn.detalle}`);
+    if (!vpn.ok) return volver(await enIdioma(`No se conecta con el VPN en este estado: ${await enIdioma(vpn.detalle)}`));
 
     const cuentaId = req.nextUrl.searchParams.get("cuenta") || undefined;
     if (cuentaId) {

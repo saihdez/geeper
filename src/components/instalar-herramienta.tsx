@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useRef, useState } from "react";
 import type { Traductor } from "@/i18n/ajustes";
 import { Aviso, postJson, useSondeo } from "./comun";
@@ -18,6 +19,7 @@ export function textoLista(version: string, seRevisaSola: boolean, t: Traductor<
  */
 export function InstalarHerramienta({ api, paraQue, alTerminar }: { api: string; paraQue: string; alTerminar?: () => void }) {
   const t = useTranslations("ajustes.instalarHerramienta");
+  const fr = useFraseServidor();
   const [activo, setActivo] = useState(false);
   const { datos: e, recargar } = useSondeo<Estado>(api, activo ? 1000 : 60_000);
   const [error, setError] = useState<string | null>(null);
@@ -55,10 +57,10 @@ export function InstalarHerramienta({ api, paraQue, alTerminar }: { api: string;
           <div className="h-2 w-64 max-w-full overflow-hidden rounded bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(e.progreso * 100)}>
             <div className="h-full bg-sky-400" style={{ width: `${Math.round(e.progreso * 100)}%` }} />
           </div>
-          <p className="text-xs text-tenue" aria-live="polite">{e.detalle}</p>
+          <p className="text-xs text-tenue" aria-live="polite">{fr(e.detalle)}</p>
         </div>
       )}
-      {e.fase === "error" && <Aviso tipo="error">{t("noSePudo", { detalle: e.detalle })}</Aviso>}
+      {e.fase === "error" && <Aviso tipo="error">{t("noSePudo", { detalle: fr(e.detalle, true) })}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );

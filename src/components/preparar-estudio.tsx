@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, pedir, postJson, useSondeo } from "./comun";
 
@@ -23,6 +24,7 @@ export const ICONO = {
  */
 export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
   const t = useTranslations("ajustes.prepararEstudio");
+  const fr = useFraseServidor();
   // activo: sondeo rápido (se pidió una preparación o ya venía corriendo al abrir la página).
   const [activo, setActivo] = useState(false);
   const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/estudio", activo ? 1500 : 60_000, undefined, { recordar: true });
@@ -92,9 +94,9 @@ export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
           const estado = t(`estado.${clave}`);
           return (
             <li key={p.id} className="text-sm [overflow-wrap:anywhere]">
-              <span aria-hidden className={color}>{icono}</span><span className="sr-only">{estado}:</span> <span className="font-medium">{p.nombre}</span>
-              <span className="text-tenue"> — {p.paraQue}</span>
-              {p.detalle && <p className={`ml-4 text-xs ${p.estado === "error" ? "text-red-300" : p.estado === "aviso" ? "text-amber-200" : "text-tenue"}`}>{p.detalle}</p>}
+              <span aria-hidden className={color}>{icono}</span><span className="sr-only">{estado}:</span> <span className="font-medium">{fr(p.nombre)}</span>
+              <span className="text-tenue"> — {fr(p.paraQue)}</span>
+              {p.detalle && <p className={`ml-4 text-xs ${p.estado === "error" ? "text-red-300" : p.estado === "aviso" ? "text-amber-200" : "text-tenue"}`}>{fr(p.detalle, true)}</p>}
             </li>
           );
         })}

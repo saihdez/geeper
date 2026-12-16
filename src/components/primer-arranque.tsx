@@ -2,6 +2,7 @@
 import { KOKORO } from "@/lib/voces-kokoro";
 import { MarcaDeWeb } from "./editor-plantilla";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import { useTextoNegocio } from "@/i18n/ajustes";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
@@ -32,6 +33,7 @@ export function PrimerArranque({
   inicial?: Partial<PerfilNegocio>;
 }) {
   const t = useTranslations("ajustes.primerArranque");
+  const fr = useFraseServidor();
   const texto = useTextoNegocio();
   const [nombre, setNombre] = useState(inicial?.nombre ?? "");
   const [preset, setPreset] = useState<IdPreset | "">(inicial?.preset ?? "");
@@ -144,7 +146,7 @@ export function PrimerArranque({
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("dondePublicasAria")}>
             {UBICACIONES.map((u) => (
               <Chip key={u.id} activo={redes.includes(u.id)} onClick={() => alternar(u.id)}>
-                {u.nombre}{!redes.length && recomendadas.includes(u.id) ? t("recomendado") : ""}
+                {fr(u.nombre)}{!redes.length && recomendadas.includes(u.id) ? t("recomendado") : ""}
               </Chip>
             ))}
           </div>
@@ -168,7 +170,7 @@ export function PrimerArranque({
           <label className="block text-sm"><span className="etiqueta">{t("voz")}</span>
             <select className="campo" value={voz} onChange={(e) => setVoz(e.target.value)}>
               <option value="">{t("vozRecomendada")}</option>
-              {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {v.detalle}</option>)}
+              {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {fr(v.detalle)}</option>)}
             </select>
           </label>
         </div>

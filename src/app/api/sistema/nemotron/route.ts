@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { json, jsonError, manejar } from "@/lib/http";
+import { enIdioma, json, jsonError, manejar } from "@/lib/http";
 import { borrarClaveNvidia, claveNvidia, ErrorNube, guardarClaveNvidia, MODELOS_NEMOTRON, pareceClaveNvidia, preguntarNemotron } from "@/lib/nemotron";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
         else borrarClaveNvidia();
         return await jsonError("NVIDIA no aceptó esa clave. Revisa que la copiaste completa.", 400);
       }
-      return json({ ok: true, aviso: `Quedó guardada, pero no pude probarla: ${e instanceof Error ? e.message : String(e)}.` });
+      return json({ ok: true, aviso: await enIdioma(`Quedó guardada, pero no pude probarla: ${e instanceof Error ? e.message : String(e)}.`) });
     }
     return json({ ok: true });
   });
