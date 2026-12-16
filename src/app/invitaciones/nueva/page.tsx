@@ -1,9 +1,12 @@
+import { tituloDe } from "@/i18n/metadatos";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { DesdeFormulario } from "@/components/invitacion-desde-formulario";
 import { FormInvitacion } from "@/components/form-invitacion";
 import { NuevaInvitacionWeb } from "@/components/pagina-web";
 import { ES_WEB } from "@/lib/web";
+
+export const generateMetadata = tituloDe("invitaciones");
 
 export default async function NuevaInvitacion({ searchParams }: { searchParams: Promise<{ formulario?: string }> }) {
   const t = await getTranslations("invitaciones.nueva");
