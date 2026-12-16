@@ -88,7 +88,8 @@ export function filtrar(acciones: AccionPaleta[], consulta: string): AccionPalet
 }
 
 /** `claseBoton` cambia cómo se ve la lupa (en el panel de la izquierda va sin el empuje a la derecha). */
-export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {}) {
+/** `campo`: la caja ancha «Buscar… Ctrl K» del encabezado; si no, la lupa redonda del menú en el teléfono. */
+export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?: string; campo?: boolean } = {}) {
   const router = useRouter();
   const t = useTranslations("paleta");
   const texto = useTextoDestino();
@@ -166,6 +167,16 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
 
   return (
     <>
+      {campo ? (
+        <button type="button" onClick={abrir} title={t("buscarAtajo")} aria-keyshortcuts="Control+K Meta+K"
+          className={`${claseBoton} flex h-9 w-full max-w-[22rem] items-center gap-2 rounded-[10px] bg-white/[.06] px-3 text-sm text-tenue transition-[background-color,color] duration-150 [transition-timing-function:var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <span className="flex-1 truncate text-left">{t("buscar")}…</span>
+          <kbd suppressHydrationWarning className="shrink-0 rounded border border-borde px-1.5 font-sans text-[11px] leading-5">{typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
+      ) : (
       <button type="button" onClick={abrir} aria-label={t("buscar")} title={t("buscarAtajo")}
         className={`${claseBoton} flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-tenue transition hover:bg-white/5 hover:text-white`}
         aria-keyshortcuts="Control+K Meta+K">
@@ -173,6 +184,7 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
       </button>
+      )}
       <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }}
         aria-label={t("buscar")}
         className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-borde bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-black/60">

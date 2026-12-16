@@ -286,7 +286,7 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
    menú sirven para arrastrarla, y los botones de la ventana quedan a la derecha (env(titlebar-area-*)). Fuera de
    la app esas variables no existen y nada cambia. */
 .cabecera-global, .panel-cabeza { -webkit-app-region: drag; app-region: drag; }
-.cabecera-global :is(a, button, input, select, [role="dialog"]), .panel-cabeza :is(a, button, input) { -webkit-app-region: no-drag; app-region: no-drag; }
+.cabecera-global :is(a, button, input, select, dialog, [role="dialog"]), .panel-cabeza :is(a, button, input) { -webkit-app-region: no-drag; app-region: no-drag; }
 @media (min-width: 768px) {
   .cabecera-global { padding-right: calc(1rem + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
 }

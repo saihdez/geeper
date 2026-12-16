@@ -11,6 +11,7 @@ import type { Aviso } from "@/lib/avisos";
 import { avisosPublicados, avisosPublicadosServidor, suscribirAvisos } from "@/lib/avisos-cliente";
 import { useTranslations } from "next-intl";
 import { useSondeo } from "./comun";
+import { Paleta } from "./paleta";
 import { useTema } from "./tema";
 
 /** Lo que escucha el asistente flotante (chat-asistente.tsx) para abrirse o cerrarse. */
@@ -204,7 +205,7 @@ export function CabeceraGlobal() {
   if (ruta.startsWith("/media/")) return null;
   return (
     <div className="cabecera-global" role="toolbar" aria-label={t("acciones")}>
-      {ancha && <AccionesGlobales />}
+      {ancha && <><Paleta campo claseBoton="mr-auto" /><AccionesGlobales /></>}
     </div>
   );
 }

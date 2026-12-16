@@ -82,7 +82,8 @@ export function Barra() {
             <IconoMenu abierto={menuAbierto} />
           </button>
           <Link href="/" className="panel-marca">Geeper</Link>
-          <Paleta claseBoton="panel-lupa" />
+          {/* En pantallas anchas el buscador va en el encabezado (cabecera.tsx), salvo en una app a pantalla completa. */}
+          {(!ancha || ruta.startsWith("/media/")) && <Paleta claseBoton="panel-lupa" />}
           {/* En el teléfono, el asistente, los avisos, el modo y la configuración van aquí (cabecera.tsx). */}
           {!ancha && <div className="ml-auto"><AccionesGlobales compacta /></div>}
           <button type="button" className="panel-plegar" aria-expanded={!cerrado} aria-controls={idSecciones}
