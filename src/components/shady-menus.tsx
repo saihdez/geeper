@@ -18,8 +18,10 @@ export function nombreCorto(nombre: string): string {
 }
 
 /** Un botón-pastilla que abre un menú hacia arriba; se cierra con Escape, al tocar fuera o al elegir. */
-function Desplegable({ etiqueta, boton, children, ancho = "w-72" }: {
+function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion }: {
   etiqueta: string; boton: React.ReactNode; ancho?: string;
+  /** Para abrirlo desde el menú de «/» (data-accion). */
+  accion?: string;
   children: (cerrar: () => void) => React.ReactNode;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -35,7 +37,7 @@ function Desplegable({ etiqueta, boton, children, ancho = "w-72" }: {
   }, [abierto]);
   return (
     <div ref={caja} className="relative">
-      <button type="button" className="pastilla flex items-center gap-1" aria-haspopup="true" aria-expanded={abierto} aria-controls={id} aria-label={etiqueta} title={etiqueta}
+      <button type="button" data-accion={accion} className="pastilla flex items-center gap-1" aria-haspopup="true" aria-expanded={abierto} aria-controls={id} aria-label={etiqueta} title={etiqueta}
         onClick={() => setAbierto((a) => !a)}>
         {boton}
       </button>
@@ -303,7 +305,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
   const actual = todos.find((o) => o.id === valor);
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
   return (
-    <Desplegable etiqueta={etiqueta} ancho="w-80" boton={
+    <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" boton={
       <>
         {ajustes.rapido && <span className="text-[var(--color-acento)]"><Rayo /></span>}
         <span className="truncate">{nombreCorto(actual?.nombre ?? valor)}</span>
@@ -385,7 +387,7 @@ export function MenuPermisos({ valor, cambiar }: { valor: Permisos; cambiar: (p:
   const t = useTranslations("shady.estado");
   const icono = (p: Permisos) => <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">{ICONO_PERMISO[p]}</svg>;
   return (
-    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
+    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" accion="permisos" boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
       {(cerrar) => (
         <div>
           <Titulo>{t("permisosEtiqueta")}</Titulo>

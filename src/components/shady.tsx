@@ -23,7 +23,8 @@ import { useRouter } from "next/navigation";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
-import { useMenuSkills } from "./shady-skills";
+import { useMenuBarra, type AccionBarra } from "./shady-skills";
+import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
@@ -33,7 +34,7 @@ export interface Estado { repos: string[]; nube: boolean; local: boolean; claude
   /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
-export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string }
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
@@ -142,7 +143,7 @@ export function AdjuntarArchivo({ adjunto, cambiar, fallo, redondo }: { adjunto:
   }
   return (
     <>
-      <input ref={selector} type="file" accept={ACEPTA_ADJUNTO} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegido(e)} />
+      <input ref={selector} data-accion="adjuntar" type="file" accept={ACEPTA_ADJUNTO} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegido(e)} />
       {adjunto ? (
         <span className="inline-flex max-w-full items-center gap-1 rounded bg-white/10 px-2 py-1 text-xs">
           <span className="min-w-0 truncate">📎 {adjunto.nombre}{adjunto.cortado ? t("recortado") : ""}</span>
@@ -225,11 +226,33 @@ export function useShady() {
 type Modo = "charlar" | "cambiar";
 
 /**
+ * El círculo de contexto, como el de Claude Code: se llena con la conversación; al llegar a UMBRAL_RESUMEN
+ * se resume sola antes de enviar. Tocarlo resume ahora.
+ */
+function MedidorContexto({ uso, resumir, disabled }: { uso: number; resumir: () => void; disabled?: boolean }) {
+  const t = useTranslations("shady.charla");
+  const usado = Math.round(uso * 100);
+  const libre = Math.max(0, Math.round((UMBRAL_RESUMEN - uso) * 100));
+  const r = 7, largo = 2 * Math.PI * r;
+  const color = uso >= UMBRAL_RESUMEN * 0.9 ? "text-naranja" : "text-tenue";
+  return (
+    <button type="button" className={`boton-redondo ${color}`} disabled={disabled} onClick={resumir}
+      aria-label={t("medidorEtiqueta", { usado })} title={t("medidor", { libre })}>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="-rotate-90">
+        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="2" />
+        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+          strokeDasharray={largo} strokeDashoffset={largo * (1 - Math.min(uso / UMBRAL_RESUMEN, 1))} className="transition-[stroke-dashoffset] duration-300 ease-[var(--ease-out)]" />
+      </svg>
+    </button>
+  );
+}
+
+/**
  * La barra para escribir, como la de un editor de código: flota abajo de la página, crece con el texto
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo }: {
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor }: {
   contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
@@ -237,6 +260,10 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   voz?: React.ReactNode;
   /** Pide al modelo la instrucción mejorada a partir del borrador. */
   mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
+  /** Lo que suma esta pantalla al menú de «/» (además de modelo, plugins y cuentas). */
+  acciones?: AccionBarra[];
+  /** El medidor de contexto, junto a «mejorar». */
+  medidor?: React.ReactNode;
 }) {
   const t = useTranslations("shady.compositor");
   const { errorLegible } = useTextosCharla();
@@ -268,7 +295,17 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
     t.style.height = "auto";
     t.style.height = `${t.scrollHeight}px`;
   }, [texto]);
-  const skills = useMenuSkills(texto, cambiar);
+  const forma = useRef<HTMLFormElement>(null);
+  const tMenu = useTranslations("shady.compositor.acciones");
+  // Abre un control que ya está en la barra (el menú de modelo, las cuentas…): así hace lo mismo que tocarlo.
+  const pulsar = (accion: string) => forma.current?.querySelector<HTMLElement>(`[data-accion="${accion}"]`)?.click();
+  const todas: AccionBarra[] = [
+    ...(acciones ?? []),
+    { comando: "modelo", grupo: "modelo", titulo: tMenu("modelo"), detalle: tMenu("modeloDetalle"), hacer: () => pulsar("modelo") },
+    { comando: "plugins", grupo: "personalizar", titulo: tMenu("plugins"), detalle: tMenu("pluginsDetalle"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "plugins" } })) },
+    { comando: "cuentas", grupo: "configuracion", titulo: tMenu("cuentas"), detalle: tMenu("cuentasDetalle"), hacer: () => pulsar("cuentas") },
+  ];
+  const skills = useMenuBarra(texto, cambiar, todas);
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (skills.alTeclear(e)) return;
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -278,6 +315,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   return (
     <div className="sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6">
       <form
+        ref={forma}
         className="compositor relative"
         onSubmit={(e) => { e.preventDefault(); if (puedeEnviar && !ocupado) enviar(); }}
       >
@@ -310,6 +348,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
           {izquierda}
           <span className="flex-1" />
           {derecha}
+          {medidor}
           {mejorar && (
             <button
               type="button"
@@ -529,6 +568,12 @@ export function Shady() {
     setBarraTel(false);
     try { sessionStorage.setItem(CLAVE_VISTA, JSON.stringify(v)); } catch { /* sin almacenamiento */ }
   }, []);
+  // El menú de «/» pide ir a otra vista (p. ej. /plugins) con este evento.
+  useEffect(() => {
+    const alPedir = (e: Event) => { const v = (e as CustomEvent<Vista>).detail; if (v?.tipo === "plugins") ir(v); };
+    window.addEventListener("shady:ir", alPedir);
+    return () => window.removeEventListener("shady:ir", alPedir);
+  }, [ir]);
   const recargarProyectos = proyectos.recargar;
   const alGuardar = useCallback((id: string) => { ir({ tipo: "charla", id }); void recargarHistorial(); void recargarProyectos(); }, [ir, recargarHistorial, recargarProyectos]);
   const tituloVista = vista.tipo === "plugins" ? t("plugins") : vista.tipo === "nueva" ? t("nueva")
@@ -636,11 +681,15 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const [pensando, setPensando] = useState(false);
   const [estimado, setEstimado] = useState<number | undefined>();
   const [olvidados, setOlvidados] = useState(0);
+  const [resumiendo, setResumiendo] = useState(false);
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [error, setError] = useState<string | null>(null);
   const final = useRef<HTMLDivElement>(null);
 
   const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
+  const tAcc = useTranslations("shady.compositor.acciones");
+  /** Cuánto del espacio para el modelo ya ocupa la conversación (desde el último resumen). */
+  const uso = usoContexto(mensajes);
 
   // Una conversación guardada: se trae con sus mensajes y su modelo.
   useEffect(() => {
@@ -718,6 +767,40 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     }
   }
 
+  /** Resume lo que el modelo todavía ve y deja la marca en el historial; devuelve la conversación con ella. */
+  async function resumir(base: Mensaje[]): Promise<Mensaje[]> {
+    setResumiendo(true);
+    try {
+      const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }], ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
+      return [...base, mensajeResumen(r.texto)];
+    } finally {
+      setResumiendo(false);
+    }
+  }
+
+  /** «/compact» o el medidor: resume ahora. */
+  async function resumirAhora() {
+    if (pensando || resumiendo) return;
+    if (desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR) { setError(t("nadaQueResumir")); return; }
+    setError(null);
+    try {
+      const nuevos = await resumir(mensajes);
+      setMensajes(nuevos);
+      setOlvidados(0);
+      await guardar(nuevos);
+    } catch (err) {
+      setError(errorLegible(err instanceof Error ? err.message : String(err)));
+    }
+  }
+
+  /** Descarga la conversación como Markdown. */
+  function guardarArchivo() {
+    const url = URL.createObjectURL(new Blob([conversacionMarkdown(mensajes)], { type: "text/markdown" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `${t("archivo")}.md` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   /** Envía lo escrito, o lo `dicho` por voz; devuelve la respuesta (null si falló). */
   async function enviar(dicho?: string): Promise<string | null> {
     const base = (dicho ?? texto).trim();
@@ -727,7 +810,14 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     const completo = mensajeConAdjunto(base, archivo);
     const largo = mensajeLargo(completo);
     if (largo) { setError(largo); return null; }
-    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: completo, visible: base, ...(archivo ? { adjunto: archivo.nombre } : {}) }];
+    const dePersona: Mensaje = { rol: "persona", texto: completo, visible: base, ...(archivo ? { adjunto: archivo.nombre } : {}) };
+    let previos = mensajes;
+    // Como Claude Code: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
+    if (tocaResumir([...previos, dePersona])) {
+      setMensajes([...previos, dePersona]);
+      try { previos = await resumir(previos); } catch { /* si no pudo resumir, sigue y recorta como antes */ }
+    }
+    const nuevos: Mensaje[] = [...previos, dePersona];
     setMensajes(nuevos);
     if (dicho === undefined) {
       setTexto("");
@@ -737,7 +827,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     setEstimado(mediana(leerTiempos()[motor] ?? []));
     setError(null);
     const inicio = ahora();
-    const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
+    const paraEnviar = recortarCharla(desdeUltimoResumen(nuevos).map(({ rol, texto }) => ({ rol, texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
       // Las instrucciones, archivos y memoria del proyecto van sólo a la IA, delante del primer mensaje que se envía.
@@ -782,7 +872,16 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         <Vacio titulo={t("vacioTitulo")} texto={t("vacioTexto")} />
       ) : (
         <ul className="flex-1 space-y-2" aria-live="polite">
-          {mensajes.map((m, i) => (
+          {mensajes.map((m, i) => m.resumen ? (
+            <li key={i} className="py-1 text-xs text-tenue">
+              <details>
+                <summary className="flex min-h-9 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                  <span className="h-px flex-1 bg-white/10" aria-hidden />{t("resumidaAqui")} · <span className="text-enlace">{t("verResumen")}</span><span className="h-px flex-1 bg-white/10" aria-hidden />
+                </summary>
+                <p className="mt-2 whitespace-pre-wrap rounded-xl bg-white/[.04] p-3 [overflow-wrap:anywhere]">{m.texto.replace(/^[^\n]*\n/, "")}</p>
+              </details>
+            </li>
+          ) : (
             <li key={i} className={`whitespace-pre-wrap rounded-2xl p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-auto max-w-[85%] bg-[rgb(var(--tinta)/.08)]" : "mr-6"}`}>
               {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : (estado.modelos?.find((x) => x.id === m.motor) ? presentar(estado.modelos.find((x) => x.id === m.motor)!, idioma, undefined, estado.modelos).nombre : m.motor ?? "") })}{m.razon && <span title={m.razon}> · {t("porAuto", { razon: m.razon })}</span>}</p>}
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
@@ -790,7 +889,8 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
               {m.imagen && <div className="mt-2"><ImagenDeTrabajo trabajoId={m.imagen} alPedirDeNuevo={(p) => { setHerramienta("imagen"); setTexto(p); }} /></div>}
             </li>
           ))}
-          {pensando && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} estimado={estimado} /></li>}
+          {resumiendo && <li className="px-3 text-sm text-tenue" role="status">{t("resumiendo")}</li>}
+          {pensando && !resumiendo && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} estimado={estimado} /></li>}
         </ul>
       )}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
@@ -814,7 +914,14 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           />
         }
         puedeEnviar={texto.trim().length >= 2 || !!adjunto}
-        ocupado={pensando}
+        ocupado={pensando || resumiendo}
+        acciones={[
+          { comando: "adjuntar", grupo: "contexto", titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() },
+          { comando: "nueva", grupo: "contexto", titulo: tAcc("nueva"), detalle: tAcc("nuevaDetalle"), hacer: nueva },
+          { comando: "compact", grupo: "contexto", titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void resumirAhora() },
+          { comando: "exportar", grupo: "contexto", titulo: tAcc("exportar"), detalle: tAcc("exportarDetalle"), hacer: guardarArchivo },
+        ]}
+        medidor={mensajes.length > 0 ? <MedidorContexto uso={uso} disabled={pensando || resumiendo} resumir={() => void resumirAhora()} /> : null}
         placeholder={herramienta === "imagen" ? t("placeholderImagen") : herramienta === "web" ? t("placeholderWeb") : t("placeholder")}
         fallo={setError}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoMejora(b, "charlar") }] })).texto}

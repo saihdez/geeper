@@ -22,7 +22,7 @@ export function CuentasIa({ alConectar, sutil }: { alConectar?: () => void; suti
   const [conectadas, setConectadas] = useState<number | null>(null);
   return (
     <div className="relative">
-      <button type="button" className={sutil ? "pastilla-sutil" : "boton px-3 py-1.5 text-sm"} aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
+      <button type="button" data-accion="cuentas" className={sutil ? "pastilla-sutil" : "boton px-3 py-1.5 text-sm"} aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
         {conectadas !== null ? t("cuentasDe", { n: conectadas }) : t("cuentas")}
       </button>
       <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 ${sutil ? "bottom-full mb-2" : "top-full mt-2"} z-30 w-[min(24rem,calc(100vw-2rem))] p-3 text-sm shadow-xl`}>

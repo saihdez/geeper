@@ -22,6 +22,8 @@ export const MensajeGuardado = z.object({
   voto: z.union([z.literal(1), z.literal(-1)]).optional(),
   /** Una imagen pedida desde la conversación: el id de su trabajo (src/lib/shady/imagenes.ts). */
   imagen: z.string().regex(/^[\w-]{1,80}$/).optional(),
+  /** Marca un resumen de lo anterior («/compact»): desde aquí es lo que el modelo ve. */
+  resumen: z.boolean().optional(),
 });
 export type MensajeGuardado = z.infer<typeof MensajeGuardado>;
 

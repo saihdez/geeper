@@ -84,9 +84,32 @@
     "enviar": "Send",
     "enviarTitulo": "Send (Enter)",
     "skillsEtiqueta": "Skills",
-    "skillsAyuda": "Skills · ↑↓ to move, Enter or Tab to pick, Esc to close",
+    "skillsAyuda": "↑↓ to move, Enter or Tab to pick, Esc to close",
     "skillsCargando": "Looking for your skills…",
-    "skillsAPedido": "on request"
+    "skillsAPedido": "on request",
+    "menu": {
+      "contexto": "Context",
+      "modelo": "Model",
+      "personalizar": "Customize",
+      "configuracion": "Settings",
+      "skills": "Skills"
+    },
+    "acciones": {
+      "adjuntar": "Attach a file",
+      "adjuntarDetalle": "Text or code for it to read",
+      "nueva": "New conversation",
+      "nuevaDetalle": "Start fresh; this one stays in the history",
+      "compact": "Summarize the conversation",
+      "compactDetalle": "/compact · frees space and keeps what matters",
+      "exportar": "Save the conversation",
+      "exportarDetalle": "Downloads it as a text file (.md)",
+      "modelo": "Switch model",
+      "modeloDetalle": "Choose which AI answers",
+      "plugins": "Plugins and skills",
+      "pluginsDetalle": "What ShadyAI can use",
+      "cuentas": "AI accounts",
+      "cuentasDetalle": "Connect Claude, ChatGPT or Nemotron"
+    }
   },
   "modo": {
     "etiqueta": "What to do",
@@ -114,7 +137,14 @@
     "placeholderImagen": "Describe the image: what it shows, the style, the colors…",
     "placeholderWeb": "Describe the website: what it's about, who it's for and what it needs…",
     "imagenPedida": "Creating the image: “{pedido}”.",
-    "porAuto": "Automatic: {razon}"
+    "porAuto": "Automatic: {razon}",
+    "medidor": "{libre}% left before it summarizes on its own. Tap to summarize now.",
+    "medidorEtiqueta": "Conversation space: {usado}% used. Summarize now.",
+    "resumiendo": "Summarizing the conversation to keep going…",
+    "resumidaAqui": "Conversation summarized here",
+    "verResumen": "See the summary",
+    "nadaQueResumir": "There is nothing to summarize yet.",
+    "archivo": "shadyai-conversation"
   },
   "cambios": {
     "sinMotor": "To change repos you need Claude Code (the <code>claude</code> command) or Codex (the <code>codex</code> command) on Linux, signed in.",

@@ -84,9 +84,32 @@
     "enviar": "Enviar",
     "enviarTitulo": "Enviar (Enter)",
     "skillsEtiqueta": "Skills",
-    "skillsAyuda": "Skills · ↑↓ para moverte, Enter o Tab para elegir, Esc para cerrar",
+    "skillsAyuda": "↑↓ para moverte, Enter o Tab para elegir, Esc para cerrar",
     "skillsCargando": "Buscando tus skills…",
-    "skillsAPedido": "a pedido"
+    "skillsAPedido": "a pedido",
+    "menu": {
+      "contexto": "Contexto",
+      "modelo": "Modelo",
+      "personalizar": "Personalizar",
+      "configuracion": "Configuración",
+      "skills": "Skills"
+    },
+    "acciones": {
+      "adjuntar": "Adjuntar un archivo",
+      "adjuntarDetalle": "Texto o código para que lo lea",
+      "nueva": "Conversación nueva",
+      "nuevaDetalle": "Empieza de cero; esta queda en el historial",
+      "compact": "Resumir la conversación",
+      "compactDetalle": "/compact · libera espacio y sigue con lo importante",
+      "exportar": "Guardar la conversación",
+      "exportarDetalle": "La descarga como archivo de texto (.md)",
+      "modelo": "Cambiar modelo",
+      "modeloDetalle": "Elige qué IA responde",
+      "plugins": "Plugins y skills",
+      "pluginsDetalle": "Lo que ShadyAI puede usar",
+      "cuentas": "Cuentas de IA",
+      "cuentasDetalle": "Conecta Claude, ChatGPT o Nemotron"
+    }
   },
   "modo": {
     "etiqueta": "Qué hacer",
@@ -114,7 +137,14 @@
     "placeholderImagen": "Describe la imagen: qué se ve, el estilo, los colores…",
     "placeholderWeb": "Describe la web: de qué es, para quién y qué debe tener…",
     "imagenPedida": "Estoy creando la imagen: «{pedido}».",
-    "porAuto": "Automático: {razon}"
+    "porAuto": "Automático: {razon}",
+    "medidor": "Queda {libre} % antes de resumir sola. Toca para resumir ahora.",
+    "medidorEtiqueta": "Espacio de la conversación: {usado} % usado. Resumir ahora.",
+    "resumiendo": "Resumiendo la conversación para seguir…",
+    "resumidaAqui": "Conversación resumida aquí",
+    "verResumen": "Ver el resumen",
+    "nadaQueResumir": "Todavía no hay nada que resumir.",
+    "archivo": "conversacion-shadyai"
   },
   "cambios": {
     "sinMotor": "Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.",
