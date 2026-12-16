@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
 import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
@@ -28,10 +30,11 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const idioma = await getLocale();
   return (
     // data-panel y data-motor los ponen SCRIPT_PANEL y SCRIPT_MOTOR antes de pintar (panel de la izquierda cerrado o abierto).
-    <html lang="es" suppressHydrationWarning>
+    <html lang={idioma} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR + SCRIPT_TEMA }} />
         {/* Las letras instaladas desde Media → Fuentes (el navegador baja sólo las que se usan). */}
@@ -40,7 +43,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body className="min-h-dvh">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}
-        {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
+        {/* Pasa a los componentes de cliente el idioma y sus textos (src/i18n/request.ts). */}
+        <NextIntlClientProvider>
+          {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

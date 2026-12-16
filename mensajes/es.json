@@ -1,0 +1,9 @@
+{
+  "configuracion": {
+    "idioma": {
+      "titulo": "Idioma",
+      "ayuda": "El idioma de los botones y los textos de Geeper. Lo que crea la IA (guiones, subtítulos, voces) se elige en cada proyecto.",
+      "aviso": "Todavía hay partes que se ven en español: las vamos traduciendo de a poco."
+    }
+  }
+}

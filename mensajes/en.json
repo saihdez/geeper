@@ -1,0 +1,9 @@
+{
+  "configuracion": {
+    "idioma": {
+      "titulo": "Language",
+      "ayuda": "The language of Geeper's buttons and text. What the AI makes (scripts, subtitles, voices) is chosen in each project.",
+      "aviso": "Some parts are still in Spanish: we're translating them little by little."
+    }
+  }
+}

@@ -1,6 +1,19 @@
 # Plan: Geeper en inglés (issue #9)
 
-Estado: **propuesto**, sin empezar. Falta que el dueño apruebe las decisiones de §2.
+Estado: **aprobado** (2026-12-16). **I0 hecha**; sigue I1.
+
+## Cómo está hecho (I0)
+
+- `src/i18n/idiomas.ts`: idiomas, cookie `geeper-idioma` y `conBase()` (lo que falta en inglés se ve en español).
+- `src/i18n/request.ts`: el servidor lee la cookie y arma los textos. `mensajes/es.json` es la base y sus
+  claves son las válidas en los tipos (`src/i18n/tipos.d.ts`).
+- `src/app/layout.tsx`: `<html lang>` según el idioma y `NextIntlClientProvider` para los componentes de cliente.
+- Configuración → General → Idioma (`src/components/selector-idioma.tsx`).
+- `tests/idiomas.test.ts`: mismas claves y mismas variables en los dos idiomas.
+- Para traducir un componente: `const t = useTranslations("seccion")` (cliente) o `await getTranslations("seccion")`
+  (servidor), y la clave nueva en `es.json` **y** en `en.json`.
+- **Pendiente:** en la web estática (`GEEPER_WEB=1`) no hay servidor que lea la cookie: va siempre en español y el
+  selector no se muestra. Para cambiarlo hace falta elegir el idioma en el navegador; queda para cuando la web lo pida.
 
 ## 1. Lo que hay
 

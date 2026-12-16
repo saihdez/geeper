@@ -15,6 +15,7 @@ import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
 import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
+import { SelectorIdioma } from "./selector-idioma";
 import { SelectorModelo } from "./selector-modelo";
 import { CLAVE_POSICION_ASISTENTE } from "@/lib/posicion-flotante";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
@@ -93,6 +94,8 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
         <>
           <AvisoPrivados />
           <Caja>
+            {/* En la web el idioma todavía no se puede cambiar (src/i18n/request.ts). */}
+            {!ES_WEB && <SelectorIdioma />}
             <Fila titulo="Modo" ayuda="Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.">
               <div role="radiogroup" aria-label="Modo" className="segmentado shrink-0">
                 {([["oscuro", "Oscuro"], ["claro", "Claro"], ["automatico", "Automático"]] as const).map(([v, texto]) => (
