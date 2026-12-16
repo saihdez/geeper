@@ -3,7 +3,7 @@
  * Los menús de la barra de ShadyAI, como los de Claude: el del modelo (modelo, esfuerzo, Ultracode y modo
  * rápido en una sola pastilla) y el de cómo trabaja al cambiar un repo (Manual, Editar, Plan, Automático).
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PERMISOS, type Permisos } from "@/lib/shady/texto";
 import type { useContextoShady } from "./shady-contexto";
@@ -93,11 +93,161 @@ export function filtrarModelos(grupos: [string, OpcionModelo[]][], consulta: str
     .filter(([, o]) => o.length > 0);
 }
 
-const TEXTO_BUSCAR = { es: { buscar: "Buscar un modelo", nada: "Ningún modelo se llama así." }, en: { buscar: "Search a model", nada: "No model matches that name." } };
+const TEXTO_BUSCAR = {
+  es: {
+    buscar: "Buscar un modelo", nada: "Ningún modelo se llama así.", elegir: "Elegir modelos", volver: "Elegir modelos",
+    elegirAyuda: "Apaga los que no uses para que no salgan en la lista. Puedes agregar otro de una cuenta conectada escribiendo su nombre.",
+    agregados: "Agregados por ti", agregar: "Agregar", quitar: "Quitar", nombre: "Nombre del modelo", cuenta: "Cuenta",
+    ejemploClaude: "Por ejemplo: claude-sonnet-5-5", ejemploChatgpt: "Por ejemplo: gpt-5.5",
+    malClaude: "Escribe un nombre de Claude: fable, opus, sonnet, haiku o uno que empiece con «claude-».",
+    malChatgpt: "Escribe el nombre del modelo de ChatGPT, por ejemplo gpt-5.5.", yaEsta: "Ese modelo ya está en la lista.",
+    sinCuentas: "Conecta Claude o ChatGPT en «Cuentas» para agregar sus modelos.",
+  },
+  en: {
+    buscar: "Search a model", nada: "No model matches that name.", elegir: "Choose models", volver: "Choose models",
+    elegirAyuda: "Turn off the ones you don't use so they don't show up. You can add another one from a connected account by typing its name.",
+    agregados: "Added by you", agregar: "Add", quitar: "Remove", nombre: "Model name", cuenta: "Account",
+    ejemploClaude: "For example: claude-sonnet-5-5", ejemploChatgpt: "For example: gpt-5.5",
+    malClaude: "Type a Claude name: fable, opus, sonnet, haiku or one starting with “claude-”.",
+    malChatgpt: "Type the ChatGPT model name, for example gpt-5.5.", yaEsta: "That model is already in the list.",
+    sinCuentas: "Connect Claude or ChatGPT in “Accounts” to add their models.",
+  },
+};
+type TextoMenu = (typeof TEXTO_BUSCAR)[keyof typeof TEXTO_BUSCAR];
+const useTexto = (): TextoMenu => TEXTO_BUSCAR[useLocale().startsWith("en") ? "en" : "es"];
+
+/** Lo que la persona apagó y lo que agregó a mano (sólo en esta computadora). */
+export interface ModelosPropios { ocultos: string[]; extra: { id: string; nombre: string }[] }
+const CLAVE_PROPIOS = "geeper:shady:modelos";
+const VACIO: ModelosPropios = { ocultos: [], extra: [] };
+let cache: { crudo: string | null; valor: ModelosPropios } = { crudo: null, valor: VACIO };
+function leerPropios(): ModelosPropios {
+  const crudo = localStorage.getItem(CLAVE_PROPIOS);
+  if (crudo === cache.crudo) return cache.valor;
+  let valor = VACIO;
+  try {
+    const v = JSON.parse(crudo ?? "null") as Partial<ModelosPropios> | null;
+    valor = {
+      ocultos: Array.isArray(v?.ocultos) ? v.ocultos.filter((x): x is string => typeof x === "string") : [],
+      extra: Array.isArray(v?.extra) ? v.extra.filter((x) => typeof x?.id === "string" && typeof x?.nombre === "string") : [],
+    };
+  } catch { /* lo guardado se rompió: se empieza de cero */ }
+  cache = { crudo, valor };
+  return valor;
+}
+const avisosPropios = new Set<() => void>();
+function guardarPropios(v: ModelosPropios) {
+  localStorage.setItem(CLAVE_PROPIOS, JSON.stringify(v));
+  avisosPropios.forEach((a) => a());
+}
+function suscribirPropios(avisar: () => void) {
+  avisosPropios.add(avisar);
+  window.addEventListener("storage", avisar);
+  return () => { avisosPropios.delete(avisar); window.removeEventListener("storage", avisar); };
+}
+const useModelosPropios = () => useSyncExternalStore(suscribirPropios, leerPropios, () => VACIO);
+
+/** El id de un modelo agregado a mano, o el motivo por el que no vale (pura). */
+export function idPropio(cuenta: "claude" | "chatgpt", nombre: string): string | null {
+  const n = nombre.trim().toLowerCase();
+  if (cuenta === "claude") return /^(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})$/.test(n) ? `claude:${n}` : null;
+  return /^[a-z0-9][\w.-]{1,60}$/.test(n) && n !== "auto" ? `chatgpt:${n}` : null;
+}
+
+/** Los grupos como se muestran: sin los apagados (salvo el elegido) y con los agregados de cuentas conectadas. */
+export function gruposVisibles(grupos: [string, OpcionModelo[]][], propios: ModelosPropios, valor: string, tituloAgregados: string): [string, OpcionModelo[]][] {
+  const todos = new Set(grupos.flatMap(([, o]) => o.map((m) => m.id)));
+  const conectadas = { claude: [...todos].some((id) => id.startsWith("claude:")), chatgpt: [...todos].some((id) => id.startsWith("chatgpt:")) };
+  const extra = propios.extra.filter((m) => !todos.has(m.id) && (m.id.startsWith("claude:") ? conectadas.claude : conectadas.chatgpt));
+  const oculto = new Set(propios.ocultos.filter((id) => id !== valor));
+  return [...grupos, ...(extra.length ? [[tituloAgregados, extra] as [string, OpcionModelo[]]] : [])]
+    .map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => !oculto.has(m.id))])
+    .filter(([, o]) => o.length > 0);
+}
+
+/** Mostrar u ocultar cada modelo, y agregar uno de una cuenta conectada por su nombre. */
+function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [string, OpcionModelo[]][]; volver: () => void; agregar: boolean }) {
+  const tx = useTexto();
+  const propios = useModelosPropios();
+  const ids = grupos.flatMap(([, o]) => o.map((m) => m.id));
+  const cuentas = (["claude", "chatgpt"] as const).filter((c) => ids.some((id) => id.startsWith(`${c}:`)));
+  const [cuenta, setCuenta] = useState<"claude" | "chatgpt">(cuentas[0] ?? "claude");
+  const [nombre, setNombre] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const ocultos = new Set(propios.ocultos);
+  const cambiar = (id: string, ver: boolean) => guardarPropios({ ...propios, ocultos: ver ? propios.ocultos.filter((x) => x !== id) : [...propios.ocultos, id] });
+  // Sin <form>: el menú vive dentro del formulario de la barra para escribir, y uno dentro de otro la enviaría.
+  function agregar() {
+    const id = idPropio(cuenta, nombre);
+    if (!id) return setError(cuenta === "claude" ? tx.malClaude : tx.malChatgpt);
+    if (ids.includes(id) || propios.extra.some((m) => m.id === id)) return setError(tx.yaEsta);
+    guardarPropios({ ocultos: propios.ocultos.filter((x) => x !== id), extra: [...propios.extra, { id, nombre: nombre.trim() }] });
+    setNombre("");
+    setError(null);
+  }
+  const extra = propios.extra.filter((m) => cuentas.some((c) => m.id.startsWith(`${c}:`)));
+  return (
+    <div>
+      <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={volver}>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+        {tx.volver}
+      </button>
+      <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.elegirAyuda}</p>
+      <div className="max-h-[min(20rem,42dvh)] overflow-y-auto overscroll-contain">
+        {grupos.map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => m.id !== "auto")]).filter(([, o]) => o.length > 0).map(([grupo, opciones]) => (
+          <div key={grupo}>
+            <Titulo>{grupo}</Titulo>
+            {opciones.map((o) => (
+              <div key={o.id} className="flex items-center gap-3 rounded-lg px-2.5 py-1.5">
+                <span className="min-w-0 flex-1 truncate" title={o.nombre}>{nombreCorto(o.nombre)}</span>
+                <Interruptor activo={!ocultos.has(o.id)} cambiar={(v) => cambiar(o.id, v)} etiqueta={nombreCorto(o.nombre)} />
+              </div>
+            ))}
+          </div>
+        ))}
+        {extra.length > 0 && (
+          <div>
+            <Titulo>{tx.agregados}</Titulo>
+            {extra.map((m) => (
+              <div key={m.id} className="flex items-center gap-3 rounded-lg px-2.5 py-1.5">
+                <span className="min-w-0 flex-1 truncate">{m.nombre} <span className="text-xs text-tenue">· {m.id.startsWith("claude:") ? "Claude" : "ChatGPT"}</span></span>
+                <button type="button" className="rounded-md px-2 py-0.5 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)] hover:text-[var(--color-texto)]"
+                  onClick={() => guardarPropios({ ...propios, extra: propios.extra.filter((x) => x.id !== m.id) })}>{tx.quitar}</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {puedeAgregar && <div className="mt-1 border-t border-borde px-2.5 pb-1 pt-2">
+        {cuentas.length === 0 ? <p className="text-xs text-tenue">{tx.sinCuentas}</p> : (
+          <div className="space-y-1.5">
+            <div className="flex gap-1.5">
+              {cuentas.length > 1 && (
+                <select value={cuenta} onChange={(e) => { setCuenta(e.target.value as "claude" | "chatgpt"); setError(null); }} aria-label={tx.cuenta}
+                  className="h-8 rounded-lg bg-[rgb(var(--tinta)/.06)] px-1.5 text-base sm:text-sm">
+                  <option value="claude">Claude</option>
+                  <option value="chatgpt">ChatGPT</option>
+                </select>
+              )}
+              <input type="text" value={nombre} onChange={(e) => { setNombre(e.target.value); setError(null); }} aria-label={tx.nombre}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (nombre.trim()) agregar(); } }}
+                placeholder={(cuentas.length > 1 ? cuenta : cuentas[0]) === "chatgpt" ? tx.ejemploChatgpt : tx.ejemploClaude}
+                className="h-8 min-w-0 flex-1 rounded-lg bg-[rgb(var(--tinta)/.06)] px-2.5 text-base outline-none placeholder:text-tenue sm:text-sm" />
+              <button type="button" onClick={agregar} disabled={!nombre.trim()} className="h-8 rounded-lg bg-[var(--color-acento)] px-3 text-sm font-medium text-white disabled:opacity-40">{tx.agregar}</button>
+            </div>
+            {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+          </div>
+        )}
+      </div>}
+    </div>
+  );
+}
 
 /** La lista de modelos con su buscador arriba (empieza vacío cada vez que se abre el menú). */
-function ListaModelos({ grupos, valor, elegir }: { grupos: [string, OpcionModelo[]][]; valor: string; elegir: (id: string) => void }) {
-  const tx = TEXTO_BUSCAR[useLocale().startsWith("en") ? "en" : "es"];
+function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [string, OpcionModelo[]][]; valor: string; elegir: (id: string) => void; propios: boolean }) {
+  const tx = useTexto();
+  const guardados = useModelosPropios();
+  const grupos = gruposVisibles(todos, propios ? guardados : { ...guardados, extra: [] }, valor, tx.agregados);
   const [consulta, setConsulta] = useState("");
   const campo = useRef<HTMLInputElement>(null);
   // Con ratón se escribe directo; en el teléfono no se abre el teclado hasta tocar el campo.
@@ -138,8 +288,12 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiquet
 }) {
   const t = useTranslations("shady.menu");
   const tNivel = useTranslations("shady.contexto");
-  const [vista, setVista] = useState<"modelos" | "esfuerzo">("modelos");
-  const todos = grupos.flatMap(([, o]) => o);
+  const tx = useTexto();
+  const [vista, setVista] = useState<"modelos" | "esfuerzo" | "elegir">("modelos");
+  // Los agregados a mano sólo sirven para conversar (ahí van «claude:…» y «chatgpt:…»); al cambiar un repo, no.
+  const conPropios = ultracode === undefined;
+  const propios = useModelosPropios();
+  const todos = [...grupos.flatMap(([, o]) => o), ...(conPropios ? propios.extra : [])];
   const actual = todos.find((o) => o.id === valor);
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
   return (
@@ -150,7 +304,9 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiquet
         {(ajustes.niveles.length > 0 || ultracode?.activo) && <span className="text-tenue">{ultracode?.activo ? "Ultracode" : nombreNivel(ajustes.nivel)}</span>}
       </>
     }>
-      {(cerrar) => vista === "esfuerzo" ? (
+      {(cerrar) => vista === "elegir" ? (
+        <ElegirModelos grupos={grupos} agregar={conPropios} volver={() => setVista("modelos")} />
+      ) : vista === "esfuerzo" ? (
         <div>
           <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={() => setVista("modelos")}>
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
@@ -177,7 +333,13 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiquet
         </div>
       ) : (
         <div>
-          <ListaModelos grupos={grupos} valor={valor} elegir={(id) => { cambiar(id); cerrar(); }} />
+          <ListaModelos grupos={grupos} valor={valor} propios={conPropios} elegir={(id) => { cambiar(id); cerrar(); }} />
+          <div className="mt-1 border-t border-borde pt-1">
+            <Fila onClick={() => setVista("elegir")} derecha={
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-tenue" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>}>
+              {tx.elegir}
+            </Fila>
+          </div>
           {(ajustes.niveles.length > 0 || ultracode) && (
             <div className="mt-1 border-t border-borde pt-1">
               <Fila onClick={() => setVista("esfuerzo")} derecha={

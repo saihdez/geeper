@@ -51,7 +51,7 @@ const MODO_CLAUDE: Record<Permisos, string> = { edits: "acceptEdits", auto: "aut
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
 /** Un modelo concreto: los de `modelosLocales`, `modelosClaude` y `modelosChatgpt` (modelos-ia.ts). */
-const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
+const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
 
 export const PedidoCharla = z.object({
   ...Contexto.shape,

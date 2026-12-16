@@ -6,7 +6,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
 import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
-import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
+import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { MAGNITUDE_AUTO, magnitudeInstalado, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
@@ -268,7 +268,7 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   const valor = resto.join(":");
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
-  if (tipo === "claude" && MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor)) return { claude: valor, ollama: porDefecto.ollama };
+  if (tipo === "claude" && (MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor) || MODELO_CLAUDE_PROPIO.test(valor))) return { claude: valor, ollama: porDefecto.ollama };
   if (tipo === "chatgpt" && modeloChatgptValido(valor)) return { chatgpt: valor, ollama: porDefecto.ollama };
   if (elegido === MODELO_BASALT || ((tipo === "lms" || tipo === "magnitude") && /^[\w.@/][\w.@/:-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };
