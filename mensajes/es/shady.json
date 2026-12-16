@@ -84,7 +84,18 @@
     "modelo": "Modelo",
     "respondeIa": "ShadyAI · {motor}",
     "notaNube": "Con Nemotron lo que escribes sale a NVIDIA: no pegues datos de clientes.",
-    "notaSinClave": "Para usar Nemotron, pega tu clave de NVIDIA en Sistema."
+    "notaSinClave": "Para usar Nemotron, pega tu clave de NVIDIA en Sistema.",
+    "enProyecto": "En el proyecto «{nombre}»",
+    "proyectoRecortado": "Parte de los archivos del proyecto no cupo: la IA vio sólo el comienzo.",
+    "herramienta": "Qué hacer con lo que escribes",
+    "herramientas": {
+      "charlar": "Responder",
+      "imagen": "Crear imagen",
+      "web": "Crear una web"
+    },
+    "placeholderImagen": "Describe la imagen: qué se ve, el estilo, los colores…",
+    "placeholderWeb": "Describe la web: de qué es, para quién y qué debe tener…",
+    "imagenPedida": "Estoy creando la imagen: «{pedido}»."
   },
   "cambios": {
     "sinMotor": "Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.",
@@ -164,7 +175,9 @@
       "sites": "Sites",
       "programadas": "Tareas programadas",
       "proyectos": "Proyectos"
-    }
+    },
+    "nuevoProyecto": "Nuevo proyecto",
+    "cambiosPorRepo": "Cambios por repo"
   },
   "plugins": {
     "titulo": "Plugins",

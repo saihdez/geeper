@@ -15,6 +15,8 @@ export const MensajeGuardado = z.object({
   visible: z.string().max(200_000).optional(),
   adjunto: z.string().max(300).optional(),
   segundos: z.number().optional(),
+  /** Una imagen pedida desde la conversación: el id de su trabajo (src/lib/shady/imagenes.ts). */
+  imagen: z.string().regex(/^[\w-]{1,80}$/).optional(),
 });
 export type MensajeGuardado = z.infer<typeof MensajeGuardado>;
 
@@ -25,6 +27,8 @@ export interface Charla {
   actualizada: string;
   fijada: boolean;
   motor: string;
+  /** El proyecto al que pertenece (si hay). */
+  proyecto?: string;
   mensajes: MensajeGuardado[];
 }
 export type ResumenCharla = Omit<Charla, "mensajes"> & { mensajes: number };
@@ -69,22 +73,25 @@ export function listarCharlas(): ResumenCharla[] {
 }
 
 /** Guarda los mensajes de una charla; sin id crea una nueva. Devuelve la charla guardada. */
-export function guardarCharla(d: { id?: string; motor: string; mensajes: MensajeGuardado[] }): Charla {
+export function guardarCharla(d: { id?: string; motor: string; mensajes: MensajeGuardado[]; proyecto?: string }): Charla {
   const ahora = new Date().toISOString();
   const previa = d.id ? leerCharla(d.id) : null;
   if (d.id && !previa) throw new Error("Esa conversación ya no existe.");
   const primera = d.mensajes.find((m) => m.rol === "persona");
   const charla: Charla = previa
     ? { ...previa, motor: d.motor, mensajes: d.mensajes, actualizada: ahora }
-    : { id: randomUUID(), titulo: tituloDe(primera?.visible ?? primera?.texto ?? ""), creada: ahora, actualizada: ahora, fijada: false, motor: d.motor, mensajes: d.mensajes };
+    : { id: randomUUID(), titulo: tituloDe(primera?.visible ?? primera?.texto ?? ""), creada: ahora, actualizada: ahora, fijada: false, motor: d.motor, mensajes: d.mensajes, ...(d.proyecto && ID.test(d.proyecto) ? { proyecto: d.proyecto } : {}) };
   escribir(rutaCharla(charla.id), charla);
   return charla;
 }
 
-export function cambiarCharla(id: string, cambios: Marca): Charla {
+export function cambiarCharla(id: string, cambios: Marca & { proyecto?: string | null }): Charla {
   const c = leerCharla(id);
   if (!c) throw new Error("Esa conversación ya no existe.");
-  const nueva = { ...c, ...(cambios.fijada !== undefined ? { fijada: cambios.fijada } : {}), ...(cambios.titulo ? { titulo: tituloDe(cambios.titulo) } : {}) };
+  const { proyecto: _p, ...resto } = c;
+  void _p;
+  const proy = cambios.proyecto === undefined ? c.proyecto : cambios.proyecto;
+  const nueva = { ...resto, ...(proy && ID.test(proy) ? { proyecto: proy } : {}), ...(cambios.fijada !== undefined ? { fijada: cambios.fijada } : {}), ...(cambios.titulo ? { titulo: tituloDe(cambios.titulo) } : {}) };
   escribir(rutaCharla(id), nueva);
   return nueva;
 }

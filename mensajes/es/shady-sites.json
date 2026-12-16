@@ -1,0 +1,32 @@
+{
+  "titulo": "Sites",
+  "pronto": "Crea o cambia una página web conversando.",
+  "describe": "Describe la web que quieres",
+  "ejemplo": "Por ejemplo: una página para mi panadería, con el menú, las fotos y cómo llegar.",
+  "ayuda": "Se crea al momento y te llevo al editor, donde puedes pedirle los cambios a la IA.",
+  "crear": "Crear mi web",
+  "creando": "Creando…",
+  "ideas": "O empieza con una idea",
+  "tus": "Tus webs",
+  "vacio": "Todavía no tienes webs. Describe la primera arriba.",
+  "vistaDe": "Vista de {nombre}",
+  "abrir": "Abrir en el editor",
+  "verla": "Ver la página",
+  "ajustes": "Descargar o publicar",
+  "ideaNombre": {
+    "cafe": "Café o restaurante",
+    "portafolio": "Portafolio",
+    "evento": "Evento",
+    "tienda": "Tienda",
+    "servicios": "Servicios",
+    "lanzamiento": "Lanzamiento"
+  },
+  "idea": {
+    "cafe": "Una página para mi café, con el menú, fotos del lugar y cómo llegar.",
+    "portafolio": "Un portafolio para mostrar mis trabajos en una galería y cómo contactarme.",
+    "evento": "Una página para mi evento, con cuenta regresiva, programa, lugar y confirmar asistencia.",
+    "tienda": "Una página para vender mi producto, con sus beneficios, fotos y el botón de compra.",
+    "servicios": "Una página para mis servicios, con lo que hago, cómo trabajo, preguntas y contacto.",
+    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento."
+  }
+}

@@ -9,7 +9,7 @@ export async function GET() {
   return manejar(async () => json({ charlas: listarCharlas(), marcas: leerMarcas() }));
 }
 
-const Pedido = z.object({ id: z.string().max(40).optional(), motor: z.string().max(120), mensajes: z.array(MensajeGuardado).max(400) });
+const Pedido = z.object({ id: z.string().max(40).optional(), motor: z.string().max(120), mensajes: z.array(MensajeGuardado).max(400), proyecto: z.string().max(40).optional() });
 
 /** Guarda una charla (sin id, crea una nueva). */
 export async function POST(req: Request) {

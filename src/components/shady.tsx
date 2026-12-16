@@ -14,6 +14,11 @@ import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { MenuModelo, MenuPermisos } from "./shady-menus";
+import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
+import { crearSite, VistaSites } from "./shady-sites";
+import { useRouter } from "next/navigation";
+import { VistaProgramadas } from "./shady-programadas";
+import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
@@ -22,7 +27,7 @@ import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recor
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
-export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number; imagen?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
@@ -496,6 +501,7 @@ export function Shady() {
   const panel = estadoPanel !== "oculto";
   const alternarPanel = () => setEstadoPanel(panel ? "oculto" : "visible");
   const historial = useHistorial();
+  const proyectos = useProyectos();
   const agentes = historial.tareas.filter((x) => x.estado === "trabajando").reduce((n, x) => n + 1 + (x.ayudantes ?? 0), 0);
   const recargarHistorial = historial.recargar;
   const alConectar = useCallback(() => void recargar(), [recargar]);
@@ -514,8 +520,10 @@ export function Shady() {
     setBarraTel(false);
     try { sessionStorage.setItem(CLAVE_VISTA, JSON.stringify(v)); } catch { /* sin almacenamiento */ }
   }, []);
-  const alGuardar = useCallback((id: string) => { ir({ tipo: "charla", id }); void recargarHistorial(); }, [ir, recargarHistorial]);
+  const recargarProyectos = proyectos.recargar;
+  const alGuardar = useCallback((id: string) => { ir({ tipo: "charla", id }); void recargarHistorial(); void recargarProyectos(); }, [ir, recargarHistorial, recargarProyectos]);
   const tituloVista = vista.tipo === "plugins" ? t("plugins") : vista.tipo === "nueva" ? t("nueva")
+    : !("id" in vista) || (vista.tipo !== "charla" && vista.tipo !== "tarea") ? tHist(`secciones.${vista.tipo}`)
     : elementosHistorial(historial.charlas, historial.tareas, historial.marcas, tHist("sinNombre")).find((e) => e.id === vista.id)?.titulo ?? "ShadyAI";
 
   // En un cambio abierto el modo es «Cambiar un repo»; en una conversación, «Conversar».
@@ -539,7 +547,7 @@ export function Shady() {
           <p className="font-semibold">ShadyAI</p>
           <button type="button" className="boton px-3 py-1 text-sm" onClick={() => setBarraTel(false)}>{t("cerrar")}</button>
         </div>
-        <BarraShady vista={vista} ir={ir} repos={estado?.repos ?? []} historial={historial} />
+        <BarraShady vista={vista} ir={ir} repos={estado?.repos ?? []} historial={historial} proyectos={proyectos.proyectos} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-6">
         <div className="flex items-center justify-between gap-3">
@@ -548,7 +556,7 @@ export function Shady() {
             {/* Con el panel oculto, el botón del panel y el modo quedan aquí arriba; en el teléfono, el modo siempre. */}
             {!panel && <span className="hidden items-center gap-2 md:inline-flex">{botonPanel}{selectorModo}</span>}
             <span className="md:hidden">{selectorModo}</span>
-            <h1 className={`truncate text-base font-semibold ${vista.tipo === "plugins" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
+            <h1 className={`truncate text-base font-semibold ${vista.tipo !== "nueva" && vista.tipo !== "charla" && vista.tipo !== "tarea" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
           </div>
         </div>
         {error && <Aviso tipo="error">{error}</Aviso>}
@@ -562,10 +570,14 @@ export function Shady() {
         )}
         {!estado && !apagado && !error && <Cargando>{t("buscando")}</Cargando>}
         {vista.tipo === "plugins" && <VistaPlugins />}
-        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
+        {vista.tipo === "imagenes" && <VistaImagenes key={vista.id ?? ""} id={vista.id} ir={ir} />}
+        {vista.tipo === "sites" && <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />}
+        {vista.tipo === "programadas" && <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />}
+        {vista.tipo === "proyectos" && <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />}
+        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
         {estado && vista.tipo === "tarea" && <VistaTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} />}
         {estado && vista.tipo === "nueva" && (modo === "charlar"
-          ? <Charla key="nueva" estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
+          ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
           : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
       </div>
     </section>
@@ -591,12 +603,22 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
+function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
   const { mensajeLargo, errorLegible } = useTextosCharla();
   const [motor, setMotor] = useState<string>("auto");
+  // La conversación nueva hereda el proyecto elegido en «Nueva conversación en este proyecto». Se lee sin olvidarlo
+  // (React puede llamar dos veces al inicializador) y se olvida al montar.
+  const [proyecto, setProyecto] = useState<string | undefined>(() => {
+    if (id) return undefined;
+    const elegido = tomarProyectoNuevo();
+    if (elegido) elegirProyectoNuevo(elegido);
+    return elegido;
+  });
+  useEffect(() => { if (!id) tomarProyectoNuevo(); }, [id]);
+  const nombreProyecto = proyecto ? proyectos.find((p) => p.id === proyecto)?.nombre : undefined;
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [cargando, setCargando] = useState(!!id);
   const [texto, setTexto] = useState("");
@@ -613,10 +635,11 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
   useEffect(() => {
     if (!id) return;
     let vivo = true;
-    void pedir<{ motor: string; mensajes: Mensaje[] }>(`/api/shady/charlas/${id}`).then((c) => {
+    void pedir<{ motor: string; mensajes: Mensaje[]; proyecto?: string }>(`/api/shady/charlas/${id}`).then((c) => {
       if (!vivo) return;
       setMensajes(c.mensajes);
       setMotor(c.motor);
+      setProyecto(c.proyecto);
     }, (e: unknown) => vivo && setError(e instanceof Error ? e.message : String(e))).finally(() => vivo && setCargando(false));
     return () => { vivo = false; };
   }, [id]);
@@ -640,9 +663,55 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
   /** Mientras se conversa por voz no se abre la guardada (cortaría la voz): se abre al terminar. */
   const porVoz = useRef(false);
 
+  /** Lo que hace el envío: conversar (lo normal), crear una imagen o crear una web. */
+  const [herramienta, setHerramienta] = useState<"charlar" | "imagen" | "web">("charlar");
+  const router = useRouter();
+
+  /** Guarda la conversación (la primera vez la crea; si es por voz, la abre al terminar). */
+  async function guardar(conRespuesta: Mensaje[]) {
+    const previa = idGuardada.current;
+    const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), ...(proyecto && !previa ? { proyecto } : {}), motor, mensajes: conRespuesta }).catch(() => null);
+    if (guardada && !previa) {
+      idGuardada.current = guardada.id;
+      if (!porVoz.current) alGuardar(guardada.id);
+    }
+  }
+
+  /** «Crear imagen»: la pide a la fila de la tarjeta y la muestra en la conversación cuando está. */
+  async function crearImagen(pedido: string) {
+    setPensando(true);
+    setError(null);
+    try {
+      const trabajo = await pedirImagen(pedido);
+      const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: pedido }, { rol: "ia", texto: t("imagenPedida", { pedido }), imagen: trabajo }];
+      setMensajes(nuevos);
+      setTexto("");
+      await guardar(nuevos);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPensando(false);
+    }
+  }
+
+  /** «Crear una web»: la arma con Webs y te lleva al editor. */
+  async function crearWeb(descripcion: string) {
+    setPensando(true);
+    setError(null);
+    try {
+      const { enlace } = await crearSite(descripcion);
+      router.push(enlace);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setPensando(false);
+    }
+  }
+
   /** Envía lo escrito, o lo `dicho` por voz; devuelve la respuesta (null si falló). */
   async function enviar(dicho?: string): Promise<string | null> {
     const base = (dicho ?? texto).trim();
+    if (dicho === undefined && herramienta === "imagen") { await crearImagen(base); return null; }
+    if (dicho === undefined && herramienta === "web") { await crearWeb(base); return null; }
     const archivo = dicho === undefined ? adjunto : null;
     const completo = mensajeConAdjunto(base, archivo);
     const largo = mensajeLargo(completo);
@@ -660,19 +729,20 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
     const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+      // Las instrucciones, archivos y memoria del proyecto van sólo a la IA, delante del primer mensaje que se envía.
+      const ctx = proyecto ? await contextoProyecto(proyecto) : null;
+      if (ctx?.recortado) setError(t("proyectoRecortado"));
+      const aEnviar = ctx?.texto && paraEnviar.mensajes[0]
+        ? [{ ...paraEnviar.mensajes[0], texto: `${ctx.texto}\n\n${paraEnviar.mensajes[0].texto}` }, ...paraEnviar.mensajes.slice(1)]
+        : paraEnviar.mensajes;
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos });
       contextoIA.limpiar();
       const segundos = Math.round((Date.now() - inicio) / 1000);
       try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
       const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos }];
       setMensajes(conRespuesta);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
-      const previa = idGuardada.current;
-      const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), motor, mensajes: conRespuesta }).catch(() => null);
-      if (guardada && !previa) {
-        idGuardada.current = guardada.id;
-        if (!porVoz.current) alGuardar(guardada.id);
-      }
+      await guardar(conRespuesta);
       return r.texto;
     } catch (err) {
       setError(errorLegible(err instanceof Error ? err.message : String(err)));
@@ -685,6 +755,7 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
   const sale = motor.startsWith("nemotron") || (motor === "auto" && estado.nube);
   return (
     <>
+      {nombreProyecto && <p className="pastilla-sutil self-start">{t("enProyecto", { nombre: nombreProyecto })}</p>}
       {cargando ? <Cargando>{t("abriendo")}</Cargando> : mensajes.length === 0 && !pensando ? (
         <Vacio titulo={t("vacioTitulo")} texto={t("vacioTexto")} />
       ) : (
@@ -693,6 +764,7 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
             <li key={i} className={`whitespace-pre-wrap rounded-2xl p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-auto max-w-[85%] bg-[rgb(var(--tinta)/.08)]" : "mr-6"}`}>
               {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor ?? "" })}</p>}
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
+              {m.imagen && <div className="mt-2"><ImagenDeTrabajo trabajoId={m.imagen} alPedirDeNuevo={(p) => { setHerramienta("imagen"); setTexto(p); }} /></div>}
             </li>
           ))}
           {pensando && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} estimado={estimado} /></li>}
@@ -720,12 +792,17 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
         }
         puedeEnviar={texto.trim().length >= 2 || !!adjunto}
         ocupado={pensando}
-        placeholder={t("placeholder")}
+        placeholder={herramienta === "imagen" ? t("placeholderImagen") : herramienta === "web" ? t("placeholderWeb") : t("placeholder")}
         fallo={setError}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoMejora(b, "charlar") }] })).texto}
         izquierda={
           <>
             <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
+            <select className="pastilla" aria-label={t("herramienta")} value={herramienta} onChange={(e) => setHerramienta(e.target.value as typeof herramienta)}>
+              <option value="charlar">{t("herramientas.charlar")}</option>
+              <option value="imagen">{t("herramientas.imagen")}</option>
+              <option value="web">{t("herramientas.web")}</option>
+            </select>
             <PastillaAgentes n={agentes} />
           </>
         }

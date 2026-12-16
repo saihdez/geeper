@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   });
 }
 
-const Cambios = z.object({ fijada: z.boolean().optional(), titulo: z.string().trim().min(1).max(200).optional() });
+const Cambios = z.object({ fijada: z.boolean().optional(), titulo: z.string().trim().min(1).max(200).optional(), proyecto: z.string().max(40).nullable().optional() });
 
 /** Fija o renombra la charla. */
 export async function PATCH(req: Request, { params }: Ctx) {

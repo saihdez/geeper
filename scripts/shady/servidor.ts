@@ -29,6 +29,7 @@ import {
   promptCharla, PUERTO_SHADY, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
+import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
@@ -515,6 +516,8 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     quitarRepo(await leerCuerpo(req));
     return [200, listaRepos()];
   }
+  const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
+  if (programadas) return programadas;
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];
   if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
   if (req.method === "POST" && partes.length === 1) {
@@ -620,5 +623,6 @@ http
   .listen(PUERTO_SHADY, "127.0.0.1", () => {
     console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`);
     for (const t of cortadas) retomar(t);
+    iniciarProgramadas(charlar);
   });
 for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => { pararPrueba(); process.exit(0); });

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl";
 import { CATEGORIAS } from "@/lib/shady/categorias";
 import { pedir, postJson } from "./comun";
+import type { ResumenProyecto } from "./shady-proyectos";
 
 const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
 
@@ -87,11 +88,13 @@ const D = {
 
 const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
 
-export function BarraShady({ vista, ir, repos, historial }: {
+export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   vista: Vista;
   ir: (v: Vista) => void;
   repos: string[];
   historial: ReturnType<typeof useHistorial>;
+  /** Los proyectos (carpetas de conversaciones con sus instrucciones): src/components/shady-proyectos.tsx. */
+  proyectos?: ResumenProyecto[];
 }) {
   const t = useTranslations("shady.historial");
   const [buscando, setBuscando] = useState(false);
@@ -103,7 +106,9 @@ export function BarraShady({ vista, ir, repos, historial }: {
   const q = busqueda.trim().toLowerCase();
   const encontrados = q ? elementos.filter((e) => `${e.titulo} ${e.repo ?? ""}`.toLowerCase().includes(q)) : [];
   const fijados = elementos.filter((e) => e.fijada);
-  const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada);
+  // Las de un proyecto se ven dentro de su proyecto, no repetidas por fecha.
+  const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
+  const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
   const porRepo = repos.map((r) => [r, elementos.filter((e) => e.tipo === "tarea" && e.repo === r && !e.fijada)] as const).filter(([, l]) => l.length > 0);
   const grupos = new Map<ReturnType<typeof grupoFecha>, Elemento[]>();
   for (const c of charlas) { const g = grupoFecha(c.cuando); grupos.set(g, [...(grupos.get(g) ?? []), c]); }
@@ -166,7 +171,28 @@ export function BarraShady({ vista, ir, repos, historial }: {
         ) : (
           <>
             {fijados.length > 0 && seccion("fijados", t("fijados"), fijados.map(fila))}
-            {porRepo.length > 0 && seccion("proyectos", t("proyectos"), porRepo.map(([r, lista]) => (
+            {seccion("misProyectos", t("proyectos"), (
+              <>
+                {proyectos.map((p) => (
+                  <div key={p.id}>
+                    <button type="button" className={FILA} aria-current={vista.tipo === "proyectos" && vista.id === p.id} onClick={() => ir({ tipo: "proyectos", id: p.id })}>
+                      <Icono d={D.carpeta} /><span className="truncate">{p.nombre}</span>{p.charlas.length > 0 && <span className="ml-auto text-xs text-tenue">{p.charlas.length}</span>}
+                    </button>
+                    {p.charlas.length > 0 && (
+                      <div className="pl-3">
+                        {p.charlas.slice(0, 5).map((c) => (
+                          <button key={c.id} type="button" className={`${FILA} text-tenue`} aria-current={vista.tipo === "charla" && vista.id === c.id} onClick={() => ir({ tipo: "charla", id: c.id })}>
+                            <span className="truncate">{c.titulo || t("sinNombre")}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <button type="button" className={`${FILA} text-tenue`} onClick={() => ir({ tipo: "proyectos" })}><Icono d={D.proyectos} />{t("nuevoProyecto")}</button>
+              </>
+            ))}
+            {porRepo.length > 0 && seccion("proyectos", t("cambiosPorRepo"), porRepo.map(([r, lista]) => (
               <div key={r}>
                 <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
                   <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>

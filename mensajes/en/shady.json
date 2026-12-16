@@ -84,7 +84,18 @@
     "modelo": "Model",
     "respondeIa": "ShadyAI · {motor}",
     "notaNube": "With Nemotron, what you write goes to NVIDIA: do not paste client data.",
-    "notaSinClave": "To use Nemotron, paste your NVIDIA key in System."
+    "notaSinClave": "To use Nemotron, paste your NVIDIA key in System.",
+    "enProyecto": "In the project “{nombre}”",
+    "proyectoRecortado": "Some project files didn't fit: the AI only saw the beginning.",
+    "herramienta": "What to do with what you write",
+    "herramientas": {
+      "charlar": "Answer",
+      "imagen": "Create image",
+      "web": "Create a website"
+    },
+    "placeholderImagen": "Describe the image: what it shows, the style, the colors…",
+    "placeholderWeb": "Describe the website: what it's about, who it's for and what it needs…",
+    "imagenPedida": "Creating the image: “{pedido}”."
   },
   "cambios": {
     "sinMotor": "To change repos you need Claude Code (the <code>claude</code> command) or Codex (the <code>codex</code> command) on Linux, signed in.",
@@ -164,7 +175,9 @@
       "sites": "Sites",
       "programadas": "Scheduled tasks",
       "proyectos": "Projects"
-    }
+    },
+    "nuevoProyecto": "New project",
+    "cambiosPorRepo": "Changes by repo"
   },
   "plugins": {
     "titulo": "Plugins",
