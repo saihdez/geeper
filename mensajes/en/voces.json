@@ -117,12 +117,8 @@
     "preparando": "Getting it ready…",
     "escuchar": "▶ Listen",
     "cargando": "Loading voices…",
-    "vozCreadaPorTi": "A voice you created",
     "vozDelAvatar": "Avatar voice",
-    "vozDe": "Voice of {nombre}",
-    "usarMiVoz": "🎙 Use my voice (record it or upload it)",
-    "crearDescribiendola": "+ Create a new voice by describing it",
-    "ningunaConvence": "None of them works for you? Use your voice or describe one and pick from 3 options."
+    "vozDe": "Voice of {nombre}"
   },
   "clonarVoz": {
     "consentimiento": "This is my voice, or I have written permission from the person speaking to make a copy of their voice and use it in videos.",
@@ -256,7 +252,9 @@
     "ninguno": "You haven't created any yet. Whatever you create here or in ArtCraft shows up in this list.",
     "sinReproductor": "Your browser can't play this audio.",
     "descargar": "Download",
-    "quitar": "Remove"
+    "quitar": "Remove",
+    "tusVoces": "Your voices",
+    "tusVocesAyuda": "The same voices your avatars use. Pick one, edit it, remove it or create another."
   },
   "dictado": {
     "listo": "Done: check the text before sending it.",
@@ -272,5 +270,26 @@
     "etiquetaEscribiendo": "Writing down what you said",
     "etiquetaDictar": "Dictate with your voice",
     "tituloTerminar": "Tap to finish (Esc cancels)"
+  },
+  "tusVoces": {
+    "titulo": "Your voices",
+    "cargando": "Loading your voices…",
+    "creadaPorTi": "Voice you created",
+    "muestraDe": "Sample of {nombre}",
+    "editar": "Edit",
+    "quitar": "Remove",
+    "nombre": "Name",
+    "descripcion": "What it's like (to remember it)",
+    "descripcionAyuda": "For example: warm and calm, for tutorials",
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "cancelar": "Cancel",
+    "confirmarQuitar": "Remove the voice “{nombre}”? Videos that already use it don't change; avatars that speak with it are left without a voice.",
+    "quitada": "You removed the voice “{nombre}”.",
+    "quitadaConAvatares": "You removed the voice “{nombre}”. Pick another voice for: {avatares}.",
+    "lista": "“{nombre}” is in your voices and selected.",
+    "usarMiVoz": "🎙 Use my voice (record or upload it)",
+    "crearDescribiendola": "+ Create a new voice by describing it",
+    "ningunaConvence": "None feels right? Use your voice or describe one and pick from 3 options."
   }
 }
