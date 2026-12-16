@@ -36,7 +36,11 @@ export interface Chequeo {
   aviso?: boolean;
   detalle: string;
   arreglo?: string;
+  /** Si «Arreglar todo» (Sistema) sabe arreglarlo solo, qué hace (reparar-sistema.ts). */
+  reparo?: Reparo;
 }
+
+export type Reparo = "docker" | "contenedores-mpt" | "api-mpt" | "hyperframes" | "carpeta-datos" | "photocraft" | "vectorcraft" | "estudio";
 
 /** En la app de escritorio casi todo se arregla con un botón (estudio.ts), no con comandos de Linux. */
 const PREPARAR = "Pulsa «Preparar» en «Preparar el estudio», arriba en esta página.";
@@ -67,6 +71,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     c.push({
       nombre: "Docker", ok: false, detalle: docker.stderr.trim().split("\n")[0] ?? "docker no responde",
       arreglo: npipe ? "Abre Docker Desktop en Windows y espera a que diga «Engine running»." : "Verifica que Docker Desktop esté instalado y con la integración WSL activa.",
+      reparo: "docker",
     });
   } else {
     c.push({ nombre: "Docker", ok: true, detalle: "responde" });
@@ -79,6 +84,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
       c.push({
         nombre: `Contenedor ${n}`, ok: f?.estado === "running", aviso: ESCRITORIO && f?.estado !== "running", detalle: f ? `${f.estado} (${f.status})` : "no existe o está detenido",
         arreglo: f?.estado === "running" ? undefined : "cd ~/dev/MoneyPrinterTurbo && docker compose up -d   (nunca `down -v` ni `prune`)",
+        reparo: f?.estado === "running" ? undefined : "contenedores-mpt",
       });
     }
     const farol = [...filas.keys()].filter((n) => n.startsWith("supabase_") || n === "farol-dev-redis");
@@ -90,6 +96,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   if (docker.codigo === 0 || !ESCRITORIO) c.push({
     nombre: `API de MPT (${MPT_API})`, ok: api, aviso: ESCRITORIO && !api, detalle: api ? "responde" : "no responde",
     arreglo: api ? undefined : "docker restart moneyprinterturbo-api   y revisa `docker logs --tail 50 moneyprinterturbo-api`",
+    reparo: api ? undefined : "api-mpt",
   });
 
   // Hyperframes.
@@ -98,6 +105,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   c.push({
     nombre: `Hyperframes ${HYPERFRAMES_VERSION}`, ok: hf.codigo === 0 && vhf.includes(HYPERFRAMES_VERSION), detalle: vhf || hf.stderr.slice(0, 200),
     arreglo: hf.codigo === 0 ? undefined : ESCRITORIO ? "Vuelve a instalar Geeper (Hyperframes viene dentro)." : `npx --yes hyperframes@${HYPERFRAMES_VERSION} browser ensure   (necesita internet la primera vez)`,
+    reparo: hf.codigo === 0 && vhf.includes(HYPERFRAMES_VERSION) || ESCRITORIO ? undefined : "hyperframes",
   });
   // PhotoCraft (portadas): opcional, sólo avisa.
   const pc = await versionPhotocraft();
@@ -105,6 +113,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     nombre: `PhotoCraft ${PHOTOCRAFT_VERSION} (portadas)`, ok: !!pc?.includes(PHOTOCRAFT_VERSION), aviso: !pc?.includes(PHOTOCRAFT_VERSION),
     detalle: pc ?? `no está ${PHOTOCRAFT_CLI}`,
     arreglo: pc?.includes(PHOTOCRAFT_VERSION) ? undefined : "Botón «Instalar con un clic» aquí abajo (o a mano: docs/PHOTOCRAFT.md §3). Sin ella no hay portadas ni looks de color.",
+    reparo: pc?.includes(PHOTOCRAFT_VERSION) ? undefined : "photocraft",
   });
   // VectorCraft (logos .ai/.pdf/.eps → SVG, vectorizar): opcional, sólo avisa.
   const vc = await versionVectorcraft();
@@ -112,6 +121,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     nombre: `VectorCraft ${VECTORCRAFT_VERSION} (logos vectoriales)`, ok: !!vc?.includes(VECTORCRAFT_VERSION), aviso: !vc?.includes(VECTORCRAFT_VERSION),
     detalle: vc ?? `no está ${VECTORCRAFT_CLI}`,
     arreglo: vc?.includes(VECTORCRAFT_VERSION) ? undefined : "Botón «Instalar con un clic» aquí abajo. Sin ella, los logos se suben como SVG o PNG (no .ai, .pdf ni .eps).",
+    reparo: vc?.includes(VECTORCRAFT_VERSION) ? undefined : "vectorcraft",
   });
   // Blender (escenas 3D, opcional): se instala con un clic (instalar-blender.ts).
   const bl = await versionBlender();
@@ -250,7 +260,7 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     await fs.access(datos, fs.constants.W_OK);
     c.push({ nombre: "Carpeta de datos", ok: true, detalle: datos });
   } catch {
-    c.push({ nombre: "Carpeta de datos", ok: false, detalle: `${datos} no existe o no se puede escribir`, arreglo: ESCRITORIO ? "Revisa que esa carpeta exista y que tu usuario pueda escribir en ella (OneDrive a veces la bloquea)." : `mkdir -p ${datos} && pnpm run setup` });
+    c.push({ nombre: "Carpeta de datos", ok: false, detalle: `${datos} no existe o no se puede escribir`, arreglo: ESCRITORIO ? "Revisa que esa carpeta exista y que tu usuario pueda escribir en ella (OneDrive a veces la bloquea)." : `mkdir -p ${datos} && pnpm run setup`, reparo: "carpeta-datos" });
   }
   // Espacio en disco (DSC-05, DSC-06): en WSL cuenta lo libre en C:, donde vive el disco de Linux.
   c.push(...(await chequeosDisco([datos, ESTUDIO])));
@@ -266,6 +276,8 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   });
 
   c.push(...(await diagnosticarRedes()));
+  // En la app de escritorio, lo que se arregla con «Preparar el estudio» también entra en «Arreglar todo».
+  for (const x of c) if (!x.reparo && x.arreglo === PREPARAR && (!x.ok || x.aviso)) x.reparo = "estudio";
   return c;
 }
 

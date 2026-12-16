@@ -17,6 +17,7 @@ export const TAREAS_IA = {
   // Lleva nombres de personas: nunca sale de la PC (DECISIONES §38).
   invitacion: { tipo: "texto", nube: false },
   programas: { tipo: "texto", nube: true },
+  webs: { tipo: "texto", nube: true },
   anuncios: { tipo: "texto", nube: true },
   lanzamiento: { tipo: "texto", nube: true },
   // Sólo llama.cpp (descripción a escena y director 3D).

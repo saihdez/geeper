@@ -18,10 +18,10 @@ fs.writeFileSync(
   falso,
   `#!/usr/bin/env node
 const fs = require("node:fs"), a = process.argv.slice(2);
-if (a[0] === "login") console.error("Logged in using ChatGPT");
-else if (a[0] === "debug") console.log(${JSON.stringify(JSON.stringify(catalogo))});
+if (a[0] === "login") fs.writeFileSync(2, "Logged in using ChatGPT");
+else if (a[0] === "debug") fs.writeFileSync(1, ${JSON.stringify(JSON.stringify(catalogo))});
 else {
-  fs.writeFileSync(${JSON.stringify(registro)}, JSON.stringify({ a, cwd: process.cwd(), clave: process.env.OPENAI_API_KEY ?? null, pedido: fs.readFileSync(0, "utf8") }));
+  fs.writeFileSync(${JSON.stringify(registro)}, JSON.stringify({ a, imagen: a.includes("--image") ? fs.readFileSync(a[a.indexOf("--image") + 1], "base64") : null, cwd: process.cwd(), clave: process.env.OPENAI_API_KEY ?? null, pedido: fs.readFileSync(0, "utf8") }));
   fs.writeFileSync(a[a.indexOf("--output-last-message") + 1], '{"ok":true}');
 }
 `,
@@ -46,6 +46,14 @@ describe.skipIf(process.platform === "win32")("ChatGPT con la suscripción", () 
     expect(r.clave).toBeNull();
     expect(r.pedido).toContain("sé breve");
     expect(r.pedido.endsWith("hola")).toBe(true);
+    expect(fs.existsSync(r.cwd)).toBe(false);
+  });
+
+  it("pasa el nivel y la captura a Codex y elimina la carpeta al terminar", async () => {
+    await preguntarChatgpt("describe", "gpt-a", { nivel: "high", imagenes: [{ tipo: "image/png", datos: "iVBORw==" }] });
+    const r = JSON.parse(fs.readFileSync(registro, "utf8"));
+    expect(r.a).toContain('model_reasoning_effort="high"');
+    expect(r.imagen).toBe("iVBORw==");
     expect(fs.existsSync(r.cwd)).toBe(false);
   });
 

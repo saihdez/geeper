@@ -16,6 +16,7 @@ import { DISPOSITIVOS, MENSAJES_ES, sectores, type IdDispositivo } from "@/lib/w
 import type { Bloque } from "@/lib/webs/diseno";
 import { TEMAS, type IdTema, type Web } from "@/lib/webs/esquema";
 import { Aviso, pedir } from "./comun";
+import { AsistenteIa } from "./disenador-ia";
 
 interface Abrir {
   web: Web;
@@ -63,6 +64,8 @@ export function DisenadorWeb({ id }: { id: string }) {
   const [plantillas, setPlantillas] = useState<PlantillaLista[]>([]);
   const [derecha, setDerecha] = useState<"estilo" | "ajustes" | "web">("estilo");
   const [dispositivo, setDispositivo] = useState<IdDispositivo>("computadora");
+  const [editorListo, setEditorListo] = useState<Editor | null>(null);
+  const [hayElegida, setHayElegida] = useState(false);
   const angosta = useSyncExternalStore(escucharPantalla, () => matchMedia(PANTALLA_ANGOSTA).matches, () => false);
 
   useEffect(() => {
@@ -148,7 +151,12 @@ export function DisenadorWeb({ id }: { id: string }) {
         editor.on("load", () => {
           // El cuerpo se exporta sin su etiqueta: su estilo se perdería. El fondo va en las secciones.
           editor?.getWrapper()?.set({ stylable: false });
-          if (!cancelado) setEstado("guardado");
+          if (!cancelado) {
+            setEstado("guardado");
+            setEditorListo(editor);
+            // Sin pieza elegida, GrapesJS deja a la vista los valores de la última: mejor una indicación.
+            editor?.on("component:toggled", () => setHayElegida(!!editor?.getSelected()));
+          }
         });
         for (const b of datos.bloques) {
           editor.Blocks.add(b.id, { label: b.nombre, category: b.categoria, content: b.html, activate: b.activar, select: true });
@@ -172,6 +180,7 @@ export function DisenadorWeb({ id }: { id: string }) {
       removeEventListener("beforeunload", alSalir);
       void enviar().finally(() => editor?.destroy());
       editorRef.current = null;
+      setEditorListo(null);
     };
   }, [id]);
 
@@ -277,7 +286,10 @@ export function DisenadorWeb({ id }: { id: string }) {
           <div ref={capas} className="min-h-0 flex-1 overflow-y-auto" hidden={izquierda !== "capas"} />
         </aside>
 
-        <div ref={lienzo} className="min-h-0 overflow-hidden rounded-[10px] border border-borde" />
+        <div className="flex min-h-0 flex-col gap-2">
+          <div ref={lienzo} className="min-h-0 flex-1 overflow-hidden rounded-[10px] border border-borde" />
+          <AsistenteIa id={id} editor={editorListo} web={web} pantalla={dispositivo} paginas={plantillas} cambiarWeb={cambiarWeb} />
+        </div>
 
         <aside className="tarjeta flex min-h-0 flex-col overflow-hidden" aria-label="Cambiar lo elegido">
           <div className="flex gap-1 border-b border-borde p-1.5">
@@ -287,7 +299,10 @@ export function DisenadorWeb({ id }: { id: string }) {
               </button>
             ))}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "estilo"}>
+          {!hayElegida && (derecha === "estilo" || derecha === "ajustes") && (
+            <p className="p-3 text-sm text-tenue">Toca una pieza de la página para cambiar {derecha === "estilo" ? "cómo se ve" : "sus ajustes"}. También puedes pedírselo a la IA, abajo.</p>
+          )}
+          <div className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "estilo" || !hayElegida}>
             <div ref={estilos} />
             <details className="border-t border-borde p-2 text-xs">
               <summary className="cursor-pointer text-tenue">Avanzado: clases y estados</summary>
@@ -295,7 +310,7 @@ export function DisenadorWeb({ id }: { id: string }) {
               <div ref={clases} className="mt-2" />
             </details>
           </div>
-          <div ref={ajustes} className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "ajustes"} />
+          <div ref={ajustes} className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "ajustes" || !hayElegida} />
           {derecha === "web" && web && (
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
               <section className="space-y-2">

@@ -48,7 +48,7 @@ export function plantillaRecomendada(web: Web): IdPlantilla {
 export const RELLENO = /Escribe aquí|Escribe el|Tu precio|geeper-relleno/;
 
 // Una foto de ejemplo, suave y del color del estilo. Se reconoce por «geeper-relleno».
-const FOTO_RELLENO = `data:image/svg+xml,${encodeURIComponent(
+export const FOTO_RELLENO = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><title>geeper-relleno</title><rect width="400" height="300" fill="#8884"/><circle cx="140" cy="115" r="28" fill="#fff6"/><path d="M0 300 140 170l90 80 60-50 110 100z" fill="#fff5"/></svg>`,
 )}`;
 

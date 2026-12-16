@@ -38,6 +38,7 @@ const QUE_HACE: Partial<Record<TareaIa, string>> = {
   escenas: "Escenas 3D",
   "imagen-escena": "Imagen de una escena",
   programas: "Programas",
+  webs: "Diseñar tu web con la IA",
   "programa-chat": "Copiar una web o una app",
   retrato: "Retratos",
   "invitacion-foto": "Foto de una invitación",

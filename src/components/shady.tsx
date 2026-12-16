@@ -3,11 +3,11 @@
  * ShadyAI (DECISIONES §39): conversar con Nemotron o con la IA local, y pedirle a Claude Code que cambie
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
+import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { CuentasIa } from "./cuentas-ia";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
-import { elegirPegadas, NIVELES, nivelesPara, NOMBRE_NIVEL, type ImagenPedido, type Nivel, type TipoImagen } from "@/lib/shady/imagenes";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
 import { ACEPTA_ADJUNTO, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, textoEspera, type AdjuntoCharla } from "@/lib/shady/charla";
 
@@ -15,7 +15,7 @@ export interface Estado { repos: string[]; nube: boolean; local: boolean; claude
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
+export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string }
 
 /** Mientras espera la respuesta: cuenta los segundos, para que se note que sigue viva. */
 export function EsperandoRespuesta({ local }: { local: boolean }) {
@@ -112,6 +112,7 @@ export function useShady() {
   const [apagado, setApagado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [encendiendo, setEncendiendo] = useState(false);
+  const intentado = useRef(false);
 
   const cargar = useCallback(
     () =>
@@ -123,13 +124,22 @@ export function useShady() {
         },
         (e: unknown) => {
           const m = e instanceof Error ? e.message : String(e);
-          if (/no está encendido/.test(m)) setApagado(true);
-          else setError(m);
+          if (/no está encendido/.test(m)) {
+            setApagado(true);
+            // Se enciende solo una vez al entrar: así lo que estaba trabajando sigue sin pulsar nada.
+            if (!intentado.current) {
+              intentado.current = true;
+              void encenderRef.current();
+            }
+          } else setError(m);
         },
       ),
     [],
   );
   useEffect(() => void cargar(), [cargar]);
+
+  const encenderRef = useRef(encender);
+  useEffect(() => { encenderRef.current = encender; });
 
   async function encender() {
     setEncendiendo(true);
@@ -153,16 +163,14 @@ type Modo = "charlar" | "cambiar";
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo, arriba, pegarArchivos }: {
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
+  contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
-  /** Lo que va encima del texto (las miniaturas de las imágenes pegadas). */
-  arriba?: React.ReactNode;
-  /** Recibe los archivos pegados con Ctrl+V; si devuelve true, el texto pegado no se escribe. */
-  pegarArchivos?: (archivos: File[]) => boolean;
   /** Pide al modelo la instrucción mejorada a partir del borrador. */
   mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
 }) {
+  const puedeEnviar = habilitado && !contextoIA.bloqueado;
   const area = useRef<HTMLTextAreaElement>(null);
   const [mejorando, setMejorando] = useState(false);
   const [previo, setPrevio] = useState<string | null>(null);
@@ -189,10 +197,6 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
     t.style.height = "auto";
     t.style.height = `${t.scrollHeight}px`;
   }, [texto]);
-  function alPegar(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    const archivos = [...e.clipboardData.files];
-    if (archivos.length && pegarArchivos?.(archivos)) e.preventDefault();
-  }
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
@@ -204,9 +208,9 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
         className="compositor"
         onSubmit={(e) => { e.preventDefault(); if (puedeEnviar && !ocupado) enviar(); }}
       >
-        {arriba}
         <label className="sr-only" htmlFor={id}>{etiqueta}</label>
         <textarea
+          onPaste={contextoIA.pegar}
           ref={area}
           id={id}
           rows={2}
@@ -214,11 +218,11 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
           value={texto}
           onChange={(e) => cambiar(e.target.value)}
           onKeyDown={alTeclear}
-          onPaste={pegarArchivos ? alPegar : undefined}
           placeholder={placeholder}
           readOnly={mejorando}
           aria-busy={mejorando}
         />
+        {contextoIA.vista}
         {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
         {previo !== null && texto !== "" && !mejorando && (
           <p className="px-3.5 pb-1 text-xs text-tenue">
@@ -230,6 +234,7 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
           {izquierda}
           <span className="flex-1" />
           {derecha}
+          {contextoIA.selector}
           {mejorar && (
             <button
               type="button"
@@ -270,72 +275,6 @@ function PastillaModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
   );
 }
 
-/** Una imagen pegada en la barra, lista para mandar. */
-type ImagenPegada = ImagenPedido & { tamano: number };
-
-function leerBase64(archivo: File): Promise<string> {
-  return new Promise((resolver, fallar) => {
-    const lector = new FileReader();
-    lector.onload = () => resolver(String(lector.result).replace(/^data:[^,]*,/, ""));
-    lector.onerror = () => fallar(lector.error ?? new Error("No pude leer la imagen."));
-    lector.readAsDataURL(archivo);
-  });
-}
-
-/** Las miniaturas de las imágenes pegadas, cada una con su × para quitarla. */
-function ImagenesPegadas({ imagenes, quitar }: { imagenes: ImagenPegada[]; quitar: (i: number) => void }) {
-  if (!imagenes.length) return null;
-  return (
-    <ul className="flex flex-wrap gap-2 px-3 pt-3" aria-label="Imágenes pegadas">
-      {imagenes.map((img, i) => (
-        <li key={`${img.nombre}-${i}`} className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element -- es una vista previa local en base64 */}
-          <img src={`data:${img.tipo};base64,${img.datos}`} alt={img.nombre} className="size-14 rounded-lg border border-borde object-cover" />
-          <button
-            type="button"
-            className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[rgb(var(--tinta))] text-xs leading-none text-fondo"
-            aria-label={`Quitar ${img.nombre}`}
-            onClick={() => quitar(i)}
-          >×</button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
- * El nivel elegido se recuerda en este navegador, como el de las apps de ChatGPT y Claude. Se lee al
- * crear el estado: la barra de cambios sólo se dibuja en el navegador (después de traer el estado).
- */
-function useNivel(): [Nivel, (n: Nivel) => void] {
-  const [nivel, setNivel] = useState<Nivel>(() => {
-    try {
-      const guardado = typeof window === "undefined" ? null : localStorage.getItem("shady-nivel");
-      return (NIVELES as readonly string[]).includes(guardado ?? "") ? (guardado as Nivel) : "auto";
-    } catch {
-      return "auto";
-    }
-  });
-  const cambiar = useCallback((n: Nivel) => {
-    setNivel(n);
-    try {
-      localStorage.setItem("shady-nivel", n);
-    } catch {
-      // Sin almacenamiento: vale sólo en esta página.
-    }
-  }, []);
-  return [nivel, cambiar];
-}
-
-/** La pastilla del nivel de razonamiento: más alto piensa mejor y tarda más. */
-function PastillaNivel({ nivel, cambiar, codex }: { nivel: Nivel; cambiar: (n: Nivel) => void; codex: boolean }) {
-  return (
-    <select className="pastilla" aria-label="Nivel de razonamiento" title="Más alto: piensa mejor y tarda más" value={nivel} onChange={(e) => cambiar(e.target.value as Nivel)}>
-      {nivelesPara(codex).map((n) => <option key={n} value={n}>{NOMBRE_NIVEL[n]}</option>)}
-    </select>
-  );
-}
-
 /** Para cambiar código, del más eficiente al menos: el automático, Sonnet y Opus. */
 const ORDEN_CLAUDE = ["auto", "sonnet", "opus"] as const satisfies readonly (typeof MODELOS_CLAUDE)[number][];
 
@@ -343,6 +282,12 @@ const ORDEN_CLAUDE = ["auto", "sonnet", "opus"] as const satisfies readonly (typ
  * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
  * menos, como los manda ShadyAI. Si el servicio es de antes y no trae grupos, la lista de siempre.
  */
+/** El resultado final repite el último texto del agente: se muestra una sola vez. */
+function sinRepetir(eventos: Evento[], i: number): boolean {
+  const ev = eventos[i]!, siguiente = eventos[i + 1];
+  return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
+}
+
 export function gruposCharla(estado: Estado): [string, { id: string; nombre: string; apagado?: boolean }[]][] {
   const modelos = estado.modelos ?? [];
   if (modelos.some((m) => m.grupo)) {
@@ -409,12 +354,15 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
   const [error, setError] = useState<string | null>(null);
   const final = useRef<HTMLDivElement>(null);
 
+  const contextoIA = useContextoShady(motor, false, setError);
+
   // Cada mensaje nuevo queda a la vista, encima de la barra.
   useEffect(() => {
     if (mensajes.length || pensando) final.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [mensajes.length, pensando]);
 
   function nueva() {
+    contextoIA.limpiar();
     setMensajes([]);
     setOlvidados(0);
     setError(null);
@@ -434,7 +382,8 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
     const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+      contextoIA.limpiar();
       setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }]);
     } catch (err) {
       setError(errorLegible(err instanceof Error ? err.message : String(err)));
@@ -468,6 +417,7 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div ref={final} />
       <Compositor
+        contextoIA={contextoIA}
         id="shady-texto"
         etiqueta="Tu mensaje"
         texto={texto}
@@ -510,46 +460,29 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   const [abierta, setAbierta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [nivelElegido, setNivel] = useNivel();
-  const [imagenes, setImagenes] = useState<ImagenPegada[]>([]);
-  const conCodex = modelo.startsWith("chatgpt:");
-  // Codex no tiene «máximo»: con él se manda «muy alto» (y así se ve), sin perder lo elegido para Claude.
-  const nivel: Nivel = conCodex && nivelElegido === "max" ? "xhigh" : nivelElegido;
 
-  function pegar(archivos: File[]): boolean {
-    const { entran, error: problema } = elegirPegadas(archivos, imagenes);
-    if (problema) setError(problema);
-    if (!entran.length) return archivos.some((a) => a.type.startsWith("image/"));
-    if (!problema) setError(null);
-    void Promise.all(
-      entran.map(async (a, i) => ({
-        nombre: a.name && a.name !== "image.png" ? a.name : `captura-${imagenes.length + i + 1}.${a.type.split("/")[1] ?? "png"}`,
-        tipo: a.type as TipoImagen,
-        datos: await leerBase64(a),
-        tamano: a.size,
-      })),
-    ).then(
-      (nuevas) => setImagenes((previas) => [...previas, ...nuevas].slice(0, 4)),
-      () => setError("No pude leer esa imagen. Prueba a copiarla otra vez."),
-    );
-    return true;
-  }
-
-  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}), []);
+  const [verTerminadas, setVerTerminadas] = useState(false);
+  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => {
+    setTareas(r.tareas);
+    // Al volver, se abre sola la tarea que sigue trabajando, para ver por dónde va.
+    setAbierta((a) => a ?? r.tareas.find((t) => t.estado === "trabajando")?.id ?? null);
+  }, () => {}), []);
   useEffect(() => void cargarTareas(), [cargarTareas]);
+  const enCurso = tareas.filter((t) => t.estado !== "integrada" && t.estado !== "descartada");
+  const terminadas = tareas.filter((t) => t.estado === "integrada" || t.estado === "descartada");
+  const visibles = verTerminadas ? tareas : enCurso;
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
   const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
+
+  const contextoIA = useContextoShady(modelo, true, setError);
 
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", {
-        modo: "cambiar", repo, modelo, nivel, pedido: pedido.trim(),
-        imagenes: imagenes.map(({ nombre, tipo, datos }) => ({ nombre, tipo, datos })),
-      });
+      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo, modelo, pedido: pedido.trim() });
+      contextoIA.limpiar();
       setPedido("");
-      setImagenes([]);
       setAbierta(t.id);
       await cargarTareas();
     } catch (err) {
@@ -563,11 +496,11 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   return (
     <>
       {sinMotor && <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.</Aviso>}
-      {tareas.length === 0 ? (
+      {visibles.length === 0 ? (
         <Vacio titulo="¿Qué quieres que cambie?" texto="Elige el repo abajo y cuéntale el cambio. Trabaja en una copia aparte: nada cambia hasta que pulses «Integrar»." />
       ) : (
         <ul className="flex-1 space-y-2">
-          {tareas.map((t) => (
+          {visibles.map((t) => (
             <li key={t.id} className="tarjeta p-3 text-sm">
               <button type="button" className="w-full text-left" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>
                 <span className="font-medium">{t.repo}</span> · <span className="text-tenue">{ESTADO_TAREA[t.estado]}</span>
@@ -578,8 +511,14 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
           ))}
         </ul>
       )}
+      {terminadas.length > 0 && (
+        <button type="button" className="self-start text-xs text-tenue underline-offset-2 hover:underline" aria-expanded={verTerminadas} onClick={() => setVerTerminadas((v) => !v)}>
+          {verTerminadas ? "Ocultar las terminadas" : `Ver las terminadas (${terminadas.length})`}
+        </button>
+      )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
+        contextoIA={contextoIA}
         id="shady-pedido"
         etiqueta="Qué quieres que cambie"
         texto={pedido}
@@ -589,8 +528,6 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         ocupado={enviando}
         placeholder="Por ejemplo: en Programas, que el buscador también encuentre por categoría"
         fallo={setError}
-        arriba={<ImagenesPegadas imagenes={imagenes} quitar={(i) => setImagenes((l) => l.filter((_, j) => j !== i))} />}
-        pegarArchivos={sinMotor ? undefined : pegar}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repo) }] })).texto}
         izquierda={
           <>
@@ -602,8 +539,6 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         }
         derecha={
           sinMotor ? undefined : (
-            <>
-            <PastillaNivel nivel={nivel} cambiar={setNivel} codex={conCodex} />
             <select className="pastilla" aria-label="Modelo" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
               {estado.claude && (
                 <optgroup label="Claude Code (tu suscripción)">
@@ -616,10 +551,9 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
                 </optgroup>
               )}
             </select>
-            </>
           )
         }
-        nota="Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar». Puedes pegar capturas con Ctrl+V."
+        nota="Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar»."
       />
     </>
   );
@@ -661,12 +595,29 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
     try {
-      const r = await postJson<{ mensaje?: string }>(`/api/shady/tareas/${id}/${que}`, {});
+      const r = await postJson<{ mensaje?: string; estado?: Tarea["estado"] }>(`/api/shady/tareas/${id}/${que}`, {});
       setAviso({ tipo: "ok", texto: r.mensaje ?? (que === "descartar" ? "Descartada: se borró la copia aparte." : "Detenida.") });
       alCambiar();
-      setTarea((t) => (t ? { ...t, estado: que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : t.estado } : t));
+      const nuevo = r.estado ?? (que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : undefined);
+      setTarea((t) => (t && nuevo ? { ...t, estado: nuevo, prueba: undefined } : t));
+      // Si la IA está juntando las dos versiones, se vuelve a mirar cómo avanza.
+      if (nuevo === "trabajando") setVuelta((v) => v + 1);
     } catch (e) {
       setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  const [preparando, setPreparando] = useState(false);
+  async function probar(parar = false) {
+    setAviso(null);
+    if (!parar) setPreparando(true);
+    try {
+      const r = await postJson<{ url?: string }>(`/api/shady/tareas/${id}/${parar ? "parar-prueba" : "probar"}`, {});
+      setTarea((t) => (t ? { ...t, prueba: parar ? undefined : r.url } : t));
+    } catch (e) {
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setPreparando(false);
     }
   }
 
@@ -685,7 +636,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   return (
     <div className="mt-2 space-y-2">
       <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
-        {eventos.map((ev, i) => (
+        {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
           <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
             {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.texto}
           </li>
@@ -701,9 +652,20 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
         <>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>Ver cambios</button>
+            {tarea.repo === "geeper" && !tarea.prueba && (
+              <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? "Preparando la prueba…" : "Probar ahora"}</button>
+            )}
             {tarea.estado === "lista" && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>Integrar</button>}
             <button type="button" className="boton" onClick={() => void accion("descartar")}>Descartar</button>
           </div>
+          {preparando && <p className="text-xs text-tenue">Armo Geeper con estos cambios en una ventana aparte. La primera vez tarda un par de minutos.</p>}
+          {tarea.prueba && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[rgb(var(--tinta)/.06)] p-2 text-xs">
+              <span className="min-w-0 flex-1">Geeper con estos cambios está listo. Usa una copia de tus datos: lo que hagas ahí no cambia tus proyectos.</span>
+              <a className="boton boton-primario" href={tarea.prueba} target="_blank" rel="noreferrer">Abrir la prueba</a>
+              <button type="button" className="boton" onClick={() => void probar(true)}>Cerrar la prueba</button>
+            </div>
+          )}
           {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || "Sin cambios."}</pre>}
           <form onSubmit={(e) => void seguir(e)} className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor={`otra-${id}`}>Pídele otra vuelta</label>

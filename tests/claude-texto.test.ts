@@ -11,8 +11,8 @@ fs.writeFileSync(
   falso,
   `#!/usr/bin/env node
 const fs = require("node:fs"), a = process.argv.slice(2);
-if (a[0] === "auth") console.log(JSON.stringify({ loggedIn: true, authMethod: "claude.ai" }));
-else { fs.writeFileSync(${JSON.stringify(registro)}, JSON.stringify({ a, clave: process.env.ANTHROPIC_API_KEY ?? null, pedido: fs.readFileSync(0, "utf8") })); console.log(JSON.stringify({ result: '{"ok":true}' })); }
+if (a[0] === "auth") fs.writeFileSync(1, JSON.stringify({ loggedIn: true, authMethod: "claude.ai" }));
+else { fs.writeFileSync(${JSON.stringify(registro)}, JSON.stringify({ a, clave: process.env.ANTHROPIC_API_KEY ?? null, pedido: fs.readFileSync(0, "utf8") })); fs.writeFileSync(1, JSON.stringify({ result: '{"ok":true}' })); }
 `,
   { mode: 0o755 },
 );
@@ -29,6 +29,16 @@ describe.skipIf(process.platform === "win32")("Claude con la suscripción", () =
     expect(r.a).toContain("--safe-mode");
     expect(r.clave).toBeNull();
     expect(r.pedido).toBe("hola");
+  });
+
+  it("envía la imagen a Claude por la entrada junto al texto", async () => {
+    await preguntarClaude("describe", "sonnet", { nivel: "medium", imagenes: [{ tipo: "image/png", datos: "iVBORw==" }] });
+    const r = JSON.parse(fs.readFileSync(registro, "utf8"));
+    expect(r.a).toEqual(expect.arrayContaining(["--effort", "medium", "--input-format", "stream-json"]));
+    expect(JSON.parse(r.pedido).message.content).toEqual([
+      { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBORw==" } },
+      { type: "text", text: "describe" },
+    ]);
   });
 
   it("se ofrece sólo donde se admite internet", async () => {

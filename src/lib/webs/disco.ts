@@ -14,6 +14,7 @@ import { aplicar, type Accion } from "./acciones";
 import { ESTILOS, temaRecomendado } from "./catalogo";
 import { compilar, documento } from "./compilar";
 import { bloquesCatalogo, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "./diseno";
+import type { Recursos } from "./disenador-ia";
 import { hojaEstilos } from "./estilos-css";
 import { IdObjetivo, NegocioWeb, SLUG, VERSION, Web } from "./esquema";
 import { migrar } from "./migrar";
@@ -274,6 +275,21 @@ export async function hojaEditor(id: string): Promise<string> {
   // Todas las que trae Geeper, así cualquier letra elegida en el editor se ve al instante.
   const { css, archivos } = fuentesParaProyecto([...new Set([tema.titulos, tema.texto, ...FAMILIAS_LOCALES])]);
   return `${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}`;
+}
+
+/** Lo que «Pídeselo a la IA» puede usar: piezas para agregar, páginas listas, fotos y letras. */
+export async function recursosIa(id: string): Promise<{ web: Web; recursos: Recursos }> {
+  const web = await leerWeb(id);
+  const medios = (await listarMedios(id)).filter((n) => n !== web.negocio.logo).map((n) => `${prefijoMedios(id)}${n}`);
+  return {
+    web,
+    recursos: {
+      bloques: bloquesCatalogo(web, () => null).map(({ id, nombre, categoria }) => ({ id, nombre, categoria })),
+      paginas: listaPlantillas(web).map(({ id, nombre, descripcion }) => ({ id, nombre, descripcion })),
+      medios,
+      familias: FAMILIAS_LOCALES,
+    },
+  };
 }
 
 export async function listarMedios(id: string): Promise<string[]> {
