@@ -74,13 +74,16 @@ export interface OpcionesNube {
   signal?: AbortSignal;
   /** Para pruebas. */
   pedir?: typeof fetch;
+  /** Otro modelo del catálogo gratis de NVIDIA (`org/modelo`) en lugar del del nivel. */
+  modelo?: string;
 }
 
 /** Pregunta a Nemotron y devuelve el texto de la respuesta (sin el razonamiento). Lanza ErrorNube. */
 export async function preguntarNemotron(prompt: string, nivel: NivelNube, op: OpcionesNube = {}): Promise<string> {
   const k = claveNvidia();
   if (!k) throw new ErrorNube("no hay clave de NVIDIA");
-  const m = MODELOS_NEMOTRON[nivel];
+  // Un modelo agregado del catálogo: sin pedir que no razone (no todos lo admiten) y con margen para responder.
+  const m = op.modelo ? { id: op.modelo, maxTokens: 8192, timeoutMs: 240_000, razonar: true } : MODELOS_NEMOTRON[nivel];
   const cuerpo: Record<string, unknown> = {
     model: m.id,
     max_tokens: m.maxTokens,

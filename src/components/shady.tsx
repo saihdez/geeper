@@ -14,7 +14,7 @@ import { mediana, segundosDesde, sumarTiempo } from "@/lib/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
-import { MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
+import { avisarNuevosNvidia, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
 import type { ResumenModelo } from "@/lib/shady/rendimiento";
 import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
@@ -32,6 +32,8 @@ import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCamb
 import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
+  /** Modelos gratis de NVIDIA que aparecieron y la persona todavía no vio. */
+  nuevosNvidia?: number;
   /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
@@ -187,6 +189,7 @@ export function useShady() {
       pedir<Estado>("/api/shady/estado").then(
         (d) => {
           setEstado({ ...d, modelos: d.modelos?.map((m) => ({ ...m, nombre: frd(m.nombre), ...(m.grupo ? { grupo: frd(m.grupo) } : {}) })) });
+          avisarNuevosNvidia(d.nuevosNvidia ?? 0);
           setApagado(false);
           setError(null);
         },
@@ -205,6 +208,12 @@ export function useShady() {
     [frd],
   );
   useEffect(() => void cargar(), [cargar]);
+  // Al agregar o quitar un modelo de NVIDIA desde el menú, la lista «Modelo» se vuelve a leer.
+  useEffect(() => {
+    const alCambiar = () => void cargar();
+    window.addEventListener("shady:modelos", alCambiar);
+    return () => window.removeEventListener("shady:modelos", alCambiar);
+  }, [cargar]);
 
   const encenderRef = useRef(encender);
   useEffect(() => { encenderRef.current = encender; });

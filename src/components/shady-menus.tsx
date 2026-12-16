@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { pedir, postJson } from "./comun";
 import { PERMISOS, type Permisos } from "@/lib/shady/texto";
 import type { useContextoShady } from "./shady-contexto";
 
@@ -104,6 +105,10 @@ const TEXTO_BUSCAR = {
     malClaude: "Escribe un nombre de Claude: fable, opus, sonnet, haiku o uno que empiece con «claude-».",
     malChatgpt: "Escribe el nombre del modelo de ChatGPT, por ejemplo gpt-5.5.", yaEsta: "Ese modelo ya está en la lista.",
     sinCuentas: "Conecta Claude o ChatGPT en «Cuentas» para agregar sus modelos.",
+    nvidiaTitulo: "Gratis de NVIDIA, los más nuevos primero", nvidiaAyuda: "Funcionan por internet con tu clave de NVIDIA, sin pagar.",
+    nuevo: "Nuevo", cargando: "Buscando modelos…", nvidiaSin: "Pon tu clave de NVIDIA en Configuración para ver sus modelos gratis.",
+    nvidiaError: "No pude ver la lista de NVIDIA. Prueba de nuevo en un rato.", nuevos: (n: number) => (n === 1 ? "1 nuevo" : `${n} nuevos`),
+    desde: (f: string) => `desde el ${new Date(f).toLocaleDateString("es", { day: "numeric", month: "short" })}`,
   },
   en: {
     buscar: "Search a model", nada: "No model matches that name.", elegir: "Choose models", volver: "Choose models",
@@ -113,6 +118,10 @@ const TEXTO_BUSCAR = {
     malClaude: "Type a Claude name: fable, opus, sonnet, haiku or one starting with “claude-”.",
     malChatgpt: "Type the ChatGPT model name, for example gpt-5.5.", yaEsta: "That model is already in the list.",
     sinCuentas: "Connect Claude or ChatGPT in “Accounts” to add their models.",
+    nvidiaTitulo: "Free from NVIDIA, newest first", nvidiaAyuda: "They run online with your NVIDIA key, at no cost.",
+    nuevo: "New", cargando: "Looking for models…", nvidiaSin: "Add your NVIDIA key in Settings to see its free models.",
+    nvidiaError: "I couldn't get NVIDIA's list. Try again in a while.", nuevos: (n: number) => `${n} new`,
+    desde: (f: string) => `since ${new Date(f).toLocaleDateString("en", { day: "numeric", month: "short" })}`,
   },
 };
 type TextoMenu = (typeof TEXTO_BUSCAR)[keyof typeof TEXTO_BUSCAR];
@@ -170,6 +179,82 @@ export function gruposVisibles(grupos: [string, OpcionModelo[]][], propios: Mode
 }
 
 /** Mostrar u ocultar cada modelo, y agregar uno de una cuenta conectada por su nombre. */
+// ---- Modelos gratis de NVIDIA: aviso de los nuevos y lista para agregarlos (src/lib/shady/catalogo-nvidia.ts) ----
+
+interface ModeloNvidia { id: string; nombre: string; desde: string; nuevo: boolean; agregado: boolean }
+let nuevosNvidia = 0;
+const avisosNvidia = new Set<() => void>();
+/** Cuántos modelos nuevos hay sin ver (lo pone el estado de ShadyAI al cargar). */
+export function avisarNuevosNvidia(n: number) {
+  if (n === nuevosNvidia) return;
+  nuevosNvidia = n;
+  avisosNvidia.forEach((a) => a());
+}
+const useNuevosNvidia = () => useSyncExternalStore((a) => { avisosNvidia.add(a); return () => void avisosNvidia.delete(a); }, () => nuevosNvidia, () => 0);
+/** Pide que ShadyAI vuelva a leer su estado (la lista «Modelo» cambia al agregar o quitar uno). */
+const recargarModelos = () => window.dispatchEvent(new Event("shady:modelos"));
+
+function NuevosNvidia() {
+  const tx = useTexto();
+  const [lista, setLista] = useState<ModeloNvidia[] | null>(null);
+  const [base, setBase] = useState<string | null>(null);
+  const [sinClave, setSinClave] = useState(false);
+  const [error, setError] = useState(false);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ nube: boolean; modelos: ModeloNvidia[]; base: string | null }>("/api/shady/catalogo").then((d) => {
+      if (!vivo) return;
+      setBase(d.base);
+      setSinClave(!d.nube);
+      setLista(d.modelos);
+      // Ya los vio: el aviso se apaga (la marca «Nuevo» queda mientras esté abierta la lista).
+      if (d.modelos.some((m) => m.nuevo)) void postJson("/api/shady/catalogo/visto", {}).then(() => avisarNuevosNvidia(0), () => {});
+    }, () => vivo && setError(true));
+    return () => { vivo = false; };
+  }, []);
+  async function cambiar(m: ModeloNvidia) {
+    setOcupado(m.id);
+    try {
+      const d = await postJson<{ modelos: ModeloNvidia[] }>(`/api/shady/catalogo/${m.agregado ? "quitar" : "agregar"}`, { id: m.id });
+      setLista((antes) => d.modelos.map((x) => ({ ...x, nuevo: antes?.find((y) => y.id === x.id)?.nuevo ?? false })));
+      recargarModelos();
+    } catch {
+      setError(true);
+    } finally {
+      setOcupado(null);
+    }
+  }
+  return (
+    <div>
+      <Titulo>{tx.nvidiaTitulo}</Titulo>
+      {sinClave ? <p className="px-2.5 py-1 text-xs text-tenue">{tx.nvidiaSin}</p>
+        : error ? <p role="alert" className="px-2.5 py-1 text-xs text-red-400">{tx.nvidiaError}</p>
+        : !lista ? <p className="px-2.5 py-1 text-xs text-tenue" role="status">{tx.cargando}</p>
+        : (
+          <>
+            <p className="px-2.5 pb-1 text-xs text-tenue">{tx.nvidiaAyuda}</p>
+            {lista.map((m) => (
+              <div key={m.id} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate" title={m.id}>{m.nombre}</span>
+                  {/* Los que ya estaban la primera vez no tienen una fecha que diga algo. */}
+                  {m.desde !== base && <span className="block text-[11px] text-tenue">{tx.desde(m.desde)}</span>}
+                </span>
+                {m.nuevo && <span className="rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]">{tx.nuevo}</span>}
+                <button type="button" disabled={ocupado === m.id} onClick={() => void cambiar(m)}
+                  className={m.agregado ? "rounded-md px-2 py-0.5 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)] hover:text-[var(--color-texto)] disabled:opacity-40"
+                    : "rounded-md bg-[var(--color-acento)] px-2 py-0.5 text-xs font-medium text-white disabled:opacity-40"}>
+                  {m.agregado ? tx.quitar : tx.agregar}
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+    </div>
+  );
+}
+
 function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [string, OpcionModelo[]][]; volver: () => void; agregar: boolean }) {
   const tx = useTexto();
   const propios = useModelosPropios();
@@ -190,6 +275,9 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
     setError(null);
   }
   const extra = propios.extra.filter((m) => cuentas.some((c) => m.id.startsWith(`${c}:`)));
+  // Con modelos nuevos de NVIDIA, su lista va arriba (se fija al abrir: verla apaga el aviso y no debe saltar).
+  const nuevosAlAbrir = useNuevosNvidia();
+  const [nvidiaArriba] = useState(() => nuevosAlAbrir > 0);
   return (
     <div>
       <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={volver}>
@@ -198,6 +286,7 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
       </button>
       <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.elegirAyuda}</p>
       <div className="max-h-[min(20rem,42dvh)] overflow-y-auto overscroll-contain">
+        {puedeAgregar && nvidiaArriba && <NuevosNvidia />}
         {grupos.map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => m.id !== "auto")]).filter(([, o]) => o.length > 0).map(([grupo, opciones]) => (
           <div key={grupo}>
             <Titulo>{grupo}</Titulo>
@@ -221,6 +310,7 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
             ))}
           </div>
         )}
+        {puedeAgregar && !nvidiaArriba && <NuevosNvidia />}
       </div>
       {puedeAgregar && <div className="mt-1 border-t border-borde px-2.5 pb-1 pt-2">
         {cuentas.length === 0 ? <p className="text-xs text-tenue">{tx.sinCuentas}</p> : (
@@ -304,9 +394,11 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
   const todos = [...grupos.flatMap(([, o]) => o), ...(conPropios ? propios.extra : [])];
   const actual = todos.find((o) => o.id === valor);
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
+  const nuevos = useNuevosNvidia() * (conPropios ? 1 : 0);
   return (
     <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" boton={
       <>
+        {nuevos > 0 && <span className="size-1.5 shrink-0 rounded-full bg-[var(--color-acento)]" role="img" aria-label={tx.nuevos(nuevos)} title={tx.nuevos(nuevos)} />}
         {ajustes.rapido && <span className="text-[var(--color-acento)]"><Rayo /></span>}
         <span className="truncate">{nombreCorto(actual?.nombre ?? valor)}</span>
         {(ajustes.niveles.length > 0 || ultracode?.activo) && <span className="text-tenue">{ultracode?.activo ? "Ultracode" : nombreNivel(ajustes.nivel)}</span>}
@@ -337,6 +429,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
             <Fila onClick={() => setVista("elegir")} derecha={
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-tenue" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>}>
               {tx.elegir}
+              {nuevos > 0 && <span className="ml-2 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]">{tx.nuevos(nuevos)}</span>}
             </Fila>
           </div>
           {(ajustes.niveles.length > 0 || ultracode) && (
