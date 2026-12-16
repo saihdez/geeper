@@ -12,7 +12,7 @@ import { pista, validarProyecto, type Asset, type Proyecto } from "./esquema";
 import { escenasEnLinea, type EscenaEnLinea } from "./linea";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
-import { cuerpoCosmos, generarCosmos } from "./nvidia-visual";
+import { cuerpoCosmos, generarCosmos, verImagenNube } from "./nvidia-visual";
 import { promptConCamara, type Camara } from "./prompt-camara";
 import { mejorarPromptsVideo, type EscenaParaMejorar } from "./prompt-video";
 import { FFMPEG } from "./rutas";
@@ -146,6 +146,25 @@ export function escenaParaMejorar(p: Proyecto, plan: PlanPlano, camara: Camara =
   };
 }
 
+/**
+ * Como `escenaParaMejorar`, pero si el video parte de una imagen, la IA de visión de NVIDIA la mira primero
+ * (Wan 2.2 recomienda escribir el prompt viendo la imagen). Sin clave o si falla, queda la descripción guardada.
+ */
+export async function escenaParaMejorarViendo(ctx: ContextoPlano, p: Proyecto, plan: PlanPlano, camara: Camara = {}, propia?: string): Promise<EscenaParaMejorar> {
+  const e = escenaParaMejorar(p, plan, camara);
+  if (!plan.conImagen) return e;
+  try {
+    const imagen = await imagenDeInicio(ctx.dir, p, plan, dirCorrida(ctx.dir, plan.escena), propia);
+    const visto = imagen ? await verImagenNube(imagen, ctx.signal) : null;
+    if (!visto) return e;
+    ctx.log(`Escena ${plan.numero}: la IA miró la imagen: ${visto}`);
+    return { ...e, base: visto, describeImagen: true };
+  } catch (err) {
+    if (ctx.signal?.aborted) throw err;
+    return e;
+  }
+}
+
 /** Imagen de inicio: la de la escena o, si es un video (los de MPT son un zoom sobre la imagen generada), su cuadro donde empieza el clip. */
 async function imagenDeInicio(dir: string, p: Proyecto, plan: PlanPlano, corrida: string, propia?: string): Promise<string | undefined> {
   if (!plan.conImagen) return undefined;
@@ -218,7 +237,7 @@ export async function generarPlanoEscena(ctx: ContextoPlano, proyectoId: string,
   const guardada = await leerGuardado(proyectoId);
   let plan = planearPlano(p, escena, op);
   if (op.mejorar) {
-    const [m] = await mejorarPromptsVideo([escenaParaMejorar(p, plan, op.camara)], ctx);
+    const [m] = await mejorarPromptsVideo([await escenaParaMejorarViendo(ctx, p, plan, op.camara, op.imagen)], ctx);
     if (m?.mejorado) plan = planearPlano(p, escena, { ...op, prompt: m.prompt });
   }
   const corrida = dirCorrida(ctx.dir, plan.escena);
