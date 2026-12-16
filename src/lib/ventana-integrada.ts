@@ -143,9 +143,19 @@ async function esperarPuerto(puerto: number, ms: number): Promise<boolean> {
   return false;
 }
 
-function pantallaLibre(): number {
+/**
+ * El archivo que deja Broadway mientras usa la pantalla `n` (broadwayd :47 escucha en «broadway48.socket»).
+ * Sirve para no pisar uno que quedó abierto de un Geeper anterior: ése no está en `abiertas`.
+ */
+export const socketBroadway = (n: number, dir = process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid?.() ?? 1000}`) =>
+  path.join(dir, `broadway${n + 1}.socket`);
+
+/** La primera pantalla que no usa este Geeper ni otro Broadway, salvo las de `saltar`. */
+function pantallaLibre(saltar: ReadonlySet<number> = new Set()): number {
   const usadas = new Set([...abiertas.values()].map((a) => a.pantalla));
-  for (let n = PRIMERA_PANTALLA; n < PRIMERA_PANTALLA + MAX_PANTALLAS; n++) if (!usadas.has(n)) return n;
+  for (let n = PRIMERA_PANTALLA; n < PRIMERA_PANTALLA + MAX_PANTALLAS; n++) {
+    if (!usadas.has(n) && !saltar.has(n) && !existsSync(socketBroadway(n))) return n;
+  }
   throw new Error("Hay demasiados programas abiertos dentro de Geeper. Cierra alguno y vuelve a intentar.");
 }
 
@@ -177,15 +187,23 @@ export async function lanzarIntegrado(id: string, lanzar: (env: NodeJS.ProcessEn
   const bin = broadwayd();
   if (!bin) return null;
   cerrarIntegrada(id);
-  const pantalla = pantallaLibre();
-  const puerto = await puertoLibre();
-  const broadway = spawn(bin, [`:${pantalla}`, "--address", "127.0.0.1", "--port", String(puerto)], { stdio: "ignore", detached: true, windowsHide: true });
-  broadway.on("error", () => {});
-  broadway.unref();
-  if (!(await esperarPuerto(puerto, ESPERA_BROADWAY_MS))) {
-    broadway.kill();
-    return null;
+  // Si una pantalla no arranca (otro programa la tomó entre medio), se prueba la siguiente.
+  const fallidas = new Set<number>();
+  let arranque: { pantalla: number; puerto: number; broadway: ChildProcess } | null = null;
+  for (let intento = 0; intento < 3 && !arranque; intento++) {
+    const pantalla = pantallaLibre(fallidas);
+    const puerto = await puertoLibre();
+    const proc = spawn(bin, [`:${pantalla}`, "--address", "127.0.0.1", "--port", String(puerto)], { stdio: "ignore", detached: true, windowsHide: true });
+    proc.on("error", () => {});
+    proc.unref();
+    if (await esperarPuerto(puerto, ESPERA_BROADWAY_MS)) arranque = { pantalla, puerto, broadway: proc };
+    else {
+      proc.kill();
+      fallidas.add(pantalla);
+    }
   }
+  if (!arranque) return null;
+  const { pantalla, puerto, broadway } = arranque;
   const integrada: Integrada = { puerto, pantalla, broadway, app: null, cerrada: false };
   abiertas.set(id, integrada);
   broadway.once("exit", () => {

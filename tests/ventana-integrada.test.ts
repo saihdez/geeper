@@ -113,3 +113,10 @@ describe("ventana integrada: ver si la página se conectó", () => {
     expect(hayConexion(tabla.split("\n").slice(0, 2).join("\n"), 0x46a6)).toBe(false); // sólo escuchando
   });
 });
+
+describe("pantallas de Broadway ocupadas por otro Geeper", () => {
+  it("el archivo de la pantalla :47 es broadway48.socket", async () => {
+    const { socketBroadway } = await import("@/lib/ventana-integrada");
+    expect(socketBroadway(47, "/run/user/1000")).toBe("/run/user/1000/broadway48.socket");
+  });
+});
