@@ -1345,3 +1345,9 @@ Cambia lo que §60 excluía por licencia.
   que se ve, el estilo de la web por el fondo de una sección); por eso la respuesta se lee con textos libres,
   se traducen sinónimos, la pantalla vale sólo si el pedido la nombra y el estilo de la web sólo cambia si el
   pedido habla de eso. Si nada se pudo hacer, el chat lo dice en vez de repetir el «Cambié…» del modelo.
+- **Dictado por voz en el chat** (`src/components/dictado.tsx`, `POST /api/dictado`, `src/lib/dictado.ts`): el
+  micrófono graba en el navegador, se corta solo tras ~2 s de silencio (o al tocarlo; Esc cancela) y el texto
+  lo escribe el whisper.cpp que ya usan los subtítulos, en el procesador (modelo `small`, o `medium` si es el
+  único; sin cola ni candado de la tarjeta, un dictado a la vez). No se usa el reconocimiento de voz del
+  navegador porque manda la voz a servidores de Google y en Electron no funciona. El texto vuelve al campo
+  para revisarlo: no se envía solo. El botón sirve para cualquier otro chat.
