@@ -1,1 +1,909 @@
-{}
+{
+  "layout": {
+    "titulo": "Inicio · Geeper",
+    "descripcion": "Estudio de video local de Dimerso"
+  },
+  "configuracion": {
+    "que": {
+      "guion": "Escribir el guion de un video",
+      "imagen-video": "Imágenes de los videos",
+      "ganchos": "Ganchos de los clips",
+      "segunda-mirada": "Revisar un video antes de publicarlo",
+      "ideas-tema": "Ideas de temas",
+      "titulos": "Títulos",
+      "publicacion": "Texto para publicar",
+      "traducir": "Traducir",
+      "asistente": "El asistente",
+      "invitacion": "Invitaciones",
+      "anuncios": "Anuncios",
+      "lanzamiento": "Antes de lanzar",
+      "escenas": "Escenas 3D",
+      "imagen-escena": "Imagen de una escena",
+      "programas": "Programas",
+      "webs": "Diseñar tu web con la IA",
+      "programa-chat": "Copiar una web o una app",
+      "retrato": "Retratos",
+      "invitacion-foto": "Foto de una invitación",
+      "invitacion-qr": "Código QR con dibujo",
+      "presentador": "Presentador",
+      "musica": "Música",
+      "efectos": "Efectos de sonido",
+      "persona": "Mover a una persona",
+      "camara": "Rehacer la toma",
+      "segunda-pasada": "Mejorar un video",
+      "editar-palabras": "Cambiar lo que se dice",
+      "voz-disenada": "Diseñar una voz"
+    },
+    "titulo": "Configuración",
+    "intro": "Cómo se ve y cómo funciona Geeper: la IA, tus apps y letras, el espacio en el disco y lo avanzado. Todo se guarda en esta computadora.",
+    "general": "General",
+    "ia": "Inteligencia artificial",
+    "modo": {
+      "titulo": "Modo",
+      "ayuda": "Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.",
+      "oscuro": "Oscuro",
+      "claro": "Claro",
+      "automatico": "Automático"
+    },
+    "comunidad": "Comunidad",
+    "cuentanos": {
+      "titulo": "Cuéntanos qué te falta",
+      "ayuda": "Una idea, algo que no anda o algo que quieras ver en Geeper.",
+      "boton": "Cuéntanos"
+    },
+    "lateral": {
+      "titulo": "Tu Geeper",
+      "appsInstaladas": "Apps instaladas",
+      "appsDe": "{n} de {total}",
+      "todoLocal": "Todo se hace en esta computadora y gratis. La IA de internet sólo se usa si la eliges.",
+      "revisarEquipo": "Revisar el equipo",
+      "usarNavegador": "Usar Geeper desde el navegador"
+    },
+    "tusCuentas": "Tus cuentas de IA",
+    "queModelo": "Qué modelo usa cada cosa",
+    "modelo": "Modelo",
+    "mismoModelo": {
+      "titulo": "Siempre con el mismo modelo",
+      "ayuda": "Para esto hay un solo modelo instalado, así que no hay nada que elegir."
+    }
+  },
+  "sistema": {
+    "titulo": "Sistema",
+    "intro": "Revisa qué programas están instalados y si funcionan. Mirar no cambia nada; sólo cambian cosas los botones de instalar o arreglar.",
+    "volverARevisar": "Volver a revisar",
+    "revisando": "Revisando…",
+    "revisadoALas": "Revisado a las {hora}",
+    "revisandoLargo": "Revisando… puede tardar unos segundos.",
+    "resumenBien": "Todo bien: Geeper tiene lo que necesita.",
+    "resumenFalta": "{n, plural, one {Falta una cosa: {lista}.} other {Faltan # cosas: {lista}.}}",
+    "estado": {
+      "listo": "Listo",
+      "conAviso": "Con aviso",
+      "falla": "Falta o falla"
+    },
+    "respaldo": {
+      "unaVezAlDia": "Se hace sola una vez al día mientras Geeper está abierto. Déjalo abierto un rato para que haga una.",
+      "otroDiscoConectado": "Revisa que el otro disco esté conectado. La copia de la base sí quedó en esta computadora.",
+      "enOtroDisco": "También quedó guardada en el otro disco.",
+      "proximaOtroDisco": "La próxima también se guardará en el otro disco.",
+      "soloAqui": "Se guarda sólo en esta computadora: no hay otro disco elegido.",
+      "alDia": "Copia de seguridad al día: la última es del {fecha}."
+    },
+    "arreglar": {
+      "una": "{n, plural, one {1 cosa se puede arreglar sola} other {# cosas se pueden arreglar solas}}",
+      "arreglando": "Arreglando… puede tardar un par de minutos",
+      "todo": "Arreglar todo",
+      "nada": "No había nada que arreglar."
+    },
+    "web": "<b>Geeper en la web:</b> úsalo desde el navegador con la potencia de esta PC. <enlace>Conectar o desconectar</enlace>",
+    "verComoArreglarlo": "Ver cómo arreglarlo",
+    "photocraft": "Sirve para las portadas y los looks de color. Es gratuita y de código abierto; ocupa unos 140 MB.",
+    "blender": "Sirve para hacer escenas 3D (títulos, logos y productos en 3D). Es gratuito y de código abierto; se baja de blender.org (unos 400 MB).",
+    "vectorcraft": "Sirve para usar logos de Illustrator, PDF, EPS o Affinity (los convierte a SVG nítido) y para vectorizar un logo PNG. Es gratuita y de código abierto; ocupa unos 160 MB.",
+    "verSoloFalta": "Ver sólo lo que falta",
+    "verTodo": "Ver todo lo revisado"
+  },
+  "iaNemotron": {
+    "deDonde": {
+      "geeper": "La pegaste aquí.",
+      "desarrollo": "Viene de la configuración de esta computadora. Si pegas otra aquí, Geeper usa la nueva.",
+      "variable": "Viene de una variable del sistema (GEEPER_NVIDIA_KEY) y manda sobre la que pegues aquí."
+    },
+    "guardada": "Listo: la clave funciona y Geeper ya usa Nemotron.",
+    "funciona": "La clave funciona.",
+    "quitada": "Quité la clave que pegaste.",
+    "pasos": {
+      "uno": "Entra a <enlace>build.nvidia.com</enlace> con tu cuenta (es gratis).",
+      "dos": "Pulsa «Generate API Key» y copia la clave: empieza con «nvapi-».",
+      "tres": "Pégala aquí y pulsa «Guardar». Geeper la prueba antes de usarla."
+    },
+    "titulo": "Nemotron (IA por internet, gratis)",
+    "conectado": "Conectado",
+    "sinClave": "Sin clave",
+    "usa": "Usa {pensar} para pensar y {rapido} para lo rápido. No usa tu tarjeta de video; si no hay internet, usa la IA de esta computadora. {origen}",
+    "sinClaveAyuda": "Ahora Geeper usa la IA de esta computadora, que ocupa la tarjeta de video. Con una clave gratis de NVIDIA usa Nemotron, que es más capaz y no carga tu tarjeta.",
+    "probar": "Probar la clave",
+    "probando": "Probando…",
+    "cambiar": "Cambiar la clave",
+    "quitar": "Quitar la clave",
+    "quitando": "Quitando…",
+    "claveDe": "Clave de NVIDIA",
+    "guardar": "Guardar",
+    "cancelar": "Cancelar",
+    "mientrasVariable": "Mientras exista la variable GEEPER_NVIDIA_KEY, Geeper seguirá usando esa.",
+    "seguridad": "La clave se guarda sólo en esta computadora y nunca se muestra."
+  },
+  "liberarEspacio": {
+    "que": {
+      "renders": {
+        "titulo": "Videos viejos",
+        "detalle": "Videos que hiciste hace más de {dias} días y que ya cambiaste. Siempre se guardan el último de cada forma (vertical, horizontal o cuadrado), el último que pasó la revisión y los que publicaste.",
+        "uno": "video viejo",
+        "varios": "videos viejos"
+      },
+      "crudos": {
+        "titulo": "Archivos de trabajo",
+        "detalle": "Copias intermedias que se usan para armar el video, de hace más de {dias} días. Si vuelves a crear el video, se rehacen solas.",
+        "uno": "archivo de trabajo",
+        "varios": "archivos de trabajo"
+      },
+      "papelera": {
+        "titulo": "Papelera",
+        "detalle": "Videos que eliminaste hace más de {dias} días. Lo que lleva menos tiempo se queda, por si lo quieres recuperar.",
+        "uno": "video de la papelera",
+        "varios": "videos de la papelera"
+      },
+      "fuentes": {
+        "titulo": "Videos largos para sacar clips",
+        "detalle": "Videos que subiste o bajaste para sacar clips y que no usas hace más de {dias} días. Los clips que ya hiciste se quedan; para sacar más de ese video, tendrás que subirlo o pegar el enlace otra vez.",
+        "uno": "video largo",
+        "varios": "videos largos"
+      },
+      "copias": {
+        "titulo": "Copias repetidas de la IA",
+        "detalle": "Los videos e imágenes que hizo la IA quedan guardados dos veces. Se borra sólo la copia de más: lo que está en tus videos y en los resultados se queda.",
+        "uno": "copia repetida",
+        "varios": "copias repetidas"
+      }
+    },
+    "pregunta": "Vas a borrar {cuantos, plural, one {1 {uno}} other {# {varios}}} ({peso}). Esto no se puede deshacer. ¿Seguir?",
+    "liberados": "Listo: se liberaron {peso}.",
+    "titulo": "Liberar espacio",
+    "intro": "Cuánto ocupa cada video en el disco. Mirar no borra nada: sólo se borra si tocas un botón y dices que sí.",
+    "midiendo": "Midiendo cuánto ocupa cada cosa…",
+    "libre": "Quedan {peso} libres {donde}.",
+    "dondeDisco": "en el disco {disco}",
+    "dondeElDisco": "en el disco",
+    "linuxAqui": "Ahí vive también el disco de Linux donde trabaja Geeper.",
+    "muyPoco": "Es muy poco: no se podrán bajar modelos, subir videos largos ni crear videos. Borra lo que no uses aquí abajo.",
+    "tituloItem": "{titulo}: {estado}",
+    "nadaParaBorrar": "nada para borrar",
+    "borrar": "Borrar",
+    "borrando": "Borrando…",
+    "cuantoOcupa": "Cuánto ocupa cada video",
+    "detalleVideo": "(videos terminados {videos} · archivos de trabajo {crudos})",
+    "paraQuitar": "Para quitar un video entero, elimínalo desde «Mis videos»: va a la papelera.",
+    "enPapelera": "En la papelera {n, plural, one {hay 1 video} other {hay # videos}} ({peso})."
+  },
+  "novedades": {
+    "queHacer": {
+      "web": "Es una app de Media: se actualiza ahí con un clic (y se puede volver a la anterior).",
+      "binario": "Geeper usa su programa: la versión nueva se prueba al lado de la actual antes de cambiarla.",
+      "codigo": "Geeper tomó código o ideas de este repo: hay que revisar qué cambió y portar lo que sirva.",
+      "servicio": "Corre aparte (Docker): conviene revisar las notas antes de actualizarlo."
+    },
+    "titulo": "Novedades de los repos integrados",
+    "revisado": "revisado {fecha}",
+    "buscarAhora": "Buscar ahora",
+    "buscando": "Buscando…",
+    "intro": "Geeper mira una vez al día si los proyectos de los que salió (las apps Craft, Hyperframes, MoneyPrinterTurbo, claude-ads…) publicaron mejoras. Nada se cambia solo: las apps de <media>Media</media> se actualizan con un clic, y para lo demás le pides a Claude que lo revise y te proponga qué traer.",
+    "errorLeer": "No se pudieron leer las novedades: {error}",
+    "alDia": "Todo al día: ningún repo tiene cambios desde la última revisión.",
+    "nueva": "nueva {version}",
+    "usamos": " (usamos {version})",
+    "cambiosDesde": "{n}{mas} cambios desde el {fecha}",
+    "enGeeper": "En Geeper: {que}",
+    "notasDe": "{n, plural, one {Notas de la versión} other {Notas de las # versiones}}",
+    "cambiosCodigo": "Cambios en el código",
+    "actualizarMedia": "Actualizar en Media",
+    "pideleClaude": "Pídele a Claude Code en este proyecto:",
+    "copiado": "Copiado",
+    "copiar": "Copiar",
+    "noRevisar": "No se pudo revisar: {lista}"
+  },
+  "actualizar": {
+    "titulo": "Hay una versión nueva de Geeper",
+    "boton": "Actualizar Geeper",
+    "cerrar": "Cerrar",
+    "llego": "{n, plural, one {Llegó 1 cambio.} other {Llegaron # cambios.}}",
+    "alActualizar": "{reinicia, select, si {Al actualizar se trae todo y Geeper queda al día solo: se cierra y se vuelve a abrir en un minuto, sin perder nada.} other {Al actualizar se trae todo y Geeper queda al día solo.}}",
+    "ymas": "y {n} más",
+    "masTarde": "Más tarde",
+    "ahora": "Actualizar ahora",
+    "listoCerrar": "Listo, los cambios ya están. Cierra Geeper y vuelve a abrirlo para usarlos.",
+    "actualizando": "Actualizando Geeper…",
+    "abriendo": "Listo. Geeper se está abriendo de nuevo…"
+  },
+  "prepararEstudio": {
+    "estado": {
+      "listo": "Listo",
+      "aviso": "Con aviso",
+      "falta": "Falta",
+      "error": "Falló",
+      "revisando": "Revisando",
+      "instalando": "Instalando",
+      "pendiente": "En espera"
+    },
+    "titulo": "Preparar el estudio",
+    "revisarDeNuevo": "Revisar de nuevo",
+    "preparando": "Preparando…",
+    "todoListo": "Todo listo",
+    "preparar": "Preparar ({n, plural, one {1 cosa} other {# cosas}})",
+    "intro": "Instala en la carpeta de Geeper lo que este equipo necesita: no toca el sistema ni pide permisos. La primera vez baja unos 3 GB (modelos de voz y de transcripción); se puede seguir usando Geeper mientras tanto.",
+    "ocultarRegistro": "Ocultar registro",
+    "verRegistro": "Ver registro"
+  },
+  "instalarHerramienta": {
+    "listaSola": "Lista ({version}). El chequeo se pone verde solo en un momento.",
+    "listaRevisar": "Lista ({version}). Pulsa «Volver a revisar», arriba, para ver el chequeo en verde.",
+    "instalando": "Instalando…",
+    "instalar": "Instalar con un clic",
+    "noSePudo": "No se pudo instalar: {detalle}"
+  },
+  "instalarPieza": {
+    "fallo": "No se pudo instalar la pieza.",
+    "manual": "{texto} Pídele a quien administra el equipo que corra esto una vez en una terminal:",
+    "lista": "Listo: la pieza quedó instalada.",
+    "instalando": "Instalando…",
+    "probarDeNuevo": "Probar de nuevo",
+    "instalarla": "Instalarla ahora",
+    "tarda": "Puede tardar un par de minutos. Puedes seguir usando Geeper.",
+    "aMano": "Hacerlo a mano",
+    "corre": "Corre esto una vez en una terminal:"
+  },
+  "instalarWan2gp": {
+    "confirmarActualizar": "Se actualiza el motor de animación a la versión nueva (trae más modelos y es más rápido en tu tarjeta). Tarda unos minutos; lo que ya bajaste se conserva.\n\n¿Actualizar ahora?",
+    "confirmarInstalar": "Se van a descargar unos 10 GB (Wan2GP, Python y PyTorch) en la carpeta de herramientas. Tarda entre 15 y 30 minutos según la conexión, y puedes seguir usando Geeper mientras tanto.\n\n¿Instalar ahora?",
+    "sinTarjeta": "Animar escenas necesita una tarjeta de video NVIDIA: en este equipo no se puede.",
+    "listo": "Listo: ya puedes animar escenas desde cada proyecto («Animar esta escena con IA»).",
+    "hayNueva": "Hay una versión nueva del motor de animación, con más modelos y más rápida en tu tarjeta. Lo que ya bajaste se conserva.",
+    "sirve": "Sirve para <b>animar escenas</b>: convierte la imagen de una escena en un video corto con movimiento, usando la tarjeta de video de este equipo (gratis, sin internet después de instalar). Ocupa unos 10 GB; cada motor de animación baja además su modelo la primera vez que lo usas.",
+    "reintentar": "Volver a intentar",
+    "actualizar": "Actualizar",
+    "instalar": "Instalar con un clic",
+    "puedesCerrar": "Puedes cerrar esta página: la instalación sigue. Lo último: {ultimo}",
+    "empezando": "empezando…",
+    "noSePudo": "No se pudo instalar: {error}",
+    "verRegistro": "Ver el registro (para pedir ayuda si algo falla)"
+  },
+  "modelosIaBajar": {
+    "titulo": "Modelos de IA",
+    "intro": "Los modelos para dibujar, hablar y animar se bajan la primera vez que los usas. Puedes bajarlos todos ahora y así no esperar después. No usa la tarjeta de video: sólo internet y espacio en el disco.",
+    "listos": "{listos} de {total} listos",
+    "enFila": "En fila para empezar",
+    "seguirUsando": "{etapa} Puedes seguir usando Geeper mientras tanto.",
+    "faltan": "Faltan {n}. Pueden ser más de 100 GB: tarda horas según tu internet. Si se corta, al volver a pulsar sigue donde quedó.",
+    "pidiendo": "Pidiendo…",
+    "bajar": "Bajar los {n} que faltan",
+    "todos": "Tienes todos los modelos listos.",
+    "ultimaFallo": "La última descarga no terminó: {error}"
+  },
+  "avisoPrivados": {
+    "protegidos": "Listo: tus datos de acceso quedaron protegidos. Ya puedes conectar cuentas y publicar.",
+    "algunos": "Algunos archivos no se pudieron proteger solos: mira el detalle de abajo.",
+    "titulo": "Tus datos de acceso a las redes no están protegidos",
+    "riesgo": "Otras personas o programas de esta computadora podrían usarlos para entrar a tus cuentas. Mientras tanto, Geeper no conecta cuentas ni publica.",
+    "protegerlos": "Protegerlos ahora",
+    "protegiendo": "Protegiendo…",
+    "loDemas": "Lo demás",
+    "esto": "Esto",
+    "aMano": "{que} no se arregla con un botón, para no proteger el archivo equivocado. Pídele ayuda a quien instaló Geeper y muéstrale el detalle técnico.",
+    "detalle": "Detalle técnico",
+    "permisos": " · permisos {modo}",
+    "debeSer": "{ruta} · {estado}{permisos} · debe ser un archivo normal tuyo con permisos 600"
+  },
+  "comun": {
+    "formas": {
+      "vertical": "vertical (9:16)",
+      "horizontal": "horizontal (16:9)",
+      "cuadrado": "cuadrado (1:1)"
+    }
+  },
+  "cuentasIa": {
+    "cuentas": "Cuentas",
+    "cuentasDe": "Cuentas · {n} de 3",
+    "sinPagina": "{nombre} no dio la página para entrar. Prueba otra vez.",
+    "intro": "Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.",
+    "conectada": "✓ Conectada",
+    "faltaClaude": "Falta Claude Code",
+    "faltaCodex": "Falta Codex",
+    "cancelar": "Cancelar",
+    "abriendo": "Abriendo…",
+    "conectar": "Conectar",
+    "abrirPagina": "Abrir la página para entrar",
+    "preparando": "Preparando la página…",
+    "entraConTuCuenta": "Entra con tu cuenta en esa página, desde esta computadora. Al terminar, esto se actualiza solo.",
+    "codigoDe": "Código de la página",
+    "pegaCodigo": "Pega aquí el código que te dio",
+    "listo": "Listo",
+    "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
+    "viendo": "Viendo cuánto queda…",
+    "usado": "{pct} % usado",
+    "reinicia": "Se reinicia el {cuando}",
+    "nemotron": {
+      "nombre": "Nemotron",
+      "detalle": "(NVIDIA, gratis)",
+      "probarClave": "Probar la clave",
+      "probando": "Probando…",
+      "cambiar": "Cambiar la clave",
+      "quitar": "Quitar la clave",
+      "quitando": "Quitando…",
+      "claveDe": "Clave de NVIDIA",
+      "guardar": "Guardar",
+      "cancelar": "Cancelar"
+    }
+  },
+  "cuentas": {
+    "vpn": {
+      "activo": "activo",
+      "caido": "caído",
+      "sin_dato": "sin dato",
+      "apagado": "apagado (no requerido)",
+      "sin_configurar": "sin configurar",
+      "medido": "{detalle} · medido {fecha}",
+      "titulo": "VPN:",
+      "guardado": "Ajustes guardados y salida medida de nuevo.",
+      "etiqueta": "VPN",
+      "opcionApagado": "Apagado: no se exige",
+      "opcionRequerido": "Requerido: sin VPN no se publica ni se conecta",
+      "ipEsperada": "IP de salida esperada",
+      "paisEsperado": "País esperado (2 letras)",
+      "ayuda": "Con «requerido» hace falta al menos la IP o el país. Geeper no levanta el túnel: lo vigila. El corte real lo hace WireGuard con «Block untunneled traffic».",
+      "guardarAjustes": "Guardar ajustes",
+      "midiendo": "Midiendo…",
+      "medirAhora": "Medir ahora",
+      "ajustes": "Ajustes"
+    },
+    "tarjeta": {
+      "ahoraSeLlama": "Ahora se llama «{alias}».",
+      "aliasQuitado": "Alias quitado.",
+      "confirmar": "¿Desconectar {nombre} de {red}? Se revoca el permiso (si la red lo permite) y se borran los tokens. El historial de publicaciones se conserva.",
+      "desconectada": "{nombre} quedó desconectada.",
+      "foto": "Foto de {usuario}",
+      "aliasDe": "Alias de {usuario}",
+      "guardar": "Guardar",
+      "cancelar": "Cancelar",
+      "sinPermiso": "Sin permiso: reconéctala para volver a publicar.",
+      "vence": "El permiso actual vence {fecha} (se renueva solo si la red lo permite).",
+      "noVence": "El permiso no vence.",
+      "renombrar": "Renombrar",
+      "reconectar": "Reconectar",
+      "desconectar": "Desconectar"
+    },
+    "red": {
+      "conectar": "Conectar {red}",
+      "protegerPrimero": "No disponible hasta que protejas tus datos de acceso (aviso de arriba).",
+      "primeraVez": "La primera vez hay que cargar los datos de esta red.",
+      "youtube": "Geeper usa los Servicios de API de YouTube. Al conectar un canal aceptas los <terminos>Términos del Servicio de YouTube</terminos> y la <privacidad>Política de Privacidad de Google</privacidad>. Puedes revocar el acceso cuando quieras con «Desconectar» o desde la <seguridad>configuración de seguridad de Google</seguridad>.",
+      "noSePuede": "No se puede conectar ahora: {detalle}",
+      "sinCuentas": "Sin cuentas conectadas."
+    },
+    "titulo": "Cuentas conectadas",
+    "intro": "Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.",
+    "seConecto": "{n, plural, one {Se conectó 1 cuenta.} other {Se conectaron # cuentas.}}",
+    "noSePudo": "No se pudo conectar: {error}",
+    "cargando": "Cargando…",
+    "ajustesConexion": "Ajustes de conexión (datos de cada red y VPN)"
+  },
+  "appsRedes": {
+    "copiado": "Copiado",
+    "copiar": "Copiar",
+    "abrirConsola": "Abrir la consola de desarrolladores de {nombre}",
+    "redirect": "Redirect URI (pégalo tal cual en la app de {nombre}):",
+    "vuelvePegar": " (vuelve a pegarlo: no se muestra el guardado)",
+    "guardando": "Guardando…",
+    "guardar": "Guardar",
+    "cancelar": "Cancelar",
+    "noCoinciden": "Las dos contraseñas no coinciden.",
+    "elegirArchivo": "Elige el archivo que te pasaron.",
+    "errorHttp": "Error {estado}",
+    "equipo": {
+      "titulo": "Para el equipo",
+      "ayuda": "Quien registró las apps las exporta en un archivo cifrado con una contraseña; los demás lo importan aquí y ya pueden conectar sus cuentas. Pasa la contraseña por otro medio que el archivo.",
+      "exportar": "Exportar para el equipo",
+      "importar": "Importar archivo del equipo",
+      "contrasenaMin": "Contraseña (mínimo 10 caracteres)",
+      "repitela": "Repítela",
+      "cifrando": "Cifrando…",
+      "descargar": "Descargar archivo",
+      "archivo": "Archivo (.geeper-redes)",
+      "contrasena": "Contraseña",
+      "importando": "Importando…",
+      "importarBoton": "Importar"
+    },
+    "confirmarQuitar": "¿Quitar las credenciales de la app de {nombre} de este equipo? Las cuentas conectadas no se desconectan, pero no se podrán conectar nuevas hasta cargarlas otra vez.",
+    "quitadas": "Se quitaron las credenciales de {nombre}.",
+    "titulo": "Apps de las redes",
+    "intro": "Cada red pide una «app de desarrollador» para dejar que Geeper publique. Se registra una sola vez (o se importa el archivo del equipo); después cada persona sólo pulsa «Conectar» e inicia sesión con su cuenta.",
+    "faltan": " Faltan {n}.",
+    "cargada": "cargada (ID {id})",
+    "faltaApp": "falta la app",
+    "quitar": "Quitar",
+    "cerrar": "Cerrar",
+    "cambiar": "Cambiar",
+    "configurar": "Configurar",
+    "seGuardo": "Se guardó la app de {nombre}. Ya puedes conectar cuentas abajo.",
+    "seImportaron": "Se importaron: {lista}.",
+    "sinCredenciales": "El archivo no traía credenciales."
+  },
+  "publicar": {
+    "cifras": {
+      "vistas": "{n} vistas",
+      "meGusta": "{n} me gusta",
+      "comentarios": "{n} comentarios",
+      "compartidos": "{n} compartidos"
+    },
+    "privacidad": {
+      "publico": "Público",
+      "no_listado": "No listado",
+      "privado": "Privado",
+      "borrador": "Borrador"
+    },
+    "gravedad": {
+      "error": "Hay que arreglarlo",
+      "aviso": "Conviene revisarlo",
+      "info": "Sugerencia"
+    },
+    "textoListo": "✓ Título y descripción listos para {red}.",
+    "revisionPara": "Revisión del texto para {red}",
+    "confirmarCancelar": "¿Cancelar la publicación en {cuenta}?",
+    "enCola": "Quedó en cola otra vez: retoma la subida desde donde quedó.",
+    "cancelada": "Publicación cancelada.",
+    "todaviaNo": "Todavía no se publicó este proyecto.",
+    "programada": " · programada {fecha}",
+    "verEn": "Ver en {red}",
+    "laRed": "la red",
+    "anotar": "Anotar números",
+    "reintentar": "Volver a intentar",
+    "cancelar": "Cancelar",
+    "anotadoAMano": " (anotado a mano)",
+    "comoLesFue": "Cómo les fue",
+    "numerosGuardados": "Números guardados.",
+    "sugerir": {
+      "pensando": "Pensando…",
+      "otraVez": "↻ Sugerir otra vez",
+      "sugerir": "Sugerir título, descripción y hashtags",
+      "ayuda": "A partir de lo que dice el video. Reemplaza lo que esté escrito abajo.",
+      "leelo": "Léelo y corrige lo que haga falta antes de publicar: la IA puede equivocarse."
+    },
+    "copiar": {
+      "boton": "Copiar texto",
+      "ok": "Copiado: pégalo junto con el video.",
+      "error": "No se pudo copiar: selecciona el texto a mano.",
+      "ayuda": "Para LinkedIn, X o tu estado de WhatsApp: descarga el video y pega el texto."
+    },
+    "campos": {
+      "titulo": "Título ({n}/100)",
+      "tituloVisible": " · en el teléfono se ve completo hasta {n}",
+      "descripcion": "Descripción y hashtags ({n}/5000)",
+      "usarEnDemas": "Usar este texto en las demás",
+      "privacidad": "Privacidad",
+      "programar": "Programar (opcional, hora local)",
+      "shorts": "En los Shorts, YouTube elige la portada desde su app: la tuya no se sube.",
+      "usarPortada": "Usar la portada del video en YouTube",
+      "portadaVerificado": "YouTube la acepta si el canal está verificado por teléfono.",
+      "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video».",
+      "instagram": "Instagram no tiene privado: el Reel se publica apenas termina la subida.",
+      "tiktokBorrador": "En borrador, el video llega a la bandeja de la app de TikTok y se publica desde el teléfono.",
+      "youtubeProgramar": "YouTube sólo programa videos privados: elige «Privado»."
+    },
+    "confirmarLicencia": "La revisión marcó un aviso de licencia en este video. ¿Publicar igual en público?",
+    "encoladas": "{n, plural, one {1 publicación en cola} other {# publicaciones en cola}}. El avance se ve abajo y en Trabajos.",
+    "titulo": "Publicar en redes",
+    "cargandoCuentas": "Cargando cuentas…",
+    "vpnCola": "{vpn}. Se puede encolar: antes de subir, Geeper vuelve a medir y espera al VPN.",
+    "sinCuentas": "No hay cuentas conectadas que admitan videos de forma {forma}. <enlace>Conectar una cuenta</enlace>",
+    "reconectar": "{lista}: hay que {n, plural, one {reconectarla} other {reconectarlas}} en <enlace>Cuentas</enlace>.",
+    "cuentasQueAdmiten": "Cuentas que admiten videos de forma {forma}",
+    "marcarTodas": "Marcar todas",
+    "yaEnCuenta": "(este video ya está en esta cuenta)",
+    "enlaceAgrega": "Al copiar el texto, tu enlace se agrega sólo en {redes}: en las otras no se puede tocar.",
+    "avisoLicencia": "Aviso de licencia de la revisión antes de publicar en público:",
+    "licenciaDudosa": "Música o clips con licencia dudosa pueden disparar Content ID o silenciar el audio. Si dudas, publica en privado.",
+    "deQueProducto": "¿De qué producto de Dimerso es?",
+    "otroNinguno": "Otro / ninguno",
+    "deCampana": "Ya viene elegido por la campaña de anuncios de este video.",
+    "calendario": "Así el video aparece en el calendario de ese producto.",
+    "encolando": "Encolando…",
+    "publicarEn": "Publicar en {n, plural, one {1 cuenta} other {# cuentas}}",
+    "arregla": "Arregla lo marcado con ✕ para poder publicar.",
+    "deEsteProyecto": "Publicaciones de este proyecto"
+  },
+  "mensajesClientes": {
+    "tipos": {
+      "anuncio": "Anuncio",
+      "recordatorio": "Recordatorio",
+      "ultimo": "Último aviso"
+    },
+    "copiarAria": "Copiar {que}",
+    "copiado": "Copiado",
+    "copiar": "Copiar",
+    "envialo": "Envíalo sólo a quien aceptó recibir tus mensajes.",
+    "pensando": "Pensando…",
+    "otraVez": "↻ Escribir otra vez",
+    "escribir": "Escribir los 3 mensajes",
+    "ayuda": "A partir de lo que dice el video. Con la IA de esta PC, usa la tarjeta.",
+    "leelos": "Léelos antes de enviarlos: la IA puede equivocarse.",
+    "correo": "Correo",
+    "elCorreo": "el correo: {tipo}",
+    "abrirCorreo": "Abrir en mi correo",
+    "whatsapp": "WhatsApp",
+    "elWhatsapp": "el WhatsApp: {tipo}",
+    "titulo": "Avisa a tus clientes",
+    "detalle": "Mensajes listos de correo y WhatsApp para copiar. Geeper no envía nada."
+  },
+  "conectarWeb": {
+    "seHaceEnPc": "Esto se hace en tu PC: abre Geeper ahí y entra a Sistema → Geeper en la web.",
+    "volver": "← Sistema",
+    "titulo": "Geeper en la web",
+    "puedesUsar": "Puedes usar Geeper desde el navegador en <b>{origen}</b>. Todo el trabajo se hace en esta PC: tu tarjeta de video, tus modelos y tus archivos no salen de aquí.",
+    "soloEsa": "Sólo esa dirección puede usar este Geeper, y sólo después de conectarla aquí. Si te la pidió otra página o alguien más, no conectes.",
+    "yaConectada": "{desde, select, no {Ya está conectada. Sólo tienes que abrir la web.} other {Ya está conectada desde el {desde}. Sólo tienes que abrir la web.}}",
+    "abrir": "Abrir Geeper en la web",
+    "anteriorDejaDeValer": "La conexión anterior deja de valer",
+    "conectando": "Conectando…",
+    "conectarDeNuevo": "Conectar de nuevo",
+    "desconectar": "Desconectar la web",
+    "conectarYVolver": "Conectar y volver a la web"
+  },
+  "motorWeb": {
+    "descargarWindows": "Descargar e instalar Geeper (Windows)",
+    "descargarMac": "Descargar e instalar Geeper (Mac)",
+    "descargarLinux": "Descargar Geeper (Linux)",
+    "usasMac": "¿Usas Mac? Descárgalo aquí",
+    "usasLinux": "¿Usas Linux? Descárgalo aquí",
+    "usasWindows": "¿Usas Windows? Descárgalo aquí",
+    "notaWindows": "Windows: si avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».",
+    "notaMac": "Mac (con chip Apple, M1 o más nuevo): arrastra Geeper a Aplicaciones. La primera vez, clic derecho sobre Geeper → «Abrir» → «Abrir». Si dice que no se puede abrir, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».",
+    "notaLinux": "Linux: haz clic derecho sobre el archivo descargado → Propiedades → «Permitir ejecutar como programa» y ábrelo. Si prefieres que quede en el menú de aplicaciones, ejecuta en una terminal: <code>bash instalar-linux.sh</code> (viene en la página de la descarga).",
+    "descargarIntro": "Descárgalo e instálalo (también sirve para ponerlo al día; tus videos no se tocan). Después ábrelo y vuelve a esta página.",
+    "nueva": "Hay una versión nueva de Geeper.",
+    "actualizar": "Actualizar",
+    "abriendo": "Abriendo Geeper…",
+    "buscando": "Buscando Geeper en tu PC…",
+    "sinNavegador": "Este navegador no puede usar Geeper en la web. Ábrelo en Chrome o Edge.",
+    "paraEmpezar": "Geeper en la web usa la potencia de tu PC: tu tarjeta de video, tus modelos y tus archivos se quedan ahí. Para empezar, conecta esta página con el Geeper de tu PC (sólo se hace una vez).",
+    "claveVieja": "La conexión con tu PC ya no vale (se desconectó o se volvió a conectar). Conéctala de nuevo.",
+    "paso1": "<b>Descarga e instala Geeper en tu computadora.</b> Si ya lo tienes, instálalo igual: pone al día tu Geeper y tus videos no se tocan.",
+    "paso2": "Abre Geeper en tu PC y déjalo abierto.",
+    "paso3": "Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».",
+    "conectarConPc": "Conectar con tu PC",
+    "permiso": "Tu navegador va a preguntar si esta página puede hablar con los dispositivos de tu red. Acepta: así llega a Geeper en tu PC.",
+    "continuar": "Continuar",
+    "sinMotor": "No encuentro Geeper en tu PC. Ábrelo y espera unos segundos: esta página lo vuelve a buscar sola.",
+    "bloqueado": "Si el navegador bloqueó el acceso a tu red, permítelo en el candado junto a la dirección.",
+    "buscarDeNuevo": "Buscar de nuevo",
+    "versionVieja": "¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja."
+  },
+  "negocio": {
+    "pasos": {
+      "negocio": {
+        "nombre": "Tu negocio",
+        "para": "Cómo se llama, qué es y a dónde llevas a la gente."
+      },
+      "imagen": {
+        "nombre": "Tu imagen",
+        "para": "Logo, colores y letra de lo que crees."
+      },
+      "voz": {
+        "nombre": "Cómo hablas",
+        "para": "Para que los textos suenen a ti."
+      },
+      "diferencia": {
+        "nombre": "Lo que te hace diferente",
+        "para": "A quién ayudas y por qué elegirte."
+      },
+      "crear": {
+        "nombre": "A crear",
+        "para": "Un video, una campaña o mensajes, ya rellenos."
+      }
+    },
+    "presets": {
+      "restaurante": {
+        "nombre": "Restaurante o cafetería",
+        "que": "Platos, bebidas, horario y reservas."
+      },
+      "belleza": {
+        "nombre": "Salón, barbería, spa o estética",
+        "que": "Servicios, equipo y reservas de cita."
+      },
+      "tienda": {
+        "nombre": "Tienda o comercio",
+        "que": "Productos nuevos, cómo comprar y envíos."
+      },
+      "servicios": {
+        "nombre": "Servicios profesionales o pyme",
+        "que": "Qué haces, un caso real y cómo pedir una cotización."
+      },
+      "tecnologia": {
+        "nombre": "Software o tecnología",
+        "que": "Un producto digital: qué resuelve y cómo probarlo."
+      },
+      "creador": {
+        "nombre": "Creador de contenido",
+        "que": "Videos cortos con tu voz y tu estilo."
+      },
+      "eventos": {
+        "nombre": "Eventos (bodas, XV, fiestas)",
+        "que": "Invitaciones y avisos para que todos lleguen."
+      },
+      "generico": {
+        "nombre": "Mi negocio",
+        "que": "Para empezar sin elegir: lo básico para cualquier negocio."
+      }
+    },
+    "tiposDato": {
+      "precio": "Precio",
+      "horario": "Horario",
+      "oferta": "Oferta",
+      "hago": "Lo que haces",
+      "noHago": "Lo que NO haces",
+      "otro": "Otro"
+    }
+  },
+  "pantallaGuiada": {
+    "ajustesTitulo": "Ajustes (ya vienen listos)",
+    "ocupado": "Un momento…",
+    "falta": "Falta {item}"
+  },
+  "primerArranque": {
+    "titulo": "Cuéntanos de tu negocio",
+    "accion": "Guardar y seguir",
+    "introEditar": "Con estos datos Geeper arma lo que crees para este negocio.",
+    "intro": "Tres datos, una sola vez. Con eso Geeper arma tus videos, anuncios e invitaciones ya con tu estilo.",
+    "falta": {
+      "nombre": "el nombre de tu negocio",
+      "tipo": "el tipo de negocio",
+      "enlace": "tu enlace o WhatsApp"
+    },
+    "faltaExtra": {
+      "color": "tu color",
+      "logo": "tu logo",
+      "ciudad": "tu ciudad",
+      "redes": "dónde publicas"
+    },
+    "noSePudoGuardar": "No se pudo guardar. Prueba otra vez.",
+    "link": {
+      "pregunta": "¿Tienes página web o un repositorio de GitHub? Pega el link y llenamos lo que se pueda.",
+      "placeholder": "tunegocio.com o github.com/usuario/proyecto",
+      "leyendo": "Leyendo… (unos segundos)",
+      "rellenar": "Rellenar por mí"
+    },
+    "p1": "1. ¿Cómo se llama tu negocio?",
+    "ejemploNombre": "Salón Luna",
+    "p2": "2. ¿Qué tipo de negocio es?",
+    "p3": "3. ¿Cuál es tu enlace o WhatsApp? (a dónde llevas a la gente)",
+    "ejemploEnlace": "https://tunegocio.com o +506 8888 8888",
+    "dondePublicas": "¿Dónde publicas? (si no marcas nada, Geeper te recomienda según tu tipo de negocio)",
+    "dondePublicasAria": "Dónde publicas",
+    "recomendado": " ·  recomendado",
+    "colorLogo": "Tu color y tu logo",
+    "usarMarca": "Usar mi color y mi logo",
+    "colorPrincipal": "Color principal",
+    "colorDelTipo": " (el de tu tipo de negocio)",
+    "logoGuardado": "Logo guardado de tu página.",
+    "ciudad": "Ciudad",
+    "idioma": "Idioma",
+    "idiomas": {
+      "es": "Español",
+      "en": "Inglés",
+      "pt": "Portugués"
+    },
+    "voz": "Voz",
+    "vozRecomendada": "La recomendada",
+    "ajustesTitulo": "Más: color, logo, voz y dónde publicas (opcional)",
+    "cancelar": "Cancelar",
+    "saltar": "Saltar por ahora",
+    "leido": {
+      "nombre": "el nombre",
+      "tipo": "el tipo de negocio",
+      "enlace": "el enlace",
+      "color": "el color",
+      "logo": "el logo",
+      "redes": "dónde publicas",
+      "ciudad": "la ciudad",
+      "idioma": "el idioma",
+      "pusimos": "Pusimos {lista}. Revísalo antes de guardar.",
+      "noLoEncontramos": "No lo encontramos, ponlo tú si quieres: {lista} (lo opcional está en «Más»).",
+      "whatsapp": "Llevar a la gente a mi WhatsApp ({whatsapp})"
+    },
+    "primerVideo": {
+      "titulo": "Crea tu primer video",
+      "intro": "Elige un tema y Geeper arma el video por ti. Usando: {tipo}{negocio}.",
+      "temas": "Temas para empezar",
+      "crear": "Crear un video",
+      "antes": "Antes, si quieres, completa <enlace>«{paso}»</enlace> para que salga más tuyo."
+    }
+  },
+  "miNegocio": {
+    "crearVideo": "Crear un video",
+    "campana": "Preparar una campaña",
+    "mensajes": "Escribir mensajes a tus clientes",
+    "mensajesCuando": "Los mensajes a tus clientes se escriben cuando tengas un video terminado.",
+    "copiado": "Copiado",
+    "noCopio": "No se pudo copiar",
+    "cambiar": "Cambiar nombre, tipo, enlace o voz",
+    "enUso": "En uso · {n} de {total} pasos listos. Todo es opcional.",
+    "copiar": "Copiar mi negocio como texto",
+    "listo": "Listo",
+    "falta": "Falta",
+    "sigue": "Sigue por aquí"
+  },
+  "pasoImagen": {
+    "logo": "Tu logo (PNG, JPG o SVG)",
+    "quitarLogo": "Quitar el logo",
+    "noTienes": "¿No tienes? Toca una de estas, hechas con tus iniciales. No es un logo registrado ni único.",
+    "usarPropuesta": "Usar la propuesta «{nombre}»",
+    "colorPrincipal": "Color principal",
+    "segundoColor": "Segundo color",
+    "opcional": " (opcional)",
+    "guardarColores": "Guardar colores",
+    "letraTitulos": "Letra de los títulos",
+    "letraTexto": "Letra del texto",
+    "deSiempre": "La de siempre",
+    "traerWeb": "Traerlo de mi página web",
+    "usarWeb": "Usar mi logo, colores y letra",
+    "asiSeVe": "Así se ve",
+    "tuLogo": "Tu logo",
+    "asiTermina": "Así termina un video tuyo.",
+    "escribenos": "Escríbenos",
+    "ajustarMas": "Ajustar más detalles"
+  },
+  "pasoVoz": {
+    "listas": {
+      "suena": {
+        "titulo": "Cómo suenas",
+        "ejemplo": "cercano"
+      },
+      "usa": {
+        "titulo": "Palabras que usas",
+        "ejemplo": "hecho en casa"
+      },
+      "nunca": {
+        "titulo": "Lo que nunca dirías",
+        "ejemplo": "baratísimo"
+      }
+    },
+    "quitar": "Quitar «{texto}»",
+    "ej": "Ej.: {ejemplo}",
+    "anadir": "Añadir",
+    "proponer": "Proponer con mis textos",
+    "pega": "Pega publicaciones, respuestas o lo de tu página. Quita antes los nombres y teléfonos de clientes. Se lee solo en esta PC (usa la tarjeta de video) y no se guarda.",
+    "tusTextos": "Tus textos",
+    "leyendo": "Leyendo…",
+    "proponerBoton": "Proponer",
+    "propone": "Esto propone la IA. Toca lo que NO quieras y guarda el resto.",
+    "guardarMarcado": "Guardar lo marcado",
+    "descartar": "Descartar"
+  },
+  "pasoDiferencia": {
+    "frases": {
+      "aQuien": {
+        "antes": "Ayudo a",
+        "ejemplo": "familias del barrio"
+      },
+      "que": {
+        "antes": "que",
+        "ejemplo": "quieren pan fresco cada día"
+      },
+      "cuesta": {
+        "antes": "Le cuesta",
+        "ejemplo": "salir temprano a buscarlo"
+      },
+      "hago": {
+        "antes": "Hago",
+        "ejemplo": "pan que se aparta por WhatsApp"
+      },
+      "consiga": {
+        "antes": "para que consiga",
+        "ejemplo": "tenerlo listo al pasar"
+      },
+      "otros": {
+        "antes": "A diferencia de",
+        "ejemplo": "el supermercado"
+      },
+      "yo": {
+        "antes": "yo",
+        "ejemplo": "horneo cada mañana"
+      }
+    },
+    "ej": "Ej.: {ejemplo}",
+    "pruebas": "Pruebas: cifras o reseñas reales, una por línea",
+    "pruebasAyuda": "Solo cosas ciertas que dirías en público, sin nombres de clientes. La IA nunca las inventa por ti.",
+    "enUnaFrase": "En una frase",
+    "seArma": "Se arma sola al llenar la primera línea",
+    "volverArmar": "Volver a armarla sola",
+    "guardar": "Guardar",
+    "guardado": "Guardado."
+  },
+  "negocios": {
+    "editar": "Editar {nombre}",
+    "agregarUno": "Agregar un negocio",
+    "guardar": "Guardar",
+    "titulo": "Mi negocio",
+    "agregarOtro": "Agregar otro negocio",
+    "intro": "Lo que crees (videos, anuncios, invitaciones, clips) sale con el estilo del negocio que esté en uso. Lo que ya hiciste no cambia.",
+    "cargando": "Cargando tus negocios…",
+    "ninguno": "Todavía no has agregado ninguno.",
+    "otros": "Tus otros negocios",
+    "usarEste": "Usar este",
+    "editarBoton": "Editar",
+    "borrar": "Borrar",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran sus datos de negocio. Tus videos se quedan.",
+    "borrarNombre": "Borrar «{nombre}»"
+  },
+  "datosNegocio": {
+    "palabras": "Palabras que se escriben así (separadas con comas)",
+    "ejPalabras": "Ej.: Café Aurora, Doña Mari, Santa Ana",
+    "guardarPalabras": "Guardar palabras",
+    "titulo": "Datos de {nombre}",
+    "ejemplos": "(precios, horarios, qué ofreces{n, plural, =0 {} other {: #}})",
+    "intro": "Anótalos una vez y Geeper los usa cuando escribe. Solo cosas de tu negocio que dirías en público: si usas la IA por internet, van con el pedido.",
+    "roto": "No pude leer los datos guardados. No los toqué: siguen en la carpeta de datos de Geeper.",
+    "vencio": "Venció: no se usa",
+    "hasta": " · hasta el {fecha}",
+    "sigue": "¿Sigue igual?",
+    "siSigue": "Sí, sigue",
+    "editar": "Editar",
+    "borrarDato": "Borrar el dato «{texto}»",
+    "borrar": "Borrar",
+    "confirmarBorrar": "¿Borrar «{texto}»?",
+    "cambiarDato": "Cambiar el dato",
+    "nuevoDato": "Nuevo dato",
+    "ejDato": "Ej.: El corte de cabello cuesta 8.000 colones",
+    "es": "Es…",
+    "valeHasta": "Vale hasta (opcional)",
+    "guardar": "Guardar",
+    "anadir": "Añadir",
+    "cancelar": "Cancelar",
+    "caben": "Caben {n} datos. Borra uno que ya no sirva."
+  },
+  "opiniones": {
+    "tipos": {
+      "error": "Algo no funcionó",
+      "idea": "Idea",
+      "duda": "Duda",
+      "gusto": "¿Quedó como querías?",
+      "voto": "Voto",
+      "uso": "Números"
+    },
+    "estado": {
+      "pendiente": "Guardado: se envía cuando haya conexión",
+      "recibida": "Recibido",
+      "enLista": "En la lista",
+      "hechaVersion": "Ya está en la versión {version}",
+      "hecha": "Ya está",
+      "descartadaMotivo": "No se hará: {motivo}",
+      "descartada": "No se hará"
+    },
+    "titulo": "Ideas y pedidos",
+    "intro": "Lo que nos contaste y en qué va. Cuando algo que pediste sale en una versión nueva, te avisamos aquí.",
+    "cuentanos": "Cuéntanos algo",
+    "revisando": "Revisando…",
+    "verNovedades": "Ver si hay novedades",
+    "envioApagado": "El envío está apagado en esta computadora: tus mensajes se guardan aquí y no salen.",
+    "tusMensajes": "Tus mensajes",
+    "nadaTodavia": "Todavía no nos contaste nada. Cuando algo no funcione o se te ocurra una idea, pulsa «Cuéntanos».",
+    "conArchivo": "📎 Con un archivo .{adjunto}",
+    "otrosPidieron": "Lo que otros pidieron",
+    "sumate": "Si también lo quieres, súmate: lo que más gente pide se hace antes.",
+    "sinIdeas": "Por ahora no hay ideas para mostrar.",
+    "personas": "{n, plural, one {La pidió 1 persona} other {La pidieron # personas}}",
+    "teSumaste": "✓ Te sumaste",
+    "enviando": "Enviando…",
+    "yoTambien": "Yo también lo quiero"
+  },
+  "selectorNegocio": {
+    "trabajandoCon": "Trabajando con"
+  }
+}

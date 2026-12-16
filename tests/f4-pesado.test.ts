@@ -2,13 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { resumenChequeos } from "@/components/sistema";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 const leer = (r: string) => fs.readFileSync(path.join(process.cwd(), "src", "components", r), "utf8");
 
 describe("lo pesado, en simple (F4)", () => {
   it("Sistema dice «Todo bien» o qué falta (los avisos no cuentan como falta)", () => {
-    expect(resumenChequeos([{ nombre: "A", ok: true }, { nombre: "B", ok: false, aviso: true }]).bien).toBe(true);
-    const r = resumenChequeos([{ nombre: "Video", ok: false }, { nombre: "Voz", ok: false }]);
+    expect(resumenChequeos([{ nombre: "A", ok: true }, { nombre: "B", ok: false, aviso: true }], tEs("ajustes.sistema")).bien).toBe(true);
+    const r = resumenChequeos([{ nombre: "Video", ok: false }, { nombre: "Voz", ok: false }], tEs("ajustes.sistema"));
     expect(r).toEqual({ bien: false, texto: "Faltan 2 cosas: Video, Voz." });
   });
 

@@ -4,6 +4,7 @@
  * quedaron sin proteger, lo dice en palabras simples y los protege con un botón. No se muestra nada
  * si está todo bien.
  */
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Aviso, postJson, useSondeo } from "./comun";
 
@@ -19,6 +20,7 @@ interface ArchivoPrivado {
 }
 
 export function AvisoPrivados({ alCambiar }: { alCambiar?: () => void }) {
+  const t = useTranslations("ajustes.avisoPrivados");
   const { datos, recargar } = useSondeo<{ archivos: ArchivoPrivado[] }>("/api/sistema/privados", 30_000, undefined, { recordar: true });
   const [ocupado, setOcupado] = useState(false);
   const [resultado, setResultado] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
@@ -35,8 +37,8 @@ export function AvisoPrivados({ alCambiar }: { alCambiar?: () => void }) {
       const r = await postJson<{ archivos: ArchivoPrivado[] }>("/api/sistema/privados", {});
       const quedan = r.archivos.filter((a) => a.problema);
       setResultado(quedan.length === 0
-        ? { tipo: "ok", t: "Listo: tus datos de acceso quedaron protegidos. Ya puedes conectar cuentas y publicar." }
-        : { tipo: "error", t: "Algunos archivos no se pudieron proteger solos: mira el detalle de abajo." });
+        ? { tipo: "ok", t: t("protegidos") }
+        : { tipo: "error", t: t("algunos") });
       await recargar();
       alCambiar?.();
     } catch (e) {
@@ -48,30 +50,28 @@ export function AvisoPrivados({ alCambiar }: { alCambiar?: () => void }) {
 
   return (
     <div className="space-y-2 rounded-lg border border-amber-700 bg-amber-950/50 p-4 text-sm" role="alert">
-      <p className="font-medium text-amber-100">Tus datos de acceso a las redes no están protegidos</p>
+      <p className="font-medium text-amber-100">{t("titulo")}</p>
       <p>
-        Otras personas o programas de esta computadora podrían usarlos para entrar a tus cuentas. Mientras tanto,
-        Geeper no conecta cuentas ni publica.
+        {t("riesgo")}
       </p>
       <ul className="list-disc space-y-1 pl-5">
         {problemas.map((a) => <li key={a.id}><span className="font-medium">{a.nombre}:</span> {a.mensaje}</li>)}
       </ul>
       {arreglables.length > 0 && (
         <button type="button" className="boton boton-primario" disabled={ocupado} onClick={() => void proteger()}>
-          {ocupado ? "Protegiendo…" : "Protegerlos ahora"}
+          {ocupado ? t("protegiendo") : t("protegerlos")}
         </button>
       )}
       {aMano.length > 0 && (
         <p className="text-amber-200">
-          {arreglables.length > 0 ? "Lo demás" : "Esto"} no se arregla con un botón, para no proteger el archivo equivocado.
-          Pídele ayuda a quien instaló Geeper y muéstrale el detalle técnico.
+          {t("aMano", { que: arreglables.length > 0 ? t("loDemas") : t("esto") })}
         </p>
       )}
       {resultado && <Aviso tipo={resultado.tipo}>{resultado.t}</Aviso>}
       <details className="text-xs text-tenue">
-        <summary className="cursor-pointer">Detalle técnico</summary>
+        <summary className="cursor-pointer">{t("detalle")}</summary>
         <ul className="mt-1 space-y-0.5 font-mono">
-          {problemas.map((a) => <li key={a.id}>{a.ruta} · {a.estado}{a.modo ? ` · permisos ${a.modo}` : ""} · debe ser un archivo normal tuyo con permisos 600</li>)}
+          {problemas.map((a) => <li key={a.id}>{t("debeSer", { ruta: a.ruta, estado: a.estado, permisos: a.modo ? t("permisos", { modo: a.modo }) : "" })}</li>)}
         </ul>
       </details>
     </div>

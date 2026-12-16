@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lineasPrevia, repartirPegado, resumir, textoEnviado } from "@/components/dialogo-opinion";
 import { textoEstado } from "@/components/opiniones";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 describe("«Cuéntanos» en pantalla", () => {
   it("sin conexión nunca es un error", () => {
@@ -21,11 +22,11 @@ describe("«Cuéntanos» en pantalla", () => {
   });
 
   it("cada estado tiene su texto", () => {
-    expect(textoEstado({ estado: "pendiente" }).texto).toMatch(/cuando haya conexión/);
-    expect(textoEstado({ estado: "recibida" }).texto).toBe("Recibido");
-    expect(textoEstado({ estado: "en-lista" }).texto).toBe("En la lista");
-    expect(textoEstado({ estado: "hecha", version: "0.3.0" }).texto).toBe("Ya está en la versión 0.3.0");
-    expect(textoEstado({ estado: "descartada", motivo: "No se entendió" }).texto).toBe("No se hará: No se entendió");
+    expect(textoEstado({ estado: "pendiente" }, tEs("ajustes.opiniones")).texto).toMatch(/cuando haya conexión/);
+    expect(textoEstado({ estado: "recibida" }, tEs("ajustes.opiniones")).texto).toBe("Recibido");
+    expect(textoEstado({ estado: "en-lista" }, tEs("ajustes.opiniones")).texto).toBe("En la lista");
+    expect(textoEstado({ estado: "hecha", version: "0.3.0" }, tEs("ajustes.opiniones")).texto).toBe("Ya está en la versión 0.3.0");
+    expect(textoEstado({ estado: "descartada", motivo: "No se entendió" }, tEs("ajustes.opiniones")).texto).toBe("No se hará: No se entendió");
     expect(resumir("x".repeat(100), 10)).toHaveLength(10);
   });
 });

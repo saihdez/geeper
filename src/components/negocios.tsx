@@ -1,8 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useTextoNegocio } from "@/i18n/ajustes";
 import { negocioActivo, type AccionNegocios, type Negocio } from "@/lib/negocios";
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
-import { PRESETS } from "@/lib/presets";
 import { ES_WEB } from "@/lib/web";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MiNegocio } from "./mi-negocio";
@@ -11,6 +12,8 @@ import { useNegocios } from "./use-negocios";
 
 /** «Mis negocios»: agregar, editar, borrar y elegir con cuál se trabaja. */
 export function Negocios() {
+  const t = useTranslations("ajustes.negocios");
+  const texto = useTextoNegocio();
   const { lista, error } = useNegocios();
   /** null: la lista; "nuevo": agregando; otro: editando ese. */
   const [editando, setEditando] = useState<Negocio | "nuevo" | null>(null);
@@ -30,8 +33,8 @@ export function Negocios() {
     return (
       <PrimerArranque
         key={previo?.id ?? "nuevo"}
-        titulo={previo ? `Editar ${previo.nombre}` : "Agregar un negocio"}
-        accion="Guardar"
+        titulo={previo ? t("editar", { nombre: previo.nombre }) : t("agregarUno")}
+        accion={t("guardar")}
         inicial={previo}
         alCancelar={() => setEditando(null)}
         alGuardar={async (datos, letras) => {
@@ -56,15 +59,15 @@ export function Negocios() {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="titulo-pagina">Mi negocio</h1>
-        <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>Agregar otro negocio</button>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>{t("agregarOtro")}</button>
       </div>
-      <p className="max-w-2xl text-sm text-tenue">Lo que crees (videos, anuncios, invitaciones, clips) sale con el estilo del negocio que esté en uso. Lo que ya hiciste no cambia.</p>
+      <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
       {(error ?? aviso) && <Aviso tipo="error">{error ?? aviso}</Aviso>}
-      {!lista && !error && <Cargando>Cargando tus negocios…</Cargando>}
-      {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">Todavía no has agregado ninguno.</p>}
+      {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
+      {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">{t("ninguno")}</p>}
       {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
-      {otros.length > 0 && <h2 className="pt-2 font-semibold">Tus otros negocios</h2>}
+      {otros.length > 0 && <h2 className="pt-2 font-semibold">{t("otros")}</h2>}
       <ul className="rejilla-tarjetas gap-3">
         {otros.map((n) => (
           <li key={n.id} className="tarjeta space-y-2 p-4">
@@ -72,16 +75,16 @@ export function Negocios() {
               {n.colores && <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: n.colores.principal }} aria-hidden="true" />}
               <h2 className="min-w-0 break-words font-medium">{n.nombre}</h2>
             </div>
-            <p className="break-words text-sm text-tenue">{PRESETS[n.preset].nombre}{n.enlace !== "-" ? ` · ${n.enlace}` : ""}</p>
+            <p className="break-words text-sm text-tenue">{texto.preset(n.preset)}{n.enlace !== "-" ? ` · ${n.enlace}` : ""}</p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="boton boton-primario" onClick={() => void correr({ accion: "activar", id: n.id })}>Usar este</button>
-              <button type="button" className="boton" onClick={() => setEditando(n)}>Editar</button>
-              <button type="button" className="boton" onClick={() => { if (confirm(`¿Borrar «${n.nombre}»?\n\nSólo se borran sus datos de negocio. Tus videos se quedan.`)) void correr({ accion: "borrar", id: n.id }); }}>Borrar</button>
+              <button type="button" className="boton boton-primario" onClick={() => void correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>
+              <button type="button" className="boton" onClick={() => setEditando(n)}>{t("editarBoton")}</button>
+              <button type="button" className="boton" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) void correr({ accion: "borrar", id: n.id }); }}>{t("borrar")}</button>
             </div>
           </li>
         ))}
       </ul>
-      {enUso && <button type="button" className="text-sm text-tenue underline hover:text-white" onClick={() => { if (confirm(`¿Borrar «${enUso.nombre}»?\n\nSólo se borran sus datos de negocio. Tus videos se quedan.`)) void correr({ accion: "borrar", id: enUso.id }); }}>Borrar «{enUso.nombre}»</button>}
+      {enUso && <button type="button" className="text-sm text-tenue underline hover:text-white" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: enUso.nombre }))) void correr({ accion: "borrar", id: enUso.id }); }}>{t("borrarNombre", { nombre: enUso.nombre })}</button>}
     </section>
   );
 }

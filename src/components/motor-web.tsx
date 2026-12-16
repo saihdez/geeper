@@ -4,6 +4,7 @@
  * (guarda la web para usarla sin internet y le pasa los pedidos al motor), que esta web esté conectada con
  * la PC y que el Geeper de la PC responda. Sólo se monta en el build de la web.
  */
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Aviso } from "./comun";
 import { BASE_WEB, enPc, INSTALADOR_LINUX, INSTALADOR_MAC, INSTALADOR_WINDOWS, PUERTO_PUERTA, sistemaDelNavegador, type Sistema } from "@/lib/web";
@@ -40,20 +41,21 @@ function useSistema(): Sistema {
 
 /** Los botones de descarga: primero el del sistema de la persona; el otro queda como enlace. */
 function BotonesDescarga() {
+  const t = useTranslations("ajustes.motorWeb");
   const sistema = useSistema();
   const win = (
     <a key="win" className="boton boton-primario inline-block" href={INSTALADOR_WINDOWS} download>
-      Descargar e instalar Geeper (Windows)
+      {t("descargarWindows")}
     </a>
   );
   const mac = (
     <a key="mac" className="boton boton-primario inline-block" href={INSTALADOR_MAC} download>
-      Descargar e instalar Geeper (Mac)
+      {t("descargarMac")}
     </a>
   );
   const linux = (
     <a key="linux" className="boton boton-primario inline-block" href={INSTALADOR_LINUX} download>
-      Descargar Geeper (Linux)
+      {t("descargarLinux")}
     </a>
   );
   const enlace = (href: string, texto: string) => (
@@ -64,23 +66,21 @@ function BotonesDescarga() {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        {sistema === "windows" && <>{win}{enlace(INSTALADOR_MAC, "¿Usas Mac? Descárgalo aquí")}{enlace(INSTALADOR_LINUX, "¿Usas Linux? Descárgalo aquí")}</>}
-        {sistema === "mac" && <>{mac}{enlace(INSTALADOR_WINDOWS, "¿Usas Windows? Descárgalo aquí")}{enlace(INSTALADOR_LINUX, "¿Usas Linux? Descárgalo aquí")}</>}
-        {sistema === "linux" && <>{linux}{enlace(INSTALADOR_WINDOWS, "¿Usas Windows? Descárgalo aquí")}{enlace(INSTALADOR_MAC, "¿Usas Mac? Descárgalo aquí")}</>}
+        {sistema === "windows" && <>{win}{enlace(INSTALADOR_MAC, t("usasMac"))}{enlace(INSTALADOR_LINUX, t("usasLinux"))}</>}
+        {sistema === "mac" && <>{mac}{enlace(INSTALADOR_WINDOWS, t("usasWindows"))}{enlace(INSTALADOR_LINUX, t("usasLinux"))}</>}
+        {sistema === "linux" && <>{linux}{enlace(INSTALADOR_WINDOWS, t("usasWindows"))}{enlace(INSTALADOR_MAC, t("usasMac"))}</>}
         {sistema === "otro" && <>{win}{mac}{linux}</>}
       </div>
       <ul className="list-disc space-y-1 pl-5 text-xs text-tenue">
-        {(sistema === "windows" || sistema === "otro") && <li>Windows: si avisa que no reconoce el programa, toca «Más información» y «Ejecutar de todas formas».</li>}
+        {(sistema === "windows" || sistema === "otro") && <li>{t("notaWindows")}</li>}
         {(sistema === "mac" || sistema === "otro") && (
           <li>
-            Mac (con chip Apple, M1 o más nuevo): arrastra Geeper a Aplicaciones. La primera vez, clic derecho sobre Geeper → «Abrir» → «Abrir». Si
-            dice que no se puede abrir, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».
+            {t("notaMac")}
           </li>
         )}
         {(sistema === "linux" || sistema === "otro") && (
           <li>
-            Linux: haz clic derecho sobre el archivo descargado → Propiedades → «Permitir ejecutar como programa» y ábrelo. Si prefieres que quede en el
-            menú de aplicaciones, ejecuta en una terminal: <span className="font-mono">bash instalar-linux.sh</span> (viene en la página de la descarga).
+            {t.rich("notaLinux", { code: (c) => <span className="font-mono">{c}</span> })}
           </li>
         )}
       </ul>
@@ -90,11 +90,12 @@ function BotonesDescarga() {
 
 /** Para quien todavía no tiene Geeper en la PC, o tiene uno viejo que no conoce esta web. */
 function Descargar({ titulo }: { titulo: string }) {
+  const t = useTranslations("ajustes.motorWeb");
   return (
     <section className="space-y-2 rounded-lg border border-borde p-4">
       <h2 className="text-sm font-semibold">{titulo}</h2>
       <p className="text-sm text-tenue">
-        Descárgalo e instálalo (también sirve para ponerlo al día; tus videos no se tocan). Después ábrelo y vuelve a esta página.
+        {t("descargarIntro")}
       </p>
       <BotonesDescarga />
     </section>
@@ -110,6 +111,7 @@ async function permisoRedLocal(): Promise<PermissionState | "desconocido"> {
 }
 
 export function MotorWeb({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("ajustes.motorWeb");
   const [paso, setPaso] = useState<Paso>("cargando");
   const [nueva, setNueva] = useState<ServiceWorker | null>(null);
 
@@ -209,8 +211,8 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
 
   const barraNueva = nueva && (
     <div className="fixed inset-x-0 top-0 z-[60] flex items-center justify-center gap-3 bg-violet-900 px-3 py-2 text-sm" role="status">
-      Hay una versión nueva de Geeper.
-      <button type="button" className="boton py-1" onClick={() => nueva.postMessage({ tipo: "saltar" })}>Actualizar</button>
+      {t("nueva")}
+      <button type="button" className="boton py-1" onClick={() => nueva.postMessage({ tipo: "saltar" })}>{t("actualizar")}</button>
     </div>
   );
 
@@ -219,43 +221,42 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
     <main className="mx-auto max-w-xl space-y-4 px-4 py-16">
       {barraNueva}
       <h1 className="titulo-pagina">Geeper</h1>
-      {paso === "cargando" && <p className="text-sm text-tenue">Abriendo Geeper…</p>}
-      {paso === "buscando" && <p className="text-sm text-tenue" role="status">Buscando Geeper en tu PC…</p>}
-      {paso === "sin-navegador" && <Aviso tipo="error">Este navegador no puede usar Geeper en la web. Ábrelo en Chrome o Edge.</Aviso>}
+      {paso === "cargando" && <p className="text-sm text-tenue">{t("abriendo")}</p>}
+      {paso === "buscando" && <p className="text-sm text-tenue" role="status">{t("buscando")}</p>}
+      {paso === "sin-navegador" && <Aviso tipo="error">{t("sinNavegador")}</Aviso>}
       {(paso === "sin-clave" || paso === "clave-vieja") && (
         <>
           <p className="text-sm">
-            Geeper en la web usa la potencia de tu PC: tu tarjeta de video, tus modelos y tus archivos se quedan ahí. Para empezar, conecta
-            esta página con el Geeper de tu PC (sólo se hace una vez).
+            {t("paraEmpezar")}
           </p>
-          {paso === "clave-vieja" && <Aviso tipo="alerta">La conexión con tu PC ya no vale (se desconectó o se volvió a conectar). Conéctala de nuevo.</Aviso>}
+          {paso === "clave-vieja" && <Aviso tipo="alerta">{t("claveVieja")}</Aviso>}
           <ol className="list-decimal space-y-4 pl-5 text-sm">
             <li className="space-y-2">
               <p>
-                <strong>Descarga e instala Geeper en tu computadora.</strong> Si ya lo tienes, instálalo igual: pone al día tu Geeper y tus videos no se tocan.
+                {t.rich("paso1", { b: (c) => <strong>{c}</strong> })}
               </p>
               <BotonesDescarga />
             </li>
-            <li>Abre Geeper en tu PC y déjalo abierto.</li>
+            <li>{t("paso2")}</li>
             <li className="space-y-2">
-              <p>Toca «Conectar con tu PC» y, en la página que se abre, «Conectar y volver a la web».</p>
-              <a className="boton inline-block" href={enPc("/sistema/web/")}>Conectar con tu PC</a>
+              <p>{t("paso3")}</p>
+              <a className="boton inline-block" href={enPc("/sistema/web/")}>{t("conectarConPc")}</a>
             </li>
           </ol>
         </>
       )}
       {paso === "permiso" && (
         <>
-          <p className="text-sm">Tu navegador va a preguntar si esta página puede hablar con los dispositivos de tu red. Acepta: así llega a Geeper en tu PC.</p>
-          <button type="button" className="boton boton-primario" onClick={() => void probar()}>Continuar</button>
+          <p className="text-sm">{t("permiso")}</p>
+          <button type="button" className="boton boton-primario" onClick={() => void probar()}>{t("continuar")}</button>
         </>
       )}
       {paso === "sin-motor" && (
         <>
-          <Aviso tipo="alerta">No encuentro Geeper en tu PC. Ábrelo y espera unos segundos: esta página lo vuelve a buscar sola.</Aviso>
-          <p className="text-xs text-tenue">Si el navegador bloqueó el acceso a tu red, permítelo en el candado junto a la dirección.</p>
-          <button type="button" className="boton" onClick={() => void probar()}>Buscar de nuevo</button>
-          <Descargar titulo="¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja." />
+          <Aviso tipo="alerta">{t("sinMotor")}</Aviso>
+          <p className="text-xs text-tenue">{t("bloqueado")}</p>
+          <button type="button" className="boton" onClick={() => void probar()}>{t("buscarDeNuevo")}</button>
+          <Descargar titulo={t("versionVieja")} />
         </>
       )}
     </main>

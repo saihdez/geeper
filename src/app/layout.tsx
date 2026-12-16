@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { IdiomaFormato } from "@/i18n/formato-cliente";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
@@ -13,13 +13,16 @@ import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
-  title: { default: "Inicio · Geeper", template: "%s · Geeper" },
-  description: "Estudio de video local de Dimerso",
-  // En la web se puede instalar como app (docs/WEB.md).
-  ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return {
+    // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
+    title: { default: t("ajustes.layout.titulo"), template: "%s · Geeper" },
+    description: t("ajustes.layout.descripcion"),
+    // En la web se puede instalar como app (docs/WEB.md).
+    ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
+  };
+}
 
 // En el teléfono: la barra del navegador toma el color de la franja de arriba, y el teclado achica la
 // página (así el chat y lo que va pegado abajo no quedan tapados).

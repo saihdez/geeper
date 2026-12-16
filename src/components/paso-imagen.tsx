@@ -1,6 +1,7 @@
 "use client";
 /** Paso «Tu imagen»: logo, dos colores, letra y cómo queda. */
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { hacerLegible } from "@/lib/colores-marca";
 import { cssFuentesPantalla } from "@/lib/fuentes-css";
@@ -16,6 +17,7 @@ import { useMemoria } from "./use-memoria";
 interface LogoSubido { ruta: string; roles: { acento1?: string; acento2?: string } | null; avisos: string[] }
 
 export function PasoImagen({ negocio }: { negocio: Negocio }) {
+  const t = useTranslations("ajustes.pasoImagen");
   const { datos, cambiar } = useMemoria();
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -59,7 +61,7 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     <label className="block text-sm">
       <span className="etiqueta">{etiqueta}</span>
       <select className="campo" value={imagen[campo] ?? ""} disabled={ocupado} onChange={(e) => void guardarLetra({ ...imagen, [campo]: e.target.value || undefined })}>
-        <option value="">La de siempre</option>
+        <option value="">{t("deSiempre")}</option>
         {familias.map((f) => <option key={f} value={f}>{f}</option>)}
       </select>
     </label>
@@ -69,18 +71,18 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <label className="block text-sm">
-          <span className="etiqueta">Tu logo (PNG, JPG o SVG)</span>
+          <span className="etiqueta">{t("logo")}</span>
           <input type="file" className="campo" accept=".png,.jpg,.jpeg,.webp,.svg,.ai,.pdf,.eps" disabled={ocupado}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void correr(() => subir(f)); }} />
         </label>
         {negocio.logo ? (
-          <button type="button" className="text-sm text-tenue underline" disabled={ocupado} onClick={() => void correr(() => cambiarNegociosCliente({ accion: "guardar", id: negocio.id, datos: { ...negocio, logo: undefined } }))}>Quitar el logo</button>
+          <button type="button" className="text-sm text-tenue underline" disabled={ocupado} onClick={() => void correr(() => cambiarNegociosCliente({ accion: "guardar", id: negocio.id, datos: { ...negocio, logo: undefined } }))}>{t("quitarLogo")}</button>
         ) : (
           <div>
-            <p className="text-sm text-tenue">¿No tienes? Toca una de estas, hechas con tus iniciales. No es un logo registrado ni único.</p>
+            <p className="text-sm text-tenue">{t("noTienes")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {propuestasLogo(negocio.nombre, principal, secundario || undefined).map((p) => (
-                <button key={p.id} type="button" className="opcion-tarjeta p-2" disabled={ocupado} aria-label={`Usar la propuesta «${p.nombre}»`}
+                <button key={p.id} type="button" className="opcion-tarjeta p-2" disabled={ocupado} aria-label={t("usarPropuesta", { nombre: p.nombre })}
                   onClick={() => void correr(() => subir(new File([p.svg], "logo.svg", { type: "image/svg+xml" })))}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.svg)}`} alt="" className="h-20 w-20" />
@@ -92,24 +94,24 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm"><span className="etiqueta">Color principal</span>
+        <label className="text-sm"><span className="etiqueta">{t("colorPrincipal")}</span>
           <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={principal} onChange={(e) => { setPrincipal(e.target.value); setPropuestos(true); }} />
         </label>
-        <label className="text-sm"><span className="etiqueta">Segundo color{secundario ? "" : " (opcional)"}</span>
+        <label className="text-sm"><span className="etiqueta">{t("segundoColor")}{secundario ? "" : t("opcional")}</span>
           <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={secundario || "#94a3b8"} onChange={(e) => { setSecundario(e.target.value); setPropuestos(true); }} />
         </label>
-        <button type="button" className="boton boton-primario" disabled={ocupado || (!propuestos && !!negocio.colores)} onClick={() => void guardarColores(principal, secundario).then(() => setPropuestos(false))}>Guardar colores</button>
+        <button type="button" className="boton boton-primario" disabled={ocupado || (!propuestos && !!negocio.colores)} onClick={() => void guardarColores(principal, secundario).then(() => setPropuestos(false))}>{t("guardarColores")}</button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {selector("titulos", "Letra de los títulos")}
-        {selector("texto", "Letra del texto")}
+        {selector("titulos", t("letraTitulos"))}
+        {selector("texto", t("letraTexto"))}
       </div>
 
       <details className="rounded-lg border border-borde p-3">
-        <summary className="cursor-pointer text-sm">Traerlo de mi página web</summary>
+        <summary className="cursor-pointer text-sm">{t("traerWeb")}</summary>
         <div className="mt-2">
-          <MarcaDeWeb textoUsar="Usar mi logo, colores y letra" alUsar={(r) => void correr(async () => {
+          <MarcaDeWeb textoUsar={t("usarWeb")} alUsar={(r) => void correr(async () => {
             const { roles, tipografia } = r.lectura.marca;
             await guardarPerfilCliente({
               ...(r.logo ? { logo: r.logo.ruta } : {}),
@@ -123,19 +125,19 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
       </details>
 
       <div className="space-y-2">
-        <p className="etiqueta">Así se ve</p>
+        <p className="etiqueta">{t("asiSeVe")}</p>
         <style dangerouslySetInnerHTML={{ __html: css }} />
         <div className="max-w-xs space-y-3 rounded-lg border border-borde p-5 text-center" style={{ background: colores.fondoCierre, color: colores.tinta }}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt="Tu logo" className="mx-auto h-20 max-w-48 object-contain" />
+            <img src={logo} alt={t("tuLogo")} className="mx-auto h-20 max-w-48 object-contain" />
           ) : null}
           <p className="break-words text-2xl font-bold" style={{ fontFamily: `"${imagen.titulos ?? "Inter"}", sans-serif`, color: colores.acento1 }}>{negocio.nombre}</p>
-          <p className="text-sm" style={{ fontFamily: `"${imagen.texto ?? "Inter"}", sans-serif` }}>Así termina un video tuyo.</p>
-          <span className="inline-block rounded-full px-4 py-1.5 text-sm font-semibold" style={{ border: `2px solid ${colores.acento1}`, fontFamily: `"${imagen.texto ?? "Inter"}", sans-serif` }}>Escríbenos</span>
+          <p className="text-sm" style={{ fontFamily: `"${imagen.texto ?? "Inter"}", sans-serif` }}>{t("asiTermina")}</p>
+          <span className="inline-block rounded-full px-4 py-1.5 text-sm font-semibold" style={{ border: `2px solid ${colores.acento1}`, fontFamily: `"${imagen.texto ?? "Inter"}", sans-serif` }}>{t("escribenos")}</span>
         </div>
       </div>
-      {negocio.nombre !== "Mi negocio" && datos?.estilo && <Link href={`/plantillas?estilo=${encodeURIComponent(datos.estilo)}`} className="text-sm text-cyan-300 underline">Ajustar más detalles</Link>}
+      {negocio.nombre !== "Mi negocio" && datos?.estilo && <Link href={`/plantillas?estilo=${encodeURIComponent(datos.estilo)}`} className="text-sm text-cyan-300 underline">{t("ajustarMas")}</Link>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );

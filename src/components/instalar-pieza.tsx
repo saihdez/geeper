@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { pedir, postJson } from "./comun";
 import { ruta } from "@/lib/web";
@@ -10,6 +11,7 @@ import { paquetesDeComando, type EstadoPaquetes } from "@/lib/paquetes-permitido
  * desde Geeper, o el comando no es de los conocidos, muestra el comando para correrlo a mano.
  */
 export function InstalarPieza({ texto, comando, alTerminar, tono = "text-tenue" }: { texto: string; comando: string; alTerminar: () => void; tono?: string }) {
+  const t = useTranslations("ajustes.instalarPieza");
   const paquetes = paquetesDeComando(comando);
   const url = paquetes ? ruta(`/api/sistema/paquetes?paquetes=${encodeURIComponent(paquetes.join(","))}`) : null;
   const [puede, setPuede] = useState<boolean | null>(null);
@@ -42,7 +44,7 @@ export function InstalarPieza({ texto, comando, alTerminar, tono = "text-tenue" 
     try {
       setEstado(await postJson<EstadoPaquetes>(ruta("/api/sistema/paquetes"), { paquetes }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo instalar la pieza.");
+      setError(e instanceof Error ? e.message : t("fallo"));
     }
   };
 
@@ -50,7 +52,7 @@ export function InstalarPieza({ texto, comando, alTerminar, tono = "text-tenue" 
   if (!paquetes || puede === false) {
     return (
       <div className="space-y-1 text-xs">
-        <p className={tono}>{texto} Pídele a quien administra el equipo que corra esto una vez en una terminal:</p>
+        <p className={tono}>{t("manual", { texto })}</p>
         {manual}
       </div>
     );
@@ -61,19 +63,19 @@ export function InstalarPieza({ texto, comando, alTerminar, tono = "text-tenue" 
     <div className="space-y-1.5 text-xs">
       <p className={tono}>{texto}</p>
       {estado.fase === "lista" ? (
-        <p className="text-emerald-300" role="status">Listo: la pieza quedó instalada.</p>
+        <p className="text-emerald-300" role="status">{t("lista")}</p>
       ) : (
         <button type="button" className="boton w-full" disabled={ocupada || puede === null} onClick={() => void instalar()} aria-busy={ocupada}>
-          {ocupada ? (estado.detalle || "Instalando…") : fallo ? "Probar de nuevo" : "Instalarla ahora"}
+          {ocupada ? (estado.detalle || t("instalando")) : fallo ? t("probarDeNuevo") : t("instalarla")}
         </button>
       )}
-      {ocupada && <p className="text-tenue" role="status">Puede tardar un par de minutos. Puedes seguir usando Geeper.</p>}
+      {ocupada && <p className="text-tenue" role="status">{t("tarda")}</p>}
       {fallo && (
         <div role="alert" className="space-y-1">
           <p className="text-red-300">{fallo}</p>
           <details>
-            <summary className="cursor-pointer text-tenue">Hacerlo a mano</summary>
-            <p className="mt-1 text-tenue">Corre esto una vez en una terminal:</p>
+            <summary className="cursor-pointer text-tenue">{t("aMano")}</summary>
+            <p className="mt-1 text-tenue">{t("corre")}</p>
             {manual}
           </details>
         </div>

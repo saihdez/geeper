@@ -3,7 +3,9 @@
  * Conectar las cuentas de Claude y de ChatGPT para usar los modelos de la suscripción. Abre la página de
  * cada servicio para entrar; Geeper no ve la contraseña ni la cuenta.
  */
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { idiomaFormato } from "@/lib/formato";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./ia-nemotron";
 
@@ -12,15 +14,17 @@ type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
 const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
 
 /** Botón «Cuentas» con su panel desplegable (ShadyAI). */
-export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
+/** `sutil`: un dato discreto junto a los modelos, abajo de la barra para escribir (el panel abre hacia arriba). */
+export function CuentasIa({ alConectar, sutil }: { alConectar?: () => void; sutil?: boolean }) {
+  const t = useTranslations("ajustes.cuentasIa");
   const [abierta, setAbierta] = useState(false);
   const [conectadas, setConectadas] = useState<number | null>(null);
   return (
     <div className="relative">
-      <button type="button" className="boton px-3 py-1.5 text-sm" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-        Cuentas{conectadas !== null ? ` · ${conectadas} de 3` : ""}
+      <button type="button" className={sutil ? "pastilla-sutil" : "boton px-3 py-1.5 text-sm"} aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
+        {conectadas !== null ? t("cuentasDe", { n: conectadas }) : t("cuentas")}
       </button>
-      <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] p-3 text-sm shadow-xl`}>
+      <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 ${sutil ? "bottom-full mb-2" : "top-full mt-2"} z-30 w-[min(24rem,calc(100vw-2rem))] p-3 text-sm shadow-xl`}>
         <PanelCuentas alConectar={alConectar} alContar={setConectadas} conUso={abierta} />
       </div>
     </div>
@@ -29,6 +33,7 @@ export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
 
 /** Claude, ChatGPT y Nemotron: conectar, y cuánto queda de cada plan. */
 export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConectar?: () => void; alContar?: (n: number) => void; conUso?: boolean }) {
+  const t = useTranslations("ajustes.cuentasIa");
   const [cuentas, setCuentas] = useState<Cuentas | null>(null);
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +60,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
     setEsperando(c);
     try {
       const r = await postJson<{ url: string | null }>("/api/cuentas-ia", { accion: "entrar", cuenta: c });
-      if (!r.url) setError(`${NOMBRE[c]} no dio la página para entrar. Prueba otra vez.`);
+      if (!r.url) setError(t("sinPagina", { nombre: NOMBRE[c] }));
       await cargar();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -82,7 +87,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
   if (!cuentas) return null;
   return (
         <div className="space-y-3 text-sm">
-          <p className="text-xs text-tenue">Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.</p>
+          <p className="text-xs text-tenue">{t("intro")}</p>
           {(["claude", "chatgpt"] as const).map((c) => {
             const e = cuentas[c];
             return (
@@ -90,14 +95,14 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{NOMBRE[c]}</span>
                   {e.sesion ? (
-                    <span className="text-xs text-verde">✓ Conectada</span>
+                    <span className="text-xs text-verde">{t("conectada")}</span>
                   ) : !e.instalado ? (
-                    <span className="text-xs text-tenue">{c === "claude" ? "Falta Claude Code" : "Falta Codex"}</span>
+                    <span className="text-xs text-tenue">{c === "claude" ? t("faltaClaude") : t("faltaCodex")}</span>
                   ) : e.entrando && !e.entrando.error ? (
-                    <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>Cancelar</button>
+                    <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>{t("cancelar")}</button>
                   ) : (
                     <button type="button" className="boton boton-primario px-3 py-1 text-xs" disabled={esperando !== null} onClick={() => void entrar(c)}>
-                      {esperando === c ? "Abriendo…" : "Conectar"}
+                      {esperando === c ? t("abriendo") : t("conectar")}
                     </button>
                   )}
                 </div>
@@ -106,16 +111,16 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
                 {e.entrando && !e.entrando.error && (
                   <div className="space-y-2">
                     {e.entrando.url ? (
-                      <a className="boton boton-primario block px-3 py-1.5 text-center text-xs" href={e.entrando.url} target="_blank" rel="noopener noreferrer">Abrir la página para entrar</a>
+                      <a className="boton boton-primario block px-3 py-1.5 text-center text-xs" href={e.entrando.url} target="_blank" rel="noopener noreferrer">{t("abrirPagina")}</a>
                     ) : (
-                      <p className="text-xs text-tenue">Preparando la página…</p>
+                      <p className="text-xs text-tenue">{t("preparando")}</p>
                     )}
-                    <p className="text-xs text-tenue">Entra con tu cuenta en esa página, desde esta computadora. Al terminar, esto se actualiza solo.</p>
+                    <p className="text-xs text-tenue">{t("entraConTuCuenta")}</p>
                     {e.entrando.pideCodigo && (
                       <form className="flex gap-1.5" onSubmit={(ev) => { ev.preventDefault(); void accion(c, "codigo"); }}>
-                        <label className="sr-only" htmlFor={`codigo-${c}`}>Código de la página</label>
-                        <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder="Pega aquí el código que te dio" />
-                        <button type="submit" className="boton px-2 text-xs" disabled={codigo.trim().length < 4}>Listo</button>
+                        <label className="sr-only" htmlFor={`codigo-${c}`}>{t("codigoDe")}</label>
+                        <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder={t("pegaCodigo")} />
+                        <button type="submit" className="boton px-2 text-xs" disabled={codigo.trim().length < 4}>{t("listo")}</button>
                       </form>
                     )}
                   </div>
@@ -125,7 +130,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
           })}
           <FilaNemotron n={nemotron} />
           {error && <p className="text-xs text-naranja">{error}</p>}
-          <p className="text-xs text-tenue">Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.</p>
+          <p className="text-xs text-tenue">{t("tardan")}</p>
         </div>
   );
 }
@@ -149,19 +154,22 @@ function useUso(activo: boolean): Uso | null {
 }
 
 const MESES: Record<string, string> = { Jan: "ene", Feb: "feb", Mar: "mar", Apr: "abr", May: "may", Jun: "jun", Jul: "jul", Aug: "ago", Sep: "sep", Oct: "oct", Nov: "nov", Dec: "dic" };
-/** «Dec 20, 7:59pm» o una fecha ISO → «20 dic, 7:59 p. m.» */
+/** «Dec 20, 7:59pm» o una fecha ISO → «20 dic, 7:59 p. m.» (en inglés: «Dec 20, 7:59 pm»). */
 export function cuandoReinicia(t: string): string {
+  const ingles = idiomaFormato().startsWith("en");
   if (/^\d{4}-\d{2}-\d{2}T/.test(t)) {
-    return new Date(t).toLocaleString("es", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+    return new Date(t).toLocaleString(ingles ? "en" : "es", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   }
   const m = t.match(/^([A-Z][a-z]{2}) (\d{1,2}),?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
   if (!m) return t;
   const [, mes, dia, h, min = "00", ap] = m;
+  if (ingles) return `${mes} ${dia}, ${h}:${min} ${ap!.toLowerCase()}`;
   return `${dia} ${MESES[mes!] ?? mes}, ${h}:${min} ${ap!.toLowerCase() === "am" ? "a. m." : "p. m."}`;
 }
 
 function BarrasUso({ uso }: { uso?: UsoCuenta }) {
-  if (!uso) return <p className="text-xs text-tenue">Viendo cuánto queda…</p>;
+  const t = useTranslations("ajustes.cuentasIa");
+  if (!uso) return <p className="text-xs text-tenue">{t("viendo")}</p>;
   if (uso.error && !uso.limites.length) return <p className="text-xs text-tenue">{uso.error}</p>;
   return (
     <div className="space-y-2">
@@ -173,12 +181,12 @@ function BarrasUso({ uso }: { uso?: UsoCuenta }) {
           <div key={l.nombre} className="space-y-1">
             <div className="flex justify-between gap-2 text-xs">
               <span>{l.nombre}</span>
-              <span className="tabular-nums text-tenue">{Math.round(pct)} % usado</span>
+              <span className="tabular-nums text-tenue">{t("usado", { pct: Math.round(pct) })}</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={l.nombre} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
               <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
             </div>
-            {l.reinicia && <p className="text-[11px] text-tenue">Se reinicia el {cuandoReinicia(l.reinicia)}</p>}
+            {l.reinicia && <p className="text-[11px] text-tenue">{t("reinicia", { cuando: cuandoReinicia(l.reinicia) })}</p>}
           </div>
         );
       })}
@@ -188,25 +196,26 @@ function BarrasUso({ uso }: { uso?: UsoCuenta }) {
 
 /** Nemotron (NVIDIA): no es una suscripción, va con una clave gratis que se pega aquí. */
 function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
+  const t = useTranslations("ajustes.cuentasIa");
   const { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar, quitar } = n;
   if (!estado) return null;
   const pedirClave = !estado.configurada || cambiando;
   return (
     <div className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">Nemotron <span className="text-xs font-normal text-tenue">(NVIDIA, gratis)</span></span>
+        <span className="font-medium">{t("nemotron.nombre")} <span className="text-xs font-normal text-tenue">{t("nemotron.detalle")}</span></span>
         {estado.configurada && !cambiando ? (
-          <span className="text-xs text-verde">✓ Conectada</span>
+          <span className="text-xs text-verde">{t("conectada")}</span>
         ) : !cambiando ? (
-          <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => { setCambiando(true); setAviso(null); }}>Conectar</button>
+          <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => { setCambiando(true); setAviso(null); }}>{t("conectar")}</button>
         ) : null}
       </div>
       {estado.configurada && !cambiando && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-          <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void probar()}>{ocupado === "probar" ? "Probando…" : "Probar la clave"}</button>
-          <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => { setCambiando(true); setAviso(null); }}>Cambiar la clave</button>
+          <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void probar()}>{ocupado === "probar" ? t("nemotron.probando") : t("nemotron.probarClave")}</button>
+          <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => { setCambiando(true); setAviso(null); }}>{t("nemotron.cambiar")}</button>
           {estado.origen === "geeper" && (
-            <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void quitar()}>{ocupado === "quitar" ? "Quitando…" : "Quitar la clave"}</button>
+            <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void quitar()}>{ocupado === "quitar" ? t("nemotron.quitando") : t("nemotron.quitar")}</button>
           )}
         </div>
       )}
@@ -214,12 +223,12 @@ function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
         <div className="space-y-2 text-xs">
           <PasosClaveNvidia />
           <form className="flex gap-1.5" onSubmit={(e) => void guardar(e)}>
-            <label className="sr-only" htmlFor="clave-nvidia-cuentas">Clave de NVIDIA</label>
+            <label className="sr-only" htmlFor="clave-nvidia-cuentas">{t("nemotron.claveDe")}</label>
             <input id="clave-nvidia-cuentas" type="password" autoComplete="off" spellCheck={false} className="campo min-w-0 flex-1 text-base sm:text-xs"
               placeholder="nvapi-…" value={clave} onChange={(e) => setClave(e.target.value)} />
-            <button type="submit" className="boton boton-primario px-2 text-xs" disabled={!!ocupado || !clave.trim()}>{ocupado === "guardar" ? "Probando…" : "Guardar"}</button>
+            <button type="submit" className="boton boton-primario px-2 text-xs" disabled={!!ocupado || !clave.trim()}>{ocupado === "guardar" ? t("nemotron.probando") : t("nemotron.guardar")}</button>
           </form>
-          <button type="button" className="text-enlace" onClick={() => { setCambiando(false); setClave(""); }}>Cancelar</button>
+          <button type="button" className="text-enlace" onClick={() => { setCambiando(false); setClave(""); }}>{t("nemotron.cancelar")}</button>
         </div>
       )}
       {aviso && <p className={`text-xs ${aviso.tipo === "ok" ? "text-verde" : "text-naranja"}`}>{aviso.texto}</p>}

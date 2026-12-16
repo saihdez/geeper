@@ -1,18 +1,21 @@
 "use client";
 /** Paso «Cómo hablas»: tres listas de fichas, a mano o propuestas desde textos que pega la persona. */
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { sinRepetir, type Voz } from "@/lib/memoria";
 import { Aviso, AVISO_DESPERTANDO, postJson } from "./comun";
 import { useMemoria } from "./use-memoria";
 
+/** Los títulos y ejemplos de cada lista están en «ajustes.pasoVoz.listas.<id>». */
 const LISTAS = [
-  { id: "suena", titulo: "Cómo suenas", ejemplo: "cercano", max: 8 },
-  { id: "usa", titulo: "Palabras que usas", ejemplo: "hecho en casa", max: 20 },
-  { id: "nunca", titulo: "Lo que nunca dirías", ejemplo: "baratísimo", max: 20 },
+  { id: "suena", max: 8 },
+  { id: "usa", max: 20 },
+  { id: "nunca", max: 20 },
 ] as const;
 type Campo = (typeof LISTAS)[number]["id"];
 
 export function PasoVoz({ negocio }: { negocio: string }) {
+  const t = useTranslations("ajustes.pasoVoz");
   const { datos, cambiar } = useMemoria();
   const voz = (datos?.memoria.voz ?? { suena: [], usa: [], nunca: [] }) as Voz;
   const [nuevo, setNuevo] = useState<Record<Campo, string>>({ suena: "", usa: "", nunca: "" });
@@ -64,10 +67,10 @@ export function PasoVoz({ negocio }: { negocio: string }) {
     <div className="space-y-4">
       {LISTAS.map((l) => (
         <div key={l.id} className="space-y-1">
-          <p className="etiqueta">{l.titulo}</p>
+          <p className="etiqueta">{t(`listas.${l.id}.titulo`)}</p>
           <div className="flex flex-wrap gap-2">
-            {voz[l.id].map((t) => (
-              <button key={t} type="button" className="opcion" disabled={guardando} aria-label={`Quitar «${t}»`} onClick={() => void guardar({ ...voz, [l.id]: voz[l.id].filter((x) => x !== t) })}>{t} ✕</button>
+            {voz[l.id].map((texto) => (
+              <button key={texto} type="button" className="opcion" disabled={guardando} aria-label={t("quitar", { texto })} onClick={() => void guardar({ ...voz, [l.id]: voz[l.id].filter((x) => x !== texto) })}>{texto} ✕</button>
             ))}
           </div>
           <form className="flex flex-wrap gap-2" onSubmit={(e) => {
@@ -75,39 +78,39 @@ export function PasoVoz({ negocio }: { negocio: string }) {
             const t = nuevo[l.id].trim();
             if (t) void guardar({ ...voz, [l.id]: [...voz[l.id], t] }).then((bien) => bien && setNuevo((n) => ({ ...n, [l.id]: "" })));
           }}>
-            <input className="campo min-w-0 flex-1" aria-label={l.titulo} value={nuevo[l.id]} maxLength={60} placeholder={`Ej.: ${l.ejemplo}`} onChange={(e) => setNuevo((n) => ({ ...n, [l.id]: e.target.value }))} />
-            <button type="submit" className="boton" disabled={guardando || !nuevo[l.id].trim() || voz[l.id].length >= l.max}>Añadir</button>
+            <input className="campo min-w-0 flex-1" aria-label={t(`listas.${l.id}.titulo`)} value={nuevo[l.id]} maxLength={60} placeholder={t("ej", { ejemplo: t(`listas.${l.id}.ejemplo`) })} onChange={(e) => setNuevo((n) => ({ ...n, [l.id]: e.target.value }))} />
+            <button type="submit" className="boton" disabled={guardando || !nuevo[l.id].trim() || voz[l.id].length >= l.max}>{t("anadir")}</button>
           </form>
         </div>
       ))}
 
       <details className="rounded-lg border border-borde p-3">
-        <summary className="cursor-pointer text-sm">Proponer con mis textos</summary>
+        <summary className="cursor-pointer text-sm">{t("proponer")}</summary>
         <div className="mt-2 space-y-2">
-          <p className="text-sm text-tenue">Pega publicaciones, respuestas o lo de tu página. Quita antes los nombres y teléfonos de clientes. Se lee solo en esta PC (usa la tarjeta de video) y no se guarda.</p>
-          <textarea className="campo min-h-32 w-full" aria-label="Tus textos" value={textos} maxLength={6000} onChange={(e) => setTextos(e.target.value)} />
+          <p className="text-sm text-tenue">{t("pega")}</p>
+          <textarea className="campo min-h-32 w-full" aria-label={t("tusTextos")} value={textos} maxLength={6000} onChange={(e) => setTextos(e.target.value)} />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="boton" disabled={pensando || textos.trim().length < 80} onClick={() => void proponer()}>{pensando ? "Leyendo…" : "Proponer"}</button>
+            <button type="button" className="boton" disabled={pensando || textos.trim().length < 80} onClick={() => void proponer()}>{pensando ? t("leyendo") : t("proponerBoton")}</button>
             {pensando && <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
           </div>
           {propuesta && (
             <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
-              <p className="text-sm">Esto propone la IA. Toca lo que NO quieras y guarda el resto.</p>
+              <p className="text-sm">{t("propone")}</p>
               {LISTAS.map((l) => propuesta[l.id].length > 0 && (
                 <div key={l.id}>
-                  <p className="text-xs text-tenue">{l.titulo}</p>
+                  <p className="text-xs text-tenue">{t(`listas.${l.id}.titulo`)}</p>
                   <div className="flex flex-wrap gap-2">
-                    {propuesta[l.id].map((t) => (
-                      <button key={t} type="button" className="opcion" aria-pressed={!fuera.includes(clave(l.id, t))}
-                        onClick={() => setFuera((f) => (f.includes(clave(l.id, t)) ? f.filter((x) => x !== clave(l.id, t)) : [...f, clave(l.id, t)]))}>
-                        <span className={fuera.includes(clave(l.id, t)) ? "line-through opacity-50" : ""}>{t}</span>
+                    {propuesta[l.id].map((texto) => (
+                      <button key={texto} type="button" className="opcion" aria-pressed={!fuera.includes(clave(l.id, texto))}
+                        onClick={() => setFuera((f) => (f.includes(clave(l.id, texto)) ? f.filter((x) => x !== clave(l.id, texto)) : [...f, clave(l.id, texto)]))}>
+                        <span className={fuera.includes(clave(l.id, texto)) ? "line-through opacity-50" : ""}>{texto}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               ))}
-              <button type="button" className="boton boton-primario" disabled={guardando} onClick={() => void aceptar()}>Guardar lo marcado</button>
-              <button type="button" className="boton ml-2" onClick={() => setPropuesta(null)}>Descartar</button>
+              <button type="button" className="boton boton-primario" disabled={guardando} onClick={() => void aceptar()}>{t("guardarMarcado")}</button>
+              <button type="button" className="boton ml-2" onClick={() => setPropuesta(null)}>{t("descartar")}</button>
             </div>
           )}
         </div>

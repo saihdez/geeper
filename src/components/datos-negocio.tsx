@@ -1,5 +1,7 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useTextoNegocio } from "@/i18n/ajustes";
 import { hoyIso, MAX_DATOS, MAX_LETRAS_DATO, porRevisar, TIPOS_DATO, vencido, type AccionMemoria, type Dato, type TipoDato } from "@/lib/memoria";
 import { Aviso } from "./comun";
 import { useMemoria } from "./use-memoria";
@@ -8,6 +10,7 @@ const VACIO = { texto: "", tipo: "precio" as TipoDato, vence: "" };
 
 /** Marcas, productos, lugares y personas: para subtítulos y traducciones. */
 function Palabras({ lista, ocupado, guardar }: { lista: string[]; ocupado: boolean; guardar: (v: string[]) => Promise<boolean> }) {
+  const t = useTranslations("ajustes.datosNegocio");
   const [texto, setTexto] = useState<string | null>(null);
   const valor = texto ?? lista.join(", ");
   return (
@@ -17,16 +20,18 @@ function Palabras({ lista, ocupado, guardar }: { lista: string[]; ocupado: boole
       void guardar(palabras).then((ok) => ok && setTexto(null));
     }}>
       <label className="grow basis-64 text-sm">
-        <span className="etiqueta">Palabras que se escriben así (separadas con comas)</span>
-        <input className="campo w-full" value={valor} maxLength={1000} placeholder="Ej.: Café Aurora, Doña Mari, Santa Ana" onChange={(e) => setTexto(e.target.value)} />
+        <span className="etiqueta">{t("palabras")}</span>
+        <input className="campo w-full" value={valor} maxLength={1000} placeholder={t("ejPalabras")} onChange={(e) => setTexto(e.target.value)} />
       </label>
-      <button type="submit" className="boton" disabled={ocupado || texto === null}>Guardar palabras</button>
+      <button type="submit" className="boton" disabled={ocupado || texto === null}>{t("guardarPalabras")}</button>
     </form>
   );
 }
 
 /** «Datos de tu negocio», plegado dentro de «Mis negocios»: precios, horarios y demás, anotados una vez. */
 export function DatosNegocio() {
+  const t = useTranslations("ajustes.datosNegocio");
+  const nombres = useTextoNegocio();
   const { datos, cambiar } = useMemoria();
   const [form, setForm] = useState<typeof VACIO & { id?: string }>(VACIO);
   const [error, setError] = useState<string | null>(null);
@@ -58,57 +63,57 @@ export function DatosNegocio() {
   return (
     <details className="tarjeta p-4">
       <summary className="cursor-pointer font-medium">
-        Datos de {negocio.nombre} <span className="font-normal text-tenue">(precios, horarios, qué ofreces{memoria.datos.length ? `: ${memoria.datos.length}` : ""})</span>
+        {t("titulo", { nombre: negocio.nombre })} <span className="font-normal text-tenue">{t("ejemplos", { n: memoria.datos.length })}</span>
       </summary>
       <div className="mt-3 space-y-3">
-        <p className="text-sm text-tenue">Anótalos una vez y Geeper los usa cuando escribe. Solo cosas de tu negocio que dirías en público: si usas la IA por internet, van con el pedido.</p>
-        {roto && <Aviso tipo="error">No pude leer los datos guardados. No los toqué: siguen en la carpeta de datos de Geeper.</Aviso>}
+        <p className="text-sm text-tenue">{t("intro")}</p>
+        {roto && <Aviso tipo="error">{t("roto")}</Aviso>}
         <ul className="space-y-2">
           {memoria.datos.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-borde p-3 text-sm">
               <div className="min-w-0 flex-1 basis-56">
                 <p className={`break-words ${vencido(d, hoy) ? "text-tenue line-through" : ""}`}>{d.texto}</p>
                 <p className="text-xs text-tenue">
-                  {TIPOS_DATO[d.tipo]}
-                  {d.vence && !vencido(d, hoy) ? ` · hasta el ${d.vence}` : ""}
-                  {vencido(d, hoy) && <span className="ml-1 text-amber-300">Venció: no se usa</span>}
+                  {nombres.tipoDato(d.tipo)}
+                  {d.vence && !vencido(d, hoy) ? t("hasta", { fecha: d.vence }) : ""}
+                  {vencido(d, hoy) && <span className="ml-1 text-amber-300">{t("vencio")}</span>}
                 </p>
               </div>
               {porRevisar(d, hoy) && (
                 <span className="flex items-center gap-2 text-amber-300">
-                  ¿Sigue igual?
-                  <button type="button" className="boton py-1" disabled={guardando} onClick={() => void correr({ accion: "sigue", id: d.id })}>Sí, sigue</button>
+                  {t("sigue")}
+                  <button type="button" className="boton py-1" disabled={guardando} onClick={() => void correr({ accion: "sigue", id: d.id })}>{t("siSigue")}</button>
                 </span>
               )}
-              <button type="button" className="boton py-1" onClick={() => editar(d)}>Editar</button>
-              <button type="button" className="boton py-1" disabled={guardando} aria-label={`Borrar el dato «${d.texto}»`}
-                onClick={() => { if (confirm(`¿Borrar «${d.texto}»?`)) void correr({ accion: "borrarDato", id: d.id }); }}>Borrar</button>
+              <button type="button" className="boton py-1" onClick={() => editar(d)}>{t("editar")}</button>
+              <button type="button" className="boton py-1" disabled={guardando} aria-label={t("borrarDato", { texto: d.texto })}
+                onClick={() => { if (confirm(t("confirmarBorrar", { texto: d.texto }))) void correr({ accion: "borrarDato", id: d.id }); }}>{t("borrar")}</button>
             </li>
           ))}
         </ul>
         {!roto && (
           <form onSubmit={(e) => void guardar(e)} className="flex flex-wrap items-end gap-2">
             <label className="grow basis-64 text-sm">
-              <span className="etiqueta">{form.id ? "Cambiar el dato" : "Nuevo dato"}</span>
+              <span className="etiqueta">{form.id ? t("cambiarDato") : t("nuevoDato")}</span>
               <input className="campo w-full" value={form.texto} maxLength={MAX_LETRAS_DATO} required
-                placeholder="Ej.: El corte de cabello cuesta 8.000 colones" onChange={(e) => setForm({ ...form, texto: e.target.value })} />
+                placeholder={t("ejDato")} onChange={(e) => setForm({ ...form, texto: e.target.value })} />
             </label>
             <label className="text-sm">
-              <span className="etiqueta">Es…</span>
+              <span className="etiqueta">{t("es")}</span>
               <select className="campo" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoDato })}>
-                {Object.entries(TIPOS_DATO).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+                {(Object.keys(TIPOS_DATO) as TipoDato[]).map((id) => <option key={id} value={id}>{nombres.tipoDato(id)}</option>)}
               </select>
             </label>
             <label className="text-sm">
-              <span className="etiqueta">Vale hasta (opcional)</span>
+              <span className="etiqueta">{t("valeHasta")}</span>
               <input type="date" className="campo" value={form.vence} onChange={(e) => setForm({ ...form, vence: e.target.value })} />
             </label>
-            <button type="submit" className="boton boton-primario" disabled={guardando || lleno || !form.texto.trim()}>{form.id ? "Guardar" : "Añadir"}</button>
-            {form.id && <button type="button" className="boton" onClick={() => setForm(VACIO)}>Cancelar</button>}
+            <button type="submit" className="boton boton-primario" disabled={guardando || lleno || !form.texto.trim()}>{form.id ? t("guardar") : t("anadir")}</button>
+            {form.id && <button type="button" className="boton" onClick={() => setForm(VACIO)}>{t("cancelar")}</button>}
           </form>
         )}
         {!roto && <Palabras key={negocio.id} lista={memoria.palabras ?? []} ocupado={guardando} guardar={(palabras) => correr({ accion: "palabras", palabras })} />}
-        {lleno && <p className="text-xs text-amber-300">Caben {MAX_DATOS} datos. Borra uno que ya no sirva.</p>}
+        {lleno && <p className="text-xs text-amber-300">{t("caben", { n: MAX_DATOS })}</p>}
         {error && <Aviso tipo="error">{error}</Aviso>}
       </div>
     </details>
