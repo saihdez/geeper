@@ -88,8 +88,12 @@ export function rutaAutomatica(c: Clasificacion, d: Disponibles, evitar: readonl
     const ven = ruta.filter(veImagenes);
     ruta = ven.length ? ven : ["claude:sonnet", "claude:opus", "claude:haiku", sol, astra, luna].filter((id): id is string => !!id && hay(id) && !evitar.includes(id));
   }
-  // Lo privado no sale a los gratis de internet; primero lo de esta PC.
-  if (c.privado) ruta = [...ruta.filter((id) => LOCALES.includes(id)), ...ruta.filter((id) => !LOCALES.includes(id) && !deInternetGratis(id))];
+  // Lo privado no sale a los gratis de internet; primero lo de esta PC. Si además es difícil, antes que nada
+  // Magnitude (el modelo más grande de esta PC): tarda más, pero piensa mejor y nada sale.
+  if (c.privado) {
+    const grande = (c.nivel === "dificil" || c.nivel === "maximo") && hay("magnitude:auto") && !evitar.includes("magnitude:auto") ? ["magnitude:auto"] : [];
+    ruta = [...grande, ...ruta.filter((id) => LOCALES.includes(id)), ...ruta.filter((id) => !LOCALES.includes(id) && !deInternetGratis(id))];
+  }
   // Una charla muy larga no cabe en la IA de esta PC de siempre (basalt sí aguanta 64k).
   if (largo > 24_000) ruta = ruta.filter((id) => id !== "local");
   return [...new Set(ruta)];

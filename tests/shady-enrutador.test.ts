@@ -41,6 +41,13 @@ describe("el automático de ShadyAI", () => {
     expect(privada.some((m) => m.startsWith("nemotron"))).toBe(false);
   });
 
+  it("lo privado y difícil va primero a Magnitude, el más grande de esta PC", () => {
+    const conMagnitude = { ...todo, modelos: [...todo.modelos, "magnitude:auto"] };
+    expect(rutaAutomatica(clasificar(p("Analiza a fondo los datos del cliente juan@correo.com")), conMagnitude)[0]).toBe("magnitude:auto");
+    expect(rutaAutomatica(clasificar(p("Resume los datos del cliente: juan@correo.com")), conMagnitude)[0]).toBe("basalt:qwen4");
+    expect(rutaAutomatica(clasificar(p("Analiza la arquitectura")), conMagnitude)).not.toContain("magnitude:auto");
+  });
+
   it("una charla muy larga no va a la IA local de siempre", () => {
     expect(rutaAutomatica(clasificar(p("hola")), todo, [], 30_000)).not.toContain("local");
   });
