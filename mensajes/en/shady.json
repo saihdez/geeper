@@ -157,11 +157,18 @@
       "error": "With an error",
       "integrada": "Merged",
       "descartada": "Discarded"
+    },
+    "mas": "More",
+    "secciones": {
+      "imagenes": "Images",
+      "sites": "Sites",
+      "programadas": "Scheduled tasks",
+      "proyectos": "Projects"
     }
   },
   "plugins": {
     "titulo": "Plugins",
-    "intro": "What Claude Code and Codex can use when you ask ShadyAI for a change in a repo.",
+    "intro": "What Claude Code and Codex can use when you ask ShadyAI for a change in a repo, sorted by topic.",
     "buscarEtiqueta": "Search plugins",
     "buscar": "Search",
     "filtro": "What to show",
@@ -178,8 +185,96 @@
     "sinDescripcion": "No description",
     "conectado": "✓ Connected",
     "noConecta": "Does not connect",
-    "mostrarTodas": "Show all ({n})",
-    "mostrarMenos": "Show less"
+    "automaticas": "{solas} run on their own when needed · {manuales} only when you ask by name",
+    "manual": "only when asked",
+    "manualAyuda": "Its author made it this way on purpose: it runs when you name it (e.g. /grill-me).",
+    "sobra": "extra",
+    "queda": "stays",
+    "repiten": {
+      "titulo": "Overlapping",
+      "cuantas": "{n, plural, one {# extra} other {# extra}}",
+      "intro": "Groups of skills that do almost the same thing. The crossed-out ones are worth removing; the rest stay."
+    },
+    "categorias": {
+      "video": "Video and Geeper",
+      "tresd": "3D and Blender",
+      "interfaz": "Screens and animation",
+      "codigo": "Coding",
+      "pruebas": "Testing and review",
+      "seguridad": "Security",
+      "datos": "Databases and servers",
+      "git": "Git and GitHub",
+      "planear": "Planning",
+      "ia": "AI and costs",
+      "escribir": "Writing",
+      "redes": "Social and marketing",
+      "negocio": "Business",
+      "consola": "PS2 games",
+      "bolsa": "Stocks",
+      "otras": "Other"
+    },
+    "parecidas": {
+      "video": {
+        "titulo": "Making and editing video",
+        "motivo": "video-editing and fal-ai-media rely on paid services (ElevenLabs, fal.ai, Descript). Geeper and HyperFrames do the same on your PC for free."
+      },
+      "tdd": {
+        "titulo": "Tests first",
+        "motivo": "Both write the test before the code. tdd (Matt's) is more complete and updates itself."
+      },
+      "animar": {
+        "titulo": "Animating screens",
+        "motivo": "motion-foundations and motion-patterns use the motion/react library; Emil's skills (animate, choreograph…) cover the same with the curves your apps already use."
+      },
+      "pulir": {
+        "titulo": "Polishing design",
+        "motivo": "emil-design-eng and unslop already cover details and style. frontend-design-direction was written for another project (ECC)."
+      },
+      "react": {
+        "titulo": "React good practices",
+        "motivo": "frontend-patterns repeats react-patterns, which is newer and more precise."
+      },
+      "codigo": {
+        "titulo": "Code rules",
+        "motivo": "coding-standards is the general version of typescript-patterns, which is the one that fits your repos."
+      },
+      "navegador": {
+        "titulo": "Testing in the browser",
+        "motivo": "playwright-cli drives the browser and browser-qa checks what is live. e2e-testing and canary-watch repeat parts of both."
+      },
+      "decisiones": {
+        "titulo": "Recording decisions",
+        "motivo": "domain-modeling already records decisions (ADRs). Your repos use docs/DECISIONES.md, not the docs/adr folder the other one creates."
+      },
+      "costos": {
+        "titulo": "Spending less on AI",
+        "motivo": "cost-aware-llm-pipeline already covers the prompt caching that prompt-caching-strategy explains."
+      },
+      "redes": {
+        "titulo": "Social content",
+        "motivo": "content-engine already adapts content to each network. social-publisher needs SocialClaw, an outside service; Geeper already publishes to social networks."
+      },
+      "pasar": {
+        "titulo": "Handing work to another agent",
+        "motivo": "claude-handoff is the in-progress version of handoff."
+      },
+      "preguntas": {
+        "titulo": "Hard questions about a plan",
+        "motivo": "Same family: grilling runs on its own, grill-me is its manual shortcut and grill-with-docs also records decisions. All three stay."
+      },
+      "telefono": {
+        "titulo": "Screens on a phone",
+        "motivo": "They complement each other: responsive-ui fits the layout and mobile-native makes it feel like an app. Both stay."
+      },
+      "seguridad": {
+        "titulo": "Security",
+        "motivo": "Different jobs: claude-security finds flaws, web-security-review is the checklist while coding and agent-security-hardening is for AI agents. They stay."
+      },
+      "idea": {
+        "titulo": "Is it worth building?",
+        "motivo": "product-lens is for app features; founder-board, for business ideas. Both stay."
+      }
+    }
   },
   "contexto": {
     "niveles": {

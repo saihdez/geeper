@@ -3,6 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { conectoresDeClaude, leerEncabezado } from "@/lib/shady/complementos";
+import { categoriaDe, PARECIDAS, parecidasPresentes, resumenDe } from "@/lib/shady/catalogo";
+import resumenes from "@/lib/shady/skills-es.json";
 import { borrarCharla, cambiarCharla, guardarCharla, leerCharla, leerMarcas, listarCharlas, marcarTarea, olvidarTarea, tituloDe } from "@/lib/shady/historial";
 
 let dir = "";
@@ -50,8 +52,33 @@ describe("historial de ShadyAI", () => {
 
 describe("complementos", () => {
   it("lee el encabezado de un SKILL.md", () => {
-    expect(leerEncabezado('---\nname: tdd\ndescription: "Pruebas primero"\n---\n# TDD')).toEqual({ nombre: "tdd", descripcion: "Pruebas primero" });
+    expect(leerEncabezado('---\nname: tdd\ndescription: "Pruebas primero"\n---\n# TDD')).toEqual({ nombre: "tdd", descripcion: "Pruebas primero", manual: false });
     expect(leerEncabezado("# sin encabezado")).toBeNull();
+  });
+
+  it("lee descripciones en varias líneas y las skills que sólo corren a mano", () => {
+    const texto = "---\nname: console-mod\ndescription: >-\n  Mod Maker. Describe un cambio\n  y Claude lo arma.\ndisable-model-invocation: true\n---\n";
+    expect(leerEncabezado(texto)).toEqual({ nombre: "console-mod", descripcion: "Mod Maker. Describe un cambio y Claude lo arma.", manual: true });
+  });
+
+  it("pone cada skill en su categoría, con frase en español", () => {
+    expect(categoriaDe("blender-rendering")).toBe("tresd");
+    expect(categoriaDe("mattpocock-skills:tdd")).toBe("pruebas");
+    expect(categoriaDe("trader-news")).toBe("bolsa");
+    expect(categoriaDe("una-que-no-conozco")).toBe("otras");
+    expect(resumenDe("founder-cfo")).toMatch(/cuentas/);
+  });
+
+  it("todas las skills con frase en español tienen categoría propia", () => {
+    const sinCategoria = Object.keys(resumenes).filter((n) => categoriaDe(n) === "otras");
+    expect(sinCategoria).toEqual([]);
+  });
+
+  it("muestra sólo los grupos repetidos que están instalados", () => {
+    const g = parecidasPresentes(["tdd", "tdd-workflow", "handoff", "animate", "motion-patterns"]);
+    expect(g.map((x) => x.id)).toEqual(["tdd", "animar"]);
+    expect(g[1]).toEqual({ id: "animar", skills: ["animate", "motion-patterns"], sobran: ["motion-patterns"] });
+    for (const grupo of PARECIDAS) for (const s of grupo.sobran) expect(grupo.skills).toContain(s);
   });
 
   it("lee claude mcp list sin los comandos", () => {

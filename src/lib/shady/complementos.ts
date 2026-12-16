@@ -7,21 +7,39 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { correr } from "../proceso";
+import { categoriaDe, parecidasPresentes, resumenDe, type Categoria, type GrupoParecidas } from "./catalogo";
 
-export interface Skill { nombre: string; descripcion: string; de: string[] }
+export interface Skill {
+  nombre: string;
+  descripcion: string;
+  de: string[];
+  /** Frase corta en español para alguien que no programa; null si no la hay. */
+  resumen: string | null;
+  categoria: Categoria;
+  /** Sólo corre si se la pide por nombre (`disable-model-invocation: true`, así la publica su autor). */
+  manual: boolean;
+}
 export interface Conector { nombre: string; conectado: boolean | null; de: string }
-export interface Complementos { skills: Skill[]; conectores: Conector[] }
+export interface Complementos { skills: Skill[]; conectores: Conector[]; parecidas: GrupoParecidas[] }
 
-/** Nombre y descripción del encabezado de un SKILL.md (pura). */
-export function leerEncabezado(texto: string): { nombre: string; descripcion: string } | null {
+/** Nombre, descripción y si es manual, del encabezado de un SKILL.md (pura). Entiende `>-` y `|`. */
+export function leerEncabezado(texto: string): { nombre: string; descripcion: string; manual: boolean } | null {
   const m = texto.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) return null;
+  const lineas = m[1]!.split(/\r?\n/);
   const campo = (k: string) => {
-    const linea = m[1]!.match(new RegExp(`^${k}:\\s*(.*)$`, "m"))?.[1]?.trim() ?? "";
-    return linea.replace(/^["']|["']$/g, "");
+    const i = lineas.findIndex((l) => l.startsWith(`${k}:`));
+    if (i < 0) return "";
+    let valor = lineas[i]!.slice(k.length + 1).trim();
+    if (/^[>|][-+]?$/.test(valor)) {
+      const siguen: string[] = [];
+      for (const l of lineas.slice(i + 1)) { if (l.trim() && !/^\s/.test(l)) break; siguen.push(l.trim()); }
+      valor = siguen.filter(Boolean).join(" ");
+    }
+    return valor.replace(/^["']|["']$/g, "");
   };
   const nombre = campo("name");
-  return nombre ? { nombre, descripcion: campo("description") } : null;
+  return nombre ? { nombre, descripcion: campo("description"), manual: /^true$/i.test(campo("disable-model-invocation")) } : null;
 }
 
 /** Las líneas de `claude mcp list`, sin el comando de cada servidor (pura). */
@@ -36,29 +54,49 @@ export function conectoresDeClaude(salida: string): Conector[] {
   return lista;
 }
 
+function agregarSkill(archivo: string, de: string, todas: Map<string, Skill>) {
+  let texto = "";
+  try { texto = fs.readFileSync(archivo, "utf8").slice(0, 8000); } catch { return; }
+  const e = leerEncabezado(texto);
+  if (!e) return;
+  const previa = todas.get(e.nombre);
+  if (previa) { if (!previa.de.includes(de)) previa.de.push(de); previa.manual ||= e.manual; return; }
+  todas.set(e.nombre, { ...e, de: [de], resumen: resumenDe(e.nombre), categoria: categoriaDe(e.nombre) });
+}
+
 function skillsEn(dir: string, de: string, todas: Map<string, Skill>) {
   let nombres: string[] = [];
   try { nombres = fs.readdirSync(dir); } catch { return; }
-  for (const n of nombres) {
-    let texto = "";
-    try { texto = fs.readFileSync(path.join(dir, n, "SKILL.md"), "utf8").slice(0, 8000); } catch { continue; }
-    const e = leerEncabezado(texto);
-    if (!e) continue;
-    const previa = todas.get(e.nombre);
-    if (previa) { if (!previa.de.includes(de)) previa.de.push(de); } else todas.set(e.nombre, { ...e, de: [de] });
+  for (const n of nombres) agregarSkill(path.join(dir, n, "SKILL.md"), de, todas);
+}
+
+/** Las skills de los plugins activos de Claude Code (las de Matt, Claude Security, brag…). */
+function skillsDePlugins(casa: string, todas: Map<string, Skill>) {
+  const leer = (f: string) => { try { return JSON.parse(fs.readFileSync(f, "utf8")) as unknown; } catch { return null; } };
+  const ajustes = leer(path.join(casa, ".claude", "settings.json")) as { enabledPlugins?: Record<string, boolean> } | null;
+  const instalados = leer(path.join(casa, ".claude", "plugins", "installed_plugins.json")) as { plugins?: Record<string, { installPath?: string }[]> } | null;
+  for (const [id, versiones] of Object.entries(instalados?.plugins ?? {})) {
+    if (ajustes?.enabledPlugins?.[id] !== true) continue;
+    const raiz = versiones.at(-1)?.installPath;
+    if (!raiz) continue;
+    const manifiesto = leer(path.join(raiz, ".claude-plugin", "plugin.json")) as { skills?: unknown } | null;
+    const carpetas = Array.isArray(manifiesto?.skills) ? manifiesto.skills.filter((x): x is string => typeof x === "string").map((x) => path.join(raiz, x))
+      : (() => { try { return fs.readdirSync(path.join(raiz, "skills")).map((n) => path.join(raiz, "skills", n)); } catch { return [raiz]; } })();
+    for (const c of carpetas) agregarSkill(path.join(c, "SKILL.md"), "Claude Code", todas);
   }
 }
 
 const CACHE_MS = 5 * 60_000;
-const almacen = globalThis as typeof globalThis & { __geeperComplementos?: { cuando: number; datos: Promise<Complementos> } };
+const almacen = globalThis as typeof globalThis & { __geeperComplementosV2?: { cuando: number; datos: Promise<Complementos> } };
 
 export function complementos(): Promise<Complementos> {
-  const c = almacen.__geeperComplementos;
+  const c = almacen.__geeperComplementosV2;
   if (c && Date.now() - c.cuando < CACHE_MS) return c.datos;
   const datos = (async (): Promise<Complementos> => {
     const casa = os.homedir();
     const todas = new Map<string, Skill>();
     skillsEn(path.join(casa, ".claude", "skills"), "Claude Code", todas);
+    skillsDePlugins(casa, todas);
     skillsEn(path.join(casa, ".agents", "skills"), "Codex", todas);
     skillsEn(path.join(casa, ".codex", "skills"), "Codex", todas);
     const conectores: Conector[] = [];
@@ -70,8 +108,9 @@ export function complementos(): Promise<Complementos> {
       const toml = fs.readFileSync(path.join(casa, ".codex", "config.toml"), "utf8");
       for (const m of toml.matchAll(/^\[mcp_servers\.("?)([^\]"]+)\1\]/gm)) conectores.push({ nombre: m[2]!, conectado: null, de: "Codex" });
     } catch { /* sin Codex */ }
-    return { skills: [...todas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)), conectores };
+    const skills = [...todas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+    return { skills, conectores, parecidas: parecidasPresentes(skills.map((x) => x.nombre)) };
   })();
-  almacen.__geeperComplementos = { cuando: Date.now(), datos };
+  almacen.__geeperComplementosV2 = { cuando: Date.now(), datos };
   return datos;
 }

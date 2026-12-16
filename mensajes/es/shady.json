@@ -157,11 +157,18 @@
       "error": "Con error",
       "integrada": "Integrada",
       "descartada": "Descartada"
+    },
+    "mas": "Más",
+    "secciones": {
+      "imagenes": "Imágenes",
+      "sites": "Sites",
+      "programadas": "Tareas programadas",
+      "proyectos": "Proyectos"
     }
   },
   "plugins": {
     "titulo": "Plugins",
-    "intro": "Lo que Claude Code y Codex pueden usar cuando le pides a ShadyAI un cambio en un repo.",
+    "intro": "Lo que Claude Code y Codex pueden usar cuando le pides a ShadyAI un cambio en un repo, ordenado por tema.",
     "buscarEtiqueta": "Buscar plugins",
     "buscar": "Buscar",
     "filtro": "Qué mostrar",
@@ -178,8 +185,96 @@
     "sinDescripcion": "Sin descripción",
     "conectado": "✓ Conectado",
     "noConecta": "No conecta",
-    "mostrarTodas": "Mostrar todas ({n})",
-    "mostrarMenos": "Mostrar menos"
+    "automaticas": "{solas} se usan solas cuando hacen falta · {manuales} sólo si las pides por su nombre",
+    "manual": "sólo si la pides",
+    "manualAyuda": "Su autor la dejó así a propósito: se usa cuando la nombras (p. ej. /grill-me).",
+    "sobra": "sobra",
+    "queda": "queda",
+    "repiten": {
+      "titulo": "Se repiten",
+      "cuantas": "{n, plural, one {# sobra} other {# sobran}}",
+      "intro": "Grupos de skills que hacen casi lo mismo. Las tachadas conviene quitarlas; las demás se quedan."
+    },
+    "categorias": {
+      "video": "Video y Geeper",
+      "tresd": "3D y Blender",
+      "interfaz": "Pantallas y animación",
+      "codigo": "Programar",
+      "pruebas": "Probar y revisar",
+      "seguridad": "Seguridad",
+      "datos": "Bases de datos y servidores",
+      "git": "Git y GitHub",
+      "planear": "Planear y organizar",
+      "ia": "IA y costos",
+      "escribir": "Escribir",
+      "redes": "Redes y marketing",
+      "negocio": "Negocio",
+      "consola": "Juegos de PS2",
+      "bolsa": "Bolsa",
+      "otras": "Otras"
+    },
+    "parecidas": {
+      "video": {
+        "titulo": "Hacer y editar video",
+        "motivo": "video-editing y fal-ai-media usan servicios de pago (ElevenLabs, fal.ai, Descript). Geeper y HyperFrames hacen lo mismo en tu PC, gratis."
+      },
+      "tdd": {
+        "titulo": "Pruebas primero",
+        "motivo": "Las dos piden escribir la prueba antes del código. tdd (de Matt) es más completa y se actualiza sola."
+      },
+      "animar": {
+        "titulo": "Animar la pantalla",
+        "motivo": "motion-foundations y motion-patterns usan la librería motion/react; las de Emil (animate, choreograph…) cubren lo mismo con las curvas que ya usan tus apps."
+      },
+      "pulir": {
+        "titulo": "Pulir el diseño",
+        "motivo": "emil-design-eng y unslop ya cubren los detalles y el estilo. frontend-design-direction está escrita para otro proyecto (ECC)."
+      },
+      "react": {
+        "titulo": "Buenas prácticas de React",
+        "motivo": "frontend-patterns repite lo de react-patterns, que es más nueva y más precisa."
+      },
+      "codigo": {
+        "titulo": "Reglas de código",
+        "motivo": "coding-standards es la versión general de typescript-patterns, que es la que aplica a tus repos."
+      },
+      "navegador": {
+        "titulo": "Probar en el navegador",
+        "motivo": "playwright-cli maneja el navegador y browser-qa revisa lo publicado. e2e-testing y canary-watch repiten partes de las dos."
+      },
+      "decisiones": {
+        "titulo": "Anotar decisiones",
+        "motivo": "domain-modeling ya anota decisiones (ADR). Tus repos usan docs/DECISIONES.md, no la carpeta docs/adr que crea la otra."
+      },
+      "costos": {
+        "titulo": "Gastar menos en IA",
+        "motivo": "cost-aware-llm-pipeline ya incluye la caché de pedidos que explica prompt-caching-strategy."
+      },
+      "redes": {
+        "titulo": "Contenido para redes",
+        "motivo": "content-engine ya adapta un contenido a cada red. social-publisher necesita SocialClaw, un servicio externo; Geeper ya publica en redes."
+      },
+      "pasar": {
+        "titulo": "Pasar el trabajo a otro agente",
+        "motivo": "claude-handoff es la versión en pruebas de handoff."
+      },
+      "preguntas": {
+        "titulo": "Preguntas duras sobre un plan",
+        "motivo": "Son de la misma familia: grilling se usa sola, grill-me es su atajo a mano y grill-with-docs además anota lo que se decide. Se quedan las tres."
+      },
+      "telefono": {
+        "titulo": "Pantallas en el teléfono",
+        "motivo": "Se complementan: responsive-ui acomoda el diseño y mobile-native hace que se sienta como app. Se quedan las dos."
+      },
+      "seguridad": {
+        "titulo": "Seguridad",
+        "motivo": "Distintas: claude-security busca fallos, web-security-review es la lista al escribir código y agent-security-hardening es para agentes de IA. Se quedan."
+      },
+      "idea": {
+        "titulo": "¿Vale la pena construirlo?",
+        "motivo": "product-lens es para funciones de una app; founder-board, para ideas de negocio. Se quedan las dos."
+      }
+    }
   },
   "contexto": {
     "niveles": {

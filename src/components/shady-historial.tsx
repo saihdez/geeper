@@ -5,7 +5,8 @@
  * Plugins: las skills y los conectores que pueden usar Claude Code y Codex.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { CATEGORIAS } from "@/lib/shady/categorias";
 import { pedir, postJson } from "./comun";
 
 const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
@@ -13,7 +14,10 @@ const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", he
 export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number }
 export interface Marca { fijada?: boolean; titulo?: string }
 export interface TareaLista { id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
-export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" };
+/** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
+export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos"] as const;
+export type Seccion = (typeof SECCIONES)[number];
+export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: Seccion; id?: string };
 
 interface Elemento { tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
 
@@ -74,6 +78,11 @@ const D = {
   carpeta: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
   flecha: "M9 6l6 6-6 6",
   puntos: "M5 12h.01M12 12h.01M19 12h.01",
+  mas: "M5 5h5v5H5ZM14 5h5v5h-5ZM5 14h5v5H5ZM14 14h5v5h-5Z",
+  imagenes: "M4 5h16v14H4ZM4 15l4-4 4 4 3-3 5 5M15 9h.01",
+  sites: "M3 5h18v14H3ZM3 9h18M7 7h.01M10 7h.01",
+  programadas: "M5 5h14v15H5ZM5 9h14M9 3v4M15 3v4M9 14l2 2 4-4",
+  proyectos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 11v5M9.5 13.5h5",
 };
 
 const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
@@ -86,6 +95,7 @@ export function BarraShady({ vista, ir, repos, historial }: {
 }) {
   const t = useTranslations("shady.historial");
   const [buscando, setBuscando] = useState(false);
+  const [mas, setMas] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({ proyectos: false });
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +148,14 @@ export function BarraShady({ vista, ir, repos, historial }: {
           </div>
         )}
         <button type="button" className={FILA} aria-current={vista.tipo === "plugins"} onClick={() => ir({ tipo: "plugins" })}><Icono d={D.plugins} />{t("plugins")}</button>
+        <button type="button" className={FILA} aria-expanded={mas || SECCIONES.some((x) => x === vista.tipo)} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}</button>
+        {(mas || SECCIONES.some((x) => x === vista.tipo)) && (
+          <div className="ml-3 space-y-0.5 border-l border-white/[.08] pl-1.5">
+            {SECCIONES.map((x) => (
+              <button key={x} type="button" className={FILA} aria-current={vista.tipo === x} onClick={() => ir({ tipo: x })}><Icono d={D[x]} />{t(`secciones.${x}`)}</button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         {q ? (
@@ -230,24 +248,32 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
   );
 }
 
-interface Skill { nombre: string; descripcion: string; de: string[] }
+type Categoria = (typeof CATEGORIAS)[number];
+interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
 interface Conector { nombre: string; conectado: boolean | null; de: string }
+interface Grupo { id: string; skills: string[]; sobran: string[] }
+interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[] }
 
-/** Plugins: las skills y los conectores que ShadyAI puede usar al cambiar un repo. */
+const inicial = (n: string) => n.replace(/^[^a-z0-9]+/i, "").charAt(0).toUpperCase() || "·";
+const FILA_PLUGIN = "flex items-start gap-3 border-b border-white/[.06] py-2.5";
+const ICONO_PLUGIN = "grid size-9 shrink-0 place-items-center rounded-lg bg-white/[.06] text-sm font-semibold";
+
+/** Plugins: las skills y los conectores que ShadyAI puede usar al cambiar un repo, por categoría. */
 export function VistaPlugins() {
   const t = useTranslations("shady.plugins");
-  const [datos, setDatos] = useState<{ skills: Skill[]; conectores: Conector[] } | null>(null);
+  const idioma = useLocale();
+  const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<"todo" | "conectores" | "skills">("todo");
   const [q, setQ] = useState("");
-  const [todas, setTodas] = useState(false);
-  useEffect(() => { void pedir<{ skills: Skill[]; conectores: Conector[] }>("/api/shady/complementos").then(setDatos, (e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
+  useEffect(() => { void pedir<Datos>("/api/shady/complementos").then(setDatos, (e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
   const buscado = q.trim().toLowerCase();
+  const texto = (s: Skill) => (idioma.startsWith("es") && s.resumen) || s.descripcion;
   const conectores = (datos?.conectores ?? []).filter((c) => !buscado || c.nombre.toLowerCase().includes(buscado));
-  const skills = (datos?.skills ?? []).filter((s) => !buscado || `${s.nombre} ${s.descripcion}`.toLowerCase().includes(buscado));
-  const TOPE = 24;
-  const skillsVisibles = todas || buscado ? skills : skills.slice(0, TOPE);
-  const inicial = (n: string) => n.replace(/^[^a-z0-9]+/i, "").charAt(0).toUpperCase() || "·";
+  const skills = (datos?.skills ?? []).filter((s) => !buscado || `${s.nombre} ${s.descripcion} ${s.resumen ?? ""}`.toLowerCase().includes(buscado));
+  const sobran = new Set((datos?.parecidas ?? []).flatMap((g) => g.sobran));
+  const porCategoria = CATEGORIAS.map((c) => ({ c, lista: skills.filter((s) => s.categoria === c) })).filter((x) => x.lista.length > 0);
+  const manuales = skills.filter((s) => s.manual).length;
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-2">
       <div className="space-y-1">
@@ -258,8 +284,8 @@ export function VistaPlugins() {
         <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
         <input id="buscar-plugins" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" placeholder={t("buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
         <div role="radiogroup" aria-label={t("filtro")} className="segmentado shrink-0">
-          {([["todo", t("todo")], ["conectores", t("conectores")], ["skills", t("skills")]] as const).map(([v, texto]) => (
-            <button key={v} type="button" role="radio" aria-checked={filtro === v} className="segmento" onClick={() => setFiltro(v)}>{texto}</button>
+          {([["todo", t("todo")], ["conectores", t("conectores")], ["skills", t("skills")]] as const).map(([v, txt]) => (
+            <button key={v} type="button" role="radio" aria-checked={filtro === v} className="segmento" onClick={() => setFiltro(v)}>{txt}</button>
           ))}
         </div>
       </div>
@@ -271,8 +297,8 @@ export function VistaPlugins() {
           {conectores.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinConectoresNombre") : t("sinConectores")}</p> : (
             <ul className="grid gap-x-6 sm:grid-cols-2">
               {conectores.map((c) => (
-                <li key={`${c.de}:${c.nombre}`} className="flex items-center gap-3 border-b border-white/[.06] py-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[.06] text-sm font-semibold">{inicial(c.nombre)}</span>
+                <li key={`${c.de}:${c.nombre}`} className={`${FILA_PLUGIN} items-center`}>
+                  <span className={ICONO_PLUGIN}>{inicial(c.nombre)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{c.nombre}</span>
                     <span className="block text-xs text-tenue">{t("conector", { de: c.de })}</span>
@@ -284,28 +310,77 @@ export function VistaPlugins() {
           )}
         </section>
       )}
+      {datos && filtro !== "conectores" && !buscado && (datos.parecidas?.length ?? 0) > 0 && <SeRepiten grupos={datos.parecidas} />}
       {datos && filtro !== "conectores" && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">{t("skills")} <span className="font-normal text-tenue">· {skills.length}</span></h3>
+          {skills.length > 0 && <p className="text-xs text-tenue">{t("automaticas", { solas: skills.length - manuales, manuales })}</p>}
           {skills.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinSkillsTexto") : t("sinSkills")}</p> : (
-            <ul className="grid gap-x-6 sm:grid-cols-2">
-              {skillsVisibles.map((s) => (
-                <li key={s.nombre} className="flex items-start gap-3 border-b border-white/[.06] py-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[.06] text-sm font-semibold">{inicial(s.nombre)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{s.nombre}</span>
-                    <span className="line-clamp-2 text-xs text-tenue">{s.descripcion || t("sinDescripcion")}</span>
-                    <span className="block text-[11px] text-tenue/80">{t("skill", { de: s.de.join(" · ") })}</span>
-                  </span>
-                </li>
+            <div className="divide-y divide-white/[.06] border-y border-white/[.06]">
+              {porCategoria.map(({ c, lista }) => (
+                <details key={`${c}:${buscado ? "b" : ""}`} open={Boolean(buscado)} className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
+                    {t(`categorias.${c}`)} <span className="font-normal text-tenue">· {lista.length}</span>
+                  </summary>
+                  <ul className="grid gap-x-6 pb-2 sm:grid-cols-2">
+                    {lista.map((s) => (
+                      <li key={s.nombre} className={FILA_PLUGIN}>
+                        <span className={ICONO_PLUGIN}>{inicial(s.nombre)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{s.nombre}</span>
+                          <span className="line-clamp-2 text-xs text-tenue" title={s.descripcion}>{texto(s) || t("sinDescripcion")}</span>
+                          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
+                            {t("skill", { de: s.de.join(" · ") })}
+                            {s.manual && <span className="italic" title={t("manualAyuda")}>{t("manual")}</span>}
+                            {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               ))}
-            </ul>
-          )}
-          {!buscado && skills.length > TOPE && (
-            <button type="button" className="text-sm text-enlace" onClick={() => setTodas((v) => !v)}>{todas ? t("mostrarMenos") : t("mostrarTodas", { n: skills.length })}</button>
+            </div>
           )}
         </section>
       )}
     </div>
+  );
+}
+
+/** Los grupos de skills que hacen casi lo mismo, con cuál conviene dejar. */
+function SeRepiten({ grupos }: { grupos: Grupo[] }) {
+  const t = useTranslations("shady.plugins");
+  const conSobra = grupos.filter((g) => g.sobran.length > 0);
+  return (
+    <section className="space-y-2">
+      <details className="group rounded-lg border border-white/[.08] px-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
+          {t("repiten.titulo")}
+          <span className="font-normal text-tenue">· {t("repiten.cuantas", { n: conSobra.reduce((a, g) => a + g.sobran.length, 0) })}</span>
+        </summary>
+        <p className="pb-2 text-xs text-tenue">{t("repiten.intro")}</p>
+        <ul className="space-y-3 pb-3">
+          {grupos.map((g) => (
+            <li key={g.id} className="space-y-1">
+              <p className="text-sm font-medium">{t(`parecidas.${g.id as "tdd"}.titulo`)}</p>
+              <p className="text-xs text-tenue">{t(`parecidas.${g.id as "tdd"}.motivo`)}</p>
+              <p className="flex flex-wrap gap-1.5 text-xs">
+                {g.skills.map((s) => {
+                  const sobra = g.sobran.includes(s);
+                  return (
+                    <span key={s} className={`rounded-md px-1.5 py-0.5 ${sobra ? "bg-naranja/10 text-naranja line-through" : "bg-white/[.06]"}`}>
+                      {s}<span className="sr-only"> — {sobra ? t("sobra") : t("queda")}</span>
+                    </span>
+                  );
+                })}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
   );
 }
