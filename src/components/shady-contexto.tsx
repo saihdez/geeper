@@ -1,11 +1,12 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
 
 type Imagen = NonNullable<Contexto["imagenes"]>[number];
 
 type Nivel = Contexto["nivel"];
-const niveles = { low: "Bajo", medium: "Medio", high: "Alto", xhigh: "Muy alto", max: "Máximo" };
+const niveles = ["low", "medium", "high", "xhigh", "max"] as const;
 const temporales = new Map<string, string>();
 const eventoNivel = "geeper:shady:nivel";
 
@@ -48,26 +49,28 @@ function suscribirNivel(actualizar: () => void) {
 }
 
 export function SelectorNivelModelo({ modelo, nivel }: { modelo: string; nivel: Nivel }) {
+  const t = useTranslations("shady.contexto");
   return (
-    <select className="pastilla" aria-label="Nivel de razonamiento" title="Nivel de razonamiento" value={nivel ?? ""}
+    <select className="pastilla" aria-label={t("nivelEtiqueta")} title={t("nivelEtiqueta")} value={nivel ?? ""}
       onChange={(e) => guardarNivel(modelo, (e.target.value || undefined) as Nivel)}>
-      <option value="">Nivel automático</option>
-      {Object.entries(niveles).map(([id, nombre]) => {
+      <option value="">{t("nivelAuto")}</option>
+      {niveles.map((id) => {
         if (id === "xhigh" && !modelo.startsWith("chatgpt:")) return null;
         if (id === "max" && modelo !== "opus" && modelo !== "claude:opus") return null;
-        return <option key={id} value={id}>{nombre}</option>;
+        return <option key={id} value={id}>{t(`niveles.${id}`)}</option>;
       })}
     </select>
   );
 }
 
-export function validarPegado(archivos: readonly Pick<File, "type" | "size">[], cantidad: number) {
+/** Por qué no se pueden pegar esos archivos (la clave de «contexto.pegar»), o null si sí. */
+export function validarPegado(archivos: readonly Pick<File, "type" | "size">[], cantidad: number): "muchas" | "formato" | "peso" | null {
   if (!archivos.length) return null;
-  if (cantidad + archivos.length > MAX_IMAGENES) return `Puedes pegar hasta ${MAX_IMAGENES} imágenes.`;
+  if (cantidad + archivos.length > MAX_IMAGENES) return "muchas";
   if (archivos.some((f) => !["image/png", "image/jpeg", "image/webp"].includes(f.type) || !f.size)) {
-    return "Usa imágenes PNG, JPG o WebP.";
+    return "formato";
   }
-  if (archivos.some((f) => f.size > MAX_BYTES)) return "Cada imagen puede pesar hasta 4,5 MB.";
+  if (archivos.some((f) => f.size > MAX_BYTES)) return "peso";
   return null;
 }
 
@@ -81,6 +84,7 @@ function leerImagen(archivo: File): Promise<Imagen> {
 }
 
 export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void) {
+  const t = useTranslations("shady.contexto");
   const codex = modelo.startsWith("chatgpt:");
   const admite = cambia || codex || modelo.startsWith("claude:");
   const nivel = useSyncExternalStore(suscribirNivel, () => nivelActivo(modelo), () => undefined);
@@ -92,17 +96,17 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
     const archivos = Array.from(e.clipboardData.files);
     if (!archivos.length) return;
     e.preventDefault();
-    if (!admite) return fallo("Elige Claude o ChatGPT para pegar imágenes.");
+    if (!admite) return fallo(t("eligeModelo"));
     if (leyendo) return;
     const error = validarPegado(archivos, imagenes.length);
-    if (error) return fallo(error);
+    if (error) return fallo(t(`pegar.${error}`, { n: MAX_IMAGENES }));
     fallo(null);
     setLeyendo(true);
     try {
       const nuevas = await Promise.all(archivos.map(leerImagen));
       setImagenes((previas) => [...previas, ...nuevas]);
     } catch {
-      fallo("No pude leer la imagen. Vuelve a copiarla.");
+      fallo(t("noLeer"));
     } finally {
       setLeyendo(false);
     }
@@ -117,13 +121,13 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
     vista: (admite || incompatible) && (
       <div className="flex flex-wrap items-center gap-2 px-2 py-1 text-xs text-tenue">
         {imagenes.map((imagen, i) => (
-          <button type="button" key={i} aria-label={`Quitar imagen ${i + 1}`} onClick={() => setImagenes((xs) => xs.filter((x) => x !== imagen))}
+          <button type="button" key={i} aria-label={t("quitarImagen", { n: i + 1 })} onClick={() => setImagenes((xs) => xs.filter((x) => x !== imagen))}
             className="flex items-center gap-1 rounded border border-borde pr-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="size-10 object-contain" alt="" src={`data:${imagen.tipo};base64,${imagen.datos}`} /> ×
           </button>
         ))}
-        {incompatible ? "Quita las imágenes o elige Claude o ChatGPT." : leyendo ? "Leyendo…" : !imagenes.length && "Pega imágenes con Ctrl+V"}
+        {incompatible ? t("incompatible") : leyendo ? t("leyendo") : !imagenes.length && t("pegaImagenes")}
       </div>
     ),
   };

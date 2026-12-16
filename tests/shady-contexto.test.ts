@@ -43,10 +43,10 @@ describe("pegado de imágenes", () => {
   });
   it("rechaza el lote si hay un archivo incompatible, vacío o demasiado grande", () => {
     for (const type of ["image/gif", "text/plain", "image/svg+xml", ""]) {
-      expect(validarPegado([png, { ...png, type }], 0)).toContain("PNG");
+      expect(validarPegado([png, { ...png, type }], 0)).toBe("formato");
     }
     expect(validarPegado([{ ...png, size: 0 }], 0)).toBeTruthy();
-    expect(validarPegado([{ ...png, size: MAX_BYTES + 1 }], 0)).toContain("4,5 MB");
-    expect(validarPegado([png, png], 2)).toContain("3 imágenes");
+    expect(validarPegado([{ ...png, size: MAX_BYTES + 1 }], 0)).toBe("peso");
+    expect(validarPegado([png, png], 2)).toBe("muchas");
   });
 });

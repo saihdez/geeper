@@ -7,11 +7,13 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useNombreMotor, useTextosCharla, type IdMotor } from "@/i18n/shady";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
-import { AdjuntarArchivo, AvisoOlvido, DetalleTarea, ESTADO_TAREA, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
-import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
+import { AdjuntarArchivo, AvisoOlvido, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
 
 const CLAVE_MODELO = "geeper:shady:modelo";
 const REPO = "geeper";
@@ -19,16 +21,19 @@ const REPO = "geeper";
 interface Opcion { valor: string; nombre: string }
 
 /** «hacer:<modelo>» crea una tarea que cambia Geeper; «hablar:<motor>» sólo responde. */
-export function opcionesShady(estado: Estado): { hacer: Opcion[]; hablar: Opcion[] } {
+/** Los nombres de los modelos, en español salvo que se pase otro idioma. */
+const nombreEs = (id: IdMotor) => (id === "auto-nube" ? "Automático: Nemotron Ultra" : id === "auto-local" ? "Automático: la IA de esta computadora" : NOMBRE_MOTOR[id]);
+
+export function opcionesShady(estado: Estado, nombre: (id: IdMotor) => string = nombreEs): { hacer: Opcion[]; hablar: Opcion[] } {
   const chatgpt = (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:"));
   const hacer: Opcion[] = [
-    ...(estado.claude ? MODELOS_CLAUDE.map((m) => ({ valor: `hacer:${m}`, nombre: NOMBRE_MOTOR[`claude-${m}`] })) : []),
+    ...(estado.claude ? MODELOS_CLAUDE.map((m) => ({ valor: `hacer:${m}`, nombre: nombre(`claude-${m}`) })) : []),
     ...(estado.codex ? chatgpt.map((m) => ({ valor: `hacer:${m.id}`, nombre: `Codex: ${m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}` })) : []),
   ];
   const hablar: Opcion[] = [
     ...MOTORES_CHARLA.filter((m) => (m === "auto" ? estado.nube || estado.local : m === "local" ? estado.local : estado.nube)).map((m) => ({
       valor: `hablar:${m}`,
-      nombre: m === "auto" ? (estado.nube ? "Automático: Nemotron Ultra" : "Automático: la IA de esta computadora") : NOMBRE_MOTOR[m],
+      nombre: m === "auto" ? nombre(estado.nube ? "auto-nube" : "auto-local") : nombre(m),
     })),
     ...(estado.modelos ?? []).map((m) => ({ valor: `hablar:${m.id}`, nombre: m.nombre })),
   ];
@@ -50,6 +55,11 @@ export function contextoPagina(pagina: string, ruta: string): string {
 type Item = { tipo: "tarea"; id: string } | { tipo: "mensaje"; mensaje: Mensaje };
 
 export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina: string; visible: boolean }) {
+  const t = useTranslations("shady.flotante");
+  const tTarea = useTranslations("shady.estadoTarea");
+  const tShady = useTranslations("shady.shady");
+  const nombreDe = useNombreMotor();
+  const { mensajeLargo, errorLegible } = useTextosCharla();
   const { estado, apagado, error, encendiendo, encender } = useShady();
   const [eleccion, setEleccion] = useState<string | null>(null);
   const [conPagina, setConPagina] = useState(true);
@@ -86,7 +96,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia.
   const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
 
-  const ops = estado ? opcionesShady(estado) : null;
+  const ops = estado ? opcionesShady(estado, nombreDe) : null;
   const todas = ops ? [...ops.hacer, ...ops.hablar] : [];
   // La elegida antes (si sigue disponible) o la primera que hace cambios.
   const valor = eleccion && todas.some((o) => o.valor === eleccion) ? eleccion : (ops?.hacer[0] ?? ops?.hablar[0])?.valor ?? "";
@@ -121,7 +131,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
     const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
     if (!hace) {
-      const largo = avisoMensajeLargo(completo);
+      const largo = mensajeLargo(completo);
       if (largo) return setFallo(largo);
     }
     setFallo(null);
@@ -171,7 +181,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   }
   const hayCharla = items.some((x) => x.tipo === "mensaje");
 
-  const nombreMotor = (m?: string) => (m ? NOMBRE_MOTOR[m as MotorCharla] ?? estado?.modelos?.find((x) => x.id === m)?.nombre ?? m : "");
+  const nombreMotor = (m?: string) => (m ? (m in NOMBRE_MOTOR ? nombreDe(m as MotorCharla) : estado?.modelos?.find((x) => x.id === m)?.nombre ?? m) : "");
   const sinRepo = estado && !estado.repos.includes(REPO);
 
   return (
@@ -180,17 +190,17 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
         {error && <Aviso tipo="error">{error}</Aviso>}
         {apagado && (
           <Aviso tipo="alerta">
-            <p>ShadyAI corre en Linux y ahora está apagado.</p>
+            <p>{tShady("apagado")}</p>
             <button type="button" className="boton boton-primario mt-2" disabled={encendiendo} onClick={() => void encender()}>
-              {encendiendo ? "Encendiendo…" : "Encender ShadyAI"}
+              {encendiendo ? tShady("encendiendo") : tShady("encender")}
             </button>
           </Aviso>
         )}
-        {!estado && !apagado && !error && <Cargando>Buscando a ShadyAI…</Cargando>}
+        {!estado && !apagado && !error && <Cargando>{tShady("buscando")}</Cargando>}
         {estado && !items.length && (
           <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-            <p>Pídeme lo que sea sobre Geeper: arreglar algo de esta página, cambiar cómo se ve o agregar algo nuevo.</p>
-            <p className="mt-1 text-xs text-tenue">Lo hago en una copia aparte y te muestro los cambios. Nada cambia hasta que pulses «Integrar».</p>
+            <p>{t("intro")}</p>
+            <p className="mt-1 text-xs text-tenue">{t("introNota")}</p>
           </div>
         )}
         {items.map((x, i) => {
@@ -205,18 +215,18 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               </div>
             );
           }
-          const t = tareas[x.id];
-          if (!t) return null;
-          const abiertaEsta = abierta === t.id;
+          const tarea = tareas[x.id];
+          if (!tarea) return null;
+          const abiertaEsta = abierta === tarea.id;
           return (
-            <div key={t.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-              <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : t.id)}>
-                <span className="line-clamp-2 wrap-break-word">{t.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
-                <span className={`mt-1 block text-xs ${t.estado === "lista" ? "text-emerald-300" : t.estado === "error" ? "text-red-300" : "text-tenue"}`}>
-                  {ESTADO_TAREA[t.estado]}{abiertaEsta ? "" : " · ver detalle"}
+            <div key={tarea.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+              <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : tarea.id)}>
+                <span className="line-clamp-2 wrap-break-word">{tarea.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
+                <span className={`mt-1 block text-xs ${tarea.estado === "lista" ? "text-emerald-300" : tarea.estado === "error" ? "text-red-300" : "text-tenue"}`}>
+                  {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
                 </span>
               </button>
-              {abiertaEsta && <DetalleTarea id={t.id} alCambiar={alCambiarTarea} />}
+              {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} />}
             </div>
           );
         })}
@@ -227,35 +237,35 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
       </div>
       {estado && (
         <form className="space-y-2 border-t border-borde p-3" onSubmit={(e) => void enviar(e)}>
-          {sinRepo && <Aviso tipo="alerta">ShadyAI no tiene Geeper entre sus repos.</Aviso>}
+          {sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
           {ops && !ops.hacer.length && (
-            <p className="text-xs text-tenue">Para que haga cambios hace falta Claude Code o Codex en Linux, con tu sesión iniciada. Mientras, sólo puede conversar.</p>
+            <p className="text-xs text-tenue">{t("sinMotor")}</p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor={`${idTexto}-modelo`}>Modelo</label>
+            <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
             <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
-              {ops?.hacer.length ? <optgroup label="Hacen cambios en Geeper">{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-              {ops?.hablar.length ? <optgroup label="Sólo responden">{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+              {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+              {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
             </select>
             {contextoIA.selector}
-            <label className="flex items-center gap-1.5 text-xs text-tenue" title="Le dice en qué página estás">
+            <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
               <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
-              <span className="max-w-[10rem] truncate">Sobre «{pagina}»</span>
+              <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
             </label>
             {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
-            {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>Charla nueva</button>}
+            {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
           </div>
-          {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes.</p>}
+          {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">{t("notaNemotron")}</p>}
           {contextoIA.vista}
           <div className="flex gap-2">
-            <label htmlFor={idTexto} className="sr-only">Lo que quieres que haga</label>
+            <label htmlFor={idTexto} className="sr-only">{t("etiqueta")}</label>
             <textarea onPaste={contextoIA.pegar} id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={hace ? 6000 : undefined}
-              placeholder={hace ? "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…" : "Pregúntale algo…"}
+              placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
             <BotonDictar {...voz.boton} disabled={pensando} />
             <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
-              {hace ? "Hacer" : "Enviar"}
+              {hace ? t("hacer") : t("enviar")}
             </button>
           </div>
           <AvisoDictado aviso={voz.aviso} />

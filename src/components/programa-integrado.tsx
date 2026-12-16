@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { dondeAbrir, enEstaComputadora, useEmpujeTamano, type Apertura } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 
@@ -18,6 +19,7 @@ type Estado =
  * botón de arriba; si el programa no puede mostrarse dentro, se abre en su ventana y se avisa.
  */
 export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: string; nombre: string; importar?: string; elige?: string }) {
+  const t = useTranslations("shady.integrado");
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>({ fase: "abriendo" });
   const empuje = useEmpujeTamano(estado.fase === "dentro" ? estado.puerto : null);
@@ -68,23 +70,23 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-borde bg-fondo px-3 text-sm">
-        <Link href="/media" className="text-tenue hover:text-white">← Apps</Link>
+        <Link href="/media" className="text-tenue hover:text-white">{t("apps")}</Link>
         <span className="font-medium">{nombre}</span>
         {estado.fase === "dentro" && (
           <span className="ml-auto flex items-center gap-3">
-            <button type="button" className="text-xs text-tenue underline" onClick={() => void aSuVentana()}>Abrir en su propia ventana</button>
-            <button type="button" className="text-xs text-tenue underline" onClick={() => void cerrar(true)}>Cerrar {nombre}</button>
+            <button type="button" className="text-xs text-tenue underline" onClick={() => void aSuVentana()}>{t("ventanaPropia")}</button>
+            <button type="button" className="text-xs text-tenue underline" onClick={() => void cerrar(true)}>{t("cerrar", { nombre })}</button>
           </span>
         )}
       </div>
       {elige && !importar && estado.fase === "dentro" && (
         <p className="shrink-0 border-b border-borde bg-fondo px-3 py-1.5 text-xs text-tenue">
-          En el menú de la izquierda de {nombre}, elige <b>{elige}</b>.
+          {t.rich("elige", { nombre, opcion: elige, b: (c) => <b>{c}</b> })}
         </p>
       )}
       {importar && estado.fase === "dentro" && (
         <p className="shrink-0 border-b border-borde bg-fondo px-3 py-1.5 text-xs text-tenue">
-          Para cargar tu diseño: en {nombre} toca <b>Import</b> y elige <b>{importar}</b>, en la carpeta Geeper → Avnac.
+          {t.rich("importar", { nombre, archivo: importar, b: (c) => <b>{c}</b> })}
         </p>
       )}
       {estado.fase === "dentro" ? (
@@ -92,21 +94,21 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
           allow="clipboard-read; clipboard-write; fullscreen" />
       ) : (
         <div className="m-auto max-w-md space-y-3 p-6 text-center text-sm">
-          {estado.fase === "abriendo" && <p role="status">Abriendo {nombre}…</p>}
+          {estado.fase === "abriendo" && <p role="status">{t("abriendo", { nombre })}</p>}
           {estado.fase === "ventana" && (
             <>
-              <p>{nombre} se abrió en su propia ventana.</p>
+              <p>{t("seAbrio", { nombre })}</p>
               {estado.motivo && <p className="text-tenue">{estado.motivo}</p>}
-              <Link href="/media" className="boton inline-block">Volver a Apps</Link>
+              <Link href="/media" className="boton inline-block">{t("volverApps")}</Link>
             </>
           )}
           {estado.fase === "lejos" && (
-            <Aviso tipo="info">{nombre} es un programa de la computadora donde corre Geeper: ábrelo desde esa computadora.</Aviso>
+            <Aviso tipo="info">{t("lejos", { nombre })}</Aviso>
           )}
           {estado.fase === "error" && (
             <>
               <Aviso tipo="error">{estado.texto}</Aviso>
-              <Link href="/media" className="boton inline-block">Ir a Apps</Link>
+              <Link href="/media" className="boton inline-block">{t("irApps")}</Link>
             </>
           )}
         </div>
