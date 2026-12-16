@@ -4,8 +4,9 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
-import { AJUSTES_INICIALES, ANCHO_TARJETA, Campana, ESPERA_REVISAR, TAM_ICONO, type AjustesMedia, type AvisoMedia } from "./media-ajustes";
+import { AJUSTES_INICIALES, ANCHO_TARJETA, Campana, ESPERA_REVISAR, Interruptor, TAM_ICONO, type AjustesMedia, type AvisoMedia } from "./media-ajustes";
 import { PestanaFuentes, TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
+import { HojaApp } from "./media-ficha";
 
 interface EstadoInstalacion {
   fase: "inactiva" | "descargando" | "verificando" | "descomprimiendo" | "lista" | "error";
@@ -239,6 +240,8 @@ interface Acciones {
   faltan: string[];
   /** Dónde se abren las apps (Apps → Ajustes): dentro de Geeper o en su propia ventana. */
   abrirApps: AjustesMedia["abrirApps"];
+  /** Abre la ficha de la app (resumen, capturas, novedades y administrar). */
+  abrirFicha: () => void;
 }
 
 /** El menú «…» de una app: lo que no es el botón grande. */
@@ -246,6 +249,7 @@ function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
   return (
     <Menu etiqueta={`Más opciones de ${a.nombre}`}>
+      <button type="button" role="menuitem" onClick={x.abrirFicha}>Ver la ficha de la app</button>
       {a.asistente && (x.abrirApps === "ventana"
         ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>Abrir con asistente</button>
         : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>Abrir con asistente</Link>)}
@@ -319,15 +323,49 @@ function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
 
 const versionVisible = (a: FilaApp) => (a.instalada && /^\d+\.\d+\.\d+$/.test(a.instalada) ? a.instalada : (a.ultima?.version ?? a.version));
 
+/** La pestaña «Administrar» de la ficha: versión, actualizar, volver atrás y cómo abrirla. */
+function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
+  const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  const anteriores = a.versiones.filter((v) => v !== a.instalada);
+  const fila = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3";
+  const boton = "inline-flex h-9 items-center rounded-full bg-white/[.06] px-4 text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10";
+  return (
+    <div className="max-w-2xl space-y-5">
+      <div className="divide-y divide-white/[.06] overflow-hidden rounded-[14px] bg-white/[.04]">
+        <div className={fila}><span>Estado</span><Insignia e={estadoDeApp(a)} /></div>
+        <div className={fila}><span>Versión instalada</span><span className="text-tenue tabular-nums">{a.instalada ?? "Ninguna"}</span></div>
+        <div className={fila}><span>Última versión</span><span className="text-tenue tabular-nums">{a.ultima?.version ?? a.version}{a.actualizada ? ` · ${fechaCorta(a.actualizada)}` : ""}</span></div>
+        {!a.instalada && <div className={fila}><span>Descarga</span><span className="text-tenue">{a.peso ?? "entre 15 y 100 MB"}</span></div>}
+        <div className={fila}>
+          <span>Fijarla arriba en Apps</span>
+          <Interruptor activo={x.fijada} cambiar={x.alternarFijada} etiqueta="Fijarla arriba en Apps" />
+        </div>
+      </div>
+      <Detalles a={a} x={x} />
+      {(nueva || anteriores.length > 0 || a.instalada) && (
+        <div className="flex flex-wrap gap-2">
+          {nueva && !instalando(a.instalacion) && <button type="button" className={GRANDE} onClick={() => void x.enviar(a, { version: nueva.version })}>Actualizar a la {nueva.version}</button>}
+          {a.soloEscritorio && a.instalada && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>Abrir en su propia ventana</button>}
+          {!a.soloEscritorio && a.instalada && <a className={boton} href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>}
+          {anteriores.map((v) => <button key={v} type="button" className={boton} onClick={() => void x.enviar(a, { usar: v })}>Volver a la {v}</button>)}
+        </div>
+      )}
+      {anteriores.length > 0 && <p className="text-xs text-tenue">«Volver» usa una versión que ya está en esta computadora: sirve si la nueva te da problemas.</p>}
+    </div>
+  );
+}
+
 function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
   const estado = estadoDeApp(a);
   return (
     <li className="flex flex-col rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel">
       <div className="tarjeta-app flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
-          <Inicial a={a} />
+          <button type="button" onClick={x.abrirFicha} aria-label={`Ver la ficha de ${a.nombre}`} className="shrink-0 rounded-md transition-transform active:scale-95"><Inicial a={a} /></button>
           <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-semibold leading-tight tracking-[-.01em]"><NombreApp nombre={a.nombre} /></h3>
+            <h3 className="text-lg font-semibold leading-tight tracking-[-.01em]">
+              <button type="button" onClick={x.abrirFicha} className="text-left underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"><NombreApp nombre={a.nombre} /></button>
+            </h3>
             <p className="mt-0.5 text-sm text-tenue">{a.accion}</p>
             <p className="mt-0.5 text-xs text-tenue">
               {a.editor ? `De ${a.editor} · ` : ""}v{versionVisible(a)}
@@ -358,13 +396,13 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
 function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
   return (
     <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(14rem,1.2fr)_2fr_8rem_6rem_auto]">
-      <div className="flex min-w-0 items-center gap-3">
+      <button type="button" onClick={x.abrirFicha} className="flex min-w-0 items-center gap-3 text-left">
         <Inicial a={a} chica />
         <div className="min-w-0">
-          <p className="truncate font-semibold"><NombreApp nombre={a.nombre} /></p>
+          <p className="truncate font-semibold underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"><NombreApp nombre={a.nombre} /></p>
           <p className="truncate text-xs text-tenue">{a.accion}</p>
         </div>
-      </div>
+      </button>
       <div className="col-span-2 min-w-0 space-y-1 text-sm md:col-span-1">
         <p className="text-tenue">{a.que}</p>
         <Insignia e={estadoDeApp(a)} />
@@ -401,6 +439,7 @@ export function Media() {
   const [vistosLista, setVistos] = useRecordar<string[]>("geeper:media:vistos", []);
   const [sesion, setSesion] = useState<AvisoMedia[]>([]);
   const [revisando, setRevisando] = useState(false);
+  const [ficha, setFicha] = useState<string | null>(null);
   const fijadas = useMemo(() => new Set(fijadasLista), [fijadasLista]);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
@@ -488,6 +527,7 @@ export function Media() {
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: ajustes.abrirApps,
     fijada: fijadas.has(a.app),
+    abrirFicha: () => setFicha(a.app),
     alternarFijada: () => setFijadas(fijadas.has(a.app) ? fijadasLista.filter((x) => x !== a.app) : [...fijadasLista, a.app]),
   });
   const ORIGENES = [
@@ -601,6 +641,17 @@ export function Media() {
             <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} previas={ajustes.previas}
               avisar={(texto, tipo) => setSesion((s) => [{ id: `sesion:${Date.now()}`, texto, tipo }, ...s].slice(0, 20))} />
           )}
+
+          {(() => {
+            const a = ficha ? nombres.find((f) => f.app === ficha) : null;
+            if (!a) return null;
+            const x = acciones(a);
+            return (
+              <HojaApp key={a.app} app={a.app} nombre={a.nombre} accion={a.accion} editor={a.editor ?? "ArtCraft"} version={versionVisible(a)} instalada={a.instalada}
+                paraGeeper={a.paraGeeper} icono={<Inicial a={a} />} boton={<AccionPrincipal a={a} x={x} />} administrar={<Administrar a={a} x={x} />}
+                cerrar={() => setFicha(null)} />
+            );
+          })()}
 
           {datos && (
             <p className="border-t border-borde pt-3 text-xs font-medium text-tenue">

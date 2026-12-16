@@ -43,7 +43,23 @@ export interface AppLauncher {
   web: { archivo: string; sha256: string } | null;
   /** El ícono oficial de la app (PNG en getartcraft.com) y su SHA-256. */
   icono: { url: string; sha256: string } | null;
+  /** Su página (getartcraft.com/apps/… o la del equipo que la hace). */
+  sitio: string | null;
+  /** La ficha de la app, como la muestra el Launcher (en inglés; la traduce catalogo-launcher-es). */
+  ficha: FichaLauncher;
 }
+
+export interface FichaLauncher {
+  titular: string;
+  acerca: string;
+  plataformas: string;
+  funciones: { titulo: string; texto: string }[];
+  /** Capturas de pantalla; `clave` es su nombre en el catálogo («hero», «curve»…). */
+  capturas: { clave: string; url: string; leyenda: string }[];
+}
+
+/** Sólo las capturas que el Launcher sirve desde getartcraft.com. */
+export const URL_CAPTURA = /^https:\/\/getartcraft\.com\/launcher-screenshots\/v\d+\/[a-z0-9-]+\/[a-z0-9_-]+\.(jpe?g|png|webp)$/;
 
 /** ¿La firma es del catálogo y de la clave fija? (función pura; `clave` sólo cambia en las pruebas). */
 export function firmaValida(bytes: Buffer, firmaBase64: string, clave: string = CLAVE): boolean {
@@ -83,6 +99,8 @@ export function leerCatalogo(texto: string): AppLauncher[] {
   let seccion = "";
   let archivo: { name?: string; sha256?: string } | null = null;
   let multilinea = false;
+  let funcion: { titulo: string; texto: string } | null = null;
+  let captura: { clave: string; url: string; leyenda: string } | null = null;
   const cerrarArchivo = () => {
     if (actual && archivo?.name && archivo.sha256 && /^[a-f0-9]{64}$/.test(archivo.sha256) && /-web-[\d.]+\.(zip|tar\.gz)$/.test(archivo.name)) {
       actual.web ??= { archivo: archivo.name, sha256: archivo.sha256 };
@@ -99,8 +117,15 @@ export function leerCatalogo(texto: string): AppLauncher[] {
       cerrarArchivo();
       seccion = encabezado[2]!;
       if (encabezado[1] === "[[" && seccion === "apps") {
-        actual = { id: "", nombre: "", editor: "ArtCraft", repo: "", lema: "", comunidad: false, color: null, version: null, fecha: null, url: null, web: null, icono: null };
+        actual = { id: "", nombre: "", editor: "ArtCraft", repo: "", lema: "", comunidad: false, color: null, version: null, fecha: null, url: null, web: null, icono: null,
+          sitio: null, ficha: { titular: "", acerca: "", plataformas: "", funciones: [], capturas: [] } };
         apps.push(actual);
+      } else if (encabezado[1] === "[[" && seccion === "apps.details.features" && actual) {
+        funcion = { titulo: "", texto: "" };
+        actual.ficha.funciones.push(funcion);
+      } else if (encabezado[1] === "[[" && seccion === "apps.details.shots" && actual) {
+        captura = { clave: "", url: "", leyenda: "" };
+        actual.ficha.capturas.push(captura);
       } else if (encabezado[1] === "[[" && seccion === "apps.releases.stable.assets") archivo = {};
       continue;
     }
@@ -119,9 +144,21 @@ export function leerCatalogo(texto: string): AppLauncher[] {
       else if (clave === "repo" && typeof v === "string") actual.repo = v;
       else if (clave === "tagline" && typeof v === "string") actual.lema = v;
       else if (clave === "kind") actual.comunidad = v === "community";
+      else if (clave === "website" && typeof v === "string" && /^https:\/\/[^\s"<>]+$/.test(v)) actual.sitio = v;
       else if (clave === "icon_url" && typeof v === "string" && /^https:\/\/getartcraft\.com\/launcher-app-icons\/[a-z0-9-]+\.png$/.test(v)) actual.icono = { url: v, sha256: actual.icono?.sha256 ?? "" };
       else if (clave === "icon_sha256" && typeof v === "string" && /^[a-f0-9]{64}$/i.test(v)) actual.icono = { url: actual.icono?.url ?? "", sha256: v.toLowerCase() };
       else if (clave === "color" && Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) actual.color = v as [number, number, number];
+    } else if (seccion === "apps.details" && typeof v === "string") {
+      if (clave === "headline") actual.ficha.titular = v;
+      else if (clave === "about") actual.ficha.acerca = v;
+      else if (clave === "platforms") actual.ficha.plataformas = v;
+    } else if (seccion === "apps.details.features" && funcion && typeof v === "string") {
+      if (clave === "title") funcion.titulo = v;
+      else if (clave === "text") funcion.texto = v;
+    } else if (seccion === "apps.details.shots" && captura && typeof v === "string") {
+      if (clave === "key" && /^[a-z0-9_-]+$/.test(v)) captura.clave = v;
+      else if (clave === "url" && URL_CAPTURA.test(v)) captura.url = v;
+      else if (clave === "caption") captura.leyenda = v;
     } else if (seccion === "apps.releases.stable") {
       if (clave === "version" && typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)) actual.version = v;
       else if (clave === "published_at" && typeof v === "string" && !Number.isNaN(Date.parse(v))) actual.fecha = v;
@@ -132,7 +169,11 @@ export function leerCatalogo(texto: string): AppLauncher[] {
     }
   }
   cerrarArchivo();
-  for (const a of apps) if (a.icono && (!a.icono.url || !a.icono.sha256)) a.icono = null;
+  for (const a of apps) {
+    if (a.icono && (!a.icono.url || !a.icono.sha256)) a.icono = null;
+    a.ficha.funciones = a.ficha.funciones.filter((f) => f.titulo && f.texto);
+    a.ficha.capturas = a.ficha.capturas.filter((c, i, todas) => c.clave && c.url && todas.findIndex((o) => o.clave === c.clave) === i);
+  }
   return apps.filter((a) => /^[a-z0-9-]+$/.test(a.id) && a.nombre && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(a.repo));
 }
 
@@ -142,8 +183,8 @@ export interface Catalogo {
   comprobado: string;
 }
 
-/** Sube cuando leerCatalogo lee algo nuevo (2: los íconos). */
-const LECTOR = 2;
+/** Sube cuando leerCatalogo lee algo nuevo (2: los íconos; 3: la ficha y el sitio). */
+const LECTOR = 3;
 const rutaCopia = () => path.join(dirDatos(), "launcher-catalog.toml");
 
 async function bajar(url: string, maximo: number): Promise<Buffer> {

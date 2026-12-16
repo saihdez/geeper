@@ -80,7 +80,8 @@ describe("El catálogo del ArtCraft Launcher", () => {
   it("lee cada app con su última versión estable y su archivo web", () => {
     const apps = leerCatalogo(CATALOGO);
     expect(apps.map((a) => a.id)).toEqual(["photocraft", "mailcraft", "notecraft"]);
-    expect(apps[0]).toEqual({
+    // La ficha (titular, funciones, capturas) la prueba ficha-apps.test.ts.
+    expect(apps[0]).toMatchObject({
       id: "photocraft", nombre: "PhotoCraft", editor: "ArtCraft", repo: "storytold/photocraft", lema: "Image editing", comunidad: false,
       color: [47, 123, 245], version: "0.24.6", fecha: "2026-12-10T22:33:27Z", url: "https://github.com/storytold/photocraft/releases/tag/v0.24.6",
       web: { archivo: "photocraft-web-0.24.6.zip", sha256: "b".repeat(64) },
