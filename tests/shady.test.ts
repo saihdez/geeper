@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contextoCodex } from "@/lib/chatgpt-texto";
 import { argsClaude, argsCodex, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
 
 describe("ShadyAI", () => {
@@ -13,6 +14,14 @@ describe("ShadyAI", () => {
     expect(argsCodex({ modelo: [], sinHerramientas: [] }).join(" ")).toContain('sandbox_mode="workspace-write"');
     expect(Pedido.parse({ modo: "cambiar", repo: "geeper", pedido: "algo", permisos: "plan" })).toMatchObject({ permisos: "plan" });
     expect(() => Pedido.parse({ modo: "cambiar", repo: "geeper", pedido: "algo", permisos: "bypass" })).toThrow();
+  });
+
+  it("el modo rápido y Ultracode se piden sólo para esa sesión", () => {
+    const a = argsClaude({ pedido: "x", rama: "r", modelo: "opus", rapido: true, ultracode: true, nueva: true });
+    expect(JSON.parse(a[a.indexOf("--settings") + 1]!)).toEqual({ fastMode: true, ultracode: true });
+    expect(argsClaude({ pedido: "x", rama: "r", modelo: "opus", nueva: true })).not.toContain("--settings");
+    expect(contextoCodex({ rapido: true }, "/tmp").join(" ")).toContain('service_tier="fast"');
+    expect(contextoCodex({}, "/tmp")).toEqual([]);
   });
 
   it("cuenta los ayudantes que empiezan y terminan", () => {

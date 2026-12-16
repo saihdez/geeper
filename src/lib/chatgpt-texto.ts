@@ -127,8 +127,10 @@ export function sinHerramientasCodex(o: { terminal?: boolean } = {}): string[] {
 export const argModeloCodex = (modelo: string) => (modelo !== "auto" && NOMBRE_MODELO.test(modelo) ? ["--model", modelo] : []);
 
 /** Los argumentos de `codex exec` para sólo escribir (pura). */
-export function contextoCodex({ nivel, imagenes }: Contexto, dir: string): string[] {
+export function contextoCodex({ nivel, imagenes, rapido }: Contexto, dir: string): string[] {
   const args = nivel ? ["-c", `model_reasoning_effort="${nivel}"`] : [];
+  // La velocidad «fast» de los modelos de ChatGPT (2x o 1.5x, con más consumo).
+  if (rapido) args.push("-c", 'service_tier="fast"');
   imagenes?.forEach(({ tipo, datos }, i) => {
     const archivo = path.join(dir, `imagen-${i}.${tipo.split("/")[1]}`);
     writeFileSync(archivo, datos, { encoding: "base64", mode: 0o600 });

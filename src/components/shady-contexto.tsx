@@ -48,6 +48,36 @@ function suscribirNivel(actualizar: () => void) {
   };
 }
 
+/** Los niveles de esfuerzo que admite un modelo: «Muy alto» sólo ChatGPT y «Máximo» sólo Opus. */
+export function nivelesDe(modelo: string): NonNullable<Nivel>[] {
+  if (modelo === "claude:haiku" || modelo === "haiku") return [];
+  return niveles.filter((id) => (id !== "xhigh" || modelo.startsWith("chatgpt:")) && (id !== "max" || modelo === "opus" || modelo === "claude:opus"));
+}
+
+/** Modo rápido: ChatGPT (velocidad «fast» de Codex) y Claude Code con Opus o Fable. «auto» sólo al cambiar repos (es Claude Code). */
+export function admiteRapido(modelo: string, cambia: boolean): boolean {
+  return modelo.startsWith("chatgpt:") || /^(claude:)?(opus|fable)$/.test(modelo) || (cambia && modelo === "auto");
+}
+
+const claveRapido = (modelo: string) => `geeper:shady:rapido:${modelo.replace(/^claude:/, "")}`;
+function rapidoActivo(modelo: string): boolean {
+  const clave = claveRapido(modelo);
+  const temporal = temporales.get(clave);
+  if (temporal !== undefined) return temporal === "1";
+  try { return localStorage.getItem(clave) === "1"; } catch { return false; }
+}
+export function guardarRapido(modelo: string, activo: boolean) {
+  const clave = claveRapido(modelo);
+  try {
+    if (activo) localStorage.setItem(clave, "1");
+    else localStorage.removeItem(clave);
+    temporales.delete(clave);
+  } catch {
+    temporales.set(clave, activo ? "1" : "");
+  }
+  window.dispatchEvent(new Event(eventoNivel));
+}
+
 export function SelectorNivelModelo({ modelo, nivel }: { modelo: string; nivel: Nivel }) {
   const t = useTranslations("shady.contexto");
   return (
@@ -88,6 +118,8 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
   const codex = modelo.startsWith("chatgpt:");
   const admite = cambia || codex || modelo.startsWith("claude:");
   const nivel = useSyncExternalStore(suscribirNivel, () => nivelActivo(modelo), () => undefined);
+  const puedeRapido = admiteRapido(modelo, cambia);
+  const rapido = useSyncExternalStore(suscribirNivel, () => puedeRapido && rapidoActivo(modelo), () => false);
   const [imagenes, setImagenes] = useState<Imagen[]>([]);
   const [leyendo, setLeyendo] = useState(false);
   const incompatible = !admite && imagenes.length > 0;
@@ -115,7 +147,16 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
   return {
     pegar,
     bloqueado: leyendo || incompatible,
-    datos: admite ? { nivel, imagenes: imagenes.length ? imagenes : undefined } : {},
+    datos: admite ? { nivel, ...(rapido ? { rapido: true } : {}), imagenes: imagenes.length ? imagenes : undefined } : {},
+    /** Para el menú del modelo: el esfuerzo y el modo rápido de este modelo, y cómo cambiarlos. */
+    ajustes: {
+      nivel,
+      niveles: admite ? nivelesDe(modelo) : [],
+      cambiarNivel: (n: Nivel) => guardarNivel(modelo, n),
+      rapido,
+      puedeRapido,
+      cambiarRapido: (activo: boolean) => guardarRapido(modelo, activo),
+    },
     limpiar: () => setImagenes((actuales) => actuales.filter((x) => !imagenes.includes(x))),
     // Los modelos sin niveles deciden solos cuánto pensar: se dice, para que siempre se vea el esfuerzo.
     selector: admite && modelo !== "claude:haiku" && modelo !== "haiku"

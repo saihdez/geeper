@@ -47,7 +47,8 @@
   },
   "grupos": {
     "otros": "Otros",
-    "modelos": "Modelos"
+    "modelos": "Modelos",
+    "automatico": "Automático"
   },
   "shady": {
     "plugins": "Plugins",
@@ -366,17 +367,18 @@
     "esfuerzo": "Esfuerzo: {nivel}",
     "permisosEtiqueta": "Cómo trabaja",
     "permisos": {
-      "edits": "Editar sin preguntar",
+      "edits": "Aceptar ediciones",
       "auto": "Automático",
       "manual": "Manual",
       "plan": "Sólo planear"
     },
     "permisosAyuda": {
-      "edits": "Cambia archivos sin preguntar y corre sólo las órdenes permitidas (pruebas, tipos, git).",
-      "auto": "Decide solo qué puede hacer, con sus propios controles de seguridad.",
-      "manual": "Sólo usa lo que está permitido de antemano; lo demás lo salta.",
-      "plan": "Revisa el repo y propone un plan sin cambiar nada. Luego pídele que lo haga con otro modo."
-    }
+      "edits": "Cambia y borra archivos del repo sin preguntar.",
+      "auto": "Hace lo que juzga de bajo riesgo y bloquea lo demás.",
+      "manual": "Sólo usa lo permitido de antemano (pruebas, tipos, git); lo demás lo salta.",
+      "plan": "Revisa el repo y presenta un plan sin cambiar nada."
+    },
+    "rapido": "⚡ Rápido"
   },
   "repos": {
     "administrar": "Administrar repos…",
@@ -396,5 +398,26 @@
     "lleva": "Lleva {t}",
     "suele": " · suele tardar unos {t}",
     "pasado": " · tarda más que de costumbre (suele tardar unos {t})"
+  },
+  "menu": {
+    "esfuerzo": "Esfuerzo",
+    "esfuerzoAyuda": "Más esfuerzo da respuestas más completas, pero tarda más y gasta tu plan más rápido.",
+    "recomendado": "Recomendado",
+    "maxAviso": "Gasta mucho más",
+    "ultracodeAyuda": "Para tareas grandes: Claude planifica y reparte el trabajo entre varios agentes.",
+    "rapido": "Modo rápido",
+    "rapidoActivar": "Activar el modo rápido",
+    "rapidoAyuda": "Responde hasta 2 veces más rápido, pero gasta más de tu plan.",
+    "rapidoNo": "Sólo con Claude (Opus o Fable) o con ChatGPT."
+  },
+  "voz": {
+    "empezar": "Hablar con ShadyAI",
+    "escuchando": "Te escucho",
+    "escribiendo": "Escribiendo lo que dijiste",
+    "pensando": "Pensando",
+    "hablando": "Respondiendo",
+    "terminar": "Terminar",
+    "sinMicrofono": "Este navegador no permite usar el micrófono.",
+    "permiso": "No tengo permiso para usar el micrófono. Actívalo y vuelve a intentar."
   }
 }

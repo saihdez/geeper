@@ -13,6 +13,8 @@ import { mediana, segundosDesde, sumarTiempo } from "@/lib/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
+import { MenuModelo, MenuPermisos } from "./shady-menus";
+import { ConversarPorVoz } from "./shady-voz";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
@@ -27,6 +29,7 @@ export interface Tarea {
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
   /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
   inicio?: string; estimado?: number;
+  rapido?: boolean; ultracode?: boolean;
 }
 
 /** Segundos que pasan desde que se monta (o desde `desde`, una fecha ISO), contados cada segundo. */
@@ -215,10 +218,12 @@ type Modo = "charlar" | "cambiar";
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo }: {
   contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
+  /** Conversar por voz, junto al dictado. */
+  voz?: React.ReactNode;
   /** Pide al modelo la instrucción mejorada a partir del borrador. */
   mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
 }) {
@@ -290,7 +295,6 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
           {izquierda}
           <span className="flex-1" />
           {derecha}
-          {contextoIA.selector}
           {mejorar && (
             <button
               type="button"
@@ -308,6 +312,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
             </button>
           )}
           <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
+          {conversarPorVoz}
           <button type="submit" className="boton-redondo boton-enviar" disabled={!puedeEnviar || ocupado} aria-label={ocupado ? t("esperando") : t("enviar")} title={t("enviarTitulo")}>
             {ocupado ? (
               <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
@@ -371,6 +376,7 @@ export function gruposCharla(estado: Estado, texto: { otros: string; modelos: st
 const CLAVE_VISTA = "geeper:shady:vista";
 const CLAVE_PANEL = "geeper:shady:panel";
 const CLAVE_PERMISOS = "geeper:shady:permisos";
+const CLAVE_ULTRACODE = "geeper:shady:ultracode";
 
 /** Cuántos agentes trabajan: cada cambio en curso y los ayudantes que lanzó. */
 function PastillaAgentes({ n }: { n: number }) {
@@ -380,16 +386,6 @@ function PastillaAgentes({ n }: { n: number }) {
       <span className={`size-1.5 rounded-full ${n ? "bg-emerald-400" : "bg-current opacity-40"}`} aria-hidden="true" />
       <span className="tabular-nums">{t("agentes", { n })}</span>
     </span>
-  );
-}
-
-/** Cómo trabaja el agente al cambiar un repo: automático, manual, sólo planear o editar sin preguntar. */
-function PastillaPermisos({ valor, cambiar }: { valor: Permisos; cambiar: (p: Permisos) => void }) {
-  const t = useTranslations("shady.estado");
-  return (
-    <select className="pastilla" aria-label={t("permisosEtiqueta")} title={t(`permisosAyuda.${valor}`)} value={valor} onChange={(e) => cambiar(e.target.value as Permisos)}>
-      {PERMISOS.map((p) => <option key={p} value={p} title={t(`permisosAyuda.${p}`)}>{t(`permisos.${p}`)}</option>)}
-    </select>
   );
 }
 
@@ -639,14 +635,24 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
     setError(null);
   }
 
-  async function enviar() {
-    const completo = mensajeConAdjunto(texto.trim(), adjunto);
+  /** El id con que quedó guardada (una nueva lo recibe con la primera respuesta). */
+  const idGuardada = useRef(id);
+  /** Mientras se conversa por voz no se abre la guardada (cortaría la voz): se abre al terminar. */
+  const porVoz = useRef(false);
+
+  /** Envía lo escrito, o lo `dicho` por voz; devuelve la respuesta (null si falló). */
+  async function enviar(dicho?: string): Promise<string | null> {
+    const base = (dicho ?? texto).trim();
+    const archivo = dicho === undefined ? adjunto : null;
+    const completo = mensajeConAdjunto(base, archivo);
     const largo = mensajeLargo(completo);
-    if (largo) return setError(largo);
-    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: completo, visible: texto.trim(), ...(adjunto ? { adjunto: adjunto.nombre } : {}) }];
+    if (largo) { setError(largo); return null; }
+    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: completo, visible: base, ...(archivo ? { adjunto: archivo.nombre } : {}) }];
     setMensajes(nuevos);
-    setTexto("");
-    setAdjunto(null);
+    if (dicho === undefined) {
+      setTexto("");
+      setAdjunto(null);
+    }
     setPensando(true);
     setEstimado(mediana(leerTiempos()[motor] ?? []));
     setError(null);
@@ -661,10 +667,16 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
       const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos }];
       setMensajes(conRespuesta);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
-      const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(id ? { id } : {}), motor, mensajes: conRespuesta }).catch(() => null);
-      if (guardada && !id) alGuardar(guardada.id);
+      const previa = idGuardada.current;
+      const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), motor, mensajes: conRespuesta }).catch(() => null);
+      if (guardada && !previa) {
+        idGuardada.current = guardada.id;
+        if (!porVoz.current) alGuardar(guardada.id);
+      }
+      return r.texto;
     } catch (err) {
       setError(errorLegible(err instanceof Error ? err.message : String(err)));
+      return null;
     } finally {
       setPensando(false);
     }
@@ -696,6 +708,16 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
         texto={texto}
         cambiar={setTexto}
         enviar={() => void enviar()}
+        voz={
+          <ConversarPorVoz
+            disabled={pensando}
+            decir={(dicho) => { porVoz.current = true; return enviar(dicho); }}
+            alTerminar={() => {
+              porVoz.current = false;
+              if (!id && idGuardada.current) alGuardar(idGuardada.current);
+            }}
+          />
+        }
         puedeEnviar={texto.trim().length >= 2 || !!adjunto}
         ocupado={pensando}
         placeholder={t("placeholder")}
@@ -710,14 +732,8 @@ function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?:
         derecha={
           <>
           {cuentas}
-          <select className="pastilla" aria-label={t("modelo")} value={motor} onChange={(e) => setMotor(e.target.value)}>
-            <option value="auto">{nombreMotor(estado.nube ? "auto-nube" : "auto-local")}</option>
-            {gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([grupo, opciones]) => (
-              <optgroup key={grupo} label={grupo}>
-                {opciones.map((m) => <option key={m.id} value={m.id} disabled={m.apagado}>{m.nombre}</option>)}
-              </optgroup>
-            ))}
-          </select>
+          <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
+            grupos={[[tGrupos("automatico"), [{ id: "auto", nombre: nombreMotor(estado.nube ? "auto-nube" : "auto-local") }]], ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor })]} />
           </>
         }
         nota={sale ? t("notaNube") : !estado.nube ? t("notaSinClave") : undefined}
@@ -735,6 +751,9 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const [repo, setRepo] = useState(estado.repos[0] ?? "");
   const [administrando, setAdministrando] = useState(false);
   const [permisos, setPermisos] = usePermisos();
+  const [ultracodeGuardado, guardarUltracode] = usePreferencia(CLAVE_ULTRACODE, "0");
+  const ultracode = ultracodeGuardado === "1";
+  const setUltracode = (v: boolean) => guardarUltracode(v ? "1" : "0");
   // Si quitaste el repo elegido, pasa al primero que quede.
   const repoValido = estado.repos.includes(repo) ? repo : estado.repos[0] ?? "";
   const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
@@ -745,12 +764,13 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const [enviando, setEnviando] = useState(false);
 
   const contextoIA = useContextoShady(modelo, true, setError);
+  const esCodex = modelo.startsWith("chatgpt:");
 
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo: repoValido, modelo, permisos, pedido: pedido.trim() });
+      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, ...(ultracode && !esCodex ? { ultracode: true } : {}), repo: repoValido, modelo, permisos, pedido: pedido.trim() });
       contextoIA.limpiar();
       setPedido("");
       alEmpezar(t.id);
@@ -793,19 +813,13 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
           sinMotor ? cuentas : (
             <>
             {cuentas}
-            <PastillaPermisos valor={permisos} cambiar={setPermisos} />
-            <select className="pastilla" aria-label={t("modelo")} value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
-              {estado.claude && (
-                <optgroup label={t("grupoClaude")}>
-                  {ORDEN_CLAUDE.map((m) => <option key={m} value={m}>{nombreMotor(`claude-${m}`)}</option>)}
-                </optgroup>
-              )}
-              {deChatgpt.length > 0 && (
-                <optgroup label={t("grupoCodex")}>
-                  {deChatgpt.map((m) => <option key={m.id} value={m.id}>{m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}</option>)}
-                </optgroup>
-              )}
-            </select>
+            <MenuPermisos valor={permisos} cambiar={setPermisos} />
+            <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
+              ultracode={esCodex ? null : { activo: ultracode, cambiar: setUltracode }}
+              grupos={[
+                ...(estado.claude ? [[t("grupoClaude"), ORDEN_CLAUDE.map((m) => ({ id: m, nombre: nombreMotor(`claude-${m}`) }))] as [string, { id: string; nombre: string }[]]] : []),
+                ...(deChatgpt.length ? [[t("grupoCodex"), deChatgpt.map((m) => ({ id: m.id, nombre: m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "") }))] as [string, { id: string; nombre: string }[]]] : []),
+              ]} />
             </>
           )
         }
@@ -932,6 +946,8 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
           {nombreModelo && <span className="pastilla-sutil">{nombreModelo}</span>}
           <span className="pastilla-sutil" title={tEstado(`permisosAyuda.${tarea.permisos ?? "edits"}`)}>{tEstado(`permisos.${tarea.permisos ?? "edits"}`)}</span>
           <span className="pastilla-sutil">{tEstado("esfuerzo", { nivel: tarea.nivel && ["low", "medium", "high", "xhigh", "max"].includes(tarea.nivel) ? tNivel(`niveles.${tarea.nivel as "low"}`) : tNivel("nivelAuto") })}</span>
+          {tarea.rapido && <span className="pastilla-sutil">{tEstado("rapido")}</span>}
+          {tarea.ultracode && <span className="pastilla-sutil">Ultracode</span>}
           {!!tarea.ayudantesTotal && <span className="pastilla-sutil">{tEstado("ayudantesTotal", { n: tarea.ayudantesTotal })}</span>}
         </div>
       )}
@@ -973,7 +989,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             <label className="sr-only" htmlFor={`otra-${id}`}>{t("otraVuelta")}</label>
             <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder={t("otraPlaceholder")} />
             <BotonDictar {...vozOtra.boton} />
-            <PastillaPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />
+            <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
             <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
           </form>

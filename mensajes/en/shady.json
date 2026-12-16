@@ -47,7 +47,8 @@
   },
   "grupos": {
     "otros": "Others",
-    "modelos": "Models"
+    "modelos": "Models",
+    "automatico": "Automatic"
   },
   "shady": {
     "plugins": "Plugins",
@@ -366,17 +367,18 @@
     "esfuerzo": "Effort: {nivel}",
     "permisosEtiqueta": "How it works",
     "permisos": {
-      "edits": "Edit without asking",
+      "edits": "Accept edits",
       "auto": "Automatic",
       "manual": "Manual",
       "plan": "Plan only"
     },
     "permisosAyuda": {
-      "edits": "Changes files without asking and runs only allowed commands (tests, types, git).",
-      "auto": "Decides on its own what it can do, with its own safety checks.",
-      "manual": "Only uses what is allowed in advance; skips everything else.",
-      "plan": "Reviews the repo and proposes a plan without changing anything. Then ask it to do it with another mode."
-    }
+      "edits": "Edits and deletes repo files without asking.",
+      "auto": "Does what it judges low-risk and blocks the rest.",
+      "manual": "Only uses what is allowed in advance (tests, types, git); skips the rest.",
+      "plan": "Explores the repo and presents a plan without changing anything."
+    },
+    "rapido": "⚡ Fast"
   },
   "repos": {
     "administrar": "Manage repos…",
@@ -396,5 +398,26 @@
     "lleva": "Running for {t}",
     "suele": " · usually takes about {t}",
     "pasado": " · taking longer than usual (usually about {t})"
+  },
+  "menu": {
+    "esfuerzo": "Effort",
+    "esfuerzoAyuda": "More effort gives fuller answers, but takes longer and uses your plan faster.",
+    "recomendado": "Recommended",
+    "maxAviso": "Uses much more",
+    "ultracodeAyuda": "For big tasks: Claude plans and splits the work across several agents.",
+    "rapido": "Fast mode",
+    "rapidoActivar": "Turn on fast mode",
+    "rapidoAyuda": "Up to 2x faster, but uses more of your plan.",
+    "rapidoNo": "Only with Claude (Opus or Fable) or ChatGPT."
+  },
+  "voz": {
+    "empezar": "Talk to ShadyAI",
+    "escuchando": "Listening",
+    "escribiendo": "Writing what you said",
+    "pensando": "Thinking",
+    "hablando": "Answering",
+    "terminar": "End",
+    "sinMicrofono": "This browser can't use the microphone.",
+    "permiso": "I don't have permission to use the microphone. Allow it and try again."
   }
 }

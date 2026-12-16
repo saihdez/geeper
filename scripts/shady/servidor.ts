@@ -140,6 +140,8 @@ interface Tarea {
   sesion: string;
   modelo: ModeloCambio;
   nivel?: Contexto["nivel"];
+  rapido?: boolean;
+  ultracode?: boolean;
   permisos?: Permisos;
   /** Ayudantes (subagentes) trabajando ahora, por el id de su herramienta. No se guarda. */
   ayudantes?: string[];
@@ -199,7 +201,7 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
 function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false) {
-  const contexto = { nivel: t.nivel, imagenes };
+  const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   t.estado = "trabajando";
   if (seguir) {
     t.eventos.push({ tipo: "aviso", texto: "Geeper se cerró mientras trabajaba; sigo donde quedé." });
@@ -305,7 +307,7 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
-  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
   vuelta(t, d.pedido, true, d.imagenes);
   return t;
@@ -430,8 +432,8 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const { sistema, prompt } = promptCharla(recortarCharla(d.mensajes).mensajes);
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
-  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, imagenes: d.imagenes }), motor };
-  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, imagenes: d.imagenes }), motor };
+  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
+  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
     try {
@@ -462,7 +464,7 @@ function estimado(modelo: string): number | undefined {
   return mediana(de((t) => t.modelo === modelo)) ?? mediana(de(() => true));
 }
 
-const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
+const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
@@ -523,6 +525,9 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
       if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
       if (d.permisos) previa.permisos = d.permisos;
+      if (d.rapido !== undefined) previa.rapido = d.rapido;
+      if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
+      if (d.nivel) previa.nivel = d.nivel;
       vuelta(previa, d.pedido, false, d.imagenes);
       return [202, resumen(previa)];
     }
