@@ -46,10 +46,14 @@ export function reconocerFrase(texto: string): { clave: string; valores: Record<
   return null;
 }
 
+/** Las cifras con coma decimal del español («32,5 s», «1,4 GB») con punto: sólo se traduce a idiomas que usan punto. */
+const conPunto = (valores: Record<string, string>) =>
+  Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v.replace(/(\d),(\d)/g, "$1.$2")]));
+
 /** Dice una frase conocida con `t` (los mensajes de «servidor.frases»); si no se conoce, la deja como viene. */
 export function traducirFrase(texto: string, t: Traductor): string {
   const r = reconocerFrase(texto);
-  return r ? t(r.clave, r.valores) : texto;
+  return r ? t(r.clave, conPunto(r.valores)) : texto;
 }
 
 /**
@@ -58,7 +62,7 @@ export function traducirFrase(texto: string, t: Traductor): string {
  */
 export function traducirError(texto: string, t: Traductor): string {
   const entero = reconocerFrase(texto);
-  if (entero) return t(entero.clave, entero.valores);
+  if (entero) return t(entero.clave, conPunto(entero.valores));
   return texto.split("; ").map((pedazo) => {
     const m = /^([\w.]+): ([\s\S]+)$/.exec(pedazo);
     return m ? `${m[1]}: ${traducirFrase(m[2]!, t)}` : traducirFrase(pedazo, t);

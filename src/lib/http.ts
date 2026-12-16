@@ -1,9 +1,23 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { z, ZodError } from "zod";
 import { traducirError } from "./frases-servidor";
 import { ErrorDeComando } from "./proceso";
 
-// SRV-02: los mensajes de validación, en español (sólo en el servidor: este módulo no llega a la UI).
-z.config(z.locales.es());
+// SRV-02: los mensajes de validación en el idioma de quien pide (sólo en el servidor: este módulo no llega a la
+// UI). `manejar` guarda el idioma del pedido; fuera de un pedido (el worker, las pruebas) van en español.
+const idiomaPedido = new AsyncLocalStorage<string>();
+const VALIDACION = { es: z.locales.es(), en: z.locales.en() };
+z.config({ localeError: (issue) => (idiomaPedido.getStore() === "en" ? VALIDACION.en : VALIDACION.es).localeError(issue) });
+
+/** El idioma de la interfaz de quien pide (la cookie); "es" fuera de un pedido. */
+async function idiomaActual(): Promise<string> {
+  try {
+    const { getLocale } = await import("next-intl/server");
+    return await getLocale();
+  } catch {
+    return "es";
+  }
+}
 
 export function json(datos: unknown, status = 200) {
   return Response.json(datos, { status });
@@ -56,13 +70,15 @@ export async function jsonError(error: string, status: number) {
 
 /** Convierte errores en respuestas legibles para la UI y deja el error real en el registro del servidor. */
 export async function manejar(fn: () => Promise<Response>): Promise<Response> {
-  try {
-    return await fn();
-  } catch (e) {
-    const { status, error: enEspanol } = respuestaDeError(e);
-    const error = await enIdioma(enEspanol);
-    // La validación es un error de quien llama: no ensucia el registro.
-    if (!(e instanceof ZodError)) console.error("[api]", e);
-    return json({ error }, status);
-  }
+  return idiomaPedido.run(await idiomaActual(), async () => {
+    try {
+      return await fn();
+    } catch (e) {
+      const { status, error: enEspanol } = respuestaDeError(e);
+      const error = await enIdioma(enEspanol);
+      // La validación es un error de quien llama: no ensucia el registro.
+      if (!(e instanceof ZodError)) console.error("[api]", e);
+      return json({ error }, status);
+    }
+  });
 }

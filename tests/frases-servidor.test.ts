@@ -39,3 +39,15 @@ describe("frases del servidor (docs/PLAN-INGLES.md, I4)", () => {
     expect(Object.keys(en.avisos).sort()).toEqual(Object.keys(es.avisos).sort());
   });
 });
+
+describe("cifras", () => {
+  it("la coma decimal pasa a punto al decir la frase en otro idioma", async () => {
+    const { traducirFrase, reconocerFrase } = await import("../src/lib/frases-servidor");
+    const es = (await import("../src/i18n/mensajes-es")).default.servidor.frases as Record<string, string>;
+    const [clave, plantilla] = Object.entries(es).find(([, v]) => /^[^{}]*\{(\w+)\}[^{}]*$/.test(v))!;
+    const variable = /\{(\w+)\}/.exec(plantilla)![1]!;
+    const texto = plantilla.replace(`{${variable}}`, "32,5");
+    expect(reconocerFrase(texto)?.clave).toBe(clave);
+    expect(traducirFrase(texto, (_c, v) => v![variable]!)).toBe("32.5");
+  });
+});
