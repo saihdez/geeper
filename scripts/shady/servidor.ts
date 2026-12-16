@@ -28,6 +28,7 @@ import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla,
   promptCharla, PUERTO_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
@@ -142,6 +143,10 @@ interface Tarea {
   ayudantes?: string[];
   /** Cuántos ayudantes lanzó en total. */
   ayudantesTotal?: number;
+  /** Cuándo empezó la vuelta en curso (ISO). */
+  inicio?: string;
+  /** Lo que tardó cada vuelta terminada, en segundos. */
+  duraciones?: number[];
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
   pedidos: string[];
@@ -209,6 +214,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     return;
   }
   t.ayudantes = [];
+  t.inicio = new Date().toISOString();
   const leer = (l: string): EventoShady[] => {
     if (!codex) {
       const a = ayudantesEnLinea(l);
@@ -266,10 +272,14 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   p.on("close", (codigo) => {
     procesos.delete(t.id);
     t.ayudantes = [];
+    const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
+    t.inicio = undefined;
     if (resto) agregar(t, leer(resto));
     const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
     if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
+    // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
+    if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
     guardar(t);
     if (t.integrarAlTerminar) {
       t.integrarAlTerminar = false;
@@ -444,7 +454,14 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
 
 class ErrorPedido extends Error {}
 
-const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0, prueba: prueba?.id === t.id ? prueba.url : undefined });
+/** Cuánto suele tardar una vuelta con este modelo (las últimas de todas sus tareas); si no hay, con cualquiera. */
+function estimado(modelo: string): number | undefined {
+  const de = (f: (t: Tarea) => boolean) => [...tareas.values()].filter(f).sort((a, b) => a.creada.localeCompare(b.creada)).flatMap((t) => t.duraciones ?? []).slice(-20);
+  return mediana(de((t) => t.modelo === modelo)) ?? mediana(de(() => true));
+}
+
+const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
+  ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
   let s = "";

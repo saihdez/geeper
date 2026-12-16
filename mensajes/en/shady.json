@@ -389,5 +389,12 @@
     "rutaPlaceholder": "Another repo's folder, for example ~/dev/my-project",
     "listo": "Done",
     "cargando": "Looking for repos…"
+  },
+  "tiempo": {
+    "segundos": "{n} s",
+    "minutos": "{m} min {s} s",
+    "lleva": "Running for {t}",
+    "suele": " · usually takes about {t}",
+    "pasado": " · taking longer than usual (usually about {t})"
   }
 }

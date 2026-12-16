@@ -389,5 +389,12 @@
     "rutaPlaceholder": "Carpeta de otro repo, por ejemplo ~/dev/mi-proyecto",
     "listo": "Listo",
     "cargando": "Buscando repos…"
+  },
+  "tiempo": {
+    "segundos": "{n} s",
+    "minutos": "{m} min {s} s",
+    "lleva": "Lleva {t}",
+    "suele": " · suele tardar unos {t}",
+    "pasado": " · tarda más que de costumbre (suele tardar unos {t})"
   }
 }

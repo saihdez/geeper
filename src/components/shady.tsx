@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
 import { useFraseServidor } from "@/i18n/textos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
+import { mediana, segundosDesde, sumarTiempo } from "@/lib/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
@@ -24,24 +25,64 @@ interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; te
 export interface Tarea {
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
+  /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
+  inicio?: string; estimado?: number;
 }
 
-/** Mientras espera la respuesta: cuenta los segundos, para que se note que sigue viva. */
-export function EsperandoRespuesta({ local }: { local: boolean }) {
-  const t = useTranslations("shady.espera");
-  const { espera } = useTextosCharla();
-  const [segundos, setSegundos] = useState(0);
+/** Segundos que pasan desde que se monta (o desde `desde`, una fecha ISO), contados cada segundo. */
+function useSegundos(desde?: string) {
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [montado] = useState(() => new Date().toISOString());
   useEffect(() => {
-    const reloj = setInterval(() => setSegundos((s) => s + 1), 1000);
+    const reloj = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(reloj);
   }, []);
+  return segundosDesde(desde ?? montado, ahora);
+}
+
+/** «45 s» o «3 min 20 s». */
+function useDuracion() {
+  const t = useTranslations("shady.tiempo");
+  return useCallback((n: number) => (n < 60 ? t("segundos", { n }) : t("minutos", { m: Math.floor(n / 60), s: n % 60 })), [t]);
+}
+
+/** Lo que suele tardar, o que ya va pasado de eso. */
+function useTextoEstimado() {
+  const t = useTranslations("shady.tiempo");
+  const duracion = useDuracion();
+  return useCallback((lleva: number, estimado?: number) => {
+    if (!estimado) return "";
+    return lleva <= estimado * 1.2 ? t("suele", { t: duracion(estimado) }) : t("pasado", { t: duracion(estimado) });
+  }, [t, duracion]);
+}
+
+/** Mientras espera la respuesta: cuenta los segundos y, si sabe, cuánto suele tardar ese modelo. */
+export function EsperandoRespuesta({ local, estimado }: { local: boolean; estimado?: number }) {
+  const t = useTranslations("shady.espera");
+  const { espera } = useTextosCharla();
+  const segundos = useSegundos();
+  const textoEstimado = useTextoEstimado();
   // El lector de pantalla oye «Pensando…» una vez; los segundos sólo se ven.
   return (
     <p className="text-sm text-tenue" role="status">
       <span className="sr-only">{t("lector")}</span>
-      <span aria-hidden="true" className="tabular-nums">{espera(segundos, local)}</span>
+      <span aria-hidden="true" className="tabular-nums">{espera(segundos, local)}{textoEstimado(segundos, estimado)}</span>
     </p>
   );
+}
+
+/** Cuánto lleva trabajando un cambio y cuánto suele tardar. */
+function RelojTarea({ inicio, estimado }: { inicio?: string; estimado?: number }) {
+  const t = useTranslations("shady.tiempo");
+  const lleva = useSegundos(inicio);
+  const duracion = useDuracion();
+  const textoEstimado = useTextoEstimado();
+  return <span className="text-xs tabular-nums text-tenue" aria-hidden="true">{t("lleva", { t: duracion(lleva) })}{textoEstimado(lleva, estimado)}</span>;
+}
+
+const CLAVE_TIEMPOS = "geeper:shady:tiempos";
+function leerTiempos(): Record<string, number[]> {
+  try { return JSON.parse(localStorage.getItem(CLAVE_TIEMPOS) ?? "{}") as Record<string, number[]>; } catch { return {}; }
 }
 
 /** Una respuesta de ShadyAI. Si el modelo escribió su razonamiento, va aparte y plegado. */
@@ -543,6 +584,7 @@ function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: 
   const [cargando, setCargando] = useState(!!id);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
+  const [estimado, setEstimado] = useState<number | undefined>();
   const [olvidados, setOlvidados] = useState(0);
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -585,6 +627,7 @@ function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: 
     setTexto("");
     setAdjunto(null);
     setPensando(true);
+    setEstimado(mediana(leerTiempos()[motor] ?? []));
     setError(null);
     const inicio = Date.now();
     const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
@@ -592,7 +635,9 @@ function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: 
     try {
       const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
       contextoIA.limpiar();
-      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }];
+      const segundos = Math.round((Date.now() - inicio) / 1000);
+      try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
+      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos }];
       setMensajes(conRespuesta);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
       const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(id ? { id } : {}), motor, mensajes: conRespuesta }).catch(() => null);
@@ -617,7 +662,7 @@ function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: 
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
             </li>
           ))}
-          {pensando && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} /></li>}
+          {pensando && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} estimado={estimado} /></li>}
         </ul>
       )}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
@@ -881,6 +926,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       {tarea?.estado === "trabajando" && (
         <div className="flex flex-wrap items-center gap-2">
           <Cargando>{t("trabajando")}</Cargando>
+          <RelojTarea key={tarea.inicio} inicio={tarea.inicio} estimado={tarea.estimado} />
           <button type="button" className="boton" onClick={() => void accion("detener")}>{t("detener")}</button>
         </div>
       )}
