@@ -225,7 +225,9 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
    En el teléfono no se ve: sus botones van en la franja del menú. */
 .cabecera-global { display: none; }
 @media (min-width: 768px) {
-  .cabecera-global { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: flex-end;
+  /* Buscador al centro y los botones a la derecha; si no cabe, el buscador se angosta antes que tocar los botones. */
+  .cabecera-global { position: sticky; top: 0; z-index: 30; display: grid; align-items: center; column-gap: 1rem;
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 30rem) minmax(max-content, 1fr);
     height: 3.25rem; padding: 0 1rem; background: rgb(var(--material) / .72); -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%); border-bottom: 1px solid rgb(var(--tinta) / .06); }
   @media (prefers-reduced-transparency: reduce) { .cabecera-global { background: rgb(var(--material)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
@@ -291,3 +293,12 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
   .cabecera-global { padding-right: calc(1rem + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
 }
 .asistente-lateral { top: env(titlebar-area-height, 0px); }
+
+/* El buscador (paleta.tsx) aparece desde el campo de arriba: un poco más chico y transparente, y se asienta. */
+.paleta-dialogo { transform-origin: top center; transition: opacity .16s var(--ease-out), transform .2s var(--ease-out); }
+.paleta-dialogo::backdrop { background: rgb(0 0 0 / .32); transition: background-color .16s var(--ease-out); }
+@starting-style {
+  .paleta-dialogo[open] { opacity: 0; transform: translateY(-6px) scale(.97); }
+  .paleta-dialogo[open]::backdrop { background: rgb(0 0 0 / 0); }
+}
+@media (prefers-reduced-motion: reduce) { .paleta-dialogo { transition: opacity .16s linear; transform: none; } }

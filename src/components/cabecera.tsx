@@ -205,7 +205,13 @@ export function CabeceraGlobal() {
   if (ruta.startsWith("/media/")) return null;
   return (
     <div className="cabecera-global" role="toolbar" aria-label={t("acciones")}>
-      {ancha && <><Paleta campo claseBoton="mr-auto" /><AccionesGlobales /></>}
+      {ancha && (
+        <>
+          <span aria-hidden />
+          <Paleta campo claseBoton="" />
+          <div className="justify-self-end"><AccionesGlobales /></div>
+        </>
+      )}
     </div>
   );
 }
