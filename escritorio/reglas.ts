@@ -228,8 +228,11 @@ export interface RutasHijos {
  */
 export function entornoHijos(r: RutasHijos, base: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
   const p = r.plataforma === "win32" ? path.win32 : path.posix;
+  // Sin las variables del AppImage de Geeper: si no, los programas que abre (PhotoCraft…) creen que su
+  // AppImage es el de Geeper y su actualizador lo pisa con el suyo (pasó el 2026-12-14).
+  const { APPIMAGE: _a, APPDIR: _d, ARGV0: _v, OWD: _o, ...limpio } = base;
   return {
-    ...base,
+    ...limpio,
     ELECTRON_RUN_AS_NODE: "1",
     NODE_ENV: "production",
     GEEPER_ESCRITORIO: "1",

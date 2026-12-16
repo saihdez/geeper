@@ -61,3 +61,14 @@ describe("entorno de los hijos (carcasa y prueba)", () => {
     expect(mac).toMatchObject({ GEEPER_HERRAMIENTAS: "/S/herramientas", GEEPER_REPO: "/A", PORT: "3301", HOSTNAME: "127.0.0.1", ELECTRON_RUN_AS_NODE: "1" });
   });
 });
+
+describe("entorno de los procesos hijos", () => {
+  it("no pasa las variables del AppImage de Geeper a los programas que abre", () => {
+    const env = entornoHijos({ raiz: "/A", documentos: "/D", appData: "/S", plataforma: "linux", puerto: 3300 },
+      { APPIMAGE: "/home/u/.local/share/geeper/Geeper.AppImage", APPDIR: "/tmp/.mount_x", ARGV0: "Geeper.AppImage", OWD: "/home/u", PATH: "/usr/bin" });
+    expect(env).not.toHaveProperty("APPIMAGE");
+    expect(env).not.toHaveProperty("APPDIR");
+    expect(env).not.toHaveProperty("ARGV0");
+    expect(env.PATH).toBe("/usr/bin");
+  });
+});
