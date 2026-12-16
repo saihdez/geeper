@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useCatalogoWebs } from "@/i18n/invitaciones";
 import type { Negocio } from "@/lib/negocios";
 import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
-import { PRESETS } from "@/lib/presets";
 import { ruta } from "@/lib/web";
-import { CATALOGO, ESTILOS, ETIQUETAS, NOMBRE_OBJETIVO, temaRecomendado } from "@/lib/webs/catalogo";
+import { CATALOGO, ESTILOS, temaRecomendado } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
 import { OBJETIVOS, TEMAS, TIPOS_SECCION, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
 import { pendientes } from "@/lib/webs/revisar";
@@ -28,18 +29,19 @@ interface Resumen {
 }
 
 export function PaginaWebs() {
+  const t = useTranslations("invitaciones.webLista");
+  const cw = useCatalogoWebs();
   const { datos, error } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="titulo-pagina">Webs</h1>
-        {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">Nueva web</Link>}
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">{t("nueva")}</Link>}
       </div>
-      <p className="text-sm text-tenue">Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis.
-        Con «Diseñar a mano» eliges una página completa lista para usar y mueves todo a tu gusto.</p>
+      <p className="text-sm text-tenue">{t("intro")}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !datos.webs.length && (
-        <Vacio texto="Todavía no tienes ninguna web." accion={{ texto: "Crear mi primera web", href: "/webs/nueva" }} ejemplo="Para una panadería: el nombre en grande, un botón para pedir por WhatsApp, cómo funciona, preguntas frecuentes y dónde están." />
+        <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {datos?.webs.map((w) => (
@@ -48,10 +50,10 @@ export function PaginaWebs() {
               <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${ESTILOS[w.tema].fondo} 55%, ${ESTILOS[w.tema].acento} 55%)` }} aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{w.nombre}</span>
-                <span className="block text-xs text-tenue">{w.libre ? "Diseñada a mano" : w.elegido ? `Estilo ${ESTILOS[w.tema].nombre}` : "Falta elegir el estilo"}</span>
+                <span className="block text-xs text-tenue">{w.libre ? t("aMano") : w.elegido ? t("estilo", { nombre: cw.estilo(w.tema) }) : t("faltaEstilo")}</span>
               </span>
             </Link>
-            <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? "Abrir el diseñador" : "Diseñar a mano"}</Link>
+            <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
           </li>
         ))}
       </ul>
@@ -61,9 +63,10 @@ export function PaginaWebs() {
 
 // ── Pasos ────────────────────────────────────────────────────────────────────────────────────────
 
-const PASOS = ["¿Para qué es?", "Elige un estilo", "Revisa y cambia", "Publica"];
+const PASOS = ["paraQue", "eligeEstilo", "revisa", "publica"] as const;
 
 function Pasos({ actual, ir }: { actual: number; ir?: (n: number) => void }) {
+  const t = useTranslations("invitaciones.webPasos");
   return (
     <ol className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
       {PASOS.map((p, i) => {
@@ -73,7 +76,7 @@ function Pasos({ actual, ir }: { actual: number; ir?: (n: number) => void }) {
           <li key={p}>
             <button type="button" disabled={!puede} aria-current={i === actual ? "step" : undefined} className={`flex items-center gap-1.5 ${CLASE_PASO[estado]}`} onClick={() => ir?.(i)}>
               <span className={`grid h-5 w-5 place-items-center rounded-full text-xs font-bold ${CIRCULO_PASO[estado]}`}>{estado === "hecho" ? "✓" : i + 1}</span>
-              {p}
+              {t(p)}
             </button>
           </li>
         );
@@ -113,18 +116,21 @@ function Campo({ etiqueta, valor, poner, largo, ...resto }: { etiqueta: string; 
 }
 
 function CamposContacto({ d, cambiar }: { d: Borrador; cambiar: (c: Partial<Borrador>) => void }) {
+  const t = useTranslations("invitaciones.webContacto");
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Campo etiqueta="WhatsApp" valor={d.whatsapp} poner={(whatsapp) => cambiar({ whatsapp })} inputMode="tel" placeholder="8888 8888" maxLength={30} />
-      <Campo etiqueta="Correo" valor={d.correo} poner={(correo) => cambiar({ correo })} inputMode="email" />
-      <Campo etiqueta="Ciudad" valor={d.ciudad} poner={(ciudad) => cambiar({ ciudad })} maxLength={80} />
-      <Campo etiqueta="Dirección" valor={d.direccion} poner={(direccion) => cambiar({ direccion })} maxLength={160} />
-      <Campo etiqueta="Tu página o red social" valor={d.enlace} poner={(enlace) => cambiar({ enlace })} inputMode="url" maxLength={300} />
+      <Campo etiqueta={t("whatsapp")} valor={d.whatsapp} poner={(whatsapp) => cambiar({ whatsapp })} inputMode="tel" placeholder={t("whatsappEjemplo")} maxLength={30} />
+      <Campo etiqueta={t("correo")} valor={d.correo} poner={(correo) => cambiar({ correo })} inputMode="email" />
+      <Campo etiqueta={t("ciudad")} valor={d.ciudad} poner={(ciudad) => cambiar({ ciudad })} maxLength={80} />
+      <Campo etiqueta={t("direccion")} valor={d.direccion} poner={(direccion) => cambiar({ direccion })} maxLength={160} />
+      <Campo etiqueta={t("enlace")} valor={d.enlace} poner={(enlace) => cambiar({ enlace })} inputMode="url" maxLength={300} />
     </div>
   );
 }
 
 export function NuevaWeb() {
+  const t = useTranslations("invitaciones.webNueva");
+  const cw = useCatalogoWebs();
   const router = useRouter();
   const { lista } = useNegocios();
   const [origen, setOrigen] = useState<string | null>(null);
@@ -171,55 +177,55 @@ export function NuevaWeb() {
     }
   }
 
-  if (!lista && origen === null) return <p className="text-sm text-tenue">Cargando…</p>;
+  if (!lista && origen === null) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
     <div className="space-y-5">
-      <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
+      <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
       <Pasos actual={0} />
-      <h1 className="titulo-pagina">¿Para qué es tu web?</h1>
+      <h1 className="titulo-pagina">{t("titulo")}</h1>
 
       <fieldset className="space-y-2">
-        <legend className="etiqueta">¿De qué negocio?</legend>
+        <legend className="etiqueta">{t("deQueNegocio")}</legend>
         <div className="flex flex-wrap gap-2">
           {lista?.negocios.map((n) => (
             <button key={n.id} type="button" className="opcion" aria-pressed={elegido === n.id} onClick={() => setOrigen(n.id)}>{n.nombre}</button>
           ))}
-          <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>Otro</button>
+          <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>{t("otro")}</button>
         </div>
       </fieldset>
 
       {elegido === "otro" && (
         <div className="tarjeta space-y-2 p-4">
-          <p className="text-sm text-tenue">¿Ya tiene una página? Pega el enlace y Geeper llena lo que encuentre. Si no, escríbelo abajo.</p>
+          <p className="text-sm text-tenue">{t("yaTiene")}</p>
           <div className="flex flex-wrap gap-2">
-            <input aria-label="Enlace de la página del negocio" className="campo flex-1" inputMode="url" placeholder="mitienda.com" value={link} onChange={(e) => setLink(e.target.value)} />
-            <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? "Leyendo…" : "Leer el enlace"}</button>
+            <input aria-label={t("enlaceEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("enlaceEjemplo")} value={link} onChange={(e) => setLink(e.target.value)} />
+            <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? t("leyendo") : t("leer")}</button>
           </div>
         </div>
       )}
 
       <div className="space-y-3">
-        <Campo etiqueta="Nombre del negocio" valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
-        <Campo etiqueta="¿Qué hacen? Con tus palabras, en una o dos frases" valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder="Pan de masa madre y repostería, por encargo y en el local." />
+        <Campo etiqueta={t("nombre")} valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
+        <Campo etiqueta={t("queHacen")} valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder={t("queHacenEjemplo")} />
         <label className="block">
-          <span className="etiqueta">Tipo de negocio</span>
+          <span className="etiqueta">{t("tipo")}</span>
           <select className="campo" value={d.preset} onChange={(e) => cambiar({ preset: e.target.value as IdPreset })}>
-            {IDS_PRESET.map((id) => <option key={id} value={id}>{PRESETS[id].nombre}</option>)}
+            {IDS_PRESET.map((id) => <option key={id} value={id}>{cw.negocio(id)}</option>)}
           </select>
         </label>
         <CamposContacto d={d} cambiar={cambiar} />
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="etiqueta">¿Qué quieres lograr?</legend>
+        <legend className="etiqueta">{t("lograr")}</legend>
         <div className="flex flex-wrap gap-2">
-          {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{NOMBRE_OBJETIVO[o]}</button>)}
+          {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{cw.objetivo(o)}</button>)}
         </div>
       </fieldset>
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button type="button" className="boton boton-primario" disabled={!d.nombre.trim() || ocupado !== null} onClick={() => void crear()}>
-        {ocupado === "crear" ? "Un momento…" : d.nombre.trim() ? "Ver estilos" : "Falta: el nombre del negocio"}
+        {ocupado === "crear" ? t("momento") : d.nombre.trim() ? t("verEstilos") : t("faltaNombre")}
       </button>
     </div>
   );
@@ -249,6 +255,8 @@ function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; anch
 }
 
 export function VistaWeb({ id }: { id: string }) {
+  const t = useTranslations("invitaciones.webVista");
+  const cw = useCatalogoWebs();
   const router = useRouter();
   const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean }>(`/api/webs/${id}`, 600_000);
   // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
@@ -259,7 +267,7 @@ export function VistaWeb({ id }: { id: string }) {
   const [ancla, setAncla] = useState("");
   const web = datos?.web;
   if (error) return <Aviso tipo="error">{error}</Aviso>;
-  if (!web) return <p className="text-sm text-tenue">Cargando…</p>;
+  if (!web) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   const actual = paso ?? (web.elegido ? 2 : 1);
 
   async function hacer(cambio: object, seccion?: string): Promise<boolean> {
@@ -279,42 +287,42 @@ export function VistaWeb({ id }: { id: string }) {
   }
 
   async function borrar() {
-    if (!confirm("¿Borrar esta web de Geeper? Si ya la subiste a internet, bórrala también allí.")) return;
+    if (!confirm(t("confirmarBorrar"))) return;
     await pedir(`/api/webs/${id}`, { method: "DELETE" });
     router.push("/webs");
   }
 
   return (
     <div className="space-y-5">
-      <Link href="/webs" className="text-xs text-tenue hover:text-white">← Webs</Link>
+      <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
       <Pasos actual={actual} ir={setPaso} />
       <h1 className="titulo-pagina">{web.negocio.nombre}</h1>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
 
       {actual === 1 && (
         <>
-          <p className="text-sm text-tenue">Así quedaría tu web en un teléfono. Elige el que más te guste; después puedes cambiarlo.</p>
+          <p className="text-sm text-tenue">{t("asiQuedaria")}</p>
           <ul className="grid gap-4 sm:grid-cols-3">
-            {TEMAS.map((t) => (
-              <li key={t} className="tarjeta min-w-0 space-y-2 p-3">
-                <Marco src={urlVista(web, `&tema=${t}`)} titulo={`Vista del estilo ${ESTILOS[t].nombre}`} ancho={390} alto={420} />
+            {TEMAS.map((tema) => (
+              <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
+                <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
                 <p className="text-sm">
-                  <b>{ESTILOS[t].nombre}</b> · {ESTILOS[t].descripcion}
-                  {t === temaRecomendado(web.negocio.preset) && <span className="ml-1 text-xs text-acento">Recomendado</span>}
+                  <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
+                  {tema === temaRecomendado(web.negocio.preset) && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
                 </p>
-                <button type="button" className={`boton ${t === web.estilo.tema ? "boton-primario" : ""}`} disabled={ocupado}
-                  onClick={async () => { if (await hacer({ accion: "estilo", tema: t })) setPaso(2); }}>
-                  Usar {ESTILOS[t].nombre}
+                <button type="button" className={`boton ${tema === web.estilo.tema ? "boton-primario" : ""}`} disabled={ocupado}
+                  onClick={async () => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }}>
+                  {t("usar", { nombre: cw.estilo(tema) })}
                 </button>
               </li>
             ))}
           </ul>
           <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
-              <h2 className="font-medium">¿Prefieres moverlo todo a tu gusto?</h2>
-              <p className="text-sm text-tenue">Elige una página completa lista para usar (restaurante, servicios, evento con cuenta regresiva y más) y cámbiala pieza por pieza.</p>
+              <h2 className="font-medium">{t("prefieres")}</h2>
+              <p className="text-sm text-tenue">{t("prefieresAyuda")}</p>
             </div>
-            <Link href={`/webs/${id}/disenar?plantillas=1`} className="boton">Diseñar a mano</Link>
+            <Link href={`/webs/${id}/disenar?plantillas=1`} className="boton">{t("disenarAMano")}</Link>
           </div>
         </>
       )}
@@ -322,19 +330,19 @@ export function VistaWeb({ id }: { id: string }) {
       {actual === 2 && web.libre && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="tarjeta min-w-0 space-y-3 p-4">
-            <h2 className="font-medium">Esta web la diseñas a mano</h2>
-            <p className="text-sm text-tenue">Arrastras piezas, cambias letras, colores y espacios, y ves cómo queda en teléfono, tableta y computadora.</p>
+            <h2 className="font-medium">{t("libreTitulo")}</h2>
+            <p className="text-sm text-tenue">{t("libreAyuda")}</p>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/webs/${id}/disenar`} className="boton boton-primario">Abrir el diseñador</Link>
-              <button type="button" className="boton" onClick={() => setPaso(3)}>Seguir: publicar</button>
+              <Link href={`/webs/${id}/disenar`} className="boton boton-primario">{t("abrirDisenador")}</Link>
+              <button type="button" className="boton" onClick={() => setPaso(3)}>{t("seguirPublicar")}</button>
             </div>
           </div>
           <div className="min-w-0 space-y-2">
             <div className="flex gap-2">
-              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>Teléfono</button>
-              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>Computadora</button>
+              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
+              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
             </div>
-            <Marco key={vista} src={urlVista(web)} titulo="Vista de tu web" ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+            <Marco key={vista} src={urlVista(web)} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
           </div>
         </div>
       )}
@@ -343,14 +351,14 @@ export function VistaWeb({ id }: { id: string }) {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-3">
             <div className="tarjeta flex flex-wrap items-center justify-between gap-2 p-3">
-              <p className="min-w-0 flex-1 text-sm text-tenue">¿Quieres moverlo todo a tu gusto? Arrastra piezas, cambia letras, colores y espacios.</p>
-              <Link href={`/webs/${id}/disenar`} className="boton">Diseñar a mano</Link>
+              <p className="min-w-0 flex-1 text-sm text-tenue">{t("quieresMoverlo")}</p>
+              <Link href={`/webs/${id}/disenar`} className="boton">{t("disenarAMano")}</Link>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>↩ Deshacer</button>
+              <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>{t("deshacer")}</button>
               <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
                 onClick={() => void hacer({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                Movimiento: {web.estilo.movimiento === "suave" ? "sí" : "no"}
+                {t("movimiento", { si: web.estilo.movimiento === "suave" ? "si" : "no" })}
               </button>
             </div>
             <ul className="space-y-3">
@@ -360,15 +368,15 @@ export function VistaWeb({ id }: { id: string }) {
               ))}
             </ul>
             <Agregar web={web} ocupado={ocupado} hacer={hacer} />
-            <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>Seguir: publicar</button>
+            <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>{t("seguirPublicar")}</button>
           </div>
           <div className="min-w-0 space-y-2">
             <div className="flex gap-2">
-              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>Teléfono</button>
-              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>Computadora</button>
+              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
+              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
             </div>
             <div className="lg:sticky lg:top-4">
-              <Marco key={vista} src={urlVista(web) + ancla} titulo="Vista de tu web" ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+              <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
             </div>
           </div>
         </div>
@@ -382,6 +390,8 @@ export function VistaWeb({ id }: { id: string }) {
 type Hacer = (cambio: object, seccion?: string) => Promise<boolean>;
 
 function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
   const items: Item[] = editando?.items ?? [];
@@ -390,18 +400,18 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
   return (
     <li id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-medium">{info.nombre}</h2>
-        {s.borrador && <span className="text-xs text-tenue">Sin revisar</span>}
+        <h2 className="font-medium">{cw.seccion(s.tipo)}</h2>
+        {s.borrador && <span className="text-xs text-tenue">{t("sinRevisar")}</span>}
       </div>
       {s.datos.titulo && <p className="truncate text-sm text-tenue">{s.datos.titulo}</p>}
       <div className="flex flex-wrap gap-2">
-        {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>Otra versión</button>}
-        <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>Cambiar texto</button>
+        {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
+        <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
         {!info.fija && (
           <>
-            <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>Subir</button>
-            <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>Bajar</button>
-            <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>Quitar</button>
+            <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
+            <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>{t("bajar")}</button>
+            <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>{t("quitar")}</button>
           </>
         )}
       </div>
@@ -417,20 +427,20 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
               <div key={c} className="space-y-2">
                 {items.map((x, i) => (
                   <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
-                    <legend className="etiqueta">Punto {i + 1}</legend>
-                    <input aria-label={`Título del punto ${i + 1}`} className="campo" maxLength={120} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
-                    <textarea aria-label={`Texto del punto ${i + 1}`} className="campo" rows={2} maxLength={500} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
-                    <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>Quitar este punto</button>
+                    <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
+                    <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={120} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
+                    <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={500} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
+                    <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t("quitarPunto")}</button>
                   </fieldset>
                 ))}
-                <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>+ Agregar punto</button>
+                <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t("agregarPunto")}</button>
               </div>
             ) : (
-              <Campo key={c} etiqueta={ETIQUETAS[c]} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
+              <Campo key={c} etiqueta={cw.campo(c)} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
                 maxLength={c === "texto" ? 400 : c === "titulo" ? 90 : c === "sobretitulo" ? 60 : 30} />
             ),
           )}
-          <button type="submit" className="boton boton-primario" disabled={ocupado}>Guardar textos</button>
+          <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
         </form>
       )}
     </li>
@@ -438,17 +448,21 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
 }
 
 function Agregar({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: Hacer }) {
-  const faltan = TIPOS_SECCION.filter((t) => !CATALOGO[t].oculta && !CATALOGO[t].fija && !web.secciones.some((s) => s.tipo === t));
+  const t = useTranslations("invitaciones.webSeccion");
+  const cw = useCatalogoWebs();
+  const faltan = TIPOS_SECCION.filter((k) => !CATALOGO[k].oculta && !CATALOGO[k].fija && !web.secciones.some((s) => s.tipo === k));
   if (!faltan.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-tenue">Agregar sección:</span>
-      {faltan.map((t) => <button key={t} type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "agregar", tipo: t }, t)}>+ {CATALOGO[t].nombre}</button>)}
+      <span className="text-sm text-tenue">{t("agregarSeccion")}</span>
+      {faltan.map((k) => <button key={k} type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "agregar", tipo: k }, k)}>+ {cw.seccion(k)}</button>)}
     </div>
   );
 }
 
 function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; relleno: boolean; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
+  const t = useTranslations("invitaciones.webPublicar");
+  const cw = useCatalogoWebs();
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
   const falta = pendientes(web, { relleno });
@@ -456,36 +470,36 @@ function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; rel
     <div className="space-y-5">
       {falta.length ? (
         <section className="tarjeta space-y-2 p-4">
-          <h2 className="font-medium">Antes de publicar</h2>
+          <h2 className="font-medium">{t("antes")}</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{p.texto}</li>)}
+            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{t(`pendiente.${p.clave}`, { nombre: p.tipo ? cw.seccion(p.tipo) : "" })}</li>)}
           </ul>
-          <button type="button" className="boton" onClick={irA}>Volver a las secciones</button>
+          <button type="button" className="boton" onClick={irA}>{t("volverSecciones")}</button>
         </section>
-      ) : <Aviso tipo="ok">Está lista para publicar.</Aviso>}
+      ) : <Aviso tipo="ok">{t("lista")}</Aviso>}
 
       <details className="tarjeta p-4" open={falta.some((p) => p.importante)}>
-        <summary className="cursor-pointer font-medium">Cómo te escriben</summary>
+        <summary className="cursor-pointer font-medium">{t("comoEscriben")}</summary>
         <div className="mt-3 space-y-3">
           <CamposContacto d={d} cambiar={(c) => setD({ ...d, ...c })} />
-          <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "negocio", negocio: d })}>Guardar contacto</button>
+          <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "negocio", negocio: d })}>{t("guardarContacto")}</button>
         </div>
       </details>
 
       <section className="tarjeta space-y-3 p-4">
-        <h2 className="font-medium">Ponla en internet, gratis</h2>
+        <h2 className="font-medium">{t("internet")}</h2>
         <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li>Toca <b>Descargar</b> y descomprime el archivo (queda una carpeta).</li>
-          <li>Abre <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> y arrastra esa carpeta.</li>
-          <li>Copia la dirección que te da y compártela. Si cambias algo aquí, descarga y arrastra otra vez.</li>
+          <li>{t.rich("paso1", { b: (c) => <b>{c}</b> })}</li>
+          <li>{t.rich("paso2", { enlace: (c) => <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">{c}</a> })}</li>
+          <li>{t("paso3")}</li>
         </ol>
         <div className="flex flex-wrap gap-2">
-          <a className="boton boton-primario" href={ruta(`/api/webs/${web.id}/zip`)}>Descargar</a>
-          <a className="boton" href={ruta(urlVista(web))} target="_blank" rel="noopener">Verla en otra pestaña</a>
+          <a className="boton boton-primario" href={ruta(`/api/webs/${web.id}/zip`)}>{t("descargar")}</a>
+          <a className="boton" href={ruta(urlVista(web))} target="_blank" rel="noopener">{t("verla")}</a>
         </div>
       </section>
 
-      <button type="button" className="boton" onClick={borrar}>Borrar web</button>
+      <button type="button" className="boton" onClick={borrar}>{t("borrar")}</button>
     </div>
   );
 }

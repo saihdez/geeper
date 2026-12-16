@@ -1,1 +1,1002 @@
-{}
+{
+  "lista": {
+    "titulo": "Interactive invitations",
+    "crear": "Create invitation",
+    "intro": "For weddings, quinceañeras, birthdays and more: a page for phones that opens like an envelope, with music, a calendar, a countdown, directions, a dress code and RSVP by WhatsApp. You fill in 5 details and it's ready.",
+    "vacio": "You don't have any invitations yet.",
+    "crearPrimera": "Create my first invitation",
+    "vacioEjemplo": "For a quinceañera: an envelope that opens with music, the date with a countdown, a map to the venue and a button to RSVP on WhatsApp.",
+    "publicada": "published",
+    "sinPublicar": "not published"
+  },
+  "vista": {
+    "cargando": "Loading…",
+    "confirmarBorrar": "Delete this invitation from Geeper? Its photo, music and details will be deleted. If you already put it online, delete it there too.",
+    "tituloVista": "Preview of the invitation for {nombres}",
+    "asiSeVe": "This is how it looks on a phone. Tap the seal to try it.",
+    "volver": "← Invitations",
+    "descargar": "Download (.zip)",
+    "abrirPestana": "Open in a new tab",
+    "cambiarDatos": "Change details",
+    "corregirTextos": "✏️ Fix the texts",
+    "compartir": "Share it",
+    "compartirIntro": "To send it on WhatsApp it needs to be online. It's free and takes 2 minutes:",
+    "paso1": "Tap <b>Download (.zip)</b> and unzip it (you get a folder).",
+    "paso2": "Open <enlace>Netlify Drop</enlace> and drag that folder in. It gives you an address that ends in <code>.netlify.app</code>.",
+    "paso3": "Paste it here to make the QR code and the image that shows up on WhatsApp:",
+    "direccionEtiqueta": "Address where it was published",
+    "direccionEjemplo": "https://your-invitation.netlify.app",
+    "guardando": "Saving…",
+    "guardarDireccion": "Save address",
+    "quitar": "Remove",
+    "direccionPanel": "That address is the one for the Netlify dashboard, not your invitation: the QR code would lead to a different page.",
+    "usar": "Use {direccion}",
+    "ultimoPaso": "Last step: download the .zip again and drag the folder into Netlify again (in your site → Deploys). That way the WhatsApp preview shows the image. Share the link after that.",
+    "privacidad": "Anyone with the link will see the place and the WhatsApp number for RSVPs. The page doesn't show up in search engines.",
+    "borrar": "Delete invitation"
+  },
+  "editar": {
+    "cargando": "Loading…",
+    "volver": "← Back to the invitation",
+    "titulo": "Change the invitation"
+  },
+  "enlacePropio": {
+    "copiado": "✓ Copied",
+    "titulo": "🔗 Customize the link (free)",
+    "ahoraEs": "Right now it's <code>{actual}</code>.",
+    "puedesCambiar": "You can change it to one with your name, for example <code>{ejemplo}</code>. Tap one to copy it:",
+    "paso1": "Go to <enlace>Netlify</enlace> and open your site.",
+    "paso2": "Go to <b>Site configuration</b> → <b>Change site name</b>.",
+    "paso3": "Paste the name and save. If it says it's already taken, try another one from the list.",
+    "paso4": "Your link becomes <code>{direccion}</code>: paste it above and tap <b>Save address</b>.",
+    "nota": "The old link stops working: send the new one. If you already made the QR code with a design, make it again (it has the address inside). A custom domain (like <code>mariangel.com</code>) is also possible, but it costs about US$10-15 a year."
+  },
+  "nueva": {
+    "intro": "Fill in these 5 details and tap «Create invitation». It opens like an envelope, your song plays, and it has a calendar, a countdown, directions and a button to RSVP on WhatsApp.",
+    "volver": "← Invitations",
+    "titulo": "New interactive invitation"
+  },
+  "catalogo": {
+    "tipos": {
+      "boda": "Wedding",
+      "xv": "Quinceañera",
+      "cumpleanos": "Birthday",
+      "bautizo": "Baptism",
+      "babyshower": "Baby shower",
+      "graduacion": "Graduation",
+      "negocio": "Business event",
+      "otro": "Other event"
+    },
+    "plantillas": {
+      "vino-oro": {
+        "nombre": "Wine and gold",
+        "desc": "Elegant, for the evening: weddings and quinceañeras."
+      },
+      "jardin": {
+        "nombre": "Garden",
+        "desc": "Fresh and soft: baptisms, baby showers, daytime weddings."
+      },
+      "minimal": {
+        "nombre": "Minimal",
+        "desc": "Modern and direct: birthdays, graduations, events."
+      }
+    },
+    "efectos": {
+      "auto": "Automatic (the one that goes with the theme)",
+      "propio": "My effect made with AI",
+      "mariposas": "Butterflies",
+      "luciernagas": "Fireflies",
+      "petalos": "Petals",
+      "corazones": "Hearts",
+      "estrellas": "Stars",
+      "brillos": "Golden sparkles",
+      "hojas": "Leaves",
+      "copos": "Snowflakes",
+      "burbujas": "Bubbles",
+      "confeti": "Confetti",
+      "ninguno": "None"
+    },
+    "adornos": {
+      "clasico": "classic",
+      "hojas": "leaves",
+      "flores": "flowers",
+      "estrellas": "stars",
+      "corazones": "hearts",
+      "copos": "snowflakes",
+      "mariposas": "butterflies",
+      "hongos": "mushrooms",
+      "lunas": "moons",
+      "ondas": "waves",
+      "coronas": "crowns",
+      "globos": "balloons",
+      "geometrico": "diamonds"
+    },
+    "particulas": {
+      "ninguna": "no animation",
+      "luciernagas": "fireflies",
+      "estrellas": "twinkling stars",
+      "petalos": "falling petals",
+      "hojas": "falling leaves",
+      "copos": "snow",
+      "burbujas": "bubbles",
+      "brillos": "sparkles",
+      "confeti": "confetti"
+    },
+    "musica": {
+      "candlelight": "Romantic piano",
+      "first-kiss": "Sweet harp",
+      "slow-dance": "Slow dance",
+      "morning-mist": "Soft and tender",
+      "pogo-parade": "Playful",
+      "bright-side": "Happy party",
+      "good-morning-energy": "Upbeat",
+      "team-spirit": "Emotional with piano",
+      "forward-motion": "Corporate",
+      "rising-horizon": "Epic"
+    }
+  },
+  "form": {
+    "errorHttp": "Error {status}",
+    "p1": "1. What are you celebrating?",
+    "tipoEvento": "Type of event",
+    "p2": "2. Who is inviting?",
+    "nombresBoda": "The couple's names",
+    "nombres": "Name (or names)",
+    "ejemploBoda": "Ana & Luis",
+    "ejemploNombre": "Sofía",
+    "p3": "3. When?",
+    "dia": "Day",
+    "hora": "Time",
+    "horaDe": "Time in {ciudad}. If someone opens it from another country, the invitation makes that clear.",
+    "p4": "4. Where?",
+    "lugar": "Name of the place",
+    "lugarEjemplo": "Hacienda Las Mercedes",
+    "direccion": "Address (optional)",
+    "direccionEjemplo": "Street, number, city",
+    "mapa": "Google Maps link (optional, the most exact)",
+    "mapaAyuda": "Find it in Google Maps → Share → Copy link. If you leave it out, the place is searched by its name and address.",
+    "p5": "5. Which WhatsApp number gets the RSVPs?",
+    "whatsapp": "Number with country code",
+    "whatsappAyuda": "Each guest confirms with a button and you get a ready-made message. Anyone with the invitation link will see this number.",
+    "p6": "6. Do you have an idea for a theme? (optional)",
+    "idea": "Describe it however you like: Geeper picks the colors, fonts, decorations, animation and texts",
+    "ideaEjemplo": "An enchanted forest with fireflies, mushrooms and green tones with gold",
+    "ideasEjemplo": "Example ideas",
+    "ideas": {
+      "bosque": "An enchanted forest with fireflies",
+      "mar": "Under the sea, with mermaids",
+      "estrellas": "A starry night",
+      "princesas": "A princess tale",
+      "gala": "Golden 1920s gala",
+      "jardin": "A garden in bloom"
+    },
+    "disenando": "Designing… (the first time up to 3 min)",
+    "otraVersion": "Another version",
+    "disenar": "Design my theme",
+    "quitarTema": "Remove theme",
+    "temaIa": "Uses your PC's AI for a moment. If it's busy, the theme is built from the words you wrote.",
+    "temaResumen": "Decorations: {adornos} · {animacion} · {letras} lettering",
+    "fondoCon": "background with {que}",
+    "colorDe": "Color: {que}",
+    "colores": {
+      "fondo": "Background",
+      "tarjeta": "Cards",
+      "acento": "Details",
+      "sobre": "Envelope",
+      "sello": "Seal"
+    },
+    "coloresNegocio": "Use {nombre}'s colors",
+    "ajustes": "Settings (already set up)",
+    "estilo": "Style",
+    "tuTema": "Your theme",
+    "recomendado": "(recommended)",
+    "efecto": "Effect when the envelope opens",
+    "efectoAyuda": "What flies out of the envelope when the guest taps the seal. Want a different one (for example, realistic butterflies)? After you save, create it in «🦋 Envelope-opening effect, your way».",
+    "foto": "Photo for the envelope",
+    "quitarFoto": "Remove the current photo",
+    "fotoAyuda": "It appears inside the envelope when it opens. Without a photo, it shows their initials.",
+    "fotoIa": "Don't have a photo? Describe it and Geeper draws it with AI (optional)",
+    "fotoEjemploTema": "For example: {idea}",
+    "fotoEjemplo": "For example: two gold rings on rose petals",
+    "fotoIaAyuda": "When you create the invitation, I leave it ready to draw: 4 options in 1 to 3 minutes (it uses the video card) and you pick one.",
+    "mensaje": "Message",
+    "mensajeEscribe": "Or write it yourself (you can edit the one you picked)",
+    "pensando": "Thinking… (up to 1 min)",
+    "conIa": "Write it for me with AI",
+    "conIaAyuda": "Uses your PC's model for a moment. If you leave it empty, the first one on the list is used.",
+    "musica": "Music",
+    "musicaModo": {
+      "libre": "Included song",
+      "enlace": "Song from Spotify or YouTube",
+      "archivo": "Your own audio",
+      "ninguna": "No music"
+    },
+    "elegirCancion": "Choose the song",
+    "escuchar": "Listen to the song",
+    "cancionLibre": "It comes with Geeper: it's free to use, nobody's permission needed.",
+    "enlaceCancion": "Song link",
+    "enlaceAyuda": "In Spotify: ⋯ → Share → Copy link. The guest listens with the ▶ button (the recommended way: the song is played by whoever holds the rights).",
+    "yaTieneAudio": "It already has its own song. Upload another one only if you want to change it.",
+    "archivoAudio": "Audio file",
+    "desdeSegundo": "Start from second",
+    "permiso": "I have permission to use this audio (it's mine, it's free music, or I have a license).",
+    "permisoAyuda": "It plays on its own when the envelope opens. It's trimmed to 90 s.",
+    "vestimenta": "Dress code",
+    "vestimentaEstilo": "Dress style",
+    "vestimentaEjemplo": "Formal, cocktail, casual…",
+    "sugerirColores": "Suggest colors",
+    "colorN": "Color {n}",
+    "masColor": "+ color",
+    "menosColor": "− color",
+    "coloresEvitar": "Colors to avoid",
+    "evitarEjemplo": "Avoid white and bright red",
+    "confirmarAntes": "RSVP before",
+    "pases": "Passes per invitation",
+    "sinLimite": "No limit",
+    "duracion": "Length (hours)",
+    "regalos": "Gifts (optional)",
+    "regalosEjemplo": "Gift registry, cash envelopes…",
+    "hashtag": "Hashtag (optional)",
+    "asiVa": "How it's looking",
+    "cerrarVista": "Close preview",
+    "vistaPrevia": "Invitation preview",
+    "vistaAyuda": "Tap the seal to open it. The photo and your audio show up once it's created.",
+    "armando": "Building the preview…",
+    "actualizarVista": "Refresh preview",
+    "verComoQueda": "See how it looks",
+    "creando": "Creating…",
+    "guardarCambios": "Save changes",
+    "crear": "Create invitation",
+    "faltaNombres": "the names",
+    "faltaDia": "the day",
+    "faltaHora": "the time",
+    "faltaLugar": "the place",
+    "faltaWhatsapp": "your WhatsApp",
+    "faltaPermiso": "confirm you have permission for the audio",
+    "tarda": "Takes a few seconds. It doesn't use the video card."
+  },
+  "aMano": {
+    "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",
+    "cargando": "Loading…",
+    "tituloMarco": "Fix the texts of the invitation for {nombres}",
+    "abriendo": "Opening the invitation…",
+    "volver": "← Back to the invitation",
+    "titulo": "Fix the texts",
+    "paso1": "Tap any text with a dotted line and write it however you like.",
+    "paso2": "To remove a part (for example, the gifts), tap <b>Hide this part</b> in its corner.",
+    "paso3": "When you're done, tap <b>Save changes</b>: the invitation and the .zip are rebuilt.",
+    "avnac": "Want to move pieces, change fonts or redesign it as an image? In the invitation, use «Open in Avnac Studio».",
+    "fechaNota": "The date, time and place can also be fixed here, but only what's written changes: the calendar, the countdown and the map keep using the original details. To change those, use «Change details».",
+    "guardando": "Saving…",
+    "guardarN": "Save changes ({n})",
+    "guardar": "Save changes",
+    "salirSinGuardar": "Leave without saving",
+    "salir": "Leave",
+    "volverOriginal": "Go back to Geeper's texts",
+    "yaTiene": "This invitation already has {n, plural, one {1 manual fix} other {# manual fixes}}."
+  },
+  "avnac": {
+    "titulo": "Design it your way in Avnac Studio",
+    "intro": "Each part of the invitation comes in as a page, with everything loose: texts, photo, QR code, buttons, decorations and colors. Move them, change them or add whatever you like, and save it as an image or PDF (to print, for stories or to send as a photo). The interactive page —envelope, music, countdown and WhatsApp— is fixed with «Fix the texts».",
+    "preparando": "Getting ready…",
+    "abrir": "Open in Avnac Studio",
+    "descargar": "Download the design",
+    "traerIntro": "Already changed it in Avnac? Bring the changes into the interactive page: the texts, the parts you deleted, the colors, the fonts and the envelope photo. Positions and sizes don't carry over: the page adjusts itself to each phone.",
+    "trayendo": "Bringing them in…",
+    "traer": "Bring in the changes from Avnac",
+    "subir": "Upload an Avnac file",
+    "listo": "Done, I applied these to the invitation: {cambios}. You can already see it on the phone on the left; download the .zip again to upload it.",
+    "sinCambios": "I didn't find changes in the texts, colors, fonts, photo or parts. Remember that positions and sizes don't carry over to the page.",
+    "seAbrio": "Avnac Studio opened, along with the folder with your design. To load it, only the first time:",
+    "importar1": "In Avnac, on the files screen, tap <b>Import</b>.",
+    "importar2": "Choose <b>{archivo}</b> (it's in the folder that opened: Geeper → Avnac).",
+    "importar3": "It stays in your Avnac list with all its pages. To get the image or the PDF, use <b>Export</b>.",
+    "noAbrio": "The design is ready in the Geeper → Avnac folder (<b>{archivo}</b>). <enlace>Install Avnac Studio in Media</enlace> (Image and design) and tap «Open in Avnac Studio» again."
+  },
+  "desdeFormulario": {
+    "cargando": "Loading their answers…",
+    "yaUsada": "This answer was already used. Go back to Invitations.",
+    "yaUsadaOtodavia": "This answer was already used or hasn't arrived yet. Go back to Invitations.",
+    "respuestas": "Answers from «{referencia}». Fix what's marked below and tap «Create invitation»."
+  },
+  "imagenes": {
+    "enFila": "In line: waiting its turn for the video card…",
+    "trabajando": "Working…",
+    "puedesSeguir": "You can keep using Geeper; it shows up here when it's done.",
+    "interrumpido": "It was interrupted (did the PC restart?). Ask for it again.",
+    "noSePudo": "It couldn't be created.",
+    "guardando": "Saving…",
+    "cancelar": "Cancel",
+    "usarEste": "Use this one",
+    "descartarTodos": "Discard all",
+    "descartarTodas": "Discard all",
+    "ejemploTema": "For example: {idea}",
+    "editor": {
+      "titulo": "Adjust the photo",
+      "vistaPrevia": "Preview of the envelope photo",
+      "arrastra": "Drag the photo to choose which part shows in the envelope.",
+      "acercar": "Zoom in",
+      "luz": "Light",
+      "masClara": "lighter",
+      "masOscura": "darker",
+      "igual": "same",
+      "contraste": "Contrast",
+      "masMarcado": "stronger",
+      "masSuave": "softer",
+      "color": "Color",
+      "blancoNegro": "black and white",
+      "masVivo": "more vivid",
+      "masApagado": "more muted",
+      "usar": "Use with these settings",
+      "comoEstaba": "Back to how it was"
+    },
+    "qr": {
+      "abrir": "Open the invitation",
+      "alt": "QR code: opens the invitation for {nombres}",
+      "conDibujo": "Your QR code with artwork.",
+      "tuQr": "Your QR code.",
+      "tocalo": "Tap it to open the invitation; scan it with your phone to test it.",
+      "descargar": "Download QR code",
+      "whatsapp": "Send on WhatsApp",
+      "imagenWhatsapp": "Image shown when the link is sent on WhatsApp",
+      "vistaSobre": "The closed envelope, with its seal (recommended)",
+      "vistaPortada": "The cover (names and photo)",
+      "vistaQr": "The QR code with artwork (it looks small on WhatsApp)",
+      "rehaciendo": "Remaking the image…",
+      "despues": "After changing it, download the .zip and upload it to Netlify again.",
+      "titulo": "QR code with the theme's artwork",
+      "intro": "The QR code becomes an illustration with the colors and the idea of your invitation. 6 versions are made and only the ones that can be scanned are kept; if none can be read, Geeper tries again on its own with a bolder QR code. The first time it downloads the artist (2.8 GB); after that it takes 1 to 3 minutes.",
+      "extra": "Anything else for the artwork (optional)",
+      "extraEjemplo": "Anything else for the artwork (optional): butterflies, a castle…",
+      "legible": "Make it easier to scan (softer artwork)",
+      "tarjeta": "The QR code with artwork uses the video card for 1 to 3 minutes.",
+      "otras": "Make other versions",
+      "hacer": "Make QR code with artwork",
+      "altDibujo": "QR code with artwork",
+      "lecturaMuyBien": "Scans very well",
+      "lecturaBien": "Scans well",
+      "lecturaPrueba": "Try it with your phone",
+      "descartar": "Discard this QR code",
+      "confirmarDescartarTodos": "Discard all the proposed QR codes with artwork? The one you're already using isn't deleted."
+    },
+    "foto": {
+      "titulo": "Envelope photo with AI",
+      "intro": "Describe what you want to see inside the envelope and Geeper draws 4 options in the style of your invitation. It takes 1 to 3 minutes.",
+      "describe": "Describe the photo",
+      "ejemplo": "For example: two gold rings on rose petals",
+      "tarjeta": "The AI photo uses the video card for 1 to 3 minutes.",
+      "otras": "Create others",
+      "crear": "Create photo",
+      "vacio": "If you leave it empty, it takes its inspiration from the invitation's theme.",
+      "ajustarActual": "Adjust the photo the invitation already uses",
+      "propuesta": "Proposed photo for the envelope",
+      "usarEsta": "Use this one",
+      "ajustar": "Adjust",
+      "descartar": "Discard this photo",
+      "confirmarDescartarTodas": "Discard all the proposed photos? The one the invitation already uses isn't deleted."
+    },
+    "fondo": {
+      "titulo": "🌲 Realistic background",
+      "intro": "Replace the drawn background with a real image (a forest, a hall, the sea…). It moves slowly with mist and depth as you scroll down.",
+      "deDonde": "Where the background comes from",
+      "modo": {
+        "foto": "Photo of a real place",
+        "ia": "Drawn with AI"
+      },
+      "fotosAyuda": "Photos of real places, ready right away and without using the video card. They're cropped vertically, like a phone.",
+      "poniendo": "Setting the photo…",
+      "usarFoto": "Use this photo as the background",
+      "iaAyuda": "Geeper draws 4 vertical options in 1 to 3 minutes.",
+      "describe": "Describe the background",
+      "ejemplo": "For example: an enchanted forest of giant trees with light through the fog",
+      "tarjeta": "The AI background uses the video card for 1 to 3 minutes.",
+      "otros": "Create others",
+      "crear": "Create background",
+      "vacio": "If you leave it empty, it takes its inspiration from the invitation's theme idea.",
+      "yaUsa": "Your invitation already uses a realistic background.",
+      "volver": "Go back to the drawn background",
+      "propuesto": "Proposed background",
+      "descartar": "Discard this background",
+      "confirmarDescartarTodos": "Discard all the proposed backgrounds? The one the invitation already uses isn't deleted."
+    },
+    "efecto": {
+      "titulo": "🦋 Envelope-opening effect, your way",
+      "intro": "Describe what you want to fly out of the envelope (realistic monarch butterflies, paper lanterns, golden feathers…). Geeper draws 4 figures, removes their background and they fly out of the envelope when the seal is tapped. It takes 1 to 3 minutes.",
+      "yaUsa": "Your invitation already uses your effect: «{descripcion}». To go back to one from the list, change it in «Edit → More details».",
+      "describe": "Describe the effect",
+      "ejemplo": "For example: realistic monarch butterflies",
+      "comoSeMueve": "How it moves",
+      "automatico": "Automatic",
+      "movimiento": {
+        "aletea": "Flies, flapping (butterflies, birds, fairies)",
+        "cae": "Falls spinning (petals, leaves, feathers)",
+        "flota": "Floats upward (bubbles, lanterns, balloons)",
+        "estalla": "Bursts and falls (confetti, stars, sparkles)"
+      },
+      "movimientoCorto": {
+        "aletea": "flies, flapping",
+        "cae": "falls spinning",
+        "flota": "floats upward",
+        "estalla": "bursts and falls"
+      },
+      "tarjeta": "The AI effect uses the video card for 1 to 3 minutes.",
+      "otras": "Create other figures",
+      "crear": "Create effect",
+      "tocaFiguras": "Tap the figures to choose which ones fly out of the envelope (1 to 6).",
+      "figura": "Effect figure",
+      "descartar": "Discard this figure",
+      "usar": "Use {n, plural, one {this figure} other {these # figures}}",
+      "maximo": "Choose 6 at most.",
+      "confirmarDescartarTodas": "Discard all the proposed figures? The ones the invitation already uses aren't deleted."
+    }
+  },
+  "formularios": {
+    "copiado": "Copied!",
+    "copiar": "Copy",
+    "unaVez": "You only do this once (about 10 minutes) and it's free. If you already connected YouTube in Geeper, use that same project.",
+    "paso1": "Open <api>Google Forms API</api> in Google Cloud and tap <b>Enable</b> (if it asks, create a project).",
+    "paso2": "Under <b>OAuth consent screen</b>, choose «External» and add your email as a test user.",
+    "paso3": "In <credenciales>Credentials</credenciales> → <b>Create credentials</b> → <b>OAuth client ID</b>, type «Web application».",
+    "paso4": "Under <b>Authorized redirect URIs</b>, paste this address:",
+    "paso5": "Copy the client ID and the secret here:",
+    "idCliente": "Client ID",
+    "idClienteEjemplo": "Client ID (ends in .apps.googleusercontent.com)",
+    "secreto": "Client secret",
+    "guardando": "Saving…",
+    "guardar": "Save",
+    "paraQuien": "Who is it for?",
+    "paraQuienEjemplo": "Who is it for? For example: Ana's wedding",
+    "tipoEvento": "Type of event",
+    "loEligeCliente": "Let the client choose",
+    "creando": "Creating…",
+    "crearFormulario": "Create form",
+    "confirmarQuitar": "Remove «{referencia}» from this list? The form stays in your Google Forms (you can delete it there). The invitation, if it was already made, isn't deleted.",
+    "respondioFalta": "Answered: something needs fixing",
+    "respondioLista": "✓ Answered: invitation ready",
+    "esperando": "Waiting for the answer…",
+    "completar": "Complete with their answers",
+    "verInvitacion": "See invitation",
+    "whatsapp": "Send on WhatsApp",
+    "copiarEnlace": "Copy link",
+    "buscando": "Looking…",
+    "buscarRespuesta": "Look for an answer",
+    "abrirForms": "Open in Google Forms",
+    "quitar": "Remove",
+    "seActualiza": "If the client changes their answer, the invitation updates by itself (your manual fixes are kept).",
+    "confirmarDesconectar": "Disconnect Google? The forms you already created stay in your account, but Geeper won't be able to read their answers until you connect again.",
+    "titulo": "📝 Ask your client for the details with Google Forms",
+    "subtitulo": "You send them a link, they fill in their details and the invitation builds itself from their answer.",
+    "googleListo": "Done: Google is connected.",
+    "googleError": "Couldn't connect Google.",
+    "deYoutube": "Your YouTube app is used. Before connecting, turn on <api>Google Forms API</api> in Google Cloud and add this redirect URI to that app:",
+    "conectaCuenta": "Connect the Google account where you want the forms and their answers to be saved.",
+    "conectar": "Connect with Google",
+    "conectadoComo": "Connected as {correo}.",
+    "conectado": "Connected.",
+    "desconectar": "Disconnect",
+    "buscaCadaMinuto": "While this screen is open, Geeper looks for new answers every minute."
+  },
+  "elegirLugar": {
+    "tipo": "Type of place",
+    "grupos": {
+      "estudio": {
+        "titulo": "Studio",
+        "texto": "Even photo-studio light."
+      },
+      "interior": {
+        "titulo": "Indoors",
+        "texto": "Homes, shops, living rooms."
+      },
+      "ciudad": {
+        "titulo": "City",
+        "texto": "Streets, squares, buildings."
+      },
+      "naturaleza": {
+        "titulo": "Nature",
+        "texto": "Countryside, forest, beach."
+      },
+      "atardecer": {
+        "titulo": "Sunset",
+        "texto": "Warm light and long shadows."
+      },
+      "noche": {
+        "titulo": "Night",
+        "texto": "City lights or the moon."
+      },
+      "cielo": {
+        "titulo": "Sky only",
+        "texto": "Open sky, with nothing around."
+      }
+    },
+    "buscando": "Looking for places…",
+    "sinLugares": "There are no places in this group: try another.",
+    "sinLugaresFotos": "There are no places with photos in this group: try another.",
+    "elegiste": "You chose «{nombre}».",
+    "elegisteDe": "You chose «{nombre}», by {autores}.",
+    "primeraVez": "The first time it's downloaded (about 25 MB) and then it's saved.",
+    "credito": "Places, photos, textures and models from Poly Haven (polyhaven.com), free for any use."
+  },
+  "elegirFoto": {
+    "paso1": "1. Choose the place",
+    "paso2": "2. Choose the photo",
+    "buscando": "Looking for photos…",
+    "sinFotos": "This place has no photos: choose another.",
+    "foto": "Photo {nombre}",
+    "bajaUnaVez": "The chosen photo is downloaded once (about 12 MB) and then it's saved.",
+    "credito": "Places, photos, textures and models from Poly Haven (polyhaven.com), free for any use."
+  },
+  "webLista": {
+    "titulo": "Websites",
+    "nueva": "New website",
+    "intro": "A website for your business that looks good on a phone, that you can change without knowing code, and publish for free. With «Design by hand» you pick a complete page that's ready to use and move everything the way you like.",
+    "vacio": "You don't have any websites yet.",
+    "crearPrimera": "Create my first website",
+    "vacioEjemplo": "For a bakery: the name in big letters, a button to order on WhatsApp, how it works, frequently asked questions and where to find them.",
+    "aMano": "Designed by hand",
+    "estilo": "{nombre} style",
+    "faltaEstilo": "You still need to pick a style",
+    "abrirDisenador": "Open the designer",
+    "disenarAMano": "Design by hand"
+  },
+  "webPasos": {
+    "paraQue": "What is it for?",
+    "eligeEstilo": "Pick a style",
+    "revisa": "Review and change",
+    "publica": "Publish"
+  },
+  "webContacto": {
+    "whatsapp": "WhatsApp",
+    "whatsappEjemplo": "555 123 4567",
+    "correo": "Email",
+    "ciudad": "City",
+    "direccion": "Address",
+    "enlace": "Your website or social profile"
+  },
+  "webNueva": {
+    "cargando": "Loading…",
+    "volver": "← Websites",
+    "titulo": "What is your website for?",
+    "deQueNegocio": "Which business?",
+    "otro": "Other",
+    "yaTiene": "Does it already have a website? Paste the link and Geeper fills in what it finds. If not, type it in below.",
+    "enlaceEtiqueta": "Link to the business's website",
+    "enlaceEjemplo": "mystore.com",
+    "leyendo": "Reading…",
+    "leer": "Read the link",
+    "nombre": "Business name",
+    "queHacen": "What do they do? In your own words, in one or two sentences",
+    "queHacenEjemplo": "Sourdough bread and pastries, made to order and in the shop.",
+    "tipo": "Type of business",
+    "lograr": "What do you want to achieve?",
+    "momento": "One moment…",
+    "verEstilos": "See styles",
+    "faltaNombre": "Missing: the business name"
+  },
+  "webVista": {
+    "cargando": "Loading…",
+    "confirmarBorrar": "Delete this website from Geeper? If you already put it online, delete it there too.",
+    "volver": "← Websites",
+    "asiQuedaria": "This is how your website would look on a phone. Pick the one you like best; you can change it later.",
+    "vistaEstilo": "Preview of the {nombre} style",
+    "recomendado": "Recommended",
+    "usar": "Use {nombre}",
+    "prefieres": "Would you rather move everything around your way?",
+    "prefieresAyuda": "Pick a complete page that's ready to use (restaurant, services, an event with a countdown and more) and change it piece by piece.",
+    "disenarAMano": "Design by hand",
+    "libreTitulo": "You're designing this website by hand",
+    "libreAyuda": "You drag pieces, change fonts, colors and spacing, and see how it looks on a phone, tablet and computer.",
+    "abrirDisenador": "Open the designer",
+    "seguirPublicar": "Next: publish",
+    "vistaWeb": "Preview of your website",
+    "quieresMoverlo": "Want to move everything around your way? Drag pieces, change fonts, colors and spacing.",
+    "deshacer": "↩ Undo",
+    "movimiento": "Motion: {si, select, si {on} other {off}}",
+    "telefono": "Phone",
+    "computadora": "Computer"
+  },
+  "webSeccion": {
+    "sinRevisar": "Not reviewed",
+    "otraVersion": "Another version",
+    "cambiarTexto": "Change text",
+    "subir": "Move up",
+    "bajar": "Move down",
+    "quitar": "Remove",
+    "punto": "Item {n}",
+    "tituloPunto": "Title of item {n}",
+    "textoPunto": "Text of item {n}",
+    "quitarPunto": "Remove this item",
+    "agregarPunto": "+ Add item",
+    "guardarTextos": "Save texts",
+    "agregarSeccion": "Add section:"
+  },
+  "webPublicar": {
+    "antes": "Before publishing",
+    "pendiente": {
+      "contacto": "It's missing how people can reach you: add your WhatsApp, email or website.",
+      "relleno": "There are still sample texts or photos («Write here…», «Your price»). Change them in the designer before publishing.",
+      "sinPuntos": "«{nombre}» has no items and won't show up on the website.",
+      "revisar": "Check the texts in «{nombre}»: they're a starting point."
+    },
+    "volverSecciones": "Back to the sections",
+    "lista": "It's ready to publish.",
+    "comoEscriben": "How people reach you",
+    "guardarContacto": "Save contact details",
+    "internet": "Put it online, for free",
+    "paso1": "Tap <b>Download</b> and unzip the file (you get a folder).",
+    "paso2": "Open <enlace>Netlify Drop</enlace> and drag that folder in.",
+    "paso3": "Copy the address it gives you and share it. If you change something here, download and drag again.",
+    "descargar": "Download",
+    "verla": "See it in a new tab",
+    "borrar": "Delete website"
+  },
+  "catalogoWebs": {
+    "secciones": {
+      "menu": "Menu",
+      "portada": "Cover",
+      "objeto": "Spinning object",
+      "beneficios": "Benefits",
+      "preguntas": "Questions",
+      "llamado": "Call to get in touch",
+      "pie": "Footer"
+    },
+    "estilos": {
+      "limpio": {
+        "nombre": "Clean",
+        "descripcion": "Light and tidy"
+      },
+      "nocturno": {
+        "nombre": "Night",
+        "descripcion": "Dark and modern"
+      },
+      "calido": {
+        "nombre": "Warm",
+        "descripcion": "Cream with magazine-style lettering"
+      }
+    },
+    "campos": {
+      "sobretitulo": "Small text above",
+      "titulo": "Title",
+      "texto": "Text",
+      "boton": "Button text",
+      "items": "Items"
+    },
+    "objetivos": {
+      "escriban": "Get people to message me",
+      "vender": "Sell something",
+      "mostrar": "Show my work",
+      "lanzamiento": "Announce a launch",
+      "evento": "Announce an event"
+    },
+    "negocios": {
+      "restaurante": "Restaurant or café",
+      "belleza": "Salon, barbershop, spa or beauty",
+      "tienda": "Store or shop",
+      "servicios": "Professional services or small business",
+      "tecnologia": "Software or technology",
+      "creador": "Content creator",
+      "eventos": "Events (weddings, quinceañeras, parties)",
+      "generico": "My business"
+    }
+  },
+  "disenadorWeb": {
+    "noSeGuardo": "Couldn't save: {error}",
+    "confirmarGuiado": "Go back to guided mode? Your website is rebuilt from the sections it had before. This design is kept separately in case you need it.",
+    "confirmarPlantilla": "Replace your whole page with «{nombre}»? If you don't like it, press «Undo».",
+    "volverWeb": "← Back to your website",
+    "pantallaGrande": "The designer needs a big screen: open it on a computer or a tablet held sideways. On a phone you can keep using guided mode.",
+    "tuWeb": "Your website",
+    "verEn": "View on",
+    "dispositivos": {
+      "computadora": "Computer",
+      "tableta": "Tablet",
+      "telefono": "Phone"
+    },
+    "deshacerTitulo": "Undo (Ctrl+Z)",
+    "deshacer": "↩ Undo",
+    "rehacerTitulo": "Redo (Ctrl+Shift+Z)",
+    "rehacer": "↪ Redo",
+    "estado": {
+      "cargando": "Opening…",
+      "guardando": "Saving…",
+      "pendiente": "Unsaved changes",
+      "error": "Not saved",
+      "guardado": "Saved"
+    },
+    "verComoQueda": "See how it looks",
+    "listoPublicar": "Done: publish",
+    "piezasCapas": "Pieces and layers",
+    "paginas": "Pages",
+    "agregar": "Add",
+    "capas": "Layers",
+    "paginasAyuda": "Complete pages, ready with your details. Then you change each piece the way you like.",
+    "vistaPagina": "Preview of the {nombre} page",
+    "recomendada": "Recommended",
+    "usarEsta": "Use this one",
+    "arrastra": "Drag a piece onto the page.",
+    "cambiarElegido": "Change what's selected",
+    "pestana": {
+      "estilo": "Style",
+      "ajustes": "Settings",
+      "web": "Your website"
+    },
+    "tocaPieza": "Tap a piece on the page to change {que, select, estilo {how it looks} other {its settings}}. You can also ask the AI, below.",
+    "avanzado": "Advanced: classes and states",
+    "avanzadoAyuda": "To change all the pieces with the same class at once, or how they look on hover.",
+    "estiloWeb": "Website style",
+    "estiloAyuda": "Fonts and colors for the whole page. Whatever you change by hand on a piece stays.",
+    "movimiento": "Motion when scrolling",
+    "movimientoSi": "Yes, gentle",
+    "movimientoNo": "No",
+    "movimientoAyuda": "Geeper's sections fade in gently as you scroll down. It turns itself off for anyone who asked for less motion on their device.",
+    "guiado": "Guided mode",
+    "guiadoAyuda": "Go back to the sections with «Another version» and «Change text». This design is kept separately.",
+    "volverGuiado": "Go back to guided mode",
+    "editor": {
+      "letra": {
+        "estilo": "The style's own",
+        "titulos": "Title font",
+        "texto": "Text font"
+      },
+      "pesos": {
+        "300": "Thin",
+        "400": "Normal",
+        "500": "Medium",
+        "600": "Semibold",
+        "700": "Bold",
+        "800": "Extra bold"
+      },
+      "alineacion": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right",
+        "justify": "Justified"
+      },
+      "mayusculas": {
+        "etiqueta": "Capitalization",
+        "none": "As written",
+        "uppercase": "ALL CAPS",
+        "capitalize": "Each Word",
+        "lowercase": "lowercase"
+      },
+      "ajuste": {
+        "etiqueta": "Image inside the box",
+        "fill": "Stretched",
+        "cover": "Fills the box",
+        "contain": "Whole image"
+      },
+      "display": {
+        "block": "One below the other",
+        "flex": "In a row (flex)",
+        "grid": "In a grid",
+        "inline-block": "Inline",
+        "none": "Hidden"
+      },
+      "direccion": {
+        "row": "In a row",
+        "column": "In a column",
+        "row-reverse": "Row, reversed",
+        "column-reverse": "Column, reversed"
+      },
+      "separacion": "Spacing",
+      "grapes": {
+        "assetManager": {
+          "addButton": "Add image",
+          "inputPlh": "Paste an image address",
+          "modalTitle": "Choose an image",
+          "uploadTitle": "Drag your images here or click to choose them"
+        },
+        "domComponents": {
+          "names": {
+            "caja": "Box",
+            "wrapper": "Page",
+            "text": "Text",
+            "comment": "Comment",
+            "image": "Image",
+            "video": "Video",
+            "label": "Label",
+            "link": "Link",
+            "map": "Map",
+            "table": "Table",
+            "row": "Row",
+            "cell": "Cell",
+            "section": "Section"
+          }
+        },
+        "selectorManager": {
+          "label": "Classes",
+          "selected": "Selected",
+          "emptyState": "Normal",
+          "states": {
+            "hover": "On hover",
+            "active": "On tap",
+            "nth-of-type(2n)": "Every other one"
+          }
+        },
+        "styleManager": {
+          "empty": "Tap something on the page to change how it looks.",
+          "layer": "Layer",
+          "fileButton": "Images",
+          "sectors": {
+            "texto": "Text",
+            "fondo": "Background",
+            "tamano": "Size",
+            "espacios": "Spacing",
+            "distribucion": "Layout",
+            "bordes": "Borders and shadow",
+            "efectos": "Effects"
+          },
+          "properties": {
+            "font-family": "Font",
+            "font-size": "Font size",
+            "font-weight": "Weight",
+            "color": "Color",
+            "text-align": "Alignment",
+            "line-height": "Line height",
+            "letter-spacing": "Letter spacing",
+            "background-color": "Background color",
+            "background": "Image or gradient",
+            "width": "Width",
+            "max-width": "Maximum width",
+            "min-height": "Minimum height",
+            "height": "Height",
+            "margin": "Space outside",
+            "margin-top": "Top",
+            "margin-right": "Right",
+            "margin-bottom": "Bottom",
+            "margin-left": "Left",
+            "padding": "Space inside",
+            "padding-top": "Top",
+            "padding-right": "Right",
+            "padding-bottom": "Bottom",
+            "padding-left": "Left",
+            "display": "How it's arranged",
+            "flex-direction": "Direction",
+            "flex-wrap": "Wrap to another line",
+            "justify-content": "Spread along",
+            "align-items": "Align across",
+            "border-radius": "Rounded corners",
+            "border-top-left-radius": "Top left",
+            "border-top-right-radius": "Top right",
+            "border-bottom-right-radius": "Bottom right",
+            "border-bottom-left-radius": "Bottom left",
+            "border": "Border",
+            "border-width": "Thickness",
+            "border-style": "Type",
+            "border-color": "Color",
+            "box-shadow": "Shadow",
+            "box-shadow-h": "Horizontal",
+            "box-shadow-v": "Vertical",
+            "box-shadow-blur": "Blur",
+            "box-shadow-spread": "Size",
+            "box-shadow-color": "Color",
+            "box-shadow-type": "Type",
+            "opacity": "Transparency",
+            "transition": "Animation when it changes",
+            "transition-property": "What changes",
+            "transition-duration": "Duration",
+            "transition-timing-function": "Curve",
+            "transform": "Rotate or scale"
+          }
+        },
+        "traitManager": {
+          "empty": "Tap something on the page to see its settings.",
+          "label": "Settings",
+          "traits": {
+            "labels": {
+              "id": "Internal name",
+              "alt": "Image description",
+              "title": "Text on hover",
+              "href": "Links to",
+              "target": "Open in",
+              "address": "Address",
+              "src": "Video address",
+              "provider": "Where it's from",
+              "autoplay": "Starts on its own",
+              "loop": "Repeats",
+              "controls": "With controls"
+            },
+            "attributes": {
+              "href": {
+                "placeholder": "https://… or #section"
+              },
+              "alt": {
+                "placeholder": "What the image shows"
+              }
+            },
+            "options": {
+              "target": {
+                "false": "The same tab",
+                "_blank": "A new tab"
+              }
+            }
+          }
+        },
+        "deviceManager": {
+          "device": "Screen",
+          "devices": {
+            "computadora": "Computer",
+            "tableta": "Tablet",
+            "telefono": "Phone"
+          }
+        }
+      }
+    }
+  },
+  "disenadorIa": {
+    "titulo": "Ask the AI",
+    "nadaQueDeshacer": "There's nothing of mine to undo yet. For what you changed by hand, use «Undo» above.",
+    "confirmarDeshacer": "After my change you edited the page by hand. If I undo it, that goes away too. Are you sure?",
+    "dejeComoEstaba": "Done, I put it back the way it was.",
+    "listo": "Done.",
+    "noPude": "I couldn't make that change. Try tapping the piece on the page and ask again, in other words.",
+    "noEncontre": "I didn't find what to change. Can you say it in other words?",
+    "sinHacer": "{n, plural, one {One change couldn't be made} other {# changes couldn't be made}}: check whether it came out the way you wanted.",
+    "loDeje": "I stopped. I didn't change anything.",
+    "noPudeHacerlo": "I couldn't do it: {error}",
+    "verMenos": "Show less",
+    "verTodo": "Show the whole chat ({n})",
+    "queCambie": "What I changed ({n})",
+    "deshacerEsto": "↩ Undo this",
+    "sobre": "On {nombre}",
+    "sobreTodaTitulo": "Make the request about the whole page",
+    "sobreTodaEtiqueta": "Ask about the whole page",
+    "sobreToda": "About the whole page:",
+    "tocaPieza": "Tap a piece to ask only about it, or ask for something on the whole page:",
+    "queQuieres": "What do you want to change",
+    "ejemploPieza": "E.g.: bigger and in blue",
+    "ejemploPagina": "Tell me what to change. E.g.: add a section with my opening hours",
+    "cancelar": "Cancel",
+    "pedir": "Ask",
+    "pensando": "Thinking… {s} s",
+    "despertando": "The AI is waking up: it can take up to 3 min.",
+    "ayuda": "The AI works on your computer. You can undo each request. Enter to ask, Shift+Enter for a new line. You can also dictate with the microphone.",
+    "sugerencias": {
+      "titulo": {
+        "1": "Make it bigger",
+        "2": "Use my brand color",
+        "3": "Write it shorter and clearer",
+        "4": "Change it to: …"
+      },
+      "texto": {
+        "1": "Write it shorter and clearer",
+        "2": "Slightly bigger text",
+        "3": "Center this text",
+        "4": "Change it to: …"
+      },
+      "imagen": {
+        "1": "Rounded corners",
+        "2": "Make it full width",
+        "3": "Use another of my photos"
+      },
+      "boton": {
+        "1": "Link it to my WhatsApp",
+        "2": "Make it bigger",
+        "3": "Change its text to: …"
+      },
+      "seccion": {
+        "1": "Give it a different background color",
+        "2": "More space above and below",
+        "3": "Move it up",
+        "4": "Remove this section"
+      },
+      "pagina": {
+        "1": "Add a frequently asked questions section",
+        "2": "Make the titles my brand color",
+        "3": "Add a WhatsApp button before the end",
+        "4": "Make it look better on a phone"
+      }
+    }
+  },
+  "pieza": {
+    "pieza": "the piece",
+    "titulo": "the title",
+    "imagen": "the image",
+    "enlace": "the button or link",
+    "seccion": "the section",
+    "pie": "the footer",
+    "menu": "the menu",
+    "cuenta": "the countdown",
+    "texto": "the text",
+    "conTexto": "{que} «{texto}»"
+  }
+}

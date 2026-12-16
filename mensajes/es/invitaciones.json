@@ -1,1 +1,1002 @@
-{}
+{
+  "lista": {
+    "titulo": "Invitaciones interactivas",
+    "crear": "Crear invitación",
+    "intro": "Para bodas, XV años, cumpleaños y más: una página para el celular que se abre como un sobre, con música, calendario, cuenta atrás, cómo llegar, código de vestimenta y confirmación por WhatsApp. Llenas 5 datos y queda lista.",
+    "vacio": "Todavía no tienes invitaciones.",
+    "crearPrimera": "Crear mi primera invitación",
+    "vacioEjemplo": "Para unos XV años: un sobre que se abre con música, la fecha con cuenta atrás, el mapa del salón y un botón para confirmar por WhatsApp.",
+    "publicada": "publicada",
+    "sinPublicar": "sin publicar"
+  },
+  "vista": {
+    "cargando": "Cargando…",
+    "confirmarBorrar": "¿Borrar esta invitación de Geeper? Se borran su foto, su música y sus datos. Si ya la subiste a internet, bórrala también allí.",
+    "tituloVista": "Vista de la invitación de {nombres}",
+    "asiSeVe": "Así se ve en un celular. Toca el sello para probarla.",
+    "volver": "← Invitaciones",
+    "descargar": "Descargar (.zip)",
+    "abrirPestana": "Abrir en otra pestaña",
+    "cambiarDatos": "Cambiar datos",
+    "corregirTextos": "✏️ Corregir textos",
+    "compartir": "Compártela",
+    "compartirIntro": "Para mandarla por WhatsApp necesita estar en internet. Es gratis y tarda 2 minutos:",
+    "paso1": "Toca <b>Descargar (.zip)</b> y descomprímelo (queda una carpeta).",
+    "paso2": "Abre <enlace>Netlify Drop</enlace> y arrastra esa carpeta. Te da una dirección que termina en <code>.netlify.app</code>.",
+    "paso3": "Pégala aquí para hacer el QR y la imagen que se ve en WhatsApp:",
+    "direccionEtiqueta": "Dirección donde quedó publicada",
+    "direccionEjemplo": "https://tu-invitacion.netlify.app",
+    "guardando": "Guardando…",
+    "guardarDireccion": "Guardar dirección",
+    "quitar": "Quitar",
+    "direccionPanel": "Esa dirección es la del panel de Netlify, no la de tu invitación: el QR llevaría a otra página.",
+    "usar": "Usar {direccion}",
+    "ultimoPaso": "Último paso: descarga el .zip otra vez y vuelve a arrastrar la carpeta en Netlify (en tu sitio → Deploys). Así la vista previa de WhatsApp sale con la imagen. Comparte el enlace después de eso.",
+    "privacidad": "Quien tenga el enlace verá el lugar y el WhatsApp de confirmación. La página no aparece en buscadores.",
+    "borrar": "Borrar invitación"
+  },
+  "editar": {
+    "cargando": "Cargando…",
+    "volver": "← Volver a la invitación",
+    "titulo": "Cambiar la invitación"
+  },
+  "enlacePropio": {
+    "copiado": "✓ Copiado",
+    "titulo": "🔗 Personaliza el enlace (gratis)",
+    "ahoraEs": "Ahora es <code>{actual}</code>.",
+    "puedesCambiar": "Puedes cambiarlo por uno con su nombre, por ejemplo <code>{ejemplo}</code>. Toca uno para copiarlo:",
+    "paso1": "Entra a <enlace>Netlify</enlace> y abre tu sitio.",
+    "paso2": "Ve a <b>Site configuration</b> (configuración del sitio) → <b>Change site name</b> (cambiar nombre).",
+    "paso3": "Pega el nombre y guarda. Si dice que ya está tomado, prueba otro de la lista.",
+    "paso4": "Tu enlace queda <code>{direccion}</code>: pégalo arriba y toca <b>Guardar dirección</b>.",
+    "nota": "El enlace viejo deja de funcionar: manda el nuevo. Si ya hiciste el QR con dibujo, hazlo otra vez (lleva la dirección adentro). Un dominio propio (como <code>mariangel.com</code>) también se puede, pero cuesta unos US$10-15 al año."
+  },
+  "nueva": {
+    "intro": "Llena estos 5 datos y toca «Crear invitación». Se abre como un sobre, suena tu canción, tiene calendario, cuenta atrás, cómo llegar y un botón para confirmar por WhatsApp.",
+    "volver": "← Invitaciones",
+    "titulo": "Nueva invitación interactiva"
+  },
+  "catalogo": {
+    "tipos": {
+      "boda": "Boda",
+      "xv": "XV años",
+      "cumpleanos": "Cumpleaños",
+      "bautizo": "Bautizo",
+      "babyshower": "Baby shower",
+      "graduacion": "Graduación",
+      "negocio": "Evento de negocio",
+      "otro": "Otro evento"
+    },
+    "plantillas": {
+      "vino-oro": {
+        "nombre": "Vino y oro",
+        "desc": "Elegante, de noche: bodas y XV."
+      },
+      "jardin": {
+        "nombre": "Jardín",
+        "desc": "Fresco y suave: bautizos, baby showers, bodas de día."
+      },
+      "minimal": {
+        "nombre": "Minimal",
+        "desc": "Moderno y directo: cumpleaños, graduaciones, eventos."
+      }
+    },
+    "efectos": {
+      "auto": "Automático (el que va con el tema)",
+      "propio": "Mi efecto creado con IA",
+      "mariposas": "Mariposas",
+      "luciernagas": "Luciérnagas",
+      "petalos": "Pétalos",
+      "corazones": "Corazones",
+      "estrellas": "Estrellas",
+      "brillos": "Destellos dorados",
+      "hojas": "Hojas",
+      "copos": "Copos de nieve",
+      "burbujas": "Burbujas",
+      "confeti": "Confeti",
+      "ninguno": "Ninguno"
+    },
+    "adornos": {
+      "clasico": "clásicos",
+      "hojas": "hojas",
+      "flores": "flores",
+      "estrellas": "estrellas",
+      "corazones": "corazones",
+      "copos": "copos de nieve",
+      "mariposas": "mariposas",
+      "hongos": "hongos",
+      "lunas": "lunas",
+      "ondas": "olas",
+      "coronas": "coronas",
+      "globos": "globos",
+      "geometrico": "rombos"
+    },
+    "particulas": {
+      "ninguna": "sin animación",
+      "luciernagas": "luciérnagas",
+      "estrellas": "estrellas que brillan",
+      "petalos": "pétalos que caen",
+      "hojas": "hojas que caen",
+      "copos": "nieve",
+      "burbujas": "burbujas",
+      "brillos": "destellos",
+      "confeti": "confeti"
+    },
+    "musica": {
+      "candlelight": "Piano romántico",
+      "first-kiss": "Arpa dulce",
+      "slow-dance": "Baile lento",
+      "morning-mist": "Suave y tierna",
+      "pogo-parade": "Juguetona",
+      "bright-side": "Fiesta alegre",
+      "good-morning-energy": "Animada",
+      "team-spirit": "Emotiva con piano",
+      "forward-motion": "De empresa",
+      "rising-horizon": "Épica"
+    }
+  },
+  "form": {
+    "errorHttp": "Error {status}",
+    "p1": "1. ¿Qué celebras?",
+    "tipoEvento": "Tipo de evento",
+    "p2": "2. ¿Quién invita?",
+    "nombresBoda": "Los nombres de los novios",
+    "nombres": "Nombre (o nombres)",
+    "ejemploBoda": "Ana & Luis",
+    "ejemploNombre": "Sofía",
+    "p3": "3. ¿Cuándo?",
+    "dia": "Día",
+    "hora": "Hora",
+    "horaDe": "Hora de {ciudad}. Si alguien la abre desde otro país, la invitación lo aclara.",
+    "p4": "4. ¿Dónde?",
+    "lugar": "Nombre del lugar",
+    "lugarEjemplo": "Hacienda Las Mercedes",
+    "direccion": "Dirección (opcional)",
+    "direccionEjemplo": "Calle, número, ciudad",
+    "mapa": "Enlace de Google Maps (opcional, el más exacto)",
+    "mapaAyuda": "Búscalo en Google Maps → Compartir → Copiar enlace. Si no lo pones, se busca por el nombre y la dirección.",
+    "p5": "5. ¿A qué WhatsApp llegan las confirmaciones?",
+    "whatsapp": "Número con código de país",
+    "whatsappAyuda": "Cada invitado confirma con un botón y te llega un mensaje listo. Quien tenga el enlace de la invitación verá este número.",
+    "p6": "6. ¿Tienes una idea de tema? (opcional)",
+    "idea": "Descríbelo como quieras: Geeper elige los colores, las letras, los adornos, la animación y los textos",
+    "ideaEjemplo": "Un bosque encantado con luciérnagas, hongos y tonos verdes con dorado",
+    "ideasEjemplo": "Ideas de ejemplo",
+    "ideas": {
+      "bosque": "Un bosque encantado con luciérnagas",
+      "mar": "Bajo el mar, con sirenas",
+      "estrellas": "Noche de estrellas",
+      "princesas": "Cuento de princesas",
+      "gala": "Gala dorada estilo años 20",
+      "jardin": "Jardín en flor"
+    },
+    "disenando": "Diseñando… (la primera vez hasta 3 min)",
+    "otraVersion": "Otra versión",
+    "disenar": "Diseñar mi tema",
+    "quitarTema": "Quitar tema",
+    "temaIa": "Usa la IA de tu PC un momento. Si está ocupada, se arma con las palabras que escribiste.",
+    "temaResumen": "Adornos: {adornos} · {animacion} · letras {letras}",
+    "fondoCon": "fondo con {que}",
+    "colorDe": "Color: {que}",
+    "colores": {
+      "fondo": "Fondo",
+      "tarjeta": "Tarjetas",
+      "acento": "Detalles",
+      "sobre": "Sobre",
+      "sello": "Sello"
+    },
+    "coloresNegocio": "Usar los colores de {nombre}",
+    "ajustes": "Ajustes (ya vienen listos)",
+    "estilo": "Estilo",
+    "tuTema": "Tu tema",
+    "recomendado": "(recomendado)",
+    "efecto": "Efecto al abrir el sobre",
+    "efectoAyuda": "Lo que sale volando del sobre cuando el invitado toca el sello. ¿Quieres otro (por ejemplo, mariposas realistas)? Después de guardar, créalo en «🦋 Efecto al abrir el sobre, a tu gusto».",
+    "foto": "Foto para el sobre",
+    "quitarFoto": "Quitar la foto actual",
+    "fotoAyuda": "Sale dentro del sobre al abrirlo. Sin foto, lleva sus iniciales.",
+    "fotoIa": "¿No tienes foto? Descríbela y Geeper la dibuja con IA (opcional)",
+    "fotoEjemploTema": "Por ejemplo: {idea}",
+    "fotoEjemplo": "Por ejemplo: dos anillos de oro sobre pétalos de rosa",
+    "fotoIaAyuda": "Al crear la invitación te la dejo lista para dibujar: 4 opciones en 1 a 3 minutos (usa la tarjeta de video) y eliges una.",
+    "mensaje": "Mensaje",
+    "mensajeEscribe": "O escríbelo (puedes editar el que elegiste)",
+    "pensando": "Pensando… (hasta 1 min)",
+    "conIa": "Escríbelo por mí con IA",
+    "conIaAyuda": "Usa el modelo de tu PC un momento. Si lo dejas vacío, va el primero de la lista.",
+    "musica": "Música",
+    "musicaModo": {
+      "libre": "Canción incluida",
+      "enlace": "Canción de Spotify o YouTube",
+      "archivo": "Audio propio",
+      "ninguna": "Sin música"
+    },
+    "elegirCancion": "Elegir la canción",
+    "escuchar": "Escuchar la canción",
+    "cancionLibre": "Viene con Geeper: es libre, no necesitas permiso de nadie.",
+    "enlaceCancion": "Enlace de la canción",
+    "enlaceAyuda": "En Spotify: ⋯ → Compartir → Copiar enlace. El invitado la escucha con el botón ▶ (la recomendada: la canción la pone quien tiene los derechos).",
+    "yaTieneAudio": "Ya tiene una canción propia. Sube otra sólo si quieres cambiarla.",
+    "archivoAudio": "Archivo de audio",
+    "desdeSegundo": "Empezar desde el segundo",
+    "permiso": "Tengo permiso para usar este audio (es mío, es música libre o tengo licencia).",
+    "permisoAyuda": "Suena solo al abrir el sobre. Se recorta a 90 s.",
+    "vestimenta": "Código de vestimenta",
+    "vestimentaEstilo": "Estilo de vestimenta",
+    "vestimentaEjemplo": "Formal, cóctel, casual…",
+    "sugerirColores": "Sugerir colores",
+    "colorN": "Color {n}",
+    "masColor": "+ color",
+    "menosColor": "− color",
+    "coloresEvitar": "Colores a evitar",
+    "evitarEjemplo": "Evitar el blanco y el rojo intenso",
+    "confirmarAntes": "Confirmar antes del",
+    "pases": "Pases por invitación",
+    "sinLimite": "Sin límite",
+    "duracion": "Duración (horas)",
+    "regalos": "Regalos (opcional)",
+    "regalosEjemplo": "Mesa de regalos, lluvia de sobres…",
+    "hashtag": "Hashtag (opcional)",
+    "asiVa": "Así va quedando",
+    "cerrarVista": "Cerrar vista",
+    "vistaPrevia": "Vista previa de la invitación",
+    "vistaAyuda": "Toca el sello para abrirla. La foto y tu audio aparecen al crearla.",
+    "armando": "Armando la vista…",
+    "actualizarVista": "Actualizar vista",
+    "verComoQueda": "Ver cómo queda",
+    "creando": "Creando…",
+    "guardarCambios": "Guardar cambios",
+    "crear": "Crear invitación",
+    "faltaNombres": "los nombres",
+    "faltaDia": "el día",
+    "faltaHora": "la hora",
+    "faltaLugar": "el lugar",
+    "faltaWhatsapp": "tu WhatsApp",
+    "faltaPermiso": "marcar que tienes permiso para el audio",
+    "tarda": "Tarda unos segundos. No usa la tarjeta de video."
+  },
+  "aMano": {
+    "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",
+    "cargando": "Cargando…",
+    "tituloMarco": "Corregir los textos de la invitación de {nombres}",
+    "abriendo": "Abriendo la invitación…",
+    "volver": "← Volver a la invitación",
+    "titulo": "Corregir textos",
+    "paso1": "Toca cualquier texto con línea punteada y escríbelo como quieras.",
+    "paso2": "Para quitar una parte (por ejemplo, los regalos), toca <b>Ocultar esta parte</b> en su esquina.",
+    "paso3": "Cuando termines, toca <b>Guardar cambios</b>: se rehace la invitación y el .zip.",
+    "avnac": "¿Quieres mover piezas, cambiar letras o rediseñarla como imagen? En la invitación, usa «Abrir en Avnac Studio».",
+    "fechaNota": "La fecha, la hora y el lugar también se corrigen aquí, pero sólo cambia lo que se lee: el calendario, la cuenta atrás y el mapa siguen con los datos. Para cambiar esos, usa «Cambiar datos».",
+    "guardando": "Guardando…",
+    "guardarN": "Guardar cambios ({n})",
+    "guardar": "Guardar cambios",
+    "salirSinGuardar": "Salir sin guardar",
+    "salir": "Salir",
+    "volverOriginal": "Volver a los textos de Geeper",
+    "yaTiene": "Esta invitación ya tiene {n, plural, one {1 corrección} other {# correcciones}} a mano."
+  },
+  "avnac": {
+    "titulo": "Diseñarla a tu gusto en Avnac Studio",
+    "intro": "Cada parte de la invitación entra como una página, con todo suelto: textos, foto, QR, botones, adornos y colores. Muévelos, cámbialos o agrega lo que quieras, y guárdala como imagen o PDF (para imprimir, estados o mandarla como foto). La página interactiva —sobre, música, cuenta atrás y WhatsApp— se corrige con «Corregir textos».",
+    "preparando": "Preparando…",
+    "abrir": "Abrir en Avnac Studio",
+    "descargar": "Descargar el diseño",
+    "traerIntro": "¿Ya la cambiaste en Avnac? Trae los cambios a la página interactiva: los textos, las partes que borraste, los colores, las letras y la foto del sobre. Las posiciones y los tamaños no pasan: la página se acomoda sola a cada teléfono.",
+    "trayendo": "Trayendo…",
+    "traer": "Traer los cambios de Avnac",
+    "subir": "Subir un archivo de Avnac",
+    "listo": "Listo, pasé a la invitación: {cambios}. Ya se ve en el teléfono de la izquierda; vuelve a descargar el .zip para subirla.",
+    "sinCambios": "No encontré cambios en los textos, colores, letras, foto o partes. Recuerda que las posiciones y los tamaños no pasan a la página.",
+    "seAbrio": "Se abrió Avnac Studio y la carpeta con tu diseño. Para cargarlo, sólo la primera vez:",
+    "importar1": "En Avnac, en la pantalla de archivos, toca <b>Import</b>.",
+    "importar2": "Elige <b>{archivo}</b> (está en la carpeta que se abrió: Geeper → Avnac).",
+    "importar3": "Queda en tu lista de Avnac con todas sus páginas. Para sacar la imagen o el PDF, usa <b>Export</b>.",
+    "noAbrio": "El diseño ya quedó listo en la carpeta Geeper → Avnac (<b>{archivo}</b>). <enlace>Instala Avnac Studio en Media</enlace> (Imagen y diseño) y vuelve a tocar «Abrir en Avnac Studio»."
+  },
+  "desdeFormulario": {
+    "cargando": "Cargando sus respuestas…",
+    "yaUsada": "Esta respuesta ya se usó. Vuelve a Invitaciones.",
+    "yaUsadaOtodavia": "Esta respuesta ya se usó o todavía no llega. Vuelve a Invitaciones.",
+    "respuestas": "Respuestas de «{referencia}». Corrige lo que se marca abajo y toca «Crear invitación»."
+  },
+  "imagenes": {
+    "enFila": "En fila: espera su turno con la tarjeta de video…",
+    "trabajando": "Trabajando…",
+    "puedesSeguir": "Puedes seguir usando Geeper; aparece aquí cuando termine.",
+    "interrumpido": "Se interrumpió (¿se reinició la PC?). Vuelve a pedirlo.",
+    "noSePudo": "No se pudo crear.",
+    "guardando": "Guardando…",
+    "cancelar": "Cancelar",
+    "usarEste": "Usar este",
+    "descartarTodos": "Descartar todos",
+    "descartarTodas": "Descartar todas",
+    "ejemploTema": "Por ejemplo: {idea}",
+    "editor": {
+      "titulo": "Ajusta la foto",
+      "vistaPrevia": "Vista previa de la foto del sobre",
+      "arrastra": "Arrastra la foto para elegir qué parte se ve en el sobre.",
+      "acercar": "Acercar",
+      "luz": "Luz",
+      "masClara": "más clara",
+      "masOscura": "más oscura",
+      "igual": "igual",
+      "contraste": "Contraste",
+      "masMarcado": "más marcado",
+      "masSuave": "más suave",
+      "color": "Color",
+      "blancoNegro": "blanco y negro",
+      "masVivo": "más vivo",
+      "masApagado": "más apagado",
+      "usar": "Usar con estos ajustes",
+      "comoEstaba": "Como estaba"
+    },
+    "qr": {
+      "abrir": "Abrir la invitación",
+      "alt": "Código QR: abre la invitación de {nombres}",
+      "conDibujo": "Tu QR con dibujo.",
+      "tuQr": "Tu QR.",
+      "tocalo": "Tócalo para abrir la invitación; escanéalo con el teléfono para probarlo.",
+      "descargar": "Descargar QR",
+      "whatsapp": "Mandar por WhatsApp",
+      "imagenWhatsapp": "Imagen que se ve al mandar el enlace por WhatsApp",
+      "vistaSobre": "El sobre cerrado, con su sello (recomendado)",
+      "vistaPortada": "La portada (nombres y foto)",
+      "vistaQr": "El QR con dibujo (en WhatsApp se ve pequeño)",
+      "rehaciendo": "Rehaciendo la imagen…",
+      "despues": "Después de cambiarla, descarga el .zip y vuelve a subirlo a Netlify.",
+      "titulo": "QR con dibujo del tema",
+      "intro": "El QR se convierte en un dibujo con los colores y la idea de tu invitación. Se hacen 6 versiones y sólo se guardan las que se pueden escanear; si ninguna se lee, Geeper prueba solo con el QR más marcado. La primera vez baja el dibujante (2,8 GB); luego tarda 1 a 3 minutos.",
+      "extra": "Algo más para el dibujo (opcional)",
+      "extraEjemplo": "Algo más para el dibujo (opcional): mariposas, un castillo…",
+      "legible": "Que se lea mejor (dibujo más suave)",
+      "tarjeta": "El QR con dibujo usa la tarjeta de video 1 a 3 minutos.",
+      "otras": "Hacer otras versiones",
+      "hacer": "Hacer QR con dibujo",
+      "altDibujo": "QR con dibujo",
+      "lecturaMuyBien": "Se escanea muy bien",
+      "lecturaBien": "Se escanea bien",
+      "lecturaPrueba": "Pruébalo con tu teléfono",
+      "descartar": "Descartar este QR",
+      "confirmarDescartarTodos": "¿Descartar todos los QR con dibujo propuestos? El que ya usas no se borra."
+    },
+    "foto": {
+      "titulo": "Foto del sobre con IA",
+      "intro": "Describe lo que quieres ver dentro del sobre y Geeper dibuja 4 opciones con el estilo de tu invitación. Tarda 1 a 3 minutos.",
+      "describe": "Describe la foto",
+      "ejemplo": "Por ejemplo: dos anillos de oro sobre pétalos de rosa",
+      "tarjeta": "La foto con IA usa la tarjeta de video 1 a 3 minutos.",
+      "otras": "Crear otras",
+      "crear": "Crear foto",
+      "vacio": "Si lo dejas vacío, se inspira en el tema de la invitación.",
+      "ajustarActual": "Ajustar la foto que ya usa la invitación",
+      "propuesta": "Foto propuesta para el sobre",
+      "usarEsta": "Usar esta",
+      "ajustar": "Ajustar",
+      "descartar": "Descartar esta foto",
+      "confirmarDescartarTodas": "¿Descartar todas las fotos propuestas? La que ya usa la invitación no se borra."
+    },
+    "fondo": {
+      "titulo": "🌲 Fondo realista",
+      "intro": "Cambia los dibujos del fondo por una imagen de verdad (un bosque, un salón, el mar…). Se mueve despacio con bruma y profundidad al bajar.",
+      "deDonde": "De dónde sale el fondo",
+      "modo": {
+        "foto": "Foto de un lugar real",
+        "ia": "Dibujado con IA"
+      },
+      "fotosAyuda": "Fotos de lugares de verdad, listas al momento y sin usar la tarjeta de video. Se recortan en vertical, como el teléfono.",
+      "poniendo": "Poniendo la foto…",
+      "usarFoto": "Usar esta foto de fondo",
+      "iaAyuda": "Geeper dibuja 4 opciones verticales en 1 a 3 minutos.",
+      "describe": "Describe el fondo",
+      "ejemplo": "Por ejemplo: bosque encantado de árboles gigantes con luz entre la niebla",
+      "tarjeta": "El fondo con IA usa la tarjeta de video 1 a 3 minutos.",
+      "otros": "Crear otros",
+      "crear": "Crear fondo",
+      "vacio": "Si lo dejas vacío, se inspira en la idea de tema de la invitación.",
+      "yaUsa": "Tu invitación ya usa un fondo realista.",
+      "volver": "Volver al fondo dibujado",
+      "propuesto": "Fondo propuesto",
+      "descartar": "Descartar este fondo",
+      "confirmarDescartarTodos": "¿Descartar todos los fondos propuestos? El que ya usa la invitación no se borra."
+    },
+    "efecto": {
+      "titulo": "🦋 Efecto al abrir el sobre, a tu gusto",
+      "intro": "Describe lo que quieres que salga volando del sobre (mariposas monarca realistas, farolitos de papel, plumas doradas…). Geeper dibuja 4 figuras, les quita el fondo y salen del sobre al tocar el sello. Tarda 1 a 3 minutos.",
+      "yaUsa": "Tu invitación ya usa tu efecto: «{descripcion}». Para volver a uno de la lista, cámbialo en «Editar → Más detalles».",
+      "describe": "Describe el efecto",
+      "ejemplo": "Por ejemplo: mariposas monarca realistas",
+      "comoSeMueve": "Cómo se mueve",
+      "automatico": "Automático",
+      "movimiento": {
+        "aletea": "Vuela aleteando (mariposas, aves, hadas)",
+        "cae": "Cae girando (pétalos, hojas, plumas)",
+        "flota": "Flota hacia arriba (burbujas, farolitos, globos)",
+        "estalla": "Estalla y cae (confeti, estrellas, brillos)"
+      },
+      "movimientoCorto": {
+        "aletea": "vuela aleteando",
+        "cae": "cae girando",
+        "flota": "flota hacia arriba",
+        "estalla": "estalla y cae"
+      },
+      "tarjeta": "El efecto con IA usa la tarjeta de video 1 a 3 minutos.",
+      "otras": "Crear otras figuras",
+      "crear": "Crear efecto",
+      "tocaFiguras": "Toca las figuras para elegir cuáles salen del sobre (de 1 a 6).",
+      "figura": "Figura del efecto",
+      "descartar": "Descartar esta figura",
+      "usar": "Usar {n, plural, one {esta figura} other {estas # figuras}}",
+      "maximo": "Elige 6 como máximo.",
+      "confirmarDescartarTodas": "¿Descartar todas las figuras propuestas? Las que ya usa la invitación no se borran."
+    }
+  },
+  "formularios": {
+    "copiado": "¡Copiado!",
+    "copiar": "Copiar",
+    "unaVez": "Se hace una sola vez (unos 10 minutos) y es gratis. Si ya conectaste YouTube en Geeper, usa ese mismo proyecto.",
+    "paso1": "Abre <api>Google Forms API</api> en Google Cloud y toca <b>Habilitar</b> (si te pide, crea un proyecto).",
+    "paso2": "En <b>Pantalla de consentimiento de OAuth</b>, elige «Externo» y agrega tu correo como usuario de prueba.",
+    "paso3": "En <credenciales>Credenciales</credenciales> → <b>Crear credenciales</b> → <b>ID de cliente de OAuth</b>, tipo «Aplicación web».",
+    "paso4": "En <b>URIs de redireccionamiento autorizados</b>, pega esta dirección:",
+    "paso5": "Copia el ID de cliente y el secreto aquí:",
+    "idCliente": "ID de cliente",
+    "idClienteEjemplo": "ID de cliente (termina en .apps.googleusercontent.com)",
+    "secreto": "Secreto del cliente",
+    "guardando": "Guardando…",
+    "guardar": "Guardar",
+    "paraQuien": "¿Para quién es?",
+    "paraQuienEjemplo": "¿Para quién es? Por ejemplo: Boda de Ana",
+    "tipoEvento": "Tipo de evento",
+    "loEligeCliente": "Que lo elija el cliente",
+    "creando": "Creando…",
+    "crearFormulario": "Crear formulario",
+    "confirmarQuitar": "¿Quitar «{referencia}» de esta lista? El formulario sigue en tu Google Forms (puedes borrarlo allí). La invitación, si ya se hizo, no se borra.",
+    "respondioFalta": "Respondió: falta corregir algo",
+    "respondioLista": "✓ Respondió: invitación lista",
+    "esperando": "Esperando la respuesta…",
+    "completar": "Completar con sus respuestas",
+    "verInvitacion": "Ver invitación",
+    "whatsapp": "Mandar por WhatsApp",
+    "copiarEnlace": "Copiar enlace",
+    "buscando": "Buscando…",
+    "buscarRespuesta": "Buscar respuesta",
+    "abrirForms": "Abrir en Google Forms",
+    "quitar": "Quitar",
+    "seActualiza": "Si el cliente cambia su respuesta, la invitación se actualiza sola (tus correcciones a mano se conservan).",
+    "confirmarDesconectar": "¿Desconectar Google? Los formularios que ya creaste siguen en tu cuenta, pero Geeper no podrá leer sus respuestas hasta que vuelvas a conectar.",
+    "titulo": "📝 Pedirle los datos al cliente con Google Forms",
+    "subtitulo": "Le mandas un enlace, llena sus datos y la invitación se arma sola con su respuesta.",
+    "googleListo": "Listo: Google quedó conectado.",
+    "googleError": "No se pudo conectar Google.",
+    "deYoutube": "Se usa tu app de YouTube. Antes de conectar, en Google Cloud activa <api>Google Forms API</api> y agrega este URI de redireccionamiento a esa app:",
+    "conectaCuenta": "Conecta la cuenta de Google donde quieres que queden los formularios y sus respuestas.",
+    "conectar": "Conectar con Google",
+    "conectadoComo": "Conectado como {correo}.",
+    "conectado": "Conectado.",
+    "desconectar": "Desconectar",
+    "buscaCadaMinuto": "Mientras tengas esta pantalla abierta, Geeper busca respuestas nuevas cada minuto."
+  },
+  "elegirLugar": {
+    "tipo": "Tipo de lugar",
+    "grupos": {
+      "estudio": {
+        "titulo": "Estudio",
+        "texto": "Luz pareja de estudio de fotos."
+      },
+      "interior": {
+        "titulo": "Adentro",
+        "texto": "Casas, tiendas, salas."
+      },
+      "ciudad": {
+        "titulo": "Ciudad",
+        "texto": "Calles, plazas, edificios."
+      },
+      "naturaleza": {
+        "titulo": "Naturaleza",
+        "texto": "Campo, bosque, playa."
+      },
+      "atardecer": {
+        "titulo": "Atardecer",
+        "texto": "Luz cálida y sombras largas."
+      },
+      "noche": {
+        "titulo": "Noche",
+        "texto": "Luces de la ciudad o la luna."
+      },
+      "cielo": {
+        "titulo": "Sólo cielo",
+        "texto": "Cielo abierto, sin nada alrededor."
+      }
+    },
+    "buscando": "Buscando lugares…",
+    "sinLugares": "En este grupo no hay lugares: prueba otro.",
+    "sinLugaresFotos": "En este grupo no hay lugares con fotos: prueba otro.",
+    "elegiste": "Elegiste «{nombre}».",
+    "elegisteDe": "Elegiste «{nombre}», de {autores}.",
+    "primeraVez": "La primera vez se baja (unos 25 MB) y queda guardado.",
+    "credito": "Lugares, fotos, texturas y modelos de Poly Haven (polyhaven.com), libres para cualquier uso."
+  },
+  "elegirFoto": {
+    "paso1": "1. Elige el lugar",
+    "paso2": "2. Elige la foto",
+    "buscando": "Buscando las fotos…",
+    "sinFotos": "Este lugar no trae fotos: elige otro.",
+    "foto": "Foto {nombre}",
+    "bajaUnaVez": "La foto elegida se baja una vez (unos 12 MB) y queda guardada.",
+    "credito": "Lugares, fotos, texturas y modelos de Poly Haven (polyhaven.com), libres para cualquier uso."
+  },
+  "webLista": {
+    "titulo": "Webs",
+    "nueva": "Nueva web",
+    "intro": "Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis. Con «Diseñar a mano» eliges una página completa lista para usar y mueves todo a tu gusto.",
+    "vacio": "Todavía no tienes ninguna web.",
+    "crearPrimera": "Crear mi primera web",
+    "vacioEjemplo": "Para una panadería: el nombre en grande, un botón para pedir por WhatsApp, cómo funciona, preguntas frecuentes y dónde están.",
+    "aMano": "Diseñada a mano",
+    "estilo": "Estilo {nombre}",
+    "faltaEstilo": "Falta elegir el estilo",
+    "abrirDisenador": "Abrir el diseñador",
+    "disenarAMano": "Diseñar a mano"
+  },
+  "webPasos": {
+    "paraQue": "¿Para qué es?",
+    "eligeEstilo": "Elige un estilo",
+    "revisa": "Revisa y cambia",
+    "publica": "Publica"
+  },
+  "webContacto": {
+    "whatsapp": "WhatsApp",
+    "whatsappEjemplo": "8888 8888",
+    "correo": "Correo",
+    "ciudad": "Ciudad",
+    "direccion": "Dirección",
+    "enlace": "Tu página o red social"
+  },
+  "webNueva": {
+    "cargando": "Cargando…",
+    "volver": "← Webs",
+    "titulo": "¿Para qué es tu web?",
+    "deQueNegocio": "¿De qué negocio?",
+    "otro": "Otro",
+    "yaTiene": "¿Ya tiene una página? Pega el enlace y Geeper llena lo que encuentre. Si no, escríbelo abajo.",
+    "enlaceEtiqueta": "Enlace de la página del negocio",
+    "enlaceEjemplo": "mitienda.com",
+    "leyendo": "Leyendo…",
+    "leer": "Leer el enlace",
+    "nombre": "Nombre del negocio",
+    "queHacen": "¿Qué hacen? Con tus palabras, en una o dos frases",
+    "queHacenEjemplo": "Pan de masa madre y repostería, por encargo y en el local.",
+    "tipo": "Tipo de negocio",
+    "lograr": "¿Qué quieres lograr?",
+    "momento": "Un momento…",
+    "verEstilos": "Ver estilos",
+    "faltaNombre": "Falta: el nombre del negocio"
+  },
+  "webVista": {
+    "cargando": "Cargando…",
+    "confirmarBorrar": "¿Borrar esta web de Geeper? Si ya la subiste a internet, bórrala también allí.",
+    "volver": "← Webs",
+    "asiQuedaria": "Así quedaría tu web en un teléfono. Elige el que más te guste; después puedes cambiarlo.",
+    "vistaEstilo": "Vista del estilo {nombre}",
+    "recomendado": "Recomendado",
+    "usar": "Usar {nombre}",
+    "prefieres": "¿Prefieres moverlo todo a tu gusto?",
+    "prefieresAyuda": "Elige una página completa lista para usar (restaurante, servicios, evento con cuenta regresiva y más) y cámbiala pieza por pieza.",
+    "disenarAMano": "Diseñar a mano",
+    "libreTitulo": "Esta web la diseñas a mano",
+    "libreAyuda": "Arrastras piezas, cambias letras, colores y espacios, y ves cómo queda en teléfono, tableta y computadora.",
+    "abrirDisenador": "Abrir el diseñador",
+    "seguirPublicar": "Seguir: publicar",
+    "vistaWeb": "Vista de tu web",
+    "quieresMoverlo": "¿Quieres moverlo todo a tu gusto? Arrastra piezas, cambia letras, colores y espacios.",
+    "deshacer": "↩ Deshacer",
+    "movimiento": "Movimiento: {si, select, si {sí} other {no}}",
+    "telefono": "Teléfono",
+    "computadora": "Computadora"
+  },
+  "webSeccion": {
+    "sinRevisar": "Sin revisar",
+    "otraVersion": "Otra versión",
+    "cambiarTexto": "Cambiar texto",
+    "subir": "Subir",
+    "bajar": "Bajar",
+    "quitar": "Quitar",
+    "punto": "Punto {n}",
+    "tituloPunto": "Título del punto {n}",
+    "textoPunto": "Texto del punto {n}",
+    "quitarPunto": "Quitar este punto",
+    "agregarPunto": "+ Agregar punto",
+    "guardarTextos": "Guardar textos",
+    "agregarSeccion": "Agregar sección:"
+  },
+  "webPublicar": {
+    "antes": "Antes de publicar",
+    "pendiente": {
+      "contacto": "Falta cómo te escriben: agrega tu WhatsApp, correo o página.",
+      "relleno": "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.",
+      "sinPuntos": "«{nombre}» no tiene puntos y no saldrá en la web.",
+      "revisar": "Revisa los textos de «{nombre}»: son un punto de partida."
+    },
+    "volverSecciones": "Volver a las secciones",
+    "lista": "Está lista para publicar.",
+    "comoEscriben": "Cómo te escriben",
+    "guardarContacto": "Guardar contacto",
+    "internet": "Ponla en internet, gratis",
+    "paso1": "Toca <b>Descargar</b> y descomprime el archivo (queda una carpeta).",
+    "paso2": "Abre <enlace>Netlify Drop</enlace> y arrastra esa carpeta.",
+    "paso3": "Copia la dirección que te da y compártela. Si cambias algo aquí, descarga y arrastra otra vez.",
+    "descargar": "Descargar",
+    "verla": "Verla en otra pestaña",
+    "borrar": "Borrar web"
+  },
+  "catalogoWebs": {
+    "secciones": {
+      "menu": "Menú",
+      "portada": "Portada",
+      "objeto": "Objeto que gira",
+      "beneficios": "Beneficios",
+      "preguntas": "Preguntas",
+      "llamado": "Llamado a escribir",
+      "pie": "Pie de página"
+    },
+    "estilos": {
+      "limpio": {
+        "nombre": "Limpio",
+        "descripcion": "Claro y ordenado"
+      },
+      "nocturno": {
+        "nombre": "Nocturno",
+        "descripcion": "Oscuro y moderno"
+      },
+      "calido": {
+        "nombre": "Cálido",
+        "descripcion": "Crema con letra de revista"
+      }
+    },
+    "campos": {
+      "sobretitulo": "Texto pequeño de arriba",
+      "titulo": "Título",
+      "texto": "Texto",
+      "boton": "Texto del botón",
+      "items": "Puntos"
+    },
+    "objetivos": {
+      "escriban": "Que me escriban",
+      "vender": "Vender algo",
+      "mostrar": "Mostrar mis trabajos",
+      "lanzamiento": "Anunciar un lanzamiento",
+      "evento": "Anunciar un evento"
+    },
+    "negocios": {
+      "restaurante": "Restaurante o cafetería",
+      "belleza": "Salón, barbería, spa o estética",
+      "tienda": "Tienda o comercio",
+      "servicios": "Servicios profesionales o pyme",
+      "tecnologia": "Software o tecnología",
+      "creador": "Creador de contenido",
+      "eventos": "Eventos (bodas, XV, fiestas)",
+      "generico": "Mi negocio"
+    }
+  },
+  "disenadorWeb": {
+    "noSeGuardo": "No se pudo guardar: {error}",
+    "confirmarGuiado": "¿Volver al modo guiado? Tu web vuelve a armarse con las secciones de antes. Este diseño queda guardado aparte por si lo necesitas.",
+    "confirmarPlantilla": "¿Cambiar toda tu página por «{nombre}»? Si no te convence, pulsa «Deshacer».",
+    "volverWeb": "← Volver a tu web",
+    "pantallaGrande": "El diseñador necesita una pantalla grande: ábrelo en una computadora o una tableta acostada. En el teléfono puedes seguir con el modo guiado.",
+    "tuWeb": "Tu web",
+    "verEn": "Ver en",
+    "dispositivos": {
+      "computadora": "Computadora",
+      "tableta": "Tableta",
+      "telefono": "Teléfono"
+    },
+    "deshacerTitulo": "Deshacer (Ctrl+Z)",
+    "deshacer": "↩ Deshacer",
+    "rehacerTitulo": "Rehacer (Ctrl+Mayús+Z)",
+    "rehacer": "↪ Rehacer",
+    "estado": {
+      "cargando": "Abriendo…",
+      "guardando": "Guardando…",
+      "pendiente": "Cambios sin guardar",
+      "error": "Sin guardar",
+      "guardado": "Guardado"
+    },
+    "verComoQueda": "Ver cómo queda",
+    "listoPublicar": "Listo: publicar",
+    "piezasCapas": "Piezas y capas",
+    "paginas": "Páginas",
+    "agregar": "Agregar",
+    "capas": "Capas",
+    "paginasAyuda": "Páginas completas, listas con tus datos. Después cambias cada pieza a tu gusto.",
+    "vistaPagina": "Vista de la página {nombre}",
+    "recomendada": "Recomendada",
+    "usarEsta": "Usar esta",
+    "arrastra": "Arrastra una pieza a la página.",
+    "cambiarElegido": "Cambiar lo elegido",
+    "pestana": {
+      "estilo": "Estilo",
+      "ajustes": "Ajustes",
+      "web": "Tu web"
+    },
+    "tocaPieza": "Toca una pieza de la página para cambiar {que, select, estilo {cómo se ve} other {sus ajustes}}. También puedes pedírselo a la IA, abajo.",
+    "avanzado": "Avanzado: clases y estados",
+    "avanzadoAyuda": "Para cambiar a la vez todas las piezas con la misma clase, o cómo se ven al pasar el ratón.",
+    "estiloWeb": "Estilo de la web",
+    "estiloAyuda": "Letras y colores de toda la página. Lo que cambies a mano en una pieza se queda.",
+    "movimiento": "Movimiento al bajar",
+    "movimientoSi": "Sí, suave",
+    "movimientoNo": "No",
+    "movimientoAyuda": "Las secciones de Geeper aparecen con suavidad al bajar. Se apaga solo para quien pidió menos movimiento en su equipo.",
+    "guiado": "Modo guiado",
+    "guiadoAyuda": "Vuelve a las secciones con «Otra versión» y «Cambiar texto». Este diseño queda guardado aparte.",
+    "volverGuiado": "Volver al modo guiado",
+    "editor": {
+      "letra": {
+        "estilo": "La del estilo",
+        "titulos": "Letra de los títulos",
+        "texto": "Letra del texto"
+      },
+      "pesos": {
+        "300": "Fina",
+        "400": "Normal",
+        "500": "Media",
+        "600": "Seminegrita",
+        "700": "Negrita",
+        "800": "Muy negrita"
+      },
+      "alineacion": {
+        "left": "Izquierda",
+        "center": "Centro",
+        "right": "Derecha",
+        "justify": "Justificado"
+      },
+      "mayusculas": {
+        "etiqueta": "Mayúsculas",
+        "none": "Como está",
+        "uppercase": "TODO MAYÚSCULAS",
+        "capitalize": "Cada Palabra",
+        "lowercase": "minúsculas"
+      },
+      "ajuste": {
+        "etiqueta": "Imagen dentro del cuadro",
+        "fill": "Estirada",
+        "cover": "Llena el cuadro",
+        "contain": "Entera"
+      },
+      "display": {
+        "block": "Uno debajo de otro",
+        "flex": "En fila (flex)",
+        "grid": "En cuadrícula",
+        "inline-block": "En línea",
+        "none": "Oculto"
+      },
+      "direccion": {
+        "row": "En fila",
+        "column": "En columna",
+        "row-reverse": "Fila al revés",
+        "column-reverse": "Columna al revés"
+      },
+      "separacion": "Separación",
+      "grapes": {
+        "assetManager": {
+          "addButton": "Agregar imagen",
+          "inputPlh": "Pega la dirección de una imagen",
+          "modalTitle": "Elige una imagen",
+          "uploadTitle": "Arrastra tus imágenes aquí o haz clic para elegirlas"
+        },
+        "domComponents": {
+          "names": {
+            "caja": "Caja",
+            "wrapper": "Página",
+            "text": "Texto",
+            "comment": "Comentario",
+            "image": "Imagen",
+            "video": "Video",
+            "label": "Etiqueta",
+            "link": "Enlace",
+            "map": "Mapa",
+            "table": "Tabla",
+            "row": "Fila",
+            "cell": "Celda",
+            "section": "Sección"
+          }
+        },
+        "selectorManager": {
+          "label": "Clases",
+          "selected": "Elegido",
+          "emptyState": "Normal",
+          "states": {
+            "hover": "Al pasar el ratón",
+            "active": "Al tocar",
+            "nth-of-type(2n)": "Uno sí, uno no"
+          }
+        },
+        "styleManager": {
+          "empty": "Toca algo de la página para cambiar cómo se ve.",
+          "layer": "Capa",
+          "fileButton": "Imágenes",
+          "sectors": {
+            "texto": "Texto",
+            "fondo": "Fondo",
+            "tamano": "Tamaño",
+            "espacios": "Espacios",
+            "distribucion": "Distribución",
+            "bordes": "Bordes y sombra",
+            "efectos": "Efectos"
+          },
+          "properties": {
+            "font-family": "Letra",
+            "font-size": "Tamaño de letra",
+            "font-weight": "Grosor",
+            "color": "Color",
+            "text-align": "Alineación",
+            "line-height": "Alto de línea",
+            "letter-spacing": "Espacio entre letras",
+            "background-color": "Color de fondo",
+            "background": "Imagen o degradado",
+            "width": "Ancho",
+            "max-width": "Ancho máximo",
+            "min-height": "Alto mínimo",
+            "height": "Alto",
+            "margin": "Espacio por fuera",
+            "margin-top": "Arriba",
+            "margin-right": "Derecha",
+            "margin-bottom": "Abajo",
+            "margin-left": "Izquierda",
+            "padding": "Espacio por dentro",
+            "padding-top": "Arriba",
+            "padding-right": "Derecha",
+            "padding-bottom": "Abajo",
+            "padding-left": "Izquierda",
+            "display": "Cómo se acomoda",
+            "flex-direction": "Dirección",
+            "flex-wrap": "Pasar a otra línea",
+            "justify-content": "Repartir a lo largo",
+            "align-items": "Alinear a lo alto",
+            "border-radius": "Esquinas redondeadas",
+            "border-top-left-radius": "Arriba a la izquierda",
+            "border-top-right-radius": "Arriba a la derecha",
+            "border-bottom-right-radius": "Abajo a la derecha",
+            "border-bottom-left-radius": "Abajo a la izquierda",
+            "border": "Borde",
+            "border-width": "Grosor",
+            "border-style": "Tipo",
+            "border-color": "Color",
+            "box-shadow": "Sombra",
+            "box-shadow-h": "Horizontal",
+            "box-shadow-v": "Vertical",
+            "box-shadow-blur": "Difuminado",
+            "box-shadow-spread": "Tamaño",
+            "box-shadow-color": "Color",
+            "box-shadow-type": "Tipo",
+            "opacity": "Transparencia",
+            "transition": "Animación al cambiar",
+            "transition-property": "Qué cambia",
+            "transition-duration": "Duración",
+            "transition-timing-function": "Curva",
+            "transform": "Girar o escalar"
+          }
+        },
+        "traitManager": {
+          "empty": "Toca algo de la página para ver sus ajustes.",
+          "label": "Ajustes",
+          "traits": {
+            "labels": {
+              "id": "Nombre interno",
+              "alt": "Descripción de la imagen",
+              "title": "Texto al pasar el ratón",
+              "href": "Lleva a",
+              "target": "Abrir en",
+              "address": "Dirección",
+              "src": "Dirección del video",
+              "provider": "De dónde es",
+              "autoplay": "Empieza solo",
+              "loop": "Se repite",
+              "controls": "Con controles"
+            },
+            "attributes": {
+              "href": {
+                "placeholder": "https://… o #seccion"
+              },
+              "alt": {
+                "placeholder": "Qué se ve en la imagen"
+              }
+            },
+            "options": {
+              "target": {
+                "false": "La misma pestaña",
+                "_blank": "Otra pestaña"
+              }
+            }
+          }
+        },
+        "deviceManager": {
+          "device": "Pantalla",
+          "devices": {
+            "computadora": "Computadora",
+            "tableta": "Tableta",
+            "telefono": "Teléfono"
+          }
+        }
+      }
+    }
+  },
+  "disenadorIa": {
+    "titulo": "Pídeselo a la IA",
+    "nadaQueDeshacer": "No hay nada mío que deshacer todavía. Para lo que cambiaste a mano, usa «Deshacer» arriba.",
+    "confirmarDeshacer": "Después de mi cambio tocaste la página a mano. Si lo deshago, también se va eso. ¿Seguro?",
+    "dejeComoEstaba": "Listo, lo dejé como estaba.",
+    "listo": "Listo.",
+    "noPude": "No pude hacer ese cambio. Prueba tocando la pieza en la página y pídelo otra vez, con otras palabras.",
+    "noEncontre": "No encontré qué cambiar. ¿Me lo dices con otras palabras?",
+    "sinHacer": "{n, plural, one {Un cambio no se pudo hacer} other {# cambios no se pudieron hacer}}: revisa si quedó como querías.",
+    "loDeje": "Lo dejé. No cambié nada.",
+    "noPudeHacerlo": "No pude hacerlo: {error}",
+    "verMenos": "Ver menos",
+    "verTodo": "Ver toda la charla ({n})",
+    "queCambie": "Qué cambié ({n})",
+    "deshacerEsto": "↩ Deshacer esto",
+    "sobre": "Sobre {nombre}",
+    "sobreTodaTitulo": "Que el pedido sea sobre toda la página",
+    "sobreTodaEtiqueta": "Pedir sobre toda la página",
+    "sobreToda": "Sobre toda la página:",
+    "tocaPieza": "Toca una pieza para pedir sólo sobre ella, o pide algo de toda la página:",
+    "queQuieres": "Qué quieres cambiar",
+    "ejemploPieza": "Ej.: más grande y en azul",
+    "ejemploPagina": "Dime qué cambiar. Ej.: agrega una sección con mis horarios",
+    "cancelar": "Cancelar",
+    "pedir": "Pedir",
+    "pensando": "Pensando… {s} s",
+    "despertando": "La IA está despertando: puede tardar hasta 3 min.",
+    "ayuda": "La IA trabaja en tu computadora. Puedes deshacer cada pedido. Enter para pedir, Mayús+Enter para otra línea. También puedes dictar con el micrófono.",
+    "sugerencias": {
+      "titulo": {
+        "1": "Hazlo más grande",
+        "2": "Ponlo en el color de mi marca",
+        "3": "Escríbelo más corto y claro",
+        "4": "Cámbialo por: …"
+      },
+      "texto": {
+        "1": "Escríbelo más corto y claro",
+        "2": "Letra un poco más grande",
+        "3": "Centra este texto",
+        "4": "Cámbialo por: …"
+      },
+      "imagen": {
+        "1": "Esquinas redondeadas",
+        "2": "Que ocupe todo el ancho",
+        "3": "Pon otra de mis fotos"
+      },
+      "boton": {
+        "1": "Que lleve a mi WhatsApp",
+        "2": "Hazlo más grande",
+        "3": "Cámbiale el texto a: …"
+      },
+      "seccion": {
+        "1": "Ponle un fondo de otro color",
+        "2": "Más espacio arriba y abajo",
+        "3": "Muévela más arriba",
+        "4": "Quita esta sección"
+      },
+      "pagina": {
+        "1": "Agrega una sección de preguntas frecuentes",
+        "2": "Pon los títulos en el color de mi marca",
+        "3": "Agrega un botón de WhatsApp antes del final",
+        "4": "Que se vea mejor en el teléfono"
+      }
+    }
+  },
+  "pieza": {
+    "pieza": "la pieza",
+    "titulo": "el título",
+    "imagen": "la imagen",
+    "enlace": "el botón o enlace",
+    "seccion": "la sección",
+    "pie": "el pie de página",
+    "menu": "el menú",
+    "cuenta": "la cuenta regresiva",
+    "texto": "el texto",
+    "conTexto": "{que} «{texto}»"
+  }
+}

@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Aviso, pedir } from "./comun";
-import { CREDITO_POLYHAVEN, GRUPOS_LUGAR, type GrupoLugar, type RecursoPh } from "@/lib/polyhaven-catalogo";
+import { GRUPOS_LUGAR, type GrupoLugar, type RecursoPh } from "@/lib/polyhaven-catalogo";
 
 /**
  * Elegir un lugar en 360° de Poly Haven: grupos arriba y las miniaturas del grupo abajo. Con `conFotos`,
  * sólo los lugares que traen fotos (para `ElegirFoto`) y sin la nota de la descarga del lugar.
  */
 export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: string | null; cambiar: (id: string) => void; conFotos?: boolean }) {
+  const t = useTranslations("invitaciones.elegirLugar");
   const [grupo, setGrupo] = useState<GrupoLugar>("estudio");
   const [porGrupo, setPorGrupo] = useState<Partial<Record<GrupoLugar, RecursoPh[]>>>({});
   const [error, setError] = useState<{ grupo: GrupoLugar; texto: string } | null>(null);
@@ -26,16 +28,16 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Tipo de lugar">
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t("tipo")}>
         {GRUPOS_LUGAR.map((g) => (
-          <button key={g.id} type="button" aria-pressed={grupo === g.id} title={g.texto} onClick={() => setGrupo(g.id)}
+          <button key={g.id} type="button" aria-pressed={grupo === g.id} title={t(`grupos.${g.id}.texto`)} onClick={() => setGrupo(g.id)}
             className={`rounded-full border px-3 py-1 text-xs ${grupo === g.id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
-            {g.titulo}
+            {t(`grupos.${g.id}.titulo`)}
           </button>
         ))}
       </div>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {!lugares && !fallo && <p className="text-xs text-tenue" aria-live="polite">Buscando lugares…</p>}
+      {!lugares && !fallo && <p className="text-xs text-tenue" aria-live="polite">{t("buscando")}</p>}
       {lugares && (
         <div className="rejilla-miniaturas max-h-80 gap-2 overflow-y-auto pr-1">
           {lugares.map((l) => (
@@ -48,11 +50,11 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
           ))}
         </div>
       )}
-      {lugares && !lugares.length && <p className="text-xs text-tenue">En este grupo no hay lugares{conFotos ? " con fotos" : ""}: prueba otro.</p>}
+      {lugares && !lugares.length && <p className="text-xs text-tenue">{conFotos ? t("sinLugaresFotos") : t("sinLugares")}</p>}
       {!conFotos && (
         <p className="text-xs text-tenue">
-          {elegido && valor === elegido.id ? <>Elegiste «{elegido.nombre}»{elegido.autores.length ? `, de ${elegido.autores.join(", ")}` : ""}. </> : null}
-          La primera vez se baja (unos 25 MB) y queda guardado. {CREDITO_POLYHAVEN}
+          {elegido && valor === elegido.id ? <>{elegido.autores.length ? t("elegisteDe", { nombre: elegido.nombre, autores: elegido.autores.join(", ") }) : t("elegiste", { nombre: elegido.nombre })} </> : null}
+          {t("primeraVez")} {t("credito")}
         </p>
       )}
     </div>

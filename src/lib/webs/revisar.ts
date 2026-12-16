@@ -1,10 +1,14 @@
 /** Lo que falta antes de publicar: una lista corta, en palabras simples. Puro. */
 import { CATALOGO } from "./catalogo";
 import { contactoDe } from "./contacto";
-import type { Web } from "./esquema";
+import type { IdTipo, Web } from "./esquema";
 
 export interface Pendiente {
+  /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
   texto: string;
+  clave: "contacto" | "relleno" | "sinPuntos" | "revisar";
+  /** El tipo de sección de la que habla, si es una. */
+  tipo?: IdTipo;
   /** Sin esto la web no sirve. */
   importante: boolean;
   /** Sección donde se arregla, si es una. */
@@ -13,15 +17,15 @@ export interface Pendiente {
 
 export function pendientes(web: Web, extra: { relleno?: boolean } = {}): Pendiente[] {
   const out: Pendiente[] = [];
-  if (!contactoDe(web.negocio)) out.push({ texto: "Falta cómo te escriben: agrega tu WhatsApp, correo o página.", importante: true });
-  if (web.libre && extra.relleno) out.push({ texto: "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.", importante: true });
+  if (!contactoDe(web.negocio)) out.push({ texto: "Falta cómo te escriben: agrega tu WhatsApp, correo o página.", importante: true, clave: "contacto" });
+  if (web.libre && extra.relleno) out.push({ texto: "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.", importante: true, clave: "relleno" });
   // Diseñada a mano: las secciones guiadas ya no son la página.
   for (const s of web.libre ? [] : web.secciones) {
     const nombre = CATALOGO[s.tipo].nombre;
     if ((s.tipo === "beneficios" || s.tipo === "preguntas") && !s.datos.items?.length) {
-      out.push({ texto: `«${nombre}» no tiene puntos y no saldrá en la web.`, importante: false, seccion: s.id });
+      out.push({ texto: `«${nombre}» no tiene puntos y no saldrá en la web.`, importante: false, seccion: s.id, clave: "sinPuntos", tipo: s.tipo });
     } else if (s.borrador) {
-      out.push({ texto: `Revisa los textos de «${nombre}»: son un punto de partida.`, importante: false, seccion: s.id });
+      out.push({ texto: `Revisa los textos de «${nombre}»: son un punto de partida.`, importante: false, seccion: s.id, clave: "revisar", tipo: s.tipo });
     }
   }
   return out;

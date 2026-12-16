@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { DesdeFormulario } from "@/components/invitacion-desde-formulario";
 import { FormInvitacion } from "@/components/form-invitacion";
 import { NuevaInvitacionWeb } from "@/components/pagina-web";
 import { ES_WEB } from "@/lib/web";
 
 export default async function NuevaInvitacion({ searchParams }: { searchParams: Promise<{ formulario?: string }> }) {
+  const t = await getTranslations("invitaciones.nueva");
   const desdeCero = (
     <>
       <p className="text-sm text-tenue">
-        Llena estos 5 datos y toca «Crear invitación». Se abre como un sobre, suena tu canción, tiene calendario, cuenta atrás,
-        cómo llegar y un botón para confirmar por WhatsApp.
+        {t("intro")}
       </p>
       <FormInvitacion />
     </>
@@ -18,8 +19,8 @@ export default async function NuevaInvitacion({ searchParams }: { searchParams: 
   const formulario = ES_WEB ? null : (await searchParams).formulario;
   return (
     <div className="space-y-5">
-      <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">← Invitaciones</Link>
-      <h1 className="titulo-pagina">Nueva invitación interactiva</h1>
+      <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+      <h1 className="titulo-pagina">{t("titulo")}</h1>
       {ES_WEB ? <NuevaInvitacionWeb desdeCero={desdeCero} /> : formulario ? <DesdeFormulario id={formulario} /> : desdeCero}
     </div>
   );

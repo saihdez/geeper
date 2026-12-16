@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { dondeAbrir } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 import { ruta } from "@/lib/web";
@@ -19,6 +20,7 @@ interface Resultado {
  * diseñarla a gusto y sacar imagen o PDF. La página interactiva se corrige con «Corregir textos».
  */
 export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: string[]) => void }) {
+  const t = useTranslations("invitaciones.avnac");
   const [ocupado, setOcupado] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
@@ -37,9 +39,9 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
         fd.set("archivo", archivo);
         init = { method: "PUT", body: fd };
       }
-      const t = await pedir<{ cambios: string[]; avisos: string[] }>(`/api/invitaciones/${slug}/avnac`, init);
-      setTraido(t);
-      if (t.cambios.length) alTraer(t.avisos);
+      const res = await pedir<{ cambios: string[]; avisos: string[] }>(`/api/invitaciones/${slug}/avnac`, init);
+      setTraido(res);
+      if (res.cambios.length) alTraer(res.avisos);
     } catch (e) {
       setFalla(e instanceof Error ? e.message : String(e));
     } finally {
@@ -66,41 +68,38 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
 
   return (
     <section className="tarjeta space-y-3 p-4">
-      <h2 className="font-medium">Diseñarla a tu gusto en Avnac Studio</h2>
+      <h2 className="font-medium">{t("titulo")}</h2>
       <p className="text-sm text-tenue">
-        Cada parte de la invitación entra como una página, con todo suelto: textos, foto, QR, botones, adornos y colores. Muévelos,
-        cámbialos o agrega lo que quieras, y guárdala como imagen o PDF (para imprimir, estados o mandarla como foto). La página
-        interactiva —sobre, música, cuenta atrás y WhatsApp— se corrige con «Corregir textos».
+        {t("intro")}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="boton boton-primario" disabled={ocupado} onClick={abrir}>{ocupado ? "Preparando…" : "Abrir en Avnac Studio"}</button>
-        <a className="boton" href={ruta(`/api/invitaciones/${slug}/avnac`)} download>Descargar el diseño</a>
+        <button type="button" className="boton boton-primario" disabled={ocupado} onClick={abrir}>{ocupado ? t("preparando") : t("abrir")}</button>
+        <a className="boton" href={ruta(`/api/invitaciones/${slug}/avnac`)} download>{t("descargar")}</a>
       </div>
       <div className="space-y-2 border-t border-white/10 pt-3">
         <p className="text-sm">
-          ¿Ya la cambiaste en Avnac? Trae los cambios a la página interactiva: los textos, las partes que borraste, los colores, las
-          letras y la foto del sobre. Las posiciones y los tamaños no pasan: la página se acomoda sola a cada teléfono.
+          {t("traerIntro")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="boton" disabled={trayendo} onClick={() => traer()}>{trayendo ? "Trayendo…" : "Traer los cambios de Avnac"}</button>
+          <button type="button" className="boton" disabled={trayendo} onClick={() => traer()}>{trayendo ? t("trayendo") : t("traer")}</button>
           <label className="boton cursor-pointer">
-            Subir un archivo de Avnac
+            {t("subir")}
             <input type="file" className="sr-only" accept=".avnac,.json,application/json" disabled={trayendo} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void traer(f); }} />
           </label>
         </div>
         {traido && (traido.cambios.length
-          ? <Aviso tipo="info">Listo, pasé a la invitación: {traido.cambios.join(", ")}. Ya se ve en el teléfono de la izquierda; vuelve a descargar el .zip para subirla.</Aviso>
-          : <Aviso tipo="info">No encontré cambios en los textos, colores, letras, foto o partes. Recuerda que las posiciones y los tamaños no pasan a la página.</Aviso>)}
+          ? <Aviso tipo="info">{t("listo", { cambios: traido.cambios.join(", ") })}</Aviso>
+          : <Aviso tipo="info">{t("sinCambios")}</Aviso>)}
         {traido?.avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
       </div>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
       {r && r.abierta && (
         <Aviso tipo="info">
-          <p>Se abrió Avnac Studio y la carpeta con tu diseño. Para cargarlo, sólo la primera vez:</p>
+          <p>{t("seAbrio")}</p>
           <ol className="mt-1 list-decimal pl-5">
-            <li>En Avnac, en la pantalla de archivos, toca <b>Import</b>.</li>
-            <li>Elige <b>{r.archivo}</b> (está en la carpeta que se abrió: Geeper → Avnac).</li>
-            <li>Queda en tu lista de Avnac con todas sus páginas. Para sacar la imagen o el PDF, usa <b>Export</b>.</li>
+            <li>{t.rich("importar1", { b: (c) => <b>{c}</b> })}</li>
+            <li>{t.rich("importar2", { archivo: r.archivo, b: (c) => <b>{c}</b> })}</li>
+            <li>{t.rich("importar3", { b: (c) => <b>{c}</b> })}</li>
           </ol>
         </Aviso>
       )}
@@ -108,8 +107,7 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
         <Aviso tipo="alerta">
           <p>{r.motivo}</p>
           <p className="mt-1">
-            El diseño ya quedó listo en la carpeta Geeper → Avnac (<b>{r.archivo}</b>).{" "}
-            <Link className="underline" href="/media">Instala Avnac Studio en Media</Link> (Imagen y diseño) y vuelve a tocar «Abrir en Avnac Studio».
+            {t.rich("noAbrio", { archivo: r.archivo, b: (c) => <b>{c}</b>, enlace: (c) => <Link className="underline" href="/media">{c}</Link> })}
           </p>
         </Aviso>
       )}

@@ -6,11 +6,13 @@
  */
 import type { Component, Editor, ProjectData } from "grapesjs";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useNombrePieza } from "@/i18n/invitaciones";
 import type { Cambio, Pantalla } from "@/lib/webs/disenador-ia";
 import { aplicarCambios, mapaPagina, mostrar } from "@/lib/webs/disenador-ia-editor";
-import { esDeshacer, nombrePieza } from "@/lib/webs/disenador-ia-nombres";
+import { esDeshacer } from "@/lib/webs/disenador-ia-nombres";
 import type { Web } from "@/lib/webs/esquema";
-import { AVISO_DESPERTANDO, pedir } from "./comun";
+import { pedir } from "./comun";
 import { BotonDictar, useDictado } from "./dictado";
 
 interface Mensaje {
@@ -39,14 +41,8 @@ interface Props {
   cambiarWeb: (cambio: object) => Promise<void>;
 }
 
-const SUGERENCIAS = {
-  titulo: ["Hazlo más grande", "Ponlo en el color de mi marca", "Escríbelo más corto y claro", "Cámbialo por: …"],
-  texto: ["Escríbelo más corto y claro", "Letra un poco más grande", "Centra este texto", "Cámbialo por: …"],
-  imagen: ["Esquinas redondeadas", "Que ocupe todo el ancho", "Pon otra de mis fotos"],
-  boton: ["Que lleve a mi WhatsApp", "Hazlo más grande", "Cámbiale el texto a: …"],
-  seccion: ["Ponle un fondo de otro color", "Más espacio arriba y abajo", "Muévela más arriba", "Quita esta sección"],
-  pagina: ["Agrega una sección de preguntas frecuentes", "Pon los títulos en el color de mi marca", "Agrega un botón de WhatsApp antes del final", "Que se vea mejor en el teléfono"],
-} satisfies Record<string, string[]>;
+/** Cuántas sugerencias hay por tipo de pieza (los textos están en los mensajes: «sugerencias.<tipo>.<n>»). */
+const SUGERENCIAS = { titulo: 4, texto: 4, imagen: 3, boton: 3, seccion: 4, pagina: 4 } satisfies Record<string, number>;
 
 function clase(c: Component | null): keyof typeof SUGERENCIAS {
   if (!c) return "pagina";
@@ -62,6 +58,8 @@ function clase(c: Component | null): keyof typeof SUGERENCIAS {
 const pasosDeshacer = (ed: Editor) => ed.UndoManager.getStack().length;
 
 export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: Props) {
+  const t = useTranslations("invitaciones.disenadorIa");
+  const nombrePieza = useNombrePieza();
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -108,10 +106,10 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
   async function deshacer() {
     const f = foto.current;
     if (!editor || !f) {
-      agregar({ quien: "ia", texto: "No hay nada mío que deshacer todavía. Para lo que cambiaste a mano, usa «Deshacer» arriba." });
+      agregar({ quien: "ia", texto: t("nadaQueDeshacer") });
       return;
     }
-    if (pasosDeshacer(editor) > f.pasos && !confirm("Después de mi cambio tocaste la página a mano. Si lo deshago, también se va eso. ¿Seguro?")) return;
+    if (pasosDeshacer(editor) > f.pasos && !confirm(t("confirmarDeshacer"))) return;
     // La pieza elegida deja de existir al volver: se suelta para que el panel «Estilo» no muestre la vieja.
     editor.select([]);
     editor.loadProjectData(f.proyecto);
@@ -119,17 +117,17 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
     if (web && f.estilo.movimiento !== web.estilo.movimiento) await cambiarWeb({ accion: "movimiento", movimiento: f.estilo.movimiento });
     void editor.store();
     foto.current = null;
-    setMensajes((ms) => [...ms.map((x) => ({ ...x, deshacible: false })), { quien: "ia", texto: "Listo, lo dejé como estaba." }]);
+    setMensajes((ms) => [...ms.map((x) => ({ ...x, deshacible: false })), { quien: "ia", texto: t("dejeComoEstaba") }]);
   }
 
   async function enviar(pedido = texto) {
-    const t = pedido.trim();
-    if (!editor || !web || ocupado || t.length < 2) return;
+    const pide = pedido.trim();
+    if (!editor || !web || ocupado || pide.length < 2) return;
     setTexto("");
     setAbierta(true);
     const historial = mensajes.slice(-6).map((m) => ({ quien: m.quien, texto: [m.texto, ...(m.hechos ?? [])].join(" ").slice(0, 800) }));
-    agregar({ quien: "tu", texto: t });
-    if (esDeshacer(t)) {
+    agregar({ quien: "tu", texto: pide });
+    if (esDeshacer(pide)) {
       await deshacer();
       return;
     }
@@ -141,7 +139,7 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
       const r = await pedir<{ respuesta: string; cambios: Cambio[]; descartados: number }>(`/api/webs/${id}/ia`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pedido: t, seleccion: sobre?.cid ?? null, nodos, pantalla, historial }),
+        body: JSON.stringify({ pedido: pide, seleccion: sobre?.cid ?? null, nodos, pantalla, historial }),
         signal: corte.current.signal,
       });
       const antes: Foto = { proyecto: editor.getProjectData(), estilo: web.estilo, pasos: 0 };
@@ -157,17 +155,17 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
         quien: "ia",
         // Si la IA propuso cambios y ninguno se pudo hacer, su respuesta («Cambié…») no sería verdad.
         texto: algo
-          ? r.respuesta || "Listo."
+          ? r.respuesta || t("listo")
           : r.cambios.length + r.descartados > 0
-            ? "No pude hacer ese cambio. Prueba tocando la pieza en la página y pídelo otra vez, con otras palabras."
-            : r.respuesta || "No encontré qué cambiar. ¿Me lo dices con otras palabras?",
+            ? t("noPude")
+            : r.respuesta || t("noEncontre"),
         hechos,
-        ...(sinHacer && algo ? { aviso: `${sinHacer === 1 ? "Un cambio no se pudo hacer" : `${sinHacer} cambios no se pudieron hacer`}: revisa si quedó como querías.` } : {}),
+        ...(sinHacer && algo ? { aviso: t("sinHacer", { n: sinHacer }) } : {}),
         deshacible: algo,
       });
     } catch (e) {
       const cancelado = e instanceof DOMException && e.name === "AbortError";
-      agregar({ quien: "ia", texto: cancelado ? "Lo dejé. No cambié nada." : `No pude hacerlo: ${e instanceof Error ? e.message : String(e)}`, error: !cancelado });
+      agregar({ quien: "ia", texto: cancelado ? t("loDeje") : t("noPudeHacerlo", { error: e instanceof Error ? e.message : String(e) }), error: !cancelado });
     } finally {
       setOcupado(false);
       corte.current = null;
@@ -181,16 +179,18 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
     campo.current?.focus();
   }
 
+  const tipoPieza = clase(sobre);
+  const sugeridas = ocupado ? [] : Array.from({ length: SUGERENCIAS[tipoPieza] }, (_, i) => t(`sugerencias.${tipoPieza}.${i + 1}` as never));
   const ultimo = mensajes.at(-1);
   const visibles = abierta ? mensajes : mensajes.slice(-2);
 
   return (
-    <section className="tarjeta flex shrink-0 flex-col gap-1.5 p-2" aria-label="Pídeselo a la IA">
+    <section className="tarjeta flex shrink-0 flex-col gap-1.5 p-2" aria-label={t("titulo")}>
       <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="text-xs font-medium"><span className="text-acento" aria-hidden>✦</span> Pídeselo a la IA</h2>
+        <h2 className="text-xs font-medium"><span className="text-acento" aria-hidden>✦</span> {t("titulo")}</h2>
         {mensajes.length > 2 && (
           <button type="button" className="text-xs text-tenue hover:text-white" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-            {abierta ? "Ver menos" : `Ver toda la charla (${mensajes.length})`}
+            {abierta ? t("verMenos") : t("verTodo", { n: mensajes.length })}
           </button>
         )}
       </div>
@@ -205,14 +205,14 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     {m.hechos && m.hechos.length > 0 && (
                       <details className="text-xs text-tenue">
-                        <summary className="cursor-pointer hover:text-white">Qué cambié ({m.hechos.length})</summary>
+                        <summary className="cursor-pointer hover:text-white">{t("queCambie", { n: m.hechos.length })}</summary>
                         <ul className="mt-0.5 space-y-0.5">
                           {m.hechos.map((h) => <li key={h}>✓ {h}</li>)}
                         </ul>
                       </details>
                     )}
                     {m.deshacible && m === ultimo && (
-                      <button type="button" className="text-xs font-medium text-acento hover:underline" onClick={() => void deshacer()}>↩ Deshacer esto</button>
+                      <button type="button" className="text-xs font-medium text-acento hover:underline" onClick={() => void deshacer()}>{t("deshacerEsto")}</button>
                     )}
                   </div>
                 )}
@@ -225,19 +225,19 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
       <div className="flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin]">
         {sobre ? (
           <span className="inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-acento/60 bg-acento/10 px-2 py-0.5 text-xs">
-            <span className="truncate">Sobre {nombreElegida}</span>
-            <button type="button" className="text-tenue hover:text-white" title="Que el pedido sea sobre toda la página" aria-label="Pedir sobre toda la página" onClick={() => setSoloElegida(false)}>✕</button>
+            <span className="truncate">{t("sobre", { nombre: nombreElegida ?? "" })}</span>
+            <button type="button" className="text-tenue hover:text-white" title={t("sobreTodaTitulo")} aria-label={t("sobreTodaEtiqueta")} onClick={() => setSoloElegida(false)}>✕</button>
           </span>
         ) : (
-          <span className="shrink-0 text-xs text-tenue">{elegida && elegida !== editor?.getWrapper() ? "Sobre toda la página:" : "Toca una pieza para pedir sólo sobre ella, o pide algo de toda la página:"}</span>
+          <span className="shrink-0 text-xs text-tenue">{elegida && elegida !== editor?.getWrapper() ? t("sobreToda") : t("tocaPieza")}</span>
         )}
-        {!ocupado && SUGERENCIAS[clase(sobre)].map((s) => (
+        {sugeridas.map((s) => (
           <button key={s} type="button" className="shrink-0 whitespace-nowrap rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:border-acento hover:text-white" onClick={() => sugerir(s)}>{s}</button>
         ))}
       </div>
 
       <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
-        <label htmlFor="pedido-ia" className="sr-only">Qué quieres cambiar</label>
+        <label htmlFor="pedido-ia" className="sr-only">{t("queQuieres")}</label>
         <textarea
           id="pedido-ia"
           ref={campo}
@@ -252,20 +252,20 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
               void enviar();
             }
           }}
-          placeholder={sobre ? "Ej.: más grande y en azul" : "Dime qué cambiar. Ej.: agrega una sección con mis horarios"}
+          placeholder={sobre ? t("ejemploPieza") : t("ejemploPagina")}
           className="campo min-h-10 flex-1 resize-none"
         />
         <BotonDictar {...voz.boton} disabled={!editor || ocupado} glosario={web?.negocio.nombre} />
         {ocupado ? (
-          <button type="button" className="boton" onClick={() => corte.current?.abort()}>Cancelar</button>
+          <button type="button" className="boton" onClick={() => corte.current?.abort()}>{t("cancelar")}</button>
         ) : (
-          <button type="submit" className="boton boton-primario" disabled={!editor || texto.trim().length < 2}>Pedir</button>
+          <button type="submit" className="boton boton-primario" disabled={!editor || texto.trim().length < 2}>{t("pedir")}</button>
         )}
       </form>
       <p className="px-1 text-xs text-tenue" role="status">
         {ocupado
-          ? `Pensando… ${segundos} s${segundos >= 8 ? ` · ${AVISO_DESPERTANDO}` : ""}`
-          : (voz.aviso ?? "La IA trabaja en tu computadora. Puedes deshacer cada pedido. Enter para pedir, Mayús+Enter para otra línea. También puedes dictar con el micrófono.")}
+          ? `${t("pensando", { s: segundos })}${segundos >= 8 ? ` · ${t("despertando")}` : ""}`
+          : (voz.aviso ?? t("ayuda"))}
       </p>
     </section>
   );
