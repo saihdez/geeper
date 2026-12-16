@@ -3,10 +3,10 @@
  * de los trabajos, avisos): lo que ya está guardado en la base no se puede traducir de otra forma, así que
  * se reconoce la frase conocida y se dice en el idioma de la interfaz. Lo que no está se deja tal cual.
  *
- * El texto en español de cada frase es el de `mensajes/es/servidor.json` («frases»); las variables van entre
+ * El texto en español de cada frase es el de «servidor.frases» (`mensajes/es/servidor.json` y `mensajes/es/frases/*.json`); las variables van entre
  * llaves («{nombre}») y se reconocen dentro del texto. Sin dependencias de React: sirve en los dos lados.
  */
-import servidorEs from "../../mensajes/es/servidor.json";
+import es from "../i18n/mensajes-es";
 
 type Traductor = (clave: string, valores?: Record<string, string>) => string;
 
@@ -18,7 +18,7 @@ let indice: Indice | null = null;
 const escapar = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
 
 function construir(): Indice {
-  const frases = (servidorEs as { frases: Record<string, string> }).frases;
+  const frases: Record<string, string> = es.servidor.frases;
   const exactas = new Map<string, string>();
   const plantillas: Plantilla[] = [];
   for (const [clave, texto] of Object.entries(frases)) {
