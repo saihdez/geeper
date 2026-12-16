@@ -401,6 +401,20 @@ export function faltaEnInstalacion(i: InstalacionWan2gp): string | null {
   return null;
 }
 
+
+/**
+ * Dónde guarda Wan2GP un peso, dentro de `ckpts`: «url|carpeta» lo pone en esa subcarpeta (así baja
+ * Chatterbox a `ckpts/chatterbox/`); sin «|», en `ckpts` directo. Igual que `extract_alternate_path` de
+ * Wan2GP (shared/utils/files_locator.py). Función pura.
+ */
+export function rutaPeso(url: string): string {
+  const [direccion = "", carpeta] = url.split("|");
+  const archivo = path.basename(direccion);
+  if (!carpeta || carpeta.startsWith("%")) return archivo;
+  const limpia = path.normalize(carpeta).replace(/^(\.\.[/\\])+/, "").replace(/^[/\\]+/, "");
+  return path.join(limpia, archivo);
+}
+
 /**
  * Estado de cada modelo en esa instalación: «listo» (definido y con algún archivo de pesos en ckpts/),
  * «sin-pesos» (los baja Wan2GP la primera vez), «definido» (no se pudo saber qué pesos usa) o
@@ -431,7 +445,7 @@ export function estadoModelos(i: InstalacionWan2gp, modelos: readonly Pick<Model
       r[m.id] = "definido";
       continue;
     }
-    r[m.id] = urls.some((u) => existsSync(path.join(i.dir, "ckpts", path.basename(String(u))))) ? "listo" : "sin-pesos";
+    r[m.id] = urls.some((u) => existsSync(path.join(i.dir, "ckpts", rutaPeso(String(u))))) ? "listo" : "sin-pesos";
   }
   return r;
 }
