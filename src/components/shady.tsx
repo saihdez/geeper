@@ -13,7 +13,7 @@ import { mediana, segundosDesde, sumarTiempo } from "@/lib/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
-import { MenuModelo, MenuPermisos } from "./shady-menus";
+import { MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
@@ -28,7 +28,7 @@ import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recor
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
-export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number; imagen?: string }
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; visible?: string; adjunto?: string; segundos?: number; imagen?: string }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
@@ -364,7 +364,7 @@ function sinRepetir(eventos: Evento[], i: number): boolean {
   return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
 }
 
-export function gruposCharla(estado: Estado, texto: { otros: string; modelos: string; nombre: (m: MotorCharla) => string } = { otros: "Otros", modelos: "Modelos", nombre: (m) => NOMBRE_MOTOR[m] }): [string, { id: string; nombre: string; apagado?: boolean }[]][] {
+export function gruposCharla(estado: Estado, texto: { otros: string; modelos: string; nombre: (m: MotorCharla) => string } = { otros: "Otros", modelos: "Modelos", nombre: (m) => NOMBRE_MOTOR[m] }): [string, { id: string; nombre: string; detalle?: string; apagado?: boolean }[]][] {
   const modelos = estado.modelos ?? [];
   if (modelos.some((m) => m.grupo)) {
     const grupos = new Map<string, { id: string; nombre: string }[]>();
@@ -736,11 +736,11 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       const aEnviar = ctx?.texto && paraEnviar.mensajes[0]
         ? [{ ...paraEnviar.mensajes[0], texto: `${ctx.texto}\n\n${paraEnviar.mensajes[0].texto}` }, ...paraEnviar.mensajes.slice(1)]
         : paraEnviar.mensajes;
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos });
+      const r = await postJson<{ texto: string; motor: string; razon?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" ? { evitar: modelosApagados() } : {}) });
       contextoIA.limpiar();
       const segundos = Math.round((Date.now() - inicio) / 1000);
       try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
-      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos }];
+      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, ...(r.razon ? { razon: r.razon } : {}), segundos }];
       setMensajes(conRespuesta);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
       await guardar(conRespuesta);
@@ -763,7 +763,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         <ul className="flex-1 space-y-2" aria-live="polite">
           {mensajes.map((m, i) => (
             <li key={i} className={`whitespace-pre-wrap rounded-2xl p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-auto max-w-[85%] bg-[rgb(var(--tinta)/.08)]" : "mr-6"}`}>
-              {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor ?? "" })}</p>}
+              {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : (estado.modelos?.find((x) => x.id === m.motor) ? presentar(estado.modelos.find((x) => x.id === m.motor)!, idioma, undefined, estado.modelos).nombre : m.motor ?? "") })}{m.razon && <span title={m.razon}> · {t("porAuto", { razon: m.razon })}</span>}</p>}
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
               {m.imagen && <div className="mt-2"><ImagenDeTrabajo trabajoId={m.imagen} alPedirDeNuevo={(p) => { setHerramienta("imagen"); setTexto(p); }} /></div>}
             </li>
@@ -812,7 +812,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           {cuentas}
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
-            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: nombreMotor(estado.nube ? "auto-nube" : "auto-local") }]],
+            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") }]],
               ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.map((m) => presentar(m, idioma, g, estado.modelos ?? []))])],
             (d) => tGrupos(`duenos.${d}`))} />
           </>

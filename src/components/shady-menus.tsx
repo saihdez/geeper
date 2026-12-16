@@ -135,6 +135,8 @@ function leerPropios(): ModelosPropios {
   cache = { crudo, valor };
   return valor;
 }
+/** Los modelos que la persona apagó: el automático no los usa. */
+export const modelosApagados = () => (typeof localStorage === "undefined" ? [] : leerPropios().ocultos);
 const avisosPropios = new Set<() => void>();
 function guardarPropios(v: ModelosPropios) {
   localStorage.setItem(CLAVE_PROPIOS, JSON.stringify(v));

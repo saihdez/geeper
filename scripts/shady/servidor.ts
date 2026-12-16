@@ -25,12 +25,13 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla,
+  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, Pedido, PedidoCambio, PedidoCharla,
   promptCharla, PUERTO_SHADY, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
+import { clasificar, razonDe, rutaAutomatica } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 
@@ -428,22 +429,16 @@ async function borrar(t: Tarea) {
   rmSync(rutaTarea(t.id), { force: true });
 }
 
-async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
-  const motor = motorElegido(d.motor, !!claveNvidia());
-  // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
-  const { sistema, prompt } = promptCharla(recortarCharla(d.mensajes).mensajes);
+/** Una respuesta con un modelo concreto (no «auto»). */
+async function responderCon(motor: string, d: PedidoCharla, sistema: string, prompt: string): Promise<{ texto: string; motor: string }> {
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
   if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
-    try {
-      return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
-    } catch (e) {
-      if (d.motor !== "auto") throw e;
-    }
+    return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
   }
-  // «local» (o «auto» sin Nemotron) usa el de siempre; si no, el modelo elegido.
+  // «local» usa el de siempre; si no, el modelo elegido de esta PC.
   const modelo = rutaDe(motor, { ollama: "" }).gguf ?? undefined;
   if (!modelo && !llamaDisponible()) throw new ErrorPedido("No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.");
   const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
@@ -455,6 +450,35 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
   } finally {
     candado.liberar();
   }
+}
+
+/** Los modelos que hay hoy, para el automático (los mismos de `/estado`). */
+async function disponibles() {
+  const [claude, chatgpt, locales] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales()]);
+  return { modelos: [...claude, ...chatgpt, ...locales].map((m) => m.id), nube: !!claveNvidia(), local: llamaDisponible() };
+}
+
+async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string }> {
+  // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
+  const mensajes = recortarCharla(d.mensajes).mensajes;
+  const { sistema, prompt } = promptCharla(mensajes);
+  if (d.motor !== "auto") return responderCon(d.motor, d, sistema, prompt);
+  // Automático: elige por pedido y, si el elegido falla, salta al siguiente.
+  const c = clasificar(mensajes, d.imagenes?.length ?? 0);
+  const ruta = rutaAutomatica(c, await disponibles(), d.evitar ?? [], prompt.length);
+  if (!ruta.length) throw new ErrorPedido(c.imagenes ? "Para ver imágenes conecta Claude o ChatGPT en «Cuentas»." : "No hay ningún modelo disponible: conecta una cuenta o prende la IA de esta computadora.");
+  let ultimo: unknown;
+  for (const [i, motor] of ruta.entries()) {
+    try {
+      // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
+      const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
+      return { ...(await responderCon(motor, pedido, sistema, prompt)), razon: razonDe(c, i) };
+    } catch (e) {
+      ultimo = e;
+      console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
+    }
+  }
+  throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
 }
 
 class ErrorPedido extends Error {}

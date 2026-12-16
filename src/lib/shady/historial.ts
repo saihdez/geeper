@@ -15,6 +15,8 @@ export const MensajeGuardado = z.object({
   visible: z.string().max(200_000).optional(),
   adjunto: z.string().max(300).optional(),
   segundos: z.number().optional(),
+  /** Con «Automático»: por qué eligió ese modelo. */
+  razon: z.string().max(200).optional(),
   /** Una imagen pedida desde la conversación: el id de su trabajo (src/lib/shady/imagenes.ts). */
   imagen: z.string().regex(/^[\w-]{1,80}$/).optional(),
 });

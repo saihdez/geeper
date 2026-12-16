@@ -58,7 +58,9 @@
       "qwen": "Qwen · Alibaba",
       "gemma": "Gemma · Google",
       "otros": "Otros"
-    }
+    },
+    "autoNombre": "Automático (recomendado)",
+    "autoDetalle": "Elige el mejor modelo para cada pedido y cambia cuando haga falta: lo fácil a los gratis, lo difícil al más capaz"
   },
   "shady": {
     "plugins": "Plugins",
@@ -105,7 +107,8 @@
     },
     "placeholderImagen": "Describe la imagen: qué se ve, el estilo, los colores…",
     "placeholderWeb": "Describe la web: de qué es, para quién y qué debe tener…",
-    "imagenPedida": "Estoy creando la imagen: «{pedido}»."
+    "imagenPedida": "Estoy creando la imagen: «{pedido}».",
+    "porAuto": "Automático: {razon}"
   },
   "cambios": {
     "sinMotor": "Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.",
