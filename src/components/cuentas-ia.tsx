@@ -1,0 +1,114 @@
+"use client";
+/**
+ * Conectar las cuentas de Claude y de ChatGPT para usar los modelos de la suscripción. Abre la página de
+ * cada servicio para entrar; Geeper no ve la contraseña ni la cuenta.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { pedir, postJson } from "./comun";
+
+interface EstadoCuenta { instalado: boolean; sesion: boolean; entrando?: { url: string | null; pideCodigo: boolean; error?: string } }
+type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
+const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
+
+export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
+  const [cuentas, setCuentas] = useState<Cuentas | null>(null);
+  const [abierta, setAbierta] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [esperando, setEsperando] = useState<"claude" | "chatgpt" | null>(null);
+
+  const cargar = useCallback(() => pedir<Cuentas>("/api/cuentas-ia").then(setCuentas, () => {}), []);
+  useEffect(() => void cargar(), [cargar]);
+  const enCurso = cuentas && (["claude", "chatgpt"] as const).find((c) => cuentas[c].entrando && !cuentas[c].entrando?.error);
+
+  // Mientras se inicia sesión, mira cada 2 s si ya entró.
+  useEffect(() => {
+    if (!enCurso) return;
+    const reloj = setInterval(() => {
+      void pedir<Cuentas>("/api/cuentas-ia").then((c) => {
+        setCuentas(c);
+        if (c[enCurso].sesion && !c[enCurso].entrando) alConectar?.();
+      }, () => {});
+    }, 2000);
+    return () => clearInterval(reloj);
+  }, [enCurso, alConectar]);
+
+  async function entrar(c: "claude" | "chatgpt") {
+    setError(null);
+    setEsperando(c);
+    try {
+      const r = await postJson<{ url: string | null }>("/api/cuentas-ia", { accion: "entrar", cuenta: c });
+      if (!r.url) setError(`${NOMBRE[c]} no dio la página para entrar. Prueba otra vez.`);
+      await cargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setEsperando(null);
+    }
+  }
+  async function accion(c: "claude" | "chatgpt", a: "codigo" | "cancelar") {
+    setError(null);
+    try {
+      await postJson("/api/cuentas-ia", a === "codigo" ? { accion: a, cuenta: c, codigo } : { accion: a, cuenta: c });
+      setCodigo("");
+      await cargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const conectadas = cuentas ? (["claude", "chatgpt"] as const).filter((c) => cuentas[c].sesion).length : 0;
+  return (
+    <div className="relative">
+      <button type="button" className="boton px-3 py-1.5 text-sm" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
+        Cuentas{cuentas ? ` · ${conectadas} de 2` : ""}
+      </button>
+      {abierta && cuentas && (
+        <div className="tarjeta absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] space-y-3 p-3 text-sm shadow-xl">
+          <p className="text-xs text-tenue">Conecta tu suscripción para usar sus modelos aquí. Entras en la página de cada servicio; Geeper no ve tu contraseña.</p>
+          {(["claude", "chatgpt"] as const).map((c) => {
+            const e = cuentas[c];
+            return (
+              <div key={c} className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">{NOMBRE[c]}</span>
+                  {e.sesion ? (
+                    <span className="text-xs text-verde">✓ Conectada</span>
+                  ) : !e.instalado ? (
+                    <span className="text-xs text-tenue">{c === "claude" ? "Falta Claude Code" : "Falta Codex"}</span>
+                  ) : e.entrando && !e.entrando.error ? (
+                    <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>Cancelar</button>
+                  ) : (
+                    <button type="button" className="boton boton-primario px-3 py-1 text-xs" disabled={esperando !== null} onClick={() => void entrar(c)}>
+                      {esperando === c ? "Abriendo…" : "Conectar"}
+                    </button>
+                  )}
+                </div>
+                {e.entrando?.error && <p className="text-xs text-naranja">{e.entrando.error}</p>}
+                {e.entrando && !e.entrando.error && (
+                  <div className="space-y-2">
+                    {e.entrando.url ? (
+                      <a className="boton boton-primario block px-3 py-1.5 text-center text-xs" href={e.entrando.url} target="_blank" rel="noopener noreferrer">Abrir la página para entrar</a>
+                    ) : (
+                      <p className="text-xs text-tenue">Preparando la página…</p>
+                    )}
+                    <p className="text-xs text-tenue">Entra con tu cuenta en esa página, desde esta computadora. Al terminar, esto se actualiza solo.</p>
+                    {e.entrando.pideCodigo && (
+                      <form className="flex gap-1.5" onSubmit={(ev) => { ev.preventDefault(); void accion(c, "codigo"); }}>
+                        <label className="sr-only" htmlFor={`codigo-${c}`}>Código de la página</label>
+                        <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder="Pega aquí el código que te dio" />
+                        <button type="submit" className="boton px-2 text-xs" disabled={codigo.trim().length < 4}>Listo</button>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {error && <p className="text-xs text-naranja">{error}</p>}
+          <p className="text-xs text-tenue">Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.</p>
+        </div>
+      )}
+    </div>
+  );
+}

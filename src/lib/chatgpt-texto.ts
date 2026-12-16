@@ -94,6 +94,11 @@ export function leerCatalogo(json: string): ModeloChatgpt[] {
 }
 
 let catalogo: { hasta: number; modelos: ModeloChatgpt[] } | null = null;
+/** Tras iniciar sesión: que la próxima consulta vuelva a mirar la sesión y el catálogo. */
+export function olvidarSesionChatgpt(): void {
+  sesion = null;
+  catalogo = null;
+}
 
 /** Los modelos que la suscripción puede usar, del catálogo del propio Codex (cambian seguido). */
 export async function modelosDeChatgpt(): Promise<ModeloChatgpt[]> {

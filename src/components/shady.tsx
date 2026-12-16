@@ -5,10 +5,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { CuentasIa } from "./cuentas-ia";
+import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
 import { ACEPTA_ADJUNTO, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, textoEspera, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string }[] }
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
@@ -140,7 +142,7 @@ export function useShady() {
     }
   }
 
-  return { estado, apagado, error, encendiendo, encender };
+  return { estado, apagado, error, encendiendo, encender, recargar: cargar };
 }
 
 type Modo = "charlar" | "cambiar";
@@ -150,11 +152,31 @@ type Modo = "charlar" | "cambiar";
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placeholder, etiqueta, izquierda, derecha, nota }: {
+function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
+  /** Pide al modelo la instrucción mejorada a partir del borrador. */
+  mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
+  const [mejorando, setMejorando] = useState(false);
+  const [previo, setPrevio] = useState<string | null>(null);
+  async function alMejorar() {
+    if (!mejorar) return;
+    setMejorando(true);
+    fallo?.(null);
+    try {
+      const nuevo = limpiarMejora(await mejorar(texto));
+      if (!nuevo) throw new Error("No pude mejorarlo esta vez. Prueba otra vez o con otro modelo.");
+      setPrevio(texto);
+      cambiar(nuevo);
+      area.current?.focus();
+    } catch (e) {
+      fallo?.(errorLegible(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setMejorando(false);
+    }
+  }
   // Crece con lo escrito; el tope lo pone el CSS (40 % de la pantalla) y desde ahí se desplaza por dentro.
   useEffect(() => {
     const t = area.current;
@@ -183,11 +205,36 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
           onChange={(e) => cambiar(e.target.value)}
           onKeyDown={alTeclear}
           placeholder={placeholder}
+          readOnly={mejorando}
+          aria-busy={mejorando}
         />
+        {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
+        {previo !== null && texto !== "" && !mejorando && (
+          <p className="px-3.5 pb-1 text-xs text-tenue">
+            ✨ Lo dejé mejorado; revísalo antes de enviar.{" "}
+            <button type="button" className="text-enlace" onClick={() => { cambiar(previo); setPrevio(null); }}>Volver a lo que escribí</button>
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
           {izquierda}
           <span className="flex-1" />
           {derecha}
+          {mejorar && (
+            <button
+              type="button"
+              className="boton-redondo"
+              disabled={mejorando || ocupado || texto.trim().length < 3}
+              aria-label={mejorando ? "Mejorando la instrucción" : "Mejorar la instrucción antes de enviar"}
+              title="Mejorar la instrucción antes de enviar"
+              onClick={() => void alMejorar()}
+            >
+              {mejorando ? (
+                <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1.5 7.6 4.9 11 6l-3.4 1.1L6.5 10.5 5.4 7.1 2 6l3.4-1.1L6.5 1.5Zm6 7 .6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9-1.9-.6 1.9-.6.6-1.9Z" /></svg>
+              )}
+            </button>
+          )}
           <button type="submit" className="boton-redondo boton-enviar" disabled={!puedeEnviar || ocupado} aria-label={ocupado ? "Esperando la respuesta" : "Enviar"} title="Enviar (Enter)">
             {ocupado ? (
               <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
@@ -212,18 +259,43 @@ function PastillaModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
   );
 }
 
+/** Para cambiar código, del más eficiente al menos: el automático, Sonnet y Opus. */
+const ORDEN_CLAUDE = ["auto", "sonnet", "opus"] as const satisfies readonly (typeof MODELOS_CLAUDE)[number][];
+
+/**
+ * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
+ * menos, como los manda ShadyAI. Si el servicio es de antes y no trae grupos, la lista de siempre.
+ */
+export function gruposCharla(estado: Estado): [string, { id: string; nombre: string; apagado?: boolean }[]][] {
+  const modelos = estado.modelos ?? [];
+  if (modelos.some((m) => m.grupo)) {
+    const grupos = new Map<string, { id: string; nombre: string }[]>();
+    for (const m of modelos) {
+      const g = m.grupo ?? "Otros";
+      grupos.set(g, [...(grupos.get(g) ?? []), { id: m.id, nombre: m.nombre }]);
+    }
+    return [...grupos];
+  }
+  const fijos = MOTORES_CHARLA.filter((m) => m !== "auto").map((m) => ({ id: m, nombre: NOMBRE_MOTOR[m], apagado: (m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local) }));
+  return [["Modelos", [...fijos, ...modelos]]];
+}
+
 export function Shady() {
-  const { estado, apagado, error, encendiendo, encender } = useShady();
+  const { estado, apagado, error, encendiendo, encender, recargar } = useShady();
   const [modo, setModo] = useState<Modo>("charlar");
+  const alConectar = useCallback(() => void recargar(), [recargar]);
 
   return (
     <section className="flex min-h-[calc(100dvh-8.5rem)] flex-col gap-3">
-      <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
         <h1 className="titulo-pagina">ShadyAI</h1>
         <p className="text-sm text-tenue">
           Conversa con la IA o pídele que mejore Geeper, Farol u otro de tus sistemas. Los cambios se hacen en una copia aparte y sólo
           entran cuando tú dices que sí.
         </p>
+        </div>
+        <CuentasIa alConectar={alConectar} />
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {apagado && (
@@ -327,6 +399,8 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
         puedeEnviar={texto.trim().length >= 2 || !!adjunto}
         ocupado={pensando}
         placeholder="Pregúntale algo o pídele ideas…"
+        fallo={setError}
+        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoMejora(b, "charlar") }] })).texto}
         izquierda={
           <>
             <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
@@ -335,10 +409,12 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
         }
         derecha={
           <select className="pastilla" aria-label="Modelo" value={motor} onChange={(e) => setMotor(e.target.value)}>
-            {MOTORES_CHARLA.map((m) => (
-              <option key={m} value={m} disabled={(m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local)}>{m === "auto" && estado.nube ? "Automático: Nemotron Ultra" : m === "auto" ? "Automático: la IA de esta computadora" : NOMBRE_MOTOR[m]}</option>
+            <option value="auto">{estado.nube ? "Automático: Nemotron Ultra" : "Automático: la IA de esta computadora"}</option>
+            {gruposCharla(estado).map(([grupo, opciones]) => (
+              <optgroup key={grupo} label={grupo}>
+                {opciones.map((m) => <option key={m.id} value={m.id} disabled={m.apagado}>{m.nombre}</option>)}
+              </optgroup>
             ))}
-            {estado.modelos?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
           </select>
         }
         nota={sale ? "Con Nemotron lo que escribes sale a NVIDIA: no pegues datos de clientes." : !estado.nube ? "Para usar Nemotron, pega tu clave de NVIDIA en Sistema." : undefined}
@@ -407,6 +483,8 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         puedeEnviar={!sinMotor && pedido.trim().length >= 3 && !!repo}
         ocupado={enviando}
         placeholder="Por ejemplo: en Programas, que el buscador también encuentre por categoría"
+        fallo={setError}
+        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repo) }] })).texto}
         izquierda={
           <>
             <PastillaModo modo={modo} cambiar={cambiarModo} />
@@ -418,8 +496,16 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         derecha={
           sinMotor ? undefined : (
             <select className="pastilla" aria-label="Modelo" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
-              {estado.claude && MODELOS_CLAUDE.map((m) => <option key={m} value={m}>{NOMBRE_MOTOR[`claude-${m}`]}</option>)}
-              {deChatgpt.map((m) => <option key={m.id} value={m.id}>{`Codex: ${m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}`}</option>)}
+              {estado.claude && (
+                <optgroup label="Claude Code (tu suscripción)">
+                  {ORDEN_CLAUDE.map((m) => <option key={m} value={m}>{NOMBRE_MOTOR[`claude-${m}`]}</option>)}
+                </optgroup>
+              )}
+              {deChatgpt.length > 0 && (
+                <optgroup label="ChatGPT con Codex (tu suscripción)">
+                  {deChatgpt.map((m) => <option key={m.id} value={m.id}>{m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}</option>)}
+                </optgroup>
+              )}
             </select>
           )
         }

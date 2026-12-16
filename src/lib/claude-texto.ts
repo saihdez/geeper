@@ -40,6 +40,10 @@ function correr(cmd: string, args: string[], op: { timeout: number; signal?: Abo
 }
 
 let sesion: { hasta: number; hay: boolean } | null = null;
+/** Tras iniciar sesión: que la próxima consulta vuelva a mirar. */
+export function olvidarSesionClaude(): void {
+  sesion = null;
+}
 
 /** ¿Hay un Claude Code con la sesión de una suscripción iniciada? */
 export async function haySuscripcionClaude(): Promise<boolean> {
