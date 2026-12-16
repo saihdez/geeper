@@ -10,7 +10,7 @@ import { useState } from "react";
 import { pedir, useSondeo } from "./comun";
 import { AjustesOpiniones, abrirCuentanos } from "./dialogo-opinion";
 import { AvisoPrivados } from "./aviso-privados";
-import { IaNemotron } from "./ia-nemotron";
+import { PanelCuentas } from "./cuentas-ia";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
 import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
@@ -131,7 +131,11 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       texto: "Inteligencia artificial",
       centro: (
         <>
-          {!ES_WEB && <IaNemotron />}
+          {!ES_WEB && (
+            <Caja titulo="Tus cuentas de IA">
+              <div className="px-4 py-3.5"><PanelCuentas /></div>
+            </Caja>
+          )}
           <Caja titulo="Qué modelo usa cada cosa">
             {elegibles.map(([t]) => (
               <Fila key={t} titulo={QUE_HACE[t]!}>

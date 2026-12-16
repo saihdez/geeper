@@ -1,0 +1,107 @@
+/**
+ * Cuánto queda del plan de Claude y de ChatGPT, para las barras de Configuración y de ShadyAI.
+ * Se lo pregunta a cada programa, que ya tiene la sesión: Claude Code con `/usage` (no gasta uso) y
+ * Codex con su servidor local (`account/rateLimits/read`). Geeper no lee claves ni contraseñas.
+ */
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { entornoCodex, rutaCodex } from "./chatgpt-texto";
+import { correr } from "./proceso";
+
+export interface Limite {
+  /** «Sesión (5 h)», «Semana», «Semana (Opus)»… */
+  nombre: string;
+  usado: number;
+  /** Cuándo se reinicia, como lo da el programa («Dec 20, 7:59pm») o en ISO. */
+  reinicia: string | null;
+}
+export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
+
+const CACHE_MS = 60_000;
+const almacen = globalThis as typeof globalThis & { __geeperUsoCuentas?: Map<string, { cuando: number; uso: Promise<UsoCuenta> }> };
+const cache = (almacen.__geeperUsoCuentas ??= new Map());
+
+function guardado(clave: string, pedir: () => Promise<UsoCuenta>): Promise<UsoCuenta> {
+  const c = cache.get(clave);
+  if (c && Date.now() - c.cuando < CACHE_MS) return c.uso;
+  const uso = pedir().catch((e: unknown) => ({ plan: null, limites: [], error: e instanceof Error ? e.message : String(e) }));
+  cache.set(clave, { cuando: Date.now(), uso });
+  return uso;
+}
+
+/** Lee el texto de `/usage` de Claude Code (pura). */
+export function limitesDeClaude(texto: string): Limite[] {
+  const limites: Limite[] = [];
+  for (const linea of texto.split("\n")) {
+    const m = linea.match(/^\s*Current (session|week)(?: \(([^)]+)\))?:\s*(\d+(?:\.\d+)?)% used(?:\s*·\s*resets\s+(.+?))?\s*$/i);
+    if (!m) continue;
+    const [, tipo, de, usado, reinicia] = m;
+    const nombre = tipo!.toLowerCase() === "session" ? "Sesión (5 h)" : !de || /all models/i.test(de) ? "Semana (todos los modelos)" : `Semana (${de})`;
+    limites.push({ nombre, usado: Number(usado), reinicia: reinicia?.replace(/\s*\([^)]*\)\s*$/, "") ?? null });
+  }
+  return limites;
+}
+
+export function usoClaude(): Promise<UsoCuenta> {
+  return guardado("claude", async () => {
+    if (process.env.GEEPER_CLAUDE === "0" || process.env.VITEST) return { plan: null, limites: [], error: "Claude Code no está disponible." };
+    // En una carpeta propia, para que la consulta no quede entre las sesiones de los proyectos.
+    const dir = path.join(os.tmpdir(), "geeper-uso-claude");
+    fs.mkdirSync(dir, { recursive: true });
+    const env: Record<string, string> = {};
+    const r = await correr(process.env.GEEPER_CLAUDE || "claude", ["-p", "/usage", "--output-format", "json"],
+      { cwd: dir, env, permitirFallo: true, timeout: 60_000, signal: null });
+    let texto = "";
+    try { texto = String((JSON.parse(r.stdout) as { result?: unknown }).result ?? ""); } catch { texto = r.stdout; }
+    const limites = limitesDeClaude(texto);
+    if (!limites.length) return { plan: null, limites, error: "Claude no dio su uso. ¿Está conectada la cuenta?" };
+    return { plan: /subscription/i.test(texto) ? "Suscripción" : null, limites };
+  });
+}
+
+interface VentanaCodex { usedPercent: number; windowDurationMins: number | null; resetsAt: number | null }
+const nombreVentana = (min: number | null) =>
+  min === 300 ? "Sesión (5 h)" : min === 10080 ? "Semana" : min ? (min % 1440 === 0 ? `${min / 1440} días` : `${Math.round(min / 60)} h`) : "Límite";
+
+/** Convierte la respuesta de Codex en límites (pura). */
+export function limitesDeCodex(r: { primary?: VentanaCodex | null; secondary?: VentanaCodex | null; planType?: string | null }): UsoCuenta {
+  const limites = [r.primary, r.secondary].filter((v): v is VentanaCodex => !!v).map((v) => ({
+    nombre: nombreVentana(v.windowDurationMins),
+    usado: v.usedPercent,
+    reinicia: v.resetsAt ? new Date(v.resetsAt * 1000).toISOString() : null,
+  }));
+  const plan = r.planType ? `ChatGPT ${r.planType.charAt(0).toUpperCase()}${r.planType.slice(1)}` : null;
+  return { plan, limites };
+}
+
+export function usoChatgpt(): Promise<UsoCuenta> {
+  return guardado("chatgpt", () => new Promise<UsoCuenta>((ok, mal) => {
+    const cmd = rutaCodex();
+    if (!cmd || process.env.VITEST) return ok({ plan: null, limites: [], error: "Codex no está instalado." });
+    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd), stdio: ["pipe", "pipe", "ignore"] });
+    let resto = "";
+    const fin = (f: () => void) => { clearTimeout(reloj); hijo.kill(); f(); };
+    const reloj = setTimeout(() => fin(() => mal(new Error("ChatGPT tardó demasiado en responder."))), 30_000);
+    hijo.on("error", (e) => fin(() => mal(e)));
+    hijo.stdout.on("data", (d: Buffer) => {
+      resto += d.toString("utf8");
+      let i: number;
+      while ((i = resto.indexOf("\n")) >= 0) {
+        const linea = resto.slice(0, i);
+        resto = resto.slice(i + 1);
+        let m: { id?: number; result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0] }; error?: { message?: string } };
+        try { m = JSON.parse(linea); } catch { continue; }
+        if (m.id !== 2) continue;
+        if (m.error || !m.result?.rateLimits) return fin(() => mal(new Error(m.error?.message ?? "ChatGPT no dio su uso. ¿Está conectada la cuenta?")));
+        const rl = m.result.rateLimits;
+        return fin(() => ok(limitesDeCodex(rl)));
+      }
+    });
+    const enviar = (o: unknown) => hijo.stdin.write(`${JSON.stringify(o)}\n`);
+    enviar({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "geeper", version: "1" } } });
+    enviar({ jsonrpc: "2.0", method: "initialized", params: {} });
+    enviar({ jsonrpc: "2.0", id: 2, method: "account/rateLimits/read", params: null });
+  }));
+}

@@ -11,9 +11,25 @@ interface EstadoCuenta { instalado: boolean; sesion: boolean; entrando?: { url: 
 type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
 const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
 
+/** Botón «Cuentas» con su panel desplegable (ShadyAI). */
 export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
-  const [cuentas, setCuentas] = useState<Cuentas | null>(null);
   const [abierta, setAbierta] = useState(false);
+  const [conectadas, setConectadas] = useState<number | null>(null);
+  return (
+    <div className="relative">
+      <button type="button" className="boton px-3 py-1.5 text-sm" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
+        Cuentas{conectadas !== null ? ` · ${conectadas} de 3` : ""}
+      </button>
+      <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] p-3 text-sm shadow-xl`}>
+        <PanelCuentas alConectar={alConectar} alContar={setConectadas} conUso={abierta} />
+      </div>
+    </div>
+  );
+}
+
+/** Claude, ChatGPT y Nemotron: conectar, y cuánto queda de cada plan. */
+export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConectar?: () => void; alContar?: (n: number) => void; conUso?: boolean }) {
+  const [cuentas, setCuentas] = useState<Cuentas | null>(null);
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [esperando, setEsperando] = useState<"claude" | "chatgpt" | null>(null);
@@ -60,13 +76,12 @@ export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
 
   const nemotron = useClaveNemotron(alConectar);
   const conectadas = (cuentas ? (["claude", "chatgpt"] as const).filter((c) => cuentas[c].sesion).length : 0) + (nemotron.estado?.configurada ? 1 : 0);
+  useEffect(() => { if (cuentas) alContar?.(conectadas); }, [cuentas, conectadas, alContar]);
+  const hayUso = conUso && !!cuentas && (cuentas.claude.sesion || cuentas.chatgpt.sesion);
+  const uso = useUso(hayUso);
+  if (!cuentas) return null;
   return (
-    <div className="relative">
-      <button type="button" className="boton px-3 py-1.5 text-sm" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-        Cuentas{cuentas ? ` · ${conectadas} de 3` : ""}
-      </button>
-      {abierta && cuentas && (
-        <div className="tarjeta absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] space-y-3 p-3 text-sm shadow-xl">
+        <div className="space-y-3 text-sm">
           <p className="text-xs text-tenue">Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.</p>
           {(["claude", "chatgpt"] as const).map((c) => {
             const e = cuentas[c];
@@ -86,6 +101,7 @@ export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
                     </button>
                   )}
                 </div>
+                {e.sesion && hayUso && <BarrasUso uso={uso?.[c]} />}
                 {e.entrando?.error && <p className="text-xs text-naranja">{e.entrando.error}</p>}
                 {e.entrando && !e.entrando.error && (
                   <div className="space-y-2">
@@ -111,14 +127,68 @@ export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
           {error && <p className="text-xs text-naranja">{error}</p>}
           <p className="text-xs text-tenue">Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.</p>
         </div>
-      )}
+  );
+}
+
+interface Limite { nombre: string; usado: number; reinicia: string | null }
+interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
+type Uso = Record<"claude" | "chatgpt", UsoCuenta>;
+
+/** Pide el uso al abrir y cada 2 minutos mientras se ve. */
+function useUso(activo: boolean): Uso | null {
+  const [uso, setUso] = useState<Uso | null>(null);
+  useEffect(() => {
+    if (!activo) return;
+    let vivo = true;
+    const traer = () => void pedir<Uso>("/api/cuentas-ia/uso").then((u) => { if (vivo) setUso(u); }, () => {});
+    traer();
+    const reloj = setInterval(traer, 120_000);
+    return () => { vivo = false; clearInterval(reloj); };
+  }, [activo]);
+  return uso;
+}
+
+const MESES: Record<string, string> = { Jan: "ene", Feb: "feb", Mar: "mar", Apr: "abr", May: "may", Jun: "jun", Jul: "jul", Aug: "ago", Sep: "sep", Oct: "oct", Nov: "nov", Dec: "dic" };
+/** «Dec 20, 7:59pm» o una fecha ISO → «20 dic, 7:59 p. m.» */
+export function cuandoReinicia(t: string): string {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t)) {
+    return new Date(t).toLocaleString("es", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+  }
+  const m = t.match(/^([A-Z][a-z]{2}) (\d{1,2}),?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+  if (!m) return t;
+  const [, mes, dia, h, min = "00", ap] = m;
+  return `${dia} ${MESES[mes!] ?? mes}, ${h}:${min} ${ap!.toLowerCase() === "am" ? "a. m." : "p. m."}`;
+}
+
+function BarrasUso({ uso }: { uso?: UsoCuenta }) {
+  if (!uso) return <p className="text-xs text-tenue">Viendo cuánto queda…</p>;
+  if (uso.error && !uso.limites.length) return <p className="text-xs text-tenue">{uso.error}</p>;
+  return (
+    <div className="space-y-2">
+      {uso.plan && <p className="text-xs text-tenue">{uso.plan}</p>}
+      {uso.limites.map((l) => {
+        const pct = Math.max(0, Math.min(100, l.usado));
+        const color = pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-naranja" : "bg-acento";
+        return (
+          <div key={l.nombre} className="space-y-1">
+            <div className="flex justify-between gap-2 text-xs">
+              <span>{l.nombre}</span>
+              <span className="tabular-nums text-tenue">{Math.round(pct)} % usado</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={l.nombre} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+              <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+            </div>
+            {l.reinicia && <p className="text-[11px] text-tenue">Se reinicia el {cuandoReinicia(l.reinicia)}</p>}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 /** Nemotron (NVIDIA): no es una suscripción, va con una clave gratis que se pega aquí. */
 function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
-  const { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar } = n;
+  const { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar, quitar } = n;
   if (!estado) return null;
   const pedirClave = !estado.configurada || cambiando;
   return (
@@ -135,6 +205,9 @@ function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
           <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void probar()}>{ocupado === "probar" ? "Probando…" : "Probar la clave"}</button>
           <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => { setCambiando(true); setAviso(null); }}>Cambiar la clave</button>
+          {estado.origen === "geeper" && (
+            <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void quitar()}>{ocupado === "quitar" ? "Quitando…" : "Quitar la clave"}</button>
+          )}
         </div>
       )}
       {pedirClave && cambiando && (
