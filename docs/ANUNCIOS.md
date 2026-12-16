@@ -304,6 +304,25 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
 - **Pendiente:** estilos de canal propios por producto (colores y logo reales: los pone el dueño) y más
   tipos de cliente.
 
+## 13. Calendario de Anuncios (2026-12-16)
+
+«Anuncios → Calendario» (`/anuncios/calendario`) junta en un solo lugar lo planeado en la pestaña «Calendario» de
+cada campaña y las publicaciones reales, por mes o por semana (en el teléfono, una agenda con los días que tienen
+algo). Filtros de producto (Farol, Booka, Delfín o sin producto), red y campaña; todo queda en la dirección
+(`?vista=semana&fecha=&producto=&red=&campana=`).
+
+- **Datos:** `GET /api/anuncios/agenda?desde=&hasta=` (como mucho 62 días) arma `src/lib/anuncios/agenda.ts`; las
+  cuentas de días y los filtros son puros, en `agenda-vista.ts`. Sólo lee; sin tablas nuevas.
+- **Reglas:** una fecha del plan cuyo video ya tiene una publicación real en la misma red y el mismo día no se
+  repite (queda la real). Las campañas archivadas no aportan su plan. Una publicación toma producto y campaña de
+  la suya o de la campaña cuyo concepto apunta a su proyecto. Las pendientes sin hora van arriba, «Sin fecha».
+  Las publicadas antes de `publicadaEn` caen el día de su última actualización.
+- **Al tocar una fecha:** ventana con dónde, estado, producto y campaña; «Ya lo hice» (o deshacerlo) usa el mismo
+  `PATCH /api/anuncios/<id>/calendario` que «Tu semana» y avisa a la consola. «Abrir la campaña» abre su
+  pestaña Calendario (`?pestana=calendario`, sirve para cualquier pestaña).
+- **Colores:** violeta planeado, azul programada o subiendo, verde publicada o hecha, rojo falló; un punto de
+  color por producto (ámbar Farol, rosa Booka, cian Delfín).
+
 ## 8. Pendiente
 
 - Leer resultados reales (CTR, retención) por las APIs oficiales y cruzarlos con el concepto: es el

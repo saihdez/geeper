@@ -1022,5 +1022,82 @@
     "paraRevisar": "For you to check on the ad platform",
     "noVeCuenta": "Geeper can't see your account. When you upload the videos, check this and mark it in the detail of each idea.",
     "pendientes": "{n, plural, one {# pending} other {# pending}}"
+  },
+  "agenda": {
+    "titulo": "Calendar",
+    "intro": "Everything you planned in your campaigns and what's already scheduled or posted, in one place.",
+    "volver": "Ads",
+    "verCalendario": "Calendar",
+    "vista": {
+      "mes": "Month",
+      "semana": "Week",
+      "elegir": "View by"
+    },
+    "hoy": "Today",
+    "anterior": "Previous",
+    "siguiente": "Next",
+    "semanaDe": "Week of {fecha}",
+    "filtros": {
+      "producto": "Product",
+      "red": "Network",
+      "campana": "Campaign",
+      "todos": "All",
+      "todas": "All",
+      "sinProducto": "No product",
+      "sinCampana": "No campaign",
+      "quitar": "Clear filters"
+    },
+    "productos": {
+      "farol": "Farol",
+      "booka": "Booka",
+      "delfin": "Delfín"
+    },
+    "redes": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "linkedin": "LinkedIn"
+    },
+    "estados": {
+      "plan": "Planned",
+      "hecho": "Done",
+      "programada": "Scheduled",
+      "pendiente": "Waiting for a time",
+      "subiendo": "Uploading",
+      "procesando": "The network is processing it",
+      "publicada": "Posted",
+      "fallida": "Couldn't post",
+      "cancelada": "Canceled",
+      "borrador": "Draft"
+    },
+    "resumen": "{planeados, plural, =0 {Nothing planned} one {# planned} other {# planned}} · {publicados, plural, =0 {nothing posted} one {# posted} other {# posted}}",
+    "sinFecha": "No date yet",
+    "mas": "+{n} more",
+    "masAria": "See the week of {fecha}",
+    "nada": "Nothing on these dates.",
+    "nadaConFiltros": "Nothing on these dates with these filters.",
+    "vacio": "Nothing planned yet. Create a campaign <modelo>from a template</modelo> and its calendar shows up here.",
+    "error": "Couldn't load the calendar.",
+    "cargando": "Loading…",
+    "sinTitulo": "Untitled",
+    "detalle": {
+      "planeado": "Planned for {fecha} at {hora}",
+      "programada": "Scheduled for {fecha} at {hora}",
+      "publicada": "Posted on {fecha} at {hora}",
+      "sinHora": "It doesn't have a day or time yet.",
+      "donde": "Where",
+      "cuenta": "Account",
+      "campana": "Campaign",
+      "seHaceEn": "Made in <seccion>{nombre}</seccion>",
+      "abrirCampana": "Open the campaign",
+      "abrirVideo": "Open the video",
+      "sinVideo": "No video yet.",
+      "verEnRed": "See it on {red}",
+      "marcarHecho": "I did it",
+      "desmarcar": "Not done yet",
+      "noSeGuardo": "Couldn't save. Try again.",
+      "cerrar": "Close"
+    }
   }
 }

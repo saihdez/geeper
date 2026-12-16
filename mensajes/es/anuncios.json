@@ -1022,5 +1022,82 @@
     "paraRevisar": "Para revisar tú en la plataforma de anuncios",
     "noVeCuenta": "Geeper no puede ver tu cuenta. Cuando subas los videos, revisa esto y márcalo en el detalle de cada idea.",
     "pendientes": "{n, plural, one {# pendiente} other {# pendientes}}"
+  },
+  "agenda": {
+    "titulo": "Calendario",
+    "intro": "Todo lo que planeaste en tus campañas y lo que ya está programado o publicado, en un solo lugar.",
+    "volver": "Anuncios",
+    "verCalendario": "Calendario",
+    "vista": {
+      "mes": "Mes",
+      "semana": "Semana",
+      "elegir": "Ver por"
+    },
+    "hoy": "Hoy",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente",
+    "semanaDe": "Semana del {fecha}",
+    "filtros": {
+      "producto": "Producto",
+      "red": "Red",
+      "campana": "Campaña",
+      "todos": "Todos",
+      "todas": "Todas",
+      "sinProducto": "Sin producto",
+      "sinCampana": "Sin campaña",
+      "quitar": "Quitar filtros"
+    },
+    "productos": {
+      "farol": "Farol",
+      "booka": "Booka",
+      "delfin": "Delfín"
+    },
+    "redes": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "linkedin": "LinkedIn"
+    },
+    "estados": {
+      "plan": "Planeado",
+      "hecho": "Hecho",
+      "programada": "Programada",
+      "pendiente": "Esperando hora",
+      "subiendo": "Subiendo",
+      "procesando": "La red lo está procesando",
+      "publicada": "Publicada",
+      "fallida": "No se pudo",
+      "cancelada": "Cancelada",
+      "borrador": "Borrador"
+    },
+    "resumen": "{planeados, plural, =0 {Nada planeado} one {# planeado} other {# planeados}} · {publicados, plural, =0 {nada publicado} one {# publicado} other {# publicados}}",
+    "sinFecha": "Sin fecha todavía",
+    "mas": "+{n} más",
+    "masAria": "Ver la semana del {fecha}",
+    "nada": "Nada en estas fechas.",
+    "nadaConFiltros": "Nada en estas fechas con estos filtros.",
+    "vacio": "Todavía no hay nada planeado. Crea una campaña <modelo>desde un modelo</modelo> y su calendario aparece aquí.",
+    "error": "No se pudo cargar el calendario.",
+    "cargando": "Cargando…",
+    "sinTitulo": "Sin título",
+    "detalle": {
+      "planeado": "Planeado para el {fecha} a las {hora}",
+      "programada": "Programada para el {fecha} a las {hora}",
+      "publicada": "Publicada el {fecha} a las {hora}",
+      "sinHora": "Todavía no tiene día ni hora.",
+      "donde": "Dónde",
+      "cuenta": "Cuenta",
+      "campana": "Campaña",
+      "seHaceEn": "Se hace en <seccion>{nombre}</seccion>",
+      "abrirCampana": "Abrir la campaña",
+      "abrirVideo": "Abrir el video",
+      "sinVideo": "Todavía no tiene video.",
+      "verEnRed": "Verlo en {red}",
+      "marcarHecho": "Ya lo hice",
+      "desmarcar": "Todavía no lo hice",
+      "noSeGuardo": "No se pudo guardar. Inténtalo de nuevo.",
+      "cerrar": "Cerrar"
+    }
   }
 }

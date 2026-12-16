@@ -27,6 +27,7 @@ const PASOS = ["negocio", "ideas", "revision", "comparar"] as const;
 
 export function ListaCampanas() {
   const t = useTranslations("anuncios.lista");
+  const tc = useTranslations("anuncios.agenda");
   const { datos, error } = useSondeo<{ campanas: CampanaV[] }>("/api/anuncios", 10000);
   const [creando, setCreando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -61,6 +62,7 @@ export function ListaCampanas() {
           <button className="boton" onClick={() => void verEjemplo()} disabled={creando}>{t("verEjemplo")}</button>
           <Link href="/anuncios/plantillas" className="boton boton-primario px-4">{t("crear")}</Link>
           <Link href="/anuncios/nueva" className="boton">{t("enBlanco")}</Link>
+          <Link href="/anuncios/calendario" className="boton">{tc("verCalendario")}</Link>
         </div>
       </div>
       {(error || fallo) && <Aviso tipo="error">{fallo ?? error}</Aviso>}
