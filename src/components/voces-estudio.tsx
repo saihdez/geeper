@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes } from "./comun";
 
@@ -22,6 +23,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
   ocupado: boolean;
   alCambiar: () => void;
 }) {
+  const t = useTranslations("voces.vocesEstudio");
   const guarde = useGuardeAntes();
   const [trabajo, setTrabajo] = useState<string | null>(null);
   const [etapa, setEtapa] = useState("");
@@ -30,7 +32,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
   const faltan = faltanConGuardar(guarde);
   const enUso = (voz: string) => actual.motor === "wan2gp" && actual.voz === voz;
 
-  if (!datos.listo) return <p className="text-xs text-tenue">Las voces de estudio necesitan Wan2GP: se instala desde Sistema.</p>;
+  if (!datos.listo) return <p className="text-xs text-tenue">{t("necesitaWan2gp")}</p>;
 
   async function crearMuestras() {
     setError(null);
@@ -40,9 +42,9 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
       // Se pregunta cada 4 s hasta que termine; al terminar se recargan las voces con sus muestras.
       const vigilar = async (): Promise<void> => {
         const e = await pedir<{ estado: string; etapa: string; error: string | null }>(`/api/voces/muestras?trabajo=${r.trabajo}`);
-        setEtapa(e.estado === "pendiente" ? "En espera: la tarjeta de video está ocupada" : e.etapa);
+        setEtapa(e.estado === "pendiente" ? t("enEspera") : e.etapa);
         if (e.estado === "hecho") return void (setTrabajo(null), alCambiar());
-        if (e.estado === "error" || e.estado === "cancelado" || e.estado === "interrumpido") return void (setTrabajo(null), setError(e.error ?? "No salieron las muestras."));
+        if (e.estado === "error" || e.estado === "cancelado" || e.estado === "interrumpido") return void (setTrabajo(null), setError(e.error ?? t("noSalieron")));
         await new Promise((ok) => setTimeout(ok, 4000));
         return vigilar();
       };
@@ -56,34 +58,34 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
   const tarjeta = (clave: string, titulo: string, detalle: string, escuchar: React.ReactNode, voz: string) => (
     <li key={clave} className={`space-y-2 rounded-lg border p-3 ${enUso(voz) ? "border-sky-500 bg-sky-950/30" : "border-borde"}`}>
       <div>
-        <p className="font-medium">{titulo}{enUso(voz) && <span className="ml-2 rounded bg-sky-800 px-1.5 py-0.5 text-xs">En uso</span>}</p>
+        <p className="font-medium">{titulo}{enUso(voz) && <span className="ml-2 rounded bg-sky-800 px-1.5 py-0.5 text-xs">{t("enUso")}</span>}</p>
         <p className="text-xs text-tenue">{detalle}</p>
       </div>
       {escuchar}
-      {!enUso(voz) && <button type="button" className="boton" disabled={ocupado} onClick={() => void usar(voz, titulo)}>Usar esta voz</button>}
+      {!enUso(voz) && <button type="button" className="boton" disabled={ocupado} onClick={() => void usar(voz, titulo)}>{t("usarEsta")}</button>}
     </li>
   );
 
   return (
     <div className="space-y-3">
       <div>
-        <h4 className="text-sm font-medium">Voces de estudio</h4>
-        <p className="text-xs text-tenue">Más naturales y con más emoción. Usan la tarjeta de video al decir el guion, así que tardan un poco más.</p>
+        <h4 className="text-sm font-medium">{t("titulo")}</h4>
+        <p className="text-xs text-tenue">{t("descripcion")}</p>
       </div>
       {datos.voces.length > 0 && (
         <ul className="rejilla-tarjetas gap-2">
           {datos.voces.map((v) => tarjeta(v.voz, v.nombre, v.detalle, v.muestra
             ? <audio controls preload="none" src={archivo(v.muestra)} className="h-8 w-full" />
-            : <p className="text-xs text-tenue">Sin muestra todavía</p>, v.voz))}
+            : <p className="text-xs text-tenue">{t("sinMuestra")}</p>, v.voz))}
         </ul>
       )}
       {sinMuestra > 0 && (
         <div className="space-y-2">
-          {trabajo ? <p className="text-xs" role="status">{etapa || "Creando las muestras…"}</p> : (
+          {trabajo ? <p className="text-xs" role="status">{etapa || t("creandoMuestras")}</p> : (
             <>
-              <AvisoTarjeta g={guarde}>Se crean las {sinMuestra} muestras juntas, en unos 2 minutos. La primera vez baja el modelo de voz (unos 3 GB).</AvisoTarjeta>
+              <AvisoTarjeta g={guarde}>{t("avisoMuestras", { n: sinMuestra })}</AvisoTarjeta>
               <button type="button" className="boton" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void crearMuestras()}>
-                Crear las muestras para escucharlas
+                {t("crearMuestras")}
               </button>
               <LineaFalta id={guarde.idFalta} faltan={faltan} />
             </>
@@ -93,7 +95,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
       {error && <Aviso tipo="error">{error}</Aviso>}
       {guardadas.length > 0 && datos.clonadores.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-tenue">Tus voces, dichas por otro modelo (la misma voz, otra forma de actuar):</p>
+          <p className="text-xs text-tenue">{t("tusVoces")}</p>
           <ul className="space-y-2">
             {guardadas.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -102,7 +104,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
                   const voz = `${c.motor}:${g.id}`;
                   const titulo = c.grupo && c.grupo !== datos.clonadores[i - 1]?.grupo ? <span key={`g-${c.grupo}`} className="w-full text-xs text-tenue">{c.grupo}</span> : null;
                   return [titulo, enUso(voz)
-                    ? <span key={c.motor} className="rounded bg-sky-800 px-1.5 py-0.5 text-xs">En uso · {c.detalle}</span>
+                    ? <span key={c.motor} className="rounded bg-sky-800 px-1.5 py-0.5 text-xs">{t("enUsoDetalle", { detalle: c.detalle })}</span>
                     : <button key={c.motor} type="button" className="boton text-xs" disabled={ocupado} onClick={() => void usar(voz, `${g.nombre} (${c.detalle})`)}>{c.detalle.replace(/^./, (x) => x.toUpperCase())}</button>];
                 })}
               </li>

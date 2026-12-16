@@ -11,6 +11,7 @@
  *   <AvisoDictado aviso={voz.aviso} />                  // debajo del campo
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useTranslations } from "next-intl";
 import { pedir } from "./comun";
 
 type Estado = "listo" | "pidiendo" | "escuchando" | "escribiendo";
@@ -27,10 +28,9 @@ export function sumarDictado(actual: string, dicho: string, max?: number): strin
   return max ? t.slice(0, max) : t;
 }
 
-const LISTO = "Listo: revisa el texto antes de enviarlo.";
-
 /** Lo que cada chat necesita para dictar: el botón y el aviso, con la misma conducta en todos. */
 export function useDictado(o: { valor: string; cambiar: (v: string) => void; campo?: RefObject<HTMLTextAreaElement | HTMLInputElement | null>; max?: number }) {
+  const t = useTranslations("voces.dictado");
   const [aviso, setAviso] = useState<string | null>(null);
   const ultimo = useRef(o);
   useEffect(() => {
@@ -47,7 +47,7 @@ export function useDictado(o: { valor: string; cambiar: (v: string) => void; cam
     });
   }, []);
   // Al enviar (el campo queda vacío) el «revisa el texto» ya no hace falta.
-  const visible = aviso === LISTO && !o.valor.trim() ? null : aviso;
+  const visible = aviso === t("listo") && !o.valor.trim() ? null : aviso;
   return { aviso: visible, boton: { onTexto, onAviso: setAviso } };
 }
 
@@ -71,6 +71,7 @@ interface Props {
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es", forma = "normal" }: Props) {
+  const t = useTranslations("voces.dictado");
   const [estado, setEstado] = useState<Estado>("listo");
   const grabadora = useRef<MediaRecorder | null>(null);
   const cancelado = useRef(false);
@@ -105,7 +106,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
 
   async function escribir(blob: Blob) {
     setEstado("escribiendo");
-    avisar.current("Escribiendo lo que dijiste…");
+    avisar.current(t("escribiendo"));
     const f = new FormData();
     f.append("audio", blob, blob.type.includes("ogg") ? "voz.ogg" : blob.type.includes("mp4") ? "voz.m4a" : "voz.webm");
     f.append("idioma", idioma);
@@ -114,7 +115,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
     try {
       const { texto } = await pedir<{ texto: string }>("/api/dictado", { method: "POST", body: f, signal: corte.current.signal });
       entregar.current(texto);
-      avisar.current(LISTO);
+      avisar.current(t("listo"));
     } catch (e) {
       if ((e as Error).name !== "AbortError") avisar.current((e as Error).message);
     } finally {
@@ -125,11 +126,11 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
 
   async function empezar() {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      onAviso("Este navegador no deja usar el micrófono. Escribe tu pedido.");
+      onAviso(t("sinSoporte"));
       return;
     }
     setEstado("pidiendo");
-    onAviso("Permite el micrófono si te lo pregunta…");
+    onAviso(t("permitir"));
     let flujo: MediaStream;
     try {
       flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -138,10 +139,10 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
       const nombre = (e as Error).name;
       onAviso(
         nombre === "NotFoundError"
-          ? "No encontré un micrófono. Conecta uno o escribe tu pedido."
+          ? t("noEncontre")
           : nombre === "NotReadableError"
-            ? "Otro programa está usando el micrófono. Ciérralo y vuelve a intentarlo."
-            : "No tengo permiso para usar el micrófono. Permítelo en el candado junto a la dirección de la página.",
+            ? t("enUso")
+            : t("sinPermiso"),
       );
       return;
     }
@@ -177,7 +178,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
       const s = Math.floor((ahora - inicio) / 1000);
       if (s !== segundo) {
         segundo = s;
-        avisar.current(`Escuchando… ${reloj(s)} · ${hablo ? "se corta solo cuando dejes de hablar" : "habla ahora"} (Esc para cancelar)`);
+        avisar.current(t("escuchando", { tiempo: reloj(s), hablo: hablo ? "si" : "no" }));
       }
       if ((hablo && ahora - ultimaVoz > SILENCIO_MS) || s >= MAX_SEGUNDOS) {
         if (g.state === "recording") g.stop();
@@ -207,7 +208,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
       }
       if (!hablo) {
         setEstado("listo");
-        avisar.current("No te escuché. Revisa que el micrófono esté conectado y vuelve a intentarlo.");
+        avisar.current(t("noEscuche"));
         return;
       }
       void escribir(new Blob(trozos, { type: g.mimeType || "audio/webm" }));
@@ -218,7 +219,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
   }
 
   const escuchando = estado === "escuchando";
-  const etiqueta = escuchando ? "Terminar de dictar" : estado === "escribiendo" ? "Escribiendo lo que dijiste" : "Dictar con tu voz";
+  const etiqueta = escuchando ? t("etiquetaTerminar") : estado === "escribiendo" ? t("etiquetaEscribiendo") : t("etiquetaDictar");
 
   return (
     <button
@@ -226,7 +227,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
       className={`${forma === "redondo" ? "boton-redondo" : "boton h-10 w-10 shrink-0 p-0!"} relative ${escuchando ? "text-red-400" : ""}`}
       aria-label={etiqueta}
       aria-pressed={escuchando}
-      title={escuchando ? "Toca para terminar (Esc cancela)" : "Dictar con tu voz"}
+      title={escuchando ? t("tituloTerminar") : t("etiquetaDictar")}
       disabled={(disabled && !escuchando) || estado === "pidiendo" || estado === "escribiendo"}
       onClick={() => (escuchando ? grabadora.current?.stop() : void empezar())}
     >

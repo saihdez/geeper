@@ -6,10 +6,11 @@
  */
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { haceCuanto } from "@/lib/formato";
-import { MAX_LETRA, MAX_TEXTO_VOZ, nombreIdioma, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
+import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
 interface DatosAudio {
@@ -25,28 +26,31 @@ type Modo = "musica" | "voz";
 
 const DURACIONES = [30, 60, 90, 120, 180, 240].filter((s) => s >= SEGUNDOS_MUSICA.min && s <= SEGUNDOS_MUSICA.max);
 const VELOCIDADES = [
-  { valor: 0.85, nombre: "Más despacio" },
-  { valor: 1, nombre: "Normal" },
-  { valor: 1.15, nombre: "Más rápido" },
-];
+  { valor: 0.85, id: "despacio" },
+  { valor: 1, id: "normal" },
+  { valor: 1.15, id: "rapido" },
+] as const;
 
-const duracion = (s: number) => (s < 60 ? `${s} segundos` : s % 60 === 0 ? `${s / 60} ${s === 60 ? "minuto" : "minutos"}` : `${Math.floor(s / 60)} min ${s % 60} s`);
 const largo = (ms: number | null) => (ms ? `${Math.floor(ms / 60_000)}:${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}` : null);
 
-/** Las voces agrupadas para el selector: las rápidas de cada idioma, las de estudio y las tuyas. */
-export function gruposDeVoces(voces: OpcionVoz[]): { titulo: string; voces: OpcionVoz[] }[] {
-  const grupos: { titulo: string; voces: OpcionVoz[] }[] = [];
-  const poner = (titulo: string, lista: OpcionVoz[]) => lista.length && grupos.push({ titulo, voces: lista });
+/**
+ * Las voces agrupadas para el selector: las rápidas de cada idioma, las de estudio y las tuyas. Cada grupo
+ * trae su `clave` (y el `idioma` de sus voces) y la pantalla pone el título en el idioma de la interfaz.
+ */
+export function gruposDeVoces(voces: OpcionVoz[]): { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] {
+  const grupos: { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] = [];
+  const poner = (clave: "rapidas" | "estudio" | "tuyas", lista: OpcionVoz[], idioma?: string) => lista.length && grupos.push({ clave, idioma, voces: lista });
   const idiomas = [...new Set(voces.map((v) => v.idioma))];
-  for (const i of idiomas) poner(`${nombreIdioma(i)} · rápidas (sin tarjeta)`, voces.filter((v) => v.motor === "kokoro" && v.idioma === i));
-  for (const i of idiomas) poner(`${nombreIdioma(i)} · de estudio (usa la tarjeta)`, voces.filter((v) => v.motor === "wan2gp" && v.idioma === i));
-  poner("Tus voces (usa la tarjeta)", voces.filter((v) => v.motor === "voxcpm"));
+  for (const i of idiomas) poner("rapidas", voces.filter((v) => v.motor === "kokoro" && v.idioma === i), i);
+  for (const i of idiomas) poner("estudio", voces.filter((v) => v.motor === "wan2gp" && v.idioma === i), i);
+  poner("tuyas", voces.filter((v) => v.motor === "voxcpm"));
   return grupos;
 }
 
 
 export function CrearAudio() {
-  const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((t) => t.estado === "pendiente" || t.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
+  const t = useTranslations("voces.crearAudio");
+  const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((x) => x.estado === "pendiente" || x.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
   const [modo, setModo] = useState<Modo>("musica");
   const [texto, setTexto] = useState("");
   const [animo, setAnimo] = useState("upbeat");
@@ -60,6 +64,10 @@ export function CrearAudio() {
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const idTexto = useId();
   const idAjustes = useId();
+  const duracion = (s: number) => (s < 60 ? t("duracionSegundos", { n: s }) : s % 60 === 0 ? t("duracionMinutos", { n: s / 60 }) : t("duracionMixta", { m: Math.floor(s / 60), s: s % 60 }));
+  const tituloGrupo = (g: ReturnType<typeof gruposDeVoces>[number]) =>
+    g.clave === "tuyas" ? t("grupoTuyas") : t(g.clave === "rapidas" ? "grupoRapidas" : "grupoEstudio", { idioma: nombreIdioma(g.idioma ?? "") });
+  const nombreIdioma = (i: string) => (t.has(`idiomas.${i}` as "idiomas.es") ? t(`idiomas.${i}` as "idiomas.es") : i);
 
   const vozElegida = datos?.voces.find((v) => v.id === voz);
   const puedeMusica = datos?.musica.lista ?? true;
@@ -78,7 +86,7 @@ export function CrearAudio() {
     try {
       await pedir("/api/audio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
       setTexto("");
-      setAviso({ tipo: "ok", texto: modo === "voz" && vozElegida && !vozElegida.tarjeta ? "Listo el pedido: la voz sale en unos segundos, abajo." : "Listo el pedido: espera su turno de la tarjeta y aparece abajo cuando termine." });
+      setAviso({ tipo: "ok", texto: modo === "voz" && vozElegida && !vozElegida.tarjeta ? t("pedidoVozRapida") : t("pedidoEspera") });
       await recargar();
     } catch (err) {
       setAviso({ tipo: "error", texto: (err as Error).message });
@@ -97,7 +105,7 @@ export function CrearAudio() {
   }
 
   async function quitar(token: string, nombre: string) {
-    if (!confirm(`¿Quitar «${nombre}» de tus audios?\n\nTambién sale de la biblioteca de ArtCraft.`)) return;
+    if (!confirm(t("confirmarQuitar", { nombre }))) return;
     try {
       await pedir(`/api/audio/${token}`, { method: "DELETE" });
       await recargar();
@@ -110,14 +118,14 @@ export function CrearAudio() {
   return (
     <section className="space-y-8">
       <header>
-        <h1 className="titulo-pagina">Crear audio</h1>
-        <p>Una canción para tus videos o una voz que lee tu texto. Se hace en esta computadora, gratis.</p>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p>{t("descripcion")}</p>
         <EnlaceWorkflows categoria="Audio y música" />
       </header>
 
       <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
-        <div role="tablist" aria-label="Qué crear" className="segmentado">
-          {([["musica", "Música"], ["voz", "Voz"]] as const).map(([valor, nombre]) => (
+        <div role="tablist" aria-label={t("queCrear")} className="segmentado">
+          {([["musica", t("musica")], ["voz", t("voz")]] as const).map(([valor, nombre]) => (
             <button key={valor} type="button" role="tab" aria-selected={modo === valor} onClick={() => { setModo(valor); setAviso(null); }}
               className="segmento min-w-24">
               {nombre}
@@ -125,15 +133,15 @@ export function CrearAudio() {
           ))}
         </div>
 
-        <label htmlFor={idTexto} className="sr-only">{modo === "voz" ? "Lo que dirá la voz" : "Cómo quieres la música"}</label>
+        <label htmlFor={idTexto} className="sr-only">{modo === "voz" ? t("loQueDira") : t("comoQuieresMusica")}</label>
         <textarea id={idTexto} value={texto} onChange={(e) => setTexto(e.target.value)} rows={modo === "voz" ? 5 : 3}
           maxLength={modo === "voz" ? MAX_TEXTO_VOZ : 300}
-          placeholder={modo === "voz" ? "Escribe lo que va a decir la voz…" : "Describe la música que quieres: «con guitarra y tambores, para un video de cocina»…"}
+          placeholder={modo === "voz" ? t("placeholderVoz") : t("placeholderMusica")}
           className="w-full resize-y bg-transparent text-base leading-relaxed outline-none placeholder:text-tenue sm:text-[15px]" />
 
         {modo === "musica" && (
           <div className="space-y-2">
-            <p className="text-sm text-tenue">¿Qué ánimo?</p>
+            <p className="text-sm text-tenue">{t("queAnimo")}</p>
             <div className="flex flex-wrap gap-2">
               {(datos?.animos ?? []).map((a) => (
                 <button key={a.id} type="button" className="opcion" aria-pressed={animo === a.id} onClick={() => setAnimo(a.id)}>{a.nombre}</button>
@@ -147,28 +155,28 @@ export function CrearAudio() {
             {modo === "musica" ? (
               <>
                 <label className="block">
-                  <span className="etiqueta">Cuánto dura</span>
+                  <span className="etiqueta">{t("cuantoDura")}</span>
                   <select className="campo" value={segundos} onChange={(e) => setSegundos(Number(e.target.value))}>
                     {DURACIONES.map((s) => <option key={s} value={s}>{duracion(s)}</option>)}
                   </select>
                 </label>
                 <label className="flex items-center gap-2 self-end pb-2 text-sm">
                   <input type="checkbox" checked={conLetra} onChange={(e) => setConLetra(e.target.checked)} />
-                  Que lleve letra cantada
+                  {t("conLetra")}
                 </label>
                 {conLetra && (
                   <label className="block sm:col-span-2">
-                    <span className="etiqueta">La letra (en el idioma que quieras)</span>
+                    <span className="etiqueta">{t("laLetra")}</span>
                     <textarea className="campo" rows={5} maxLength={MAX_LETRA} value={letra} onChange={(e) => setLetra(e.target.value)}
-                      placeholder={"[verse]\nHoy abrimos temprano…\n[chorus]\n…"} />
+                      placeholder={t("placeholderLetra")} />
                   </label>
                 )}
               </>
             ) : (
               <label className="block">
-                <span className="etiqueta">Velocidad</span>
+                <span className="etiqueta">{t("velocidad")}</span>
                 <select className="campo" value={velocidad} onChange={(e) => setVelocidad(Number(e.target.value))}>
-                  {VELOCIDADES.map((v) => <option key={v.valor} value={v.valor}>{v.nombre}</option>)}
+                  {VELOCIDADES.map((v) => <option key={v.valor} value={v.valor}>{t(`velocidades.${v.id}`)}</option>)}
                 </select>
               </label>
             )}
@@ -178,62 +186,62 @@ export function CrearAudio() {
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
           {modo === "voz" ? (
             <label className="min-w-0 flex-1 sm:flex-none">
-              <span className="sr-only">Qué voz</span>
+              <span className="sr-only">{t("queVoz")}</span>
               <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={voz} onChange={(e) => setVoz(e.target.value)}>
                 {gruposDeVoces(datos?.voces ?? []).map((g) => (
-                  <optgroup key={g.titulo} label={g.titulo}>
+                  <optgroup key={`${g.clave}:${g.idioma ?? ""}`} label={tituloGrupo(g)}>
                     {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
                   </optgroup>
                 ))}
               </select>
             </label>
           ) : (
-            <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">ACE-Step · música en esta PC</span>
+            <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
           )}
           <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
-            Ajustes
+            {t("ajustes")}
           </button>
-          <button type="submit" disabled={enviando || vacio || bloqueado} aria-label={modo === "voz" ? "Crear la voz" : "Crear la música"}
+          <button type="submit" disabled={enviando || vacio || bloqueado} aria-label={modo === "voz" ? t("crearLaVoz") : t("crearLaMusica")}
             className="ml-auto grid size-10 place-items-center rounded-full bg-sky-600 text-white transition-[background-color,transform] duration-150 hover:bg-sky-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-tenue motion-reduce:active:scale-100">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
           </button>
         </div>
 
         {modo === "musica" && datos && !datos.musica.lista && (
-          <Aviso tipo="alerta">Para crear música falta un programa: ve a <Link className="underline" href="/sistema">Sistema</Link> y en «Wan2GP (animar escenas)» pulsa «Instalar con un clic».</Aviso>
+          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
         )}
         {modo === "musica" && datos?.musica.lista && !datos.musica.modeloBajado && (
-          <p className="text-xs text-tenue">La primera canción tarda más: antes baja el modelo de música (una sola vez).</p>
+          <p className="text-xs text-tenue">{t("primeraCancion")}</p>
         )}
-        {modo === "musica" && datos?.musica.lista && <p className="text-xs text-tenue">La música usa la tarjeta de video: espera su turno si hay otro trabajo.</p>}
-        {modo === "voz" && vozElegida?.tarjeta && <p className="text-xs text-tenue">Esta voz usa la tarjeta de video: espera su turno si hay otro trabajo. Las «rápidas» salen en segundos.</p>}
+        {modo === "musica" && datos?.musica.lista && <p className="text-xs text-tenue">{t("musicaUsaTarjeta")}</p>}
+        {modo === "voz" && vozElegida?.tarjeta && <p className="text-xs text-tenue">{t("vozUsaTarjeta")}</p>}
         {modo === "voz" && datos?.vozRapida === false && vozElegida?.motor === "kokoro" && (
-          <Aviso tipo="alerta">Las voces rápidas todavía no están instaladas. Ve a <Link className="underline" href="/sistema">Sistema</Link> para prepararlas.</Aviso>
+          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
         )}
       </form>
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {error && <Aviso tipo="error">No se pudo leer cómo van tus audios: {error}</Aviso>}
+      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
 
       {enCurso.length > 0 && (
         <div className="space-y-2">
-          <h2 className="titulo-grupo">Haciéndose ahora</h2>
+          <h2 className="titulo-grupo">{t("haciendose")}</h2>
           <ul className="space-y-2">
-            {enCurso.map((t) => (
-              <li key={t.id} className="space-y-2 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
+            {enCurso.map((trabajo) => (
+              <li key={trabajo.id} className="space-y-2 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 text-sm font-medium">{t.nombre}</p>
-                  {(t.estado === "pendiente" || t.estado === "corriendo") && (
-                    <button type="button" className="shrink-0 text-xs text-tenue hover:text-red-200" onClick={() => void cancelar(t.id)}>Cancelar</button>
+                  <p className="min-w-0 text-sm font-medium">{trabajo.nombre}</p>
+                  {(trabajo.estado === "pendiente" || trabajo.estado === "corriendo") && (
+                    <button type="button" className="shrink-0 text-xs text-tenue hover:text-red-200" onClick={() => void cancelar(trabajo.id)}>{t("cancelar")}</button>
                   )}
                 </div>
-                {t.estado === "fallido" || t.estado === "interrumpido" ? (
-                  <p className="text-xs text-amber-300">{t.estado === "fallido" ? `No se pudo hacer: ${t.error ?? "error sin detalle"}` : "Se cortó a la mitad. Vuelve a pedirlo cuando quieras."}</p>
+                {trabajo.estado === "fallido" || trabajo.estado === "interrumpido" ? (
+                  <p className="text-xs text-amber-300">{trabajo.estado === "fallido" ? t("noSePudoHacer", { error: trabajo.error ?? t("errorSinDetalle") }) : t("seCorto")}</p>
                 ) : (
                   <>
-                    <p className="text-xs text-sky-200">{t.estado === "pendiente" ? "En la fila, esperando su turno" : t.etapa}</p>
-                    <Barra valor={t.progreso} etiqueta={`Avance de «${t.nombre}»`} />
+                    <p className="text-xs text-sky-200">{trabajo.estado === "pendiente" ? t("enLaFila") : trabajo.etapa}</p>
+                    <Barra valor={trabajo.progreso} etiqueta={t("avanceDe", { nombre: trabajo.nombre })} />
                   </>
                 )}
               </li>
@@ -243,10 +251,10 @@ export function CrearAudio() {
       )}
 
       <div className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="titulo-grupo">Tus audios</h2><VerEnBiblioteca categoria="audio" /></div>
-        {!datos && !error && <p className="text-sm text-tenue" role="status">Cargando tus audios…</p>}
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="titulo-grupo">{t("tusAudios")}</h2><VerEnBiblioteca categoria="audio" /></div>
+        {!datos && !error && <p className="text-sm text-tenue" role="status">{t("cargando")}</p>}
         {datos && datos.audios.length === 0 && (
-          <p className="text-sm text-tenue">Todavía no creaste ninguno. Lo que crees aquí o en ArtCraft aparece en esta lista.</p>
+          <p className="text-sm text-tenue">{t("ninguno")}</p>
         )}
         {datos && datos.audios.length > 0 && (
           <ul className="divide-y divide-borde rounded-[10px] border border-borde">
@@ -256,10 +264,10 @@ export function CrearAudio() {
                   <p className="min-w-0 font-medium">{a.nombre}</p>
                   <p className="text-xs text-tenue">{[a.motor, largo(a.milisegundos), haceCuanto(a.creado)].filter(Boolean).join(" · ")}</p>
                 </div>
-                <audio controls preload="none" src={`/api/audio/${a.token}`} className="h-9 w-full">Tu navegador no puede reproducir este audio.</audio>
+                <audio controls preload="none" src={`/api/audio/${a.token}`} className="h-9 w-full">{t("sinReproductor")}</audio>
                 <div className="flex gap-3 text-xs">
-                  <a className="text-acento underline" href={`/api/audio/${a.token}?descargar`} download>Descargar</a>
-                  <button type="button" className="text-tenue hover:text-red-200" onClick={() => void quitar(a.token, a.nombre)}>Quitar</button>
+                  <a className="text-acento underline" href={`/api/audio/${a.token}?descargar`} download>{t("descargar")}</a>
+                  <button type="button" className="text-tenue hover:text-red-200" onClick={() => void quitar(a.token, a.nombre)}>{t("quitar")}</button>
                 </div>
               </li>
             ))}

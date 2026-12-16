@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { archivo, pedir, useSondeo } from "./comun";
 import { ClonarVoz } from "./clonar-voz";
@@ -9,14 +10,15 @@ interface Voces { instalada: boolean; kokoro: { voz: string; nombre: string; det
 
 /** Botón ▶ que prepara la muestra la primera vez (las de Kokoro se generan en unos segundos). */
 function Escuchar({ ruta, kokoro, nombre }: { ruta?: string; kokoro?: string; nombre: string }) {
+  const t = useTranslations("voces.elegirVozAvatar");
   const [src, setSrc] = useState<string | null>(ruta ? archivo(ruta) : null);
   const [cargando, setCargando] = useState(false);
-  if (src) return <audio controls autoPlay={!ruta} preload="none" src={src} className="h-8 w-full max-w-56" aria-label={`Muestra de ${nombre}`} />;
+  if (src) return <audio controls autoPlay={!ruta} preload="none" src={src} className="h-8 w-full max-w-56" aria-label={t("muestraDe", { nombre })} />;
   return (
     <button type="button" className="boton text-xs" disabled={cargando} onClick={() => {
       setCargando(true);
       pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${kokoro}`).then((r) => setSrc(archivo(r.ruta))).catch(() => setCargando(false));
-    }}>{cargando ? "Preparando…" : "▶ Escuchar"}</button>
+    }}>{cargando ? t("preparando") : t("escuchar")}</button>
   );
 }
 
@@ -25,16 +27,17 @@ function Escuchar({ ruta, kokoro, nombre }: { ruta?: string; kokoro?: string; no
  * También se puede crear una voz nueva describiéndola: queda en la biblioteca y elegida para el avatar.
  */
 export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = "" }: { valor: VozElegida | null; cambiar: (v: VozElegida) => void; idioma?: string; nombreAvatar?: string }) {
+  const t = useTranslations("voces.elegirVozAvatar");
   const { datos, recargar } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 120_000);
   const [creando, setCreando] = useState(false);
   const [clonando, setClonando] = useState(false);
-  if (!datos) return <p className="text-xs text-tenue">Cargando voces…</p>;
+  if (!datos) return <p className="text-xs text-tenue">{t("cargando")}</p>;
   const opciones: (VozElegida & { detalle: string; ruta?: string })[] = [
     ...datos.kokoro.map((k) => ({ motor: "kokoro" as const, voz: k.voz, nombre: k.nombre, detalle: k.detalle })),
-    ...datos.guardadas.map((g) => ({ motor: "voxcpm" as const, voz: g.id, nombre: g.nombre, detalle: g.descripcion || "Voz creada por ti", ruta: g.muestra })),
+    ...datos.guardadas.map((g) => ({ motor: "voxcpm" as const, voz: g.id, nombre: g.nombre, detalle: g.descripcion || t("vozCreadaPorTi"), ruta: g.muestra })),
   ];
   return (
-    <div className="space-y-2" role="radiogroup" aria-label="Voz del avatar">
+    <div className="space-y-2" role="radiogroup" aria-label={t("vozDelAvatar")}>
       {opciones.map((o) => {
         const elegida = valor?.motor === o.motor && valor.voz === o.voz;
         return (
@@ -48,14 +51,14 @@ export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = 
         );
       })}
       {creando ? (
-        <DisenarVoz instalada={datos.instalada} nombreSugerido={nombreAvatar.trim() ? `Voz de ${nombreAvatar.trim()}` : ""} alInstalar={recargar} alCancelar={() => setCreando(false)}
+        <DisenarVoz instalada={datos.instalada} nombreSugerido={nombreAvatar.trim() ? t("vozDe", { nombre: nombreAvatar.trim() }) : ""} alInstalar={recargar} alCancelar={() => setCreando(false)}
           alGuardar={(v) => {
             cambiar({ motor: "voxcpm", voz: v.id, nombre: v.nombre });
             setCreando(false);
             recargar();
           }} />
       ) : clonando ? (
-        <ClonarVoz nombreSugerido={nombreAvatar.trim() ? `Voz de ${nombreAvatar.trim()}` : ""} idioma={idioma} alCancelar={() => setClonando(false)}
+        <ClonarVoz nombreSugerido={nombreAvatar.trim() ? t("vozDe", { nombre: nombreAvatar.trim() }) : ""} idioma={idioma} alCancelar={() => setClonando(false)}
           alGuardar={(v) => {
             cambiar({ motor: "voxcpm", voz: v.id, nombre: v.nombre });
             setClonando(false);
@@ -63,9 +66,9 @@ export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = 
           }} />
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="boton" onClick={() => setClonando(true)}>🎙 Usar mi voz (grabarla o subirla)</button>
-          <button type="button" className="boton" onClick={() => setCreando(true)}>+ Crear una voz nueva describiéndola</button>
-          <span className="text-xs text-tenue">¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones.</span>
+          <button type="button" className="boton" onClick={() => setClonando(true)}>{t("usarMiVoz")}</button>
+          <button type="button" className="boton" onClick={() => setCreando(true)}>{t("crearDescribiendola")}</button>
+          <span className="text-xs text-tenue">{t("ningunaConvence")}</span>
         </div>
       )}
     </div>

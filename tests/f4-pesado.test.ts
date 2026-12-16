@@ -14,7 +14,7 @@ describe("lo pesado, en simple (F4)", () => {
 
   it("lo de pago y el retoque sólo en Modo avanzado", () => {
     expect(leer("escenas-3d.tsx")).toContain("<SoloAvanzado><DePago /></SoloAvanzado>");
-    expect(leer("avatares.tsx")).toMatch(/<SoloAvanzado><button[^\n]*Retocar<\/button><\/SoloAvanzado>/);
+    expect(leer("avatares.tsx")).toMatch(/<SoloAvanzado><button[^\n]*t\("retocar"\)[^\n]*<\/button><\/SoloAvanzado>/);
   });
 
   it("el editor guarda lo de cada escena y las herramientas extra bajo un resumen", () => {

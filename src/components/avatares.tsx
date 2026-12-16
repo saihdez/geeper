@@ -1,6 +1,7 @@
 "use client";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { KOKORO } from "@/lib/voces-kokoro";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { Vacio } from "./vacio";
@@ -43,13 +44,8 @@ interface Datos {
 }
 interface Avance { estado: string; etapa: string; progreso: number; error: string | null; conFoto: boolean; tomas: { numero: number; url: string }[] }
 
-const EJEMPLOS = [
-  "Mujer de unos 30 años, pelo castaño recogido, blusa blanca, sonrisa amable",
-  "Hombre mayor con barba canosa y lentes redondos, suéter de lana, aire de profesor",
-  "Robot simpático de metal azul con ojos grandes y luminosos",
-  "Chica joven de pelo corto rosa, chaqueta de mezclilla, muy expresiva",
-];
-const RETOQUES = ["Ponle lentes", "Que sonría un poco", "Cámbiale la ropa por un traje azul marino", "Ponle un fondo de oficina desenfocado", "Hazle el pelo más corto", "Que se vea más nítido"];
+const EJEMPLOS = ["mujer", "profesor", "robot", "chica"] as const;
+const RETOQUES = ["lentes", "sonria", "traje", "fondo", "pelo", "nitido"] as const;
 
 const enCurso = (e?: string) => e === "pendiente" || e === "corriendo";
 
@@ -65,6 +61,8 @@ function guardarEnUrl(e: EstadoAsistente | null) {
 
 /** Avatares: crear (describirlo o desde una foto), elegir entre varias tomas, nombrarlo y retocarlo. */
 export function PaginaAvatares() {
+  const t = useTranslations("voces.avatares");
+  const tComun = useTranslations("comun");
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
   const [creando, setCreando] = useState(false);
@@ -78,8 +76,8 @@ export function PaginaAvatares() {
   if (datos && !retomado) {
     setRetomado(true);
     setVolver(volverSeguro(new URLSearchParams(window.location.search).get("volver")));
-    const t = datos.trabajos.find((x) => x.tipo === "avatar.proponer" && enCurso(x.estado) && x.propuesta);
-    const e = leerEstadoAsistente(window.location.search) ?? (t ? { propuesta: t.propuesta!, trabajo: t.id } : null);
+    const enDibujo = datos.trabajos.find((x) => x.tipo === "avatar.proponer" && enCurso(x.estado) && x.propuesta);
+    const e = leerEstadoAsistente(window.location.search) ?? (enDibujo ? { propuesta: enDibujo.propuesta!, trabajo: enDibujo.id } : null);
     if (e && datos.wan2gp.listo) {
       setInicial(e);
       setCreando(true);
@@ -89,49 +87,46 @@ export function PaginaAvatares() {
     }
   }
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
-  if (!datos) return <p className="text-tenue">Cargando…</p>;
+  if (!datos) return <p className="text-tenue">{tComun("cargando")}</p>;
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="titulo-pagina">Avatares</h1>
-        <p className="text-sm text-tenue">
-          Un personaje, realista o animado, que presenta tus videos hablando con la voz del video. Se crea una vez y después lo eliges desde
-          cualquier proyecto («Presentador»). Todo se hace en esta computadora, sin pagar nada.
-        </p>
-        {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>← Volver a tu video</a>}
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p className="text-sm text-tenue">{t("descripcion")}</p>
+        {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>{t("volverAtras")}</a>}
         <EnlaceWorkflows categoria="Personajes y moda" />
       </header>
       {guardado && (
         <Aviso tipo="ok">
-          Listo: ya está en «Tus avatares», aquí abajo, y en la Biblioteca.{" "}
-          {volver ? <>Ahora vuelve a tu video y elígelo en «Presentador». <a className="boton boton-primario ml-2 inline-block" href={volver}>Volver a tu video</a></> : "Ya lo puedes elegir en «Presentador» desde cualquier video."}
+          {t("guardado")}{" "}
+          {volver ? <>{t("guardadoConVolver")} <a className="boton boton-primario ml-2 inline-block" href={volver}>{t("volverBoton")}</a></> : t("guardadoSinVolver")}
         </Aviso>
       )}
       {!datos.wan2gp.listo ? (
         <div className="space-y-2">
           <Aviso tipo="info">
             {datos.wan2gp.instalando
-              ? "Se está instalando el programa que dibuja y anima los avatares. Cuando termine (míralo en Sistema), vuelve aquí."
-              : "Para crear avatares hace falta instalar una vez Wan2GP, el programa gratuito que usa la tarjeta de video de este equipo (el mismo de «Animar esta escena»)."}
+              ? t("instalando")
+              : t("faltaPrograma")}
           </Aviso>
-          <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>Ir a Sistema para instalarlo</a>
+          <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>{t("irASistema")}</a>
         </div>
       ) : creando ? (
         <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
       ) : datos.avatares.length > 0 ? (
-        <button className="boton boton-primario" onClick={() => { setGuardado(false); setCreando(true); }}>＋ Crear un avatar</button>
+        <button className="boton boton-primario" onClick={() => { setGuardado(false); setCreando(true); }}>{t("crearAvatar")}</button>
       ) : (
-        <Vacio texto="Todavía no tienes avatares. Crear el primero tarda unos 2 minutos." accion={{ texto: "＋ Crear un avatar", alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo="Escribes «chef de unos 35 años con delantal oscuro», eliges una voz y le pones nombre. Después, ese presentador puede decir el texto de tus videos mirando a la cámara." />
+        <Vacio texto={t("vacioTexto")} accion={{ texto: t("crearAvatar"), alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo={t("vacioEjemplo")} />
       )}
       {datos.avatares.length > 0 ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">Tus avatares</h2>
-            <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">Ver todo en la Biblioteca</Link>
+            <h2 className="text-lg font-semibold">{t("tusAvatares")}</h2>
+            <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
           </div>
           <div className="rejilla-miniaturas gap-3">
             {datos.avatares.map((a) => (
-              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((t) => t.tipo === "avatar.retocar" && t.avatar === a.id) ?? null} cambio={() => void recargar()} />
+              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => x.tipo === "avatar.retocar" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
         </section>
@@ -150,16 +145,17 @@ function Paso({ actual, n, titulo }: { actual: number; n: number; titulo: string
 }
 
 function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: EstadoAsistente | null; cerrar: () => void; alGuardar: () => void }) {
+  const t = useTranslations("voces.avatares");
   const [paso, setPaso] = useState<1 | 2 | 3>(inicial ? 2 : 1);
   const { perfil } = usePerfil();
   // Tres presentadores listos según el tipo de negocio; sin perfil, los de siempre.
-  const ejemplos = perfil ? valoresPara(perfil, "avatares").ejemplos : EJEMPLOS;
+  const ejemplos = perfil ? valoresPara(perfil, "avatares").ejemplos : EJEMPLOS.map((x) => t(`ejemplos.${x}`));
   const [conFoto, setConFoto] = useState(false);
   const [estilo, setEstilo] = useState("realista");
   // Un texto por modo (UX-23): lo escrito para «Describirlo» no viaja como cambio sobre la foto de alguien.
   const [textos, setTextos] = useState<TextosAvatar>({ palabras: "", foto: "" });
   const descripcion = conFoto ? textos.foto : textos.palabras;
-  const setDescripcion = (v: string) => setTextos((t) => (conFoto ? { ...t, foto: v } : { ...t, palabras: v }));
+  const setDescripcion = (v: string) => setTextos((x) => (conFoto ? { ...x, foto: v } : { ...x, palabras: v }));
   const [fondo, setFondo] = useState("liso");
   const [luz, setLuz] = useState("");
   const [look, setLook] = useState("");
@@ -194,13 +190,13 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   useEffect(() => {
     if (!pedido) return;
     let vivo = true;
-    let t: ReturnType<typeof setTimeout>;
+    let espera: ReturnType<typeof setTimeout>;
     const tick = async () => {
       try {
         const d = await pedir<Avance>(`/api/avatares/propuestas?propuesta=${pedido.propuesta}&trabajo=${pedido.trabajo}`);
         if (!vivo) return;
         setAvance(d);
-        if (enCurso(d.estado)) t = setTimeout(() => void tick(), 3000);
+        if (enCurso(d.estado)) espera = setTimeout(() => void tick(), 3000);
       } catch (e) {
         if (!vivo) return;
         const m = (e as Error).message;
@@ -209,15 +205,16 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
           guardarEnUrl(null);
           setPedido(null);
           setPaso(1);
-          setError("Esas opciones ya no están: crea el avatar de nuevo.");
+          setError(t("opcionesYaNoEstan"));
         } else setError(m);
       }
     };
     void tick();
     return () => {
       vivo = false;
-      clearTimeout(t);
+      clearTimeout(espera);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` sólo traduce un aviso; no debe reiniciar la consulta
   }, [pedido]);
 
   const puede = puedeCrearAvatar(conFoto, textos, !!foto, consiento);
@@ -258,7 +255,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   /** Con las opciones dibujándose, «Cancelar» lo pregunta y para el trabajo (no deja la tarjeta ocupada a escondidas). */
   async function cancelar() {
     if (pedido && cancelarAlSalir(pedido, avance?.estado)) {
-      if (!confirm("¿Dejar de dibujar? Se pierde lo que lleva.")) return;
+      if (!confirm(t("dejarDeDibujar"))) return;
       try {
         await postJson(`/api/trabajos/${pedido.trabajo}`, { accion: "cancelar" });
       } catch {
@@ -287,23 +284,23 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
     <section className="tarjeta space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ol className="flex flex-wrap gap-4 text-sm">
-          <Paso actual={paso} n={1} titulo="Cómo lo quieres" />
-          <Paso actual={paso} n={2} titulo="Elige el que más te guste" />
-          <Paso actual={paso} n={3} titulo="Nombre y voz" />
+          <Paso actual={paso} n={1} titulo={t("paso1")} />
+          <Paso actual={paso} n={2} titulo={t("paso2")} />
+          <Paso actual={paso} n={3} titulo={t("paso3")} />
         </ol>
-        <button className="boton" onClick={() => void cancelar()}>Cancelar</button>
+        <button className="boton" onClick={() => void cancelar()}>{t("cancelar")}</button>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
 
       {paso === 1 && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="De dónde sale el avatar">
-            <button type="button" role="radio" aria-checked={!conFoto} className="opcion" onClick={() => setConFoto(false)}>Describirlo con palabras</button>
-            <button type="button" role="radio" aria-checked={conFoto} className="opcion" onClick={() => setConFoto(true)}>Desde una foto</button>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("deDondeSale")}>
+            <button type="button" role="radio" aria-checked={!conFoto} className="opcion" onClick={() => setConFoto(false)}>{t("conPalabras")}</button>
+            <button type="button" role="radio" aria-checked={conFoto} className="opcion" onClick={() => setConFoto(true)}>{t("desdeFoto")}</button>
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Estilo</legend>
+            <legend className="text-sm font-medium">{t("estilo")}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {datos.estilos.map((e) => (
                 <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
@@ -317,30 +314,30 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 
           {conFoto ? (
             <div className="space-y-2">
-              <p className="text-sm font-medium">Foto de frente, con la cara bien visible</p>
+              <p className="text-sm font-medium">{t("fotoDeFrente")}</p>
               <div className="flex flex-wrap items-center gap-3">
                 {vistaFoto && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={vistaFoto} alt="La foto que elegiste" className="h-24 w-24 rounded-lg object-cover" />
+                  <img src={vistaFoto} alt={t("fotoElegida")} className="h-24 w-24 rounded-lg object-cover" />
                 )}
                 <label className="boton cursor-pointer">
-                  {foto ? "Cambiar la foto" : "Elegir una foto"}
+                  {foto ? t("cambiarFoto") : t("elegirFoto")}
                   <input type="file" accept=".png,.jpg,.jpeg,.webp" className="sr-only" onChange={(ev) => setFoto(ev.target.files?.[0] ?? null)} />
                 </label>
-                {foto && <span className="text-xs text-tenue">Mírala: ¿se ve bien la cara, de frente?</span>}
+                {foto && <span className="text-xs text-tenue">{t("mirarFoto")}</span>}
               </div>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={consiento} onChange={(ev) => setConsiento(ev.target.checked)} />
                 <span>{datos.consentimiento}</span>
               </label>
-              <p className="text-xs text-tenue">Queda anotado junto al avatar. No uses la cara de alguien sin su permiso.</p>
+              <p className="text-xs text-tenue">{t("consentimientoNota")}</p>
             </div>
           ) : null}
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium" htmlFor="desc-avatar">{conFoto ? "¿Algo que cambiar? (opcional)" : "¿Cómo es?"}</label>
+            <label className="block text-sm font-medium" htmlFor="desc-avatar">{conFoto ? t("algoQueCambiar") : t("comoEs")}</label>
             <textarea id="desc-avatar" className="campo min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
-              placeholder={conFoto ? "Por ejemplo: con camisa azul" : "Edad, pelo, ropa, actitud… mientras más detalle, mejor"} />
+              placeholder={conFoto ? t("placeholderFoto") : t("placeholderPalabras")} />
             {!conFoto && (
               <div className="flex flex-wrap gap-2">
                 {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
@@ -349,7 +346,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Fondo</legend>
+            <legend className="text-sm font-medium">{t("fondo")}</legend>
             <div className="flex flex-wrap gap-2">
               {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{f.nombre}</button>)}
             </div>
@@ -357,18 +354,18 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 
           <SoloAvanzado>
           <details className="text-sm">
-            <summary className="cursor-pointer text-tenue">Más opciones (luz y look)</summary>
+            <summary className="cursor-pointer text-tenue">{t("masOpciones")}</summary>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1"><span className="block text-xs text-tenue">Luz</span>
+              <label className="space-y-1"><span className="block text-xs text-tenue">{t("luz")}</span>
                 <select className="campo" value={luz} onChange={(ev) => setLuz(ev.target.value)}>
-                  <option value="">Luz de estudio uniforme (recomendada)</option>
+                  <option value="">{t("luzRecomendada")}</option>
                   {/* «estudio» es la misma luz que la recomendada: no se repite (UX-32). */}
                   {datos.luces.filter((l) => l.id !== "estudio").map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
                 </select>
               </label>
-              <label className="space-y-1"><span className="block text-xs text-tenue">Look</span>
+              <label className="space-y-1"><span className="block text-xs text-tenue">{t("look")}</span>
                 <select className="campo" value={look} onChange={(ev) => setLook(ev.target.value)}>
-                  <option value="">Natural</option>
+                  <option value="">{t("lookNatural")}</option>
                   {datos.looks.map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
                 </select>
               </label>
@@ -377,13 +374,13 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
           </SoloAvanzado>
 
           <AvisoTarjeta g={guarde}>
-            Mientras tanto se pausa la generación de videos. Tarda unos 2 minutos; la primera vez, unos 6, porque baja el modelo (unos 11 GB).
+            {t("avisoTarjeta")}
           </AvisoTarjeta>
           <div className="space-y-1">
             <SelectorModelo tarea="retrato" />
             <button className="boton boton-primario" disabled={!puede || enviando || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
               onClick={() => void empezar()}>
-              {enviando ? "Enviando…" : conFoto ? "Crear 2 versiones" : "Crear 4 opciones"}
+              {enviando ? t("enviando") : conFoto ? t("crear2") : t("crear4")}
             </button>
             <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
           </div>
@@ -394,20 +391,20 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
         <div className="space-y-3">
           {avance && enCurso(avance.estado) && (
             <div className="space-y-1">
-              <p className="text-sm">{avance.estado === "pendiente" ? "En espera: la tarjeta de video está ocupada con otro trabajo." : avance.etapa || "Dibujando…"}</p>
+              <p className="text-sm">{avance.estado === "pendiente" ? t("enEspera") : avance.etapa || t("dibujando")}</p>
               <Barra valor={avance.progreso} />
             </div>
           )}
-          {avance?.estado === "fallido" && <Aviso tipo="error">No se pudo crear: {avance.error?.split("\n")[0]}</Aviso>}
+          {avance?.estado === "fallido" && <Aviso tipo="error">{t("noSePudoCrear", { error: avance.error?.split("\n")[0] ?? "" })}</Aviso>}
           {avance && avance.tomas.length > 0 && (
             <>
-              <p className="text-sm">Toca el que más te guste. Para que hable bien, conviene que mire de frente y con la boca cerrada.</p>
+              <p className="text-sm">{t("tocaElQueMasGuste")}</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {avance.tomas.map((t) => (
-                  <button key={t.url} type="button" aria-pressed={elegida === t.numero} onClick={() => setElegida(t.numero)}
+                {avance.tomas.map((toma) => (
+                  <button key={toma.url} type="button" aria-pressed={elegida === toma.numero} onClick={() => setElegida(toma.numero)}
                     className="opcion-tarjeta overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={t.url} alt={`Opción ${t.numero}`} className="aspect-[832/1216] w-full object-cover" />
+                    <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -415,11 +412,11 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
           )}
           {avance && !enCurso(avance.estado) && <AvisoTarjeta g={guarde} />}
           <div className="flex flex-wrap gap-2">
-            <button className="boton" onClick={() => setPaso(1)}>← Cambiar la descripción</button>
+            <button className="boton" onClick={() => setPaso(1)}>{t("cambiarDescripcion")}</button>
             <button className="boton" disabled={!avance || enCurso(avance.estado) || faltaGuardar.length > 0}
               aria-describedby={avance && !enCurso(avance.estado) && faltaGuardar.length ? guarde.idFalta : undefined}
-              onClick={() => void otras()}>{avance?.conFoto ? "Hacer otras 2" : "Hacer otras 4"}</button>
-            <button className="boton boton-primario" disabled={!elegida} onClick={() => setPaso(3)}>Usar éste →</button>
+              onClick={() => void otras()}>{avance?.conFoto ? t("otras2") : t("otras4")}</button>
+            <button className="boton boton-primario" disabled={!elegida} onClick={() => setPaso(3)}>{t("usarEste")}</button>
           </div>
           {avance && !enCurso(avance.estado) && <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />}
         </div>
@@ -428,18 +425,18 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
       {paso === 3 && (
         <div className="space-y-3">
           <label className="block space-y-1">
-            <span className="text-sm font-medium">¿Cómo se llama?</span>
-            <input className="campo max-w-sm" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder="Por ejemplo: Sofía" />
+            <span className="text-sm font-medium">{t("comoSeLlama")}</span>
+            <input className="campo max-w-sm" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
           </label>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">¿Con qué voz habla? <span className="font-normal text-tenue">(escúchalas; se puede cambiar después)</span></legend>
+            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
             <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
           </fieldset>
           <div className="flex flex-wrap gap-2">
-            <button className="boton" onClick={() => setPaso(2)}>← Elegir otro</button>
-            <button className="boton boton-primario" disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>Guardar en mi biblioteca</button>
+            <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
+            <button className="boton boton-primario" disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
           </div>
-          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue">Falta {!nombre.trim() && !voz ? "el nombre y la voz" : !nombre.trim() ? "el nombre" : "elegir la voz"}.</p>}
+          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
         </div>
       )}
     </section>
@@ -447,6 +444,8 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 }
 
 function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
+  const t = useTranslations("voces.avatares.tarjeta");
+  const tRet = useTranslations("voces.avatares.retoques");
   const [retocar, setRetocar] = useState(false);
   const [editando, setEditando] = useState<"nombre" | "voz" | null>(null);
   const [nuevoNombre, setNuevoNombre] = useState(a.nombre);
@@ -474,36 +473,36 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
   return (
     <article id={`avatar-${a.id}`} className="tarjeta overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={a.retrato} alt={`Retrato de ${a.nombre}`} className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
+      <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
       <div className="space-y-2 p-3">
         <div>
           <h3 className="font-semibold">{a.nombre}</h3>
-          <p className="text-xs text-tenue">{a.estiloNombre}{a.origen === "foto" ? " · desde una foto" : ""}{a.versiones.length ? ` · ${a.versiones.length} retoque${a.versiones.length === 1 ? "" : "s"}` : ""}</p>
-          <p className="text-xs">{a.voz ? <>Voz: {a.voz.nombre}</> : <span className="text-amber-300">Sin voz elegida</span>}</p>
+          <p className="text-xs text-tenue">{[a.estiloNombre, a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs">{a.voz ? t("voz", { nombre: a.voz.nombre }) : <span className="text-amber-300">{t("sinVoz")}</span>}</p>
         </div>
         {editando === "nombre" && (
           <div className="space-y-2">
-            <input className="campo" maxLength={60} value={nuevoNombre} onChange={(ev) => setNuevoNombre(ev.target.value)} aria-label="Nombre del avatar" />
+            <input className="campo" maxLength={60} value={nuevoNombre} onChange={(ev) => setNuevoNombre(ev.target.value)} aria-label={t("nombreDelAvatar")} />
             <div className="flex gap-2">
-              <button className="boton boton-primario" disabled={ocupado || !nuevoNombre.trim()} onClick={() => void hacer(async () => { await patch({ nombre: nuevoNombre }); setEditando(null); })}>Guardar</button>
-              <button className="boton" onClick={() => setEditando(null)}>Cancelar</button>
+              <button className="boton boton-primario" disabled={ocupado || !nuevoNombre.trim()} onClick={() => void hacer(async () => { await patch({ nombre: nuevoNombre }); setEditando(null); })}>{t("guardar")}</button>
+              <button className="boton" onClick={() => setEditando(null)}>{t("cancelar")}</button>
             </div>
           </div>
         )}
         {editando === "voz" && (
           <div className="space-y-2">
             <ElegirVozAvatar valor={a.voz ?? null} nombreAvatar={a.nombre} cambiar={(v) => void hacer(async () => { await patch({ voz: v }); setEditando(null); })} />
-            <button className="boton" onClick={() => setEditando(null)}>Cerrar</button>
+            <button className="boton" onClick={() => setEditando(null)}>{t("cerrar")}</button>
           </div>
         )}
         {retocando && (
           <div className="space-y-1">
-            <p className="text-xs">{trabajo.estado === "pendiente" ? "Retoque en espera de la tarjeta de video" : trabajo.etapa || "Retocando…"}</p>
+            <p className="text-xs">{trabajo.estado === "pendiente" ? t("retoqueEnEspera") : trabajo.etapa || t("retocando")}</p>
             <Barra valor={trabajo.progreso} />
           </div>
         )}
         {trabajo?.estado === "fallido" && !a.retoque && (
-          <Aviso tipo="error">No se pudo retocar{trabajo.error ? `: ${trabajo.error}` : "."} Puedes volver a intentarlo.</Aviso>
+          <Aviso tipo="error">{trabajo.error ? t("noSePudoRetocarConError", { error: trabajo.error }) : t("noSePudoRetocar")}</Aviso>
         )}
         {error && <Aviso tipo="error">{error}</Aviso>}
         {a.retoque && !retocando && !editando && (
@@ -511,28 +510,28 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
         )}
         {editando ? null : retocar && !retocando && !a.retoque ? (
           <div className="space-y-2">
-            <label className="block text-xs text-tenue" htmlFor={`ret-${a.id}`}>¿Qué le cambias? Se conserva su cara. Pide una cosa a la vez; salen 2 opciones y eliges.</label>
-            <input id={`ret-${a.id}`} className="campo" maxLength={400} value={instruccion} onChange={(ev) => setInstruccion(ev.target.value)} placeholder="Ponle lentes" />
+            <label className="block text-xs text-tenue" htmlFor={`ret-${a.id}`}>{t("queLeCambias")}</label>
+            <input id={`ret-${a.id}`} className="campo" maxLength={400} value={instruccion} onChange={(ev) => setInstruccion(ev.target.value)} placeholder={t("placeholderRetoque")} />
             <div className="flex flex-wrap gap-1">
-              {RETOQUES.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setInstruccion(x)}>{x}</button>)}
+              {RETOQUES.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setInstruccion(tRet(x))}>{tRet(x)}</button>)}
             </div>
             <AvisoTarjeta g={guarde} />
             <div className="flex gap-2">
               <button className="boton boton-primario" disabled={ocupado || instruccion.trim().length < 3 || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
-                onClick={() => void hacer(async () => { await postJson(`/api/avatares/${a.id}`, { instruccion }); setRetocar(false); setInstruccion(""); })}>Retocar</button>
-              <button className="boton" onClick={() => setRetocar(false)}>Cerrar</button>
+                onClick={() => void hacer(async () => { await postJson(`/api/avatares/${a.id}`, { instruccion }); setRetocar(false); setInstruccion(""); })}>{t("retocar")}</button>
+              <button className="boton" onClick={() => setRetocar(false)}>{t("cerrar")}</button>
             </div>
             <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <SoloAvanzado><button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? "Primero elige una opción del retoque anterior" : undefined} onClick={() => setRetocar(true)}>Retocar</button></SoloAvanzado>
-            {a.puedeDeshacer && <button className="boton" disabled={ocupado || !!retocando} onClick={() => void hacer(() => patch({ deshacer: true }))}>Deshacer retoque</button>}
-            <button className="boton" disabled={ocupado} onClick={() => setEditando("voz")}>{a.voz ? "Cambiar voz" : "Elegir voz"}</button>
-            <button className="boton" disabled={ocupado} onClick={() => { setNuevoNombre(a.nombre); setEditando("nombre"); }}>Renombrar</button>
+            <SoloAvanzado><button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? t("primeroElige") : undefined} onClick={() => setRetocar(true)}>{t("retocar")}</button></SoloAvanzado>
+            {a.puedeDeshacer && <button className="boton" disabled={ocupado || !!retocando} onClick={() => void hacer(() => patch({ deshacer: true }))}>{t("deshacer")}</button>}
+            <button className="boton" disabled={ocupado} onClick={() => setEditando("voz")}>{a.voz ? t("cambiarVoz") : t("elegirVoz")}</button>
+            <button className="boton" disabled={ocupado} onClick={() => { setNuevoNombre(a.nombre); setEditando("nombre"); }}>{t("renombrar")}</button>
             <button className="boton boton-peligro" disabled={ocupado || !!retocando} onClick={() => {
-              if (confirm(`¿Borrar a «${a.nombre}»? Los videos que ya lo usan no cambian.`)) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
-            }}>Borrar</button>
+              if (confirm(t("confirmarBorrar", { nombre: a.nombre }))) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
+            }}>{t("borrar")}</button>
           </div>
         )}
       </div>
@@ -545,14 +544,16 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
  * elige; «Quedarme con el actual» descarta el retoque (por si salió raro: imagen doble, otro encuadre…).
  */
 function ElegirRetoque({ avatar: a, ocupado, elegir }: { avatar: AvatarV; ocupado: boolean; elegir: (toma: number | null) => void }) {
+  const t = useTranslations("voces.avatares");
+  const tr = useTranslations("voces.avatares.retoque");
   const [elegida, setElegida] = useState<number | null>(null);
   const r = a.retoque!;
   return (
     <fieldset className="space-y-2 rounded-lg border border-cyan-700 p-2">
-      <legend className="px-1 text-sm font-medium">Elige el retoque</legend>
-      <p className="text-xs text-tenue">Pediste: «{r.nota}». Si ninguna te convence, quédate con el actual: no cambia nada.</p>
-      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Opciones del retoque">
-        {[{ toma: null as number | null, url: a.retrato, titulo: "Actual" }, ...r.opciones.map((url, i) => ({ toma: i + 1 as number | null, url, titulo: `Opción ${i + 1}` }))].map((o) => (
+      <legend className="px-1 text-sm font-medium">{tr("elige")}</legend>
+      <p className="text-xs text-tenue">{tr("pediste", { nota: r.nota })}</p>
+      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={tr("opciones")}>
+        {[{ toma: null as number | null, url: a.retrato, titulo: tr("actual") }, ...r.opciones.map((url, i) => ({ toma: i + 1 as number | null, url, titulo: t("opcion", { n: i + 1 }) }))].map((o) => (
           <button key={o.titulo} type="button" role="radio" aria-checked={elegida === o.toma}
             className="opcion-tarjeta overflow-hidden text-xs"
             onClick={() => setElegida(o.toma)}>
@@ -563,8 +564,8 @@ function ElegirRetoque({ avatar: a, ocupado, elegir }: { avatar: AvatarV; ocupad
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button className="boton boton-primario" disabled={ocupado} onClick={() => elegir(elegida)}>{elegida === null ? "Quedarme con el actual" : `Usar la opción ${elegida}`}</button>
-        {elegida !== null && <button className="boton" disabled={ocupado} onClick={() => elegir(null)}>Ninguna: quedarme con el actual</button>}
+        <button className="boton boton-primario" disabled={ocupado} onClick={() => elegir(elegida)}>{elegida === null ? tr("quedarmeActual") : tr("usarOpcion", { n: elegida })}</button>
+        {elegida !== null && <button className="boton" disabled={ocupado} onClick={() => elegir(null)}>{tr("ninguna")}</button>}
       </div>
     </fieldset>
   );
