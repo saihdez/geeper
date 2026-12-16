@@ -1,5 +1,7 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { estadoDeApp, haceCuanto, ordenarApps } from "@/components/media";
+import { estadoDeApp, haceCuanto as haceCuantoMedia, ordenarApps } from "@/components/media";
+import es from "@/i18n/mensajes-es";
 
 type Fila = Parameters<typeof ordenarApps>[0][number];
 const app = (app: string, mas: Partial<Fila> = {}): Fila => ({ app, nombre: app, accion: "", que: "", comoA: "", grupo: "Documentos", instalada: null, editor: "ArtCraft", actualizada: null, ...mas });
@@ -7,13 +9,13 @@ const app = (app: string, mas: Partial<Fila> = {}): Fila => ({ app, nombre: app,
 describe("Media como el ArtCraft Launcher", () => {
   it("la insignia dice en qué está cada app", () => {
     const base = { soloEscritorio: false, escritorio: undefined, instalada: null, instalacion: null, falta: null, ultima: null };
-    expect(estadoDeApp(base).texto).toBe("Disponible para instalar");
-    expect(estadoDeApp({ ...base, instalada: "0.24.1" }).texto).toBe("Instalada");
+    expect(estadoDeApp(base).id).toBe("disponible");
+    expect(estadoDeApp({ ...base, instalada: "0.24.1" }).id).toBe("instalada");
     expect(estadoDeApp({ ...base, instalada: "0.24.1", ultima: { version: "0.24.6", fecha: "", url: "", notas: "" } }).tono).toBe("nueva");
-    expect(estadoDeApp({ ...base, instalada: "0.24.6", ultima: { version: "0.24.6", fecha: "", url: "", notas: "" } }).texto).toBe("Instalada");
-    expect(estadoDeApp({ ...base, instalacion: { fase: "descargando", progreso: 0.2, detalle: "" } }).texto).toBe("Instalando");
-    expect(estadoDeApp({ ...base, soloEscritorio: true, escritorio: false }).texto).toBe("Sólo se descarga");
-    expect(estadoDeApp({ ...base, soloEscritorio: true, escritorio: true, instalada: "x 1.0", falta: "sudo apt install y" }).texto).toBe("Falta un paso");
+    expect(estadoDeApp({ ...base, instalada: "0.24.6", ultima: { version: "0.24.6", fecha: "", url: "", notas: "" } }).id).toBe("instalada");
+    expect(estadoDeApp({ ...base, instalacion: { fase: "descargando", progreso: 0.2, detalle: "" } }).id).toBe("instalando");
+    expect(estadoDeApp({ ...base, soloEscritorio: true, escritorio: false }).id).toBe("soloDescarga");
+    expect(estadoDeApp({ ...base, soloEscritorio: true, escritorio: true, instalada: "x 1.0", falta: "sudo apt install y" }).id).toBe("faltaPaso");
   });
 
   it("busca sin importar acentos ni mayúsculas, ordena y deja las fijadas arriba", () => {
@@ -35,10 +37,12 @@ describe("Media como el ArtCraft Launcher", () => {
 
   it("dice hace cuánto se revisó", () => {
     const ahora = Date.parse("2026-12-14T12:00:00Z");
-    expect(haceCuanto(null, ahora)).toBe("sin revisar todavía");
-    expect(haceCuanto("2026-12-14T11:59:40Z", ahora)).toBe("ahora mismo");
-    expect(haceCuanto("2026-12-14T11:35:00Z", ahora)).toBe("hace 25 min");
-    expect(haceCuanto("2026-12-14T07:00:00Z", ahora)).toBe("hace 5 h");
-    expect(haceCuanto("2026-12-01T07:00:00Z", ahora)).toMatch(/^el 1 dic/);
+    const th = createTranslator({ locale: "es", messages: es, namespace: "media.apps.hace" });
+    const haceCuanto = (iso: string | null) => haceCuantoMedia(iso, ahora, th, "es");
+    expect(haceCuanto(null)).toBe("sin revisar todavía");
+    expect(haceCuanto("2026-12-14T11:59:40Z")).toBe("ahora mismo");
+    expect(haceCuanto("2026-12-14T11:35:00Z")).toBe("hace 25 min");
+    expect(haceCuanto("2026-12-14T07:00:00Z")).toBe("hace 5 h");
+    expect(haceCuanto("2026-12-01T07:00:00Z")).toMatch(/^el 1 dic/);
   });
 });

@@ -2,7 +2,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { mensajeSinCambios } from "@/components/editor-estado";
+import { mensajeSinCambios as sinCambios } from "@/components/editor-estado";
+import { teEditor } from "./ayudas/editor-t";
+
+const te = teEditor();
+const mensajeSinCambios = (e: Parameters<typeof sinCambios>[1], r: Parameters<typeof sinCambios>[2]) => sinCambios(te, e, r);
 
 const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
 
@@ -17,7 +21,7 @@ describe("ediciones sin cambios (UX-18)", () => {
     expect(mensajeSinCambios([{ tipo: "quitarMuletillas" }], null)).toBeNull();
   });
   it("el editor usa ese texto en vez de «Guardado»", () => {
-    expect(editor).toContain("const nada = mensajeSinCambios(");
+    expect(editor).toContain("const nada = mensajeSinCambios(te, ");
     expect(editor).toContain("return nada ?? r;");
   });
 });

@@ -5,7 +5,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NOMBRES } from "@/components/comun";
-import { ListaProyectos, nombreFormato } from "@/components/lista-proyectos";
+import { ListaProyectos, claveFormato } from "@/components/lista-proyectos";
+import { textoEs } from "./ayudas/editor-t";
+
+const nombreFormato = (f: string) => textoEs(`editor.listaProyectos.formato.${claveFormato(f)}`);
 
 describe("lista de proyectos (UX-20)", () => {
   it("dice el formato en palabras", () => {
@@ -43,7 +46,8 @@ describe("lista de proyectos (A11-12)", () => {
 
   it("la lista vacía dice qué hacer", () => {
     const s = fs.readFileSync(path.join(process.cwd(), "src", "components", "lista-proyectos.tsx"), "utf8");
-    expect(s).toContain("Todavía no tienes videos.");
-    expect(s).toContain("Haz el primero");
+    expect(s).toContain('tr("sinVideos")');
+    expect(textoEs("editor.listaProyectos.sinVideos")).toBe("Todavía no tienes videos.");
+    expect(textoEs("editor.listaProyectos.sinVideosAyuda", { enlace: (c: string) => c } as never)).toContain("Haz el primero");
   });
 });

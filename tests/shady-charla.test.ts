@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera } from "@/lib/shady/charla";
+import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/lib/shady/charla";
 
 describe("separarPensamiento", () => {
   it("deja igual una respuesta sin razonamiento", () => {
@@ -102,5 +102,20 @@ describe("mensajes que no entran", () => {
     expect(errorLegible('{"error":{"type":"exceed_context_size_error"}}')).toBe(TEXTO_ERROR_CONTEXTO);
     expect(errorLegible("This model's maximum context length is 8192 tokens")).toBe(TEXTO_ERROR_CONTEXTO);
     expect(errorLegible("La tarjeta está ocupada")).toBe("La tarjeta está ocupada");
+  });
+});
+
+describe("viajaPorRed", () => {
+  const nada = { nube: false, claude: false, codex: false };
+  it("los modelos de esta PC no viajan", () => {
+    for (const m of ["local", "basalt:qwen4", "lms:qwen4-35b-a3b", "gguf:x", "magnitude:auto", "auto-sin-censura"]) expect(viajaPorRed(m, { ...nada, nube: true })).toBe(false);
+  });
+  it("Nemotron, Claude y ChatGPT viajan", () => {
+    for (const m of ["nemotron-ultra", "claude:sonnet", "chatgpt:gpt-6.2-sol", "opus"]) expect(viajaPorRed(m, nada)).toBe(true);
+  });
+  it("Automático viaja sólo si hay algún modelo de internet conectado", () => {
+    expect(viajaPorRed("auto", nada)).toBe(false);
+    expect(viajaPorRed("auto", { ...nada, nube: true })).toBe(true);
+    expect(viajaPorRed("auto", { ...nada, claude: true })).toBe(true);
   });
 });

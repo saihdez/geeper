@@ -1,10 +1,9 @@
 /** UX-10: el avance y el resultado del render se ven junto al botón, en palabras simples. */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { pasoRender, renderEnCurso, renderFallido } from "@/components/editor-estado";
+import { teEditor, textoEs } from "./ayudas/editor-t";
 
-const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
+const te = teEditor();
 
 describe("avance del render junto al botón (UX-10)", () => {
   it("encuentra el render en curso y no otro trabajo", () => {
@@ -18,19 +17,18 @@ describe("avance del render junto al botón (UX-10)", () => {
   });
 
   it("dice el paso sin jerga", () => {
-    expect(pasoRender({ estado: "pendiente", etapa: "" })).toBe("esperando su turno");
-    expect(pasoRender({ estado: "corriendo", etapa: "Renderizando" })).toMatch(/cuadro por cuadro/);
-    expect(pasoRender({ estado: "corriendo", etapa: "hyperframes check" })).toBe("revisando las escenas");
-    expect(pasoRender({ estado: "corriendo", etapa: "Control de calidad" })).toBe("revisando que esté listo para publicar");
-    expect(pasoRender({ estado: "corriendo", etapa: "Esperando la GPU (la tiene: x)" })).toBe("esperando su turno");
+    expect(pasoRender(te, { estado: "pendiente", etapa: "" })).toBe("esperando su turno");
+    expect(pasoRender(te, { estado: "corriendo", etapa: "Renderizando" })).toMatch(/cuadro por cuadro/);
+    expect(pasoRender(te, { estado: "corriendo", etapa: "hyperframes check" })).toBe("revisando las escenas");
+    expect(pasoRender(te, { estado: "corriendo", etapa: "Control de calidad" })).toBe("revisando que esté listo para publicar");
+    expect(pasoRender(te, { estado: "corriendo", etapa: "Esperando la GPU (la tiene: x)" })).toBe("esperando su turno");
   });
 
   it("la franja tiene barra, «Cancelar» con pregunta y el resultado al terminar", () => {
-    expect(editor).toContain("Creando tu video: {pasoRender(enCurso)}");
-    expect(editor).toContain('<Barra valor={enCurso.progreso ?? 0}');
-    expect(editor).toMatch(/confirm\("¿Dejar de crear el video\?/);
-    expect(editor).toContain("Tu video está listo.");
-    expect(editor).toContain('href="#listo">Ver qué falta');
+    expect(textoEs("editor.editorProyecto.creandoTu", { paso: "x" })).toBe("Creando tu video: x");
+    expect(textoEs("editor.editorProyecto.dejarDeCrear")).toMatch(/^¿Dejar de crear el video\?/);
+    expect(textoEs("editor.editorProyecto.tuVideoListo")).toBe("Tu video está listo.");
+    expect(textoEs("editor.editorProyecto.verQueFalta")).toBe("Ver qué falta");
   });
 
   it("si el render falló sin dejar video, lo dice arriba y deja volver a intentarlo", () => {
@@ -43,7 +41,6 @@ describe("avance del render junto al botón (UX-10)", () => {
     expect(renderFallido([{ ...fallido, creado: "2026-11-22T09:00:00Z" }], viejo)).toBeNull();
     expect(renderFallido([{ ...fallido, estado: "cancelado" }], viejo)).toBeNull();
     expect(renderFallido([{ id: "r4", tipo: "render.entregar", estado: "hecho" }, fallido], viejo)).toBeNull();
-    expect(editor).toContain("No se pudo crear el video. {explicarError(fallo.error).simple}");
-    expect(editor).toMatch(/postJson\(`\/api\/trabajos\/\$\{fallo\.id\}`, \{ accion: "relanzar" \}\)/);
+    expect(textoEs("editor.editorProyecto.noSePudoCrear", { explicacion: "algo" })).toBe("No se pudo crear el video. algo");
   });
 });

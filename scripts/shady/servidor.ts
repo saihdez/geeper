@@ -11,6 +11,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { contextoCodex } from "../../src/lib/chatgpt-texto";
 import { entradaClaude, type Contexto } from "../../src/lib/shady/contexto";
+import { z } from "zod";
 import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -25,10 +26,16 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, argsCodex, esModeloCodex, instruccionesCodex, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla,
-  promptCharla, PUERTO_SHADY, type EventoShady, type ModeloCambio,
+  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, Pedido, PedidoCambio, PedidoCharla,
+  pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { leerSkill } from "../../src/lib/shady/complementos";
+import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
+import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
+import { sinRedundancias } from "../../src/lib/shady/duenos";
+import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
+import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 
@@ -47,19 +54,86 @@ function clave(): string {
 }
 const CLAVE = clave();
 
-/** Repos que ShadyAI puede cambiar: Geeper y Farol, más los de ~/.config/geeper/shady.json ({"repos": {"nombre": "ruta"}}). */
-function repos(): Record<string, string> {
-  const base: Record<string, string> = {
-    geeper: path.resolve(__dirname, "..", ".."),
-    farol: path.join(os.homedir(), "dev", "dimerso", "products", "farol"),
-  };
+/** Lo que la persona cambió a mano en la lista de repos: ~/.config/geeper/shady.json ({"repos": {"nombre": "ruta"}, "quitados": ["nombre"]}). */
+interface ConfigRepos { repos?: Record<string, string>; quitados?: string[] }
+const RUTA_CONFIG_REPOS = () => path.join(dirConfig(), "shady.json");
+function leerConfigRepos(): ConfigRepos {
   try {
-    const extra = JSON.parse(readFileSync(path.join(dirConfig(), "shady.json"), "utf8")) as { repos?: Record<string, string> };
-    Object.assign(base, extra.repos ?? {});
+    return JSON.parse(readFileSync(RUTA_CONFIG_REPOS(), "utf8")) as ConfigRepos;
   } catch {
-    // Sin archivo: sólo los de siempre.
+    return {};
   }
-  return Object.fromEntries(Object.entries(base).filter(([, r]) => existsSync(path.join(r, ".git"))));
+}
+function guardarConfigRepos(c: ConfigRepos) {
+  mkdirSync(dirConfig(), { recursive: true });
+  writeFileSync(RUTA_CONFIG_REPOS(), `${JSON.stringify(c, null, 2)}\n`);
+}
+const esRepo = (r: string) => existsSync(path.join(r, ".git"));
+/** «Mi Repo_2» → «mi-repo-2», como lo pide NombreRepo. */
+const nombreDeCarpeta = (r: string) => path.basename(r).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+|-+$/g, "").slice(0, 41);
+
+/** Los repos de git en las carpetas de trabajo de siempre (un nivel): los productos y ~/dev. */
+function encontrados(conExternos: boolean): Record<string, string> {
+  const dev = path.join(os.homedir(), "dev");
+  const carpetas = [path.join(dev, "dimerso", "products"), path.join(dev, "dimerso"), dev, ...(conExternos ? [path.join(dev, "externos")] : [])];
+  const out: Record<string, string> = {};
+  for (const c of carpetas) {
+    let hijos: string[] = [];
+    try { hijos = readdirSync(c); } catch { continue; }
+    for (const h of hijos) {
+      const r = path.join(c, h);
+      const n = nombreDeCarpeta(r);
+      if (!h.startsWith(".") && NombreRepo.safeParse(n).success && !(n in out) && esRepo(r)) out[n] = r;
+    }
+  }
+  return out;
+}
+
+/** Repos que ShadyAI puede cambiar: Geeper, los productos y ~/dev, más los que agregues; menos los que quites. */
+function repos(): Record<string, string> {
+  const c = leerConfigRepos();
+  const base: Record<string, string> = { geeper: path.resolve(__dirname, "..", ".."), ...encontrados(false), ...(c.repos ?? {}) };
+  for (const q of c.quitados ?? []) delete base[q];
+  return Object.fromEntries(Object.entries(base).filter(([, r]) => esRepo(r)));
+}
+
+/** Los repos activos y los que se pueden sumar (también los clonados en ~/dev/externos). */
+function listaRepos() {
+  const activos = repos();
+  const sugeridos = Object.entries(encontrados(true)).filter(([n, r]) => !(n in activos) && !Object.values(activos).includes(r));
+  return {
+    activos: Object.entries(activos).map(([nombre, ruta]) => ({ nombre, ruta })),
+    sugeridos: sugeridos.map(([nombre, ruta]) => ({ nombre, ruta })),
+  };
+}
+
+function agregarRepo(d: unknown) {
+  const { ruta, nombre } = (d ?? {}) as { ruta?: unknown; nombre?: unknown };
+  if (typeof ruta !== "string" || !ruta.trim()) throw new ErrorPedido("Falta la carpeta del repo.");
+  const casa = os.homedir();
+  const r = path.resolve(ruta.trim().replace(/^~(?=$|\/)/, casa));
+  if (r !== casa && !r.startsWith(`${casa}${path.sep}`)) throw new ErrorPedido("El repo tiene que estar dentro de tu carpeta personal.");
+  if (!esRepo(r)) throw new ErrorPedido("Esa carpeta no es un repo de git (no tiene .git).");
+  const n = typeof nombre === "string" && nombre.trim() ? nombre.trim().toLowerCase() : nombreDeCarpeta(r);
+  if (!NombreRepo.safeParse(n).success) throw new ErrorPedido("El nombre va en minúsculas, con letras, números y guiones.");
+  const c = leerConfigRepos();
+  const otro = repos()[n];
+  if (otro && otro !== r) throw new ErrorPedido(`Ya hay un repo «${n}» en ${otro}. Ponle otro nombre.`);
+  guardarConfigRepos({ ...c, repos: { ...(c.repos ?? {}), [n]: r }, quitados: (c.quitados ?? []).filter((q) => q !== n) });
+}
+
+function quitarRepo(d: unknown) {
+  const { nombre } = (d ?? {}) as { nombre?: unknown };
+  if (typeof nombre !== "string" || !(nombre in repos())) throw new ErrorPedido("No conozco ese repo.");
+  const abiertas = [...tareas.values()].filter((t) => t.repo === nombre && (t.estado === "trabajando" || t.estado === "lista" || t.estado === "error"));
+  if (abiertas.length) throw new ErrorPedido(`«${nombre}» tiene ${abiertas.length} cambio(s) sin integrar ni descartar. Termínalos antes de quitarlo.`);
+  const c = leerConfigRepos();
+  const propios = { ...(c.repos ?? {}) };
+  delete propios[nombre];
+  // Sólo sale de la lista: la carpeta no se toca.
+  // Los que vienen solos (Geeper, productos, ~/dev) se anotan como quitados; los sumados a mano sólo se borran.
+  const porDefecto = nombre === "geeper" || nombre in encontrados(false);
+  guardarConfigRepos({ ...c, repos: propios, quitados: porDefecto ? [...new Set([...(c.quitados ?? []), nombre])] : (c.quitados ?? []) });
 }
 
 interface Tarea {
@@ -72,6 +146,17 @@ interface Tarea {
   sesion: string;
   modelo: ModeloCambio;
   nivel?: Contexto["nivel"];
+  rapido?: boolean;
+  ultracode?: boolean;
+  permisos?: Permisos;
+  /** Ayudantes (subagentes) trabajando ahora, por el id de su herramienta. No se guarda. */
+  ayudantes?: string[];
+  /** Cuántos ayudantes lanzó en total. */
+  ayudantesTotal?: number;
+  /** Cuándo empezó la vuelta en curso (ISO). */
+  inicio?: string;
+  /** Lo que tardó cada vuelta terminada, en segundos. */
+  duraciones?: number[];
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
   pedidos: string[];
@@ -122,7 +207,7 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
 function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false) {
-  const contexto = { nivel: t.nivel, imagenes };
+  const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   t.estado = "trabajando";
   if (seguir) {
     t.eventos.push({ tipo: "aviso", texto: "Geeper se cerró mientras trabajaba; sigo donde quedé." });
@@ -138,8 +223,17 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     guardar(t);
     return;
   }
+  t.ayudantes = [];
+  t.inicio = new Date().toISOString();
   const leer = (l: string): EventoShady[] => {
-    if (!codex) return leerEventoClaude(l);
+    if (!codex) {
+      const a = ayudantesEnLinea(l);
+      if (a.empiezan.length || a.terminan.length) {
+        t.ayudantes = [...(t.ayudantes ?? []).filter((id) => !a.terminan.includes(id)), ...a.empiezan];
+        t.ayudantesTotal = (t.ayudantesTotal ?? 0) + a.empiezan.length;
+      }
+      return leerEventoClaude(l);
+    }
     const r = leerEventoCodex(l);
     if (r.hilo && r.hilo !== t.hilo) {
       t.hilo = r.hilo;
@@ -151,10 +245,10 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
   const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
   const iniciar = () => codex
-    ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo }), {
+    ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }), {
       cwd: t.worktree, env: { ...entornoClaude(), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
     })
-    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, sesion: t.sesion, nueva }), {
+    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva }), {
       cwd: t.worktree, env: entornoClaude(), stdio: ["pipe", "pipe", "pipe"],
     });
   let p;
@@ -172,7 +266,8 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   if (!codex) {
     p.stdin?.end(imagenes?.length ? entradaClaude(pedido, contexto) : "");
   } else {
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${pedido}` : pedido);
+    const paraCodex = pedidoCodexConSkill(pedido, leerSkill(skillDelMensaje(pedido)?.nombre ?? "")?.archivo ?? null);
+    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
   }
   procesos.set(t.id, p);
   let resto = "";
@@ -187,10 +282,17 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
   p.on("close", (codigo) => {
     procesos.delete(t.id);
+    t.ayudantes = [];
+    const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
+    t.inicio = undefined;
     if (resto) agregar(t, leer(resto));
     const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
     if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
+    // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
+    if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
+    registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
+    guardarRendimiento();
     guardar(t);
     if (t.integrarAlTerminar) {
       t.integrarAlTerminar = false;
@@ -214,7 +316,7 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
-  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
   vuelta(t, d.pedido, true, d.imagenes);
   return t;
@@ -267,6 +369,9 @@ async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
   await git(raiz, ["worktree", "remove", "--force", t.worktree]);
   t.estado = "integrada";
   guardar(t);
+  // Integrar es la mejor señal de que el cambio salió bien; descartarlo, de que no.
+  calificar(rendimiento, t.modelo, "repo", 1);
+  guardarRendimiento();
   return `Integrado en ${t.ramaBase}. No se subió nada.`;
 }
 
@@ -323,8 +428,10 @@ async function descartar(t: Tarea) {
     await git(raiz, ["worktree", "remove", "--force", t.worktree]);
     await git(raiz, ["branch", "-D", t.rama]);
   }
+  const venia = t.estado;
   t.estado = "descartada";
   guardar(t);
+  if (venia === "lista") { calificar(rendimiento, t.modelo, "repo", -1); guardarRendimiento(); }
 }
 
 /** Borra la tarea de la lista; si no estaba integrada, también su copia aparte y su rama. */
@@ -334,22 +441,16 @@ async function borrar(t: Tarea) {
   rmSync(rutaTarea(t.id), { force: true });
 }
 
-async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
-  const motor = motorElegido(d.motor, !!claveNvidia());
-  // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
-  const { sistema, prompt } = promptCharla(recortarCharla(d.mensajes).mensajes);
+/** Una respuesta con un modelo concreto (no «auto»). */
+async function responderCon(motor: string, d: PedidoCharla, sistema: string, prompt: string): Promise<{ texto: string; motor: string }> {
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
-  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, imagenes: d.imagenes }), motor };
-  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, imagenes: d.imagenes }), motor };
+  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
+  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
-    try {
-      return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
-    } catch (e) {
-      if (d.motor !== "auto") throw e;
-    }
+    return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
   }
-  // «local» (o «auto» sin Nemotron) usa el de siempre; si no, el modelo elegido.
+  // «local» usa el de siempre; si no, el modelo elegido de esta PC.
   const modelo = rutaDe(motor, { ollama: "" }).gguf ?? undefined;
   if (!modelo && !llamaDisponible()) throw new ErrorPedido("No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.");
   const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
@@ -363,9 +464,100 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
   }
 }
 
+/** Los modelos que hay hoy, para el automático (los mismos de `/estado`). */
+async function disponibles() {
+  const [claude, chatgpt, locales] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales()]);
+  return { modelos: sinRedundancias([...claude, ...chatgpt, ...locales]).map((m) => m.id), nube: !!claveNvidia(), local: llamaDisponible() };
+}
+
+// Cómo rinde cada modelo (src/lib/shady/rendimiento.ts): se guarda en un archivo y el Automático aprende de él.
+const RUTA_RENDIMIENTO = path.join(DATOS, "rendimiento.json");
+const rendimiento = leerRendimiento(existsSync(RUTA_RENDIMIENTO) ? readFileSync(RUTA_RENDIMIENTO, "utf8") : null);
+function guardarRendimiento() {
+  try {
+    mkdirSync(DATOS, { recursive: true });
+    writeFileSync(RUTA_RENDIMIENTO, JSON.stringify(rendimiento));
+  } catch (e) {
+    console.warn("[shady] no pude guardar el rendimiento", e);
+  }
+}
+
+/** Responde con un modelo y anota cómo le fue (tiempo, fallo o negativa). */
+async function medir(motor: string, clave: string, d: PedidoCharla, sistema: string, prompt: string) {
+  const inicio = Date.now();
+  try {
+    const r = await responderCon(motor, d, sistema, prompt);
+    const negativa = esNegativa(r.texto);
+    const id = randomUUID();
+    registrar(rendimiento, { motor: r.motor, clave, resultado: negativa ? "negativa" : "ok", ms: Date.now() - inicio, id });
+    guardarRendimiento();
+    return { ...r, negativa, rid: negativa ? undefined : id };
+  } catch (e) {
+    registrar(rendimiento, { motor, clave, resultado: "fallo" });
+    guardarRendimiento();
+    throw e;
+  }
+}
+
+async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string; rid?: string }> {
+  // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
+  const mensajes = recortarCharla(d.mensajes).mensajes;
+  const armado = promptCharla(mensajes);
+  const { prompt } = armado;
+  // «/nombre» al empezar: el modelo recibe las instrucciones de esa skill (los de charla no las cargan solos).
+  const delaPersona = mensajes.at(-1);
+  const pedida = delaPersona?.rol === "persona" ? skillDelMensaje(delaPersona.texto) : null;
+  const skill = pedida ? leerSkill(pedida.nombre) : null;
+  const sistema = skill ? sistemaConSkill(armado.sistema, skill) : armado.sistema;
+  const c = clasificar(mensajes, d.imagenes?.length ?? 0);
+  const clave = `${c.nivel}:${c.tipo}`;
+  if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) {
+    const { negativa: _n, ...r } = await medir(d.motor, clave, d, sistema, prompt);
+    void _n;
+    return r;
+  }
+  // Automático: elige por pedido, en el orden que fue aprendiendo; si el elegido falla o se niega, salta al siguiente.
+  const sinCensura = d.motor === AUTO_SIN_CENSURA;
+  if (sinCensura) c.privado = false; // todo queda en esta PC: no hace falta avisarlo.
+  if (sinCensura && c.imagenes) throw new ErrorPedido("Los modelos sin censura no ven imágenes: quita la imagen o elige Claude o ChatGPT.");
+  const base = sinCensura ? rutaSinCensura(c, await disponibles(), d.evitar ?? []) : rutaAutomatica(c, await disponibles(), d.evitar ?? [], prompt.length);
+  if (!base.length) {
+    throw new ErrorPedido(sinCensura ? "No hay modelos sin censura en esta computadora: se agregan en LM Studio."
+      : c.imagenes ? "Para ver imágenes conecta Claude o ChatGPT en «Cuentas»." : "No hay ningún modelo disponible: conecta una cuenta o prende la IA de esta computadora.");
+  }
+  const { ruta, aprendido, probando } = ordenarPorRendimiento(base, rendimiento, `${sinCensura ? "libre:" : ""}${clave}`);
+  guardarRendimiento();
+  const nota = [sinCensura ? "sin censura" : null, null, aprendido ? "por cómo ha rendido" : null, probando ? "probando otro para aprender" : null];
+  let ultimo: unknown;
+  let negada: { texto: string; motor: string } | null = null;
+  for (const [i, motor] of ruta.entries()) {
+    try {
+      // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
+      const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
+      const r = await medir(motor, clave, pedido, sistema, prompt);
+      // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
+      if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
+      nota[1] = razonDe(c, i);
+      return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
+    } catch (e) {
+      ultimo = e;
+      console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
+    }
+  }
+  if (negada) return { ...negada, razon: "todos se negaron" };
+  throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
+}
+
 class ErrorPedido extends Error {}
 
-const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, prueba: prueba?.id === t.id ? prueba.url : undefined });
+/** Cuánto suele tardar una vuelta con este modelo (las últimas de todas sus tareas); si no hay, con cualquiera. */
+function estimado(modelo: string): number | undefined {
+  const de = (f: (t: Tarea) => boolean) => [...tareas.values()].filter(f).sort((a, b) => a.creada.localeCompare(b.creada)).flatMap((t) => t.duraciones ?? []).slice(-20);
+  return mediana(de((t) => t.modelo === modelo)) ?? mediana(de(() => true));
+}
+
+const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
+  ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
   let s = "";
@@ -390,10 +582,18 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   if (req.method === "GET" && url.pathname === "/estado") {
     const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
     return [200, {
+      version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
       repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...claude, ...chatgpt, ...locales],
       claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
       codex: conCodex,
+      rendimiento: resumenRendimiento(rendimiento),
     }];
+  }
+  if (req.method === "POST" && url.pathname === "/charla/voto") {
+    const v = z.object({ rid: z.string().uuid(), voto: z.union([z.literal(1), z.literal(-1), z.literal(0)]) }).parse(await leerCuerpo(req));
+    if (!votar(rendimiento, v.rid, v.voto)) return [404, { error: "Esa respuesta ya no se puede votar." }];
+    guardarRendimiento();
+    return [200, { ok: true }];
   }
   if (req.method === "POST" && url.pathname === "/charla") {
     const pedido = PedidoCharla.parse(await leerCuerpo(req));
@@ -405,6 +605,17 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       throw e;
     }
   }
+  if (req.method === "GET" && url.pathname === "/repos") return [200, listaRepos()];
+  if (req.method === "POST" && url.pathname === "/repos") {
+    agregarRepo(await leerCuerpo(req));
+    return [200, listaRepos()];
+  }
+  if (req.method === "POST" && url.pathname === "/repos/quitar") {
+    quitarRepo(await leerCuerpo(req));
+    return [200, listaRepos()];
+  }
+  const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
+  if (programadas) return programadas;
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];
   if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
   if (req.method === "POST" && partes.length === 1) {
@@ -414,6 +625,10 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     if (previa) {
       if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
       if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
+      if (d.permisos) previa.permisos = d.permisos;
+      if (d.rapido !== undefined) previa.rapido = d.rapido;
+      if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
+      if (d.nivel) previa.nivel = d.nivel;
       vuelta(previa, d.pedido, false, d.imagenes);
       return [202, resumen(previa)];
     }
@@ -506,5 +721,6 @@ http
   .listen(PUERTO_SHADY, "127.0.0.1", () => {
     console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`);
     for (const t of cortadas) retomar(t);
+    iniciarProgramadas(charlar);
   });
 for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => { pararPrueba(); process.exit(0); });

@@ -56,6 +56,26 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
   }
 }
 
+/**
+ * Detiene el servicio viejo y lo vuelve a encender con el código de ahora. Sólo una vez por arranque de
+ * Geeper, para no entrar en una vuelta si algo falla. Quien llama comprueba antes que nada esté trabajando
+ * (lo que trabajara igual seguiría solo al volver: servidor.ts retoma las tareas cortadas).
+ */
+let reiniciado = false;
+export async function reiniciarShady(): Promise<boolean> {
+  if (reiniciado) return false;
+  reiniciado = true;
+  const orden = "pkill -f 'scripts/shady/servidor.ts' || true";
+  if (process.platform === "win32") await correr("wsl.exe", ["-e", "bash", "-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
+  else await correr("bash", ["-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
+  // Espera a que suelte el puerto antes de encender el nuevo.
+  for (let i = 0; i < 15; i++) {
+    try { await pedirAShady("/estado", { method: "GET" }); } catch { break; }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return encenderShady();
+}
+
 /** Enciende el servicio en Linux (en segundo plano) y espera hasta 30 s a que conteste. */
 export async function encenderShady(): Promise<boolean> {
   const orden = `cd ${REPO_LINUX} && nohup pnpm run shady > ~/.local/share/shady/servicio.log 2>&1 &`;

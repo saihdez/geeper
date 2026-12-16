@@ -1,0 +1,1012 @@
+{
+  "layout": {
+    "titulo": "Home · Geeper",
+    "descripcion": "Dimerso's local video studio"
+  },
+  "configuracion": {
+    "que": {
+      "guion": "Write a video's script",
+      "imagen-video": "Images for your videos",
+      "ganchos": "Hooks for clips",
+      "segunda-mirada": "Review a video before publishing it",
+      "ideas-tema": "Topic ideas",
+      "titulos": "Titles",
+      "publicacion": "Text to publish",
+      "traducir": "Translate",
+      "asistente": "The assistant",
+      "invitacion": "Invitations",
+      "anuncios": "Ads",
+      "lanzamiento": "Before launching",
+      "escenas": "3D scenes",
+      "imagen-escena": "Image for a scene",
+      "programas": "Programs",
+      "webs": "Design your website with AI",
+      "programa-chat": "Copy a website or an app",
+      "retrato": "Portraits",
+      "invitacion-foto": "Photo for an invitation",
+      "invitacion-qr": "QR code with a drawing",
+      "presentador": "Presenter",
+      "musica": "Music",
+      "efectos": "Sound effects",
+      "persona": "Move a person",
+      "camara": "Redo the shot",
+      "segunda-pasada": "Improve a video",
+      "editar-palabras": "Change what is said",
+      "voz-disenada": "Design a voice"
+    },
+    "titulo": "Settings",
+    "intro": "How Geeper looks and works: AI, your apps and fonts, disk space and advanced options. Everything is saved on this computer.",
+    "general": "General",
+    "ia": "Artificial intelligence",
+    "modo": {
+      "titulo": "Mode",
+      "ayuda": "Dark, light or automatic (follows your computer). You can also change it with the sun or moon icon at the top.",
+      "oscuro": "Dark",
+      "claro": "Light",
+      "automatico": "Automatic"
+    },
+    "comunidad": "Community",
+    "cuentanos": {
+      "titulo": "Tell us what's missing",
+      "ayuda": "An idea, something that doesn't work or something you'd like to see in Geeper.",
+      "boton": "Tell us"
+    },
+    "lateral": {
+      "titulo": "Your Geeper",
+      "appsInstaladas": "Installed apps",
+      "appsDe": "{n} of {total}",
+      "todoLocal": "Everything runs on this computer, for free. Internet AI is only used if you choose it.",
+      "revisarEquipo": "Check your computer",
+      "usarNavegador": "Use Geeper from the browser"
+    },
+    "tusCuentas": "Your AI accounts",
+    "queModelo": "Which model does each thing use",
+    "modelo": "Model",
+    "mismoModelo": {
+      "titulo": "Always the same model",
+      "ayuda": "There is only one model installed for these, so there is nothing to choose."
+    }
+  },
+  "sistema": {
+    "titulo": "System",
+    "intro": "Check which programs are installed and whether they work. Looking changes nothing; only the install and fix buttons change things.",
+    "volverARevisar": "Check again",
+    "revisando": "Checking…",
+    "revisadoALas": "Checked at {hora}",
+    "revisandoLargo": "Checking… it can take a few seconds.",
+    "resumenBien": "All good: Geeper has what it needs.",
+    "resumenFalta": "{n, plural, one {One thing is missing: {lista}.} other {# things are missing: {lista}.}}",
+    "estado": {
+      "listo": "Ready",
+      "conAviso": "With a warning",
+      "falla": "Missing or failing"
+    },
+    "respaldo": {
+      "unaVezAlDia": "It runs by itself once a day while Geeper is open. Leave it open for a while so it can make one.",
+      "otroDiscoConectado": "Check that the other disk is connected. The copy of the database did stay on this computer.",
+      "enOtroDisco": "It was also saved on the other disk.",
+      "proximaOtroDisco": "The next one will also be saved on the other disk.",
+      "soloAqui": "It is only saved on this computer: no other disk is chosen.",
+      "alDia": "Backup up to date: the latest one is from {fecha}."
+    },
+    "arreglar": {
+      "una": "{n, plural, one {1 thing can be fixed automatically} other {# things can be fixed automatically}}",
+      "arreglando": "Fixing… it can take a couple of minutes",
+      "todo": "Fix everything",
+      "nada": "There was nothing to fix."
+    },
+    "web": "<b>Geeper on the web:</b> use it from the browser with the power of this PC. <enlace>Connect or disconnect</enlace>",
+    "verComoArreglarlo": "See how to fix it",
+    "photocraft": "It is used for covers and color looks. It is free and open source; it takes about 140 MB.",
+    "blender": "It is used to make 3D scenes (titles, logos and products in 3D). It is free and open source; it downloads from blender.org (about 400 MB).",
+    "vectorcraft": "It is used to work with logos from Illustrator, PDF, EPS or Affinity (it converts them to sharp SVG) and to vectorize a PNG logo. It is free and open source; it takes about 160 MB.",
+    "verSoloFalta": "Show only what is missing",
+    "verTodo": "Show everything checked"
+  },
+  "iaNemotron": {
+    "deDonde": {
+      "geeper": "You pasted it here.",
+      "desarrollo": "It comes from this computer's setup. If you paste another one here, Geeper uses the new one.",
+      "variable": "It comes from a system variable (GEEPER_NVIDIA_KEY) and takes priority over the one you paste here."
+    },
+    "guardada": "Done: the key works and Geeper now uses Nemotron.",
+    "funciona": "The key works.",
+    "quitada": "I removed the key you pasted.",
+    "pasos": {
+      "uno": "Go to <enlace>build.nvidia.com</enlace> and sign in with your account (it's free).",
+      "dos": "Click «Generate API Key» and copy the key: it starts with «nvapi-».",
+      "tres": "Paste it here and click «Save». Geeper tests it before using it."
+    },
+    "titulo": "Nemotron (AI over the internet, free)",
+    "conectado": "Connected",
+    "sinClave": "No key",
+    "usa": "It uses {pensar} for thinking and {rapido} for quick things. It does not use your graphics card; if there is no internet, it uses this computer's AI. {origen}",
+    "sinClaveAyuda": "Right now Geeper uses this computer's AI, which takes up the graphics card. With a free NVIDIA key it uses Nemotron, which is more capable and does not load your card.",
+    "probar": "Test the key",
+    "probando": "Testing…",
+    "cambiar": "Change the key",
+    "quitar": "Remove the key",
+    "quitando": "Removing…",
+    "claveDe": "NVIDIA key",
+    "guardar": "Save",
+    "cancelar": "Cancel",
+    "mientrasVariable": "As long as the GEEPER_NVIDIA_KEY variable exists, Geeper will keep using that one.",
+    "seguridad": "The key is only saved on this computer and is never shown."
+  },
+  "liberarEspacio": {
+    "que": {
+      "renders": {
+        "titulo": "Old videos",
+        "detalle": "Videos you made more than {dias} days ago and have since replaced. The latest of each shape (vertical, horizontal or square), the latest one that passed the review and the ones you published are always kept.",
+        "uno": "old video",
+        "varios": "old videos"
+      },
+      "crudos": {
+        "titulo": "Working files",
+        "detalle": "Intermediate copies used to put the video together, from more than {dias} days ago. If you create the video again, they are rebuilt on their own.",
+        "uno": "working file",
+        "varios": "working files"
+      },
+      "papelera": {
+        "titulo": "Trash",
+        "detalle": "Videos you deleted more than {dias} days ago. Anything more recent stays, in case you want it back.",
+        "uno": "video in the trash",
+        "varios": "videos in the trash"
+      },
+      "fuentes": {
+        "titulo": "Long videos for making clips",
+        "detalle": "Videos you uploaded or downloaded to make clips from and haven't used for more than {dias} days. The clips you already made stay; to make more from that video, you'll need to upload it or paste the link again.",
+        "uno": "long video",
+        "varios": "long videos"
+      },
+      "copias": {
+        "titulo": "Duplicate AI copies",
+        "detalle": "Videos and images made by AI are saved twice. Only the extra copy is deleted: what is in your videos and in the results stays.",
+        "uno": "duplicate copy",
+        "varios": "duplicate copies"
+      }
+    },
+    "pregunta": "You are about to delete {cuantos, plural, one {1 {uno}} other {# {varios}}} ({peso}). This can't be undone. Continue?",
+    "liberados": "Done: {peso} freed up.",
+    "titulo": "Free up space",
+    "intro": "How much disk space each video uses. Looking deletes nothing: things are only deleted if you tap a button and say yes.",
+    "midiendo": "Measuring how much each thing uses…",
+    "libre": "{peso} left {donde}.",
+    "dondeDisco": "on disk {disco}",
+    "dondeElDisco": "on the disk",
+    "linuxAqui": "The Linux disk where Geeper works also lives there.",
+    "muyPoco": "That is very little: you won't be able to download models, upload long videos or create videos. Delete what you don't use below.",
+    "tituloItem": "{titulo}: {estado}",
+    "nadaParaBorrar": "nothing to delete",
+    "borrar": "Delete",
+    "borrando": "Deleting…",
+    "cuantoOcupa": "How much each video uses",
+    "detalleVideo": "(finished videos {videos} · working files {crudos})",
+    "paraQuitar": "To remove a whole video, delete it from «My videos»: it goes to the trash.",
+    "enPapelera": "{n, plural, one {There is 1 video} other {There are # videos}} in the trash ({peso})."
+  },
+  "novedades": {
+    "queHacer": {
+      "web": "It's a Media app: update it there with one click (and you can go back to the previous one).",
+      "binario": "Geeper uses its program: the new version is tested next to the current one before switching.",
+      "codigo": "Geeper took code or ideas from this repo: you need to check what changed and port what is useful.",
+      "servicio": "It runs separately (Docker): it's best to read the notes before updating it."
+    },
+    "titulo": "News from the integrated repos",
+    "revisado": "checked {fecha}",
+    "buscarAhora": "Search now",
+    "buscando": "Searching…",
+    "intro": "Once a day Geeper checks whether the projects it came from (the Craft apps, Hyperframes, MoneyPrinterTurbo, claude-ads…) published improvements. Nothing changes by itself: the <media>Media</media> apps update with one click, and for the rest you ask Claude to review it and suggest what to bring in.",
+    "errorLeer": "The news could not be read: {error}",
+    "alDia": "All up to date: no repo has changes since the last check.",
+    "nueva": "new {version}",
+    "usamos": " (we use {version})",
+    "cambiosDesde": "{n}{mas} changes since {fecha}",
+    "enGeeper": "In Geeper: {que}",
+    "notasDe": "{n, plural, one {Notes for the version} other {Notes for the # versions}}",
+    "cambiosCodigo": "Code changes",
+    "actualizarMedia": "Update in Media",
+    "pideleClaude": "Ask Claude Code in this project:",
+    "copiado": "Copied",
+    "copiar": "Copy",
+    "noRevisar": "Could not check: {lista}"
+  },
+  "actualizar": {
+    "titulo": "There is a new version of Geeper",
+    "boton": "Update Geeper",
+    "cerrar": "Close",
+    "llego": "{n, plural, one {1 change arrived.} other {# changes arrived.}}",
+    "alActualizar": "{reinicia, select, si {When you update, everything is brought in and Geeper updates itself: it closes and opens again in a minute, without losing anything.} other {When you update, everything is brought in and Geeper updates itself.}}",
+    "ymas": "and {n} more",
+    "masTarde": "Later",
+    "ahora": "Update now",
+    "listoCerrar": "Done, the changes are in. Close Geeper and open it again to use them.",
+    "actualizando": "Updating Geeper…",
+    "abriendo": "Done. Geeper is opening again…"
+  },
+  "prepararEstudio": {
+    "estado": {
+      "listo": "Ready",
+      "aviso": "With a warning",
+      "falta": "Missing",
+      "error": "Failed",
+      "revisando": "Checking",
+      "instalando": "Installing",
+      "pendiente": "Waiting"
+    },
+    "titulo": "Set up the studio",
+    "revisarDeNuevo": "Check again",
+    "preparando": "Setting up…",
+    "todoListo": "All set",
+    "preparar": "Set up ({n, plural, one {1 thing} other {# things}})",
+    "intro": "Installs in Geeper's folder what this computer needs: it doesn't touch the system or ask for permissions. The first time it downloads about 3 GB (voice and transcription models); you can keep using Geeper meanwhile.",
+    "ocultarRegistro": "Hide log",
+    "verRegistro": "Show log"
+  },
+  "instalarHerramienta": {
+    "listaSola": "Ready ({version}). The check turns green by itself in a moment.",
+    "listaRevisar": "Ready ({version}). Click «Check again», above, to see the check turn green.",
+    "instalando": "Installing…",
+    "instalar": "Install with one click",
+    "noSePudo": "Could not install: {detalle}"
+  },
+  "instalarPieza": {
+    "fallo": "The piece could not be installed.",
+    "manual": "{texto} Ask whoever manages the computer to run this once in a terminal:",
+    "lista": "Done: the piece is installed.",
+    "instalando": "Installing…",
+    "probarDeNuevo": "Try again",
+    "instalarla": "Install it now",
+    "tarda": "It can take a couple of minutes. You can keep using Geeper.",
+    "aMano": "Do it by hand",
+    "corre": "Run this once in a terminal:"
+  },
+  "instalarWan2gp": {
+    "confirmarActualizar": "The animation engine will be updated to the new version (it has more models and is faster on your card). It takes a few minutes; what you already downloaded is kept.\n\nUpdate now?",
+    "confirmarInstalar": "About 10 GB will be downloaded (Wan2GP, Python and PyTorch) into the tools folder. It takes 15 to 30 minutes depending on your connection, and you can keep using Geeper meanwhile.\n\nInstall now?",
+    "sinTarjeta": "Animating scenes needs an NVIDIA graphics card: it isn't possible on this computer.",
+    "listo": "Done: you can now animate scenes from each project («Animate this scene with AI»).",
+    "hayNueva": "There is a new version of the animation engine, with more models and faster on your card. What you already downloaded is kept.",
+    "sirve": "It is for <b>animating scenes</b>: it turns a scene's image into a short video with movement, using this computer's graphics card (free, no internet after installing). It takes about 10 GB; each animation engine also downloads its model the first time you use it.",
+    "reintentar": "Try again",
+    "actualizar": "Update",
+    "instalar": "Install with one click",
+    "puedesCerrar": "You can close this page: the installation keeps going. Latest: {ultimo}",
+    "empezando": "starting…",
+    "noSePudo": "Could not install: {error}",
+    "verRegistro": "See the log (to ask for help if something fails)"
+  },
+  "modelosIaBajar": {
+    "titulo": "AI models",
+    "intro": "The models for drawing, speaking and animating download the first time you use them. You can download them all now so you don't have to wait later. It doesn't use the graphics card: only internet and disk space.",
+    "listos": "{listos} of {total} ready",
+    "enFila": "Waiting to start",
+    "seguirUsando": "{etapa} You can keep using Geeper meanwhile.",
+    "faltan": "{n} left. It can be more than 100 GB: it takes hours depending on your internet. If it gets cut off, pressing again picks up where it stopped.",
+    "pidiendo": "Requesting…",
+    "bajar": "Download the {n} that are missing",
+    "todos": "You have all the models ready.",
+    "ultimaFallo": "The last download didn't finish: {error}"
+  },
+  "avisoPrivados": {
+    "protegidos": "Done: your access data is now protected. You can connect accounts and publish.",
+    "algunos": "Some files could not be protected automatically: see the details below.",
+    "titulo": "Your access data for social networks is not protected",
+    "riesgo": "Other people or programs on this computer could use it to get into your accounts. Until then, Geeper won't connect accounts or publish.",
+    "protegerlos": "Protect them now",
+    "protegiendo": "Protecting…",
+    "loDemas": "The rest",
+    "esto": "This",
+    "aMano": "{que} can't be fixed with a button, so the wrong file isn't protected. Ask whoever installed Geeper for help and show them the technical details.",
+    "detalle": "Technical details",
+    "permisos": " · permissions {modo}",
+    "debeSer": "{ruta} · {estado}{permisos} · must be a regular file owned by you with 600 permissions"
+  },
+  "comun": {
+    "formas": {
+      "vertical": "vertical (9:16)",
+      "horizontal": "horizontal (16:9)",
+      "cuadrado": "square (1:1)"
+    }
+  },
+  "cuentasIa": {
+    "cuentas": "Accounts",
+    "cuentasDe": "Accounts · {n} of 3",
+    "sinPagina": "{nombre} did not give a sign-in page. Try again.",
+    "intro": "Connect your accounts to use their models here. Geeper doesn't see your password or show your keys.",
+    "conectada": "✓ Connected",
+    "faltaClaude": "Claude Code is missing",
+    "faltaCodex": "Codex is missing",
+    "cancelar": "Cancel",
+    "abriendo": "Opening…",
+    "conectar": "Connect",
+    "abrirPagina": "Open the sign-in page",
+    "preparando": "Getting the page ready…",
+    "entraConTuCuenta": "Sign in with your account on that page, from this computer. When you finish, this updates by itself.",
+    "codigoDe": "Code from the page",
+    "pegaCodigo": "Paste the code you were given here",
+    "listo": "Done",
+    "tardan": "New models can take up to a minute to appear in the list.",
+    "viendo": "Checking how much is left…",
+    "usado": "{pct}% used",
+    "reinicia": "Resets on {cuando}",
+    "nemotron": {
+      "nombre": "Nemotron",
+      "detalle": "(NVIDIA, free)",
+      "probarClave": "Test the key",
+      "probando": "Testing…",
+      "cambiar": "Change the key",
+      "quitar": "Remove the key",
+      "quitando": "Removing…",
+      "claveDe": "NVIDIA key",
+      "guardar": "Save",
+      "cancelar": "Cancel"
+    }
+  },
+  "cuentas": {
+    "vpn": {
+      "activo": "active",
+      "caido": "down",
+      "sin_dato": "no data",
+      "apagado": "off (not required)",
+      "sin_configurar": "not set up",
+      "medido": "{detalle} · measured {fecha}",
+      "titulo": "VPN:",
+      "guardado": "Settings saved and the connection measured again.",
+      "etiqueta": "VPN",
+      "opcionApagado": "Off: not required",
+      "opcionRequerido": "Required: without a VPN nothing is published or connected",
+      "ipEsperada": "Expected exit IP",
+      "paisEsperado": "Expected country (2 letters)",
+      "ayuda": "With «required», at least the IP or the country is needed. Geeper doesn't bring the tunnel up: it watches it. The real cut-off is done by WireGuard with «Block untunneled traffic».",
+      "guardarAjustes": "Save settings",
+      "midiendo": "Measuring…",
+      "medirAhora": "Measure now",
+      "ajustes": "Settings"
+    },
+    "tarjeta": {
+      "ahoraSeLlama": "It's now called «{alias}».",
+      "aliasQuitado": "Alias removed.",
+      "confirmar": "Disconnect {nombre} from {red}? The permission is revoked (if the network allows it) and the tokens are deleted. The publishing history is kept.",
+      "desconectada": "{nombre} was disconnected.",
+      "foto": "Photo of {usuario}",
+      "aliasDe": "Alias for {usuario}",
+      "guardar": "Save",
+      "cancelar": "Cancel",
+      "sinPermiso": "No permission: reconnect it to publish again.",
+      "vence": "The current permission expires {fecha} (it renews itself if the network allows it).",
+      "noVence": "The permission doesn't expire.",
+      "renombrar": "Rename",
+      "reconectar": "Reconnect",
+      "desconectar": "Disconnect"
+    },
+    "red": {
+      "conectar": "Connect {red}",
+      "protegerPrimero": "Not available until you protect your access data (notice above).",
+      "primeraVez": "The first time, you need to load this network's details.",
+      "youtube": "Geeper uses the YouTube API Services. By connecting a channel you accept the <terminos>YouTube Terms of Service</terminos> and the <privacidad>Google Privacy Policy</privacidad>. You can revoke access at any time with «Disconnect» or from the <seguridad>Google security settings</seguridad>.",
+      "noSePuede": "It can't be connected right now: {detalle}",
+      "sinCuentas": "No connected accounts."
+    },
+    "titulo": "Connected accounts",
+    "intro": "Click «Connect» on the network you want. Each network's official sign-in opens; Geeper never sees your password.",
+    "seConecto": "{n, plural, one {1 account was connected.} other {# accounts were connected.}}",
+    "noSePudo": "Could not connect: {error}",
+    "cargando": "Loading…",
+    "ajustesConexion": "Connection settings (each network's details and VPN)"
+  },
+  "appsRedes": {
+    "copiado": "Copied",
+    "copiar": "Copy",
+    "abrirConsola": "Open {nombre}'s developer console",
+    "redirect": "Redirect URI (paste it as is into {nombre}'s app):",
+    "vuelvePegar": " (paste it again: the saved one isn't shown)",
+    "guardando": "Saving…",
+    "guardar": "Save",
+    "cancelar": "Cancel",
+    "noCoinciden": "The two passwords don't match.",
+    "elegirArchivo": "Choose the file you were given.",
+    "errorHttp": "Error {estado}",
+    "equipo": {
+      "titulo": "For the team",
+      "ayuda": "Whoever registered the apps exports them in a file encrypted with a password; everyone else imports it here and can connect their accounts. Send the password by a different channel than the file.",
+      "exportar": "Export for the team",
+      "importar": "Import the team's file",
+      "contrasenaMin": "Password (at least 10 characters)",
+      "repitela": "Repeat it",
+      "cifrando": "Encrypting…",
+      "descargar": "Download file",
+      "archivo": "File (.geeper-redes)",
+      "contrasena": "Password",
+      "importando": "Importing…",
+      "importarBoton": "Import"
+    },
+    "confirmarQuitar": "Remove the credentials of {nombre}'s app from this computer? Connected accounts aren't disconnected, but you won't be able to connect new ones until you load them again.",
+    "quitadas": "The credentials for {nombre} were removed.",
+    "titulo": "Network apps",
+    "intro": "Each network asks for a «developer app» so that Geeper can publish. It's registered just once (or you import the team's file); after that, each person only clicks «Connect» and signs in with their account.",
+    "faltan": " {n} missing.",
+    "cargada": "loaded (ID {id})",
+    "faltaApp": "app missing",
+    "quitar": "Remove",
+    "cerrar": "Close",
+    "cambiar": "Change",
+    "configurar": "Set up",
+    "seGuardo": "{nombre}'s app was saved. You can now connect accounts below.",
+    "seImportaron": "Imported: {lista}.",
+    "sinCredenciales": "The file had no credentials."
+  },
+  "publicar": {
+    "cifras": {
+      "vistas": "{n} views",
+      "meGusta": "{n} likes",
+      "comentarios": "{n} comments",
+      "compartidos": "{n} shares"
+    },
+    "privacidad": {
+      "publico": "Public",
+      "no_listado": "Unlisted",
+      "privado": "Private",
+      "borrador": "Draft"
+    },
+    "gravedad": {
+      "error": "Needs fixing",
+      "aviso": "Worth checking",
+      "info": "Suggestion"
+    },
+    "textoListo": "✓ Title and description ready for {red}.",
+    "revisionPara": "Text review for {red}",
+    "confirmarCancelar": "Cancel the post on {cuenta}?",
+    "enCola": "It's back in the queue: it picks up the upload where it left off.",
+    "cancelada": "Post cancelled.",
+    "todaviaNo": "This project hasn't been published yet.",
+    "programada": " · scheduled {fecha}",
+    "verEn": "View on {red}",
+    "laRed": "the network",
+    "anotar": "Add numbers",
+    "reintentar": "Try again",
+    "cancelar": "Cancel",
+    "anotadoAMano": " (added by hand)",
+    "comoLesFue": "How they did",
+    "numerosGuardados": "Numbers saved.",
+    "sugerir": {
+      "pensando": "Thinking…",
+      "otraVez": "↻ Suggest again",
+      "sugerir": "Suggest a title, description and hashtags",
+      "ayuda": "Based on what the video says. It replaces whatever is written below.",
+      "leelo": "Read it and fix whatever is needed before publishing: the AI can make mistakes."
+    },
+    "copiar": {
+      "boton": "Copy text",
+      "ok": "Copied: paste it along with the video.",
+      "error": "Couldn't copy: select the text by hand.",
+      "ayuda": "For LinkedIn, X or your WhatsApp status: download the video and paste the text."
+    },
+    "campos": {
+      "titulo": "Title ({n}/100)",
+      "tituloVisible": " · on a phone it shows in full up to {n}",
+      "descripcion": "Description and hashtags ({n}/5000)",
+      "usarEnDemas": "Use this text in the others",
+      "privacidad": "Privacy",
+      "programar": "Schedule (optional, local time)",
+      "shorts": "On Shorts, YouTube picks the cover from its app: yours isn't uploaded.",
+      "usarPortada": "Use the video's cover on YouTube",
+      "portadaVerificado": "YouTube accepts it if the channel is verified by phone.",
+      "sinPortada": "No cover: YouTube will pick an image from the video. You can create one above, in «Video cover».",
+      "instagram": "Instagram has no private option: the Reel is published as soon as the upload finishes.",
+      "tiktokBorrador": "As a draft, the video arrives in the TikTok app's inbox and is published from your phone.",
+      "youtubeProgramar": "YouTube only schedules private videos: choose «Private»."
+    },
+    "confirmarLicencia": "The review flagged a license warning on this video. Publish publicly anyway?",
+    "encoladas": "{n, plural, one {1 post queued} other {# posts queued}}. Progress shows below and in Jobs.",
+    "titulo": "Publish to social networks",
+    "cargandoCuentas": "Loading accounts…",
+    "vpnCola": "{vpn}. You can queue it: before uploading, Geeper measures again and waits for the VPN.",
+    "sinCuentas": "There are no connected accounts that accept {forma} videos. <enlace>Connect an account</enlace>",
+    "reconectar": "{lista}: you need to reconnect {n, plural, one {it} other {them}} in <enlace>Accounts</enlace>.",
+    "cuentasQueAdmiten": "Accounts that accept {forma} videos",
+    "marcarTodas": "Select all",
+    "yaEnCuenta": "(this video is already on this account)",
+    "enlaceAgrega": "When you copy the text, your link is only added on {redes}: it can't be tapped on the others.",
+    "avisoLicencia": "License warning from the review before publishing publicly:",
+    "licenciaDudosa": "Music or clips with a doubtful license can trigger Content ID or mute the audio. If in doubt, publish privately.",
+    "deQueProducto": "Which Dimerso product is it about?",
+    "otroNinguno": "Other / none",
+    "deCampana": "It was already chosen by this video's ad campaign.",
+    "calendario": "That way the video appears in that product's calendar.",
+    "encolando": "Queueing…",
+    "publicarEn": "Publish to {n, plural, one {1 account} other {# accounts}}",
+    "arregla": "Fix what is marked with ✕ to be able to publish.",
+    "deEsteProyecto": "Posts for this project"
+  },
+  "mensajesClientes": {
+    "tipos": {
+      "anuncio": "Announcement",
+      "recordatorio": "Reminder",
+      "ultimo": "Final notice"
+    },
+    "copiarAria": "Copy {que}",
+    "copiado": "Copied",
+    "copiar": "Copy",
+    "envialo": "Send it only to people who agreed to receive your messages.",
+    "pensando": "Thinking…",
+    "otraVez": "↻ Write again",
+    "escribir": "Write the 3 messages",
+    "ayuda": "Based on what the video says. With this PC's AI, it uses the graphics card.",
+    "leelos": "Read them before sending them: the AI can make mistakes.",
+    "correo": "Email",
+    "elCorreo": "the email: {tipo}",
+    "abrirCorreo": "Open in my email",
+    "whatsapp": "WhatsApp",
+    "elWhatsapp": "the WhatsApp: {tipo}",
+    "titulo": "Let your customers know",
+    "detalle": "Ready-made email and WhatsApp messages to copy. Geeper doesn't send anything."
+  },
+  "conectarWeb": {
+    "seHaceEnPc": "This is done on your PC: open Geeper there and go to System → Geeper on the web.",
+    "volver": "← System",
+    "titulo": "Geeper on the web",
+    "puedesUsar": "You can use Geeper from the browser at <b>{origen}</b>. All the work is done on this PC: your graphics card, your models and your files never leave it.",
+    "soloEsa": "Only that address can use this Geeper, and only after you connect it here. If another page or someone else asked for it, don't connect.",
+    "yaConectada": "{desde, select, no {It's already connected. You just need to open the web.} other {It has been connected since {desde}. You just need to open the web.}}",
+    "abrir": "Open Geeper on the web",
+    "anteriorDejaDeValer": "The previous connection stops working",
+    "conectando": "Connecting…",
+    "conectarDeNuevo": "Connect again",
+    "desconectar": "Disconnect the web",
+    "conectarYVolver": "Connect and return to the web"
+  },
+  "motorWeb": {
+    "descargarWindows": "Download and install Geeper (Windows)",
+    "descargarMac": "Download and install Geeper (Mac)",
+    "descargarLinux": "Download Geeper (Linux)",
+    "usasMac": "Using a Mac? Download it here",
+    "usasLinux": "Using Linux? Download it here",
+    "usasWindows": "Using Windows? Download it here",
+    "notaWindows": "Windows: if it says it doesn't recognize the program, click «More info» and «Run anyway».",
+    "notaMac": "Mac (with an Apple chip, M1 or newer): drag Geeper to Applications. The first time, right-click Geeper → «Open» → «Open». If it says it can't be opened, go to System Settings → Privacy & Security → «Open Anyway».",
+    "notaLinux": "Linux: right-click the downloaded file → Properties → «Allow executing as a program» and open it. If you'd rather have it in the applications menu, run this in a terminal: <code>bash instalar-linux.sh</code> (it comes on the download page).",
+    "descargarIntro": "Download and install it (it also works to update it; your videos aren't touched). Then open it and come back to this page.",
+    "nueva": "There is a new version of Geeper.",
+    "actualizar": "Update",
+    "abriendo": "Opening Geeper…",
+    "buscando": "Looking for Geeper on your PC…",
+    "sinNavegador": "This browser can't use Geeper on the web. Open it in Chrome or Edge.",
+    "paraEmpezar": "Geeper on the web uses your PC's power: your graphics card, your models and your files stay there. To start, connect this page with the Geeper on your PC (you only do it once).",
+    "claveVieja": "The connection with your PC is no longer valid (it was disconnected or connected again). Connect it again.",
+    "paso1": "<b>Download and install Geeper on your computer.</b> If you already have it, install it anyway: it updates your Geeper and your videos aren't touched.",
+    "paso2": "Open Geeper on your PC and leave it open.",
+    "paso3": "Click «Connect to your PC» and, on the page that opens, «Connect and return to the web».",
+    "conectarConPc": "Connect to your PC",
+    "permiso": "Your browser will ask whether this page can talk to the devices on your network. Accept: that's how it reaches Geeper on your PC.",
+    "continuar": "Continue",
+    "sinMotor": "I can't find Geeper on your PC. Open it and wait a few seconds: this page looks for it again by itself.",
+    "bloqueado": "If the browser blocked access to your network, allow it with the lock icon next to the address.",
+    "buscarDeNuevo": "Search again",
+    "versionVieja": "Don't have it installed, or you opened it and it still doesn't show up? It may be an old version."
+  },
+  "negocio": {
+    "pasos": {
+      "negocio": {
+        "nombre": "Your business",
+        "para": "What it's called, what it is and where you send people."
+      },
+      "imagen": {
+        "nombre": "Your look",
+        "para": "Logo, colors and font for what you create."
+      },
+      "voz": {
+        "nombre": "How you speak",
+        "para": "So the texts sound like you."
+      },
+      "diferencia": {
+        "nombre": "What makes you different",
+        "para": "Who you help and why to choose you."
+      },
+      "crear": {
+        "nombre": "Time to create",
+        "para": "A video, a campaign or messages, already filled in."
+      }
+    },
+    "presets": {
+      "restaurante": {
+        "nombre": "Restaurant or cafe",
+        "que": "Dishes, drinks, opening hours and bookings."
+      },
+      "belleza": {
+        "nombre": "Salon, barbershop, spa or beauty studio",
+        "que": "Services, team and appointment bookings."
+      },
+      "tienda": {
+        "nombre": "Shop or store",
+        "que": "New products, how to buy and shipping."
+      },
+      "servicios": {
+        "nombre": "Professional services or small business",
+        "que": "What you do, a real case and how to ask for a quote."
+      },
+      "tecnologia": {
+        "nombre": "Software or technology",
+        "que": "A digital product: what it solves and how to try it."
+      },
+      "creador": {
+        "nombre": "Content creator",
+        "que": "Short videos with your voice and your style."
+      },
+      "eventos": {
+        "nombre": "Events (weddings, quinceañeras, parties)",
+        "que": "Invitations and notices so everyone shows up."
+      },
+      "generico": {
+        "nombre": "My business",
+        "que": "To start without choosing: the basics for any business."
+      }
+    },
+    "tiposDato": {
+      "precio": "Price",
+      "horario": "Hours",
+      "oferta": "Offer",
+      "hago": "What you do",
+      "noHago": "What you DON'T do",
+      "otro": "Other"
+    }
+  },
+  "pantallaGuiada": {
+    "ajustesTitulo": "Settings (already set up)",
+    "ocupado": "One moment…",
+    "falta": "Missing: {item}"
+  },
+  "primerArranque": {
+    "titulo": "Tell us about your business",
+    "accion": "Save and continue",
+    "introEditar": "With this information Geeper builds what you create for this business.",
+    "intro": "Three details, just once. With them Geeper builds your videos, ads and invitations in your style.",
+    "falta": {
+      "nombre": "your business name",
+      "tipo": "the type of business",
+      "enlace": "your link or WhatsApp"
+    },
+    "faltaExtra": {
+      "color": "your color",
+      "logo": "your logo",
+      "ciudad": "your city",
+      "redes": "where you publish"
+    },
+    "noSePudoGuardar": "It couldn't be saved. Try again.",
+    "link": {
+      "pregunta": "Do you have a website or a GitHub repository? Paste the link and we'll fill in what we can.",
+      "placeholder": "yourbusiness.com or github.com/user/project",
+      "leyendo": "Reading… (a few seconds)",
+      "rellenar": "Fill it in for me"
+    },
+    "p1": "1. What is your business called?",
+    "ejemploNombre": "Luna Salon",
+    "p2": "2. What type of business is it?",
+    "p3": "3. What is your link or WhatsApp? (where you send people)",
+    "ejemploEnlace": "https://yourbusiness.com or +506 8888 8888",
+    "dondePublicas": "Where do you publish? (if you don't pick any, Geeper recommends some based on your type of business)",
+    "dondePublicasAria": "Where you publish",
+    "recomendado": " ·  recommended",
+    "colorLogo": "Your color and your logo",
+    "usarMarca": "Use my color and my logo",
+    "colorPrincipal": "Main color",
+    "colorDelTipo": " (the one for your type of business)",
+    "logoGuardado": "Logo saved from your page.",
+    "ciudad": "City",
+    "idioma": "Language",
+    "idiomas": {
+      "es": "Spanish",
+      "en": "English",
+      "pt": "Portuguese"
+    },
+    "voz": "Voice",
+    "vozRecomendada": "The recommended one",
+    "ajustesTitulo": "More: color, logo, voice and where you publish (optional)",
+    "cancelar": "Cancel",
+    "saltar": "Skip for now",
+    "leido": {
+      "nombre": "the name",
+      "tipo": "the type of business",
+      "enlace": "the link",
+      "color": "the color",
+      "logo": "the logo",
+      "redes": "where you publish",
+      "ciudad": "the city",
+      "idioma": "the language",
+      "pusimos": "We filled in {lista}. Check it before saving.",
+      "noLoEncontramos": "We couldn't find it, add it yourself if you want: {lista} (the optional parts are under «More»).",
+      "whatsapp": "Send people to my WhatsApp ({whatsapp})"
+    },
+    "primerVideo": {
+      "titulo": "Create your first video",
+      "intro": "Pick a topic and Geeper builds the video for you. Using: {tipo}{negocio}.",
+      "temas": "Topics to start with",
+      "crear": "Create a video",
+      "antes": "First, if you want, complete <enlace>«{paso}»</enlace> so it comes out more like you."
+    }
+  },
+  "miNegocio": {
+    "crearVideo": "Create a video",
+    "campana": "Prepare a campaign",
+    "mensajes": "Write messages to your customers",
+    "mensajesCuando": "Messages to your customers can be written once you have a finished video.",
+    "copiado": "Copied",
+    "noCopio": "Couldn't copy",
+    "cambiar": "Change name, type, link or voice",
+    "enUso": "In use · {n} of {total} steps done. Everything is optional.",
+    "copiar": "Copy my business as text",
+    "listo": "Done",
+    "falta": "To do",
+    "sigue": "Next up"
+  },
+  "pasoImagen": {
+    "logo": "Your logo (PNG, JPG or SVG)",
+    "quitarLogo": "Remove the logo",
+    "noTienes": "Don't have one? Tap one of these, made with your initials. It's not a registered or unique logo.",
+    "usarPropuesta": "Use the «{nombre}» suggestion",
+    "colorPrincipal": "Main color",
+    "segundoColor": "Second color",
+    "opcional": " (optional)",
+    "guardarColores": "Save colors",
+    "letraTitulos": "Font for titles",
+    "letraTexto": "Font for text",
+    "deSiempre": "The usual one",
+    "traerWeb": "Bring it from my website",
+    "usarWeb": "Use my logo, colors and font",
+    "asiSeVe": "Here's how it looks",
+    "tuLogo": "Your logo",
+    "asiTermina": "This is how a video of yours ends.",
+    "escribenos": "Write to us",
+    "ajustarMas": "Fine-tune the details"
+  },
+  "pasoVoz": {
+    "listas": {
+      "suena": {
+        "titulo": "How you sound",
+        "ejemplo": "friendly"
+      },
+      "usa": {
+        "titulo": "Words you use",
+        "ejemplo": "homemade"
+      },
+      "nunca": {
+        "titulo": "What you'd never say",
+        "ejemplo": "dirt cheap"
+      }
+    },
+    "quitar": "Remove «{texto}»",
+    "ej": "E.g.: {ejemplo}",
+    "anadir": "Add",
+    "proponer": "Suggest from my texts",
+    "pega": "Paste posts, replies or text from your page. Remove customers' names and phone numbers first. It's read only on this PC (it uses the graphics card) and isn't saved.",
+    "tusTextos": "Your texts",
+    "leyendo": "Reading…",
+    "proponerBoton": "Suggest",
+    "propone": "This is what the AI suggests. Tap what you DON'T want and save the rest.",
+    "guardarMarcado": "Save the selected ones",
+    "descartar": "Discard"
+  },
+  "pasoDiferencia": {
+    "frases": {
+      "aQuien": {
+        "antes": "I help",
+        "ejemplo": "local families"
+      },
+      "que": {
+        "antes": "who",
+        "ejemplo": "want fresh bread every day"
+      },
+      "cuesta": {
+        "antes": "They struggle with",
+        "ejemplo": "going out early to get it"
+      },
+      "hago": {
+        "antes": "I make",
+        "ejemplo": "bread you can reserve on WhatsApp"
+      },
+      "consiga": {
+        "antes": "so they get",
+        "ejemplo": "to have it ready when they pass by"
+      },
+      "otros": {
+        "antes": "Unlike",
+        "ejemplo": "the supermarket"
+      },
+      "yo": {
+        "antes": "I",
+        "ejemplo": "bake every morning"
+      }
+    },
+    "ej": "E.g.: {ejemplo}",
+    "pruebas": "Proof: real figures or reviews, one per line",
+    "pruebasAyuda": "Only true things you'd say in public, without customers' names. The AI never makes them up for you.",
+    "enUnaFrase": "In one sentence",
+    "seArma": "It builds itself when you fill in the first line",
+    "volverArmar": "Let it build itself again",
+    "guardar": "Save",
+    "guardado": "Saved."
+  },
+  "negocios": {
+    "editar": "Edit {nombre}",
+    "agregarUno": "Add a business",
+    "guardar": "Save",
+    "titulo": "My business",
+    "agregarOtro": "Add another business",
+    "intro": "What you create (videos, ads, invitations, clips) comes out in the style of the business that's in use. What you already made doesn't change.",
+    "cargando": "Loading your businesses…",
+    "ninguno": "You haven't added any yet.",
+    "otros": "Your other businesses",
+    "usarEste": "Use this one",
+    "editarBoton": "Edit",
+    "borrar": "Delete",
+    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly its business details are deleted. Your videos stay.",
+    "borrarNombre": "Delete «{nombre}»"
+  },
+  "datosNegocio": {
+    "palabras": "Words that are written this way (separated by commas)",
+    "ejPalabras": "E.g.: Aurora Cafe, Mrs. Mari, Santa Ana",
+    "guardarPalabras": "Save words",
+    "titulo": "{nombre}'s details",
+    "ejemplos": "(prices, hours, what you offer{n, plural, =0 {} other {: #}})",
+    "intro": "Write them down once and Geeper uses them when it writes. Only things about your business that you'd say in public: if you use internet AI, they go with the request.",
+    "roto": "I couldn't read the saved details. I didn't touch them: they're still in Geeper's data folder.",
+    "vencio": "Expired: not used",
+    "hasta": " · until {fecha}",
+    "sigue": "Still the same?",
+    "siSigue": "Yes, still the same",
+    "editar": "Edit",
+    "borrarDato": "Delete the detail «{texto}»",
+    "borrar": "Delete",
+    "confirmarBorrar": "Delete «{texto}»?",
+    "cambiarDato": "Change the detail",
+    "nuevoDato": "New detail",
+    "ejDato": "E.g.: A haircut costs 8,000 colones",
+    "es": "It is…",
+    "valeHasta": "Valid until (optional)",
+    "guardar": "Save",
+    "anadir": "Add",
+    "cancelar": "Cancel",
+    "caben": "Up to {n} details fit. Delete one that's no longer useful."
+  },
+  "opiniones": {
+    "tipos": {
+      "error": "Something didn't work",
+      "idea": "Idea",
+      "duda": "Question",
+      "gusto": "Did it turn out how you wanted?",
+      "voto": "Vote",
+      "uso": "Numbers"
+    },
+    "estado": {
+      "pendiente": "Saved: it's sent when there's a connection",
+      "recibida": "Received",
+      "enLista": "On the list",
+      "hechaVersion": "It's already in version {version}",
+      "hecha": "It's done",
+      "descartadaMotivo": "It won't be done: {motivo}",
+      "descartada": "It won't be done"
+    },
+    "titulo": "Ideas and requests",
+    "intro": "What you told us and how it's going. When something you asked for comes out in a new version, we let you know here.",
+    "cuentanos": "Tell us something",
+    "revisando": "Checking…",
+    "verNovedades": "Check for news",
+    "envioApagado": "Sending is turned off on this computer: your messages are saved here and don't go out.",
+    "tusMensajes": "Your messages",
+    "nadaTodavia": "You haven't told us anything yet. When something doesn't work or you think of an idea, click «Tell us».",
+    "conArchivo": "📎 With a .{adjunto} file",
+    "otrosPidieron": "What others asked for",
+    "sumate": "If you want it too, join in: what most people ask for gets done first.",
+    "sinIdeas": "There are no ideas to show right now.",
+    "personas": "{n, plural, one {1 person asked for it} other {# people asked for it}}",
+    "teSumaste": "✓ You joined in",
+    "enviando": "Sending…",
+    "yoTambien": "I want it too"
+  },
+  "selectorNegocio": {
+    "trabajandoCon": "Working with"
+  },
+  "dialogoOpinion": {
+    "titulo": "Tell us",
+    "listo": "Done",
+    "cerrar": "Close",
+    "cerrarAria": "Close",
+    "intro": "Your message goes to the people who make Geeper. You do not need an account.",
+    "opciones": {
+      "error": {
+        "titulo": "Something did not work",
+        "ayuda": "What you were trying to do and what happened.",
+        "ejemplo": "I tried to create the video and it stayed on \"Building\" for a long time."
+      },
+      "idea": {
+        "titulo": "I have an idea",
+        "ayuda": "What you would like Geeper to do.",
+        "ejemplo": "Let me choose the color of the subtitles."
+      },
+      "duda": {
+        "titulo": "I have a question",
+        "ayuda": "What was not clear to you.",
+        "ejemplo": "How do I put my logo on all my videos?"
+      }
+    },
+    "verPedidos": "See what you already asked for and what others ask for",
+    "verMensajes": "See my messages",
+    "cambiar": "Change",
+    "detalleFallo": "The details of the problem are already included: you do not need to copy them.",
+    "queNoQuedo": "What did not turn out the way you wanted?",
+    "opcional": " (optional)",
+    "pegado": "It was too long for the box: we attached all of it as a file.{corte} If you like, write a few words above about what you are asking for.",
+    "pegadoCorte": " The first 20,000 letters are sent.",
+    "contador": "{n, number} of {max, number} letters. If you need more, attach it as a file.",
+    "textoPegado": "Pasted text.md",
+    "quitar": "Remove",
+    "adjuntar": "Attach a file",
+    "adjuntoAyuda": "{ayuda} The file name is not sent.",
+    "adjuntoAyudaIdea": "Already have your idea written step by step? Upload it (.md or .txt) and we will use it to plan how to build it.",
+    "adjuntoAyudaOtro": "Optional: a text file (.md, .txt…) with more detail, or the log of a problem.",
+    "contactoEtiqueta": "How can we reach you?",
+    "contactoEjemplo": "Your email or username, if you want us to reply",
+    "contactoNota": "Only we can see it. It is never published.",
+    "enviando": "Sending…",
+    "enviar": "Send",
+    "verEnvio": "See what is sent",
+    "previaExplica": "This is everything that leaves your computer. Folders, file names, emails and keys are replaced with ‹…›. Your videos, projects and accounts are not included.",
+    "previa": {
+      "mensaje": "Your message",
+      "vacio": "(empty)",
+      "archivo": "Your file (.{extension})",
+      "archivoMas": "{inicio}…\n(and {n, number} more characters)",
+      "contacto": "How we reach you (not published)",
+      "version": "Geeper version",
+      "equipo": "Computer",
+      "pantalla": "Screen",
+      "fallo": "The problem",
+      "gusto": "Did it turn out as you wanted?",
+      "si": "Yes",
+      "no": "No"
+    },
+    "plataforma": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux",
+      "wsl": "Windows (with Linux)"
+    },
+    "modo": {
+      "escritorio": "desktop app",
+      "web": "Geeper on the web",
+      "dev": "development version"
+    },
+    "errores": {
+      "noEsTexto": "For now I can only read text files, like .md, .txt, .json, .csv or .html. If it is a Word file or a PDF, save it as text or copy the important part into the message.",
+      "muyGrande": "That file is too big. Upload one under 1 MB, or copy only the important part.",
+      "noParece": "That file does not look like text. Try a .md or a .txt.",
+      "vacio": "That file is empty.",
+      "noGuardo": "I could not save it. Try again in a moment.",
+      "noLeyo": "I could not read that file."
+    },
+    "pregunta": {
+      "titulo": "Did it turn out as you wanted?",
+      "bien": "Yes, it turned out well",
+      "mal": "No, something did not turn out well",
+      "noVolver": "Do not ask again",
+      "gracias": "Thank you!",
+      "noVolveremos": "Done, we will not ask again. You can change this in System."
+    },
+    "franja": {
+      "texto": "What you asked for is ready{version}: \"{pedido}\"{mas}.",
+      "version": " in version {version}",
+      "mas": " and {n, number} more",
+      "tuPedido": "your request",
+      "ver": "See",
+      "cerrar": "Close the notice"
+    },
+    "ajustes": {
+      "titulo": "Your feedback",
+      "intro": "With \"Tell us\", we receive what you write, the Geeper version, your system and your graphics card, and which screen you were on. We <b>never</b> get your videos, your projects, your file names or your accounts. Nothing is sent until you press \"Send\".",
+      "envioApagado": "Sending is turned off on this computer: messages are saved here and do not leave.",
+      "pendientes": "{n, plural, one {One message is} other {# messages are}} waiting for a connection.",
+      "preguntar": "Ask \"Did it turn out as you wanted?\" from time to time when a video is finished",
+      "verMensajes": "See your messages and ideas"
+    }
+  }
+}

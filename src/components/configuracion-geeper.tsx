@@ -5,59 +5,63 @@
  * resumen a la derecha. Lo general, la IA y la privacidad son de Geeper; Apps, Actualizaciones, Apariencia,
  * Almacenamiento, Fuentes y Avanzado vienen de la configuración de las apps (media-ajustes.tsx).
  */
+import { ActualizarApp } from "./actualizar-app";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { pedir, useSondeo } from "./comun";
 import { AjustesOpiniones, abrirCuentanos } from "./dialogo-opinion";
 import { AvisoPrivados } from "./aviso-privados";
-import { IaNemotron } from "./ia-nemotron";
+import { PanelCuentas } from "./cuentas-ia";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
 import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
+import { SelectorIdioma } from "./selector-idioma";
 import { SelectorModelo } from "./selector-modelo";
-import { CLAVE_POSICION_ASISTENTE } from "@/lib/posicion-flotante";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
 
-/** Lo que se genera con IA, en palabras de la persona. Las que no están aquí no se muestran. */
-const QUE_HACE: Partial<Record<TareaIa, string>> = {
-  guion: "Escribir el guion de un video",
-  "imagen-video": "Imágenes de los videos",
-  ganchos: "Ganchos de los clips",
-  "segunda-mirada": "Revisar un video antes de publicarlo",
-  "ideas-tema": "Ideas de temas",
-  titulos: "Títulos",
-  publicacion: "Texto para publicar",
-  traducir: "Traducir",
-  asistente: "El asistente",
-  invitacion: "Invitaciones",
-  anuncios: "Anuncios",
-  lanzamiento: "Antes de lanzar",
-  escenas: "Escenas 3D",
-  "imagen-escena": "Imagen de una escena",
-  programas: "Programas",
-  webs: "Diseñar tu web con la IA",
-  "programa-chat": "Copiar una web o una app",
-  retrato: "Retratos",
-  "invitacion-foto": "Foto de una invitación",
-  "invitacion-qr": "Código QR con dibujo",
-  presentador: "Presentador",
-  musica: "Música",
-  efectos: "Efectos de sonido",
-  persona: "Mover a una persona",
-  camara: "Rehacer la toma",
-  "segunda-pasada": "Mejorar un video",
-  "editar-palabras": "Cambiar lo que se dice",
-  "voz-disenada": "Diseñar una voz",
-};
+/** Lo que se genera con IA, en palabras de la persona: «ajustes.configuracion.que.<tarea>». Las que no están ahí no se muestran. */
+const CON_NOMBRE: ReadonlySet<TareaIa> = new Set<TareaIa>([
+  "guion",
+  "imagen-video",
+  "ganchos",
+  "segunda-mirada",
+  "ideas-tema",
+  "titulos",
+  "publicacion",
+  "traducir",
+  "asistente",
+  "invitacion",
+  "anuncios",
+  "lanzamiento",
+  "escenas",
+  "imagen-escena",
+  "programas",
+  "webs",
+  "programa-chat",
+  "retrato",
+  "invitacion-foto",
+  "invitacion-qr",
+  "presentador",
+  "musica",
+  "efectos",
+  "persona",
+  "camara",
+  "segunda-pasada",
+  "editar-palabras",
+  "voz-disenada",
+]);
 
 const tareas = Object.entries(TAREAS_IA) as [TareaIa, (typeof TAREAS_IA)[TareaIa]][];
-const elegibles = tareas.filter(([t, d]) => d.tipo !== "fijo" && QUE_HACE[t]);
-const fijas = tareas.filter(([t, d]) => d.tipo === "fijo" && QUE_HACE[t]);
+const elegibles = tareas.filter(([t, d]) => d.tipo !== "fijo" && CON_NOMBRE.has(t));
+const fijas = tareas.filter(([t, d]) => d.tipo === "fijo" && CON_NOMBRE.has(t));
 
 export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
+  const t = useTranslations("ajustes.configuracion");
+  const queHace = (tarea: TareaIa) => t(`que.${tarea}` as never);
   const [ajustesGuardados, setAjustes] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
   const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
   const { tema, elegir: elegirTema } = useTema();
@@ -66,7 +70,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
   const { datos, recargar } = useSondeo<FilaApp[]>("/api/media", Infinity, undefined, { recordar: true });
   const [revisando, setRevisando] = useState(false);
-  const [asistenteMovido, setAsistenteMovido] = useState(false);
 
   const apps = (datos ?? []).map((a) => ({ ...a, nombre: sinCraft(a.nombre) }));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
@@ -78,73 +81,70 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
     setRevisando(false);
   }
 
-  function asistenteASuLugar() {
-    try { localStorage.removeItem(CLAVE_POSICION_ASISTENTE); } catch { /* sin almacenamiento */ }
-    // El asistente escucha este aviso (también llega cuando lo cambia otra ventana).
-    window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_POSICION_ASISTENTE }));
-    setAsistenteMovido(true);
-  }
-
   const extras = [
     {
       valor: "general",
-      texto: "General",
+      texto: t("general"),
       centro: (
         <>
           <AvisoPrivados />
           <Caja>
-            <Fila titulo="Modo" ayuda="Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.">
-              <div role="radiogroup" aria-label="Modo" className="segmentado shrink-0">
-                {([["oscuro", "Oscuro"], ["claro", "Claro"], ["automatico", "Automático"]] as const).map(([v, texto]) => (
-                  <button key={v} type="button" role="radio" aria-checked={tema === v} className="segmento" onClick={() => elegirTema(v)}>{texto}</button>
+            {/* En la web el idioma todavía no se puede cambiar (src/i18n/request.ts). */}
+            {!ES_WEB && <SelectorIdioma />}
+            <Fila titulo={t("modo.titulo")} ayuda={t("modo.ayuda")}>
+              <div role="radiogroup" aria-label={t("modo.titulo")} className="segmentado shrink-0">
+                {(["oscuro", "claro", "automatico"] as const).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={tema === v} className="segmento" onClick={() => elegirTema(v)}>{t(`modo.${v}`)}</button>
                 ))}
               </div>
             </Fila>
-            <Fila titulo="El botón del asistente" ayuda="Lo puedes arrastrar a cualquier lugar de la pantalla. Aquí lo devuelves abajo a la izquierda.">
-              <button type="button" className={BOTON} onClick={asistenteASuLugar}>{asistenteMovido ? "Listo" : "Volver a su lugar"}</button>
-            </Fila>
           </Caja>
-          <Caja titulo="Comunidad">
-            <Fila titulo="Cuéntanos qué te falta" ayuda="Una idea, algo que no anda o algo que quieras ver en Geeper.">
-              <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>Cuéntanos</button>
+          <ActualizarApp />
+          <Caja titulo={t("comunidad")}>
+            <Fila titulo={t("cuentanos.titulo")} ayuda={t("cuentanos.ayuda")}>
+              <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>{t("cuentanos.boton")}</button>
             </Fila>
           </Caja>
           <AjustesOpiniones />
         </>
       ),
       lateral: (
-        <Lateral titulo="Tu Geeper">
-          <Dato k="Apps instaladas" v={datos ? `${apps.filter((a) => a.instalada).length} de ${apps.length}` : "…"} />
+        <Lateral titulo={t("lateral.titulo")}>
+          <Dato k={t("lateral.appsInstaladas")} v={datos ? t("lateral.appsDe", { n: apps.filter((a) => a.instalada).length, total: apps.length }) : "…"} />
           <div className="space-y-2 border-t border-borde pt-3 text-sm">
-            <p className="text-tenue">Todo se hace en esta computadora y gratis. La IA de internet sólo se usa si la eliges.</p>
-            <Link className="underline" href="/sistema">Revisar el equipo</Link>
-            {!ES_WEB && <><br /><Link className="underline" href="/sistema/web">Usar Geeper desde el navegador</Link></>}
+            <p className="text-tenue">{t("lateral.todoLocal")}</p>
+            <Link className="underline" href="/sistema">{t("lateral.revisarEquipo")}</Link>
+            {!ES_WEB && <><br /><Link className="underline" href="/sistema/web">{t("lateral.usarNavegador")}</Link></>}
           </div>
         </Lateral>
       ),
     },
     {
       valor: "ia",
-      texto: "Inteligencia artificial",
+      texto: t("ia"),
       centro: (
         <>
-          <Caja titulo="Qué modelo usa cada cosa">
-            {elegibles.map(([t]) => (
-              <Fila key={t} titulo={QUE_HACE[t]!}>
-                <SelectorModelo tarea={t} etiqueta="Modelo" className="max-w-full sm:max-w-sm" />
+          {!ES_WEB && (
+            <Caja titulo={t("tusCuentas")}>
+              <div className="px-4 py-3.5"><PanelCuentas /></div>
+            </Caja>
+          )}
+          <Caja titulo={t("queModelo")}>
+            {elegibles.map(([tarea]) => (
+              <Fila key={tarea} titulo={queHace(tarea)}>
+                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} className="max-w-full sm:max-w-sm" />
               </Fila>
             ))}
           </Caja>
-          {!ES_WEB && <IaNemotron />}
           {!ES_WEB && <ModelosIaBajar />}
         </>
       ),
       lateral: (
-        <Lateral titulo="Siempre con el mismo modelo">
-          <p className="text-sm text-tenue">Para esto hay un solo modelo instalado, así que no hay nada que elegir.</p>
+        <Lateral titulo={t("mismoModelo.titulo")}>
+          <p className="text-sm text-tenue">{t("mismoModelo.ayuda")}</p>
           <ul className="space-y-2 text-sm">
-            {fijas.map(([t, d]) => (
-              <li key={t}><span className="font-medium">{QUE_HACE[t]}</span><br /><span className="text-tenue">{"nombre" in d ? d.nombre : ""}</span></li>
+            {fijas.map(([tarea, d]) => (
+              <li key={tarea}><span className="font-medium">{queHace(tarea)}</span><br /><span className="text-tenue">{"nombre" in d ? d.nombre : ""}</span></li>
             ))}
           </ul>
         </Lateral>
@@ -155,9 +155,9 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="titulo-pagina">Configuración</h1>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Cómo se ve y cómo funciona Geeper: la IA, tus apps y letras, el espacio en el disco y lo avanzado. Todo se guarda en esta computadora.
+          {t("intro")}
         </p>
       </div>
       <ConfiguracionMedia ajustes={ajustes} cambiar={(a) => setAjustes({ ...ajustesGuardados, ...a })} fuentes={ajustesFuentes} cambiarFuentes={(a) => setFuentes({ ...fuentesGuardadas, ...a })}

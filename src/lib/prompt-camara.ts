@@ -169,7 +169,7 @@ export const NOMBRES = {
     "super-35": "Super 35",
     "pelicula-35mm": "Película 35 mm",
     "pelicula-16mm": "Película 16 mm (con grano)",
-    "gran-formato": "Gran formato digital",
+    "gran-formato": "Digital de sensor grande",
   } satisfies Record<keyof typeof CAMARAS, string>,
   lente: {
     "tilt-shift": "Tilt-shift (efecto maqueta)",

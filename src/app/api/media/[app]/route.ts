@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { appCraft, instalacionWeb, instaladorWeb, usarVersionWeb, versionParaInstalar, versionWeb } from "@/lib/craft-web";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, ctx: { params: Promise<{ app: string }> }) {
   return manejar(async () => {
     const a = appCraft((await ctx.params).app);
-    if (!a) return json({ error: "Esa app no está en Media" }, 404);
+    if (!a) return await jsonError("Esa app no está en Media", 404);
     return json({ ...a, instalada: await versionWeb(a.app), instalacion: instalacionWeb(a) });
   });
 }
@@ -24,7 +24,7 @@ const Pedido = z.object({
 export async function POST(req: Request, ctx: { params: Promise<{ app: string }> }) {
   return manejar(async () => {
     const a = appCraft((await ctx.params).app);
-    if (!a) return json({ error: "Esa app no está en Media" }, 404);
+    if (!a) return await jsonError("Esa app no está en Media", 404);
     const texto = await req.text();
     const cuerpo = Pedido.parse(texto ? JSON.parse(texto) : {});
     if (cuerpo.usar) {

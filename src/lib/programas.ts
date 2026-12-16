@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { appCraft, APPS_CRAFT, paginaRelease, type AppCraft } from "./craft-web";
 import { cliEscritorio, ESCRITORIO_CRAFT, instalacionEscritorio, instalarEscritorio, prepararDatos } from "./craft-escritorio";
+import { otrasOpciones } from "./conocimiento";
 import { MODELO_GANCHOS } from "./ganchos";
 import type { EstadoInstalacion } from "./instalar-craft";
 import { estadoInstalacion, iniciarInstalacion } from "./instalar-photocraft";
@@ -71,9 +72,10 @@ const carpetaPropia = (nombre: string) => path.join(RAIZ_REPO, "py", "programas"
 
 /**
  * Las apps de Media (Craft de storytold) también son programas: cada una trae en su versión de escritorio un
- * comando `<app>-cli` (abrir, correr las órdenes del menú, exportar) que Geeper instala y maneja igual.
+ * comando `<app>-cli` (abrir, correr las órdenes del menú, exportar) que Geeper instala y maneja igual. Las que
+ * todavía no lo publican (nocturnas y compiladas: LoopCraft, StencilCraft, FontCraft) quedan fuera.
  */
-const DE_MEDIA: ProgramaCatalogo[] = APPS_CRAFT.map((a) => ({
+const DE_MEDIA: ProgramaCatalogo[] = APPS_CRAFT.filter((a) => !a.nocturna && !a.compilar).map((a) => ({
   name: a.app,
   display_name: a.nombre,
   description: a.comoA ? `${a.que} Como ${a.comoA}.` : a.que,
@@ -330,7 +332,7 @@ export async function proponerOrden(nombre: string, pedido: string): Promise<Pro
   const ayuda = await ayudaPrograma(p, pedido);
   const carpeta = carpetaPrograma(p.name);
   await fs.mkdir(carpeta, { recursive: true });
-  const r = await pedirJson(MODELO_GANCHOS, promptOrden({ programa: p.display_name ?? p.name, comando: p.entry_point!, ayuda, pedido, carpeta }), PropuestaOrden, {
+  const r = await pedirJson(MODELO_GANCHOS, promptOrden({ programa: p.display_name ?? p.name, comando: p.entry_point!, ayuda, pedido, carpeta, alternativas: otrasOpciones(pedido) }), PropuestaOrden, {
     tarea: "programas: orden",
     eleccion: "programas",
     nube: "pensar",

@@ -2,8 +2,10 @@ import { existsSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { encolar } from "@/lib/cola";
 import { COMFYUI_DIR, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, notasDeWorkflow, textosDeWorkflow } from "@/lib/comfyui";
+import { recetaEnIdioma } from "@/lib/hub-comfy";
 import { json, manejar } from "@/lib/http";
 import { borrarRecibidos, recibirMultipart } from "@/lib/multipart-flujo";
 import { revisarComfyui } from "@/lib/instalar-comfyui";
@@ -40,8 +42,10 @@ export async function GET(_: Request, ctx: Ctx) {
     // Lo que ya está en el disco se descuenta del tamaño del índice; con el espacio libre, la página
     // pregunta antes de bajar más de 10 GB o avisa si no cabe (UX-36).
     const yaBajados = modelos.filter((m) => m.listo).reduce((s, m) => s + (statSync(m.ruta, { throwIfNoEntry: false })?.size ?? 0), 0);
+    const { idioma, frase } = await contextoIdioma();
+    const dicho = (t: string | null) => (t === null ? null : frase(t));
     return json({
-      workflow: { ...w, bloqueo: bloqueo(w), aviso: aviso(w), miniaturas: w.miniaturas.map((m) => `/api/workflows/archivo/${encodeURIComponent(m)}`) },
+      workflow: { ...recetaEnIdioma(w, idioma), bloqueo: dicho(bloqueo(w, frase)), aviso: dicho(aviso(w)), miniaturas: w.miniaturas.map((m) => `/api/workflows/archivo/${encodeURIComponent(m)}`) },
       textos: textosDeWorkflow(grafo),
       notas: notasDeWorkflow(grafo),
       modelos: modelos.map((m) => ({ nombre: m.nombre, carpeta: m.carpeta, listo: m.listo })),
@@ -56,7 +60,7 @@ export async function GET(_: Request, ctx: Ctx) {
         repo: n.fijado?.repo ?? "",
         licencia: n.fijado?.licencia ?? "",
         megas: n.fijado ? Math.max(1, Math.round(n.fijado.bytes / 1024 ** 2)) : 0,
-        motivo: n.motivo,
+        motivo: n.motivo === null ? null : frase(n.motivo),
         instalado: n.instalado,
         permitido: n.permitido,
       })),
@@ -74,7 +78,8 @@ export async function POST(req: Request, ctx: Ctx) {
     const { id } = await ctx.params;
     if (revisarComfyui().falta) throw new Error("ComfyUI no está instalado");
     const { w, conEjemplo } = await buscar(id);
-    const motivo = bloqueo(w);
+    const { idioma, frase } = await contextoIdioma();
+    const motivo = bloqueo(w, frase);
     if (motivo) throw new Error(motivo);
     if (Number(req.headers.get("content-length") ?? 0) > MAX_ARCHIVO * Math.max(1, w.entradas.length) + MARGEN) throw new Error("El archivo pasa de 500 MB");
     const corrida = nuevaCorrida(w.id);
@@ -88,7 +93,7 @@ export async function POST(req: Request, ctx: Ctx) {
           const e = w.entradas.find((x) => campo === `archivo-${x.nodo}`);
           if (!e) return null;
           const ext = path.extname(nombre).toLowerCase();
-          if (!(EXT[e.medio] ?? EXT.image!).includes(ext)) throw new Error(`Ese archivo no sirve aquí: hace falta ${e.medio === "video" ? "un video" : e.medio === "audio" ? "un audio" : "una imagen"}.`);
+          if (!(EXT[e.medio] ?? EXT.image!).includes(ext)) throw new Error(e.medio === "video" ? "Ese archivo no sirve aquí: hace falta un video." : e.medio === "audio" ? "Ese archivo no sirve aquí: hace falta un audio." : "Ese archivo no sirve aquí: hace falta una imagen.");
           return { tope: MAX_ARCHIVO, mensaje: "El archivo pasa de 500 MB" };
         },
       });
@@ -122,7 +127,7 @@ export async function POST(req: Request, ctx: Ctx) {
         }
         // Sin ejemplo, ComfyUI rechazaría el pedido recién después de bajar los modelos (UX-04): se avisa ya.
         const faltan = entradasSinArchivo(w.entradas, usados.map((u) => u.nodo), (e) => conEjemplo(e.archivo));
-        if (faltan.length) throw new Error(`${textoFaltaArchivo(faltan.map((e) => e.medio))} Esta receta no trae un ejemplo y lo necesita para empezar.`);
+        if (faltan.length) throw new Error(`${textoFaltaArchivo(faltan.map((e) => e.medio), idioma, frase)} Esta receta no trae un ejemplo y lo necesita para empezar.`);
         const pedido = PedidoWorkflow.parse({ workflow: w.id, textos, archivos: usados });
         await escribirCorrida({ id: corrida, workflow: w.id, titulo: w.titulo, creada: new Date().toISOString(), estado: "preparada", salidas: [], textos: pedido.textos });
         creada = true;

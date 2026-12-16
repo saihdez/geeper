@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
@@ -55,25 +56,29 @@ export const intervaloMedia = (filas: { instalacion: EstadoInstalacion | null }[
   filas?.some((a) => instalando(a.instalacion)) ? 1500 : enReposo;
 
 type Tono = "libre" | "lista" | "nueva" | "curso" | "falta" | "descarga";
-/** Lo que dice la insignia de una tarjeta (función pura). */
-export function estadoDeApp(a: Pick<FilaApp, "soloEscritorio" | "escritorio" | "instalada" | "instalacion" | "falta" | "ultima">): { texto: string; tono: Tono } {
-  if (instalando(a.instalacion)) return { texto: "Instalando", tono: "curso" };
-  if (a.soloEscritorio && !a.escritorio) return { texto: "Sólo se descarga", tono: "descarga" };
-  if (a.instalada && a.falta) return { texto: "Falta un paso", tono: "falta" };
-  if (a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada)) return { texto: "Hay una versión nueva", tono: "nueva" };
-  if (a.instalada) return { texto: "Instalada", tono: "lista" };
-  return { texto: "Disponible para instalar", tono: "libre" };
+type IdEstado = "instalando" | "soloDescarga" | "faltaPaso" | "versionNueva" | "instalada" | "disponible";
+/** Lo que dice la insignia de una tarjeta: su id (el texto es «media.apps.estados.<id>») y su color (función pura). */
+export function estadoDeApp(a: Pick<FilaApp, "soloEscritorio" | "escritorio" | "instalada" | "instalacion" | "falta" | "ultima">): { id: IdEstado; tono: Tono } {
+  if (instalando(a.instalacion)) return { id: "instalando", tono: "curso" };
+  if (a.soloEscritorio && !a.escritorio) return { id: "soloDescarga", tono: "descarga" };
+  if (a.instalada && a.falta) return { id: "faltaPaso", tono: "falta" };
+  if (a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada)) return { id: "versionNueva", tono: "nueva" };
+  if (a.instalada) return { id: "instalada", tono: "lista" };
+  return { id: "disponible", tono: "libre" };
 }
 
 export type Orden = "nombre" | "nombre-desc" | "recientes" | "instaladas" | "tarea";
-const ORDENES: { valor: Orden; texto: string }[] = [
-  { valor: "nombre", texto: "Nombre (A–Z)" },
-  { valor: "nombre-desc", texto: "Nombre (Z–A)" },
-  { valor: "recientes", texto: "Actualizadas hace poco" },
-  { valor: "instaladas", texto: "Instaladas primero" },
-  { valor: "tarea", texto: "Por tipo de tarea" },
+/** El nombre de cada orden es «media.apps.ordenes.<clave>». */
+const ORDENES: { valor: Orden; clave: "nombre" | "nombreDesc" | "recientes" | "instaladas" | "tarea" }[] = [
+  { valor: "nombre", clave: "nombre" },
+  { valor: "nombre-desc", clave: "nombreDesc" },
+  { valor: "recientes", clave: "recientes" },
+  { valor: "instaladas", clave: "instaladas" },
+  { valor: "tarea", clave: "tarea" },
 ];
+/** Los grupos llegan del catálogo en español; su nombre en pantalla es «media.apps.grupos.<clave>». */
 const GRUPOS = ["Imagen y diseño", "Video y sonido", "Documentos", "3D y técnico"];
+const CLAVE_GRUPO: Record<string, "imagen" | "video" | "documentos" | "tecnico"> = { "Imagen y diseño": "imagen", "Video y sonido": "video", "Documentos": "documentos", "3D y técnico": "tecnico" };
 
 /** Las apps que coinciden con lo buscado, en el orden elegido; las fijadas, siempre primero (función pura). */
 export function ordenarApps<T extends Pick<FilaApp, "app" | "nombre" | "accion" | "que" | "comoA" | "grupo" | "instalada" | "editor" | "actualizada">>(filas: T[], orden: Orden, buscar: string, fijadas: ReadonlySet<string>): T[] {
@@ -91,18 +96,22 @@ export function ordenarApps<T extends Pick<FilaApp, "app" | "nombre" | "accion" 
   return [...elegidas].sort((a, b) => Number(fijadas.has(b.app)) - Number(fijadas.has(a.app)) || criterio[orden](a, b));
 }
 
-/** «hace 5 min», «ahora mismo»… (función pura). */
-export function haceCuanto(iso: string | null | undefined, ahora = Date.now()): string {
-  if (!iso) return "sin revisar todavía";
+/** El traductor de «media.apps.hace» (en las pruebas, uno creado con los mensajes). */
+export type TraductorHace = ReturnType<typeof useTranslations<"media.apps.hace">>;
+
+/** «hace 5 min», «ahora mismo»… (función pura que habla con el traductor que se le pase). */
+export function haceCuanto(iso: string | null | undefined, ahora: number, t: TraductorHace, idioma: string): string {
+  if (!iso) return t("sinRevisar");
   const min = Math.round((ahora - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(min)) return "sin revisar todavía";
-  if (min < 1) return "ahora mismo";
-  if (min < 60) return `hace ${min} min`;
-  if (min < 48 * 60) return `hace ${Math.round(min / 60)} h`;
-  return `el ${fechaCorta(iso)}`;
+  if (!Number.isFinite(min)) return t("sinRevisar");
+  if (min < 1) return t("ahoraMismo");
+  if (min < 60) return t("minutos", { n: min });
+  if (min < 48 * 60) return t("horas", { n: Math.round(min / 60) });
+  return t("el", { fecha: fechaCorta(iso, idioma) });
 }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+const ahoraMs = () => Date.now();
+const fechaCorta = (iso: string, idioma: string) => new Date(iso).toLocaleDateString(idioma, { day: "numeric", month: "short", year: "numeric" });
 
 /** Lo que se recuerda en este navegador: la vista, el orden y las apps fijadas arriba. */
 export const AVISO_RECORDADO = "geeper-media-recordado";
@@ -195,9 +204,10 @@ const TONOS: Record<Tono, string> = {
   falta: "bg-[#ff9f0a]/15 text-naranja",
   descarga: "bg-white/[.06] text-tenue",
 };
-const Insignia = ({ e }: { e: { texto: string; tono: Tono } }) => (
-  <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONOS[e.tono]}`}>{e.texto}</span>
-);
+function Insignia({ e }: { e: { id: IdEstado; tono: Tono } }) {
+  const t = useTranslations("media.apps");
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONOS[e.tono]}`}>{t(`estados.${e.id}`)}</span>;
+}
 
 /** El botón principal de la tarjeta: azul, redondeado, en minúsculas normales. */
 const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#0a84ff] px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] active:bg-[#0071e3] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#1a8cff]";
@@ -248,53 +258,57 @@ interface Acciones {
 
 /** El menú «…» de una app: lo que no es el botón grande. */
 function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
   return (
-    <Menu etiqueta={`Más opciones de ${a.nombre}`}>
-      <button type="button" role="menuitem" onClick={x.abrirFicha}>Ver la ficha de la app</button>
+    <Menu etiqueta={t("masOpciones", { nombre: a.nombre })}>
+      <button type="button" role="menuitem" onClick={x.abrirFicha}>{t("verFicha")}</button>
       {a.asistente && (x.abrirApps === "ventana"
-        ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>Abrir con asistente</button>
-        : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>Abrir con asistente</Link>)}
-      {a.soloEscritorio && a.instalada && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>Abrir en su propia ventana</button>}
-      {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>}
-      {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">Qué cambió en la {a.ultima.version}</a>}
-      {anteriores.map((v) => <button key={v} type="button" role="menuitem" onClick={() => void x.enviar(a, { usar: v })}>Volver a la {v} (si algo no anda)</button>)}
-      {a.soloEscritorio && <a role="menuitem" href={a.release} target="_blank" rel="noreferrer">Página de descarga</a>}
-      {a.repo && <a role="menuitem" href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer">Ver en GitHub</a>}
+        ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>{t("abrirConAsistente")}</button>
+        : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>)}
+      {a.soloEscritorio && a.instalada && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
+      {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
+      {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">{t("queCambio", { version: a.ultima.version })}</a>}
+      {anteriores.map((v) => <button key={v} type="button" role="menuitem" onClick={() => void x.enviar(a, { usar: v })}>{t("volverASiNoAnda", { version: v })}</button>)}
+      {a.soloEscritorio && <a role="menuitem" href={a.release} target="_blank" rel="noreferrer">{t("paginaDescarga")}</a>}
+      {a.repo && <a role="menuitem" href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer">{t("verEnGithub")}</a>}
     </Menu>
   );
 }
 
 /** El botón grande y lo que va con él, según en qué está la app. */
 function AccionPrincipal({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
   if (instalando(a.instalacion)) {
     return (
       <div className="min-w-0 flex-1 space-y-1">
-        <Barra valor={a.instalacion!.progreso} etiqueta={`Avance: instalando ${a.nombre}`} />
+        <Barra valor={a.instalacion!.progreso} etiqueta={t("avanceInstalando", { nombre: a.nombre })} />
         <p className="truncate text-xs text-tenue" role="status">{a.instalacion!.detalle}</p>
       </div>
     );
   }
-  if (a.soloEscritorio && !a.escritorio) return <a className={GRANDE} href={a.release} target="_blank" rel="noreferrer">Descargar</a>;
-  if (a.instalada && a.falta) return <button type="button" className={GRANDE} onClick={() => void x.recargar()}>Ya lo hice, revisar</button>;
+  if (a.soloEscritorio && !a.escritorio) return <a className={GRANDE} href={a.release} target="_blank" rel="noreferrer">{t("descargar")}</a>;
+  if (a.instalada && a.falta) return <button type="button" className={GRANDE} onClick={() => void x.recargar()}>{t("yaLoHice")}</button>;
   if (a.soloEscritorio && a.instalada) {
     const frenada = !!a.usaTarjeta && x.faltan.length > 0;
-    if (x.abrirApps === "dentro" && !frenada) return <Link href={`/media/${a.app}`} className={GRANDE}>Abrir</Link>;
-    return <button type="button" className={GRANDE} disabled={frenada} aria-describedby={frenada ? x.guarde.idFalta : undefined} onClick={() => void x.escritorio(a, "abrir", "ventana")}>Abrir</button>;
+    if (x.abrirApps === "dentro" && !frenada) return <Link href={`/media/${a.app}`} className={GRANDE}>{t("abrir")}</Link>;
+    return <button type="button" className={GRANDE} disabled={frenada} aria-describedby={frenada ? x.guarde.idFalta : undefined} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrir")}</button>;
   }
-  if (a.soloEscritorio) return <button type="button" className={GRANDE} onClick={() => void x.escritorio(a, "instalar")}>Instalar</button>;
-  if (a.instalada && x.abrirApps === "ventana") return <a href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer" className={GRANDE}>Abrir</a>;
-  if (a.instalada) return <Link href={`/media/${a.app}`} className={GRANDE}>Abrir</Link>;
-  return <button type="button" className={GRANDE} onClick={() => void x.enviar(a)}>Instalar</button>;
+  if (a.soloEscritorio) return <button type="button" className={GRANDE} onClick={() => void x.escritorio(a, "instalar")}>{t("instalar")}</button>;
+  if (a.instalada && x.abrirApps === "ventana") return <a href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer" className={GRANDE}>{t("abrir")}</a>;
+  if (a.instalada) return <Link href={`/media/${a.app}`} className={GRANDE}>{t("abrir")}</Link>;
+  return <button type="button" className={GRANDE} onClick={() => void x.enviar(a)}>{t("instalar")}</button>;
 }
 
 /** Lo que va debajo de la descripción: pasos que faltan, avisos de la tarjeta y la versión nueva. */
 function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
+  const idioma = useLocale();
   const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
   return (
     <>
       {a.instalada && a.falta && (
-        <InstalarPieza tono="text-amber-300" texto="Ya está instalada, pero a esta computadora le falta una pieza para abrirla." comando={a.falta} alTerminar={x.recargar} />
+        <InstalarPieza tono="text-amber-300" texto={t("faltaPieza")} comando={a.falta} alTerminar={x.recargar} />
       )}
       {a.soloEscritorio && a.instalada && !a.falta && a.sugerencia && (
         <InstalarPieza texto={a.sugerencia.texto} comando={a.sugerencia.comando} alTerminar={x.recargar} />
@@ -308,11 +322,11 @@ function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
       {nueva && !instalando(a.instalacion) && (
         <button type="button" className="flex w-full items-center justify-between gap-2 rounded-[10px] border border-amber-800/70 bg-amber-950/30 px-3 py-2 text-left text-xs transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-amber-950/50"
           onClick={() => void x.enviar(a, { version: nueva.version })}>
-          <span>Actualizar a la <strong>{nueva.version}</strong>{nueva.fecha && <span className="text-tenue"> ({fechaCorta(nueva.fecha)})</span>}</span>
+          <span>{t.rich("actualizarARich", { version: nueva.version, b: (c) => <strong>{c}</strong> })}{nueva.fecha && <span className="text-tenue"> ({fechaCorta(nueva.fecha, idioma)})</span>}</span>
           <Icono d={I.refrescar} className="size-3.5 shrink-0" />
         </button>
       )}
-      {a.instalacion?.fase === "error" && <p className="text-xs text-red-300" role="alert">{a.instalada ? "No se actualizó" : "No se instaló"}: {a.instalacion.detalle}</p>}
+      {a.instalacion?.fase === "error" && <p className="text-xs text-red-300" role="alert">{t(a.instalada ? "errorActualizar" : "errorInstalar", { detalle: a.instalacion.detalle })}</p>}
     </>
   );
 }
@@ -321,6 +335,8 @@ const versionVisible = (a: FilaApp) => (a.instalada && /^\d+\.\d+\.\d+$/.test(a.
 
 /** La pestaña «Administrar» de la ficha: versión, actualizar, volver atrás y cómo abrirla. */
 function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
+  const idioma = useLocale();
   const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
   const anteriores = a.versiones.filter((v) => v !== a.instalada);
   const fila = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3";
@@ -328,38 +344,39 @@ function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
   return (
     <div className="max-w-2xl space-y-5">
       <div className="divide-y divide-white/[.06] overflow-hidden rounded-[14px] bg-white/[.04]">
-        <div className={fila}><span>Estado</span><Insignia e={estadoDeApp(a)} /></div>
-        <div className={fila}><span>Versión instalada</span><span className="text-tenue tabular-nums">{a.instalada ?? "Ninguna"}</span></div>
-        <div className={fila}><span>Última versión</span><span className="text-tenue tabular-nums">{a.ultima?.version ?? a.version}{a.actualizada ? ` · ${fechaCorta(a.actualizada)}` : ""}</span></div>
-        {!a.instalada && <div className={fila}><span>Descarga</span><span className="text-tenue">{a.peso ?? "entre 15 y 100 MB"}</span></div>}
+        <div className={fila}><span>{t("admin.estado")}</span><Insignia e={estadoDeApp(a)} /></div>
+        <div className={fila}><span>{t("admin.versionInstalada")}</span><span className="text-tenue tabular-nums">{a.instalada ?? t("admin.ninguna")}</span></div>
+        <div className={fila}><span>{t("admin.ultimaVersion")}</span><span className="text-tenue tabular-nums">{a.ultima?.version ?? a.version}{a.actualizada ? ` · ${fechaCorta(a.actualizada, idioma)}` : ""}</span></div>
+        {!a.instalada && <div className={fila}><span>{t("admin.descarga")}</span><span className="text-tenue">{a.peso ?? t("admin.pesoPorDefecto")}</span></div>}
         <div className={fila}>
-          <span>Fijarla arriba en Apps</span>
-          <Interruptor activo={x.fijada} cambiar={x.alternarFijada} etiqueta="Fijarla arriba en Apps" />
+          <span>{t("admin.fijarla")}</span>
+          <Interruptor activo={x.fijada} cambiar={x.alternarFijada} etiqueta={t("admin.fijarla")} />
         </div>
       </div>
       <Detalles a={a} x={x} />
       {(nueva || anteriores.length > 0 || a.instalada) && (
         <div className="flex flex-wrap gap-2">
-          {nueva && !instalando(a.instalacion) && <button type="button" className={GRANDE} onClick={() => void x.enviar(a, { version: nueva.version })}>Actualizar a la {nueva.version}</button>}
-          {a.soloEscritorio && a.instalada && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>Abrir en su propia ventana</button>}
-          {!a.soloEscritorio && a.instalada && <a className={boton} href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>}
-          {anteriores.map((v) => <button key={v} type="button" className={boton} onClick={() => void x.enviar(a, { usar: v })}>Volver a la {v}</button>)}
+          {nueva && !instalando(a.instalacion) && <button type="button" className={GRANDE} onClick={() => void x.enviar(a, { version: nueva.version })}>{t("actualizarA", { version: nueva.version })}</button>}
+          {a.soloEscritorio && a.instalada && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
+          {!a.soloEscritorio && a.instalada && <a className={boton} href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
+          {anteriores.map((v) => <button key={v} type="button" className={boton} onClick={() => void x.enviar(a, { usar: v })}>{t("volverA", { version: v })}</button>)}
         </div>
       )}
-      {anteriores.length > 0 && <p className="text-xs text-tenue">«Volver» usa una versión que ya está en esta computadora: sirve si la nueva te da problemas.</p>}
+      {anteriores.length > 0 && <p className="text-xs text-tenue">{t("admin.notaVolver")}</p>}
     </div>
   );
 }
 
 /** Lo único que la tarjeta muestra además del nombre: actualizar o el error de una instalación. */
 function AvisoCorto({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
   const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
-  if (a.instalacion?.fase === "error") return <p className="text-xs text-red-300" role="alert">{a.instalada ? "No se actualizó" : "No se instaló"}. Toca la tarjeta para ver por qué.</p>;
+  if (a.instalacion?.fase === "error") return <p className="text-xs text-red-300" role="alert">{t(a.instalada ? "errorActualizarCorto" : "errorInstalarCorto")}</p>;
   if (nueva && !instalando(a.instalacion)) {
     return (
       <button type="button" className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#ff9f0a]/15 px-2.5 py-1 text-xs font-medium text-naranja"
         onClick={() => void x.enviar(a, { version: nueva.version })}>
-        <Icono d={I.refrescar} className="size-3" />Actualizar a la {nueva.version}
+        <Icono d={I.refrescar} className="size-3" />{t("actualizarA", { version: nueva.version })}
       </button>
     );
   }
@@ -373,6 +390,7 @@ const alTocar = (abrir: () => void) => (e: React.MouseEvent) => {
 };
 
 function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
   return (
     <li onClick={alTocar(x.abrirFicha)}
       className="group flex cursor-pointer flex-col gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.99] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
@@ -380,9 +398,9 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
         <Inicial a={a} />
         <h3 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-[-.01em]">
           {/* El nombre es el botón para el teclado y los lectores de pantalla; con el ratón, toda la tarjeta. */}
-          <button type="button" onClick={x.abrirFicha} className="text-left" aria-label={`${a.nombre}: ver la ficha`}><NombreApp nombre={a.nombre} /></button>
+          <button type="button" onClick={x.abrirFicha} className="text-left" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
         </h3>
-        <button type="button" className={`${CHICO} self-start`} aria-pressed={x.fijada} aria-label={x.fijada ? `Dejar de fijar ${a.nombre}` : `Fijar ${a.nombre} arriba`} title={x.fijada ? "Fijada arriba" : "Fijar arriba"} onClick={x.alternarFijada}>
+        <button type="button" className={`${CHICO} self-start`} aria-pressed={x.fijada} aria-label={x.fijada ? t("dejarDeFijar", { nombre: a.nombre }) : t("fijarArriba", { nombre: a.nombre })} title={x.fijada ? t("fijadaArriba") : t("fijarArribaCorto")} onClick={x.alternarFijada}>
           <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
         </button>
       </div>
@@ -396,12 +414,13 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
 }
 
 function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
   return (
     <li onClick={alTocar(x.abrirFicha)}
       className="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
       <Inicial a={a} chica />
       <div className="min-w-0 flex-1 space-y-1">
-        <button type="button" onClick={x.abrirFicha} className="block max-w-full truncate text-left font-semibold" aria-label={`${a.nombre}: ver la ficha`}><NombreApp nombre={a.nombre} /></button>
+        <button type="button" onClick={x.abrirFicha} className="block max-w-full truncate text-left font-semibold" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
         <AvisoCorto a={a} x={x} />
       </div>
       <div className="flex w-44 shrink-0 items-center gap-2 sm:w-56">
@@ -414,6 +433,9 @@ function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
 
 /** Media: las apps de la Craft App Suite y las letras de Google Fonts, como en el ArtCraft Launcher. */
 export function Media() {
+  const t = useTranslations("media.apps");
+  const th = useTranslations("media.apps.hace");
+  const idioma = useLocale();
   const [ajustesGuardados] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
   const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
   const [fuentesGuardadas, setFuentes] = useRecordar<Partial<AjustesFuentes>>("geeper:media:letras", {});
@@ -500,9 +522,9 @@ export function Media() {
   useEffect(() => {
     for (const linea of errores ? errores.split("\n") : []) {
       const [app, nombre, detalle] = linea.split("\u0000");
-      publicarAviso({ id: `error:${app}:${detalle}`, tipo: "error", texto: `No se pudo instalar ${nombre}: ${detalle}`, enlace: "/media" });
+      publicarAviso({ id: `error:${app}:${detalle}`, tipo: "error", texto: t("noSePudoInstalar", { nombre: nombre ?? "", detalle: detalle ?? "" }), enlace: "/media" });
     }
-  }, [errores]);
+  }, [errores, t]);
 
   const nombres = datos ? datos.map((a) => ({ ...a, nombre: sinCraft(a.nombre) })) : [];
   const deArtCraft = (a: FilaApp) => (a.editor ?? "ArtCraft") === "ArtCraft";
@@ -517,9 +539,9 @@ export function Media() {
     alternarFijada: () => setFijadas(fijadas.has(a.app) ? fijadasLista.filter((x) => x !== a.app) : [...fijadasLista, a.app]),
   });
   const ORIGENES = [
-    { valor: "todas" as const, texto: "Todas las aplicaciones", n: nombres.length },
-    { valor: "artcraft" as const, texto: "ArtCraft", n: nombres.filter(deArtCraft).length },
-    ...(ajustes.ocultarComunidad ? [] : [{ valor: "comunidad" as const, texto: "Comunidad", n: nombres.filter((a) => !deArtCraft(a)).length }]),
+    { valor: "todas" as const, texto: t("origenes.todas"), n: nombres.length },
+    { valor: "artcraft" as const, texto: t("origenes.artcraft"), n: nombres.filter(deArtCraft).length },
+    ...(ajustes.ocultarComunidad ? [] : [{ valor: "comunidad" as const, texto: t("origenes.comunidad"), n: nombres.filter((a) => !deArtCraft(a)).length }]),
   ];
   const lista = (filas: FilaApp[]) => (
     <ul className={vista === "cuadricula"
@@ -528,6 +550,7 @@ export function Media() {
       {filas.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
     </ul>
   );
+  const nombreGrupo = (g: string) => (CLAVE_GRUPO[g] ? t(`grupos.${CLAVE_GRUPO[g]}`) : g);
   const PESTANA = "segmento";
   const elegida = (_si: boolean) => "";
 
@@ -535,44 +558,44 @@ export function Media() {
     <div className="space-y-4" data-densidad={ajustes.densidad}
       style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
       <div>
-        <h1 className="titulo-pagina">Apps</h1>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Programas para fotos, video, documentos y 3D, y letras para tus diseños: cada cosa se instala una vez. Los programas se abren a pantalla completa y lo que guardes va a tu carpeta de Descargas.
+          {t("texto")}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
-        <div role="tablist" aria-label="Qué ver" className="segmentado">
-          {([["apps", "Aplicaciones"], ["fuentes", "Fuentes"]] as const).map(([valor, texto]) => (
+        <div role="tablist" aria-label={t("queVer")} className="segmentado">
+          {(["apps", "fuentes"] as const).map((valor) => (
             <button key={valor} type="button" role="tab" aria-selected={pestana === valor} onClick={() => setPestana(valor)}
               className={`${PESTANA} ${elegida(pestana === valor)}`}>
-              {texto}
+              {t(`pestanas.${valor}`)}
             </button>
           ))}
         </div>
         <div className="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-md sm:flex-1">
-          <label htmlFor={idBuscar} className="sr-only">Buscar aplicaciones y letras</label>
+          <label htmlFor={idBuscar} className="sr-only">{t("buscarEtiqueta")}</label>
           <Icono d={I.buscar} className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-tenue" />
           <input ref={refBuscar} id={idBuscar} type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)}
-            placeholder={pestana === "fuentes" ? "Buscar letras" : "Buscar aplicaciones"}
+            placeholder={pestana === "fuentes" ? t("buscarLetras") : t("buscarApps")}
             className="h-10 w-full rounded-[10px] border border-borde bg-panel pl-8 pr-14 text-base sm:text-sm" />
           <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 text-xs text-tenue tabular-nums [@media(hover:hover)_and_(pointer:fine)]:block">Ctrl+K</kbd>
         </div>
         <div className="ml-auto flex items-center gap-2 sm:ml-0">
-          <button type="button" className={CHICO} aria-label="Buscar actualizaciones" title="Buscar actualizaciones" disabled={revisando} onClick={() => void revisarAhora()}>
+          <button type="button" className={CHICO} aria-label={t("buscarActualizaciones")} title={t("buscarActualizaciones")} disabled={revisando} onClick={() => void revisarAhora()}>
             <Icono d={I.refrescar} className={`size-4 ${revisando ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </button>
         </div>
       </div>
 
       <>
-          {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
+          {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
           {msg && <Aviso tipo="error">{msg}</Aviso>}
 
           {pestana === "apps" && (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <div role="tablist" aria-label="De quién son" className="segmentado min-w-0">
+                <div role="tablist" aria-label={t("deQuienSon")} className="segmentado min-w-0">
                   {ORIGENES.map((o) => (
                     <button key={o.valor} type="button" role="tab" aria-selected={(ajustes.ocultarComunidad && o.valor === "comunidad" ? "todas" : origen) === o.valor} onClick={() => setOrigen(o.valor)}
                       className={`${PESTANA} ${elegida(origen === o.valor)}`}>
@@ -581,35 +604,35 @@ export function Media() {
                   ))}
                 </div>
                 <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                  <label htmlFor={idOrden} className="text-xs font-medium text-tenue">Ordenar</label>
+                  <label htmlFor={idOrden} className="text-xs font-medium text-tenue">{t("ordenar")}</label>
                   <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[10px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
-                    {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+                    {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{t(`ordenes.${o.clave}`)}</option>)}
                   </select>
-                  <div className="flex" role="group" aria-label="Cómo verlas">
-                    <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label="En cuadrícula" onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
-                    <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label="En lista" onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
+                  <div className="flex" role="group" aria-label={t("comoVerlas")}>
+                    <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label={t("enCuadricula")} onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
+                    <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label={t("enLista")} onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
                   </div>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("categorias")}>
                 {["todas", ...grupos].map((g) => (
                   <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
                     className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
-                    {g === "todas" ? "Todas" : g}
+                    {g === "todas" ? t("todas") : nombreGrupo(g)}
                   </button>
                 ))}
               </div>
 
-              {!datos && !error && <Cargando>Cargando las apps…</Cargando>}
+              {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
               {datos && (visibles.length === 0 ? (
-                <p className="py-10 text-center text-sm text-tenue">{buscar ? `Ninguna app coincide con «${buscar}».` : "No hay apps con estos filtros."}</p>
+                <p className="py-10 text-center text-sm text-tenue">{buscar ? t("ningunaCoincide", { buscar }) : t("sinFiltros")}</p>
               ) : orden === "tarea" && grupo === "todas" ? (
                 <div className="space-y-6">
                   {grupos.map((g) => {
                     const suyas = visibles.filter((a) => a.grupo === g);
                     return suyas.length ? (
                       <section key={g} className="space-y-2">
-                        <h2 className="text-xs font-medium text-tenue">{g} · {suyas.length}</h2>
+                        <h2 className="text-xs font-medium text-tenue">{nombreGrupo(g)} · {suyas.length}</h2>
                         {lista(suyas)}
                       </section>
                     ) : null;
@@ -637,7 +660,7 @@ export function Media() {
 
           {datos && (
             <p className="border-t border-borde pt-3 text-xs font-medium text-tenue">
-              Comprobado {haceCuanto(comprobado)} · con el catálogo de ArtCraft, Google Fonts y GitHub
+              {t("comprobado", { cuando: haceCuanto(comprobado, ahoraMs(), th, idioma) })}
             </p>
           )}
       </>
@@ -647,22 +670,23 @@ export function Media() {
 
 /** Una app Craft a pantalla completa, con una barra mínima para volver. */
 export function AppCraftAbierta({ app, nombre, version }: { app: string; nombre: string; version: string | null }) {
+  const t = useTranslations("media.apps");
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-borde bg-fondo px-3 text-sm">
-        <Link href="/media" className="text-tenue hover:text-white">← Apps</Link>
+        <Link href="/media" className="text-tenue hover:text-white">{t("volverAApps")}</Link>
         <span className="font-medium">{nombre}</span>
         {version && <span className="text-xs text-tenue">{version}</span>}
-        <span className="hidden text-xs text-tenue sm:inline">Guarda antes de salir: lo que no descargues se pierde.</span>
-        <a href={ruta(`/craft/${app}/index.html`)} target="_blank" rel="noreferrer" className="ml-auto text-xs text-tenue underline">Abrir en otra pestaña</a>
+        <span className="hidden text-xs text-tenue sm:inline">{t("guardaAntes")}</span>
+        <a href={ruta(`/craft/${app}/index.html`)} target="_blank" rel="noreferrer" className="ml-auto text-xs text-tenue underline">{t("abrirPestana")}</a>
       </div>
       {version ? (
         <iframe title={nombre} src={ruta(`/craft/${app}/index.html`)} className="w-full flex-1 border-0"
           allow="clipboard-read; clipboard-write; fullscreen" />
       ) : (
         <div className="m-auto max-w-md p-6 text-center text-sm">
-          <p>{nombre} todavía no está instalada.</p>
-          <Link href="/media" className="boton mt-3 inline-block">Ir a Apps para instalarla</Link>
+          <p>{t("noInstalada", { nombre })}</p>
+          <Link href="/media" className="boton mt-3 inline-block">{t("irAApps")}</Link>
         </div>
       )}
     </div>

@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Campo } from "@/components/anuncios/ui";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 function ConCampo() {
   return Campo({ etiqueta: "Lo que ofreces", que: "Explicación", children: createElement("textarea", { className: "campo" }) });
@@ -24,12 +25,17 @@ describe("asistente de anuncios (A11-14)", () => {
 
   it("ningún «?» queda dentro de un <label> del asistente", () => {
     for (const m of fuente.matchAll(/<label[\s\S]*?<\/label>/g)) expect(m[0]).not.toContain("<Ayuda");
-    expect(fuente).toContain('<Campo etiqueta="Lo que ofreces, con sus condiciones"');
-    expect(fuente).toContain('<Campo etiqueta="¿A qué página lleva el anuncio? (opcional)"');
+    // Las etiquetas viven en los mensajes; el asistente las usa dentro de <Campo>, que deja el «?» fuera del <label>.
+    const t = tEs("anuncios.asistente") as (k: string) => string;
+    expect(fuente).toContain('<Campo etiqueta={t("loQueOfreces")}');
+    expect(fuente).toContain('<Campo etiqueta={t("paginaDestino")}');
+    expect(t("loQueOfreces")).toBe("Lo que ofreces, con sus condiciones");
+    expect(t("paginaDestino")).toBe("¿A qué página lleva el anuncio? (opcional)");
   });
 
   it("anuncia el paso y enfoca el título en los pasos sin campo", () => {
-    expect(fuente).toMatch(/aria-live="polite">Paso/);
+    expect(fuente).toMatch(/aria-live="polite">\{t\("paso"/);
+    expect((tEs("anuncios.asistente") as (k: string, v: object) => string)("paso", { n: 1, total: 4 })).toBe("Paso 1 de 4");
     expect(fuente).toMatch(/<h1 ref=\{titulo\} tabIndex=\{-1\}/);
     expect(fuente).toMatch(/paso === 1 \|\| paso === 2\) titulo\.current\?\.focus\(\)/);
   });

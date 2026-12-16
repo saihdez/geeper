@@ -1,0 +1,120 @@
+# Geeper de un vistazo: qué usar para cada cosa
+
+<!-- Generado por `pnpm plataforma:mapa` desde src/lib/plataforma-mapa.ts y src/lib/craft-web.ts. No editar a mano. -->
+
+Es lo mismo que saben el chat del asistente, sus IAs y ShadyAI (`src/lib/conocimiento.ts`). Para elegir:
+1. ¿Se hace en una **sección**? 2. ¿O **dentro de un video** abierto? 3. ¿O con una **app de Media** (Craft)? 4. ¿O con
+un **programa conectado** (Programas, CLI-Anything)? Si hay opciones, prefiere lo que no usa la tarjeta de video y
+lo que reutiliza algo ya hecho (Biblioteca). Para cómo se usa cada app de Media: `docs/craft-wiki/README.md`.
+
+Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la usa (un trabajo a la vez, por la cola).
+
+## Secciones del menú
+
+| Sección | Ruta | Qué hace | Cuándo conviene | Tarjeta |
+| --- | --- | --- | --- | --- |
+| Inicio | `/` | La portada: lo que conviene hacer hoy en tus videos y accesos para empezar a crear. | Para saber por dónde seguir o empezar algo nuevo. | no |
+| Biblioteca | `/biblioteca` | Todo lo que hiciste en un solo lugar: videos, imágenes, audios, avatares, escenas 3D, webs, juegos, clips. | Para encontrar y reutilizar algo ya hecho en vez de crearlo de nuevo. | no |
+| Mis videos | `/videos` | La lista de tus proyectos de video, para abrirlos, ordenarlos o borrarlos. | Para volver a un video que ya empezaste. | no |
+| Apps | `/media` | Programas completos (las apps Craft y ArtCraft) para editar fotos, logos, video a mano, audio, música, documentos, PDF, 3D y más, más tus fuentes de letra. | Cuando quieres hacerlo tú a mano con un programa de verdad, o algo que Geeper no hace por sí solo. | no (instalar: 1 a 5 min (FontCraft se compila: ~10 min)) |
+| ShadyAI | `/shady` | Un chat de uso general que además puede cambiar el código de Geeper y de los otros sistemas del dueño. | Para preguntas generales o para pedir un cambio en Geeper mismo. | no |
+| Nuevo video | `/nuevo` | Crea un video corto completo desde un tema (guion, voz, imágenes y subtítulos), desde una página web o desde material propio. Acepta un lote: un tema por línea. | Para empezar un video desde cero. | sí (3 a 10 min por video) |
+| Workflows | `/workflows` | Recetas listas de IA (ComfyUI) para crear imágenes, video, sonido o 3D, quitar fondos y más. | Para crear con IA una imagen o un clip suelto con más control que en el editor. | sí (segundos a varios minutos) |
+| Música y voz | `/audio` | Crea música con IA (también canciones con letra) y convierte texto en voz para narraciones. | Para una música o una locución propia; para cambiar la del video, usa «Voz» o «Música» dentro del video. | sí (1 a 5 min) |
+| Clips | `/clips` | Saca los mejores momentos de un video largo (directo, VOD, grabación) como videos cortos con gancho y subtítulos. | Cuando ya tienes un video largo y quieres varios cortos de él. | no (transcribir: unos minutos) |
+| Avatares | `/avatares` | Crea un personaje que habla (de una foto o tu propia cara y voz) para presentar tus videos. | Para que alguien dé la cara en el video sin grabarte. | sí (crear: 10 a 30 min) |
+| Escenas 3D | `/escenas-3d` | Títulos, logos, productos y personajes en 3D animados con Blender, desde plantillas. | Para una entrada, un logo o un producto que luzca en 3D. | sí (render: minutos) |
+| Editar una foto | `/media/photocraft` | Abre PhotoCraft (como Photoshop) para retocar fotos y portadas con capas. | Para retocar a mano; para algo rápido con IA, «Imagen con IA» dentro del video. | no |
+| Editar un video a mano | `/media/filmcraft` | Abre FilmCraft (como Premiere) con línea de tiempo para cortar y unir a mano. | Para un montaje fino a mano; los cambios de texto, escenas y subtítulos se hacen más rápido en el editor de Geeper. | no |
+| Quitar el fondo | `/fondo` | Deja una foto o un video sin fondo (transparente). | Para recortar a una persona u objeto y ponerlo sobre otra cosa. | sí (segundos (foto) a minutos (video)) |
+| Ángulos | `/angulos` | Desde una foto saca la misma cosa vista desde otro ángulo (perfil, desde arriba, desde atrás). | Para tener más tomas de un producto o persona con una sola foto. | sí (1 a 3 min) |
+| Fotos de un video | `/fotos-de-video` | Saca fotos (cuadros) de un video. | Para una portada o imágenes sueltas de algo ya grabado. | no |
+| Animar textos | `/media/effectcraft` | Abre EffectCraft (como After Effects) para gráficos y textos en movimiento. | Para animaciones a medida; para algo rápido, «Añadir efecto animado» dentro del video. | no |
+| Tablero de ideas | `/tablero` | Un tablero para juntar referencias, notas e imágenes y armar la idea de un video. | Antes de crear, para ordenar ideas. | no |
+| Invitaciones | `/invitaciones/nueva` | Invitaciones interactivas para eventos (boda, cumpleaños) con confirmación y enlace para compartir. | Para un evento, no para un video. | al crear |
+| Webs | `/webs/nueva` | Crea una página web (landing, link en la bio) con IA o a mano, y la publica. | Para tener una página de tu negocio o producto; luego se puede mostrar en un video con «Nuevo → Desde una página web». | al crear |
+| Juegos | `/juegos` | Crea un juego para el navegador describiéndolo; se juega, se graba una partida y se publica. También tus juegos de consola. | Para un juego propio, un anuncio jugable o grabar gameplay. | sí (1 a 3 h por juego) |
+| Anuncios | `/anuncios` | Campañas de anuncios: ideas, guiones, variantes para comparar y calendario. | Para vender algo con publicidad. | al crear |
+| Cuentas | `/cuentas` | Conecta tus redes (YouTube, TikTok, Instagram, Facebook) para publicar desde Geeper. | Una vez, antes de publicar por primera vez. | no |
+| Resultados | `/resultados` | Cómo les fue a tus videos publicados: vistas, me gusta, comentarios. | Para ver qué funciona y repetirlo. | no |
+| Mi negocio | `/negocios` | Lo que Geeper sabe de tu negocio (marca, clientes, productos) para que lo que crea suene a ti. | Al empezar y cuando cambie algo de tu negocio. | no |
+| Tu estilo | `/plantillas` | Las plantillas de tu canal: colores, letras, logo y cómo se ven los textos. | Para que todos tus videos tengan el mismo estilo. | no |
+| En marcha | `/trabajos` | Lo que se está creando ahora y lo que espera turno, con su avance. | Para ver cuánto falta o por qué algo se detuvo. | no |
+| Conectar otros programas | `/programas` | Maneja con palabras otros programas instalados (Kdenlive, GIMP, Inkscape, Audacity, LibreOffice, draw.io, n8n, Blender…). | Cuando lo que quieres lo hace un programa de tu computadora que no está en Apps. | no |
+| Configuración | `/configuracion` | Ajustes de Geeper: apariencia, idioma, espacio en disco, actualizaciones, modo avanzado. | Para cambiar cómo se ve o se comporta Geeper. | no |
+| Sistema | `/sistema` | Revisa qué falta en el equipo y cómo arreglarlo. | Cuando algo no funciona. | no |
+
+## Dentro de un video (editor del proyecto)
+
+| Herramienta | Dónde | Qué hace | Cuándo conviene | Tarjeta |
+| --- | --- | --- | --- | --- |
+| Asistente del video | en el video | Lo que mejoraría el video, cada cosa con un botón «Hacerlo» y «Deshacer». | Siempre antes de publicar. | no |
+| Editar lo que se dice | en el video | Cambiar el texto, los subtítulos, quitar palabras o silencios y reordenar escenas. | Para corregir o acortar sin rehacer el video. | no (al momento; crear el video de nuevo ~1 min) |
+| Voz del video | en el video | Elegir otra voz escuchándola, clonar la tuya o diseñar una nueva. | Si la voz no convence. | al crear |
+| Música | en el video | Elegir o crear música, ajustar su volumen y que los cortes sigan el ritmo. | Para darle energía al video. | al crear |
+| Efectos de sonido | en el video | Agregar sonidos (incluidos, ya creados o descritos con palabras) en un momento exacto. | Para remarcar momentos. | al crear |
+| Imagen con IA | en el video | Retocar con una instrucción la imagen de una escena o dibujar una nueva. | Si una imagen no encaja. | sí (~1 min) |
+| Añadir efecto animado | en el video | Efectos en movimiento (flechas, brillos, marcos) elegidos viéndolos. | Para destacar algo sin abrir otro programa. | no |
+| Planos de lanzamiento | en el video | Pantallas listas (precio, características, llamada a la acción) para poner sobre una escena. | En videos de producto o lanzamiento. | no |
+| Cámara 3D | en el video | Una foto gana profundidad y la cámara se mueve delante de ella. | Para que una foto fija se vea viva. | sí |
+| Escena 3D en el video | en el video | Poner en una escena una escena 3D ya hecha o crear una nueva. | Para un logo o producto en 3D dentro del video. | sí |
+| Presentador / Tu avatar | en el video | Que un avatar presente el video o aparezca en una burbuja. | Para dar la cara sin grabarte. | sí (minutos por escena) |
+| Onda de la voz | en el video | Una línea que se mueve con la voz. | En podcasts o videos de voz sola. | no |
+| Rehacer la toma | en el video | Cambiar a la persona o la toma de una escena con IA. | Si una toma grabada salió mal. | sí |
+| Portada del video | en el video | Elegir o crear la imagen de portada (miniatura). | Antes de publicar. | al crear |
+| Versión en otro idioma | en el video | Crea una copia traducida, con voz y subtítulos en otro idioma. | Para llegar a otro público. | sí |
+| Terminar en otro editor | en el video | Exporta el proyecto para seguir en Premiere, Resolve o FilmCraft. | Si quieres terminarlo a mano en un editor de video. | no |
+| Publicar | en el video | Sube el video a tus redes con título, descripción y créditos. | Al final, con las cuentas ya conectadas. | no |
+
+## Apps de Media
+
+| App | Para qué | Se parece a | Cómo se instala |
+| --- | --- | --- | --- |
+| PhotoCraft | Editar una foto. Editor de fotos con capas, máscaras, filtros y archivos PSD. | Photoshop | versión web |
+| LightCraft | Mejorar el color de fotos. Revelado de fotos sin dañar el original: luz, color, recortes. | Lightroom | versión web |
+| VectorCraft | Dibujar un logo. Dibujo vectorial: logos, íconos, ilustraciones; abre .ai, .pdf y .eps. | Illustrator | versión web |
+| DesignCraft | Armar un folleto o afiche. Maquetación de páginas: revistas, folletos, afiches. | InDesign | versión web |
+| FigCraft | Diseñar pantallas. Diseño de interfaces y prototipos. | Figma | versión web |
+| FilmCraft | Editar un video a mano. Editor de video no lineal con línea de tiempo. | Premiere o DaVinci Resolve | versión web |
+| EffectCraft | Animar textos y gráficos. Gráficos en movimiento y composición por capas. | After Effects | versión web |
+| SoundCraft | Grabar y mezclar audio. Estudio de audio multipista: grabar, cortar, mezclar. | Audition o Reaper | versión web |
+| LoopCraft | Hacer una base musical. Estudio de música por patrones: ritmos, bucles y canciones con instrumentos incluidos. Todavía en pruebas. | FL Studio | programa (compilación nocturna) |
+| AniCraft | Hacer dibujos animados. Animación 2D cuadro a cuadro. | Animate | programa de escritorio |
+| DeckCraft | Hacer una presentación. Presentaciones y diapositivas. | PowerPoint o Keynote | versión web |
+| PdfCraft | Hacer o editar un PDF. Leer, anotar y editar PDF. | Acrobat | versión web |
+| WordCraft | Escribir un documento. Procesador de textos. | Word | versión web |
+| GridCraft | Hacer una hoja de cálculo. Hoja de cálculo. | Excel | versión web |
+| MailCraft | Leer tu correo y tu agenda. Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP). | Outlook | versión web |
+| CADCraft | Dibujar un plano. Dibujo técnico y CAD. | AutoCAD | versión web |
+| FontCraft | Ordenar y activar tus fuentes. Organiza tus fuentes en colecciones, mira cómo se ven y actívalas para usarlas en todos tus programas. Todavía en pruebas. | FontBase o Suitcase | se compila (Linux con Rust) |
+| StencilCraft | Preparar un diseño para cortar. Prepara diseños para cortar en vinilo, esténcil o láser: contornos, puentes y etiquetas. Todavía en pruebas. | Cricut Design Space | programa (compilación nocturna) |
+| SolidCraft | Diseñar una pieza en 3D. CAD 3D paramétrico: bocetos y sólidos que se pueden cambiar después. | SolidWorks o Fusion 360 | versión web |
+| MaterialCraft | Crear materiales 3D. Materiales 3D con nodos. | Substance Designer | versión web |
+| TextureCraft | Pintar un objeto 3D. Pintar texturas sobre modelos 3D. | Substance Painter | versión web |
+| Craft Anything | Copiar la idea de una web o un juego. Mira cómo está hecho un sitio web, una app o un juego y arma tu propia versión con ayuda de la IA. Para construir necesita Claude Code instalado y con tu sesión iniciada. | un taller de sitios y apps | programa de escritorio |
+| ArtCraft | Crear imágenes, video, música o voces con IA | Adobe Firefly | programa (usa la tarjeta) |
+
+## Lo que el asistente hace por ti (manos)
+
+El chat del asistente no sólo dice dónde ir: estas acciones las hace él, desde cualquier página, después del «sí»
+de la persona (`src/lib/manos.ts`; las ejecuta `src/lib/manos-servidor.ts` con las mismas rutas de la API que los
+botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y publícalo en YouTube».
+
+| Acción | Id | Dónde vive | Qué hace | Tarjeta |
+| --- | --- | --- | --- | --- |
+| Crear un video | `video.crear` | Nuevo video | Crea un video corto completo sobre un tema (guion, voz, imágenes, música y el video terminado) con el estilo de tu negocio. | sí |
+| Terminar el video | `video.armar` | en el video | Arma la versión final del video abierto para verla, descargarla o publicarla. | sí |
+| Hacer otra versión en otro idioma | `video.traducir` | en el video | Crea una copia del video en otro idioma (inglés, portugués, francés, italiano o español) con la voz y los subtítulos traducidos. | sí |
+| Crear música nueva para el video | `video.musica` | en el video | Compone música original para el video con el ánimo que pidas (alegre, tranquila, épica…) y la pone debajo. | sí |
+| Rehacer la voz | `video.voz` | en el video | Vuelve a grabar la voz del video con el guion actual (sirve después de cambiar el texto). | sí |
+| Publicar el video | `video.publicar` | Cuentas | Sube la versión final aprobada del video a una red conectada (YouTube, TikTok, Instagram…), con su nombre de título. | no |
+| Sacar clips de un video largo | `clips.buscar` | Clips | Busca los mejores momentos de un video largo (enlace de YouTube, Twitch… o un archivo) para convertirlos en clips cortos. | sí |
+| Buscar ideas de videos | `ideas.video` | Nuevo video | Busca ideas de videos sobre un tema con lo que está funcionando ahora en YouTube. | no |
+| Crear una página web | `web.crear` | Webs | Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano. | no |
+| Crear una campaña de anuncios | `campana.crear` | Anuncios | Abre una campaña de anuncios nueva con su nombre; dentro la completas con el asistente de creación. | no |
+| Crear un juego | `juego.crear` | Juegos | Crea un juego para el navegador a partir de lo que cuentes (qué haces, contra qué, cómo se gana). | sí |
+| Instalar una app | `app.instalar` | Apps | Instala (o actualiza) una app de Media: VectorCraft, FilmCraft, PhotoCraft y las demás. | no |
+| Abrir una app | `app.abrir` | Apps | Abre una app de Media instalada en su propia ventana. | no |
+| Pedírselo a una app | `app.pedir` | Apps | Le pasa el pedido al asistente que maneja una app de Media por dentro (dibujar un logo en VectorCraft, editar en FilmCraft…). | sí |
+| Hacerlo con un programa | `programa.pedir` | Conectar otros programas | Le pasa el pedido a «Programas», que propone la orden exacta en un programa instalado (GIMP, Inkscape, Kdenlive, LibreOffice…) y la corre si dices que sí. | no |
+| Pedírselo a ShadyAI | `shady.pedir` | ShadyAI | Le pasa el pedido a ShadyAI: un chat de uso general que también puede cambiar el código de Geeper (sumar un botón, arreglar algo, una función nueva). | no |

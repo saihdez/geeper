@@ -10,14 +10,14 @@ export const IdJuego = z.string().regex(/^[a-z0-9][a-z0-9-]{2,70}$/, "Ese juego 
 
 /**
  * Con qué modelo piensa el agente. Los dos son GGUF locales que abre llama.cpp; ninguno sale de la PC.
- * `calidad` es Qwen3.8-27B a 4 bits (el que mejor programa; no cabe entero en la tarjeta); `rapido` es el mismo
- * Qwen3.8 a 3 bits, que cabe entero: varias veces más rápido y algo más torpe con juegos grandes. Los dos con MTP.
+ * `calidad` es Qwen4-35B-A3B a 4 bits (el más capaz de la PC; sus expertos van a la RAM, pero sólo usa ~3B por
+ * palabra); `rapido` es Qwen3.8-27B a 3 bits, que cabe entero en la tarjeta. Los dos con MTP.
  */
 export const MOTORES_JUEGO = {
   calidad: {
     nombre: "Mejor resultado",
-    descripcion: "Programa con más cuidado. Un juego tarda entre 1 y 3 horas.",
-    modelo: "qwen3.8-27b",
+    descripcion: "Programa con más cuidado. Tarda más que «Más rápido».",
+    modelo: "qwen4-35b-a3b",
   },
   rapido: {
     nombre: "Más rápido",

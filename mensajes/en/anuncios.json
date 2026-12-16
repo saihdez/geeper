@@ -1,0 +1,1026 @@
+{
+  "antes": {
+    "lineaNombre": "{titulo}: name {n}",
+    "lineaCosto": "{titulo}: cost {n}",
+    "quitarLinea": "Remove {nombre}",
+    "laLinea": "the line",
+    "agregar": "+ Add",
+    "cargando": "Loading…",
+    "antesGastar": "Before spending on ads",
+    "pasa": "Pass:",
+    "falla": "Fail:",
+    "escribeNumeros": "Write your business numbers below (price, what each sale costs and the monthly expenses) and I'll tell you if the math works before you pay for ads.",
+    "salenPeroPanel": "The numbers work, but you haven't tested whether people buy: set up the panel (below) or, better, do a presale with real people.",
+    "veredictoNota": "The verdict comes from the numbers, not from the AI. The board and the simulated buyers help find doubts, but they aren't real customers: test it with real people (a presale or a waiting list) before spending a lot.",
+    "s1": {
+      "titulo": "1. Your business numbers",
+      "descripcion": "What you write here is the only thing used: nothing is made up. If something is missing, it says so."
+    },
+    "queVendesUno": "What you sell (one)",
+    "queVendesUnoAyuda": "One sale: «cup», «order», «customer per month».",
+    "precioVenta": "Selling price",
+    "ventasDia": "Sales per day you expect",
+    "ventasDiaAyuda": "How many sales per day once it's up and running.",
+    "maximoDia": "The most you can sell per day",
+    "opcional": "Optional.",
+    "costoVenta": {
+      "titulo": "What each sale costs",
+      "ayuda": "Materials, packaging, shipping, card fees… for ONE sale.",
+      "ejemplo": "E.g. packaging"
+    },
+    "fijos": {
+      "titulo": "Fixed monthly expenses",
+      "ayuda": "What you pay whether you sell or not: rent, salaries, software, fixed ads.",
+      "ejemplo": "E.g. rent"
+    },
+    "arranque": {
+      "titulo": "Start-up costs (one time)",
+      "ayuda": "Equipment, deposit, initial stock, design.",
+      "ejemplo": "E.g. equipment"
+    },
+    "faltaAlgo": "Something is missing or a number is mistyped: check the price, the sales per day and that each cost is a number.",
+    "e": {
+      "cadaVentaDeja": "Each sale leaves",
+      "paraNoPerder": "To not lose money, sell per day",
+      "nuncaAlcanza": "never enough",
+      "gananciaConTodo": "Profit per sale, all in",
+      "primerAnio": "First year (operating)",
+      "dineroNecesario": "Money you need to have",
+      "recuperas": "You recover the start-up",
+      "enElMes": "in month {n}",
+      "noPrimerAnio": "not in the first year",
+      "siSalePeor": "What if it goes worse?",
+      "caso": "Case",
+      "gananciaVenta": "Profit per sale",
+      "noPerderDia": "To not lose, per day",
+      "primerAnioCorto": "First year",
+      "nunca": "never"
+    },
+    "s2": {
+      "titulo": "2. How much people would pay",
+      "descripcion": "Four prices per person: so cheap they wouldn't trust it, a bargain, getting expensive and too expensive. Paste the answers from a real survey (one person per line) or set up the panel below.",
+      "respuestas": "Price answers",
+      "rango": "<strong>Range people accept: {desde} to {hasta}.</strong> The one with least resistance: {opp}. With {n} answers{descartadas, plural, =0 {} other { (# discarded for being incomplete or out of order)}}.",
+      "tuPrecio": "Your price, {precio}, is {donde, select, dentro {within the range} debajo {below the range (you could charge more)} other {above the range (it may cost you sales)}}.",
+      "usalo": "Use it to choose which prices to test, not to set the price."
+    },
+    "s3": {
+      "titulo": "3. The board",
+      "descripcion": "Three members read your idea, each with a single point of view: the offer, the market and competition, and the product. They score it, say what could kill it and what they'd ask.",
+      "leyendo": "The board is reading…",
+      "otraVez": "Call it again",
+      "convocar": "Call the board",
+      "si": "Yes",
+      "no": "No",
+      "siCondicion": "Yes, if what's below is met",
+      "matarlo": "What could kill it",
+      "cumplirse": "What would have to be met",
+      "preguntaria": "What they'd ask you"
+    },
+    "primeroNegocio": "First fill in «Your business»: what you sell and for whom.",
+    "s4": {
+      "titulo": "4. Simulated buyers",
+      "descripcion": "Fifteen made-up buyers, each with a different income and a different doubt, look at your idea and say whether they'd buy and why. It helps you discover objections and wording; it doesn't predict sales.",
+      "armando": "Setting up the panel…",
+      "otraVez": "Set it up again",
+      "armar": "Set up the panel",
+      "paraPasar": "To pass, the buy rate must be at least",
+      "porcentajeMinimo": "Minimum buying percentage",
+      "compran": "{n} of {total} would buy ({pct}%).",
+      "compra": "✓ Buys",
+      "noCompra": "✕ Doesn't buy"
+    }
+  },
+  "asistente": {
+    "p1": {
+      "titulo": "What are you going to advertise?",
+      "falta": "say what you're going to advertise"
+    },
+    "p2": {
+      "titulo": "What do you want to achieve?",
+      "falta": "choose what you want to achieve"
+    },
+    "p3": {
+      "titulo": "Where will you show it?",
+      "falta": "choose where you'll show it"
+    },
+    "p4": {
+      "titulo": "What do you offer to whoever sees it?",
+      "falta": "say what you offer (and, if you add a page, make it start with https://)"
+    },
+    "volver": "← Ads",
+    "paso": "Step {n} of {total}",
+    "queVendes": "What do you sell? (product or service)",
+    "queVendesEjemplo": "E.g. specialty coffee with home delivery",
+    "nombreMarca": "Your brand name (optional)",
+    "marcaEjemplo": "E.g. Aurora Coffee",
+    "productoDimerso": "Which Dimerso product is it for? (optional)",
+    "otroNinguno": "Other / none",
+    "eligeObjetivo": "Pick what matters most to you right now.",
+    "objetivo": "goal",
+    "objetivoLabel": "Goal",
+    "puedesVarias": "You can pick several. Later you can fine-tune the exact places in «Your business».",
+    "redes": {
+      "instagram": "Reels (vertical video)",
+      "tiktok": "Videos on the home feed",
+      "youtube": "Shorts (vertical video)",
+      "facebook": "Reels (vertical video)",
+      "linkedin": "Video in the feed (square)"
+    },
+    "loQueOfreces": "What you offer, with its conditions",
+    "ofertaEjemplo": "E.g. first bag with 20% off, free shipping nationwide",
+    "paginaDestino": "Which page does the ad lead to? (optional)",
+    "destinoEjemplo": "https://your-store.com",
+    "direccionCompleta": "Write the full address, starting with https://",
+    "nombreCampana": "Campaign name (optional)",
+    "miCampana": "My campaign",
+    "usoDatos": "Use the data from {nombre}",
+    "usoDatosNota": "The campaign will already include who you help and your facts, unapproved: you review them in «Your business».",
+    "atras": "Back",
+    "siguiente": "Next",
+    "creando": "Creating…",
+    "crear": "Create campaign",
+    "despues": "You can change everything later."
+  },
+  "plantillas": {
+    "faltaNombre": "the business name",
+    "faltaEnlace": "the link to where you send people",
+    "faltaEnlaceCompleto": "a full link (with https://)",
+    "faltaConfirmar": "confirm that what the campaign says is true",
+    "faltaPlataforma": "at least one platform",
+    "volver": "← Ads",
+    "titulo": "Campaign from a template",
+    "intro": "Answer what's below, which is the only thing only you can decide. Everything else (ideas, scripts, platforms, calendar, comparison and texts to publish) comes ready. It doesn't generate or upload anything.",
+    "decides": {
+      "titulo": "What only you decide",
+      "descripcion": "Four things. The campaign can't be created without them."
+    },
+    "q1": "1. Which product?",
+    "producto": "Product",
+    "q2": "2. Who is it for?",
+    "paraQuien": "Who it's for",
+    "paraVender": "To sell {nombre}",
+    "paraCliente": "For a customer who uses {nombre}",
+    "tipoNegocio": "Type of business",
+    "nombreNegocio": "Business name",
+    "negocioEjemplo": "Luna Salon",
+    "leHabla": "Speaks to: {audiencia}",
+    "q3": "3. Where do you send people? (the link of the «{boton}» button)",
+    "yaPuse": "I already put the {nombre} site; change it if it's another one.",
+    "q4": "4. Which Monday does it start?",
+    "noEsLunes": "That day isn't a Monday: it will start on {fecha}.",
+    "q5": "5. Confirm that this is true today",
+    "q5Detalle": "It's what the videos will say. If something isn't true, don't confirm it and fix it in «Your business» afterwards.",
+    "confirmoCliente": "I confirm that the business offers everything above today.",
+    "confirmoPropia": "I confirm that {nombre} does everything above today.",
+    "seCrea": {
+      "titulo": "What will be created",
+      "resumen": "<strong>{nombre}</strong>: {ideas} ideas with a script, {fechas} dates with their text to publish and a message comparison already set up."
+    },
+    "creando": "Creating…",
+    "crearLaCampana": "Create the campaign",
+    "ajustes": "Settings (already set up)",
+    "plataformas": "Platforms (up to {max}; the ones that best fit its audience are already selected)",
+    "plataformasLabel": "Platforms",
+    "calendario": "Calendar",
+    "oferta": "Offer (optional)",
+    "ofertaEjemplo": "Something true: a free demo, a trial…"
+  },
+  "ui": {
+    "resultado": {
+      "pass": "Pass",
+      "fail": "Fails",
+      "unknown": "Unknown",
+      "not_applicable": "Not applicable"
+    },
+    "resumenRevision": "Review summary",
+    "barraResumen": "{pass} pass, {fail} fail, {unknown} unknown",
+    "queSignifica": "What «{de}» means"
+  },
+  "que": {
+    "objetivo": "What you most want to happen when someone sees the ad. The platform uses it to decide who to show it to.",
+    "productoDimerso": "If the ad is for Farol, Booka or Delfín, pick it: the campaign then shows up in that product's console. If it's for another business, leave «Other / none».",
+    "gasto": "What the platform charged you for this comparison, adding up all the ideas. You can see it in the ad manager. It tells you how much each result cost.",
+    "boton": "The button that shows under the video on the platform (for example «Buy»). You choose it when you create the ad; here you only note it down.",
+    "oferta": "What the person gets if they respond: the product, a discount, a free trial… Include conditions like price, deadline or region.",
+    "destino": "The page that opens when someone taps the ad. It should be about the same thing as the video.",
+    "audiencia": "Who you want to see the ad: what they do, what worries them, why it would help them. Write what you really know (customer questions, sales), not guesses.",
+    "categoria": "Some topics (health, money, jobs, gambling, politics…) have special rules on each platform and in each country. If yours is one of them, you'll check those rules before launching.",
+    "ubicaciones": "The places where the video will show. Each has its own shape: vertical (9:16) for Reels, TikTok and Shorts; horizontal (16:9) for YouTube; square (1:1) for the feed.",
+    "afirmaciones": "Any fact the ad states («free shipping», «30% cheaper»). If you can't prove it, don't say it: the platform can reject the ad and it can get you into trouble.",
+    "plantilla": "The colors, font, voice and music Geeper uses to make the videos of this campaign.",
+    "gancho": "The first thing people see and hear. On social media people decide in 1 or 2 seconds whether to keep watching, so it's the most important part of the video.",
+    "guion": "Everything the voice says, from start to finish. It starts with the hook and ends by saying what to do. Short sentences.",
+    "cta": "What you ask the person to do at the end: «order your bag», «book your appointment»…",
+    "principal": "Where it will mostly be seen. It sets the shape of the video (vertical, horizontal or square).",
+    "insight": "Something you know about your audience that makes this idea matter to them. Example: «they think coffee tastes like that because they never tried a fresh one».",
+    "promesa": "The main benefit, said in a way you can keep.",
+    "marco": "Well-known ways to organize a message (problem → solution, before → after…). They help you think, but none of them guarantees results.",
+    "hipotesis": "What you think will happen with this idea and why. It helps you learn even if it doesn't work.",
+    "variable": "The one thing that changes between the ideas you compare. If you change several things at once, you won't know which one made the difference.",
+    "metrica": "The number that decides the winner: clicks, purchases, sign-ups… Pick just one before you start.",
+    "guardarrailes": "Something that can't get worse even if the main number wins. For example, each sale shouldn't cost you a lot more.",
+    "tasaBase": "Out of every 100 people who see your ad today, how many take the action. The platform shows it as CTR (clicks) or conversion rate. If you don't know it, run your ads for a week and come back.",
+    "efecto": "The smallest improvement that would make you change your mind. The smaller it is, the more people need to see the test.",
+    "volumen": "Roughly how many people see each ad per day. It comes from your daily budget; the platform estimates it when you create the ad.",
+    "alfa": "How much risk you accept of believing something won when it was luck. 5% is the usual.",
+    "potencia": "How sure you want to be of noticing an improvement if there is one. 80% is the usual.",
+    "unidad": "Who each version is shown to. The usual is per person: each one sees only one version.",
+    "parada": "When the test ends, decided before you start. Stopping it when you like the result leads to false conclusions.",
+    "resultados": "Copy from the platform, for each ad, how many people saw it (impressions) and how many took the action (clicks, purchases…).",
+    "revision": "Geeper checks each idea before launch. Pass = it's fine; Fails = it needs fixing; Unknown = a fact or a check only you can do is missing. It never guesses."
+  },
+  "objetivoSimple": {
+    "ventas": {
+      "titulo": "Sell",
+      "detalle": "People buy in your store or on your page."
+    },
+    "trafico": {
+      "titulo": "Visits",
+      "detalle": "People visit your page or online store."
+    },
+    "clientes": {
+      "titulo": "Contacts",
+      "detalle": "People leave their details or write to you."
+    },
+    "reconocimiento": {
+      "titulo": "Get known",
+      "detalle": "Lots of people see your brand."
+    },
+    "interaccion": {
+      "titulo": "Community",
+      "detalle": "People comment, share and follow you."
+    },
+    "app": {
+      "titulo": "Downloads",
+      "detalle": "People install your app."
+    }
+  },
+  "catalogo": {
+    "objetivos": {
+      "reconocimiento": "Awareness",
+      "trafico": "Traffic",
+      "interaccion": "Engagement",
+      "clientes": "Leads",
+      "ventas": "Sales",
+      "app": "App installs"
+    },
+    "categorias": {
+      "ninguna": "None",
+      "salud": "Health and wellness",
+      "finanzas": "Financial products or credit",
+      "vivienda": "Housing",
+      "empleo": "Employment",
+      "alcohol": "Alcohol",
+      "apuestas": "Gambling",
+      "politica": "Politics or social issues",
+      "menores": "Aimed at minors",
+      "citas": "Dating",
+      "cripto": "Crypto",
+      "suscripciones": "Subscriptions",
+      "otra": "Other regulated"
+    },
+    "productos": {
+      "farol": "Farol",
+      "booka": "Booka",
+      "delfin": "Delfín"
+    },
+    "botones": {
+      "masInfo": "Learn more",
+      "comprar": "Buy",
+      "registrarte": "Sign up",
+      "descargar": "Download",
+      "reservar": "Book",
+      "contactar": "Contact us",
+      "verMas": "See more",
+      "suscribirte": "Subscribe",
+      "instalar": "Install"
+    },
+    "variables": {
+      "gancho": "Hook (first seconds)",
+      "oferta": "Offer",
+      "cta": "Call to action",
+      "formato": "Format or placement",
+      "voz": "Voice",
+      "plantilla": "Visual template",
+      "otra": "Other"
+    },
+    "unidades": {
+      "usuario": "Person (user)",
+      "geo": "Region (geo)",
+      "campana": "Campaign or ad set"
+    },
+    "ubicaciones": {
+      "youtube-shorts": "YouTube Shorts",
+      "youtube-instream": "YouTube in-stream",
+      "tiktok-infeed": "TikTok In-Feed",
+      "instagram-reels": "Instagram Reels",
+      "instagram-stories": "Instagram Stories",
+      "instagram-feed": "Instagram Feed",
+      "facebook-reels": "Facebook Reels",
+      "facebook-stories": "Facebook Stories",
+      "facebook-feed": "Facebook Feed",
+      "linkedin-video": "LinkedIn video"
+    },
+    "secciones": {
+      "nuevo-video": {
+        "nombre": "New video",
+        "que": "A video with voice, subtitles and music made from the script."
+      },
+      "avatares": {
+        "nombre": "Avatars",
+        "que": "A person (with your face and your voice) who says it to the camera."
+      },
+      "clips": {
+        "nombre": "Clips",
+        "que": "Cuts from a long recording: a demo, a live stream, a meeting."
+      },
+      "escenas-3d": {
+        "nombre": "3D scenes",
+        "que": "A logo or a title animated in 3D."
+      },
+      "workflows": {
+        "nombre": "Workflows",
+        "que": "An image made with AI: a background, a cover or product art."
+      },
+      "invitaciones": {
+        "nombre": "Invitations",
+        "que": "An interactive invitation to an event or a demo."
+      },
+      "juegos": {
+        "nombre": "Games",
+        "que": "A short mini game so people can interact with the brand."
+      },
+      "resultados": {
+        "nombre": "How they did",
+        "que": "Look at the numbers of what you already published and decide what to repeat."
+      }
+    },
+    "marcos": {
+      "ninguno": {
+        "nombre": "No framework"
+      },
+      "aida": {
+        "nombre": "Attention · Interest · Desire · Action",
+        "p1": "What earns attention without misleading or inventing urgency?",
+        "p2": "What relevant detail helps people understand the offer?",
+        "p3": "What approved benefit connects that detail with what the audience is looking for?",
+        "p4": "What action describes the next step exactly?",
+        "riesgos": "Sensational hooks, implied guarantees, hidden conditions, several actions at once."
+      },
+      "pas": {
+        "nombre": "Problem · Agitation · Solution",
+        "p1": "What problem does the audience data support?",
+        "p2": "Can its consequence be told without fear, shame or exaggeration?",
+        "p3": "How does the approved offer solve it, and which limits matter?",
+        "riesgos": "Invented pain, manipulative pressure, language about sensitive traits, a solution stronger than the proof."
+      },
+      "bab": {
+        "nombre": "Before · After · Bridge",
+        "p1": "What current situation is documented and can be described?",
+        "p2": "What desired situation is plausible (not guaranteed)?",
+        "p3": "What approved mechanism connects the two?",
+        "riesgos": "Unrealistic transformations, invented timelines, altered images."
+      },
+      "4p": {
+        "nombre": "Promise · Picture · Proof · Push",
+        "p1": "What limited promise is proven?",
+        "p2": "What scene shows the benefit without presenting fiction as fact?",
+        "p3": "What proof can be quoted exactly and with its fine print?",
+        "p4": "What next step follows without pressure?",
+        "riesgos": "Results without nuance, fictional customers, proof people can't reach."
+      },
+      "fab": {
+        "nombre": "Feature · Advantage · Benefit",
+        "p1": "What verified feature matters to this audience?",
+        "p2": "What documented difference follows from it?",
+        "p3": "What limited benefit can be said without inventing a result?",
+        "riesgos": "Comparisons without backing, jargon, features that vary by plan or region."
+      },
+      "historia": {
+        "nombre": "Person · Story · Solution",
+        "p1": "Is the person real, did they give consent and are they represented fairly?",
+        "p2": "What approved challenge and context can be told?",
+        "p3": "How does the product come in without overstating the cause?",
+        "riesgos": "Fictional testimonials, undisclosed sponsorship, a synthetic image of a person, misleading dramatization."
+      }
+    },
+    "tiposGancho": {
+      "descubrimiento": "Discovery",
+      "reemplazo": "Swap",
+      "llamado": "Call to the viewer",
+      "tutorial": "Quick tutorial",
+      "metodo": "Method or steps",
+      "contrario": "Contrarian",
+      "comparacion": "Comparison",
+      "advertencia": "Warning",
+      "noticia": "News or controversy",
+      "lista": "List",
+      "pov": "POV or meme",
+      "energia": "Energy",
+      "exageracion": "Exaggeration",
+      "pregunta": "Question",
+      "historia": "Story",
+      "otro": "Other"
+    },
+    "metricas": {
+      "vistas": "views",
+      "megusta": "likes"
+    },
+    "redes": {
+      "otra": "Other site"
+    },
+    "veredictos": {
+      "listo": "Ready to launch",
+      "todavia-no": "Not yet",
+      "falta": "Missing information"
+    },
+    "lentes": {
+      "ofertas": "The offer",
+      "monopolio": "The market and the competition",
+      "producto": "The product and the experience"
+    }
+  },
+  "campana": {
+    "cargando": "Loading…",
+    "pestanas": {
+      "brief": "Your business",
+      "antes": "Before launch",
+      "conceptos": "Ideas",
+      "calendario": "Calendar",
+      "revision": "Review",
+      "prueba": "Compare",
+      "exportar": "Launch"
+    },
+    "pasos": {
+      "negocio": "Your business",
+      "videos": "Ideas and videos",
+      "revisar": "Review",
+      "lanzar": "Launch and compare"
+    },
+    "estados": {
+      "borrador": "Draft",
+      "en-revision": "In review",
+      "lista": "Ready to launch",
+      "activa": "Active",
+      "archivada": "Archived"
+    },
+    "copia": "{nombre} (copy)",
+    "confirmarBorrar": "Delete the campaign «{nombre}»? The linked videos are not deleted.",
+    "volver": "← Ads",
+    "nombreCampana": "Campaign name",
+    "estadoCampana": "Campaign status",
+    "masAcciones": "More actions",
+    "duplicar": "Duplicate campaign",
+    "borrar": "Delete campaign",
+    "pasosCampana": "Campaign steps",
+    "seccionesCampana": "Campaign sections",
+    "guardado": {
+      "guardado": "Saved",
+      "pendiente": "Not saved…",
+      "guardando": "Saving…",
+      "error": "Couldn't save"
+    }
+  },
+  "guia": {
+    "proponme": "Suggest ideas",
+    "aviso": "The assistant writes 3 ideas with your information. It uses the graphics card for about a minute, on this PC and at no cost.",
+    "borradores": "They are drafts: check that they sound like your brand and that everything they say is true.",
+    "pedir": "Ask for ideas",
+    "cancelar": "Cancel",
+    "pensando": "Thinking up ideas…",
+    "pensandoNota": "(up to 1 to 2 minutes the first time)",
+    "segundos": "{n} s",
+    "etapasLabel": "Stages",
+    "etapas": {
+      "negocio": "Your business",
+      "ideas": "Ideas",
+      "videos": "Videos",
+      "revision": "Review",
+      "prueba": "Test",
+      "lanzar": "Launch"
+    },
+    "siguientePaso": "Next step",
+    "escribirla": "Write it myself"
+  },
+  "conceptos": {
+    "copia": "{nombre} (copy)",
+    "ideaN": "Idea {n}",
+    "sinIdeas": "You don't have any ideas yet",
+    "sinIdeasDetalle": "Each idea is a video with its own opening and its own message. It's good to have two or three very different ones to compare which works best.",
+    "proponme3": "Suggest 3 ideas",
+    "escribirYo": "Write an idea myself",
+    "ideas": "Ideas",
+    "faltaGancho": "Missing how it starts",
+    "conVideo": "● with video",
+    "sinVideo": "○ no video",
+    "escribirIdea": "+ Write an idea",
+    "proponmeMas": "Suggest more ideas",
+    "confirmarBorrar": "Delete the idea «{nombre}»? Its video (if it has one) is not deleted.",
+    "sinNombre": "Unnamed",
+    "nombreIdea": "Idea name",
+    "verRevision": "See the review",
+    "copiarTitulo": "A copy to try another version",
+    "copiar": "Copy",
+    "borrar": "Delete",
+    "borradorAsistente": "Draft from the assistant. Read it out loud: change whatever doesn't sound like your brand and check that everything it says is true.",
+    "comoEmpieza": "How it starts (the hook)",
+    "ganchoEjemplo": "E.g. Does your morning coffee taste like nothing?",
+    "loQueDice": "What the voice says (script)",
+    "guion": "script",
+    "palabras": "{n, plural, one {# word} other {# words}} · ~{s} s",
+    "guionEjemplo": "Start with the hook, tell the benefit in 2 or 3 short sentences and end by saying what to do. E.g. «Does your coffee taste like nothing? Ours is roasted the week you order it. Order your first bag.»",
+    "muyLargo": "Over 45 seconds: on social media, short ads (15–30 s) are usually watched to the end more often. Try trimming it.",
+    "queLePides": "What you ask at the end",
+    "ctaEjemplo": "E.g. Order your first bag",
+    "dondeSobreTodo": "Where it will mostly show",
+    "masDetalle": "More detail",
+    "masDetalleNota": "(optional: it helps you think through the idea and check it)",
+    "porQueImporta": "Why your customer would care",
+    "beneficio": "Main benefit",
+    "datosQueUsa": "Facts from «Your business» this idea uses",
+    "sinDatos": "You haven't noted any facts in «Your business» yet.",
+    "sinTexto": "(no text)",
+    "comoAvanza": "How the video unfolds",
+    "escenaPorEscena": "Scene by scene.",
+    "dudas": "Customer doubts it answers",
+    "queEsperas": "What you expect to happen",
+    "formaOrdenar": "Way to organize the message",
+    "cuidado": "<b>Watch out for:</b> {riesgos}",
+    "tambienEn": "Also shown in",
+    "faltaGuion": "write the script",
+    "video": "Video",
+    "version": "version {n}",
+    "trabajando": "working…",
+    "abrirVideo": "Open the video",
+    "confirmarQuitar": "Remove this video from the idea? The video is not deleted.",
+    "quitarVideo": "Remove video",
+    "proyectoNoExiste": "The linked project no longer exists.",
+    "desvincular": "Unlink",
+    "geeperHace": "Geeper makes the video from your script ({forma}, for {para}). If you already have one made in Geeper, you can use it.",
+    "hacerVideo": "Make the video",
+    "usarUno": "Use one I already have",
+    "primeroGuion": "Write the script first: it's what the voice will say.",
+    "tardaTres": "Making the video takes about 3 minutes. If it gets cut off, it stays «interrupted» and you start it again from Jobs with «Try again».",
+    "empezando": "Starting…",
+    "hacerConGuion": "Make the video with this script",
+    "vincular": "Link",
+    "proyectoVincular": "Project to link",
+    "eligeProyecto": "Pick a project…",
+    "cargandoProyectos": "Loading projects…",
+    "otroGanchoTitulo": "Try another hook without remaking the video",
+    "otroComienzoMas": "+ Try another opening",
+    "otroComienzo": "Try another opening",
+    "otroComienzoDetalle": "Makes a copy of the video that only changes what's said at the start, so you can compare which opening works best. It takes a couple of minutes and doesn't use the graphics card. It shows up as a new idea.",
+    "distintoDe": "Different from: «{gancho}»",
+    "nuevoGanchoEjemplo": "New hook (what the first scene says)",
+    "nuevoGancho": "New hook",
+    "creando": "Creating…",
+    "crearCopia": "Create the copy",
+    "cancelar": "Cancel"
+  },
+  "espia": {
+    "titulo": "See what works for others",
+    "descripcion": "Paste profiles of your competitors or your field: I'll show you their videos that took off and how they start, ready to use in your ideas.",
+    "buscando": "Searching…",
+    "nVideos": "{n, plural, one {# video} other {# videos}}",
+    "noTermino": "The search didn't finish.",
+    "perfiles": "Profiles or videos (one per line, up to 10)",
+    "ejemplo": "instagram.com/an_account_in_your_field\ntiktok.com/@another_account\nyoutube.com/@channel\nhttps://www.instagram.com/reel/…  (a single video)",
+    "soloUsuario": "If you only write @username, it's from",
+    "cuantos": "How many videos to listen to",
+    "recomendado": "(recommended)",
+    "masOpciones": "More options",
+    "ultimos": "Videos from the last",
+    "doceMeses": "12 months",
+    "nDias": "{n} days",
+    "instagramNota": "On Instagram, without signing in, views aren't visible: it's measured with «likes».",
+    "buscarGanchos": "Find their best hooks",
+    "bajo": "I download each video for a moment to listen to how it starts and delete it right away. It takes a few minutes, on this PC and at no cost.",
+    "inspirarte": "It's for inspiration on the structure of the hook. Don't copy other people's words, images or videos.",
+    "alFinal": "At the end, the AI uses the graphics card for about a minute to read the hooks.",
+    "empezando": "Starting…",
+    "buscar": "Search",
+    "cancelar": "Cancel",
+    "enLaFila": "In the queue",
+    "avance": "Search progress",
+    "esperaTurno": "It's waiting its turn in the jobs queue.",
+    "enPausa": "It's paused: resume it in Jobs.",
+    "revisados": "Profiles checked",
+    "cuenta": "{publicaciones} posts, the normal is {normal} {metrica}; {disparados, plural, =0 {none took off (I'll show you their best)} one {# took off} other {# took off}}",
+    "ganchoProbado": "Proven hook {n}",
+    "ganchoAdaptado": "Hook adapted from {origen}. Replace what's [IN BRACKETS] with your own.",
+    "temaNoAparecio": "Topic that didn't show up in the videos I looked at: «{tema}».",
+    "meApoyo": "I'm relying on:",
+    "videoN": "{cuenta} (video {n})",
+    "secorto": "It got cut off: ask for it again.",
+    "nadieCuenta": "What nobody is talking about",
+    "segunComoEmpiezan": "Based on how their videos start: it's not everything they say or your whole market.",
+    "noAparecio": "It didn't show up in what I looked at.",
+    "treinta": "The campaign already has 30 ideas",
+    "usarComoIdea": "Use as an idea",
+    "repiten": "What they repeat",
+    "iaUsa": "The AI uses the graphics card for about a minute.",
+    "mirarOtra": "Look again",
+    "buscarFalta": "Look for what's missing",
+    "sinGanchos": "I didn't find clear hooks in those videos. Try other profiles.",
+    "mejores": "The hooks that worked best for them",
+    "primeroVarias": "First the ones used by several accounts. «Suggest ideas» also takes them into account.",
+    "otraCuenta": "another account",
+    "videoSuelto": "single video",
+    "enVideos": "{total} {metrica} in {n, plural, one {# video} other {# videos}}",
+    "carrusel": "also works for a carousel",
+    "usarGancho": "Use this hook",
+    "verCada": "See each video ({n})",
+    "primerSegundoCon": "First second: «{pantalla}»",
+    "primerSegundo": "First second of the video",
+    "sinImagen": "no image",
+    "vecesNormal": "{n} times the normal",
+    "deSusMejores": "one of their best",
+    "dice": "Says:",
+    "enPantalla": "On screen:",
+    "texto": "Text:",
+    "plantilla": "Template: {gancho}",
+    "porQue": "Why it works: {porque}",
+    "verOriginal": "See the original"
+  },
+  "lista": {
+    "titulo": "Ads",
+    "intro": "Create video ads for Instagram, TikTok, YouTube and more: Geeper helps you with ideas, makes the videos, checks them and tells you which one worked best. It never touches your accounts: you publish them yourself.",
+    "verEjemplo": "See an example",
+    "crear": "Create campaign",
+    "enBlanco": "Start from scratch",
+    "comoFunciona": "How it works",
+    "verEjemploPrimero": "See an example first",
+    "crearPrimera": "Create my first campaign",
+    "paso": "Step {n}",
+    "pasos": {
+      "negocio": {
+        "titulo": "Your business",
+        "detalle": "You answer 4 questions: what you sell, what you want to achieve, where and what you offer."
+      },
+      "ideas": {
+        "titulo": "Ideas and videos",
+        "detalle": "The assistant suggests ideas (or you write your own) and Geeper makes each video from its script."
+      },
+      "revision": {
+        "titulo": "Review",
+        "detalle": "Geeper checks each video and tells you, in order, what's missing before you publish it."
+      },
+      "comparar": {
+        "titulo": "Compare",
+        "detalle": "You publish two ideas at once and Geeper tells you which one really won, without guessing."
+      }
+    },
+    "archivadas": "Archived ({n})",
+    "cargando": "Loading…",
+    "sinUbicaciones": "No placements",
+    "siguiente": "Next:",
+    "conteo": "{ideas, plural, one {# idea} other {# ideas}} · {conVideo} with video",
+    "invalida": "The saved data doesn't match the current format."
+  },
+  "brief": {
+    "sinDatos": "I couldn't find saved data for a business with this brand's name. You fill it in under «My business».",
+    "traje": "I brought in the data from {nombre}. The new facts are left unapproved: check them below.",
+    "traerDatos": "Bring in your business data",
+    "vendes": {
+      "titulo": "What you sell",
+      "descripcion": "This is used to write the ideas and check each ad."
+    },
+    "marca": "Brand",
+    "queVendes": "What do you sell?",
+    "queLograr": "What do you want to achieve?",
+    "productoDimerso": "Which Dimerso product is it for?",
+    "otroNinguno": "Other / none",
+    "botonAnuncio": "Ad button",
+    "queOfreces": "What do you offer?",
+    "ofreceAyuda": "With its conditions: price, deadline, region.",
+    "paginaDestino": "Which page does the ad lead to?",
+    "aQuien": {
+      "titulo": "Who you're talking to",
+      "descripcion": "Write what you really know about your customers, not guesses."
+    },
+    "quienCliente": "Who is your customer?",
+    "clienteEjemplo": "E.g. people who drink coffee at home every day; they ask us if the coffee arrives fresh.",
+    "temaDelicado": "Is it a sensitive topic?",
+    "categoriaSensible": "Sensitive category: each network asks for different permissions, certifications or disclaimers depending on the country. The policy check of each placement marks it as required.",
+    "donde": {
+      "titulo": "Where it will show",
+      "descripcion": "Tap the places where you'll show the ad. The number is the shape of the video: 9:16 vertical, 16:9 horizontal, 1:1 square."
+    },
+    "eligeUna": "Pick at least one placement.",
+    "estiloVideos": "Video style",
+    "primeraDisponible": "The first one available",
+    "datos": {
+      "titulo": "Facts you can state",
+      "descripcion": "If the ad states a fact («free shipping», «30% cheaper»), note it here with what proves it and approve it.",
+      "mas": "+ Fact",
+      "ninguno": "None yet. If an idea says something like «the fastest» or «30% less», Geeper will ask you for it here.",
+      "datoEjemplo": "The fact (e.g. «Free shipping nationwide»)",
+      "afirmacion": "Claim",
+      "quitar": "Remove claim",
+      "pruebaEjemplo": "How you prove it (e.g. shipping policy published on the website)",
+      "prueba": "Proof",
+      "aprobado": "It's true and I can prove it: approved for ads",
+      "primeroPrueba": "(first write how you prove it)"
+    },
+    "notas": {
+      "titulo": "Notes",
+      "ejemplo": "Brand restrictions, who approves, dates…"
+    }
+  },
+  "marca": {
+    "sinPlantillas": "There are no base templates",
+    "notaMarca": "Brand read from {sitio} on {fecha}: «{titulo}».",
+    "titulo": "Read the brand from its website",
+    "descripcion": "It takes the title, colors, fonts and buttons from the site. What it infers is a suggestion: confirm it before using it.",
+    "urlEjemplo": "https://brand.com",
+    "direccionSitio": "Site address",
+    "leyendo": "Reading…",
+    "leerSitio": "Read site",
+    "soloPublicos": "Public sites only. Use it with sites of your own brands or of customers who gave you permission.",
+    "observado": "Observed",
+    "campoTitulo": "Title",
+    "campoSitio": "Site",
+    "campoDescripcion": "Description",
+    "campoTitular": "Headline",
+    "coloresToca": "Colors (tap one to assign it to «{rol}»)",
+    "veces": "{valor} · {n} times",
+    "ninguno": "None",
+    "fuentes": "Fonts:",
+    "botones": "Buttons:",
+    "logoEncontradoAlt": "Logo found",
+    "logoEncontrado": "Logo found: it goes in the style you create",
+    "propuesta": "Suggestion (confirm it)",
+    "nombreMarca": "Brand name",
+    "roles": {
+      "acento1": {
+        "nombre": "Accent 1",
+        "ayuda": "Main color of the brand"
+      },
+      "acento2": {
+        "nombre": "Accent 2",
+        "ayuda": "Supporting color"
+      },
+      "activa": {
+        "nombre": "Active word",
+        "ayuda": "Highlights the word being said in the subtitles: it should contrast with dark backgrounds"
+      }
+    },
+    "hexadecimal": "{nombre} in hexadecimal",
+    "coloresNo": "Are the site's colors not the brand's? Take them from the logo or a photo",
+    "subirLogo": "Upload logo or photo",
+    "vistaSubtitulos": "Subtitles preview",
+    "asiSeVen": "This is how the",
+    "asiLos": "subtitles",
+    "asiSubtitulos": "look",
+    "ctaFinal": "Call to action of the final card",
+    "ctaVacio": "Leave empty to use the one from the base style",
+    "usarLetra": "Use the font «{fuente}» in the titles",
+    "usarLetraNota": "(the closest to the one on their website, free)",
+    "nombreEstilo": "Name of the new style",
+    "usarEnBrief": "Use in the brief",
+    "crearEstilo": "Create the style and use it",
+    "creada": "Style «{nombre}» created and chosen for this campaign. You can adjust it in Channel styles."
+  },
+  "real": {
+    "traerTitulo": "Brings in what {nombre} really does, with its screenshots, so the ads don't make anything up.",
+    "trayendo": "Bringing it in…",
+    "traer": "Bring in the real {nombre}",
+    "preguntando": "Asking…",
+    "preguntarle": "Ask {nombre}",
+    "lo": {
+      "titulo": "The real {nombre}",
+      "descripcion": "What {nombre} confirms it does, with screenshots from its test accounts. The ads only say what's here or in «Facts you can state».",
+      "actualizar": "Update",
+      "nada": "Nothing has been brought in yet. Once you do, each fact from {nombre} is approved in «Facts you can state».",
+      "resumen": "{n, plural, one {# fact} other {# facts}} · sheet from {ficha} · brought in {traida}",
+      "noHace": "What {nombre} doesn't do (never said)",
+      "capturas": "Screenshots",
+      "noBajo": "Couldn't download it: tap «Update»."
+    },
+    "usar": {
+      "primeroVideo": "To use it in a video, first make the video of an idea.",
+      "enQueIdea": "Which idea to use it in",
+      "momento": "One moment…",
+      "usar": "Use in a video"
+    }
+  },
+  "paginas": {
+    "nuevo": "New ad"
+  },
+  "exportar": {
+    "errorHttp": "Error {n}",
+    "titulo": "How to publish your ads",
+    "paso1": "Download the video of each idea from its project («Open the video» in Ideas → Download).",
+    "paso2": "In Meta (Instagram and Facebook), TikTok or Google (YouTube), create a new ad, upload the video and copy the text from this summary.",
+    "paso3": "Before publishing, look at the preview and tick what you checked in «Review».",
+    "paso4": "At the top, change the campaign status to «Active». When it ends, enter the numbers in «Compare».",
+    "notaArchivos": "The summary (.md) is for reading and approving; the list (.csv) opens in Excel or Google Sheets and helps whoever sets up the ads.",
+    "copiado": "Copied ✓",
+    "copiar": "Copy the summary",
+    "descargarMd": "Download summary (.md)",
+    "descargarCsv": "Download list (.csv)",
+    "armando": "Putting it together…"
+  },
+  "envio": {
+    "enviado": "Sent to the console {cuando}",
+    "noSePudo": "Couldn't send: {mensaje}",
+    "enviando": "Sending…",
+    "enviar": "Send to the console"
+  },
+  "calendario": {
+    "titulo": "Calendar",
+    "vacioDescripcion": "This is where the publishing order goes.",
+    "vacio": "This campaign has no dates yet. Create one from <modelo>a template</modelo> to get a ready-made calendar.",
+    "descripcion": "{hechas} of {total} published. Change the date or time if you need to; it saves by itself.",
+    "yaHecho": "Already done: {nombre}",
+    "fecha": "Date",
+    "hora": "Time",
+    "ideaBorrada": "Deleted idea",
+    "seHaceEn": "made in <seccion>{nombre}</seccion>",
+    "abrirVideo": "Open the video",
+    "sinVideo": "No video yet"
+  },
+  "prueba": {
+    "necesitasDos": "To compare you need two ideas",
+    "necesitasDosDetalle": "Comparing two ads with the same audience at the same time is the reliable way to know which one works better, instead of guessing.",
+    "irIdeas": "Go to Ideas",
+    "p1": {
+      "titulo": "1. Which ideas are you comparing?",
+      "descripcion": "The base is the one you already use or the safest; the other one competes against it."
+    },
+    "ideaBase": "Base idea",
+    "elige": "Pick one…",
+    "ideasCompiten": "Competing ideas (tap to choose)",
+    "masDeUna": "With more than one idea competing you need more people to be sure.",
+    "queCambia": "What changes between them?",
+    "noListos": "«{nombres}» still needs to finish the review. Fix it before launching so the comparison is fair.",
+    "p2": {
+      "titulo": "2. How will you know which one wins?"
+    },
+    "loQueContar": "What you'll count",
+    "metricas": {
+      "clics": "Clicks",
+      "compras": "Purchases",
+      "mensajes": "Messages received",
+      "registros": "Sign-ups",
+      "instalaciones": "Installs"
+    },
+    "otraCosa": "Or something else: write it",
+    "metrica": "Metric",
+    "noEmpeorar": "What can't get worse",
+    "noEmpeorarEjemplo": "E.g. each sale shouldn't cost more than 15% above today",
+    "p3": {
+      "titulo": "3. How long should it run?",
+      "descripcion": "With these three facts Geeper works out how many people must see each ad before you decide."
+    },
+    "deCada100": "Out of every 100 people, how many do it today? (%)",
+    "ejemploTasa": "E.g. 1.2",
+    "personasPorDia": "How many people see each ad per day?",
+    "ejemploVolumen": "E.g. 4000",
+    "queMejora": "What improvement would make you change your mind?",
+    "mejoraMinimaCorta": "minimum improvement",
+    "mejoraMinima": "Minimum improvement",
+    "mejoras": {
+      "pequena": {
+        "titulo": "Small (10%)",
+        "detalle": "needs lots of people"
+      },
+      "mediana": {
+        "titulo": "Medium (25%)",
+        "detalle": "the most common"
+      },
+      "grande": {
+        "titulo": "Big (50%)",
+        "detalle": "shows up quickly"
+      }
+    },
+    "avanzadas": "Advanced options",
+    "mejoraExacta": "Exact minimum improvement (%)",
+    "comoSeReparte": "How it's split",
+    "riesgoFalso": "Risk of a false winner (α)",
+    "seguridadNotar": "Confidence of noticing the improvement (power)",
+    "queDecision": "What decision you'll make with the result",
+    "decisionEjemplo": "E.g. which idea we invest in for December",
+    "queEsperas": "What you expect to happen",
+    "cuandoTermina": "When it ends",
+    "terminaEjemplo": "E.g. when it reaches the calculated number of people, not before",
+    "cuantaGente": "How many people you need",
+    "personasPorAnuncio": "people per ad · {total} in total",
+    "dejala": "Let it run for about <b>{dias} days</b>{minimo, select, si { (one week at least)} other {}}.",
+    "dinosPersonas": "Tell us how many people see each ad per day so we can work out the days.",
+    "hoyDebería": "Today: {hoy}%. To notice the improvement it should reach {meta}%.",
+    "completaPaso3": "Answer the questions in step 3. Geeper doesn't calculate with made-up data.",
+    "justa": {
+      "titulo": "To keep the comparison fair",
+      "r1": "Change only one thing between the ideas.",
+      "r2": "Show them at the same time, to the same audience and with the same budget.",
+      "r3": "Don't stop it early: the first days are misleading.",
+      "r4": "Decide with your number, not with what the platform marks as «best»."
+    },
+    "comparas": "You compare <b>{base}</b> against {otras}, changing <b>{variable}</b>.",
+    "p4": {
+      "titulo": "4. Results",
+      "descripcionCorta": "When the comparison ends, enter the platform's numbers here.",
+      "primeroIdeas": "First pick the ideas in step 1.",
+      "descripcion": "When it ends, copy the numbers from the platform. Use the same date range for all the ideas."
+    },
+    "empezo": "Started on",
+    "termino": "Ended on (or last data)",
+    "cuantoGastaste": "How much did you spend on the platform? (if you know)",
+    "ejemploGasto": "E.g. 150",
+    "gasto": "Spend",
+    "moneda": "Currency",
+    "idea": "Idea",
+    "personasVieron": "People who saw it",
+    "resultados": "results",
+    "acciones": "Actions",
+    "deCada100Corto": "Per 100",
+    "base": "(base)",
+    "vieronDe": "People who saw {nombre}",
+    "accionesDe": "{metrica} of {nombre}",
+    "seMantuvo": "Did «{que}» hold?",
+    "loQueNoPodia": "what couldn't get worse",
+    "si": "Yes",
+    "noEmpeoro": "No, it got worse",
+    "comoSeCalcula": "How it's calculated",
+    "calculo": "Two-proportion z-test, two-sided, with α = {alfa}% per comparison (corrected if several ideas compete). The interval is the likely range of the real difference; p is the chance of seeing a difference like this by pure luck."
+  },
+  "variantes": {
+    "errorHttp": "Error {n}",
+    "enCamino": "{n, plural, one {# video} other {# videos}} on the way: they're made in Jobs and show up as new ideas.{errores, plural, =0 {} one { # row with problems: see the detail in the table.} other { # rows with problems: see the detail in the table.}}",
+    "tituloBoton": "Try several hooks, texts, images or buttons at once",
+    "boton": "▦ Several variants in a table{hechas, plural, =0 {} other { (# done)}}",
+    "titulo": "Variants of «{nombre}»",
+    "explicacion": "Each row creates a new video: a copy of this one with whatever you change in that row. Leave empty what you don't want to change. The original video is not touched. Changing the hook redoes the voice of the first scene (CPU); all the videos render by themselves, one at a time, in Jobs.",
+    "necesitasImagen": "Need a product image for the opening? Make it with a workflow (opens separately)",
+    "cerrar": "Close",
+    "gancho": "Hook (the first thing said)",
+    "textoPantalla": "On-screen text at the start",
+    "imagenInicio": "Opening image",
+    "botonFinal": "Final button",
+    "igualQueAhoraCon": "Same as now: «{gancho}»",
+    "igualQueAhora": "Same as now",
+    "sinTexto": "No text",
+    "imagenFila": "Image of row {n}",
+    "quitar": "Remove",
+    "subiendo": "Uploading…",
+    "elegirImagen": "Choose image",
+    "delEstilo": "The one from the channel style",
+    "quitarFila": "Remove row {n}",
+    "quitarFilaTitulo": "Remove row",
+    "creada": "✓ Created. <ver>See the idea</ver>",
+    "agregarFila": "+ Add row",
+    "pegar": "Paste from Excel or CSV",
+    "hastaFilas": "Up to {n} rows.",
+    "pegarExplicacion": "Copy the cells in Excel or Google Sheets and paste them here, or open a .csv file. Columns, in this order or with these titles: <b>hook</b>, <b>on-screen text</b>, <b>button</b>. Images are chosen afterwards in each row.",
+    "pegarEjemplo": "hook\ton-screen text\tbutton\nDid you know…?\t50% OFF\tBuy today",
+    "datosPegados": "Pasted data",
+    "agregarFilas": "Add rows",
+    "abrirCsv": "Open .csv file",
+    "creando": "Creating…",
+    "crearN": "{n, plural, one {Create # video} other {Create # videos}}",
+    "crearVideos": "Create videos",
+    "seCrean": "{n, plural, one {# new idea is created} other {# new ideas are created}}{prueba, select, si { and the A/B test is set up (this video against the variants)} other {}}.",
+    "revisaRojo": "Check the rows marked in red.",
+    "escribeUno": "Write at least one change in a row."
+  },
+  "revision": {
+    "aparece": "The review shows up once you have ideas and their videos.",
+    "irIdeas": "Go to Ideas",
+    "soloPendiente": "Only what's pending",
+    "detalle": "Detail by idea",
+    "confirmarForma": "Changing the video shape to {forma} makes the placements with another shape stop passing. To have both, duplicate the idea and link another video. Continue?",
+    "version": "Version {n} of the project: {cambios}. <enlace>Make the video of this version in the editor</enlace> so the review can measure it.",
+    "yaEstabaAsi": "The project was already like this.",
+    "sinVideo": "No video",
+    "listo": "Ready",
+    "editar": "Edit",
+    "copy": "Ad text",
+    "video": "Video",
+    "porUbicacion": "By placement",
+    "chequeo": "Check",
+    "celdaLabel": "{chequeo} on {ubicacion}: {estado}{editable, select, si { (editable)} other {}}",
+    "editable": "editable",
+    "tocaCelda": "Tap a cell to see the evidence. Manual checks are marked there.",
+    "nadaPendiente": "Nothing pending.",
+    "prepararAnuncio": "Get ready for an ad",
+    "pasarA": "Switch to {forma}",
+    "fuenteOficial": "Open the official source ↗",
+    "resultadoVerificacion": "Check result",
+    "evidenciaEjemplo": "Evidence: what you saw and where (link to the preview, screenshot, page you checked)",
+    "evidencia": "Evidence",
+    "anotado": "Noted on {fecha}",
+    "nadaFalta": "Nothing is missing: all the ideas passed the review. Next: «Compare» and «Launch».",
+    "loQueFalta": "What's missing, in order",
+    "hacerVideo": "Make video",
+    "editarIdea": "Edit idea",
+    "revisar": "Check",
+    "ver": "See",
+    "masAbajo": "…and {n} more below, in the detail of each idea.",
+    "paraRevisar": "For you to check on the ad platform",
+    "noVeCuenta": "Geeper can't see your account. When you upload the videos, check this and mark it in the detail of each idea.",
+    "pendientes": "{n, plural, one {# pending} other {# pending}}"
+  }
+}

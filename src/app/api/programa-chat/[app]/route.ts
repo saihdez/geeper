@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { modeloElegido } from "@/lib/modelos-ia";
 import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/lib/programa-chat";
 import { rutaCodex } from "@/lib/chatgpt-texto";
@@ -19,7 +20,7 @@ type Ctx = { params: Promise<{ app: string }> };
 export async function GET(_req: Request, ctx: Ctx) {
   return manejar(async () => {
     const a = appConChat((await ctx.params).app);
-    if (!a) return json({ error: "Ese programa no admite el asistente" }, 404);
+    if (!a) return await jsonError("Ese programa no admite el asistente", 404);
     return json({
       nombre: a.nombre,
       instalada: await versionEscritorio(a.app),
@@ -36,13 +37,14 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function POST(req: Request, ctx: Ctx) {
   return manejar(async () => {
     const a = appConChat((await ctx.params).app);
-    if (!a) return json({ error: "Ese programa no admite el asistente" }, 404);
+    if (!a) return await jsonError("Ese programa no admite el asistente", 404);
     const d = Pedido.parse(await req.json());
     if (d.accion === "instalar") return json(instalarEscritorio(a), 202);
     if (d.accion === "abrir") {
       await abrirConControl(a, d.donde);
       return json({ ok: true });
     }
+    const { frase } = await contextoIdioma();
     const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
     const flujo = new ReadableStream<Uint8Array>({
       start(c) {
@@ -62,7 +64,7 @@ export async function POST(req: Request, ctx: Ctx) {
         p.on("close", (codigo) => {
           mandar(resto ? [resto] : []);
           if (codigo !== 0 && !cerrado) {
-            const texto = errores.trim().split("\n").slice(-2).join(" ") || `${quien} no pudo responder. Revisa que tengas la sesión iniciada.`;
+            const texto = errores.trim().split("\n").slice(-2).join(" ") || frase(`${quien} no pudo responder. Revisa que tengas la sesión iniciada.`);
             c.enqueue(new TextEncoder().encode(`${JSON.stringify({ tipo: "error", texto })}\n`));
           }
           if (!cerrado) c.close();

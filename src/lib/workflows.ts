@@ -66,11 +66,14 @@ export function tipoDeArchivo(nombre: string): Corrida["salidas"][number]["tipo"
   return "otro";
 }
 
-/** Por qué no se puede correr aquí (null si se puede). */
-export function bloqueo(w: Workflow): string | null {
+/**
+ * Por qué no se puede correr aquí (null si se puede). `decir` dice en otro idioma el motivo de cada complemento
+ * (sin él, en español); el resto de la frase lo dice quien la muestra («servidor.frases»).
+ */
+export function bloqueo(w: Workflow, decir: (motivo: string) => string = (m) => m): string | null {
   if (!w.local) return "Usa servicios de pago de la nube de Comfy: está bloqueado (Geeper funciona gratis, en esta PC).";
   const malos = w.complementos.map((c) => ({ c, ...fijadoDe(c) })).filter((x) => !x.fijado);
-  if (malos.length) return `Usa código de la comunidad que Geeper no instala por seguridad: ${malos.map((m) => `${m.c} (${m.motivo?.replace(/\.$/, "").toLowerCase()})`).join("; ")}.`;
+  if (malos.length) return `Usa código de la comunidad que Geeper no instala por seguridad: ${malos.map((m) => `${m.c} (${decir(m.motivo ?? "").replace(/\.$/, "").toLowerCase()})`).join("; ")}.`;
   return null;
 }
 

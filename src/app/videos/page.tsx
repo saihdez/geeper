@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { ListaProyectos } from "@/components/lista-proyectos";
+import { tituloDe } from "@/i18n/metadatos";
 
-export const metadata: Metadata = { title: "Mis videos" };
+export const generateMetadata = tituloDe("videos");
 
 export default function MisVideos() {
   return <ListaProyectos />;

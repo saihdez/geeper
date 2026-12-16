@@ -9,6 +9,7 @@ import {
 } from "@/lib/catalogo-fuentes";
 import { fuentesParaProyecto } from "@/lib/fuentes-letra";
 import { filtrarFuentes, type DatosFuentes } from "@/components/media-fuentes";
+import es from "@/i18n/mensajes-es";
 
 const familia = (family: string, extra: Record<string, unknown> = {}) => ({
   family, category: "Sans Serif", subsets: ["menu", "latin"], fonts: { "400": {}, "700": {}, "400i": {} }, axes: [],
@@ -126,7 +127,7 @@ describe("filtrarFuentes", () => {
     expect(filtrarFuentes(d, base, "").map((f) => f[0])).toEqual(["Lora", "Caveat", "Abel"]);
     expect(filtrarFuentes(d, { ...base, orden: "tendencia" }, "").map((f) => f[0])).toEqual(["Caveat", "Abel", "Lora"]);
     expect(filtrarFuentes(d, { ...base, categoria: "mano" }, "").map((f) => f[0])).toEqual(["Caveat"]);
-    expect(filtrarFuentes(d, base, "remates").map((f) => f[0])).toEqual(["Lora", "Abel"]);
+    expect(filtrarFuentes(d, base, "remates", (c) => es.media.fuentes.categorias[c]).map((f) => f[0])).toEqual(["Lora", "Abel"]);
     expect(filtrarFuentes(d, { ...base, sub: "instaladas" }, "").map((f) => f[0])).toEqual(["Lora", "Caveat"]);
     expect(filtrarFuentes(d, { ...base, sub: "favoritas" }, "").map((f) => f[0])).toEqual(["Abel"]);
     expect(filtrarFuentes(d, { ...base, soloVariables: true, variosEstilos: true }, "").map((f) => f[0])).toEqual(["Lora", "Caveat"]);

@@ -9,7 +9,7 @@ describe("la pestaña ShadyAI del asistente", () => {
       ...base, nube: true, local: true, claude: true, codex: true,
       modelos: [{ id: "chatgpt:gpt-5", nombre: "GPT-5 (internet, tu suscripción de ChatGPT)" }, { id: "basalt:qwen4", nombre: "Qwen4 local" }],
     });
-    expect(o.hacer.map((x) => x.valor)).toEqual(["hacer:auto", "hacer:opus", "hacer:sonnet", "hacer:chatgpt:gpt-5"]);
+    expect(o.hacer.map((x) => x.valor)).toEqual(["hacer:auto", "hacer:fable", "hacer:opus", "hacer:sonnet", "hacer:haiku", "hacer:chatgpt:gpt-5"]);
     expect(o.hacer.at(-1)?.nombre).toBe("Codex: GPT-5");
     expect(o.hablar.map((x) => x.valor)).toEqual(expect.arrayContaining(["hablar:auto", "hablar:nemotron-ultra", "hablar:local", "hablar:basalt:qwen4", "hablar:chatgpt:gpt-5"]));
   });
@@ -23,6 +23,13 @@ describe("la pestaña ShadyAI del asistente", () => {
   it("Codex sólo aparece si hay suscripción, aunque estén los modelos de ChatGPT", () => {
     const o = opcionesShady({ ...base, claude: true, modelos: [{ id: "chatgpt:gpt-5", nombre: "GPT-5" }] });
     expect(o.hacer.some((x) => x.valor.includes("chatgpt"))).toBe(false);
+  });
+
+  it("no repite a Nemotron cuando también viene en la lista de modelos", () => {
+    const o = opcionesShady({ ...base, nube: true, modelos: [{ id: "nemotron-ultra", nombre: "Nemotron Ultra (internet, gratis)" }, { id: "nemotron-lightning", nombre: "Nemotron Lightning" }] });
+    const valores = o.hablar.map((x) => x.valor);
+    expect(new Set(valores).size).toBe(valores.length);
+    expect(valores.filter((v) => v === "hablar:nemotron-ultra")).toHaveLength(1);
   });
 
   it("le dice en qué página y con qué proyecto estás", () => {

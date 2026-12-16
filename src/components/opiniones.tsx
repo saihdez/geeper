@@ -1,6 +1,8 @@
 "use client";
 /** «Ideas y pedidos» (/opiniones): tus mensajes con su estado y lo que otros pidieron (docs/OPINIONES.md). */
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import type { Traductor } from "@/i18n/ajustes";
 import { Aviso, Cargando, fecha, pedir } from "./comun";
 import { abrirCuentanos, enviarOpinion, type MensajeOpinion, type ResumenOpiniones } from "./dialogo-opinion";
 
@@ -11,25 +13,24 @@ interface Idea {
   personas: number;
 }
 
-const NOMBRE_TIPO: Record<MensajeOpinion["tipo"], string> = { error: "Algo no funcionó", idea: "Idea", duda: "Duda", gusto: "¿Quedó como querías?", voto: "Voto", uso: "Números" };
-
 /** El estado de un mensaje, en palabras. */
-export function textoEstado(m: Pick<MensajeOpinion, "estado" | "version" | "motivo" | "publico">): { texto: string; clase: string } {
+export function textoEstado(m: Pick<MensajeOpinion, "estado" | "version" | "motivo" | "publico">, t: Traductor<"ajustes.opiniones">): { texto: string; clase: string } {
   switch (m.estado) {
     case "pendiente":
-      return { texto: "Guardado: se envía cuando haya conexión", clase: "bg-slate-700 text-slate-100" };
+      return { texto: t("estado.pendiente"), clase: "bg-slate-700 text-slate-100" };
     case "recibida":
-      return { texto: "Recibido", clase: "bg-sky-900 text-sky-100" };
+      return { texto: t("estado.recibida"), clase: "bg-sky-900 text-sky-100" };
     case "en-lista":
-      return { texto: "En la lista", clase: "bg-violet-900 text-violet-100" };
+      return { texto: t("estado.enLista"), clase: "bg-violet-900 text-violet-100" };
     case "hecha":
-      return { texto: m.version ? `Ya está en la versión ${m.version}` : "Ya está", clase: "bg-emerald-800 text-emerald-100" };
+      return { texto: m.version ? t("estado.hechaVersion", { version: m.version }) : t("estado.hecha"), clase: "bg-emerald-800 text-emerald-100" };
     case "descartada":
-      return { texto: m.motivo ? `No se hará: ${m.motivo}` : "No se hará", clase: "bg-zinc-700 text-zinc-200" };
+      return { texto: m.motivo ? t("estado.descartadaMotivo", { motivo: m.motivo }) : t("estado.descartada"), clase: "bg-zinc-700 text-zinc-200" };
   }
 }
 
 export function Opiniones() {
+  const t = useTranslations("ajustes.opiniones");
   const [datos, setDatos] = useState<ResumenOpiniones | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actualizando, setActualizando] = useState(false);
@@ -56,35 +57,35 @@ export function Opiniones() {
   return (
     <section className="space-y-6">
       <div className="space-y-2">
-        <h1 className="titulo-pagina">Ideas y pedidos</h1>
-        <p className="text-sm text-tenue">Lo que nos contaste y en qué va. Cuando algo que pediste sale en una versión nueva, te avisamos aquí.</p>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p className="text-sm text-tenue">{t("intro")}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="boton boton-primario" onClick={() => abrirCuentanos()}>Cuéntanos algo</button>
-          {!!datos?.mensajes.length && <button type="button" className="boton" disabled={actualizando} onClick={() => void actualizar()}>{actualizando ? "Revisando…" : "Ver si hay novedades"}</button>}
+          <button type="button" className="boton boton-primario" onClick={() => abrirCuentanos()}>{t("cuentanos")}</button>
+          {!!datos?.mensajes.length && <button type="button" className="boton" disabled={actualizando} onClick={() => void actualizar()}>{actualizando ? t("revisando") : t("verNovedades")}</button>}
         </div>
       </div>
 
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {datos?.envioApagado && <Aviso tipo="alerta">El envío está apagado en esta computadora: tus mensajes se guardan aquí y no salen.</Aviso>}
+      {datos?.envioApagado && <Aviso tipo="alerta">{t("envioApagado")}</Aviso>}
 
       <section className="space-y-2" aria-labelledby="tus-mensajes">
-        <h2 id="tus-mensajes" className="font-medium">Tus mensajes</h2>
+        <h2 id="tus-mensajes" className="font-medium">{t("tusMensajes")}</h2>
         {!datos && !error && <Cargando />}
         {datos && !datos.mensajes.length && (
-          <p className="text-sm text-tenue">Todavía no nos contaste nada. Cuando algo no funcione o se te ocurra una idea, pulsa «Cuéntanos».</p>
+          <p className="text-sm text-tenue">{t("nadaTodavia")}</p>
         )}
         <ul className="space-y-2">
           {datos?.mensajes.map((m) => {
-            const e = textoEstado(m);
+            const e = textoEstado(m, t);
             return (
               <li key={m.clave} className="tarjeta space-y-1 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className={`rounded px-2 py-0.5 text-xs ${e.clase}`}>{e.texto}</span>
-                  <span className="font-medium">{NOMBRE_TIPO[m.tipo]}</span>
+                  <span className="font-medium">{t(`tipos.${m.tipo}`)}</span>
                   <span className="text-xs text-tenue">{fecha(m.creado)}</span>
                 </div>
                 {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
-                {m.adjunto && <p className="text-xs text-tenue">📎 Con un archivo .{m.adjunto}</p>}
+                {m.adjunto && <p className="text-xs text-tenue">{t("conArchivo", { adjunto: m.adjunto })}</p>}
               </li>
             );
           })}
@@ -98,6 +99,7 @@ export function Opiniones() {
 
 /** Las ideas públicas abiertas, con «Yo también lo quiero» (un voto por idea desde esta PC). */
 function LoQueOtrosPidieron() {
+  const t = useTranslations("ajustes.opiniones");
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [votos, setVotos] = useState<number[]>([]);
   const [enviando, setEnviando] = useState<number | null>(null);
@@ -128,11 +130,11 @@ function LoQueOtrosPidieron() {
 
   return (
     <section className="space-y-2" aria-labelledby="otros-pidieron">
-      <h2 id="otros-pidieron" className="font-medium">Lo que otros pidieron</h2>
-      <p className="text-sm text-tenue">Si también lo quieres, súmate: lo que más gente pide se hace antes.</p>
+      <h2 id="otros-pidieron" className="font-medium">{t("otrosPidieron")}</h2>
+      <p className="text-sm text-tenue">{t("sumate")}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!ideas && <Cargando />}
-      {ideas && !ideas.length && <p className="text-sm text-tenue">Por ahora no hay ideas para mostrar.</p>}
+      {ideas && !ideas.length && <p className="text-sm text-tenue">{t("sinIdeas")}</p>}
       <ul className="space-y-2">
         {ideas?.map((i) => {
           const votada = votos.includes(i.numero);
@@ -141,10 +143,10 @@ function LoQueOtrosPidieron() {
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium [overflow-wrap:anywhere]">{i.titulo}</p>
                 {i.resumen && <p className="text-tenue [overflow-wrap:anywhere]">{i.resumen}</p>}
-                {i.personas > 0 && <p className="text-xs text-tenue">{i.personas === 1 ? "La pidió 1 persona" : `La pidieron ${i.personas} personas`}</p>}
+                {i.personas > 0 && <p className="text-xs text-tenue">{t("personas", { n: i.personas })}</p>}
               </div>
               <button type="button" className="boton shrink-0" disabled={votada || enviando !== null} aria-pressed={votada} onClick={() => void sumarme(i.numero)}>
-                {votada ? "✓ Te sumaste" : enviando === i.numero ? "Enviando…" : "Yo también lo quiero"}
+                {votada ? t("teSumaste") : enviando === i.numero ? t("enviando") : t("yoTambien")}
               </button>
             </li>
           );

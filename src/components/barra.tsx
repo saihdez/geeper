@@ -21,6 +21,8 @@ import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
 import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
+import { useTextoDestino } from "@/i18n/destinos";
+import { useTranslations } from "next-intl";
 
 const AL_PLEGAR = "geeper-panel";
 
@@ -42,6 +44,9 @@ function plegar(cerrar: boolean) {
 
 export function Barra() {
   const ruta = usePathname() ?? "/";
+  const t = useTranslations("barra");
+  const tGrupo = useTranslations("grupos");
+  const texto = useTextoDestino();
   const idSecciones = useId();
   const cerrado = useSyncExternalStore(suscribir, estaCerrado, () => false);
   const ancha = useEsAncha();
@@ -68,28 +73,30 @@ export function Barra() {
   return (
     <>
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-panel focus:px-3 focus:py-2">
-        Saltar al contenido
+        {t("saltar")}
       </a>
       <header className="panel-lateral" data-menu={menuAbierto ? "abierto" : undefined}>
         <div className="panel-cabeza">
           <button type="button" className="panel-menu" aria-expanded={menuAbierto} aria-controls={idSecciones}
-            aria-label={menuAbierto ? "Cerrar el menú" : "Abrir el menú"} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
+            aria-label={menuAbierto ? t("cerrarMenu") : t("abrirMenu")} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
             <IconoMenu abierto={menuAbierto} />
           </button>
           <Link href="/" className="panel-marca">Geeper</Link>
-          <Paleta claseBoton="panel-lupa" />
+          {/* En pantallas anchas el buscador va en el encabezado (cabecera.tsx), salvo en una app a pantalla completa. */}
+          {(!ancha || ruta.startsWith("/media/")) && <Paleta claseBoton="panel-lupa" />}
           {/* En el teléfono, el asistente, los avisos, el modo y la configuración van aquí (cabecera.tsx). */}
           {!ancha && <div className="ml-auto"><AccionesGlobales compacta /></div>}
           <button type="button" className="panel-plegar" aria-expanded={!cerrado} aria-controls={idSecciones}
-            aria-label={cerrado ? "Mostrar el panel" : "Ocultar el panel"} title={cerrado ? "Mostrar el panel" : "Ocultar el panel"}
+            aria-label={cerrado ? t("mostrarPanel") : t("ocultarPanel")} title={cerrado ? t("mostrarPanel") : t("ocultarPanel")}
             onClick={() => plegar(!cerrado)}>
             <IconoPanel abierto={!cerrado} />
           </button>
         </div>
-        <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
+        <nav id={idSecciones} aria-label={t("secciones")} className="panel-secciones">
           <SelectorNegocio />
           <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
-          {GRUPOS.map((g) => {
+          {GRUPOS.map((id) => {
+            const g = { id, titulo: tGrupo(id) };
             const items = destinosDe(g.id);
             const hayActual = actual?.grupo === g.id;
             // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
@@ -114,10 +121,10 @@ export function Barra() {
                     const aqui = actual?.ruta === d.ruta;
                     return (
                       <li key={d.ruta}>
-                        <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
+                        <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
                           className="panel-enlace" onClick={() => setAbiertoEn(null)}>
                           <Icono ruta={d.seccion ?? d.ruta} />
-                          <span className="panel-nombre">{d.titulo}</span>
+                          <span className="panel-nombre">{texto(d).titulo}</span>
                           {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
                         </Link>
                       </li>
@@ -128,10 +135,10 @@ export function Barra() {
             );
           })}
           {destinosDe("pie").map((d) => (
-            <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? d.titulo : undefined}
+            <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
               className="panel-enlace" onClick={() => setAbiertoEn(null)}>
               <Icono ruta={d.seccion ?? d.ruta} />
-              <span className="panel-nombre">{d.titulo}</span>
+              <span className="panel-nombre">{texto(d).titulo}</span>
             </Link>
           ))}
           <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />

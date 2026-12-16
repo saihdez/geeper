@@ -11,6 +11,8 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { APPS_CRAFT, type AppCraft } from "./craft-web";
+import { otrasOpciones } from "./conocimiento";
+import { guiaDe } from "./craft-wiki";
 import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "./craft-escritorio";
 import { argModeloCodex, entornoCodex, leerEventoCodex, rutaCodex, sinHerramientasCodex } from "./chatgpt-texto";
 import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, instrucciones, mcpCodex } from "./programa-chat-texto";
@@ -19,8 +21,12 @@ import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
 import { type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
 
-/** Las apps que se pueden abrir con asistente (Craft Anything es un taller con su propia IA). */
-export const appConChat = (app: string): AppCraft | null => (app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app) ?? null));
+/**
+ * Las apps que se pueden abrir con asistente. Fuera: Craft Anything (un taller con su propia IA), las nocturnas y
+ * las compiladas, que todavía no publican el `<app>-cli` con el servidor de herramientas.
+ */
+export const appConChat = (app: string): AppCraft | null =>
+  app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app && !a.nocturna && !a.compilar) ?? null);
 
 /** La carpeta donde el asistente puede leer y guardar. */
 export const carpetaProgramas = () => path.join(dirDatos(), "programas");
@@ -148,7 +154,7 @@ export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nue
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
-  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo }), {
+  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app) }), {
     cwd: path.dirname(abierto.config),
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -168,7 +174,7 @@ function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: st
     { cwd: path.dirname(abierto.config), env: entornoCodex(codex), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
   );
   proceso.stdin?.on("error", () => {});
-  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas())}\n\nPedido de la persona: ${pedido}`);
+  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app))}\n\nPedido de la persona: ${pedido}`);
   const leer = (linea: string) => {
     const r = leerEventoCodex(linea);
     if (r.hilo) hilos.set(sesion, r.hilo);

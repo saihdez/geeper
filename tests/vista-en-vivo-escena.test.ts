@@ -4,8 +4,9 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { VistaEnVivo, accionAlListo, textoPreparando, tramoDeEscena } from "@/components/vista-en-vivo";
+import { VistaEnVivo, accionAlListo, clavePreparando, tramoDeEscena } from "@/components/vista-en-vivo";
 import { escenaDeEdicion } from "@/components/editor-estado";
+import { textoEs } from "./ayudas/editor-t";
 
 const fuente = fs.readFileSync(path.join(process.cwd(), "src", "components", "vista-en-vivo.tsx"), "utf8");
 
@@ -19,9 +20,9 @@ describe("vista previa en vivo (UX-37)", () => {
   });
 
   it("dice «Actualizando la vista previa…» mientras prepara la versión nueva", () => {
-    expect(textoPreparando(true)).toBe("Actualizando la vista previa…");
-    expect(textoPreparando(false)).toBe("Preparando la vista previa…");
-    expect(fuente).toMatch(/actualizando && <p[^>]*role="status">\{textoPreparando\(true\)\}/);
+    expect(textoEs(`editor.vistaEnVivo.${clavePreparando(true)}`)).toBe("Actualizando la vista previa…");
+    expect(textoEs(`editor.vistaEnVivo.${clavePreparando(false)}`)).toBe("Preparando la vista previa…");
+    expect(fuente).toMatch(/actualizando && <p[^>]*role="status">\{t\(clavePreparando\(true\)\)\}/);
   });
 
   it("la primera carga se anuncia como estado", () => {
@@ -33,7 +34,8 @@ describe("vista previa en vivo (UX-37)", () => {
   it("fuera de la pantalla el mismo player flota abajo a la derecha y se puede ocultar", () => {
     expect(fuente).toContain("IntersectionObserver");
     expect(fuente).toContain("fixed bottom-4 right-4");
-    expect(fuente).toContain('aria-label="Ocultar la vista pequeña"');
+    expect(fuente).toContain('aria-label={t("ocultar")}');
+    expect(textoEs("editor.vistaEnVivo.ocultar")).toBe("Ocultar la vista pequeña");
     // Un solo <hyperframes-player>: flotar no lo vuelve a cargar.
     expect(fuente.match(/createElement\("hyperframes-player"/g)).toHaveLength(1);
   });

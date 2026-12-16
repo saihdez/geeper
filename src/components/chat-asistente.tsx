@@ -1,6 +1,7 @@
 "use client";
 /**
- * El asistente de Geeper como chat: un ícono abajo a la izquierda en todas las páginas. Recomienda y
+ * El asistente de Geeper como chat: un panel a la derecha que muestra u oculta el botón «Asistente» del
+ * encabezado, en todas las páginas. Recomienda y
  * ejecuta las mismas acciones que los botones (las que cada página registra en el buscador Ctrl+K, las
  * secciones y las recomendaciones del proyecto abierto). Entiende sin IA; la IA local sólo cuando la
  * persona pulsa «Preguntarle a la IA» (src/lib/chat-asistente.ts).
@@ -9,15 +10,20 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { CLAVE_POSICION_ASISTENTE, aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
+import { useTextoDestino } from "@/i18n/destinos";
+import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
+import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
 import { usePasoNegocio } from "./use-paso-negocio";
-import { EVENTO_ASISTENTE } from "./cabecera";
+import { EVENTO_ASISTENTE, EVENTO_ASISTENTE_ESTADO } from "./cabecera";
 
 interface Mensaje {
   id: number;
@@ -32,6 +38,8 @@ interface Mensaje {
   enlaces?: { texto: string; href: string }[];
   /** Lo que la persona escribió, para ofrecer «Preguntarle a la IA». */
   ofrecerIa?: string;
+  /** Plan de pasos que el asistente hace por la persona (plan-asistente.tsx), por su id. */
+  plan?: string;
   /** Versión a la que vuelve «Deshacer». */
   deshacer?: { proyecto: string; version: number };
   error?: boolean;
@@ -41,9 +49,6 @@ interface InformeAsistente {
   proyecto: { id: string; nombre: string; version: number };
   recomendaciones: Recomendacion[];
 }
-
-const SUGERENCIAS_INICIO = ["¿Qué le falta a mi video?", "Quiero hacer un video nuevo", "Sacar clips de un video largo", "¿Qué puedes hacer?"];
-const SUGERENCIAS_PROYECTO = ["¿Qué le falta a este video?", "Quita los silencios", "Ponlo horizontal para YouTube", "Crea el video"];
 
 let siguienteId = 1;
 let siguienteVisita = 1;
@@ -61,160 +66,102 @@ function irA(destino: string) {
 const CLAVE_PESTANA = "geeper:asistente:pestana";
 type Pestana = "asistente" | "shady";
 
-/** Lado del botón (h-12) en px. */
-const TAM_BOTON = 48;
-/** Cuánto hay que mover el dedo o el ratón para que cuente como arrastrar y no como tocar. */
-const UMBRAL_ARRASTRE = 5;
-
-function usePantalla(): Pantalla | null {
-  const [p, setP] = useState<Pantalla | null>(null);
-  useEffect(() => {
-    const medir = () => setP({ ancho: window.innerWidth, alto: window.innerHeight });
-    medir();
-    window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
-  }, []);
-  return p;
-}
+const CLAVE_ABIERTO = "geeper:asistente:abierto";
 
 export function ChatAsistente() {
   const ruta = usePathname();
-  const [abierto, setAbierto] = useState(false);
+  const t = useTranslations("asistente");
+  const textoDestino = useTextoDestino();
+  const [abierto, setAbiertoEstado] = useState(false);
   /** Sube con «Empezar de nuevo»: la conversación se rehace desde cero (también al cambiar de página). */
   const [reinicio, setReinicio] = useState(0);
   /** Toda la conversación, también la de páginas anteriores (vive aquí para no perderse al navegar). */
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const idPanel = useId();
-  const pantalla = usePantalla();
-  /** Dónde lo dejó la persona; null = su lugar de siempre (abajo a la izquierda). */
-  const [fraccion, setFraccion] = useState<Fraccion | null>(null);
-  /** Mientras se arrastra, la esquina en px (sigue al dedo 1:1). */
-  const [arrastre, setArrastre] = useState<Punto | null>(null);
   /** Pestaña elegida: el asistente de siempre o ShadyAI. ShadyAI se monta la primera vez que se abre y sigue viva. */
   const [pestana, setPestana] = useState<Pestana>("asistente");
   const [shadyVisto, setShadyVisto] = useState(false);
-  const gesto = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; movio: boolean } | null>(null);
-  const recienArrastrado = useRef(false);
+
+  const setAbierto = (a: boolean) => {
+    setAbiertoEstado(a);
+    try { localStorage.setItem(CLAVE_ABIERTO, a ? "1" : "0"); } catch { /* sin almacenamiento */ }
+  };
 
   useEffect(() => {
     // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
     const leer = () => {
-      try { setFraccion(leerFraccion(localStorage.getItem(CLAVE_POSICION_ASISTENTE))); } catch { /* sin almacenamiento */ }
-    };
-    const leerPestana = () => {
       try {
         if (localStorage.getItem(CLAVE_PESTANA) === "shady") { setPestana("shady"); setShadyVisto(true); }
+        if (localStorage.getItem(CLAVE_ABIERTO) === "1") setAbiertoEstado(true);
       } catch { /* sin almacenamiento */ }
     };
     leer();
-    leerPestana();
-    // Otra ventana de Geeper lo movió: aquí también.
-    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_POSICION_ASISTENTE) leer(); };
-    window.addEventListener("storage", alCambiar);
-    return () => window.removeEventListener("storage", alCambiar);
   }, []);
 
-  // El botón «Asistente» del encabezado (cabecera.tsx) lo abre o lo cierra.
+  // El botón «Asistente» del encabezado (cabecera.tsx) muestra u oculta el panel.
   useEffect(() => {
-    const alternar = () => setAbierto((a) => !a);
+    const alternar = () => setAbiertoEstado((a) => {
+      try { localStorage.setItem(CLAVE_ABIERTO, a ? "0" : "1"); } catch { /* sin almacenamiento */ }
+      return !a;
+    });
     window.addEventListener(EVENTO_ASISTENTE, alternar);
     return () => window.removeEventListener(EVENTO_ASISTENTE, alternar);
   }, []);
 
+  // El encabezado marca su botón; el contenido de la página deja sitio al panel (globals.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-asistente", abierto);
+    window.dispatchEvent(new CustomEvent(EVENTO_ASISTENTE_ESTADO, { detail: abierto }));
+  }, [abierto]);
+
   useEffect(() => {
     if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement | null)?.closest?.("[role=dialog]:not(.asistente-lateral)")) setAbierto(false); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [abierto]);
-
-  const guardar = (f: Fraccion | null) => {
-    setFraccion(f);
-    try { if (f) localStorage.setItem(CLAVE_POSICION_ASISTENTE, JSON.stringify(f)); else localStorage.removeItem(CLAVE_POSICION_ASISTENTE); } catch { /* sin almacenamiento */ }
-  };
 
   const cambiarPestana = (p: Pestana) => {
     setPestana(p);
     if (p === "shady") setShadyVisto(true);
     try { localStorage.setItem(CLAVE_PESTANA, p); } catch { /* sin almacenamiento */ }
   };
+  // Los pasos que el asistente hace por la persona siguen aunque cambie de página; pasarle algo a ShadyAI abre su pestaña.
+  useAvancePlan(() => { setAbierto(true); cambiarPestana("shady"); });
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
-  const pagina = proyectoId ? "Editor del proyecto" : destinoActual(ruta)?.titulo ?? "Geeper";
+  const actual = destinoActual(ruta);
+  const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
   const idPestanas = useId();
 
-  const boton = arrastre ?? (fraccion && pantalla ? aPixeles(fraccion, pantalla, TAM_BOTON) : null);
-  const tamPanel = pantalla ? { ancho: Math.min(pestana === "shady" ? 460 : 400, pantalla.ancho - 32), alto: Math.min(576, pantalla.alto - 112) } : null;
-  const panel = boton && pantalla && tamPanel ? lugarPanel(boton, TAM_BOTON, tamPanel, pantalla) : null;
-
-  const alBajar = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.button !== 0) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    gesto.current = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, movio: false };
-    // Desde el primer momento: un movimiento rápido saca el puntero del botón antes de llegar al umbral.
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const alMover = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const g = gesto.current;
-    if (!g || g.id !== e.pointerId || !pantalla) return;
-    if (!g.movio) {
-      if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < UMBRAL_ARRASTRE) return;
-      g.movio = true;
-    }
-    setArrastre(aPixeles(aFraccion({ x: e.clientX - g.dx, y: e.clientY - g.dy }, pantalla, TAM_BOTON), pantalla, TAM_BOTON));
-  };
-  const alSoltar = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const g = gesto.current;
-    if (!g || g.id !== e.pointerId) return;
-    gesto.current = null;
-    if (g.movio && arrastre && pantalla) {
-      recienArrastrado.current = true;
-      guardar(aFraccion(arrastre, pantalla, TAM_BOTON));
-    }
-    setArrastre(null);
-  };
-
   return (
-    <>
-      <button type="button" aria-expanded={abierto} aria-controls={idPanel}
-        onClick={() => { if (recienArrastrado.current) { recienArrastrado.current = false; return; } setAbierto(!abierto); }}
-        onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
-        aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras."
-        style={boton ? { left: boton.x, top: boton.y, bottom: "auto", transition: arrastre ? "none" : undefined } : undefined}
-        className={`flotante-izq fixed z-50 flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition-colors hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${boton ? "" : "bottom-4 left-4"} ${arrastre ? "cursor-grabbing scale-105 shadow-2xl" : "cursor-grab"}`}>
-        {abierto
-          ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12Z" /><path d="M9 11h.01M12 11h.01M15 11h.01" strokeWidth={2.6} />
-            </svg>}
-      </button>
-      {/* Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo en la misma página. */}
-      <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
-        style={panel && tamPanel ? { left: panel.x, top: panel.y, bottom: "auto", width: tamPanel.ancho, height: tamPanel.alto } : undefined}
-        className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
-        <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
-          <div className="segmentado" role="tablist" aria-label="Con quién hablar">
-            {(["asistente", "shady"] as const).map((p) => (
-              <button key={p} type="button" role="tab" id={`${idPestanas}-${p}`} aria-controls={`${idPestanas}-${p}-panel`} aria-selected={pestana === p}
-                className="segmento py-0.5 text-sm" onClick={() => cambiarPestana(p)}
-                onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const otra = p === "asistente" ? "shady" : "asistente"; cambiarPestana(otra); document.getElementById(`${idPestanas}-${otra}`)?.focus(); } }}
-                tabIndex={pestana === p ? 0 : -1}>
-                {p === "asistente" ? "Asistente" : "ShadyAI"}
-              </button>
-            ))}
-          </div>
-          {fraccion && <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={() => guardar(null)} title="El botón del asistente vuelve abajo a la izquierda">Volver a su lugar</button>}
+    // Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo.
+    <aside id={idPanel} aria-label={t("panel")} hidden={!abierto} className="asistente-lateral [[hidden]]:hidden">
+      <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
+        <div className="segmentado" role="tablist" aria-label={t("conQuien")}>
+          {(["asistente", "shady"] as const).map((p) => (
+            <button key={p} type="button" role="tab" id={`${idPestanas}-${p}`} aria-controls={`${idPestanas}-${p}-panel`} aria-selected={pestana === p}
+              className="segmento py-0.5 text-sm" onClick={() => cambiarPestana(p)}
+              onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const otra = p === "asistente" ? "shady" : "asistente"; cambiarPestana(otra); document.getElementById(`${idPestanas}-${otra}`)?.focus(); } }}
+              tabIndex={pestana === p ? 0 : -1}>
+              {p === "asistente" ? t("pestana") : "ShadyAI"}
+            </button>
+          ))}
         </div>
-        <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-          <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
-            reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
+        <button type="button" className="ml-auto grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
+          aria-label={t("cerrar")} title={t("cerrar")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
+          reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
+      </div>
+      {shadyVisto && (
+        <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} />
         </div>
-        {shadyVisto && (
-          <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-            <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} />
-          </div>
-        )}
-      </section>
-    </>
+      )}
+    </aside>
   );
 }
 
@@ -226,12 +173,18 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   ruta: string;
   abierto: boolean;
   reiniciar: () => void;
-  /** Sólo si la persona movió el botón: lo devuelve a su lugar de siempre. */
   mensajes: Mensaje[];
   setMensajes: React.Dispatch<React.SetStateAction<Mensaje[]>>;
 }) {
   const router = useRouter();
+  const t = useTranslations("asistente");
+  const tp = useTranslations("paleta");
+  const fr = useFraseServidor();
+  const textoDestino = useTextoDestino();
+  const SUGERENCIAS_INICIO = t.raw("sugerenciasInicio") as string[];
+  const SUGERENCIAS_PROYECTO = t.raw("sugerenciasProyecto") as string[];
   const registradas = useAccionesRegistradas();
+  const planVivo = usePlan();
   const pendiente = usePasoNegocio();
   const [visita] = useState(() => siguienteVisita++);
   const mensajes = useMemo(() => todos.filter((m) => m.visita === visita), [todos, visita]);
@@ -244,22 +197,29 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const entrada = useRef<HTMLInputElement>(null);
   const final = useRef<HTMLDivElement>(null);
   const idTexto = useId();
+  const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: 500 });
 
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
-  const pagina = proyectoId ? `Editor del proyecto${informe?.proyecto.id === proyectoId ? ` «${informe.proyecto.nombre}»` : ""}` : destinoActual(ruta)?.titulo ?? "Geeper";
+  const actual = destinoActual(ruta);
+  const pagina = proyectoId
+    ? informe?.proyecto.id === proyectoId ? t("editorDe", { nombre: informe.proyecto.nombre }) : t("editor")
+    : actual ? textoDestino(actual).titulo : "Geeper";
   const recs = useMemo(() => (informe && informe.proyecto.id === proyectoId ? informe.recomendaciones : []), [informe, proyectoId]);
 
   // Todo lo que se puede hacer desde aquí: lo de la página, las secciones y las recomendaciones.
   const todas = useMemo<AccionPaleta[]>(() => [
     ...registradas,
-    ...DESTINOS.filter((d) => d.ruta !== ruta).map((d) => ({ id: `ir:${d.ruta}`, titulo: `Ir a ${d.titulo}`, grupo: "Ir a", palabras: `${d.titulo} ${d.palabras}`, hacer: () => router.push(d.ruta) })),
-  ], [registradas, ruta, router]);
+    ...DESTINOS.filter((d) => d.ruta !== ruta).map((d) => {
+      const { titulo, palabras } = textoDestino(d);
+      return { id: `ir:${d.ruta}`, titulo: t("irA", { seccion: titulo }), grupo: tp("irA"), palabras: `${titulo} ${palabras}`, hacer: () => router.push(d.ruta) };
+    }),
+  ], [registradas, ruta, router, textoDestino, t, tp]);
   const porId = useMemo(() => new Map(todas.map((a) => [a.id, a])), [todas]);
   const recPorId = useMemo(() => new Map(recs.map((r) => [`rec:${r.id}`, r])), [recs]);
   const paraBuscar = useMemo<AccionChat[]>(() => [
-    ...recs.map((r) => ({ id: `rec:${r.id}`, titulo: r.titulo, grupo: "Recomendado", palabras: r.porque })),
+    ...recs.map((r) => ({ id: `rec:${r.id}`, titulo: fr(r.titulo), grupo: t("recomendado"), palabras: fr(r.porque) })),
     ...todas.map(({ id, titulo, grupo, palabras, detalle }) => ({ id, titulo, grupo, palabras, detalle })),
-  ], [recs, todas]);
+  ], [recs, todas, t, fr]);
 
   const decir = (m: Omit<Mensaje, "id">) => setMensajes((xs) => [...xs, mensaje({ ...m, visita })]);
   /** Corre `fn` con los botones desactivados (un clic, una vez). */
@@ -289,18 +249,18 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     if (proyectoId) {
       const r = await cargarInforme();
       const lista = r?.recomendaciones ?? [];
-      if (!lista.length) return decir({ de: "asistente", texto: "No veo nada que mejorar en este video ahora mismo. Si cambias algo, lo vuelvo a revisar." });
-      return decir({ de: "asistente", texto: `${intro} De lo más urgente a lo opcional:`, acciones: lista.slice(0, 4).map((x) => `rec:${x.id}`) });
+      if (!lista.length) return decir({ de: "asistente", texto: t("nadaQueMejorar") });
+      return decir({ de: "asistente", texto: t("deUrgenteAOpcional", { intro }), acciones: lista.slice(0, 4).map((x) => `rec:${x.id}`) });
     }
     try {
       const r = await pedir<{ siguientes: { proyecto: { id: string; nombre: string }; recomendacion: { titulo: string } }[] }>("/api/asistente");
-      if (!r.siguientes.length) return decir({ de: "asistente", texto: "Tus videos recientes no tienen nada pendiente. ¿Quieres hacer uno nuevo?", sugerencias: ["Quiero hacer un video nuevo"] });
+      if (!r.siguientes.length) return decir({ de: "asistente", texto: t("recientesAlDia"), sugerencias: [t("sugerenciaNuevo")] });
       decir({
-        de: "asistente", texto: "Esto es lo que más mejoraría tus videos recientes. Abre uno y te digo cómo hacerlo:",
-        enlaces: r.siguientes.map((s) => ({ texto: `${s.proyecto.nombre}: ${s.recomendacion.titulo}`, href: `/proyectos/${s.proyecto.id}#asistente-titulo` })),
+        de: "asistente", texto: t("recientesMejorar"),
+        enlaces: r.siguientes.map((s) => ({ texto: `${s.proyecto.nombre}: ${fr(s.recomendacion.titulo)}`, href: `/proyectos/${s.proyecto.id}#asistente-titulo` })),
       });
     } catch {
-      decir({ de: "asistente", texto: "No pude revisar tus videos ahora. Prueba en un momento.", error: true });
+      decir({ de: "asistente", texto: t("noPudeRevisar"), error: true });
     }
   }
 
@@ -324,47 +284,71 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const saludo: Mensaje = proyectoId
     ? {
         id: 0, de: "asistente", sugerencias: SUGERENCIAS_PROYECTO, acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
-        texto: !informe ? "Hola. Estoy revisando este video…"
-          : recs.length ? `Hola. Estoy viendo «${informe.proyecto.nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.`
-          : "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
+        texto: !informe ? t("revisando")
+          : recs.length ? t("saludoProyectoRecs", { nombre: informe.proyecto.nombre })
+          : t("saludoProyecto"),
       }
     : {
-        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: `Hola. Estás en «${pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.`,
-        enlaces: pendiente && ruta !== "/negocios" ? [{ texto: `Completar «${pendiente.paso}» de ${pendiente.nombre}`, href: pendiente.href }] : undefined,
+        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: t("saludoPagina", { pagina }),
+        enlaces: pendiente && ruta !== "/negocios" ? [{ texto: t("completarPaso", { paso: pendiente.paso, nombre: pendiente.nombre }), href: pendiente.href }] : undefined,
       };
 
-  async function enviar(t: string) {
-    const limpio = t.trim();
+  async function enviar(escrito: string) {
+    const limpio = escrito.trim();
     if (!limpio || pensando) return;
     setTexto("");
     decir({ de: "persona", texto: limpio });
     const i = intencion(limpio);
-    if (i === "saludo") return decir({ de: "asistente", texto: "¡Hola! Dime qué quieres hacer con tus palabras, por ejemplo «quita los silencios» o «quiero un avatar».", sugerencias: proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO });
-    if (i === "gracias") return decir({ de: "asistente", texto: "¡Con gusto! Aquí sigo si necesitas algo más." });
+    if (i === "saludo") return decir({ de: "asistente", texto: t("hola"), sugerencias: proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO });
+    if (i === "gracias") return decir({ de: "asistente", texto: t("deNada") });
     if (i === "ayuda") {
       return decir({
         de: "asistente",
-        texto: "Te digo qué mejorar en tus videos y hago las cosas por ti: quitar silencios, cambiar la forma del video, crear el video, ir a otra sección… Escríbelo como se lo dirías a alguien. Antes de algo grande te pregunto, y lo que cambie se puede deshacer.",
+        texto: t("queHago"),
         sugerencias: proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO,
       });
     }
-    if (i === "recomendar") return recomendar("Esto es lo que haría.");
+    if (i === "recomendar") return recomendar(t("loQueHaria"));
+    // ¿Es algo que el asistente puede hacer por la persona (uno o varios pasos)? Sin IA (src/lib/manos.ts).
+    setPensando(true);
+    const pasos = await postJson<{ pasos: Paso[] }>("/api/asistente/manos", { accion: "entender", texto: limpio, proyecto: proyectoId })
+      .then((r) => r.pasos, () => [] as Paso[])
+      .finally(() => setPensando(false));
+    if (pasos.length) return decir({ de: "asistente", texto: t("planIntro"), plan: proponerPlan(pasos, proyectoId), ofrecerIa: limpio });
     const encontradas = buscarAcciones(limpio, paraBuscar, 4);
     if (encontradas.length) {
-      return decir({ de: "asistente", texto: encontradas.length === 1 ? "Esto es lo que encontré:" : "Encontré esto. Elige una:", acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
+      return decir({ de: "asistente", texto: encontradas.length === 1 ? t("encontreUna") : t("encontreVarias"), acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
     }
-    decir({ de: "asistente", texto: "No encontré un botón para eso. ¿Le pregunto a la IA de tu PC? Tarda unos segundos y usa la tarjeta de video.", ofrecerIa: limpio });
+    // Sin botón aquí: quizá se hace en otra parte de Geeper, dentro de un video o con una app de Media (mapa de la
+    // plataforma y craft.wiki, sin IA).
+    type Opcion = { tipo: "seccion" | "video" | "app"; nombre: string; que: string; comoA?: string; instalada?: boolean; href: string };
+    const opciones = await pedir<{ opciones: Opcion[] }>(
+      `/api/asistente/que-usar?q=${encodeURIComponent(limpio)}${proyectoId ? `&proyecto=${encodeURIComponent(proyectoId)}` : ""}`,
+    ).then((r) => r.opciones, () => []);
+    const p = opciones[0];
+    if (p) {
+      const texto =
+        p.tipo === "app" ? t("programaSirve", { nombre: p.nombre, comoA: p.comoA ?? "", que: p.que })
+        : p.tipo === "video" ? t(proyectoId ? "enEsteVideo" : "enUnVideo", { nombre: p.nombre, que: p.que })
+        : t("enSeccion", { nombre: p.nombre, que: p.que });
+      const enlace = (x: Opcion) =>
+        x.tipo === "app" ? t(x.instalada ? "abrirPrograma" : "instalarPrograma", { nombre: x.nombre })
+        : x.tipo === "video" ? t(proyectoId ? "irAlPanel" : "elegirVideo", { nombre: x.nombre })
+        : t("irAParte", { nombre: x.nombre });
+      return decir({ de: "asistente", texto: texto.replace(/\s+/g, " ").trim(), enlaces: opciones.map((x) => ({ texto: enlace(x), href: x.href })), ofrecerIa: limpio });
+    }
+    decir({ de: "asistente", texto: t("sinBoton"), ofrecerIa: limpio });
   }
 
-  async function preguntarIa(t: string) {
+  async function preguntarIa(escrito: string) {
     setPensando(true);
     try {
       const historial = mensajes.slice(-6).map((m) => ({ de: m.de, texto: m.texto.slice(0, 600) }));
       const acciones = paraBuscar.slice(0, 80).map(({ id, titulo, detalle }) => ({ id, titulo: titulo.slice(0, 160), detalle: detalle?.slice(0, 240) }));
-      const r = await postJson<{ respuesta: string; acciones: string[] }>("/api/asistente/chat", {
-        mensaje: t.slice(0, 500), pagina, acciones, recomendaciones: recs.slice(0, 8).map((x) => x.titulo), historial,
+      const r = await postJson<{ respuesta: string; acciones: string[]; pasos?: Paso[] }>("/api/asistente/chat", {
+        mensaje: escrito.slice(0, 500), pagina, acciones, recomendaciones: recs.slice(0, 8).map((x) => x.titulo), historial, hayVideo: !!proyectoId,
       });
-      decir({ de: "asistente", texto: r.respuesta, acciones: r.acciones });
+      decir({ de: "asistente", texto: r.respuesta, acciones: r.acciones, plan: r.pasos?.length ? proponerPlan(r.pasos, proyectoId) : undefined });
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
     } finally {
@@ -379,19 +363,19 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     try {
       if (eds?.length) {
         await postJson(`/api/proyectos/${proyectoId}/editar`, { ediciones: eds });
-        decir({ de: "asistente", texto: `Listo: «${r.titulo}». Ya se ve en la vista previa.`, deshacer: { proyecto: proyectoId, version: antes } });
+        decir({ de: "asistente", texto: t("listoRec", { titulo: fr(r.titulo) }), deshacer: { proyecto: proyectoId, version: antes } });
       } else if (r.accion === "renderizar") {
         await postJson(`/api/proyectos/${proyectoId}/render`, {});
-        decir({ de: "asistente", texto: "Listo: estoy armando el video. Tarda 1 o 2 minutos y no usa la tarjeta de video; verás el avance abajo a la derecha." });
+        decir({ de: "asistente", texto: t("listoRender") });
       } else if (r.accion === "alinearMusica") {
         const x = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${proyectoId}/musica`, {});
-        decir(x.cambio ? { de: "asistente", texto: "Listo: los cortes caen al ritmo de la música.", deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? "No se pudo alinear la música.", error: true });
+        decir(x.cambio ? { de: "asistente", texto: t("listoMusica"), deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? t("noMusica"), error: true });
       } else if (r.escribir) {
         irA("#asistente-titulo");
-        decir({ de: "asistente", texto: `Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «${r.escribir.etiqueta}»${r.escribir.sugerir ? " y el botón «Sugiéreme 3»" : ""}.` });
+        decir({ de: "asistente", texto: t(r.escribir.sugerir ? "escribirloSugerir" : "escribirlo", { etiqueta: r.escribir.etiqueta }) });
       } else if (r.ir) {
         const fue = r.ir.startsWith("#") ? irA(r.ir) : (router.push(r.ir), true);
-        decir({ de: "asistente", texto: fue ? "Te llevé ahí: lo marqué en la página." : "No encontré esa parte en la página." });
+        decir({ de: "asistente", texto: fue ? t("teLleve") : t("noEncontreParte") });
       }
       void cargarInforme();
     } catch (e) {
@@ -403,13 +387,14 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     const r = recPorId.get(id);
     if (r) return hacerRecomendacion(r);
     const a = porId.get(id);
-    if (!a) return decir({ de: "asistente", texto: "Esa acción ya no está disponible en esta página.", error: true });
-    if (a.deshabilitada) return decir({ de: "asistente", texto: "Ahora no se puede: hay algo en curso. Espera a que termine y vuelve a pedírmelo.", error: true });
-    if (a.confirmar && !confirm(a.confirmar)) return decir({ de: "asistente", texto: "Bien, no lo hice." });
+    if (!a) return decir({ de: "asistente", texto: t("yaNoEsta"), error: true });
+    if (a.deshabilitada) return decir({ de: "asistente", texto: t("enCurso"), error: true });
+    if (a.confirmar && !confirm(a.confirmar)) return decir({ de: "asistente", texto: t("noLoHice") });
     try {
       await a.hacer();
       // Los botones de la página muestran su propio aviso (y si no había nada que cambiar, lo dicen ahí).
-      decir({ de: "asistente", texto: id.startsWith("ir:") ? `Listo, estás en ${a.titulo.replace(/^Ir a /, "")}.` : `Hecho: «${a.titulo}». Arriba en la página ves cómo quedó.` });
+      const seccion = DESTINOS.find((d) => `ir:${d.ruta}` === id);
+      decir({ de: "asistente", texto: seccion ? t("estasEn", { seccion: textoDestino(seccion).titulo }) : t("hecho", { titulo: a.titulo }) });
       if (proyectoId) void cargarInforme();
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
@@ -419,7 +404,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   async function deshacer(d: NonNullable<Mensaje["deshacer"]>) {
     try {
       await postJson(`/api/proyectos/${d.proyecto}/version`, { numero: d.version });
-      decir({ de: "asistente", texto: "Listo: lo dejé como estaba (se guardó como versión nueva, no se pierde nada)." });
+      decir({ de: "asistente", texto: t("deshecho") });
       void cargarInforme();
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
@@ -437,15 +422,15 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
           if (r) {
             return (
               <div key={id} className="rounded border border-borde bg-black/20 p-2">
-                <p className="text-sm font-medium">{r.titulo}{r.efecto && <span className="ml-1 text-xs text-emerald-300">{r.efecto}</span>}</p>
-                <p className="mt-0.5 text-xs text-tenue">{r.porque}</p>
+                <p className="text-sm font-medium">{fr(r.titulo)}{r.efecto && <span className="ml-1 text-xs text-emerald-300">{fr(r.efecto)}</span>}</p>
+                <p className="mt-0.5 text-xs text-tenue">{fr(r.porque)}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {r.opciones
                     ? r.opciones.map((o) => <button key={o.etiqueta} type="button" className="boton py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r, o.ediciones))}>{o.etiqueta}</button>)
                     : <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r))}>
-                        {r.ediciones?.length ? "Hacerlo" : r.accion === "renderizar" ? "Armar el video" : r.accion === "alinearMusica" ? "Alinear al ritmo" : r.escribir ? "Escribirlo" : "Llévame ahí"}
+                        {r.ediciones?.length ? t("hacerlo") : r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.escribir ? t("escribir") : t("llevame")}
                       </button>}
-                  {r.gpu && <span className="self-center text-xs text-amber-300">usa la tarjeta de video</span>}
+                  {r.gpu && <span className="self-center text-xs text-amber-300">{t("usaTarjeta")}</span>}
                 </div>
               </div>
             );
@@ -465,9 +450,9 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   return (
     <>
       <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
-        <h2 className="sr-only">Asistente</h2>
+        <h2 className="sr-only">{t("titulo")}</h2>
         <span className="truncate text-xs text-tenue">{pagina}</span>
-        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>Empezar de nuevo</button>
+        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>{t("empezarDeNuevo")}</button>
       </header>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {antes.map((m) => (
@@ -475,24 +460,25 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
                 <p className={`max-w-[92%] whitespace-pre-wrap wrap-break-word rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-900 text-white" : "bg-white/5"}`}>{m.texto}</p>
               </div>
             ))}
-            {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">Ahora estás en «{pagina}»</p>}
+            {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">{t("ahoraEn", { pagina })}</p>}
             {[saludo, ...mensajes].map((m) => (
           <div key={m.id} className={m.de === "persona" ? "flex justify-end" : ""}>
             <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
               <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
               {m.acciones && m.acciones.length > 0 && botones(m.acciones)}
+              {m.plan && <TarjetaPlan id={m.plan} proyectoAbierto={proyectoId} />}
               {m.enlaces && (
                 <ul className="mt-2 space-y-1">
                   {m.enlaces.map((e) => (
-                    <li key={e.href}><button type="button" className="text-left text-sky-300 hover:underline" onClick={() => router.push(e.href)}>{e.texto}</button></li>
+                    <li key={`${e.href} ${e.texto}`}><button type="button" className="text-left text-sky-300 hover:underline" onClick={() => router.push(e.href)}>{e.texto}</button></li>
                   ))}
                 </ul>
               )}
-              {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>Deshacer</button>}
+              {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>{t("deshacer")}</button>}
               {m.ofrecerIa && (
                 <button type="button" disabled={pensando} onClick={() => void preguntarIa(m.ofrecerIa!)}
-                  className={m.acciones?.length ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
-                  {m.acciones?.length ? "¿No era esto? Preguntarle a la IA" : "Preguntarle a la IA"}
+                  className={m.acciones?.length || m.plan ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
+                  {m.acciones?.length || m.plan ? t("noEraEsto") : t("preguntarIa")}
                 </button>
               )}
               {m.sugerencias && (
@@ -503,16 +489,24 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
             </div>
           </div>
         ))}
-        {pensando && <p className="text-sm text-tenue" role="status">La IA de tu PC está pensando… (puede tardar hasta 1 minuto la primera vez)</p>}
+        {planVivo && (planVivo.estado === "propuesto" || planVivo.estado === "corriendo") && !mensajes.some((m) => m.plan === planVivo.id) && (
+          <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+            <p>{t("planIntro")}</p>
+            <TarjetaPlan id={planVivo.id} proyectoAbierto={proyectoId} />
+          </div>
+        )}
+        {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
       </div>
       <SelectorModelo tarea="asistente" className="border-t border-borde px-3 pt-2" />
       <form className="flex gap-2 border-t border-borde p-3" onSubmit={(e) => { e.preventDefault(); void enviar(texto); }}>
-        <label htmlFor={idTexto} className="sr-only">Escribe lo que quieres hacer</label>
+        <label htmlFor={idTexto} className="sr-only">{t("escribe")}</label>
         <input id={idTexto} ref={entrada} className="campo min-w-0 flex-1" value={texto} maxLength={500} autoComplete="off"
-          placeholder="Escribe lo que quieres hacer…" onChange={(e) => setTexto(e.target.value)} />
-        <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>Enviar</button>
+          placeholder={t("placeholder")} onChange={(e) => setTexto(e.target.value)} />
+        <BotonDictar {...voz.boton} disabled={pensando} />
+        <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>{t("enviar")}</button>
       </form>
+      <AvisoDictado aviso={voz.aviso} className="-mt-1 px-3 pb-2" />
     </>
   );
 }

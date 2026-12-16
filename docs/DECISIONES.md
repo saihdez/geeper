@@ -534,9 +534,10 @@ Código en `src/lib/juegos*.ts`, pantallas en `src/components/juego(s).tsx`.
   con Z-Image por Wan2GP. Video (I2V) apagado: OpenGame cae solo a cuadros por imagen. La música la
   escribe el modelo en ABC y la pasa a WAV symusic en CPU (fijado a 0.5.8 con numpy<2: la 0.6.0 falla al
   devolver el audio). El recorte de fondo (imgly, onnxruntime) se instaló sin CUDA: va en CPU.
-- **Modelo:** GameCoder-27B (el de OpenGame) no está publicado. «Mejor resultado» usa Qwen3.8-27B
-  (`modelos/gguf/qwen3.8-27b.gguf`, copiado de `D:\IA\lmstudio-models`, ~10 tokens/s: 1 a 3 horas por
-  juego); «Más rápido», el Gemma 4 26B MoE del resto de Geeper. Contexto 64K con caché en 8 bits y
+- **Modelo:** GameCoder-27B (el de OpenGame) no está publicado. «Mejor resultado» usa Qwen4-35B-A3B
+  (desde 2026-12-16; enlace en `modelos/gguf` al de LM Studio en E:, con los expertos en la RAM, como
+  `llama atajos qwen4`): empata en capacidad con el Qwen3.8-27B Q4 de antes, que no cabía en la tarjeta e iba a
+  ~10 tokens/s, y usa sólo ~3B por palabra. «Más rápido», el Qwen3.8-27B IQ3_S del resto de Geeper. Contexto 64K con caché en 8 bits y
   compresión de OpenGame al 38 %; sin razonamiento (`GEEPER_JUEGOS_PENSAR=1` lo prende).
 - **Toda la tarjeta todo el trabajo**, en la fila de MPT y Wan, con gpu-solo (pausa MPT y lo devuelve al
   terminar o si el worker muere). Texto y dibujos no caben juntos en 16 GB: el puente cierra llama.cpp
@@ -1345,3 +1346,89 @@ Cambia lo que §60 excluía por licencia.
   que se ve, el estilo de la web por el fondo de una sección); por eso la respuesta se lee con textos libres,
   se traducen sinónimos, la pantalla vale sólo si el pedido la nombra y el estilo de la web sólo cambia si el
   pedido habla de eso. Si nada se pudo hacer, el chat lo dice en vez de repetir el «Cambié…» del modelo.
+- **Dictado por voz en el chat** (`src/components/dictado.tsx`, `POST /api/dictado`, `src/lib/dictado.ts`): el
+  micrófono graba en el navegador, se corta solo tras ~2 s de silencio (o al tocarlo; Esc cancela) y el texto
+  lo escribe el whisper.cpp que ya usan los subtítulos, en el procesador (modelo `small`, o `medium` si es el
+  único; sin cola ni candado de la tarjeta, un dictado a la vez). No se usa el reconocimiento de voz del
+  navegador porque manda la voz a servidores de Google y en Electron no funciona. El texto vuelve al campo
+  para revisarlo: no se envía solo. Es el mismo en todos los chats (`useDictado` + `BotonDictar` +
+  `AvisoDictado`): el asistente, ShadyAI (página, flotante y «Seguir»), programas, «Pídeselo a la IA»,
+  «Pedir un cambio» de los juegos y «Cuéntanos». Siempre va junto al botón de enviar y el aviso debajo.
+
+## 72. Modelos de build.nvidia.com: FLUX 3 Klein por internet; Cosmos3 Nano listo pero sin API (2026-12-16)
+
+- **Revisado todo build.nvidia.com** buscando lo mejor para imagen y video. Lo que vale la pena y Geeper no tenía:
+  **Cosmos3 Nano** (el modelo de mundo de NVIDIA: texto o imagen a video a 720p) y la API de **FLUX 3 Klein**. El
+  resto ya está en Geeper por Wan2GP (FLUX 3 Klein, Qwen Image Edit, Wan 2.2 Animate) o es más viejo que lo que
+  hay (FLUX.1, SD 3.5, Qwen Image). LipSync es de acceso privado y Relighting sólo de NVIDIA AI Enterprise.
+- **FLUX 3 Klein por internet** queda entre los modelos de imagen («Creativas»), sólo si hay clave de NVIDIA. No usa
+  la tarjeta: sirve cuando está ocupada. Probado con la clave el 2026-12-16 (768×1360 en 6 s).
+- **Cosmos3 Nano no se ofrece:** su API (`/v1/cosmos/nvidia/cosmos3-nano`) responde 404 con una clave gratis. El
+  cliente (`generarCosmos`) y el camino en «Animar esta escena» (`ModeloPlano.nube`) quedan listos: sumarlo es una
+  entrada en `CATALOGO_PLANO`. Correrlo en la PC pide 21–35 GB de pesos fuera de Wan2GP: no se hizo.
+- **Licencia:** lo generado con la API de prueba de NVIDIA queda «uso personal» (sus términos son de evaluación).
+
+
+## 73. craft.wiki como conocimiento de los asistentes; LoopCraft y StencilCraft en Media (2026-12-16)
+
+- **Pedido del dueño:** que el asistente y los agentes elijan el programa Craft que conviene y sepan usarlo con lo
+  que documenta https://craft.wiki (23 apps + la guía «Connect an AI assistant»).
+- **Copia en el repo, no consulta en vivo:** `pnpm craft-wiki` baja las ~300 páginas a `docs/craft-wiki/` (Markdown,
+  ~3 MB) y arma `src/lib/craft-wiki-indice.json` (~340 KB: títulos y primera frase de cada sección). Así funciona
+  sin internet y en la app de escritorio. Se actualiza a mano (la skill `/novedades` lo recuerda).
+- **Licencia:** el texto es CC BY-SA 4.0 y vive en su propia carpeta, con fuente y licencia en cada archivo; no se
+  mezcla con el código Apache-2.0. Los nombres y logos de ArtCraft no entran en esa licencia: sólo se copió texto.
+- **Quién lo usa:** el chat flotante, sin IA (`/api/asistente/programas`: si no hay botón para lo pedido, sugiere el
+  programa y lo abre); «Preguntarle a la IA» (lleva la guía corta de los programas que encajan); «Abrir X con
+  asistente» (la guía del programa abierto en sus instrucciones); y los agentes de Claude Code (CLAUDE.md,
+  `geeper-experto`).
+- **La wiki está en inglés:** la elección une el pedido en español con palabras propias por app (`PALABRAS` en
+  `craft-wiki.ts`) y los textos de Media; los títulos de la wiki pesan menos.
+- **LoopCraft y StencilCraft** sólo publican compilaciones nocturnas de escritorio: entran con `nocturna: true` y la
+  etiqueta fijada; traen un lanzador en vez de `<app>-cli`, así que no tienen «Abrir con asistente» todavía.
+  **FontCraft** no publica nada: entra con `compilar: { commit }` y en Linux con Rust «Instalar» baja ese commit y
+  lo compila (`compilar-craft.ts`, `nice -n 19`, sin la tarjeta). En esta PC Rust se instaló con rustup y las
+  bibliotecas de desarrollo que faltaban se abrieron sin `sudo` en `~/.local/opt/craft-deps` (`apt-get download` +
+  `dpkg-deb -x`, con los `.pc` y los `.so` apuntando ahí y al sistema). En Windows y macOS, Media da el enlace al código.
+
+## 74. Un mapa de toda la plataforma para el asistente, sus IAs y los agentes (2026-12-16)
+
+- **Pedido del dueño:** que toda la plataforma tenga un conocimiento básico para recomendar con un enfoque holístico.
+- **Una sola fuente:** `src/lib/plataforma-mapa.ts` describe cada sección del menú (qué hace, cuándo conviene, si usa
+  la tarjeta, cuánto tarda) y lo que se hace dentro de un video. Va tipado con `destinos.ts`: una sección nueva sin
+  su entrada no compila, y una prueba compara los nombres con los del menú. Está en español (la interfaz en inglés
+  ve sólo los nombres traducidos).
+- **Elegir sin IA:** `conocimiento.ts` (`opcionesPara`) compara a la vez secciones, herramientas del video y apps de
+  Media (craft.wiki). En empate gana lo propio de Geeper. Programas (CLI-Anything) entra por su sección: leer su
+  catálogo tarda hasta un minuto y no sirve para el chat.
+- **Quién lo recibe:** el chat (`/api/asistente/que-usar`, sin IA, lleva a la sección, al video abierto o a la app),
+  «Preguntarle a la IA» (`contextoPlataforma`), «Abrir con asistente» y el ayudante de Programas (las otras opciones
+  que encajan, para decir «esto se hace mejor en…»), ShadyAI (el mapa en su instrucción de sistema) y los agentes
+  (`docs/PLATAFORMA.md`, generado con `pnpm plataforma:mapa`; una prueba avisa si quedó viejo).
+- **Fuera, a propósito:** el diseñador de Webs y el director de Escenas 3D. Generan JSON para una sola tarea y el mapa
+  sólo les quitaría contexto a la IA local.
+- Las apps sin `<app>-cli` (nocturnas y compiladas) salen de Programas: ahí no hay órdenes que correr.
+
+## 75. El asistente hace las cosas por la persona: «manos» con su «sí» (2026-12-16)
+
+**Decisión.** El chat del asistente, además de decir dónde se hace algo, lo hace desde cualquier página: crear un video,
+terminarlo, traducirlo, ponerle música nueva, rehacer la voz, publicarlo, sacar clips de un enlace, buscar ideas, crear
+una web, una campaña o un juego, e instalar o abrir una app de Media (`src/lib/manos.ts`). Lo que Geeper no hace con un
+botón se le pasa ya escrito a quien sí puede: ShadyAI (cambiar Geeper), Programas (una orden en un programa instalado) o
+el asistente de una app de Media.
+
+- **Mismas rutas que los botones.** `src/lib/manos-servidor.ts` llama por dentro a las rutas de la API de cada sección
+  (misma validación, misma cola, mismos errores). No hay funciones propias del chat que se puedan separar de la app.
+- **Siempre con el «sí».** El chat muestra los pasos en palabras, pide lo que falte (con opciones cerradas cuando las
+  hay) y sólo empieza con «Hacer todo». Publicar pide un segundo «sí» que dice dónde y quién lo verá.
+- **Pasos encadenados.** «Crea un video sobre X, tradúcelo al inglés y publícalo en YouTube»: el plan vive fuera de la
+  conversación (localStorage) y sigue al cambiar de página; si un paso deja el video trabajando, espera a que termine
+  antes del siguiente. «Parar» deja seguir lo que ya empezó (está en «En marcha»). Un paso cortado por una recarga no
+  se repite solo.
+- **Sin IA primero.** El reconocedor sin IA entiende las órdenes comunes; «Preguntarle a la IA» también puede proponer
+  un plan, pero sólo con manos y datos válidos (`pasosDeIa`).
+- **Fuera por ahora:** borrar cosas, avatares y escenas 3D desde el chat (piden una foto o un formulario largo), y elegir
+  entre varias cuentas de la misma red (usa la primera conectada).
+
+**Por qué.** El dueño pidió que el asistente pueda «hacer absolutamente todo» de forma holística. Reusar las rutas
+existentes evita duplicar lógica, y el «sí» previo cumple la regla de no usar la tarjeta ni publicar sin permiso.

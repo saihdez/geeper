@@ -5,6 +5,7 @@
  * si no hay ninguna). Se guarda solo, en esta PC.
  */
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { AvisoModelos, CabeceraEstudio, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio } from "./estudio-comun";
@@ -37,6 +38,7 @@ export function promptConNotas(prompt: string, notas: string[]): string {
 function Lienzo({ piezas, setPiezas, elegidas, setElegidas, escala }: {
   piezas: Pieza[]; setPiezas: (f: (p: Pieza[]) => Pieza[]) => void; elegidas: string[]; setElegidas: (f: (e: string[]) => string[]) => void; escala: number;
 }) {
+  const tr = useTranslations("media.tablero");
   const arrastre = useRef<{ id: string; modo: "mover" | "tamano"; x0: number; y0: number; px: number; py: number; ancho: number; movio: boolean } | null>(null);
   const cambiar = (id: string, f: (p: Pieza) => Pieza) => setPiezas((ps) => ps.map((p) => (p.id === id ? f(p) : p)));
   const alternar = (id: string) => setElegidas((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
@@ -87,7 +89,7 @@ function Lienzo({ piezas, setPiezas, elegidas, setElegidas, escala }: {
             const elegida = elegidas.includes(p.id);
             return (
               <div key={p.id} role="button" tabIndex={0} aria-pressed={elegida}
-                aria-label={p.tipo === "imagen" ? "Imagen del tablero" : `Nota: ${p.texto.slice(0, 40)}`}
+                aria-label={p.tipo === "imagen" ? tr("imagenDelTablero") : tr("notaEtiqueta", { texto: p.texto.slice(0, 40) })}
                 style={{ left: p.x, top: p.y, width: p.ancho }}
                 className={`group absolute cursor-grab touch-none select-none rounded-[10px] shadow-lg shadow-black/40 outline-none active:cursor-grabbing ${elegida ? "ring-4 ring-sky-400" : "ring-1 ring-white/10 focus-visible:ring-4 focus-visible:ring-sky-200"}`}
                 onPointerDown={(e) => empezar(e, p, "mover")} onPointerMove={mover} onPointerUp={soltar} onKeyDown={(e) => tecla(e, p)}>
@@ -97,7 +99,7 @@ function Lienzo({ piezas, setPiezas, elegidas, setElegidas, escala }: {
                 ) : (
                   <>
                   <span aria-hidden="true" className="block h-6 rounded-t-[4px] bg-amber-300/90 text-center text-xs leading-6 text-amber-900">⠿⠿⠿</span>
-                  <textarea value={p.texto} maxLength={500} placeholder="Escribe una idea…" aria-label="Texto de la nota"
+                  <textarea value={p.texto} maxLength={500} placeholder={tr("escribeIdea")} aria-label={tr("textoNota")}
                     onChange={(e) => cambiar(p.id, (q) => (q.tipo === "nota" ? { ...q, texto: e.target.value } : q))}
                     className="block min-h-32 w-full resize-none rounded-b-[4px] bg-amber-100 p-3 leading-snug text-slate-900 outline-none placeholder:text-slate-500"
                     style={{ height: Math.max(128, p.ancho * 0.6), fontSize: 15 / Math.max(escala, 0.5) }} />
@@ -116,6 +118,7 @@ function Lienzo({ piezas, setPiezas, elegidas, setElegidas, escala }: {
 }
 
 function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
+  const tr = useTranslations("media.tablero");
   const [tablero, setTablero] = useState<Tablero | null>(null);
   const [piezas, setPiezasCrudo] = useState<Pieza[]>([]);
   const [nombre, setNombreCrudo] = useState("");
@@ -148,12 +151,12 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
     const t = setTimeout(() => {
       setGuardando("guardando");
       setSucio(false);
-      pedir(`/api/tableros/${id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: nombre.trim() || "Sin nombre", piezas }) })
+      pedir(`/api/tableros/${id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: nombre.trim() || tr("sinNombre"), piezas }) })
         .then(() => setGuardando("guardado"))
         .catch(() => { setGuardando("error"); setSucio(true); });
     }, 700);
     return () => clearTimeout(t);
-  }, [sucio, piezas, nombre, id, tablero]);
+  }, [sucio, piezas, nombre, id, tablero, tr]);
 
   const agregarImagen = (token: string) => setPiezas((ps) => [...ps, { tipo: "imagen", id: nuevoId(), token, ...lugarLibre(ps.length), ancho: 300 }]);
   const agregarNota = () => setPiezas((ps) => [...ps, { tipo: "nota", id: nuevoId(), texto: "", ...lugarLibre(ps.length), ancho: 260 }]);
@@ -168,7 +171,7 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
     setAviso(null);
     try {
       await pedirEstudio({ herramienta: "tablero", referencias: imagenesElegidas.map((p) => p.token), prompt: promptConNotas(prompt, notasElegidas.map((n) => n.texto)), formato, cantidad });
-      setAviso({ tipo: "ok", texto: "Listo el pedido: espera su turno de la tarjeta y aparece abajo." });
+      setAviso({ tipo: "ok", texto: tr("listoPedido") });
       await estudio.recargar();
     } catch (e) {
       setAviso({ tipo: "error", texto: (e as Error).message });
@@ -178,28 +181,28 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
   }
 
   async function borrar() {
-    if (!confirm(`¿Borrar el tablero «${nombre}»?\n\nLas imágenes siguen en tu biblioteca.`)) return;
+    if (!confirm(tr("confirmarBorrar", { nombre }))) return;
     await pedir(`/api/tableros/${id}`, { method: "DELETE" }).catch(() => {});
     alBorrar();
   }
 
-  if (!tablero) return aviso ? <Aviso tipo="error">{aviso.texto}</Aviso> : <p className="text-sm text-tenue" role="status">Abriendo el tablero…</p>;
+  if (!tablero) return aviso ? <Aviso tipo="error">{aviso.texto}</Aviso> : <p className="text-sm text-tenue" role="status">{tr("abriendo")}</p>;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <label className="min-w-0 flex-1">
-          <span className="sr-only">Nombre del tablero</span>
+          <span className="sr-only">{tr("nombreTablero")}</span>
           <input className="campo font-medium" value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} />
         </label>
-        <span className="text-xs text-tenue" role="status">{{ "": "", guardando: "Guardando…", guardado: "Guardado", error: "No se pudo guardar: lo vuelvo a intentar" }[guardando]}</span>
-        <button type="button" className="text-xs text-tenue hover:text-red-200" onClick={() => void borrar()}>Borrar tablero</button>
+        <span className="text-xs text-tenue" role="status">{guardando && tr(`guardado.${guardando}`)}</span>
+        <button type="button" className="text-xs text-tenue hover:text-red-200" onClick={() => void borrar()}>{tr("borrarTablero")}</button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="boton" aria-expanded={agregando} onClick={() => setAgregando((x) => !x)}>{agregando ? "Listo" : "+ Imágenes"}</button>
-        <button type="button" className="boton" onClick={agregarNota}>+ Nota</button>
-        <button type="button" className="boton" disabled={!elegidas.length} onClick={quitarElegidas}>Quitar lo elegido</button>
+        <button type="button" className="boton" aria-expanded={agregando} onClick={() => setAgregando((x) => !x)}>{agregando ? tr("listo") : tr("masImagenes")}</button>
+        <button type="button" className="boton" onClick={agregarNota}>{tr("masNota")}</button>
+        <button type="button" className="boton" disabled={!elegidas.length} onClick={quitarElegidas}>{tr("quitarElegido")}</button>
         <label className="ml-auto flex items-center gap-2 text-xs text-tenue">
-          Tamaño
+          {tr("tamano")}
           <select className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-sm text-white" value={escala} onChange={(e) => setEscala(Number(e.target.value))}>
             {ESCALAS.map((s) => <option key={s} value={s}>{Math.round(s * 100)} %</option>)}
           </select>
@@ -207,17 +210,16 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
       </div>
       {agregando && (
         <div className="rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
-          <ElegirImagen titulo="Toca una imagen para ponerla en el tablero, o sube las tuyas" alElegir={(img) => agregarImagen(img.token)} />
+          <ElegirImagen titulo={tr("tocaImagen")} alElegir={(img) => agregarImagen(img.token)} />
         </div>
       )}
       <Lienzo piezas={piezas} setPiezas={setPiezas} elegidas={elegidas} setElegidas={setElegidas} escala={escala} />
-      <p className="text-xs text-tenue">Arrastra para mover; el punto azul de la esquina cambia el tamaño. Toca una pieza para elegirla (con el teclado: Enter elige, las flechas mueven, Supr quita).</p>
+      <p className="text-xs text-tenue">{tr("ayuda")}</p>
 
       <div className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
-        <p className="text-sm font-medium">Crear a partir de lo elegido</p>
+        <p className="text-sm font-medium">{tr("crearDeElegido")}</p>
         <p className="text-xs text-tenue">
-          {imagenesElegidas.length ? `${imagenesElegidas.length} ${imagenesElegidas.length === 1 ? "imagen elegida" : "imágenes elegidas"}` : "Ninguna imagen elegida: se crea sólo con lo que escribas"}
-          {notasElegidas.length ? ` y ${notasElegidas.length} ${notasElegidas.length === 1 ? "nota" : "notas"} como ideas` : ""}.
+          {tr("resumenElegido", { imagenes: imagenesElegidas.length, notas: notasElegidas.length })}
         </p>
         {imagenesElegidas.length > 0 && (
           <ul className="flex gap-2">
@@ -227,33 +229,34 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
             ))}
           </ul>
         )}
-        {demasiadas && <Aviso tipo="alerta">Elige hasta {MAX_REFERENCIAS} imágenes: el modelo no usa más de {MAX_REFERENCIAS} a la vez.</Aviso>}
+        {demasiadas && <Aviso tipo="alerta">{tr("demasiadas", { max: MAX_REFERENCIAS })}</Aviso>}
         <textarea className="campo" rows={3} maxLength={1000} value={prompt} onChange={(e) => setPrompt(e.target.value)}
-          placeholder={imagenesElegidas.length ? "¿Qué quieres crear con esas imágenes? Por ejemplo: «la persona de la primera con la ropa de la segunda, en el lugar de la tercera»" : "Describe la imagen que quieres crear"} />
+          placeholder={imagenesElegidas.length ? tr("promptConImagenes") : tr("promptSolo")} />
         <div className="flex flex-wrap items-center gap-2">
-          {([["cuadrada", "Cuadrada"], ["horizontal", "Horizontal"], ["vertical", "Vertical"]] as const).map(([v, n]) => (
-            <button key={v} type="button" className="opcion" aria-pressed={formato === v} onClick={() => setFormato(v)}>{n}</button>
+          {(["cuadrada", "horizontal", "vertical"] as const).map((v) => (
+            <button key={v} type="button" className="opcion" aria-pressed={formato === v} onClick={() => setFormato(v)}>{tr(`formatos.${v}`)}</button>
           ))}
           <label className="flex items-center gap-2 text-sm text-tenue">
-            Cuántas
+            {tr("cuantas")}
             <select className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-sm text-white" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           <button type="button" className="boton boton-primario ml-auto" disabled={enviando || !prompt.trim() || demasiadas || estudio.datos?.listo.wan2gp === false} onClick={() => void crear()}>
-            {enviando ? "Pidiendo…" : "Crear"}
+            {enviando ? tr("pidiendo") : tr("crear")}
           </button>
         </div>
         <AvisoModelos listo={estudio.datos?.listo} cual={imagenesElegidas.length ? "retoque" : "imagen"} />
         {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
       </div>
-      <ResultadosEstudio trabajos={estudio.datos?.trabajos ?? []} recargar={estudio.recargar} vacio="Todavía no creaste nada desde un tablero."
-        acciones={(token) => <button type="button" className="text-acento underline" onClick={() => agregarImagen(token)}>Poner en el tablero</button>} />
+      <ResultadosEstudio trabajos={estudio.datos?.trabajos ?? []} recargar={estudio.recargar} vacio={tr("vacio")}
+        acciones={(token) => <button type="button" className="text-acento underline" onClick={() => agregarImagen(token)}>{tr("ponerEnTablero")}</button>} />
     </div>
   );
 }
 
 export function TableroIdeas() {
+  const tr = useTranslations("media.tablero");
   const { datos, error, recargar } = useSondeo<{ tableros: Resumen[] }>("/api/tableros", 60_000, undefined, { recordar: true });
   const [abierto, setAbierto] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
@@ -267,7 +270,7 @@ export function TableroIdeas() {
     setCreando(true);
     setFallo(null);
     try {
-      const r = await pedir<{ tablero: { id: string } }>("/api/tableros", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: `Tablero ${tableros.length + 1}` }) });
+      const r = await pedir<{ tablero: { id: string } }>("/api/tableros", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: tr("nombreNuevo", { n: tableros.length + 1 }) }) });
       await recargar();
       setAbierto(r.tablero.id);
     } catch (e) {
@@ -279,7 +282,7 @@ export function TableroIdeas() {
 
   return (
     <section className="space-y-8">
-      <CabeceraEstudio titulo="Tablero de ideas" insignia="Beta" texto="Junta fotos de referencia y notas en un mismo lugar, ordénalas a tu gusto y crea imágenes nuevas a partir de ellas. Se guarda solo, en esta computadora." />
+      <CabeceraEstudio titulo={tr("titulo")} insignia={tr("insignia")} texto={tr("texto")} />
       <div className="flex flex-wrap items-center gap-2">
         {tableros.map((t) => (
           <button key={t.id} type="button" aria-pressed={t.id === actual} onClick={() => setAbierto(t.id)}
@@ -294,16 +297,16 @@ export function TableroIdeas() {
             <span className="text-xs opacity-70">{haceCuanto(t.actualizado)}</span>
           </button>
         ))}
-        <button type="button" className="boton" disabled={creando} onClick={() => void nuevo()}>{creando ? "Creando…" : "+ Nuevo tablero"}</button>
+        <button type="button" className="boton" disabled={creando} onClick={() => void nuevo()}>{creando ? tr("creando") : tr("nuevoTablero")}</button>
       </div>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {error && <Aviso tipo="error">No se pudieron leer tus tableros: {error}</Aviso>}
-      {!datos && !error && <p className="text-sm text-tenue" role="status">Cargando tus tableros…</p>}
+      {error && <Aviso tipo="error">{tr("noSePudieronLeer", { error })}</Aviso>}
+      {!datos && !error && <p className="text-sm text-tenue" role="status">{tr("cargando")}</p>}
       {datos && !actual && (
         <div className="rounded-[10px] border border-dashed border-borde p-8 text-center">
-          <p className="font-medium">Todavía no tienes tableros</p>
-          <p className="mt-1 text-sm text-tenue">Crea uno y ve juntando las fotos que te inspiran.</p>
-          <button type="button" className="boton boton-primario mt-4" disabled={creando} onClick={() => void nuevo()}>Crear mi primer tablero</button>
+          <p className="font-medium">{tr("sinTableros")}</p>
+          <p className="mt-1 text-sm text-tenue">{tr("creaUno")}</p>
+          <button type="button" className="boton boton-primario mt-4" disabled={creando} onClick={() => void nuevo()}>{tr("crearPrimero")}</button>
         </div>
       )}
       {actual && <Editor key={actual} id={actual} alBorrar={() => { setAbierto(null); void recargar(); }} />}

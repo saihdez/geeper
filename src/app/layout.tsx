@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { IdiomaFormato } from "@/i18n/formato-cliente";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
 import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
@@ -10,28 +13,31 @@ import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
-  title: { default: "Inicio · Geeper", template: "%s · Geeper" },
-  description: "Estudio de video local de Dimerso",
-  // En la web se puede instalar como app (docs/WEB.md).
-  ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return {
+    // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
+    title: { default: t("ajustes.layout.titulo"), template: "%s · Geeper" },
+    description: t("ajustes.layout.descripcion"),
+    // En la web se puede instalar como app (docs/WEB.md).
+    ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
+  };
+}
 
-// En el teléfono: la barra del navegador toma el color de la franja de arriba, y el teclado achica la
-// página (así el chat y lo que va pegado abajo no quedan tapados).
+// En el teléfono el teclado achica la página (así el chat y lo que va pegado abajo no quedan tapados). El color
+// de la barra del navegador y de la ventana de la app lo pone SCRIPT_TEMA (lib/tema.ts).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#141821",
   colorScheme: "dark light",
   interactiveWidget: "resizes-content",
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const idioma = await getLocale();
   return (
     // data-panel y data-motor los ponen SCRIPT_PANEL y SCRIPT_MOTOR antes de pintar (panel de la izquierda cerrado o abierto).
-    <html lang="es" suppressHydrationWarning>
+    <html lang={idioma} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR + SCRIPT_TEMA }} />
         {/* Las letras instaladas desde Media → Fuentes (el navegador baja sólo las que se usan). */}
@@ -40,7 +46,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body className="min-h-dvh">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}
-        {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
+        {/* Pasa a los componentes de cliente el idioma y sus textos (src/i18n/request.ts). */}
+        <NextIntlClientProvider>
+          <IdiomaFormato />
+          {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

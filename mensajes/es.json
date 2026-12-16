@@ -1,0 +1,1109 @@
+{
+  "configuracion": {
+    "idioma": {
+      "titulo": "Idioma",
+      "ayuda": "El idioma de los botones y los textos de Geeper. Lo que crea la IA (guiones, subtítulos, voces) se elige en cada proyecto.",
+      "aviso": "Todavía hay partes que se ven en español: las vamos traduciendo de a poco."
+    }
+  },
+  "comun": {
+    "irAlInicio": "Ir al inicio",
+    "volverAIntentar": "Volver a intentar",
+    "cargando": "Cargando…",
+    "avance": "Avance",
+    "falta": "Falta: {lista}.",
+    "y": "y",
+    "cambiar": "Cambiar",
+    "cancelar": "Cancelar",
+    "descargar": "Descargar",
+    "copiarTexto": "Copiar texto",
+    "recomendado": "Recomendado",
+    "opcional": "(opcional)",
+    "motorApagado": "El motor de Geeper está apagado, así que nada avanza.",
+    "motorEscritorio": "Cierra Geeper y ábrelo otra vez.",
+    "motorDev": "Cierra Geeper y ábrelo otra vez con <code>pnpm run dev:up</code> (enciende la web y el motor juntos).",
+    "verEjemplo": "Ver un ejemplo"
+  },
+  "grupos": {
+    "inicio": "Inicio",
+    "crear": "Crear",
+    "editar": "Editar",
+    "extras": "Extras",
+    "publicar": "Publicar",
+    "negocio": "Mi negocio",
+    "avanzado": "Avanzado"
+  },
+  "destinos": {
+    "inicio": {
+      "titulo": "Inicio",
+      "palabras": "portada crear herramientas que vas a crear hoy hub empezar"
+    },
+    "biblioteca": {
+      "titulo": "Biblioteca",
+      "palabras": "biblioteca todo lo que hice mis cosas archivos creaciones galeria imagenes audios avatares escenas 3d tableros invitaciones webs juegos clips historial"
+    },
+    "videos": {
+      "titulo": "Mis videos",
+      "palabras": "mis videos proyectos lista hoy semana campaña eliminar abrir"
+    },
+    "apps": {
+      "titulo": "Apps",
+      "palabras": "mis archivos aplicaciones programas fuentes letras tipografias google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto"
+    },
+    "shady": {
+      "titulo": "ShadyAI",
+      "palabras": "chat ia asistente programar mejorar geeper farol codigo agente claude nemotron modelo"
+    },
+    "nuevo": {
+      "titulo": "Nuevo video",
+      "palabras": "crear generar tema lote proyecto pagina web"
+    },
+    "imagenes": {
+      "titulo": "Workflows",
+      "palabras": "workflows recetas comfyui imagen video sonido audio 3d ia quitar fondo"
+    },
+    "audio": {
+      "titulo": "Música y voz",
+      "palabras": "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step"
+    },
+    "clips": {
+      "titulo": "Clips",
+      "palabras": "recortes momentos directo vod stream largo cortar"
+    },
+    "avatares": {
+      "titulo": "Avatares",
+      "palabras": "presentador personaje cara voz propia"
+    },
+    "escenas3d": {
+      "titulo": "Escenas 3D",
+      "palabras": "blender 3d logo producto titulo animacion personaje graficos"
+    },
+    "editarFoto": {
+      "titulo": "Editar una foto",
+      "palabras": "editar foto retocar recortar arreglar capas photoshop photocraft"
+    },
+    "editarVideo": {
+      "titulo": "Editar un video a mano",
+      "palabras": "editar video cortar unir linea de tiempo premiere filmcraft montaje"
+    },
+    "quitarFondo": {
+      "titulo": "Quitar el fondo",
+      "palabras": "quitar fondo recortar sin fondo transparente png remove background"
+    },
+    "angulos": {
+      "titulo": "Ángulos",
+      "palabras": "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma"
+    },
+    "fotosDeVideo": {
+      "titulo": "Fotos de un video",
+      "palabras": "fotos de un video sacar cuadros fotogramas captura frame extractor"
+    },
+    "animarTextos": {
+      "titulo": "Animar textos",
+      "palabras": "animar textos graficos movimiento after effects effectcraft titulos"
+    },
+    "tablero": {
+      "titulo": "Tablero de ideas",
+      "palabras": "moodboard tablero referencias inspiracion ideas collage notas crear imagen"
+    },
+    "invitaciones": {
+      "titulo": "Invitaciones",
+      "palabras": "boda cumpleaños evento fiesta invitacion whatsapp confirmar"
+    },
+    "webs": {
+      "titulo": "Webs",
+      "palabras": "pagina web sitio landing crear publicar negocio link en la bio"
+    },
+    "juegos": {
+      "titulo": "Juegos",
+      "palabras": "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod"
+    },
+    "anuncios": {
+      "titulo": "Anuncios",
+      "palabras": "campañas ads publicidad calendario"
+    },
+    "cuentas": {
+      "titulo": "Cuentas",
+      "palabras": "redes youtube tiktok instagram facebook conectar vpn publicar"
+    },
+    "resultados": {
+      "titulo": "Resultados",
+      "palabras": "como les fue estadisticas numeros vistas me gusta comentarios compartidos rendimiento redes mejores videos"
+    },
+    "negocio": {
+      "titulo": "Mi negocio",
+      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio"
+    },
+    "estilo": {
+      "titulo": "Tu estilo",
+      "palabras": "estilos del canal plantillas diseño marca colores logo"
+    },
+    "trabajos": {
+      "titulo": "En marcha",
+      "palabras": "trabajos cola avance log progreso"
+    },
+    "programas": {
+      "titulo": "Conectar otros programas",
+      "palabras": "programas cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar apps conexiones"
+    },
+    "configuracion": {
+      "titulo": "Configuración",
+      "palabras": "configuracion ajustes preferencias opciones engranaje actualizaciones apariencia almacenamiento espacio disco fuentes letras modo avanzado restablecer"
+    },
+    "sistema": {
+      "titulo": "Sistema",
+      "palabras": "diagnostico doctor problemas estado revisar"
+    }
+  },
+  "barra": {
+    "saltar": "Saltar al contenido",
+    "abrirMenu": "Abrir el menú",
+    "cerrarMenu": "Cerrar el menú",
+    "mostrarPanel": "Mostrar el panel",
+    "ocultarPanel": "Ocultar el panel",
+    "secciones": "Secciones"
+  },
+  "cabecera": {
+    "acciones": "Asistente, avisos y configuración",
+    "asistente": "Asistente",
+    "avisos": "Avisos",
+    "avisosSinVer": "Avisos: {n} sin ver",
+    "todoAlDia": "Todo al día.",
+    "verTodo": "Ver todo en En marcha",
+    "aClaro": "Pasar al modo claro",
+    "aOscuro": "Pasar al modo oscuro",
+    "modoClaro": "Modo claro",
+    "modoOscuro": "Modo oscuro",
+    "configuracion": "Configuración",
+    "ahora": "ahora",
+    "haceMin": "hace {n} min",
+    "haceH": "hace {n} h",
+    "haceD": "hace {n} d"
+  },
+  "paleta": {
+    "buscar": "Buscar acción",
+    "buscarAtajo": "Buscar acción (Ctrl K)",
+    "placeholder": "¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video",
+    "acciones": "Acciones",
+    "nada": "No encontré nada con «{consulta}». Prueba con otra palabra.",
+    "teclas": "↑ ↓ para elegir · Enter para hacerlo · Esc para cerrar",
+    "irA": "Ir a"
+  },
+  "inicio": {
+    "titulo": "¿Qué vas a crear hoy?",
+    "subtitulo": "Empieza con una idea. Elige una herramienta y Geeper hace el resto.",
+    "misVideos": "Mis videos",
+    "nuevo": "Nuevo",
+    "beta": "Beta",
+    "seInstala": "Se instala una vez ({nombre})",
+    "seAbreEn": "Se abre en {programa}",
+    "seAbreEnElige": "Se abre en {programa}: elige «{donde}»",
+    "abriendo": "{programa} se está abriendo en otra ventana.",
+    "abriendoElige": "{programa} se está abriendo en otra ventana. En su menú de la izquierda, elige «{donde}».",
+    "noSePudoAbrir": "No se pudo abrir: {error}"
+  },
+  "herramientas": {
+    "video": {
+      "titulo": "Crear un video",
+      "texto": "De una idea a un video con voz, música y subtítulos."
+    },
+    "imagen": {
+      "titulo": "Crear una imagen",
+      "texto": "Escribe lo que quieres ver y sale la imagen."
+    },
+    "audio": {
+      "titulo": "Música y voz",
+      "texto": "Una canción o una voz que lee tu texto."
+    },
+    "clips": {
+      "titulo": "Clips de un video largo",
+      "texto": "Saca los mejores momentos de un directo o una grabación."
+    },
+    "avatar": {
+      "titulo": "Un presentador",
+      "texto": "Una cara que habla con tu voz o con una voz de Geeper."
+    },
+    "escena3d": {
+      "titulo": "Escena en 3D",
+      "texto": "Títulos, logos, gráficos y productos en 3D para tus videos."
+    },
+    "objeto3d": {
+      "titulo": "Un objeto en 3D",
+      "texto": "Una taza, un trofeo o un letrero con tus colores y tu texto."
+    },
+    "editar-foto": {
+      "titulo": "Editar una foto",
+      "texto": "Recorta, retoca y arregla tus fotos."
+    },
+    "editar-video": {
+      "titulo": "Editar un video a mano",
+      "texto": "Corta y une tus videos en una línea de tiempo."
+    },
+    "quitar-fondo": {
+      "titulo": "Quitar el fondo",
+      "texto": "Deja sólo a la persona o el objeto de una foto."
+    },
+    "angulos": {
+      "titulo": "Ángulos",
+      "texto": "La misma foto vista desde otro lado."
+    },
+    "cuadros": {
+      "titulo": "Fotos de un video",
+      "texto": "Saca imágenes de los mejores momentos de un video."
+    },
+    "portada": {
+      "titulo": "Diseñar una portada",
+      "texto": "Portadas, pósters y piezas para redes, a mano."
+    },
+    "animar": {
+      "titulo": "Animar textos",
+      "texto": "Textos y gráficos que se mueven, para poner encima."
+    },
+    "moodboard": {
+      "titulo": "Tablero de ideas",
+      "texto": "Junta imágenes de referencia y crea a partir de ellas."
+    },
+    "invitacion": {
+      "titulo": "Una invitación",
+      "texto": "Para una boda, un cumpleaños o tu evento, lista para mandar."
+    },
+    "web": {
+      "titulo": "Una página web",
+      "texto": "La página de tu negocio, lista para compartir."
+    },
+    "juego": {
+      "titulo": "Un juego",
+      "texto": "Un juego sencillo que puedes jugar y grabar."
+    },
+    "anuncios": {
+      "titulo": "Anuncios",
+      "texto": "Campañas y su calendario, con ideas para empezar."
+    },
+    "cuentas": {
+      "titulo": "Conectar tus redes",
+      "texto": "YouTube, TikTok, Instagram y Facebook."
+    },
+    "resultados": {
+      "titulo": "Cómo te fue",
+      "texto": "Vistas, me gusta y tus mejores videos."
+    }
+  },
+  "errores": {
+    "pagina": {
+      "pestana": "Algo falló · Geeper",
+      "titulo": "Algo falló al abrir esta pantalla.",
+      "texto": "Tus videos están a salvo. Prueba otra vez; si sigue pasando, mira «Sistema».",
+      "detalle": "Detalle técnico"
+    },
+    "noExiste": {
+      "pestana": "No existe",
+      "titulo": "Esta página no existe.",
+      "texto": "Puede que el enlace esté mal escrito o que eso se haya borrado."
+    }
+  },
+  "asistente": {
+    "abrir": "Abrir el asistente",
+    "cerrar": "Cerrar el asistente",
+    "ayudaBoton": "Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras.",
+    "panel": "Asistente de Geeper",
+    "conQuien": "Con quién hablar",
+    "pestana": "Asistente",
+    "volverLugar": "Volver a su lugar",
+    "volverLugarAyuda": "El botón del asistente vuelve abajo a la izquierda",
+    "editor": "Editor del proyecto",
+    "editorDe": "Editor del proyecto «{nombre}»",
+    "irA": "Ir a {seccion}",
+    "recomendado": "Recomendado",
+    "sugerenciasInicio": [
+      "¿Qué le falta a mi video?",
+      "Quiero hacer un video nuevo",
+      "Sacar clips de un video largo",
+      "¿Qué puedes hacer?"
+    ],
+    "sugerenciasProyecto": [
+      "¿Qué le falta a este video?",
+      "Quita los silencios",
+      "Ponlo horizontal para YouTube",
+      "Crea el video"
+    ],
+    "sugerenciaNuevo": "Quiero hacer un video nuevo",
+    "nadaQueMejorar": "No veo nada que mejorar en este video ahora mismo. Si cambias algo, lo vuelvo a revisar.",
+    "deUrgenteAOpcional": "{intro} De lo más urgente a lo opcional:",
+    "recientesAlDia": "Tus videos recientes no tienen nada pendiente. ¿Quieres hacer uno nuevo?",
+    "recientesMejorar": "Esto es lo que más mejoraría tus videos recientes. Abre uno y te digo cómo hacerlo:",
+    "noPudeRevisar": "No pude revisar tus videos ahora. Prueba en un momento.",
+    "revisando": "Hola. Estoy revisando este video…",
+    "saludoProyectoRecs": "Hola. Estoy viendo «{nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.",
+    "saludoProyecto": "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
+    "saludoPagina": "Hola. Estás en «{pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.",
+    "completarPaso": "Completar «{paso}» de {nombre}",
+    "hola": "¡Hola! Dime qué quieres hacer con tus palabras, por ejemplo «quita los silencios» o «quiero un avatar».",
+    "deNada": "¡Con gusto! Aquí sigo si necesitas algo más.",
+    "queHago": "Te digo qué mejorar en tus videos y hago las cosas por ti: quitar silencios, cambiar la forma del video, crear el video, ir a otra sección… Escríbelo como se lo dirías a alguien. Antes de algo grande te pregunto, y lo que cambie se puede deshacer.",
+    "loQueHaria": "Esto es lo que haría.",
+    "encontreUna": "Esto es lo que encontré:",
+    "encontreVarias": "Encontré esto. Elige una:",
+    "sinBoton": "No encontré un botón para eso. ¿Le pregunto a la IA de tu PC? Tarda unos segundos y usa la tarjeta de video.",
+    "programaSirve": "Para eso conviene {nombre}, que se parece a {comoA}. {que} Si quieres, le pregunto a la IA de tu PC cómo se hace ahí.",
+    "abrirPrograma": "Abrir {nombre}",
+    "instalarPrograma": "Instalar {nombre} en Media",
+    "enSeccion": "Eso se hace en «{nombre}». {que} Si quieres, le pregunto a la IA de tu PC cómo seguir.",
+    "enEsteVideo": "Eso se hace en este video, en «{nombre}». {que}",
+    "enUnVideo": "Eso se hace dentro de un video, en «{nombre}». {que} Abre el video y búscalo ahí.",
+    "irAlPanel": "Ver «{nombre}» en este video",
+    "elegirVideo": "Elegir el video",
+    "irAParte": "Ir a {nombre}",
+    "listoRec": "Listo: «{titulo}». Ya se ve en la vista previa.",
+    "listoRender": "Listo: estoy armando el video. Tarda 1 o 2 minutos y no usa la tarjeta de video; verás el avance abajo a la derecha.",
+    "listoMusica": "Listo: los cortes caen al ritmo de la música.",
+    "noMusica": "No se pudo alinear la música.",
+    "escribirlo": "Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «{etiqueta}».",
+    "escribirloSugerir": "Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «{etiqueta}» y el botón «Sugiéreme 3».",
+    "teLleve": "Te llevé ahí: lo marqué en la página.",
+    "noEncontreParte": "No encontré esa parte en la página.",
+    "yaNoEsta": "Esa acción ya no está disponible en esta página.",
+    "enCurso": "Ahora no se puede: hay algo en curso. Espera a que termine y vuelve a pedírmelo.",
+    "noLoHice": "Bien, no lo hice.",
+    "estasEn": "Listo, estás en {seccion}.",
+    "hecho": "Hecho: «{titulo}». Arriba en la página ves cómo quedó.",
+    "deshecho": "Listo: lo dejé como estaba (se guardó como versión nueva, no se pierde nada).",
+    "hacerlo": "Hacerlo",
+    "armar": "Armar el video",
+    "alinear": "Alinear al ritmo",
+    "escribir": "Escribirlo",
+    "llevame": "Llévame ahí",
+    "usaTarjeta": "usa la tarjeta de video",
+    "titulo": "Asistente",
+    "empezarDeNuevo": "Empezar de nuevo",
+    "ahoraEn": "Ahora estás en «{pagina}»",
+    "deshacer": "Deshacer",
+    "noEraEsto": "¿No era esto? Preguntarle a la IA",
+    "preguntarIa": "Preguntarle a la IA",
+    "pensando": "La IA de tu PC está pensando… (puede tardar hasta 1 minuto la primera vez)",
+    "escribe": "Escribe lo que quieres hacer",
+    "placeholder": "Escribe lo que quieres hacer…",
+    "enviar": "Enviar",
+    "planIntro": "Esto es lo que voy a hacer por ti. Revísalo y dime que sí:",
+    "planIntroIa": "Para eso haría esto:",
+    "planHacerTodo": "Hacer todo",
+    "planCancelar": "Cancelar",
+    "planParar": "Parar después de este paso",
+    "planHaciendo": "Haciéndolo…",
+    "planEsperando": "Esperando a que el video termine para seguir…",
+    "planCortado": "Se cortó mientras lo hacía (se recargó la página). Revisa «En marcha» antes de pedirlo otra vez.",
+    "planVer": "Ver",
+    "planElige": "Elige…",
+    "planPorDefecto": "Lo de siempre",
+    "planSinVideo": "Para esto abre primero un video, o pídeme que cree uno en el mismo pedido.",
+    "planFalta": "Completa lo marcado con * para empezar.",
+    "planListo": "Listo. Lo que usa la tarjeta sigue en «En marcha».",
+    "planCancelado": "No lo hice. Lo que ya había empezado sigue en «En marcha».",
+    "planError": "Me detuve en ese paso. Puedes corregirlo y pedírmelo de nuevo.",
+    "planViejo": "(Este plan ya se reemplazó por otro.)",
+    "pedidoProgramas": "Tu pedido: «{pedido}». Elige abajo el programa con el que lo hago."
+  },
+  "opiniones": {
+    "boton": "Cuéntanos",
+    "enviado": {
+      "apagado": "Lo guardé en esta computadora. El envío está apagado, así que no sale de aquí.",
+      "enviado": "¡Gracias! Ya nos llegó. Verás cómo avanza en «Ideas y pedidos».",
+      "guardado": "Lo guardé. Se envía solo cuando haya conexión."
+    },
+    "yaAvisaste": "Ya avisaste de este fallo.",
+    "contarMas": "Contar más",
+    "avisarAyuda": "Nos llega qué falló, sin tus archivos ni tus videos",
+    "avisando": "Avisando…",
+    "avisarFallo": "Avisar a Geeper de este fallo"
+  },
+  "modeloIa": {
+    "etiqueta": "Modelo de IA",
+    "noGuardo": "No se pudo guardar el modelo."
+  },
+  "estados": {
+    "pendiente": "En cola",
+    "corriendo": "En curso",
+    "pausado": "En pausa",
+    "hecho": "Listo",
+    "fallido": "No se pudo",
+    "interrumpido": "Se cortó",
+    "cancelado": "Cancelado",
+    "borrador": "Borrador",
+    "generando": "Haciendo el video",
+    "ensamblado": "Listo para revisar",
+    "qc": "Falta arreglar algo",
+    "entregado": "Video listo",
+    "renderizado": "Por revisar",
+    "aprobado": "Aprobado",
+    "rechazado": "Falta arreglar algo",
+    "subiendo": "Subiendo",
+    "procesando": "La red lo está procesando",
+    "publicada": "Publicada",
+    "fallida": "No se pudo",
+    "cancelada": "Cancelada",
+    "conectada": "Conectada",
+    "reconectar": "Hay que volver a conectarla",
+    "desconectada": "Desconectada",
+    "en-revision": "En revisión",
+    "lista": "Lista para lanzar",
+    "activa": "Activa",
+    "archivada": "Archivada"
+  },
+  "compartido": {
+    "guardarDespues": "Guardar para después",
+    "guardadaEnIdeas": "Guardada en tus ideas",
+    "misIdeas": "Mis ideas ({n})",
+    "usar": "Usar",
+    "descartar": "Descartar",
+    "usarAria": "Usar: {texto}",
+    "descartarAria": "Descartar: {texto}",
+    "guardarAria": "{etiqueta}: {texto}",
+    "vozDelVideo": "Voz del video",
+    "vozDelEstilo": "La del estilo del canal (rápida)",
+    "vocesEstudio": "Voces de estudio, listas para usar",
+    "tuVozSiempre": "Tu voz, la de siempre",
+    "tuVozModelo": "Tu voz · {modelo}",
+    "otroModelo": "otro modelo",
+    "tuVoz": "tu voz",
+    "vozDiceGuion": "Dice el guion completo después de crear el video: suma unos minutos y usa la tarjeta de video.",
+    "vozSinMuestra": " Para escucharla antes, crea su muestra en el editor de cualquier video, en «Voz del video».",
+    "buscanYoutube": "Lo que busca la gente en YouTube · {texto}",
+    "tocaUna": "Toca una para usarla.",
+    "usoDatos": "Uso los datos de {nombre}",
+    "noSeQue": "No sé de qué hablar",
+    "buscoYoutube": "Busco en YouTube estas palabras y te propongo 3 temas",
+    "ejemploPalabras": "Por ejemplo: panadería artesanal",
+    "buscando": "Buscando… (1 o 2 min)",
+    "buscarOtraVez": "Buscar otra vez",
+    "buscarIdeas": "Buscar ideas",
+    "mirando": "Estoy mirando qué se está viendo. Puedes seguir escribiendo.",
+    "ideasTema": "Ideas de tema",
+    "tocaTema": "Toca una para usarla como tema (puedes cambiarla)."
+  },
+  "formas": {
+    "9:16": {
+      "nombre": "Vertical",
+      "para": "TikTok, Reels, Shorts"
+    },
+    "16:9": {
+      "nombre": "Horizontal",
+      "para": "YouTube, web"
+    },
+    "1:1": {
+      "nombre": "Cuadrado",
+      "para": "Instagram, Facebook"
+    }
+  },
+  "estilos": {
+    "rapido": {
+      "nombre": "Rápido",
+      "descripcion": "Fotos con una cámara de verdad: se mueve entre lo de adelante y el fondo, con desenfoque. Para probar ideas."
+    },
+    "equilibrado": {
+      "nombre": "Equilibrado",
+      "descripcion": "Cada escena pasa a video con movimiento real. Buena calidad en poco tiempo."
+    },
+    "real": {
+      "nombre": "Máxima calidad",
+      "descripcion": "Lo mejor que corre en tu PC: movimiento natural y fiel a la imagen, fluido (32 cuadros por segundo), luz y piel creíbles y grano de cámara. Es lo más lento."
+    },
+    "3d": {
+      "nombre": "Todo en 3D",
+      "descripcion": "Cada escena hecha en 3D, como una animación: un personaje que habla al abrir y al cerrar, gráficos con tus cifras y títulos en 3D sobre las imágenes."
+    }
+  },
+  "tiempos": {
+    "duracion": "{tipo, select, horas {unas {n} horas} hora {una hora} other {unos {n} minutos}}",
+    "porTema": "Unos 3 minutos por tema.",
+    "medioMinuto": "medio minuto",
+    "minutos": "{n} minutos",
+    "estimado": "{medido, select, si {} other {Estimado: }}{porEscena} por escena, {total} en un video de {escenas} escenas."
+  },
+  "frases": {
+    "Guion": "Guion",
+    "Imágenes": "Imágenes",
+    "Voz": "Voz",
+    "Video": "Video",
+    "Movimiento": "Movimiento",
+    "Segunda pasada": "Segunda pasada",
+    "Segunda pasada (fotos)": "Segunda pasada (fotos)",
+    "Fluidez": "Fluidez",
+    "Acabado": "Acabado",
+    "Avatar en cada fondo": "Avatar en cada fondo",
+    "Avatar que habla": "Avatar que habla",
+    "Escenas 3D": "Escenas 3D",
+    "Boca del personaje": "Boca del personaje",
+    "IA local de MoneyPrinterTurbo": "IA local de MoneyPrinterTurbo",
+    "Voz de la PC, gratis (o la de tu avatar)": "Voz de la PC, gratis (o la de tu avatar)",
+    "Blender: personaje, gráficos, títulos y cámara 3D": "Blender: personaje, gráficos, títulos y cámara 3D",
+    "Profundidad de la foto + cámara 3D en Blender (sin Blender: zoom suave)": "Profundidad de la foto + cámara 3D en Blender (sin Blender: zoom suave)",
+    "32 cuadros por segundo": "32 cuadros por segundo",
+    "cámara real": "cámara real",
+    "desenfoque de movimiento": "desenfoque de movimiento",
+    "grano fino": "grano fino",
+    "grano de 35mm": "grano de 35mm",
+    "grano de 16mm": "grano de 16mm",
+    "viñeta": "viñeta",
+    "suave (respeta la cámara del 3D) + RIFE": "suave (respeta la cámara del 3D) + RIFE",
+    "fuerte (más movimiento propio) + RIFE": "fuerte (más movimiento propio) + RIFE"
+  },
+  "nuevo": {
+    "titulo": "Nuevo video",
+    "deDonde": "¿De dónde sale el video?",
+    "modos": {
+      "tema": {
+        "titulo": "Desde un tema",
+        "desc": "Escribes de qué trata y Geeper hace guion, voz e imágenes."
+      },
+      "web": {
+        "titulo": "Desde mi página",
+        "desc": "Muestra tu sitio o producto con tu voz."
+      },
+      "carpeta": {
+        "titulo": "Brag: desde una carpeta",
+        "desc": "Un proyecto o tus fotos y videos de esta PC."
+      }
+    },
+    "videoLargo": "Desde un video largo →",
+    "videoLargoDesc": "Saca clips de un directo o una grabación.",
+    "falta": {
+      "tema": "escribir el tema",
+      "codigo": "un código de video completo"
+    },
+    "tema": "Tema (uno por línea: cada línea es un video)",
+    "temasDeTabla": "Los temas salen de la tabla de «Ajustes» ({n, plural, one {1 video} other {# videos}}).",
+    "placeholderTemas": "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre",
+    "sinTemas": "Sin temas todavía",
+    "cuantos": "{n, plural, one {1 video} other {# videos (si se corta, se retoma sin repetir los terminados)}}",
+    "temasNegocio": "Temas de tu negocio",
+    "guardarTema": "Guardar este tema para después",
+    "tocaTema": "Toca una para usarla como tema.",
+    "ajustes": "Ajustes (ya vienen listos)",
+    "forma": "Forma del video",
+    "estiloCanal": "Estilo del canal",
+    "creaTuyo": "¿Ninguno es tuyo? Crea uno con tu marca",
+    "avatar": "¿Tu avatar protagoniza el video? (opcional)",
+    "sinAvatar": "Sin avatar",
+    "comoSale": "¿Cómo sale tu avatar?",
+    "comoSaleCorto": "¿Cómo sale?",
+    "medio": "De la cintura para arriba",
+    "completo": "Cuerpo completo",
+    "cuerpoEntero": "De cuerpo entero habla gesticulando con todo el cuerpo, como una persona frente a la cámara.",
+    "avatarExplica": "Sale en todas las escenas, dentro del fondo que se genera para cada una, y es la única persona del video: habla a cámara con su voz y gesticula como un humano. Suma unos 35 minutos en un short de 30 segundos y unos 55 en uno de un minuto. Para que comente en una ventana encima del video, usa «Presentador» en el editor.",
+    "queTanReal": "¿Qué tan real?",
+    "tiempo3d": "{tiempo} Necesita el programa de 3D (se instala con un clic en Sistema).",
+    "conAvatarAcabado": "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo.",
+    "voz": "Voz:",
+    "muchos": "Muchos videos a la vez, cada uno con su título o guion (desde Excel o Google Sheets)",
+    "otroPrograma": "Usar un video hecho en otro programa",
+    "mpt": "Usar un video que ya hice con MoneyPrinterTurbo",
+    "mptSinTarjeta": "No usa la tarjeta de video: Geeper toma ese video y lo deja listo para editar.",
+    "mptCodigo": "Código del video (como el de ejemplo, con guiones)",
+    "mptMal": "Ese código no está completo: son 32 letras y números en 5 partes separadas por guiones, como el de ejemplo. ",
+    "mptAyuda": "Lo ves en MoneyPrinterTurbo al terminar un video, y es el nombre de su carpeta dentro de storage/tasks. El nombre del proyecto sale de la primera línea de «Tema».",
+    "rehacerVoz": "Rehacer la voz con la del estilo del canal (sin la tarjeta de video; las voces viejas de MoneyPrinterTurbo hablan muy rápido para la revisión)",
+    "modeloGuion": "Modelo de IA para el guion",
+    "modeloImagenes": "Modelo de IA para las imágenes",
+    "avisoGpu": "Crear el video tarda unos 3 min por tema. Si se corta, queda «interrumpido» y lo vuelves a empezar tú desde Trabajos con «Volver a intentar»; nunca empieza solo otra vez.",
+    "creando": "Creando…",
+    "importar": "Importar",
+    "crearN": "Crear {n} videos",
+    "crear": "Crear el video"
+  },
+  "tablaVideos": {
+    "excel": "Ese es un archivo de Excel. En Excel: Archivo → Guardar como → «CSV». O más fácil: selecciona las filas, cópialas y pégalas en el cuadro de abajo.",
+    "explica": "Una fila por video. Columnas: <b>Tema</b> (la única obligatoria), <b>Título</b>, <b>Guion</b> (lo que se dice, palabra por palabra; si lo dejas vacío, se escribe solo) y <b>Final</b> (la frase del cierre, p. ej. «Síguenos para más»). Hasta {max} videos por tanda.",
+    "ejemplo": "Descargar un ejemplo para llenar",
+    "subir": "Subir la tabla (.csv)",
+    "subirAria": "Subir la tabla",
+    "quitar": "Quitar la tabla",
+    "pegar": "O selecciona las filas en Excel o Google Sheets, cópialas y pégalas aquí (con la fila de títulos):",
+    "placeholder": "Tema\tTítulo\tGuion\tFinal",
+    "aria": "Tabla de videos",
+    "seCrean": "Se van a crear {n, plural, one {1 video} other {# videos}}:",
+    "tema": "Tema",
+    "tituloCol": "Título",
+    "guion": "Guion",
+    "final": "Final",
+    "elTema": "el tema",
+    "seEscribeSolo": "se escribe solo",
+    "laDelEstilo": "la del estilo",
+    "yMas": "…y {n} más.",
+    "sinTemas": "No encontré ningún tema en la tabla. La primera columna (o la que se llama «Tema») tiene que tener el tema de cada video.",
+    "avisos": {
+      "vacia": "La tabla está vacía.",
+      "sinColumnaTema": "No encontré la columna «Tema»: uso la primera columna como tema.",
+      "filaSinTema": "La fila {fila} no tiene tema: no la uso.",
+      "finalLargo": "La frase final de «{tema}» es muy larga: la corté a {max} letras.",
+      "demasiadas": "Son {n} videos: hago los primeros {max}. El resto, en otra tanda."
+    }
+  },
+  "camara": {
+    "campos": {
+      "camara": "Cámara",
+      "lente": "Lente",
+      "focal": "Focal",
+      "apertura": "Apertura",
+      "movimiento": "Movimiento",
+      "plano": "Plano",
+      "luz": "Luz",
+      "look": "Color"
+    },
+    "plano": {
+      "general": "General (se ve todo el lugar)",
+      "medio": "Medio (de la cintura para arriba)",
+      "primero": "Primer plano (la cara)",
+      "contrapicado": "Desde abajo (imponente)",
+      "cenital": "Desde arriba"
+    },
+    "luz": {
+      "ventana": "Luz suave de ventana",
+      "hora-dorada": "Atardecer dorado",
+      "mediodia": "Sol fuerte de mediodía",
+      "hora-azul": "Anochecer con luces",
+      "estudio": "Estudio pareja",
+      "neon": "Neones de colores"
+    },
+    "look": {
+      "pelicula-calida": "Película cálida",
+      "ciencia-ficcion": "Ciencia ficción fría",
+      "documental": "Natural de documental",
+      "noir": "Blanco y negro de alto contraste",
+      "vivo": "Colores vivos"
+    },
+    "movimiento": {
+      "fijo": "Quieta",
+      "acercar": "Acercarse",
+      "alejar": "Alejarse",
+      "paneo-izq": "Hacia la izquierda",
+      "paneo-der": "Hacia la derecha",
+      "orbita": "Rodear",
+      "mano": "Cámara en mano"
+    },
+    "camara": {
+      "digital-8k": "Cine digital 8K",
+      "cine-full-frame": "Cine digital full frame",
+      "pelicula-70mm": "Película 70 mm",
+      "super-35": "Super 35",
+      "pelicula-35mm": "Película 35 mm",
+      "pelicula-16mm": "Película 16 mm (con grano)",
+      "gran-formato": "Digital de sensor grande"
+    },
+    "lente": {
+      "tilt-shift": "Tilt-shift (efecto maqueta)",
+      "anamorfico-compacto": "Anamórfico compacto",
+      "macro": "Macro (muy de cerca)",
+      "prime-70s": "Fijo de los 70",
+      "anamorfico": "Anamórfico (destellos horizontales)",
+      "prime-moderno": "Fijo moderno",
+      "prime-calido": "Fijo cálido",
+      "bokeh-espiral": "Bokeh en espiral",
+      "prime-vintage": "Fijo antiguo",
+      "halation": "Difusión con halo",
+      "prime-nitido": "Fijo muy nítido"
+    },
+    "apertura": {
+      "f1_4": "f/1.4 · fondo muy desenfocado",
+      "f4": "f/4 · intermedio",
+      "f11": "f/11 · todo enfocado"
+    },
+    "focal": {
+      "8": "8 mm · ultra gran angular",
+      "14": "14 mm · gran angular",
+      "24": "24 mm · amplio",
+      "35": "35 mm · natural",
+      "50": "50 mm · retrato",
+      "85": "85 mm · retrato cerrado"
+    },
+    "grano": {
+      "no": "Sin grano",
+      "fino": "Fino (digital)",
+      "35mm": "Película 35 mm",
+      "16mm": "Película 16 mm (más grueso)"
+    },
+    "segundaPasada": {
+      "no": "Sin segunda pasada",
+      "suave": "Wan 2.2 I2V 14B, suave (respeta la cámara del 3D)",
+      "fuerte": "Wan 2.2 I2V 14B, fuerte (más movimiento propio)"
+    },
+    "modeloZoom": "Cámara 3D sobre la foto (Blender)"
+  },
+  "panelSetup": {
+    "resumen3d": "Personalizar el setup (modelos y segunda pasada)",
+    "resumen": "Personalizar el setup (modelos de cada paso, cámara, acabado)",
+    "personalizado": "«{nombre}», personalizado",
+    "igual": "igual que «{nombre}»",
+    "conAvatar": "Con tu avatar de protagonista, cada escena la hace InfiniteTalk: aquí sólo cuenta el acabado (grano y viñeta).",
+    "paso1": "Paso 1 · Guion, imágenes y voz",
+    "guion": "Guion:",
+    "imagenes": "Imágenes",
+    "vozAvatar": "Voz: la de tu avatar",
+    "vozEstilo": "Voz: la del estilo del canal",
+    "paso2_3d": "Paso 2 · Cada escena se arma en 3D: un personaje que habla, gráficos, títulos y fotos con cámara 3D.",
+    "paso2": "Paso 2 · Video: qué modelo anima cada escena",
+    "modeloVideo": "Modelo de video",
+    "porEscena": "{medido, select, si {} other {~}}{n} min por escena",
+    "fluido": "Más fluido: RIFE a 32 cuadros por segundo",
+    "soloI2v": "(sólo el I2V 14B, que sale a 16)",
+    "paso3": "Paso 3 · Segunda pasada: que otro modelo rehaga la toma 3D para que se vea real",
+    "segundaPasada": "Segunda pasada",
+    "masPorEscena": "~{n} min más por escena",
+    "noAplica": "Con tu avatar no aplica.",
+    "solo3d": "Sólo con la cámara 3D: los otros modelos de video ya dan video real desde el principio.",
+    "pasada3d": "El 3D dirige la cámara y el modelo de video le pone vida. Sólo en las escenas de foto con cámara 3D: los títulos, los gráficos y el personaje se quedan como salen (llevan letras o una boca que sigue a la voz).",
+    "pasadaFoto": "Primero el 3D mueve la cámara sobre la foto y después el modelo de video rehace esa toma siguiéndola: la gente y las cosas se mueven de verdad. Si una escena no sale, se queda con su toma 3D.",
+    "camara": "Cámara",
+    "soloVideo": "(sólo cuando cada escena pasa a video)",
+    "decideModelo": "Que decida el modelo",
+    "desenfoque": "Desenfoque de movimiento (obturador de 180°, como una cámara de cine)",
+    "filmado": "Que parezca filmado (piel con textura, luz imperfecta, nada de aspecto IA)",
+    "acabado": "Acabado (en todo el video)",
+    "grano": "Grano",
+    "vineta": "Viñeta suave (bordes un poco más oscuros)",
+    "quedaAsi": "Queda así:",
+    "volverA": "Volver a «{nombre}»"
+  },
+  "demo": {
+    "falta": {
+      "grabacion": "la grabación de tu pantalla",
+      "link": "un link completo",
+      "linkPagina": "el link de la página",
+      "voz": "lo que dice la voz",
+      "estilo": "el estilo del canal"
+    },
+    "noRecibi": "No pude recibir la grabación. Vuelve a intentar.",
+    "muyGrande": "Esa grabación es demasiado grande para subirla.",
+    "seCorto": "La subida se cortó. Revisa que Geeper siga abierto y vuelve a intentar.",
+    "introGrabacion": "Subes una grabación de tu pantalla y Geeper la pone en una tarjeta en movimiento, con tu voz, subtítulos y una revisión antes de publicar. Tarda unos 3 a 5 minutos.",
+    "introLink": "Geeper abre la página, la recorre sola como si alguien la estuviera mostrando y arma un video con tu voz, subtítulos y una revisión antes de publicar. No toca tu mouse ni tus cuentas. Tarda unos 3 a 5 minutos.",
+    "paso1": "1. ¿Qué página quieres mostrar?",
+    "comoMostrar": "¿Cómo la mostramos?",
+    "fuenteLink": "Geeper la graba sola",
+    "fuenteLinkDesc": "Pegas el link y listo.",
+    "fuenteGrab": "Subo una grabación de mi pantalla",
+    "fuenteGrabDesc": "Para páginas que piden iniciar sesión o que no dejan entrar a Geeper.",
+    "tuGrabacion": "Tu grabación (un video de la pantalla mostrando la página)",
+    "elegirOtra": "Elegir otra grabación",
+    "elegir": "Elegir la grabación",
+    "ninguna": "Todavía no elegiste ninguna.",
+    "sinSonido": "El sonido de la grabación no se usa: se oye tu voz.",
+    "comoGrabo": "¿Cómo grabo mi pantalla?",
+    "grabWindows": "Windows 11: abre «Recortes», elige el botón de video, marca la parte de la pantalla y graba.",
+    "grabMac": "Mac: aprieta Comando + Mayúsculas + 5 y elige «Grabar la pantalla».",
+    "grabTelefono": "Teléfono: usa «Grabar pantalla» en el menú rápido y después pasa el video a esta computadora.",
+    "grabDespacio": "Muestra la página despacio y graba un poco más de lo que dura lo que vas a decir.",
+    "linkOpcional": "Link de la página (si quieres; sólo para nombrar el video)",
+    "link": "Link de la página (cópialo de la barra de tu navegador)",
+    "linkMal": "Ese link no parece completo (ejemplo: https://tuproducto.com).",
+    "esMio": "Es mi sitio (o tengo permiso para mostrarlo).",
+    "esMioAyuda": "Si no lo marcas, el video queda como «revisar permiso» y la revisión lo avisa antes de publicar.",
+    "paso2": "2. ¿Cómo se ve?",
+    "vertical": "Vertical (TikTok, Reels, Shorts)",
+    "horizontal": "Horizontal (YouTube, web)",
+    "celular": "Se graba la versión para celular de la página.",
+    "computadora": "Se graba la versión de computadora.",
+    "estilo": "Estilo del canal (letra, colores, cierre y voz)",
+    "movimiento": "Movimiento",
+    "cine": "Cinematográfico",
+    "cineGrab": "Tu grabación flota en perspectiva, con un leve movimiento de cámara.",
+    "cineLink": "La página flota en perspectiva y la cámara se acerca a lo importante.",
+    "sencillo": "Sencillo",
+    "sencilloGrab": "Tu grabación de frente, sin inclinarla.",
+    "sencilloLink": "La página de frente; se acerca cada vez que se hace clic.",
+    "paso3": "3. ¿Qué dice la voz?",
+    "escribelo": "Escríbelo como lo dirías en voz alta (1 a 4 frases)",
+    "placeholder": "Conoce Tu Producto: organiza tus pedidos en un solo lugar. Lo pruebas gratis y en dos minutos ya está funcionando.",
+    "duraVoz": "El video dura lo que dure la voz.",
+    "segundos": "Unos {n} s de video",
+    "muyCorto": " (muy corto: agrega una frase)",
+    "largo": " (largo: para redes, mejor menos de 30 s)",
+    "subiendo": "Subiendo la grabación… {n} %",
+    "creando": "Creando…",
+    "crear": "Crear video de la página",
+    "despues": "Después puedes cambiar el texto, la voz o la forma del video desde el proyecto, como en cualquier otro video. No usa la tarjeta de video."
+  },
+  "carpeta": {
+    "formas": {
+      "vertical": {
+        "nombre": "Vertical",
+        "desc": "Para el teléfono"
+      },
+      "horizontal": {
+        "nombre": "Horizontal",
+        "desc": "Para YouTube o tu página"
+      },
+      "cuadrado": {
+        "nombre": "Cuadrado",
+        "desc": "Para el muro"
+      }
+    },
+    "elegiste": "Elegiste: <b>{nombre}</b>",
+    "subir": "↑ Subir",
+    "carpetas": "Carpetas",
+    "noHayMas": "No hay más carpetas aquí.",
+    "usarEsta": "Usar esta carpeta",
+    "pegar": "O pega la dirección de la carpeta",
+    "placeholder": "C:\\Users\\tu nombre\\Pictures\\mi evento",
+    "ir": "Ir",
+    "enEspera": "En espera",
+    "avanceDe": "Avance del video de {carpeta}",
+    "cancelado": "Cancelado.",
+    "quitar": "Quitar de la lista",
+    "verEnMisVideos": "Verlo en Mis videos",
+    "textoPublicar": "Texto para publicarlo",
+    "falta": {
+      "carpeta": "elegir una carpeta",
+      "ocupado": "que termine el video que se está haciendo"
+    },
+    "intro": "Elige una carpeta con tu proyecto o con tus fotos y videos. Claude la mira y arma un video corto con música.",
+    "paso1": "1. ¿Qué carpeta?",
+    "paso2": "2. ¿Qué video quieres?",
+    "cuentalo": "Cuéntalo con tus palabras (si quieres)",
+    "placeholderPedido": "Uno alegre que muestre las fotos de la fiesta",
+    "forma": "Forma",
+    "duracion": "Duración",
+    "segundos": "{n} segundos",
+    "antes": "Antes de crear:",
+    "gasta": "Gasta parte del límite de tu suscripción de Claude.",
+    "copia": "Se envía una copia de la carpeta a Anthropic, la empresa de Claude. Las claves y las bases de datos no se copian.",
+    "clientes": "No elijas carpetas con datos de tus clientes.",
+    "tarda": "Tarda de 10 a 20 minutos.",
+    "crear": "Crear video",
+    "tusVideos": "Tus videos desde carpetas"
+  },
+  "trabajos": {
+    "tipos": {
+      "mpt": {
+        "generar": "Haciendo el video nuevo"
+      },
+      "proyecto": {
+        "importar": "Preparando el video y sus subtítulos",
+        "traducir": "Traduciendo el video"
+      },
+      "clip": {
+        "momentos": "Buscando los mejores momentos",
+        "importar": "Preparando el clip"
+      },
+      "visual": {
+        "reencuadrar": "Acomodando la imagen a la forma del video"
+      },
+      "plano": {
+        "generar": "Animando una escena"
+      },
+      "avatar": {
+        "proponer": "Creando tu avatar",
+        "retocar": "Retocando tu avatar",
+        "actuar": "Tu avatar en una escena",
+        "streamer": "Tu avatar como streamer",
+        "escenas": "Tu avatar en el video nuevo"
+      },
+      "presentador": {
+        "generar": "Tu avatar hablando"
+      },
+      "escenas": {
+        "animar": "Animando las escenas"
+      },
+      "escena": {
+        "rehacer": "Rehaciendo una toma",
+        "imagen": "Dibujando la imagen de una escena"
+      },
+      "workflow": {
+        "correr": "Usando una receta de imagen"
+      },
+      "escena3d": {
+        "crear": "Armando una escena 3D"
+      },
+      "camara3d": {
+        "generar": "Moviendo la cámara sobre la foto"
+      },
+      "blender": {
+        "rehacer": "Dibujando tus cambios de Blender"
+      },
+      "invitacion": {
+        "foto": "Dibujando la foto de la invitación",
+        "fondo": "Dibujando el fondo de la invitación",
+        "efecto": "Dibujando el efecto del sobre",
+        "qr": "Dibujando el QR de la invitación"
+      },
+      "demo": {
+        "crear": "Grabando la demo de una página web"
+      },
+      "anuncios": {
+        "espiar": "Buscando qué le funciona a otras cuentas",
+        "plantillas": "Armando plantillas de ganchos",
+        "huecos": "Buscando lo que nadie está contando"
+      },
+      "voz": {
+        "regenerar": "Grabando la voz otra vez",
+        "disenar": "Creando una voz nueva",
+        "muestras": "Creando las muestras de las voces de estudio",
+        "clonar": "Aprendiendo tu voz"
+      },
+      "modelos": {
+        "bajar": "Bajando los modelos de IA"
+      },
+      "efecto": {
+        "generar": "Creando un efecto de sonido"
+      },
+      "musica": {
+        "generar": "Creando la música del video"
+      },
+      "artcraft": {
+        "generar": "Creando lo que pediste en ArtCraft",
+        "fondo": "Quitando el fondo de una imagen de ArtCraft",
+        "voz": "Leyendo un texto en voz alta"
+      },
+      "efectos": {
+        "preparar": "Preparando los sonidos listos"
+      },
+      "render": {
+        "entregar": "Armando el video final y revisándolo"
+      },
+      "publicar": {
+        "subir": "Subiendo el video a tus redes"
+      },
+      "programa": {
+        "instalar": "Instalando un programa",
+        "correr": "Haciendo algo en otro programa",
+        "tarjeta": "Haciendo algo en otro programa"
+      },
+      "juego": {
+        "crear": "Creando un juego",
+        "cambiar": "Cambiando un juego",
+        "arreglar": "Arreglando un juego",
+        "instalar": "Preparando lo necesario para crear juegos"
+      },
+      "consola": {
+        "abrir": "Sacando las texturas y los sonidos de tu juego"
+      },
+      "brag": {
+        "crear": "Video desde una carpeta"
+      }
+    },
+    "tipoOtro": "Trabajo de Geeper",
+    "etapas": {
+      "esperandoGpu": "Esperando turno: la tarjeta de video está ocupada.",
+      "mpt": "Haciendo el video nuevo{n, select, no {} other { ({n} %)}}…",
+      "copiandoMpt": "Preparando el video y sus subtítulos…",
+      "cortando": "Cortando el momento y escribiendo los subtítulos…",
+      "trayendo": "Trayendo el video y midiendo dónde hay más reacción…",
+      "cara": "Buscando la cara en el video…",
+      "verificando": "Revisando el video y la cuenta…",
+      "mezclando": "Mezclando el sonido…",
+      "armando": "Armando el video final…",
+      "color": "Dándole el color del canal…",
+      "volumen": "Emparejando el volumen…",
+      "master": "Guardando una copia en máxima calidad…",
+      "revisando": "Revisando que el video quede bien…",
+      "turno": "Esperando su turno: empieza en cuanto se libere el motor.",
+      "empezando": "Empezando…",
+      "trabajando": "Trabajando…"
+    },
+    "grupos": {
+      "curso": "En curso",
+      "turno": "Esperando su turno",
+      "pausa": "En pausa",
+      "atencion": "Necesitan atención",
+      "terminados": "Terminados"
+    },
+    "falta": "{n, plural, =0 {Falta menos de un minuto} one {Falta cerca de 1 minuto} other {Faltan unos # minutos}}",
+    "intentos": "{intento}.º intento (el {anterior}.º {estado, select, fallido {falló} interrumpido {se cortó} cancelado {se canceló} other {no terminó}}{cuando, select, tiempo { a los {tiempo}} antes { antes de empezar} other {}})",
+    "errorGenerico": "Algo falló al hacer esto. Pulsa «Volver a intentar»; si vuelve a fallar, pide ayuda y muestra el detalle técnico.",
+    "verDetalle": "Ver detalle técnico",
+    "pausar": "Pausar",
+    "pausarCorriendo": "Se detiene ahora; al reanudar sigue desde donde se pueda",
+    "pausarPendiente": "No empieza hasta que lo reanudes",
+    "reanudar": "Reanudar",
+    "cerrar": "Cerrar",
+    "cerrarAyuda": "No lo vuelve a intentar: queda cerrado",
+    "verRegistro": "Ver el registro",
+    "ocultarRegistro": "Ocultar el registro",
+    "avance": "Avance: {tipo}",
+    "pausaAnimar": "En pausa. Al reanudar sigue con las escenas que faltan, desde el último cuadro dibujado.",
+    "pausa": "En pausa: no empieza hasta que lo reanudes. Lo que venga después espera a que termine.",
+    "vacio": "Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti.",
+    "vacioAccion": "Crear un video",
+    "vacioEjemplo": "Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo.",
+    "verMas": "Ver más ({n})",
+    "cambiarLink": "Cambiar el link",
+    "usarGrabacion": "Usar una grabación mía"
+  },
+  "reporte": {
+    "titulo": "Tu semana en números",
+    "proximoLunes": "El próximo lunes podrás comparar.",
+    "copiar": "Copiar resumen",
+    "copiado": "Copiado.",
+    "noCopia": "No se pudo copiar: selecciona el texto a mano.",
+    "rango": "Del {desde} al {hasta}.",
+    "publicados": "{n, plural, one {Publicaste 1 video.} other {Publicaste # videos.}}",
+    "sinDato": "Vistas nuevas: sin dato todavía.",
+    "ganadas": "Vistas nuevas: {ganadas}, contando {n, plural, one {1 video que ya tenía cifra} other {# videos que ya tenían cifra}}.",
+    "creciente": "El que más creció: «{titulo}» (+{ganadas}).",
+    "repetir": "Conviene repetir el mensaje de «{titulo}»."
+  },
+  "resultados": {
+    "titulo": "Resultados",
+    "intro": "Tus videos publicados, por red, del que más se vio por día al que menos. Así ves qué tipo de video sirve más y haces más de eso. Geeper lee los números solo cada 6 horas.",
+    "significa": "¿Qué significa cada número?",
+    "porDiaAyuda": "<b>Por día</b>: las vistas divididas por los días que lleva publicado. Así un video de ayer y uno de hace un mes se comparan parejo.",
+    "reaccionoAyuda": "<b>Reaccionó</b>: de cada 100 que lo vieron, cuántos dieron me gusta, comentaron o compartieron.",
+    "pocosAyuda": "<b>Pocos datos todavía</b>: tiene menos de 100 vistas; todavía no dice si funcionó o no.",
+    "leyendo": "Leyendo las redes…",
+    "actualizar": "Actualizar números",
+    "ultimaLectura": "Última lectura {cuando}",
+    "irACuentas": "Ir a Cuentas",
+    "vacio": "Todavía no hay videos publicados. Cuando publiques desde un proyecto, aparecen aquí con sus números.",
+    "vacioAccion": "Ir a mis videos",
+    "vacioEjemplo": "Por cada video verás cuántas veces se vio y cuántos «me gusta» tuvo, y Geeper te dirá cuál conviene repetir.",
+    "actualizados": "{n, plural, one {Se actualizó 1 video.} other {Se actualizaron # videos.}}",
+    "listo": "{n, plural, one {Listo: 1 video al día.} other {Listo: # videos al día.}}",
+    "sinNuevos": "Listo. Las redes no dieron números nuevos.",
+    "campos": {
+      "vistas": "Vistas",
+      "meGusta": "Me gusta",
+      "comentarios": "Comentarios",
+      "compartidos": "Compartidos"
+    },
+    "copiaNumeros": "Copia los números que ves en la app de la red. Deja vacío lo que no sepas. Si la red los da sola más adelante, Geeper usa los de la red.",
+    "guardando": "Guardando…",
+    "guardar": "Guardar números",
+    "puesto": "Puesto {n}",
+    "sinTitulo": "Sin título",
+    "publicado": " · publicado {cuando}",
+    "aMano": " · números anotados a mano",
+    "sinNumeros": "Todavía sin números.",
+    "vistas": "{n, plural, one {<b>{v}</b> vista} other {<b>{v}</b> vistas}}",
+    "sinVistas": "Sin vistas",
+    "meGusta": "{n, plural, other {{v} me gusta}}",
+    "comentarios": "{n, plural, one {{v} comentario} other {{v} comentarios}}",
+    "anotalas": " · sin vistas: anótalas a mano",
+    "vistasPorDia": "Vistas por día",
+    "porDia": "<n></n> por día",
+    "interaccion": "Interacción",
+    "reaccionoTitulo": "De cada 100 que lo vieron, cuántos dieron me gusta, comentaron o compartieron",
+    "reacciono": "<n></n> reaccionó",
+    "aviso": "Aviso",
+    "pocos": "pocos datos todavía",
+    "anotar": "Anotar números",
+    "mejor": "«{titulo}» es el que mejor funcionó aquí: repite ese mensaje en tu próximo video.",
+    "repetir": "Repetir lo que funcionó"
+  },
+  "flotantes": {
+    "enFila": "En la fila, esperando su turno",
+    "fallo": "Falló",
+    "terminado": "Terminado",
+    "cancelado": "Cancelado",
+    "trabajando": "Trabajando…",
+    "titulo": "{n, plural, one {1 tarea en curso} other {# tareas en curso}}",
+    "terminadas": "Tareas terminadas",
+    "aria": "Tareas en curso",
+    "achicar": "▾ achicar",
+    "ver": "▴ ver",
+    "noResponde": "El procesador de tareas no responde: si no avanza en un minuto, cierra y vuelve a abrir Geeper.",
+    "verTodas": "Ver todas en Trabajos"
+  },
+  "motor": {
+    "pausa": "<b>Geeper está en pausa: nada avanza.</b> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.",
+    "detalle": "Detalle técnico",
+    "detalleTexto": "El motor que hace los trabajos (worker) no da señales desde hace más de un minuto. Si abriste Geeper desde una terminal: <code>pnpm run up</code> (o sólo el motor: <code>pnpm run worker</code>)."
+  }
+}

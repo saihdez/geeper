@@ -1,5 +1,5 @@
 import { iconoApp } from "@/lib/iconos-apps";
-import { json, manejar } from "@/lib/http";
+import { jsonError, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, ctx: { params: Promise<{ app: string }> }) {
   return manejar(async () => {
     const png = await iconoApp((await ctx.params).app);
-    if (!png) return json({ error: "Esa app no tiene ícono" }, 404);
+    if (!png) return await jsonError("Esa app no tiene ícono", 404);
     // El ícono cambia sólo si cambia su SHA-256 (y con él la dirección que da /api/media).
     return new Response(new Uint8Array(png), { headers: { "content-type": "image/png", "cache-control": "private, max-age=604800, immutable" } });
   });

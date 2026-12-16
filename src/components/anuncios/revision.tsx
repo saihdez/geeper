@@ -1,24 +1,28 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { ResultadoChequeo } from "@/lib/anuncios/esquema";
 import { nombreForma } from "@/lib/glosario";
 import type { Chequeo, RevisionConcepto } from "@/lib/anuncios/revision";
 import { Aviso } from "../comun";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import type { Ctx } from "./campana";
-import { QUE } from "./textos";
-import { BarraResumen, Contadores, NOMBRE_RESULTADO, Resultado, hoy } from "./ui";
+import { useQue } from "./textos";
+import { BarraResumen, Contadores, Resultado, hoy, useNombreResultado } from "./ui";
 
 const pendiente = (c: Chequeo) => c.estado === "fail" || c.estado === "unknown";
 
 export function PestanaRevision({ ctx }: { ctx: Ctx }) {
+  const t = useTranslations("anuncios.revision");
+  const QUE = useQue();
   const [soloPendiente, setSoloPendiente] = useState(false);
   const { revision } = ctx;
   if (!revision.conceptos.length) {
     return (
       <div className="tarjeta mx-auto max-w-xl p-8 text-center">
-        <p className="text-tenue">La revisión aparece cuando tengas ideas y sus videos.</p>
-        <button className="boton boton-primario mt-4" onClick={() => ctx.irA("conceptos")}>Ir a Ideas</button>
+        <p className="text-tenue">{t("aparece")}</p>
+        <button className="boton boton-primario mt-4" onClick={() => ctx.irA("conceptos")}>{t("irIdeas")}</button>
       </div>
     );
   }
@@ -32,11 +36,11 @@ export function PestanaRevision({ ctx }: { ctx: Ctx }) {
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={soloPendiente} onChange={(e) => setSoloPendiente(e.target.checked)} />
-          Sólo lo pendiente
+          {t("soloPendiente")}
         </label>
       </div>
       <LoQueFalta ctx={ctx} />
-      <h3 className="pt-2 text-sm font-semibold text-tenue">Detalle por idea</h3>
+      <h3 className="pt-2 text-sm font-semibold text-tenue">{t("detalle")}</h3>
       {orden.map((rc) => (
         <details key={rc.conceptoId} open={rc.conceptoId === ctx.conceptoActivo} className="group">
           <summary className="tarjeta flex cursor-pointer list-none items-center justify-between gap-3 p-3 group-open:rounded-b-none">
@@ -51,6 +55,10 @@ export function PestanaRevision({ ctx }: { ctx: Ctx }) {
 }
 
 function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionConcepto; soloPendiente: boolean }) {
+  const t = useTranslations("anuncios.revision");
+  const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
+  const nombreResultado = useNombreResultado();
   const [celda, setCelda] = useState<{ u: string; ch: string } | null>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: React.ReactNode } | null>(null);
   const [trabajando, setTrabajando] = useState(false);
@@ -59,7 +67,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
   async function arreglar(ch: Chequeo) {
     if (!ch.arreglo) return;
     const formato = ch.arreglo.startsWith("formato:") ? ch.arreglo.slice(8) : undefined;
-    if (formato && !confirm(`Cambiar la forma del video a ${nombreForma(formato)} hace que las ubicaciones de otra forma dejen de pasar. Para tener las dos, duplica la idea y vincula otro video. ¿Seguir?`)) return;
+    if (formato && !confirm(t("confirmarForma", { forma: nombreForma(formato) }))) return;
     setTrabajando(true);
     setAviso(null);
     try {
@@ -67,8 +75,8 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
       setAviso({
         tipo: "ok",
         texto: r.version ? (
-          <>Versión {r.version} del proyecto: {r.cambios.join(", ")}. <Link className="underline" href={`/proyectos/${rc.proyecto?.id}`}>Crea el video de esta versión en el editor</Link> para que la revisión lo mida.</>
-        ) : "El proyecto ya estaba así.",
+          <>{t.rich("version", { n: r.version, cambios: r.cambios.map(fr).join(", "), enlace: (c) => <Link className="underline" href={`/proyectos/${rc.proyecto?.id}`}>{c}</Link> })}</>
+        ) : t("yaEstabaAsi"),
       });
     } catch (e) {
       setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
@@ -89,32 +97,32 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
         <div className="min-w-0">
           <h3 id={`rev-${rc.conceptoId}`} className="font-semibold">{rc.nombre}</h3>
           <p className="text-xs text-tenue">
-            {rc.proyecto ? <Link className="hover:underline" href={`/proyectos/${rc.proyecto.id}`}>{rc.proyecto.nombre}</Link> : "Sin video"}
+            {rc.proyecto ? <Link className="hover:underline" href={`/proyectos/${rc.proyecto.id}`}>{rc.proyecto.nombre}</Link> : t("sinVideo")}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Contadores r={rc.resumen} compacto />
-          {listoYa ? <span className="rounded-md bg-emerald-800 px-2 py-0.5 text-xs font-semibold text-emerald-50">Listo</span> : null}
-          <button className="boton" onClick={() => ctx.irA("conceptos", rc.conceptoId)}>Editar</button>
+          {listoYa ? <span className="rounded-md bg-emerald-800 px-2 py-0.5 text-xs font-semibold text-emerald-50">{t("listo")}</span> : null}
+          <button className="boton" onClick={() => ctx.irA("conceptos", rc.conceptoId)}>{t("editar")}</button>
         </div>
       </header>
       <div className="grid gap-0 lg:grid-cols-2">
-        <Lista titulo="Copy" chequeos={filtrar(rc.copy)} />
-        <Lista titulo="Video" chequeos={filtrar(rc.video)} arreglar={arreglar} trabajando={trabajando} ctx={ctx} />
+        <Lista titulo={t("copy")} chequeos={filtrar(rc.copy)} />
+        <Lista titulo={t("video")} chequeos={filtrar(rc.video)} arreglar={arreglar} trabajando={trabajando} ctx={ctx} />
       </div>
       {aviso && <div className="px-4 pb-3"><Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso></div>}
 
       {rc.ubicaciones.length > 0 && filasUbi.length > 0 && (
         <div className="border-t border-borde p-4">
-          <h4 className="mb-2 text-sm font-semibold">Por ubicación</h4>
+          <h4 className="mb-2 text-sm font-semibold">{t("porUbicacion")}</h4>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 bg-panel py-1.5 pr-3 text-left font-normal text-tenue">Chequeo</th>
+                  <th className="sticky left-0 bg-panel py-1.5 pr-3 text-left font-normal text-tenue">{t("chequeo")}</th>
                   {rc.ubicaciones.map((u) => (
                     <th key={u.ubicacion.id} className="px-2 py-1.5 text-center text-xs font-medium text-slate-300">
-                      {u.ubicacion.nombre}<span className="block font-normal text-tenue">{u.ubicacion.formato}</span>
+                      {cat.ubicacion(u.ubicacion.id)}<span className="block font-normal text-tenue">{u.ubicacion.formato}</span>
                     </th>
                   ))}
                 </tr>
@@ -122,7 +130,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
               <tbody>
                 {filasUbi.map((f) => (
                   <tr key={f.id}>
-                    <th scope="row" className="sticky left-0 border-t border-borde bg-panel py-1.5 pr-3 text-left font-normal">{f.nombre.replace(/ \(categoría.*\)$/, "")}</th>
+                    <th scope="row" className="sticky left-0 border-t border-borde bg-panel py-1.5 pr-3 text-left font-normal">{fr(f.nombre.replace(/ \(categoría.*\)$/, ""))}</th>
                     {rc.ubicaciones.map((u) => {
                       const ch = u.chequeos.find((c) => c.id === f.id)!;
                       const activa = celda?.u === u.ubicacion.id && celda.ch === f.id;
@@ -131,11 +139,11 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
                           <button
                             onClick={() => setCelda(activa ? null : { u: u.ubicacion.id, ch: f.id })}
                             className={`rounded-md p-0.5 ${activa ? "ring-2 ring-cyan-500" : "hover:ring-1 hover:ring-slate-500"}`}
-                            aria-label={`${f.nombre} en ${u.ubicacion.nombre}: ${NOMBRE_RESULTADO[ch.estado]}${ch.clave ? " (editable)" : ""}`}
+                            aria-label={t("celdaLabel", { chequeo: fr(f.nombre), ubicacion: cat.ubicacion(u.ubicacion.id), estado: nombreResultado(ch.estado), editable: ch.clave ? "si" : "no" })}
                             aria-expanded={activa}
                           >
                             <Resultado valor={ch.estado} corto />
-                            {ch.clave && <span className="sr-only">editable</span>}
+                            {ch.clave && <span className="sr-only">{t("editable")}</span>}
                           </button>
                         </td>
                       );
@@ -145,9 +153,9 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-tenue">Toca una celda para ver la evidencia. Las verificaciones manuales se marcan ahí.</p>
+          <p className="mt-2 text-xs text-tenue">{t("tocaCelda")}</p>
           {sel && selUbi && (
-            <Detalle key={`${celda!.u}:${celda!.ch}`} ctx={ctx} ch={sel} titulo={`${sel.nombre} · ${selUbi.nombre}`} arreglar={arreglar} trabajando={trabajando} />
+            <Detalle key={`${celda!.u}:${celda!.ch}`} ctx={ctx} ch={sel} titulo={`${fr(sel.nombre)} · ${cat.ubicacion(selUbi.id)}`} arreglar={arreglar} trabajando={trabajando} />
           )}
         </div>
       )}
@@ -156,23 +164,25 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
 }
 
 function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string; chequeos: Chequeo[]; arreglar?: (c: Chequeo) => void; trabajando?: boolean; ctx?: Ctx }) {
+  const t = useTranslations("anuncios.revision");
+  const fr = useFraseAnuncios();
   return (
     <div className="p-4 lg:border-r lg:border-borde lg:last:border-r-0">
       <h4 className="mb-2 text-sm font-semibold">{titulo}</h4>
       {chequeos.length === 0 ? (
-        <p className="text-sm text-tenue">Nada pendiente.</p>
+        <p className="text-sm text-tenue">{t("nadaPendiente")}</p>
       ) : (
         <ul className="space-y-2.5">
           {chequeos.map((c) => (
             <li key={c.id} className="flex gap-2.5">
               <Resultado valor={c.estado} corto />
               <div className="min-w-0 text-sm">
-                <p className="font-medium">{c.nombre}</p>
-                <p className="text-tenue">{c.evidencia}</p>
-                {c.accion && pendiente(c) && <p className="mt-0.5 text-slate-300">→ {c.accion}</p>}
+                <p className="font-medium">{fr(c.nombre)}</p>
+                <p className="text-tenue">{fr(c.evidencia)}</p>
+                {c.accion && pendiente(c) && <p className="mt-0.5 text-slate-300">→ {fr(c.accion)}</p>}
                 {c.arreglo && arreglar && pendiente(c) && (
                   <button className="boton mt-1.5" disabled={trabajando} onClick={() => arreglar(c)}>
-                    {c.arreglo === "preparar" ? "Preparar para anuncio" : `Pasar a ${c.arreglo.slice(8)}`}
+                    {c.arreglo === "preparar" ? t("prepararAnuncio") : t("pasarA", { forma: c.arreglo.slice(8) })}
                   </button>
                 )}
                 {c.clave && ctx && <EditorManual ctx={ctx} ch={c} compacto />}
@@ -186,21 +196,23 @@ function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string
 }
 
 function Detalle({ ctx, ch, titulo, arreglar, trabajando }: { ctx: Ctx; ch: Chequeo; titulo: string; arreglar: (c: Chequeo) => void; trabajando: boolean }) {
+  const t = useTranslations("anuncios.revision");
+  const fr = useFraseAnuncios();
   return (
     <div className="mt-3 rounded-lg border border-cyan-900 bg-fondo p-3 text-sm">
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">{titulo}</p>
         <Resultado valor={ch.estado} />
       </div>
-      <p className="mt-1 text-tenue">{ch.evidencia}</p>
-      {ch.accion && pendiente(ch) && <p className="mt-1 text-slate-300">→ {ch.accion}</p>}
+      <p className="mt-1 text-tenue">{fr(ch.evidencia)}</p>
+      {ch.accion && pendiente(ch) && <p className="mt-1 text-slate-300">→ {fr(ch.accion)}</p>}
       {ch.fuente && (
-        <a href={ch.fuente} target="_blank" rel="noreferrer noopener" className="mt-2 inline-block text-acento hover:underline">Abrir la fuente oficial ↗</a>
+        <a href={ch.fuente} target="_blank" rel="noreferrer noopener" className="mt-2 inline-block text-acento hover:underline">{t("fuenteOficial")}</a>
       )}
       {ch.arreglo && pendiente(ch) && (
         <div className="mt-2">
           <button className="boton" disabled={trabajando} onClick={() => arreglar(ch)}>
-            {ch.arreglo === "preparar" ? "Preparar para anuncio" : `Pasar a ${ch.arreglo.slice(8)}`}
+            {ch.arreglo === "preparar" ? t("prepararAnuncio") : t("pasarA", { forma: ch.arreglo.slice(8) })}
           </button>
         </div>
       )}
@@ -213,6 +225,8 @@ const OPCIONES: ResultadoChequeo[] = ["pass", "fail", "unknown", "not_applicable
 
 /** Lo marca la persona: estado, evidencia (qué vio, dónde) y fecha. */
 function EditorManual({ ctx, ch, compacto = false }: { ctx: Ctx; ch: Chequeo; compacto?: boolean }) {
+  const t = useTranslations("anuncios.revision");
+  const nombreResultado = useNombreResultado();
   const clave = ch.clave!;
   const m = ctx.datos.manuales[clave];
   const guardar = (cambio: Partial<{ estado: ResultadoChequeo; evidencia: string }>) =>
@@ -226,7 +240,7 @@ function EditorManual({ ctx, ch, compacto = false }: { ctx: Ctx; ch: Chequeo; co
     });
   return (
     <div className={compacto ? "mt-1.5 space-y-1.5" : "mt-3 space-y-2 border-t border-borde pt-3"}>
-      <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-borde" role="radiogroup" aria-label="Resultado de la verificación">
+      <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-borde" role="radiogroup" aria-label={t("resultadoVerificacion")}>
         {OPCIONES.map((o) => (
           <button
             key={o}
@@ -235,19 +249,19 @@ function EditorManual({ ctx, ch, compacto = false }: { ctx: Ctx; ch: Chequeo; co
             onClick={() => guardar({ estado: o })}
             className={`px-2.5 py-1 text-xs ${(m?.estado ?? "unknown") === o ? "bg-cyan-900 text-white" : "bg-fondo text-tenue hover:text-white"}`}
           >
-            {NOMBRE_RESULTADO[o]}
+            {nombreResultado(o)}
           </button>
         ))}
       </div>
       <input
         className="campo text-sm"
-        placeholder="Evidencia: qué viste y dónde (enlace a la vista previa, captura, página consultada)"
+        placeholder={t("evidenciaEjemplo")}
         value={m?.evidencia ?? ""}
         maxLength={500}
         onChange={(e) => guardar({ evidencia: e.target.value })}
-        aria-label="Evidencia"
+        aria-label={t("evidencia")}
       />
-      {m?.fecha && <p className="text-xs text-tenue">Anotado el {m.fecha}</p>}
+      {m?.fecha && <p className="text-xs text-tenue">{t("anotado", { fecha: m.fecha })}</p>}
     </div>
   );
 }
@@ -263,6 +277,9 @@ interface Pendiente {
 
 /** Todo lo pendiente de la campaña en una lista corta y ordenada: primero lo que falla, luego lo que falta saber. */
 function LoQueFalta({ ctx }: { ctx: Ctx }) {
+  const t = useTranslations("anuncios.revision");
+  const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const items: Pendiente[] = [];
   for (const rc of ctx.revision.conceptos) {
     const add = (ch: Chequeo, donde: string) => {
@@ -278,11 +295,11 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
       continue;
     }
     for (const ch of rc.video) add(ch, "");
-    for (const u of rc.ubicaciones) for (const ch of u.chequeos) add(ch, u.ubicacion.nombre);
+    for (const u of rc.ubicaciones) for (const ch of u.chequeos) add(ch, cat.ubicacion(u.ubicacion.id));
   }
   items.sort((a, b) => a.orden - b.orden);
   if (!items.length) {
-    return <Aviso tipo="ok">No falta nada: todas las ideas pasaron la revisión. Siguiente: «Comparar» y «Lanzar».</Aviso>;
+    return <Aviso tipo="ok">{t("nadaFalta")}</Aviso>;
   }
   // Las verificaciones manuales iguales (p. ej. «vista previa» en 4 lugares) se agrupan en una sola línea.
   const manuales = items.filter((i) => i.orden === 3);
@@ -292,32 +309,32 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
   const visibles = resto.slice(0, 8);
   return (
     <section className="tarjeta p-4" aria-labelledby="lo-que-falta">
-      <h3 id="lo-que-falta" className="font-semibold">Lo que falta, en orden</h3>
+      <h3 id="lo-que-falta" className="font-semibold">{t("loQueFalta")}</h3>
       <ol className="mt-3 space-y-2">
         {visibles.map((i, n) => (
           <li key={i.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borde bg-fondo p-3 sm:flex-nowrap">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold tabular-nums">{n + 1}</span>
             <div className="min-w-0 flex-1 basis-48 text-sm">
-              <p><span className="font-medium">{i.ch.nombre}</span> <span className="text-tenue">· {i.idea}{i.donde ? ` · ${i.donde}` : ""}</span></p>
-              <p className="text-slate-300">{i.ch.accion ?? i.ch.evidencia}</p>
+              <p><span className="font-medium">{fr(i.ch.nombre)}</span> <span className="text-tenue">· {i.idea}{i.donde ? ` · ${i.donde}` : ""}</span></p>
+              <p className="text-slate-300">{fr(i.ch.accion ?? i.ch.evidencia)}</p>
             </div>
             <Resultado valor={i.ch.estado} corto />
             <button className="boton ml-9 shrink-0 sm:ml-0" onClick={() => ctx.irA(i.ch.id === "vinculado" || i.ch.id === "cta" || i.ch.id === "distinto" || i.ch.id === "afirmaciones" || i.ch.id === "pruebas" ? "conceptos" : "revision", i.concepto)}>
-              {i.ch.id === "vinculado" ? "Hacer video" : ["cta", "distinto"].includes(i.ch.id) ? "Editar idea" : ["afirmaciones", "pruebas"].includes(i.ch.id) ? "Revisar" : "Ver"}
+              {i.ch.id === "vinculado" ? t("hacerVideo") : ["cta", "distinto"].includes(i.ch.id) ? t("editarIdea") : ["afirmaciones", "pruebas"].includes(i.ch.id) ? t("revisar") : t("ver")}
             </button>
           </li>
         ))}
-        {resto.length > visibles.length && <li className="text-sm text-tenue">…y {resto.length - visibles.length} más abajo, en el detalle de cada idea.</li>}
+        {resto.length > visibles.length && <li className="text-sm text-tenue">{t("masAbajo", { n: resto.length - visibles.length })}</li>}
       </ol>
       {grupos.size > 0 && (
         <div className="mt-4 rounded-lg border border-borde p-3">
-          <p className="text-sm font-medium">Para revisar tú en la plataforma de anuncios</p>
-          <p className="mt-0.5 text-xs text-tenue">Geeper no puede ver tu cuenta. Cuando subas los videos, revisa esto y márcalo en el detalle de cada idea.</p>
+          <p className="text-sm font-medium">{t("paraRevisar")}</p>
+          <p className="mt-0.5 text-xs text-tenue">{t("noVeCuenta")}</p>
           <ul className="mt-2 space-y-1 text-sm">
             {[...grupos.entries()].map(([nombre, xs]) => (
               <li key={nombre} className="flex items-center justify-between gap-2">
-                <span>{nombre}</span>
-                <span className="text-xs text-tenue tabular-nums">{xs.length} pendiente{xs.length === 1 ? "" : "s"}</span>
+                <span>{fr(nombre)}</span>
+                <span className="text-xs text-tenue tabular-nums">{t("pendientes", { n: xs.length })}</span>
               </li>
             ))}
           </ul>

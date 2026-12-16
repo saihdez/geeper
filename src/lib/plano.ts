@@ -12,6 +12,7 @@ import { pista, validarProyecto, type Asset, type Proyecto } from "./esquema";
 import { escenasEnLinea, type EscenaEnLinea } from "./linea";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
+import { cuerpoCosmos, generarCosmos } from "./nvidia-visual";
 import { promptConCamara, type Camara } from "./prompt-camara";
 import { mejorarPromptsVideo, type EscenaParaMejorar } from "./prompt-video";
 import { FFMPEG } from "./rutas";
@@ -163,7 +164,12 @@ export async function imagenDeEscena(dir: string, p: Proyecto, escena: string, c
   return png;
 }
 
-function ajustesDe(p: Proyecto, plan: PlanPlano, op: OpcionesPlano, imagen: string | undefined) {
+function ajustesDe(p: Proyecto, plan: PlanPlano, op: OpcionesPlano, imagen: string | undefined): AjustesWan2gp {
+  // Por internet (Cosmos3 Nano): lo que se le pide a NVIDIA, para el registro y para rehacerlo.
+  if (plan.modelo.nube) {
+    const cuerpo = cuerpoCosmos({ modo: imagen ? "image2video" : "text2video", prompt: plan.prompt, negativo: op.negativo, formato: p.formato, segundos: plan.segundos });
+    return { model_type: plan.modelo.modelType, prompt: plan.prompt, resolution: String(cuerpo.resolution), video_length: Number(cuerpo.num_frames), ...(imagen ? { image_start: imagen } : {}), ...(op.negativo ? { negative_prompt: op.negativo } : {}) };
+  }
   return { ...ajustesWan2gp(plan.modelo, { prompt: plan.prompt, formato: p.formato, segundos: plan.segundos, imagen, negativo: op.negativo, pasos: op.pasos, semilla: op.semilla }), ...aceleradorDe(plan.modelo.id, op.pasos), ...(op.extra ?? {}) };
 }
 
@@ -174,6 +180,7 @@ export async function probarPlanoEscena(dir: string, p: Proyecto, escena: string
   const plan = planearPlano(p, escena, op);
   const corrida = dirCorrida(dir, plan.escena);
   const ajustes = ajustesDe(p, plan, op, await imagenDeInicio(dir, p, plan, corrida, op.imagen));
+  if (plan.modelo.nube) return { plan, ajustes, ok: true, mensaje: "Por internet: NVIDIA no tiene prueba en seco." };
   return { plan, ajustes, ...(await probarWan2gp(instalacionWan2gp(), ajustes, corrida)) };
 }
 
@@ -215,16 +222,23 @@ export async function generarPlanoEscena(ctx: ContextoPlano, proyectoId: string,
     if (m?.mejorado) plan = planearPlano(p, escena, { ...op, prompt: m.prompt });
   }
   const corrida = dirCorrida(ctx.dir, plan.escena);
-  const ajustes = ajustesDe(p, plan, op, await imagenDeInicio(ctx.dir, p, plan, corrida, op.imagen));
+  const imagen = await imagenDeInicio(ctx.dir, p, plan, corrida, op.imagen);
+  const ajustes = ajustesDe(p, plan, op, imagen);
   ctx.log(`Escena ${plan.numero}: ${plan.modelo.nombre}, ${ajustes.resolution}, ${ajustes.video_length} cuadros. Prompt: ${plan.prompt}`);
   // El visual que había al empezar: si la persona lo cambia mientras se anima, no se pisa su cambio
   // (haya imagen de partida o no). imagenDe sólo queda en los datos para rehacer el plano.
   const visualDe = buscarEscena(p, plan.escena).visual.asset;
   const imagenDe = plan.conImagen ? visualDe : null;
   const t0 = Date.now();
-  const video = await generarPlano({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
+  let video: string;
+  if (plan.modelo.nube) {
+    await fs.mkdir(corrida, { recursive: true });
+    ctx.log("Animando por internet en los servidores de NVIDIA (no usa la tarjeta; tarda unos minutos).");
+    ctx.alAvanzar?.({ fase: "generando", avance: 0.1 });
+    video = await generarCosmos({ modo: imagen ? "image2video" : "text2video", prompt: plan.prompt, negativo: op.negativo, formato: p.formato, segundos: plan.segundos, imagen }, path.join(corrida, "cosmos.mp4"), ctx.signal);
+  } else video = await generarPlano({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
   const hash = await sha256Archivo(video);
-  const id = `wan-${hash.slice(0, 12)}`;
+  const id = `${plan.modelo.nube ? "cosmos" : "wan"}-${hash.slice(0, 12)}`;
   const ruta = `assets/${id}${path.extname(video).toLowerCase() || ".mp4"}`;
   await fs.copyFile(video, path.join(ctx.dir, ruta));
   const segundos = Math.round((Date.now() - t0) / 1000);
@@ -232,8 +246,8 @@ export async function generarPlanoEscena(ctx: ContextoPlano, proyectoId: string,
     id,
     tipo: "video",
     source: "wan",
-    licencia: `${plan.modelo.licencia}; generado con WanGP (citar a WanGP si se vende el video)`,
-    regenerar: { motor: "wan2gp", modelo: plan.modelo.modelType, ajustes, imagenDe, segundos },
+    licencia: plan.modelo.nube ? plan.modelo.licencia : `${plan.modelo.licencia}; generado con WanGP (citar a WanGP si se vende el video)`,
+    regenerar: { motor: plan.modelo.nube ? "nvidia" : "wan2gp", modelo: plan.modelo.modelType, ajustes, imagenDe, segundos },
   });
   let final: { p: Proyecto; velocidad: number | null } = { p, velocidad: null };
   // Sobre la versión de AHORA (SEG-05): lo editado mientras se animaba (minutos) no se pierde.

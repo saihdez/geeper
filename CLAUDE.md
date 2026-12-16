@@ -89,6 +89,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Si vas a… | Lee |
 |---|---|
 | Entender qué es Geeper, sus principios y la arquitectura | `docs/PRODUCTO.md` §1, §2 y §5 |
+| Saber qué parte de Geeper (sección, herramienta del video, app de Media o programa) conviene para algo, o qué puede hacer el chat del asistente por la persona | `docs/PLATAFORMA.md` (sale de `src/lib/plataforma-mapa.ts` y `src/lib/manos.ts`: si sumas o cambias una sección, actualiza su entrada, dale una mano si se crea algo ahí, y corre `pnpm plataforma:mapa`) |
 | Tocar calidad (sonoridad, color, subtítulos) | `docs/PRODUCTO.md` §7 y `docs/DECISIONES.md` §10–13 |
 | Cambiar una decisión ya tomada (voz, música, NVENC, vista previa…) | `docs/DECISIONES.md`, la sección del tema |
 | Trabajar en la cola, reinicios o reanudar | `docs/PRODUCTO.md` §8 y `docs/DECISIONES.md` §7, §12 y §20 |
@@ -103,6 +104,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Conectar Geeper con otro sistema por API, o que un producto le dé contenido real (no inventar) | `docs/INTEGRACIONES.md` |
 | Tocar la interfaz: animar algo, que se sienta bien en el teléfono, saltos al cargar, datos extremos | Las skills de Emil Kowalski (`/ask-emil` dice cuál). Curvas `--ease-out` / `--ease-in-out` y reglas de tocar en `src/app/globals.css`: úsalas, no inventes otras |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
+| Elegir qué app Craft conviene, o cómo se hace algo en una (menús, atajos, IA por MCP, problemas) | `docs/craft-wiki/README.md` y luego la página de esa app (copia de craft.wiki; `pnpm craft-wiki` la actualiza). El asistente de la app usa `src/lib/craft-wiki.ts` |
 | VPN para el equipo | `docs/VPN.md` |
 | «Cuéntanos», el buzón del público, el triaje o la skill `/opiniones` | `docs/OPINIONES.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |

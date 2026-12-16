@@ -3,6 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PASOS_EDITOR, siguientePaso } from "@/components/editor-estado";
+import { teEditor } from "./ayudas/editor-t";
+
+const te = teEditor();
 
 const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
 const base = { creando: false, fallo: false, hayVideo: true, alDia: true, qc: "listo" as const, aprobado: true };
@@ -22,8 +25,8 @@ describe("pasos del editor (UX-08)", () => {
   });
 
   it("hay un índice fijo arriba con los pasos y el siguiente paso", () => {
-    expect(editor).toMatch(/<nav aria-label="Pasos del video" className="sticky top-0/);
-    expect(editor).toContain("Siguiente paso:");
+    expect(editor).toMatch(/<nav aria-label=\{te\("pasosVideo"\)\} className="sticky top-0/);
+    expect(editor).toContain('{te("siguientePaso")}');
     expect(editor).toContain("href={paso.ir}");
   });
 
@@ -35,13 +38,13 @@ describe("pasos del editor (UX-08)", () => {
   });
 
   it("el siguiente paso depende de cómo está el video", () => {
-    expect(siguientePaso({ ...base, creando: true }).ir).toBe("#paso-2");
-    expect(siguientePaso({ ...base, fallo: true })).toEqual({ texto: "No se pudo crear el video. Arriba puedes volver a intentarlo.", ir: "#arriba" });
-    expect(siguientePaso({ ...base, hayVideo: false, qc: null, aprobado: false }).ir).toBe("#paso-2");
-    expect(siguientePaso({ ...base, alDia: false }).texto).toContain("créalo otra vez");
-    expect(siguientePaso({ ...base, qc: "falta", aprobado: false })).toEqual({ texto: "Arregla lo que marca «¿Está listo para publicar?».", ir: "#listo" });
-    expect(siguientePaso({ ...base, qc: null, aprobado: false }).ir).toBe("#arriba");
-    expect(siguientePaso(base)).toEqual({ texto: "Tu video está listo: descárgalo o publícalo.", ir: "#paso-4" });
+    expect(siguientePaso(te, { ...base, creando: true }).ir).toBe("#paso-2");
+    expect(siguientePaso(te, { ...base, fallo: true })).toEqual({ texto: "No se pudo crear el video. Arriba puedes volver a intentarlo.", ir: "#arriba" });
+    expect(siguientePaso(te, { ...base, hayVideo: false, qc: null, aprobado: false }).ir).toBe("#paso-2");
+    expect(siguientePaso(te, { ...base, alDia: false }).texto).toContain("créalo otra vez");
+    expect(siguientePaso(te, { ...base, qc: "falta", aprobado: false })).toEqual({ texto: "Arregla lo que marca «¿Está listo para publicar?».", ir: "#listo" });
+    expect(siguientePaso(te, { ...base, qc: null, aprobado: false }).ir).toBe("#arriba");
+    expect(siguientePaso(te, base)).toEqual({ texto: "Tu video está listo: descárgalo o publícalo.", ir: "#paso-4" });
   });
 
   it("los saltos a una escena o a «¿Está listo?» no quedan tapados por el índice fijo", () => {

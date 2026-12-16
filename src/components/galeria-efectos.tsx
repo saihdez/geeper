@@ -7,6 +7,8 @@
  * (`mascaraTransicion`), y la del ritmo, la misma curva Bézier: lo que se ve aquí es lo que sale.
  */
 import { useId } from "react";
+import { useTranslations } from "next-intl";
+import { useDinamico } from "@/i18n/paneles";
 import { CURVAS, MEZCLAS_SIMPLES, mezclaSimple, type Fusion } from "@/lib/efectos-esquema";
 import { curvaNiveles, factorVineta, mascaraTransicion, matrizCanal, matrizTinte, rectaUmbral, VAR_AVANCE } from "@/lib/efectos-calculo";
 
@@ -43,22 +45,22 @@ export const TRANSICIONES: (Opcion & { valor: TransicionV | null })[] = [
   { clave: "persianas", nombre: "Persianas", ayuda: "Franjas que se abren a la vez. Llamativa: mejor usarla poco.", valor: { tipo: "persianas", duracion: 0.6, angulo: 90, ancho: 90 } },
 ];
 
-/** Direcciones de las transiciones que la tienen (en vez de grados). */
-const DIRECCIONES: Record<string, { etiqueta: string; titulo: string; cambio: Partial<TransicionV> }[]> = {
+/** Direcciones de las transiciones que la tienen (en vez de grados). El título sale de «galeria.dir.<id>». */
+const DIRECCIONES: Record<string, { etiqueta: string; id: string; cambio: Partial<TransicionV> }[]> = {
   barrido: [
-    { etiqueta: "→", titulo: "De izquierda a derecha", cambio: { angulo: 90 } },
-    { etiqueta: "←", titulo: "De derecha a izquierda", cambio: { angulo: 270 } },
-    { etiqueta: "↓", titulo: "De arriba abajo", cambio: { angulo: 180 } },
-    { etiqueta: "↘", titulo: "En diagonal", cambio: { angulo: 135 } },
+    { etiqueta: "→", id: "d90", cambio: { angulo: 90 } },
+    { etiqueta: "←", id: "d270", cambio: { angulo: 270 } },
+    { etiqueta: "↓", id: "d180", cambio: { angulo: 180 } },
+    { etiqueta: "↘", id: "d135", cambio: { angulo: 135 } },
   ],
   persianas: [
-    { etiqueta: "‖", titulo: "Franjas verticales", cambio: { angulo: 90 } },
-    { etiqueta: "☰", titulo: "Franjas horizontales", cambio: { angulo: 180 } },
+    { etiqueta: "‖", id: "v90", cambio: { angulo: 90 } },
+    { etiqueta: "☰", id: "h180", cambio: { angulo: 180 } },
   ],
   radial: [
-    { etiqueta: "↻", titulo: "Como el reloj", cambio: { sentido: "horario" } },
-    { etiqueta: "↺", titulo: "Al revés del reloj", cambio: { sentido: "antihorario" } },
-    { etiqueta: "⇅", titulo: "Hacia los dos lados", cambio: { sentido: "ambos" } },
+    { etiqueta: "↻", id: "horario", cambio: { sentido: "horario" } },
+    { etiqueta: "↺", id: "antihorario", cambio: { sentido: "antihorario" } },
+    { etiqueta: "⇅", id: "ambos", cambio: { sentido: "ambos" } },
   ],
 };
 
@@ -135,6 +137,20 @@ export const claveAspecto = (efs: unknown[] | null | undefined) => ASPECTOS.find
 export const claveTransicion = (t: TransicionV | null | undefined) => (t ? t.tipo : "golpe");
 export const nombreDe = (lista: Opcion[], clave: string | null | undefined) => lista.find((x) => x.clave === clave)?.nombre ?? "Personalizado";
 
+/** Nombre y ayuda de una opción en el idioma de la interfaz (los de la lista, en español, si no hay mensaje). */
+export function useTextoOpcion() {
+  const dinamico = useDinamico("galeria");
+  return (o: Opcion) => ({ nombre: dinamico(`opcion.${o.clave}.nombre`, o.nombre), ayuda: dinamico(`opcion.${o.clave}.ayuda`, o.ayuda) });
+}
+/** Como `nombreDe`, en el idioma de la interfaz. */
+export function useNombreOpcion() {
+  const texto = useTextoOpcion();
+  return (lista: Opcion[], clave: string | null | undefined) => {
+    const o = lista.find((x) => x.clave === clave);
+    return o ? texto(o).nombre : texto({ clave: "personalizado", nombre: "Personalizado", ayuda: "" }).nombre;
+  };
+}
+
 // ---------------------------------------------------------------- estilos comunes
 
 /** CSS de las animaciones de las miniaturas (una sola vez por página). */
@@ -178,24 +194,29 @@ function Fondo({ src, color }: { src?: string; color: string }) {
 function Tarjeta({ opcion, elegida, heredada, deshabilitada, onElegir, children }: {
   opcion: Opcion; elegida: boolean; heredada: boolean; deshabilitada?: boolean; onElegir: () => void; children: React.ReactNode;
 }) {
+  const t = useTranslations("paneles.galeria");
+  const texto = useTextoOpcion()(opcion);
   return (
-    <button type="button" role="radio" aria-checked={elegida} disabled={deshabilitada} onClick={onElegir} title={opcion.ayuda}
+    <button type="button" role="radio" aria-checked={elegida} disabled={deshabilitada} onClick={onElegir} title={texto.ayuda}
       className={`gx-tarjeta group flex w-[92px] shrink-0 flex-col items-center gap-1 rounded-lg border p-1.5 text-center text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
         elegida ? "border-acento bg-acento/10" : "border-borde hover:border-white/30 hover:bg-white/5"}`}>
       {children}
-      <span className={`leading-tight ${elegida ? "font-medium text-white" : ""}`}>{opcion.nombre}</span>
-      {heredada && <span className="rounded bg-white/10 px-1 text-xs text-tenue">del estilo</span>}
+      <span className={`leading-tight ${elegida ? "font-medium text-white" : ""}`}>{texto.nombre}</span>
+      {heredada && <span className="rounded bg-white/10 px-1 text-xs text-tenue">{t("delEstilo")}</span>}
     </button>
   );
 }
 
 /** Texto de ayuda de la opción elegida (y de dónde viene). */
 function Ayuda({ opcion, heredada, onVolver, deshabilitado }: { opcion?: Opcion; heredada: boolean; onVolver?: () => void; deshabilitado?: boolean }) {
+  const t = useTranslations("paneles.galeria");
+  const texto = useTextoOpcion();
+  const o = opcion ? texto(opcion) : null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
-      {opcion && <span><strong className="text-white/90">{opcion.nombre}:</strong> {opcion.ayuda}</span>}
-      {heredada && <span>(viene del estilo del video)</span>}
-      {onVolver && <button type="button" className="boton py-0.5 text-xs" disabled={deshabilitado} onClick={onVolver}>Volver al estilo del video</button>}
+      {o && <span><strong className="text-white/90">{o.nombre}:</strong> {o.ayuda}</span>}
+      {heredada && <span>{t("viene")}</span>}
+      {onVolver && <button type="button" className="boton py-0.5 text-xs" disabled={deshabilitado} onClick={onVolver}>{t("volver")}</button>}
     </div>
   );
 }
@@ -266,6 +287,7 @@ export function GaleriaTransiciones({ valor, heredado, conGolpe = true, formato,
   titulo: string;
 }) {
   const id = useId();
+  const t = useTranslations("paneles.galeria");
   const efectiva = valor ?? heredado ?? null;
   const elegida = claveTransicion(efectiva);
   const esHeredada = !valor && Boolean(heredado);
@@ -284,13 +306,13 @@ export function GaleriaTransiciones({ valor, heredado, conGolpe = true, formato,
         ))}
       </div>
       {dirs && efectiva && (
-        <div className="flex flex-wrap items-center gap-1 text-xs" role="group" aria-label="Dirección">
-          <span className="mr-1 text-tenue">Dirección:</span>
+        <div className="flex flex-wrap items-center gap-1 text-xs" role="group" aria-label={t("direccion")}>
+          <span className="mr-1 text-tenue">{t("direccionDos")}</span>
           {dirs.map((d) => {
             const actual: Record<string, unknown> = { angulo: efectiva.tipo === "radial" ? 0 : 90, sentido: "horario", ...efectiva };
             const activa = Object.entries(d.cambio).every(([k, v]) => actual[k] === v);
             return (
-              <button key={d.titulo} type="button" title={d.titulo} aria-label={d.titulo} aria-pressed={activa} disabled={deshabilitado}
+              <button key={d.id} type="button" title={t(`dir.${d.id}` as never)} aria-label={t(`dir.${d.id}` as never)} aria-pressed={activa} disabled={deshabilitado}
                 className={`h-8 w-8 rounded border text-base ${activa ? "border-acento bg-acento/10" : "border-borde hover:bg-white/5"}`}
                 onClick={() => onElegir({ ...efectiva, ...d.cambio })}>{d.etiqueta}</button>
             );
@@ -466,18 +488,20 @@ export function SelectorRitmo({ valor, heredado, onElegir, onVolver, deshabilita
 export function SelectorMezcla({ fusion, onElegir, deshabilitado }: { fusion: Fusion | null; onElegir: (f: Fusion) => void; deshabilitado?: boolean }) {
   const id = useId();
   const actual = mezclaSimple(fusion ?? undefined);
+  const t = useTranslations("paneles.galeria");
+  const texto = useTextoOpcion();
   return (
     <div className="space-y-1">
-      <span id={id} className="etiqueta">Cómo se mezcla con el video</span>
+      <span id={id} className="etiqueta">{t("mezcla")}</span>
       <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-1">
         {MEZCLAS.map((o) => (
-          <button key={o.clave} type="button" role="radio" aria-checked={actual === o.clave} title={o.ayuda} disabled={deshabilitado}
+          <button key={o.clave} type="button" role="radio" aria-checked={actual === o.clave} title={texto(o).ayuda} disabled={deshabilitado}
             className={`rounded border px-2 py-1 text-xs ${actual === o.clave ? "border-acento bg-acento/10 text-white" : "border-borde hover:bg-white/5"}`}
-            onClick={() => onElegir(MEZCLAS_SIMPLES[o.clave])}>{o.nombre}</button>
+            onClick={() => onElegir(MEZCLAS_SIMPLES[o.clave])}>{texto(o).nombre}</button>
         ))}
-        {actual === null && <span className="self-center text-xs text-tenue">(modo avanzado: {fusion})</span>}
+        {actual === null && <span className="self-center text-xs text-tenue">{t("avanzado", { fusion: fusion ?? "" })}</span>}
       </div>
-      <p className="text-xs text-tenue">{MEZCLAS.find((o) => o.clave === actual)?.ayuda}</p>
+      <p className="text-xs text-tenue">{(() => { const m = MEZCLAS.find((o) => o.clave === actual); return m ? texto(m).ayuda : null; })()}</p>
     </div>
   );
 }

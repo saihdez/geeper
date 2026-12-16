@@ -4,6 +4,7 @@
  * 0.9.27): sin renderizar, se ve cada cambio en cuanto se guarda la versión.
  */
 import { createElement, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { archivo, Aviso, segundos } from "./comun";
 
 interface Vista {
@@ -40,9 +41,9 @@ export function tramoDeEscena(inicio: number, duracion: number): { desde: number
   return { desde, hasta: Math.min(desde + 3, fin) };
 }
 
-/** Texto mientras se prepara la versión nueva (antes no se decía nada y se veía la anterior). */
-export function textoPreparando(hayVistaAnterior: boolean): string {
-  return hayVistaAnterior ? "Actualizando la vista previa…" : "Preparando la vista previa…";
+/** Qué mensaje («actualizando» o «preparando») va mientras se prepara la versión nueva (antes no se decía nada y se veía la anterior). */
+export function clavePreparando(hayVistaAnterior: boolean): "actualizando" | "preparando" {
+  return hayVistaAnterior ? "actualizando" : "preparando";
 }
 
 /**
@@ -66,6 +67,7 @@ export function accionAlListo(a: { clave: string; montado: string | null; irA?: 
 }
 
 export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; version: number; irA?: IrA }) {
+  const t = useTranslations("editor.vistaEnVivo");
   const [vista, setVista] = useState<Vista | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
@@ -147,14 +149,14 @@ export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; 
     };
   }, [vista, listo, version, irA]);
 
-  if (error) return <Aviso tipo="error">No se pudo preparar la vista previa: {error}</Aviso>;
-  if (!vista || !listo) return <p className="text-sm text-tenue" role="status">{textoPreparando(false)}</p>;
+  if (error) return <Aviso tipo="error">{t("noSePudo", { error })}</Aviso>;
+  if (!vista || !listo) return <p className="text-sm text-tenue" role="status">{t(clavePreparando(false))}</p>;
   const vertical = vista.alto > vista.ancho;
   const actualizando = vista.version !== version;
   const flotante = fuera && !sinFlotante;
   return (
     <div className="space-y-2">
-      {actualizando && <p className="text-sm text-amber-300" role="status">{textoPreparando(true)}</p>}
+      {actualizando && <p className="text-sm text-amber-300" role="status">{t(clavePreparando(true))}</p>}
       {/* El lugar guarda el alto de la vista para que la página no salte cuando el player pasa a flotar. */}
       <div ref={lugar} className={`mx-auto w-full ${vertical ? "max-w-sm" : ""}`} style={{ aspectRatio: `${vista.ancho} / ${vista.alto}` }}>
       <div ref={caja}
@@ -168,18 +170,18 @@ export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; 
           width: vista.ancho,
           height: vista.alto,
           controls: true,
-          "aria-label": `Vista en vivo del video (versión ${vista.version})`,
+          "aria-label": t("etiqueta", { version: vista.version }),
           style: { display: "block", width: "100%", height: "100%" },
         })}
         {flotante && (
-          <button type="button" aria-label="Ocultar la vista pequeña" title="Ocultar la vista pequeña"
+          <button type="button" aria-label={t("ocultar")} title={t("ocultar")}
             className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-sm text-white hover:bg-black"
             onClick={() => setSinFlotante(true)}>×</button>
         )}
       </div>
       </div>
       <p className="text-xs text-tenue">
-        En vivo · versión {vista.version} · {segundos(vista.duracion)}. Muestra tus cambios al momento: la revisión y la descarga son del último video creado.
+        {t("pie", { version: vista.version, duracion: segundos(vista.duracion) })}
       </p>
     </div>
   );

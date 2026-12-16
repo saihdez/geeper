@@ -19,6 +19,9 @@ pnpm tsx scripts/novedades.ts            # todas las fuentes con cambios (consul
 pnpm tsx scripts/novedades.ts <id>       # una: notas completas, commits y enlace al diff
 ```
 
+Las guías de las apps Craft (craft.wiki) no están en `docs/fuentes.json`: actualízalas con `pnpm craft-wiki` y
+revisa el `git diff --stat docs/craft-wiki` (una app nueva en la wiki es candidata a sumarse a Media: `src/lib/craft-web.ts`).
+
 Si la persona pidió una fuente (`/novedades vectorcraft`), trabaja sólo esa. Si no, haz una lista corta
 priorizada y pregunta por cuáles seguir antes de tocar código.
 

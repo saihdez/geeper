@@ -2,27 +2,34 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { OBJETIVOS } from "@/lib/anuncios/catalogo";
+import { useLocale, useTranslations } from "next-intl";
+import type { OBJETIVOS } from "@/lib/anuncios/catalogo";
+import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
 import { valoresPara } from "@/lib/presets";
 import { Aviso, LineaFalta, postJson } from "../comun";
 import { usePerfil } from "../use-perfil";
 import { datosDeCampana, type DatosDeCampana } from "../usar-datos";
-import { OBJETIVO_SIMPLE, QUE } from "./textos";
+import { useObjetivoSimple, useQue } from "./textos";
 import { Ayuda, Campo } from "./ui";
 
 /** Cada red con su ubicación vertical por defecto (la más común para videos cortos). */
-const REDES: { id: string; nombre: string; detalle: string; ubicacion: Brief["ubicaciones"][number] }[] = [
-  { id: "instagram", nombre: "Instagram", detalle: "Reels (video vertical)", ubicacion: "instagram-reels" },
-  { id: "tiktok", nombre: "TikTok", detalle: "Videos en el inicio", ubicacion: "tiktok-infeed" },
-  { id: "youtube", nombre: "YouTube", detalle: "Shorts (video vertical)", ubicacion: "youtube-shorts" },
-  { id: "facebook", nombre: "Facebook", detalle: "Reels (video vertical)", ubicacion: "facebook-reels" },
-  { id: "linkedin", nombre: "LinkedIn", detalle: "Video en el feed (cuadrado)", ubicacion: "linkedin-video" },
+const REDES: { id: "instagram" | "tiktok" | "youtube" | "facebook" | "linkedin"; nombre: string; ubicacion: Brief["ubicaciones"][number] }[] = [
+  { id: "instagram", nombre: "Instagram", ubicacion: "instagram-reels" },
+  { id: "tiktok", nombre: "TikTok", ubicacion: "tiktok-infeed" },
+  { id: "youtube", nombre: "YouTube", ubicacion: "youtube-shorts" },
+  { id: "facebook", nombre: "Facebook", ubicacion: "facebook-reels" },
+  { id: "linkedin", nombre: "LinkedIn", ubicacion: "linkedin-video" },
 ];
 
 const ORDEN_OBJETIVOS = ["ventas", "trafico", "clientes", "reconocimiento", "interaccion", "app"] as (keyof typeof OBJETIVOS)[];
 
 export function Asistente() {
+  const t = useTranslations("anuncios.asistente");
+  const QUE = useQue();
+  const cat = useCatalogoAnuncios();
+  const objetivoSimple = useObjetivoSimple();
+  const idioma = useLocale();
   const router = useRouter();
   const [paso, setPaso] = useState(0);
   const [marca, setMarca] = useState("");
@@ -65,10 +72,10 @@ export function Asistente() {
   const traido = usarDatos && !productoDimerso && delNegocio?.nombre ? delNegocio : null;
 
   const pasos = [
-    { titulo: "¿Qué vas a anunciar?", ok: producto.trim().length >= 3, falta: "decir qué vas a anunciar" },
-    { titulo: "¿Qué quieres lograr?", ok: objetivo !== null, falta: "elegir qué quieres lograr" },
-    { titulo: "¿Dónde lo vas a mostrar?", ok: redes.length > 0, falta: "elegir dónde lo vas a mostrar" },
-    { titulo: "¿Qué le ofreces a quien lo vea?", ok: oferta.trim().length >= 3 && (!destino || /^https?:\/\/\S+\.\S+/.test(destino)), falta: "contar qué ofreces (y, si pones página, que empiece con https://)" },
+    { titulo: t("p1.titulo"), ok: producto.trim().length >= 3, falta: t("p1.falta") },
+    { titulo: t("p2.titulo"), ok: objetivo !== null, falta: t("p2.falta") },
+    { titulo: t("p3.titulo"), ok: redes.length > 0, falta: t("p3.falta") },
+    { titulo: t("p4.titulo"), ok: oferta.trim().length >= 3 && (!destino || /^https?:\/\/\S+\.\S+/.test(destino)), falta: t("p4.falta") },
   ];
   const actual = pasos[paso]!;
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -84,7 +91,7 @@ export function Asistente() {
     setCreando(true);
     setError(null);
     try {
-      const nombreFinal = nombre.trim() || `${marca.trim() || producto.trim()} · ${new Date().toLocaleDateString("es", { month: "long", year: "numeric" })}`;
+      const nombreFinal = nombre.trim() || `${marca.trim() || producto.trim()} · ${new Date().toLocaleDateString(idioma, { month: "long", year: "numeric" })}`;
       const brief: Partial<Brief> = {
         marca: marca.trim(),
         productoDimerso,
@@ -114,8 +121,8 @@ export function Asistente() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">← Anuncios</Link>
-        <span className="text-sm text-tenue tabular-nums" aria-live="polite">Paso {paso + 1} de {pasos.length}</span>
+        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
+        <span className="text-sm text-tenue tabular-nums" aria-live="polite">{t("paso", { n: paso + 1, total: pasos.length })}</span>
       </div>
       <div className="flex gap-1.5" aria-hidden>
         {pasos.map((p, i) => <div key={p.titulo} className={`h-1.5 flex-1 rounded ${i <= paso ? "bg-cyan-500" : "bg-slate-800"}`} />)}
@@ -127,17 +134,17 @@ export function Asistente() {
         {paso === 0 && (
           <div className="space-y-4">
             <label className="block">
-              <span className="etiqueta">¿Qué vendes? (producto o servicio)</span>
-              <input autoFocus className="campo text-base" value={producto} maxLength={200} onChange={(e) => setProducto(e.target.value)} placeholder="Ej.: café de especialidad con envío a domicilio" />
+              <span className="etiqueta">{t("queVendes")}</span>
+              <input autoFocus className="campo text-base" value={producto} maxLength={200} onChange={(e) => setProducto(e.target.value)} placeholder={t("queVendesEjemplo")} />
             </label>
             <label className="block">
-              <span className="etiqueta">Nombre de tu marca (opcional)</span>
-              <input className="campo text-base" value={marca} maxLength={120} onChange={(e) => setMarca(e.target.value)} placeholder="Ej.: Café Aurora" />
+              <span className="etiqueta">{t("nombreMarca")}</span>
+              <input className="campo text-base" value={marca} maxLength={120} onChange={(e) => setMarca(e.target.value)} placeholder={t("marcaEjemplo")} />
             </label>
-            <Campo etiqueta="¿De qué producto de Dimerso es? (opcional)" que={QUE.productoDimerso}>
+            <Campo etiqueta={t("productoDimerso")} que={QUE.productoDimerso}>
               <select className="campo text-base" value={productoDimerso ?? ""} onChange={(e) => setProductoDimerso(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
-                <option value="">Otro / ninguno</option>
-                {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                <option value="">{t("otroNinguno")}</option>
+                {Object.keys(PRODUCTOS_DIMERSO).map((k) => <option key={k} value={k}>{cat.producto(k as keyof typeof PRODUCTOS_DIMERSO)}</option>)}
               </select>
             </Campo>
           </div>
@@ -145,13 +152,13 @@ export function Asistente() {
 
         {paso === 1 && (
           <div>
-            <p className="mb-3 text-sm text-tenue">Elige lo que más te importa ahora. <Ayuda texto={QUE.objetivo} de="objetivo" /></p>
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Objetivo">
+            <p className="mb-3 text-sm text-tenue">{t("eligeObjetivo")} <Ayuda texto={QUE.objetivo} de={t("objetivo")} /></p>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("objetivoLabel")}>
               {ORDEN_OBJETIVOS.map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={objetivo === k} onClick={() => setObjetivo(k)}
                   className={`rounded-xl border p-4 text-left transition-colors ${objetivo === k ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
-                  <span className="block font-semibold">{OBJETIVO_SIMPLE[k]!.titulo}</span>
-                  <span className="mt-0.5 block text-sm text-tenue">{OBJETIVO_SIMPLE[k]!.detalle}</span>
+                  <span className="block font-semibold">{objetivoSimple(k).titulo}</span>
+                  <span className="mt-0.5 block text-sm text-tenue">{objetivoSimple(k).detalle}</span>
                 </button>
               ))}
             </div>
@@ -160,7 +167,7 @@ export function Asistente() {
 
         {paso === 2 && (
           <div>
-            <p className="mb-3 text-sm text-tenue">Puedes elegir varias. Después podrás afinar los lugares exactos en «Tu negocio».</p>
+            <p className="mb-3 text-sm text-tenue">{t("puedesVarias")}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {REDES.map((r) => {
                 const sel = redes.includes(r.id);
@@ -170,7 +177,7 @@ export function Asistente() {
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${sel ? "border-cyan-400 bg-cyan-600 text-white" : "border-slate-500"}`} aria-hidden>{sel ? "✓" : ""}</span>
                     <span>
                       <span className="block font-semibold">{r.nombre}</span>
-                      <span className="block text-sm text-tenue">{r.detalle}</span>
+                      <span className="block text-sm text-tenue">{t(`redes.${r.id}`)}</span>
                     </span>
                   </button>
                 );
@@ -181,18 +188,18 @@ export function Asistente() {
 
         {paso === 3 && (
           <div className="space-y-4">
-            <Campo etiqueta="Lo que ofreces, con sus condiciones" que={QUE.oferta}>
-              <textarea autoFocus className="campo min-h-24 text-base" value={oferta} maxLength={600} onChange={(e) => setOferta(e.target.value)} placeholder="Ej.: primera bolsa con 20 % de descuento, envío gratis a todo el país" />
+            <Campo etiqueta={t("loQueOfreces")} que={QUE.oferta}>
+              <textarea autoFocus className="campo min-h-24 text-base" value={oferta} maxLength={600} onChange={(e) => setOferta(e.target.value)} placeholder={t("ofertaEjemplo")} />
             </Campo>
             <div>
-              <Campo etiqueta="¿A qué página lleva el anuncio? (opcional)" que={QUE.destino}>
-                <input className="campo text-base" type="url" inputMode="url" value={destino} maxLength={500} onChange={(e) => setDestino(e.target.value)} placeholder="https://tu-tienda.com" />
+              <Campo etiqueta={t("paginaDestino")} que={QUE.destino}>
+                <input className="campo text-base" type="url" inputMode="url" value={destino} maxLength={500} onChange={(e) => setDestino(e.target.value)} placeholder={t("destinoEjemplo")} />
               </Campo>
-              {destino && !/^https?:\/\/\S+\.\S+/.test(destino) && <span className="mt-1 block text-xs text-amber-300">Escribe la dirección completa, empezando con https://</span>}
+              {destino && !/^https?:\/\/\S+\.\S+/.test(destino) && <span className="mt-1 block text-xs text-amber-300">{t("direccionCompleta")}</span>}
             </div>
             <label className="block">
-              <span className="etiqueta">Nombre de la campaña (opcional)</span>
-              <input className="campo" value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} placeholder={`${marca || producto || "Mi campaña"} · ${new Date().toLocaleDateString("es", { month: "long" })}`} />
+              <span className="etiqueta">{t("nombreCampana")}</span>
+              <input className="campo" value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} placeholder={`${marca || producto || t("miCampana")} · ${new Date().toLocaleDateString(idioma, { month: "long" })}`} />
             </label>
           </div>
         )}
@@ -201,23 +208,23 @@ export function Asistente() {
           <div className="space-y-1">
             <label className="flex items-center gap-2 text-sm text-tenue">
               <input type="checkbox" checked={usarDatos} onChange={(e) => setUsarDatos(e.target.checked)} />
-              Uso los datos de {delNegocio.nombre}
+              {t("usoDatos", { nombre: delNegocio.nombre })}
             </label>
-            {usarDatos && <p className="text-xs text-tenue">La campaña ya llevará a quién ayudas y tus datos, sin aprobar: los revisas en «Tu negocio».</p>}
+            {usarDatos && <p className="text-xs text-tenue">{t("usoDatosNota")}</p>}
           </div>
         )}
 
         {error && <Aviso tipo="error">{error}</Aviso>}
 
         <div className="flex items-center justify-between gap-3 pt-2">
-          <button type="button" className="boton" onClick={() => setPaso(paso - 1)} disabled={paso === 0 || creando}>Atrás</button>
+          <button type="button" className="boton" onClick={() => setPaso(paso - 1)} disabled={paso === 0 || creando}>{t("atras")}</button>
           <button className="boton boton-primario px-5 text-base" disabled={!actual.ok || creando} aria-describedby={actual.ok ? undefined : "asistente-falta"}>
-            {paso < pasos.length - 1 ? "Siguiente" : creando ? "Creando…" : "Crear campaña"}
+            {paso < pasos.length - 1 ? t("siguiente") : creando ? t("creando") : t("crear")}
           </button>
         </div>
         <LineaFalta id="asistente-falta" faltan={actual.ok ? [] : [actual.falta]} />
       </form>
-      <p className="text-center text-xs text-tenue">Todo se puede cambiar después.</p>
+      <p className="text-center text-xs text-tenue">{t("despues")}</p>
     </div>
   );
 }

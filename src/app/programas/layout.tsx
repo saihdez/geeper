@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import { tituloDe } from "@/i18n/metadatos";
 
-export const metadata: Metadata = { title: "Conectar otros programas" };
+export const generateMetadata = tituloDe("programas");
 
 export default function Seccion({ children }: { children: React.ReactNode }) {
   return children;

@@ -1,0 +1,1109 @@
+{
+  "configuracion": {
+    "idioma": {
+      "titulo": "Language",
+      "ayuda": "The language of Geeper's buttons and text. What the AI makes (scripts, subtitles, voices) is chosen in each project.",
+      "aviso": "Some parts are still in Spanish: we're translating them little by little."
+    }
+  },
+  "comun": {
+    "irAlInicio": "Go home",
+    "volverAIntentar": "Try again",
+    "cargando": "Loading…",
+    "avance": "Progress",
+    "falta": "Missing: {lista}.",
+    "y": "and",
+    "cambiar": "Change",
+    "cancelar": "Cancel",
+    "descargar": "Download",
+    "copiarTexto": "Copy text",
+    "recomendado": "Recommended",
+    "opcional": "(optional)",
+    "motorApagado": "Geeper's engine is off, so nothing moves forward.",
+    "motorEscritorio": "Close Geeper and open it again.",
+    "motorDev": "Close Geeper and open it again with <code>pnpm run dev:up</code> (starts the web and the engine together).",
+    "verEjemplo": "See an example"
+  },
+  "grupos": {
+    "inicio": "Home",
+    "crear": "Create",
+    "editar": "Edit",
+    "extras": "Extras",
+    "publicar": "Publish",
+    "negocio": "My business",
+    "avanzado": "Advanced"
+  },
+  "destinos": {
+    "inicio": {
+      "titulo": "Home",
+      "palabras": "home start create tools today hub"
+    },
+    "biblioteca": {
+      "titulo": "Library",
+      "palabras": "library everything i made my stuff files creations gallery images audio avatars 3d scenes boards invitations websites games clips history"
+    },
+    "videos": {
+      "titulo": "My videos",
+      "palabras": "my videos projects list today week campaign delete open"
+    },
+    "apps": {
+      "titulo": "Apps",
+      "palabras": "my files applications programs fonts typefaces google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects edit photo"
+    },
+    "shady": {
+      "titulo": "ShadyAI",
+      "palabras": "chat ai assistant code improve geeper farol agent claude nemotron model"
+    },
+    "nuevo": {
+      "titulo": "New video",
+      "palabras": "create make generate topic batch project web page video"
+    },
+    "imagenes": {
+      "titulo": "Workflows",
+      "palabras": "workflows recipes comfyui image picture ai remove background"
+    },
+    "audio": {
+      "titulo": "Music and voice",
+      "palabras": "audio music song voice voiceover narrate read text aloud lyrics sing sound kokoro ace step"
+    },
+    "clips": {
+      "titulo": "Clips",
+      "palabras": "clips highlights moments live vod stream long video cut"
+    },
+    "avatares": {
+      "titulo": "Avatars",
+      "palabras": "presenter host character face own voice avatar"
+    },
+    "escenas3d": {
+      "titulo": "3D scenes",
+      "palabras": "blender 3d logo product title animation character graphics scene"
+    },
+    "editarFoto": {
+      "titulo": "Edit a photo",
+      "palabras": "edit photo picture retouch crop fix layers photoshop photocraft"
+    },
+    "editarVideo": {
+      "titulo": "Edit a video by hand",
+      "palabras": "edit video cut join timeline premiere filmcraft montage"
+    },
+    "quitarFondo": {
+      "titulo": "Remove background",
+      "palabras": "remove background cut out transparent png no background"
+    },
+    "angulos": {
+      "titulo": "Angles",
+      "palabras": "angle camera rotate profile from behind from above another view photo product shot"
+    },
+    "fotosDeVideo": {
+      "titulo": "Photos from a video",
+      "palabras": "photos from a video grab frames stills screenshot frame extractor"
+    },
+    "animarTextos": {
+      "titulo": "Animate text",
+      "palabras": "animate text motion graphics after effects effectcraft titles"
+    },
+    "tablero": {
+      "titulo": "Idea board",
+      "palabras": "moodboard board references inspiration ideas collage notes create image"
+    },
+    "invitaciones": {
+      "titulo": "Invitations",
+      "palabras": "wedding birthday event party invitation whatsapp rsvp"
+    },
+    "webs": {
+      "titulo": "Websites",
+      "palabras": "web page website site landing create publish business link in bio"
+    },
+    "juegos": {
+      "titulo": "Games",
+      "palabras": "game video game create play match record gameplay phaser opengame itch arcade platformer console playstation ps2 disc iso textures sounds mod"
+    },
+    "anuncios": {
+      "titulo": "Ads",
+      "palabras": "campaigns ads advertising calendar marketing"
+    },
+    "cuentas": {
+      "titulo": "Accounts",
+      "palabras": "social networks youtube tiktok instagram facebook connect vpn publish post accounts"
+    },
+    "resultados": {
+      "titulo": "Results",
+      "palabras": "how did it go stats statistics numbers views likes comments shares performance best videos results"
+    },
+    "negocio": {
+      "titulo": "My business",
+      "palabras": "business company brand client profile switch add your business"
+    },
+    "estilo": {
+      "titulo": "Your style",
+      "palabras": "channel styles templates design brand colors logo style"
+    },
+    "trabajos": {
+      "titulo": "In progress",
+      "palabras": "jobs queue progress log running tasks"
+    },
+    "programas": {
+      "titulo": "Connect other programs",
+      "palabras": "programs cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n control apps connections"
+    },
+    "configuracion": {
+      "titulo": "Settings",
+      "palabras": "settings preferences options gear updates appearance storage disk space fonts advanced mode reset language"
+    },
+    "sistema": {
+      "titulo": "System",
+      "palabras": "diagnostics doctor problems status check system"
+    }
+  },
+  "barra": {
+    "saltar": "Skip to content",
+    "abrirMenu": "Open the menu",
+    "cerrarMenu": "Close the menu",
+    "mostrarPanel": "Show the panel",
+    "ocultarPanel": "Hide the panel",
+    "secciones": "Sections"
+  },
+  "cabecera": {
+    "acciones": "Assistant, notifications and settings",
+    "asistente": "Assistant",
+    "avisos": "Notifications",
+    "avisosSinVer": "Notifications: {n} unread",
+    "todoAlDia": "All caught up.",
+    "verTodo": "See everything in In progress",
+    "aClaro": "Switch to light mode",
+    "aOscuro": "Switch to dark mode",
+    "modoClaro": "Light mode",
+    "modoOscuro": "Dark mode",
+    "configuracion": "Settings",
+    "ahora": "just now",
+    "haceMin": "{n} min ago",
+    "haceH": "{n} h ago",
+    "haceD": "{n} d ago"
+  },
+  "paleta": {
+    "buscar": "Search actions",
+    "buscarAtajo": "Search actions (Ctrl K)",
+    "placeholder": "What do you want to do? For example: remove silences, 16:9, create the video",
+    "acciones": "Actions",
+    "nada": "Nothing found for “{consulta}”. Try another word.",
+    "teclas": "↑ ↓ to choose · Enter to do it · Esc to close",
+    "irA": "Go to"
+  },
+  "inicio": {
+    "titulo": "What will you create today?",
+    "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
+    "misVideos": "My videos",
+    "nuevo": "New",
+    "beta": "Beta",
+    "seInstala": "Installs once ({nombre})",
+    "seAbreEn": "Opens in {programa}",
+    "seAbreEnElige": "Opens in {programa}: choose “{donde}”",
+    "abriendo": "{programa} is opening in another window.",
+    "abriendoElige": "{programa} is opening in another window. In its left menu, choose “{donde}”.",
+    "noSePudoAbrir": "Couldn't open it: {error}"
+  },
+  "herramientas": {
+    "video": {
+      "titulo": "Create a video",
+      "texto": "From an idea to a video with voice, music and subtitles."
+    },
+    "imagen": {
+      "titulo": "Create an image",
+      "texto": "Write what you want to see and get the image."
+    },
+    "audio": {
+      "titulo": "Music and voice",
+      "texto": "A song, or a voice that reads your text."
+    },
+    "clips": {
+      "titulo": "Clips from a long video",
+      "texto": "Pull the best moments from a live stream or a recording."
+    },
+    "avatar": {
+      "titulo": "A presenter",
+      "texto": "A face that talks with your voice or a Geeper voice."
+    },
+    "escena3d": {
+      "titulo": "3D scene",
+      "texto": "3D titles, logos, graphics and products for your videos."
+    },
+    "objeto3d": {
+      "titulo": "A 3D object",
+      "texto": "A mug, a trophy or a sign with your colors and your text."
+    },
+    "editar-foto": {
+      "titulo": "Edit a photo",
+      "texto": "Crop, retouch and fix your photos."
+    },
+    "editar-video": {
+      "titulo": "Edit a video by hand",
+      "texto": "Cut and join your videos on a timeline."
+    },
+    "quitar-fondo": {
+      "titulo": "Remove the background",
+      "texto": "Keep only the person or the object in a photo."
+    },
+    "angulos": {
+      "titulo": "Angles",
+      "texto": "The same photo seen from another side."
+    },
+    "cuadros": {
+      "titulo": "Photos from a video",
+      "texto": "Pull images from the best moments of a video."
+    },
+    "portada": {
+      "titulo": "Design a cover",
+      "texto": "Covers, posters and social media pieces, by hand."
+    },
+    "animar": {
+      "titulo": "Animate text",
+      "texto": "Moving text and graphics to put on top."
+    },
+    "moodboard": {
+      "titulo": "Idea board",
+      "texto": "Gather reference images and create from them."
+    },
+    "invitacion": {
+      "titulo": "An invitation",
+      "texto": "For a wedding, a birthday or your event, ready to send."
+    },
+    "web": {
+      "titulo": "A web page",
+      "texto": "Your business page, ready to share."
+    },
+    "juego": {
+      "titulo": "A game",
+      "texto": "A simple game you can play and record."
+    },
+    "anuncios": {
+      "titulo": "Ads",
+      "texto": "Campaigns and their calendar, with ideas to get started."
+    },
+    "cuentas": {
+      "titulo": "Connect your accounts",
+      "texto": "YouTube, TikTok, Instagram and Facebook."
+    },
+    "resultados": {
+      "titulo": "How it went",
+      "texto": "Views, likes and your best videos."
+    }
+  },
+  "errores": {
+    "pagina": {
+      "pestana": "Something went wrong · Geeper",
+      "titulo": "Something went wrong opening this screen.",
+      "texto": "Your videos are safe. Try again; if it keeps happening, check “System”.",
+      "detalle": "Technical details"
+    },
+    "noExiste": {
+      "pestana": "Not found",
+      "titulo": "This page doesn't exist.",
+      "texto": "The link may be mistyped, or what it pointed to was deleted."
+    }
+  },
+  "asistente": {
+    "abrir": "Open the assistant",
+    "cerrar": "Close the assistant",
+    "ayudaBoton": "Assistant and ShadyAI: ask me for anything. Drag me wherever you like.",
+    "panel": "Geeper assistant",
+    "conQuien": "Who to talk to",
+    "pestana": "Assistant",
+    "volverLugar": "Back to its place",
+    "volverLugarAyuda": "The assistant button goes back to the bottom left",
+    "editor": "Project editor",
+    "editorDe": "Project editor “{nombre}”",
+    "irA": "Go to {seccion}",
+    "recomendado": "Recommended",
+    "sugerenciasInicio": [
+      "What's missing in my video?",
+      "I want to make a new video",
+      "Get clips from a long video",
+      "What can you do?"
+    ],
+    "sugerenciasProyecto": [
+      "What's missing in this video?",
+      "Remove the silences",
+      "Make it horizontal for YouTube",
+      "Create the video"
+    ],
+    "sugerenciaNuevo": "I want to make a new video",
+    "nadaQueMejorar": "I don't see anything to improve in this video right now. If you change something, I'll check again.",
+    "deUrgenteAOpcional": "{intro} From most urgent to optional:",
+    "recientesAlDia": "Your recent videos have nothing pending. Want to make a new one?",
+    "recientesMejorar": "This would improve your recent videos the most. Open one and I'll tell you how:",
+    "noPudeRevisar": "I couldn't check your videos right now. Try again in a moment.",
+    "revisando": "Hi. I'm checking this video…",
+    "saludoProyectoRecs": "Hi. I'm looking at “{nombre}”. This would improve it the most; tell me if you want something else.",
+    "saludoProyecto": "Hi. Tell me what you want to do with this video and we'll do it together.",
+    "saludoPagina": "Hi. You're in “{pagina}”. Tell me in your own words what you want to do and I'll show you the button, or do it for you.",
+    "completarPaso": "Complete “{paso}” for {nombre}",
+    "hola": "Hi! Tell me what you want to do in your own words, for example “remove the silences” or “I want an avatar”.",
+    "deNada": "You're welcome! I'm here if you need anything else.",
+    "queHago": "I tell you what to improve in your videos and do things for you: remove silences, change the video's shape, create the video, go to another section… Write it the way you'd say it to someone. I ask before anything big, and whatever I change can be undone.",
+    "loQueHaria": "Here's what I'd do.",
+    "encontreUna": "Here's what I found:",
+    "encontreVarias": "I found these. Pick one:",
+    "sinBoton": "I didn't find a button for that. Should I ask your PC's AI? It takes a few seconds and uses the graphics card.",
+    "programaSirve": "For that, {nombre} is the right program; it's like {comoA}. {que} If you want, I can ask your PC's AI how to do it there.",
+    "abrirPrograma": "Open {nombre}",
+    "instalarPrograma": "Install {nombre} from Media",
+    "enSeccion": "That's done in “{nombre}”. {que} If you want, I can ask your PC's AI how to go on.",
+    "enEsteVideo": "That's done in this video, in “{nombre}”. {que}",
+    "enUnVideo": "That's done inside a video, in “{nombre}”. {que} Open the video and look for it there.",
+    "irAlPanel": "See “{nombre}” in this video",
+    "elegirVideo": "Choose the video",
+    "irAParte": "Go to {nombre}",
+    "listoRec": "Done: “{titulo}”. You can see it in the preview.",
+    "listoRender": "Done: I'm putting the video together. It takes 1 or 2 minutes and doesn't use the graphics card; you'll see the progress at the bottom right.",
+    "listoMusica": "Done: the cuts land on the beat of the music.",
+    "noMusica": "Couldn't line up the music.",
+    "escribirlo": "You write that one: I took you to the project's Assistant, where the “{etiqueta}” field is.",
+    "escribirloSugerir": "You write that one: I took you to the project's Assistant, where the “{etiqueta}” field and the “Suggest 3” button are.",
+    "teLleve": "I took you there: it's highlighted on the page.",
+    "noEncontreParte": "I couldn't find that part on the page.",
+    "yaNoEsta": "That action isn't available on this page anymore.",
+    "enCurso": "Not right now: something is running. Wait for it to finish and ask me again.",
+    "noLoHice": "OK, I didn't do it.",
+    "estasEn": "Done, you're in {seccion}.",
+    "hecho": "Done: “{titulo}”. You can see the result on the page above.",
+    "deshecho": "Done: I put it back the way it was (saved as a new version, nothing is lost).",
+    "hacerlo": "Do it",
+    "armar": "Create the video",
+    "alinear": "Match the beat",
+    "escribir": "Write it",
+    "llevame": "Take me there",
+    "usaTarjeta": "uses the graphics card",
+    "titulo": "Assistant",
+    "empezarDeNuevo": "Start over",
+    "ahoraEn": "You're now in “{pagina}”",
+    "deshacer": "Undo",
+    "noEraEsto": "Not this? Ask the AI",
+    "preguntarIa": "Ask the AI",
+    "pensando": "Your PC's AI is thinking… (it can take up to 1 minute the first time)",
+    "escribe": "Write what you want to do",
+    "placeholder": "Write what you want to do…",
+    "enviar": "Send",
+    "planIntro": "Here's what I'll do for you. Check it and say yes:",
+    "planIntroIa": "For that I'd do this:",
+    "planHacerTodo": "Do it all",
+    "planCancelar": "Cancel",
+    "planParar": "Stop after this step",
+    "planHaciendo": "Doing it…",
+    "planEsperando": "Waiting for the video to finish before going on…",
+    "planCortado": "It was cut off while I was doing it (the page reloaded). Check «In progress» before asking again.",
+    "planVer": "View",
+    "planElige": "Choose…",
+    "planPorDefecto": "The usual",
+    "planSinVideo": "Open a video first for this, or ask me to create one in the same request.",
+    "planFalta": "Fill in what's marked with * to start.",
+    "planListo": "Done. Anything using the graphics card keeps going in «In progress».",
+    "planCancelado": "I didn't do it. Anything already started keeps going in «In progress».",
+    "planError": "I stopped at that step. You can fix it and ask me again.",
+    "planViejo": "(This plan was replaced by another one.)",
+    "pedidoProgramas": "Your request: «{pedido}». Choose below the program to do it with."
+  },
+  "opiniones": {
+    "boton": "Tell us",
+    "enviado": {
+      "apagado": "I saved it on this computer. Sending is turned off, so it doesn't leave here.",
+      "enviado": "Thanks! It reached us. You'll see how it goes in “Ideas and requests”.",
+      "guardado": "I saved it. It's sent on its own when there's a connection."
+    },
+    "yaAvisaste": "You already reported this failure.",
+    "contarMas": "Tell us more",
+    "avisarAyuda": "We get what failed, without your files or your videos",
+    "avisando": "Reporting…",
+    "avisarFallo": "Report this failure to Geeper"
+  },
+  "modeloIa": {
+    "etiqueta": "AI model",
+    "noGuardo": "Couldn't save the model."
+  },
+  "estados": {
+    "pendiente": "Queued",
+    "corriendo": "Running",
+    "pausado": "Paused",
+    "hecho": "Done",
+    "fallido": "Didn't work",
+    "interrumpido": "Interrupted",
+    "cancelado": "Canceled",
+    "borrador": "Draft",
+    "generando": "Making the video",
+    "ensamblado": "Ready to review",
+    "qc": "Something to fix",
+    "entregado": "Video ready",
+    "renderizado": "To review",
+    "aprobado": "Approved",
+    "rechazado": "Something to fix",
+    "subiendo": "Uploading",
+    "procesando": "The network is processing it",
+    "publicada": "Published",
+    "fallida": "Didn't work",
+    "cancelada": "Canceled",
+    "conectada": "Connected",
+    "reconectar": "Needs reconnecting",
+    "desconectada": "Disconnected",
+    "en-revision": "In review",
+    "lista": "Ready to launch",
+    "activa": "Active",
+    "archivada": "Archived"
+  },
+  "compartido": {
+    "guardarDespues": "Save for later",
+    "guardadaEnIdeas": "Saved in your ideas",
+    "misIdeas": "My ideas ({n})",
+    "usar": "Use",
+    "descartar": "Discard",
+    "usarAria": "Use: {texto}",
+    "descartarAria": "Discard: {texto}",
+    "guardarAria": "{etiqueta}: {texto}",
+    "vozDelVideo": "Video voice",
+    "vozDelEstilo": "The channel style's voice (fast)",
+    "vocesEstudio": "Studio voices, ready to use",
+    "tuVozSiempre": "Your voice, the usual one",
+    "tuVozModelo": "Your voice · {modelo}",
+    "otroModelo": "another model",
+    "tuVoz": "your voice",
+    "vozDiceGuion": "It reads the whole script after the video is created: adds a few minutes and uses the graphics card.",
+    "vozSinMuestra": " To hear it first, create its sample in the editor of any video, under “Video voice”.",
+    "buscanYoutube": "What people search on YouTube · {texto}",
+    "tocaUna": "Tap one to use it.",
+    "usoDatos": "Use {nombre}'s details",
+    "noSeQue": "I don't know what to talk about",
+    "buscoYoutube": "I'll search YouTube for these words and suggest 3 topics",
+    "ejemploPalabras": "For example: artisan bakery",
+    "buscando": "Searching… (1 or 2 min)",
+    "buscarOtraVez": "Search again",
+    "buscarIdeas": "Find ideas",
+    "mirando": "I'm looking at what people are watching. You can keep writing.",
+    "ideasTema": "Topic ideas",
+    "tocaTema": "Tap one to use it as the topic (you can change it)."
+  },
+  "formas": {
+    "9:16": {
+      "nombre": "Vertical",
+      "para": "TikTok, Reels, Shorts"
+    },
+    "16:9": {
+      "nombre": "Horizontal",
+      "para": "YouTube, web"
+    },
+    "1:1": {
+      "nombre": "Square",
+      "para": "Instagram, Facebook"
+    }
+  },
+  "estilos": {
+    "rapido": {
+      "nombre": "Fast",
+      "descripcion": "Photos with a real camera: it moves between the foreground and the background, with blur. For trying out ideas."
+    },
+    "equilibrado": {
+      "nombre": "Balanced",
+      "descripcion": "Each scene becomes video with real motion. Good quality in little time."
+    },
+    "real": {
+      "nombre": "Best quality",
+      "descripcion": "The best your PC can run: natural motion true to the image, smooth (32 frames per second), believable light and skin, and camera grain. It's the slowest."
+    },
+    "3d": {
+      "nombre": "All in 3D",
+      "descripcion": "Every scene made in 3D, like an animation: a character who talks at the start and the end, charts with your numbers and 3D titles over the images."
+    }
+  },
+  "tiempos": {
+    "duracion": "{tipo, select, horas {about {n} hours} hora {about an hour} other {about {n} minutes}}",
+    "porTema": "About 3 minutes per topic.",
+    "medioMinuto": "half a minute",
+    "minutos": "{n} minutes",
+    "estimado": "{medido, select, si {} other {Estimate: }}{porEscena} per scene, {total} for a {escenas}-scene video."
+  },
+  "frases": {
+    "Guion": "Script",
+    "Imágenes": "Images",
+    "Voz": "Voice",
+    "Video": "Video",
+    "Movimiento": "Motion",
+    "Segunda pasada": "Second pass",
+    "Segunda pasada (fotos)": "Second pass (photos)",
+    "Fluidez": "Smoothness",
+    "Acabado": "Finish",
+    "Avatar en cada fondo": "Avatar in each background",
+    "Avatar que habla": "Talking avatar",
+    "Escenas 3D": "3D scenes",
+    "Boca del personaje": "Character's mouth",
+    "IA local de MoneyPrinterTurbo": "MoneyPrinterTurbo's local AI",
+    "Voz de la PC, gratis (o la de tu avatar)": "The PC's voice, free (or your avatar's)",
+    "Blender: personaje, gráficos, títulos y cámara 3D": "Blender: character, charts, titles and 3D camera",
+    "Profundidad de la foto + cámara 3D en Blender (sin Blender: zoom suave)": "Photo depth + 3D camera in Blender (without Blender: gentle zoom)",
+    "32 cuadros por segundo": "32 frames per second",
+    "cámara real": "real camera",
+    "desenfoque de movimiento": "motion blur",
+    "grano fino": "fine grain",
+    "grano de 35mm": "35mm grain",
+    "grano de 16mm": "16mm grain",
+    "viñeta": "vignette",
+    "suave (respeta la cámara del 3D) + RIFE": "gentle (keeps the 3D camera) + RIFE",
+    "fuerte (más movimiento propio) + RIFE": "strong (more of its own motion) + RIFE"
+  },
+  "nuevo": {
+    "titulo": "New video",
+    "deDonde": "Where does the video come from?",
+    "modos": {
+      "tema": {
+        "titulo": "From a topic",
+        "desc": "You write what it's about and Geeper makes the script, voice and images."
+      },
+      "web": {
+        "titulo": "From my page",
+        "desc": "Show your site or product with your voice."
+      },
+      "carpeta": {
+        "titulo": "Brag: from a folder",
+        "desc": "A project, or your photos and videos on this PC."
+      }
+    },
+    "videoLargo": "From a long video →",
+    "videoLargoDesc": "Pull clips from a live stream or a recording.",
+    "falta": {
+      "tema": "write the topic",
+      "codigo": "a complete video code"
+    },
+    "tema": "Topic (one per line: each line is a video)",
+    "temasDeTabla": "The topics come from the table in “Settings” ({n, plural, one {1 video} other {# videos}}).",
+    "placeholderTemas": "What your business offers\nA question people always ask you",
+    "sinTemas": "No topics yet",
+    "cuantos": "{n, plural, one {1 video} other {# videos (if it stops, it picks up without redoing the finished ones)}}",
+    "temasNegocio": "Topics from your business",
+    "guardarTema": "Save this topic for later",
+    "tocaTema": "Tap one to use it as the topic.",
+    "ajustes": "Settings (already set up)",
+    "forma": "Video shape",
+    "estiloCanal": "Channel style",
+    "creaTuyo": "None of them yours? Create one with your brand",
+    "avatar": "Does your avatar star in the video? (optional)",
+    "sinAvatar": "No avatar",
+    "comoSale": "How does your avatar appear?",
+    "comoSaleCorto": "How does it appear?",
+    "medio": "From the waist up",
+    "completo": "Full body",
+    "cuerpoEntero": "In full body it talks gesturing with the whole body, like a person in front of the camera.",
+    "avatarExplica": "It appears in every scene, inside the background generated for each one, and it's the only person in the video: it talks to the camera with its voice and gestures like a human. It adds about 35 minutes to a 30-second short and about 55 to a one-minute one. To have it comment in a window over the video, use “Presenter” in the editor.",
+    "queTanReal": "How realistic?",
+    "tiempo3d": "{tiempo} Needs the 3D program (installs with one click in System).",
+    "conAvatarAcabado": "With your avatar as the star the video is already real video: this only changes the finish (grain, vignette) and adds no time.",
+    "voz": "Voice:",
+    "muchos": "Many videos at once, each with its own title or script (from Excel or Google Sheets)",
+    "otroPrograma": "Use a video made in another program",
+    "mpt": "Use a video I already made with MoneyPrinterTurbo",
+    "mptSinTarjeta": "Doesn't use the graphics card: Geeper takes that video and makes it ready to edit.",
+    "mptCodigo": "Video code (like the example, with dashes)",
+    "mptMal": "That code isn't complete: it's 32 letters and numbers in 5 parts separated by dashes, like the example. ",
+    "mptAyuda": "You see it in MoneyPrinterTurbo when a video finishes, and it's the name of its folder inside storage/tasks. The project name comes from the first line of “Topic”.",
+    "rehacerVoz": "Redo the voice with the channel style's voice (no graphics card; MoneyPrinterTurbo's old voices talk too fast for the review)",
+    "modeloGuion": "AI model for the script",
+    "modeloImagenes": "AI model for the images",
+    "avisoGpu": "Creating the video takes about 3 min per topic. If it stops, it's marked “interrupted” and you restart it yourself from In progress with “Try again”; it never starts again on its own.",
+    "creando": "Creating…",
+    "importar": "Import",
+    "crearN": "Create {n} videos",
+    "crear": "Create the video"
+  },
+  "tablaVideos": {
+    "excel": "That's an Excel file. In Excel: File → Save as → “CSV”. Or easier: select the rows, copy them and paste them in the box below.",
+    "explica": "One row per video. Columns: <b>Topic</b> (the only required one), <b>Title</b>, <b>Script</b> (what's said, word for word; leave it empty and it's written for you) and <b>Ending</b> (the closing line, e.g. “Follow for more”). Up to {max} videos per batch.",
+    "ejemplo": "Download an example to fill in",
+    "subir": "Upload the table (.csv)",
+    "subirAria": "Upload the table",
+    "quitar": "Remove the table",
+    "pegar": "Or select the rows in Excel or Google Sheets, copy them and paste them here (with the header row):",
+    "placeholder": "Topic\tTitle\tScript\tEnding",
+    "aria": "Video table",
+    "seCrean": "{n, plural, one {1 video} other {# videos}} will be created:",
+    "tema": "Topic",
+    "tituloCol": "Title",
+    "guion": "Script",
+    "final": "Ending",
+    "elTema": "the topic",
+    "seEscribeSolo": "written for you",
+    "laDelEstilo": "the style's",
+    "yMas": "…and {n} more.",
+    "sinTemas": "I didn't find any topic in the table. The first column (or the one called “Topic”) must have each video's topic.",
+    "avisos": {
+      "vacia": "The table is empty.",
+      "sinColumnaTema": "I couldn't find the “Topic” column, so I'm using the first column as the topic.",
+      "filaSinTema": "Row {fila} has no topic, so I'm skipping it.",
+      "finalLargo": "The closing line of “{tema}” is too long, so I cut it to {max} characters.",
+      "demasiadas": "That's {n} videos. I'll make the first {max}; do the rest in another batch."
+    }
+  },
+  "camara": {
+    "campos": {
+      "camara": "Camera",
+      "lente": "Lens",
+      "focal": "Focal length",
+      "apertura": "Aperture",
+      "movimiento": "Movement",
+      "plano": "Shot",
+      "luz": "Light",
+      "look": "Color"
+    },
+    "plano": {
+      "general": "Wide (the whole place)",
+      "medio": "Medium (from the waist up)",
+      "primero": "Close-up (the face)",
+      "contrapicado": "From below (imposing)",
+      "cenital": "From above"
+    },
+    "luz": {
+      "ventana": "Soft window light",
+      "hora-dorada": "Golden sunset",
+      "mediodia": "Harsh midday sun",
+      "hora-azul": "Dusk with lights",
+      "estudio": "Even studio light",
+      "neon": "Colorful neon"
+    },
+    "look": {
+      "pelicula-calida": "Warm film",
+      "ciencia-ficcion": "Cold sci-fi",
+      "documental": "Natural documentary",
+      "noir": "High-contrast black and white",
+      "vivo": "Vivid colors"
+    },
+    "movimiento": {
+      "fijo": "Still",
+      "acercar": "Move in",
+      "alejar": "Move out",
+      "paneo-izq": "To the left",
+      "paneo-der": "To the right",
+      "orbita": "Orbit",
+      "mano": "Handheld"
+    },
+    "camara": {
+      "digital-8k": "8K digital cinema",
+      "cine-full-frame": "Full-frame digital cinema",
+      "pelicula-70mm": "70 mm film",
+      "super-35": "Super 35",
+      "pelicula-35mm": "35 mm film",
+      "pelicula-16mm": "16 mm film (grainy)",
+      "gran-formato": "Large-format digital"
+    },
+    "lente": {
+      "tilt-shift": "Tilt-shift (miniature effect)",
+      "anamorfico-compacto": "Compact anamorphic",
+      "macro": "Macro (very close)",
+      "prime-70s": "1970s prime",
+      "anamorfico": "Anamorphic (horizontal flares)",
+      "prime-moderno": "Modern prime",
+      "prime-calido": "Warm prime",
+      "bokeh-espiral": "Swirly bokeh",
+      "prime-vintage": "Vintage prime",
+      "halation": "Halation diffusion",
+      "prime-nitido": "Very sharp prime"
+    },
+    "apertura": {
+      "f1_4": "f/1.4 · very blurred background",
+      "f4": "f/4 · in between",
+      "f11": "f/11 · everything in focus"
+    },
+    "focal": {
+      "8": "8 mm · ultra wide",
+      "14": "14 mm · wide",
+      "24": "24 mm · broad",
+      "35": "35 mm · natural",
+      "50": "50 mm · portrait",
+      "85": "85 mm · tight portrait"
+    },
+    "grano": {
+      "no": "No grain",
+      "fino": "Fine (digital)",
+      "35mm": "35 mm film",
+      "16mm": "16 mm film (coarser)"
+    },
+    "segundaPasada": {
+      "no": "No second pass",
+      "suave": "Wan 2.2 I2V 14B, gentle (keeps the 3D camera)",
+      "fuerte": "Wan 2.2 I2V 14B, strong (more of its own motion)"
+    },
+    "modeloZoom": "3D camera over the photo (Blender)"
+  },
+  "panelSetup": {
+    "resumen3d": "Customize the setup (models and second pass)",
+    "resumen": "Customize the setup (each step's models, camera, finish)",
+    "personalizado": "“{nombre}”, customized",
+    "igual": "same as “{nombre}”",
+    "conAvatar": "With your avatar as the star, InfiniteTalk makes each scene: only the finish (grain and vignette) counts here.",
+    "paso1": "Step 1 · Script, images and voice",
+    "guion": "Script:",
+    "imagenes": "Images",
+    "vozAvatar": "Voice: your avatar's",
+    "vozEstilo": "Voice: the channel style's",
+    "paso2_3d": "Step 2 · Each scene is built in 3D: a talking character, charts, titles and photos with a 3D camera.",
+    "paso2": "Step 2 · Video: which model animates each scene",
+    "modeloVideo": "Video model",
+    "porEscena": "{medido, select, si {} other {~}}{n} min per scene",
+    "fluido": "Smoother: RIFE at 32 frames per second",
+    "soloI2v": "(only the I2V 14B, which outputs 16)",
+    "paso3": "Step 3 · Second pass: have another model redo the 3D shot so it looks real",
+    "segundaPasada": "Second pass",
+    "masPorEscena": "~{n} more min per scene",
+    "noAplica": "Doesn't apply with your avatar.",
+    "solo3d": "Only with the 3D camera: the other video models already give real video from the start.",
+    "pasada3d": "The 3D directs the camera and the video model brings it to life. Only in photo scenes with the 3D camera: titles, charts and the character stay as they come out (they have text, or a mouth that follows the voice).",
+    "pasadaFoto": "First the 3D moves the camera over the photo, then the video model redoes that shot following it: people and things really move. If a scene doesn't work out, it keeps its 3D shot.",
+    "camara": "Camera",
+    "soloVideo": "(only when each scene becomes video)",
+    "decideModelo": "Let the model decide",
+    "desenfoque": "Motion blur (180° shutter, like a film camera)",
+    "filmado": "Make it look filmed (textured skin, imperfect light, no AI look)",
+    "acabado": "Finish (across the whole video)",
+    "grano": "Grain",
+    "vineta": "Soft vignette (slightly darker edges)",
+    "quedaAsi": "It ends up like this:",
+    "volverA": "Back to “{nombre}”"
+  },
+  "demo": {
+    "falta": {
+      "grabacion": "your screen recording",
+      "link": "a complete link",
+      "linkPagina": "the page's link",
+      "voz": "what the voice says",
+      "estilo": "the channel style"
+    },
+    "noRecibi": "I couldn't receive the recording. Try again.",
+    "muyGrande": "That recording is too big to upload.",
+    "seCorto": "The upload stopped. Check that Geeper is still open and try again.",
+    "introGrabacion": "You upload a recording of your screen and Geeper puts it on a moving card, with your voice, subtitles and a review before publishing. It takes about 3 to 5 minutes.",
+    "introLink": "Geeper opens the page, browses it on its own as if someone were showing it, and makes a video with your voice, subtitles and a review before publishing. It doesn't touch your mouse or your accounts. It takes about 3 to 5 minutes.",
+    "paso1": "1. Which page do you want to show?",
+    "comoMostrar": "How do we show it?",
+    "fuenteLink": "Geeper records it on its own",
+    "fuenteLinkDesc": "Paste the link and that's it.",
+    "fuenteGrab": "I'll upload a recording of my screen",
+    "fuenteGrabDesc": "For pages that ask you to sign in or don't let Geeper in.",
+    "tuGrabacion": "Your recording (a screen video showing the page)",
+    "elegirOtra": "Choose another recording",
+    "elegir": "Choose the recording",
+    "ninguna": "You haven't chosen one yet.",
+    "sinSonido": "The recording's sound isn't used: your voice is heard.",
+    "comoGrabo": "How do I record my screen?",
+    "grabWindows": "Windows 11: open “Snipping Tool”, choose the video button, mark the part of the screen and record.",
+    "grabMac": "Mac: press Command + Shift + 5 and choose “Record Entire Screen”.",
+    "grabTelefono": "Phone: use “Screen recording” in the quick menu, then move the video to this computer.",
+    "grabDespacio": "Show the page slowly and record a bit longer than what you're going to say.",
+    "linkOpcional": "Page link (if you like; only to name the video)",
+    "link": "Page link (copy it from your browser's address bar)",
+    "linkMal": "That link doesn't look complete (example: https://yourproduct.com).",
+    "esMio": "It's my site (or I have permission to show it).",
+    "esMioAyuda": "If you don't check it, the video is marked “check permission” and the review warns you before publishing.",
+    "paso2": "2. How does it look?",
+    "vertical": "Vertical (TikTok, Reels, Shorts)",
+    "horizontal": "Horizontal (YouTube, web)",
+    "celular": "The page's mobile version is recorded.",
+    "computadora": "The page's desktop version is recorded.",
+    "estilo": "Channel style (font, colors, ending and voice)",
+    "movimiento": "Motion",
+    "cine": "Cinematic",
+    "cineGrab": "Your recording floats in perspective, with a slight camera move.",
+    "cineLink": "The page floats in perspective and the camera moves in on what matters.",
+    "sencillo": "Simple",
+    "sencilloGrab": "Your recording straight on, not tilted.",
+    "sencilloLink": "The page straight on; it zooms in with every click.",
+    "paso3": "3. What does the voice say?",
+    "escribelo": "Write it the way you'd say it out loud (1 to 4 sentences)",
+    "placeholder": "Meet Your Product: manage your orders in one place. Try it free and it's up and running in two minutes.",
+    "duraVoz": "The video lasts as long as the voice.",
+    "segundos": "About {n} s of video",
+    "muyCorto": " (very short: add a sentence)",
+    "largo": " (long: for social media, better under 30 s)",
+    "subiendo": "Uploading the recording… {n} %",
+    "creando": "Creating…",
+    "crear": "Create video of the page",
+    "despues": "Later you can change the text, the voice or the video's shape from the project, like any other video. Doesn't use the graphics card."
+  },
+  "carpeta": {
+    "formas": {
+      "vertical": {
+        "nombre": "Vertical",
+        "desc": "For the phone"
+      },
+      "horizontal": {
+        "nombre": "Horizontal",
+        "desc": "For YouTube or your page"
+      },
+      "cuadrado": {
+        "nombre": "Square",
+        "desc": "For the feed"
+      }
+    },
+    "elegiste": "You chose: <b>{nombre}</b>",
+    "subir": "↑ Up",
+    "carpetas": "Folders",
+    "noHayMas": "No more folders here.",
+    "usarEsta": "Use this folder",
+    "pegar": "Or paste the folder's address",
+    "placeholder": "C:\\Users\\your name\\Pictures\\my event",
+    "ir": "Go",
+    "enEspera": "Waiting",
+    "avanceDe": "Progress of the video from {carpeta}",
+    "cancelado": "Canceled.",
+    "quitar": "Remove from the list",
+    "verEnMisVideos": "See it in My videos",
+    "textoPublicar": "Text to post it with",
+    "falta": {
+      "carpeta": "choose a folder",
+      "ocupado": "for the video being made to finish"
+    },
+    "intro": "Choose a folder with your project or with your photos and videos. Claude looks at it and makes a short video with music.",
+    "paso1": "1. Which folder?",
+    "paso2": "2. What video do you want?",
+    "cuentalo": "Describe it in your own words (if you like)",
+    "placeholderPedido": "A cheerful one showing the photos from the party",
+    "forma": "Shape",
+    "duracion": "Length",
+    "segundos": "{n} seconds",
+    "antes": "Before creating:",
+    "gasta": "It uses part of your Claude subscription's limit.",
+    "copia": "A copy of the folder is sent to Anthropic, the company behind Claude. Keys and databases aren't copied.",
+    "clientes": "Don't choose folders with your clients' data.",
+    "tarda": "It takes 10 to 20 minutes.",
+    "crear": "Create video",
+    "tusVideos": "Your videos from folders"
+  },
+  "trabajos": {
+    "tipos": {
+      "mpt": {
+        "generar": "Making the new video"
+      },
+      "proyecto": {
+        "importar": "Preparing the video and its subtitles",
+        "traducir": "Translating the video"
+      },
+      "clip": {
+        "momentos": "Finding the best moments",
+        "importar": "Preparing the clip"
+      },
+      "visual": {
+        "reencuadrar": "Fitting the picture to the format"
+      },
+      "plano": {
+        "generar": "Animating a scene"
+      },
+      "avatar": {
+        "proponer": "Creating your avatar",
+        "retocar": "Touching up your avatar",
+        "actuar": "Your avatar in a scene",
+        "streamer": "Your avatar as a streamer",
+        "escenas": "Your avatar in the new video"
+      },
+      "presentador": {
+        "generar": "Your avatar talking"
+      },
+      "escenas": {
+        "animar": "Animating the scenes"
+      },
+      "escena": {
+        "rehacer": "Redoing a shot",
+        "imagen": "Drawing a scene's image"
+      },
+      "workflow": {
+        "correr": "Using an image recipe"
+      },
+      "escena3d": {
+        "crear": "Building a 3D scene"
+      },
+      "camara3d": {
+        "generar": "Moving the camera over the photo"
+      },
+      "blender": {
+        "rehacer": "Drawing your Blender changes"
+      },
+      "invitacion": {
+        "foto": "Drawing the invitation photo",
+        "fondo": "Drawing the invitation background",
+        "efecto": "Drawing the envelope effect",
+        "qr": "Drawing the invitation QR code"
+      },
+      "demo": {
+        "crear": "Recording a web page demo"
+      },
+      "anuncios": {
+        "espiar": "Finding what works for other accounts",
+        "plantillas": "Building hook templates",
+        "huecos": "Finding what nobody is talking about"
+      },
+      "voz": {
+        "regenerar": "Recording the voice again",
+        "disenar": "Creating a new voice",
+        "muestras": "Creating the studio voice samples",
+        "clonar": "Learning your voice"
+      },
+      "modelos": {
+        "bajar": "Downloading the AI models"
+      },
+      "efecto": {
+        "generar": "Creating a sound effect"
+      },
+      "musica": {
+        "generar": "Creating the video's music"
+      },
+      "artcraft": {
+        "generar": "Creating what you asked for in ArtCraft",
+        "fondo": "Removing the background of an ArtCraft image",
+        "voz": "Reading a text out loud"
+      },
+      "efectos": {
+        "preparar": "Preparing the ready-made sounds"
+      },
+      "render": {
+        "entregar": "Putting the final video together and checking it"
+      },
+      "publicar": {
+        "subir": "Uploading the video to your social accounts"
+      },
+      "programa": {
+        "instalar": "Installing a program",
+        "correr": "Doing something in another program",
+        "tarjeta": "Doing something in another program"
+      },
+      "juego": {
+        "crear": "Creating a game",
+        "cambiar": "Changing a game",
+        "arreglar": "Fixing a game",
+        "instalar": "Getting ready to create games"
+      },
+      "consola": {
+        "abrir": "Pulling the textures and sounds out of your game"
+      },
+      "brag": {
+        "crear": "Video from a folder"
+      }
+    },
+    "tipoOtro": "Geeper job",
+    "etapas": {
+      "esperandoGpu": "Waiting its turn: the graphics card is busy.",
+      "mpt": "Making the new video{n, select, no {} other { ({n}%)}}…",
+      "copiandoMpt": "Preparing the video and its subtitles…",
+      "cortando": "Cutting the moment and writing the subtitles…",
+      "trayendo": "Bringing in the video and measuring where the reactions peak…",
+      "cara": "Finding the face in the video…",
+      "verificando": "Checking the video and the account…",
+      "mezclando": "Mixing the sound…",
+      "armando": "Putting the final video together…",
+      "color": "Giving it the channel's color…",
+      "volumen": "Evening out the volume…",
+      "master": "Saving a copy at top quality…",
+      "revisando": "Checking that the video turned out well…",
+      "turno": "Waiting its turn: it starts as soon as the engine is free.",
+      "empezando": "Starting…",
+      "trabajando": "Working…"
+    },
+    "grupos": {
+      "curso": "In progress",
+      "turno": "Waiting their turn",
+      "pausa": "Paused",
+      "atencion": "Need attention",
+      "terminados": "Done"
+    },
+    "falta": "{n, plural, =0 {Less than a minute left} one {About 1 minute left} other {About # minutes left}}",
+    "intentos": "{intento, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} attempt (the {anterior, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} {estado, select, fallido {failed} interrumpido {was cut off} cancelado {was canceled} other {didn't finish}}{cuando, select, tiempo { after {tiempo}} antes { before starting} other {}})",
+    "errorGenerico": "Something went wrong doing this. Press “Try again”; if it fails again, ask for help and show the technical details.",
+    "verDetalle": "See technical details",
+    "pausar": "Pause",
+    "pausarCorriendo": "Stops now; when resumed it picks up where it can",
+    "pausarPendiente": "It won't start until you resume it",
+    "reanudar": "Resume",
+    "cerrar": "Close",
+    "cerrarAyuda": "It won't try again: it stays closed",
+    "verRegistro": "See the log",
+    "ocultarRegistro": "Hide the log",
+    "avance": "Progress: {tipo}",
+    "pausaAnimar": "Paused. When resumed it continues with the remaining scenes, from the last frame drawn.",
+    "pausa": "Paused: it won't start until you resume it. Whatever comes next waits for it to finish.",
+    "vacio": "Nothing here yet: you'll see everything Geeper does for you here.",
+    "vacioAccion": "Create a video",
+    "vacioEjemplo": "When you create a video, “Putting your video together” shows up with a progress bar, and when it's done it moves to “Done” with a button to watch it.",
+    "verMas": "See more ({n})",
+    "cambiarLink": "Change the link",
+    "usarGrabacion": "Use my own recording"
+  },
+  "reporte": {
+    "titulo": "Your week in numbers",
+    "proximoLunes": "Next Monday you'll be able to compare.",
+    "copiar": "Copy summary",
+    "copiado": "Copied.",
+    "noCopia": "Couldn't copy: select the text by hand.",
+    "rango": "From {desde} to {hasta}.",
+    "publicados": "{n, plural, one {You published 1 video.} other {You published # videos.}}",
+    "sinDato": "New views: no data yet.",
+    "ganadas": "New views: {ganadas}, counting {n, plural, one {1 video that already had a number} other {# videos that already had a number}}.",
+    "creciente": "The one that grew most: “{titulo}” (+{ganadas}).",
+    "repetir": "It's worth repeating the message of “{titulo}”."
+  },
+  "resultados": {
+    "titulo": "Results",
+    "intro": "Your published videos, by network, from the most viewed per day to the least. That way you see which kind of video works best and make more of it. Geeper reads the numbers on its own every 6 hours.",
+    "significa": "What does each number mean?",
+    "porDiaAyuda": "<b>Per day</b>: the views divided by the days it's been published. That way a video from yesterday and one from a month ago compare fairly.",
+    "reaccionoAyuda": "<b>Reacted</b>: out of every 100 who watched it, how many liked, commented or shared.",
+    "pocosAyuda": "<b>Not much data yet</b>: it has fewer than 100 views; it can't tell yet whether it worked.",
+    "leyendo": "Reading the networks…",
+    "actualizar": "Update numbers",
+    "ultimaLectura": "Last read {cuando}",
+    "irACuentas": "Go to Accounts",
+    "vacio": "No published videos yet. When you publish from a project, they show up here with their numbers.",
+    "vacioAccion": "Go to my videos",
+    "vacioEjemplo": "For each video you'll see how many times it was watched and how many likes it got, and Geeper will tell you which one is worth repeating.",
+    "actualizados": "{n, plural, one {1 video was updated.} other {# videos were updated.}}",
+    "listo": "{n, plural, one {Done: 1 video up to date.} other {Done: # videos up to date.}}",
+    "sinNuevos": "Done. The networks gave no new numbers.",
+    "campos": {
+      "vistas": "Views",
+      "meGusta": "Likes",
+      "comentarios": "Comments",
+      "compartidos": "Shares"
+    },
+    "copiaNumeros": "Copy the numbers you see in the network's app. Leave empty what you don't know. If the network gives them on its own later, Geeper uses the network's.",
+    "guardando": "Saving…",
+    "guardar": "Save numbers",
+    "puesto": "Rank {n}",
+    "sinTitulo": "Untitled",
+    "publicado": " · published {cuando}",
+    "aMano": " · numbers entered by hand",
+    "sinNumeros": "No numbers yet.",
+    "vistas": "{n, plural, one {<b>{v}</b> view} other {<b>{v}</b> views}}",
+    "sinVistas": "No views",
+    "meGusta": "{n, plural, one {{v} like} other {{v} likes}}",
+    "comentarios": "{n, plural, one {{v} comment} other {{v} comments}}",
+    "anotalas": " · no views: enter them by hand",
+    "vistasPorDia": "Views per day",
+    "porDia": "<n></n> per day",
+    "interaccion": "Engagement",
+    "reaccionoTitulo": "Out of every 100 who watched it, how many liked, commented or shared",
+    "reacciono": "<n></n> reacted",
+    "aviso": "Note",
+    "pocos": "not much data yet",
+    "anotar": "Enter numbers",
+    "mejor": "“{titulo}” is the one that worked best here: repeat that message in your next video.",
+    "repetir": "Repeat what worked"
+  },
+  "flotantes": {
+    "enFila": "In line, waiting its turn",
+    "fallo": "Failed",
+    "terminado": "Done",
+    "cancelado": "Canceled",
+    "trabajando": "Working…",
+    "titulo": "{n, plural, one {1 task in progress} other {# tasks in progress}}",
+    "terminadas": "Finished tasks",
+    "aria": "Tasks in progress",
+    "achicar": "▾ shrink",
+    "ver": "▴ show",
+    "noResponde": "The task processor isn't responding: if nothing moves in a minute, close Geeper and open it again.",
+    "verTodas": "See all jobs"
+  },
+  "motor": {
+    "pausa": "<b>Geeper is paused: nothing moves forward.</b> Close it and open it again. What you had in line is still saved.",
+    "detalle": "Technical details",
+    "detalleTexto": "The engine that runs the jobs (worker) hasn't responded for more than a minute. If you opened Geeper from a terminal: <code>pnpm run up</code> (or just the engine: <code>pnpm run worker</code>)."
+  }
+}

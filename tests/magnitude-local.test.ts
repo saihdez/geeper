@@ -122,3 +122,18 @@ describe("Magnitude: pedir a un servicio abierto (falso, sin GPU)", () => {
     }
   });
 });
+
+describe("modelos completos en el disco", () => {
+  it("cuenta un GGUF en partes sólo con todas, y deja fuera borradores, mmproj y descargas a medias", async () => {
+    const { modelosCompletos } = await import("@/lib/magnitude-local");
+    const d = "/m/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS";
+    const q = "/m/Qwen3.8-Flash-Next-UD-Q4_K_XL";
+    const archivos = [
+      `${d}-00001-of-00003.gguf`, `${d}-00002-of-00003.gguf`, `${d}-00003-of-00003.gguf.part`,
+      `${q}-00001-of-00002.gguf`, `${q}-00002-of-00002.gguf`,
+      "/m/mmproj-F16.gguf", "/m/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf", "/m/dspark-DeepSeek-V4.1-Flash-1214-Q8_0.gguf",
+    ];
+    expect(modelosCompletos(archivos)).toEqual([`${q}-00001-of-00002.gguf`]);
+    expect(modelosCompletos([...archivos, `${d}-00003-of-00003.gguf`])).toContain(`${d}-00001-of-00003.gguf`);
+  });
+});

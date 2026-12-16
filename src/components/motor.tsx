@@ -2,6 +2,7 @@
 /** Aviso común «Geeper está en pausa», visible en todas las páginas cuando el motor no corre. */
 import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { CLAVE_MOTOR } from "@/lib/panel";
 import { canalDeLaPagina } from "@/lib/eventos-cliente";
 import { crearSondeo, type Sondeo } from "@/lib/sondeo";
@@ -57,6 +58,7 @@ export function textoEspera(vivo: boolean | null): string {
  * de pintar con el último estado conocido, y aquí se corrige cuando llega el de verdad.
  */
 export function AvisoMotor() {
+  const t = useTranslations("motor");
   const vivo = useMotorVivo();
   useEffect(() => {
     if (vivo === null) return; // todavía no se sabe: queda lo de la última vez
@@ -68,11 +70,11 @@ export function AvisoMotor() {
   return (
     <div role="alert" className="aviso-motor border-b border-amber-700 bg-amber-950/60 px-4 py-2 text-sm">
       <div>
-        <p><strong>Geeper está en pausa: nada avanza.</strong> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.</p>
+        <p>{t.rich("pausa", { b: (c) => <strong>{c}</strong> })}</p>
         <SoloAvanzado>
         <details className="mt-1 text-xs text-tenue">
-          <summary className="cursor-pointer">Detalle técnico</summary>
-          <p className="mt-1">El motor que hace los trabajos (worker) no da señales desde hace más de un minuto. Si abriste Geeper desde una terminal: <code className="font-mono">pnpm run up</code> (o sólo el motor: <code className="font-mono">pnpm run worker</code>).</p>
+          <summary className="cursor-pointer">{t("detalle")}</summary>
+          <p className="mt-1">{t.rich("detalleTexto", { code: (c) => <code className="font-mono">{c}</code> })}</p>
         </details>
         </SoloAvanzado>
       </div>

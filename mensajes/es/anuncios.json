@@ -1,0 +1,1026 @@
+{
+  "antes": {
+    "lineaNombre": "{titulo}: nombre {n}",
+    "lineaCosto": "{titulo}: costo {n}",
+    "quitarLinea": "Quitar {nombre}",
+    "laLinea": "la línea",
+    "agregar": "+ Agregar",
+    "cargando": "Cargando…",
+    "antesGastar": "Antes de gastar en anuncios",
+    "pasa": "Pasa:",
+    "falla": "Falla:",
+    "escribeNumeros": "Escribe los números de tu negocio aquí abajo (precio, lo que cuesta cada venta y los gastos del mes) y te digo si sale la cuenta antes de pagar anuncios.",
+    "salenPeroPanel": "Los números salen, pero todavía no probaste si la gente compra: arma el panel (abajo) o, mejor, haz una preventa con gente real.",
+    "veredictoNota": "El veredicto sale de los números, no de la IA. La junta y los compradores simulados ayudan a encontrar dudas, pero no son clientes reales: pruébalo con gente de verdad (una preventa o una lista de espera) antes de gastar mucho.",
+    "s1": {
+      "titulo": "1. Los números de tu negocio",
+      "descripcion": "Lo que escribas aquí es lo único que se usa: nada se inventa. Si algo falta, lo dice."
+    },
+    "queVendesUno": "Qué vendes (uno)",
+    "queVendesUnoAyuda": "Una venta: «taza», «pedido», «cliente al mes».",
+    "precioVenta": "Precio de venta",
+    "ventasDia": "Ventas al día que esperas",
+    "ventasDiaAyuda": "Cuántas ventas por día cuando ya está andando.",
+    "maximoDia": "Lo máximo que puedes vender al día",
+    "opcional": "Opcional.",
+    "costoVenta": {
+      "titulo": "Lo que cuesta cada venta",
+      "ayuda": "Materiales, empaque, envío, comisión de la tarjeta… por UNA venta.",
+      "ejemplo": "Ej.: empaque"
+    },
+    "fijos": {
+      "titulo": "Gastos fijos de cada mes",
+      "ayuda": "Lo que pagas se venda o no: renta, sueldos, programas, anuncios fijos.",
+      "ejemplo": "Ej.: renta"
+    },
+    "arranque": {
+      "titulo": "Gastos para arrancar (una sola vez)",
+      "ayuda": "Equipo, depósito, inventario inicial, diseño.",
+      "ejemplo": "Ej.: equipo"
+    },
+    "faltaAlgo": "Falta algo o hay un número mal escrito: revisa el precio, las ventas al día y que cada costo sea un número.",
+    "e": {
+      "cadaVentaDeja": "Cada venta deja",
+      "paraNoPerder": "Para no perder, vende al día",
+      "nuncaAlcanza": "nunca alcanza",
+      "gananciaConTodo": "Ganancia por cada venta, con todo",
+      "primerAnio": "Primer año (al operar)",
+      "dineroNecesario": "Dinero que necesitas tener",
+      "recuperas": "Recuperas el arranque",
+      "enElMes": "en el mes {n}",
+      "noPrimerAnio": "no en el primer año",
+      "siSalePeor": "¿Y si sale peor?",
+      "caso": "Caso",
+      "gananciaVenta": "Ganancia por venta",
+      "noPerderDia": "Para no perder, al día",
+      "primerAnioCorto": "Primer año",
+      "nunca": "nunca"
+    },
+    "s2": {
+      "titulo": "2. Cuánto aceptaría pagar la gente",
+      "descripcion": "Cuatro precios por persona: tan barato que no confiaría, una ganga, ya es caro y demasiado caro. Pega las respuestas de una encuesta real (una persona por línea) o arma el panel de abajo.",
+      "respuestas": "Respuestas de precio",
+      "rango": "<strong>Rango que la gente acepta: {desde} a {hasta}.</strong> El de menos resistencia: {opp}. Con {n} respuestas{descartadas, plural, =0 {} other { (# descartadas por incompletas o desordenadas)}}.",
+      "tuPrecio": "Tu precio, {precio}, está {donde, select, dentro {dentro del rango} debajo {por debajo del rango (podrías cobrar más)} other {por arriba del rango (puede costarte ventas)}}.",
+      "usalo": "Úsalo para elegir qué precios probar, no para fijar el precio."
+    },
+    "s3": {
+      "titulo": "3. La junta",
+      "descripcion": "Tres miembros leen tu idea, cada uno con un solo punto de vista: la oferta, el mercado y la competencia, y el producto. Califican, dicen qué la mataría y qué preguntarían.",
+      "leyendo": "La junta está leyendo…",
+      "otraVez": "Convocarla otra vez",
+      "convocar": "Convocar la junta",
+      "si": "Sí",
+      "no": "No",
+      "siCondicion": "Sí, si se cumple lo de abajo",
+      "matarlo": "Lo que podría matarlo",
+      "cumplirse": "Lo que tendría que cumplirse",
+      "preguntaria": "Lo que te preguntaría"
+    },
+    "primeroNegocio": "Primero llena «Tu negocio»: qué vendes y para quién.",
+    "s4": {
+      "titulo": "4. Compradores simulados",
+      "descripcion": "Quince compradores inventados, cada uno con otro ingreso y otra duda, ven tu idea y dicen si comprarían y por qué. Sirve para descubrir objeciones y palabras; no predice ventas.",
+      "armando": "Armando el panel…",
+      "otraVez": "Armarlo otra vez",
+      "armar": "Armar el panel",
+      "paraPasar": "Para pasar, compra al menos",
+      "porcentajeMinimo": "Porcentaje mínimo de compra",
+      "compran": "{n} de {total} compran ({pct} %).",
+      "compra": "✓ Compra",
+      "noCompra": "✕ No compra"
+    }
+  },
+  "asistente": {
+    "p1": {
+      "titulo": "¿Qué vas a anunciar?",
+      "falta": "decir qué vas a anunciar"
+    },
+    "p2": {
+      "titulo": "¿Qué quieres lograr?",
+      "falta": "elegir qué quieres lograr"
+    },
+    "p3": {
+      "titulo": "¿Dónde lo vas a mostrar?",
+      "falta": "elegir dónde lo vas a mostrar"
+    },
+    "p4": {
+      "titulo": "¿Qué le ofreces a quien lo vea?",
+      "falta": "contar qué ofreces (y, si pones página, que empiece con https://)"
+    },
+    "volver": "← Anuncios",
+    "paso": "Paso {n} de {total}",
+    "queVendes": "¿Qué vendes? (producto o servicio)",
+    "queVendesEjemplo": "Ej.: café de especialidad con envío a domicilio",
+    "nombreMarca": "Nombre de tu marca (opcional)",
+    "marcaEjemplo": "Ej.: Café Aurora",
+    "productoDimerso": "¿De qué producto de Dimerso es? (opcional)",
+    "otroNinguno": "Otro / ninguno",
+    "eligeObjetivo": "Elige lo que más te importa ahora.",
+    "objetivo": "objetivo",
+    "objetivoLabel": "Objetivo",
+    "puedesVarias": "Puedes elegir varias. Después podrás afinar los lugares exactos en «Tu negocio».",
+    "redes": {
+      "instagram": "Reels (video vertical)",
+      "tiktok": "Videos en el inicio",
+      "youtube": "Shorts (video vertical)",
+      "facebook": "Reels (video vertical)",
+      "linkedin": "Video en el feed (cuadrado)"
+    },
+    "loQueOfreces": "Lo que ofreces, con sus condiciones",
+    "ofertaEjemplo": "Ej.: primera bolsa con 20 % de descuento, envío gratis a todo el país",
+    "paginaDestino": "¿A qué página lleva el anuncio? (opcional)",
+    "destinoEjemplo": "https://tu-tienda.com",
+    "direccionCompleta": "Escribe la dirección completa, empezando con https://",
+    "nombreCampana": "Nombre de la campaña (opcional)",
+    "miCampana": "Mi campaña",
+    "usoDatos": "Uso los datos de {nombre}",
+    "usoDatosNota": "La campaña ya llevará a quién ayudas y tus datos, sin aprobar: los revisas en «Tu negocio».",
+    "atras": "Atrás",
+    "siguiente": "Siguiente",
+    "creando": "Creando…",
+    "crear": "Crear campaña",
+    "despues": "Todo se puede cambiar después."
+  },
+  "plantillas": {
+    "faltaNombre": "el nombre del negocio",
+    "faltaEnlace": "el enlace a donde llevas a la gente",
+    "faltaEnlaceCompleto": "un enlace completo (con https://)",
+    "faltaConfirmar": "confirmar que lo que dice la campaña es cierto",
+    "faltaPlataforma": "al menos una plataforma",
+    "volver": "← Anuncios",
+    "titulo": "Campaña desde un modelo",
+    "intro": "Contesta lo de abajo, que es lo único que sólo tú puedes decidir. Todo lo demás (ideas, guiones, plataformas, calendario, comparación y textos para publicar) ya viene listo. No genera ni sube nada.",
+    "decides": {
+      "titulo": "Lo que sólo tú decides",
+      "descripcion": "Cuatro cosas. Sin ellas no se puede crear la campaña."
+    },
+    "q1": "1. ¿De qué producto?",
+    "producto": "Producto",
+    "q2": "2. ¿Para quién es?",
+    "paraQuien": "Para quién",
+    "paraVender": "Para vender {nombre}",
+    "paraCliente": "Para un cliente que usa {nombre}",
+    "tipoNegocio": "Tipo de negocio",
+    "nombreNegocio": "Nombre del negocio",
+    "negocioEjemplo": "Salón Luna",
+    "leHabla": "Le habla a: {audiencia}",
+    "q3": "3. ¿A dónde llevas a la gente? (el enlace del botón «{boton}»)",
+    "yaPuse": "Ya puse el sitio de {nombre}; cámbialo si es otro.",
+    "q4": "4. ¿Desde qué lunes empieza?",
+    "noEsLunes": "Ese día no es lunes: empezará el {fecha}.",
+    "q5": "5. Confirma que esto es cierto hoy",
+    "q5Detalle": "Es lo que dirán los videos. Si algo no es cierto, no lo confirmes y corrígelo en «Tu negocio» después.",
+    "confirmoCliente": "Confirmo que el negocio ofrece todo lo anterior hoy.",
+    "confirmoPropia": "Confirmo que {nombre} hace todo lo anterior hoy.",
+    "seCrea": {
+      "titulo": "Lo que se va a crear",
+      "resumen": "<strong>{nombre}</strong>: {ideas} ideas con guion, {fechas} fechas con su texto para publicar y una comparación de mensajes ya armada."
+    },
+    "creando": "Creando…",
+    "crearLaCampana": "Crear la campaña",
+    "ajustes": "Ajustes (ya vienen listos)",
+    "plataformas": "Plataformas (hasta {max}; ya van las que mejor encajan con su público)",
+    "plataformasLabel": "Plataformas",
+    "calendario": "Calendario",
+    "oferta": "Oferta (opcional)",
+    "ofertaEjemplo": "Algo que sea cierto: una demostración sin costo, una prueba…"
+  },
+  "ui": {
+    "resultado": {
+      "pass": "Pasa",
+      "fail": "Falla",
+      "unknown": "Sin saber",
+      "not_applicable": "No aplica"
+    },
+    "resumenRevision": "Resumen de la revisión",
+    "barraResumen": "{pass} pasan, {fail} fallan, {unknown} sin saber",
+    "queSignifica": "Qué significa «{de}»"
+  },
+  "que": {
+    "objetivo": "Lo que más te importa que pase cuando alguien ve el anuncio. La plataforma lo usa para decidir a quién mostrárselo.",
+    "productoDimerso": "Si el anuncio es de Farol, Booka o Delfín, elígelo: así la campaña aparece en la consola de ese producto. Si es de otro negocio, deja «Otro / ninguno».",
+    "gasto": "Lo que te cobró la plataforma por esta comparación, sumando todas las ideas. Lo ves en el administrador de anuncios. Sirve para saber cuánto costó cada resultado.",
+    "boton": "El botón que aparece debajo del video en la plataforma (por ejemplo «Comprar»). Lo eliges al crear el anuncio; aquí sólo lo anotas.",
+    "oferta": "Lo que la persona recibe si responde: el producto, un descuento, una prueba gratis… Incluye condiciones como precio, plazo o región.",
+    "destino": "La página que se abre al tocar el anuncio. Debe hablar de lo mismo que el video.",
+    "audiencia": "Quién quieres que vea el anuncio: qué hace, qué le preocupa, por qué le serviría. Escribe lo que sabes de verdad (preguntas de clientes, ventas), no suposiciones.",
+    "categoria": "Algunos temas (salud, dinero, empleo, apuestas, política…) tienen reglas especiales en cada plataforma y país. Si es tu caso, revisarás esas reglas antes de lanzar.",
+    "ubicaciones": "Los lugares donde se verá el video. Cada uno tiene una forma: vertical (9:16) para Reels, TikTok y Shorts; horizontal (16:9) para YouTube; cuadrado (1:1) para el feed.",
+    "afirmaciones": "Cualquier dato que el anuncio diga como hecho («envío gratis», «30 % más barato»). Si no puedes demostrarlo, no lo digas: la plataforma puede rechazar el anuncio y puede traerte problemas.",
+    "plantilla": "Colores, letra, voz y música con que Geeper hace los videos de esta campaña.",
+    "gancho": "Lo primero que se ve y se oye. En redes la gente decide en 1 o 2 segundos si sigue mirando, así que es lo más importante del video.",
+    "guion": "Todo lo que dice la voz, de principio a fin. Empieza con el gancho y termina diciendo qué hacer. Frases cortas.",
+    "cta": "Lo que le pides a la persona al final: «pide tu bolsa», «agenda tu cita»…",
+    "principal": "Dónde se va a ver sobre todo. Define la forma del video (vertical, horizontal o cuadrado).",
+    "insight": "Algo que sabes de tu público y que hace que esta idea le importe. Ejemplo: «creen que el café es así porque nunca probaron uno fresco».",
+    "promesa": "El beneficio principal, dicho de forma que lo puedas cumplir.",
+    "marco": "Formas conocidas de ordenar un mensaje (problema → solución, antes → después…). Ayudan a pensar, pero ninguna garantiza resultados.",
+    "hipotesis": "Lo que crees que va a pasar con esta idea y por qué. Sirve para aprender aunque no funcione.",
+    "variable": "Lo único que cambia entre las ideas que comparas. Si cambias varias cosas a la vez, no sabrás cuál hizo la diferencia.",
+    "metrica": "El número que decide quién gana: clics, compras, registros… Elige uno solo antes de empezar.",
+    "guardarrailes": "Algo que no puede empeorar aunque gane la métrica principal. Por ejemplo, que cada venta no te cueste mucho más.",
+    "tasaBase": "De cada 100 personas que ven tu anuncio hoy, cuántas hacen la acción. La plataforma lo muestra como CTR (clics) o tasa de conversión. Si no lo sabes, corre tus anuncios una semana y vuelve.",
+    "efecto": "La mejora más pequeña que te haría cambiar de decisión. Cuanto más pequeña, más gente necesita ver la prueba.",
+    "volumen": "Cuántas personas ve cada anuncio por día, más o menos. Sale de tu presupuesto diario; la plataforma te lo estima al crear el anuncio.",
+    "alfa": "Qué tanto riesgo aceptas de creer que algo ganó cuando fue suerte. 5 % es lo habitual.",
+    "potencia": "Qué tan seguro quieres estar de notar una mejora si existe. 80 % es lo habitual.",
+    "unidad": "A quién se reparte cada versión. Lo normal es por persona: cada una ve sólo una versión.",
+    "parada": "Cuándo termina la prueba, decidido antes de empezar. Cortarla cuando el resultado te gusta lleva a conclusiones falsas.",
+    "resultados": "Copia de la plataforma, para cada anuncio, cuántas personas lo vieron (impresiones) y cuántas hicieron la acción (clics, compras…).",
+    "revision": "Geeper revisa cada idea antes de lanzarla. Pasa = está bien; Falla = hay que arreglarlo; Sin saber = falta un dato o una revisión que sólo tú puedes hacer. Nunca adivina."
+  },
+  "objetivoSimple": {
+    "ventas": {
+      "titulo": "Vender",
+      "detalle": "Que compren en tu tienda o página."
+    },
+    "trafico": {
+      "titulo": "Visitas",
+      "detalle": "Que entren a tu página o tienda en línea."
+    },
+    "clientes": {
+      "titulo": "Contactos",
+      "detalle": "Que te dejen sus datos o te escriban."
+    },
+    "reconocimiento": {
+      "titulo": "Que te conozcan",
+      "detalle": "Que mucha gente vea tu marca."
+    },
+    "interaccion": {
+      "titulo": "Comunidad",
+      "detalle": "Que comenten, compartan y te sigan."
+    },
+    "app": {
+      "titulo": "Descargas",
+      "detalle": "Que instalen tu aplicación."
+    }
+  },
+  "catalogo": {
+    "objetivos": {
+      "reconocimiento": "Reconocimiento",
+      "trafico": "Tráfico",
+      "interaccion": "Interacción",
+      "clientes": "Clientes potenciales",
+      "ventas": "Ventas",
+      "app": "Instalaciones de app"
+    },
+    "categorias": {
+      "ninguna": "Ninguna",
+      "salud": "Salud y bienestar",
+      "finanzas": "Productos financieros o crédito",
+      "vivienda": "Vivienda",
+      "empleo": "Empleo",
+      "alcohol": "Alcohol",
+      "apuestas": "Apuestas",
+      "politica": "Política o temas sociales",
+      "menores": "Dirigido a menores",
+      "citas": "Citas",
+      "cripto": "Cripto",
+      "suscripciones": "Suscripciones",
+      "otra": "Otra regulada"
+    },
+    "productos": {
+      "farol": "Farol",
+      "booka": "Booka",
+      "delfin": "Delfín"
+    },
+    "botones": {
+      "masInfo": "Más información",
+      "comprar": "Comprar",
+      "registrarte": "Registrarte",
+      "descargar": "Descargar",
+      "reservar": "Reservar",
+      "contactar": "Contactar",
+      "verMas": "Ver más",
+      "suscribirte": "Suscribirte",
+      "instalar": "Instalar"
+    },
+    "variables": {
+      "gancho": "Gancho (primeros segundos)",
+      "oferta": "Oferta",
+      "cta": "Llamado a la acción",
+      "formato": "Forma del video o lugar",
+      "voz": "Voz",
+      "plantilla": "Estilo visual",
+      "otra": "Otra"
+    },
+    "unidades": {
+      "usuario": "Persona (usuario)",
+      "geo": "Región (geo)",
+      "campana": "Campaña o conjunto de anuncios"
+    },
+    "ubicaciones": {
+      "youtube-shorts": "YouTube Shorts",
+      "youtube-instream": "YouTube in-stream",
+      "tiktok-infeed": "TikTok In-Feed",
+      "instagram-reels": "Instagram Reels",
+      "instagram-stories": "Instagram Stories",
+      "instagram-feed": "Instagram Feed",
+      "facebook-reels": "Facebook Reels",
+      "facebook-stories": "Facebook Stories",
+      "facebook-feed": "Facebook Feed",
+      "linkedin-video": "LinkedIn video"
+    },
+    "secciones": {
+      "nuevo-video": {
+        "nombre": "Nuevo video",
+        "que": "Un video con voz, subtítulos y música a partir del guion."
+      },
+      "avatares": {
+        "nombre": "Avatares",
+        "que": "Una persona (con tu cara y tu voz) que lo dice a cámara."
+      },
+      "clips": {
+        "nombre": "Clips",
+        "que": "Recortes de una grabación larga: una demostración, un directo, una reunión."
+      },
+      "escenas-3d": {
+        "nombre": "Escenas 3D",
+        "que": "Un logo o un título animado en 3D."
+      },
+      "workflows": {
+        "nombre": "Workflows",
+        "que": "Una imagen hecha con IA: fondo, portada o arte del producto."
+      },
+      "invitaciones": {
+        "nombre": "Invitaciones",
+        "que": "Una invitación interactiva a un evento o una demostración."
+      },
+      "juegos": {
+        "nombre": "Juegos",
+        "que": "Un minijuego corto para que la gente interactúe con la marca."
+      },
+      "resultados": {
+        "nombre": "Cómo les fue",
+        "que": "Mirar las cifras de lo ya publicado y decidir qué repetir."
+      }
+    },
+    "marcos": {
+      "ninguno": {
+        "nombre": "Sin marco"
+      },
+      "aida": {
+        "nombre": "Atención · Interés · Deseo · Acción",
+        "p1": "¿Qué gana la atención sin engañar ni inventar urgencia?",
+        "p2": "¿Qué detalle relevante ayuda a entender la oferta?",
+        "p3": "¿Qué beneficio aprobado conecta ese detalle con lo que busca la audiencia?",
+        "p4": "¿Qué acción describe con exactitud el siguiente paso?",
+        "riesgos": "Ganchos sensacionalistas, garantías implícitas, condiciones ocultas, varias acciones a la vez."
+      },
+      "pas": {
+        "nombre": "Problema · Agitación · Solución",
+        "p1": "¿Qué problema respaldan los datos de la audiencia?",
+        "p2": "¿Se puede contar su consecuencia sin miedo, vergüenza ni exagerar?",
+        "p3": "¿Cómo lo resuelve la oferta aprobada y qué límites importan?",
+        "riesgos": "Dolor inventado, presión manipuladora, lenguaje sobre rasgos sensibles, solución más fuerte que la prueba."
+      },
+      "bab": {
+        "nombre": "Antes · Después · Puente",
+        "p1": "¿Qué situación actual está documentada y se puede describir?",
+        "p2": "¿Qué situación deseada es plausible (no garantizada)?",
+        "p3": "¿Qué mecanismo aprobado une las dos?",
+        "riesgos": "Transformaciones irreales, plazos inventados, imágenes alteradas."
+      },
+      "4p": {
+        "nombre": "Promesa · Imagen · Prueba · Empuje",
+        "p1": "¿Qué promesa acotada está demostrada?",
+        "p2": "¿Qué escena ilustra el beneficio sin presentar ficción como hecho?",
+        "p3": "¿Qué prueba se puede citar con exactitud y con su aclaración?",
+        "p4": "¿Qué siguiente paso sigue sin presionar?",
+        "riesgos": "Resultados sin matices, clientes ficticios, prueba inaccesible."
+      },
+      "fab": {
+        "nombre": "Característica · Ventaja · Beneficio",
+        "p1": "¿Qué característica verificada le importa a esta audiencia?",
+        "p2": "¿Qué diferencia documentada se sigue de ella?",
+        "p3": "¿Qué beneficio acotado se puede decir sin inventar un resultado?",
+        "riesgos": "Comparaciones sin respaldo, jerga, funciones que varían por plan o región."
+      },
+      "historia": {
+        "nombre": "Persona · Historia · Solución",
+        "p1": "¿La persona es real, dio su consentimiento y está bien representada?",
+        "p2": "¿Qué reto y contexto aprobados se pueden contar?",
+        "p3": "¿Cómo entra el producto sin exagerar la causa?",
+        "riesgos": "Testimonios ficticios, patrocinio no declarado, imagen sintética de una persona, dramatización engañosa."
+      }
+    },
+    "tiposGancho": {
+      "descubrimiento": "Descubrimiento",
+      "reemplazo": "Reemplazo",
+      "llamado": "Llamado al espectador",
+      "tutorial": "Tutorial rápido",
+      "metodo": "Método o pasos",
+      "contrario": "Contrario",
+      "comparacion": "Comparación",
+      "advertencia": "Advertencia",
+      "noticia": "Noticia o polémica",
+      "lista": "Lista",
+      "pov": "POV o meme",
+      "energia": "Energía",
+      "exageracion": "Exageración",
+      "pregunta": "Pregunta",
+      "historia": "Historia",
+      "otro": "Otro"
+    },
+    "metricas": {
+      "vistas": "vistas",
+      "megusta": "me gusta"
+    },
+    "redes": {
+      "otra": "Otra página"
+    },
+    "veredictos": {
+      "listo": "Listo para lanzar",
+      "todavia-no": "Todavía no",
+      "falta": "Falta información"
+    },
+    "lentes": {
+      "ofertas": "La oferta",
+      "monopolio": "El mercado y la competencia",
+      "producto": "El producto y la experiencia"
+    }
+  },
+  "campana": {
+    "cargando": "Cargando…",
+    "pestanas": {
+      "brief": "Tu negocio",
+      "antes": "Antes de lanzar",
+      "conceptos": "Ideas",
+      "calendario": "Calendario",
+      "revision": "Revisión",
+      "prueba": "Comparar",
+      "exportar": "Lanzar"
+    },
+    "pasos": {
+      "negocio": "Tu negocio",
+      "videos": "Ideas y videos",
+      "revisar": "Revisar",
+      "lanzar": "Lanzar y comparar"
+    },
+    "estados": {
+      "borrador": "Borrador",
+      "en-revision": "En revisión",
+      "lista": "Lista para lanzar",
+      "activa": "Activa",
+      "archivada": "Archivada"
+    },
+    "copia": "{nombre} (copia)",
+    "confirmarBorrar": "¿Borrar la campaña «{nombre}»? Los videos vinculados no se borran.",
+    "volver": "← Anuncios",
+    "nombreCampana": "Nombre de la campaña",
+    "estadoCampana": "Estado de la campaña",
+    "masAcciones": "Más acciones",
+    "duplicar": "Duplicar campaña",
+    "borrar": "Borrar campaña",
+    "pasosCampana": "Pasos de la campaña",
+    "seccionesCampana": "Secciones de la campaña",
+    "guardado": {
+      "guardado": "Guardado",
+      "pendiente": "Sin guardar…",
+      "guardando": "Guardando…",
+      "error": "No se guardó"
+    }
+  },
+  "guia": {
+    "proponme": "Propónme ideas",
+    "aviso": "El asistente escribe 3 ideas con tu información. Usa la tarjeta de video cerca de un minuto, en esta PC y sin costo.",
+    "borradores": "Son borradores: revisa que suenen a tu marca y que todo lo que dicen sea cierto.",
+    "pedir": "Pedir ideas",
+    "cancelar": "Cancelar",
+    "pensando": "Pensando ideas…",
+    "pensandoNota": "(hasta 1 a 2 minutos la primera vez)",
+    "segundos": "{n} s",
+    "etapasLabel": "Etapas",
+    "etapas": {
+      "negocio": "Tu negocio",
+      "ideas": "Ideas",
+      "videos": "Videos",
+      "revision": "Revisión",
+      "prueba": "Prueba",
+      "lanzar": "Lanzar"
+    },
+    "siguientePaso": "Siguiente paso",
+    "escribirla": "Escribirla yo"
+  },
+  "conceptos": {
+    "copia": "{nombre} (copia)",
+    "ideaN": "Idea {n}",
+    "sinIdeas": "Todavía no tienes ideas",
+    "sinIdeasDetalle": "Cada idea es un video con su propio comienzo y su mensaje. Conviene tener dos o tres bien distintas para comparar cuál funciona mejor.",
+    "proponme3": "Propónme 3 ideas",
+    "escribirYo": "Escribir una idea yo",
+    "ideas": "Ideas",
+    "faltaGancho": "Falta cómo empieza",
+    "conVideo": "● con video",
+    "sinVideo": "○ sin video",
+    "escribirIdea": "+ Escribir una idea",
+    "proponmeMas": "Propónme más ideas",
+    "confirmarBorrar": "¿Borrar la idea «{nombre}»? Su video (si tiene) no se borra.",
+    "sinNombre": "Sin nombre",
+    "nombreIdea": "Nombre de la idea",
+    "verRevision": "Ver la revisión",
+    "copiarTitulo": "Copia para probar otra versión",
+    "copiar": "Copiar",
+    "borrar": "Borrar",
+    "borradorAsistente": "Borrador del asistente. Léelo en voz alta: cambia lo que no suene a tu marca y revisa que todo lo que dice sea cierto.",
+    "comoEmpieza": "Cómo empieza (el gancho)",
+    "ganchoEjemplo": "Ej.: ¿Tu café de la mañana sabe a nada?",
+    "loQueDice": "Lo que dice la voz (guion)",
+    "guion": "guion",
+    "palabras": "{n, plural, one {# palabra} other {# palabras}} · ~{s} s",
+    "guionEjemplo": "Empieza con el gancho, cuenta el beneficio en 2 o 3 frases cortas y termina diciendo qué hacer. Ej.: «¿Tu café sabe a nada? El nuestro se tuesta la semana en que lo pides. Pide tu primera bolsa.»",
+    "muyLargo": "Más de 45 segundos: en redes, los anuncios cortos (15–30 s) suelen verse completos más veces. Prueba a recortar.",
+    "queLePides": "Qué le pides al final",
+    "ctaEjemplo": "Ej.: Pide tu primera bolsa",
+    "dondeSobreTodo": "Dónde se verá sobre todo",
+    "masDetalle": "Más detalle",
+    "masDetalleNota": "(opcional: ayuda a pensar la idea y a revisarla)",
+    "porQueImporta": "Por qué le importaría a tu cliente",
+    "beneficio": "Beneficio principal",
+    "datosQueUsa": "Datos de «Tu negocio» que usa esta idea",
+    "sinDatos": "Todavía no anotaste datos en «Tu negocio».",
+    "sinTexto": "(sin texto)",
+    "comoAvanza": "Cómo avanza el video",
+    "escenaPorEscena": "Escena por escena.",
+    "dudas": "Dudas del cliente que responde",
+    "queEsperas": "Qué esperas que pase",
+    "formaOrdenar": "Forma de ordenar el mensaje",
+    "cuidado": "<b>Cuidado con:</b> {riesgos}",
+    "tambienEn": "También se muestra en",
+    "faltaGuion": "escribir el guion",
+    "video": "Video",
+    "version": "versión {n}",
+    "trabajando": "trabajando…",
+    "abrirVideo": "Abrir el video",
+    "confirmarQuitar": "¿Quitar este video de la idea? El video no se borra.",
+    "quitarVideo": "Quitar video",
+    "proyectoNoExiste": "El proyecto vinculado ya no existe.",
+    "desvincular": "Desvincular",
+    "geeperHace": "Geeper hace el video con tu guion ({forma}, para {para}). Si ya tienes uno hecho en Geeper, puedes usarlo.",
+    "hacerVideo": "Hacer el video",
+    "usarUno": "Usar uno que ya tengo",
+    "primeroGuion": "Primero escribe el guion: es lo que va a decir la voz.",
+    "tardaTres": "Hacer el video tarda unos 3 minutos. Si se corta, queda «interrumpido» y lo vuelves a empezar desde Trabajos con «Volver a intentar».",
+    "empezando": "Empezando…",
+    "hacerConGuion": "Hacer el video con este guion",
+    "vincular": "Vincular",
+    "proyectoVincular": "Proyecto a vincular",
+    "eligeProyecto": "Elige un proyecto…",
+    "cargandoProyectos": "Cargando proyectos…",
+    "otroGanchoTitulo": "Probar otro gancho sin regenerar el video",
+    "otroComienzoMas": "+ Probar otro comienzo",
+    "otroComienzo": "Probar otro comienzo",
+    "otroComienzoDetalle": "Hace una copia del video que sólo cambia lo que se dice al principio, para comparar qué comienzo funciona mejor. Tarda un par de minutos y no usa la tarjeta de video. Aparece como una idea nueva.",
+    "distintoDe": "Distinto de: «{gancho}»",
+    "nuevoGanchoEjemplo": "Nuevo gancho (lo que dice la primera escena)",
+    "nuevoGancho": "Nuevo gancho",
+    "creando": "Creando…",
+    "crearCopia": "Crear la copia",
+    "cancelar": "Cancelar"
+  },
+  "espia": {
+    "titulo": "Mira qué le funciona a otros",
+    "descripcion": "Pega perfiles de tu competencia o de tu rubro: te muestro sus videos que se dispararon y cómo empiezan, listos para usar en tus ideas.",
+    "buscando": "Buscando…",
+    "nVideos": "{n, plural, one {# video} other {# videos}}",
+    "noTermino": "La búsqueda no terminó.",
+    "perfiles": "Perfiles o videos (uno por línea, hasta 10)",
+    "ejemplo": "instagram.com/cuenta_de_tu_rubro\ntiktok.com/@otra_cuenta\nyoutube.com/@canal\nhttps://www.instagram.com/reel/…  (un video suelto)",
+    "soloUsuario": "Si escribes sólo @usuario, es de",
+    "cuantos": "Cuántos videos escuchar",
+    "recomendado": "(recomendado)",
+    "masOpciones": "Más opciones",
+    "ultimos": "Videos de los últimos",
+    "doceMeses": "12 meses",
+    "nDias": "{n} días",
+    "instagramNota": "En Instagram, sin iniciar sesión, no se ven las vistas: se mide con los «me gusta».",
+    "buscarGanchos": "Buscar sus mejores ganchos",
+    "bajo": "Bajo cada video un momento para escuchar cómo empieza y lo borro enseguida. Tarda unos minutos, en esta PC y sin costo.",
+    "inspirarte": "Sirve para inspirarte en la estructura del gancho. No copies las palabras, la imagen ni el video de otros.",
+    "alFinal": "Al final, la IA usa la tarjeta cerca de un minuto para leer los ganchos.",
+    "empezando": "Empezando…",
+    "buscar": "Buscar",
+    "cancelar": "Cancelar",
+    "enLaFila": "En la fila",
+    "avance": "Avance de la búsqueda",
+    "esperaTurno": "Espera su turno en la fila de trabajos.",
+    "enPausa": "Está en pausa: reanúdalo en Trabajos.",
+    "revisados": "Perfiles revisados",
+    "cuenta": "{publicaciones} publicaciones, lo normal son {normal} {metrica}; {disparados, plural, =0 {ninguno se disparó (te muestro sus mejores)} one {# se disparó} other {# se dispararon}}",
+    "ganchoProbado": "Gancho probado {n}",
+    "ganchoAdaptado": "Gancho adaptado de {origen}. Cambia lo que está [ENTRE CORCHETES] por lo tuyo.",
+    "temaNoAparecio": "Tema que no apareció en los videos que miré: «{tema}».",
+    "meApoyo": "Me apoyo en:",
+    "videoN": "{cuenta} (video {n})",
+    "secorto": "Se cortó: pídelo otra vez.",
+    "nadieCuenta": "Lo que nadie está contando",
+    "segunComoEmpiezan": "Según cómo empiezan sus videos: no es todo lo que dicen ni todo tu mercado.",
+    "noAparecio": "No apareció en lo que miré.",
+    "treinta": "La campaña ya tiene 30 ideas",
+    "usarComoIdea": "Usar como idea",
+    "repiten": "Lo que ellos repiten",
+    "iaUsa": "La IA usa la tarjeta cerca de un minuto.",
+    "mirarOtra": "Mirar otra vez",
+    "buscarFalta": "Buscar lo que falta",
+    "sinGanchos": "No encontré ganchos claros en esos videos. Prueba con otros perfiles.",
+    "mejores": "Los ganchos que mejor les funcionaron",
+    "primeroVarias": "Primero los que usan varias cuentas. «Propónme ideas» también los tiene en cuenta.",
+    "otraCuenta": "otra cuenta",
+    "videoSuelto": "video suelto",
+    "enVideos": "{total} {metrica} en {n, plural, one {# video} other {# videos}}",
+    "carrusel": "sirve también para carrusel",
+    "usarGancho": "Usar este gancho",
+    "verCada": "Ver cada video ({n})",
+    "primerSegundoCon": "Primer segundo: «{pantalla}»",
+    "primerSegundo": "Primer segundo del video",
+    "sinImagen": "sin imagen",
+    "vecesNormal": "{n} veces lo normal",
+    "deSusMejores": "de sus mejores",
+    "dice": "Dice:",
+    "enPantalla": "En pantalla:",
+    "texto": "Texto:",
+    "plantilla": "Modelo de gancho: {gancho}",
+    "porQue": "Por qué funciona: {porque}",
+    "verOriginal": "Ver el original"
+  },
+  "lista": {
+    "titulo": "Anuncios",
+    "intro": "Crea anuncios en video para Instagram, TikTok, YouTube y más: Geeper te ayuda con las ideas, hace los videos, los revisa y te dice cuál funcionó mejor. No toca tus cuentas: tú los publicas.",
+    "verEjemplo": "Ver un ejemplo",
+    "crear": "Crear campaña",
+    "enBlanco": "Empezar en blanco",
+    "comoFunciona": "Cómo funciona",
+    "verEjemploPrimero": "Ver un ejemplo primero",
+    "crearPrimera": "Crear mi primera campaña",
+    "paso": "Paso {n}",
+    "pasos": {
+      "negocio": {
+        "titulo": "Tu negocio",
+        "detalle": "Contestas 4 preguntas: qué vendes, qué quieres lograr, dónde y qué ofreces."
+      },
+      "ideas": {
+        "titulo": "Ideas y videos",
+        "detalle": "El asistente te propone ideas (o escribes las tuyas) y Geeper hace cada video con su guion."
+      },
+      "revision": {
+        "titulo": "Revisión",
+        "detalle": "Geeper revisa cada video y te dice, en orden, qué falta antes de publicarlo."
+      },
+      "comparar": {
+        "titulo": "Comparar",
+        "detalle": "Publicas dos ideas a la vez y Geeper te dice cuál ganó de verdad, sin adivinar."
+      }
+    },
+    "archivadas": "Archivadas ({n})",
+    "cargando": "Cargando…",
+    "sinUbicaciones": "Sin ubicaciones",
+    "siguiente": "Siguiente:",
+    "conteo": "{ideas, plural, one {# idea} other {# ideas}} · {conVideo} con video",
+    "invalida": "Los datos guardados no pasan el esquema actual."
+  },
+  "brief": {
+    "sinDatos": "No encontré datos guardados de un negocio con el nombre de esta marca. Se llenan en «Mi negocio».",
+    "traje": "Traje los datos de {nombre}. Los datos nuevos quedan sin aprobar: revísalos abajo.",
+    "traerDatos": "Traer los datos de tu negocio",
+    "vendes": {
+      "titulo": "Qué vendes",
+      "descripcion": "Con esto se escriben las ideas y se revisa cada anuncio."
+    },
+    "marca": "Marca",
+    "queVendes": "¿Qué vendes?",
+    "queLograr": "¿Qué quieres lograr?",
+    "productoDimerso": "¿De qué producto de Dimerso es?",
+    "otroNinguno": "Otro / ninguno",
+    "botonAnuncio": "Botón del anuncio",
+    "queOfreces": "¿Qué ofreces?",
+    "ofreceAyuda": "Con sus condiciones: precio, plazo, región.",
+    "paginaDestino": "¿A qué página lleva el anuncio?",
+    "aQuien": {
+      "titulo": "A quién le hablas",
+      "descripcion": "Escribe lo que sabes de tus clientes de verdad, no suposiciones."
+    },
+    "quienCliente": "¿Quién es tu cliente?",
+    "clienteEjemplo": "Ej.: personas que toman café en casa todos los días; nos preguntan si el café llega fresco.",
+    "temaDelicado": "¿Es un tema delicado?",
+    "categoriaSensible": "Categoría sensible: cada red pide permisos, certificaciones o aclaraciones distintas según el país. La revisión de política de cada ubicación lo marca como obligatorio.",
+    "donde": {
+      "titulo": "Dónde se verá",
+      "descripcion": "Toca los lugares donde vas a mostrar el anuncio. El número es la forma del video: 9:16 vertical, 16:9 horizontal, 1:1 cuadrado."
+    },
+    "eligeUna": "Elige al menos una ubicación.",
+    "estiloVideos": "Estilo de los videos",
+    "primeraDisponible": "La primera disponible",
+    "datos": {
+      "titulo": "Datos que puedes decir",
+      "descripcion": "Si el anuncio dice un dato («envío gratis», «30 % más barato»), anótalo aquí con lo que lo demuestra y apruébalo.",
+      "mas": "+ Dato",
+      "ninguno": "Ninguno todavía. Si una idea dice algo como «el más rápido» o «30 % menos», Geeper te lo pedirá aquí.",
+      "datoEjemplo": "El dato (ej.: «Envío gratis en todo el país»)",
+      "afirmacion": "Afirmación",
+      "quitar": "Quitar afirmación",
+      "pruebaEjemplo": "Cómo lo demuestras (ej.: política de envíos publicada en la web)",
+      "prueba": "Prueba",
+      "aprobado": "Es cierto y lo puedo demostrar: aprobado para anuncios",
+      "primeroPrueba": "(primero escribe cómo lo demuestras)"
+    },
+    "notas": {
+      "titulo": "Notas",
+      "ejemplo": "Restricciones de marca, quién aprueba, fechas…"
+    }
+  },
+  "marca": {
+    "sinPlantillas": "No hay plantillas de base",
+    "notaMarca": "Marca leída de {sitio} el {fecha}: «{titulo}».",
+    "titulo": "Leer la marca desde su web",
+    "descripcion": "Toma título, colores, fuentes y botones del sitio. Lo inferido es una propuesta: confírmalo antes de usarlo.",
+    "urlEjemplo": "https://marca.com",
+    "direccionSitio": "Dirección del sitio",
+    "leyendo": "Leyendo…",
+    "leerSitio": "Leer sitio",
+    "soloPublicos": "Sólo sitios públicos. Úsalo con sitios de marcas propias o de clientes que te autorizaron.",
+    "observado": "Observado",
+    "campoTitulo": "Título",
+    "campoSitio": "Sitio",
+    "campoDescripcion": "Descripción",
+    "campoTitular": "Titular",
+    "coloresToca": "Colores (toca uno para asignarlo a «{rol}»)",
+    "veces": "{valor} · {n} veces",
+    "ninguno": "Ninguno",
+    "fuentes": "Fuentes:",
+    "botones": "Botones:",
+    "logoEncontradoAlt": "Logo encontrado",
+    "logoEncontrado": "Logo encontrado: va en el estilo que crees",
+    "propuesta": "Propuesta (confírmala)",
+    "nombreMarca": "Nombre de la marca",
+    "roles": {
+      "acento1": {
+        "nombre": "Acento 1",
+        "ayuda": "Color principal de la marca"
+      },
+      "acento2": {
+        "nombre": "Acento 2",
+        "ayuda": "Color de apoyo"
+      },
+      "activa": {
+        "nombre": "Palabra activa",
+        "ayuda": "Resalta la palabra que se dice en los subtítulos: que contraste con fondos oscuros"
+      }
+    },
+    "hexadecimal": "{nombre} en hexadecimal",
+    "coloresNo": "¿Los colores del sitio no son los de la marca? Sácalos del logo o de una foto",
+    "subirLogo": "Subir logo o foto",
+    "vistaSubtitulos": "Vista de subtítulos",
+    "asiSeVen": "Así se ven",
+    "asiLos": "los",
+    "asiSubtitulos": "subtítulos",
+    "ctaFinal": "CTA de la tarjeta final",
+    "ctaVacio": "Deja vacío para usar el del estilo base",
+    "usarLetra": "Usar la letra «{fuente}» en los títulos",
+    "usarLetraNota": "(la más parecida a la de su web, gratuita)",
+    "nombreEstilo": "Nombre del estilo nuevo",
+    "usarEnBrief": "Usar en el brief",
+    "crearEstilo": "Crear el estilo y usarlo",
+    "creada": "Estilo «{nombre}» creado y elegido para esta campaña. Puedes ajustarlo en Estilos del canal."
+  },
+  "real": {
+    "traerTitulo": "Trae de {nombre} lo que de verdad hace, con sus capturas, para que los anuncios no inventen nada.",
+    "trayendo": "Trayendo…",
+    "traer": "Traer lo real de {nombre}",
+    "preguntando": "Preguntando…",
+    "preguntarle": "Preguntarle a {nombre}",
+    "lo": {
+      "titulo": "Lo real de {nombre}",
+      "descripcion": "Lo que {nombre} confirma que hace, con capturas de sus cuentas de prueba. Los anuncios sólo dicen lo que está aquí o en «Datos que puedes decir».",
+      "actualizar": "Actualizar",
+      "nada": "Todavía no se trajo nada. Al traerlo, cada dato de {nombre} queda aprobado en «Datos que puedes decir».",
+      "resumen": "{n, plural, one {# dato} other {# datos}} · ficha del {ficha} · traída {traida}",
+      "noHace": "Lo que {nombre} no hace (nunca se dice)",
+      "capturas": "Capturas",
+      "noBajo": "No se pudo bajar: toca «Actualizar»."
+    },
+    "usar": {
+      "primeroVideo": "Para usarla en un video, primero haz el video de una idea.",
+      "enQueIdea": "En qué idea usarla",
+      "momento": "Un momento…",
+      "usar": "Usar en un video"
+    }
+  },
+  "paginas": {
+    "nuevo": "Nuevo anuncio"
+  },
+  "exportar": {
+    "errorHttp": "Error {n}",
+    "titulo": "Cómo publicar tus anuncios",
+    "paso1": "Descarga el video de cada idea desde su proyecto («Abrir el video» en Ideas → Descargar).",
+    "paso2": "En Meta (Instagram y Facebook), TikTok o Google (YouTube), crea un anuncio nuevo, sube el video y copia el texto de este resumen.",
+    "paso3": "Antes de publicar, mira la vista previa y marca lo revisado en «Revisión».",
+    "paso4": "Arriba, cambia el estado de la campaña a «Activa». Cuando termine, carga los números en «Comparar».",
+    "notaArchivos": "El resumen (.md) es para leer y aprobar; la lista (.csv) se abre en Excel o Google Sheets y sirve a quien arma los anuncios.",
+    "copiado": "Copiado ✓",
+    "copiar": "Copiar el resumen",
+    "descargarMd": "Descargar resumen (.md)",
+    "descargarCsv": "Descargar lista (.csv)",
+    "armando": "Armando…"
+  },
+  "envio": {
+    "enviado": "Enviado a la consola {cuando}",
+    "noSePudo": "No se pudo enviar: {mensaje}",
+    "enviando": "Enviando…",
+    "enviar": "Enviar a la consola"
+  },
+  "calendario": {
+    "titulo": "Calendario",
+    "vacioDescripcion": "Aquí va el orden de publicación.",
+    "vacio": "Esta campaña no tiene fechas todavía. Crea una desde <modelo>un modelo</modelo> para traer un calendario armado.",
+    "descripcion": "{hechas} de {total} publicadas. Cambia la fecha o la hora si lo necesitas; se guarda solo.",
+    "yaHecho": "Ya hecho: {nombre}",
+    "fecha": "Fecha",
+    "hora": "Hora",
+    "ideaBorrada": "Idea borrada",
+    "seHaceEn": "se hace en <seccion>{nombre}</seccion>",
+    "abrirVideo": "Abrir el video",
+    "sinVideo": "Sin video todavía"
+  },
+  "prueba": {
+    "necesitasDos": "Para comparar necesitas dos ideas",
+    "necesitasDosDetalle": "Comparar dos anuncios con la misma audiencia y al mismo tiempo es la forma confiable de saber cuál funciona mejor, en vez de adivinar.",
+    "irIdeas": "Ir a Ideas",
+    "p1": {
+      "titulo": "1. ¿Qué ideas comparas?",
+      "descripcion": "La base es la que ya usas o la más segura; la otra compite contra ella."
+    },
+    "ideaBase": "Idea base",
+    "elige": "Elige…",
+    "ideasCompiten": "Ideas que compiten (toca para elegir)",
+    "masDeUna": "Con más de una idea compitiendo hace falta más gente para estar seguro.",
+    "queCambia": "¿Qué cambia entre ellas?",
+    "noListos": "A «{nombres}» le falta terminar la revisión. Arréglalo antes de lanzar, así la comparación es justa.",
+    "p2": {
+      "titulo": "2. ¿Cómo sabrás cuál gana?"
+    },
+    "loQueContar": "Lo que vas a contar",
+    "metricas": {
+      "clics": "Clics",
+      "compras": "Compras",
+      "mensajes": "Mensajes recibidos",
+      "registros": "Registros",
+      "instalaciones": "Instalaciones"
+    },
+    "otraCosa": "U otra cosa: escríbela",
+    "metrica": "Métrica",
+    "noEmpeorar": "Lo que no puede empeorar",
+    "noEmpeorarEjemplo": "Ej.: que cada venta no cueste más de 15 % que ahora",
+    "p3": {
+      "titulo": "3. ¿Cuánto tiempo hay que dejarla correr?",
+      "descripcion": "Con estos tres datos Geeper calcula cuánta gente debe ver cada anuncio antes de decidir."
+    },
+    "deCada100": "De cada 100 personas, ¿cuántas lo hacen hoy? (%)",
+    "ejemploTasa": "Ej.: 1,2",
+    "personasPorDia": "¿Cuántas personas ve cada anuncio por día?",
+    "ejemploVolumen": "Ej.: 4000",
+    "queMejora": "¿Qué mejora te haría cambiar de idea?",
+    "mejoraMinimaCorta": "mejora mínima",
+    "mejoraMinima": "Mejora mínima",
+    "mejoras": {
+      "pequena": {
+        "titulo": "Pequeña (10 %)",
+        "detalle": "necesita mucha gente"
+      },
+      "mediana": {
+        "titulo": "Mediana (25 %)",
+        "detalle": "lo más común"
+      },
+      "grande": {
+        "titulo": "Grande (50 %)",
+        "detalle": "se nota rápido"
+      }
+    },
+    "avanzadas": "Opciones avanzadas",
+    "mejoraExacta": "Mejora mínima exacta (%)",
+    "comoSeReparte": "Cómo se reparte",
+    "riesgoFalso": "Riesgo de falso ganador (α)",
+    "seguridadNotar": "Seguridad de notar la mejora (potencia)",
+    "queDecision": "Qué decisión tomarás con el resultado",
+    "decisionEjemplo": "Ej.: con qué idea invertimos en diciembre",
+    "queEsperas": "Qué esperas que pase",
+    "cuandoTermina": "Cuándo termina",
+    "terminaEjemplo": "Ej.: al llegar a la gente calculada, no antes",
+    "cuantaGente": "Cuánta gente hace falta",
+    "personasPorAnuncio": "personas por anuncio · {total} en total",
+    "dejala": "Déjala correr unos <b>{dias} días</b>{minimo, select, si { (mínimo una semana)} other {}}.",
+    "dinosPersonas": "Dinos cuántas personas ve cada anuncio por día para calcular los días.",
+    "hoyDebería": "Hoy: {hoy} %. Para notar la mejora debería llegar a {meta} %.",
+    "completaPaso3": "Completa las preguntas del paso 3. Geeper no calcula con datos inventados.",
+    "justa": {
+      "titulo": "Para que la comparación sea justa",
+      "r1": "Cambia una sola cosa entre las ideas.",
+      "r2": "Muéstralas al mismo tiempo, al mismo público y con el mismo presupuesto.",
+      "r3": "No la cortes antes: los primeros días engañan.",
+      "r4": "Decide con tu número, no con lo que la plataforma marque como «mejor»."
+    },
+    "comparas": "Comparas <b>{base}</b> contra {otras}, cambiando <b>{variable}</b>.",
+    "p4": {
+      "titulo": "4. Resultados",
+      "descripcionCorta": "Cuando la comparación termine, carga aquí los números de la plataforma.",
+      "primeroIdeas": "Primero elige las ideas en el paso 1.",
+      "descripcion": "Cuando termine, copia los números de la plataforma. Usa el mismo rango de fechas para todas las ideas."
+    },
+    "empezo": "Empezó el",
+    "termino": "Terminó el (o último dato)",
+    "cuantoGastaste": "¿Cuánto gastaste en la plataforma? (si lo sabes)",
+    "ejemploGasto": "Ej.: 150",
+    "gasto": "Gasto",
+    "moneda": "Moneda",
+    "idea": "Idea",
+    "personasVieron": "Personas que la vieron",
+    "resultados": "resultados",
+    "acciones": "Acciones",
+    "deCada100Corto": "De cada 100",
+    "base": "(base)",
+    "vieronDe": "Personas que vieron {nombre}",
+    "accionesDe": "{metrica} de {nombre}",
+    "seMantuvo": "¿Se mantuvo «{que}»?",
+    "loQueNoPodia": "lo que no podía empeorar",
+    "si": "Sí",
+    "noEmpeoro": "No, empeoró",
+    "comoSeCalcula": "Cómo se calcula",
+    "calculo": "Prueba z de dos proporciones, bilateral, con α = {alfa} % por comparación (corregido si hay varias ideas compitiendo). El intervalo es el rango probable de la diferencia real; p es la probabilidad de ver una diferencia así por pura suerte."
+  },
+  "variantes": {
+    "errorHttp": "Error {n}",
+    "enCamino": "{n, plural, one {# video} other {# videos}} en camino: se crean en Trabajos y aparecen como ideas nuevas.{errores, plural, =0 {} one { # fila con problemas: mira el detalle en la tabla.} other { # filas con problemas: mira el detalle en la tabla.}}",
+    "tituloBoton": "Probar varios ganchos, textos, imágenes o botones de una vez",
+    "boton": "▦ Varias variantes en una tabla{hechas, plural, =0 {} other { (# hechas)}}",
+    "titulo": "Variantes de «{nombre}»",
+    "explicacion": "Cada fila crea un video nuevo: una copia de éste con lo que cambies en esa fila. Deja vacío lo que no quieras cambiar. El video original no se toca. Cambiar el gancho rehace la voz de la primera escena (CPU); todos los videos se renderizan solos, de a uno, en Trabajos.",
+    "necesitasImagen": "¿Necesitas una imagen de producto para el inicio? Créala con un workflow (se abre aparte)",
+    "cerrar": "Cerrar",
+    "gancho": "Gancho (lo primero que se dice)",
+    "textoPantalla": "Texto en pantalla al inicio",
+    "imagenInicio": "Imagen del inicio",
+    "botonFinal": "Botón final",
+    "igualQueAhoraCon": "Igual que ahora: «{gancho}»",
+    "igualQueAhora": "Igual que ahora",
+    "sinTexto": "Sin texto",
+    "imagenFila": "Imagen de la fila {n}",
+    "quitar": "Quitar",
+    "subiendo": "Subiendo…",
+    "elegirImagen": "Elegir imagen",
+    "delEstilo": "El del estilo del canal",
+    "quitarFila": "Quitar la fila {n}",
+    "quitarFilaTitulo": "Quitar fila",
+    "creada": "✓ Creada. <ver>Ver la idea</ver>",
+    "agregarFila": "+ Agregar fila",
+    "pegar": "Pegar desde Excel o CSV",
+    "hastaFilas": "Hasta {n} filas.",
+    "pegarExplicacion": "Copia las celdas en Excel o Google Sheets y pégalas aquí, o abre un archivo .csv. Columnas, en este orden o con estos títulos: <b>gancho</b>, <b>texto en pantalla</b>, <b>botón</b>. Las imágenes se eligen después en cada fila.",
+    "pegarEjemplo": "gancho\ttexto en pantalla\tbotón\n¿Sabías que…?\t50 % OFF\tCompra hoy",
+    "datosPegados": "Datos pegados",
+    "agregarFilas": "Agregar filas",
+    "abrirCsv": "Abrir archivo .csv",
+    "creando": "Creando…",
+    "crearN": "{n, plural, one {Crear # video} other {Crear # videos}}",
+    "crearVideos": "Crear videos",
+    "seCrean": "{n, plural, one {Se crea # idea nueva} other {Se crean # ideas nuevas}}{prueba, select, si { y la prueba A/B queda armada (este video contra las variantes)} other {}}.",
+    "revisaRojo": "Revisa las filas marcadas en rojo.",
+    "escribeUno": "Escribe al menos un cambio en una fila."
+  },
+  "revision": {
+    "aparece": "La revisión aparece cuando tengas ideas y sus videos.",
+    "irIdeas": "Ir a Ideas",
+    "soloPendiente": "Sólo lo pendiente",
+    "detalle": "Detalle por idea",
+    "confirmarForma": "Cambiar la forma del video a {forma} hace que las ubicaciones de otra forma dejen de pasar. Para tener las dos, duplica la idea y vincula otro video. ¿Seguir?",
+    "version": "Versión {n} del proyecto: {cambios}. <enlace>Crea el video de esta versión en el editor</enlace> para que la revisión lo mida.",
+    "yaEstabaAsi": "El proyecto ya estaba así.",
+    "sinVideo": "Sin video",
+    "listo": "Listo",
+    "editar": "Editar",
+    "copy": "Copy",
+    "video": "Video",
+    "porUbicacion": "Por ubicación",
+    "chequeo": "Chequeo",
+    "celdaLabel": "{chequeo} en {ubicacion}: {estado}{editable, select, si { (editable)} other {}}",
+    "editable": "editable",
+    "tocaCelda": "Toca una celda para ver la evidencia. Las verificaciones manuales se marcan ahí.",
+    "nadaPendiente": "Nada pendiente.",
+    "prepararAnuncio": "Preparar para anuncio",
+    "pasarA": "Pasar a {forma}",
+    "fuenteOficial": "Abrir la fuente oficial ↗",
+    "resultadoVerificacion": "Resultado de la verificación",
+    "evidenciaEjemplo": "Evidencia: qué viste y dónde (enlace a la vista previa, captura, página consultada)",
+    "evidencia": "Evidencia",
+    "anotado": "Anotado el {fecha}",
+    "nadaFalta": "No falta nada: todas las ideas pasaron la revisión. Siguiente: «Comparar» y «Lanzar».",
+    "loQueFalta": "Lo que falta, en orden",
+    "hacerVideo": "Hacer video",
+    "editarIdea": "Editar idea",
+    "revisar": "Revisar",
+    "ver": "Ver",
+    "masAbajo": "…y {n} más abajo, en el detalle de cada idea.",
+    "paraRevisar": "Para revisar tú en la plataforma de anuncios",
+    "noVeCuenta": "Geeper no puede ver tu cuenta. Cuando subas los videos, revisa esto y márcalo en el detalle de cada idea.",
+    "pendientes": "{n, plural, one {# pendiente} other {# pendientes}}"
+  }
+}

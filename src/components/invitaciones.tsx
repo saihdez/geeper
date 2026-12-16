@@ -3,6 +3,7 @@ import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { useTranslations } from "next-intl";
 import { nombresEnlace, normalizarUrlPublica, type Invitacion } from "@/lib/invitaciones/esquema";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { FormInvitacion } from "./form-invitacion";
@@ -24,21 +25,21 @@ interface Resumen {
 const archivo = (slug: string, nombre: string, v?: string) => `/api/invitaciones/${slug}/archivo/${nombre}${v ? `?v=${encodeURIComponent(v)}` : ""}`;
 
 export function PaginaInvitaciones() {
+  const t = useTranslations("invitaciones.lista");
   const { datos, error, recargar } = useSondeo<{ invitaciones: Resumen[] }>("/api/invitaciones", 30_000, undefined, { recordar: true });
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="titulo-pagina">Invitaciones interactivas</h1>
-        {datos?.invitaciones.length !== 0 && <Link href="/invitaciones/nueva" className="boton boton-primario">Crear invitación</Link>}
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        {datos?.invitaciones.length !== 0 && <Link href="/invitaciones/nueva" className="boton boton-primario">{t("crear")}</Link>}
       </div>
       <p className="text-sm text-tenue">
-        Para bodas, XV años, cumpleaños y más: una página para el celular que se abre como un sobre, con música, calendario,
-        cuenta atrás, cómo llegar, código de vestimenta y confirmación por WhatsApp. Llenas 5 datos y queda lista.
+        {t("intro")}
       </p>
       <Suspense fallback={null}><PanelFormularios alLlegar={() => void recargar()} /></Suspense>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !datos.invitaciones.length && (
-        <Vacio texto="Todavía no tienes invitaciones." accion={{ texto: "Crear mi primera invitación", href: "/invitaciones/nueva" }} ejemplo="Para unos XV años: un sobre que se abre con música, la fecha con cuenta atrás, el mapa del salón y un botón para confirmar por WhatsApp." />
+        <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/invitaciones/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {datos?.invitaciones.map((i) => {
@@ -49,7 +50,7 @@ export function PaginaInvitaciones() {
                 <span className="h-12 w-12 shrink-0 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, ${c.sello}, ${c.fondo})` }} aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{i.nombres}</span>
-                  <span className="block text-xs text-tenue">{i.tipo}{i.tema ? ` · ${i.tema}` : ""} · {i.fecha} · {i.publicada ? "publicada" : "sin publicar"}</span>
+                  <span className="block text-xs text-tenue">{i.tipo}{i.tema ? ` · ${i.tema}` : ""} · {i.fecha} · {i.publicada ? t("publicada") : t("sinPublicar")}</span>
                 </span>
               </Link>
             </li>
@@ -61,6 +62,7 @@ export function PaginaInvitaciones() {
 }
 
 export function VistaInvitacion({ slug }: { slug: string }) {
+  const t = useTranslations("invitaciones.vista");
   const router = useRouter();
   const params = useSearchParams();
   const avisosIniciales = (() => {
@@ -78,7 +80,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
   const [resubir, setResubir] = useState(false);
   const inv = datos?.invitacion;
   if (error) return <Aviso tipo="error">{error}</Aviso>;
-  if (!inv) return <p className="text-sm text-tenue">Cargando…</p>;
+  if (!inv) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   const v = inv.actualizada;
   const urlActual = url ?? inv.urlPublica ?? "";
   const urlCorregida = inv.urlPublica ? normalizarUrlPublica(inv.urlPublica) : "";
@@ -100,7 +102,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
   }
 
   async function borrar() {
-    if (!confirm("¿Borrar esta invitación de Geeper? Se borran su foto, su música y sus datos. Si ya la subiste a internet, bórrala también allí.")) return;
+    if (!confirm(t("confirmarBorrar"))) return;
     await pedir(`/api/invitaciones/${slug}`, { method: "DELETE" });
     router.push("/invitaciones");
   }
@@ -109,54 +111,53 @@ export function VistaInvitacion({ slug }: { slug: string }) {
     <div className="grid gap-8 lg:grid-cols-[auto_1fr]">
       <div className="mx-auto">
         <div className="max-w-full rounded-[2.6rem] border-[10px] border-neutral-800 bg-black shadow-2xl" style={{ width: 410, height: 800 }}>
-          <iframe title={`Vista de la invitación de ${inv.nombres}`} src={archivo(slug, "index.html", v)} className="h-full w-full rounded-[2rem] bg-white"
+          <iframe title={t("tituloVista", { nombres: inv.nombres })} src={archivo(slug, "index.html", v)} className="h-full w-full rounded-[2rem] bg-white"
             sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" />
         </div>
-        <p className="mt-2 text-center text-xs text-tenue">Así se ve en un celular. Toca el sello para probarla.</p>
+        <p className="mt-2 text-center text-xs text-tenue">{t("asiSeVe")}</p>
       </div>
 
       <div className="space-y-5">
         <div>
-          <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">← Invitaciones</Link>
+          <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
           <h1 className="titulo-pagina">{inv.nombres}</h1>
           <p className="text-sm text-tenue">{inv.fecha} · {inv.hora} · {inv.lugar.nombre}</p>
         </div>
         {avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
 
         <div className="flex flex-wrap gap-2">
-          <a className="boton boton-primario" href={archivo(slug, "invitacion.zip", v)}>Descargar (.zip)</a>
-          <a className="boton" href={archivo(slug, "index.html", v)} target="_blank" rel="noopener">Abrir en otra pestaña</a>
-          <Link className="boton" href={`/invitaciones/${slug}/editar`}>Cambiar datos</Link>
-          <Link className="boton" href={`/invitaciones/${slug}/a-mano`}>✏️ Corregir textos</Link>
+          <a className="boton boton-primario" href={archivo(slug, "invitacion.zip", v)}>{t("descargar")}</a>
+          <a className="boton" href={archivo(slug, "index.html", v)} target="_blank" rel="noopener">{t("abrirPestana")}</a>
+          <Link className="boton" href={`/invitaciones/${slug}/editar`}>{t("cambiarDatos")}</Link>
+          <Link className="boton" href={`/invitaciones/${slug}/a-mano`}>{t("corregirTextos")}</Link>
         </div>
 
         <section className="tarjeta space-y-3 p-4">
-          <h2 className="font-medium">Compártela</h2>
-          <p className="text-sm text-tenue">Para mandarla por WhatsApp necesita estar en internet. Es gratis y tarda 2 minutos:</p>
+          <h2 className="font-medium">{t("compartir")}</h2>
+          <p className="text-sm text-tenue">{t("compartirIntro")}</p>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
-            <li>Toca <b>Descargar (.zip)</b> y descomprímelo (queda una carpeta).</li>
-            <li>Abre <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> y arrastra esa carpeta. Te da una dirección que termina en <code>.netlify.app</code>.</li>
-            <li>Pégala aquí para hacer el QR y la imagen que se ve en WhatsApp:</li>
+            <li>{t.rich("paso1", { b: (c) => <b>{c}</b> })}</li>
+            <li>{t.rich("paso2", { enlace: (c) => <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">{c}</a>, code: (c) => <code>{c}</code> })}</li>
+            <li>{t("paso3")}</li>
           </ol>
           <div className="flex flex-wrap gap-2">
-            <input aria-label="Dirección donde quedó publicada" className="campo flex-1" inputMode="url" placeholder="https://tu-invitacion.netlify.app" value={urlActual} onChange={(e) => setUrl(e.target.value)} />
+            <input aria-label={t("direccionEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("direccionEjemplo")} value={urlActual} onChange={(e) => setUrl(e.target.value)} />
             <button className="boton" disabled={ocupado || !/^https:\/\/\S+\.\S+/.test(urlActual.trim()) || urlActual.trim() === inv.urlPublica} onClick={() => guardarUrl(urlActual.trim())}>
-              {ocupado ? "Guardando…" : "Guardar dirección"}
+              {ocupado ? t("guardando") : t("guardarDireccion")}
             </button>
-            {inv.urlPublica && <button className="boton" disabled={ocupado} onClick={() => guardarUrl(null)}>Quitar</button>}
+            {inv.urlPublica && <button className="boton" disabled={ocupado} onClick={() => guardarUrl(null)}>{t("quitar")}</button>}
           </div>
           {falla && <Aviso tipo="error">{falla}</Aviso>}
           {inv.urlPublica && urlCorregida !== inv.urlPublica && (
             <Aviso tipo="error">
-              Esa dirección es la del panel de Netlify, no la de tu invitación: el QR llevaría a otra página.
-              <button type="button" className="boton ml-2 mt-2" disabled={ocupado} onClick={() => guardarUrl(urlCorregida)}>Usar {urlCorregida}</button>
+              {t("direccionPanel")}
+              <button type="button" className="boton ml-2 mt-2" disabled={ocupado} onClick={() => guardarUrl(urlCorregida)}>{t("usar", { direccion: urlCorregida })}</button>
             </Aviso>
           )}
           <EnlacePropio inv={inv} />
           {(resubir || inv.urlPublica) && (
             <Aviso tipo="info">
-              Último paso: descarga el .zip otra vez y vuelve a arrastrar la carpeta en Netlify (en tu sitio → Deploys). Así la vista previa
-              de WhatsApp sale con la imagen. Comparte el enlace después de eso.
+              {t("ultimoPaso")}
             </Aviso>
           )}
           {inv.urlPublica && <PanelQr inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} />}
@@ -171,8 +172,8 @@ export function VistaInvitacion({ slug }: { slug: string }) {
         <PanelEfecto inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} />
 
         <section className="text-sm text-tenue">
-          <p>Quien tenga el enlace verá el lugar y el WhatsApp de confirmación. La página no aparece en buscadores.</p>
-          <button className="boton mt-3" onClick={borrar}>Borrar invitación</button>
+          <p>{t("privacidad")}</p>
+          <button className="boton mt-3" onClick={borrar}>{t("borrar")}</button>
         </section>
       </div>
     </div>
@@ -180,13 +181,14 @@ export function VistaInvitacion({ slug }: { slug: string }) {
 }
 
 export function EditarInvitacion({ slug }: { slug: string }) {
+  const t = useTranslations("invitaciones.editar");
   const { datos, error } = useSondeo<{ invitacion: Invitacion }>(`/api/invitaciones/${slug}`, 3_600_000);
   if (error) return <Aviso tipo="error">{error}</Aviso>;
-  if (!datos) return <p className="text-sm text-tenue">Cargando…</p>;
+  if (!datos) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
     <div className="space-y-5">
-      <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">← Volver a la invitación</Link>
-      <h1 className="titulo-pagina">Cambiar la invitación</h1>
+      <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+      <h1 className="titulo-pagina">{t("titulo")}</h1>
       <FormInvitacion key={datos.invitacion.actualizada} inicial={datos.invitacion} />
     </div>
   );
@@ -194,6 +196,7 @@ export function EditarInvitacion({ slug }: { slug: string }) {
 
 /** Cambiar el nombre del sitio en Netlify (gratis): de «inspiring-malasada-39aaf3» a «xv-mariangel». */
 function EnlacePropio({ inv }: { inv: Invitacion }) {
+  const t = useTranslations("invitaciones.enlacePropio");
   const [copiado, setCopiado] = useState<string | null>(null);
   const actual = inv.urlPublica ? new URL(inv.urlPublica).hostname : null;
   const opciones = nombresEnlace(inv);
@@ -204,26 +207,25 @@ function EnlacePropio({ inv }: { inv: Invitacion }) {
   }
   return (
     <details className="rounded-lg border border-white/10 p-3 text-sm" open={!!actual && !yaPropio}>
-      <summary className="cursor-pointer font-medium">🔗 Personaliza el enlace (gratis)</summary>
+      <summary className="cursor-pointer font-medium">{t("titulo")}</summary>
       <div className="mt-2 space-y-2">
         <p className="text-tenue">
-          {actual ? <>Ahora es <code>{actual}</code>. </> : null}
-          Puedes cambiarlo por uno con su nombre, por ejemplo <code>{opciones[0]}.netlify.app</code>. Toca uno para copiarlo:
+          {actual ? <>{t.rich("ahoraEs", { actual, code: (c) => <code>{c}</code> })} </> : null}
+          {t.rich("puedesCambiar", { ejemplo: `${opciones[0]}.netlify.app`, code: (c) => <code>{c}</code> })}
         </p>
         <div className="flex flex-wrap gap-2">
           {opciones.map((o) => (
-            <button key={o} type="button" className="boton" onClick={() => void copiar(o)}>{copiado === o ? "✓ Copiado" : o}</button>
+            <button key={o} type="button" className="boton" onClick={() => void copiar(o)}>{copiado === o ? t("copiado") : o}</button>
           ))}
         </div>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Entra a <a className="underline" href="https://app.netlify.com" target="_blank" rel="noopener">Netlify</a> y abre tu sitio.</li>
-          <li>Ve a <b>Site configuration</b> (configuración del sitio) → <b>Change site name</b> (cambiar nombre).</li>
-          <li>Pega el nombre y guarda. Si dice que ya está tomado, prueba otro de la lista.</li>
-          <li>Tu enlace queda <code>https://{opciones[0]}.netlify.app</code>: pégalo arriba y toca <b>Guardar dirección</b>.</li>
+          <li>{t.rich("paso1", { enlace: (c) => <a className="underline" href="https://app.netlify.com" target="_blank" rel="noopener">{c}</a> })}</li>
+          <li>{t.rich("paso2", { b: (c) => <b>{c}</b> })}</li>
+          <li>{t("paso3")}</li>
+          <li>{t.rich("paso4", { direccion: `https://${opciones[0]}.netlify.app`, b: (c) => <b>{c}</b>, code: (c) => <code>{c}</code> })}</li>
         </ol>
         <p className="text-xs text-tenue">
-          El enlace viejo deja de funcionar: manda el nuevo. Si ya hiciste el QR con dibujo, hazlo otra vez (lleva la dirección adentro).
-          Un dominio propio (como <code>mariangel.com</code>) también se puede, pero cuesta unos US$10-15 al año.
+          {t.rich("nota", { code: (c) => <code>{c}</code> })}
         </p>
       </div>
     </details>

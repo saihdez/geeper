@@ -6,7 +6,9 @@
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { DESTINOS } from "@/lib/destinos";
+import { useTextoDestino } from "@/i18n/destinos";
 
 export interface AccionPaleta {
   id: string;
@@ -86,28 +88,39 @@ export function filtrar(acciones: AccionPaleta[], consulta: string): AccionPalet
 }
 
 /** `claseBoton` cambia cómo se ve la lupa (en el panel de la izquierda va sin el empuje a la derecha). */
-export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {}) {
+/** `campo`: la caja ancha «Buscar… Ctrl K» del encabezado; si no, la lupa redonda del menú en el teléfono. */
+export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?: string; campo?: boolean } = {}) {
   const router = useRouter();
+  const t = useTranslations("paleta");
+  const texto = useTextoDestino();
   const propias = useSyncExternalStore(suscribir, () => instantanea, () => VACIO);
   const [abierta, setAbierta] = useState(false);
   const [consulta, setConsulta] = useState("");
   const [activa, setActiva] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  // En el encabezado, la ventana sale del mismo campo: arriba, centrada sobre él.
+  const [ancla, setAncla] = useState<{ top: number; left: number; ancho: number } | null>(null);
   const idLista = useId();
 
   const todas = useMemo<AccionPaleta[]>(() => [
     ...propias,
-    ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, titulo: r.titulo, grupo: "Ir a", palabras: r.palabras, hacer: () => router.push(r.ruta) })),
-  ], [propias, router]);
+    ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, ...texto(r), grupo: t("irA"), hacer: () => router.push(r.ruta) })),
+  ], [propias, router, texto, t]);
   const lista = useMemo(() => filtrar(todas, consulta), [todas, consulta]);
 
   const abrir = useCallback(() => {
+    const r = campo ? boton.current?.getBoundingClientRect() : undefined;
+    if (r && r.width > 0) {
+      const ancho = Math.min(640, innerWidth - 32);
+      setAncla({ top: Math.max(8, r.top - 4), left: Math.min(Math.max(16, r.left + r.width / 2 - ancho / 2), innerWidth - ancho - 16), ancho });
+    } else setAncla(null);
     setConsulta("");
     setActiva(0);
     setError(null);
     setAbierta(true);
-  }, []);
+  }, [campo]);
   const cerrar = useCallback(() => setAbierta(false), []);
 
   useEffect(() => {
@@ -162,35 +175,52 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
 
   return (
     <>
-      <button type="button" onClick={abrir} aria-label="Buscar acción" title="Buscar acción (Ctrl K)"
+      {campo ? (
+        <button ref={boton} type="button" onClick={abrir} title={t("buscarAtajo")} aria-keyshortcuts="Control+K Meta+K"
+          className={`${claseBoton} flex h-9 w-full items-center gap-2 rounded-[10px] bg-[rgb(var(--tinta)/.06)] px-3 text-sm text-tenue transition-[background-color,color] duration-150 [transition-timing-function:var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[rgb(var(--tinta)/.1)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-texto)]`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <span className="flex-1 truncate text-left">{t("buscar")}…</span>
+          <kbd suppressHydrationWarning className="shrink-0 rounded border border-borde px-1.5 font-sans text-[11px] leading-5">{typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
+      ) : (
+      <button type="button" onClick={abrir} aria-label={t("buscar")} title={t("buscarAtajo")}
         className={`${claseBoton} flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-tenue transition hover:bg-white/5 hover:text-white`}
         aria-keyshortcuts="Control+K Meta+K">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
       </button>
+      )}
       <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }}
-        aria-label="Buscar acción"
-        className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-borde bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-black/60">
+        aria-label={t("buscar")}
+        style={ancla ? { position: "fixed", margin: 0, top: ancla.top, left: ancla.left, width: ancla.ancho } : undefined}
+        className="ventana ventana-arriba mt-[12vh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden">
         {abierta && (
-          <div className="flex max-h-[70vh] flex-col">
-            <input autoFocus className="w-full border-b border-borde bg-transparent px-4 py-3 text-base outline-none"
-              placeholder="¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video"
+          <div className="flex max-h-[min(70vh,34rem)] flex-col">
+            <div className="flex items-center gap-2.5 border-b border-[rgb(var(--tinta)/.08)] px-4">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] shrink-0 fill-none stroke-current text-tenue" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+              </svg>
+            <input autoFocus className="h-12 w-full bg-transparent text-base outline-none placeholder:text-tenue"
+              placeholder={t("placeholder")}
               value={consulta} onKeyDown={teclas}
               onChange={(e) => { setConsulta(e.target.value); setActiva(0); }}
               role="combobox" aria-expanded aria-controls={idLista} aria-autocomplete="list"
               aria-activedescendant={lista[activa] ? `${idLista}-${activa}` : undefined} />
+            </div>
             {error && <p className="border-b border-red-800 bg-red-950/50 px-4 py-2 text-sm" role="alert">{error}</p>}
-            <ul id={idLista} role="listbox" aria-label="Acciones" className="overflow-auto py-1">
-              {lista.length === 0 && <li className="px-4 py-3 text-sm text-tenue">No encontré nada con «{consulta}». Prueba con otra palabra.</li>}
+            <ul id={idLista} role="listbox" aria-label={t("acciones")} className="overflow-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
+              {lista.length === 0 && <li className="px-4 py-3 text-sm text-tenue">{t("nada", { consulta })}</li>}
               {lista.map((a, i) => {
                 const titulo = i === 0 || lista[i - 1]!.grupo !== a.grupo ? a.grupo : null;
                 return (
                   <li key={a.id} role="presentation">
-                    {titulo && <p className="px-4 pb-1 pt-2 text-xs font-semibold text-tenue" aria-hidden>{titulo}</p>}
+                    {titulo && <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-tenue" aria-hidden>{titulo}</p>}
                     <div id={`${idLista}-${i}`} role="option" aria-selected={i === activa} aria-disabled={a.deshabilitada || undefined}
                       onMouseMove={() => setActiva(i)} onClick={() => void ejecutar(a)}
-                      className={`mx-1 cursor-pointer rounded px-3 py-2 ${i === activa ? "bg-sky-800/70" : ""} ${a.deshabilitada ? "cursor-not-allowed opacity-50" : ""}`}>
+                      className={`cursor-pointer rounded-lg px-2.5 py-2 ${i === activa ? "bg-[rgb(var(--tinta)/.08)]" : ""} ${a.deshabilitada ? "cursor-not-allowed opacity-50" : ""}`}>
                       <span className="text-sm">{a.titulo}</span>
                       {a.detalle && <span className="block text-xs text-tenue">{a.detalle}</span>}
                     </div>
@@ -198,7 +228,7 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
                 );
               })}
             </ul>
-            <p className="border-t border-borde px-4 py-2 text-xs text-tenue">↑ ↓ para elegir · Enter para hacerlo · Esc para cerrar</p>
+            <p className="border-t border-[rgb(var(--tinta)/.08)] px-4 py-2 text-[11px] text-tenue">{t("teclas")}</p>
           </div>
         )}
       </dialog>

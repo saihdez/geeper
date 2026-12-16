@@ -1,14 +1,15 @@
 "use client";
 import { IdeasTema } from "@/components/ideas-tema";
 import { SelectorModelo } from "@/components/selector-modelo";
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useFrase, useTiempos } from "@/i18n/textos";
 import { useEffect, useRef, useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
 import { Aviso, AvisoTarjeta, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
-import { ESTILOS_GENERACION, pasosDe, tiempoCorto, tiempoEstimado, type EstiloGeneracion } from "@/lib/estilos-generacion";
+import { ESTILOS_GENERACION, pasosDe, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { mismoSetup, type SetupVideo } from "@/lib/setup-video";
 import { PanelSetup } from "./panel-setup";
-import { FORMAS } from "@/lib/glosario";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
 import { UsarDatos } from "./usar-datos";
@@ -30,15 +31,21 @@ interface Plantilla {
 /** El código (task_id) de un video de MoneyPrinterTurbo, como lo valida el servidor (servicios.ts). */
 export const CODIGO_MPT = /^[0-9a-f-]{36}$/;
 
-/** Lo que falta para poder enviar, en palabras de la persona (UX-31): va debajo del botón apagado. */
-export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: boolean }): string[] {
-  const falta: string[] = [];
-  if (o.temas === 0) falta.push("escribir el tema");
+/** Lo que falta para poder enviar (UX-31), como claves de «nuevo.falta»: va debajo del botón apagado. */
+export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: boolean }): ("tema" | "codigo")[] {
+  const falta: ("tema" | "codigo")[] = [];
+  if (o.temas === 0) falta.push("tema");
   return falta;
 }
 
 export function FormNuevo() {
   const router = useRouter();
+  const t = useTranslations("nuevo");
+  const tComun = useTranslations("comun");
+  const tEstilo = useTranslations("estilos");
+  const tForma = useTranslations("formas");
+  const tiempos = useTiempos();
+  const frase = useFrase();
   const temaDelEnlace = useSearchParams().get("tema") ?? "";
   const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   // Un tema que llega por el enlace (los de la portada).
@@ -89,7 +96,7 @@ export function FormNuevo() {
   const lista = filas.length ? filas.map((f) => f.tema) : temas.split("\n").map((t) => t.trim()).filter(Boolean);
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
-  const faltan = [...faltaNuevo({ temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }), ...(codigoMal ? ["un código de video completo"] : [])];
+  const faltan = [...faltaNuevo({ temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }), ...(codigoMal ? ["codigo" as const] : [])].map((k) => t(`falta.${k}`));
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -112,9 +119,9 @@ export function FormNuevo() {
   return (
     <form onSubmit={enviar} className="space-y-5">
       <div>
-        <label className="etiqueta" htmlFor="temas">Tema (uno por línea: cada línea es un video)</label>
+        <label className="etiqueta" htmlFor="temas">{t("tema")}</label>
         {filas.length > 0 ? (
-          <p className="campo text-sm text-tenue">Los temas salen de la tabla de «Ajustes» ({filas.length === 1 ? "1 video" : `${filas.length} videos`}).</p>
+          <p className="campo text-sm text-tenue">{t("temasDeTabla", { n: filas.length })}</p>
         ) : (
           <textarea id="temas" className="campo min-h-36" value={temas}
             onChange={(e) => {
@@ -124,11 +131,11 @@ export function FormNuevo() {
                 setVerTabla(true);
               } else setTemas(e.target.value);
             }}
-            placeholder={perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre"} required={!filas.length} />
+            placeholder={perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : t("placeholderTemas")} required={!filas.length} />
         )}
-        <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? "Sin temas todavía" : lista.length === 1 ? "1 video" : `${lista.length} videos (si se corta, se retoma sin repetir los terminados)`}</p>
+        <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? t("sinTemas") : t("cuantos", { n: lista.length })}</p>
         {!filas.length && !importa && propios.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Temas de tu negocio">
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("temasNegocio")}>
             {propios.map((t) => (
               <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 text-left text-xs hover:border-cyan-700" onClick={() => setTemas(cambiarUltimaLinea(temas, t))}>{t}</button>
             ))}
@@ -137,42 +144,42 @@ export function FormNuevo() {
         {!filas.length && !importa && (
           <>
             <MisIdeas alUsar={(t) => setTemas(cambiarUltimaLinea(temas, t))} />
-            <GuardarIdea texto={ultimaLinea(temas)} origen="escrita" etiqueta="Guardar este tema para después" />
+            <GuardarIdea texto={ultimaLinea(temas)} origen="escrita" etiqueta={t("guardarTema")} />
           </>
         )}
-        {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto="Toca una para usarla como tema." />}
+        {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto={t("tocaTema")} />}
         {!filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
       </div>
       <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
-        <summary className="cursor-pointer text-sm font-medium">Ajustes (ya vienen listos)</summary>
+        <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
         <div className="mt-3 space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <fieldset>
-          <legend className="etiqueta">Forma del video</legend>
+          <legend className="etiqueta">{t("forma")}</legend>
           <div className="flex flex-wrap gap-2">
             {(["9:16", "16:9", "1:1"] as const).map((f) => (
               <label key={f} className="opcion">
                 <input type="radio" name="formato" value={f} checked={formato === f} onChange={() => setFormato(f)} className="sr-only" />
-                {FORMAS[f].nombre} <span className="text-xs text-tenue">{f}</span>
+                {tForma(`${f}.nombre`)} <span className="text-xs text-tenue">{f}</span>
               </label>
             ))}
           </div>
         </fieldset>
         <div>
-          <label className="etiqueta" htmlFor="plantilla">Estilo del canal</label>
+          <label className="etiqueta" htmlFor="plantilla">{t("estiloCanal")}</label>
           <select id="plantilla" className="campo" value={plantilla} onChange={(e) => setPlantilla(e.target.value)}>
             {datos?.plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
           </select>
           <p className="mt-1 text-xs text-tenue">{datos?.plantillas.find((p) => p.slug === plantilla)?.datos.descripcion}</p>
-          <a href={ruta("/plantillas?nueva=1")} className="mt-1 inline-block text-xs text-cyan-300 underline">¿Ninguno es tuyo? Crea uno con tu marca</a>
+          <a href={ruta("/plantillas?nueva=1")} className="mt-1 inline-block text-xs text-cyan-300 underline">{t("creaTuyo")}</a>
         </div>
       </div>
       {!!lib?.avatares.length && !importa && (
         <fieldset className="space-y-2">
-          <legend className="etiqueta">¿Tu avatar protagoniza el video? (opcional)</legend>
+          <legend className="etiqueta">{t("avatar")}</legend>
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={!avatar} onClick={() => setAvatar(null)}
-              className="opcion-tarjeta flex h-24 w-20 items-center justify-center text-center text-xs">Sin avatar</button>
+              className="opcion-tarjeta flex h-24 w-20 items-center justify-center text-center text-xs">{t("sinAvatar")}</button>
             {lib.avatares.map((a) => (
               <button key={a.id} type="button" aria-pressed={avatar === a.id} onClick={() => setAvatar(a.id)}
                 className="opcion-tarjeta w-20 overflow-hidden">
@@ -183,36 +190,36 @@ export function FormNuevo() {
             ))}
           </div>
           {avatar && (
-            <div className="flex flex-wrap items-center gap-2 text-sm" role="radiogroup" aria-label="¿Cómo sale tu avatar?">
-              <span className="text-xs text-tenue">¿Cómo sale?</span>
-              {([["medio", "De la cintura para arriba"], ["completo", "Cuerpo completo"]] as const).map(([id, nombre]) => (
+            <div className="flex flex-wrap items-center gap-2 text-sm" role="radiogroup" aria-label={t("comoSale")}>
+              <span className="text-xs text-tenue">{t("comoSaleCorto")}</span>
+              {([["medio", t("medio")], ["completo", t("completo")]] as const).map(([id, nombre]) => (
                 <button key={id} type="button" role="radio" aria-checked={cuerpo === id} onClick={() => setCuerpo(id)}
                   className="opcion">{nombre}</button>
               ))}
             </div>
           )}
-          {avatar && cuerpo === "completo" && <p className="text-xs text-tenue">De cuerpo entero habla gesticulando con todo el cuerpo, como una persona frente a la cámara.</p>}
-          {avatar && <p className="text-xs text-tenue">Sale en todas las escenas, dentro del fondo que se genera para cada una, y es la única persona del video: habla a cámara con su voz y gesticula como un humano. Suma unos 35 minutos en un short de 30 segundos y unos 55 en uno de un minuto. Para que comente en una ventana encima del video, usa «Presentador» en el editor.</p>}
+          {avatar && cuerpo === "completo" && <p className="text-xs text-tenue">{t("cuerpoEntero")}</p>}
+          {avatar && <p className="text-xs text-tenue">{t("avatarExplica")}</p>}
         </fieldset>
       )}
       {!importa && (
         <fieldset className="space-y-2">
-          <legend className="etiqueta">¿Qué tan real?</legend>
-          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="¿Qué tan real?">
+          <legend className="etiqueta">{t("queTanReal")}</legend>
+          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("queTanReal")}>
             {Object.values(ESTILOS_GENERACION).filter((d) => avanzado || d.id !== "3d" || estilo === "3d").map((d) => (
               <button key={d.id} type="button" role="radio" aria-checked={estilo === d.id} onClick={() => elegirEstilo(d.id)}
                 className="opcion-tarjeta p-3">
                 <span className="block text-sm font-medium">
-                  {d.nombre} · <span className="font-normal text-tenue">{tiempoCorto(d.id)}</span>
-                  {d.recomendado && <span className="ml-1 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs font-normal text-cyan-200">Recomendado</span>}
+                  {tEstilo(`${d.id}.nombre`)} · <span className="font-normal text-tenue">{tiempos.corto(d.id)}</span>
+                  {d.recomendado && <span className="ml-1 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs font-normal text-cyan-200">{tComun("recomendado")}</span>}
                 </span>
-                <span className="block text-xs text-tenue">{d.descripcion}</span>
+                <span className="block text-xs text-tenue">{tEstilo(`${d.id}.descripcion`)}</span>
                 {avanzado && (
                   <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-xs">
                     {(d.id !== estilo ? pasosDe(d.id, !!avatar) : d.id === "3d" ? pasosDe("3d", !!avatar, setup) : pasosDe(setup, !!avatar)).map((x) => (
                       <div key={x.paso} className="flex gap-1">
-                        <dt className="shrink-0 text-tenue">{x.paso}:</dt>
-                        <dd className="min-w-0">{x.workflow}</dd>
+                        <dt className="shrink-0 text-tenue">{frase(x.paso)}:</dt>
+                        <dd className="min-w-0">{frase(x.workflow)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -220,33 +227,33 @@ export function FormNuevo() {
               </button>
             ))}
           </div>
-          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup}
-            voz={<SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} etiqueta="Voz:" />} />}
-          <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita el programa de 3D (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
+          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={tEstilo(`${estilo}.nombre`)} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup}
+            voz={<SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} etiqueta={t("voz")} />} />}
+          <p className="text-xs text-tenue">{estilo === "3d" ? t("tiempo3d", { tiempo: tiempos.estimado("3d") }) : avatar ? t("conAvatarAcabado") : tiempos.estimado(setup)}</p>
         </fieldset>
       )}
       {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
         {!importa && (
           <details className="rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>
-            <summary className="cursor-pointer text-sm font-medium">Muchos videos a la vez, cada uno con su título o guion (desde Excel o Google Sheets)</summary>
+            <summary className="cursor-pointer text-sm font-medium">{t("muchos")}</summary>
             <div className="mt-2"><TablaVideos texto={tabla} alCambiar={setTabla} /></div>
           </details>
         )}
       {(avanzado || importa) && (
       <details className="tarjeta p-3" open={importa || undefined}>
-        <summary className="cursor-pointer text-sm">Usar un video hecho en otro programa</summary>
-        <p className="mt-3 text-sm font-medium">Usar un video que ya hice con MoneyPrinterTurbo</p>
-        <p className="text-xs text-tenue">No usa la tarjeta de video: Geeper toma ese video y lo deja listo para editar.</p>
-        <label className="etiqueta mt-2" htmlFor="mpt">Código del video (como el de ejemplo, con guiones)</label>
+        <summary className="cursor-pointer text-sm">{t("otroPrograma")}</summary>
+        <p className="mt-3 text-sm font-medium">{t("mpt")}</p>
+        <p className="text-xs text-tenue">{t("mptSinTarjeta")}</p>
+        <label className="etiqueta mt-2" htmlFor="mpt">{t("mptCodigo")}</label>
         <input id="mpt" className="campo font-mono" value={mptTaskId} onChange={(e) => setMpt(e.target.value)} placeholder="c721927b-353e-4dce-9bbb-8ce7d33ed5f2"
           aria-invalid={codigoMal || undefined} aria-describedby="mpt-ayuda" autoComplete="off" spellCheck={false} />
         <p id="mpt-ayuda" className={`mt-1 text-xs ${codigoMal ? "text-red-400" : "text-tenue"}`}>
-          {codigoMal ? "Ese código no está completo: son 32 letras y números en 5 partes separadas por guiones, como el de ejemplo. " : ""}
-          Lo ves en MoneyPrinterTurbo al terminar un video, y es el nombre de su carpeta dentro de storage/tasks. El nombre del proyecto sale de la primera línea de «Tema».
+          {codigoMal ? t("mptMal") : ""}
+          {t("mptAyuda")}
         </p>
         <label className="mt-2 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={rehacerVoz} onChange={(e) => setRehacerVoz(e.target.checked)} />
-          Rehacer la voz con la del estilo del canal (sin la tarjeta de video; las voces viejas de MoneyPrinterTurbo hablan muy rápido para la revisión)
+          {t("rehacerVoz")}
         </label>
       </details>
       )}
@@ -256,20 +263,20 @@ export function FormNuevo() {
         <div className="space-y-2">
           <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
           {/* En modo avanzado, los modelos de cada paso se eligen juntos en «Personalizar el setup». */}
-          {!avanzado && <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />}
-          {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />}
+          {!avanzado && <SelectorModelo tarea="guion" etiqueta={t("modeloGuion")} />}
+          {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta={t("modeloImagenes")} />}
           {!avanzado && !avatar && <SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} />}
         </div>
       )}
       {necesitaGpu && (
         <AvisoTarjeta g={guarde}>
-          Crear el video tarda unos 3 min por tema. Si se corta, queda «interrumpido» y lo vuelves a empezar tú desde Trabajos con «Volver a intentar»; nunca empieza solo otra vez.
+          {t("avisoGpu")}
         </AvisoTarjeta>
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-1">
         <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
-          {enviando ? "Creando…" : importa ? "Importar" : lista.length > 1 ? `Crear ${lista.length} videos` : "Crear el video"}
+          {enviando ? t("creando") : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
         </button>
         <LineaFalta id={guarde.idFalta} faltan={faltan} />
       </div>

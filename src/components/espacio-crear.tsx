@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
@@ -16,13 +17,13 @@ interface FilaMedia { app: string; nombre: string; instalada: string | null }
 
 const NOMBRE_PROGRAMA: Record<string, string> = { artcraft: "ArtCraft", avnac: "Avnac Studio" };
 
-/** Qué falta para usar la herramienta: `null` si está lista (o si todavía no se sabe). */
+/** El programa que falta instalar para usar la herramienta: `null` si está lista (o si todavía no se sabe). */
 export function faltaInstalar(h: Herramienta, media: FilaMedia[] | null): string | null {
   const app = h.escritorio?.app ?? h.app;
   if (!app || !media) return null;
   const fila = media.find((m) => m.app === app);
   if (!fila || fila.instalada) return null;
-  return `Se instala una vez (${fila.nombre})`;
+  return fila.nombre;
 }
 
 function Icono({ d, className = "size-5" }: { d: string; className?: string }) {
@@ -34,6 +35,9 @@ function Icono({ d, className = "size-5" }: { d: string; className?: string }) {
 }
 
 function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
+  const t = useTranslations("inicio");
+  const th = useTranslations("herramientas");
+  const e = h.escritorio;
   return (
     <>
       <span className="grid size-10 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)]" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
@@ -41,17 +45,19 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
       </span>
       <span className="min-w-0 flex-1 space-y-1.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-semibold leading-snug text-white">{h.titulo}</span>
+          <span className="text-[15px] font-semibold leading-snug text-white">{th(`${h.id}.titulo`)}</span>
           {h.insignia && (
             <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
-              {h.insignia === "nuevo" ? "Nuevo" : "Beta"}
+              {h.insignia === "nuevo" ? t("nuevo") : t("beta")}
             </span>
           )}
         </span>
-        <span className="block text-sm leading-relaxed text-tenue">{h.texto}</span>
-        {(falta || h.escritorio) && (
+        <span className="block text-sm leading-relaxed text-tenue">{th(`${h.id}.texto`)}</span>
+        {(falta || e) && (
           <span className="block text-xs text-tenue/80">
-            {falta ?? `Se abre en ${NOMBRE_PROGRAMA[h.escritorio!.app]}${h.escritorio!.donde ? `: elige «${h.escritorio!.donde}»` : ""}`}
+            {falta ? t("seInstala", { nombre: falta })
+              : e!.donde ? t("seAbreEnElige", { programa: NOMBRE_PROGRAMA[e!.app]!, donde: e!.donde })
+              : t("seAbreEn", { programa: NOMBRE_PROGRAMA[e!.app]! })}
           </span>
         )}
       </span>
@@ -70,6 +76,8 @@ export function EspacioCrear() {
   const estudio = useEstudio();
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const router = useRouter();
+  const t = useTranslations("inicio");
+  const tGrupo = useTranslations("grupos");
 
   async function abrir(h: Herramienta) {
     const e = h.escritorio!;
@@ -82,10 +90,10 @@ export function EspacioCrear() {
     setAviso(null);
     try {
       await pedir(`/api/media/${e.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir", donde: "ventana" }) });
-      const nombre = NOMBRE_PROGRAMA[e.app];
-      setAviso({ tipo: "ok", texto: e.donde ? `${nombre} se está abriendo en otra ventana. En su menú de la izquierda, elige «${e.donde}».` : `${nombre} se está abriendo en otra ventana.` });
+      const programa = NOMBRE_PROGRAMA[e.app]!;
+      setAviso({ tipo: "ok", texto: e.donde ? t("abriendoElige", { programa, donde: e.donde }) : t("abriendo", { programa }) });
     } catch (err) {
-      setAviso({ tipo: "error", texto: `No se pudo abrir: ${(err as Error).message}` });
+      setAviso({ tipo: "error", texto: t("noSePudoAbrir", { error: (err as Error).message }) });
     } finally {
       setAbriendo(null);
     }
@@ -96,10 +104,10 @@ export function EspacioCrear() {
       {estudio.listo && <AvisoEstudio e={estudio.datos} />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="titulo-pagina">¿Qué vas a crear hoy?</h1>
-          <p>Empieza con una idea. Elige una herramienta y Geeper hace el resto.</p>
+          <h1 className="titulo-pagina">{t("titulo")}</h1>
+          <p>{t("subtitulo")}</p>
         </div>
-        <Link href="/videos" className="boton">Mis videos</Link>
+        <Link href="/videos" className="boton">{t("misVideos")}</Link>
       </header>
       {aviso && (
         <p role={aviso.tipo === "error" ? "alert" : "status"}
@@ -107,7 +115,7 @@ export function EspacioCrear() {
           {aviso.texto}
         </p>
       )}
-      {GRUPOS_HERRAMIENTAS.map((g, i) => (
+      {GRUPOS_HERRAMIENTAS.map((id) => ({ id, titulo: tGrupo(id) })).map((g, i) => (
         <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={i > 0 ? "mt-10" : "mt-8"}>
           <h2 id={`herramientas-${g.id}`} className="mb-3 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
           <ul className="rejilla-tarjetas gap-3">

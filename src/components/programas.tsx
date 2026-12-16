@@ -5,13 +5,15 @@
  * «Hacerlo» (lib/programas-texto.ts).
  */
 import { SelectorModelo } from "@/components/selector-modelo";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import {
   DE_GEEPER, GRUPOS_PROGRAMAS, coincidePrograma, grupoPrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
-  type ProgramaCatalogo, type PropuestaOrden,
+  type GrupoPrograma, type ProgramaCatalogo, type PropuestaOrden,
 } from "@/lib/programas-texto";
 import { useAccionesPaleta } from "./paleta";
-import { AVISO_DESPERTANDO, Aviso, AvisoTarjeta, Cargando, Estado, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { Aviso, AvisoTarjeta, Cargando, Estado, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 
 type Fila = ProgramaCatalogo & { instalado: boolean; instalable: boolean };
@@ -25,9 +27,27 @@ interface Datos { listo: boolean; programas: Fila[]; aviso: string | null; traba
 const enMarcha = (d: Datos | null) => !!d?.trabajos.some((t) => t.estado === "pendiente" || t.estado === "corriendo");
 const nombreDe = (p: Pick<ProgramaCatalogo, "name" | "display_name">) => p.display_name ?? p.name;
 
+/** El id de cada grupo de la página en los mensajes («programas.grupos.<id>»). */
+const ID_GRUPO: Record<GrupoPrograma, "geeper" | "media" | "video" | "conexiones"> = {
+  "Los que Geeper ya usa": "geeper", "Tus apps de Media": "media", "Video, sonido e imagen": "video", Conexiones: "conexiones",
+};
+
+/** Qué hace un programa, en el idioma de la interfaz: lo de Geeper, o lo que dice el catálogo. */
+const sinCambios = () => () => {};
+
+function useQueHace() {
+  const t = useTranslations("shady.programas");
+  return (p: Pick<ProgramaCatalogo, "name" | "description">) => (p.name in DE_GEEPER ? t(`que.${p.name as "blender"}`) : p.description);
+}
+
 export function Programas() {
+  const t = useTranslations("shady.programas");
+  const queHace = useQueHace();
   const { datos, error, recargar } = useSondeo<Datos>("/api/programas", (d) => (enMarcha(d) ? 2000 : 30_000));
   const [elegido, setElegido] = useState<string | null>(null);
+  // Lo que pidió en el chat del asistente (?pedido=): queda escrito al elegir el programa.
+  const pedidoChat = useSyncExternalStore(sinCambios, () => new URLSearchParams(window.location.search).get("pedido")?.slice(0, 800) ?? null, () => null);
+  const tAsistente = useTranslations("asistente");
   const [busqueda, setBusqueda] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -48,10 +68,10 @@ export function Programas() {
 
   useAccionesPaleta("programas", (datos?.programas ?? []).filter((p) => p.instalado).map((p) => ({
     id: `programa:${p.name}`,
-    titulo: `Pedirle algo a ${nombreDe(p)}`,
-    grupo: "Programas",
-    palabras: `${p.name} ${p.category ?? ""} programa usar controlar`,
-    detalle: DE_GEEPER[p.name]?.que ?? p.description,
+    titulo: t("paleta.titulo", { nombre: nombreDe(p) }),
+    grupo: t("paleta.grupo"),
+    palabras: `${p.name} ${p.category ?? ""} ${t("paleta.palabras")}`,
+    detalle: queHace(p),
     hacer: () => { setElegido(p.name); document.getElementById("pedir-programa")?.scrollIntoView({ behavior: "smooth" }); },
   })));
 
@@ -65,26 +85,26 @@ export function Programas() {
   const tarjeta = (p: Fila) => (
     <li key={p.name} className={`tarjeta flex flex-col gap-2 p-4 ${elegido === p.name ? "ring-2 ring-acento" : ""}`}>
       <h3 className="font-medium">{nombreDe(p)}</h3>
-      <p className="text-sm">{DE_GEEPER[p.name]?.que ?? p.description}</p>
+      <p className="text-sm">{queHace(p)}</p>
       {p.requires && (
         <details className="text-xs text-tenue">
-          <summary className="cursor-pointer">Qué necesita en la computadora</summary>
+          <summary className="cursor-pointer">{t("necesita")}</summary>
           <p className="mt-1 break-words">{p.requires}</p>
         </details>
       )}
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
         {p.instalado ? (
           <button type="button" className="boton boton-primario" onClick={() => { setElegido(p.name); document.getElementById("pedir-programa")?.scrollIntoView({ behavior: "smooth" }); }}>
-            Pedirle algo
+            {t("pedirleAlgo")}
           </button>
         ) : instalando.has(p.name) ? (
-          <span className="text-xs text-tenue" role="status">Instalando…</span>
+          <span className="text-xs text-tenue" role="status">{t("instalando")}</span>
         ) : p.instalable ? (
-          <button type="button" className="boton" onClick={() => void pedirPost(`/api/programas/${p.name}`, { accion: "instalar" })}>Instalar</button>
+          <button type="button" className="boton" onClick={() => void pedirPost(`/api/programas/${p.name}`, { accion: "instalar" })}>{t("instalar")}</button>
         ) : (
-          <span className="text-xs text-tenue">Se instala a mano o con Claude.</span>
+          <span className="text-xs text-tenue">{t("aMano")}</span>
         )}
-        {usaTarjeta(p.name, p.category) && <span className="text-xs text-tenue">usa la tarjeta de video</span>}
+        {usaTarjeta(p.name, p.category) && <span className="text-xs text-tenue">{t("usaTarjeta")}</span>}
       </div>
     </li>
   );
@@ -92,22 +112,21 @@ export function Programas() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="titulo-pagina">Conectar otros programas</h1>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
-          Geeper puede manejar otros programas por ti: Blender, ComfyUI, editores de video y sonido, de fotos, de documentos y
-          tus conexiones. Eliges uno, le pides algo con tus palabras, Geeper te cuenta qué va a hacer y lo hace sólo cuando tú digas.
+          {t("intro")}
         </p>
       </div>
-      {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
+      {error && <Aviso tipo="error">{t("errorLista", { error })}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}
-      {!datos && !error && <Cargando>Cargando los programas…</Cargando>}
+      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
 
       {datos && !datos.listo && (
         <div className="tarjeta space-y-2 p-4">
-          <p>Para empezar, Geeper necesita instalar una pieza pequeña (unos 30 MB). Se hace una sola vez.</p>
+          <p>{t("preparar")}</p>
           {instalando.has("") || datos.trabajos.some((t) => t.tipo === "programa.instalar" && !t.payload?.programa && (t.estado === "pendiente" || t.estado === "corriendo"))
-            ? <p className="text-sm text-tenue" role="status">Preparando… puedes seguir en otra parte, el avance está en Trabajos.</p>
-            : <button type="button" className="boton boton-primario" onClick={() => void pedirPost("/api/programas", { accion: "preparar" })}>Preparar</button>}
+            ? <p className="text-sm text-tenue" role="status">{t("preparando")}</p>
+            : <button type="button" className="boton boton-primario" onClick={() => void pedirPost("/api/programas", { accion: "preparar" })}>{t("botonPreparar")}</button>}
         </div>
       )}
 
@@ -115,10 +134,10 @@ export function Programas() {
         <>
           {datos.aviso && <Aviso tipo="alerta">{datos.aviso}</Aviso>}
           <section id="pedir-programa" aria-labelledby="titulo-pedir">
-            <h2 id="titulo-pedir" className="mb-2 font-medium">Pídele algo a un programa</h2>
+            <h2 id="titulo-pedir" className="mb-2 font-medium">{t("pedirTitulo")}</h2>
             {programa?.instalado
-              ? <PedirAlgo key={programa.name} p={programa} alTerminar={recargar} alCerrar={() => setElegido(null)} />
-              : <p className="text-sm text-tenue">Elige abajo un programa instalado y pulsa «Pedirle algo».</p>}
+              ? <PedirAlgo key={programa.name} p={programa} inicial={pedidoChat} alTerminar={recargar} alCerrar={() => setElegido(null)} />
+              : <p className="text-sm text-tenue">{pedidoChat ? tAsistente("pedidoProgramas", { pedido: pedidoChat }) : t("pedirVacio")}</p>}
           </section>
 
           {datos.trabajos.length > 0 && <Recientes trabajos={datos.trabajos} programas={datos.programas} />}
@@ -127,19 +146,19 @@ export function Programas() {
             const del = propios.filter((p) => grupoPrograma(p) === g);
             return del.length ? (
               <details key={g}>
-                <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-prog-${i}`} className="inline">{g}</h2></summary>
+                <summary className="mb-2 cursor-pointer font-medium"><h2 id={`grupo-prog-${i}`} className="inline">{t(`grupos.${ID_GRUPO[g]}`)}</h2></summary>
                 <ul className="rejilla-tarjetas gap-3">{del.map(tarjeta)}</ul>
               </details>
             ) : null;
           })}
 
           <details className="space-y-2">
-            <summary className="cursor-pointer font-medium"><h2 id="grupo-prog-todos" className="inline">Todos los demás ({otros.length})</h2></summary>
-            <input type="search" className="campo w-full max-w-md" placeholder="Busca un programa (por ejemplo: craft, diagrama, 3d, música)"
-              aria-label="Buscar un programa" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-            {!busqueda.trim() && <p className="text-xs text-tenue">Escribe para buscar entre todos los programas; sin búsqueda se ven sólo los que ya instalaste de esta lista.</p>}
+            <summary className="cursor-pointer font-medium"><h2 id="grupo-prog-todos" className="inline">{t("todosLosDemas", { n: otros.length })}</h2></summary>
+            <input type="search" className="campo w-full max-w-md" placeholder={t("buscarPlaceholder")}
+              aria-label={t("buscarEtiqueta")} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            {!busqueda.trim() && <p className="text-xs text-tenue">{t("buscarAyuda")}</p>}
             {otrosFiltrados.length > 0 && <ul className="rejilla-tarjetas gap-3">{otrosFiltrados.map(tarjeta)}</ul>}
-            {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">Ningún programa coincide con «{busqueda}».</p>}
+            {busqueda.trim() && !otrosFiltrados.length && <p className="text-sm text-tenue">{t("sinCoincidencia", { busqueda })}</p>}
           </details>
 
           <ProgramaNuevo pip={datos.pip} />
@@ -149,23 +168,12 @@ export function Programas() {
   );
 }
 
-/** Ejemplos de pedidos para las apps de Media (lo que se escribe en el cuadro). */
-const EJEMPLOS_MEDIA: Record<string, string> = {
-  photocraft: "convierte portada.psd a portada.png y achícala a 1080 de ancho.",
-  lightcraft: "sube el brillo y el contraste de foto.jpg y guárdala como foto-clara.jpg.",
-  vectorcraft: "convierte logo.ai a logo.svg.",
-  designcraft: "exporta afiche.idml a PDF.",
-  deckcraft: "crea una presentación de 3 diapositivas con estos títulos: …",
-  pdfcraft: "une a.pdf y b.pdf en un solo archivo.",
-  gridcraft: "convierte tabla.xlsx a tabla.csv.",
-  wordcraft: "convierte carta.docx a PDF.",
-  anicraft: "haz un GIF de la animación ejemplo.",
-  "craft-anything": "revisa este archivo y dime qué es: programa.exe",
-};
-
 /** Pedido en palabras → orden propuesta por la IA → «Hacerlo». */
-function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Promise<void>; alCerrar: () => void }) {
-  const [pedido, setPedido] = useState("");
+function PedirAlgo({ p, inicial, alTerminar, alCerrar }: { p: Fila; inicial?: string | null; alTerminar: () => Promise<void>; alCerrar: () => void }) {
+  const t = useTranslations("shady.programas");
+  const tPedir = useTranslations("shady.programas.pedir");
+  const queHace = useQueHace();
+  const [pedido, setPedido] = useState(inicial ?? "");
   const [pensando, setPensando] = useState(false);
   const [propuesta, setPropuesta] = useState<(PropuestaOrden & { comando: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,41 +213,41 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
     <div className="tarjeta space-y-3 p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-medium">{nombreDe(p)}</p>
-        <button type="button" className="text-xs text-tenue underline" onClick={alCerrar}>Elegir otro</button>
+        <button type="button" className="text-xs text-tenue underline" onClick={alCerrar}>{tPedir("elegirOtro")}</button>
       </div>
       <label className="block text-sm">
-        ¿Qué quieres que haga?
+        {tPedir("queHago")}
         <textarea className="campo mt-1 w-full" rows={3} maxLength={800} value={pedido} onChange={(e) => setPedido(e.target.value)}
-          placeholder={`Por ejemplo: ${DE_GEEPER[p.name]?.que ?? EJEMPLOS_MEDIA[p.name] ?? "lo que necesites de este programa"}`} />
+          placeholder={tPedir("ejemplo", { texto: p.name in DE_GEEPER ? queHace(p) ?? "" : t.has(`ejemplosMedia.${p.name as "photocraft"}`) ? t(`ejemplosMedia.${p.name as "photocraft"}`) : tPedir("ejemploGenerico") })} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <SelectorModelo tarea="programas" />
         <button type="button" className="boton boton-primario" disabled={pensando || pedido.trim().length < 3} onClick={() => void proponer()}>
-          {pensando ? "Pensando…" : "Preparar la orden"}
+          {pensando ? tPedir("pensando") : tPedir("preparar")}
         </button>
-        <span className="text-xs text-tenue">La prepara la IA. Todavía no hace nada.</span>
+        <span className="text-xs text-tenue">{tPedir("todaviaNada")}</span>
       </div>
-      {pensando && <p className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</p>}
+      {pensando && <p className="text-xs text-tenue" role="status">{tPedir("despertando")}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {enviado && <Aviso tipo="ok">Listo, quedó en la fila. Abajo, en «Lo último que hicieron», ves cuando termine.</Aviso>}
+      {enviado && <Aviso tipo="ok">{tPedir("enviado")}</Aviso>}
       {propuesta && (propuesta.imposible ? (
-        <Aviso tipo="alerta">No se puede con {nombreDe(p)}: {propuesta.imposible}</Aviso>
+        <Aviso tipo="alerta">{tPedir("imposible", { nombre: nombreDe(p), motivo: propuesta.imposible })}</Aviso>
       ) : propuesta.args.length === 0 ? (
-        <Aviso tipo="alerta">La IA no armó ninguna orden. Prueba decirlo de otra forma.</Aviso>
+        <Aviso tipo="alerta">{tPedir("sinOrden")}</Aviso>
       ) : (
         <div className="space-y-2 rounded border border-borde p-3">
-          <p><strong>Qué va a hacer:</strong> {propuesta.explicacion}</p>
+          <p><strong>{tPedir("queVaHacer")}</strong> {propuesta.explicacion}</p>
           {propuesta.cambia
-            ? <p className="text-sm text-amber-300">Esto crea o cambia archivos.</p>
-            : <p className="text-sm text-tenue">Sólo mira: no cambia nada.</p>}
+            ? <p className="text-sm text-amber-300">{tPedir("cambia")}</p>
+            : <p className="text-sm text-tenue">{tPedir("soloMira")}</p>}
           <details>
-            <summary className="cursor-pointer text-xs text-tenue">Ver la orden exacta</summary>
+            <summary className="cursor-pointer text-xs text-tenue">{tPedir("verOrden")}</summary>
             <code className="mt-1 block select-all whitespace-pre-wrap break-all rounded bg-black/40 px-2 py-1 text-xs">{ordenEnTexto(propuesta.comando, propuesta.args)}</code>
           </details>
           {tarjetaGpu && <AvisoTarjeta g={guarde} />}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="boton boton-primario" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void hacer()}>Hacerlo</button>
-            <button type="button" className="boton" onClick={() => setPropuesta(null)}>No, gracias</button>
+            <button type="button" className="boton boton-primario" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void hacer()}>{tPedir("hacerlo")}</button>
+            <button type="button" className="boton" onClick={() => setPropuesta(null)}>{tPedir("noGracias")}</button>
           </div>
           <LineaFalta id={guarde.idFalta} faltan={faltan} />
         </div>
@@ -249,38 +257,41 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
 }
 
 function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; programas: Fila[] }) {
+  const t = useTranslations("shady.programas.recientes");
+  const fr = useFraseServidor();
+  const etapaSimple = useEtapaSimple();
   const nombre = (n: string | null | undefined) => {
     const p = programas.find((x) => x.name === n);
-    return p ? nombreDe(p) : n ?? "los programas";
+    return p ? nombreDe(p) : n ?? t("losProgramas");
   };
   return (
     <section aria-labelledby="titulo-recientes">
-      <h2 id="titulo-recientes" className="mb-2 font-medium">Lo último que hicieron</h2>
+      <h2 id="titulo-recientes" className="mb-2 font-medium">{t("titulo")}</h2>
       <ul className="space-y-2">
-        {trabajos.slice(0, 8).map((t) => {
-          const prog = t.payload?.programa ?? null;
-          const archivos = t.resultado?.archivos ?? [];
+        {trabajos.slice(0, 8).map((tr) => {
+          const prog = tr.payload?.programa ?? null;
+          const archivos = tr.resultado?.archivos ?? [];
           return (
-            <li key={t.id} className="tarjeta space-y-1 p-3 text-sm">
+            <li key={tr.id} className="tarjeta space-y-1 p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <Estado valor={t.estado} />
-                <span>{t.tipo === "programa.instalar" ? `Instalar ${prog ? nombre(prog) : "la pieza de programas"}` : `Orden a ${nombre(prog)}`}</span>
-                <span className="ml-auto text-xs text-tenue">{haceCuanto(t.creado)}</span>
+                <Estado valor={tr.estado} />
+                <span>{tr.tipo === "programa.instalar" ? t("instalar", { nombre: prog ? nombre(prog) : t("laPieza") }) : t("orden", { nombre: nombre(prog) })}</span>
+                <span className="ml-auto text-xs text-tenue">{haceCuanto(tr.creado)}</span>
               </div>
-              {t.estado === "corriendo" && t.etapa && <p className="text-xs text-tenue" role="status">{t.etapa}</p>}
-              {t.error && <p className="whitespace-pre-wrap text-xs text-red-300">{t.error}</p>}
+              {tr.estado === "corriendo" && tr.etapa && <p className="text-xs text-tenue" role="status">{etapaSimple(tr.etapa, tr.estado)}</p>}
+              {tr.error && <p className="whitespace-pre-wrap text-xs text-red-300">{fr(tr.error, true)}</p>}
               {archivos.length > 0 && prog && (
                 <p className="text-xs">
-                  Archivos:{" "}
+                  {t("archivos")}{" "}
                   {archivos.map((a) => (
                     <a key={a} className="mr-2 underline" href={ruta(`/api/programas/${prog}/archivo?ruta=${encodeURIComponent(a)}`)}>{a}</a>
                   ))}
                 </p>
               )}
-              {t.resultado?.salida && (
+              {tr.resultado?.salida && (
                 <details>
-                  <summary className="cursor-pointer text-xs text-tenue">Ver la respuesta del programa</summary>
-                  <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-black/40 p-2 text-xs">{t.resultado.salida}</pre>
+                  <summary className="cursor-pointer text-xs text-tenue">{t("verRespuesta")}</summary>
+                  <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-black/40 p-2 text-xs">{tr.resultado.salida}</pre>
                 </details>
               )}
             </li>
@@ -293,25 +304,25 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
 
 /** Un programa que no está: la instrucción para Claude Code (Geeper no lo crea solo; decisión del dueño). */
 function ProgramaNuevo({ pip }: { pip: string }) {
+  const t = useTranslations("shady.programas.nuevo");
   const [fuente, setFuente] = useState("");
   const [copiado, setCopiado] = useState(false);
   const valida = pareceFuente(fuente);
   const texto = valida ? instruccionClaude(fuente, pip) : "";
   return (
     <section aria-labelledby="titulo-nuevo" className="tarjeta space-y-2 p-4">
-      <h2 id="titulo-nuevo" className="font-medium">¿No está el programa que quieres?</h2>
+      <h2 id="titulo-nuevo" className="font-medium">{t("titulo")}</h2>
       <p className="text-sm text-tenue">
-        Claude puede prepararlo. Pega aquí el enlace de su código (GitHub) o la carpeta donde está, copia la instrucción y pégala en Claude Code.
-        Cuando termine, el programa aparece en «Todos los demás».
+        {t("texto")}
       </p>
-      <input className="campo w-full" placeholder="https://github.com/…" aria-label="Enlace o carpeta del código del programa"
+      <input className="campo w-full" placeholder="https://github.com/…" aria-label={t("etiqueta")}
         value={fuente} onChange={(e) => { setFuente(e.target.value); setCopiado(false); }} />
-      {fuente.trim() && !valida && <p className="text-xs text-amber-300">Hace falta el enlace a su código (empieza con https://) o una carpeta, no sólo el nombre.</p>}
+      {fuente.trim() && !valida && <p className="text-xs text-amber-300">{t("invalido")}</p>}
       {valida && (
         <>
           <code className="block select-all whitespace-pre-wrap break-all rounded bg-black/40 px-2 py-1 text-xs">{texto}</code>
           <button type="button" className="boton" onClick={() => void navigator.clipboard.writeText(texto).then(() => setCopiado(true))}>
-            {copiado ? "Copiado" : "Copiar la instrucción"}
+            {copiado ? t("copiado") : t("copiar")}
           </button>
         </>
       )}

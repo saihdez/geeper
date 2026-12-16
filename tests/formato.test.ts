@@ -46,3 +46,24 @@ describe("formato (A11-11)", () => {
     expect(haceCuanto(ahora - 5 * 86_400_000, ahora)).toBe(fecha(ahora - 5 * 86_400_000));
   });
 });
+
+describe("en inglés", () => {
+  it("cambia las palabras y la fecha, y vuelve al español", async () => {
+    const { fijarIdiomaFormato, idiomaFormato } = await import("@/lib/formato");
+    const ahora = new Date("2026-12-16T12:00:00Z").getTime();
+    try {
+      fijarIdiomaFormato("en");
+      expect(idiomaFormato()).toBe("en-US");
+      expect(haceCuanto(ahora - 30_000, ahora)).toBe("just now");
+      expect(haceCuanto(ahora - 5 * 60_000, ahora)).toBe("5 min ago");
+      expect(haceCuanto(ahora - 3 * 3_600_000, ahora)).toBe("3 h ago");
+      expect(haceCuanto(ahora - 30 * 3_600_000, ahora)).toMatch(/^yesterday, /);
+      expect(fecha("2026-11-21T15:28:00")).toMatch(/Nov 21, 2026/);
+      expect(numero(1234.5, 1)).toBe("1,234.5");
+    } finally {
+      fijarIdiomaFormato("es");
+    }
+    expect(haceCuanto(ahora - 5 * 60_000, ahora)).toBe("hace 5 min");
+    expect(idiomaFormato()).toBe("es-MX");
+  });
+});

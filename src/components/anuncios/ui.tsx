@@ -1,25 +1,31 @@
 "use client";
 import { cloneElement, isValidElement, useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { ResultadoChequeo } from "@/lib/anuncios/esquema";
 
 export type Resumen = Record<ResultadoChequeo, number>;
 
-const ESTILO: Record<ResultadoChequeo, { c: string; i: string; n: string }> = {
-  pass: { c: "bg-emerald-900/70 text-emerald-200 border-emerald-700/60", i: "✓", n: "Pasa" },
-  fail: { c: "bg-red-950/80 text-red-200 border-red-800/70", i: "✕", n: "Falla" },
-  unknown: { c: "bg-amber-950/70 text-amber-200 border-amber-700/60", i: "?", n: "Sin saber" },
-  not_applicable: { c: "bg-zinc-800/70 text-zinc-400 border-zinc-700", i: "—", n: "No aplica" },
+const ESTILO: Record<ResultadoChequeo, { c: string; i: string }> = {
+  pass: { c: "bg-emerald-900/70 text-emerald-200 border-emerald-700/60", i: "✓" },
+  fail: { c: "bg-red-950/80 text-red-200 border-red-800/70", i: "✕" },
+  unknown: { c: "bg-amber-950/70 text-amber-200 border-amber-700/60", i: "?" },
+  not_applicable: { c: "bg-zinc-800/70 text-zinc-400 border-zinc-700", i: "—" },
 };
 
-export const NOMBRE_RESULTADO = Object.fromEntries(Object.entries(ESTILO).map(([k, v]) => [k, v.n])) as Record<ResultadoChequeo, string>;
+/** El nombre de un resultado de revisión («Pasa», «Falla»…) en el idioma de la interfaz. */
+export function useNombreResultado() {
+  const t = useTranslations("anuncios.ui.resultado");
+  return (valor: ResultadoChequeo) => t(valor);
+}
 
 /** Pastilla de resultado de un chequeo. */
 export function Resultado({ valor, corto = false }: { valor: ResultadoChequeo; corto?: boolean }) {
   const e = ESTILO[valor];
+  const n = useNombreResultado()(valor);
   return (
-    <span className={`inline-flex shrink-0 self-start items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums ${e.c}`} title={e.n}>
+    <span className={`inline-flex shrink-0 self-start items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums ${e.c}`} title={n}>
       <span aria-hidden>{e.i}</span>
-      {corto ? <span className="sr-only">{e.n}</span> : <span>{e.n}</span>}
+      {corto ? <span className="sr-only">{n}</span> : <span>{n}</span>}
     </span>
   );
 }
@@ -27,13 +33,15 @@ export function Resultado({ valor, corto = false }: { valor: ResultadoChequeo; c
 /** Contadores de una revisión. */
 export function Contadores({ r, compacto = false }: { r: Resumen; compacto?: boolean }) {
   const items: ResultadoChequeo[] = ["pass", "fail", "unknown"];
+  const t = useTranslations("anuncios.ui");
+  const nombre = useNombreResultado();
   return (
-    <div className="flex flex-wrap items-center gap-1.5" aria-label="Resumen de la revisión">
+    <div className="flex flex-wrap items-center gap-1.5" aria-label={t("resumenRevision")}>
       {items.map((k) => (
         <span key={k} className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums ${ESTILO[k].c} ${r[k] === 0 ? "opacity-40" : ""}`}>
           <span aria-hidden>{ESTILO[k].i}</span>
           {r[k]}
-          <span className={compacto ? "sr-only" : "font-normal"}>{ESTILO[k].n.toLowerCase()}</span>
+          <span className={compacto ? "sr-only" : "font-normal"}>{nombre(k).toLocaleLowerCase()}</span>
         </span>
       ))}
     </div>
@@ -42,11 +50,12 @@ export function Contadores({ r, compacto = false }: { r: Resumen; compacto?: boo
 
 /** Barra apilada pass/fail/unknown. */
 export function BarraResumen({ r }: { r: Resumen }) {
+  const t = useTranslations("anuncios.ui");
   const total = r.pass + r.fail + r.unknown;
   if (!total) return <div className="h-1.5 rounded bg-slate-800" />;
   const w = (n: number) => `${(n / total) * 100}%`;
   return (
-    <div className="flex h-1.5 overflow-hidden rounded bg-slate-800" role="img" aria-label={`${r.pass} pasan, ${r.fail} fallan, ${r.unknown} sin saber`}>
+    <div className="flex h-1.5 overflow-hidden rounded bg-slate-800" role="img" aria-label={t("barraResumen", { pass: r.pass, fail: r.fail, unknown: r.unknown })}>
       <div className="bg-emerald-500" style={{ width: w(r.pass) }} />
       <div className="bg-red-500" style={{ width: w(r.fail) }} />
       <div className="bg-amber-400" style={{ width: w(r.unknown) }} />
@@ -56,6 +65,7 @@ export function BarraResumen({ r }: { r: Resumen }) {
 
 /** Botón «?» que despliega una explicación en lenguaje simple. */
 export function Ayuda({ texto, de }: { texto: string; de: string }) {
+  const t = useTranslations("anuncios.ui");
   const [abierta, setAbierta] = useState(false);
   const id = useId();
   return (
@@ -65,7 +75,7 @@ export function Ayuda({ texto, de }: { texto: string; de: string }) {
         onClick={() => setAbierta(!abierta)}
         aria-expanded={abierta}
         aria-controls={id}
-        aria-label={`Qué significa «${de}»`}
+        aria-label={t("queSignifica", { de })}
         className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-500 text-xs leading-none text-slate-300 hover:border-cyan-400 hover:text-white"
       >
         ?

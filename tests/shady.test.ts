@@ -1,7 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { argsClaude, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
+import { contextoCodex } from "@/lib/chatgpt-texto";
+import { argsClaude, argsCodex, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
 
 describe("ShadyAI", () => {
+  it("cada modo de trabajo llega a Claude Code y a Codex", () => {
+    const modo = (permisos?: "edits" | "auto" | "manual" | "plan") => {
+      const a = argsClaude({ pedido: "x", rama: "r", modelo: "fable", permisos, nueva: true });
+      return a[a.indexOf("--permission-mode") + 1];
+    };
+    expect([modo(), modo("edits"), modo("auto"), modo("manual"), modo("plan")]).toEqual(["acceptEdits", "acceptEdits", "auto", "manual", "plan"]);
+    expect(argsClaude({ pedido: "x", rama: "r", modelo: "fable", nueva: true }).join(" ")).toContain("--model fable");
+    expect(argsCodex({ modelo: [], sinHerramientas: [], soloLeer: true }).join(" ")).toContain('sandbox_mode="read-only"');
+    expect(argsCodex({ modelo: [], sinHerramientas: [] }).join(" ")).toContain('sandbox_mode="workspace-write"');
+    expect(Pedido.parse({ modo: "cambiar", repo: "geeper", pedido: "algo", permisos: "plan" })).toMatchObject({ permisos: "plan" });
+    expect(() => Pedido.parse({ modo: "cambiar", repo: "geeper", pedido: "algo", permisos: "bypass" })).toThrow();
+  });
+
+  it("el modo rápido y Ultracode se piden sólo para esa sesión", () => {
+    const a = argsClaude({ pedido: "x", rama: "r", modelo: "opus", rapido: true, ultracode: true, nueva: true });
+    expect(JSON.parse(a[a.indexOf("--settings") + 1]!)).toEqual({ fastMode: true, ultracode: true });
+    expect(argsClaude({ pedido: "x", rama: "r", modelo: "opus", nueva: true })).not.toContain("--settings");
+    expect(contextoCodex({ rapido: true }, "/tmp").join(" ")).toContain('service_tier="fast"');
+    expect(contextoCodex({}, "/tmp")).toEqual([]);
+  });
+
+  it("cuenta los ayudantes que empiezan y terminan", () => {
+    const empieza = JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", name: "Agent", id: "a1" }, { type: "tool_use", name: "Read", id: "r1" }] } });
+    const termina = JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "a1" }] } });
+    expect(ayudantesEnLinea(empieza)).toEqual({ empiezan: ["a1"], terminan: [] });
+    expect(ayudantesEnLinea(termina)).toEqual({ empiezan: [], terminan: ["a1"] });
+    expect(ayudantesEnLinea("no es json")).toEqual({ empiezan: [], terminan: [] });
+  });
+
   it("Claude Code nunca sube, no reescribe historia ni lee secretos", () => {
     const a = argsClaude({ pedido: "x", rama: "shady/abc123", modelo: "auto", sesion: "s", nueva: true });
     const prohibido = a.slice(a.indexOf("--disallowedTools") + 1, a.indexOf("--append-system-prompt"));

@@ -3,8 +3,10 @@ import { AjustesOpiniones } from "./dialogo-opinion";
 import Link from "next/link";
 import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Aviso, pedir, postJson } from "./comun";
-import { IDIOMA_FORMATO } from "@/lib/formato";
+import { idiomaFormato } from "@/lib/formato";
+import type { Traductor } from "@/i18n/ajustes";
 import { IaNemotron } from "./ia-nemotron";
 import { InstalarHerramienta } from "./instalar-herramienta";
 import { InstalarWan2gp } from "./instalar-wan2gp";
@@ -13,6 +15,7 @@ import { Novedades } from "./novedades";
 import { PrepararEstudio } from "./preparar-estudio";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { ES_WEB } from "@/lib/web";
+import { useFraseServidor } from "@/i18n/textos";
 
 interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string; reparo?: string }
 interface Hecho { reparo: string; ok: boolean; texto: string }
@@ -55,33 +58,28 @@ function useRevision() {
 }
 
 /** Estado de un chequeo con signo y en palabras: el signo solo es mudo para el lector de pantalla. */
-export function estadoChequeo(c: Pick<Chequeo, "ok" | "aviso">): { signo: string; texto: string; clase: string } {
-  if (c.ok) return { signo: "✓", texto: "Listo", clase: "text-emerald-400" };
-  if (c.aviso) return { signo: "!", texto: "Con aviso", clase: "text-amber-300" };
-  return { signo: "✗", texto: "Falta o falla", clase: "text-red-400" };
+export function estadoChequeo(c: Pick<Chequeo, "ok" | "aviso">, t: Traductor<"ajustes.sistema">): { signo: string; texto: string; clase: string } {
+  if (c.ok) return { signo: "✓", texto: t("estado.listo"), clase: "text-emerald-400" };
+  if (c.aviso) return { signo: "!", texto: t("estado.conAviso"), clase: "text-amber-300" };
+  return { signo: "✗", texto: t("estado.falla"), clase: "text-red-400" };
 }
 
-const fechaLarga = (iso: string) => new Date(iso).toLocaleString(IDIOMA_FORMATO, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const fechaLarga = (iso: string) => new Date(iso).toLocaleString(idiomaFormato(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Qué decir de la copia de seguridad: aviso si no hay, si tiene más de 2 días o si no llegó al otro disco. */
-export function textoRespaldo(r: Respaldo, fecha: (iso: string) => string = fechaLarga): { tipo: "ok" | "alerta"; titulo: string; detalle: string } {
+export function textoRespaldo(r: Respaldo, t: Traductor<"ajustes.sistema">, fecha: (iso: string) => string = fechaLarga, decir: (texto: string) => string = (x) => x): { tipo: "ok" | "alerta"; titulo: string; detalle: string } {
   if (r.aviso) {
-    const detalle =
-      r.dias === null || r.dias > 2
-        ? "Se hace sola una vez al día mientras Geeper está abierto. Déjalo abierto un rato para que haga una."
-        : "Revisa que el otro disco esté conectado. La copia de la base sí quedó en esta computadora.";
-    return { tipo: "alerta", titulo: r.aviso, detalle };
+    const detalle = r.dias === null || r.dias > 2 ? t("respaldo.unaVezAlDia") : t("respaldo.otroDiscoConectado");
+    return { tipo: "alerta", titulo: decir(r.aviso), detalle };
   }
-  const donde = r.copia
-    ? "También quedó guardada en el otro disco."
-    : r.otroDisco
-      ? "La próxima también se guardará en el otro disco."
-      : "Se guarda sólo en esta computadora: no hay otro disco elegido.";
-  return { tipo: "ok", titulo: `Copia de seguridad al día: la última es del ${r.hecho ? fecha(r.hecho) : "—"}.`, detalle: donde };
+  const donde = r.copia ? t("respaldo.enOtroDisco") : r.otroDisco ? t("respaldo.proximaOtroDisco") : t("respaldo.soloAqui");
+  return { tipo: "ok", titulo: t("respaldo.alDia", { fecha: r.hecho ? fecha(r.hecho) : "—" }), detalle: donde };
 }
 
 function CopiaSeguridad({ respaldo }: { respaldo: Respaldo }) {
-  const t = textoRespaldo(respaldo);
+  const tr = useTranslations("ajustes.sistema");
+  const fr = useFraseServidor();
+  const t = textoRespaldo(respaldo, tr, undefined, fr);
   return (
     <Aviso tipo={t.tipo}>
       <p className="font-medium">{t.titulo}</p>
@@ -90,13 +88,13 @@ function CopiaSeguridad({ respaldo }: { respaldo: Respaldo }) {
   );
 }
 
-const hora = (iso: string) => new Date(iso).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+const hora = (iso: string) => new Date(iso).toLocaleTimeString(idiomaFormato(), { hour: "2-digit", minute: "2-digit" });
 
 /** «Todo bien» o qué falta, en una línea, antes de la lista. */
-export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso">[]): { bien: boolean; texto: string } {
+export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso">[], t: Traductor<"ajustes.sistema">, decir: (texto: string) => string = (x) => x): { bien: boolean; texto: string } {
   const mal = chequeos.filter((c) => !c.ok && !c.aviso);
-  if (!mal.length) return { bien: true, texto: "Todo bien: Geeper tiene lo que necesita." };
-  return { bien: false, texto: `${mal.length === 1 ? "Falta una cosa" : `Faltan ${mal.length} cosas`}: ${mal.map((c) => c.nombre).join(", ")}.` };
+  if (!mal.length) return { bien: true, texto: t("resumenBien") };
+  return { bien: false, texto: t("resumenFalta", { n: mal.length, lista: mal.map((c) => decir(c.nombre)).join(", ") }) };
 }
 
 /** Problemas que se ven al llegar: al arreglar uno aparece el siguiente. */
@@ -107,6 +105,8 @@ const PROBLEMAS_A_LA_VEZ = 3;
  * MoneyPrinterTurbo, instalar lo que falta). Dice qué hizo con cada cosa y vuelve a revisar.
  */
 function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTerminar: () => Promise<void> }) {
+  const t = useTranslations("ajustes.sistema");
+  const fr = useFraseServidor();
   const [arreglando, setArreglando] = useState(false);
   const [hechos, setHechos] = useState<Hecho[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -131,19 +131,19 @@ function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTermina
       {pendientes.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p>
-            <span className="font-medium">{pendientes.length === 1 ? "1 cosa se puede arreglar sola" : `${pendientes.length} cosas se pueden arreglar solas`}</span>
-            <span className="block text-xs text-tenue">{pendientes.map((c) => c.nombre).join(" · ")}</span>
+            <span className="font-medium">{t("arreglar.una", { n: pendientes.length })}</span>
+            <span className="block text-xs text-tenue">{pendientes.map((c) => fr(c.nombre)).join(" · ")}</span>
           </p>
           <button type="button" className="boton boton-primario" disabled={arreglando} onClick={() => void arreglar()}>
-            {arreglando ? "Arreglando… puede tardar un par de minutos" : "Arreglar todo"}
+            {arreglando ? t("arreglar.arreglando") : t("arreglar.todo")}
           </button>
         </div>
       )}
       {hechos && (
         <ul className="space-y-1" role="status">
-          {hechos.length === 0 && <li className="text-tenue">No había nada que arreglar.</li>}
+          {hechos.length === 0 && <li className="text-tenue">{t("arreglar.nada")}</li>}
           {hechos.map((h) => (
-            <li key={h.reparo}><span aria-hidden className={h.ok ? "text-emerald-400" : "text-red-400"}>{h.ok ? "✓" : "✗"}</span> {h.texto}</li>
+            <li key={h.reparo}><span aria-hidden className={h.ok ? "text-emerald-400" : "text-red-400"}>{h.ok ? "✓" : "✗"}</span> {fr(h.texto)}</li>
           ))}
         </ul>
       )}
@@ -153,23 +153,25 @@ function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTermina
 }
 
 export function Sistema() {
+  const t = useTranslations("ajustes.sistema");
+  const fr = useFraseServidor();
   const { datos, error, revisando, recargar } = useRevision();
   const [verTodo, setVerTodo] = useState(false);
-  const resumen = datos ? resumenChequeos(datos.chequeos) : null;
+  const resumen = datos ? resumenChequeos(datos.chequeos, t, fr) : null;
   return (
     <section className="space-y-3">
-      <h1 className="titulo-pagina">Sistema</h1>
-      <p className="text-sm text-tenue">Revisa qué programas están instalados y si funcionan. Mirar no cambia nada; sólo cambian cosas los botones de instalar o arreglar.</p>
+      <h1 className="titulo-pagina">{t("titulo")}</h1>
+      <p className="text-sm text-tenue">{t("intro")}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton" disabled={revisando} onClick={() => void recargar()}>
-          {revisando ? "Revisando…" : "Volver a revisar"}
+          {revisando ? t("revisando") : t("volverARevisar")}
         </button>
-        {datos && <span className="text-xs text-tenue" role="status">Revisado a las {hora(datos.revisado)}</span>}
+        {datos && <span className="text-xs text-tenue" role="status">{t("revisadoALas", { hora: hora(datos.revisado) })}</span>}
       </div>
       {/* El resumen ocupa desde el principio el recuadro de «Revisando…»: al llegar no empuja lo de abajo. */}
       {resumen ? <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>
         : error ? <Aviso tipo="error">{error}</Aviso>
-        : <Aviso tipo="info"><p className="font-medium">Revisando… puede tardar unos segundos.</p></Aviso>}
+        : <Aviso tipo="info"><p className="font-medium">{t("revisandoLargo")}</p></Aviso>}
       {datos && !ES_WEB && <ArreglarTodo chequeos={datos.chequeos} alTerminar={recargar} />}
       <PrepararEstudio alTerminar={() => void recargar()} />
       {!ES_WEB && <ModelosIaBajar />}
@@ -179,32 +181,31 @@ export function Sistema() {
       <AjustesOpiniones />
       {!ES_WEB && (
         <p className="tarjeta p-3 text-sm">
-          <span className="font-medium">Geeper en la web:</span> úsalo desde el navegador con la potencia de esta PC.{" "}
-          <Link href="/sistema/web" className="underline">Conectar o desconectar</Link>
+          {t.rich("web", { b: (c) => <span className="font-medium">{c}</span>, enlace: (c) => <Link href="/sistema/web" className="underline">{c}</Link> })}
         </p>
       )}
       {/* Llega con la revisión, como la lista: va junto a ella para no empujar las tarjetas de arriba. */}
       {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <ul className="space-y-2">
         {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
-          const e = estadoChequeo(c);
+          const e = estadoChequeo(c, t);
           return (
             <li key={c.nombre} id={c.nombre.startsWith("Wan2GP") ? "wan2gp" : undefined} className="tarjeta scroll-mt-4 p-3 text-sm [overflow-wrap:anywhere]">
               <span aria-hidden className={e.clase}>{e.signo}</span> <span className="sr-only">{e.texto}:</span>{" "}
-              <span className="font-medium">{c.nombre}</span>: <span className="text-tenue">{c.detalle}</span>
+              <span className="font-medium">{fr(c.nombre)}</span>: <span className="text-tenue">{fr(c.detalle)}</span>
               {c.arreglo && (!c.ok || c.aviso) && (
                 <details className="mt-1 text-xs">
-                  <summary className="cursor-pointer text-tenue">Ver cómo arreglarlo</summary>
-                  <p className="mt-1 font-mono text-amber-200">→ {c.arreglo}</p>
+                  <summary className="cursor-pointer text-tenue">{t("verComoArreglarlo")}</summary>
+                  <p className="mt-1 font-mono text-amber-200">→ {fr(c.arreglo)}</p>
                 </details>
               )}
-              {c.nombre.startsWith("PhotoCraft") && !c.ok && <InstalarHerramienta api="/api/sistema/photocraft" alTerminar={() => void recargar()} paraQue="Sirve para las portadas y los looks de color. Es gratuita y de código abierto; ocupa unos 140 MB." />}
+              {c.nombre.startsWith("PhotoCraft") && !c.ok && <InstalarHerramienta api="/api/sistema/photocraft" alTerminar={() => void recargar()} paraQue={t("photocraft")} />}
               {c.nombre.startsWith("Wan2GP") && !c.ok && <InstalarWan2gp alTerminar={() => void recargar()} />}
               {c.nombre.startsWith("Blender") && !c.ok && (
-                <InstalarHerramienta api="/api/sistema/blender" alTerminar={() => void recargar()} paraQue="Sirve para hacer escenas 3D (títulos, logos y productos en 3D). Es gratuito y de código abierto; se baja de blender.org (unos 400 MB)." />
+                <InstalarHerramienta api="/api/sistema/blender" alTerminar={() => void recargar()} paraQue={t("blender")} />
               )}
               {c.nombre.startsWith("VectorCraft") && !c.ok && (
-                <InstalarHerramienta api="/api/sistema/vectorcraft" paraQue="Sirve para usar logos de Illustrator, PDF, EPS o Affinity (los convierte a SVG nítido) y para vectorizar un logo PNG. Es gratuita y de código abierto; ocupa unos 160 MB." />
+                <InstalarHerramienta api="/api/sistema/vectorcraft" paraQue={t("vectorcraft")} />
               )}
             </li>
           );
@@ -212,7 +213,7 @@ export function Sistema() {
       </ul>
       {datos && (
         <button type="button" className="boton" aria-expanded={verTodo} onClick={() => setVerTodo((v) => !v)}>
-          {verTodo ? "Ver sólo lo que falta" : "Ver todo lo revisado"}
+          {verTodo ? t("verSoloFalta") : t("verTodo")}
         </button>
       )}
       {verTodo && (

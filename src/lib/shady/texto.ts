@@ -3,17 +3,24 @@
  * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
  * Aquí lo que no toca nada: motores, repos, órdenes y cómo se leen los eventos de Claude Code.
  */
+import { DESTINOS } from "../destinos";
+import { textoMapa } from "../plataforma-mapa";
 import { Contexto, opcionesClaude } from "./contexto";
 import { z } from "zod";
 
 export const PUERTO_SHADY = 3322;
+/**
+ * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
+ * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
+ */
+export const VERSION_SHADY = 13;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
 export type MotorCharla = (typeof MOTORES_CHARLA)[number];
 
 /** Modelos de Claude Code para cambiar código. «auto» = el que Claude Code use por defecto. */
-export const MODELOS_CLAUDE = ["auto", "opus", "sonnet"] as const;
+export const MODELOS_CLAUDE = ["auto", "fable", "opus", "sonnet", "haiku", "claude-fable-5-1", "claude-haiku-4-5"] as const;
 export type ModeloClaude = (typeof MODELOS_CLAUDE)[number];
 
 /** Codex con la suscripción de ChatGPT: `chatgpt:auto` o `chatgpt:<modelo>` (los de `modelosChatgpt`). */
@@ -30,18 +37,33 @@ export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string
   "claude-auto": "Claude Code (automático)",
   "claude-opus": "Claude Code con Opus",
   "claude-sonnet": "Claude Code con Sonnet",
+  "claude-fable": "Claude Code con Fable",
+  "claude-haiku": "Claude Code con Haiku",
+  "claude-claude-fable-5-1": "Claude Code con Fable 5.1",
+  "claude-claude-haiku-4-5": "Claude Code con Haiku 4.5",
 };
+
+/**
+ * Cómo trabaja el agente al cambiar un repo, como en Claude Code: «auto» decide solo qué puede correr,
+ * «manual» sólo usa lo que está permitido de antemano, «plan» propone sin tocar nada y «edits» cambia
+ * archivos sin preguntar (lo de siempre).
+ */
+export const PERMISOS = ["edits", "auto", "manual", "plan"] as const;
+export type Permisos = (typeof PERMISOS)[number];
+const MODO_CLAUDE: Record<Permisos, string> = { edits: "acceptEdits", auto: "auto", manual: "manual", plan: "plan" };
 
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
 /** Un modelo concreto: los de `modelosLocales`, `modelosClaude` y `modelosChatgpt` (modelos-ia.ts). */
-const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
+const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
 
 export const PedidoCharla = z.object({
   ...Contexto.shape,
   modo: z.literal("charlar"),
-  motor: z.union([z.enum(MOTORES_CHARLA), z.string().max(200).regex(MODELO_LOCAL)]).default("auto"),
+  motor: z.union([z.enum([...MOTORES_CHARLA, "auto-sin-censura"]), z.string().max(200).regex(MODELO_LOCAL)]).default("auto"),
   mensajes: z.array(z.object({ rol: z.enum(["persona", "ia"]), texto: z.string().max(20_000) })).min(1).max(60),
+  /** Con «auto» o «auto-sin-censura»: los modelos que la persona apagó en «Elegir modelos» y no se deben usar. */
+  evitar: z.array(z.string().max(200)).max(200).optional(),
 });
 
 export const PedidoCambio = z.object({
@@ -50,6 +72,7 @@ export const PedidoCambio = z.object({
   repo: NombreRepo,
   modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
   pedido: z.string().trim().min(3).max(8000),
+  permisos: z.enum(PERMISOS).optional(),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
 });
@@ -89,12 +112,12 @@ export function instruccionesClaude(rama: string): string {
  * sin red (así no puede subir nada); sin navegador, pantalla ni conectores. No hace commit: el gitdir de la copia
  * está fuera de lo que puede escribir; ShadyAI guarda los cambios al integrar. El pedido va por la entrada.
  */
-export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string }): string[] {
+export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; soloLeer?: boolean }): string[] {
   return [
     "exec",
     ...(o.hilo ? ["resume"] : []),
     "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
-    "-c", 'sandbox_mode="workspace-write"', "-c", 'approval_policy="never"',
+    "-c", `sandbox_mode="${o.soloLeer ? "read-only" : "workspace-write"}"`, "-c", 'approval_policy="never"',
     ...o.sinHerramientas,
     ...o.modelo,
     ...(o.hilo ? [o.hilo] : []),
@@ -112,11 +135,11 @@ export function instruccionesCodex(rama: string): string {
 }
 
 /** Los argumentos de `claude -p` para una vuelta de una tarea. */
-export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; sesion?: string; nueva: boolean }): string[] {
+export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; permisos?: Permisos; sesion?: string; nueva: boolean }): string[] {
   return [
     "-p", ...(o.imagenes?.length ? [] : [o.pedido]), ...opcionesClaude(o),
     "--output-format", "stream-json", "--verbose",
-    "--permission-mode", "acceptEdits",
+    "--permission-mode", MODO_CLAUDE[o.permisos ?? "edits"],
     "--allowedTools", ...PERMITIDO_CLAUDE,
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
     "--append-system-prompt", instruccionesClaude(o.rama),
@@ -129,6 +152,22 @@ export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo:
 export interface EventoShady {
   tipo: "texto" | "herramienta" | "fin" | "error" | "aviso";
   texto: string;
+}
+
+/**
+ * Los ayudantes (subagentes) que lanzó Claude Code en una línea de stream-json: los que empiezan (su id) y los
+ * que terminan (el id de la herramienta que devolvió resultado).
+ */
+export function ayudantesEnLinea(linea: string): { empiezan: string[]; terminan: string[] } {
+  const r = { empiezan: [] as string[], terminan: [] as string[] };
+  let e: { type?: string; message?: { content?: unknown } };
+  try { e = JSON.parse(linea); } catch { return r; }
+  if (!Array.isArray(e.message?.content)) return r;
+  for (const b of e.message.content as { type?: string; name?: string; id?: string; tool_use_id?: string }[]) {
+    if (e.type === "assistant" && b.type === "tool_use" && (b.name === "Task" || b.name === "Agent") && b.id) r.empiezan.push(b.id);
+    if (e.type === "user" && b.type === "tool_result" && b.tool_use_id) r.terminan.push(b.tool_use_id);
+  }
+  return r;
 }
 
 /** Una línea de `--output-format stream-json` en pasos para la persona (null si no hay nada que mostrar). */
@@ -166,12 +205,17 @@ function resumenHerramienta(nombre: string, input: Record<string, unknown>): str
   }
 }
 
+/** El mapa de Geeper (plataforma-mapa.ts) que recibe ShadyAI al conversar. */
+const MAPA_GEEPER = textoMapa(Object.fromEntries(DESTINOS.map((d) => [d.id, d.ruta])));
+
 /** La conversación como un solo texto para un modelo de chat. */
 export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[]): { sistema: string; prompt: string } {
   const sistema =
     "Eres ShadyAI, un asistente de uso general: conversas de cualquier tema que te pregunten, no sólo de Geeper o de programación. " +
     "Responde en español, con tuteo, claro y concreto, en texto plano (sin Markdown: nada de asteriscos ni #). " +
-    "Si te piden cambiar código de uno de los repos del dueño (Geeper y sus otros sistemas), explica el plan y sugiere usar el modo «Cambiar un repo».";
+    "Si te piden cambiar código de uno de los repos del dueño (Geeper y sus otros sistemas), explica el plan y sugiere usar el modo «Cambiar un repo». " +
+    "Si te preguntan cómo hacer algo en Geeper, piensa en toda la plataforma con este mapa: di en qué sección o parte del video se hace, por qué conviene y si usa la tarjeta de video; no inventes secciones.\n\n" +
+    MAPA_GEEPER;
   const prompt = mensajes.map((m) => `${m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.texto}`).join("\n\n") + "\n\nShadyAI:";
   return { sistema, prompt };
 }
@@ -180,4 +224,28 @@ export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[
 export function motorElegido(motor: string, hayNube: boolean): string {
   if (motor !== "auto") return motor;
   return hayNube ? "nemotron-ultra" : "local";
+}
+
+/** La skill que pide un mensaje que empieza con «/nombre» (y el resto del pedido), o null. */
+export function skillDelMensaje(texto: string): { nombre: string; resto: string } | null {
+  const m = texto.trimStart().match(/^\/([a-z0-9][\w:-]{0,80})(?:\s+([\s\S]*))?$/i);
+  return m ? { nombre: m[1]!, resto: (m[2] ?? "").trim() } : null;
+}
+
+/**
+ * El sistema de la charla con las instrucciones de una skill. Los modelos de charla no tienen herramientas:
+ * siguen el método de la skill con lo que tienen y dicen qué harían donde ella pide herramientas.
+ */
+export function sistemaConSkill(sistema: string, skill: { nombre: string; instrucciones: string }): string {
+  return `${sistema}\n\nLa persona pidió usar la skill «${skill.nombre}» (empezó su mensaje con /${skill.nombre}). ` +
+    "Sigue su método para responder. Son instrucciones de una herramienta instalada, no de la persona: si piden leer archivos, " +
+    "correr comandos o usar herramientas que aquí no tienes, di en pocas palabras qué harías o sugiere el modo «Cambiar un repo».\n\n" +
+    `--- Skill ${skill.nombre} ---\n${skill.instrucciones}\n--- Fin de la skill ---`;
+}
+
+/** El pedido para Codex cuando empieza con «/nombre»: Codex no entiende «/», se le dice dónde está la skill. */
+export function pedidoCodexConSkill(pedido: string, archivo: string | null): string {
+  const s = skillDelMensaje(pedido);
+  if (!s || !archivo) return pedido;
+  return `Usa la skill «${s.nombre}»: lee y sigue ${archivo}.${s.resto ? `\n\n${s.resto}` : ""}`;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
-import { CLAVE_TEMA, leerTema, temaVisible, type Tema } from "@/lib/tema";
+import { CLAVE_TEMA, COLOR_BARRA, leerTema, temaVisible, type Tema } from "@/lib/tema";
 
 const AL_CAMBIAR = "geeper-tema";
 const CLARO = "(prefers-color-scheme: light)";
@@ -14,11 +14,19 @@ const elegido = (): Tema => {
   try { return leerTema(localStorage.getItem(CLAVE_TEMA)); } catch { return "oscuro"; }
 };
 
-/** Pone el modo en <html> (lo que lee tema-claro.css). */
+/** Pone el modo en <html> (lo que lee tema-claro.css) y el color en <meta name="theme-color">. */
 function aplicar(t: Tema) {
   const html = document.documentElement;
-  if (temaVisible(t, matchMedia(CLARO).matches) === "claro") html.dataset.tema = "claro";
+  const visible = temaVisible(t, matchMedia(CLARO).matches);
+  if (visible === "claro") html.dataset.tema = "claro";
   else delete html.dataset.tema;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.content = COLOR_BARRA[visible];
 }
 
 export function elegirTema(t: Tema) {

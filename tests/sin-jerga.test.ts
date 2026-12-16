@@ -12,6 +12,7 @@ import { jergaEn } from "@/lib/jerga";
 const EXCEPCIONES: Record<string, string> = {
   "cuentas.tsx": "la VPN vive en «Ajustes de conexión» y sólo sube si está frenando una publicación",
   "workflows.tsx": "pantalla del grupo Avanzado: instalar y abrir el editor de ComfyUI",
+  "enlace-workflows.tsx": "lleva a «Workflows» del menú: la persona tiene que reconocer el nombre",
   "sistema.tsx": "pantalla del grupo Avanzado: qué programas instalar",
   "motor.tsx": "el detalle técnico sólo se pinta en Modo avanzado",
   "editar-en-blender.tsx": "sólo se pinta en Modo avanzado",

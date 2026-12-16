@@ -24,7 +24,7 @@ import { comandosWan2gp, FECHA_CORTE, INDICE_TORCH } from "@/lib/instalar-wan2gp
 import { planearPlano, velocidadParaLlenar } from "@/lib/plano";
 import { camaraDe, CAMARAS, LENTES, MOVIMIENTOS, NOMBRES, promptConCamara } from "@/lib/prompt-camara";
 import {
-  ajustesWan2gp, conValoresDelModelo, crearLectorAvance, cuadrosPara, estadoModelos, faltaEnInstalacion, generarPlano, instalacionWan2gp,
+  ajustesWan2gp, conValoresDelModelo, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp,
   MODELO_POR_DEFECTO, MODELOS_PLANO, modeloPlano, probarWan2gp, resumirCorrida, rutaGuardada, type Avance,
 } from "@/lib/wan2gp";
 import { etapaDePlano } from "../worker/ejecutores";
@@ -311,5 +311,18 @@ describe("acelerador del I2V 14B", () => {
     expect(aceleradorDe("i2v")).toBe(LIGHTNING_I2V);
     expect(aceleradorDe("i2v", 30)).toEqual({});
     expect(aceleradorDe("rapido")).toEqual({});
+  });
+});
+
+describe("dónde guarda Wan2GP cada peso", () => {
+  it("«url|carpeta» va en esa subcarpeta de ckpts, como Chatterbox", () => {
+    expect(rutaPeso("https://huggingface.co/DeepBeepMeep/TTS/resolve/main/t3_mtl23ls_v2.safetensors|chatterbox"))
+      .toBe(path.join("chatterbox", "t3_mtl23ls_v2.safetensors"));
+    expect(rutaPeso("https://x/y/modelo.safetensors")).toBe("modelo.safetensors");
+  });
+
+  it("no sale de ckpts y deja la carpeta de LoRAs al archivo solo", () => {
+    expect(rutaPeso("https://x/a.pt|../../fuera")).toBe(path.join("fuera", "a.pt"));
+    expect(rutaPeso("https://x/a.pt|%lora_dir")).toBe("a.pt");
   });
 });

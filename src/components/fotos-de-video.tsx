@@ -4,6 +4,7 @@
  * guárdalos como fotos. Todo pasa en el navegador: el video no se sube a ningún lado; sólo las fotos que
  * guardes van a tu biblioteca (la misma de ArtCraft).
  */
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { archivo, Aviso, useSondeo } from "./comun";
 import { CabeceraEstudio, subirImagen } from "./estudio-comun";
@@ -25,6 +26,7 @@ export function momentosCada(duracion: number, cada: number, max = MAX_FOTOS): n
 }
 
 export function FotosDeVideo() {
+  const t = useTranslations("media.fotosDeVideo");
   const proyectos = useSondeo<{ proyectos: FilaProyecto[] }>("/api/proyectos", 60_000, undefined, { recordar: true });
   const [fuente, setFuente] = useState<{ url: string; nombre: string; local: boolean } | null>(null);
   const [fotos, setFotos] = useState<Foto[]>([]);
@@ -49,7 +51,7 @@ export function FotosDeVideo() {
   function abrirArchivo(a: File | undefined) {
     if (!a) return;
     if (!a.type.startsWith("video/")) {
-      setAviso({ tipo: "error", texto: "Eso no es un video: elige un MP4, MOV o WebM." });
+      setAviso({ tipo: "error", texto: t("noEsVideo") });
       return;
     }
     setAviso(null);
@@ -100,7 +102,7 @@ export function FotosDeVideo() {
     await irA(antes);
     setFotos((x) => [...x, ...nuevas].sort((a, b) => a.segundo - b.segundo));
     setSacando(null);
-    if (v.duration / cada > MAX_FOTOS) setAviso({ tipo: "ok", texto: `Saqué las primeras ${MAX_FOTOS} fotos. Para el resto, elige un intervalo más largo.` });
+    if (v.duration / cada > MAX_FOTOS) setAviso({ tipo: "ok", texto: t("sacadasPrimeras", { max: MAX_FOTOS }) });
   }
 
   async function guardar() {
@@ -109,13 +111,13 @@ export function FotosDeVideo() {
     let hechas = 0;
     try {
       for (const f of fotos.filter((x) => elegidas.includes(x.id) && !x.guardada)) {
-        await subirImagen(f.blob, `${fuente?.nombre ?? "Video"} · ${reloj(f.segundo)}`);
+        await subirImagen(f.blob, `${fuente?.nombre ?? t("video")} · ${reloj(f.segundo)}`);
         hechas++;
         setFotos((x) => x.map((y) => (y.id === f.id ? { ...y, guardada: true } : y)));
       }
-      setAviso({ tipo: "ok", texto: hechas === 1 ? "Guardé la foto en tu biblioteca: ya la puedes usar en Ángulos, Quitar el fondo o el Tablero de ideas." : `Guardé ${hechas} fotos en tu biblioteca: ya las puedes usar en Ángulos, Quitar el fondo o el Tablero de ideas.` });
+      setAviso({ tipo: "ok", texto: t("guardadas", { n: hechas }) });
     } catch (e) {
-      setAviso({ tipo: "error", texto: `Guardé ${hechas} y luego falló: ${(e as Error).message}` });
+      setAviso({ tipo: "error", texto: t("guardeYFallo", { n: hechas, error: (e as Error).message }) });
     } finally {
       setGuardando(false);
     }
@@ -130,20 +132,20 @@ export function FotosDeVideo() {
   const porGuardar = fotos.filter((f) => elegidas.includes(f.id) && !f.guardada).length;
   return (
     <section className="space-y-8">
-      <CabeceraEstudio titulo="Fotos de un video" texto="Saca fotos de los mejores momentos de un video: para portadas, publicaciones o para usarlas en Ángulos y el Tablero de ideas. El video no se sube a ningún lado." />
+      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
       {!fuente ? (
         <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
           <label htmlFor={idEntrada}
             onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}
             onDrop={(e) => { e.preventDefault(); setEncima(false); abrirArchivo(e.dataTransfer.files[0]); }}
             className={`flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border border-dashed px-4 py-10 text-center transition-colors ${encima ? "border-sky-400 bg-sky-950/40" : "border-borde hover:border-white/40"}`}>
-            <span className="font-medium">Elige un video de tu computadora</span>
-            <span className="text-sm text-tenue">o suéltalo aquí (MP4, MOV o WebM)</span>
+            <span className="font-medium">{t("eligeVideo")}</span>
+            <span className="text-sm text-tenue">{t("oSueltalo")}</span>
           </label>
           <input id={idEntrada} type="file" accept="video/*" className="sr-only" onChange={(e) => abrirArchivo(e.target.files?.[0])} />
           {conVideos.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-medium">O uno de tus videos de Geeper</p>
+              <p className="text-sm font-medium">{t("oUnoDeGeeper")}</p>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {conVideos.map((p) => (
                   <li key={p.slug}>
@@ -159,41 +161,41 @@ export function FotosDeVideo() {
         <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 truncate font-medium">{fuente.nombre}</p>
-            <button type="button" className="boton" disabled={!!sacando} onClick={() => { setFuente(null); quitarFotos(fotos.map((f) => f.id)); }}>Elegir otro video</button>
+            <button type="button" className="boton" disabled={!!sacando} onClick={() => { setFuente(null); quitarFotos(fotos.map((f) => f.id)); }}>{t("elegirOtro")}</button>
           </div>
           <video ref={video} src={fuente.url} controls preload="metadata" playsInline className="max-h-[60vh] w-full rounded-[10px] bg-black"
-            onError={() => setAviso({ tipo: "error", texto: "Este video no se puede abrir aquí. Prueba con un MP4." })} />
+            onError={() => setAviso({ tipo: "error", texto: t("noSeAbre") })} />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="boton boton-primario" disabled={!!sacando} onClick={() => void tomarAhora()}>Tomar esta foto</button>
+            <button type="button" className="boton boton-primario" disabled={!!sacando} onClick={() => void tomarAhora()}>{t("tomarEsta")}</button>
             <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-tenue">o</span>
+            <span className="text-sm text-tenue">{t("o")}</span>
             <label className="flex items-center gap-2 text-sm">
-              una cada
+              {t("unaCada")}
               <select className="h-9 rounded-[10px] border border-borde bg-panel px-2" value={cada} onChange={(e) => setCada(Number(e.target.value))} disabled={!!sacando}>
-                {CADA.map((c) => <option key={c} value={c}>{c} {c === 1 ? "segundo" : "segundos"}</option>)}
+                {CADA.map((c) => <option key={c} value={c}>{t("segundos", { n: c })}</option>)}
               </select>
             </label>
             {sacando ? (
-              <button type="button" className="boton" onClick={() => { cancelado.current = true; }}>Parar ({sacando.hechas} de {sacando.total})</button>
+              <button type="button" className="boton" onClick={() => { cancelado.current = true; }}>{t("parar", { hechas: sacando.hechas, total: sacando.total })}</button>
             ) : (
-              <button type="button" className="boton" onClick={() => void sacarVarias()}>Sacar varias</button>
+              <button type="button" className="boton" onClick={() => void sacarVarias()}>{t("sacarVarias")}</button>
             )}
             </span>
           </div>
-          <p className="text-xs text-tenue">Pausa en el momento que te guste y pulsa «Tomar esta foto». Las fotos salen al tamaño real del video.</p>
+          <p className="text-xs text-tenue">{t("ayuda")}</p>
         </div>
       )}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
       {fotos.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto titulo-grupo">Tus fotos ({fotos.length})</h2>
+            <h2 className="mr-auto titulo-grupo">{t("tusFotos", { n: fotos.length })}</h2>
             <button type="button" className="text-xs text-tenue underline" onClick={() => setElegidas(elegidas.length === fotos.length ? [] : fotos.map((f) => f.id))}>
-              {elegidas.length === fotos.length ? "No elegir ninguna" : "Elegir todas"}
+              {elegidas.length === fotos.length ? t("noElegirNinguna") : t("elegirTodas")}
             </button>
-            <button type="button" className="boton" disabled={!elegidas.length} onClick={() => quitarFotos(elegidas)}>Quitar las elegidas</button>
+            <button type="button" className="boton" disabled={!elegidas.length} onClick={() => quitarFotos(elegidas)}>{t("quitarElegidas")}</button>
             <button type="button" className="boton boton-primario" disabled={!porGuardar || guardando} onClick={() => void guardar()}>
-              {guardando ? "Guardando…" : `Guardar ${porGuardar || ""} en tu biblioteca`.replace("  ", " ")}
+              {guardando ? t("guardando") : t("guardarN", { n: porGuardar })}
             </button>
           </div>
           <ul className="rejilla-miniaturas gap-3">
@@ -204,12 +206,12 @@ export function FotosDeVideo() {
                   <button type="button" aria-pressed={elegida} onClick={() => setElegidas((e) => (elegida ? e.filter((x) => x !== f.id) : [...e, f.id]))}
                     className={`relative block w-full overflow-hidden rounded-[10px] border bg-black ${elegida ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- foto recién sacada, en el navegador */}
-                    <img src={f.url} alt={`Foto del segundo ${reloj(f.segundo)}`} className="aspect-video w-full object-contain" />
+                    <img src={f.url} alt={t("fotoDelSegundo", { tiempo: reloj(f.segundo) })} className="aspect-video w-full object-contain" />
                     {elegida && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-sky-400 text-[11px] font-bold text-black">✓</span>}
                   </button>
                   <div className="flex items-center justify-between gap-2 text-xs text-tenue">
                     <button type="button" className="font-mono hover:text-white" onClick={() => { if (video.current) video.current.currentTime = f.segundo; }}>{reloj(f.segundo)}</button>
-                    {f.guardada ? <span className="text-emerald-300">En tu biblioteca</span> : <a className="text-acento underline" href={f.url} download={`${fuente?.nombre ?? "video"}-${reloj(f.segundo).replace(/[:.]/g, "-")}.png`}>Descargar</a>}
+                    {f.guardada ? <span className="text-emerald-300">{t("enBiblioteca")}</span> : <a className="text-acento underline" href={f.url} download={`${fuente?.nombre ?? "video"}-${reloj(f.segundo).replace(/[:.]/g, "-")}.png`}>{t("descargar")}</a>}
                   </div>
                 </li>
               );

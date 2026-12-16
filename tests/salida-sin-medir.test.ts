@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { textoVpn } from "@/components/cuentas";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-salida-"));
 process.env.GEEPER_DATA = dir;
@@ -89,7 +90,7 @@ describe("GET /api/cuentas", () => {
 
 describe("textoVpn", () => {
   it("pinta la hora de la medida junto al aviso", () => {
-    expect(textoVpn({ detalle: "VPN: caído", salida: { ip: "1.2.3.4", pais: "US", fuente: "x", medido: "2026-11-22T10:05:00Z" } })).toMatch(/^VPN: caído · medido .*2026/);
-    expect(textoVpn({ detalle: "VPN no requerido", salida: null })).toBe("VPN no requerido");
+    expect(textoVpn({ detalle: "VPN: caído", salida: { ip: "1.2.3.4", pais: "US", fuente: "x", medido: "2026-11-22T10:05:00Z" } }, tEs("ajustes.cuentas"))).toMatch(/^VPN: caído · medido .*2026/);
+    expect(textoVpn({ detalle: "VPN no requerido", salida: null }, tEs("ajustes.cuentas"))).toBe("VPN no requerido");
   });
 });

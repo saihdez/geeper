@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { guardarNivel, nivelActivo, SelectorNivelModelo, validarPegado } from "@/components/shady-contexto";
+import { guardarNivel, nivelActivo, SelectorNivelModelo, tipoPegado, validarPegado } from "@/components/shady-contexto";
 import { MAX_BYTES } from "@/lib/shady/contexto";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -43,10 +43,21 @@ describe("pegado de imágenes", () => {
   });
   it("rechaza el lote si hay un archivo incompatible, vacío o demasiado grande", () => {
     for (const type of ["image/gif", "text/plain", "image/svg+xml", ""]) {
-      expect(validarPegado([png, { ...png, type }], 0)).toContain("PNG");
+      expect(validarPegado([png, { ...png, type }], 0)).toBe("formato");
     }
     expect(validarPegado([{ ...png, size: 0 }], 0)).toBeTruthy();
-    expect(validarPegado([{ ...png, size: MAX_BYTES + 1 }], 0)).toContain("4,5 MB");
-    expect(validarPegado([png, png], 2)).toContain("3 imágenes");
+    expect(validarPegado([{ ...png, size: MAX_BYTES + 1 }], 0)).toBe("peso");
+    expect(validarPegado([png, png], 2)).toBe("muchas");
+  });
+});
+
+describe("tipoPegado", () => {
+  it("separa imágenes, archivos de texto, videos y lo demás", () => {
+    expect(tipoPegado({ type: "image/png", name: "captura.png" })).toBe("imagen");
+    expect(tipoPegado({ type: "text/markdown", name: "Notas.MD" })).toBe("texto");
+    expect(tipoPegado({ type: "", name: "datos.csv" })).toBe("texto");
+    expect(tipoPegado({ type: "video/mp4", name: "clip.mp4" })).toBe("video");
+    expect(tipoPegado({ type: "application/pdf", name: "factura.pdf" })).toBe("otro");
+    expect(tipoPegado({ type: "", name: "sin-extension" })).toBe("otro");
   });
 });

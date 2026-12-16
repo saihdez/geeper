@@ -1,5 +1,9 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// Idiomas de la interfaz (docs/PLAN-INGLES.md).
+const conIdiomas = createNextIntlPlugin("./src/i18n/request.ts");
 
 const config: NextConfig = {
   // Geeper corre sólo en esta PC; los módulos nativos se cargan en el servidor.
@@ -31,4 +35,4 @@ const config: NextConfig = {
     : {}),
 };
 
-export default config;
+export default conIdiomas(config);

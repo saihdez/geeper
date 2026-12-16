@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import es from "@/i18n/mensajes-es";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-clips-revisado-"));
 process.env.GEEPER_DATA = dir;
@@ -11,9 +12,9 @@ describe("video más largo que el tope (UX-24)", () => {
   it("la página lo dice sólo si quedó una parte sin revisar", async () => {
     const { revisadoParcial } = await import("@/components/clips");
     const info = (duracion: number) => ({ url: "https://y", titulo: "t", canal: null, plataforma: "Youtube", duracion });
-    expect(revisadoParcial({ info: info(12_000), revisado: 5400 })).toBe("la primera hora y media");
-    expect(revisadoParcial({ info: info(12_000) })).toBe("la primera hora y media"); // análisis viejo, sin el dato
-    expect(revisadoParcial({ info: info(12_000), revisado: 7200 })).toBe("los primeros 2 h");
+    expect(revisadoParcial({ info: info(12_000), revisado: 5400 })).toEqual({ tipo: "hora" });
+    expect(revisadoParcial({ info: info(12_000) })).toEqual({ tipo: "hora" }); // análisis viejo, sin el dato
+    expect(revisadoParcial({ info: info(12_000), revisado: 7200 })).toEqual({ tipo: "primeros", segundos: 7200 });
     expect(revisadoParcial({ info: info(5000), revisado: 5000 })).toBeNull();
     expect(revisadoParcial({ info: info(12_000), revisado: 11_990 })).toBeNull();
   });
@@ -43,7 +44,8 @@ describe("video más largo que el tope (UX-24)", () => {
 
   it("el paso 2 avisa y ofrece revisar todo", () => {
     const s = fs.readFileSync(path.join(process.cwd(), "src/components/clips.tsx"), "utf8");
-    expect(s).toContain("Revisar todo el video (tarda más y ocupa más espacio)");
+    expect(s).toContain('tr("revisarTodo")');
+    expect(es.media.clips.revisarTodo).toBe("Revisar todo el video (tarda más y ocupa más espacio)");
     expect(s).toMatch(/pedidoOtraVez\(f, Math\.min\(600/);
   });
 

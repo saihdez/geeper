@@ -14,7 +14,9 @@
  *   recursos/whisper/      whisper-cli (Windows: binario oficial; macOS: compilado en el empaquetado)
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
@@ -24,6 +26,7 @@ import { esInicioLogin, pasoLogin } from "./oauth";
 import {
   abrirFuera,
   AvisoArranque,
+  coloresBarraTitulo,
   comoRematar,
   concederPermiso,
   entornoHijos,
@@ -67,6 +70,14 @@ let canal: string | null = null;
 let versionLista: string | null = null;
 /** Instalar la versión bajada al salir; `relanzar`: volver a abrir Geeper después. */
 let instalarAlSalir: { relanzar: boolean } | null = null;
+/** Lo que pasa con la versión nueva, para Configuración → Actualizaciones (por el control local). */
+let fase: "quieto" | "buscando" | "bajando" | "lista" | "al-dia" | "fallo" = "quieto";
+let versionNueva: string | null = null;
+let progreso: number | null = null;
+let revisado: string | null = null;
+/** Control local que usa la web (sólo 127.0.0.1 y con esta clave): su dirección va en GEEPER_CONTROL_URL. */
+const CLAVE_CONTROL = randomBytes(24).toString("hex");
+let urlControl = "";
 
 const dirLogs = () => path.join(app.getPath("userData"), "logs");
 /** Registro de un proceso, con cabecera de fecha y versión. Pasado de ~5 MB se guarda como .1 y empieza otro. */
@@ -84,10 +95,57 @@ function log(nombre: string): fs.WriteStream {
 
 /** Entorno de los hijos: dónde viven las cosas en este sistema (escritorio/reglas.ts, entornoHijos). */
 function entorno(puerto: number): NodeJS.ProcessEnv {
-  return entornoHijos(
+  const env = entornoHijos(
     { raiz: RAIZ, documentos: app.getPath("documents"), appData: app.getPath("userData"), localAppData: process.env.LOCALAPPDATA, plataforma: process.platform, puerto },
     process.env,
   );
+  return urlControl ? { ...env, GEEPER_CONTROL_URL: urlControl, GEEPER_CONTROL_CLAVE: CLAVE_CONTROL } : env;
+}
+
+/** Estado de las actualizaciones de la app, como lo lee Configuración. */
+function estadoActualizacion() {
+  return { version: app.getVersion(), sePuede: !!canal, fase, nueva: versionNueva ?? versionLista, progreso, revisado };
+}
+
+/**
+ * Control local para la web (Configuración → Actualizaciones): GET /actualizacion, POST /actualizacion/buscar y
+ * POST /actualizacion/instalar. Escucha sólo en 127.0.0.1, en un puerto libre, y pide la clave de este arranque.
+ */
+function abrirControl(): Promise<void> {
+  const clave = Buffer.from(CLAVE_CONTROL);
+  const servidor = http.createServer((req, res) => {
+    const dada = Buffer.from(String(req.headers["x-geeper-clave"] ?? ""));
+    const responder = (codigo: number, cuerpo: unknown) => {
+      res.writeHead(codigo, { "content-type": "application/json" });
+      res.end(JSON.stringify(cuerpo));
+    };
+    if (dada.length !== clave.length || !timingSafeEqual(dada, clave)) return responder(403, { error: "clave" });
+    const ruta = (req.url ?? "").split("?")[0];
+    if (req.method === "GET" && ruta === "/actualizacion") return responder(200, estadoActualizacion());
+    if (req.method === "POST" && ruta === "/actualizacion/buscar") {
+      if (canal && !versionLista && fase !== "buscando" && fase !== "bajando") {
+        fase = "buscando";
+        autoUpdater.checkForUpdates().catch(() => (fase = "fallo"));
+      }
+      return responder(200, estadoActualizacion());
+    }
+    if (req.method === "POST" && ruta === "/actualizacion/instalar") {
+      if (!versionLista) return responder(409, { error: "Todavía no hay una versión nueva lista." });
+      responder(200, { ...estadoActualizacion(), reiniciando: true });
+      instalarAlSalir = { relanzar: true };
+      setTimeout(() => app.quit(), 300);
+      return;
+    }
+    responder(404, { error: "no existe" });
+  });
+  return new Promise((ok) => {
+    servidor.once("error", () => ok());
+    servidor.listen(0, "127.0.0.1", () => {
+      const dir = servidor.address();
+      if (dir && typeof dir === "object") urlControl = `http://127.0.0.1:${dir.port}`;
+      ok();
+    });
+  });
 }
 
 function lanzar(nombre: string, script: string, env: NodeJS.ProcessEnv, cwd = RAIZ): ChildProcess {
@@ -216,9 +274,16 @@ function crearVentana(): void {
     title: "Geeper",
     backgroundColor: "#0b0d12",
     show: false,
+    // En Windows y Linux, Geeper dibuja su propia barra de título con el color del tema (la franja de arriba);
+    // en Linux, además, evita la barra de WSLg, que cerraba la ventana al maximizar.
+    ...(process.platform === "darwin" ? {} : { titleBarStyle: "hidden" as const, titleBarOverlay: coloresBarraTitulo(null), autoHideMenuBar: true }),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   ventana.once("ready-to-show", () => ventana?.show());
+  // La página avisa su color con <meta name="theme-color"> (src/components/tema.tsx): los botones lo siguen.
+  ventana.webContents.on("did-change-theme-color", (_e, color) => {
+    if (process.platform !== "darwin") ventana?.setTitleBarOverlay(coloresBarraTitulo(color));
+  });
   // Lo que sale de Geeper (GitHub, redes, «en otra pestaña») se abre en el navegador.
   ventana.webContents.setWindowOpenHandler(({ url: destino }) => {
     if (esDeGeeper(url, destino) && !destino.includes("/craft/")) return { action: "allow" };
@@ -312,8 +377,27 @@ function prepararActualizaciones(): void {
   autoUpdater.autoDownload = true;
   // Se instala en before-quit, después de apagar el servidor y el worker en orden (no con el «quit» de Electron).
   autoUpdater.autoInstallOnAppQuit = false;
-  autoUpdater.on("error", anotar);
-  autoUpdater.on("update-downloaded", (info) => void avisarLista(info.version));
+  autoUpdater.on("error", (e) => {
+    anotar(e);
+    if (fase === "buscando" || fase === "bajando") fase = "fallo";
+  });
+  autoUpdater.on("checking-for-update", () => (fase = "buscando"));
+  autoUpdater.on("update-available", (info) => {
+    fase = "bajando";
+    versionNueva = info.version;
+    progreso = 0;
+  });
+  autoUpdater.on("update-not-available", () => {
+    fase = "al-dia";
+    revisado = new Date().toISOString();
+  });
+  autoUpdater.on("download-progress", (p) => (progreso = Math.round(p.percent)));
+  autoUpdater.on("update-downloaded", (info) => {
+    fase = "lista";
+    progreso = 100;
+    revisado = new Date().toISOString();
+    void avisarLista(info.version);
+  });
   const mirar = () => {
     if (!versionLista) autoUpdater.checkForUpdates().catch(anotar);
   };
@@ -442,6 +526,7 @@ if (!app.requestSingleInstanceLock()) {
     menu();
     // La ventana sale ya, con «Abriendo Geeper…»: el arranque puede tardar varios segundos.
     crearVentana();
+    await abrirControl();
     for (;;) {
       try {
         await arrancar();

@@ -11,8 +11,14 @@ import os from "node:os";
 export const MODELOS_CLAUDE_TEXTO = [
   { valor: "sonnet", nombre: "Claude Sonnet" },
   { valor: "opus", nombre: "Claude Opus" },
+  { valor: "fable", nombre: "Claude Fable" },
   { valor: "haiku", nombre: "Claude Haiku" },
+  { valor: "claude-fable-5-1", nombre: "Claude Fable 5.1" },
+  { valor: "claude-haiku-4-5", nombre: "Claude Haiku 4.5" },
 ] as const;
+
+/** Un modelo de Claude que la persona agregó a mano: un alias de Claude Code o un id completo («claude-…»). */
+export const MODELO_CLAUDE_PROPIO = /^(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})$/;
 
 function programa(): string | null {
   const fijado = process.env.GEEPER_CLAUDE;

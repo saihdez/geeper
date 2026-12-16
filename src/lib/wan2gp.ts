@@ -62,6 +62,12 @@ export interface ModeloPlano {
   simple: boolean;
   /** Para quien no sabe: qué gana y cuánto tarda, sin jerga. */
   descripcion: string;
+  /**
+   * Corre por internet en la API gratis de NVIDIA (nvidia-visual.ts), no en Wan2GP ni en la tarjeta. Cosmos3
+   * Nano está listo para sumarse así (`modelType: "nube:cosmos3-nano"`) cuando su API responda: el 2026-12-16
+   * daba 404 con una clave gratis.
+   */
+  nube?: true;
 }
 
 /**
@@ -395,6 +401,20 @@ export function faltaEnInstalacion(i: InstalacionWan2gp): string | null {
   return null;
 }
 
+
+/**
+ * Dónde guarda Wan2GP un peso, dentro de `ckpts`: «url|carpeta» lo pone en esa subcarpeta (así baja
+ * Chatterbox a `ckpts/chatterbox/`); sin «|», en `ckpts` directo. Igual que `extract_alternate_path` de
+ * Wan2GP (shared/utils/files_locator.py). Función pura.
+ */
+export function rutaPeso(url: string): string {
+  const [direccion = "", carpeta] = url.split("|");
+  const archivo = path.basename(direccion);
+  if (!carpeta || carpeta.startsWith("%")) return archivo;
+  const limpia = path.normalize(carpeta).replace(/^(\.\.[/\\])+/, "").replace(/^[/\\]+/, "");
+  return path.join(limpia, archivo);
+}
+
 /**
  * Estado de cada modelo en esa instalación: «listo» (definido y con algún archivo de pesos en ckpts/),
  * «sin-pesos» (los baja Wan2GP la primera vez), «definido» (no se pudo saber qué pesos usa) o
@@ -403,6 +423,11 @@ export function faltaEnInstalacion(i: InstalacionWan2gp): string | null {
 export function estadoModelos(i: InstalacionWan2gp, modelos: readonly Pick<ModeloPlano, "id" | "modelType">[] = MODELOS_PLANO): Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> {
   const r: Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> = {};
   for (const m of modelos) {
+    // Los de internet (nvidia-visual.ts) no viven en Wan2GP: siempre están.
+    if (m.modelType.startsWith("nube:")) {
+      r[m.id] = "definido";
+      continue;
+    }
     const def = path.join(i.dir, "defaults", `${m.modelType}.json`);
     if (!existsSync(def)) {
       r[m.id] = "no-existe";
@@ -420,7 +445,7 @@ export function estadoModelos(i: InstalacionWan2gp, modelos: readonly Pick<Model
       r[m.id] = "definido";
       continue;
     }
-    r[m.id] = urls.some((u) => existsSync(path.join(i.dir, "ckpts", path.basename(String(u))))) ? "listo" : "sin-pesos";
+    r[m.id] = urls.some((u) => existsSync(path.join(i.dir, "ckpts", rutaPeso(String(u))))) ? "listo" : "sin-pesos";
   }
   return r;
 }

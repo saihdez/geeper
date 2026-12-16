@@ -1,14 +1,16 @@
 /**
- * Apps Craft que no tienen versión web (hoy, AniCraft): en Windows y Linux se instala su programa de
+ * Apps Craft que no tienen versión web (AniCraft, Craft Anything y las nocturnas LoopCraft y StencilCraft): en Windows y Linux se instala su programa de
  * escritorio oficial (zip portable o tarball, verificado con SHA256SUMS.txt, con el mismo instalador que
  * PhotoCraft) en <herramientas>/<app>-escritorio y Geeper lo abre en su propia ventana. En macOS sólo
  * publican un .dmg (hay que arrastrarlo a Aplicaciones): ahí queda el enlace de descarga.
  */
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { readlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { APPS_CRAFT, type AppCraft } from "./craft-web";
+import { crearCompilador, puedeCompilar } from "./compilar-craft";
+import { APPS_CRAFT, repoDe, type AppCraft } from "./craft-web";
 import { crearInstalador, type EstadoInstalacion } from "./instalar-craft";
 import { cliCraft, exe, SISTEMA } from "./plataforma";
 import { correr } from "./proceso";
@@ -21,7 +23,19 @@ export const ESCRITORIO_CRAFT = SISTEMA === "windows" || (SISTEMA === "linux" &&
 export const appEscritorio = (app: string): AppCraft | null => APPS_CRAFT.find((a) => a.app === app && a.soloEscritorio) ?? null;
 
 const dirApp = (app: string) => path.join(ESTUDIO, `${app}-escritorio`);
-const cli = (app: string) => cliCraft(dirApp(app), `${app}-cli`);
+const sinCli = (app: string) => APPS_CRAFT.some((a) => a.app === app && (a.nocturna || a.compilar));
+/**
+ * Las nocturnas y las compiladas no traen `<app>-cli`: el programa queda suelto en la raíz de `actual` (en
+ * Linux, las nocturnas traen un lanzador que también responde a `--version`). Ese ocupa el lugar del CLI.
+ */
+const cli = (app: string) => (sinCli(app) ? path.join(dirApp(app), "actual", exe(app)) : cliCraft(dirApp(app), `${app}-cli`));
+
+/** El archivo de una compilación nocturna para este sistema (macOS no llega aquí: ahí sólo se descarga). */
+export function archivoNocturna(app: string, version: string, sistema: typeof SISTEMA = SISTEMA): { archivo: string; extraer: "tar" | "zip" } {
+  return sistema === "windows"
+    ? { archivo: `${app}-${version}-windows-x86_64-nightly.zip`, extraer: "zip" }
+    : { archivo: `${app}-${version}-linux-x86_64-nightly.tar.gz`, extraer: "tar" };
+}
 /** El comando `<app>-cli` de la versión de escritorio de una app Craft (exista o no). */
 export const cliEscritorio = cli;
 /** El programa con ventana: al lado del CLI (Windows: raíz del zip; Linux: bin/). */
@@ -30,25 +44,43 @@ export const programa = (app: string) => path.join(path.dirname(cli(app)), exe(a
 /** Versión instalada («anicraft-cli 0.2.1») o null. */
 export async function versionEscritorio(app: string): Promise<string | null> {
   if (!ESCRITORIO_CRAFT || !existsSync(cli(app))) return null;
+  const compilada = APPS_CRAFT.find((a) => a.app === app && a.compilar);
+  // Una compilada no tiene `--version`: su versión es la carpeta a la que apunta `actual`.
+  if (compilada) {
+    const v = await readlink(path.join(dirApp(app), "actual")).then((d) => path.basename(d), () => null);
+    return v ? `${compilada.nombre} ${v}` : null;
+  }
   const r = await correr(cli(app), ["--version"], { permitirFallo: true, timeout: 20_000 }).catch(() => null);
   return r?.codigo === 0 ? r.stdout.trim().split("\n")[0]! : null;
 }
 
-const g = globalThis as unknown as { __craftEscritorio?: Map<string, ReturnType<typeof crearInstalador>> };
-function instalador(a: AppCraft) {
+interface Instalacion { estado(): EstadoInstalacion; iniciar(): EstadoInstalacion }
+const g = globalThis as unknown as { __craftEscritorio?: Map<string, Instalacion> };
+function instalador(a: AppCraft): Instalacion {
   const m = (g.__craftEscritorio ??= new Map());
   let i = m.get(a.app);
+  if (!i && a.compilar) {
+    i = crearCompilador({ app: a.app, repo: repoDe(a), commit: a.compilar.commit, version: a.version, verificar: () => versionEscritorio(a.app) });
+    m.set(a.app, i);
+  }
   if (!i) {
-    i = crearInstalador({ app: a.app, version: a.version, carpeta: `${a.app}-escritorio`, verificar: () => versionEscritorio(a.app) });
+    // Las nocturnas vienen sueltas (sin carpeta de primer nivel): `raiz: ""` deja `actual` en donde se descomprimieron.
+    const nocturna = a.nocturna ? { ...archivoNocturna(a.app, a.version), raiz: "" } : {};
+    i = crearInstalador({ app: a.app, version: a.version, carpeta: `${a.app}-escritorio`, ...nocturna, verificar: () => versionEscritorio(a.app) });
     m.set(a.app, i);
   }
   return i;
 }
 
-export const instalacionEscritorio = (a: AppCraft): EstadoInstalacion | null => (ESCRITORIO_CRAFT ? instalador(a).estado() : null);
+/** Geeper puede instalar este programa aquí (las compiladas, sólo en Linux con Rust). */
+export const escritorioDisponible = (a: AppCraft): boolean => ESCRITORIO_CRAFT && (!a.compilar || puedeCompilar());
+
+export const instalacionEscritorio = (a: AppCraft): EstadoInstalacion | null => (escritorioDisponible(a) ? instalador(a).estado() : null);
 
 export function instalarEscritorio(a: AppCraft): EstadoInstalacion {
-  if (!ESCRITORIO_CRAFT) throw new Error(`${a.nombre} sólo publica un instalador para este sistema: descárgalo desde su página.`);
+  if (!escritorioDisponible(a)) {
+    throw new Error(a.compilar ? `${a.nombre} todavía no publica un programa: en esta computadora no se puede compilar.` : `${a.nombre} sólo publica un instalador para este sistema: descárgalo desde su página.`);
+  }
   return instalador(a).iniciar();
 }
 

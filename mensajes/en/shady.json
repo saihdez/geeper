@@ -1,0 +1,621 @@
+{
+  "espera": {
+    "lector": "Thinking…",
+    "segundos": "Thinking… {n} s",
+    "local": "Thinking… {n} s. The first time takes longer: it is loading the AI on this computer.",
+    "larga": "Thinking… {n} s. Still working; long answers take a while."
+  },
+  "charlaTexto": {
+    "mensajeLargo": "That message has {letras} characters, and ShadyAI can take about {tope} per turn. Split it into shorter messages or attach only the important part.",
+    "contextoLargo": "What you sent, together with the earlier chat, is too long for this model to read at once. Start a new chat or write something shorter."
+  },
+  "respuesta": {
+    "penso": "💭 Thought for {n} s · tap to see",
+    "comoPenso": "💭 How it thought · tap to see",
+    "incompleta": "It got stuck thinking and never answered. Try again or use another model."
+  },
+  "adjunto": {
+    "muyGrande": "That file is too big. Attach one under 1 MB, or copy only the important part.",
+    "vacio": "That file is empty or is not text. Try a .txt, .md, .csv or a code file.",
+    "recortado": " (trimmed to fit)",
+    "quitar": "Remove the file",
+    "adjuntar": "Attach a text file"
+  },
+  "olvido": {
+    "aviso": "{n, plural, one {The chat is long: ShadyAI can no longer see the first message.} other {The chat is long: ShadyAI can no longer see the first # messages.}}",
+    "nueva": "Start a new chat"
+  },
+  "estadoTarea": {
+    "trabajando": "Working…",
+    "lista": "Ready to review",
+    "error": "It stopped",
+    "integrada": "Merged",
+    "descartada": "Discarded"
+  },
+  "motores": {
+    "auto": "Automatic",
+    "auto-nube": "Automatic: Nemotron Ultra",
+    "auto-local": "Automatic: the AI on this computer",
+    "nemotron-ultra": "Nemotron Ultra (the most capable, free)",
+    "nemotron-lightning": "Nemotron Lightning (fast, free)",
+    "local": "AI on this computer (uses the graphics card; nothing leaves it)",
+    "claude-auto": "Claude Code (automatic)",
+    "claude-opus": "Claude Code with Opus",
+    "claude-sonnet": "Claude Code with Sonnet",
+    "claude-fable": "Claude Code with Fable",
+    "claude-haiku": "Claude Code with Haiku",
+    "claude-claude-fable-5-1": "Claude Code with Fable 5.1",
+    "claude-claude-haiku-4-5": "Claude Code with Haiku 4.5"
+  },
+  "grupos": {
+    "otros": "Others",
+    "modelos": "Models",
+    "automatico": "Automatic",
+    "duenos": {
+      "claude": "Claude · Anthropic",
+      "chatgpt": "ChatGPT · OpenAI",
+      "deepseek": "DeepSeek",
+      "nemotron": "Nemotron · NVIDIA",
+      "qwen": "Qwen · Alibaba",
+      "gemma": "Gemma · Google",
+      "otros": "Others"
+    },
+    "autoNombre": "Automatic (recommended)",
+    "autoDetalle": "Picks the best model for each request and switches when needed: easy things go to the free ones, hard ones to the most capable",
+    "autoSinCensuraNombre": "Automatic, uncensored",
+    "autoSinCensuraDetalle": "Only the uncensored models on this PC: picks the best one for each request. Nothing leaves the computer"
+  },
+  "shady": {
+    "plugins": "Plugins",
+    "nueva": "New chat",
+    "cerrar": "Close",
+    "historial": "History",
+    "apagado": "ShadyAI runs on Linux and is switched off right now.",
+    "encender": "Turn on ShadyAI",
+    "encendiendo": "Turning on…",
+    "buscando": "Looking for ShadyAI…"
+  },
+  "compositor": {
+    "mejorando": "Improving the instruction",
+    "mejorar": "Improve the instruction before sending",
+    "noPude": "I could not improve it this time. Try again or use another model.",
+    "mejorado": "✨ I improved it; check it before sending.",
+    "volver": "Go back to what I wrote",
+    "esperando": "Waiting for the answer",
+    "enviar": "Send",
+    "enviarTitulo": "Send (Enter)",
+    "skillsEtiqueta": "Skills",
+    "skillsAyuda": "↑↓ to move, Enter or Tab to pick, Esc to close",
+    "skillsCargando": "Looking for your skills…",
+    "skillsAPedido": "on request",
+    "menu": {
+      "contexto": "Context",
+      "modelo": "Model",
+      "personalizar": "Customize",
+      "configuracion": "Settings",
+      "skills": "Skills"
+    },
+    "acciones": {
+      "adjuntar": "Attach a file",
+      "adjuntarDetalle": "Text or code for it to read",
+      "nueva": "New conversation",
+      "nuevaDetalle": "Start fresh; this one stays in the history",
+      "compact": "Summarize the conversation",
+      "compactDetalle": "/compact · frees space and keeps what matters",
+      "exportar": "Save the conversation",
+      "exportarDetalle": "Downloads it as a text file (.md)",
+      "modelo": "Switch model",
+      "modeloDetalle": "Choose which AI answers",
+      "plugins": "Plugins and skills",
+      "pluginsDetalle": "What ShadyAI can use",
+      "cuentas": "AI accounts",
+      "cuentasDetalle": "Connect Claude, ChatGPT or Nemotron"
+    }
+  },
+  "modo": {
+    "etiqueta": "What to do",
+    "charlar": "Chat",
+    "cambiar": "Change a repo"
+  },
+  "charla": {
+    "abriendo": "Opening the chat…",
+    "vacioTitulo": "How can I help?",
+    "vacioTexto": "Ask it something, ask for ideas, or attach a text file for it to review.",
+    "etiqueta": "Your message",
+    "placeholder": "Ask something or ask for ideas…",
+    "modelo": "Model",
+    "respondeIa": "ShadyAI · {motor}",
+    "notaSinClave": "To use Nemotron, paste your NVIDIA key in System.",
+    "enProyecto": "In the project “{nombre}”",
+    "proyectoRecortado": "Some project files didn't fit: the AI only saw the beginning.",
+    "herramienta": "What to do with what you write",
+    "herramientas": {
+      "charlar": "Answer",
+      "imagen": "Create image",
+      "web": "Create a website"
+    },
+    "placeholderImagen": "Describe the image: what it shows, the style, the colors…",
+    "placeholderWeb": "Describe the website: what it's about, who it's for and what it needs…",
+    "imagenPedida": "Creating the image: “{pedido}”.",
+    "porAuto": "Automatic: {razon}",
+    "medidor": "{libre}% left before it summarizes on its own. Tap to summarize now.",
+    "medidorEtiqueta": "Conversation space: {usado}% used. Summarize now.",
+    "resumiendo": "Summarizing the conversation to keep going…",
+    "resumidaAqui": "Conversation summarized here",
+    "verResumen": "See the summary",
+    "nadaQueResumir": "There is nothing to summarize yet.",
+    "archivo": "shadyai-conversation"
+  },
+  "cambios": {
+    "sinMotor": "To change repos you need Claude Code (the <code>claude</code> command) or Codex (the <code>codex</code> command) on Linux, signed in.",
+    "vacioTitulo": "What do you want changed?",
+    "vacioTexto": "Pick the repo below and describe the change. It works on a separate copy: nothing changes until you press “Merge”. What you ask for appears under Projects, on the left.",
+    "etiqueta": "What you want changed",
+    "placeholder": "For example: in Programs, make search also find by category",
+    "repo": "Repo",
+    "modelo": "Model",
+    "grupoClaude": "Claude Code (your subscription)",
+    "grupoCodex": "ChatGPT with Codex (your subscription)",
+    "nota": "It works on a separate copy. Nothing changes until you press “Merge”."
+  },
+  "detalle": {
+    "trabajando": "The AI is working…",
+    "detener": "Stop",
+    "detenida": "Stopped.",
+    "descartadaAviso": "Discarded: the separate copy was deleted.",
+    "verCambios": "See changes",
+    "sinCambios": "No changes.",
+    "probar": "Try it now",
+    "preparando": "Getting the test ready…",
+    "armando": "I am building Geeper with these changes in a separate window. The first time takes a couple of minutes.",
+    "pruebaLista": "Geeper with these changes is ready. It uses a copy of your data: what you do there does not change your projects.",
+    "abrirPrueba": "Open the test",
+    "cerrarPrueba": "Close the test",
+    "integrar": "Merge",
+    "descartar": "Discard",
+    "borrar": "Delete",
+    "borrarSinIntegrar": "Delete it? You will lose the changes you did not merge.",
+    "borrarDeLista": "Remove it from the list?",
+    "siBorrar": "Yes, delete",
+    "no": "No",
+    "borrando": "Deleting…",
+    "borrada": "Deleted.",
+    "otraVuelta": "Ask for another round",
+    "otraPlaceholder": "Ask for another round (for example: add a test)",
+    "seguir": "Continue"
+  },
+  "historial": {
+    "nav": "ShadyAI history",
+    "nueva": "New chat",
+    "buscar": "Search",
+    "buscarEtiqueta": "Search the history",
+    "buscarPlaceholder": "Search by title or repo…",
+    "plugins": "Plugins",
+    "fijados": "Pinned",
+    "proyectos": "Projects",
+    "hoy": "Today",
+    "ayer": "Yesterday",
+    "semana": "This week",
+    "antes": "Earlier",
+    "resultados": "{n, plural, one {# result} other {# results}}",
+    "nada": "Nothing matches that text",
+    "vacio": "Your chats and changes show up here.",
+    "sinNombre": "Unnamed change",
+    "nuevoNombre": "New name",
+    "opciones": "Options for “{titulo}”",
+    "borrarTarea": "Delete it? You will lose the changes you did not merge.",
+    "borrarHistorial": "Delete it from the history?",
+    "siBorrar": "Yes, delete",
+    "no": "No",
+    "quitarFijado": "Unpin",
+    "fijar": "Pin",
+    "renombrar": "Rename",
+    "borrar": "Delete",
+    "estado": {
+      "trabajando": "Working",
+      "lista": "Ready to review",
+      "error": "With an error",
+      "integrada": "Merged",
+      "descartada": "Discarded"
+    },
+    "mas": "More",
+    "secciones": {
+      "imagenes": "Images",
+      "sites": "Sites",
+      "programadas": "Scheduled tasks",
+      "proyectos": "Projects"
+    },
+    "nuevoProyecto": "New project",
+    "cambiosPorRepo": "Changes by repo"
+  },
+  "plugins": {
+    "titulo": "Plugins",
+    "intro": "What Claude Code and Codex can use when you ask ShadyAI for a change in a repo, sorted by topic.",
+    "buscarEtiqueta": "Search plugins",
+    "buscar": "Search",
+    "filtro": "What to show",
+    "todo": "All",
+    "conectores": "Connectors",
+    "skills": "Skills",
+    "revisando": "Checking what you have installed… this can take a few seconds.",
+    "sinConectores": "There are no connectors.",
+    "sinConectoresNombre": "There are no connectors with that name.",
+    "sinSkills": "There are no skills.",
+    "sinSkillsTexto": "There are no skills with that text.",
+    "conector": "Connector · {de}",
+    "skill": "Skill · {de}",
+    "sinDescripcion": "No description",
+    "conectado": "✓ Connected",
+    "noConecta": "Does not connect",
+    "manualAyuda": "Its author made it this way on purpose: it runs when you name it (e.g. /grill-me).",
+    "sobra": "extra",
+    "repiten": {
+      "titulo": "Overlapping",
+      "cuantas": "{n, plural, one {# extra} other {# extra}}",
+      "intro": "Groups of skills that do almost the same thing. The ★ is the most capable one in each group.",
+      "grupos": "{n, plural, one {# group} other {# groups}}",
+      "leyenda": "Green ★: the best, it always stays. Crossed out: a clear duplicate (“Clean up” removes it). Grey: does something similar; only “Keep only the best” removes it."
+    },
+    "categorias": {
+      "video": "Video and Geeper",
+      "tresd": "3D and Blender",
+      "interfaz": "Screens and animation",
+      "codigo": "Coding",
+      "pruebas": "Testing and review",
+      "seguridad": "Security",
+      "datos": "Databases and servers",
+      "git": "Git and GitHub",
+      "planear": "Planning",
+      "ia": "AI and costs",
+      "escribir": "Writing",
+      "redes": "Social and marketing",
+      "negocio": "Business",
+      "consola": "PS2 games",
+      "bolsa": "Stocks",
+      "otras": "Other"
+    },
+    "parecidas": {
+      "video": {
+        "titulo": "Making and editing video",
+        "motivo": "The best is Geeper: it does everything on your PC for free. video-editing and fal-ai-media rely on paid services (ElevenLabs, fal.ai, Descript)."
+      },
+      "tdd": {
+        "titulo": "Tests first",
+        "motivo": "Both write the test before the code. tdd (Matt's) is more complete and updates itself."
+      },
+      "animar": {
+        "titulo": "Animating screens",
+        "motivo": "The best is animate: it decides whether to animate, how and with which curve. choreograph only adds the case of several things moving at once. motion-foundations and motion-patterns use another library (motion/react)."
+      },
+      "pulir": {
+        "titulo": "Polishing design",
+        "motivo": "The best is emil-design-eng: it covers the details that make a screen feel right. The others repeat part of it, and frontend-design-direction was written for another project (ECC)."
+      },
+      "react": {
+        "titulo": "React good practices",
+        "motivo": "frontend-patterns repeats react-patterns, which is newer and more precise."
+      },
+      "codigo": {
+        "titulo": "Code rules",
+        "motivo": "coding-standards is the general version of typescript-patterns, which is the one that fits your repos."
+      },
+      "navegador": {
+        "titulo": "Testing in the browser",
+        "motivo": "The best is playwright-cli: it drives the browser for any test. browser-qa is a guided check after publishing; e2e-testing and canary-watch repeat parts of both."
+      },
+      "decisiones": {
+        "titulo": "Recording decisions",
+        "motivo": "domain-modeling already records decisions (ADRs). Your repos use docs/DECISIONES.md, not the docs/adr folder the other one creates."
+      },
+      "costos": {
+        "titulo": "Spending less on AI",
+        "motivo": "cost-aware-llm-pipeline already covers the prompt caching that prompt-caching-strategy explains."
+      },
+      "redes": {
+        "titulo": "Social content",
+        "motivo": "content-engine already adapts content to each network. social-publisher needs SocialClaw, an outside service; Geeper already publishes to social networks."
+      },
+      "pasar": {
+        "titulo": "Handing work to another agent",
+        "motivo": "claude-handoff is the in-progress version of handoff."
+      },
+      "telefono": {
+        "titulo": "Screens on a phone",
+        "motivo": "The best is mobile-native: it makes the web feel like an app and your rules ask for it before finishing. responsive-ui adds width rules (390 px, what to trim)."
+      },
+      "seguridad": {
+        "titulo": "Security",
+        "motivo": "The best is claude-security: it really finds flaws in the code and in each change. web-security-review is a checklist; agent-security-hardening, a guide for AI agents."
+      },
+      "idea": {
+        "titulo": "Is it worth building?",
+        "motivo": "The best is founder-board: a board of three experts votes on the idea and it connects with the rest of the business skills. product-lens does something similar for one app feature."
+      }
+    },
+    "limpieza": {
+      "limpiar": "Clean up ({n})",
+      "confirmar": "Remove {n, plural, one {# skill} other {# skills}}? They are kept in a backup and you can undo it.",
+      "si": "Yes, remove",
+      "limpiando": "Cleaning up…",
+      "cancelar": "Cancel",
+      "hecha": "You removed {n, plural, one {# skill} other {# skills}} on {fecha}. They are in a backup.",
+      "deshacer": "Undo",
+      "consolidar": "Keep only the best ({n})",
+      "confirmarConsolidar": "Keep only the ★ of each group? {n, plural, one {# skill is} other {# skills are}} removed; they are kept in a backup and you can undo it."
+    },
+    "mejor": "the best",
+    "otra": "removed when keeping only the best",
+    "comoUsar": "type /{nombre}",
+    "uso": {
+      "etiqueta": "How they are used",
+      "todas": "All · {n}",
+      "solas": "On their own · {n}",
+      "manuales": "On request · {n}",
+      "ayuda": {
+        "todas": "Every installed skill, sorted by topic.",
+        "solas": "Claude Code and Codex use them on their own when your request needs them. Nothing to do.",
+        "manuales": "They only run when you name them: type /name in your request to ShadyAI (for example, /grill-me before a plan). Their authors made them this way on purpose."
+      }
+    }
+  },
+  "contexto": {
+    "niveles": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Very high",
+      "max": "Maximum"
+    },
+    "nivelAuto": "Automatic level",
+    "nivelEtiqueta": "Reasoning level",
+    "pegar": {
+      "muchas": "You can paste up to {n} images.",
+      "formato": "Use PNG, JPG or WebP images.",
+      "peso": "Each image can be up to 4.5 MB."
+    },
+    "eligeModelo": "Choose Automatic, Claude or ChatGPT to paste images.",
+    "video": "Videos can't be pasted into the chat yet. Paste an image (a screenshot of the moment that matters) or describe what happens.",
+    "otroArchivo": "That kind of file can't be read here. Paste images, or text or code files (.txt, .md, .csv, .json…).",
+    "textoGrande": "That file is too big. Paste one under 1 MB, or copy just the part that matters.",
+    "textoVacio": "That file is empty or isn't text.",
+    "noLeer": "I could not read the image. Copy it again.",
+    "quitarImagen": "Remove image {n}",
+    "incompatible": "Remove the images or pick Claude or ChatGPT.",
+    "leyendo": "Reading…",
+    "verImagen": "View image {n}",
+    "imagenPegada": "Pasted image",
+    "cerrarImagen": "Close",
+    "nivelLibre": "Effort: the model decides",
+    "nivelLibreTitulo": "This model has no effort levels: it decides how much to think."
+  },
+  "flotante": {
+    "intro": "Ask me anything about Geeper: fix something on this page, change how it looks, or add something new.",
+    "introNota": "I do it on a separate copy and show you the changes. Nothing changes until you press “Merge”.",
+    "sinRepo": "ShadyAI does not have Geeper among its repos.",
+    "sinMotor": "To make changes it needs Claude Code or Codex on Linux, signed in. Until then, it can only chat.",
+    "modelo": "Model",
+    "grupoHacen": "Make changes to Geeper",
+    "grupoResponden": "Only answer",
+    "paginaAyuda": "Tells it which page you are on",
+    "sobre": "About “{pagina}”",
+    "charlaNueva": "New chat",
+    "etiqueta": "What you want it to do",
+    "placeholderHacer": "Ask for anything: fix something, change how it looks, a new feature…",
+    "placeholderHablar": "Ask it something…",
+    "hacer": "Do it",
+    "enviar": "Send",
+    "verDetalle": " · see details"
+  },
+  "programas": {
+    "titulo": "Connect other programs",
+    "intro": "Geeper can run other programs for you: Blender, ComfyUI, video and sound editors, photo and document tools, and your connections. You pick one, ask for something in your own words, Geeper tells you what it will do, and it does it only when you say so.",
+    "errorLista": "Could not read the list: {error}",
+    "cargando": "Loading the programs…",
+    "preparar": "To start, Geeper needs to install one small piece (about 30 MB). It is done only once.",
+    "preparando": "Getting ready… you can keep going elsewhere, progress is in Jobs.",
+    "botonPreparar": "Set up",
+    "pedirTitulo": "Ask a program for something",
+    "pedirVacio": "Pick an installed program below and press “Ask for something”.",
+    "todosLosDemas": "All the others ({n})",
+    "buscarPlaceholder": "Search for a program (for example: craft, diagram, 3d, music)",
+    "buscarEtiqueta": "Search for a program",
+    "buscarAyuda": "Type to search among all programs; without a search you only see the ones you already installed from this list.",
+    "sinCoincidencia": "No program matches “{busqueda}”.",
+    "necesita": "What it needs on the computer",
+    "pedirleAlgo": "Ask for something",
+    "instalando": "Installing…",
+    "instalar": "Install",
+    "aMano": "Install it by hand or with Claude.",
+    "usaTarjeta": "uses the video card",
+    "grupos": {
+      "geeper": "The ones Geeper already uses",
+      "media": "Your Media apps",
+      "video": "Video, sound and image",
+      "conexiones": "Connections"
+    },
+    "paleta": {
+      "titulo": "Ask {nombre} for something",
+      "grupo": "Programs",
+      "palabras": "program use control"
+    },
+    "pedir": {
+      "elegirOtro": "Pick another",
+      "queHago": "What do you want it to do?",
+      "ejemplo": "For example: {texto}",
+      "ejemploGenerico": "whatever you need from this program",
+      "preparar": "Prepare the command",
+      "pensando": "Thinking…",
+      "todaviaNada": "The AI prepares it. It does nothing yet.",
+      "despertando": "The AI is waking up: it can take up to 3 min.",
+      "enviado": "Done, it is in the queue. Below, in “The latest they did”, you will see when it finishes.",
+      "imposible": "It cannot be done with {nombre}: {motivo}",
+      "sinOrden": "The AI did not build any command. Try saying it another way.",
+      "queVaHacer": "What it will do:",
+      "cambia": "This creates or changes files.",
+      "soloMira": "It only looks: nothing changes.",
+      "verOrden": "See the exact command",
+      "hacerlo": "Do it",
+      "noGracias": "No, thanks"
+    },
+    "recientes": {
+      "titulo": "The latest they did",
+      "instalar": "Install {nombre}",
+      "laPieza": "the programs piece",
+      "orden": "Command for {nombre}",
+      "losProgramas": "the programs",
+      "archivos": "Files:",
+      "verRespuesta": "See the program's answer"
+    },
+    "nuevo": {
+      "titulo": "Is the program you want missing?",
+      "texto": "Claude can set it up. Paste the link to its code (GitHub) or the folder where it is, copy the instruction and paste it into Claude Code. When it finishes, the program shows up in “All the others”.",
+      "etiqueta": "Link or folder of the program's code",
+      "invalido": "We need the link to its code (it starts with https://) or a folder, not just the name.",
+      "copiado": "Copied",
+      "copiar": "Copy the instruction"
+    },
+    "que": {
+      "blender": "3D scenes: open, change and draw Blender files.",
+      "comfyui": "Image and video recipes with AI (Workflows).",
+      "ollama": "The text AI Geeper uses: see and change models.",
+      "lmstudio": "LM Studio, the text AI on this computer: see, load, change and download models, and ask it questions.",
+      "videocaptioner": "Automatic subtitles for a video.",
+      "kdenlive": "Edit Kdenlive projects and export them.",
+      "shotcut": "Edit Shotcut projects and export them.",
+      "openscreen": "Screen recordings with zoom and a nice background.",
+      "obs-studio": "OBS scenes and recordings.",
+      "audacity": "Cut, clean and mix audio.",
+      "musescore": "Sheet music: transpose and export to audio or PDF.",
+      "gimp": "Retouch photos.",
+      "krita": "Digital drawing and painting.",
+      "inkscape": "Vector drawings and logos (SVG).",
+      "drawio": "Diagrams and charts.",
+      "mermaid": "Diagrams made from text.",
+      "libreoffice": "Documents, sheets and presentations: create and convert to PDF.",
+      "n8n": "Automations between apps.",
+      "obsidian": "Obsidian notes: search and write.",
+      "notebooklm": "NotebookLM notebooks.",
+      "zoom": "Zoom meetings and recordings.",
+      "mailchimp": "Email lists and campaigns."
+    },
+    "ejemplosMedia": {
+      "photocraft": "convert cover.psd to cover.png and shrink it to 1080 wide.",
+      "lightcraft": "raise the brightness and contrast of photo.jpg and save it as photo-bright.jpg.",
+      "vectorcraft": "convert logo.ai to logo.svg.",
+      "designcraft": "export poster.idml to PDF.",
+      "deckcraft": "create a 3-slide presentation with these titles: …",
+      "pdfcraft": "join a.pdf and b.pdf into one file.",
+      "gridcraft": "convert table.xlsx to table.csv.",
+      "wordcraft": "convert letter.docx to PDF.",
+      "anicraft": "make a GIF of the example animation.",
+      "craft-anything": "check this file and tell me what it is: program.exe"
+    }
+  },
+  "integrado": {
+    "apps": "← Apps",
+    "ventanaPropia": "Open in its own window",
+    "cerrar": "Close {nombre}",
+    "elige": "In the menu on the left of {nombre}, choose <b>{opcion}</b>.",
+    "importar": "To load your design: in {nombre} tap <b>Import</b> and choose <b>{archivo}</b>, in the Geeper → Avnac folder.",
+    "abriendo": "Opening {nombre}…",
+    "seAbrio": "{nombre} opened in its own window.",
+    "volverApps": "Back to Apps",
+    "lejos": "{nombre} is a program on the computer where Geeper runs: open it from that computer.",
+    "irApps": "Go to Apps"
+  },
+  "chatPrograma": {
+    "preparando": "Getting the assistant ready…",
+    "titulo": "{nombre} assistant",
+    "ayuda": "Ask for changes and they are made in the open program. Its files go in {carpeta}.",
+    "sinMotor": "The assistant needs Claude Code or Codex (ChatGPT) installed and signed in.",
+    "avance": "Progress: installing {nombre}",
+    "instalar": "Install {nombre}",
+    "abrir": "Open {nombre}",
+    "ejemplo": "For example: “create a new document and type the title” or “what do I have open?”.",
+    "trabajando": "Working…",
+    "placeholder": "What should I do in the program?",
+    "pedido": "Your request",
+    "detener": "Stop",
+    "detenido": "Stopped.",
+    "enviar": "Send",
+    "noEnviado": "Could not send."
+  },
+  "estado": {
+    "agentes": "{n, plural, =0 {No agents} one {# agent} other {# agents}}",
+    "agentesTitulo": "Agents working on your changes right now: each change in progress and the helpers it started.",
+    "ayudantesTotal": "{n, plural, one {started # helper} other {started # helpers}}",
+    "ocultarPanel": "Hide conversations",
+    "mostrarPanel": "Show conversations",
+    "esfuerzo": "Effort: {nivel}",
+    "permisosEtiqueta": "How it works",
+    "permisos": {
+      "edits": "Accept edits",
+      "auto": "Automatic",
+      "manual": "Manual",
+      "plan": "Plan only"
+    },
+    "permisosAyuda": {
+      "edits": "Edits and deletes repo files without asking.",
+      "auto": "Does what it judges low-risk and blocks the rest.",
+      "manual": "Only uses what is allowed in advance (tests, types, git); skips the rest.",
+      "plan": "Explores the repo and presents a plan without changing anything."
+    },
+    "rapido": "⚡ Fast"
+  },
+  "repos": {
+    "administrar": "Manage repos…",
+    "titulo": "Your repos",
+    "ayuda": "The ones ShadyAI can change. Removing one only takes it off this list: the folder is not touched.",
+    "quitar": "Remove",
+    "agregar": "Add",
+    "sugeridos": "Found on your computer",
+    "otraCarpeta": "Another repo's folder",
+    "rutaPlaceholder": "Another repo's folder, for example ~/dev/my-project",
+    "listo": "Done",
+    "cargando": "Looking for repos…"
+  },
+  "tiempo": {
+    "segundos": "{n} s",
+    "minutos": "{m} min {s} s",
+    "lleva": "Running for {t}",
+    "suele": " · usually takes about {t}",
+    "pasado": " · taking longer than usual (usually about {t})"
+  },
+  "menu": {
+    "esfuerzo": "Effort",
+    "esfuerzoAyuda": "More effort gives fuller answers, but takes longer and uses your plan faster.",
+    "recomendado": "Recommended",
+    "maxAviso": "Uses much more",
+    "ultracodeAyuda": "For big tasks: Claude plans and splits the work across several agents.",
+    "rapido": "Fast mode",
+    "rapidoActivar": "Turn on fast mode",
+    "rapidoAyuda": "Up to 2x faster, but uses more of your plan.",
+    "rapidoNo": "Only with Claude (Opus or Fable) or ChatGPT.",
+    "ultracodeSoloRepo": "Only when changing a repo with Claude Code: in a chat, Claude uses no tools or agents."
+  },
+  "voz": {
+    "empezar": "Talk to ShadyAI",
+    "escuchando": "Listening",
+    "escribiendo": "Writing what you said",
+    "pensando": "Thinking",
+    "hablando": "Answering",
+    "terminar": "End",
+    "sinMicrofono": "This browser can't use the microphone.",
+    "permiso": "I don't have permission to use the microphone. Allow it and try again."
+  },
+  "voto": {
+    "bien": "Good answer",
+    "mal": "Bad answer"
+  },
+  "rendimiento": {
+    "segundos": "answers in ~{s} s",
+    "aprobacion": "👍 {p}%",
+    "falla": "fails {p}%"
+  },
+  "red": {
+    "local": "On this PC",
+    "internet": "Over the internet",
+    "localTitulo": "What you write never leaves this computer.",
+    "internetTitulo": "What you write travels over the internet to the model's service: don't paste client data."
+  }
+}

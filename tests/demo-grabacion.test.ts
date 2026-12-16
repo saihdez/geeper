@@ -57,9 +57,9 @@ describe("demo con una grabación de pantalla propia", () => {
   });
 
   it("con grabación falta el video, y el link es opcional", () => {
-    expect(faltaDemo({ url: "", linkOk: false, largo: 10, plantilla: "a", fuente: "grabacion", archivo: false })).toEqual(["la grabación de tu pantalla"]);
+    expect(faltaDemo({ url: "", linkOk: false, largo: 10, plantilla: "a", fuente: "grabacion", archivo: false })).toEqual(["grabacion"]);
     expect(faltaDemo({ url: "", linkOk: false, largo: 10, plantilla: "a", fuente: "grabacion", archivo: true })).toEqual([]);
-    expect(faltaDemo({ url: "hola", linkOk: false, largo: 10, plantilla: "a", fuente: "grabacion", archivo: true })).toEqual(["un link completo"]);
+    expect(faltaDemo({ url: "hola", linkOk: false, largo: 10, plantilla: "a", fuente: "grabacion", archivo: true })).toEqual(["link"]);
   });
 });
 

@@ -25,6 +25,7 @@ import { ajustesImagen, modeloImagen } from "./modelos-imagen";
 import type { Formato, Proyecto } from "./esquema";
 import { escenasEnLinea } from "./linea";
 import type { Contexto } from "./pasos";
+import { dibujarNube } from "./nvidia-visual";
 import { buscarEscena, imagenDeEscena } from "./plano";
 import { correr } from "./proceso";
 import { FFMPEG } from "./rutas";
@@ -97,7 +98,13 @@ export async function generarImagenEscena(ctx: ContextoImagen, proyectoId: strin
   const ajustes = ajustesImagenEscena(pedido, p.formato, referencia, modelo);
   ctx.log(`Escena ${numero}: ${pedido.modo === "crear" ? "imagen nueva" : "retoque"} con ${ajustes.model_type}, ${ajustes.resolution}. Prompt: ${ajustes.prompt}`);
   const visualDe = es.visual.asset;
-  const [img] = await generarImagenes({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
+  const nube = modelo ? modeloImagen(modelo).nube : undefined;
+  let img: string | undefined;
+  if (nube) {
+    await fs.mkdir(corrida, { recursive: true });
+    ctx.log("Dibujando por internet en los servidores de NVIDIA (no usa la tarjeta).");
+    img = await dibujarNube(nube, String(ajustes.prompt), p.formato, path.join(corrida, "nube.jpg"), ctx.signal);
+  } else [img] = await generarImagenes({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
   if (!img) throw new Error("Wan2GP terminó sin dejar la imagen.");
   const png = path.join(corrida, "imagen.png");
   if (path.extname(img).toLowerCase() === ".png") await fs.copyFile(img, png);
@@ -110,7 +117,7 @@ export async function generarImagenEscena(ctx: ContextoImagen, proyectoId: strin
     tipo: "imagen",
     source: "wan",
     licencia: modelo ? modeloImagen(modelo).licencia : pedido.modo === "crear" ? LICENCIA_RETRATO : LICENCIA_RETOQUE,
-    regenerar: { motor: "wan2gp", modelo: ajustes.model_type, modo: pedido.modo, texto: pedido.texto, ajustes, imagenDe: pedido.modo === "retocar" ? visualDe : null },
+    regenerar: { motor: nube ? "nvidia" : "wan2gp", modelo: ajustes.model_type, modo: pedido.modo, texto: pedido.texto, ajustes, imagenDe: pedido.modo === "retocar" ? visualDe : null },
   });
   let final = p;
   const nota = pedido.modo === "crear" ? `Escena ${numero}: imagen nueva con IA` : `Escena ${numero}: imagen retocada («${pedido.texto.slice(0, 60)}»)`;
@@ -125,5 +132,6 @@ export async function probarImagenEscena(dir: string, p: Proyecto, escena: strin
   const corrida = dirCorrida(dir, es.escena.id);
   const referencia = pedido.modo === "retocar" ? await imagenDeEscena(dir, p, es.escena.id, corrida) : undefined;
   const modelo = pedido.modo === "crear" ? await imagenElegida("imagen-escena") : null;
+  if (modelo && modeloImagen(modelo).nube) return { ok: true, mensaje: "Por internet: NVIDIA no tiene prueba en seco." };
   return probarWan2gp(instalacionWan2gp(), ajustesImagenEscena(pedido, p.formato, referencia, modelo), corrida);
 }

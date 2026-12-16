@@ -132,6 +132,14 @@ describe("medidas y argumentos", () => {
     expect(argsLlamaJuegos({ gguf: "/x/qwen3.8-27b.gguf", contexto: 65536, pensar: false }, 1).join(" ")).toContain("--spec-type draft-mtp");
     expect(argsLlamaJuegos({ gguf: "/m.gguf", contexto: 65536, pensar: false }, 1)).not.toContain("--spec-type");
   });
+
+  it("Qwen4 deja sus expertos en la RAM y lleva MTP; los demás no", () => {
+    const q = argsLlamaJuegos({ gguf: "/x/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", contexto: 65536, pensar: false }, 1).join(" ");
+    expect(q).toContain("--n-cpu-moe 24");
+    expect(q).toContain("--lazy-mode on");
+    expect(q).toContain("--spec-type draft-mtp");
+    expect(argsLlamaJuegos({ gguf: "/x/Qwen3.8-27B-UD-IQ3_S.gguf", contexto: 65536, pensar: false }, 1)).not.toContain("--n-cpu-moe");
+  });
 });
 
 describe("el puente sólo atiende al agente en esta computadora", () => {

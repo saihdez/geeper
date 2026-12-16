@@ -9,7 +9,7 @@ describe("Trabajos agrupado (UX-41)", () => {
     const estados = ["hecho", "corriendo", "fallido", "pendiente", "cancelado", "interrumpido", "hecho", "pendiente", "pausado"];
     const ts = estados.map((estado, i) => ({ id: String(i), estado }));
     const g = agruparTrabajos(ts);
-    expect(g.map((x) => x.titulo)).toEqual(["En curso", "Esperando su turno", "En pausa", "Necesitan atención", "Terminados"]);
+    expect(g.map((x) => x.id)).toEqual(["curso", "turno", "pausa", "atencion", "terminados"]);
     expect(g[0]!.trabajos.map((t) => t.id)).toEqual(["1"]);
     expect(g[1]!.trabajos.map((t) => t.id)).toEqual(["3", "7"]);
     expect(g[2]!.trabajos.map((t) => t.id)).toEqual(["8"]);
@@ -22,7 +22,7 @@ describe("Trabajos agrupado (UX-41)", () => {
     expect(MAX_TERMINADOS).toBe(20);
     const s = fs.readFileSync(path.join(process.cwd(), "src/components/lista-trabajos.tsx"), "utf8");
     expect(s).toMatch(/g\.id === "terminados" \? \(\s*<details/);
-    expect(s).toContain("Ver más (");
+    expect(s).toContain('tr("verMas"');
     expect(s).toContain("haceCuanto(t.creado");
     expect(s).toContain("el.scrollTop = el.scrollHeight"); // el registro se abre por el final
     expect(s).toContain("if (el && pegado.current)"); // y no baja a quien subió a leer

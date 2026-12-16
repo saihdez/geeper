@@ -1,9 +1,12 @@
 "use client";
+import { ActualizarApp } from "./actualizar-app";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { Aviso, pedir } from "./comun";
 import { abrirCuentanos } from "./dialogo-opinion";
 import { LiberarEspacio } from "./liberar-espacio";
 import Link from "next/link";
+import { numero } from "@/lib/formato";
 import type { DatosFuentes } from "./media-fuentes";
 import { CATEGORIAS, ORDENES_FUENTES, type AjustesFuentes } from "./media-fuentes";
 
@@ -33,24 +36,18 @@ export const ANCHO_TARJETA: Record<AjustesMedia["tarjetas"], string> = { chicas:
 export interface AvisoMedia { id: string; texto: string; tipo: "nueva" | "curso" | "error" | "ok"; accion?: { texto: string; hacer: () => void } }
 
 type Seccion = "apps" | "actualizaciones" | "apariencia" | "almacenamiento" | "fuentes" | "avanzado";
-const SECCIONES: { valor: Seccion; texto: string }[] = [
-  { valor: "apps", texto: "Apps" },
-  { valor: "actualizaciones", texto: "Actualizaciones" },
-  { valor: "apariencia", texto: "Apariencia" },
-  { valor: "almacenamiento", texto: "Almacenamiento" },
-  { valor: "fuentes", texto: "Fuentes" },
-  { valor: "avanzado", texto: "Avanzado" },
-];
+/** El nombre de cada sección es «media.ajustes.secciones.<valor>». */
+const SECCIONES: Seccion[] = ["apps", "actualizaciones", "apariencia", "almacenamiento", "fuentes", "avanzado"];
 
 export const BOTON = "boton shrink-0";
 
-export const formatoBytes = (b: number) => {
+export const formatoBytes = (b: number, idioma = "es") => {
   if (b < 1024) return `${b} B`;
   const u = ["KB", "MB", "GB", "TB"];
   let v = b / 1024;
   let i = 0;
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-  return `${v.toLocaleString("es", { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
+  return `${v.toLocaleString(idioma, { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
 };
 
 export function Interruptor({ activo, cambiar, etiqueta }: { activo: boolean; cambiar: (v: boolean) => void; etiqueta: string }) {
@@ -137,7 +134,10 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
   /** La sección con la que se abre (si existe). */
   inicial?: string;
 }) {
-  const todas = [...extras.map((e) => ({ valor: e.valor, texto: e.texto })), ...SECCIONES];
+  const tr = useTranslations("media.ajustes");
+  const idioma = useLocale();
+  const bytes = (n: number) => formatoBytes(n, idioma);
+  const todas = [...extras.map((e) => ({ valor: e.valor, texto: e.texto })), ...SECCIONES.map((valor) => ({ valor: valor as string, texto: tr(`secciones.${valor}`) }))];
   const [seccion, setSeccion] = useState<string>(() => (inicial && todas.some((t) => t.valor === inicial) ? inicial : (todas[0]?.valor ?? "apps")));
   const [almac, setAlmac] = useState<DatosAlmacenamiento | null>(null);
   const [letras, setLetras] = useState<DatosFuentes | null>(null);
@@ -174,98 +174,99 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     apps: (
       <>
         <Caja>
-          <Fila titulo="Dónde se abren las apps" ayuda="Dentro de Geeper, sin salir de esta ventana. Si un programa no puede abrirse dentro, se abre en su ventana y te avisa.">
-            <Opciones etiqueta="Dónde se abren las apps" valor={ajustes.abrirApps} cambiar={(v) => cambiar({ abrirApps: v })} opciones={[{ valor: "dentro", texto: "Dentro de Geeper" }, { valor: "ventana", texto: "En su propia ventana" }]} />
+          <Fila titulo={tr("apps.dondeTitulo")} ayuda={tr("apps.dondeAyuda")}>
+            <Opciones etiqueta={tr("apps.dondeTitulo")} valor={ajustes.abrirApps} cambiar={(v) => cambiar({ abrirApps: v })} opciones={[{ valor: "dentro", texto: tr("apps.dentro") }, { valor: "ventana", texto: tr("apps.ventana") }]} />
           </Fila>
-          <Fila titulo="Al abrir Apps, mostrar" ayuda="La pestaña con la que empieza esta pantalla.">
-            <Opciones etiqueta="Al abrir Apps" valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: "Aplicaciones" }, { valor: "fuentes", texto: "Fuentes" }]} />
+          <Fila titulo={tr("apps.alAbrirTitulo")} ayuda={tr("apps.alAbrirAyuda")}>
+            <Opciones etiqueta={tr("apps.alAbrir")} valor={ajustes.abrirEn} cambiar={(v) => cambiar({ abrirEn: v })} opciones={[{ valor: "apps", texto: tr("apps.aplicaciones") }, { valor: "fuentes", texto: tr("apps.fuentes") }]} />
           </Fila>
-          <Fila titulo="Ocultar aplicaciones de la comunidad" ayuda={`Muestra sólo las del equipo de ArtCraft (las de la comunidad son ${comunidad.length}).`}>
-            <Interruptor etiqueta="Ocultar aplicaciones de la comunidad" activo={ajustes.ocultarComunidad} cambiar={(v) => cambiar({ ocultarComunidad: v })} />
+          <Fila titulo={tr("apps.ocultarTitulo")} ayuda={tr("apps.ocultarAyuda", { n: comunidad.length })}>
+            <Interruptor etiqueta={tr("apps.ocultarTitulo")} activo={ajustes.ocultarComunidad} cambiar={(v) => cambiar({ ocultarComunidad: v })} />
           </Fila>
         </Caja>
-        <Caja titulo="Comunidad">
-          <Fila titulo="Cuéntanos qué te falta" ayuda="Una idea, algo que no anda o una app que quieras ver aquí.">
-            <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>Cuéntanos</button>
+        <Caja titulo={tr("apps.comunidad")}>
+          <Fila titulo={tr("apps.cuentanosTitulo")} ayuda={tr("apps.cuentanosAyuda")}>
+            <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>{tr("apps.cuentanos")}</button>
           </Fila>
-          <Fila titulo="Las apps de ArtCraft" ayuda="Novedades, guías y el Discord de su equipo.">
-            <a className={BOTON} href="https://getartcraft.com" target="_blank" rel="noreferrer">Abrir su página</a>
+          <Fila titulo={tr("apps.artcraftTitulo")} ayuda={tr("apps.artcraftAyuda")}>
+            <a className={BOTON} href="https://getartcraft.com" target="_blank" rel="noreferrer">{tr("apps.abrirPagina")}</a>
           </Fila>
         </Caja>
       </>
     ),
     actualizaciones: (
       <>
+        <ActualizarApp />
         <Caja>
-          <Fila titulo="Buscar actualizaciones" ayuda="Cada cuánto Geeper revisa si hay versiones nuevas.">
-            <select value={ajustes.buscarCada} onChange={(e) => cambiar({ buscarCada: e.target.value as AjustesMedia["buscarCada"] })} aria-label="Buscar actualizaciones"
+          <Fila titulo={tr("act.buscarTitulo")} ayuda={tr("act.buscarAyuda")}>
+            <select value={ajustes.buscarCada} onChange={(e) => cambiar({ buscarCada: e.target.value as AjustesMedia["buscarCada"] })} aria-label={tr("act.buscarTitulo")}
               className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm">
-              <option value="auto">Automáticamente</option>
-              <option value="hora">Una vez por hora</option>
-              <option value="manual">Sólo cuando lo pida</option>
+              <option value="auto">{tr("act.auto")}</option>
+              <option value="hora">{tr("act.hora")}</option>
+              <option value="manual">{tr("act.manual")}</option>
             </select>
           </Fila>
-          <Fila titulo="Instalar las actualizaciones solas" ayuda="Cuando sale una versión nueva de una app que ya tienes, se instala sola, de a una. La anterior queda guardada para volver atrás.">
-            <Interruptor etiqueta="Instalar las actualizaciones solas" activo={ajustes.instalarSolas} cambiar={(v) => cambiar({ instalarSolas: v })} />
+          <Fila titulo={tr("act.solasTitulo")} ayuda={tr("act.solasAyuda")}>
+            <Interruptor etiqueta={tr("act.solasTitulo")} activo={ajustes.instalarSolas} cambiar={(v) => cambiar({ instalarSolas: v })} />
           </Fila>
-          <Fila titulo="Avisarme cuando haya una actualización" ayuda="Se marca la campana de arriba.">
-            <Interruptor etiqueta="Avisarme cuando haya una actualización" activo={ajustes.avisar} cambiar={(v) => cambiar({ avisar: v })} />
+          <Fila titulo={tr("act.avisarTitulo")} ayuda={tr("act.avisarAyuda")}>
+            <Interruptor etiqueta={tr("act.avisarTitulo")} activo={ajustes.avisar} cambiar={(v) => cambiar({ avisar: v })} />
           </Fila>
         </Caja>
-        <Caja titulo="Catálogo">
-          <Fila titulo="Catálogo del ArtCraft Launcher" ayuda={comprobado ? `Revisado ${new Date(comprobado).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}. Geeper comprueba su firma antes de usarlo.` : "Todavía no se revisó."}>
-            <button type="button" className={BOTON} disabled={revisando} onClick={revisarAhora}>{revisando ? "Revisando…" : "Revisar ahora"}</button>
+        <Caja titulo={tr("act.catalogo")}>
+          <Fila titulo={tr("act.launcherTitulo")} ayuda={comprobado ? tr("act.revisado", { fecha: new Date(comprobado).toLocaleString(idioma, { dateStyle: "medium", timeStyle: "short" }) }) : tr("act.sinRevisar")}>
+            <button type="button" className={BOTON} disabled={revisando} onClick={revisarAhora}>{revisando ? tr("act.revisando") : tr("act.revisarAhora")}</button>
           </Fila>
         </Caja>
       </>
     ),
     apariencia: (
       <Caja>
-        <Fila titulo="Cómo ver las apps" ayuda="En tarjetas grandes o en una lista compacta.">
-          <Opciones etiqueta="Cómo ver las apps" valor={vista} cambiar={cambiarVista} opciones={[{ valor: "cuadricula", texto: "Cuadrícula" }, { valor: "lista", texto: "Lista" }]} />
+        <Fila titulo={tr("apa.comoTitulo")} ayuda={tr("apa.comoAyuda")}>
+          <Opciones etiqueta={tr("apa.comoTitulo")} valor={vista} cambiar={cambiarVista} opciones={[{ valor: "cuadricula", texto: tr("apa.cuadricula") }, { valor: "lista", texto: tr("apa.lista") }]} />
         </Fila>
-        <Fila titulo="Densidad" ayuda="Cómoda deja más aire entre las cosas.">
-          <Opciones etiqueta="Densidad" valor={ajustes.densidad} cambiar={(v) => cambiar({ densidad: v })} opciones={[{ valor: "compacta", texto: "Compacta" }, { valor: "comoda", texto: "Cómoda" }]} />
+        <Fila titulo={tr("apa.densidad")} ayuda={tr("apa.densidadAyuda")}>
+          <Opciones etiqueta={tr("apa.densidad")} valor={ajustes.densidad} cambiar={(v) => cambiar({ densidad: v })} opciones={[{ valor: "compacta", texto: tr("apa.compacta") }, { valor: "comoda", texto: tr("apa.comoda") }]} />
         </Fila>
-        <Fila titulo="Tamaño de las tarjetas" ayuda="Más chicas caben más por fila.">
-          <Opciones etiqueta="Tamaño de las tarjetas" valor={ajustes.tarjetas} cambiar={(v) => cambiar({ tarjetas: v })} opciones={[{ valor: "chicas", texto: "Chicas" }, { valor: "normales", texto: "Normales" }, { valor: "grandes", texto: "Grandes" }]} />
+        <Fila titulo={tr("apa.tarjetas")} ayuda={tr("apa.tarjetasAyuda")}>
+          <Opciones etiqueta={tr("apa.tarjetas")} valor={ajustes.tarjetas} cambiar={(v) => cambiar({ tarjetas: v })} opciones={[{ valor: "chicas", texto: tr("apa.chicas") }, { valor: "normales", texto: tr("apa.normales") }, { valor: "grandes", texto: tr("apa.grandes") }]} />
         </Fila>
-        <Fila titulo="Tamaño de los íconos" ayuda="El ícono de cada app en las tarjetas.">
-          <Opciones etiqueta="Tamaño de los íconos" valor={ajustes.iconos} cambiar={(v) => cambiar({ iconos: v })} opciones={[{ valor: "chico", texto: "Pequeño" }, { valor: "mediano", texto: "Mediano" }, { valor: "grande", texto: "Grande" }]} />
+        <Fila titulo={tr("apa.iconos")} ayuda={tr("apa.iconosAyuda")}>
+          <Opciones etiqueta={tr("apa.iconos")} valor={ajustes.iconos} cambiar={(v) => cambiar({ iconos: v })} opciones={[{ valor: "chico", texto: tr("apa.pequeno") }, { valor: "mediano", texto: tr("apa.mediano") }, { valor: "grande", texto: tr("apa.grande") }]} />
         </Fila>
       </Caja>
     ),
     almacenamiento: (
       <>
         <LiberarEspacio />
-        <Caja titulo="Apps">
-          <Fila titulo="Versiones anteriores" ayuda={almac ? `${formatoBytes(almac.apps.reduce((s, a) => s + a.anteriores.reduce((t, v) => t + v.bytes, 0), 0))} en versiones que ya no usas. Sirven para volver atrás desde el menú «…» de cada app.` : "Calculando…"}>
+        <Caja titulo={tr("alm.apps")}>
+          <Fila titulo={tr("alm.anteriores")} ayuda={almac ? tr("alm.anterioresAyuda", { tam: bytes(almac.apps.reduce((s, a) => s + a.anteriores.reduce((suma, v) => suma + v.bytes, 0), 0)) }) : tr("alm.calculando")}>
             <button type="button" className={BOTON} disabled={ocupado || !almac || almac.apps.every((a) => a.anteriores.length === 0)}
               onClick={() => void hacer(async () => {
                 const r = await pedir<{ liberado: number }>("/api/media/almacenamiento", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "borrar-anteriores" }) });
                 setAlmac(await pedir<DatosAlmacenamiento>("/api/media/almacenamiento?revisar=1"));
-                return `Listo: se liberaron ${formatoBytes(r.liberado)}.`;
+                return tr("alm.liberado", { tam: bytes(r.liberado) });
               })}>
-              Borrar anteriores
+              {tr("alm.borrarAnteriores")}
             </button>
           </Fila>
         </Caja>
-        <Caja titulo="Espacio que usan las apps">
-          {!almac ? <p className="px-5 py-4 text-sm text-tenue">Calculando…</p> : (
+        <Caja titulo={tr("alm.espacio")}>
+          {!almac ? <p className="px-5 py-4 text-sm text-tenue">{tr("alm.calculando")}</p> : (
             <>
               <div className="flex items-baseline justify-between border-b border-borde px-5 py-4">
-                <p className="text-lg font-semibold">{formatoBytes(almac.apps.reduce((s, a) => s + a.bytes, 0) + almac.letras.bytes)} en total</p>
-                <p className="text-sm text-tenue">{almac.apps.length} {almac.apps.length === 1 ? "instalada" : "instaladas"}</p>
+                <p className="text-lg font-semibold">{tr("alm.enTotal", { tam: bytes(almac.apps.reduce((s, a) => s + a.bytes, 0) + almac.letras.bytes) })}</p>
+                <p className="text-sm text-tenue">{tr("alm.instaladas", { n: almac.apps.length })}</p>
               </div>
               {almac.apps.map((a) => (
                 <div key={a.app} className="flex items-center justify-between gap-3 border-b border-borde px-5 py-3 text-sm last:border-b-0">
-                  <span className="min-w-0 truncate">{a.nombre.replace(/Craft$/, "")}<span className="text-tenue"> · {a.enUso ? `v${a.enUso}` : "sin versión en uso"}{a.anteriores.length ? ` · ${a.anteriores.length} anterior${a.anteriores.length === 1 ? "" : "es"}` : ""}</span></span>
-                  <span className="font-mono text-xs tabular-nums text-tenue">{formatoBytes(a.bytes)}</span>
+                  <span className="min-w-0 truncate">{a.nombre.replace(/Craft$/, "")}<span className="text-tenue"> · {a.enUso ? `v${a.enUso}` : tr("alm.sinVersion")}{a.anteriores.length ? ` · ${tr("alm.nAnteriores", { n: a.anteriores.length })}` : ""}</span></span>
+                  <span className="font-mono text-xs tabular-nums text-tenue">{bytes(a.bytes)}</span>
                 </div>
               ))}
               <div className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                <span>Letras instaladas<span className="text-tenue"> · {almac.letras.familias}</span></span>
-                <span className="font-mono text-xs tabular-nums text-tenue">{formatoBytes(almac.letras.bytes)}</span>
+                <span>{tr("alm.letras")}<span className="text-tenue"> · {almac.letras.familias}</span></span>
+                <span className="font-mono text-xs tabular-nums text-tenue">{bytes(almac.letras.bytes)}</span>
               </div>
             </>
           )}
@@ -275,49 +276,49 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     fuentes: (
       <>
         <Caja>
-          <Fila titulo="Mostrar vistas previas de las letras" ayuda="Las que no instalaste se dibujan pidiendo a Google sólo las letras del texto de prueba. Apagado, se ven con una letra común.">
-            <Interruptor etiqueta="Mostrar vistas previas de las letras" activo={ajustes.previas} cambiar={(v) => cambiar({ previas: v })} />
+          <Fila titulo={tr("fue.previasTitulo")} ayuda={tr("fue.previasAyuda")}>
+            <Interruptor etiqueta={tr("fue.previasTitulo")} activo={ajustes.previas} cambiar={(v) => cambiar({ previas: v })} />
           </Fila>
-          <Fila titulo="Ordenar las letras por">
-            <select value={fuentes.orden} onChange={(e) => cambiarFuentes({ orden: e.target.value as AjustesFuentes["orden"] })} aria-label="Ordenar las letras por"
+          <Fila titulo={tr("fue.ordenar")}>
+            <select value={fuentes.orden} onChange={(e) => cambiarFuentes({ orden: e.target.value as AjustesFuentes["orden"] })} aria-label={tr("fue.ordenar")}
               className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm">
-              {ORDENES_FUENTES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+              {ORDENES_FUENTES.map((o) => <option key={o} value={o}>{tr(`fue.ordenes.${o}`)}</option>)}
             </select>
           </Fila>
-          <Fila titulo="Sólo letras variables" ayuda="Las que tienen todos los gruesos en un solo archivo.">
-            <Interruptor etiqueta="Sólo letras variables" activo={fuentes.soloVariables} cambiar={(v) => cambiarFuentes({ soloVariables: v })} />
+          <Fila titulo={tr("fue.variables")} ayuda={tr("fue.variablesAyuda")}>
+            <Interruptor etiqueta={tr("fue.variables")} activo={fuentes.soloVariables} cambiar={(v) => cambiarFuentes({ soloVariables: v })} />
           </Fila>
-          <Fila titulo="Sólo letras con varios estilos" ayuda="Con negrita, cursiva u otros gruesos.">
-            <Interruptor etiqueta="Sólo letras con varios estilos" activo={fuentes.variosEstilos} cambiar={(v) => cambiarFuentes({ variosEstilos: v })} />
+          <Fila titulo={tr("fue.varios")} ayuda={tr("fue.variosAyuda")}>
+            <Interruptor etiqueta={tr("fue.varios")} activo={fuentes.variosEstilos} cambiar={(v) => cambiarFuentes({ variosEstilos: v })} />
           </Fila>
         </Caja>
-        <Caja titulo="De dónde salen las letras">
-          <Fila titulo="Google Fonts" ayuda="Todas libres y gratis. Sólo las que escriben español.">
-            <span className="text-sm text-tenue">{letras ? `${letras.catalogo.length.toLocaleString("es")} familias` : "…"}</span>
+        <Caja titulo={tr("fue.deDonde")}>
+          <Fila titulo="Google Fonts" ayuda={tr("fue.googleAyuda")}>
+            <span className="text-sm text-tenue">{letras ? tr("fue.familias", { n: numero(letras.catalogo.length) }) : "…"}</span>
           </Fila>
-          <Fila titulo="Vienen con Geeper" ayuda="Listas sin internet.">
-            <span className="text-sm text-tenue">{letras ? `${letras.enGeeper.length} familias` : "…"}</span>
+          <Fila titulo={tr("fue.vienen")} ayuda={tr("fue.vienenAyuda")}>
+            <span className="text-sm text-tenue">{letras ? tr("fue.familias", { n: numero(letras.enGeeper.length) }) : "…"}</span>
           </Fila>
-          <Fila titulo="Volver a bajar el catálogo" ayuda={letras?.comprobado ? `Bajado ${new Date(letras.comprobado).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}. Se renueva solo una vez al día.` : undefined}>
+          <Fila titulo={tr("fue.volverBajar")} ayuda={letras?.comprobado ? tr("fue.bajado", { fecha: new Date(letras.comprobado).toLocaleString(idioma, { dateStyle: "medium", timeStyle: "short" }) }) : undefined}>
             <button type="button" className={BOTON} disabled={ocupado} onClick={() => void hacer(async () => {
               const d = await pedir<DatosFuentes>("/api/fuentes?revisar=1");
               setLetras(d);
-              return `Listo: ${d.catalogo.length.toLocaleString("es")} familias.`;
-            })}>Actualizar</button>
+              return tr("fue.listoFamilias", { n: numero(d.catalogo.length) });
+            })}>{tr("fue.actualizar")}</button>
           </Fila>
         </Caja>
       </>
     ),
     avanzado: (
       <>
-        <Caja titulo="Revisar el equipo">
-          <Fila titulo="Qué falta y cómo arreglarlo" ayuda="Revisa la tarjeta de video, los programas y los modelos que usa Geeper. No cambia nada.">
-            <Link className={BOTON} href="/sistema">Revisar</Link>
+        <Caja titulo={tr("avz.revisarEquipo")}>
+          <Fila titulo={tr("avz.queFalta")} ayuda={tr("avz.queFaltaAyuda")}>
+            <Link className={BOTON} href="/sistema">{tr("avz.revisar")}</Link>
           </Fila>
         </Caja>
-        <Caja titulo="Restablecer">
-          <Fila titulo="Volver a los ajustes de fábrica de las apps" ayuda="Borra cómo se ven y se ordenan las apps, las fijadas y el texto de prueba de las letras. Las apps, las letras instaladas y tus videos se quedan.">
-            <button type="button" className={BOTON} onClick={() => { if (window.confirm("¿Volver a los ajustes de fábrica de las apps?")) { restablecer(); setMsg({ tipo: "ok", texto: "Listo: las apps volvieron a los ajustes de fábrica." }); } }}>Restablecer…</button>
+        <Caja titulo={tr("avz.restablecer")}>
+          <Fila titulo={tr("avz.fabricaTitulo")} ayuda={tr("avz.fabricaAyuda")}>
+            <button type="button" className={BOTON} onClick={() => { if (window.confirm(tr("avz.confirmar"))) { restablecer(); setMsg({ tipo: "ok", texto: tr("avz.hecho") }); } }}>{tr("avz.restablecerBoton")}</button>
           </Fila>
         </Caja>
       </>
@@ -326,11 +327,11 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
 
   const lateral: Record<Seccion, React.ReactNode> = {
     apps: (
-      <Lateral titulo="Programas y origen">
-        <Dato k="Apps instaladas" v={`${instaladas.length} de ${apps.length}`} />
-        <Dato k="De la comunidad" v={comunidad.length} />
+      <Lateral titulo={tr("lat.origen")}>
+        <Dato k={tr("lat.appsInstaladas")} v={tr("lat.deTotal", { n: instaladas.length, total: apps.length })} />
+        <Dato k={tr("lat.deComunidad")} v={comunidad.length} />
         <div className="space-y-2 border-t border-borde pt-3 text-sm">
-          <p className="text-tenue">Antes de instalar, Geeper comprueba la firma del catálogo y la suma de cada archivo contra la que publica su autor.</p>
+          <p className="text-tenue">{tr("lat.comprueba")}</p>
           <ul className="space-y-1">
             {editores.map((a) => (
               <li key={a.editor}><a className="underline" href={`https://github.com/${a.repo!.split("/")[0]}`} target="_blank" rel="noreferrer">{a.editor}</a></li>
@@ -340,68 +341,68 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
       </Lateral>
     ),
     actualizaciones: novedad ? (
-      <Lateral titulo={`Qué hay de nuevo en ${novedad.nombre.replace(/Craft$/, "")} ${novedad.ultima!.version}`}>
-        <p className="text-sm text-tenue">Publicada el {new Date(novedad.ultima!.fecha).toLocaleDateString("es", { dateStyle: "medium" })}</p>
-        {novedad.ultima!.notas ? <div className="max-h-72 overflow-y-auto whitespace-pre-line text-sm">{novedad.ultima!.notas.slice(0, 2000)}</div> : <p className="text-sm text-tenue">Es la app que se actualizó más hace poco.</p>}
-        <a className={`${BOTON} w-full`} href={novedad.ultima!.url} target="_blank" rel="noreferrer">Todas las novedades</a>
+      <Lateral titulo={tr("lat.novedadDe", { nombre: novedad.nombre.replace(/Craft$/, ""), version: novedad.ultima!.version })}>
+        <p className="text-sm text-tenue">{tr("lat.publicada", { fecha: new Date(novedad.ultima!.fecha).toLocaleDateString(idioma, { dateStyle: "medium" }) })}</p>
+        {novedad.ultima!.notas ? <div className="max-h-72 overflow-y-auto whitespace-pre-line text-sm">{novedad.ultima!.notas.slice(0, 2000)}</div> : <p className="text-sm text-tenue">{tr("lat.masReciente")}</p>}
+        <a className={`${BOTON} w-full`} href={novedad.ultima!.url} target="_blank" rel="noreferrer">{tr("lat.todasNovedades")}</a>
       </Lateral>
-    ) : <Lateral titulo="Qué hay de nuevo"><p className="text-sm text-tenue">Sin novedades por ahora.</p></Lateral>,
+    ) : <Lateral titulo={tr("lat.queHayNuevo")}><p className="text-sm text-tenue">{tr("lat.sinNovedades")}</p></Lateral>,
     apariencia: (
-      <Lateral titulo="Así se verá">
-        <p className="text-sm text-sky-300">{ajustes.densidad === "comoda" ? "Cómoda" : "Compacta"} · Tarjetas {ajustes.tarjetas} · Íconos {ajustes.iconos === "chico" ? "pequeños" : ajustes.iconos === "mediano" ? "medianos" : "grandes"}</p>
+      <Lateral titulo={tr("lat.asiSeVera")}>
+        <p className="text-sm text-sky-300">{tr("lat.resumenAparienca", { densidad: ajustes.densidad, tarjetas: ajustes.tarjetas, iconos: ajustes.iconos })}</p>
         <div className={`rounded-[10px] border border-borde ${ajustes.densidad === "comoda" ? "space-y-3 p-4" : "space-y-2 p-3"}`}>
           <div className="flex items-center gap-3">
             <span className="grid shrink-0 place-items-center rounded-md border border-sky-800 bg-sky-950 font-semibold text-sky-200" style={{ width: TAM_ICONO[ajustes.iconos], height: TAM_ICONO[ajustes.iconos] }}>P</span>
-            <div><p className="font-semibold">Photo</p><p className="text-xs text-tenue">Editar fotos</p></div>
+            <div><p className="font-semibold">Photo</p><p className="text-xs text-tenue">{tr("lat.editarFotos")}</p></div>
           </div>
-          <div className="flex gap-2"><span className={BOTON}>Abrir</span><span className={`${BOTON} border-transparent bg-[#0a84ff] text-white`}>Actualizar</span></div>
+          <div className="flex gap-2"><span className={BOTON}>{tr("lat.abrir")}</span><span className={`${BOTON} border-transparent bg-[#0a84ff] text-white`}>{tr("lat.actualizar")}</span></div>
         </div>
       </Lateral>
     ),
     almacenamiento: (
-      <Lateral titulo="Disco">
+      <Lateral titulo={tr("lat.disco")}>
         {almac?.disco ? (
           <>
-            <Dato k="Libre" v={formatoBytes(almac.disco.libre)} />
-            <div className="h-2 overflow-hidden rounded-full bg-panel" role="img" aria-label={`Usado ${Math.round((1 - almac.disco.libre / almac.disco.total) * 100)} %`}>
+            <Dato k={tr("lat.libre")} v={bytes(almac.disco.libre)} />
+            <div className="h-2 overflow-hidden rounded-full bg-panel" role="img" aria-label={tr("lat.usadoPct", { n: Math.round((1 - almac.disco.libre / almac.disco.total) * 100) })}>
               <div className="h-full bg-sky-500" style={{ width: `${Math.round((1 - almac.disco.libre / almac.disco.total) * 100)}%` }} />
             </div>
-            <p className="text-sm text-tenue">{formatoBytes(almac.disco.total - almac.disco.libre)} usados de {formatoBytes(almac.disco.total)}</p>
+            <p className="text-sm text-tenue">{tr("lat.usadosDe", { usado: bytes(almac.disco.total - almac.disco.libre), total: bytes(almac.disco.total) })}</p>
           </>
-        ) : <p className="text-sm text-tenue">{almac ? "No se pudo leer el disco." : "Calculando…"}</p>}
+        ) : <p className="text-sm text-tenue">{almac ? tr("lat.noDisco") : tr("alm.calculando")}</p>}
       </Lateral>
     ),
     fuentes: (
-      <Lateral titulo="Letras instaladas">
-        <Dato k="Instaladas por ti" v={letras ? `${letras.instaladas.length} familias` : "…"} />
-        <Dato k="Favoritas" v={letras ? letras.favoritas.length : "…"} />
-        <p className="border-t border-borde pt-3 text-sm text-tenue">Las letras instaladas sirven en tus videos, en las webs y en «Tu estilo», también sin internet.</p>
-        <div className="flex flex-wrap gap-1.5 text-xs text-tenue">{CATEGORIAS.map((c) => <span key={c.valor} className="rounded-full border border-borde px-2 py-0.5">{c.texto}</span>)}</div>
+      <Lateral titulo={tr("alm.letras")}>
+        <Dato k={tr("lat.instaladasPorTi")} v={letras ? tr("fue.familias", { n: letras.instaladas.length }) : "…"} />
+        <Dato k={tr("lat.favoritas")} v={letras ? letras.favoritas.length : "…"} />
+        <p className="border-t border-borde pt-3 text-sm text-tenue">{tr("lat.letrasSirven")}</p>
+        <div className="flex flex-wrap gap-1.5 text-xs text-tenue">{CATEGORIAS.map((c) => <span key={c.valor} className="rounded-full border border-borde px-2 py-0.5">{tr(`fue.categorias.${c.valor}`)}</span>)}</div>
       </Lateral>
     ),
     avanzado: (
-      <Lateral titulo="Diagnóstico">
-        <Dato k="Apps en el catálogo" v={apps.length} />
-        <Dato k="Instaladas" v={instaladas.length} />
-        <Dato k="Catálogo revisado" v={comprobado ? new Date(comprobado).toLocaleString("es", { dateStyle: "short", timeStyle: "short" }) : "—"} />
+      <Lateral titulo={tr("lat.diagnostico")}>
+        <Dato k={tr("lat.appsCatalogo")} v={apps.length} />
+        <Dato k={tr("lat.instaladas")} v={instaladas.length} />
+        <Dato k={tr("lat.catalogoRevisado")} v={comprobado ? new Date(comprobado).toLocaleString(idioma, { dateStyle: "short", timeStyle: "short" }) : "—"} />
         <button type="button" className={`${BOTON} w-full`} onClick={() => void hacer(async () => {
           const texto = JSON.stringify({ apps: apps.map((a) => ({ app: a.app, instalada: a.instalada, ultima: a.ultima?.version ?? null })), ajustes, comprobado, navegador: navigator.userAgent }, null, 2);
           await navigator.clipboard.writeText(texto);
-          return "Copiado: pégalo en «Cuéntanos» si algo no anda.";
-        })}>Copiar diagnóstico</button>
+          return tr("lat.copiado");
+        })}>{tr("lat.copiarDiagnostico")}</button>
       </Lateral>
     ),
   };
 
   return (
     <div className="space-y-4">
-      {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[10px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label="Volver">
+      {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[10px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label={tr("volver")}>
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-        Volver
+        {tr("volver")}
       </button>}
-      <h2 ref={titulo} tabIndex={-1} className="sr-only">Secciones de la configuración</h2>
+      <h2 ref={titulo} tabIndex={-1} className="sr-only">{tr("seccionesTitulo")}</h2>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,46rem)_minmax(16rem,20rem)]">
-        <nav aria-label="Secciones de la configuración" id={idSecciones}>
+        <nav aria-label={tr("seccionesTitulo")} id={idSecciones}>
           <ul className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
             {todas.map((s) => (
               <li key={s.valor} className="shrink-0">

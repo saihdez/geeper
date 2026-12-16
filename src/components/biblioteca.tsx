@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/lib/biblioteca";
 import { Aviso, useSondeo } from "./comun";
@@ -26,13 +27,14 @@ const ICONO: Record<Categoria, string> = { videos: "🎬", imagenes: "🖼️", 
 /** Cuántas tarjetas se pintan de una vez; «Ver más» suma otra tanda. */
 const TANDA = 60;
 
-const fecha = (iso: string) => {
+const fecha = (iso: string, idioma: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) || d.getTime() === 0 ? "" : d.toLocaleDateString("es", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return Number.isNaN(d.getTime()) || d.getTime() === 0 ? "" : d.toLocaleDateString(idioma, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
 const sinAcentos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function Tarjeta({ e, categoria }: { e: ElementoBiblioteca; categoria?: string }) {
+  const idioma = useLocale();
   const externo = e.abrir.startsWith("/api/");
   return (
     <li className="tarjeta flex flex-col overflow-hidden">
@@ -45,7 +47,7 @@ function Tarjeta({ e, categoria }: { e: ElementoBiblioteca; categoria?: string }
         </div>
         <div className="space-y-0.5 p-3">
           <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{e.titulo}</p>
-          <p className="text-xs text-tenue">{[categoria, e.detalle, fecha(e.fecha)].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-tenue">{[categoria, e.detalle, fecha(e.fecha, idioma)].filter(Boolean).join(" · ")}</p>
         </div>
       </a>
       {e.reproducir?.tipo === "audio" && <audio src={e.reproducir.url} controls preload="none" className="w-full px-3 pb-3" />}
@@ -54,6 +56,8 @@ function Tarjeta({ e, categoria }: { e: ElementoBiblioteca; categoria?: string }
 }
 
 export function Biblioteca() {
+  const t = useTranslations("media.biblioteca");
+  const idioma = useLocale();
   const { datos, error } = useSondeo<Datos>("/api/biblioteca/todo", 30_000, undefined, { recordar: true });
   // La categoría vive en la dirección («?c=avatares»): se puede enlazar y volver atrás.
   const params = useSearchParams();
@@ -74,8 +78,10 @@ export function Biblioteca() {
     if (categoria === "menu" && !q) return [];
     return (datos?.elementos ?? []).filter((e) => (categoria === "menu" || e.categoria === categoria) && (!q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q)));
   }, [datos, categoria, busqueda]);
-  const actual = categorias.find((c) => c.id === categoria);
-  const nombreDe = (id: Categoria) => categorias.find((c) => c.id === id)?.titulo;
+  // El servidor manda las categorías en español: el nombre y el botón de crear salen de los mensajes, por id.
+  const traducidas = categorias.map((c) => ({ ...c, titulo: t(`categorias.${c.id}.titulo`), crear: { ...c.crear, texto: t(`categorias.${c.id}.crear`) } }));
+  const actual = traducidas.find((c) => c.id === categoria);
+  const nombreDe = (id: Categoria) => traducidas.find((c) => c.id === id)?.titulo;
 
   /** Lo más nuevo de cada categoría, para la tarjeta del menú. */
   const ultimo = useMemo(() => {
@@ -101,12 +107,12 @@ export function Biblioteca() {
 
   return (
     <section className="space-y-6">
-      <CabeceraEstudio titulo="Biblioteca" texto="Todo lo que hiciste con Geeper, por tipo. Elige una categoría para ver lo que hay y crear más." />
+      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
 
       {actual ? (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="boton py-1 text-sm" onClick={() => elegir("menu")}>
-            <span aria-hidden="true">‹</span> Todas las categorías
+            <span aria-hidden="true">‹</span> {t("todasCategorias")}
           </button>
           <h2 className="text-xl font-semibold"><span aria-hidden="true">{ICONO[actual.id]}</span> {actual.titulo}</h2>
           <span className="text-sm tabular-nums text-tenue">{cuenta.get(actual.id) ?? 0}</span>
@@ -114,20 +120,21 @@ export function Biblioteca() {
         </div>
       ) : null}
       {actual ? (
-        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder={`Buscar en ${actual.titulo.toLowerCase()}`}
-          aria-label={`Buscar en ${actual.titulo.toLowerCase()}`} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder={t("buscarEn", { categoria: actual.titulo.toLocaleLowerCase(idioma) })}
+          aria-label={t("buscarEn", { categoria: actual.titulo.toLocaleLowerCase(idioma) })} className="campo w-full text-base sm:max-w-md sm:text-sm" />
       ) : (
-        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder="Buscar en toda la biblioteca"
-          aria-label="Buscar en toda la biblioteca" className="campo w-full text-base sm:max-w-md sm:text-sm" />
+        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder={t("buscarTodo")}
+          aria-label={t("buscarTodo")} className="campo w-full text-base sm:max-w-md sm:text-sm" />
       )}
-      {error && <Aviso tipo="error">No pude leer la biblioteca: {error}</Aviso>}
-      {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">Una parte no se pudo leer esta vez y no aparece. Prueba de nuevo en un momento.</Aviso>}
+      {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
+      {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 
       {categoria === "menu" && !busqueda.trim() ? (
-        <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label="Categorías">
-          {(datos ? categorias : []).map((c) => {
+        <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
+          {(datos ? traducidas : []).map((c) => {
             const n = cuenta.get(c.id) ?? 0;
             const u = ultimo.get(c.id);
+            const cuando = u ? fecha(u.fecha, idioma) : "";
             const mini = conMiniatura.get(c.id);
             return (
               <li key={c.id} className="tarjeta overflow-hidden">
@@ -142,7 +149,7 @@ export function Biblioteca() {
                   <div className="flex items-center gap-2 p-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
-                      <p className="truncate text-xs text-tenue">{n === 0 ? "Todavía vacío" : `${n} ${n === 1 ? "cosa" : "cosas"}${u && fecha(u.fecha) ? ` · lo último, ${fecha(u.fecha)}` : ""}`}</p>
+                      <p className="truncate text-xs text-tenue">{n === 0 ? t("todaviaVacio") : cuando ? t("cuentaConFecha", { n, fecha: cuando }) : t("cuenta", { n })}</p>
                     </div>
                     <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>
                   </div>
@@ -158,7 +165,7 @@ export function Biblioteca() {
         </ul>
       ) : visibles.length === 0 ? (
         <div className="tarjeta space-y-3 p-6 text-center">
-          <p>{busqueda ? "No encontré nada con ese nombre." : actual ? `Todavía no hay ${actual.titulo.toLowerCase()}.` : "Todavía no hiciste nada."}</p>
+          <p>{busqueda ? t("nadaConNombre") : actual ? t("todaviaNoHay", { categoria: actual.titulo.toLocaleLowerCase(idioma) }) : t("todaviaNada")}</p>
           {actual && !busqueda && <Link href={actual.crear.ruta} className="boton boton-primario inline-flex">{actual.crear.texto}</Link>}
         </div>
       ) : (
@@ -168,12 +175,12 @@ export function Biblioteca() {
           </ul>
           {visibles.length > cuantos && (
             <div className="text-center">
-              <button type="button" className="boton" onClick={() => setCuantos((n) => n + TANDA)}>Ver más ({visibles.length - cuantos})</button>
+              <button type="button" className="boton" onClick={() => setCuantos((n) => n + TANDA)}>{t("verMas", { n: visibles.length - cuantos })}</button>
             </div>
           )}
         </>
       )}
-      {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">Ordenar, buscar y borrar tus videos en Mis videos</Link></p>}
+      {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">{t("ordenarVideos")}</Link></p>}
     </section>
   );
 }

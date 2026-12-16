@@ -8,7 +8,7 @@ import { estadoPresentador } from "@/lib/presentador";
 import { escenasProtagonista, hablaConSuVoz, minutosProtagonista } from "@/lib/protagonista";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
@@ -42,7 +42,7 @@ export async function GET(req: Request, ctx: Ctx) {
         const s = escenasProtagonista(p).map((e) => e.segundos);
         plan = { escenas: Object.keys(p.escenas).length, tomas: s.length, segundos: Math.round(s.reduce((x, y) => x + y, 0)), minutos: minutosProtagonista(s) + (voz ? 3 : 0), voz, error: null };
       } catch (e) {
-        plan = { escenas: Object.keys(p.escenas).length, tomas: 0, segundos: 0, minutos: 0, voz, error: (e as Error).message };
+        plan = { escenas: Object.keys(p.escenas).length, tomas: 0, segundos: 0, minutos: 0, voz, error: await enIdioma((e as Error).message) };
       }
     }
     const w = revisarWan2gp();
@@ -50,8 +50,8 @@ export async function GET(req: Request, ctx: Ctx) {
       wan2gp: { listo: !w.falta, falta: w.falta },
       avatares,
       delVideo,
-      encuadres: Object.fromEntries(Object.entries(ENCUADRES).map(([k, v]) => [k, v.nombre])),
-      ejemplos: EJEMPLOS_ACCION,
+      encuadres: Object.fromEntries(await Promise.all(Object.entries(ENCUADRES).map(async ([k, v]) => [k, await enIdioma(v.nombre)]))),
+      ejemplos: await Promise.all(EJEMPLOS_ACCION.map((x) => enIdioma(x))),
       plan,
       desfasado,
       trabajos: (await activos(id)).map((t) => ({ id: t.id, tipo: t.tipo, estado: t.estado, etapa: t.etapa, progreso: t.progreso, escena: (t.payload as { escena?: string }).escena ?? null })),

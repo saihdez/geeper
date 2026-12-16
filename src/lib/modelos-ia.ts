@@ -6,10 +6,10 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
 import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
-import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
+import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
-import { MAGNITUDE_AUTO, magnitudeInstalado, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
+import { MAGNITUDE_AUTO, magnitudeInstalado, modeloGrandeEnDisco, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
 import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
@@ -158,7 +158,7 @@ export async function opcionesMagnitude(): Promise<OpcionModelo[]> {
   const ids = await modelosMagnitude();
   if (!ids.length && !magnitudeInstalado()) return [];
   return [
-    { id: MAGNITUDE_AUTO, nombre: "Magnitude: el más grande que tengas (en esta PC; tarda más, piensa mejor)" },
+    { id: MAGNITUDE_AUTO, nombre: `Magnitude: ${modeloGrandeEnDisco() ?? "el más grande que tengas"} (en esta PC; tarda más, piensa mejor)` },
     ...ids.map((id) => ({ id: `${PREFIJO_MAGNITUDE}${id}`, nombre: `${nombreMagnitude(id)} (en esta PC, Magnitude)` })),
   ];
 }
@@ -204,7 +204,8 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
     const estado = estadoModelos(i, MODELOS_IMAGEN);
     return [
       { id: "auto", nombre: t.nombre },
-      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe").map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo"), grupo: CATEGORIAS_IMAGEN[m.categoria] })),
+      // Los de internet sólo con la clave de NVIDIA (si no, fallarían al usarlos).
+      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe" && (!m.nube || claveNvidia())).map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo" || !!m.nube), grupo: CATEGORIAS_IMAGEN[m.categoria] })),
     ];
   }
   const nube: OpcionModelo[] =
@@ -267,7 +268,7 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   const valor = resto.join(":");
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
-  if (tipo === "claude" && MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor)) return { claude: valor, ollama: porDefecto.ollama };
+  if (tipo === "claude" && (MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor) || MODELO_CLAUDE_PROPIO.test(valor))) return { claude: valor, ollama: porDefecto.ollama };
   if (tipo === "chatgpt" && modeloChatgptValido(valor)) return { chatgpt: valor, ollama: porDefecto.ollama };
   if (elegido === MODELO_BASALT || ((tipo === "lms" || tipo === "magnitude") && /^[\w.@/][\w.@/:-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };

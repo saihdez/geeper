@@ -14,17 +14,35 @@ export interface IntentoPrevio {
 
 const QUE_PASO: Record<string, string> = { fallido: "falló", interrumpido: "se cortó", cancelado: "se canceló" };
 
+/** Los datos de la frase de intentos, para decirla en cualquier idioma. null si es el primer intento. */
+export interface DatosIntentos {
+  /** Qué número de intento es éste (2 = el segundo). */
+  intento: number;
+  /** Estado del último intento que terminó mal (fallido, interrumpido, cancelado u otro). */
+  estado: string;
+  /** Cuánto duró el último intento, en segundos, si se sabe. */
+  segundos: number | null;
+  /** El último intento no llegó a empezar. */
+  antes: boolean;
+}
+
+export function datosIntentos(anteriores: readonly IntentoPrevio[] | null | undefined): DatosIntentos | null {
+  if (!anteriores?.length) return null;
+  const ultimo = anteriores[anteriores.length - 1]!;
+  const ini = ultimo.iniciado ? Date.parse(ultimo.iniciado) : NaN;
+  const fin = ultimo.terminado ? Date.parse(ultimo.terminado) : NaN;
+  const medido = Number.isFinite(ini) && Number.isFinite(fin);
+  return { intento: anteriores.length + 1, estado: ultimo.estado, segundos: medido ? Math.max(0, (fin - ini) / 1000) : null, antes: !medido && !ultimo.iniciado };
+}
+
 /**
  * «2.º intento (el 1.º falló a los 6 min 36 s)»; con más de uno, se nombra el último. null si es el
  * primer intento.
  */
 export function textoIntentos(anteriores: readonly IntentoPrevio[] | null | undefined): string | null {
-  if (!anteriores?.length) return null;
-  const n = anteriores.length;
-  const ultimo = anteriores[n - 1]!;
-  const paso = QUE_PASO[ultimo.estado] ?? "no terminó";
-  const ini = ultimo.iniciado ? Date.parse(ultimo.iniciado) : NaN;
-  const fin = ultimo.terminado ? Date.parse(ultimo.terminado) : NaN;
-  const cuando = Number.isFinite(ini) && Number.isFinite(fin) ? ` a los ${segundos(Math.max(0, (fin - ini) / 1000))}` : ultimo.iniciado ? "" : " antes de empezar";
-  return `${n + 1}.º intento (el ${n}.º ${paso}${cuando})`;
+  const d = datosIntentos(anteriores);
+  if (!d) return null;
+  const paso = QUE_PASO[d.estado] ?? "no terminó";
+  const cuando = d.segundos !== null ? ` a los ${segundos(d.segundos)}` : d.antes ? " antes de empezar" : "";
+  return `${d.intento}.º intento (el ${d.intento - 1}.º ${paso}${cuando})`;
 }

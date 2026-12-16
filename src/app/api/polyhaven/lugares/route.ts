@@ -1,4 +1,4 @@
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { catalogoPh, lugaresDelGrupo } from "@/lib/polyhaven";
 import { GRUPOS_LUGAR, type GrupoLugar } from "@/lib/polyhaven-catalogo";
 
@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   return manejar(async () => {
     const q = new URL(req.url).searchParams;
     const grupo = q.get("grupo") ?? "estudio";
-    if (!GRUPOS_LUGAR.some((g) => g.id === grupo)) return json({ error: "Ese grupo de lugares no existe." }, 400);
+    if (!GRUPOS_LUGAR.some((g) => g.id === grupo)) return await jsonError("Ese grupo de lugares no existe.", 400);
     const recursos = await catalogoPh("hdris", { signal: req.signal });
     return json({ lugares: lugaresDelGrupo(recursos, grupo as GrupoLugar, undefined, q.get("fotos") === "1") });
   });

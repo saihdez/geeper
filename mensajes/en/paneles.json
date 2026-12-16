@@ -1,0 +1,826 @@
+{
+  "animados": {
+    "titulo": "Animated effects",
+    "intro": "Fire, rain, lightning, confetti… They are pixel art, like in old video games.",
+    "item": "{nombre} · at second {inicio}, for {duracion} s",
+    "quitar": "Remove",
+    "anadir": "Add an animated effect",
+    "tipoEfecto": "Effect type",
+    "efecto": "Effect",
+    "tamano": "Size",
+    "altura": "Height",
+    "lado": "Side",
+    "enQueEscena": "Which scene it appears in",
+    "escena": "Scene {numero}",
+    "ponerlo": "Put it in the video",
+    "tamanos": {
+      "chico": "Small",
+      "medio": "Medium",
+      "grande": "Large",
+      "cubrir": "Whole frame"
+    },
+    "lugares": {
+      "arriba": "Top",
+      "medio": "Middle",
+      "abajo": "Bottom"
+    },
+    "lados": {
+      "izquierda": "Left",
+      "centro": "Center",
+      "derecha": "Right"
+    },
+    "grupos": {
+      "fuego": "Fire",
+      "explosiones": "Explosions",
+      "magia": "Magic",
+      "rayos": "Lightning",
+      "clima": "Weather",
+      "celebrar": "Celebrate"
+    },
+    "efectos": {
+      "campfire": "Campfire",
+      "torch": "Torch",
+      "fire-ring": "Ring of fire",
+      "flame-pillar": "Pillar of fire",
+      "big-explosion": "Big explosion",
+      "small-explosion": "Small explosion",
+      "firework-burst": "Fireworks",
+      "cartoon-pow": "Pow!",
+      "portal": "Portal",
+      "magic-circle-cast": "Magic circle",
+      "mana-burst": "Energy burst",
+      "sunburst": "Sunbeams",
+      "lightning-strike": "Lightning bolt",
+      "spark-arc": "Electric sparks",
+      "plasma-ball": "Plasma ball",
+      "rain": "Rain",
+      "snow": "Snow",
+      "aurora": "Aurora",
+      "fireflies": "Fireflies",
+      "cherry-blossoms": "Petals",
+      "falling-leaves": "Falling leaves",
+      "confetti": "Confetti",
+      "level-up": "Level up",
+      "coin-spin": "Coin"
+    }
+  },
+  "animar": {
+    "resumen": "Animate this scene with AI",
+    "resumenAyuda": "(turns the image into video{estado})",
+    "enEsperaCorto": "waiting",
+    "animandoCorto": "animating",
+    "instalando": "The program that animates scenes is being installed. You can see how it goes in System; when it finishes, come back here.",
+    "hayQueInstalar": "To animate scenes you need to install Wan2GP once, the free program that makes the video with this computer's video card. It takes about 10 GB and 15 to 30 minutes.",
+    "irSistema": "Go to System to install it",
+    "enEspera": "Waiting: it starts when the video card is free.",
+    "animando": "Animating…",
+    "animandoEscena": "Animating scene {numero}",
+    "puedesSeguir": "You can keep editing. When it finishes, the scene gets the new video as a new version (“History” undoes it). To cancel, use “Jobs” below.",
+    "comoSeMueve": "How the camera moves in the new video",
+    "decidaIa": "Let the AI decide",
+    "duracion": "Length of the new video: {s} s",
+    "duracionAyuda": " (the scene lasts {largo} s; at most {max} s)",
+    "rapidoODetalle": "Faster or more detail?",
+    "primeraVez": " The first time it takes about 10 more minutes: it downloads what it needs (about 14 GB).",
+    "masOpciones": "More options",
+    "quePasa": "What has to happen in the video",
+    "vacioImagen": "Empty: the description used to make the image is used. ",
+    "vacioTexto": "Empty: what is said in the scene is used. ",
+    "enEspanol": "You can write it in your own language.",
+    "enIngles": "English usually works better (e.g. “waves crash against the rocks, seagulls fly”).",
+    "mejorar": "Let the AI describe the movement better",
+    "recomendado": "(recommended)",
+    "mejorarAyuda": "Before animating, your computer's AI rewrites the description so the video moves more naturally. It adds less than a minute.",
+    "campo": {
+      "plano": "Shot",
+      "luz": "Light",
+      "look": "Look",
+      "lente": "Lens",
+      "focal": "Focal length",
+      "apertura": "Background blur",
+      "camara": "Camera type"
+    },
+    "sinIndicar": "Not set",
+    "motor": "Engine",
+    "minutosToma": "· about {minutos} min per shot · {nota} · {licencia}{estado}",
+    "necesitaMemoria": "Needs {gb} GB of memory: this computer does not have enough.",
+    "partirImagen": "Start from the scene's image",
+    "partirImagenAyuda": "(if not, the video comes only from the description)",
+    "semilla": "Seed",
+    "semillaAyuda": "(the same number repeats the same result; empty = random)",
+    "seraPedido": "{base}: “{prompt}”",
+    "parteDeEsto": "The AI starts from this to describe the movement",
+    "sePedira": "This will be asked",
+    "tarda": "Animating scene {numero} takes several minutes (the first time it also downloads the model) and pauses MoneyPrinterTurbo's AI meanwhile.",
+    "animar": "Animate scene {numero}",
+    "versionNueva": "It becomes a new version: if you do not like it, go back in “History”.",
+    "pesos": {
+      "listo": "downloaded",
+      "sin-pesos": "downloaded the first time",
+      "definido": "ready",
+      "no-existe": "not in this version of Wan2GP"
+    }
+  },
+  "avatar": {
+    "crearPrimero": "First create an avatar (3 steps, a few minutes). Then come back here and pick it. <a>Create an avatar</a>",
+    "subiendo": "Uploading…",
+    "cambiarFoto": "Change the product photo",
+    "subirFoto": "Upload a photo of your product (optional)",
+    "sinProducto": "No product",
+    "productoListo": "Done: your avatar will show it. Best is a photo of the product alone on a plain background.",
+    "tuAvatar": "your avatar",
+    "listoEnCamino": "Done: {nombre} is on the way. When it finishes, the video has {nombre} as the lead (new version; undo it from “History”).",
+    "tituloVideo": "Your avatar in the video",
+    "protagonista": "(lead)",
+    "introVideo": "Your avatar is the lead: it appears <b>in every scene</b>, inside each scene's background (what the topic generated), and it is <b>the only person in the video</b>: it talks to the camera with its voice and gestures like a human. Prefer it in a window commenting over the video? That is the <b>Presenter</b>, further down.",
+    "faltaWan": "This needs Wan2GP: install it from <a>System</a>.",
+    "desfasado": "You changed what is said after putting your avatar in: put it in again so the mouth follows the voice.",
+    "paso1": "1. Who?",
+    "paso2Video": "2. How much of them shows?",
+    "paso3Producto": "3. Does it show your product?",
+    "medio": "Half body",
+    "completo": "Full body",
+    "completoTexto": "From head to toe, gesturing with the whole body.",
+    "voz": "First it puts {nombre}'s voice (“{voz}”) on the whole video, so the mouth follows the voice.",
+    "plan": "{tomas, plural, one {One scene of {segundos} s} other {# scenes ({segundos} s of voice), all in a single run}}: about {minutos} minutes on the video card. The first time, longer: it downloads the models (several GB).",
+    "despues": "Afterwards you can change a single scene with “Your avatar in this scene”.",
+    "ponerProtagonista": "Make {nombre} the lead",
+    "escenaResumen": "Your avatar in this scene",
+    "escenaResumenAyuda": "(to talk, to do something, to show your product)",
+    "faltaAccion": "Write what they do (or tap an example).",
+    "faltaDonde": "Write where they are.",
+    "cuandoTermine": "When it finishes, scene {numero} changes by itself. If you do not like it, go back in the history.",
+    "queHace": "2. What do they do?",
+    "habla": "Talks to the camera",
+    "hablaTexto": "Says this scene's lines with the video's voice, moving the mouth.",
+    "accion": "Does something",
+    "accionTexto": "Walks, plays, celebrates, shows your product… (without talking).",
+    "ejemploAccion": "E.g.: walks toward the camera smiling",
+    "queHaceAria": "What your avatar does",
+    "paso3Escena": "3. How much of them shows?",
+    "encuadre": {
+      "cara": "Face",
+      "caraTexto": "Shoulders and face, like a news anchor.",
+      "medio": "Half body",
+      "medioTexto": "From the waist up: you see their hands and gestures.",
+      "completo": "Full body",
+      "completoTexto": "From head to toe: they can walk and move."
+    },
+    "paso4": "4. Where are they?",
+    "lugar": {
+      "escena": "In this scene's place",
+      "escenaTexto": "Puts them inside the image the scene already has.",
+      "estudio": "Studio background",
+      "estudioTexto": "Plain background, like in an interview.",
+      "describir": "Another place",
+      "describirTexto": "You describe it (a street, a gym, a video game world…)."
+    },
+    "ejemploDonde": "E.g.: a futuristic city at night, video game style",
+    "dondeAria": "Where your avatar is",
+    "poner": "5. Put your avatar in scene {numero}",
+    "tardaHabla": "It takes about 8 to 12 minutes (the first time, longer: it downloads the models).",
+    "tardaAccion": "It takes about 5 to 10 minutes (the first time, longer: it downloads the models)."
+  },
+  "comun": {
+    "enEspera": "Waiting: the video card is busy.",
+    "enEsperaPausa": "Waiting: Geeper is paused (see the notice above).",
+    "trabajando": "Working…",
+    "enviando": "Sending…",
+    "enCamino": "Done: it is on its way. You can watch it progress right here."
+  },
+  "creditos": {
+    "titulo": "Credits",
+    "hacenFalta": "You need to give credit: paste this at the end of the description",
+    "siPublicas": "(if you publish from here, it is already added).",
+    "copiar": "Copy",
+    "copiado": "Copied",
+    "noHacenFalta": "You do not need to give credit: everything you hear and see is yours or has a free license.",
+    "agradecer": "If you want to say thanks (not required): “{texto}”",
+    "copiarMin": "copy",
+    "copiadoMin": "copied"
+  },
+  "escena3d": {
+    "resumen": "3D scene here",
+    "resumenAyuda": "(a title, your logo or your product in 3D)",
+    "queQuieres": "What do you want to do",
+    "crearNueva": "Create a new one",
+    "usarHecha": "Use one I already made ({n})",
+    "ponerAqui": "Put it here",
+    "poniendo": "Putting it…",
+    "trabajando": "Working…",
+    "cuandoTermine": "When it finishes, scene {numero} changes by itself. If you do not like it, go back in the history.",
+    "listo": "Done: scene {numero} now has your 3D scene. If you do not like it, go back in the history."
+  },
+  "camara3d": {
+    "resumen": "3D camera",
+    "resumenAyuda": "(make the photo look filmed: real depth and blur)",
+    "explicacion": "Geeper measures what is near and what is far in the photo and moves a real camera in front of it: things up front move differently from the background, with blur like a real lens. It invents nothing: the photo stays the same. It takes less than a minute.",
+    "paso1": "1. How does the camera move?",
+    "paso2": "2. How much depth?",
+    "auto": "Let Geeper choose",
+    "autoTexto": "Based on the photo and what the other scenes have.",
+    "aviso": "Moving the camera uses the video card for less than a minute.",
+    "enviando": "Sending…",
+    "mover": "Move the camera in scene {numero}",
+    "movimiento": {
+      "acercar": "Move closer",
+      "acercarTexto": "The camera moves toward what matters; the background stays behind.",
+      "lateral": "Slide sideways",
+      "lateralTexto": "The camera slides: things up front pass faster than the background.",
+      "orbitar": "Circle around",
+      "orbitarTexto": "The camera turns a little around the subject.",
+      "alejar": "Move away",
+      "alejarTexto": "It starts close and opens up to show more.",
+      "subir": "Rise up",
+      "subirTexto": "The camera rises slowly, like a crane."
+    },
+    "intensidad": {
+      "suave": "Soft",
+      "suaveTexto": "You can hardly tell it is a photo.",
+      "normal": "Normal",
+      "normalTexto": "Clear, natural depth.",
+      "marcada": "Strong",
+      "marcadaTexto": "More relief; on photos with thin edges it can warp."
+    },
+    "cuandoTermine": "When it finishes, scene {numero} changes by itself. If you do not like it, go back in the history."
+  },
+  "galeria": {
+    "opcion": {
+      "golpe": {
+        "nombre": "Zoom punch",
+        "ayuda": "A cut with a small zoom push. It is the channel style's: fast and energetic."
+      },
+      "corte": {
+        "nombre": "Straight cut",
+        "ayuda": "Changes instantly, with no effect. For a fast rhythm or a serious tone."
+      },
+      "fundido": {
+        "nombre": "Fade",
+        "ayuda": "One scene dissolves into the next. Soft, for calm or emotional moments."
+      },
+      "luz": {
+        "nombre": "Light leak",
+        "ayuda": "A warm flash crosses when the scene changes. For memories, trips and happy moments."
+      },
+      "deslizar": {
+        "nombre": "Slide",
+        "ayuda": "The new scene comes in from one side, like turning a page. For lists and steps."
+      },
+      "zoom": {
+        "nombre": "Zoom in",
+        "ayuda": "The new scene appears growing. To surprise or raise the excitement."
+      },
+      "barrido": {
+        "nombre": "Wipe",
+        "ayuda": "A soft edge sweeps the screen and reveals the new scene. For changing topics."
+      },
+      "radial": {
+        "nombre": "Clock",
+        "ayuda": "It is revealed turning like a hand. For steps, countdowns or “meanwhile”."
+      },
+      "iris": {
+        "nombre": "Circle",
+        "ayuda": "A circle opens from the center. To reveal something important."
+      },
+      "persianas": {
+        "nombre": "Blinds",
+        "ayuda": "Stripes that open all at once. Eye-catching: better used sparingly."
+      },
+      "natural": {
+        "nombre": "Natural",
+        "ayuda": "The image as it is, with no effects."
+      },
+      "pelicula": {
+        "nombre": "Film",
+        "ayuda": "Slightly darker edges and fine grain, like cinema. Looks good almost always."
+      },
+      "sepia": {
+        "nombre": "Memory",
+        "ayuda": "Warm tones of an old photo. For history, nostalgia or the “before”."
+      },
+      "noir": {
+        "nombre": "Black and white",
+        "ayuda": "Black and white with contrast and grain. Dramatic: mystery, crime, serious moments."
+      },
+      "sueno": {
+        "nombre": "Dream",
+        "ayuda": "Lighter and slightly blurred. For memories, fantasy or calm."
+      },
+      "brillo": {
+        "nombre": "Cinema glow",
+        "ayuda": "Lights spill over softly. For sunsets, city lights and shiny products."
+      },
+      "borde-colores": {
+        "nombre": "Color fringe",
+        "ayuda": "A red and blue edge on the outlines, like an old lens. For tech, games and music."
+      },
+      "tinta": {
+        "nombre": "Ink",
+        "ayuda": "Like drawn with ink on cream paper. For stories, tales and quotes."
+      },
+      "papel": {
+        "nombre": "Cut paper",
+        "ayuda": "Flat colors and paper texture, like a collage. To explain and for a young audience."
+      },
+      "cine": {
+        "nombre": "Cinema",
+        "ayuda": "Soft light, darker edges and very fine grain. For stories and ads with atmosphere."
+      },
+      "suave": {
+        "nombre": "Smooth",
+        "ayuda": "Starts and stops gently. Looks natural, like a cinema camera."
+      },
+      "lineal": {
+        "nombre": "Steady",
+        "ayuda": "Always at the same speed. More mechanical."
+      },
+      "acelera": {
+        "nombre": "Slow start",
+        "ayuda": "Starts slow and ends fast: leads toward what comes next."
+      },
+      "frena": {
+        "nombre": "Slows at the end",
+        "ayuda": "Starts fast and stops softly: leaves the eye on the ending."
+      },
+      "normal": {
+        "nombre": "Normal",
+        "ayuda": "Shown as is, covering what is below."
+      },
+      "aclarar": {
+        "nombre": "Lighten",
+        "ayuda": "Black disappears and only the light parts add. For lights, flashes, dust and particles."
+      },
+      "oscurecer": {
+        "nombre": "Darken",
+        "ayuda": "White disappears and only the dark parts remain. For paper, stains and strokes."
+      },
+      "contraste": {
+        "nombre": "Contrast",
+        "ayuda": "Tints and adds contrast without covering. For textures and colors on top."
+      },
+      "personalizado": {
+        "nombre": "Custom",
+        "ayuda": "Effects set by hand or by Claude."
+      }
+    },
+    "delEstilo": "from style",
+    "viene": "(comes from the video's style)",
+    "volver": "Back to the video's style",
+    "direccion": "Direction",
+    "direccionDos": "Direction:",
+    "dir": {
+      "d90": "Left to right",
+      "d270": "Right to left",
+      "d180": "Top to bottom",
+      "d135": "Diagonal",
+      "v90": "Vertical stripes",
+      "h180": "Horizontal stripes",
+      "horario": "Like a clock",
+      "antihorario": "Counterclockwise",
+      "ambos": "Both ways"
+    },
+    "mezcla": "How it blends with the video",
+    "avanzado": "(advanced mode: {fusion})"
+  },
+  "imagenEscena": {
+    "resumen": "AI image",
+    "resumenAyuda": "(change something in the image or draw a new one)",
+    "enFila": "In line, waiting for the video card.",
+    "dibujando": "Drawing…",
+    "alTerminar": "When it finishes, the new image goes into scene {numero} by itself.",
+    "avance": "Progress of the image for scene {numero}",
+    "fallo": "The last image could not be made: {error}. You can try again.",
+    "falloSinMotivo": "it failed without saying why",
+    "paso1": "1. What do you want?",
+    "queHacer": "What to do with the image",
+    "paso2Crear": "2. Describe it",
+    "paso2Retocar": "2. What do you change?",
+    "nota": "It takes about a minute. The new image replaces the one in scene {numero}; if you do not like it, go back in “History”. Then you can give it motion with “Animate this scene with AI”. It can be used commercially.",
+    "paso3Crear": "3. Draw the image",
+    "paso3Retocar": "3. Change the image",
+    "faltaDescribir": "describe the image",
+    "faltaCambio": "write what to change",
+    "modo": {
+      "retocar": "Change something in this image",
+      "retocarTexto": "You say what to change and the rest stays the same.",
+      "retocarEjemplo": "For example: make it night, with city lights",
+      "crear": "A new image",
+      "crearTexto": "You describe it and the AI draws it from scratch.",
+      "crearEjemplo": "For example: a lighthouse on a cliff at sunset, with big waves"
+    }
+  },
+  "todo3d": {
+    "titulo": "“All in 3D” video",
+    "haciendo": "Making the 3D scenes: {etapa}",
+    "avance": "Progress of the 3D scenes",
+    "pausaAyuda": "If you need the card for something else, pause: when you resume it continues from the last frame drawn.",
+    "pausar": "Pause",
+    "enCola": "In line: it starts as soon as the video card is free.",
+    "enPausa": "Paused. {n, plural, one {# of the 3D scenes is} other {# of the 3D scenes are}} still missing; when you resume it continues from the last frame drawn.",
+    "reanudar": "Resume",
+    "faltan": "{n, plural, one {# scene is} other {# scenes are}} still to be made in 3D (scene {lista}): for now they show their normal image. You can continue where it stopped; the ones already done are not repeated.",
+    "tarda": "It takes {duracion} with the video card (measured on your PC: about 5 seconds per frame). When it finishes, the video is made again so you can see the result. You can pause it whenever you want.",
+    "continuar": "Continue the 3D video",
+    "duracion": "{tipo, select, minutos {about {n} minutes} hora {an hour} media {an hour and a half} other {about {n, number} hours}}"
+  },
+  "musica": {
+    "seguir": {
+      "primero": "First pick a song.",
+      "sinRitmo": "This song has no clear beat: try another one.",
+      "casilla": "Make the image follow the music",
+      "cuanto": "How closely it follows the music",
+      "suave": "Soft",
+      "suaveAyuda": "The image zooms in a little every so often.",
+      "marcada": "Strong",
+      "marcadaAyuda": "Hits come more often and the texts enter with the beat."
+    },
+    "titulo": "Music",
+    "suenaCreada": "A song made for this video is playing (“{nombre}”).",
+    "suenaActual": "“{nombre}” is playing ({animo}).",
+    "suenaEstilo": "The style's music is playing.",
+    "sinMusica": "This video has no music.",
+    "licenciaAqui": "{suena} The ones here come with Geeper and can be used in commercial videos.",
+    "licenciaDudosa": "We do not know if the style's music can be used commercially. If you will monetize the video, better pick one from here.",
+    "paso1": "1. What mood?",
+    "animoMusica": "Mood of the music",
+    "recomendado": " · recommended for this topic",
+    "paso2": "2. Listen and pick one",
+    "duracion": "{nombre} · {s} s, it loops",
+    "escuchar": "Listen to “{nombre}”",
+    "esLaQueSuena": "This one is playing",
+    "usarEsta": "Use this one",
+    "listoSuena": "Done: “{nombre}” is now playing. Listen to it in “Live”. To make the cuts land on the beat, use “Align cuts to the beat” in “More options”.",
+    "paso3": "3. None convinces you? Make one for this video",
+    "crearAyuda": "A new song, with no lyrics, {animo} and {segundos} seconds long, like the video. It is made on this computer with the video card (about 2 minutes; the first time it downloads the model, up to 9 GB) and it can be used commercially.",
+    "enFila": "In line, waiting for the video card",
+    "avance": "Progress of the song",
+    "imaginas": "If you want, say how you imagine it (optional):",
+    "ejemplo": "For example: with Spanish guitar and a bit of mystery",
+    "crearOtra": "Make another",
+    "crearCancion": "Make the song",
+    "fallo": "The last one could not be made: {error}. You can try again.",
+    "falloSinMotivo": "it failed without saying why",
+    "creando": "Making the song. It goes into the video by itself when it finishes; you can follow the progress here and in “Jobs”.",
+    "confirmarQuitar": "Remove the music from this video? You can put it back right here.",
+    "quitada": "Done: the video now has no music.",
+    "quitar": "Remove the music",
+    "animos": {
+      "upbeat": "Upbeat",
+      "calm": "Calm",
+      "lofi": "Relaxed lo-fi",
+      "cinematic": "Epic",
+      "dramatic": "Tense",
+      "corporate": "Professional",
+      "playful": "Playful",
+      "romantic": "Romantic"
+    }
+  },
+  "efectosSonido": {
+    "titulo": "Sound effects",
+    "intro": "A whoosh when the scene changes, a hit when a title appears, waves in the background… They add to the voice and the music.",
+    "facil": "The easy way:",
+    "facilTexto": "a soft whoosh at every scene change and a pop when a text appears.",
+    "yaHay": "{n, plural, one {There is already # placed this way.} other {There are already # placed this way.}}",
+    "serian": "{n, plural, one {That would be #.} other {That would be #.}}",
+    "ponerNuevo": "Put them again",
+    "ponerSolos": "Add sounds automatically",
+    "quitarAuto": "Remove the automatic ones",
+    "alInstante": "Instant, no video card. Removing them does not touch the ones you pick below.",
+    "oUnoPorUno": "Or pick one by one — 1. Which sound?",
+    "paso1": "1. Which sound?",
+    "listosAlInstante": "Ready right away (they come with Geeper, free to use in commercial videos):",
+    "escuchalo": "Listen:",
+    "escuchar": "Listen to “{nombre}”",
+    "yaCreados": "Already made (they go in right away):",
+    "paraCrear": "To make with the video card (the first time they take about 3 minutes):",
+    "otro": "Other: I describe it",
+    "ejemplo": "For example: an old wooden door creaking as it opens",
+    "describe": "Describe the sound",
+    "dura": "Lasts",
+    "paso2": "2. When does it play?",
+    "alEmpezar": "At the start of scene {numero} ({inicio} s)",
+    "exacto": "At an exact second…",
+    "segundosVideo": "seconds (the video lasts {total} s)",
+    "tardaCrear": "Making the sound takes about 3 minutes.",
+    "agregando": "Adding…",
+    "crearYAgregar": "3. Make and add to the video",
+    "agregar": "3. Add to the video",
+    "listoSuena": "Done: “{nombre}” plays at second {inicio}. Listen to it in “Live”; if it does not convince you, remove it in “Overlays and sound effects”.",
+    "creandoSonido": "Making the sound with the video card (about 3 minutes). It is added by itself when it finishes; follow the progress in “Jobs”. It stays saved so you can use it again instantly.",
+    "quitados": "Done: I removed the automatic sounds. The ones you picked by hand stay.",
+    "puestos": "Done: I added {n, plural, one {# sound} other {# sounds}}. Listen to it in “Live”.",
+    "grupos": {
+      "transicion": "For changing scenes",
+      "golpe": "Hits (for a title)",
+      "aparecer": "For text that appears",
+      "logro": "Wins and sparkles",
+      "aviso": "Alerts and tech",
+      "comico": "Funny",
+      "ambiente": "Nature and ambience"
+    }
+  },
+  "traducir": {
+    "titulo": "Make a version in another language",
+    "intro": "Geeper translates what is said, records it with a new voice in that language, fits the subtitles and renders it. The images and the music are the same. <b>This video does not change</b>: the translation becomes a separate project.",
+    "aQueIdioma": "Which language?",
+    "nota": "You do not have to do anything meanwhile. The AI does the translation and the video card makes the new voice: if it is busy with another video, it waits its turn. The voice will be the same type (woman or man) as the original.",
+    "creando": "Making the version…",
+    "crear": "Make a {idioma} version",
+    "idiomas": {
+      "es": {
+        "nombre": "Spanish",
+        "corto": "Spanish"
+      },
+      "en": {
+        "nombre": "English",
+        "corto": "English"
+      },
+      "pt": {
+        "nombre": "Portuguese (Brazil)",
+        "corto": "Portuguese"
+      },
+      "fr": {
+        "nombre": "French",
+        "corto": "French"
+      },
+      "it": {
+        "nombre": "Italian",
+        "corto": "Italian"
+      }
+    },
+    "informe": {
+      "intro": "This is the {idioma} version of <a>“{nombre}”</a>. The voice and subtitles are new; the images and the music are the original's.",
+      "todoEntro": " Everything fit in its time: watch it once before publishing.",
+      "escena": "Scene {numero}",
+      "sinTraducir": "These on-screen texts could not be translated and stayed in Spanish: {lista}. Edit them in “On-screen text”.",
+      "acortada": "the translated phrase was too long and was said shorter: listen to it to confirm it says the same",
+      "repite": "even so the voice lasts longer than the scene's video, so the video starts over: swap it for another clip or cut some words",
+      "lento": "the video runs a bit slower ({velocidad}×) so it covers the voice"
+    }
+  },
+  "onda": {
+    "mostrar": "Show the voice wave",
+    "ayuda": "A line that rises and falls with what is said. For podcasts or videos where people only talk.",
+    "dondeVa": "Where the wave goes",
+    "posicion": {
+      "arriba": "Top",
+      "centro": "Center",
+      "abajo": "Bottom"
+    }
+  },
+  "planos": {
+    "ejemplo": "Example",
+    "titulo": "Launch screens",
+    "intro": "Animated screens to present a product. They cover a scene's image; the voice and subtitles keep going.",
+    "item": "{nombre}: “{titulo}” · at second {inicio}",
+    "quitar": "Remove",
+    "plano": "Screen",
+    "necesitaImagenes": "“Panels” needs at least two images in the video.",
+    "ejemploDe": "Example: {texto}",
+    "tusCifras": "Your numbers",
+    "nombreBarra": "Name of bar {n}",
+    "ejemploAntes": "Example: Before",
+    "nombre": "Name",
+    "cifraBarra": "Number for bar {n}",
+    "cifra": "Number",
+    "imagenes": "Images",
+    "imagen": "Image {id}",
+    "sobreEscena": "Over which scene",
+    "escena": "Scene {numero}",
+    "ponerlo": "Put it in the video",
+    "falta": {
+      "titulo": "Write: {que}.",
+      "puntos": "Write at least {n} in “{etiqueta}”.",
+      "imagenes": "Pick at least {n} images.",
+      "cifras": "Write at least two numbers with their names."
+    },
+    "tipo": {
+      "titulo": {
+        "nombre": "Building title",
+        "cuando": "To start: your product name or promise, word by word.",
+        "campo": "Big phrase",
+        "ejemplo": "Your calendar, no phone calls",
+        "puntos": "Second line (optional)",
+        "puntosEjemplo": "For hair salons"
+      },
+      "tarjeta": {
+        "nombre": "Card in parts",
+        "cuando": "To explain what is included: the image, the name and up to 3 things it does, one by one.",
+        "campo": "Name",
+        "ejemplo": "Plan for shops",
+        "puntos": "What it includes",
+        "puntosEjemplo": "Orders by WhatsApp"
+      },
+      "selector": {
+        "nombre": "Pick an option",
+        "cuando": "To show that the person decides: a cursor picks the first option in the list.",
+        "campo": "Question",
+        "ejemplo": "What do you want to do today?",
+        "puntos": "Options (the first one is picked)",
+        "puntosEjemplo": "Get paid"
+      },
+      "rejilla": {
+        "nombre": "Panels",
+        "cuando": "To show several screenshots at once, one after another.",
+        "campo": "Title",
+        "ejemplo": "Everything in one place"
+      },
+      "barras": {
+        "nombre": "Chain of bars",
+        "cuando": "To compare your own real numbers. They show exactly as you type them.",
+        "campo": "What is compared",
+        "ejemplo": "Minutes to place an order"
+      },
+      "cierre": {
+        "nombre": "Closing with your logo",
+        "cuando": "To finish: your logo, the phrase and what to do next.",
+        "campo": "Final phrase",
+        "ejemplo": "Try it this week",
+        "puntos": "Button",
+        "puntosEjemplo": "Visit the website"
+      }
+    }
+  },
+  "portada": {
+    "tituloMuyLargo": "The title is too long and does not fit: shorten it.",
+    "letraFalta": "The font “{fuente}” is not on this computer: a similar one was used.",
+    "veredicto": {
+      "lista": "Ready to publish",
+      "mejorable": "Usable; better if…",
+      "cambiar": "Better to change it"
+    },
+    "acortar": "✏️ Shorten the title",
+    "probarBanda": "Try “Color band” (always readable)",
+    "cambiarDiseno": "Change the design in Templates",
+    "vistaChica": "{alt}, small view",
+    "asiSeVe": "This is how it looks small. If you cannot read the title here, neither can people.",
+    "iaPropuso": "The AI suggested these titles. Change them as you like.",
+    "sinIa": "The AI was not used: {motivo} We left some suggested titles.",
+    "escribeUno": "Write at least one title.",
+    "escribeCorto": "Write a shorter title (up to 6 words) and press “Create covers” again.",
+    "titulo": "Video cover",
+    "intro": "The image people see before pressing play. Make it in three steps.",
+    "faltaHerramienta": "The tool that builds covers is missing. <a>Install it with one click in System</a> and come back here.",
+    "elegidaAlt": "Chosen cover: {titulo}",
+    "esLaPortada": "<b>This is the video's cover.</b> It is used when publishing to YouTube.",
+    "cambioVideo": "The video changed since you made it: better to create it again.",
+    "descargar": "Download",
+    "paso1": "1. Pick the image",
+    "imagenesCuando": "The images appear when the video finishes getting ready.",
+    "caraAyuda": "🙂 = a face shows. Covers with a face get more views: we already picked one for you.",
+    "imagenPortada": "Cover image",
+    "escenaAria": "Scene {n}{cara}",
+    "conCara": ", a face shows",
+    "paso2": "2. Pick the titles (up to 3, one per cover)",
+    "pensando": "Thinking of titles…",
+    "otrosIa": "Suggest others with AI",
+    "tituloN": "Title {n}",
+    "tituloPlaceholder": "Cover title",
+    "otroTitulo": "Another title (optional)",
+    "palabras": "{n, plural, one {# word} other {# words}}{largo}",
+    "palabrasLargo": ": long for a cover, the letters will end up small. Keep only the main idea.",
+    "seLeen": "On a cover, up to 6 words can be read at a glance. The full title goes in when you publish.",
+    "paso3": "3. Pick the design",
+    "disenoPropio": "This channel uses its own cover design (change it in Templates).",
+    "disenoAria": "Cover design",
+    "creando": "Creating covers…",
+    "crear": "Create covers",
+    "favorita": "Pick your favorite",
+    "recomendamos": "⭐ We recommend this one: it is the easiest to read.",
+    "opcion": "Option {n}: {titulo}",
+    "letraAchicada": "The text got a little smaller so the title fits.",
+    "elegida": "✓ Chosen",
+    "usarEsta": "Use this one"
+  },
+  "presentador": {
+    "esquina": {
+      "auto": "Automatic (where it does not cover faces)",
+      "arriba-izquierda": "Top left",
+      "arriba-derecha": "Top right",
+      "abajo-izquierda": "Bottom left",
+      "abajo-derecha": "Bottom right"
+    },
+    "actitud": {
+      "natural": "Natural",
+      "alegre": "Cheerful and energetic",
+      "seria": "Serious and professional",
+      "tranquila": "Calm and warm",
+      "expresiva": "Very expressive"
+    },
+    "tamano": {
+      "chica": "Small",
+      "mediana": "Medium",
+      "grande": "Large"
+    },
+    "vistaPrevia": "Preview of where the avatar appears",
+    "subtitulos": "Subtitles",
+    "confirmarCancelar": "Cancel the presenter? What it has done so far is lost.",
+    "movido": "Done: the presenter is in its new place (version {version}). See it in the “Live” view.",
+    "streamerOk": "Done: it is on its way. When it finishes it appears cut out over the whole video, as a new version.",
+    "enEsperaCorto": "waiting",
+    "generandoCorto": "generating",
+    "hayQueActualizar": " · needs updating",
+    "enElVideo": " · in the video",
+    "titulo": "Presenter",
+    "tituloAyuda": "(your avatar in a window, commenting over the video{resumen})",
+    "faltaWan": "The presenter needs Wan2GP installed once (the same program as “Animate this scene”).",
+    "irSistema": "Go to System to install it",
+    "primeroAvatar": "First create an avatar (3 steps, a few minutes). Then come back here and pick it.",
+    "crearAvatar": "Create an avatar",
+    "sinVoz": "{nombre} has no voice chosen yet: they will speak with the video's voice. <a>Choose a voice</a>",
+    "otraVoz": "The video speaks with another voice, not {nombre}'s ({voz}). To make it match, first put their voice in the video; when that finishes, add the presenter.",
+    "usarVoz": "Use {nombre}'s voice in the video",
+    "viejo": "You changed what is said after adding the presenter: generate it again so the mouth follows the voice.",
+    "paso1": "1. Who presents?",
+    "otroAvatar": "＋ Another avatar",
+    "paso2": "2. Where does it appear?",
+    "burbuja": "In a bubble, the whole video",
+    "burbujaTexto": "The images stay behind and the avatar comments from a corner.",
+    "streamer": "Cut out, like a streamer",
+    "streamerTexto": "No background, over the video (great for gameplay), talking and gesturing.",
+    "enEscenas": "Want it to appear in the scenes instead of the images? That is “Your avatar in the video”, further up.",
+    "esquinaCampo": "Corner",
+    "queda": "It ends up {donde}",
+    "forma": "Shape",
+    "circulo": "Circle",
+    "redondeado": "Rounded rectangle",
+    "tamanoCampo": "Size",
+    "cuantoSeLe": "How much of them shows",
+    "medio": "Half body",
+    "completo": "Full body",
+    "lado": "Side",
+    "ladoIzq": "↙ Bottom left",
+    "ladoDer": "↘ Bottom right",
+    "paso3": "3. How do they speak?",
+    "masOpciones": "More options",
+    "motorCampo": "Engine (fastest to slowest in each group)",
+    "tiempo": "{nombre} · ×{x} the time",
+    "otraForma": "Another way of speaking, written (works better in English)",
+    "streamerTarda": "It speaks with the voice of the whole video. It takes about 7 minutes plus ~40 s for every second of voice (a 30 s short, ~23 minutes).",
+    "vaAHablar": "It will speak for {segundos} s. It takes about {minutos} minutes (the first time, longer: it downloads the model, about 28 GB).",
+    "soloOtraVez": "Only for generating it again: moving it does not use the card.",
+    "generando": "Generating…",
+    "avance": "Presenter progress",
+    "puedesSeguir": "You can keep editing; when it finishes it appears in the video as a new version (undo it from “History”).",
+    "aplicar": "Apply the position (instantly)",
+    "yaEsta": "It is already in that place",
+    "generarOtra": "Generate the presenter again",
+    "moverAyuda": "Moving, enlarging or changing the shape does not generate the avatar again: it applies in seconds. Generating again is only needed if you change the avatar, how it speaks or what it says.",
+    "ponerRecortado": "Add the cut-out presenter",
+    "poner": "Add the presenter"
+  },
+  "rehacer": {
+    "resumen": "Redo the shot with AI",
+    "resumenAyuda": "(change the person, the camera, change it with words or make it more real{estado})",
+    "enEsperaCorto": "waiting",
+    "trabajandoCorto": "working",
+    "faltaWan": "This needs Wan2GP: install it from <a>System</a>.",
+    "avance": "Progress of scene {numero}",
+    "cuandoTermine": "When it finishes, scene {numero} changes by itself. If you do not like it, go back in the history.",
+    "paso1": "1. What do you want to change?",
+    "modo": {
+      "persona": "Change the person",
+      "personaTexto": "Put one of your avatars in place of who appears. It copies their moves, gestures and mouth.",
+      "camara": "Move the camera",
+      "camaraTexto": "The same shot, filmed again with a different camera move.",
+      "editar": "Change with words",
+      "editarTexto": "Write what to change (“make it rain”, “give them a red jacket”). The movements stay, and so does the mouth.",
+      "realista": "Make it more real",
+      "realistaTexto": "For a shot from the 3D camera: another model redoes it following its movement, and people and things move for real."
+    },
+    "fuerza": {
+      "suave": "Soft",
+      "suaveTexto": "Respects the shot's camera and gives it life and real texture.",
+      "fuerte": "Strong",
+      "fuerteTexto": "More movement of its own; the camera may change a little."
+    },
+    "personaPaso2": "2. Who appears in their place?",
+    "sinAvatares": "You have no avatars yet. <a>Create one</a> and come back here.",
+    "igualarLuz": "Match the scene's light (recommended: so the avatar does not look pasted on)",
+    "camaraPaso2": "2. How does the camera move?",
+    "camaraPaso2Ayuda": "(each frame shows the movement)",
+    "masOpciones": "More options",
+    "queSeVe": "What is in the shot (optional; it works better in English)",
+    "ejemploVe": "A lighthouse on a cliff at sunset, waves crashing",
+    "editarPaso2": "2. What do you want to change?",
+    "comoPersona": "Write it as you would ask a person",
+    "ejemploCambio": "Make it night and rainy; everything else the same",
+    "realistaPaso2": "2. How much can it change?",
+    "quePasa": "What happens in the shot (optional; it works better in English)",
+    "ejemploPasa": "A woman walks through a market, people passing by, handheld camera",
+    "tarda": "It takes several minutes{persona}. {detalle}",
+    "tardaPersona": " (longer for longer scenes)",
+    "detalleRealista": "It uses the same model as “Maximum quality”.",
+    "detalleEditar": "It comes out in high definition. The first time it downloads the model (about 11 GB).",
+    "detallePersona": "The first time it downloads the model (about 23 GB).",
+    "detalleCamara": "The first time it downloads the model (about 3 GB).",
+    "enCamino": "Done: it is on its way. You can watch it progress right here.",
+    "rehacer": "3. Redo scene {numero}",
+    "falta": {
+      "persona": "pick who appears",
+      "editar": "write what to change",
+      "camara": "pick how the camera moves"
+    },
+    "realistaAria": "How much can it change?"
+  }
+}

@@ -1,7 +1,7 @@
 import { commercialUse } from "./licenses.js";
 import { CANVAS, inside, safeZone } from "./safe-zones.js";
 import { describeProblem, reviewCues } from "./subtitles.js";
-import { resolveTargets } from "./targets.js";
+import { PROFILES, resolveTargets } from "./targets.js";
 import type { Expectations, Measurements, Report, Rule } from "./types.js";
 
 /** "30/1" or "30000/1001" → frames per second. */
@@ -15,7 +15,8 @@ export function parseRate(rate: string): number {
  * missing (no expected duration, no subtitles, ...) is left out rather than guessed.
  */
 export function evaluate(m: Measurements, exp: Expectations = {}, file = ""): Report {
-  const t = resolveTargets(exp.targets);
+  const t = resolveTargets(exp.targets, exp.profile);
+  const ct = exp.color ?? PROFILES[exp.profile ?? "social"].color;
   const fps = exp.fps ?? 30;
   const rules: Rule[] = [];
 
@@ -32,11 +33,14 @@ export function evaluate(m: Measurements, exp: Expectations = {}, file = ""): Re
   if (v) {
     if (exp.requireRec709 !== false) {
       const color = { colorSpace: v.colorSpace, colorTransfer: v.colorTransfer, colorPrimaries: v.colorPrimaries, colorRange: v.colorRange, pixFmt: v.pixFmt };
+      const has = (accepted: readonly string[], value?: string) => value !== undefined && accepted.includes(value);
       rules.push({
-        id: "color", name: "Rec.709, limited range",
-        ok: v.colorSpace === "bt709" && v.colorTransfer === "bt709" && v.colorPrimaries === "bt709" && v.colorRange === "tv" && v.pixFmt === "yuv420p",
-        measured: color, target: "bt709 / bt709 / bt709, tv, yuv420p",
-        detail: v.colorSpace ? undefined : "No color tags: players will guess. Encode with -colorspace bt709 -color_trc bt709 -color_primaries bt709 -color_range tv.",
+        id: "color", name: ct.name,
+        ok: has(ct.colorSpace, v.colorSpace) && has(ct.colorTransfer, v.colorTransfer) && has(ct.colorPrimaries, v.colorPrimaries)
+          && has(ct.colorRange, v.colorRange) && has(ct.pixFmt, v.pixFmt),
+        measured: color,
+        target: `${[ct.colorSpace, ct.colorTransfer, ct.colorPrimaries].map((a) => a.join("|")).join(" / ")}, ${ct.colorRange.join("|")}, ${ct.pixFmt.join("|")}`,
+        detail: v.colorSpace ? undefined : `No color tags: players will guess. Encode with ${ct.fix}.`,
       });
     }
     const w = exp.width ?? (exp.format && CANVAS[exp.format].width);

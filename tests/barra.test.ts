@@ -14,6 +14,8 @@ const { Barra } = await import("@/components/barra");
 const { RUTAS_CON_ICONO } = await import("@/components/iconos-secciones");
 const { DESTINOS } = await import("@/lib/destinos");
 const { CLAVE_PANEL, SCRIPT_PANEL } = await import("@/lib/panel");
+const { default: es } = await import("../mensajes/es.json");
+const nombre = (d: { id: keyof typeof es.destinos }) => es.destinos[d.id].titulo;
 
 const pintar = (r: string) => {
   ruta = r;
@@ -44,12 +46,12 @@ describe("panel de la izquierda", () => {
   it("todos los destinos están en un grupo y tienen icono y nombre", () => {
     const grupos = new Set(["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado", "pie"]);
     for (const d of DESTINOS) {
-      expect(grupos.has(d.grupo), d.titulo).toBe(true);
-      expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.titulo).toBe(true);
+      expect(grupos.has(d.grupo), d.id).toBe(true);
+      expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.id).toBe(true);
     }
     const nav = secciones(pintar("/trabajos"));
     for (const d of DESTINOS.filter((x) => x.grupo === "avanzado" || x.ruta === "/trabajos")) {
-      expect(nav, d.titulo).toContain(`<span class="panel-nombre">${d.titulo}</span>`);
+      expect(nav, d.id).toContain(`<span class="panel-nombre">${nombre(d)}</span>`);
     }
   });
 
@@ -75,9 +77,9 @@ describe("panel de la izquierda", () => {
     const css = fs.readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
     expect(css).toContain('html[data-panel="cerrado"] { --ancho-panel:');
     expect(css).toContain("body:has(.panel-lateral) { padding-left: var(--ancho-panel); }");
-    // El botón del asistente (abajo a la izquierda) se corre para no quedar debajo del panel.
-    expect(css).toContain("body:has(.panel-lateral) .flotante-izq");
-    expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("flotante-izq");
+    // El panel del asistente va a la derecha: la página le deja sitio en pantallas anchas.
+    expect(css).toContain("html[data-asistente] body { padding-right: var(--ancho-asistente); }");
+    expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("asistente-lateral");
   });
 
   it("dentro de una app Craft no hay panel", () => {

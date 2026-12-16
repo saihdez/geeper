@@ -2,7 +2,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { EfectosEscena, opcionesVelocidad, type EfectosV } from "@/components/edicion-avanzada";
+import { EfectosEscena, opcionesVelocidad as opciones, type EfectosV } from "@/components/edicion-avanzada";
+import { teAvanzada } from "./ayudas/editor-t";
+
+const opcionesVelocidad = (v: number) => opciones(teAvanzada(), v);
 
 describe("Velocidad del video de la escena (UX-22)", () => {
   it("una velocidad ajustada (0,759×) aparece como tal y no como «0,5×»", () => {

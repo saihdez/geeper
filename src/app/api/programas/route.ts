@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
@@ -27,7 +28,20 @@ export async function GET() {
         aviso = "No pude leer el catálogo de programas (¿sin internet?). Prueba otra vez en un rato.";
       }
     }
-    return json({ listo, programas, aviso, trabajos, pip: PIP_PROGRAMAS });
+    // Con la interfaz en inglés: lo de las apps de Media (qué son y qué piden) en inglés («media.apps.catalogo»).
+    const { idioma, frase, mensaje } = await contextoIdioma();
+    if (idioma !== "es") {
+      programas = programas.map((p) => {
+        const que = p._source === "craft" ? mensaje("media.apps.catalogo", `${p.name}.que`) : null;
+        const como = p._source === "craft" ? mensaje("media.apps.catalogo", `${p.name}.comoA`) : null;
+        return {
+          ...p,
+          ...(que ? { description: como ? `${que} Like ${como}.` : que } : {}),
+          ...(p.requires ? { requires: frase(p.requires) } : {}),
+        };
+      });
+    }
+    return json({ listo, programas, aviso: aviso && frase(aviso), trabajos, pip: PIP_PROGRAMAS });
   });
 }
 

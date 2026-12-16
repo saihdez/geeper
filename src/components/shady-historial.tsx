@@ -1,0 +1,481 @@
+"use client";
+/**
+ * La barra izquierda de ShadyAI (como Codex y Claude): conversación nueva, buscar, plugins, fijados,
+ * proyectos (las tareas de cada repo) y recientes, con «…» para fijar, renombrar y borrar. Y la vista de
+ * Plugins: las skills y los conectores que pueden usar Claude Code y Codex.
+ */
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { CATEGORIAS } from "@/lib/shady/categorias";
+import { pedir, postJson } from "./comun";
+import type { ResumenProyecto } from "./shady-proyectos";
+
+const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+
+export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number }
+export interface Marca { fijada?: boolean; titulo?: string }
+export interface TareaLista { id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
+/** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
+export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos"] as const;
+export type Seccion = (typeof SECCIONES)[number];
+export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: Seccion; id?: string };
+
+interface Elemento { tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
+
+const PUNTO: Record<TareaLista["estado"], string> = {
+  trabajando: "bg-sky-400 animate-pulse motion-reduce:animate-none",
+  lista: "bg-emerald-400",
+  error: "bg-red-400",
+  integrada: "bg-white/25",
+  descartada: "bg-white/15",
+};
+/** Hoy, ayer, esta semana, antes (pura): el id de «historial.<id>». */
+export function grupoFecha(iso: string, ahora = new Date()): "hoy" | "ayer" | "semana" | "antes" {
+  const d = new Date(iso);
+  const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()).getTime();
+  const t = d.getTime();
+  if (t >= inicio) return "hoy";
+  if (t >= inicio - 86_400_000) return "ayer";
+  if (t >= inicio - 6 * 86_400_000) return "semana";
+  return "antes";
+}
+
+/** Todo el historial en una lista: charlas y tareas, con sus marcas (pura). */
+export function elementosHistorial(charlas: ResumenCharla[], tareas: TareaLista[], marcas: Record<string, Marca>, sinNombre = "Cambio sin nombre"): Elemento[] {
+  const deCharlas = charlas.map((c): Elemento => ({ tipo: "charla", id: c.id, titulo: c.titulo, cuando: c.actualizada, fijada: c.fijada }));
+  const deTareas = tareas.map((t): Elemento => ({
+    tipo: "tarea", id: t.id, titulo: marcas[t.id]?.titulo ?? (t.pedido.replace(/\s+/g, " ").trim().slice(0, 60) || sinNombre),
+    cuando: t.creada ?? "", fijada: !!marcas[t.id]?.fijada, repo: t.repo, estado: t.estado,
+  }));
+  return [...deCharlas, ...deTareas].sort((a, b) => b.cuando.localeCompare(a.cuando));
+}
+
+export function useHistorial() {
+  const [charlas, setCharlas] = useState<ResumenCharla[]>([]);
+  const [marcas, setMarcas] = useState<Record<string, Marca>>({});
+  const [tareas, setTareas] = useState<TareaLista[]>([]);
+  const recargar = useCallback(async () => {
+    await Promise.all([
+      pedir<{ charlas: ResumenCharla[]; marcas: Record<string, Marca> }>("/api/shady/charlas").then((r) => { setCharlas(r.charlas); setMarcas(r.marcas); }, () => {}),
+      pedir<{ tareas: TareaLista[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}),
+    ]);
+  }, []);
+  useEffect(() => {
+    const primera = setTimeout(() => void recargar(), 0);
+    // Las tareas cambian de estado solas: se mira cada 10 s.
+    const reloj = setInterval(() => void recargar(), 10_000);
+    return () => { clearTimeout(primera); clearInterval(reloj); };
+  }, [recargar]);
+  return { charlas, tareas, marcas, recargar };
+}
+
+function Icono({ d, className = "size-4" }: { d: string; className?: string }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true"><path d={d} /></svg>;
+}
+const D = {
+  nueva: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
+  buscar: "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z",
+  plugins: "M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0Zm5 10v4",
+  carpeta: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
+  flecha: "M9 6l6 6-6 6",
+  puntos: "M5 12h.01M12 12h.01M19 12h.01",
+  mas: "M5 5h5v5H5ZM14 5h5v5h-5ZM5 14h5v5H5ZM14 14h5v5h-5Z",
+  imagenes: "M4 5h16v14H4ZM4 15l4-4 4 4 3-3 5 5M15 9h.01",
+  sites: "M3 5h18v14H3ZM3 9h18M7 7h.01M10 7h.01",
+  programadas: "M5 5h14v15H5ZM5 9h14M9 3v4M15 3v4M9 14l2 2 4-4",
+  proyectos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 11v5M9.5 13.5h5",
+};
+
+const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
+
+export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
+  vista: Vista;
+  ir: (v: Vista) => void;
+  repos: string[];
+  historial: ReturnType<typeof useHistorial>;
+  /** Los proyectos (carpetas de conversaciones con sus instrucciones): src/components/shady-proyectos.tsx. */
+  proyectos?: ResumenProyecto[];
+}) {
+  const t = useTranslations("shady.historial");
+  const [buscando, setBuscando] = useState(false);
+  const [mas, setMas] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [cerrados, setCerrados] = useState<Record<string, boolean>>({ proyectos: false });
+  const [error, setError] = useState<string | null>(null);
+  const elementos = useMemo(() => elementosHistorial(historial.charlas, historial.tareas, historial.marcas, t("sinNombre")), [historial.charlas, historial.tareas, historial.marcas, t]);
+  const q = busqueda.trim().toLowerCase();
+  const encontrados = q ? elementos.filter((e) => `${e.titulo} ${e.repo ?? ""}`.toLowerCase().includes(q)) : [];
+  const fijados = elementos.filter((e) => e.fijada);
+  // Las de un proyecto se ven dentro de su proyecto, no repetidas por fecha.
+  const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
+  const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
+  const porRepo = repos.map((r) => [r, elementos.filter((e) => e.tipo === "tarea" && e.repo === r && !e.fijada)] as const).filter(([, l]) => l.length > 0);
+  const grupos = new Map<ReturnType<typeof grupoFecha>, Elemento[]>();
+  for (const c of charlas) { const g = grupoFecha(c.cuando); grupos.set(g, [...(grupos.get(g) ?? []), c]); }
+
+  const accion = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    await historial.recargar();
+  };
+  const actual = (e: Elemento) => vista.tipo === e.tipo && "id" in vista && vista.id === e.id;
+  const fila = (e: Elemento) => (
+    <FilaHistorial key={`${e.tipo}:${e.id}`} e={e} actual={actual(e)} abrir={() => ir({ tipo: e.tipo, id: e.id })}
+      fijar={() => accion(() => patch(e.tipo === "charla" ? `/api/shady/charlas/${e.id}` : `/api/shady/marcas/${e.id}`, { fijada: !e.fijada }))}
+      renombrar={(titulo) => accion(() => patch(e.tipo === "charla" ? `/api/shady/charlas/${e.id}` : `/api/shady/marcas/${e.id}`, { titulo }))}
+      borrar={() => accion(async () => {
+        if (e.tipo === "charla") await pedir(`/api/shady/charlas/${e.id}`, { method: "DELETE" });
+        else { await postJson(`/api/shady/tareas/${e.id}/borrar`, {}); await pedir(`/api/shady/marcas/${e.id}`, { method: "DELETE" }); }
+        if (actual(e)) ir({ tipo: "nueva" });
+      })} />
+  );
+  const seccion = (clave: string, titulo: string, contenido: React.ReactNode) => (
+    <div key={clave} className="pt-3">
+      <button type="button" className="flex w-full items-center gap-1 px-2.5 pb-1 text-xs font-medium text-tenue" aria-expanded={!cerrados[clave]}
+        onClick={() => setCerrados((c) => ({ ...c, [clave]: !c[clave] }))}>
+        {titulo}
+        <Icono d={D.flecha} className={`size-3 transition-transform duration-150 ${cerrados[clave] ? "" : "rotate-90"}`} />
+      </button>
+      {!cerrados[clave] && contenido}
+    </div>
+  );
+
+  return (
+    <nav aria-label={t("nav")} className="flex h-full min-h-0 flex-col">
+      <div className="space-y-0.5">
+        <button type="button" className={FILA} aria-current={vista.tipo === "nueva"} onClick={() => ir({ tipo: "nueva" })}><Icono d={D.nueva} />{t("nueva")}</button>
+        <button type="button" className={FILA} aria-expanded={buscando} onClick={() => { setBuscando((b) => !b); setBusqueda(""); }}><Icono d={D.buscar} />{t("buscar")}</button>
+        {buscando && (
+          <div className="px-1 pb-1">
+            <label className="sr-only" htmlFor="buscar-historial">{t("buscarEtiqueta")}</label>
+            <input id="buscar-historial" autoFocus className="campo w-full py-1.5 text-base sm:text-sm" placeholder={t("buscarPlaceholder")} value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { setBuscando(false); setBusqueda(""); } }} />
+          </div>
+        )}
+        <button type="button" className={FILA} aria-current={vista.tipo === "plugins"} onClick={() => ir({ tipo: "plugins" })}><Icono d={D.plugins} />{t("plugins")}</button>
+        <button type="button" className={FILA} aria-expanded={mas || SECCIONES.some((x) => x === vista.tipo)} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}</button>
+        {(mas || SECCIONES.some((x) => x === vista.tipo)) && (
+          <div className="ml-3 space-y-0.5 border-l border-white/[.08] pl-1.5">
+            {SECCIONES.map((x) => (
+              <button key={x} type="button" className={FILA} aria-current={vista.tipo === x} onClick={() => ir({ tipo: x })}><Icono d={D[x]} />{t(`secciones.${x}`)}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
+        {q ? (
+          <div className="pt-3">
+            <p className="px-2.5 pb-1 text-xs font-medium text-tenue">{encontrados.length ? t("resultados", { n: encontrados.length }) : t("nada")}</p>
+            {encontrados.map(fila)}
+          </div>
+        ) : (
+          <>
+            {fijados.length > 0 && seccion("fijados", t("fijados"), fijados.map(fila))}
+            {seccion("misProyectos", t("proyectos"), (
+              <>
+                {proyectos.map((p) => (
+                  <div key={p.id}>
+                    <button type="button" className={FILA} aria-current={vista.tipo === "proyectos" && vista.id === p.id} onClick={() => ir({ tipo: "proyectos", id: p.id })}>
+                      <Icono d={D.carpeta} /><span className="truncate">{p.nombre}</span>{p.charlas.length > 0 && <span className="ml-auto text-xs text-tenue">{p.charlas.length}</span>}
+                    </button>
+                    {p.charlas.length > 0 && (
+                      <div className="pl-3">
+                        {p.charlas.slice(0, 5).map((c) => (
+                          <button key={c.id} type="button" className={`${FILA} text-tenue`} aria-current={vista.tipo === "charla" && vista.id === c.id} onClick={() => ir({ tipo: "charla", id: c.id })}>
+                            <span className="truncate">{c.titulo || t("sinNombre")}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <button type="button" className={`${FILA} text-tenue`} onClick={() => ir({ tipo: "proyectos" })}><Icono d={D.proyectos} />{t("nuevoProyecto")}</button>
+              </>
+            ))}
+            {porRepo.length > 0 && seccion("proyectos", t("cambiosPorRepo"), porRepo.map(([r, lista]) => (
+              <div key={r}>
+                <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
+                  <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
+                </button>
+                {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
+              </div>
+            )))}
+            {[...grupos].map(([g, lista]) => seccion(g, t(g), lista.map(fila)))}
+            {!elementos.length && <p className="px-2.5 pt-4 text-xs text-tenue">{t("vacio")}</p>}
+          </>
+        )}
+        {error && <p className="px-2.5 pt-2 text-xs text-naranja">{error}</p>}
+      </div>
+    </nav>
+  );
+}
+
+function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
+  e: Elemento; actual: boolean; abrir: () => void; fijar: () => void; renombrar: (t: string) => void; borrar: () => void;
+}) {
+  const t = useTranslations("shady.historial");
+  const [menu, setMenu] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+  const [titulo, setTitulo] = useState(e.titulo);
+  const id = useId();
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const fuera = (ev: PointerEvent) => { if (!caja.current?.contains(ev.target as Node)) { setMenu(false); setConfirmar(false); } };
+    const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") { setMenu(false); setConfirmar(false); } };
+    window.addEventListener("pointerdown", fuera);
+    window.addEventListener("keydown", tecla);
+    return () => { window.removeEventListener("pointerdown", fuera); window.removeEventListener("keydown", tecla); };
+  }, [menu]);
+
+  if (editando) {
+    return (
+      <form className="px-1 py-0.5" onSubmit={(ev) => { ev.preventDefault(); setEditando(false); if (titulo.trim() && titulo.trim() !== e.titulo) renombrar(titulo.trim()); }}>
+        <label className="sr-only" htmlFor={`${id}-t`}>{t("nuevoNombre")}</label>
+        <input id={`${id}-t`} autoFocus className="campo w-full py-1 text-base sm:text-sm" value={titulo} maxLength={120} onChange={(ev) => setTitulo(ev.target.value)}
+          onBlur={() => { setEditando(false); setTitulo(e.titulo); }} onKeyDown={(ev) => { if (ev.key === "Escape") { setEditando(false); setTitulo(e.titulo); } }} />
+      </form>
+    );
+  }
+  const vivo = e.estado === "trabajando" || e.estado === "lista";
+  return (
+    <div ref={caja} className="relative">
+      <button type="button" className={`${FILA} pr-8`} aria-current={actual} onClick={abrir}
+        title={e.estado ? `${e.titulo} · ${t(`estado.${e.estado}`)}` : e.titulo}>
+        {e.estado && <span className={`size-1.5 shrink-0 rounded-full ${PUNTO[e.estado]}`} aria-label={t(`estado.${e.estado}`)} />}
+        <span className={`truncate ${e.estado && !vivo ? "text-tenue" : ""}`}>{e.titulo}</span>
+      </button>
+      <button type="button" aria-label={t("opciones", { titulo: e.titulo })} aria-expanded={menu} aria-controls={id}
+        className={`absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-tenue hover:bg-white/10 hover:text-white ${menu || actual ? "opacity-100" : "opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100"}`}
+        onClick={() => { setMenu((m) => !m); setConfirmar(false); }}>
+        <Icono d={D.puntos} className="size-4" />
+      </button>
+      {menu && (
+        <div id={id} role="menu" className="aviso-entra absolute right-0 top-full z-40 mt-1 w-52 origin-top-right overflow-hidden rounded-xl border border-white/10 bg-panel p-1 text-sm shadow-2xl">
+          {confirmar ? (
+            <div className="space-y-2 p-2">
+              <p className="text-xs">{e.tipo === "tarea" && e.estado !== "integrada" && e.estado !== "descartada" ? t("borrarTarea") : t("borrarHistorial")}</p>
+              <div className="flex gap-1.5">
+                <button type="button" role="menuitem" className="boton boton-peligro px-2 py-1 text-xs" onClick={() => { setMenu(false); borrar(); }}>{t("siBorrar")}</button>
+                <button type="button" role="menuitem" className="boton px-2 py-1 text-xs" onClick={() => setConfirmar(false)}>{t("no")}</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button type="button" role="menuitem" className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[.06]" onClick={() => { setMenu(false); fijar(); }}>{e.fijada ? t("quitarFijado") : t("fijar")}</button>
+              <button type="button" role="menuitem" className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[.06]" onClick={() => { setMenu(false); setTitulo(e.titulo); setEditando(true); }}>{t("renombrar")}</button>
+              <button type="button" role="menuitem" className="block w-full rounded-lg px-2.5 py-1.5 text-left text-red-300 hover:bg-white/[.06]" onClick={() => setConfirmar(true)}>{t("borrar")}</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Categoria = (typeof CATEGORIAS)[number];
+interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
+interface Conector { nombre: string; conectado: boolean | null; de: string }
+interface Grupo { id: string; skills: string[]; mejor: string; sobran: string[] }
+interface Limpieza { fecha: string; nombres: string[] }
+interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null }
+
+const inicial = (n: string) => n.replace(/^[^a-z0-9]+/i, "").charAt(0).toUpperCase() || "·";
+const FILA_PLUGIN = "flex items-start gap-3 border-b border-white/[.06] py-2.5";
+const ICONO_PLUGIN = "grid size-9 shrink-0 place-items-center rounded-lg bg-white/[.06] text-sm font-semibold";
+
+/** Plugins: las skills y los conectores que ShadyAI puede usar al cambiar un repo, por categoría. */
+export function VistaPlugins() {
+  const t = useTranslations("shady.plugins");
+  const idioma = useLocale();
+  const [datos, setDatos] = useState<Datos | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<"todo" | "conectores" | "skills">("todo");
+  const [q, setQ] = useState("");
+  const [uso, setUso] = useState<"todas" | "solas" | "manuales">("todas");
+  useEffect(() => { void pedir<Datos>("/api/shady/complementos").then(setDatos, (e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
+  const buscado = q.trim().toLowerCase();
+  const texto = (s: Skill) => (idioma.startsWith("es") && s.resumen) || s.descripcion;
+  const conectores = (datos?.conectores ?? []).filter((c) => !buscado || c.nombre.toLowerCase().includes(buscado));
+  const skills = (datos?.skills ?? []).filter((s) => !buscado || `${s.nombre} ${s.descripcion} ${s.resumen ?? ""}`.toLowerCase().includes(buscado));
+  const sobran = new Set((datos?.parecidas ?? []).flatMap((g) => g.sobran));
+  const manuales = skills.filter((s) => s.manual).length;
+  const deEsteUso = skills.filter((s) => uso === "todas" || (uso === "manuales") === s.manual);
+  const porCategoria = CATEGORIAS.map((c) => ({ c, lista: deEsteUso.filter((s) => s.categoria === c) })).filter((x) => x.lista.length > 0);
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-2">
+      <div className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
+        <input id="buscar-plugins" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" placeholder={t("buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div role="radiogroup" aria-label={t("filtro")} className="segmentado shrink-0">
+          {([["todo", t("todo")], ["conectores", t("conectores")], ["skills", t("skills")]] as const).map(([v, txt]) => (
+            <button key={v} type="button" role="radio" aria-checked={filtro === v} className="segmento" onClick={() => setFiltro(v)}>{txt}</button>
+          ))}
+        </div>
+      </div>
+      {error && <p className="text-sm text-naranja">{error}</p>}
+      {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
+      {datos && filtro !== "skills" && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">{t("conectores")} <span className="font-normal text-tenue">· {conectores.length}</span></h3>
+          {conectores.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinConectoresNombre") : t("sinConectores")}</p> : (
+            <ul className="grid gap-x-6 sm:grid-cols-2">
+              {conectores.map((c) => (
+                <li key={`${c.de}:${c.nombre}`} className={`${FILA_PLUGIN} items-center`}>
+                  <span className={ICONO_PLUGIN}>{inicial(c.nombre)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{c.nombre}</span>
+                    <span className="block text-xs text-tenue">{t("conector", { de: c.de })}</span>
+                  </span>
+                  {c.conectado !== null && <span className={`text-xs ${c.conectado ? "text-verde" : "text-naranja"}`}>{c.conectado ? t("conectado") : t("noConecta")}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
+      {datos && filtro !== "conectores" && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">{t("skills")} <span className="font-normal text-tenue">· {skills.length}</span></h3>
+          {skills.length > 0 && (
+            <div className="space-y-1.5">
+              <div role="radiogroup" aria-label={t("uso.etiqueta")} className="segmentado w-fit max-w-full text-xs">
+                {([["todas", t("uso.todas", { n: skills.length })], ["solas", t("uso.solas", { n: skills.length - manuales })], ["manuales", t("uso.manuales", { n: manuales })]] as const).map(([v, txt]) => (
+                  <button key={v} type="button" role="radio" aria-checked={uso === v} className="segmento" onClick={() => setUso(v)}>{txt}</button>
+                ))}
+              </div>
+              <p className="text-xs text-tenue">{t(`uso.ayuda.${uso}`)}</p>
+            </div>
+          )}
+          {skills.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinSkillsTexto") : t("sinSkills")}</p> : (
+            <div className="divide-y divide-white/[.06] border-y border-white/[.06]">
+              {porCategoria.map(({ c, lista }) => (
+                <details key={`${c}:${buscado ? "b" : ""}`} open={Boolean(buscado)} className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
+                    {t(`categorias.${c}`)} <span className="font-normal text-tenue">· {lista.length}</span>
+                  </summary>
+                  <ul className="grid gap-x-6 pb-2 sm:grid-cols-2">
+                    {lista.map((s) => (
+                      <li key={s.nombre} className={FILA_PLUGIN}>
+                        <span className={ICONO_PLUGIN}>{inicial(s.nombre)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{s.nombre}</span>
+                          <span className="line-clamp-2 text-xs text-tenue" title={s.descripcion}>{texto(s) || t("sinDescripcion")}</span>
+                          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
+                            {t("skill", { de: s.de.join(" · ") })}
+                            {s.manual && <span className="italic" title={t("manualAyuda")}>{t("comoUsar", { nombre: s.nombre })}</span>}
+                            {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {datos?.limpieza && <AvisoLimpieza limpieza={datos.limpieza} alCambiar={setDatos} />}
+    </div>
+  );
+}
+
+/** Pide a Geeper limpiar, dejar sólo la mejor o deshacer, y devuelve los datos nuevos de Plugins. */
+function useAccionPlugins(alCambiar: (d: Datos) => void) {
+  const [trabajando, setTrabajando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pedirAccion = (accion: "limpiar" | "consolidar" | "deshacer", alTerminar?: () => void) => {
+    setTrabajando(true); setError(null);
+    postJson<Datos>("/api/shady/complementos/limpiar", { accion })
+      .then((d) => { alCambiar(d); alTerminar?.(); }, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setTrabajando(false));
+  };
+  return { trabajando, error, pedirAccion };
+}
+
+/** Al final de Plugins: la última limpieza, con «Deshacer». */
+function AvisoLimpieza({ limpieza, alCambiar }: { limpieza: Limpieza; alCambiar: (d: Datos) => void }) {
+  const t = useTranslations("shady.plugins");
+  const idioma = useLocale();
+  const { trabajando, error, pedirAccion } = useAccionPlugins(alCambiar);
+  const fecha = new Date(limpieza.fecha).toLocaleDateString(idioma, { day: "numeric", month: "long" });
+  return (
+    <section className="space-y-2">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white/[.04] px-3 py-2 text-sm" role="status">
+        <span className="min-w-0 flex-1">{t("limpieza.hecha", { n: limpieza.nombres.length, fecha })}</span>
+        <button type="button" className="boton min-h-9 text-sm" disabled={trabajando} onClick={() => pedirAccion("deshacer")}>{t("limpieza.deshacer")}</button>
+      </p>
+      {error && <p className="text-sm text-naranja" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+/**
+ * Los grupos de skills que hacen casi lo mismo, con la mejor de cada uno, y dos botones: «Limpiar» quita las
+ * repetidas claras y «Dejar sólo la mejor» quita todo lo demás. Las dos piden confirmación y se pueden deshacer.
+ */
+function SeRepiten({ grupos, alCambiar }: { grupos: Grupo[]; alCambiar: (d: Datos) => void }) {
+  const t = useTranslations("shady.plugins");
+  const [confirmar, setConfirmar] = useState<"limpiar" | "consolidar" | null>(null);
+  const { trabajando, error, pedirAccion } = useAccionPlugins(alCambiar);
+  const sobran = new Set(grupos.flatMap((g) => g.sobran));
+  const sinLaMejor = new Set(grupos.flatMap((g) => g.skills.filter((s) => s !== g.mejor)));
+  if (grupos.length === 0) return null;
+  const cuantas = confirmar === "limpiar" ? sobran.size : sinLaMejor.size;
+  return (
+    <section className="space-y-2">
+      <details className="group rounded-lg border border-white/[.08] px-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
+          {t("repiten.titulo")}
+          <span className="font-normal text-tenue">· {sobran.size > 0 ? t("repiten.cuantas", { n: sobran.size }) : t("repiten.grupos", { n: grupos.length })}</span>
+        </summary>
+        <p className="pb-2 text-xs text-tenue">{t("repiten.intro")}</p>
+        <ul className="space-y-3 pb-3">
+          {grupos.map((g) => (
+            <li key={g.id} className="space-y-1">
+              <p className="text-sm font-medium">{t(`parecidas.${g.id as "tdd"}.titulo`)}</p>
+              <p className="text-xs text-tenue">{t(`parecidas.${g.id as "tdd"}.motivo`)}</p>
+              <p className="flex flex-wrap gap-1.5 text-xs">
+                {g.skills.map((s) => {
+                  const estado = s === g.mejor ? "mejor" : g.sobran.includes(s) ? "sobra" : "otra";
+                  const estilo = estado === "mejor" ? "bg-verde/10 text-verde" : estado === "sobra" ? "bg-naranja/10 text-naranja line-through" : "bg-white/[.06] text-tenue";
+                  return (
+                    <span key={s} className={`rounded-md px-1.5 py-0.5 ${estilo}`}>
+                      {estado === "mejor" && <span aria-hidden>★ </span>}{s}
+                      <span className="sr-only"> — {t(estado)}</span>
+                    </span>
+                  );
+                })}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="pb-3 text-xs text-tenue">{t("repiten.leyenda")}</p>
+      </details>
+      <div className="flex flex-wrap items-center gap-2">
+        {!confirmar ? (
+          <>
+            {sobran.size > 0 && <button type="button" className="boton min-h-9 text-sm" onClick={() => setConfirmar("limpiar")}>{t("limpieza.limpiar", { n: sobran.size })}</button>}
+            {sinLaMejor.size > 0 && <button type="button" className="boton min-h-9 text-sm" onClick={() => setConfirmar("consolidar")}>{t("limpieza.consolidar", { n: sinLaMejor.size })}</button>}
+          </>
+        ) : (
+          <>
+            <span className="w-full text-sm sm:w-auto">{t(confirmar === "limpiar" ? "limpieza.confirmar" : "limpieza.confirmarConsolidar", { n: cuantas })}</span>
+            <button type="button" className="boton boton-primario min-h-9 text-sm" disabled={trabajando} onClick={() => pedirAccion(confirmar, () => setConfirmar(null))}>{trabajando ? t("limpieza.limpiando") : t("limpieza.si")}</button>
+            <button type="button" className="boton min-h-9 text-sm" disabled={trabajando} onClick={() => setConfirmar(null)}>{t("limpieza.cancelar")}</button>
+          </>
+        )}
+      </div>
+      {error && <p className="text-sm text-naranja" role="alert">{error}</p>}
+    </section>
+  );
+}

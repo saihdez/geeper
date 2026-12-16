@@ -56,6 +56,7 @@ guarda su licencia en `geeper.json` y en la tabla `Asset`; el QC avisa (sin bloq
 | Vidu S3 Editing Mini NVFP4 (vía Wan2GP, `vidu_s3_editing_mini_nvfp4`) | «Rehacer la toma» → «Cambiar con palabras» (`src/lib/rehacer.ts`) | GPU (Wan2GP, RTX 50) | [DeepBeepMeep/Vidu-S3](https://huggingface.co/DeepBeepMeep/Vidu-S3) | Licencia propia de ShengShu | Uso personal |
 | MAGI-2 114B NVFP4 (vía Wan2GP, `magi2`) | «Animar esta escena», video con sonido; visible pero bloqueado si el equipo tiene menos de 96 GB de RAM | GPU + RAM (Wan2GP) | [DeepBeepMeep/Magi_2](https://huggingface.co/DeepBeepMeep/Magi_2) | Apache-2.0 | Sí |
 | SageGP 1.0.6 (Sage Attention 2.2 para RTX 50) | Atención rápida en el venv de Wan2GP (`src/lib/atencion.ts`) | GPU | [deepbeepmeep/SageGP](https://github.com/deepbeepmeep/SageGP) | Apache-2.0 | Sí |
+| FLUX 3 Image Klein por internet (API de NVIDIA, `nube:flux3-klein`) | Imágenes de las escenas sin usar la tarjeta (`src/lib/nvidia-visual.ts`) | Internet (build.nvidia.com, prueba gratis) | [black-forest-labs/flux-3-image-klein](https://build.nvidia.com/black-forest-labs/flux-3-image-klein) | FLUX Kommunity License + términos de prueba de la API de NVIDIA | Uso personal |
 | MiniMax H3 (Reshoot, Openjutsu) | Sólo experimental, sin integrar | — | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | **revisar**: MiniMax H3 Community License | Por revisar |
 
 ## Motores y bibliotecas

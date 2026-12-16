@@ -4,7 +4,7 @@ import { agregarEfectoLibre, sonidoLibre } from "@/lib/audio-libre";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { PRESETS, agregarEfecto, efectosInstalados, idEfecto, listarEfectos } from "@/lib/efectos-sonido";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
 
@@ -35,7 +35,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const nuevo = await agregarEfectoLibre(dirProyecto(fila.slug), p, s, d.inicio);
       const version = await guardarProyecto(id, nuevo, `Efecto de sonido «${s.nombre}» en ${d.inicio.toFixed(1)} s`);
       await registrarAssetsEnDb(id, nuevo);
-      return json({ listo: true, version, efecto: s.nombre });
+      return json({ listo: true, version, efecto: await enIdioma(s.nombre) });
     }
     const biblioteca = await listarEfectos();
     const preset = PRESETS.find((p) => p.id === d.preset);
@@ -51,7 +51,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const nuevo = await agregarEfecto(dirProyecto(fila.slug), p, yaHecho, d.inicio);
       const version = await guardarProyecto(id, nuevo, `Efecto de sonido «${yaHecho.nombre}» en ${d.inicio.toFixed(1)} s`);
       await registrarAssetsEnDb(id, nuevo);
-      return json({ listo: true, version, efecto: yaHecho.nombre });
+      return json({ listo: true, version, efecto: await enIdioma(yaHecho.nombre) });
     }
     if (!preset && !d.descripcion) throw new Error("Elige un sonido o descríbelo.");
     if (!efectosInstalados()) throw new Error("Los efectos de sonido no están instalados en esta computadora.");

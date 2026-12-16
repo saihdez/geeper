@@ -4,7 +4,8 @@ import { disponibles } from "@/lib/artcraft-motor/catalogo";
 import { listarMedios } from "@/lib/artcraft-motor/medios";
 import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/lib/artcraft-motor/trabajos";
 import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/lib/audio-estudio";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
+import { enIdiomaDatos } from "@/lib/frases-datos";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { ESTILOS_MUSICA } from "@/lib/musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
@@ -17,7 +18,8 @@ const RECIENTE_MS = 24 * 3_600_000;
 const MAX_AUDIOS = 100;
 
 async function voces() {
-  return opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() });
+  const opciones = opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() });
+  return Promise.all(opciones.map(async (o) => ({ ...o, detalle: await enIdiomaDatos(o.detalle) })));
 }
 
 /** Qué se puede crear, las voces, lo que se está haciendo y los audios hechos (también los de ArtCraft). */
@@ -29,7 +31,7 @@ export async function GET() {
       musica: { lista: !revisarWan2gp().falta, modeloBajado: disponibles().musica === true },
       vozRapida: existsSync(PYTHON_VOZ),
       voces: lista,
-      animos: Object.keys(ESTILOS_MUSICA).map((id) => ({ id, nombre: ANIMOS[id] ?? id })),
+      animos: await Promise.all(Object.keys(ESTILOS_MUSICA).map(async (id) => ({ id, nombre: await enIdioma(ANIMOS[id] ?? id) }))),
       trabajos: trabajos
         .filter((t) => t.plan?.clase === "audio" && t.estado !== "hecho" && t.estado !== "cancelado" && ahora - new Date(t.creado).getTime() < RECIENTE_MS)
         .map((t) => {

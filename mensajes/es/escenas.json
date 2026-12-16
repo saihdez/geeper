@@ -1,0 +1,1059 @@
+{
+  "espera": {
+    "enPausa": "En espera: Geeper está en pausa (mira el aviso de arriba).",
+    "tarjetaOcupada": "En espera: la tarjeta de video está ocupada."
+  },
+  "enlaceWorkflows": {
+    "texto": "Más formas de hacerlo: con un workflow"
+  },
+  "juegosPc": {
+    "faltaTitulo": "Falta un archivo de NVIDIA para que funcione.",
+    "faltaExplica": "Geeper no lo puede bajar por ti: sale de tu cuenta de Steam. Se hace una sola vez y sirve para todos tus juegos.",
+    "falta1": "En Steam, agrega el juego gratis «THE FINALS» a tu biblioteca. No hace falta instalarlo.",
+    "falta2": "Baja y abre <a>el instalador del complemento</a> (FrameWarp-Setup.exe).",
+    "falta3": "Elige Cyberpunk 2077, pulsa instalar y escanea el código con la app de Steam de tu teléfono.",
+    "falta4": "Vuelve aquí y pulsa «Buscar otra vez».",
+    "paso1": "Abre el juego. En sus ajustes de gráficos, enciende «DLSS» y «Generación de fotogramas de DLSS».",
+    "paso2": "Carga tu partida y pulsa la tecla Inicio. En «Add-ons» está «Frame Warp» con sus opciones.",
+    "paso3": "Gira la cámara y pulsa F10 para comparar encendido y apagado.",
+    "okPuesto": "Listo: {nombre} ya lo tiene.",
+    "okQuitado": "Se lo quité a {nombre}. Tus ajustes se quedan por si se lo vuelves a poner.",
+    "errorHacer": "No se pudo. Vuelve a intentar.",
+    "volver": "Juegos",
+    "titulo": "Los juegos de tu computadora",
+    "intro": "Geeper le pone a tus juegos un complemento que hace que la cámara siga a tu mouse más rápido, aunque el juego vaya a pocas imágenes por segundo. Sólo para juegos de un jugador, con tarjeta NVIDIA RTX. Se quita con un clic y tu partida no cambia.",
+    "errorLista": "No se pudo leer la lista: {error}",
+    "buscando": "Buscando tus juegos… puede tardar unos segundos.",
+    "queHacer": "Qué hacer dentro del juego",
+    "tusJuegos": "Tus juegos",
+    "buscandoBoton": "Buscando…",
+    "buscarOtraVez": "Buscar otra vez",
+    "sinJuegos": "No encontré juegos de Steam, Epic ni Xbox en esta computadora.",
+    "etiqueta": {
+      "puesto": "Puesto",
+      "listo": "Se puede",
+      "no-sirve": "Todavía no",
+      "otro-cambio": "No se toca",
+      "en-linea": "No se toca",
+      "tienda": "No se puede",
+      "sin-dlss": "No se puede"
+    },
+    "motivo": {
+      "puesto": "Ya lo tiene puesto.",
+      "listo": "Se puede poner.",
+      "en-linea": "Se juega en línea y tiene protección contra trampas. Cambiarlo puede hacer que te suspendan la cuenta, así que Geeper no lo toca.",
+      "tienda": "Es de la tienda de Xbox, que no deja sumarle nada al juego.",
+      "otro-cambio": "Ya tiene otro cambio de gráficos instalado. Para no romperlo, Geeper no lo toca.",
+      "sin-dlss": "No usa DLSS de NVIDIA, y de ahí saca el complemento lo que necesita.",
+      "no-sirve": "Usa DLSS, pero de una forma que este complemento todavía no sabe leer."
+    },
+    "enPruebas": "En pruebas: nadie lo ha jugado así todavía. El juego tiene que correr en DirectX 12 y con la generación de fotogramas de DLSS encendida. Úsalo sólo en tu mundo, no en servidores públicos. Si se ve raro o no abre, quítaselo.",
+    "soloCyberpunk": "Sólo está probado en Cyberpunk 2077. En este juego puede no notarse o verse raro; si pasa, quítaselo.",
+    "poniendo": "Poniéndolo…",
+    "poner": "Ponérselo",
+    "quitando": "Quitándolo…",
+    "quitar": "Quitárselo",
+    "cierraElJuego": "Antes de ponerlo o quitarlo, cierra el juego.",
+    "abriendoOk": "Abriendo {nombre}… puede tardar un momento en aparecer.",
+    "errorAbrir": "No se pudo abrir. Vuelve a intentar.",
+    "errorIdeas": "No salieron ideas. Vuelve a intentar.",
+    "instalados": "Instalados en tu computadora",
+    "instaladosIntro": "Ábrelos desde aquí o pídele a Geeper que mire de qué tipo es uno y te proponga juegos tuyos, nuevos, de ese estilo. Las ideas las piensa la IA de esta computadora, así que usan la tarjeta de video un momento.",
+    "buscandoInstalados": "Buscando tus juegos instalados… puede tardar unos segundos.",
+    "tienda": {
+      "steam": "Steam",
+      "epic": "Epic",
+      "xbox": "Xbox",
+      "otra": "Instalado"
+    },
+    "camaraPuesta": "cámara más rápida puesta",
+    "camaraSePuede": "se le puede poner la cámara más rápida",
+    "abriendo": "Abriendo…",
+    "abrir": "Abrir",
+    "seAbreXbox": "Se abre desde la app de Xbox.",
+    "pensando": "Pensando…",
+    "ideasBoton": "Ideas para un juego mío",
+    "despertando": "La IA está despertando: puede tardar hasta 3 min.",
+    "es": "Es:",
+    "usarIdea": "Usar esta idea",
+    "juegosNuevos": "Son juegos nuevos: toman el estilo, no los personajes ni el mundo del original."
+  },
+  "consola": {
+    "errorRecibir": "No pude recibir el disco. Vuelve a intentar.",
+    "subidaCortada": "La subida se cortó. Revisa que Geeper siga abierto y vuelve a intentar.",
+    "volver": "Juegos",
+    "titulo": "Tus juegos de consola",
+    "intro": "Sube la imagen de un disco de PlayStation 2 que tengas y Geeper saca sus texturas y sonidos. Puedes verlos, bajarlos para tus videos o cambiarlos por los tuyos y llevarte tus cambios. No usa la tarjeta de video y nada sale de esta computadora.",
+    "errorLista": "No se pudo leer la lista: {error}",
+    "cargando": "Cargando tus juegos de consola…",
+    "abrirJuego": "Abrir un juego",
+    "elegirArchivo": "Elige el archivo de tu disco (termina en .iso o .bin). Si todavía no lo tienes, cópialo de tu disco con un programa para hacer imágenes de discos.",
+    "avisoPropio": "Sólo con juegos que tengas: usa la imagen de tu propio disco. Lo que saques es para ti; antes de publicarlo en un video, revisa que puedas usarlo.",
+    "elegirDisco": "Elegir el disco",
+    "subiendo": "Subiendo tu disco… {pct} %",
+    "avanceSubida": "Avance de la subida del disco",
+    "abiertos": "Tus juegos abiertos",
+    "texturas": "{n, plural, one {# textura} other {# texturas}}",
+    "sonidos": "{n, plural, one {# sonido} other {# sonidos}}",
+    "avanceDe": "Avance de {nombre}",
+    "seDetuvo": "Se detuvo antes de terminar. Quítalo y súbelo otra vez.",
+    "noAbrio": "No se pudo abrir: {error}",
+    "errorDesconocido": "error desconocido",
+    "confirmarQuitar": "¿Quitar «{nombre}» de Geeper? Se borran la copia del disco y tus cambios. Tu archivo original no se toca.",
+    "quitar": "Quitar de Geeper",
+    "errorJuego": "No se pudo abrir el juego: {error}",
+    "abriendoJuego": "Abriendo tu juego…",
+    "textura_y_sonido": "{texturas, plural, one {# textura} other {# texturas}} y {sonidos, plural, one {# sonido} other {# sonidos}}.",
+    "todaviaAbriendo": "Todavía se está abriendo. El avance está en <a>Tus juegos de consola</a>.",
+    "incompleta": "La imagen del disco parece incompleta: puede que falten texturas o sonidos. Si puedes, cópiala otra vez de tu disco.",
+    "nadaLegible": "No encontré texturas ni sonidos que Geeper sepa leer. Muchos juegos los guardan comprimidos o a su manera, y esos todavía no se pueden abrir.",
+    "muchasPiezas": "Este juego tiene muchísimas piezas: muestro las primeras 50 000.",
+    "queVer": "Qué ver",
+    "pestanaTexturas": "Texturas",
+    "pestanaSonidos": "Sonidos",
+    "soloMias": "Sólo las que cambié",
+    "mostrarChicas": "Mostrar también las muy chicas",
+    "descargarCambios": "Descargar mis cambios ({n})",
+    "comoCambiar": "Para cambiar una pieza sube tu versión: Geeper la ajusta sola al tamaño de la textura o al largo del sonido original. El disco no se toca; tus cambios se descargan aparte, con la misma estructura de carpetas del disco.",
+    "verMas": "Ver más ({n} más)",
+    "sinTexturas": "No hay texturas para mostrar con estos filtros.",
+    "sinSonidos": "No hay sonidos para mostrar.",
+    "errorCambiar": "No se pudo cambiar",
+    "poniendo": "Poniendo…",
+    "texturaAlt": "Textura de {ancho} por {alto}",
+    "texturaAltTuya": "Textura de {ancho} por {alto}, con tu versión",
+    "enLugares": "en {n} lugares",
+    "tuVersion": "tu versión",
+    "descargarTextura": "Descargar la textura {ancho} por {alto}",
+    "descargar": "Descargar",
+    "cambiar": "Cambiar",
+    "cambiarTextura": "Cambiar la textura {ancho} por {alto} por una imagen tuya",
+    "volverOriginalF": "Volver a la original",
+    "sonidoN": "Sonido {id}",
+    "escuchar": "Escuchar {titulo}",
+    "nombreArchivoSonido": "sonido-{titulo}",
+    "cambiarPorMio": "Cambiar por el mío",
+    "cambiarSonido": "Cambiar {titulo} por un audio tuyo",
+    "volverOriginalM": "Volver al original",
+    "audioLargo": "Si tu audio es más largo, Geeper lo corta al largo del original con un final suave."
+  },
+  "juegos": {
+    "unJuego": "un juego",
+    "titulo": "Juegos",
+    "intro": "Tu biblioteca: los juegos que creaste con Geeper y los que tienes instalados en esta computadora. Cuenta con tus palabras el juego que imaginas y Geeper lo programa, dibuja a sus personajes y lo prueba; después lo juegas aquí, grabas partidas para tus videos o lo descargas.",
+    "creadosPorTi": "Creados por ti",
+    "instalados": "Instalados",
+    "crearNuevo": "Crear uno nuevo",
+    "ps2": "¿Tienes un juego de PlayStation 2? <a>Saca sus texturas y sonidos o cámbialos por los tuyos</a>.",
+    "pc": "¿Juegas en esta computadora? <a>Haz que la cámara de tus juegos responda más rápido</a>.",
+    "errorLista": "No se pudo leer la lista: {error}",
+    "cargando": "Cargando tus juegos…",
+    "faltaEsto": "Para crear juegos falta esto:",
+    "preparar": "Para empezar, Geeper tiene que preparar el creador de juegos (unos 2 GB, una sola vez). No usa la tarjeta de video.",
+    "preparando": "Preparando… puedes seguir en otra parte; el avance está en Trabajos.",
+    "prepararBoton": "Preparar Juegos",
+    "haciendose": "Haciéndose ahora",
+    "desde": "desde {cuando}",
+    "avanceDe": "Avance de {titulo}",
+    "capturaDe": "Captura de «{titulo}»",
+    "sinCaptura": "Sin captura todavía",
+    "estado": {
+      "nuevo": "Todavía no se hizo",
+      "listo": "Listo para jugar",
+      "con-problemas": "Se juega, con detalles",
+      "fallido": "No salió"
+    },
+    "tipo": {
+      "platformer": "Plataformas (de lado, con saltos)",
+      "top_down": "Vista de arriba (moverse libre)",
+      "grid_logic": "Tablero o rompecabezas",
+      "tower_defense": "Defensa de torres",
+      "ui_heavy": "Cartas, preguntas o menús"
+    },
+    "grabadas": "{n, plural, one {# partida grabada} other {# partidas grabadas}}",
+    "cambiado": "Cambiado {cuando}",
+    "jugar": "Jugar",
+    "vacio": "Todavía no hay juegos. Crea el primero arriba.",
+    "vacioEjemplo": "Una cafetería hace una trivia sobre su café: cinco preguntas, tres respuestas cada una y el puntaje al final. Se juega en el celular.",
+    "ideas": {
+      "0": "Un gato astronauta salta entre planetas flotantes y junta estrellas. Si cae al vacío pierde una vida; con 3 estrellas se abre la puerta al siguiente nivel.",
+      "1": "Defiende una panadería de una invasión de hormigas: pones panaderos que lanzan pan por el camino. Cada ronda llegan más hormigas y más rápidas.",
+      "2": "Preguntas de sumas y restas para niños de primaria: cada respuesta correcta hace avanzar un cohete hacia la Luna; tres errores y se acaba la partida.",
+      "3": "Una nave esquiva asteroides y dispara. Cada 30 segundos aparece un jefe más difícil. Estilo pixel art de los 90, con colores neón."
+    },
+    "faltaContar": "contar cómo es el juego",
+    "crearTitulo": "Crear un minijuego para tu negocio",
+    "comoEs": "¿Cómo es tu juego? Cuenta qué haces, contra qué o quién, cómo se gana y cómo se ve.",
+    "ejemplo": "Por ejemplo: un perro que corre por la ciudad saltando charcos y juntando huesos…",
+    "sinIdeas": "¿Sin ideas? Toca una para usarla de base:",
+    "comoLoHago": "¿Cómo lo hago?",
+    "motor": {
+      "calidad": {
+        "nombre": "Mejor resultado",
+        "descripcion": "Programa con más cuidado. Un juego tarda entre 1 y 3 horas."
+      },
+      "rapido": {
+        "nombre": "Más rápido",
+        "descripcion": "Unas 3 veces más rápido, para ideas sencillas o para probar."
+      }
+    },
+    "recomendado": "(recomendado)",
+    "avisoTarjeta": "Aquí no son minutos: crear un juego deja la tarjeta ocupada de 1 a 3 horas con «Mejor resultado». Mientras, los demás trabajos que usan la tarjeta esperan su turno.",
+    "enviando": "Enviando…",
+    "crearBoton": "Crear el juego",
+    "loHaceLaIa": "Lo hace la IA de esta computadora; nada sale a internet.",
+    "creado": "Listo, quedó en la fila. Puedes seguir el avance aquí o <a>abrir el juego</a>."
+  },
+  "juego": {
+    "revisionNo": "Aún no se revisó.",
+    "revisionOk": "Se abrió en el navegador sin errores.",
+    "revisionVacia": "Se abre, pero la pantalla queda vacía. Pide un cambio describiendo qué debería verse.",
+    "revisionErrores": "Se abre, pero con {n, plural, one {un error} other {# errores}}. Puedes jugarlo igual o pedir «Arréglalo».",
+    "queHace": {
+      "juego_crear": "Creando el juego",
+      "juego_cambiar": "Haciendo tu cambio",
+      "juego_arreglar": "Arreglando el juego"
+    },
+    "trabajando": "Trabajando",
+    "esperando": "(esperando su turno)",
+    "abriendo": "Abriendo el juego…",
+    "nombreGuardado": "Nombre guardado.",
+    "volver": "← Juegos",
+    "estado": {
+      "nuevo": "Todavía no se hizo",
+      "listo": "Listo para jugar",
+      "con-problemas": "Se juega, con detalles",
+      "fallido": "No salió"
+    },
+    "tipo": {
+      "platformer": "Plataformas (de lado, con saltos)",
+      "top_down": "Vista de arriba (moverse libre)",
+      "grid_logic": "Tablero o rompecabezas",
+      "tower_defense": "Defensa de torres",
+      "ui_heavy": "Cartas, preguntas o menús"
+    },
+    "motor": {
+      "calidad": "Mejor resultado",
+      "rapido": "Más rápido"
+    },
+    "hechoCon": "hecho con «{motor}» · cambiado {cuando}",
+    "avance": "Avance del juego",
+    "puedesCerrar": "Puedes cerrar esta página: sigue en la fila. Lo detallado está en <a>Trabajos</a>.",
+    "interrumpido": "Lo último que se pidió quedó a medias (la computadora se apagó o se reinició). Vuelve a pedirlo cuando quieras.",
+    "revision": "Revisión",
+    "verLoQueVio": "Ver lo que vio",
+    "partidaBorrada": "Partida borrada.",
+    "cambioEnFila": "Listo, tu cambio quedó en la fila.",
+    "arreglarEnFila": "Listo, quedó en la fila para arreglarse.",
+    "mas": "Más",
+    "descargarZip": "Descargar el juego (.zip)",
+    "zipExplica": "El .zip es una página web completa: súbelo tal cual a itch.io o a cualquier hosting para que otros lo jueguen.",
+    "loQuePediste": "Lo que pediste",
+    "cambiarNombre": "Cambiar nombre",
+    "nombreDelJuego": "Nombre del juego",
+    "guardar": "Guardar",
+    "cancelar": "Cancelar",
+    "noGraba": "Este juego no se deja grabar desde aquí (no dibuja en un lienzo). Puedes grabar la pantalla con otro programa.",
+    "noGuardo": "No se pudo guardar la partida.",
+    "jugar": "Jugar",
+    "elJuego": "El juego",
+    "empezarDeNuevo": "Empezar de nuevo",
+    "pantallaCompleta": "Pantalla completa",
+    "pararGuardar": "Parar y guardar",
+    "grabar": "Grabar una partida",
+    "clicTeclado": "Haz clic en el juego para usar el teclado. «Grabar una partida» graba lo que pasa en el juego, con su sonido, mientras juegas.",
+    "guardando": "Guardando la partida en video…",
+    "partidaGuardada": "Partida guardada. Está abajo, en «Partidas grabadas».",
+    "partidas": "Partidas grabadas",
+    "partidasExplica": "Para ponerla en un video: descárgala y, en el editor del video, usa «Reemplazar clip…» en la escena donde quieras que aparezca.",
+    "partidaDel": "Partida del {fecha}",
+    "descargar": "Descargar",
+    "borrar": "Borrar",
+    "faltaCambio": "decir qué cambiar",
+    "volverIntentar": "Volver a intentarlo",
+    "pedirCambio": "Pedir un cambio",
+    "noQuedo": "El juego no llegó a quedar. Puedes pedirlo otra vez con más detalle: qué se ve, cómo se juega y cómo se gana.",
+    "dilo": "Dilo como se lo dirías a una persona: «que el personaje salte más alto», «agrega un segundo nivel en la nieve», «la música más alegre».",
+    "comoDeberia": "Cómo debería ser",
+    "queCambio": "¿Qué cambio quieres?",
+    "hacerloCon": "Hacerlo con",
+    "avisoTarjeta": "Un cambio puede dejar la tarjeta ocupada hasta una hora, según lo que pidas.",
+    "intentarOtraVez": "Intentarlo otra vez",
+    "hacerCambio": "Hacer el cambio",
+    "arreglalo": "Arréglalo (lo que vio la revisión)",
+    "borrarJuego": "Borrar el juego",
+    "seguroBorrar": "¿Borrar el juego y sus partidas grabadas? No se puede deshacer.",
+    "siBorrar": "Sí, borrar",
+    "no": "No"
+  },
+  "workflows": {
+    "sinEspacio": "No hay espacio: esta receta baja unos {bajar} y en el disco quedan {libre} libres. Libera espacio o elige una receta más liviana.",
+    "preguntaDescarga": "Esta receta baja unos {bajar}. Puede tardar mucho y quizá no quepa en tu tarjeta de video.{hayLibre, select, si { En el disco quedan {libre} libres.} other {}} ¿Seguir?",
+    "categoria": {
+      "Imágenes": "Imágenes",
+      "Video": "Video",
+      "Herramientas de video": "Herramientas de video",
+      "Herramientas de imagen": "Herramientas de imagen",
+      "3D": "3D",
+      "Audio y música": "Audio y música",
+      "Personajes y moda": "Personajes y moda",
+      "Texto con IA": "Texto con IA",
+      "Productos y anuncios": "Productos y anuncios",
+      "Marca y diseño": "Marca y diseño",
+      "Vectores": "Vectores",
+      "Básicos": "Básicos",
+      "Otros": "Otros"
+    },
+    "cargando": "Cargando…",
+    "titulo": "Workflows",
+    "intro": "Recetas listas de IA para imágenes, video, sonido y 3D, en esta computadora. Escribe lo que quieres y Geeper hace el resto; la primera vez descarga lo que necesita.",
+    "destinoInfo": "Lo que crees aquí lo puedes poner directo en la escena de tu video con «Poner en mi escena».",
+    "volverVideo": "Volver al video",
+    "queImagen": "¿Qué imagen quieres?",
+    "queImagenEjemplo": "Ej.: una taza de café humeante sobre una mesa de madera, luz de mañana",
+    "prepararImagen": "Preparar mi imagen",
+    "workflowsDe": "Workflows de {categoria}",
+    "masTipos": "Más tipos de imagen, video y sonido",
+    "buscarEjemplo": "Buscar: retrato, música, quitar fondo, video…",
+    "buscarEtiqueta": "Buscar un tipo de imagen",
+    "queTipos": "Qué tipos mostrar",
+    "filtroLigeras": "Recomendados ({n})",
+    "filtroLocal": "Todos los de tu PC ({n})",
+    "filtroTodos": "Todos ({n})",
+    "filtroPago": "De pago ({n})",
+    "ligerasExplica": "Los que descargan poco y suelen caber en tu equipo, del más liviano al más pesado. Los demás están en «Todos los de tu PC».",
+    "pagoExplica": "Los de pago usan servicios de la nube de Comfy que cobran por uso: aparecen para que los conozcas, pero están bloqueados porque Geeper funciona gratis.",
+    "todas": "Todas",
+    "nadaBusqueda": "No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).",
+    "dePago": "🔒 De pago",
+    "codigoNoDisponible": "Código de la comunidad no disponible",
+    "experimental": "Experimental",
+    "usaCodigo": "{categoria} · usa código de la comunidad",
+    "baja": "baja {gb}",
+    "nubePago": "Nube de pago · bloqueado",
+    "verMas": "Ver más ({n} más)",
+    "ejemploResultado": "Ejemplo de resultado",
+    "escuchaEjemplo": "Escucha un ejemplo",
+    "necesitaNvidia": "Los workflows necesitan una tarjeta de video NVIDIA: en este equipo no se pueden usar.",
+    "terminarInstalar": "Terminar de instalar ComfyUI",
+    "instalarUnaVez": "Instalar ComfyUI (una sola vez)",
+    "aMedias": "La instalación anterior no llegó al final (por ejemplo, se apagó la computadora, se cortó internet o se cerró Geeper). Con «Reparar la instalación» sigue donde quedó: lo que ya bajó no se vuelve a bajar.",
+    "comfyExplica": "ComfyUI es el programa gratuito que ejecuta estas recetas con la tarjeta de video de este equipo. Ocupa unos 10 GB y tarda entre 15 y 30 minutos; puedes seguir usando Geeper mientras tanto. Después, cada receta baja sus modelos (de 1 a 50 GB) sólo cuando la usas.",
+    "quePaso": "Qué pasó (para pedir ayuda)",
+    "volverIntentar": "Volver a intentar",
+    "repararBoton": "Reparar la instalación",
+    "instalarClic": "Instalar con un clic",
+    "puedesCerrar": "Puedes cerrar esta página: la instalación sigue. Lo último: {ultimo}",
+    "empezando": "empezando…",
+    "noInstalo": "No se pudo instalar: {error}",
+    "verRegistro": "Ver el registro (para pedir ayuda si algo falla)",
+    "tuArchivo": {
+      "image": "tu imagen",
+      "video": "tu video",
+      "audio": "tu audio",
+      "otro": "tu archivo"
+    },
+    "subir": {
+      "image": "Subir una imagen",
+      "video": "Subir un video",
+      "audio": "Subir un audio",
+      "otro": "Subir un archivo"
+    },
+    "cargandoReceta": "Cargando la receta…",
+    "receta": "Receta {titulo}",
+    "nombreOriginal": "Nombre original: <o>{original}</o>",
+    "cerrar": "Cerrar",
+    "editando": "Estás editando un resultado: ya está lo que pediste la vez anterior. Cambia lo que quieras y pulsa «Crear». El resultado anterior no se borra.",
+    "tusArchivos": "1. Tus archivos",
+    "usaEjemplo": "(si no subes nada, usa el de ejemplo)",
+    "archivoAnterior": "Tu archivo de la vez anterior",
+    "ejemplo": "Ejemplo",
+    "cambiar": "Cambiar",
+    "mismoAnterior": "El mismo de la vez anterior",
+    "ejemploReceta": "Ejemplo de la receta",
+    "subeTu": "Sube {archivo} (hace falta para empezar)",
+    "loQueQuieres1": "1. Lo que quieres",
+    "loQueQuieres2": "2. Lo que quieres",
+    "enIngles": "(en inglés suele salir mejor)",
+    "expertosInstrucciones": "Para expertos: las instrucciones para la IA que mejora tu pedido (no hace falta tocarlas)",
+    "noDejaEscribir": "Esta receta todavía no deja escribir lo que quieres: hará el ejemplo del autor.",
+    "primeraVez": "La primera vez baja {n, plural, one {# modelo} other {# modelos}}{hayBajar, select, si { (unos {bajar})} other {}}; después ya no.{hayLibre, select, si { En el disco quedan {libre} libres.} other {}}",
+    "modelosListos": "Los modelos ya están en esta computadora.",
+    "notasAutor": "Notas del autor (en inglés)",
+    "codigoComunidad": "Código de la comunidad",
+    "codigoExplica": "Esta receta usa piezas que no vienen con ComfyUI: las hizo otra gente y corren en tu computadora. Geeper solo instala la versión revisada del registro oficial de Comfy, y solo las carga cuando usas una receta que las pide.",
+    "version": "versión {v}",
+    "de": "de {autor}",
+    "verCodigo": "ver código",
+    "yaInstalado": "ya instalado",
+    "bajaMb": "baja {n} MB",
+    "yaPermitiste": "Ya lo permitiste.",
+    "permito": "Permito instalar este código de la comunidad en mi computadora.",
+    "listoCamino": "Listo: está en camino (lo ves avanzar arriba, en «Lo que estás creando»). ¿Otra versión? Cambia el texto y pulsa «Crear otra».",
+    "avisoTarjeta": "Mientras trabaja se pausa la generación de videos.",
+    "enviando": "Enviando…",
+    "crearOtra": "Crear otra",
+    "crear": "Crear",
+    "faltaSubir": "Falta subir {lista}.",
+    "loQueCreas": "Lo que estás creando",
+    "trabajando": "Trabajando…",
+    "avanceDe": "Avance de «{titulo}»",
+    "confirmarCancelar": "¿Cancelar?",
+    "cancelar": "Cancelar",
+    "cancelaste": "Lo cancelaste antes de terminar.",
+    "secorto": "Se cortó antes de terminar.",
+    "noCreo": "No se pudo crear.",
+    "editar": "Editar",
+    "descargar": "Descargar",
+    "editarTitulo": "Abre la receta con lo que pediste, para cambiarlo y crear otra versión",
+    "tardo": "Tardó {tiempo}",
+    "minutos": "{n} min",
+    "segundos": "{n} s",
+    "confirmarEliminar": "¿Eliminar este resultado de «{titulo}»? No se puede deshacer. Si ya lo pusiste en un video, ahí se queda.",
+    "eliminando": "Eliminando…",
+    "eliminar": "Eliminar",
+    "yaEnEscena": "Listo: ya está en tu escena.",
+    "poniendo": "Poniendo…",
+    "ponerEnEscena": "Poner en mi escena",
+    "enOtroVideo": "En otro video",
+    "usarEnVideo": "Usar en un video",
+    "yaEnLaEscena": "Listo: ya está en la escena.",
+    "abrirVideo": "Abrir el video",
+    "enQueVideo": "1. ¿En qué video?",
+    "eligeVideo": "Elige un video…",
+    "sinVideos": "Todavía no tienes videos: crea uno primero.",
+    "enQueEscena": "2. ¿En qué escena? (reemplaza su imagen o video)",
+    "eligeEscena": "Elige una escena…",
+    "ponerAqui": "Poner aquí",
+    "deshacer": "Puedes deshacerlo desde el historial de versiones del video.",
+    "editorExpertos": "Para expertos: el editor de ComfyUI",
+    "editorExplica": "Abre ComfyUI tal cual, con sus nodos, para las recetas que necesitan complementos o para armar las tuyas. Mientras está abierto usa la tarjeta de video: ciérralo al terminar.",
+    "irEditor": "Ir al editor",
+    "cerrarEditor": "Cerrar el editor",
+    "abriendoEditor": "Abriendo (hasta 1 minuto)…",
+    "abrirEditor": "Abrir el editor de ComfyUI"
+  },
+  "escenas3d": {
+    "noSeInstala": "En este equipo el programa de 3D no se instala solo: avísale a quien instaló Geeper.",
+    "necesitaPrograma": "Para hacer escenas 3D, Geeper necesita un programa de 3D",
+    "programaExplica": "Es un programa gratuito de 3D que usan estudios de todo el mundo. Geeper lo usa por detrás: tú no tienes que abrirlo ni aprender a usarlo. Se baja una sola vez (unos {mb} MB) de la página oficial y se comprueba que sea el archivo original.",
+    "instalando": "Instalando…",
+    "instalarClic": "Instalarlo con un clic",
+    "noInstalo": "No se pudo instalar: {detalle} Revisa la conexión y vuelve a intentar.",
+    "queObjeto": "¿Qué objeto?",
+    "formaAlt": "Forma de {objeto} con tus colores",
+    "previaFallo": "No pude mostrar la vista previa ahora, pero puedes crearla igual.",
+    "previaExplica": "Así queda la forma con tus colores. En el video tendrá luz, brillo y movimiento.",
+    "describir": {
+      "e0": "Un título dorado que diga «Gran apertura»",
+      "e1": "Un gráfico de barras: enero 120, febrero 340, marzo 510",
+      "e2": "Mi logo girando en metal sobre fondo negro",
+      "e3": "Una caja de regalo rosa que revele «¡Sorteo!»",
+      "titulo": "O descríbelo con tus palabras y yo la armo",
+      "placeholder": "Ej.: un título en 3D rojo que diga «Promo 2x1» y que caiga rebotando",
+      "etiqueta": "Describe la escena 3D",
+      "pensando": "Pensando…",
+      "armar": "Armar con esta descripción",
+      "leyendo": "El asistente de tu PC está leyendo lo que escribiste (puede tardar hasta un minuto)."
+    },
+    "quitar": "Quitar",
+    "personaje": {
+      "quienHabla": "¿Quién habla?",
+      "dondeEsta": "¿Dónde está?",
+      "patioColor": "El patio sale sólo con el fondo «Color».",
+      "queDice": "¿Qué dice?",
+      "escribir": "Lo escribo y elijo una voz",
+      "subir": "Subo mi grabación",
+      "dialogoEjemplo": "Ej.: ¡Hola! Hoy te cuento tres trucos para ahorrar en el súper.",
+      "dialogoEtiqueta": "Lo que dice el personaje",
+      "letras": "{n} de {max} letras{conSeg, select, si { · unos {seg} segundos} other {}}. Escribe como hablas, con comas y puntos.",
+      "eligeVoz": "Elige la voz escuchándola",
+      "cambiarGrabacion": "Cambiar la grabación",
+      "subirGrabacion": "Subir mi grabación",
+      "grabacionExplica": "Una grabación de hasta un minuto, con tu voz o la de alguien que te dio permiso. Se oye mejor sin música ni ruido de fondo.",
+      "puntos": "¿Explica por puntos? (opcional)",
+      "punto": "Punto {n}",
+      "puntoEjemplo": "Ej.: Haz una lista",
+      "quitarPunto": "Quitar el punto {n}",
+      "agregarPunto": "Agregar un punto",
+      "puntosExplica": "Salen en un cartel y se resalta el que está diciendo.",
+      "puntosEscribir": "Arriba, escribe una frase para cada punto, en el mismo orden.",
+      "puntosGrabar": "En tu grabación, haz una pausa corta antes de cada punto."
+    },
+    "capas": {
+      "titulo": "Las capas, de arriba hacia abajo",
+      "color": "Color de la capa {n}",
+      "nombre": "Nombre de la capa {n}",
+      "quitar": "Quitar la capa {n}",
+      "ejemplo": {
+        "e0": "Ej.: Pan",
+        "e1": "Ej.: Queso",
+        "e2": "Ej.: Carne",
+        "e3": "Ej.: Lechuga",
+        "e4": "Ej.: Pan de abajo"
+      },
+      "agregar": "Agregar una capa",
+      "esquema": "Es un esquema para explicar, no una imagen del producto real."
+    },
+    "falta": {
+      "empieza": "Elige cómo empieza.",
+      "texto": "Escribe el texto.",
+      "foto": "Sube la foto de tu producto.",
+      "logo": "Sube tu logo.",
+      "pantalla": "Sube la captura o el video que se verá en la pantalla.",
+      "fila": "En la fila {n}, el número no se entiende (escribe sólo cifras, como 1200 o 3.5).",
+      "numero": "Escribe al menos un número.",
+      "anillo": "Para el anillo hacen falta al menos dos partes.",
+      "fondoFoto": "Sube la foto de fondo (o elige otro fondo).",
+      "fotoLugar": "Elige la foto del lugar (o elige otro fondo).",
+      "lugar": "Elige el lugar (o elige otro fondo).",
+      "capas": "Escribe al menos dos capas.",
+      "dialogo": "Escribe lo que dice el personaje.",
+      "grabacion": "Sube tu grabación."
+    },
+    "listo": {
+      "camino": "¡En camino! Tarda unos {min} min.",
+      "conDestino": "Cuando termine, la escena {n} cambia sola (si no te gusta, vuelve atrás en el historial).",
+      "sinDestino": "Puedes seguir usando Geeper: la vas a ver abajo, en «Tus escenas 3D»."
+    },
+    "hacerOtra": "Hacer otra",
+    "paso1": "¿Cómo empieza?",
+    "verMasFormas": "Ver más formas ({n})",
+    "revisaPasos": "Revisa los pasos de abajo y cambia lo que quieras.",
+    "paso2": "Ajústala",
+    "tuVideo": "Tu video",
+    "tuImagen": "Tu imagen",
+    "cambiar": "Cambiar",
+    "subirLogo": "Subir tu logo",
+    "subirCaptura": "Subir tu captura o video",
+    "subirProducto": "Subir la foto de tu producto",
+    "subirFoto": "Subir una foto (opcional)",
+    "ayudaPantalla": "Una captura o la grabación de tu app o página (por ejemplo, la de «Desde una página web»). El video se repite y va sin sonido.",
+    "ayudaLogo": "Con un logo SVG queda en 3D de verdad, con relieve y sus colores. Un PNG queda como una lámina.",
+    "ayudaProducto": "Mejor una foto del producto solo, con fondo transparente (PNG) o liso.",
+    "quePorcentaje": "¿Qué porcentaje? <b>{n}%</b>",
+    "caenBolitas": "Caen exactamente {n} bolitas.",
+    "enQueAparato": "¿En qué aparato?",
+    "texto": "Texto",
+    "ejemploTexto": "Ej.: {texto}",
+    "cortoMejor": "Corto se lee mejor: hasta unas 6 palabras.",
+    "datos": {
+      "tipo": "¿Qué tipo de gráfico?",
+      "pilasDe": "¿Pilas de qué?",
+      "tuNumero": "Tu número (y qué es)",
+      "tusDatos": "Tus datos",
+      "nombre": "Nombre {n}",
+      "ejemploNumero": "Ej.: clientes felices",
+      "ejemploMes": {
+        "m0": "Ej.: Enero",
+        "m1": "Ej.: Febrero",
+        "m2": "Ej.: Marzo"
+      },
+      "nombreCorto": "Nombre",
+      "numero": "Número {n}",
+      "quitarFila": "Quitar la fila {n}",
+      "agregarFila": "+ Agregar otra fila",
+      "pastelAyuda": "Escribe cuánto es cada parte: Geeper saca los porcentajes.",
+      "filasAyuda": "Hasta {max} filas. Escribe sólo el número (1200, 3.5).",
+      "unidad": "¿En qué se miden?",
+      "ninguna": "Ninguna",
+      "otra": "Otra (ej.: litros)",
+      "otraEtiqueta": "Otra unidad"
+    },
+    "ambiente": "Ambiente",
+    "comoSeMueve": "¿Cómo se mueve?",
+    "queFlota": "¿Qué flota?",
+    "deQueMaterial": "¿De qué material?",
+    "pedestal": "¿De qué es el pedestal?",
+    "lados": "¿Qué va a los lados?",
+    "adornosCredito": "Objetos 3D de verdad, de Poly Haven (polyhaven.com), libres para cualquier uso. Se bajan una vez.",
+    "coloresLogo": "Colores del logo",
+    "colores": "Colores",
+    "elegirMisColores": "Elegir mis colores",
+    "misColores": "Mis colores",
+    "fondo": "Fondo",
+    "degradado": "Fondo en degradado",
+    "degradadoColor": "Color de abajo del degradado",
+    "queDetras": "¿Qué va detrás?",
+    "deDondeFoto": "De dónde sale la foto",
+    "fotoTuya": "Una foto tuya",
+    "fotoLugar": "Una foto de un lugar real",
+    "tuFotoFondo": "Tu foto de fondo",
+    "cambiarFondo": "Cambiar la foto de fondo",
+    "subirFondo": "Subir la foto de fondo",
+    "fondoAyuda": "Se recorta para llenar el cuadro. Sirve para portadas: tu foto con el título en 3D delante.",
+    "transparenteAyuda": "Te da además un archivo sin fondo para ponerlo encima de otro video o imagen. El color de fondo sólo se usa en la vista previa.",
+    "paso3Imagen": "Tamaño y calidad",
+    "paso3Video": "Tamaño, duración y calidad",
+    "videoOImagen": "¿Video o imagen?",
+    "mismaForma": "Se hace con la misma forma que tu video.",
+    "duraVoz": "Dura lo que dura la voz{conSeg, select, si { (unos {seg} segundos)} other {}}.",
+    "duracion": "Duración: <b>{n} segundos</b>",
+    "aspecto": "Aspecto",
+    "unosMin": "Unos {n} min.",
+    "avisoTarjeta": "Hacer la escena usa la tarjeta de video. Si está ocupada, espera su turno sola.",
+    "enviando": "Enviando…",
+    "crearYPoner": "Crear y poner en la escena {n}",
+    "crearImagen": "Crear mi imagen 3D",
+    "crearEscena": "Crear mi escena 3D",
+    "usarEnVideo": "Usar en un video",
+    "yaEnEscena": "Listo: ya está en la escena.",
+    "abrirVideo": "Abrir el video",
+    "enQueVideo": "1. ¿En qué video?",
+    "eligeVideo": "Elige un video…",
+    "sinVideos": "Todavía no tienes videos: crea uno primero.",
+    "enQueEscena": "2. ¿En qué escena? (reemplaza su imagen o video)",
+    "eligeEscena": "Elige una escena…",
+    "poniendo": "Poniendo…",
+    "ponerAqui": "Poner aquí",
+    "cancelar": "Cancelar",
+    "deshacer": "Puedes deshacerlo desde el historial del video.",
+    "escena3d": "Escena 3D",
+    "confirmarCancelar": "¿Cancelar esta escena 3D?",
+    "enEspera": "En espera: la tarjeta de video está ocupada con otra cosa.",
+    "empezando": "Empezando…",
+    "ninguna": "Todavía no hiciste ninguna. Los videos de arriba son un ejemplo de cada forma: cuando crees la tuya, aparece aquí.",
+    "confirmarBorrar": "¿Borrar esta escena 3D? Los videos donde ya la usaste la conservan.",
+    "noSalio": "No salió: {error}",
+    "errorDesconocido": "error desconocido",
+    "aMedias": "Se quedó a medias (¿se apagó la PC?). Bórrala y créala de nuevo.",
+    "imagen": "imagen",
+    "segundos": "{n} s",
+    "sinFondo": "sin fondo",
+    "descargarImagen": "Descargar imagen",
+    "descargarConFondo": "Descargar con fondo",
+    "descargar": "Descargar",
+    "descargarSinFondo": "Descargar sin fondo",
+    "borrar": "Borrar",
+    "dePago": {
+      "titulo": "🔒 Objetos 3D creados con IA en la nube (de pago, bloqueado)",
+      "explica": "Estos servicios crean objetos 3D con inteligencia artificial en internet. Cada uno cobra por uso con su propia cuenta, así que están bloqueados: Geeper hace todo gratis en tu PC. Si algún día quieres usar uno, hace falta tu clave de ese servicio y saber cuánto cuesta.",
+      "dePago": "de pago",
+      "crea": "Crea {que}.",
+      "meshy": "un objeto 3D desde una frase o una foto",
+      "tripo": "un objeto 3D desde una foto",
+      "rodin": "objetos 3D muy detallados",
+      "worldLabs": "un lugar completo en 3D desde una imagen"
+    },
+    "titulo": "Escenas 3D",
+    "intro": "Videos e imágenes en 3D: un título, un gráfico con tus números, tu logo, tu producto o una caja sorpresa. Sirven para tus videos, portadas, publicaciones o para poner encima de otro video. Eliges, cambias el texto y los colores, y Geeper lo hace solo.",
+    "cargando": "Cargando…",
+    "haciendose": "Haciéndose ahora",
+    "tusEscenas": "Tus escenas 3D",
+    "catalogo": {
+      "estilos": {
+        "brillante": {
+          "titulo": "Brillante",
+          "texto": "Como plástico pulido: colores vivos."
+        },
+        "metal": {
+          "titulo": "Metal",
+          "texto": "Refleja la luz como metal."
+        },
+        "mate": {
+          "titulo": "Mate",
+          "texto": "Suave, sin brillos."
+        }
+      },
+      "movimientos": {
+        "entra": {
+          "titulo": "Entra girando",
+          "texto": "Aparece de lejos dando media vuelta."
+        },
+        "rebota": {
+          "titulo": "Cae y rebota",
+          "texto": "Cae desde arriba y rebota."
+        },
+        "gira": {
+          "titulo": "Se balancea",
+          "texto": "Ya está en su lugar y se mueve suave."
+        }
+      },
+      "fondos": {
+        "burbujas": {
+          "titulo": "Burbujas",
+          "texto": "Gotas grandes que se juntan y se separan."
+        },
+        "particulas": {
+          "titulo": "Partículas de luz",
+          "texto": "Puntitos que suben brillando."
+        },
+        "atardecer": {
+          "titulo": "Atardecer retro",
+          "texto": "Un sol a franjas y un piso de líneas que avanza."
+        }
+      },
+      "objetos": {
+        "taza": {
+          "titulo": "Taza",
+          "texto": "Para café, una marca o un día especial."
+        },
+        "botella": {
+          "titulo": "Botella",
+          "texto": "Con tapa y etiqueta de tus colores."
+        },
+        "trofeo": {
+          "titulo": "Trofeo",
+          "texto": "Copa con asas y una placa con tu texto."
+        },
+        "moneda": {
+          "titulo": "Moneda",
+          "texto": "Una moneda con tu número o palabra."
+        },
+        "letrero": {
+          "titulo": "Letrero",
+          "texto": "Un cartel con tu mensaje."
+        },
+        "estrella": {
+          "titulo": "Estrella",
+          "texto": "Para premios, logros o lo mejor del día."
+        },
+        "corazon": {
+          "titulo": "Corazón",
+          "texto": "Para San Valentín, gracias o «me gusta»."
+        },
+        "engranaje": {
+          "titulo": "Engranaje",
+          "texto": "Para trabajo, ajustes o algo que funciona."
+        }
+      },
+      "personajes": {
+        "bolita": {
+          "titulo": "Bolita",
+          "texto": "Una mascota redonda y simpática, con ojos grandes."
+        },
+        "robot": {
+          "titulo": "Robot",
+          "texto": "Un robot con pantalla por cara y luces."
+        },
+        "mapache": {
+          "titulo": "Mapache",
+          "texto": "Con traje, antifaz y cola a rayas. Bueno para explicar."
+        }
+      },
+      "aparatos": {
+        "telefono": {
+          "titulo": "Teléfono",
+          "texto": "Para apps y páginas en el celular."
+        },
+        "portatil": {
+          "titulo": "Computadora portátil",
+          "texto": "Para páginas y programas. Se abre al empezar."
+        },
+        "reloj": {
+          "titulo": "Reloj",
+          "texto": "Para avisos y cosas cortas."
+        }
+      },
+      "pilas": {
+        "billetes": {
+          "titulo": "Fajos de billetes",
+          "texto": "Para dinero. Son billetes inventados."
+        },
+        "monedas": {
+          "titulo": "Monedas",
+          "texto": "Doradas. Para ahorros, puntos o ventas."
+        }
+      },
+      "tiposDatos": {
+        "barras": {
+          "titulo": "Barras",
+          "texto": "Para comparar cosas (meses, productos, países)."
+        },
+        "numero": {
+          "titulo": "Un número grande",
+          "texto": "Un dato que impacta. Con «%» se llena un aro."
+        },
+        "pastel": {
+          "titulo": "Anillo por partes",
+          "texto": "Cómo se reparte un todo (porcentajes)."
+        },
+        "pilas": {
+          "titulo": "Pilas",
+          "texto": "Billetes o monedas apilados: se ve cuánto es más."
+        }
+      },
+      "salidas": {
+        "video": {
+          "titulo": "Video",
+          "texto": "Con movimiento."
+        },
+        "imagen": {
+          "titulo": "Imagen",
+          "texto": "Una foto fija: portada, publicación o foto de producto."
+        }
+      },
+      "fondosSalida": {
+        "color": {
+          "titulo": "Color",
+          "texto": "Los colores que elegiste."
+        },
+        "foto": {
+          "titulo": "Una foto",
+          "texto": "Lo 3D aparece delante de una foto tuya o de un lugar real."
+        },
+        "lugar": {
+          "titulo": "Un lugar real",
+          "texto": "Dentro de un lugar de verdad, con su luz y el fondo desenfocado."
+        },
+        "transparente": {
+          "titulo": "Transparente",
+          "texto": "Sin fondo: para ponerlo encima de otro video o imagen."
+        }
+      },
+      "coloresLogo": {
+        "originales": {
+          "titulo": "Los colores de tu logo",
+          "texto": "Sólo con un logo SVG."
+        },
+        "principal": {
+          "titulo": "Un solo color",
+          "texto": "Todo el logo del color que elijas."
+        }
+      },
+      "acabados": {
+        "normal": {
+          "titulo": "Normal",
+          "texto": "Liso y con detalle."
+        },
+        "retro": {
+          "titulo": "Juego antiguo",
+          "texto": "Cuadriculado y tembloroso."
+        }
+      },
+      "escenarios": {
+        "liso": {
+          "titulo": "Fondo liso",
+          "texto": "Sólo tus colores."
+        },
+        "patio": {
+          "titulo": "En un patio",
+          "texto": "Con pasto, cerca y cielo."
+        }
+      },
+      "ambientes": {
+        "ninguno": {
+          "titulo": "Estudio",
+          "texto": "Luz pareja y tus colores."
+        },
+        "atardecer": {
+          "titulo": "Atardecer",
+          "texto": "Luz cálida y cielo naranja."
+        },
+        "noche": {
+          "titulo": "Noche",
+          "texto": "Oscuro, con luz azul."
+        },
+        "niebla": {
+          "titulo": "Niebla",
+          "texto": "Suave y misterioso."
+        },
+        "lluvia": {
+          "titulo": "Lluvia",
+          "texto": "Gotas y piso mojado."
+        }
+      },
+      "cortes": {
+        "bloque": {
+          "titulo": "Capas que se separan",
+          "texto": "Como un pastel abierto en el aire."
+        },
+        "objeto": {
+          "titulo": "Un objeto cortado",
+          "texto": "Se parte por la mitad y deja ver las capas."
+        }
+      },
+      "calidades": {
+        "rapida": {
+          "titulo": "Rápida",
+          "texto": "Para probar. Un poco de grano en sombras."
+        },
+        "normal": {
+          "titulo": "Normal",
+          "texto": "Lista para publicar."
+        },
+        "alta": {
+          "titulo": "Alta",
+          "texto": "La más limpia, con desenfoque de movimiento."
+        }
+      },
+      "formatos": {
+        "9:16": {
+          "titulo": "Vertical",
+          "texto": "TikTok, Reels, Shorts"
+        },
+        "1:1": {
+          "titulo": "Cuadrado",
+          "texto": "Publicación de Instagram"
+        },
+        "16:9": {
+          "titulo": "Horizontal",
+          "texto": "YouTube"
+        }
+      },
+      "superficies": {
+        "color": {
+          "titulo": "Tu color",
+          "texto": "Del color principal que elegiste."
+        },
+        "madera": {
+          "titulo": "Madera",
+          "texto": "Madera oscura de mesa."
+        },
+        "madera_clara": {
+          "titulo": "Madera clara",
+          "texto": "Roble claro."
+        },
+        "piedra": {
+          "titulo": "Piedra clara",
+          "texto": "Baldosas de mármol beige."
+        },
+        "marmol_oscuro": {
+          "titulo": "Mármol oscuro",
+          "texto": "Gris con vetas."
+        },
+        "concreto": {
+          "titulo": "Concreto",
+          "texto": "Gris, moderno."
+        },
+        "terrazo": {
+          "titulo": "Terrazo",
+          "texto": "Piedritas finas, café."
+        },
+        "cuero": {
+          "titulo": "Cuero",
+          "texto": "Cuero café."
+        }
+      },
+      "adornos": {
+        "ninguno": {
+          "titulo": "Nada",
+          "texto": "Sólo tu producto."
+        },
+        "plantas": {
+          "titulo": "Plantas",
+          "texto": "Una planta en maceta a cada lado."
+        },
+        "florero": {
+          "titulo": "Florero y libros",
+          "texto": "Para una mesa de casa u oficina."
+        },
+        "frutas": {
+          "titulo": "Frutas",
+          "texto": "Un limón y una manzana: para comida o cosmética."
+        },
+        "elegante": {
+          "titulo": "Elegante",
+          "texto": "Un jarrón de bronce y un busto de mármol."
+        }
+      },
+      "paletas": {
+        "noche": "Noche dorada",
+        "neon": "Neón",
+        "fresco": "Fresco",
+        "pastel": "Pastel",
+        "fuego": "Fuego",
+        "limpio": "Limpio"
+      },
+      "plantillas": {
+        "texto": {
+          "nombre": "Título en 3D",
+          "para": "Una frase grande en 3D que entra con movimiento. Para abrir un video o anunciar algo.",
+          "colorPrincipal": "Color de las letras",
+          "ejemploTexto": "¡Oferta del día!",
+          "etiquetaTexto": "¿Qué dice?"
+        },
+        "personaje": {
+          "nombre": "Personaje que habla",
+          "para": "Un personaje 3D dice lo que escribas con la voz que elijas: mueve la boca, parpadea y hace gestos.",
+          "colorPrincipal": "Color del personaje",
+          "colorAcento": "Color de los detalles"
+        },
+        "datos": {
+          "nombre": "Gráfico con tus datos",
+          "para": "Barras, un anillo o un número grande que se arman solos con tus cifras. Para explicar algo con números.",
+          "colorPrincipal": "Color de las barras",
+          "colorAcento": "Color para resaltar",
+          "ejemploTexto": "Ventas por mes",
+          "etiquetaTexto": "Título del gráfico (opcional)"
+        },
+        "logo": {
+          "nombre": "Tu logo en 3D",
+          "para": "Tu logo gira, entra y le pasa un brillo. Para el inicio o el cierre.",
+          "colorPrincipal": "Color del logo (si no usas los suyos)"
+        },
+        "producto": {
+          "nombre": "Tu producto en un pedestal",
+          "para": "La foto de tu producto flota sobre un pedestal que gira, con su precio arriba.",
+          "colorPrincipal": "Color del pedestal",
+          "colorAcento": "Color del precio y del aro",
+          "ejemploTexto": "$19.99",
+          "etiquetaTexto": "Precio o frase corta (opcional)"
+        },
+        "objeto": {
+          "nombre": "Un objeto en 3D",
+          "para": "Elige un objeto (taza, trofeo, moneda, letrero…), ponle tus colores y tu texto, y entra en escena girando.",
+          "colorPrincipal": "Color del objeto",
+          "colorAcento": "Color de los detalles",
+          "ejemploTexto": "¡Campeón!",
+          "etiquetaTexto": "¿Qué dice? (opcional)"
+        },
+        "fondo": {
+          "nombre": "Fondo en movimiento",
+          "para": "Formas que flotan sin parar (se repite sin cortes). Para poner detrás de textos.",
+          "colorPrincipal": "Color 1",
+          "colorAcento": "Color 2"
+        },
+        "caja": {
+          "nombre": "Caja sorpresa",
+          "para": "Una caja de regalo se sacude, se abre con confeti y aparece tu mensaje o tu foto.",
+          "colorPrincipal": "Color de la caja",
+          "colorAcento": "Color de la cinta y del mensaje",
+          "ejemploTexto": "¡Nuevo!",
+          "etiquetaTexto": "¿Qué aparece? (o sube una foto)"
+        },
+        "capas": {
+          "nombre": "Por dentro",
+          "para": "Un esquema que se abre y nombra cada capa: un pastel, un colchón, una hamburguesa, un filtro.",
+          "colorPrincipal": "Color de la parte de afuera",
+          "ejemploTexto": "Así es nuestro pastel",
+          "etiquetaTexto": "Título (opcional)"
+        },
+        "pantalla": {
+          "nombre": "Tu pantalla en un aparato",
+          "para": "Tu captura o tu video se ve en un teléfono, una computadora o un reloj en 3D. Para mostrar una app o una página.",
+          "colorPrincipal": "Color del aparato",
+          "colorAcento": "Color del título",
+          "ejemploTexto": "Pide en 1 minuto",
+          "etiquetaTexto": "Frase arriba (opcional)"
+        },
+        "domino": {
+          "nombre": "Dominó con tus palabras",
+          "para": "Fichas con tus letras caen una tras otra y al final aparece tu mensaje en grande.",
+          "colorPrincipal": "Color de las fichas",
+          "colorAcento": "Segundo color y mensaje",
+          "ejemploTexto": "Ya abrimos",
+          "etiquetaTexto": "Tu mensaje"
+        },
+        "torre": {
+          "nombre": "La torre se cae",
+          "para": "Una bola derriba una torre de bloques y aparece tu mensaje. Para anunciar un cambio o una oferta.",
+          "colorPrincipal": "Color de los bloques",
+          "colorAcento": "Segundo color y mensaje",
+          "ejemploTexto": "¡Precios por el suelo!",
+          "etiquetaTexto": "Tu mensaje"
+        },
+        "frasco": {
+          "nombre": "Frasco que se llena",
+          "para": "Caen bolitas en un frasco: una por cada punto de tu porcentaje, con el número a la vista.",
+          "colorPrincipal": "Color de las bolitas",
+          "colorAcento": "Segundo color y número",
+          "ejemploTexto": "ya está vendido",
+          "etiquetaTexto": "¿Qué significa? (opcional)"
+        }
+      }
+    },
+    "tituloPersonaje": "{nombre} que habla",
+    "tituloObjeto": "{nombre} en 3D"
+  }
+}

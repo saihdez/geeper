@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { Invitacion } from "@/lib/invitaciones/esquema";
 import { Aviso, pedir, useSondeo } from "./comun";
 
@@ -13,6 +14,7 @@ type Mensaje = { geeper: "retoque"; clave: string; texto: string } | { geeper: "
  * cambios y se guardan de una vez.
  */
 export function InvitacionAMano({ slug }: { slug: string }) {
+  const t = useTranslations("invitaciones.aMano");
   const router = useRouter();
   const { datos, error } = useSondeo<{ invitacion: Invitacion }>(`/api/invitaciones/${slug}`, 3_600_000);
   const [html, setHtml] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function InvitacionAMano({ slug }: { slug: string }) {
       const m = e.data as Mensaje;
       if (!m || m.geeper !== "retoque") return;
       if ("clave" in m && typeof m.clave === "string" && typeof m.texto === "string") {
-        setTextos((t) => ({ ...t, [m.clave]: m.texto.slice(0, 1200) }));
+        setTextos((x) => ({ ...x, [m.clave]: m.texto.slice(0, 1200) }));
       } else if ("seccion" in m && typeof m.seccion === "string") {
         setOcultas((o) => {
           const base = new Set(o ?? inv?.ocultas ?? []);
@@ -78,52 +80,51 @@ export function InvitacionAMano({ slug }: { slug: string }) {
   }
 
   function volverAlOriginal() {
-    if (!inv || !confirm("¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.")) return;
+    if (!inv || !confirm(t("confirmarOriginal"))) return;
     void guardar({ textos: Object.fromEntries(Object.keys(inv.retoques ?? {}).map((k) => [k, ""])), ocultas: [] });
   }
 
   if (error) return <Aviso tipo="error">{error}</Aviso>;
-  if (!inv) return <p className="text-sm text-tenue">Cargando…</p>;
+  if (!inv) return <p className="text-sm text-tenue">{t("cargando")}</p>;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[auto_1fr]">
       <div className="mx-auto">
         <div className="max-w-full rounded-[2.6rem] border-[10px] border-neutral-800 bg-black shadow-2xl" style={{ width: 410, height: 800 }}>
           {html ? (
-            <iframe ref={marco} title={`Corregir los textos de la invitación de ${inv.nombres}`} srcDoc={html} sandbox="allow-scripts" className="h-full w-full rounded-[2rem] bg-white" />
+            <iframe ref={marco} title={t("tituloMarco", { nombres: inv.nombres })} srcDoc={html} sandbox="allow-scripts" className="h-full w-full rounded-[2rem] bg-white" />
           ) : (
-            <p className="p-6 text-sm text-tenue">{falla ? "" : "Abriendo la invitación…"}</p>
+            <p className="p-6 text-sm text-tenue">{falla ? "" : t("abriendo")}</p>
           )}
         </div>
       </div>
 
       <div className="space-y-5">
         <div>
-          <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">← Volver a la invitación</Link>
-          <h1 className="titulo-pagina">Corregir textos</h1>
+          <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+          <h1 className="titulo-pagina">{t("titulo")}</h1>
           <p className="text-sm text-tenue">{inv.nombres}</p>
         </div>
         <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li>Toca cualquier texto con línea punteada y escríbelo como quieras.</li>
-          <li>Para quitar una parte (por ejemplo, los regalos), toca <b>Ocultar esta parte</b> en su esquina.</li>
-          <li>Cuando termines, toca <b>Guardar cambios</b>: se rehace la invitación y el .zip.</li>
+          <li>{t("paso1")}</li>
+          <li>{t.rich("paso2", { b: (c) => <b>{c}</b> })}</li>
+          <li>{t.rich("paso3", { b: (c) => <b>{c}</b> })}</li>
         </ol>
         <p className="text-xs text-tenue">
-          ¿Quieres mover piezas, cambiar letras o rediseñarla como imagen? En la invitación, usa «Abrir en Avnac Studio».
+          {t("avnac")}
         </p>
         <p className="text-xs text-tenue">
-          La fecha, la hora y el lugar también se corrigen aquí, pero sólo cambia lo que se lee: el calendario, la cuenta atrás y el mapa
-          siguen con los datos. Para cambiar esos, usa «Cambiar datos».
+          {t("fechaNota")}
         </p>
         {falla && <Aviso tipo="error">{falla}</Aviso>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="boton boton-primario" disabled={!cambios || guardando} onClick={() => guardar({ textos, ocultas: listas })}>
-            {guardando ? "Guardando…" : cambios ? `Guardar cambios (${cambios})` : "Guardar cambios"}
+            {guardando ? t("guardando") : cambios ? t("guardarN", { n: cambios }) : t("guardar")}
           </button>
-          <Link className="boton" href={`/invitaciones/${slug}`}>{cambios ? "Salir sin guardar" : "Salir"}</Link>
-          {retocados > 0 && <button type="button" className="boton" disabled={guardando} onClick={volverAlOriginal}>Volver a los textos de Geeper</button>}
+          <Link className="boton" href={`/invitaciones/${slug}`}>{cambios ? t("salirSinGuardar") : t("salir")}</Link>
+          {retocados > 0 && <button type="button" className="boton" disabled={guardando} onClick={volverAlOriginal}>{t("volverOriginal")}</button>}
         </div>
-        {retocados > 0 && !cambios && <p className="text-xs text-tenue">Esta invitación ya tiene {retocados === 1 ? "1 corrección" : `${retocados} correcciones`} a mano.</p>}
+        {retocados > 0 && !cambios && <p className="text-xs text-tenue">{t("yaTiene", { n: retocados })}</p>}
       </div>
     </div>
   );

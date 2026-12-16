@@ -128,22 +128,34 @@ export function promptEstilo(estilo: EstiloGeneracion, base: string): { prompt: 
   return promptSetup(ESTILOS_GENERACION[estilo].setup, base);
 }
 
+/** Una duración redondeada para decirla: «unas 2 horas», «una hora» o «unos 15 minutos». */
+export type Duracion = { tipo: "horas"; n: number } | { tipo: "hora"; n: 1 } | { tipo: "minutos"; n: number };
+
+export function duracion(total: number): Duracion {
+  return total >= 90 ? { tipo: "horas", n: Math.round(total / 60) } : total >= 60 ? { tipo: "hora", n: 1 } : { tipo: "minutos", n: Math.max(5, Math.round(total / 5) * 5) };
+}
+
 /** «unos 10 minutos», «una hora», «unas 2 horas». */
 export function duracionEnPalabras(total: number): string {
-  return total >= 90 ? `unas ${Math.round(total / 60)} horas` : total >= 60 ? "una hora" : `unos ${Math.max(5, Math.round(total / 5) * 5)} minutos`;
+  const d = duracion(total);
+  return d.tipo === "horas" ? `unas ${d.n} horas` : d.tipo === "hora" ? "una hora" : `unos ${d.n} minutos`;
+}
+
+/** Minutos de tarjeta por escena de un estilo o un setup (null: no anima) y si ya se midió. */
+export function minutosDeEstilo(estilo: EstiloGeneracion | SetupVideo): { minutos: number | null; medido: boolean } {
+  const d = typeof estilo === "string" ? ESTILOS_GENERACION[estilo] : null;
+  return d?.id === "3d" ? { minutos: d.minutosPorEscena, medido: d.medido } : minutosPorEscena(d ? d.setup : (estilo as SetupVideo));
 }
 
 /** Para las tarjetas simples de «Nuevo»: lo que tarda un video de 6 escenas, en pocas palabras. */
 export function tiempoCorto(estilo: EstiloGeneracion, escenas = 6): string {
-  const d = ESTILOS_GENERACION[estilo];
-  const t = d.id === "3d" ? { minutos: d.minutosPorEscena as number | null } : minutosPorEscena(d.setup);
+  const t = minutosDeEstilo(estilo);
   return t.minutos === null ? "unos 3 minutos" : duracionEnPalabras(3 + t.minutos * escenas);
 }
 
 /** Lo que tarda, dicho para el formulario («unos 45 minutos más», «estimado» si no se midió). */
 export function tiempoEstimado(estilo: EstiloGeneracion | SetupVideo, escenas = 6): string {
-  const d = typeof estilo === "string" ? ESTILOS_GENERACION[estilo] : null;
-  const t = d?.id === "3d" ? { minutos: d.minutosPorEscena, medido: d.medido } : minutosPorEscena(d ? d.setup : (estilo as SetupVideo));
+  const t = minutosDeEstilo(estilo);
   if (t.minutos === null) return "Unos 3 minutos por tema.";
   const texto = duracionEnPalabras(3 + t.minutos * escenas);
   const porEscena = t.minutos < 1 ? "medio minuto" : `${t.minutos} minutos`;

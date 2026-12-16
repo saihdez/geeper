@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { encolar } from "@/lib/cola";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { programa, proponerOrden, rutaDe } from "@/lib/programas";
 import { ArgsOrden, instalablePorGeeper, NombrePrograma, usaTarjeta } from "@/lib/programas-texto";
 
@@ -20,11 +20,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ nombre: string
     const d = Pedido.parse(await req.json());
     const p = await programa(nombre);
     if (d.accion === "instalar") {
-      if (!instalablePorGeeper(p)) return json({ error: "Este programa no se instala desde Geeper. Pídeselo a Claude." }, 400);
+      if (!instalablePorGeeper(p)) return await jsonError("Este programa no se instala desde Geeper. Pídeselo a Claude.", 400);
       const t = await encolar(null, "programa.instalar", { programa: nombre });
       return json({ trabajo: t.id }, 202);
     }
-    if (!rutaDe(p)) return json({ error: "Primero instala este programa." }, 400);
+    if (!rutaDe(p)) return await jsonError("Primero instala este programa.", 400);
     if (d.accion === "proponer") return json(await proponerOrden(nombre, d.pedido));
     const t = await encolar(null, usaTarjeta(nombre, p.category) ? "programa.tarjeta" : "programa.correr", { programa: nombre, args: d.args });
     return json({ trabajo: t.id }, 202);

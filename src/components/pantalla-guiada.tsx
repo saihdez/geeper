@@ -1,6 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useId } from "react";
-import { estadoGuiado } from "@/lib/guiada";
 import { Aviso, LineaFalta } from "./comun";
 
 /**
@@ -8,7 +8,7 @@ import { Aviso, LineaFalta } from "./comun";
  * plegado con todo lo demás ya puesto. Copiado del de Anuncios (plantillas-campana) y del de Invitaciones.
  */
 export function PantallaGuiada({
-  titulo, intro, obligatorio, falta, accion, onAccion, ocupado = false, error, usando, ajustes, ajustesTitulo = "Ajustes (ya vienen listos)", subtitulo = false, children,
+  titulo, intro, obligatorio, falta, accion, onAccion, ocupado = false, error, usando, ajustes, ajustesTitulo, subtitulo = false, children,
 }: {
   titulo: string;
   intro?: string;
@@ -30,7 +30,10 @@ export function PantallaGuiada({
   /** Lo que va debajo (listas, vacío, ejemplos). */
   children?: React.ReactNode;
 }) {
-  const est = estadoGuiado(falta, accion, ocupado);
+  const t = useTranslations("ajustes.pantallaGuiada");
+  // Lo que dice el botón: la acción, o lo que falta si hay algo (como `estadoGuiado` de lib/guiada.ts).
+  const listo = !ocupado && falta.length === 0;
+  const etiqueta = !ocupado && falta.length ? t("falta", { item: falta[0]! }) : accion;
   const idFalta = useId();
   return (
     <div className="space-y-5">
@@ -45,17 +48,17 @@ export function PantallaGuiada({
         <button
           type="button"
           className="boton boton-primario"
-          disabled={!est.listo}
-          aria-describedby={est.mensaje ? idFalta : undefined}
+          disabled={!listo}
+          aria-describedby={!ocupado && falta.length ? idFalta : undefined}
           onClick={onAccion}
         >
-          {ocupado ? "Un momento…" : est.etiqueta}
+          {ocupado ? t("ocupado") : etiqueta}
         </button>
         <LineaFalta id={idFalta} faltan={ocupado ? [] : falta} />
       </div>
       {ajustes && (
         <details className="rounded-lg border border-slate-800 p-3">
-          <summary className="cursor-pointer text-sm font-medium">{ajustesTitulo}</summary>
+          <summary className="cursor-pointer text-sm font-medium">{ajustesTitulo ?? t("ajustesTitulo")}</summary>
           <div className="mt-3 space-y-4">{ajustes}</div>
         </details>
       )}

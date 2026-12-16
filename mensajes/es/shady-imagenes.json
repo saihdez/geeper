@@ -1,0 +1,250 @@
+{
+  "titulo": "Imágenes",
+  "intro": "Cuéntame qué imagen quieres y la dibujo en tu computadora, gratis.",
+  "pedidoEtiqueta": "Qué imagen quieres",
+  "pedidoPlaceholder": "Por ejemplo: un gato naranja dormido en una ventana soleada",
+  "formatoEtiqueta": "Forma",
+  "formato": {
+    "cuadrada": "Cuadrada",
+    "horizontal": "Ancha",
+    "vertical": "Alta"
+  },
+  "cantidadEtiqueta": "Cuántas",
+  "cantidad": {
+    "1": "1 imagen",
+    "2": "2 imágenes",
+    "4": "4 imágenes"
+  },
+  "crear": "Crear imagen",
+  "creando": "Enviando…",
+  "letras": "{n} de {max}",
+  "aviso": "Se dibuja con tu tarjeta de video, así que puede tardar un poco. Mientras tanto puedes seguir usando Geeper.",
+  "falta": "Para dibujar imágenes falta instalar un programa. Abre «Sistema» → «Wan2GP (animar escenas)» → «Instalar con un clic».",
+  "abrirSistema": "Abrir Sistema",
+  "pestanas": "Secciones de imágenes",
+  "tusImagenes": "Tus imágenes",
+  "descubrir": "Descubrir",
+  "sinImagenes": "Todavía no has creado imágenes. Escribe una idea arriba o toca una de «Descubrir».",
+  "irADescubrir": "Ver ideas",
+  "cargando": "Cargando…",
+  "errorLista": "No pude cargar tus imágenes. Se intentará otra vez.",
+  "imagenDe": "Imagen: {pedido}",
+  "abrir": "Abrir",
+  "descargar": "Descargar",
+  "repetir": "Pedir otra parecida",
+  "quitar": "Quitar",
+  "quitarEtiqueta": "Quitar esta imagen de tus imágenes",
+  "temas": {
+    "menu": "Menú",
+    "carteles": "Carteles",
+    "papeleria": "Papelería",
+    "plantas": "Plantas",
+    "interiores": "Interiores",
+    "tipografia": "Tipografía",
+    "anuncio": "Anuncio",
+    "arte": "Arte",
+    "animales": "Animales",
+    "manualidades": "Manualidades"
+  },
+  "temasEtiqueta": "Temas",
+  "usarIdea": "Usar esta idea",
+  "ideas": {
+    "menu": {
+      "1": {
+        "titulo": "Menú de cafetería",
+        "pedido": "Un menú de cafetería con fondo crema, dibujos pequeños de tazas y granos de café, letras elegantes y precios"
+      },
+      "2": {
+        "titulo": "Menú de tacos",
+        "pedido": "Un menú de taquería colorido con ilustraciones de tacos, salsas y limones, estilo mexicano"
+      },
+      "3": {
+        "titulo": "Menú de postres",
+        "pedido": "Un menú de pastelería con fotos de pasteles y galletas, colores pastel y marco decorado"
+      },
+      "4": {
+        "titulo": "Menú de pizzería",
+        "pedido": "Un menú de pizzería con fondo de madera, ilustraciones de pizzas y letras grandes"
+      }
+    },
+    "carteles": {
+      "1": {
+        "titulo": "Cartel de concierto",
+        "pedido": "Un cartel de concierto de rock con letras grandes, guitarra eléctrica y luces de colores"
+      },
+      "2": {
+        "titulo": "Cartel de feria",
+        "pedido": "Un cartel de feria del pueblo con globos, juegos mecánicos y colores vivos"
+      },
+      "3": {
+        "titulo": "Cartel de cine al aire libre",
+        "pedido": "Un cartel de cine al aire libre con una pantalla gigante bajo las estrellas"
+      },
+      "4": {
+        "titulo": "Cartel de se vende",
+        "pedido": "Un cartel de «Se vende» limpio y claro, con espacio para escribir el teléfono"
+      }
+    },
+    "papeleria": {
+      "1": {
+        "titulo": "Tarjeta de presentación",
+        "pedido": "Una tarjeta de presentación moderna y sencilla, fondo blanco con detalles en verde"
+      },
+      "2": {
+        "titulo": "Invitación de cumpleaños",
+        "pedido": "Una invitación de cumpleaños infantil con globos, confeti y colores alegres"
+      },
+      "3": {
+        "titulo": "Invitación de boda",
+        "pedido": "Una invitación de boda elegante con flores acuarela y marco dorado"
+      },
+      "4": {
+        "titulo": "Hoja con membrete",
+        "pedido": "Una hoja de carta con membrete discreto, líneas finas y un logotipo pequeño arriba"
+      }
+    },
+    "plantas": {
+      "1": {
+        "titulo": "Jardín en el balcón",
+        "pedido": "Un balcón pequeño lleno de plantas en macetas, luz suave de la mañana"
+      },
+      "2": {
+        "titulo": "Suculentas",
+        "pedido": "Un conjunto de suculentas en macetas de barro sobre una mesa de madera"
+      },
+      "3": {
+        "titulo": "Selva en casa",
+        "pedido": "Una sala con muchas plantas grandes de hojas verdes, como una selva"
+      },
+      "4": {
+        "titulo": "Huerto urbano",
+        "pedido": "Un huerto urbano con jitomates, lechugas y hierbas en cajones de madera"
+      }
+    },
+    "interiores": {
+      "1": {
+        "titulo": "Sala acogedora",
+        "pedido": "Una sala acogedora con sillón claro, manta tejida, plantas y luz cálida de tarde"
+      },
+      "2": {
+        "titulo": "Cocina moderna",
+        "pedido": "Una cocina moderna y luminosa con barra de madera y electrodomésticos blancos"
+      },
+      "3": {
+        "titulo": "Cuarto de niños",
+        "pedido": "Un cuarto de niños con cama pequeña, estantes con juguetes y paredes de colores suaves"
+      },
+      "4": {
+        "titulo": "Oficina en casa",
+        "pedido": "Un escritorio de oficina en casa con ventana grande, lámpara y plantas"
+      }
+    },
+    "tipografia": {
+      "1": {
+        "titulo": "Letras de neón",
+        "pedido": "La palabra «ABIERTO» con letras de neón rosa sobre una pared de ladrillo oscuro"
+      },
+      "2": {
+        "titulo": "Letras de globo",
+        "pedido": "La palabra «FELIZ» con letras que parecen globos inflados, brillantes y coloridas"
+      },
+      "3": {
+        "titulo": "Letras de madera",
+        "pedido": "Un rótulo con letras talladas en madera que dicen «Casa Luna»"
+      },
+      "4": {
+        "titulo": "Letras con flores",
+        "pedido": "Un abecedario decorado donde cada letra está hecha de flores"
+      }
+    },
+    "anuncio": {
+      "1": {
+        "titulo": "Anuncio de helados",
+        "pedido": "Un anuncio de una heladería con tres bolas de helado de colores y gotas de frío, fondo brillante"
+      },
+      "2": {
+        "titulo": "Anuncio de zapatos",
+        "pedido": "Un anuncio de zapatos deportivos sobre fondo de color liso, con mucha energía"
+      },
+      "3": {
+        "titulo": "Anuncio de limpieza",
+        "pedido": "Un anuncio de servicio de limpieza con una casa reluciente y burbujas"
+      },
+      "4": {
+        "titulo": "Anuncio de gimnasio",
+        "pedido": "Un anuncio de gimnasio con personas entrenando, luz fuerte y colores intensos"
+      }
+    },
+    "arte": {
+      "1": {
+        "titulo": "Paisaje de acuarela",
+        "pedido": "Un paisaje de montañas y un lago pintado con acuarela, colores suaves"
+      },
+      "2": {
+        "titulo": "Retrato de colores",
+        "pedido": "Un retrato abstracto de una persona con manchas de colores vivos, estilo pintura al óleo"
+      },
+      "3": {
+        "titulo": "Ciudad de noche",
+        "pedido": "Una ciudad de noche con luces reflejadas en la lluvia, estilo ilustración digital"
+      },
+      "4": {
+        "titulo": "Mundo de fantasía",
+        "pedido": "Un castillo flotando entre nubes con dragones pequeños, estilo cuento ilustrado"
+      }
+    },
+    "animales": {
+      "1": {
+        "titulo": "Gato dormido",
+        "pedido": "Un gato naranja dormido en una ventana soleada, foto realista"
+      },
+      "2": {
+        "titulo": "Perro en el parque",
+        "pedido": "Un perro feliz corriendo en un parque con hojas de otoño, foto realista"
+      },
+      "3": {
+        "titulo": "Búho en el bosque",
+        "pedido": "Un búho de ojos grandes sobre una rama, de noche, con luna llena"
+      },
+      "4": {
+        "titulo": "Animales en traje",
+        "pedido": "Una familia de conejos vestidos con ropa elegante sentados a la mesa, ilustración tierna"
+      }
+    },
+    "manualidades": {
+      "1": {
+        "titulo": "Guirnalda de papel",
+        "pedido": "Una guirnalda de papel de colores colgada en una pared, para una fiesta"
+      },
+      "2": {
+        "titulo": "Cuaderno decorado",
+        "pedido": "Un cuaderno forrado y decorado a mano con flores secas y listones"
+      },
+      "3": {
+        "titulo": "Tejido a crochet",
+        "pedido": "Animalitos tejidos a crochet sobre una mesa, lana de colores"
+      },
+      "4": {
+        "titulo": "Maceta pintada",
+        "pedido": "Macetas de barro pintadas a mano con dibujos de soles y flores"
+      }
+    }
+  },
+  "trabajo": {
+    "pendiente": "En fila, esperando su turno…",
+    "corriendo": "Dibujando…",
+    "pausado": "En pausa",
+    "hecho": "Lista",
+    "hechoVarias": "Listas",
+    "fallido": "No se pudo hacer esta imagen.",
+    "interrumpido": "Se cortó antes de terminar. Pídela otra vez cuando quieras.",
+    "cancelado": "Cancelada.",
+    "transcurrido": "Lleva {tiempo}",
+    "aprox": "Suele tardar cerca de {tiempo} (la primera vez, más)",
+    "progreso": "Avance",
+    "cancelar": "Cancelar",
+    "pedirDeNuevo": "Pedir otra vez",
+    "noEsta": "Este pedido ya no está.",
+    "imagenAlt": "Imagen {n} de {total}: {pedido}"
+  }
+}

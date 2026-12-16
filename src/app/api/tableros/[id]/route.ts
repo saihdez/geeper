@@ -1,4 +1,4 @@
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { borrarTablero, guardarTablero, leerTablero } from "@/lib/tableros";
 
 export const dynamic = "force-dynamic";
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const t = await leerTablero((await ctx.params).id);
-    if (!t) return json({ error: "Ese tablero ya no está." }, 404);
+    if (!t) return await jsonError("Ese tablero ya no está.", 404);
     return json({ tablero: t });
   });
 }

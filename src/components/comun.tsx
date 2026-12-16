@@ -1,12 +1,13 @@
 "use client";
-import { unirFalta } from "@/lib/guiada";
+import { useLocale, useTranslations } from "next-intl";
+import { useNombreEstado } from "@/i18n/textos";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { mensajeHttp, traer } from "@/lib/conexion";
 import type { FiltroAviso } from "@/lib/eventos-avisos";
 import { canalDeLaPagina } from "@/lib/eventos-cliente";
 import { recordar, useRecordado } from "@/lib/recuerdo";
 import { crearSondeo, type Sondeo } from "@/lib/sondeo";
-import { ESTADOS, nombreEstado } from "@/lib/textos";
+import { ESTADOS } from "@/lib/textos";
 
 /**
  * A11-08: los pasos (Clips, Avatares) se marcan igual que en Anuncios: el actual en negrita con su número en
@@ -120,9 +121,10 @@ const COLORES: Record<string, string> = {
 export const NOMBRES = ESTADOS;
 
 export function Estado({ valor }: { valor: string }) {
+  const nombre = useNombreEstado();
   return (
     <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${COLORES[valor] ?? "bg-slate-700"}`}>
-      {nombreEstado(valor)}
+      {nombre(valor)}
     </span>
   );
 }
@@ -135,9 +137,10 @@ export function inicial(texto: string): string {
 }
 
 /** Barra de avance. `etiqueta` dice de qué es («Avance: instalando PhotoCraft») para el lector de pantalla. */
-export function Barra({ valor, etiqueta = "Avance" }: { valor: number; etiqueta?: string }) {
+export function Barra({ valor, etiqueta }: { valor: number; etiqueta?: string }) {
+  const t = useTranslations("comun");
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={etiqueta} aria-valuenow={Math.round(Math.min(1, Math.max(0, valor)) * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={etiqueta ?? t("avance")} aria-valuenow={Math.round(Math.min(1, Math.max(0, valor)) * 100)} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, Math.max(0, valor))})` }} />
     </div>
   );
@@ -162,19 +165,21 @@ export function Aviso({ tipo = "info", children }: { tipo?: "info" | "error" | "
  * `pnpm run dev:up` enciende la web y el motor juntos (UX-15).
  */
 export function MotorApagado({ escritorio }: { escritorio?: boolean }) {
+  const t = useTranslations("comun");
   return (
     <Aviso tipo="alerta">
-      <p className="font-medium">El motor de Geeper está apagado, así que nada avanza.</p>
+      <p className="font-medium">{t("motorApagado")}</p>
       {escritorio
-        ? <p className="mt-1">Cierra Geeper y ábrelo otra vez.</p>
-        : <p className="mt-1">Cierra Geeper y ábrelo otra vez con <code>pnpm run dev:up</code> (enciende la web y el motor juntos).</p>}
+        ? <p className="mt-1">{t("motorEscritorio")}</p>
+        : <p className="mt-1">{t.rich("motorDev", { code: (c) => <code>{c}</code> })}</p>}
     </Aviso>
   );
 }
 
 /** «Cargando…» igual en todas las pantallas, y anunciado al lector de pantalla. */
-export function Cargando({ children = "Cargando…" }: { children?: React.ReactNode }) {
-  return <p className="text-sm text-tenue" role="status">{children}</p>;
+export function Cargando({ children }: { children?: React.ReactNode }) {
+  const t = useTranslations("comun");
+  return <p className="text-sm text-tenue" role="status">{children ?? t("cargando")}</p>;
 }
 
 /**
@@ -203,14 +208,19 @@ export function AvisoTarjeta({ g, children }: { g: GuardeAntes; children?: React
 }
 
 /** «Volver a intentar» de un trabajo. */
-export function BotonReintentar({ onClick, disabled, className = "boton", texto = "Volver a intentar" }: { usaGpu?: boolean; onClick: () => void; disabled?: boolean; className?: string; texto?: string }) {
-  return <button type="button" className={className} disabled={disabled} onClick={onClick}>{texto}</button>;
+export function BotonReintentar({ onClick, disabled, className = "boton", texto }: { usaGpu?: boolean; onClick: () => void; disabled?: boolean; className?: string; texto?: string }) {
+  const t = useTranslations("comun");
+  return <button type="button" className={className} disabled={disabled} onClick={onClick}>{texto ?? t("volverAIntentar")}</button>;
 }
 
 /** «Falta: …» junto al botón apagado (UX-31): una sola forma de decirlo en toda la app. */
 export function LineaFalta({ id, faltan }: { id: string; faltan: readonly string[] }) {
+  const t = useTranslations("comun");
+  const idioma = useLocale();
   if (!faltan.length) return null;
-  return <p id={id} className="text-xs text-amber-300" role="status">Falta: {unirFalta([...faltan])}.</p>;
+  // «a, b y c» / «a, b, and c», según el idioma.
+  const lista = new Intl.ListFormat(idioma, { type: "conjunction" }).format(faltan);
+  return <p id={id} className="text-xs text-amber-300" role="status">{t("falta", { lista })}</p>;
 }
 
 /** Lo que falta para la acción. */

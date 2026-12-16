@@ -1,0 +1,250 @@
+{
+  "titulo": "Images",
+  "intro": "Tell me what image you want and I'll draw it on your computer, for free.",
+  "pedidoEtiqueta": "What image do you want",
+  "pedidoPlaceholder": "For example: an orange cat asleep on a sunny windowsill",
+  "formatoEtiqueta": "Shape",
+  "formato": {
+    "cuadrada": "Square",
+    "horizontal": "Wide",
+    "vertical": "Tall"
+  },
+  "cantidadEtiqueta": "How many",
+  "cantidad": {
+    "1": "1 image",
+    "2": "2 images",
+    "4": "4 images"
+  },
+  "crear": "Create image",
+  "creando": "Sending…",
+  "letras": "{n} of {max}",
+  "aviso": "It is drawn with your video card, so it can take a little while. Meanwhile you can keep using Geeper.",
+  "falta": "To draw images a program needs to be installed. Open «System» → «Wan2GP (animate scenes)» → «Install with one click».",
+  "abrirSistema": "Open System",
+  "pestanas": "Image sections",
+  "tusImagenes": "Your images",
+  "descubrir": "Discover",
+  "sinImagenes": "You haven't created any images yet. Type an idea above or tap one in «Discover».",
+  "irADescubrir": "See ideas",
+  "cargando": "Loading…",
+  "errorLista": "I couldn't load your images. It will try again.",
+  "imagenDe": "Image: {pedido}",
+  "abrir": "Open",
+  "descargar": "Download",
+  "repetir": "Ask for a similar one",
+  "quitar": "Remove",
+  "quitarEtiqueta": "Remove this image from your images",
+  "temas": {
+    "menu": "Menu",
+    "carteles": "Posters",
+    "papeleria": "Stationery",
+    "plantas": "Plants",
+    "interiores": "Interiors",
+    "tipografia": "Typography",
+    "anuncio": "Ad",
+    "arte": "Art",
+    "animales": "Animals",
+    "manualidades": "Crafts"
+  },
+  "temasEtiqueta": "Topics",
+  "usarIdea": "Use this idea",
+  "ideas": {
+    "menu": {
+      "1": {
+        "titulo": "Coffee shop menu",
+        "pedido": "A coffee shop menu with a cream background, small drawings of cups and coffee beans, elegant letters and prices"
+      },
+      "2": {
+        "titulo": "Taco menu",
+        "pedido": "A colorful taqueria menu with illustrations of tacos, salsas and limes, Mexican style"
+      },
+      "3": {
+        "titulo": "Dessert menu",
+        "pedido": "A bakery menu with pictures of cakes and cookies, pastel colors and a decorated frame"
+      },
+      "4": {
+        "titulo": "Pizzeria menu",
+        "pedido": "A pizzeria menu on a wooden background, with pizza illustrations and big letters"
+      }
+    },
+    "carteles": {
+      "1": {
+        "titulo": "Concert poster",
+        "pedido": "A rock concert poster with big letters, an electric guitar and colorful lights"
+      },
+      "2": {
+        "titulo": "Fair poster",
+        "pedido": "A town fair poster with balloons, rides and bright colors"
+      },
+      "3": {
+        "titulo": "Open-air cinema poster",
+        "pedido": "An open-air cinema poster with a giant screen under the stars"
+      },
+      "4": {
+        "titulo": "For-sale sign",
+        "pedido": "A clean, clear «For sale» sign with room to write a phone number"
+      }
+    },
+    "papeleria": {
+      "1": {
+        "titulo": "Business card",
+        "pedido": "A modern, simple business card, white background with green details"
+      },
+      "2": {
+        "titulo": "Birthday invitation",
+        "pedido": "A children's birthday invitation with balloons, confetti and cheerful colors"
+      },
+      "3": {
+        "titulo": "Wedding invitation",
+        "pedido": "An elegant wedding invitation with watercolor flowers and a golden frame"
+      },
+      "4": {
+        "titulo": "Letterhead",
+        "pedido": "A letter page with a discreet letterhead, thin lines and a small logo at the top"
+      }
+    },
+    "plantas": {
+      "1": {
+        "titulo": "Balcony garden",
+        "pedido": "A small balcony full of potted plants, soft morning light"
+      },
+      "2": {
+        "titulo": "Succulents",
+        "pedido": "A group of succulents in clay pots on a wooden table"
+      },
+      "3": {
+        "titulo": "Jungle at home",
+        "pedido": "A living room with many large green-leaf plants, like a jungle"
+      },
+      "4": {
+        "titulo": "Urban garden",
+        "pedido": "An urban garden with tomatoes, lettuce and herbs in wooden boxes"
+      }
+    },
+    "interiores": {
+      "1": {
+        "titulo": "Cozy living room",
+        "pedido": "A cozy living room with a light sofa, a knitted blanket, plants and warm afternoon light"
+      },
+      "2": {
+        "titulo": "Modern kitchen",
+        "pedido": "A bright modern kitchen with a wooden counter and white appliances"
+      },
+      "3": {
+        "titulo": "Kids' room",
+        "pedido": "A kids' room with a small bed, shelves of toys and soft colored walls"
+      },
+      "4": {
+        "titulo": "Home office",
+        "pedido": "A home office desk with a big window, a lamp and plants"
+      }
+    },
+    "tipografia": {
+      "1": {
+        "titulo": "Neon letters",
+        "pedido": "The word «OPEN» in pink neon letters on a dark brick wall"
+      },
+      "2": {
+        "titulo": "Balloon letters",
+        "pedido": "The word «HAPPY» in letters that look like inflated balloons, shiny and colorful"
+      },
+      "3": {
+        "titulo": "Wooden letters",
+        "pedido": "A sign with letters carved in wood that say «Casa Luna»"
+      },
+      "4": {
+        "titulo": "Letters made of flowers",
+        "pedido": "A decorated alphabet where each letter is made of flowers"
+      }
+    },
+    "anuncio": {
+      "1": {
+        "titulo": "Ice cream ad",
+        "pedido": "An ice cream shop ad with three colorful scoops and cold drops, shiny background"
+      },
+      "2": {
+        "titulo": "Shoe ad",
+        "pedido": "A sneaker ad on a plain colored background, full of energy"
+      },
+      "3": {
+        "titulo": "Cleaning ad",
+        "pedido": "A cleaning service ad with a sparkling house and bubbles"
+      },
+      "4": {
+        "titulo": "Gym ad",
+        "pedido": "A gym ad with people working out, strong light and intense colors"
+      }
+    },
+    "arte": {
+      "1": {
+        "titulo": "Watercolor landscape",
+        "pedido": "A landscape of mountains and a lake painted in watercolor, soft colors"
+      },
+      "2": {
+        "titulo": "Colorful portrait",
+        "pedido": "An abstract portrait of a person with bright color splashes, oil painting style"
+      },
+      "3": {
+        "titulo": "City at night",
+        "pedido": "A city at night with lights reflected in the rain, digital illustration style"
+      },
+      "4": {
+        "titulo": "Fantasy world",
+        "pedido": "A castle floating among clouds with tiny dragons, storybook illustration style"
+      }
+    },
+    "animales": {
+      "1": {
+        "titulo": "Sleeping cat",
+        "pedido": "An orange cat asleep on a sunny windowsill, realistic photo"
+      },
+      "2": {
+        "titulo": "Dog in the park",
+        "pedido": "A happy dog running in a park with autumn leaves, realistic photo"
+      },
+      "3": {
+        "titulo": "Owl in the forest",
+        "pedido": "A big-eyed owl on a branch at night, with a full moon"
+      },
+      "4": {
+        "titulo": "Animals in suits",
+        "pedido": "A family of rabbits in fancy clothes sitting at a table, cute illustration"
+      }
+    },
+    "manualidades": {
+      "1": {
+        "titulo": "Paper garland",
+        "pedido": "A garland of colored paper hanging on a wall, for a party"
+      },
+      "2": {
+        "titulo": "Decorated notebook",
+        "pedido": "A notebook covered and hand-decorated with dried flowers and ribbons"
+      },
+      "3": {
+        "titulo": "Crochet toys",
+        "pedido": "Crochet animals on a table, colorful yarn"
+      },
+      "4": {
+        "titulo": "Painted pots",
+        "pedido": "Clay pots hand-painted with drawings of suns and flowers"
+      }
+    }
+  },
+  "trabajo": {
+    "pendiente": "In line, waiting for its turn…",
+    "corriendo": "Drawing…",
+    "pausado": "Paused",
+    "hecho": "Ready",
+    "hechoVarias": "Ready",
+    "fallido": "This image could not be made.",
+    "interrumpido": "It stopped before finishing. Ask for it again whenever you like.",
+    "cancelado": "Cancelled.",
+    "transcurrido": "Running for {tiempo}",
+    "aprox": "Usually takes about {tiempo} (longer the first time)",
+    "progreso": "Progress",
+    "cancelar": "Cancel",
+    "pedirDeNuevo": "Ask again",
+    "noEsta": "This request is no longer there.",
+    "imagenAlt": "Image {n} of {total}: {pedido}"
+  }
+}

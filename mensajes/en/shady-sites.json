@@ -1,0 +1,32 @@
+{
+  "titulo": "Sites",
+  "pronto": "Create or change a web page by chatting.",
+  "describe": "Describe the website you want",
+  "ejemplo": "For example: a page for my bakery, with the menu, photos and how to get there.",
+  "ayuda": "It is created right away and I take you to the editor, where you can ask the AI for changes.",
+  "crear": "Create my website",
+  "creando": "Creating…",
+  "ideas": "Or start with an idea",
+  "tus": "Your websites",
+  "vacio": "You have no websites yet. Describe your first one above.",
+  "vistaDe": "Preview of {nombre}",
+  "abrir": "Open in the editor",
+  "verla": "View the page",
+  "ajustes": "Download or publish",
+  "ideaNombre": {
+    "cafe": "Cafe or restaurant",
+    "portafolio": "Portfolio",
+    "evento": "Event",
+    "tienda": "Shop",
+    "servicios": "Services",
+    "lanzamiento": "Launch"
+  },
+  "idea": {
+    "cafe": "A page for my cafe, with the menu, photos of the place and how to get there.",
+    "portafolio": "A portfolio to show my work in a gallery and how to contact me.",
+    "evento": "A page for my event, with a countdown, schedule, venue and RSVP.",
+    "tienda": "A page to sell my product, with its benefits, photos and a buy button.",
+    "servicios": "A page for my services, with what I do, how I work, questions and contact.",
+    "lanzamiento": "A coming soon page with a countdown and a way to get notified of the launch."
+  }
+}

@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Biblioteca } from "@/components/biblioteca";
+import { tituloDe } from "@/i18n/metadatos";
 
-export const metadata: Metadata = { title: "Biblioteca" };
+export const generateMetadata = tituloDe("biblioteca");
 
-export default function PaginaBiblioteca() {
+export default async function PaginaBiblioteca() {
+  const t = await getTranslations("comun");
   return (
-    <Suspense fallback={<p className="text-tenue">Cargando…</p>}>
+    <Suspense fallback={<p className="text-tenue">{t("cargando")}</p>}>
       <Biblioteca />
     </Suspense>
   );

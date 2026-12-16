@@ -12,6 +12,7 @@
 import { argsMtp } from "./llama-local";
 import { spawn, type ChildProcess } from "node:child_process";
 import http from "node:http";
+import path from "node:path";
 import net from "node:net";
 
 /** Quien responde texto: da la dirección de un servidor compatible con OpenAI ya listo, y lo cierra. */
@@ -213,8 +214,21 @@ export function argsLlamaJuegos(o: Pick<OpcionesLlamaJuegos, "gguf" | "contexto"
     "--reasoning", o.pensar ? "on" : "off",
     "--temp", "0.7", "--top-p", "0.8", "--top-k", "20", "--min-p", "0",
     "--no-webui",
-    // Los Qwen3.8 de Unsloth traen las cabezas MTP: ~+50 % de velocidad en un agente que escribe horas.
+    // Los Qwen3.8 y Qwen4 de Unsloth traen las cabezas MTP: ~+50 % de velocidad en un agente que escribe horas.
     ...argsMtp(o.gguf),
+    ...argsMoe(o.gguf),
+  ];
+}
+
+/**
+ * Qwen4 35B no cabe en 16 GB: sus expertos de 24 capas van a la RAM (sólo ~3B se usan por palabra) y la tabla
+ * n-gram se lee del disco cuando hace falta. Es la receta de `llama atajos qwen4`; `GEEPER_JUEGOS_CPU_MOE` la ajusta.
+ */
+function argsMoe(gguf: string): string[] {
+  if (!/qwen4/i.test(path.basename(gguf))) return [];
+  return [
+    "-ngl", "999", "--n-cpu-moe", process.env.GEEPER_JUEGOS_CPU_MOE ?? "24", "-ot", "per_layer_token_embd=CPU",
+    "--load-mode", "mmap", "--lazy-mode", "on",
   ];
 }
 

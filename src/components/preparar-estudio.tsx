@@ -1,26 +1,30 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useRef, useState } from "react";
 import { Aviso, pedir, postJson, useSondeo } from "./comun";
 
 interface Paso { id: string; nombre: string; paraQue: string; estado: string; detalle: string }
 interface Estado { disponible: boolean; corriendo: boolean; pasos: Paso[]; registro: string[]; revisado: string | null }
 
-/** Signo, color y estado en palabras de cada paso (el signo solo es mudo para el lector de pantalla). */
-export const ICONO: Record<string, [string, string, string]> = {
-  listo: ["✓", "text-emerald-400", "Listo"],
-  aviso: ["!", "text-amber-300", "Con aviso"],
-  falta: ["·", "text-tenue", "Falta"],
-  error: ["✗", "text-red-400", "Falló"],
-  revisando: ["…", "text-sky-300", "Revisando"],
-  instalando: ["↓", "text-sky-300", "Instalando"],
-  pendiente: ["○", "text-tenue", "En espera"],
-};
+/** Signo, color y estado de cada paso (el signo solo es mudo para el lector de pantalla); el estado en palabras es «ajustes.prepararEstudio.estado.<clave>». */
+export const ICONO = {
+  listo: ["✓", "text-emerald-400", "listo"],
+  aviso: ["!", "text-amber-300", "aviso"],
+  falta: ["·", "text-tenue", "falta"],
+  error: ["✗", "text-red-400", "error"],
+  revisando: ["…", "text-sky-300", "revisando"],
+  instalando: ["↓", "text-sky-300", "instalando"],
+  pendiente: ["○", "text-tenue", "pendiente"],
+} as const;
 
 /**
  * «Preparar el estudio» (sólo en la app de escritorio): revisa e instala con un clic lo que este equipo
  * necesita (navegador, voz, transcripción, clips, PhotoCraft, VectorCraft) y avisa si no hay Docker.
  */
 export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
+  const t = useTranslations("ajustes.prepararEstudio");
+  const fr = useFraseServidor();
   // activo: sondeo rápido (se pidió una preparación o ya venía corriendo al abrir la página).
   const [activo, setActivo] = useState(false);
   const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/estudio", activo ? 1500 : 60_000, undefined, { recordar: true });
@@ -73,26 +77,26 @@ export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
   return (
     <div id="preparar-estudio" className="tarjeta scroll-mt-4 space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Preparar el estudio</h2>
+        <h2 className="text-base font-semibold">{t("titulo")}</h2>
         <div className="flex gap-2">
-          <button type="button" className="boton" disabled={corriendo} onClick={() => void revisar()}>Revisar de nuevo</button>
+          <button type="button" className="boton" disabled={corriendo} onClick={() => void revisar()}>{t("revisarDeNuevo")}</button>
           <button type="button" className="boton boton-primario" disabled={corriendo || faltan === 0} onClick={() => void preparar()}>
-            {corriendo ? "Preparando…" : faltan === 0 ? "Todo listo" : `Preparar (${faltan} ${faltan === 1 ? "cosa" : "cosas"})`}
+            {corriendo ? t("preparando") : faltan === 0 ? t("todoListo") : t("preparar", { n: faltan })}
           </button>
         </div>
       </div>
       <p className="text-sm text-tenue">
-        Instala en la carpeta de Geeper lo que este equipo necesita: no toca el sistema ni pide permisos. La primera vez baja unos 3 GB
-        (modelos de voz y de transcripción); se puede seguir usando Geeper mientras tanto.
+        {t("intro")}
       </p>
       <ul className="space-y-2">
         {e.pasos.map((p) => {
-          const [icono, color, estado] = ICONO[p.estado] ?? ICONO.pendiente!;
+          const [icono, color, clave] = ICONO[p.estado as keyof typeof ICONO] ?? ICONO.pendiente;
+          const estado = t(`estado.${clave}`);
           return (
             <li key={p.id} className="text-sm [overflow-wrap:anywhere]">
-              <span aria-hidden className={color}>{icono}</span><span className="sr-only">{estado}:</span> <span className="font-medium">{p.nombre}</span>
-              <span className="text-tenue"> — {p.paraQue}</span>
-              {p.detalle && <p className={`ml-4 text-xs ${p.estado === "error" ? "text-red-300" : p.estado === "aviso" ? "text-amber-200" : "text-tenue"}`}>{p.detalle}</p>}
+              <span aria-hidden className={color}>{icono}</span><span className="sr-only">{estado}:</span> <span className="font-medium">{fr(p.nombre)}</span>
+              <span className="text-tenue"> — {fr(p.paraQue)}</span>
+              {p.detalle && <p className={`ml-4 text-xs ${p.estado === "error" ? "text-red-300" : p.estado === "aviso" ? "text-amber-200" : "text-tenue"}`}>{fr(p.detalle, true)}</p>}
             </li>
           );
         })}
@@ -101,7 +105,7 @@ export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
       {e.registro.length > 0 && (
         <div>
           <button type="button" className="text-xs text-sky-300 underline" onClick={() => setVerRegistro(!verRegistro)} aria-expanded={verRegistro}>
-            {verRegistro ? "Ocultar registro" : "Ver registro"}
+            {verRegistro ? t("ocultarRegistro") : t("verRegistro")}
           </button>
           {verRegistro && <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-black/30 p-2 text-xs" aria-live="polite">{e.registro.join("\n")}</pre>}
         </div>

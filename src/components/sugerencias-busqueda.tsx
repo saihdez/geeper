@@ -1,11 +1,13 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 /**
  * «Lo que busca la gente en YouTube» para lo que se está escribiendo (`/api/busquedas`). Espera a que
  * la persona deje de escribir; si no hay sugerencias o Google no responde, no muestra nada.
  */
-export function SugerenciasBusqueda({ consulta, alElegir, texto = "Toca una para usarla." }: { consulta: string; alElegir: (s: string) => void; texto?: string }) {
+export function SugerenciasBusqueda({ consulta, alElegir, texto }: { consulta: string; alElegir: (s: string) => void; texto?: string }) {
+  const tr = useTranslations("compartido");
   const q = consulta.replace(/\s+/g, " ").trim();
   const [lista, setLista] = useState<{ q: string; sugerencias: string[] } | null>(null);
 
@@ -26,7 +28,7 @@ export function SugerenciasBusqueda({ consulta, alElegir, texto = "Toca una para
   if (sugerencias.length === 0) return null;
   return (
     <div className="mt-2 space-y-1.5" aria-live="polite">
-      <p className="text-xs text-tenue">Lo que busca la gente en YouTube · {texto}</p>
+      <p className="text-xs text-tenue">{tr("buscanYoutube", { texto: texto ?? tr("tocaUna") })}</p>
       <div className="flex flex-wrap gap-2 text-sm">
         {sugerencias.map((s) => (
           <button key={s} type="button" className="rounded-full border border-borde px-3 py-1 hover:border-cyan-700" onClick={() => alElegir(s)}>
