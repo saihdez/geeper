@@ -3,6 +3,8 @@
  * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
  * Aquí lo que no toca nada: motores, repos, órdenes y cómo se leen los eventos de Claude Code.
  */
+import { DESTINOS } from "../destinos";
+import { textoMapa } from "../plataforma-mapa";
 import { Contexto, opcionesClaude } from "./contexto";
 import { z } from "zod";
 
@@ -201,12 +203,17 @@ function resumenHerramienta(nombre: string, input: Record<string, unknown>): str
   }
 }
 
+/** El mapa de Geeper (plataforma-mapa.ts) que recibe ShadyAI al conversar. */
+const MAPA_GEEPER = textoMapa(Object.fromEntries(DESTINOS.map((d) => [d.id, d.ruta])));
+
 /** La conversación como un solo texto para un modelo de chat. */
 export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[]): { sistema: string; prompt: string } {
   const sistema =
     "Eres ShadyAI, un asistente de uso general: conversas de cualquier tema que te pregunten, no sólo de Geeper o de programación. " +
     "Responde en español, con tuteo, claro y concreto, en texto plano (sin Markdown: nada de asteriscos ni #). " +
-    "Si te piden cambiar código de uno de los repos del dueño (Geeper y sus otros sistemas), explica el plan y sugiere usar el modo «Cambiar un repo».";
+    "Si te piden cambiar código de uno de los repos del dueño (Geeper y sus otros sistemas), explica el plan y sugiere usar el modo «Cambiar un repo». " +
+    "Si te preguntan cómo hacer algo en Geeper, piensa en toda la plataforma con este mapa: di en qué sección o parte del video se hace, por qué conviene y si usa la tarjeta de video; no inventes secciones.\n\n" +
+    MAPA_GEEPER;
   const prompt = mensajes.map((m) => `${m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.texto}`).join("\n\n") + "\n\nShadyAI:";
   return { sistema, prompt };
 }

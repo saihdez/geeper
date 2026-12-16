@@ -33,7 +33,11 @@ export const argsMcp = (c: Control, puerto: number, o: { clave: string; carpeta:
 ];
 
 /** `guia`: lo que dice craft.wiki de este programa (craft-wiki.ts, `guiaDe`), para usarlo como lo usaría alguien que lo conoce. */
-export const instrucciones = (nombre: string, carpeta: string, guia?: string | null) =>
+/**
+ * `otras`: lo que, según el mapa de Geeper (conocimiento.ts), encaja con el pedido fuera de este programa; si el
+ * pedido se hace mejor ahí, la IA lo dice en vez de forzarlo aquí.
+ */
+export const instrucciones = (nombre: string, carpeta: string, guia?: string | null, otras?: string | null) =>
   [
     `Controlas ${nombre}, que está abierto en la pantalla de la persona, con las herramientas del servidor «programa». Todo lo que hagas se ve en vivo.`,
     "Haz lo que pida directamente en el programa. Primero mira el estado del documento si lo necesitas; no inventes resultados: sólo di que hiciste algo si la herramienta respondió bien.",
@@ -41,6 +45,9 @@ export const instrucciones = (nombre: string, carpeta: string, guia?: string | n
     "No sobrescribas ni borres trabajo sin preguntar. Responde en español, con tuteo, en pocas palabras y sin nombres técnicos de herramientas.",
     guia
       ? `\n\nGuía oficial de ${nombre} (craft.wiki, en inglés): úsala para elegir la forma correcta de hacer cada cosa y para explicarle a la persona dónde está en los menús.\n${guia}`
+      : "",
+    otras
+      ? `\n\nOtras partes de Geeper que encajan con este pedido: si alguna lo hace mejor o más fácil que ${nombre}, díselo a la persona en una frase (no la abras tú).\n${otras}`
       : "",
   ].join(" ").trimEnd();
 
@@ -70,7 +77,7 @@ export function argsChatCodex(o: { mcp: string[]; sinHerramientas: string[]; mod
 }
 
 /** Los argumentos de `claude -p`: sólo las herramientas del programa abierto, nada de la computadora. */
-export function argsChat(o: { pedido: string; config: string; nombre: string; carpeta: string; sesion: string; nueva: boolean; modelo?: string; guia?: string | null }): string[] {
+export function argsChat(o: { pedido: string; config: string; nombre: string; carpeta: string; sesion: string; nueva: boolean; modelo?: string; guia?: string | null; otras?: string | null }): string[] {
   return [
     "-p", o.pedido,
     ...(o.modelo && o.modelo !== "auto" ? ["--model", o.modelo] : []),
@@ -80,7 +87,7 @@ export function argsChat(o: { pedido: string; config: string; nombre: string; ca
     "--tools", "",
     "--allowedTools", "mcp__programa",
     "--setting-sources", "project",
-    "--append-system-prompt", instrucciones(o.nombre, o.carpeta, o.guia),
+    "--append-system-prompt", instrucciones(o.nombre, o.carpeta, o.guia, o.otras),
     ...(o.nueva ? ["--session-id", o.sesion] : ["--resume", o.sesion]),
   ];
 }

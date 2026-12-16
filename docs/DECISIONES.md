@@ -1389,3 +1389,21 @@ Cambia lo que §60 excluía por licencia.
   lo compila (`compilar-craft.ts`, `nice -n 19`, sin la tarjeta). En esta PC Rust se instaló con rustup y las
   bibliotecas de desarrollo que faltaban se abrieron sin `sudo` en `~/.local/opt/craft-deps` (`apt-get download` +
   `dpkg-deb -x`, con los `.pc` y los `.so` apuntando ahí y al sistema). En Windows y macOS, Media da el enlace al código.
+
+## 74. Un mapa de toda la plataforma para el asistente, sus IAs y los agentes (2026-12-16)
+
+- **Pedido del dueño:** que toda la plataforma tenga un conocimiento básico para recomendar con un enfoque holístico.
+- **Una sola fuente:** `src/lib/plataforma-mapa.ts` describe cada sección del menú (qué hace, cuándo conviene, si usa
+  la tarjeta, cuánto tarda) y lo que se hace dentro de un video. Va tipado con `destinos.ts`: una sección nueva sin
+  su entrada no compila, y una prueba compara los nombres con los del menú. Está en español (la interfaz en inglés
+  ve sólo los nombres traducidos).
+- **Elegir sin IA:** `conocimiento.ts` (`opcionesPara`) compara a la vez secciones, herramientas del video y apps de
+  Media (craft.wiki). En empate gana lo propio de Geeper. Programas (CLI-Anything) entra por su sección: leer su
+  catálogo tarda hasta un minuto y no sirve para el chat.
+- **Quién lo recibe:** el chat (`/api/asistente/que-usar`, sin IA, lleva a la sección, al video abierto o a la app),
+  «Preguntarle a la IA» (`contextoPlataforma`), «Abrir con asistente» y el ayudante de Programas (las otras opciones
+  que encajan, para decir «esto se hace mejor en…»), ShadyAI (el mapa en su instrucción de sistema) y los agentes
+  (`docs/PLATAFORMA.md`, generado con `pnpm plataforma:mapa`; una prueba avisa si quedó viejo).
+- **Fuera, a propósito:** el diseñador de Webs y el director de Escenas 3D. Generan JSON para una sola tarea y el mapa
+  sólo les quitaría contexto a la IA local.
+- Las apps sin `<app>-cli` (nocturnas y compiladas) salen de Programas: ahí no hay órdenes que correr.

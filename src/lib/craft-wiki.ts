@@ -54,7 +54,7 @@ const PALABRAS: Record<string, string> = {
  * Raíz corta: «fotos» → «foto», «animación» y «animados» → «anima». Una letra más que en el chat: con cuatro,
  * «presentación» y «presupuesto» caen juntas y eso aquí cambia el programa.
  */
-const raiz = (p: string) => {
+export const raiz = (p: string) => {
   const sin = p.replace(/s$/, "");
   return sin.length >= 6 ? sin.slice(0, 5) : sin.length === 5 ? sin.slice(0, 4) : sin;
 };

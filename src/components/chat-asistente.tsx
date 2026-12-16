@@ -306,18 +306,23 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     if (encontradas.length) {
       return decir({ de: "asistente", texto: encontradas.length === 1 ? t("encontreUna") : t("encontreVarias"), acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
     }
-    // Sin botón: quizá lo hace un programa de Media (lo elige craft.wiki, sin IA).
-    const programas = await pedir<{ programas: { nombre: string; que: string; comoA: string; instalada: boolean; href: string }[] }>(
-      `/api/asistente/programas?q=${encodeURIComponent(limpio)}`,
-    ).then((r) => r.programas, () => []);
-    const p = programas[0];
+    // Sin botón aquí: quizá se hace en otra parte de Geeper, dentro de un video o con una app de Media (mapa de la
+    // plataforma y craft.wiki, sin IA).
+    type Opcion = { tipo: "seccion" | "video" | "app"; nombre: string; que: string; comoA?: string; instalada?: boolean; href: string };
+    const opciones = await pedir<{ opciones: Opcion[] }>(
+      `/api/asistente/que-usar?q=${encodeURIComponent(limpio)}${proyectoId ? `&proyecto=${encodeURIComponent(proyectoId)}` : ""}`,
+    ).then((r) => r.opciones, () => []);
+    const p = opciones[0];
     if (p) {
-      return decir({
-        de: "asistente",
-        texto: t("programaSirve", { nombre: p.nombre, comoA: p.comoA, que: p.que }),
-        enlaces: programas.map((x) => ({ texto: t(x.instalada ? "abrirPrograma" : "instalarPrograma", { nombre: x.nombre }), href: x.href })),
-        ofrecerIa: limpio,
-      });
+      const texto =
+        p.tipo === "app" ? t("programaSirve", { nombre: p.nombre, comoA: p.comoA ?? "", que: p.que })
+        : p.tipo === "video" ? t(proyectoId ? "enEsteVideo" : "enUnVideo", { nombre: p.nombre, que: p.que })
+        : t("enSeccion", { nombre: p.nombre, que: p.que });
+      const enlace = (x: Opcion) =>
+        x.tipo === "app" ? t(x.instalada ? "abrirPrograma" : "instalarPrograma", { nombre: x.nombre })
+        : x.tipo === "video" ? t(proyectoId ? "irAlPanel" : "elegirVideo", { nombre: x.nombre })
+        : t("irA", { nombre: x.nombre });
+      return decir({ de: "asistente", texto: texto.replace(/\s+/g, " ").trim(), enlaces: opciones.map((x) => ({ texto: enlace(x), href: x.href })), ofrecerIa: limpio });
     }
     decir({ de: "asistente", texto: t("sinBoton"), ofrecerIa: limpio });
   }

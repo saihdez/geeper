@@ -11,6 +11,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { APPS_CRAFT, type AppCraft } from "./craft-web";
+import { otrasOpciones } from "./conocimiento";
 import { guiaDe } from "./craft-wiki";
 import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "./craft-escritorio";
 import { argModeloCodex, entornoCodex, leerEventoCodex, rutaCodex, sinHerramientasCodex } from "./chatgpt-texto";
@@ -153,7 +154,7 @@ export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nue
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
-  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo, guia: guiaDe(a.app, { pedido, max: 8000 }) }), {
+  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app) }), {
     cwd: path.dirname(abierto.config),
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -173,7 +174,7 @@ function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: st
     { cwd: path.dirname(abierto.config), env: entornoCodex(codex), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
   );
   proceso.stdin?.on("error", () => {});
-  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }))}\n\nPedido de la persona: ${pedido}`);
+  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app))}\n\nPedido de la persona: ${pedido}`);
   const leer = (linea: string) => {
     const r = leerEventoCodex(linea);
     if (r.hilo) hilos.set(sesion, r.hilo);

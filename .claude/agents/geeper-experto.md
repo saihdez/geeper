@@ -70,6 +70,10 @@ esquema de `geeper.json`, todos los tipos de edición y las reglas de clips, gan
 
 ## Qué herramienta del estudio para qué
 
+El mapa completo y al día (cada sección, cada herramienta dentro del video, cada app de Media, con si usa la
+tarjeta y cuánto tarda) está en `docs/PLATAFORMA.md`: léelo antes de recomendar. La tabla de abajo son los
+caminos más comunes.
+
 | Quiere… | Mejor camino | GPU |
 |---|---|---|
 | Un short desde un tema | Nuevo → «Desde un tema» (lote: uno por línea) | Sí (MPT) |

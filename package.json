@@ -23,6 +23,7 @@
     "up": "tsx scripts/up.ts",
     "doctor": "tsx scripts/doctor.ts",
     "craft-wiki": "tsx scripts/craft-wiki.ts",
+    "plataforma:mapa": "tsx scripts/mapa-plataforma.ts",
     "respaldo": "tsx scripts/respaldo.ts",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",

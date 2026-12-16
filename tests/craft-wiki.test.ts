@@ -106,8 +106,8 @@ describe("qué programa conviene (sin IA)", () => {
 
   it("la guía llega a la IA del chat y al asistente de cada programa", () => {
     const d = { mensaje: "hola", pagina: "Inicio", acciones: [], recomendaciones: [], historial: [] };
-    expect(promptChat(d)).not.toContain("craft.wiki");
-    expect(promptChat(d, "LoopCraft (Pattern-based music workstation).")).toContain("Programas de Media que podrían servir (de craft.wiki):\nLoopCraft");
+    expect(promptChat(d)).not.toContain("Lo que sabes de Geeper");
+    expect(promptChat(d, "LoopCraft (Pattern-based music workstation).")).toContain("Lo que sabes de Geeper:\nLoopCraft");
     expect(instrucciones("FilmCraft", "/tmp/x", "FilmCraft guide")).toContain("Guía oficial de FilmCraft (craft.wiki, en inglés)");
     expect(instrucciones("FilmCraft", "/tmp/x")).not.toContain("craft.wiki");
   });

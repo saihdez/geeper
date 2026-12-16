@@ -105,20 +105,20 @@ export const RespuestaChatIa = z.object({
 });
 
 /**
- * `programas`: la guía de craft.wiki de los programas de Media que encajan con el pedido (craft-wiki.ts,
- * `guiaDe`), para que la IA diga cuál conviene y cómo se hace ahí en vez de inventarlo.
+ * `contexto`: el conocimiento de toda la plataforma para este pedido (conocimiento.ts, `contextoPlataforma`): lo
+ * que más encaja, el mapa de secciones y herramientas del video, y las apps de Media con su guía de craft.wiki.
  */
-export function promptChat(d: PedidoChat, programas?: string): string {
+export function promptChat(d: PedidoChat, contexto?: string): string {
   return [
     "Eres el asistente de Geeper, un estudio para hacer videos cortos, pensado para alguien que no sabe de video.",
     "Responde en español neutro con tuteo, en 1 a 4 frases cortas y sin palabras técnicas (nada de render, QC, fps, LUFS, GPU).",
     "Puedes recomendar hasta 3 acciones de la lista de abajo, por su id exacto; la persona decide si las hace con un botón.",
     "Si nada de la lista sirve, explica en qué parte de Geeper se hace o di con honestidad que Geeper no lo hace. No inventes botones ni ids.",
-    programas
-      ? "Si lo pide se hace mejor en uno de los programas de Media descritos abajo (guía oficial, en inglés), di cuál conviene y por qué, y en 2 o 3 pasos cómo se hace ahí, con los nombres de menús de la guía. No inventes funciones que la guía no menciona."
+    contexto
+      ? "Piensa en toda la plataforma: con lo que sabes de Geeper (abajo), di dónde conviene hacerlo (una sección, algo dentro del video o una app de Media) y por qué; si hay que elegir, prefiere lo que no usa la tarjeta de video y lo que reutiliza algo ya hecho. Si es una app de Media, da 2 o 3 pasos con los menús de su guía (en inglés). No inventes secciones, funciones ni menús que no estén abajo."
       : "",
     "",
-    programas ? `Programas de Media que podrían servir (de craft.wiki):\n${programas}\n` : "",
+    contexto ? `Lo que sabes de Geeper:\n${contexto}\n` : "",
     `Página que está viendo: ${d.pagina || "(desconocida)"}`,
     d.recomendaciones.length ? `Lo que Geeper ya recomienda para este video: ${d.recomendaciones.map((r) => `«${r}»`).join("; ")}` : "",
     "Acciones disponibles (id: qué hace):",
