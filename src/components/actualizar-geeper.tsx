@@ -72,12 +72,12 @@ export function BotonActualizar({ alAbrir }: { alAbrir?: () => void }) {
       {/* Fuera del menú: en el teléfono el menú se cierra al tocar y ocultaría la ventana. */}
       {createPortal(<dialog ref={dialogo} onClose={cerrar} onCancel={(e) => ocupado && e.preventDefault()}
         onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={idTitulo}
-        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-borde bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-black/60">
+        className="ventana w-[min(32rem,calc(100vw-2rem))]">
         {abierto && (
-          <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-5">
-            <div className="flex items-start gap-3">
+          <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-6">
+            <div className="flex items-center gap-3">
               <h2 id={idTitulo} className="flex-1 text-lg font-semibold">{t("titulo")}</h2>
-              {!ocupado && <button type="button" className="boton py-1" onClick={cerrar} aria-label={t("cerrar")}>✕</button>}
+              {!ocupado && <button type="button" className="boton-cerrar" onClick={cerrar} aria-label={t("cerrar")}><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             </div>
             {fase.paso === "quieto" || fase.paso === "error" ? (
               <>

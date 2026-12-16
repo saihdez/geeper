@@ -97,7 +97,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
       <button type="button" className="boton w-full justify-center" onClick={abrir} title={t("tituloBoton")}>
         {t("boton", { hechas })}
       </button>
-      <dialog ref={dialogo} className="m-auto max-h-[92vh] w-[min(1200px,96vw)] overflow-y-auto rounded-xl border border-borde bg-[#141821] p-0 text-[#e6e9ef] backdrop:bg-black/70" aria-labelledby={`tv-${c.id}`}>
+      <dialog ref={dialogo} className="ventana max-h-[92vh] w-[min(1200px,96vw)] overflow-y-auto" aria-labelledby={`tv-${c.id}`}>
         <div className="space-y-4 p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -107,7 +107,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
               </p>
               <EnlaceWorkflows categoria="Productos y anuncios" aparte texto={t("necesitasImagen")} />
             </div>
-            <button type="button" className="boton" onClick={() => dialogo.current?.close()} aria-label={t("cerrar")}>✕</button>
+            <button type="button" className="boton-cerrar" onClick={() => dialogo.current?.close()} aria-label={t("cerrar")}><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
 
           <div className="hidden grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.4fr)_8.5rem_minmax(0,1fr)_2.5rem] gap-2 px-1 text-xs text-tenue lg:grid">

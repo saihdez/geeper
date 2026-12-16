@@ -196,7 +196,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
       <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }}
         aria-label={t("buscar")}
         style={ancla ? { position: "fixed", margin: 0, top: ancla.top, left: ancla.left, width: ancla.ancho } : undefined}
-        className="paleta-dialogo m-auto mt-[12vh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[rgb(var(--tinta)/.1)] bg-panel p-0 text-[var(--color-texto)] shadow-[0_24px_64px_rgb(0_0_0/.45)]">
+        className="ventana ventana-arriba mt-[12vh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden">
         {abierta && (
           <div className="flex max-h-[min(70vh,34rem)] flex-col">
             <div className="flex items-center gap-2.5 border-b border-[rgb(var(--tinta)/.08)] px-4">

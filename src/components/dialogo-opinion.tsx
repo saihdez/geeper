@@ -261,12 +261,12 @@ export function DialogoOpinion() {
   const opcion = tipo ? { titulo: t(`opciones.${tipo}.titulo`), ayuda: t(`opciones.${tipo}.ayuda`), ejemplo: t(`opciones.${tipo}.ejemplo`) } : null;
   return (
     <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={idTitulo}
-      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-lg border border-borde bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-black/60">
+      className="ventana w-[min(34rem,calc(100vw-2rem))]">
       {abierto && (
-        <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-5">
-          <div className="flex items-start gap-3">
+        <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-6">
+          <div className="flex items-center gap-3">
             <h2 id={idTitulo} className="flex-1 text-lg font-semibold">{hecho ? t("listo") : t("titulo")}</h2>
-            <button type="button" className="boton py-1" onClick={cerrar} aria-label={t("cerrarAria")}>✕</button>
+            <button type="button" className="boton-cerrar" onClick={cerrar} aria-label={t("cerrarAria")}><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
 
           {hecho ? (
@@ -282,7 +282,7 @@ export function DialogoOpinion() {
               <p className="text-sm text-tenue">{t("intro")}</p>
               <div className="grid gap-2">
                 {TIPOS_CUADRO.map((o) => (
-                  <button key={o} type="button" className="tarjeta p-3 text-left hover:bg-white/5" onClick={() => setTipo(o)}>
+                  <button key={o} type="button" className="opcion-ventana" onClick={() => setTipo(o)}>
                     <span className="block font-medium">{t(`opciones.${o}.titulo`)}</span>
                     <span className="block text-sm text-tenue">{t(`opciones.${o}.ayuda`)}</span>
                   </button>
@@ -540,7 +540,7 @@ export function AjustesOpiniones() {
     <section className="tarjeta space-y-2 p-3 text-sm" aria-labelledby="tus-opiniones">
       <h2 id="tus-opiniones" className="font-medium">{t("titulo")}</h2>
       <p className="text-tenue">
-        {t.rich("intro", { b: (c) => <strong className="font-medium text-slate-200">{c}</strong> })}
+        {t.rich("intro", { b: (c) => <strong className="font-medium text-[var(--color-texto)]">{c}</strong> })}
       </p>
       {datos?.envioApagado && <p className="text-amber-200">{t("envioApagado")}</p>}
       {datos && datos.pendientes > 0 && !datos.envioApagado && <p className="text-tenue">{t("pendientes", { n: datos.pendientes })}</p>}

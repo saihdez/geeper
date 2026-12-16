@@ -296,10 +296,26 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
 .asistente-lateral { top: env(titlebar-area-height, 0px); }
 
 /* El buscador (paleta.tsx) aparece desde el campo de arriba: un poco más chico y transparente, y se asienta. */
-.paleta-dialogo { transform-origin: top center; transition: opacity .16s var(--ease-out), transform .2s var(--ease-out); }
-.paleta-dialogo::backdrop { background: rgb(0 0 0 / .32); transition: background-color .16s var(--ease-out); }
+.ventana-arriba { transform-origin: top center; }
+@starting-style { .ventana-arriba[open] { transform: translateY(-6px) scale(.97); } }
+
+/* Todas las ventanas de Geeper (<dialog>): el color del panel y del modo, esquinas grandes, una sombra suave y
+   un fondo apenas oscurecido; aparecen con un escalado corto. */
+.ventana { margin: auto; padding: 0; color: var(--color-texto); background: var(--color-panel);
+  border: 1px solid rgb(var(--tinta) / .1); border-radius: 1.25rem; box-shadow: 0 24px 64px rgb(0 0 0 / .45);
+  transition: opacity .16s var(--ease-out), transform .2s var(--ease-out); }
+.ventana::backdrop { background: rgb(0 0 0 / .32); transition: background-color .16s var(--ease-out); }
 @starting-style {
-  .paleta-dialogo[open] { opacity: 0; transform: translateY(-6px) scale(.97); }
-  .paleta-dialogo[open]::backdrop { background: rgb(0 0 0 / 0); }
+  .ventana[open] { opacity: 0; transform: scale(.97); }
+  .ventana[open]::backdrop { background: rgb(0 0 0 / 0); }
 }
-@media (prefers-reduced-motion: reduce) { .paleta-dialogo { transition: opacity .16s linear; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ventana, .ventana[open] { transition: opacity .16s linear; transform: none; } }
+/* Cerrar una ventana: un círculo discreto, como los botones del encabezado. */
+.boton-cerrar { display: grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 9999px;
+  color: var(--color-tenue); background: rgb(var(--tinta) / .06); transition: background-color .15s var(--ease-out), color .15s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .boton-cerrar:hover { background: rgb(var(--tinta) / .12); color: var(--color-texto); } }
+/* Una opción para elegir dentro de una ventana. */
+.opcion-ventana { display: block; width: 100%; text-align: left; border-radius: .875rem; padding: .8rem 1rem;
+  background: rgb(var(--tinta) / .05); transition: background-color .15s var(--ease-out), transform .15s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .opcion-ventana:hover { background: rgb(var(--tinta) / .09); } }
+.opcion-ventana:active { transform: scale(.99); }
