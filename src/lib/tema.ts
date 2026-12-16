@@ -15,4 +15,11 @@ export const temaVisible = (elegido: Tema, sistemaClaro: boolean): "oscuro" | "c
 export const leerTema = (guardado: string | null): Tema => (TEMAS as readonly string[]).includes(guardado ?? "") ? (guardado as Tema) : "oscuro";
 
 /** Va en <head>: marca <html data-tema="claro"> si así lo dejó la persona (o si su sistema está en claro). */
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem(${JSON.stringify(CLAVE_TEMA)});if(t==="claro"||(t==="automatico"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.tema="claro"}catch(e){}`;
+/**
+ * El color de la franja de arriba (--material) en cada modo, en <meta name="theme-color">: la app de escritorio
+ * pinta su barra de título igual. Lo pone SCRIPT_TEMA y lo cambia components/tema.tsx; no va en el viewport de
+ * Next, que lo volvería a poner al cambiar de página.
+ */
+export const COLOR_BARRA = { oscuro: "#161618", claro: "#f6f6f8" } as const;
+
+export const SCRIPT_TEMA = `try{var t=localStorage.getItem(${JSON.stringify(CLAVE_TEMA)});if(t==="claro"||(t==="automatico"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.tema="claro"}catch(e){}try{var m=document.createElement("meta");m.name="theme-color";m.content=document.documentElement.dataset.tema==="claro"?${JSON.stringify(COLOR_BARRA.claro)}:${JSON.stringify(COLOR_BARRA.oscuro)};document.head.appendChild(m)}catch(e){}`;

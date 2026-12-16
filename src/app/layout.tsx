@@ -24,12 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// En el teléfono: la barra del navegador toma el color de la franja de arriba, y el teclado achica la
-// página (así el chat y lo que va pegado abajo no quedan tapados).
+// En el teléfono el teclado achica la página (así el chat y lo que va pegado abajo no quedan tapados). El color
+// de la barra del navegador y de la ventana de la app lo pone SCRIPT_TEMA (lib/tema.ts).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#141821",
   colorScheme: "dark light",
   interactiveWidget: "resizes-content",
 };

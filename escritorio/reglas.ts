@@ -247,3 +247,19 @@ export function entornoHijos(r: RutasHijos, base: Record<string, string | undefi
     NEXT_TELEMETRY_DISABLED: "1",
   };
 }
+
+/** Alto de la barra de título propia: el mismo que la franja de arriba de Geeper (3.25rem). */
+export const ALTO_BARRA_TITULO = 52;
+const MATERIAL_OSCURO = "#161618";
+
+/**
+ * Colores de los botones de la ventana (minimizar, maximizar, cerrar) para un color de fondo: oscuros sobre
+ * un fondo claro y claros sobre uno oscuro (pura).
+ */
+export function coloresBarraTitulo(fondo: string | null): { color: string; symbolColor: string; height: number } {
+  const m = /^#([0-9a-f]{6})$/i.exec(fondo ?? "");
+  const hex = m ? `#${m[1]}` : MATERIAL_OSCURO;
+  const n = Number.parseInt(hex.slice(1), 16);
+  const luz = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return { color: hex, symbolColor: luz > 0.6 ? "#1c1c1e" : "#f2f2f7", height: ALTO_BARRA_TITULO };
+}
