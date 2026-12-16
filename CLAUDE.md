@@ -89,7 +89,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Si vas a… | Lee |
 |---|---|
 | Entender qué es Geeper, sus principios y la arquitectura | `docs/PRODUCTO.md` §1, §2 y §5 |
-| Saber qué parte de Geeper (sección, herramienta del video, app de Media o programa) conviene para algo | `docs/PLATAFORMA.md` (sale de `src/lib/plataforma-mapa.ts`: si sumas o cambias una sección, actualiza su entrada y corre `pnpm plataforma:mapa`) |
+| Saber qué parte de Geeper (sección, herramienta del video, app de Media o programa) conviene para algo, o qué puede hacer el chat del asistente por la persona | `docs/PLATAFORMA.md` (sale de `src/lib/plataforma-mapa.ts` y `src/lib/manos.ts`: si sumas o cambias una sección, actualiza su entrada, dale una mano si se crea algo ahí, y corre `pnpm plataforma:mapa`) |
 | Tocar calidad (sonoridad, color, subtítulos) | `docs/PRODUCTO.md` §7 y `docs/DECISIONES.md` §10–13 |
 | Cambiar una decisión ya tomada (voz, música, NVENC, vista previa…) | `docs/DECISIONES.md`, la sección del tema |
 | Trabajar en la cola, reinicios o reanudar | `docs/PRODUCTO.md` §8 y `docs/DECISIONES.md` §7, §12 y §20 |

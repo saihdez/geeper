@@ -10,6 +10,7 @@ import { tokens } from "./chat-asistente";
 import { APPS_CRAFT } from "./craft-web";
 import { guiaDe, programasPara, raiz } from "./craft-wiki";
 import { DESTINOS, type IdDestino } from "./destinos";
+import { MANOS } from "./manos";
 import { DENTRO_DEL_VIDEO, MAPA, textoMapa, type ParteGeeper, type UsoTarjeta } from "./plataforma-mapa";
 
 export type TipoOpcion = "seccion" | "video" | "app";
@@ -189,6 +190,16 @@ export function documentoPlataforma(): string {
     "| --- | --- | --- | --- |",
     ...APPS_CRAFT.map((a) => `| ${a.nombre} | ${celda(a.accion)}. ${celda(a.que)} | ${celda(a.comoA)} | ${a.compilar ? "se compila (Linux con Rust)" : a.nocturna ? "programa (compilación nocturna)" : a.soloEscritorio ? "programa de escritorio" : "versión web"} |`),
     "| ArtCraft | Crear imágenes, video, música o voces con IA | Adobe Firefly | programa (usa la tarjeta) |",
+    "",
+    "## Lo que el asistente hace por ti (manos)",
+    "",
+    "El chat del asistente no sólo dice dónde ir: estas acciones las hace él, desde cualquier página, después del «sí»",
+    "de la persona (`src/lib/manos.ts`; las ejecuta `src/lib/manos-servidor.ts` con las mismas rutas de la API que los",
+    "botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y publícalo en YouTube».",
+    "",
+    "| Acción | Id | Dónde vive | Qué hace | Tarjeta |",
+    "| --- | --- | --- | --- | --- |",
+    ...MANOS.map((m) => `| ${m.titulo} | \`${m.id}\` | ${m.destino === "video" ? "en el video" : MAPA[m.destino].nombre} | ${celda(m.que)} | ${m.tarjeta ? "sí" : "no"} |`),
     "",
   ].join("\n");
 }

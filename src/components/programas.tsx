@@ -5,7 +5,7 @@
  * «Hacerlo» (lib/programas-texto.ts).
  */
 import { SelectorModelo } from "@/components/selector-modelo";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import {
@@ -33,6 +33,8 @@ const ID_GRUPO: Record<GrupoPrograma, "geeper" | "media" | "video" | "conexiones
 };
 
 /** Qué hace un programa, en el idioma de la interfaz: lo de Geeper, o lo que dice el catálogo. */
+const sinCambios = () => () => {};
+
 function useQueHace() {
   const t = useTranslations("shady.programas");
   return (p: Pick<ProgramaCatalogo, "name" | "description">) => (p.name in DE_GEEPER ? t(`que.${p.name as "blender"}`) : p.description);
@@ -43,6 +45,9 @@ export function Programas() {
   const queHace = useQueHace();
   const { datos, error, recargar } = useSondeo<Datos>("/api/programas", (d) => (enMarcha(d) ? 2000 : 30_000));
   const [elegido, setElegido] = useState<string | null>(null);
+  // Lo que pidió en el chat del asistente (?pedido=): queda escrito al elegir el programa.
+  const pedidoChat = useSyncExternalStore(sinCambios, () => new URLSearchParams(window.location.search).get("pedido")?.slice(0, 800) ?? null, () => null);
+  const tAsistente = useTranslations("asistente");
   const [busqueda, setBusqueda] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -131,8 +136,8 @@ export function Programas() {
           <section id="pedir-programa" aria-labelledby="titulo-pedir">
             <h2 id="titulo-pedir" className="mb-2 font-medium">{t("pedirTitulo")}</h2>
             {programa?.instalado
-              ? <PedirAlgo key={programa.name} p={programa} alTerminar={recargar} alCerrar={() => setElegido(null)} />
-              : <p className="text-sm text-tenue">{t("pedirVacio")}</p>}
+              ? <PedirAlgo key={programa.name} p={programa} inicial={pedidoChat} alTerminar={recargar} alCerrar={() => setElegido(null)} />
+              : <p className="text-sm text-tenue">{pedidoChat ? tAsistente("pedidoProgramas", { pedido: pedidoChat }) : t("pedirVacio")}</p>}
           </section>
 
           {datos.trabajos.length > 0 && <Recientes trabajos={datos.trabajos} programas={datos.programas} />}
@@ -164,11 +169,11 @@ export function Programas() {
 }
 
 /** Pedido en palabras → orden propuesta por la IA → «Hacerlo». */
-function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Promise<void>; alCerrar: () => void }) {
+function PedirAlgo({ p, inicial, alTerminar, alCerrar }: { p: Fila; inicial?: string | null; alTerminar: () => Promise<void>; alCerrar: () => void }) {
   const t = useTranslations("shady.programas");
   const tPedir = useTranslations("shady.programas.pedir");
   const queHace = useQueHace();
-  const [pedido, setPedido] = useState("");
+  const [pedido, setPedido] = useState(inicial ?? "");
   const [pensando, setPensando] = useState(false);
   const [propuesta, setPropuesta] = useState<(PropuestaOrden & { comando: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);

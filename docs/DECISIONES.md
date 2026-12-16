@@ -1408,3 +1408,27 @@ Cambia lo que §60 excluía por licencia.
 - **Fuera, a propósito:** el diseñador de Webs y el director de Escenas 3D. Generan JSON para una sola tarea y el mapa
   sólo les quitaría contexto a la IA local.
 - Las apps sin `<app>-cli` (nocturnas y compiladas) salen de Programas: ahí no hay órdenes que correr.
+
+## 75. El asistente hace las cosas por la persona: «manos» con su «sí» (2026-12-16)
+
+**Decisión.** El chat del asistente, además de decir dónde se hace algo, lo hace desde cualquier página: crear un video,
+terminarlo, traducirlo, ponerle música nueva, rehacer la voz, publicarlo, sacar clips de un enlace, buscar ideas, crear
+una web, una campaña o un juego, e instalar o abrir una app de Media (`src/lib/manos.ts`). Lo que Geeper no hace con un
+botón se le pasa ya escrito a quien sí puede: ShadyAI (cambiar Geeper), Programas (una orden en un programa instalado) o
+el asistente de una app de Media.
+
+- **Mismas rutas que los botones.** `src/lib/manos-servidor.ts` llama por dentro a las rutas de la API de cada sección
+  (misma validación, misma cola, mismos errores). No hay funciones propias del chat que se puedan separar de la app.
+- **Siempre con el «sí».** El chat muestra los pasos en palabras, pide lo que falte (con opciones cerradas cuando las
+  hay) y sólo empieza con «Hacer todo». Publicar pide un segundo «sí» que dice dónde y quién lo verá.
+- **Pasos encadenados.** «Crea un video sobre X, tradúcelo al inglés y publícalo en YouTube»: el plan vive fuera de la
+  conversación (localStorage) y sigue al cambiar de página; si un paso deja el video trabajando, espera a que termine
+  antes del siguiente. «Parar» deja seguir lo que ya empezó (está en «En marcha»). Un paso cortado por una recarga no
+  se repite solo.
+- **Sin IA primero.** El reconocedor sin IA entiende las órdenes comunes; «Preguntarle a la IA» también puede proponer
+  un plan, pero sólo con manos y datos válidos (`pasosDeIa`).
+- **Fuera por ahora:** borrar cosas, avatares y escenas 3D desde el chat (piden una foto o un formulario largo), y elegir
+  entre varias cuentas de la misma red (usa la primera conectada).
+
+**Por qué.** El dueño pidió que el asistente pueda «hacer absolutamente todo» de forma holística. Reusar las rutas
+existentes evita duplicar lógica, y el «sí» previo cumple la regla de no usar la tarjeta ni publicar sin permiso.

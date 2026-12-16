@@ -6,6 +6,7 @@
  * En los dos casos le dice en qué página estás, para que «esto» o «esta página» se entienda.
  */
 import { useContextoShady } from "./shady-contexto";
+import { EVENTO_SHADY_PEDIR, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNombreMotor, useTextosCharla, type IdMotor } from "@/i18n/shady";
@@ -66,7 +67,14 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const { estado, apagado, error, encendiendo, encender } = useShady();
   const [eleccion, setEleccion] = useState<string | null>(null);
   const [conPagina, setConPagina] = useState(true);
-  const [texto, setTexto] = useState("");
+  // Lo que el asistente de Geeper le pasó (plan-asistente.tsx): queda escrito para que la persona lo revise y lo envíe.
+  const [texto, setTexto] = useState(() => verPedidoShady() ?? "");
+  useEffect(() => {
+    tomarPedidoShady();
+    const alPedir = () => { const p = tomarPedidoShady(); if (p) setTexto(p); };
+    window.addEventListener(EVENTO_SHADY_PEDIR, alPedir);
+    return () => window.removeEventListener(EVENTO_SHADY_PEDIR, alPedir);
+  }, []);
   const [items, setItems] = useState<Item[]>([]);
   const [tareas, setTareas] = useState<Record<string, Tarea>>({});
   const [abierta, setAbierta] = useState<string | null>(null);

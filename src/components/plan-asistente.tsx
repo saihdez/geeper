@@ -1,0 +1,264 @@
+"use client";
+/**
+ * El plan del asistente: los pasos que va a hacer por la persona (src/lib/manos.ts), con su «sí» antes de empezar.
+ *
+ * El plan vive fuera de la conversación (y en localStorage): sigue al cambiar de página y al recargar. `useAvancePlan`
+ * (montado una vez, en el panel del asistente) hace un paso a la vez; si un paso deja un video trabajando, espera a
+ * que termine antes del siguiente («crea un video, tradúcelo y publícalo»). Lo que ya empezó sigue en «En marcha»
+ * aunque la persona pare el plan.
+ */
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import type { Paso, ResultadoMano } from "@/lib/manos";
+import { pedir, postJson } from "./comun";
+
+export interface PasoPlan extends Paso {
+  estado: "pendiente" | "haciendo" | "esperando" | "hecho" | "error";
+  resultado?: ResultadoMano;
+  error?: string;
+  /** Desde cuándo espera (para no confundir fallos viejos del mismo video con los de este paso). */
+  desde?: number;
+}
+
+export interface Plan {
+  id: string;
+  pasos: PasoPlan[];
+  /** El video con el que trabajan los pasos: el abierto al pedirlo o el que dejó un paso anterior. */
+  proyecto: string | null;
+  estado: "propuesto" | "corriendo" | "hecho" | "error" | "cancelado";
+}
+
+const CLAVE = "geeper:asistente:plan";
+const CLAVE_SHADY = "geeper:shady:pedido";
+export const EVENTO_SHADY_PEDIR = "geeper:shady:pedir";
+const oyentes = new Set<() => void>();
+let actual: Plan | null = null;
+let leido = false;
+
+function leer(): Plan | null {
+  if (!leido && typeof window !== "undefined") {
+    leido = true;
+    try {
+      const p = JSON.parse(localStorage.getItem(CLAVE) ?? "null") as Plan | null;
+      // Un paso que se cortó a medias (se recargó la página mientras se pedía) no se repite solo: pudo haberse hecho.
+      if (p?.estado === "corriendo") p.pasos = p.pasos.map((x) => (x.estado === "haciendo" ? { ...x, estado: "error", error: "cortado" } : x));
+      if (p?.pasos.some((x) => x.error === "cortado")) p.estado = "error";
+      actual = p;
+    } catch { /* sin almacenamiento */ }
+  }
+  return actual;
+}
+
+export function guardarPlan(p: Plan | null) {
+  actual = p;
+  try {
+    if (p) localStorage.setItem(CLAVE, JSON.stringify(p));
+    else localStorage.removeItem(CLAVE);
+  } catch { /* sin almacenamiento */ }
+  oyentes.forEach((f) => f());
+}
+
+const suscribir = (f: () => void) => { oyentes.add(f); return () => oyentes.delete(f); };
+
+export function usePlan(): Plan | null {
+  return useSyncExternalStore(suscribir, leer, () => null);
+}
+
+export function proponerPlan(pasos: Paso[], proyecto: string | null): string {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  guardarPlan({ id, pasos: pasos.map((p) => ({ ...p, estado: "pendiente" })), proyecto, estado: "propuesto" });
+  return id;
+}
+
+const cambiarPaso = (p: Plan, i: number, cambio: Partial<PasoPlan>): Plan => ({ ...p, pasos: p.pasos.map((x, j) => (j === i ? { ...x, ...cambio } : x)) });
+
+/** ShadyAI se monta la primera vez que se abre su pestaña: el pedido queda guardado hasta que lo lea. */
+export function pedirleAShady(texto: string) {
+  try { sessionStorage.setItem(CLAVE_SHADY, texto); } catch { /* sin almacenamiento */ }
+  window.dispatchEvent(new CustomEvent(EVENTO_SHADY_PEDIR, { detail: texto }));
+}
+
+/** El pedido que espera a ShadyAI, sin tomarlo (para el valor inicial de su caja). */
+export function verPedidoShady(): string | null {
+  try { return typeof window === "undefined" ? null : sessionStorage.getItem(CLAVE_SHADY); } catch { return null; }
+}
+
+/** Para ShadyAI: el pedido que le dejó el asistente (una vez). */
+export function tomarPedidoShady(): string | null {
+  try {
+    const t = sessionStorage.getItem(CLAVE_SHADY);
+    if (t) sessionStorage.removeItem(CLAVE_SHADY);
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+/** ¿El video sigue trabajando? `fallo`: un trabajo suyo que falló desde `desde`. */
+async function estadoVideo(proyecto: string, desde: number): Promise<{ ocupado: boolean; fallo?: string }> {
+  const r = await pedir<{ trabajos: { estado: string; error: string | null; nombre: string; terminado: string | null; proyecto: { id: string } | null }[] }>("/api/trabajos/activos");
+  const suyos = r.trabajos.filter((t) => t.proyecto?.id === proyecto);
+  const fallo = suyos.find((t) => ["fallido", "interrumpido", "cancelado"].includes(t.estado) && t.terminado && new Date(t.terminado).getTime() >= desde - 5000);
+  if (fallo) return { ocupado: false, fallo: `${fallo.nombre}: ${fallo.error ?? fallo.estado}` };
+  return { ocupado: suyos.some((t) => t.estado === "pendiente" || t.estado === "corriendo") };
+}
+
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Hace avanzar el plan aprobado, un paso a la vez. Se monta una sola vez (en el panel del asistente), así sigue
+ * aunque la persona cambie de página. `alDelegar` abre ShadyAI cuando un paso le pasa el pedido.
+ */
+export function useAvancePlan(alDelegar: (a: "shady") => void) {
+  const plan = usePlan();
+  const router = useRouter();
+  const ocupado = useRef(false);
+  const delegar = useRef(alDelegar);
+  useEffect(() => { delegar.current = alDelegar; });
+
+  useEffect(() => {
+    if (!plan || plan.estado !== "corriendo" || ocupado.current) return;
+    ocupado.current = true;
+    const seguir = () => leer()?.id === plan.id && leer()?.estado === "corriendo";
+    void (async () => {
+      try {
+        let p = plan;
+        const i = p.pasos.findIndex((x) => x.estado !== "hecho");
+        if (i < 0) return guardarPlan({ ...p, estado: "hecho" });
+        const paso = p.pasos[i]!;
+        if (paso.estado === "pendiente") {
+          guardarPlan((p = cambiarPaso(p, i, { estado: "haciendo" })));
+          let r: ResultadoMano;
+          try {
+            r = await postJson<ResultadoMano>("/api/asistente/manos", { accion: "hacer", mano: paso.mano, datos: paso.datos, proyecto: p.proyecto });
+          } catch (e) {
+            const actualizado = leer();
+            if (actualizado?.id === p.id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e instanceof Error ? e.message : String(e) }), estado: "error" });
+            return;
+          }
+          if (r.delegar?.a === "shady") { pedirleAShady(r.delegar.pedido); delegar.current("shady"); }
+          if (r.delegar?.a === "app") router.push(`/programa-chat?app=${encodeURIComponent(r.delegar.app ?? "")}&pedido=${encodeURIComponent(r.delegar.pedido)}`);
+          if (r.delegar?.a === "programas") router.push(`/programas?pedido=${encodeURIComponent(r.delegar.pedido)}`);
+          const ultimo = i === p.pasos.length - 1;
+          const actualizado = leer();
+          if (actualizado?.id !== p.id) return;
+          const esperar = !!r.esperar && !!r.proyecto && !ultimo && actualizado.estado === "corriendo";
+          p = { ...cambiarPaso(actualizado, i, { estado: esperar ? "esperando" : "hecho", resultado: r, desde: Date.now() }), proyecto: r.proyecto ?? actualizado.proyecto };
+          guardarPlan(ultimo ? { ...p, estado: "hecho" } : p);
+          return;
+        }
+        if (paso.estado === "esperando" && p.proyecto) {
+          // Dos miradas seguidas sin trabajos: entre un trabajo y el siguiente de la cadena puede haber un instante libre.
+          let libres = 0;
+          while (seguir() && libres < 2) {
+            const e = await estadoVideo(p.proyecto, paso.desde ?? 0).catch(() => ({ ocupado: true }) as { ocupado: boolean; fallo?: string });
+            if ("fallo" in e && e.fallo) {
+              const actualizado = leer();
+              if (actualizado?.id === p.id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e.fallo }), estado: "error" });
+              return;
+            }
+            libres = e.ocupado ? 0 : libres + 1;
+            await espera(4000);
+          }
+          const actualizado = leer();
+          if (actualizado?.id === p.id && actualizado.estado === "corriendo") guardarPlan(cambiarPaso(actualizado, i, { estado: "hecho" }));
+        }
+      } finally {
+        ocupado.current = false;
+        // Lo que cambió mientras se hacía el paso se mira de nuevo.
+        const despues = leer();
+        if (despues?.estado === "corriendo") guardarPlan({ ...despues });
+      }
+    })();
+  }, [plan, router]);
+}
+
+/** La tarjeta del plan en la conversación: pasos, lo que falta completar y los botones. */
+export function TarjetaPlan({ id, proyectoAbierto }: { id: string; proyectoAbierto: string | null }) {
+  const t = useTranslations("asistente");
+  const plan = usePlan();
+  const router = useRouter();
+  if (!plan || plan.id !== id) return <p className="mt-1 text-xs text-tenue">{t("planViejo")}</p>;
+
+  const faltan = plan.pasos.some((p) => p.faltan.length);
+  const sinVideo = !plan.proyecto && !proyectoAbierto && plan.pasos.some((p, i) => p.usaProyecto && !plan.pasos.slice(0, i).some((x) => x.mano === "video.crear"));
+
+  async function cambiarDato(i: number, clave: string, valor: string) {
+    const p = leer();
+    if (!p || p.id !== id) return;
+    const paso = p.pasos[i]!;
+    const datos = { ...paso.datos, [clave]: valor };
+    guardarPlan(cambiarPaso(p, i, { datos }));
+    try {
+      const r = await postJson<{ paso: Paso }>("/api/asistente/manos", { accion: "armar", mano: paso.mano, datos });
+      const ahora = leer();
+      if (ahora?.id === id) guardarPlan(cambiarPaso(ahora, i, { ...r.paso, datos }));
+    } catch { /* se queda con lo escrito; al hacerlo, el servidor vuelve a revisar */ }
+  }
+
+  function hacer() {
+    const p = leer();
+    if (!p || p.id !== id) return;
+    for (const paso of p.pasos) if (paso.aparte && !confirm(paso.aparte)) return guardarPlan({ ...p, estado: "cancelado" });
+    guardarPlan({ ...p, proyecto: p.proyecto ?? proyectoAbierto, estado: "corriendo" });
+  }
+
+  const icono = (e: PasoPlan["estado"]) => (e === "hecho" ? "✓" : e === "error" ? "✕" : e === "haciendo" || e === "esperando" ? "…" : "");
+
+  return (
+    <div className="mt-2 space-y-2">
+      <ol className="space-y-1.5">
+        {plan.pasos.map((p, i) => (
+          <li key={i} className="rounded border border-borde bg-black/20 p-2">
+            <p className="text-sm">
+              <span className="mr-1 text-tenue">{i + 1}.</span>{p.resumen}
+              {icono(p.estado) && <span className={`ml-1 ${p.estado === "error" ? "text-red-300" : p.estado === "hecho" ? "text-emerald-300" : "text-tenue"}`} aria-hidden="true">{icono(p.estado)}</span>}
+            </p>
+            <p className="mt-0.5 text-xs text-tenue">
+              {p.estado === "haciendo" ? t("planHaciendo") : p.estado === "esperando" ? t("planEsperando") : p.estado === "error" ? (p.error === "cortado" ? t("planCortado") : p.error) : p.estado === "hecho" ? p.resultado?.texto : [p.tarjeta && t("usaTarjeta"), p.tarda].filter(Boolean).join(" · ")}
+            </p>
+            {p.estado === "hecho" && p.resultado?.href && (
+              <button type="button" className="mt-1 text-xs text-sky-300 hover:underline" onClick={() => router.push(p.resultado!.href!)}>{t("planVer")}</button>
+            )}
+            {plan.estado === "propuesto" && p.campos.length > 0 && (
+              <div className="mt-1.5 space-y-1.5">
+                {p.campos.filter((c) => p.faltan.includes(c.clave) || c.tipo === "opcion").map((c) => (
+                  <label key={c.clave} className="block text-xs">
+                    <span className="text-tenue">{c.etiqueta}{c.requerido && !p.datos[c.clave] ? " *" : ""}</span>
+                    {c.tipo === "opcion" ? (
+                      <select className="campo mt-0.5 w-full py-1 text-sm" value={p.datos[c.clave] ?? ""} onChange={(e) => void cambiarDato(i, c.clave, e.target.value)}>
+                        <option value="">{c.requerido ? t("planElige") : t("planPorDefecto")}</option>
+                        {c.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+                      </select>
+                    ) : (
+                      <input className="campo mt-0.5 w-full py-1 text-sm" defaultValue={p.datos[c.clave] ?? ""} type={c.tipo === "enlace" ? "url" : "text"}
+                        onBlur={(e) => { if (e.target.value.trim() !== (p.datos[c.clave] ?? "")) void cambiarDato(i, c.clave, e.target.value.trim()); }} />
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      {plan.estado === "propuesto" && (
+        <>
+          {sinVideo && <p className="text-xs text-amber-300">{t("planSinVideo")}</p>}
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={faltan || sinVideo} onClick={hacer}>{plan.pasos.length > 1 ? t("planHacerTodo") : t("hacerlo")}</button>
+            <button type="button" className="boton py-0.5 text-xs" onClick={() => guardarPlan({ ...plan, estado: "cancelado" })}>{t("planCancelar")}</button>
+            {plan.pasos.some((p) => p.tarjeta) && <span className="self-center text-xs text-amber-300">{t("usaTarjeta")}</span>}
+          </div>
+          {faltan && <p className="text-xs text-tenue">{t("planFalta")}</p>}
+        </>
+      )}
+      {plan.estado === "corriendo" && (
+        <button type="button" className="boton py-0.5 text-xs" onClick={() => { const p = leer(); if (p?.id === id) guardarPlan({ ...p, estado: "cancelado" }); }}>{t("planParar")}</button>
+      )}
+      {plan.estado === "hecho" && <p className="text-xs text-emerald-300">{t("planListo")}</p>}
+      {plan.estado === "cancelado" && <p className="text-xs text-tenue">{t("planCancelado")}</p>}
+      {plan.estado === "error" && <p className="text-xs text-red-300">{t("planError")}</p>}
+    </div>
+  );
+}

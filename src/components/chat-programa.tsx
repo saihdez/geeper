@@ -38,7 +38,8 @@ function Chat({ app }: { app: string }) {
   const { datos: estado, error: errorLectura, recargar } = useSondeo<Estado>(url(app), 2000);
   const [fallo, setFallo] = useState<string | null>(null);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
-  const [texto, setTexto] = useState("");
+  // El pedido que dejó escrito el asistente de Geeper (?pedido=): la persona lo revisa y lo envía.
+  const [texto, setTexto] = useState(() => new URLSearchParams(window.location.search).get("pedido")?.slice(0, 4000) ?? "");
   const campo = useRef<HTMLInputElement>(null);
   const voz = useDictado({ valor: texto, cambiar: setTexto, campo });
   const [ocupado, setOcupado] = useState(false);

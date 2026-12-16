@@ -7,6 +7,7 @@
  * recomendaciones. Sólo si no entiende ofrece «Preguntarle a la IA», y la IA sólo puede devolver ids de
  * esas mismas acciones: nunca ejecuta algo que no sea un botón que ya existe.
  */
+import { PlanIa } from "./manos";
 import { z } from "zod";
 
 /** Lo que el chat sabe de una acción (sin la función: eso queda en el navegador). */
@@ -96,19 +97,23 @@ export const PedidoChat = z.object({
   acciones: z.array(z.object({ id: z.string().max(120), titulo: z.string().max(160), detalle: z.string().max(240).optional() })).max(80),
   recomendaciones: z.array(z.string().max(200)).max(8).default([]),
   historial: z.array(z.object({ de: z.enum(["persona", "asistente"]), texto: z.string().max(600) })).max(6).default([]),
+  /** Hay un video abierto (las manos que trabajan sobre un video lo usan). */
+  hayVideo: z.boolean().optional(),
 });
 export type PedidoChat = z.infer<typeof PedidoChat>;
 
 export const RespuestaChatIa = z.object({
   respuesta: z.string(),
   acciones: z.array(z.string()).default([]),
+  /** Pasos que el asistente haría por la persona (manos.ts); la persona los aprueba antes. */
+  plan: PlanIa,
 });
 
 /**
  * `contexto`: el conocimiento de toda la plataforma para este pedido (conocimiento.ts, `contextoPlataforma`): lo
  * que más encaja, el mapa de secciones y herramientas del video, y las apps de Media con su guía de craft.wiki.
  */
-export function promptChat(d: PedidoChat, contexto?: string): string {
+export function promptChat(d: PedidoChat, contexto?: string, manos?: string): string {
   return [
     "Eres el asistente de Geeper, un estudio para hacer videos cortos, pensado para alguien que no sabe de video.",
     "Responde en español neutro con tuteo, en 1 a 4 frases cortas y sin palabras técnicas (nada de render, QC, fps, LUFS, GPU).",
@@ -117,8 +122,12 @@ export function promptChat(d: PedidoChat, contexto?: string): string {
     contexto
       ? "Piensa en toda la plataforma: con lo que sabes de Geeper (abajo), di dónde conviene hacerlo (una sección, algo dentro del video o una app de Media) y por qué; si hay que elegir, prefiere lo que no usa la tarjeta de video y lo que reutiliza algo ya hecho. Si es una app de Media, da 2 o 3 pasos con los menús de su guía (en inglés). No inventes secciones, funciones ni menús que no estén abajo."
       : "",
+    manos
+      ? "Además de recomendar, puedes HACER cosas por la persona con las «manos» de abajo: si pide que hagas algo (crear, traducir, publicar, instalar…), propón en «plan» los pasos en orden (hasta 5), con los datos que dio; lo que no dijo, déjalo fuera y Geeper se lo pregunta. Los pasos sobre un video usan el abierto o el que creó un paso anterior. Si nada de esto ni de Geeper sirve pero se puede programar, usa shady.pedir. No hagas nada que no pidió; la persona aprueba el plan antes."
+      : "",
     "",
     contexto ? `Lo que sabes de Geeper:\n${contexto}\n` : "",
+    manos ? `Manos (id(datos; ? = opcional; = opciones válidas): qué hace):\n${manos}\n${d.hayVideo ? "Hay un video abierto." : "No hay un video abierto."}\n` : "",
     `Página que está viendo: ${d.pagina || "(desconocida)"}`,
     d.recomendaciones.length ? `Lo que Geeper ya recomienda para este video: ${d.recomendaciones.map((r) => `«${r}»`).join("; ")}` : "",
     "Acciones disponibles (id: qué hace):",
@@ -128,12 +137,14 @@ export function promptChat(d: PedidoChat, contexto?: string): string {
     ...d.historial.map((h) => `${h.de === "persona" ? "Persona" : "Asistente"}: ${h.texto}`),
     `Persona: ${d.mensaje}`,
     "",
-    'Devuelve SOLO un JSON: {"respuesta": "tu respuesta", "acciones": ["id", ...]}',
+    manos
+      ? 'Devuelve SOLO un JSON: {"respuesta": "tu respuesta", "acciones": ["id", ...], "plan": [{"mano": "id", "datos": {"clave": "valor"}}, ...]}'
+      : 'Devuelve SOLO un JSON: {"respuesta": "tu respuesta", "acciones": ["id", ...]}',
   ].filter((l, i, todas) => l !== "" || todas[i - 1] !== "").join("\n");
 }
 
 /** Deja sólo ids que existen (la IA no puede ejecutar nada que no sea un botón real), sin repetir, hasta 3. */
-export function limpiarRespuestaChat(r: z.infer<typeof RespuestaChatIa>, ids: readonly string[]): { respuesta: string; acciones: string[] } {
+export function limpiarRespuestaChat(r: { respuesta: string; acciones: string[] }, ids: readonly string[]): { respuesta: string; acciones: string[] } {
   const validos = new Set(ids);
   const acciones = [...new Set(r.acciones.map((x) => x.trim()))].filter((x) => validos.has(x)).slice(0, 3);
   const respuesta = r.respuesta.replace(/\s+/g, " ").trim().slice(0, 700) || "No tengo una respuesta clara para eso.";

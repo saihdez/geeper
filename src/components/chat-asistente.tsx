@@ -16,10 +16,12 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 import { useTextoDestino } from "@/i18n/destinos";
+import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
+import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
 import { usePasoNegocio } from "./use-paso-negocio";
 import { EVENTO_ASISTENTE, EVENTO_ASISTENTE_ESTADO } from "./cabecera";
 
@@ -36,6 +38,8 @@ interface Mensaje {
   enlaces?: { texto: string; href: string }[];
   /** Lo que la persona escribió, para ofrecer «Preguntarle a la IA». */
   ofrecerIa?: string;
+  /** Plan de pasos que el asistente hace por la persona (plan-asistente.tsx), por su id. */
+  plan?: string;
   /** Versión a la que vuelve «Deshacer». */
   deshacer?: { proyecto: string; version: number };
   error?: boolean;
@@ -122,6 +126,8 @@ export function ChatAsistente() {
     if (p === "shady") setShadyVisto(true);
     try { localStorage.setItem(CLAVE_PESTANA, p); } catch { /* sin almacenamiento */ }
   };
+  // Los pasos que el asistente hace por la persona siguen aunque cambie de página; pasarle algo a ShadyAI abre su pestaña.
+  useAvancePlan(() => { setAbierto(true); cambiarPestana("shady"); });
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   const actual = destinoActual(ruta);
   const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
@@ -178,6 +184,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const SUGERENCIAS_INICIO = t.raw("sugerenciasInicio") as string[];
   const SUGERENCIAS_PROYECTO = t.raw("sugerenciasProyecto") as string[];
   const registradas = useAccionesRegistradas();
+  const planVivo = usePlan();
   const pendiente = usePasoNegocio();
   const [visita] = useState(() => siguienteVisita++);
   const mensajes = useMemo(() => todos.filter((m) => m.visita === visita), [todos, visita]);
@@ -302,6 +309,12 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
       });
     }
     if (i === "recomendar") return recomendar(t("loQueHaria"));
+    // ¿Es algo que el asistente puede hacer por la persona (uno o varios pasos)? Sin IA (src/lib/manos.ts).
+    setPensando(true);
+    const pasos = await postJson<{ pasos: Paso[] }>("/api/asistente/manos", { accion: "entender", texto: limpio, proyecto: proyectoId })
+      .then((r) => r.pasos, () => [] as Paso[])
+      .finally(() => setPensando(false));
+    if (pasos.length) return decir({ de: "asistente", texto: t("planIntro"), plan: proponerPlan(pasos, proyectoId), ofrecerIa: limpio });
     const encontradas = buscarAcciones(limpio, paraBuscar, 4);
     if (encontradas.length) {
       return decir({ de: "asistente", texto: encontradas.length === 1 ? t("encontreUna") : t("encontreVarias"), acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
@@ -321,7 +334,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
       const enlace = (x: Opcion) =>
         x.tipo === "app" ? t(x.instalada ? "abrirPrograma" : "instalarPrograma", { nombre: x.nombre })
         : x.tipo === "video" ? t(proyectoId ? "irAlPanel" : "elegirVideo", { nombre: x.nombre })
-        : t("irA", { nombre: x.nombre });
+        : t("irAParte", { nombre: x.nombre });
       return decir({ de: "asistente", texto: texto.replace(/\s+/g, " ").trim(), enlaces: opciones.map((x) => ({ texto: enlace(x), href: x.href })), ofrecerIa: limpio });
     }
     decir({ de: "asistente", texto: t("sinBoton"), ofrecerIa: limpio });
@@ -332,10 +345,10 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     try {
       const historial = mensajes.slice(-6).map((m) => ({ de: m.de, texto: m.texto.slice(0, 600) }));
       const acciones = paraBuscar.slice(0, 80).map(({ id, titulo, detalle }) => ({ id, titulo: titulo.slice(0, 160), detalle: detalle?.slice(0, 240) }));
-      const r = await postJson<{ respuesta: string; acciones: string[] }>("/api/asistente/chat", {
-        mensaje: escrito.slice(0, 500), pagina, acciones, recomendaciones: recs.slice(0, 8).map((x) => x.titulo), historial,
+      const r = await postJson<{ respuesta: string; acciones: string[]; pasos?: Paso[] }>("/api/asistente/chat", {
+        mensaje: escrito.slice(0, 500), pagina, acciones, recomendaciones: recs.slice(0, 8).map((x) => x.titulo), historial, hayVideo: !!proyectoId,
       });
-      decir({ de: "asistente", texto: r.respuesta, acciones: r.acciones });
+      decir({ de: "asistente", texto: r.respuesta, acciones: r.acciones, plan: r.pasos?.length ? proponerPlan(r.pasos, proyectoId) : undefined });
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
     } finally {
@@ -453,6 +466,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
             <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
               <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
               {m.acciones && m.acciones.length > 0 && botones(m.acciones)}
+              {m.plan && <TarjetaPlan id={m.plan} proyectoAbierto={proyectoId} />}
               {m.enlaces && (
                 <ul className="mt-2 space-y-1">
                   {m.enlaces.map((e) => (
@@ -463,8 +477,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
               {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>{t("deshacer")}</button>}
               {m.ofrecerIa && (
                 <button type="button" disabled={pensando} onClick={() => void preguntarIa(m.ofrecerIa!)}
-                  className={m.acciones?.length ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
-                  {m.acciones?.length ? t("noEraEsto") : t("preguntarIa")}
+                  className={m.acciones?.length || m.plan ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
+                  {m.acciones?.length || m.plan ? t("noEraEsto") : t("preguntarIa")}
                 </button>
               )}
               {m.sugerencias && (
@@ -475,6 +489,12 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
             </div>
           </div>
         ))}
+        {planVivo && (planVivo.estado === "propuesto" || planVivo.estado === "corriendo") && !mensajes.some((m) => m.plan === planVivo.id) && (
+          <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+            <p>{t("planIntro")}</p>
+            <TarjetaPlan id={planVivo.id} proyectoAbierto={proyectoId} />
+          </div>
+        )}
         {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
       </div>

@@ -93,3 +93,28 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | TextureCraft | Pintar un objeto 3D. Pintar texturas sobre modelos 3D. | Substance Painter | versión web |
 | Craft Anything | Copiar la idea de una web o un juego. Mira cómo está hecho un sitio web, una app o un juego y arma tu propia versión con ayuda de la IA. Para construir necesita Claude Code instalado y con tu sesión iniciada. | un taller de sitios y apps | programa de escritorio |
 | ArtCraft | Crear imágenes, video, música o voces con IA | Adobe Firefly | programa (usa la tarjeta) |
+
+## Lo que el asistente hace por ti (manos)
+
+El chat del asistente no sólo dice dónde ir: estas acciones las hace él, desde cualquier página, después del «sí»
+de la persona (`src/lib/manos.ts`; las ejecuta `src/lib/manos-servidor.ts` con las mismas rutas de la API que los
+botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y publícalo en YouTube».
+
+| Acción | Id | Dónde vive | Qué hace | Tarjeta |
+| --- | --- | --- | --- | --- |
+| Crear un video | `video.crear` | Nuevo video | Crea un video corto completo sobre un tema (guion, voz, imágenes, música y el video terminado) con el estilo de tu negocio. | sí |
+| Terminar el video | `video.armar` | en el video | Arma la versión final del video abierto para verla, descargarla o publicarla. | sí |
+| Hacer otra versión en otro idioma | `video.traducir` | en el video | Crea una copia del video en otro idioma (inglés, portugués, francés, italiano o español) con la voz y los subtítulos traducidos. | sí |
+| Crear música nueva para el video | `video.musica` | en el video | Compone música original para el video con el ánimo que pidas (alegre, tranquila, épica…) y la pone debajo. | sí |
+| Rehacer la voz | `video.voz` | en el video | Vuelve a grabar la voz del video con el guion actual (sirve después de cambiar el texto). | sí |
+| Publicar el video | `video.publicar` | Cuentas | Sube la versión final aprobada del video a una red conectada (YouTube, TikTok, Instagram…), con su nombre de título. | no |
+| Sacar clips de un video largo | `clips.buscar` | Clips | Busca los mejores momentos de un video largo (enlace de YouTube, Twitch… o un archivo) para convertirlos en clips cortos. | sí |
+| Buscar ideas de videos | `ideas.video` | Nuevo video | Busca ideas de videos sobre un tema con lo que está funcionando ahora en YouTube. | no |
+| Crear una página web | `web.crear` | Webs | Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano. | no |
+| Crear una campaña de anuncios | `campana.crear` | Anuncios | Abre una campaña de anuncios nueva con su nombre; dentro la completas con el asistente de creación. | no |
+| Crear un juego | `juego.crear` | Juegos | Crea un juego para el navegador a partir de lo que cuentes (qué haces, contra qué, cómo se gana). | sí |
+| Instalar una app | `app.instalar` | Apps | Instala (o actualiza) una app de Media: VectorCraft, FilmCraft, PhotoCraft y las demás. | no |
+| Abrir una app | `app.abrir` | Apps | Abre una app de Media instalada en su propia ventana. | no |
+| Pedírselo a una app | `app.pedir` | Apps | Le pasa el pedido al asistente que maneja una app de Media por dentro (dibujar un logo en VectorCraft, editar en FilmCraft…). | sí |
+| Hacerlo con un programa | `programa.pedir` | Conectar otros programas | Le pasa el pedido a «Programas», que propone la orden exacta en un programa instalado (GIMP, Inkscape, Kdenlive, LibreOffice…) y la corre si dices que sí. | no |
+| Pedírselo a ShadyAI | `shady.pedir` | ShadyAI | Le pasa el pedido a ShadyAI: un chat de uso general que también puede cambiar el código de Geeper (sumar un botón, arreglar algo, una función nueva). | no |
