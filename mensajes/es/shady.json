@@ -43,7 +43,9 @@
     "claude-opus": "Claude Code con Opus",
     "claude-sonnet": "Claude Code con Sonnet",
     "claude-fable": "Claude Code con Fable",
-    "claude-haiku": "Claude Code con Haiku"
+    "claude-haiku": "Claude Code con Haiku",
+    "claude-claude-fable-5-1": "Claude Code con Fable 5.1",
+    "claude-claude-haiku-4-5": "Claude Code con Haiku 4.5"
   },
   "grupos": {
     "otros": "Otros",

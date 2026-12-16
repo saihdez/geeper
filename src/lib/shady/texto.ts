@@ -11,14 +11,14 @@ export const PUERTO_SHADY = 3322;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
  */
-export const VERSION_SHADY = 4;
+export const VERSION_SHADY = 5;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
 export type MotorCharla = (typeof MOTORES_CHARLA)[number];
 
 /** Modelos de Claude Code para cambiar código. «auto» = el que Claude Code use por defecto. */
-export const MODELOS_CLAUDE = ["auto", "fable", "opus", "sonnet", "haiku"] as const;
+export const MODELOS_CLAUDE = ["auto", "fable", "opus", "sonnet", "haiku", "claude-fable-5-1", "claude-haiku-4-5"] as const;
 export type ModeloClaude = (typeof MODELOS_CLAUDE)[number];
 
 /** Codex con la suscripción de ChatGPT: `chatgpt:auto` o `chatgpt:<modelo>` (los de `modelosChatgpt`). */
@@ -37,6 +37,8 @@ export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string
   "claude-sonnet": "Claude Code con Sonnet",
   "claude-fable": "Claude Code con Fable",
   "claude-haiku": "Claude Code con Haiku",
+  "claude-claude-fable-5-1": "Claude Code con Fable 5.1",
+  "claude-claude-haiku-4-5": "Claude Code con Haiku 4.5",
 };
 
 /**

@@ -5,7 +5,7 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
 import { useFraseServidor } from "@/i18n/textos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
@@ -14,7 +14,7 @@ import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { MenuModelo, MenuPermisos } from "./shady-menus";
-import { porDueno, porEficiencia } from "@/lib/shady/duenos";
+import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
@@ -353,7 +353,6 @@ function SelectorModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
 }
 
 /** Para cambiar código, del más eficiente al menos. */
-const ORDEN_CLAUDE = ["auto", "haiku", "sonnet", "opus", "fable"] as const satisfies readonly (typeof MODELOS_CLAUDE)[number][];
 
 /**
  * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
@@ -608,6 +607,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const t = useTranslations("shady.charla");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
+  const idioma = useLocale() === "en" ? "en" : "es";
   const { mensajeLargo, errorLegible } = useTextosCharla();
   const [motor, setMotor] = useState<string>("auto");
   // La conversación nueva hereda el proyecto elegido en «Nueva conversación en este proyecto». Se lee sin olvidarlo
@@ -812,7 +812,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           {cuentas}
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
-            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: nombreMotor(estado.nube ? "auto-nube" : "auto-local") }]], ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor })], (d) => tGrupos(`duenos.${d}`))} />
+            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: nombreMotor(estado.nube ? "auto-nube" : "auto-local") }]],
+              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.map((m) => presentar(m, idioma, g, estado.modelos ?? []))])],
+            (d) => tGrupos(`duenos.${d}`))} />
           </>
         }
         nota={sale ? t("notaNube") : !estado.nube ? t("notaSinClave") : undefined}
@@ -827,6 +829,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const t = useTranslations("shady.cambios");
   const tRepos = useTranslations("shady.repos");
   const nombreMotor = useNombreMotor();
+  const idioma = useLocale() === "en" ? "en" : "es";
   const [repo, setRepo] = useState(estado.repos[0] ?? "");
   const [administrando, setAdministrando] = useState(false);
   const [permisos, setPermisos] = usePermisos();
@@ -896,8 +899,8 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
             <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
               repo ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
               grupos={[
-                ...(estado.claude ? [[t("grupoClaude"), ORDEN_CLAUDE.map((m) => ({ id: m, nombre: nombreMotor(`claude-${m}`) }))] as [string, { id: string; nombre: string }[]]] : []),
-                ...(deChatgpt.length ? [[t("grupoCodex"), porEficiencia(deChatgpt).map((m) => ({ id: m.id, nombre: m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "") }))] as [string, { id: string; nombre: string }[]]] : []),
+                ...(estado.claude ? [[t("grupoClaude"), ["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
+                ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(deChatgpt).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
               ]} />
             </>
           )

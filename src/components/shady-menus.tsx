@@ -10,7 +10,7 @@ import type { useContextoShady } from "./shady-contexto";
 
 type Ajustes = ReturnType<typeof useContextoShady>["ajustes"];
 type Nivel = Ajustes["nivel"];
-export interface OpcionModelo { id: string; nombre: string; apagado?: boolean }
+export interface OpcionModelo { id: string; nombre: string; detalle?: string; apagado?: boolean }
 
 /** «Claude Code con Opus» → «Opus»; «Nemotron Ultra (el más capaz, gratis)» → «Nemotron Ultra». */
 export function nombreCorto(nombre: string): string {
@@ -89,7 +89,7 @@ export function filtrarModelos(grupos: [string, OpcionModelo[]][], consulta: str
   const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
   if (!palabras.length) return grupos;
   return grupos
-    .map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => { const texto = normalizar(`${m.nombre} ${m.id} ${g}`); return palabras.every((p) => texto.includes(p)); })])
+    .map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => { const texto = normalizar(`${m.nombre} ${m.detalle ?? ""} ${m.id} ${g}`); return palabras.every((p) => texto.includes(p)); })])
     .filter(([, o]) => o.length > 0);
 }
 
@@ -270,7 +270,8 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
             {opciones.map((o) => (
               <Fila key={o.id} elegido={o.id === valor} disabled={o.apagado} onClick={() => elegir(o.id)}>
                 <span className="block truncate">{nombreCorto(o.nombre)}</span>
-                {nombreCorto(o.nombre) !== o.nombre && <span className="block truncate text-xs text-tenue">{o.nombre}</span>}
+                {o.detalle ? <span className="block truncate text-xs text-tenue" title={o.detalle}>{o.detalle}</span>
+                  : nombreCorto(o.nombre) !== o.nombre && <span className="block truncate text-xs text-tenue">{o.nombre}</span>}
               </Fila>
             ))}
           </div>
