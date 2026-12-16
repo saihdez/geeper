@@ -382,13 +382,13 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
           {/* El nombre es el botón para el teclado y los lectores de pantalla; con el ratón, toda la tarjeta. */}
           <button type="button" onClick={x.abrirFicha} className="text-left" aria-label={`${a.nombre}: ver la ficha`}><NombreApp nombre={a.nombre} /></button>
         </h3>
+        <button type="button" className={`${CHICO} -mr-1 -mt-1 self-start`} aria-pressed={x.fijada} aria-label={x.fijada ? `Dejar de fijar ${a.nombre}` : `Fijar ${a.nombre} arriba`} title={x.fijada ? "Fijada arriba" : "Fijar arriba"} onClick={x.alternarFijada}>
+          <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
+        </button>
       </div>
       <AvisoCorto a={a} x={x} />
       <div className="mt-auto flex items-center gap-2">
         <AccionPrincipal a={a} x={x} />
-        <button type="button" className={CHICO} aria-pressed={x.fijada} aria-label={x.fijada ? `Dejar de fijar ${a.nombre}` : `Fijar ${a.nombre} arriba`} title={x.fijada ? "Fijada arriba" : "Fijar arriba"} onClick={x.alternarFijada}>
-          <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
-        </button>
         <MenuApp a={a} x={x} />
       </div>
     </li>
