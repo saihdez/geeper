@@ -16,8 +16,8 @@ describe("secciones de la barra y del buscador", () => {
 
   it("marca la sección actual, también dentro de sus páginas", () => {
     expect(destinoActual("/")?.ruta).toBe("/");
-    expect(destinoActual("/proyectos/faros")?.ruta).toBe("/videos");
-    expect(destinoActual("/videos")?.ruta).toBe("/videos");
+    expect(destinoActual("/proyectos/faros")?.ruta).toBe("/biblioteca");
+    expect(destinoActual("/videos")?.ruta).toBe("/biblioteca");
     expect(destinoActual("/anuncios/abc")?.ruta).toBe("/anuncios");
     expect(destinoActual("/clipsx")).toBeNull();
     expect(destinoActual("/trabajos")?.ruta).toBe("/trabajos");
