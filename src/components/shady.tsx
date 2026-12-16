@@ -14,6 +14,7 @@ import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { MenuModelo, MenuPermisos } from "./shady-menus";
+import { porDueno, porEficiencia } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
@@ -810,7 +811,8 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           <>
           {cuentas}
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
-            grupos={[[tGrupos("automatico"), [{ id: "auto", nombre: nombreMotor(estado.nube ? "auto-nube" : "auto-local") }]], ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor })]} />
+            ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
+            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: nombreMotor(estado.nube ? "auto-nube" : "auto-local") }]], ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor })], (d) => tGrupos(`duenos.${d}`))} />
           </>
         }
         nota={sale ? t("notaNube") : !estado.nube ? t("notaSinClave") : undefined}
@@ -892,10 +894,10 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
             {cuentas}
             <MenuPermisos valor={permisos} cambiar={setPermisos} />
             <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
-              ultracode={esCodex ? null : { activo: ultracode, cambiar: setUltracode }}
+              repo ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
               grupos={[
                 ...(estado.claude ? [[t("grupoClaude"), ORDEN_CLAUDE.map((m) => ({ id: m, nombre: nombreMotor(`claude-${m}`) }))] as [string, { id: string; nombre: string }[]]] : []),
-                ...(deChatgpt.length ? [[t("grupoCodex"), deChatgpt.map((m) => ({ id: m.id, nombre: m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "") }))] as [string, { id: string; nombre: string }[]]] : []),
+                ...(deChatgpt.length ? [[t("grupoCodex"), porEficiencia(deChatgpt).map((m) => ({ id: m.id, nombre: m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "") }))] as [string, { id: string; nombre: string }[]]] : []),
               ]} />
             </>
           )

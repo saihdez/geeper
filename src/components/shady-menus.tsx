@@ -281,17 +281,20 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
 }
 
 /** El modelo, su esfuerzo (con Ultracode si es Claude Code) y el modo rápido, en un solo menú. */
-export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiqueta }: {
+export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, etiqueta, repo = false }: {
   valor: string; grupos: [string, OpcionModelo[]][]; cambiar: (id: string) => void; ajustes: Ajustes; etiqueta: string;
-  /** Sólo al cambiar un repo con Claude Code. */
-  ultracode?: { activo: boolean; cambiar: (v: boolean) => void } | null;
+  /** Al cambiar un repo con Claude Code, el interruptor; al conversar con Claude, «soloRepo» lo muestra apagado. */
+  ultracode?: { activo: boolean; cambiar: (v: boolean) => void } | "soloRepo";
+  /** El menú de «Cambiar un repo» (ahí no van los modelos agregados a mano). */
+  repo?: boolean;
 }) {
+  const ultracode = typeof uc === "object" ? uc : undefined;
   const t = useTranslations("shady.menu");
   const tNivel = useTranslations("shady.contexto");
   const tx = useTexto();
   const [vista, setVista] = useState<"modelos" | "esfuerzo" | "elegir">("modelos");
   // Los agregados a mano sólo sirven para conversar (ahí van «claude:…» y «chatgpt:…»); al cambiar un repo, no.
-  const conPropios = ultracode === undefined;
+  const conPropios = !repo;
   const propios = useModelosPropios();
   const todos = [...grupos.flatMap(([, o]) => o), ...(conPropios ? propios.extra : [])];
   const actual = todos.find((o) => o.id === valor);
@@ -321,15 +324,6 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiquet
               {nombreNivel(n)}
             </Fila>
           ))}
-          {ultracode && (
-            <div className="mt-1 flex items-center gap-3 border-t border-borde px-2.5 pb-1 pt-2">
-              <div className="min-w-0 flex-1">
-                <p>Ultracode</p>
-                <p className="text-xs text-tenue">{t("ultracodeAyuda")}</p>
-              </div>
-              <Interruptor activo={ultracode.activo} cambiar={ultracode.cambiar} etiqueta="Ultracode" />
-            </div>
-          )}
         </div>
       ) : (
         <div>
@@ -348,6 +342,15 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiquet
                 </span>}>
                 {t("esfuerzo")}
               </Fila>
+            </div>
+          )}
+          {uc && (
+            <div className="mt-1 flex items-center gap-3 border-t border-borde px-2.5 pb-1.5 pt-2">
+              <div className="min-w-0 flex-1">
+                <p>Ultracode</p>
+                <p className="text-xs text-tenue">{ultracode ? t("ultracodeAyuda") : t("ultracodeSoloRepo")}</p>
+              </div>
+              <Interruptor activo={!!ultracode?.activo} cambiar={(v) => ultracode?.cambiar(v)} etiqueta="Ultracode" disabled={!ultracode} />
             </div>
           )}
           <div className="mt-1 border-t border-borde pt-1">

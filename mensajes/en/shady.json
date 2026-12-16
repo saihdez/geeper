@@ -48,7 +48,15 @@
   "grupos": {
     "otros": "Others",
     "modelos": "Models",
-    "automatico": "Automatic"
+    "automatico": "Automatic",
+    "duenos": {
+      "claude": "Claude · Anthropic",
+      "chatgpt": "ChatGPT · OpenAI",
+      "nemotron": "Nemotron · NVIDIA",
+      "qwen": "Qwen · Alibaba",
+      "gemma": "Gemma · Google",
+      "otros": "Others"
+    }
   },
   "shady": {
     "plugins": "Plugins",
@@ -516,7 +524,8 @@
     "rapido": "Fast mode",
     "rapidoActivar": "Turn on fast mode",
     "rapidoAyuda": "Up to 2x faster, but uses more of your plan.",
-    "rapidoNo": "Only with Claude (Opus or Fable) or ChatGPT."
+    "rapidoNo": "Only with Claude (Opus or Fable) or ChatGPT.",
+    "ultracodeSoloRepo": "Only when changing a repo with Claude Code: in a chat, Claude uses no tools or agents."
   },
   "voz": {
     "empezar": "Talk to ShadyAI",
