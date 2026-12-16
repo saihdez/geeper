@@ -5,7 +5,8 @@
 Es lo mismo que saben el chat del asistente, sus IAs y ShadyAI (`src/lib/conocimiento.ts`). Para elegir:
 1. ¿Se hace en una **sección**? 2. ¿O **dentro de un video** abierto? 3. ¿O con una **app de Media** (Craft)? 4. ¿O con
 un **programa conectado** (Programas, CLI-Anything)? Si hay opciones, prefiere lo que no usa la tarjeta de video y
-lo que reutiliza algo ya hecho (Biblioteca). Para cómo se usa cada app de Media: `docs/craft-wiki/README.md`.
+lo que reutiliza algo ya hecho (Biblioteca). Para cómo se usa cada app de Media: `docs/craft-wiki/README.md`;
+para hacer bien los flujos de ArtCraft (2D, 3D, imagen → objeto 3D): `docs/artcraft-tutoriales.md`.
 
 Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la usa (un trabajo a la vez, por la cola).
 
