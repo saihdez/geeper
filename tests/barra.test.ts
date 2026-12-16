@@ -77,7 +77,6 @@ describe("panel de la izquierda", () => {
     const css = fs.readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
     expect(css).toContain('html[data-panel="cerrado"] { --ancho-panel:');
     expect(css).toContain("body:has(.panel-lateral) { padding-left: var(--ancho-panel); }");
-    // El botón del asistente (abajo a la izquierda) se corre para no quedar debajo del panel.
     // El panel del asistente va a la derecha: la página le deja sitio en pantallas anchas.
     expect(css).toContain("html[data-asistente] body { padding-right: var(--ancho-asistente); }");
     expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("asistente-lateral");
