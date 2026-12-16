@@ -343,7 +343,11 @@
       "formato": "Usa imágenes PNG, JPG o WebP.",
       "peso": "Cada imagen puede pesar hasta 4,5 MB."
     },
-    "eligeModelo": "Elige Claude o ChatGPT para pegar imágenes.",
+    "eligeModelo": "Elige Automático, Claude o ChatGPT para pegar imágenes.",
+    "video": "Los videos todavía no se pueden pegar en la charla. Pega una imagen (una captura del momento que importa) o describe lo que pasa.",
+    "otroArchivo": "Ese tipo de archivo no se puede leer aquí. Pega imágenes, o archivos de texto o código (.txt, .md, .csv, .json…).",
+    "textoGrande": "Ese archivo es muy grande. Pega uno de menos de 1 MB, o copia sólo la parte importante.",
+    "textoVacio": "Ese archivo está vacío o no es de texto.",
     "noLeer": "No pude leer la imagen. Vuelve a copiarla.",
     "quitarImagen": "Quitar imagen {n}",
     "incompatible": "Quita las imágenes o elige Claude o ChatGPT.",

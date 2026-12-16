@@ -640,7 +640,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const [error, setError] = useState<string | null>(null);
   const final = useRef<HTMLDivElement>(null);
 
-  const contextoIA = useContextoShady(motor, false, setError);
+  const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
 
   // Una conversación guardada: se trae con sus mensajes y su modelo.
   useEffect(() => {

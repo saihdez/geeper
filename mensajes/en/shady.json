@@ -343,7 +343,11 @@
       "formato": "Use PNG, JPG or WebP images.",
       "peso": "Each image can be up to 4.5 MB."
     },
-    "eligeModelo": "Pick Claude or ChatGPT to paste images.",
+    "eligeModelo": "Choose Automatic, Claude or ChatGPT to paste images.",
+    "video": "Videos can't be pasted into the chat yet. Paste an image (a screenshot of the moment that matters) or describe what happens.",
+    "otroArchivo": "That kind of file can't be read here. Paste images, or text or code files (.txt, .md, .csv, .json…).",
+    "textoGrande": "That file is too big. Paste one under 1 MB, or copy just the part that matters.",
+    "textoVacio": "That file is empty or isn't text.",
     "noLeer": "I could not read the image. Copy it again.",
     "quitarImagen": "Remove image {n}",
     "incompatible": "Remove the images or pick Claude or ChatGPT.",

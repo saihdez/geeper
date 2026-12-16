@@ -2,6 +2,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
+import { ACEPTA_ADJUNTO, prepararAdjunto, type AdjuntoCharla } from "@/lib/shady/charla";
 
 type Imagen = NonNullable<Contexto["imagenes"]>[number];
 
@@ -113,10 +114,23 @@ function leerImagen(archivo: File): Promise<Imagen> {
   });
 }
 
-export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void) {
+/** Qué es un archivo pegado: imagen, archivo de texto o código (se adjunta), video u otro que no se puede leer. */
+export function tipoPegado(archivo: Pick<File, "type" | "name">): "imagen" | "texto" | "video" | "otro" {
+  if (archivo.type.startsWith("image/")) return "imagen";
+  if (archivo.type.startsWith("video/")) return "video";
+  const extension = archivo.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0];
+  return extension && ACEPTA_ADJUNTO.split(",").includes(extension) ? "texto" : "otro";
+}
+
+/**
+ * `adjuntar`: si se pasa, un archivo de texto o código pegado se adjunta a la charla (como con el «+»).
+ * En «Automático» se pueden pegar imágenes: el servicio las manda a un modelo que las ve (src/lib/shady/enrutador.ts).
+ */
+export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void, adjuntar?: (a: AdjuntoCharla) => void) {
   const t = useTranslations("shady.contexto");
   const codex = modelo.startsWith("chatgpt:");
   const admite = cambia || codex || modelo.startsWith("claude:");
+  const ven = admite || modelo === "auto";
   const nivel = useSyncExternalStore(suscribirNivel, () => nivelActivo(modelo), () => undefined);
   const puedeRapido = admiteRapido(modelo, cambia);
   const rapido = useSyncExternalStore(suscribirNivel, () => puedeRapido && rapidoActivo(modelo), () => false);
@@ -124,13 +138,27 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
   const [leyendo, setLeyendo] = useState(false);
   const [vista, setVista] = useState<Imagen | null>(null);
   const ventana = useRef<HTMLDialogElement>(null);
-  const incompatible = !admite && imagenes.length > 0;
+  const incompatible = !ven && imagenes.length > 0;
 
   async function pegar(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    const archivos = Array.from(e.clipboardData.files);
-    if (!archivos.length) return;
+    const pegados = Array.from(e.clipboardData.files);
+    if (!pegados.length) return;
     e.preventDefault();
-    if (!admite) return fallo(t("eligeModelo"));
+    const tipos = pegados.map(tipoPegado);
+    if (tipos.includes("video")) return fallo(t("video"));
+    if (tipos.includes("otro")) return fallo(t("otroArchivo"));
+    const texto = pegados.find((_, i) => tipos[i] === "texto");
+    if (texto) {
+      if (!adjuntar) return fallo(t("otroArchivo"));
+      if (texto.size > 1024 * 1024) return fallo(t("textoGrande"));
+      const a = prepararAdjunto(texto.name, await texto.text());
+      if (!a) return fallo(t("textoVacio"));
+      fallo(null);
+      adjuntar(a);
+    }
+    const archivos = pegados.filter((_, i) => tipos[i] === "imagen");
+    if (!archivos.length) return;
+    if (!ven) return fallo(t("eligeModelo"));
     if (leyendo) return;
     const error = validarPegado(archivos, imagenes.length);
     if (error) return fallo(t(`pegar.${error}`, { n: MAX_IMAGENES }));
@@ -149,7 +177,7 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
   return {
     pegar,
     bloqueado: leyendo || incompatible,
-    datos: admite ? { nivel, ...(rapido ? { rapido: true } : {}), imagenes: imagenes.length ? imagenes : undefined } : {},
+    datos: admite ? { nivel, ...(rapido ? { rapido: true } : {}), imagenes: imagenes.length ? imagenes : undefined } : ven && imagenes.length ? { imagenes } : {},
     /** Para el menú del modelo: el esfuerzo y el modo rápido de este modelo, y cómo cambiarlos. */
     ajustes: {
       nivel,
@@ -164,7 +192,7 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
     selector: admite && modelo !== "claude:haiku" && modelo !== "haiku"
       ? <SelectorNivelModelo modelo={modelo} nivel={nivel} />
       : <span className="pastilla-sutil" title={t("nivelLibreTitulo")}>{t("nivelLibre")}</span>,
-    vista: (admite || incompatible) && (
+    vista: (ven || incompatible) && (
       <div className={`flex flex-wrap items-center gap-2 text-xs text-tenue ${imagenes.length || incompatible || leyendo ? "px-2 py-1" : ""}`}>
         {imagenes.map((imagen, i) => (
           <span key={i} className="flex items-center rounded border border-borde">

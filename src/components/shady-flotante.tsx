@@ -105,7 +105,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const valor = eleccion && todas.some((o) => o.valor === eleccion) ? eleccion : (ops?.hacer[0] ?? ops?.hablar[0])?.valor ?? "";
   const hace = valor.startsWith("hacer:");
   const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: hace ? 6000 : undefined });
-  const contextoIA = useContextoShady(valor.slice(valor.indexOf(":") + 1), hace, setFallo);
+  const contextoIA = useContextoShady(valor.slice(valor.indexOf(":") + 1), hace, setFallo, hace ? undefined : setAdjunto);
 
   useEffect(() => {
     // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
