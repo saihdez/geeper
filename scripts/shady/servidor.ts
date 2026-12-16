@@ -9,7 +9,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +24,7 @@ import {
   argsClaude, argsCodex, esModeloCodex, instruccionesCodex, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla,
   promptCharla, PUERTO_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { nombreArchivoImagen, pedidoConImagenes, type ImagenPedido, type Nivel } from "../../src/lib/shady/imagenes";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
@@ -67,6 +68,8 @@ interface Tarea {
   ramaBase: string;
   sesion: string;
   modelo: ModeloCambio;
+  /** El nivel de razonamiento (lo cambia cada vuelta que trae uno). */
+  nivel?: Nivel;
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
   pedidos: string[];
@@ -101,11 +104,30 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
   }
 }
 
-function vuelta(t: Tarea, pedido: string, nueva: boolean) {
+/** Guarda las imágenes pegadas fuera del repo (no entran al diff), una carpeta por vuelta. */
+function guardarImagenes(t: Tarea, imagenes: readonly ImagenPedido[]): { carpeta: string; rutas: string[] } | null {
+  if (!imagenes.length) return null;
+  const carpeta = path.join(DATOS, "imagenes", t.id, String(t.pedidos.length));
+  mkdirSync(carpeta, { recursive: true });
+  const rutas = imagenes.map((img, i) => {
+    const ruta = path.join(carpeta, nombreArchivoImagen(i, img));
+    writeFileSync(ruta, Buffer.from(img.datos, "base64"));
+    return ruta;
+  });
+  return { carpeta, rutas };
+}
+
+/** Al terminar la tarea (integrada o descartada) sus imágenes ya no sirven. */
+const borrarImagenes = (t: Tarea) => rmSync(path.join(DATOS, "imagenes", t.id), { recursive: true, force: true });
+
+function vuelta(t: Tarea, pedido: string, nueva: boolean, o: { nivel?: Nivel; imagenes?: readonly ImagenPedido[] } = {}) {
+  if (o.nivel) t.nivel = o.nivel;
+  const imgs = guardarImagenes(t, o.imagenes ?? []);
   t.estado = "trabajando";
   t.pedidos.push(pedido);
-  t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
+  t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}${imgs ? ` (con ${imgs.rutas.length === 1 ? "1 imagen" : `${imgs.rutas.length} imágenes`})` : ""}` });
   guardar(t);
+  const completo = pedidoConImagenes(pedido, imgs?.rutas ?? []);
   const codex = esModeloCodex(t.modelo) ? rutaCodex() : null;
   if (esModeloCodex(t.modelo) && !codex) {
     t.eventos.push({ tipo: "error", texto: "No encontré Codex en esta computadora." });
@@ -124,15 +146,15 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean) {
   };
   const quien = codex ? "Codex" : "Claude Code";
   const p = codex
-    ? spawn(codex, argsCodex({ modelo: argModeloCodex(t.modelo.slice("chatgpt:".length)), sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo }), {
+    ? spawn(codex, argsCodex({ modelo: argModeloCodex(t.modelo.slice("chatgpt:".length)), sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, nivel: t.nivel, imagenes: imgs?.rutas }), {
       cwd: t.worktree, env: { ...entornoClaude(), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
     })
-    : spawn("claude", argsClaude({ pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, sesion: t.sesion, nueva }), {
+    : spawn("claude", argsClaude({ pedido: completo, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, sesion: t.sesion, nueva, nivel: t.nivel, carpetaImagenes: imgs?.carpeta }), {
       cwd: t.worktree, env: entornoClaude(), stdio: ["ignore", "pipe", "pipe"],
     });
   if (codex) {
     p.stdin?.on("error", () => {});
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${pedido}` : pedido);
+    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${completo}` : completo);
   }
   procesos.set(t.id, p);
   let resto = "";
@@ -165,9 +187,9 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
-  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
-  vuelta(t, d.pedido, true);
+  vuelta(t, d.pedido, true, { imagenes: d.imagenes });
   return t;
 }
 
@@ -196,6 +218,7 @@ async function integrar(t: Tarea): Promise<string> {
   await git(raiz, ["worktree", "remove", "--force", t.worktree]);
   t.estado = "integrada";
   guardar(t);
+  borrarImagenes(t);
   return `Integrado en ${t.ramaBase}. No se subió nada.`;
 }
 
@@ -208,6 +231,7 @@ async function descartar(t: Tarea) {
   }
   t.estado = "descartada";
   guardar(t);
+  borrarImagenes(t);
 }
 
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
@@ -246,7 +270,8 @@ async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
   let s = "";
   for await (const c of req) {
     s += c;
-    if (s.length > 200_000) throw new ErrorPedido("Pedido demasiado largo.");
+    // Hasta ~10 MB: las imágenes pegadas viajan en base64 (el tope fino lo pone el esquema).
+    if (s.length > 10 * 1024 * 1024) throw new ErrorPedido("Pedido demasiado largo.");
   }
   return s ? JSON.parse(s) : {};
 }
@@ -288,7 +313,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     if (previa) {
       if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
       if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-      vuelta(previa, d.pedido, false);
+      vuelta(previa, d.pedido, false, { nivel: d.nivel, imagenes: d.imagenes });
       return [202, resumen(previa)];
     }
     return [202, resumen(await nuevaTarea(d))];

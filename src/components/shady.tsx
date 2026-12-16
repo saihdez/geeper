@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { CuentasIa } from "./cuentas-ia";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
+import { elegirPegadas, NIVELES, nivelesPara, NOMBRE_NIVEL, type ImagenPedido, type Nivel, type TipoImagen } from "@/lib/shady/imagenes";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
 import { ACEPTA_ADJUNTO, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, textoEspera, type AdjuntoCharla } from "@/lib/shady/charla";
 
@@ -152,9 +153,13 @@ type Modo = "charlar" | "cambiar";
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
+function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo, arriba, pegarArchivos }: {
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
+  /** Lo que va encima del texto (las miniaturas de las imágenes pegadas). */
+  arriba?: React.ReactNode;
+  /** Recibe los archivos pegados con Ctrl+V; si devuelve true, el texto pegado no se escribe. */
+  pegarArchivos?: (archivos: File[]) => boolean;
   /** Pide al modelo la instrucción mejorada a partir del borrador. */
   mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
 }) {
@@ -184,6 +189,10 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
     t.style.height = "auto";
     t.style.height = `${t.scrollHeight}px`;
   }, [texto]);
+  function alPegar(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const archivos = [...e.clipboardData.files];
+    if (archivos.length && pegarArchivos?.(archivos)) e.preventDefault();
+  }
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
@@ -195,6 +204,7 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
         className="compositor"
         onSubmit={(e) => { e.preventDefault(); if (puedeEnviar && !ocupado) enviar(); }}
       >
+        {arriba}
         <label className="sr-only" htmlFor={id}>{etiqueta}</label>
         <textarea
           ref={area}
@@ -204,6 +214,7 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
           value={texto}
           onChange={(e) => cambiar(e.target.value)}
           onKeyDown={alTeclear}
+          onPaste={pegarArchivos ? alPegar : undefined}
           placeholder={placeholder}
           readOnly={mejorando}
           aria-busy={mejorando}
@@ -255,6 +266,72 @@ function PastillaModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
     <select className="pastilla" aria-label="Qué hacer" value={modo} onChange={(e) => cambiar(e.target.value as Modo)}>
       <option value="charlar">Conversar</option>
       <option value="cambiar">Cambiar un repo</option>
+    </select>
+  );
+}
+
+/** Una imagen pegada en la barra, lista para mandar. */
+type ImagenPegada = ImagenPedido & { tamano: number };
+
+function leerBase64(archivo: File): Promise<string> {
+  return new Promise((resolver, fallar) => {
+    const lector = new FileReader();
+    lector.onload = () => resolver(String(lector.result).replace(/^data:[^,]*,/, ""));
+    lector.onerror = () => fallar(lector.error ?? new Error("No pude leer la imagen."));
+    lector.readAsDataURL(archivo);
+  });
+}
+
+/** Las miniaturas de las imágenes pegadas, cada una con su × para quitarla. */
+function ImagenesPegadas({ imagenes, quitar }: { imagenes: ImagenPegada[]; quitar: (i: number) => void }) {
+  if (!imagenes.length) return null;
+  return (
+    <ul className="flex flex-wrap gap-2 px-3 pt-3" aria-label="Imágenes pegadas">
+      {imagenes.map((img, i) => (
+        <li key={`${img.nombre}-${i}`} className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element -- es una vista previa local en base64 */}
+          <img src={`data:${img.tipo};base64,${img.datos}`} alt={img.nombre} className="size-14 rounded-lg border border-borde object-cover" />
+          <button
+            type="button"
+            className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[rgb(var(--tinta))] text-xs leading-none text-fondo"
+            aria-label={`Quitar ${img.nombre}`}
+            onClick={() => quitar(i)}
+          >×</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * El nivel elegido se recuerda en este navegador, como el de las apps de ChatGPT y Claude. Se lee al
+ * crear el estado: la barra de cambios sólo se dibuja en el navegador (después de traer el estado).
+ */
+function useNivel(): [Nivel, (n: Nivel) => void] {
+  const [nivel, setNivel] = useState<Nivel>(() => {
+    try {
+      const guardado = typeof window === "undefined" ? null : localStorage.getItem("shady-nivel");
+      return (NIVELES as readonly string[]).includes(guardado ?? "") ? (guardado as Nivel) : "auto";
+    } catch {
+      return "auto";
+    }
+  });
+  const cambiar = useCallback((n: Nivel) => {
+    setNivel(n);
+    try {
+      localStorage.setItem("shady-nivel", n);
+    } catch {
+      // Sin almacenamiento: vale sólo en esta página.
+    }
+  }, []);
+  return [nivel, cambiar];
+}
+
+/** La pastilla del nivel de razonamiento: más alto piensa mejor y tarda más. */
+function PastillaNivel({ nivel, cambiar, codex }: { nivel: Nivel; cambiar: (n: Nivel) => void; codex: boolean }) {
+  return (
+    <select className="pastilla" aria-label="Nivel de razonamiento" title="Más alto: piensa mejor y tarda más" value={nivel} onChange={(e) => cambiar(e.target.value as Nivel)}>
+      {nivelesPara(codex).map((n) => <option key={n} value={n}>{NOMBRE_NIVEL[n]}</option>)}
     </select>
   );
 }
@@ -433,6 +510,30 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   const [abierta, setAbierta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [nivelElegido, setNivel] = useNivel();
+  const [imagenes, setImagenes] = useState<ImagenPegada[]>([]);
+  const conCodex = modelo.startsWith("chatgpt:");
+  // Codex no tiene «máximo»: con él se manda «muy alto» (y así se ve), sin perder lo elegido para Claude.
+  const nivel: Nivel = conCodex && nivelElegido === "max" ? "xhigh" : nivelElegido;
+
+  function pegar(archivos: File[]): boolean {
+    const { entran, error: problema } = elegirPegadas(archivos, imagenes);
+    if (problema) setError(problema);
+    if (!entran.length) return archivos.some((a) => a.type.startsWith("image/"));
+    if (!problema) setError(null);
+    void Promise.all(
+      entran.map(async (a, i) => ({
+        nombre: a.name && a.name !== "image.png" ? a.name : `captura-${imagenes.length + i + 1}.${a.type.split("/")[1] ?? "png"}`,
+        tipo: a.type as TipoImagen,
+        datos: await leerBase64(a),
+        tamano: a.size,
+      })),
+    ).then(
+      (nuevas) => setImagenes((previas) => [...previas, ...nuevas].slice(0, 4)),
+      () => setError("No pude leer esa imagen. Prueba a copiarla otra vez."),
+    );
+    return true;
+  }
 
   const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}), []);
   useEffect(() => void cargarTareas(), [cargarTareas]);
@@ -443,8 +544,12 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", repo, modelo, pedido: pedido.trim() });
+      const t = await postJson<Tarea>("/api/shady/tareas", {
+        modo: "cambiar", repo, modelo, nivel, pedido: pedido.trim(),
+        imagenes: imagenes.map(({ nombre, tipo, datos }) => ({ nombre, tipo, datos })),
+      });
       setPedido("");
+      setImagenes([]);
       setAbierta(t.id);
       await cargarTareas();
     } catch (err) {
@@ -484,6 +589,8 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         ocupado={enviando}
         placeholder="Por ejemplo: en Programas, que el buscador también encuentre por categoría"
         fallo={setError}
+        arriba={<ImagenesPegadas imagenes={imagenes} quitar={(i) => setImagenes((l) => l.filter((_, j) => j !== i))} />}
+        pegarArchivos={sinMotor ? undefined : pegar}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repo) }] })).texto}
         izquierda={
           <>
@@ -495,6 +602,8 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         }
         derecha={
           sinMotor ? undefined : (
+            <>
+            <PastillaNivel nivel={nivel} cambiar={setNivel} codex={conCodex} />
             <select className="pastilla" aria-label="Modelo" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
               {estado.claude && (
                 <optgroup label="Claude Code (tu suscripción)">
@@ -507,9 +616,10 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
                 </optgroup>
               )}
             </select>
+            </>
           )
         }
-        nota="Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar»."
+        nota="Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar». Puedes pegar capturas con Ctrl+V."
       />
     </>
   );

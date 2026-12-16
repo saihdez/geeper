@@ -4,6 +4,7 @@
  * Aquí lo que no toca nada: motores, repos, órdenes y cómo se leen los eventos de Claude Code.
  */
 import { z } from "zod";
+import { argNivelClaude, argNivelCodex, ImagenesPedido, NIVELES, type Nivel } from "./imagenes";
 
 export const PUERTO_SHADY = 3322;
 
@@ -47,6 +48,10 @@ export const PedidoCambio = z.object({
   repo: NombreRepo,
   modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
   pedido: z.string().trim().min(3).max(8000),
+  /** Cuánto razona el modelo; en otra vuelta sin nivel, sigue con el de la tarea. */
+  nivel: z.enum(NIVELES).optional(),
+  /** Capturas pegadas con Ctrl+V, como contexto. */
+  imagenes: ImagenesPedido.default([]),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
 });
@@ -86,14 +91,18 @@ export function instruccionesClaude(rama: string): string {
  * sin red (así no puede subir nada); sin navegador, pantalla ni conectores. No hace commit: el gitdir de la copia
  * está fuera de lo que puede escribir; ShadyAI guarda los cambios al integrar. El pedido va por la entrada.
  */
-export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string }): string[] {
+export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; nivel?: Nivel; imagenes?: readonly string[] }): string[] {
+  // Con «=», clap no se come el «-» del final como otra imagen. En `resume` van sólo por ruta en el pedido.
+  const imagenes = !o.hilo && o.imagenes?.length ? [`--image=${o.imagenes.join(",")}`] : [];
   return [
     "exec",
     ...(o.hilo ? ["resume"] : []),
+    ...imagenes,
     "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
     "-c", 'sandbox_mode="workspace-write"', "-c", 'approval_policy="never"',
     ...o.sinHerramientas,
     ...o.modelo,
+    ...argNivelCodex(o.nivel ?? "auto"),
     ...(o.hilo ? [o.hilo] : []),
     "-",
   ];
@@ -109,7 +118,7 @@ export function instruccionesCodex(rama: string): string {
 }
 
 /** Los argumentos de `claude -p` para una vuelta de una tarea. */
-export function argsClaude(o: { pedido: string; rama: string; modelo: ModeloClaude; sesion?: string; nueva: boolean }): string[] {
+export function argsClaude(o: { pedido: string; rama: string; modelo: ModeloClaude; sesion?: string; nueva: boolean; nivel?: Nivel; carpetaImagenes?: string }): string[] {
   return [
     "-p", o.pedido,
     "--output-format", "stream-json", "--verbose",
@@ -117,6 +126,9 @@ export function argsClaude(o: { pedido: string; rama: string; modelo: ModeloClau
     "--allowedTools", ...PERMITIDO_CLAUDE,
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
     "--append-system-prompt", instruccionesClaude(o.rama),
+    // Las imágenes pegadas se guardan fuera del repo: Claude Code sólo puede leer esa carpeta extra.
+    ...(o.carpetaImagenes ? ["--add-dir", o.carpetaImagenes] : []),
+    ...argNivelClaude(o.nivel ?? "auto"),
     ...(o.modelo === "auto" ? [] : ["--model", o.modelo]),
     ...(o.sesion ? (o.nueva ? ["--session-id", o.sesion] : ["--resume", o.sesion]) : []),
   ];
