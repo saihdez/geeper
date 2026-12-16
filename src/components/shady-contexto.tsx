@@ -1,8 +1,75 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
 
 type Imagen = NonNullable<Contexto["imagenes"]>[number];
+
+type Nivel = Contexto["nivel"];
+const niveles = { low: "Bajo", medium: "Medio", high: "Alto", xhigh: "Muy alto", max: "Máximo" };
+const temporales = new Map<string, string>();
+const eventoNivel = "geeper:shady:nivel";
+
+function claveNivel(modelo: string) {
+  // Claude usa «opus» para cambios y «claude:opus» para la charla.
+  return `${eventoNivel}:${modelo.replace(/^claude:/, "")}`;
+}
+
+export function nivelActivo(modelo: string): Nivel {
+  const clave = claveNivel(modelo);
+  let valor = temporales.get(clave);
+  if (valor === undefined) {
+    try { valor = localStorage.getItem(clave) ?? ""; } catch { return undefined; }
+  }
+  if (modelo === "claude:haiku") return undefined;
+  if (valor === "low" || valor === "medium" || valor === "high") return valor;
+  if (valor === "xhigh" && modelo.startsWith("chatgpt:")) return valor;
+  if (valor === "max" && (modelo === "opus" || modelo === "claude:opus")) return valor;
+}
+
+export function guardarNivel(modelo: string, nivel: Nivel) {
+  const clave = claveNivel(modelo);
+  try {
+    if (nivel) localStorage.setItem(clave, nivel);
+    else localStorage.removeItem(clave);
+    temporales.delete(clave);
+  } catch {
+    temporales.set(clave, nivel ?? "");
+  }
+  window.dispatchEvent(new Event(eventoNivel));
+}
+
+function suscribirNivel(actualizar: () => void) {
+  window.addEventListener(eventoNivel, actualizar);
+  window.addEventListener("storage", actualizar);
+  return () => {
+    window.removeEventListener(eventoNivel, actualizar);
+    window.removeEventListener("storage", actualizar);
+  };
+}
+
+export function SelectorNivelModelo({ modelo, nivel }: { modelo: string; nivel: Nivel }) {
+  return (
+    <select className="pastilla" aria-label="Nivel de razonamiento" title="Nivel de razonamiento" value={nivel ?? ""}
+      onChange={(e) => guardarNivel(modelo, (e.target.value || undefined) as Nivel)}>
+      <option value="">Nivel automático</option>
+      {Object.entries(niveles).map(([id, nombre]) => {
+        if (id === "xhigh" && !modelo.startsWith("chatgpt:")) return null;
+        if (id === "max" && modelo !== "opus" && modelo !== "claude:opus") return null;
+        return <option key={id} value={id}>{nombre}</option>;
+      })}
+    </select>
+  );
+}
+
+export function validarPegado(archivos: readonly Pick<File, "type" | "size">[], cantidad: number) {
+  if (!archivos.length) return null;
+  if (cantidad + archivos.length > MAX_IMAGENES) return `Puedes pegar hasta ${MAX_IMAGENES} imágenes.`;
+  if (archivos.some((f) => !["image/png", "image/jpeg", "image/webp"].includes(f.type) || !f.size)) {
+    return "Usa imágenes PNG, JPG o WebP.";
+  }
+  if (archivos.some((f) => f.size > MAX_BYTES)) return "Cada imagen puede pesar hasta 4,5 MB.";
+  return null;
+}
 
 function leerImagen(archivo: File): Promise<Imagen> {
   return new Promise((resolve, reject) => {
@@ -16,23 +83,19 @@ function leerImagen(archivo: File): Promise<Imagen> {
 export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void) {
   const codex = modelo.startsWith("chatgpt:");
   const admite = cambia || codex || modelo.startsWith("claude:");
-  const [nivel, setNivel] = useState<Contexto["nivel"]>();
+  const nivel = useSyncExternalStore(suscribirNivel, () => nivelActivo(modelo), () => undefined);
   const [imagenes, setImagenes] = useState<Imagen[]>([]);
   const [leyendo, setLeyendo] = useState(false);
-  const extra = codex ? "xhigh" : modelo === "opus" || modelo === "claude:opus" ? "max" : undefined;
-  const elegido = nivel === "max" || nivel === "xhigh" ? (nivel === extra ? nivel : undefined) : nivel;
   const incompatible = !admite && imagenes.length > 0;
 
   async function pegar(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    const archivos = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+    const archivos = Array.from(e.clipboardData.files);
     if (!archivos.length) return;
     e.preventDefault();
     if (!admite) return fallo("Elige Claude o ChatGPT para pegar imágenes.");
     if (leyendo) return;
-    if (imagenes.length + archivos.length > MAX_IMAGENES) return fallo(`Puedes pegar hasta ${MAX_IMAGENES} imágenes.`);
-    if (archivos.some((f) => !["image/png", "image/jpeg", "image/webp"].includes(f.type) || !f.size || f.size > MAX_BYTES)) {
-      return fallo("Usa imágenes PNG, JPG o WebP de hasta 4,5 MB cada una.");
-    }
+    const error = validarPegado(archivos, imagenes.length);
+    if (error) return fallo(error);
     fallo(null);
     setLeyendo(true);
     try {
@@ -48,18 +111,9 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
   return {
     pegar,
     bloqueado: leyendo || incompatible,
-    datos: admite ? { nivel: modelo === "claude:haiku" ? undefined : elegido, imagenes: imagenes.length ? imagenes : undefined } : {},
+    datos: admite ? { nivel, imagenes: imagenes.length ? imagenes : undefined } : {},
     limpiar: () => setImagenes((actuales) => actuales.filter((x) => !imagenes.includes(x))),
-    selector: admite && modelo !== "claude:haiku" && (
-      <select className="pastilla" aria-label="Nivel de razonamiento" title="Nivel de razonamiento" value={elegido ?? ""}
-        onChange={(e) => setNivel((e.target.value || undefined) as Contexto["nivel"])}>
-        <option value="">Nivel automático</option>
-        <option value="low">Bajo</option>
-        <option value="medium">Medio</option>
-        <option value="high">Alto</option>
-        {extra && <option value={extra}>{codex ? "Muy alto" : "Máximo"}</option>}
-      </select>
-    ),
+    selector: admite && modelo !== "claude:haiku" && <SelectorNivelModelo modelo={modelo} nivel={nivel} />,
     vista: (admite || incompatible) && (
       <div className="flex flex-wrap items-center gap-2 px-2 py-1 text-xs text-tenue">
         {imagenes.map((imagen, i) => (
