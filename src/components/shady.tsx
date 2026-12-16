@@ -4,6 +4,7 @@
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
 import { useContextoShady } from "./shady-contexto";
+import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
@@ -862,7 +863,6 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     setMensajes(nuevos);
     await guardar(nuevos);
   }
-  const sale = motor.startsWith("nemotron") || (motor === "auto" && estado.nube);
   // Las variantes que sobran del mismo modelo no se muestran (se deja la más eficiente).
   const utiles = new Set(sinRedundancias(estado.modelos ?? [], motor).map((m) => m.id));
   return (
@@ -939,15 +939,18 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         derecha={
           <>
           {cuentas}
+          <span className="flex flex-col items-center gap-1">
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
             grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
               ...((estado.modelos ?? []).some((m) => esSinCensura(m.id)) ? [{ id: AUTO_SIN_CENSURA, nombre: tGrupos("autoSinCensuraNombre"), detalle: tGrupos("autoSinCensuraDetalle") }] : [])]],
               ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.filter((m) => utiles.has(m.id) || !estado.modelos?.some((x) => x.id === m.id)).map((m) => conRendimiento(presentar(m, idioma, g, estado.modelos ?? []), estado.rendimiento?.[m.id], tR))])],
             (d) => tGrupos(`duenos.${d}`))} />
+          <EtiquetaRed motor={motor} conectados={estado} />
+          </span>
           </>
         }
-        nota={sale ? t("notaNube") : !estado.nube ? t("notaSinClave") : undefined}
+        nota={!estado.nube ? t("notaSinClave") : undefined}
       />
     </>
   );

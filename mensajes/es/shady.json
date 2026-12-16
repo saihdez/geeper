@@ -124,7 +124,6 @@
     "placeholder": "Pregúntale algo o pídele ideas…",
     "modelo": "Modelo",
     "respondeIa": "ShadyAI · {motor}",
-    "notaNube": "Con Nemotron lo que escribes sale a NVIDIA: no pegues datos de clientes.",
     "notaSinClave": "Para usar Nemotron, pega tu clave de NVIDIA en Sistema.",
     "enProyecto": "En el proyecto «{nombre}»",
     "proyectoRecortado": "Parte de los archivos del proyecto no cupo: la IA vio sólo el comienzo.",
@@ -399,7 +398,6 @@
     "paginaAyuda": "Le dice en qué página estás",
     "sobre": "Sobre «{pagina}»",
     "charlaNueva": "Charla nueva",
-    "notaNemotron": "Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes.",
     "etiqueta": "Lo que quieres que haga",
     "placeholderHacer": "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…",
     "placeholderHablar": "Pregúntale algo…",
@@ -612,5 +610,11 @@
     "segundos": "responde en ~{s} s",
     "aprobacion": "👍 {p} %",
     "falla": "falla {p} %"
+  },
+  "red": {
+    "local": "En esta PC",
+    "internet": "Por internet",
+    "localTitulo": "Lo que escribes no sale de esta computadora.",
+    "internetTitulo": "Lo que escribes viaja por internet al servicio del modelo: no pegues datos de clientes."
   }
 }

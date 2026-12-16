@@ -103,3 +103,15 @@ export const TEXTO_ERROR_CONTEXTO = "Lo que mandaste, con la charla de antes, es
 export function errorLegible(mensaje: string): string {
   return ERROR_CONTEXTO.test(mensaje) ? TEXTO_ERROR_CONTEXTO : mensaje;
 }
+
+/** Modelos que corren en esta computadora: la IA local, basalt, LM Studio, Magnitude y los sin censura. */
+const LOCAL = /^(local$|basalt:|lms:|gguf:|magnitude:|ollama:|auto-sin-censura$)/;
+
+/**
+ * Si lo que escribes viaja por internet con este modelo. «Automático» viaja si hay algún modelo de internet
+ * conectado (Nemotron, Claude o ChatGPT); si no, todo queda en esta PC.
+ */
+export function viajaPorRed(motor: string, conectados: { nube: boolean; claude?: boolean; codex?: boolean }): boolean {
+  if (motor === "auto") return conectados.nube || !!conectados.claude || !!conectados.codex;
+  return !LOCAL.test(motor);
+}

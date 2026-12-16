@@ -6,6 +6,7 @@
  * En los dos casos le dice en qué página estás, para que «esto» o «esta página» se entienda.
  */
 import { useContextoShady } from "./shady-contexto";
+import { EtiquetaRed } from "./shady-red";
 import { EVENTO_SHADY_PEDIR, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -258,6 +259,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
               {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
             </select>
+            {estado && <EtiquetaRed motor={valor.slice(valor.indexOf(":") + 1)} conectados={estado} />}
             {contextoIA.selector}
             <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
               <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
@@ -266,7 +268,6 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
             {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
             {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
           </div>
-          {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">{t("notaNemotron")}</p>}
           {contextoIA.vista}
           <div className="flex gap-2">
             <label htmlFor={idTexto} className="sr-only">{t("etiqueta")}</label>
