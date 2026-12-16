@@ -117,7 +117,10 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
     bloqueado: leyendo || incompatible,
     datos: admite ? { nivel, imagenes: imagenes.length ? imagenes : undefined } : {},
     limpiar: () => setImagenes((actuales) => actuales.filter((x) => !imagenes.includes(x))),
-    selector: admite && modelo !== "claude:haiku" && <SelectorNivelModelo modelo={modelo} nivel={nivel} />,
+    // Los modelos sin niveles deciden solos cuánto pensar: se dice, para que siempre se vea el esfuerzo.
+    selector: admite && modelo !== "claude:haiku" && modelo !== "haiku"
+      ? <SelectorNivelModelo modelo={modelo} nivel={nivel} />
+      : <span className="pastilla-sutil" title={t("nivelLibreTitulo")}>{t("nivelLibre")}</span>,
     vista: (admite || incompatible) && (
       <div className="flex flex-wrap items-center gap-2 px-2 py-1 text-xs text-tenue">
         {imagenes.map((imagen, i) => (

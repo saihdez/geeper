@@ -13,7 +13,7 @@ export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "
 export type MotorCharla = (typeof MOTORES_CHARLA)[number];
 
 /** Modelos de Claude Code para cambiar código. «auto» = el que Claude Code use por defecto. */
-export const MODELOS_CLAUDE = ["auto", "opus", "sonnet"] as const;
+export const MODELOS_CLAUDE = ["auto", "fable", "opus", "sonnet", "haiku"] as const;
 export type ModeloClaude = (typeof MODELOS_CLAUDE)[number];
 
 /** Codex con la suscripción de ChatGPT: `chatgpt:auto` o `chatgpt:<modelo>` (los de `modelosChatgpt`). */
@@ -30,7 +30,18 @@ export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string
   "claude-auto": "Claude Code (automático)",
   "claude-opus": "Claude Code con Opus",
   "claude-sonnet": "Claude Code con Sonnet",
+  "claude-fable": "Claude Code con Fable",
+  "claude-haiku": "Claude Code con Haiku",
 };
+
+/**
+ * Cómo trabaja el agente al cambiar un repo, como en Claude Code: «auto» decide solo qué puede correr,
+ * «manual» sólo usa lo que está permitido de antemano, «plan» propone sin tocar nada y «edits» cambia
+ * archivos sin preguntar (lo de siempre).
+ */
+export const PERMISOS = ["edits", "auto", "manual", "plan"] as const;
+export type Permisos = (typeof PERMISOS)[number];
+const MODO_CLAUDE: Record<Permisos, string> = { edits: "acceptEdits", auto: "auto", manual: "manual", plan: "plan" };
 
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
@@ -50,6 +61,7 @@ export const PedidoCambio = z.object({
   repo: NombreRepo,
   modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
   pedido: z.string().trim().min(3).max(8000),
+  permisos: z.enum(PERMISOS).optional(),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
 });
@@ -89,12 +101,12 @@ export function instruccionesClaude(rama: string): string {
  * sin red (así no puede subir nada); sin navegador, pantalla ni conectores. No hace commit: el gitdir de la copia
  * está fuera de lo que puede escribir; ShadyAI guarda los cambios al integrar. El pedido va por la entrada.
  */
-export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string }): string[] {
+export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; soloLeer?: boolean }): string[] {
   return [
     "exec",
     ...(o.hilo ? ["resume"] : []),
     "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
-    "-c", 'sandbox_mode="workspace-write"', "-c", 'approval_policy="never"',
+    "-c", `sandbox_mode="${o.soloLeer ? "read-only" : "workspace-write"}"`, "-c", 'approval_policy="never"',
     ...o.sinHerramientas,
     ...o.modelo,
     ...(o.hilo ? [o.hilo] : []),
@@ -112,11 +124,11 @@ export function instruccionesCodex(rama: string): string {
 }
 
 /** Los argumentos de `claude -p` para una vuelta de una tarea. */
-export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; sesion?: string; nueva: boolean }): string[] {
+export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; permisos?: Permisos; sesion?: string; nueva: boolean }): string[] {
   return [
     "-p", ...(o.imagenes?.length ? [] : [o.pedido]), ...opcionesClaude(o),
     "--output-format", "stream-json", "--verbose",
-    "--permission-mode", "acceptEdits",
+    "--permission-mode", MODO_CLAUDE[o.permisos ?? "edits"],
     "--allowedTools", ...PERMITIDO_CLAUDE,
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
     "--append-system-prompt", instruccionesClaude(o.rama),
@@ -129,6 +141,22 @@ export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo:
 export interface EventoShady {
   tipo: "texto" | "herramienta" | "fin" | "error" | "aviso";
   texto: string;
+}
+
+/**
+ * Los ayudantes (subagentes) que lanzó Claude Code en una línea de stream-json: los que empiezan (su id) y los
+ * que terminan (el id de la herramienta que devolvió resultado).
+ */
+export function ayudantesEnLinea(linea: string): { empiezan: string[]; terminan: string[] } {
+  const r = { empiezan: [] as string[], terminan: [] as string[] };
+  let e: { type?: string; message?: { content?: unknown } };
+  try { e = JSON.parse(linea); } catch { return r; }
+  if (!Array.isArray(e.message?.content)) return r;
+  for (const b of e.message.content as { type?: string; name?: string; id?: string; tool_use_id?: string }[]) {
+    if (e.type === "assistant" && b.type === "tool_use" && (b.name === "Task" || b.name === "Agent") && b.id) r.empiezan.push(b.id);
+    if (e.type === "user" && b.type === "tool_result" && b.tool_use_id) r.terminan.push(b.tool_use_id);
+  }
+  return r;
 }
 
 /** Una línea de `--output-format stream-json` en pasos para la persona (null si no hay nada que mostrar). */

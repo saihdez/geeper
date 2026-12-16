@@ -41,7 +41,9 @@
     "local": "AI on this computer (uses the graphics card; nothing leaves it)",
     "claude-auto": "Claude Code (automatic)",
     "claude-opus": "Claude Code with Opus",
-    "claude-sonnet": "Claude Code with Sonnet"
+    "claude-sonnet": "Claude Code with Sonnet",
+    "claude-fable": "Claude Code with Fable",
+    "claude-haiku": "Claude Code with Haiku"
   },
   "grupos": {
     "otros": "Others",
@@ -198,7 +200,9 @@
     "quitarImagen": "Remove image {n}",
     "incompatible": "Remove the images or pick Claude or ChatGPT.",
     "leyendo": "Reading…",
-    "pegaImagenes": "Paste images with Ctrl+V"
+    "pegaImagenes": "Paste images with Ctrl+V",
+    "nivelLibre": "Effort: the model decides",
+    "nivelLibreTitulo": "This model has no effort levels: it decides how much to think."
   },
   "flotante": {
     "intro": "Ask me anything about Geeper: fix something on this page, change how it looks, or add something new.",
@@ -352,5 +356,38 @@
     "detenido": "Stopped.",
     "enviar": "Send",
     "noEnviado": "Could not send."
+  },
+  "estado": {
+    "agentes": "{n, plural, =0 {No agents} one {# agent} other {# agents}}",
+    "agentesTitulo": "Agents working on your changes right now: each change in progress and the helpers it started.",
+    "ayudantesTotal": "{n, plural, one {started # helper} other {started # helpers}}",
+    "ocultarPanel": "Hide conversations",
+    "mostrarPanel": "Show conversations",
+    "esfuerzo": "Effort: {nivel}",
+    "permisosEtiqueta": "How it works",
+    "permisos": {
+      "edits": "Edit without asking",
+      "auto": "Automatic",
+      "manual": "Manual",
+      "plan": "Plan only"
+    },
+    "permisosAyuda": {
+      "edits": "Changes files without asking and runs only allowed commands (tests, types, git).",
+      "auto": "Decides on its own what it can do, with its own safety checks.",
+      "manual": "Only uses what is allowed in advance; skips everything else.",
+      "plan": "Reviews the repo and proposes a plan without changing anything. Then ask it to do it with another mode."
+    }
+  },
+  "repos": {
+    "administrar": "Manage repos…",
+    "titulo": "Your repos",
+    "ayuda": "The ones ShadyAI can change. Removing one only takes it off this list: the folder is not touched.",
+    "quitar": "Remove",
+    "agregar": "Add",
+    "sugeridos": "Found on your computer",
+    "otraCarpeta": "Another repo's folder",
+    "rutaPlaceholder": "Another repo's folder, for example ~/dev/my-project",
+    "listo": "Done",
+    "cargando": "Looking for repos…"
   }
 }

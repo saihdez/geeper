@@ -12,7 +12,7 @@ const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", he
 
 export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number }
 export interface Marca { fijada?: boolean; titulo?: string }
-export interface TareaLista { id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string }
+export interface TareaLista { id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" };
 
 interface Elemento { tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }

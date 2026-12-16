@@ -4,7 +4,7 @@
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
 import { useContextoShady } from "./shady-contexto";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
@@ -12,14 +12,17 @@ import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
-import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
+import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
 import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string }
+export interface Tarea {
+  id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
+  modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
+}
 
 /** Mientras espera la respuesta: cuenta los segundos, para que se note que sigue viva. */
 export function EsperandoRespuesta({ local }: { local: boolean }) {
@@ -286,8 +289,8 @@ function PastillaModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
   );
 }
 
-/** Para cambiar código, del más eficiente al menos: el automático, Sonnet y Opus. */
-const ORDEN_CLAUDE = ["auto", "sonnet", "opus"] as const satisfies readonly (typeof MODELOS_CLAUDE)[number][];
+/** Para cambiar código, del más eficiente al menos. */
+const ORDEN_CLAUDE = ["auto", "haiku", "sonnet", "opus", "fable"] as const satisfies readonly (typeof MODELOS_CLAUDE)[number][];
 
 /**
  * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
@@ -314,6 +317,124 @@ export function gruposCharla(estado: Estado, texto: { otros: string; modelos: st
 }
 
 const CLAVE_VISTA = "geeper:shady:vista";
+const CLAVE_PANEL = "geeper:shady:panel";
+const CLAVE_PERMISOS = "geeper:shady:permisos";
+
+/** Cuántos agentes trabajan: cada cambio en curso y los ayudantes que lanzó. */
+function PastillaAgentes({ n }: { n: number }) {
+  const t = useTranslations("shady.estado");
+  return (
+    <span className="pastilla-sutil" role="status" title={t("agentesTitulo")}>
+      <span className={`size-1.5 rounded-full ${n ? "bg-emerald-400" : "bg-current opacity-40"}`} aria-hidden="true" />
+      <span className="tabular-nums">{t("agentes", { n })}</span>
+    </span>
+  );
+}
+
+/** Cómo trabaja el agente al cambiar un repo: automático, manual, sólo planear o editar sin preguntar. */
+function PastillaPermisos({ valor, cambiar }: { valor: Permisos; cambiar: (p: Permisos) => void }) {
+  const t = useTranslations("shady.estado");
+  return (
+    <select className="pastilla" aria-label={t("permisosEtiqueta")} title={t(`permisosAyuda.${valor}`)} value={valor} onChange={(e) => cambiar(e.target.value as Permisos)}>
+      {PERMISOS.map((p) => <option key={p} value={p} title={t(`permisosAyuda.${p}`)}>{t(`permisos.${p}`)}</option>)}
+    </select>
+  );
+}
+
+/** Una preferencia de esta página guardada en el navegador (sin almacenamiento, dura hasta recargar). */
+const EVENTO_PREFERENCIA = "geeper:shady:preferencia";
+const enMemoria = new Map<string, string>();
+function usePreferencia(clave: string, defecto: string): [string, (v: string) => void] {
+  const leer = () => {
+    try { return localStorage.getItem(clave) ?? enMemoria.get(clave) ?? defecto; } catch { return enMemoria.get(clave) ?? defecto; }
+  };
+  const valor = useSyncExternalStore((avisar) => {
+    window.addEventListener(EVENTO_PREFERENCIA, avisar);
+    window.addEventListener("storage", avisar);
+    return () => { window.removeEventListener(EVENTO_PREFERENCIA, avisar); window.removeEventListener("storage", avisar); };
+  }, leer, () => defecto);
+  const cambiar = useCallback((v: string) => {
+    enMemoria.set(clave, v);
+    try { localStorage.setItem(clave, v); } catch { /* sin almacenamiento */ }
+    window.dispatchEvent(new Event(EVENTO_PREFERENCIA));
+  }, [clave]);
+  return [valor, cambiar];
+}
+
+/** El último modo elegido para cambiar repos, recordado en este navegador. */
+function usePermisos(): [Permisos, (p: Permisos) => void] {
+  const [v, cambiar] = usePreferencia(CLAVE_PERMISOS, "edits");
+  return [(PERMISOS as readonly string[]).includes(v) ? (v as Permisos) : "edits", cambiar];
+}
+
+/** Los repos que ShadyAI puede cambiar: quitar los que no quieras y sumar otros. Quitar no borra la carpeta. */
+function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar: () => void }) {
+  const t = useTranslations("shady.repos");
+  type Repo = { nombre: string; ruta: string };
+  const [lista, setLista] = useState<{ activos: Repo[]; sugeridos: Repo[] } | null>(null);
+  const [ruta, setRuta] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void pedir<{ activos: Repo[]; sugeridos: Repo[] }>("/api/shady/repos").then(setLista, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+  async function hacer(url: string, cuerpo: object) {
+    setOcupado(true);
+    setError(null);
+    try {
+      setLista(await postJson<{ activos: Repo[]; sugeridos: Repo[] }>(url, cuerpo));
+      alCambiar();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="tarjeta space-y-3 p-3 text-sm" role="region" aria-label={t("titulo")}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">{t("titulo")}</p>
+          <p className="text-xs text-tenue">{t("ayuda")}</p>
+        </div>
+        <button type="button" className="boton px-3 py-1 text-sm" onClick={cerrar}>{t("listo")}</button>
+      </div>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {!lista ? !error && <Cargando>{t("cargando")}</Cargando> : (
+        <>
+          <ul className="space-y-1">
+            {lista.activos.map((r) => (
+              <li key={r.nombre} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
+                <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado || lista.activos.length < 2} onClick={() => void hacer("/api/shady/repos/quitar", { nombre: r.nombre })}>{t("quitar")}</button>
+              </li>
+            ))}
+          </ul>
+          {lista.sugeridos.length > 0 && (
+            <div>
+              <p className="mb-1 text-xs font-medium text-tenue">{t("sugeridos")}</p>
+              <ul className="max-h-48 space-y-1 overflow-y-auto">
+                {lista.sugeridos.map((r) => (
+                  <li key={r.ruta} className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
+                    <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado} onClick={() => void hacer("/api/shady/repos", { ruta: r.ruta, nombre: r.nombre })}>{t("agregar")}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void hacer("/api/shady/repos", { ruta }).then((ok) => ok && setRuta("")); }}>
+            <label className="sr-only" htmlFor="shady-repo-ruta">{t("otraCarpeta")}</label>
+            <input id="shady-repo-ruta" className="campo min-w-0 flex-1 text-base sm:text-sm" value={ruta} onChange={(e) => setRuta(e.target.value)} placeholder={t("rutaPlaceholder")} />
+            <button type="submit" className="boton" disabled={ocupado || ruta.trim().length < 2}>{t("agregar")}</button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function Shady() {
   const t = useTranslations("shady.shady");
@@ -322,7 +443,12 @@ export function Shady() {
   const [modo, setModo] = useState<Modo>("charlar");
   const [vista, setVista] = useState<Vista>({ tipo: "nueva" });
   const [barraTel, setBarraTel] = useState(false);
+  const tEstado = useTranslations("shady.estado");
+  const [estadoPanel, setEstadoPanel] = usePreferencia(CLAVE_PANEL, "visible");
+  const panel = estadoPanel !== "oculto";
+  const alternarPanel = () => setEstadoPanel(panel ? "oculto" : "visible");
   const historial = useHistorial();
+  const agentes = historial.tareas.filter((x) => x.estado === "trabajando").reduce((n, x) => n + 1 + (x.ayudantes ?? 0), 0);
   const recargarHistorial = historial.recargar;
   const alConectar = useCallback(() => void recargar(), [recargar]);
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia.
@@ -346,7 +472,7 @@ export function Shady() {
 
   return (
     <section className="shady-app -mx-4 -my-6 flex min-h-[calc(100dvh-3.25rem)] sm:-mx-6 2xl:-mx-10">
-      <aside className={`${barraTel ? "fixed inset-0 z-40 flex bg-fondo p-3" : "hidden"} w-full shrink-0 flex-col border-r border-white/[.06] md:sticky md:top-[3.25rem] md:flex md:h-[calc(100dvh-3.25rem)] md:w-64 md:bg-transparent md:p-3 md:pt-4`}>
+      <aside id="shady-panel" className={`${barraTel ? "fixed inset-0 z-40 flex bg-fondo p-3" : "hidden"} w-full shrink-0 flex-col border-r border-white/[.06] md:sticky md:top-[3.25rem] ${panel ? "md:flex" : "md:hidden"} md:h-[calc(100dvh-3.25rem)] md:w-64 md:bg-transparent md:p-3 md:pt-4`}>
         <div className="mb-2 flex items-center justify-between md:hidden">
           <p className="font-semibold">ShadyAI</p>
           <button type="button" className="boton px-3 py-1 text-sm" onClick={() => setBarraTel(false)}>{t("cerrar")}</button>
@@ -357,9 +483,12 @@ export function Shady() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="md:hidden"><button type="button" className="boton px-3 py-1.5 text-sm" onClick={() => setBarraTel(true)}>{t("historial")}</button></span>
+            <span className="hidden md:inline-flex"><button type="button" className="boton-redondo" aria-controls="shady-panel" aria-expanded={panel}
+              aria-label={panel ? tEstado("ocultarPanel") : tEstado("mostrarPanel")} title={panel ? tEstado("ocultarPanel") : tEstado("mostrarPanel")} onClick={alternarPanel}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" /><path d="M6 3v10" />{!panel && <path d="M8.5 6.5 10 8l-1.5 1.5" strokeLinecap="round" strokeLinejoin="round" />}</svg>
+            </button></span>
             <h1 className={`truncate text-base font-semibold ${vista.tipo === "plugins" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
           </div>
-          <CuentasIa alConectar={alConectar} />
         </div>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {apagado && (
@@ -372,11 +501,11 @@ export function Shady() {
         )}
         {!estado && !apagado && !error && <Cargando>{t("buscando")}</Cargando>}
         {vista.tipo === "plugins" && <VistaPlugins />}
-        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} estado={estado} modo="charlar" cambiarModo={(m) => { setModo(m); ir({ tipo: "nueva" }); }} alGuardar={alGuardar} />}
+        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} modo="charlar" cambiarModo={(m) => { setModo(m); ir({ tipo: "nueva" }); }} alGuardar={alGuardar} />}
         {estado && vista.tipo === "tarea" && <VistaTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} />}
         {estado && vista.tipo === "nueva" && (modo === "charlar"
-          ? <Charla key="nueva" estado={estado} modo={modo} cambiarModo={setModo} alGuardar={alGuardar} />
-          : <Cambios estado={estado} modo={modo} cambiarModo={setModo} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
+          ? <Charla key="nueva" estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} modo={modo} cambiarModo={setModo} alGuardar={alGuardar} />
+          : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} modo={modo} cambiarModo={setModo} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
       </div>
     </section>
   );
@@ -401,7 +530,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function Charla({ id, estado, modo, cambiarModo, alGuardar }: { id?: string; estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
+function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: { id?: string; estado: Estado; agentes: number; cuentas: React.ReactNode; modo: Modo; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
@@ -507,9 +636,12 @@ function Charla({ id, estado, modo, cambiarModo, alGuardar }: { id?: string; est
           <>
             <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
             <PastillaModo modo={modo} cambiar={cambiarModo} />
+            <PastillaAgentes n={agentes} />
           </>
         }
         derecha={
+          <>
+          {cuentas}
           <select className="pastilla" aria-label={t("modelo")} value={motor} onChange={(e) => setMotor(e.target.value)}>
             <option value="auto">{nombreMotor(estado.nube ? "auto-nube" : "auto-local")}</option>
             {gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([grupo, opciones]) => (
@@ -518,6 +650,7 @@ function Charla({ id, estado, modo, cambiarModo, alGuardar }: { id?: string; est
               </optgroup>
             ))}
           </select>
+          </>
         }
         nota={sale ? t("notaNube") : !estado.nube ? t("notaSinClave") : undefined}
       />
@@ -525,10 +658,17 @@ function Charla({ id, estado, modo, cambiarModo, alGuardar }: { id?: string; est
   );
 }
 
-function Cambios({ estado, modo, cambiarModo, alEmpezar }: { estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void; alEmpezar: (id: string) => void }) {
+function Cambios({ estado, agentes, cuentas, recargarEstado, modo, cambiarModo, alEmpezar }: {
+  estado: Estado; agentes: number; cuentas: React.ReactNode; recargarEstado: () => void; modo: Modo; cambiarModo: (m: Modo) => void; alEmpezar: (id: string) => void;
+}) {
   const t = useTranslations("shady.cambios");
+  const tRepos = useTranslations("shady.repos");
   const nombreMotor = useNombreMotor();
   const [repo, setRepo] = useState(estado.repos[0] ?? "");
+  const [administrando, setAdministrando] = useState(false);
+  const [permisos, setPermisos] = usePermisos();
+  // Si quitaste el repo elegido, pasa al primero que quede.
+  const repoValido = estado.repos.includes(repo) ? repo : estado.repos[0] ?? "";
   const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
   // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
   const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
@@ -542,7 +682,7 @@ function Cambios({ estado, modo, cambiarModo, alEmpezar }: { estado: Estado; mod
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo, modelo, pedido: pedido.trim() });
+      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo: repoValido, modelo, permisos, pedido: pedido.trim() });
       contextoIA.limpiar();
       setPedido("");
       alEmpezar(t.id);
@@ -558,6 +698,7 @@ function Cambios({ estado, modo, cambiarModo, alEmpezar }: { estado: Estado; mod
     <>
       {sinMotor && <Aviso tipo="alerta">{t.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
       <Vacio titulo={t("vacioTitulo")} texto={t("vacioTexto")} />
+      {administrando && <AdministrarRepos cerrar={() => setAdministrando(false)} alCambiar={recargarEstado} />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
         contextoIA={contextoIA}
@@ -566,21 +707,26 @@ function Cambios({ estado, modo, cambiarModo, alEmpezar }: { estado: Estado; mod
         texto={pedido}
         cambiar={setPedido}
         enviar={() => void empezar()}
-        puedeEnviar={!sinMotor && pedido.trim().length >= 3 && !!repo}
+        puedeEnviar={!sinMotor && pedido.trim().length >= 3 && !!repoValido}
         ocupado={enviando}
         placeholder={t("placeholder")}
         fallo={setError}
-        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repo) }] })).texto}
+        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repoValido) }] })).texto}
         izquierda={
           <>
             <PastillaModo modo={modo} cambiar={cambiarModo} />
-            <select className="pastilla" aria-label={t("repo")} value={repo} onChange={(e) => setRepo(e.target.value)}>
+            <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
+              <option value="__administrar">{tRepos("administrar")}</option>
             </select>
+            <PastillaAgentes n={agentes} />
           </>
         }
         derecha={
-          sinMotor ? undefined : (
+          sinMotor ? cuentas : (
+            <>
+            {cuentas}
+            <PastillaPermisos valor={permisos} cambiar={setPermisos} />
             <select className="pastilla" aria-label={t("modelo")} value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
               {estado.claude && (
                 <optgroup label={t("grupoClaude")}>
@@ -593,6 +739,7 @@ function Cambios({ estado, modo, cambiarModo, alEmpezar }: { estado: Estado; mod
                 </optgroup>
               )}
             </select>
+            </>
           )
         }
         nota={t("nota")}
@@ -607,6 +754,10 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);
   const [otra, setOtra] = useState("");
+  const tEstado = useTranslations("shady.estado");
+  const tNivel = useTranslations("shady.contexto");
+  const nombreMotor = useNombreMotor();
+  const [permisosOtra, setPermisosOtra] = useState<Permisos | null>(null);
   const campoOtra = useRef<HTMLInputElement>(null);
   const vozOtra = useDictado({ valor: otra, cambiar: setOtra, campo: campoOtra });
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
@@ -684,7 +835,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   async function seguir(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await postJson("/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id });
+      await postJson("/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra ? { permisos: permisosOtra } : {}) });
       setOtra("");
       setVuelta((v) => v + 1);
     } catch (err) {
@@ -703,8 +854,19 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       <button type="button" className="boton" disabled={borrando === "borrando"} onClick={() => setBorrando(null)}>{t("no")}</button>
     </span>
   );
+  const nombreModelo = !tarea?.modelo ? null : tarea.modelo.startsWith("chatgpt:") ? tarea.modelo.slice(8)
+    : (MODELOS_CLAUDE as readonly string[]).includes(tarea.modelo) ? nombreMotor(`claude-${tarea.modelo as (typeof MODELOS_CLAUDE)[number]}`) : tarea.modelo;
   return (
     <div className="mt-2 space-y-2">
+      {tarea && (
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          <PastillaAgentes n={tarea.estado === "trabajando" ? 1 + (tarea.ayudantes ?? 0) : 0} />
+          {nombreModelo && <span className="pastilla-sutil">{nombreModelo}</span>}
+          <span className="pastilla-sutil" title={tEstado(`permisosAyuda.${tarea.permisos ?? "edits"}`)}>{tEstado(`permisos.${tarea.permisos ?? "edits"}`)}</span>
+          <span className="pastilla-sutil">{tEstado("esfuerzo", { nivel: tarea.nivel && ["low", "medium", "high", "xhigh", "max"].includes(tarea.nivel) ? tNivel(`niveles.${tarea.nivel as "low"}`) : tNivel("nivelAuto") })}</span>
+          {!!tarea.ayudantesTotal && <span className="pastilla-sutil">{tEstado("ayudantesTotal", { n: tarea.ayudantesTotal })}</span>}
+        </div>
+      )}
       <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
         {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
           <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
@@ -742,6 +904,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             <label className="sr-only" htmlFor={`otra-${id}`}>{t("otraVuelta")}</label>
             <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder={t("otraPlaceholder")} />
             <BotonDictar {...vozOtra.boton} />
+            <PastillaPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
             <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
           </form>

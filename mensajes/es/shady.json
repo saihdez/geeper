@@ -41,7 +41,9 @@
     "local": "IA de esta computadora (usa la tarjeta; nada sale)",
     "claude-auto": "Claude Code (automático)",
     "claude-opus": "Claude Code con Opus",
-    "claude-sonnet": "Claude Code con Sonnet"
+    "claude-sonnet": "Claude Code con Sonnet",
+    "claude-fable": "Claude Code con Fable",
+    "claude-haiku": "Claude Code con Haiku"
   },
   "grupos": {
     "otros": "Otros",
@@ -198,7 +200,9 @@
     "quitarImagen": "Quitar imagen {n}",
     "incompatible": "Quita las imágenes o elige Claude o ChatGPT.",
     "leyendo": "Leyendo…",
-    "pegaImagenes": "Pega imágenes con Ctrl+V"
+    "pegaImagenes": "Pega imágenes con Ctrl+V",
+    "nivelLibre": "Esfuerzo: lo decide el modelo",
+    "nivelLibreTitulo": "Este modelo no tiene niveles de esfuerzo: decide solo cuánto pensar."
   },
   "flotante": {
     "intro": "Pídeme lo que sea sobre Geeper: arreglar algo de esta página, cambiar cómo se ve o agregar algo nuevo.",
@@ -352,5 +356,38 @@
     "detenido": "Detenido.",
     "enviar": "Enviar",
     "noEnviado": "No se pudo enviar."
+  },
+  "estado": {
+    "agentes": "{n, plural, =0 {Sin agentes} one {# agente} other {# agentes}}",
+    "agentesTitulo": "Agentes trabajando ahora en tus cambios: cada cambio en curso y los ayudantes que lanzó.",
+    "ayudantesTotal": "{n, plural, one {lanzó # ayudante} other {lanzó # ayudantes}}",
+    "ocultarPanel": "Ocultar conversaciones",
+    "mostrarPanel": "Mostrar conversaciones",
+    "esfuerzo": "Esfuerzo: {nivel}",
+    "permisosEtiqueta": "Cómo trabaja",
+    "permisos": {
+      "edits": "Editar sin preguntar",
+      "auto": "Automático",
+      "manual": "Manual",
+      "plan": "Sólo planear"
+    },
+    "permisosAyuda": {
+      "edits": "Cambia archivos sin preguntar y corre sólo las órdenes permitidas (pruebas, tipos, git).",
+      "auto": "Decide solo qué puede hacer, con sus propios controles de seguridad.",
+      "manual": "Sólo usa lo que está permitido de antemano; lo demás lo salta.",
+      "plan": "Revisa el repo y propone un plan sin cambiar nada. Luego pídele que lo haga con otro modo."
+    }
+  },
+  "repos": {
+    "administrar": "Administrar repos…",
+    "titulo": "Tus repos",
+    "ayuda": "Los que ShadyAI puede cambiar. Quitar uno sólo lo saca de esta lista: la carpeta no se toca.",
+    "quitar": "Quitar",
+    "agregar": "Agregar",
+    "sugeridos": "Encontrados en tu computadora",
+    "otraCarpeta": "Carpeta de otro repo",
+    "rutaPlaceholder": "Carpeta de otro repo, por ejemplo ~/dev/mi-proyecto",
+    "listo": "Listo",
+    "cargando": "Buscando repos…"
   }
 }
