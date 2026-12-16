@@ -2,6 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import { Concepto } from "@/lib/anuncios/esquema";
 import { cifra, conTexto, MINIMO_PARA_HUECOS, NOMBRE_RED, ranking, REDES_PERFIL, type Espia as EspiaT, type PlantillaRanking, type RedPerfil, type VideoEspiado } from "@/lib/anuncios/espia";
 import { archivo, Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "../comun";
@@ -22,6 +23,7 @@ const comparando = (t: Trabajo | null | undefined) => t?.tipo === "anuncios.huec
  */
 export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abierto?: boolean }) {
   const t = useTranslations("anuncios.espia");
+  const fr = useFraseAnuncios();
   const [abierto, setAbierto] = useState(abiertoInicial);
   const { datos, recargar } = useSondeo<Estado>(`/api/anuncios/${ctx.id}/espia`, (d) => ((d?.espia && EN_CURSO.has(d.espia.estado)) || comparando(d?.trabajo) ? 3000 : Infinity));
   const espia = datos?.espia ?? null;
@@ -41,7 +43,7 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
         <div className="mt-4 space-y-4">
           {!enCurso && <Formulario ctx={ctx} previo={espia} alEnviar={() => void recargar()} />}
           {enCurso && espia && <EnCurso espia={espia} trabajo={datos?.trabajo ?? null} />}
-          {espia?.estado === "fallo" && <Aviso tipo="error">{espia.error || t("noTermino")}</Aviso>}
+          {espia?.estado === "fallo" && <Aviso tipo="error">{fr(espia.error) || t("noTermino")}</Aviso>}
           {espia && espia.cuentas.length > 0 && <Cuentas espia={espia} />}
           {espia?.estado === "listo" && <Ranking ctx={ctx} espia={espia} />}
           {espia?.estado === "listo" && conTexto(espia.videos).length >= MINIMO_PARA_HUECOS && <LoQueNadieCuenta ctx={ctx} espia={espia} trabajo={datos?.trabajo ?? null} alEnviar={() => void recargar()} />}
@@ -128,7 +130,8 @@ function Formulario({ ctx, previo, alEnviar }: { ctx: Ctx; previo: EspiaT | null
 
 function EnCurso({ espia, trabajo }: { espia: EspiaT; trabajo: Trabajo | null }) {
   const t = useTranslations("anuncios.espia");
-  const etapa = (trabajo?.estado === "corriendo" ? trabajo.etapa : null) || espia.etapa || t("enLaFila");
+  const fr = useFraseAnuncios();
+  const etapa = fr((trabajo?.estado === "corriendo" ? trabajo.etapa : null) || espia.etapa || "") || t("enLaFila");
   return (
     <div className="space-y-2" aria-live="polite">
       <p className="text-sm">{etapa}</p>
@@ -141,12 +144,14 @@ function EnCurso({ espia, trabajo }: { espia: EspiaT; trabajo: Trabajo | null })
 
 function Cuentas({ espia }: { espia: EspiaT }) {
   const t = useTranslations("anuncios.espia");
+  const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   return (
     <ul className="space-y-1 text-sm" aria-label={t("revisados")}>
       {espia.cuentas.map((c) => (
         <li key={`${c.red}-${c.nombre}`} className={c.error ? "text-amber-300" : "text-tenue"}>
-          <span className="font-medium text-white">{c.nombre}</span> ({NOMBRE_RED[c.red]}):{" "}
-          {c.error ? c.error : t("cuenta", { publicaciones: c.publicaciones, normal: cifra(c.mediana), metrica: c.metrica, disparados: c.disparados })}
+          <span className="font-medium text-white">{c.nombre}</span> ({c.red === "otra" ? cat.redOtra() : NOMBRE_RED[c.red]}):{" "}
+          {c.error ? fr(c.error) : t("cuenta", { publicaciones: c.publicaciones, normal: cifra(c.mediana), metrica: cat.metrica(c.metrica), disparados: c.disparados })}
         </li>
       ))}
     </ul>
@@ -180,6 +185,7 @@ function usarTema(ctx: Ctx, t: ReturnType<typeof useTranslations<"anuncios.espia
 
 function Apoyo({ ids, videos }: { ids: string[]; videos: VideoEspiado[] }) {
   const t = useTranslations("anuncios.espia");
+  const cat = useCatalogoAnuncios();
   return (
     <span className="block text-xs text-tenue">
       {t("meApoyo")}{" "}
@@ -187,7 +193,7 @@ function Apoyo({ ids, videos }: { ids: string[]; videos: VideoEspiado[] }) {
         // El número es el del video (v3 → 3), no el lugar en esta lista.
         const v = videos.find((x) => x.id === id);
         if (!v) return null;
-        const nombre = t("videoN", { cuenta: v.cuenta || NOMBRE_RED[v.red], n: id.slice(1) });
+        const nombre = t("videoN", { cuenta: v.cuenta || (v.red === "otra" ? cat.redOtra() : NOMBRE_RED[v.red]), n: id.slice(1) });
         return <span key={id}>{i > 0 && ", "}{/^https?:\/\//i.test(v.url) ? <a className="underline" href={v.url} target="_blank" rel="noopener noreferrer">{nombre}</a> : nombre}</span>;
       })}
     </span>
@@ -196,12 +202,13 @@ function Apoyo({ ids, videos }: { ids: string[]; videos: VideoEspiado[] }) {
 
 function LoQueNadieCuenta({ ctx, espia, trabajo, alEnviar }: { ctx: Ctx; espia: EspiaT; trabajo: Trabajo | null; alEnviar: () => void }) {
   const t = useTranslations("anuncios.espia");
+  const fr = useFraseAnuncios();
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
   const enMarcha = comparando(trabajo);
-  const fallo = trabajo?.tipo === "anuncios.huecos" && !enMarcha && trabajo.estado !== "hecho" ? (trabajo.error ?? t("secorto")) : null;
+  const fallo = trabajo?.tipo === "anuncios.huecos" && !enMarcha && trabajo.estado !== "hecho" ? (fr(trabajo.error ?? "") || t("secorto")) : null;
   const lleno = ctx.datos.conceptos.length >= 30;
   const r = espia.huecos;
 
@@ -246,7 +253,7 @@ function LoQueNadieCuenta({ ctx, espia, trabajo, alEnviar }: { ctx: Ctx; espia: 
         </div>
       )}
       {enMarcha ? (
-        <p role="status">{trabajo!.estado === "corriendo" ? trabajo!.etapa : trabajo!.estado === "pausado" ? t("enPausa") : t("esperaTurno")}</p>
+        <p role="status">{trabajo!.estado === "corriendo" ? fr(trabajo!.etapa ?? "") : trabajo!.estado === "pausado" ? t("enPausa") : t("esperaTurno")}</p>
       ) : (
         <>
           <AvisoTarjeta g={guarde}>{t("iaUsa")}</AvisoTarjeta>
@@ -280,12 +287,13 @@ function Ranking({ ctx, espia }: { ctx: Ctx; espia: EspiaT }) {
 
 function FilaRanking({ p, n, lleno, usar }: { p: PlantillaRanking; n: number; lleno: boolean; usar: () => void }) {
   const t = useTranslations("anuncios.espia");
+  const cat = useCatalogoAnuncios();
   return (
     <li className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-borde bg-panel p-3">
       <div className="min-w-0 flex-1 basis-64">
         <p className="font-medium [overflow-wrap:anywhere]">{n}. {p.plantilla}</p>
         <p className="mt-0.5 text-xs text-tenue">
-          {p.tipo && `${p.tipo} · `}{p.cuentas.join(", ") || t("videoSuelto")} · {t("enVideos", { total: cifra(p.total), metrica: p.metrica, n: p.videos })}
+          {p.tipo && `${cat.tipoGancho(p.tipo)} · `}{p.cuentas.join(", ") || t("videoSuelto")} · {t("enVideos", { total: cifra(p.total), metrica: cat.metrica(p.metrica), n: p.videos })}
           {p.carrusel ? ` · ${t("carrusel")}` : ""}
         </p>
       </div>
@@ -308,6 +316,8 @@ function Videos({ ctx, videos }: { ctx: Ctx; videos: VideoEspiado[] }) {
 
 function TarjetaVideo({ ctx, v }: { ctx: Ctx; v: VideoEspiado }) {
   const t = useTranslations("anuncios.espia");
+  const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const gancho = v.plantillas?.dicho || v.plantillas?.pantalla || "";
   return (
     <li className="flex gap-3 rounded-lg border border-borde bg-panel p-3">
@@ -319,12 +329,12 @@ function TarjetaVideo({ ctx, v }: { ctx: Ctx; v: VideoEspiado }) {
       )}
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-xs text-tenue">
-          {v.cuenta || NOMBRE_RED[v.red]} · {cifra(v.valor)} {v.metrica}
+          {v.cuenta || (v.red === "otra" ? cat.redOtra() : NOMBRE_RED[v.red])} · {cifra(v.valor)} {cat.metrica(v.metrica)}
           {v.veces ? ` · ${t("vecesNormal", { n: String(v.veces).replace(".", ",") })}` : ""}
           {v.motivo === "top" ? ` · ${t("deSusMejores")}` : ""}
         </p>
         {v.error ? (
-          <p className="text-amber-300">{v.error}</p>
+          <p className="text-amber-300">{fr(v.error)}</p>
         ) : (
           <>
             {v.dicho && <p><span className="text-tenue">{t("dice")}</span> «{v.dicho}»</p>}

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseAnuncios } from "@/i18n/anuncios";
 import { haceCuanto, pedir } from "../comun";
 
 interface Estado {
@@ -17,6 +18,7 @@ const ESPERA_TRAS_GUARDAR_MS = 3500;
  */
 export function EnvioConsola({ guardados, guardar }: { guardados: number; guardar: () => Promise<void> }) {
   const t = useTranslations("anuncios.envio");
+  const fr = useFraseAnuncios();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [, setReloj] = useState(0);
@@ -59,7 +61,7 @@ export function EnvioConsola({ guardados, guardar }: { guardados: number; guarda
     <span className="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
       {u && (u.ok
         ? <span className="text-tenue">{t("enviado", { cuando: haceCuanto(u.cuando) })}</span>
-        : <span className="text-amber-300">{t("noSePudo", { mensaje: u.mensaje.charAt(0).toLowerCase() + u.mensaje.slice(1) })}</span>)}
+        : <span className="text-amber-300">{t("noSePudo", { mensaje: ((m) => m.charAt(0).toLowerCase() + m.slice(1))(fr(u.mensaje)) })}</span>)}
       <button type="button" className="boton !px-2 !py-1 text-xs" disabled={enviando} onClick={() => void enviar()}>
         {enviando ? t("enviando") : t("enviar")}
       </button>

@@ -3,6 +3,7 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ETAPAS, type Paso } from "@/lib/anuncios/siguiente";
+import { useFraseAnuncios } from "@/i18n/anuncios";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { Aviso } from "../comun";
 import { UsarDatos } from "../usar-datos";
@@ -78,6 +79,7 @@ export function BotonIdeas({ ctx, texto, primario = false, ancho = false }: { ct
 /** Tarjeta fija arriba: en qué etapa va la campaña y qué hacer ahora, con un solo botón. */
 export function SiguientePaso({ ctx, paso }: { ctx: Ctx; paso: Paso }) {
   const t = useTranslations("anuncios.guia");
+  const fr = useFraseAnuncios();
   return (
     <section className={`rounded-xl border p-4 ${paso.listo ? "border-emerald-800 bg-emerald-950/25" : "border-cyan-900 bg-cyan-950/25"}`} aria-labelledby="siguiente-paso">
       <ol className="mb-3 flex flex-wrap gap-x-1 gap-y-1 text-xs" aria-label={t("etapasLabel")}>
@@ -98,8 +100,8 @@ export function SiguientePaso({ ctx, paso }: { ctx: Ctx; paso: Paso }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-acento">{t("siguientePaso")}</p>
-          <h2 id="siguiente-paso" className="text-lg font-semibold">{paso.titulo}</h2>
-          <p className="text-sm text-slate-300">{paso.detalle}</p>
+          <h2 id="siguiente-paso" className="text-lg font-semibold">{fr(paso.titulo)}</h2>
+          <p className="text-sm text-slate-300">{fr(paso.detalle)}</p>
         </div>
         {paso.accion === "ideas" ? (
           <div className="flex flex-wrap items-start gap-2">
@@ -107,7 +109,7 @@ export function SiguientePaso({ ctx, paso }: { ctx: Ctx; paso: Paso }) {
             <button className="boton" onClick={() => ctx.irA("conceptos")}>{t("escribirla")}</button>
           </div>
         ) : (
-          <button className="boton boton-primario" onClick={() => ctx.irA(paso.ir, paso.concepto)}>{paso.boton}</button>
+          <button className="boton boton-primario" onClick={() => ctx.irA(paso.ir, paso.concepto)}>{fr(paso.boton)}</button>
         )}
       </div>
     </section>

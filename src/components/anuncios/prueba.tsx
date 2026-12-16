@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { UNIDADES_PRUEBA, VARIABLES_PRUEBA } from "@/lib/anuncios/catalogo";
-import { useCatalogoAnuncios } from "@/i18n/anuncios";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import { MAX_GASTO, type Prueba } from "@/lib/anuncios/esquema";
 import { leerPrueba, type Veredicto } from "@/lib/anuncios/lectura";
 import { tamanoMuestra } from "@/lib/anuncios/muestra";
@@ -43,6 +43,7 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
   const t = useTranslations("anuncios.prueba");
   const QUE = useQue();
   const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const p = ctx.datos.prueba;
   const conceptos = ctx.datos.conceptos;
   const set = <K extends keyof Prueba>(k: K, v: Prueba[K]) => ctx.cambiar((d) => ({ ...d, prueba: { ...d.prueba, [k]: v } }));
@@ -181,7 +182,7 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
               </div>
               <p className="text-sm">{m.dias != null ? t.rich("dejala", { dias: Math.max(7, m.dias), minimo: m.dias < 7 ? "si" : "no", b: (c) => <b className="tabular-nums">{c}</b> }) : <span className="text-tenue">{t("dinosPersonas")}</span>}</p>
               <p className="text-xs text-tenue">{t("hoyDebería", { hoy: cifra(m.p1 * 100, 2), meta: cifra(m.p2 * 100, 2) })}</p>
-              {m.avisos.filter((a) => !a.startsWith("Menos de una semana")).map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
+              {m.avisos.filter((a) => !a.startsWith("Menos de una semana")).map((a) => <Aviso key={a} tipo="alerta">{fr(a)}</Aviso>)}
             </div>
           ) : (
             <p className="mt-2 text-sm text-tenue">{t("completaPaso3")}</p>
@@ -214,6 +215,7 @@ const COLOR_VEREDICTO: Record<Veredicto, string> = {
 
 function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
   const t = useTranslations("anuncios.prueba");
+  const fr = useFraseAnuncios();
   const QUE = useQue();
   const nombreResultado = useNombreResultado();
   const p = ctx.datos.prueba;
@@ -286,9 +288,9 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
         </div>
       </div>
       <div className="space-y-2" aria-live="polite">
-        <p className="rounded-lg border border-cyan-900 bg-cyan-950/30 p-3 font-medium">{l.decision}</p>
-        {l.comparaciones.map((c) => <p key={c.tratamiento} className={`rounded-lg border p-2.5 text-sm ${COLOR_VEREDICTO[c.veredicto]}`}>{c.texto}</p>)}
-        {l.avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
+        <p className="rounded-lg border border-cyan-900 bg-cyan-950/30 p-3 font-medium">{fr(l.decision)}</p>
+        {l.comparaciones.map((c) => <p key={c.tratamiento} className={`rounded-lg border p-2.5 text-sm ${COLOR_VEREDICTO[c.veredicto]}`}>{fr(c.texto)}</p>)}
+        {l.avisos.map((a) => <Aviso key={a} tipo="alerta">{fr(a)}</Aviso>)}
         <details className="text-xs text-tenue">
           <summary className="cursor-pointer">{t("comoSeCalcula")}</summary>
           <p className="mt-1">{t("calculo", { alfa: cifra(l.alfaCorregido * 100, 2) })}</p>

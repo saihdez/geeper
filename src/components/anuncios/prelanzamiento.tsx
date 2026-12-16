@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { analizarPrecio, dondeQueda, leerRespuestas, type Respuesta } from "@/lib/anuncios/prelanzamiento/precio";
 import { dinero, escenarios, Numeros, type Linea } from "@/lib/anuncios/prelanzamiento/economia";
 import type { Prelanzamiento } from "@/lib/anuncios/prelanzamiento/esquema";
-import { NOMBRE_LENTE } from "@/lib/anuncios/prelanzamiento/nombres";
-import { calcularVeredicto, tasaDeCompra, TITULO_VEREDICTO } from "@/lib/anuncios/prelanzamiento/veredicto";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
+import { calcularVeredicto, tasaDeCompra } from "@/lib/anuncios/prelanzamiento/veredicto";
 import { AVISO_DESPERTANDO, Aviso, pedir, postJson } from "../comun";
 import type { Ctx } from "./campana";
 import { Campo, Seccion } from "./ui";
@@ -74,6 +74,8 @@ const COLOR_VEREDICTO = { listo: "border-emerald-700/60 bg-emerald-950/50", "tod
 
 export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
   const t = useTranslations("anuncios.antes");
+  const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const idioma = useLocale();
   const loc = idioma === "es" ? "es-MX" : idioma;
   const id = ctx.id;
@@ -161,10 +163,10 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
     <div className="space-y-4">
       <div className={`rounded-xl border p-4 ${COLOR_VEREDICTO[resultado.veredicto]}`} role="status">
         <p className="text-xs font-semibold text-tenue">{t("antesGastar")}</p>
-        <h2 className="text-xl font-bold">{TITULO_VEREDICTO[resultado.veredicto]}</h2>
+        <h2 className="text-xl font-bold">{cat.veredicto(resultado.veredicto)}</h2>
         {resultado.chequeos.length > 0 ? (
           <ul className="mt-2 space-y-1 text-sm">
-            {resultado.chequeos.map((c, i) => <li key={i}><span aria-hidden>{c.ok ? "✓" : "✕"}</span> <span className="sr-only">{c.ok ? t("pasa") : t("falla")}</span>{c.texto}</li>)}
+            {resultado.chequeos.map((c, i) => <li key={i}><span aria-hidden>{c.ok ? "✓" : "✕"}</span> <span className="sr-only">{c.ok ? t("pasa") : t("falla")}</span>{fr(c.texto)}</li>)}
           </ul>
         ) : (
           <p className="mt-1 text-sm text-tenue">{t("escribeNumeros")}</p>
@@ -197,7 +199,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
               <div><dt className="text-tenue">{t("e.dineroNecesario")}</dt><dd className="text-lg font-semibold">{dinero(e.dineroNecesario)}</dd></div>
               <div><dt className="text-tenue">{t("e.recuperas")}</dt><dd className="text-lg font-semibold">{e.mesRecuperacion ? t("e.enElMes", { n: e.mesRecuperacion }) : t("e.noPrimerAnio")}</dd></div>
             </dl>
-            {e.alertas.length > 0 && <Aviso tipo="alerta"><ul className="list-disc pl-4">{e.alertas.map((a, i) => <li key={i}>{a}</li>)}</ul></Aviso>}
+            {e.alertas.length > 0 && <Aviso tipo="alerta"><ul className="list-disc pl-4">{e.alertas.map((a, i) => <li key={i}>{fr(a)}</li>)}</ul></Aviso>}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="mb-1 text-left text-tenue">{t("e.siSalePeor")}</caption>
@@ -205,7 +207,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
                 <tbody>
                   {que.map((s) => (
                     <tr key={s.nombre} className="border-t border-borde">
-                      <td className="py-1 pr-3">{s.nombre}</td>
+                      <td className="py-1 pr-3">{fr(s.nombre)}</td>
                       <td className="py-1 pr-3 text-right tabular-nums">{s.e.margenAlPlan === null ? "—" : `${Math.round(s.e.margenAlPlan * 100)} %`}</td>
                       <td className="py-1 pr-3 text-right tabular-nums">{s.e.equilibrioPorDia === null ? t("e.nunca") : Math.ceil(s.e.equilibrioPorDia).toLocaleString(loc)}</td>
                       <td className={`py-1 text-right tabular-nums ${s.e.gananciaAnio1 < 0 ? "text-red-300" : ""}`}>{dinero(s.e.gananciaAnio1)}</td>
@@ -220,7 +222,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
 
       <Seccion titulo={t("s2.titulo")} descripcion={t("s2.descripcion")}>
         <textarea className="campo min-h-24 font-mono text-sm" aria-label={t("s2.respuestas")} placeholder={"3, 5, 8, 12\n4; 6; 9; 14"} value={respuestas} maxLength={50_000} onChange={(ev) => setRespuestas(ev.target.value)} />
-        {precio.error && <p className="text-sm text-tenue">{precio.error}</p>}
+        {precio.error && <p className="text-sm text-tenue">{fr(precio.error)}</p>}
         {precio.r && (
           <div className="space-y-1 text-sm">
             <p>{t.rich("s2.rango", { desde: m(precio.r.puntos.pmc), hasta: m(precio.r.puntos.pme), opp: m(precio.r.puntos.opp), n: precio.r.n, descartadas: precio.r.descartadas, strong: (c) => <strong>{c}</strong> })}</p>
@@ -238,7 +240,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
         </div>
         {guardado?.junta?.memos.map((memo) => (
           <article key={memo.lente} className="rounded-lg border border-borde bg-fondo p-3 text-sm">
-            <h4 className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><span>{NOMBRE_LENTE[memo.lente]}</span><span className="text-tenue">{memo.puntaje}/10 · {memo.voto === "si" ? t("s3.si") : memo.voto === "no" ? t("s3.no") : t("s3.siCondicion")}</span></h4>
+            <h4 className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><span>{cat.lente(memo.lente)}</span><span className="text-tenue">{memo.puntaje}/10 · {memo.voto === "si" ? t("s3.si") : memo.voto === "no" ? t("s3.no") : t("s3.siCondicion")}</span></h4>
             {memo.riesgos.length > 0 && <><p className="mt-2 text-tenue">{t("s3.matarlo")}</p><ul className="list-disc pl-5">{memo.riesgos.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
             {memo.condiciones.length > 0 && <><p className="mt-2 text-tenue">{t("s3.cumplirse")}</p><ul className="list-disc pl-5">{memo.condiciones.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
             {memo.preguntas.length > 0 && <><p className="mt-2 text-tenue">{t("s3.preguntaria")}</p><ul className="list-disc pl-5">{memo.preguntas.map((r, i) => <li key={i}>{r}</li>)}</ul></>}

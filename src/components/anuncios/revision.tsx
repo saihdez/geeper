@@ -6,7 +6,7 @@ import type { ResultadoChequeo } from "@/lib/anuncios/esquema";
 import { nombreForma } from "@/lib/glosario";
 import type { Chequeo, RevisionConcepto } from "@/lib/anuncios/revision";
 import { Aviso } from "../comun";
-import { useCatalogoAnuncios } from "@/i18n/anuncios";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import type { Ctx } from "./campana";
 import { useQue } from "./textos";
 import { BarraResumen, Contadores, Resultado, hoy, useNombreResultado } from "./ui";
@@ -57,6 +57,7 @@ export function PestanaRevision({ ctx }: { ctx: Ctx }) {
 function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionConcepto; soloPendiente: boolean }) {
   const t = useTranslations("anuncios.revision");
   const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const nombreResultado = useNombreResultado();
   const [celda, setCelda] = useState<{ u: string; ch: string } | null>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: React.ReactNode } | null>(null);
@@ -74,7 +75,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
       setAviso({
         tipo: "ok",
         texto: r.version ? (
-          <>{t.rich("version", { n: r.version, cambios: r.cambios.join(", "), enlace: (c) => <Link className="underline" href={`/proyectos/${rc.proyecto?.id}`}>{c}</Link> })}</>
+          <>{t.rich("version", { n: r.version, cambios: r.cambios.map(fr).join(", "), enlace: (c) => <Link className="underline" href={`/proyectos/${rc.proyecto?.id}`}>{c}</Link> })}</>
         ) : t("yaEstabaAsi"),
       });
     } catch (e) {
@@ -129,7 +130,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
               <tbody>
                 {filasUbi.map((f) => (
                   <tr key={f.id}>
-                    <th scope="row" className="sticky left-0 border-t border-borde bg-panel py-1.5 pr-3 text-left font-normal">{f.nombre.replace(/ \(categoría.*\)$/, "")}</th>
+                    <th scope="row" className="sticky left-0 border-t border-borde bg-panel py-1.5 pr-3 text-left font-normal">{fr(f.nombre.replace(/ \(categoría.*\)$/, ""))}</th>
                     {rc.ubicaciones.map((u) => {
                       const ch = u.chequeos.find((c) => c.id === f.id)!;
                       const activa = celda?.u === u.ubicacion.id && celda.ch === f.id;
@@ -138,7 +139,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
                           <button
                             onClick={() => setCelda(activa ? null : { u: u.ubicacion.id, ch: f.id })}
                             className={`rounded-md p-0.5 ${activa ? "ring-2 ring-cyan-500" : "hover:ring-1 hover:ring-slate-500"}`}
-                            aria-label={t("celdaLabel", { chequeo: f.nombre, ubicacion: cat.ubicacion(u.ubicacion.id), estado: nombreResultado(ch.estado), editable: ch.clave ? "si" : "no" })}
+                            aria-label={t("celdaLabel", { chequeo: fr(f.nombre), ubicacion: cat.ubicacion(u.ubicacion.id), estado: nombreResultado(ch.estado), editable: ch.clave ? "si" : "no" })}
                             aria-expanded={activa}
                           >
                             <Resultado valor={ch.estado} corto />
@@ -154,7 +155,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
           </div>
           <p className="mt-2 text-xs text-tenue">{t("tocaCelda")}</p>
           {sel && selUbi && (
-            <Detalle key={`${celda!.u}:${celda!.ch}`} ctx={ctx} ch={sel} titulo={`${sel.nombre} · ${cat.ubicacion(selUbi.id)}`} arreglar={arreglar} trabajando={trabajando} />
+            <Detalle key={`${celda!.u}:${celda!.ch}`} ctx={ctx} ch={sel} titulo={`${fr(sel.nombre)} · ${cat.ubicacion(selUbi.id)}`} arreglar={arreglar} trabajando={trabajando} />
           )}
         </div>
       )}
@@ -164,6 +165,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
 
 function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string; chequeos: Chequeo[]; arreglar?: (c: Chequeo) => void; trabajando?: boolean; ctx?: Ctx }) {
   const t = useTranslations("anuncios.revision");
+  const fr = useFraseAnuncios();
   return (
     <div className="p-4 lg:border-r lg:border-borde lg:last:border-r-0">
       <h4 className="mb-2 text-sm font-semibold">{titulo}</h4>
@@ -175,9 +177,9 @@ function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string
             <li key={c.id} className="flex gap-2.5">
               <Resultado valor={c.estado} corto />
               <div className="min-w-0 text-sm">
-                <p className="font-medium">{c.nombre}</p>
-                <p className="text-tenue">{c.evidencia}</p>
-                {c.accion && pendiente(c) && <p className="mt-0.5 text-slate-300">→ {c.accion}</p>}
+                <p className="font-medium">{fr(c.nombre)}</p>
+                <p className="text-tenue">{fr(c.evidencia)}</p>
+                {c.accion && pendiente(c) && <p className="mt-0.5 text-slate-300">→ {fr(c.accion)}</p>}
                 {c.arreglo && arreglar && pendiente(c) && (
                   <button className="boton mt-1.5" disabled={trabajando} onClick={() => arreglar(c)}>
                     {c.arreglo === "preparar" ? t("prepararAnuncio") : t("pasarA", { forma: c.arreglo.slice(8) })}
@@ -195,14 +197,15 @@ function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string
 
 function Detalle({ ctx, ch, titulo, arreglar, trabajando }: { ctx: Ctx; ch: Chequeo; titulo: string; arreglar: (c: Chequeo) => void; trabajando: boolean }) {
   const t = useTranslations("anuncios.revision");
+  const fr = useFraseAnuncios();
   return (
     <div className="mt-3 rounded-lg border border-cyan-900 bg-fondo p-3 text-sm">
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">{titulo}</p>
         <Resultado valor={ch.estado} />
       </div>
-      <p className="mt-1 text-tenue">{ch.evidencia}</p>
-      {ch.accion && pendiente(ch) && <p className="mt-1 text-slate-300">→ {ch.accion}</p>}
+      <p className="mt-1 text-tenue">{fr(ch.evidencia)}</p>
+      {ch.accion && pendiente(ch) && <p className="mt-1 text-slate-300">→ {fr(ch.accion)}</p>}
       {ch.fuente && (
         <a href={ch.fuente} target="_blank" rel="noreferrer noopener" className="mt-2 inline-block text-acento hover:underline">{t("fuenteOficial")}</a>
       )}
@@ -276,6 +279,7 @@ interface Pendiente {
 function LoQueFalta({ ctx }: { ctx: Ctx }) {
   const t = useTranslations("anuncios.revision");
   const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const items: Pendiente[] = [];
   for (const rc of ctx.revision.conceptos) {
     const add = (ch: Chequeo, donde: string) => {
@@ -311,8 +315,8 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
           <li key={i.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borde bg-fondo p-3 sm:flex-nowrap">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold tabular-nums">{n + 1}</span>
             <div className="min-w-0 flex-1 basis-48 text-sm">
-              <p><span className="font-medium">{i.ch.nombre}</span> <span className="text-tenue">· {i.idea}{i.donde ? ` · ${i.donde}` : ""}</span></p>
-              <p className="text-slate-300">{i.ch.accion ?? i.ch.evidencia}</p>
+              <p><span className="font-medium">{fr(i.ch.nombre)}</span> <span className="text-tenue">· {i.idea}{i.donde ? ` · ${i.donde}` : ""}</span></p>
+              <p className="text-slate-300">{fr(i.ch.accion ?? i.ch.evidencia)}</p>
             </div>
             <Resultado valor={i.ch.estado} corto />
             <button className="boton ml-9 shrink-0 sm:ml-0" onClick={() => ctx.irA(i.ch.id === "vinculado" || i.ch.id === "cta" || i.ch.id === "distinto" || i.ch.id === "afirmaciones" || i.ch.id === "pruebas" ? "conceptos" : "revision", i.concepto)}>
@@ -329,7 +333,7 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
           <ul className="mt-2 space-y-1 text-sm">
             {[...grupos.entries()].map(([nombre, xs]) => (
               <li key={nombre} className="flex items-center justify-between gap-2">
-                <span>{nombre}</span>
+                <span>{fr(nombre)}</span>
                 <span className="text-xs text-tenue tabular-nums">{t("pendientes", { n: xs.length })}</span>
               </li>
             ))}

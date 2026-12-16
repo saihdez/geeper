@@ -2,6 +2,7 @@
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseAnuncios } from "@/i18n/anuncios";
 import type { Concepto } from "@/lib/anuncios/esquema";
 import { leerTabla, MAX_FILAS, problemasDeFila, type FilaVariante } from "@/lib/anuncios/tabla";
 import { Aviso, archivo } from "../comun";
@@ -16,6 +17,7 @@ const vacia = (): FilaVariante => ({ id: nuevoId("f"), gancho: "", texto: "", im
  */
 export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
   const t = useTranslations("anuncios.variantes");
+  const fr = useFraseAnuncios();
   const dialogo = useRef<HTMLDialogElement>(null);
   const filas = ctx.datos.tablas[c.id] ?? [];
   const [pegar, setPegar] = useState<string | null>(null);
@@ -155,7 +157,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
                     <p className={`text-xs lg:col-span-5 lg:col-start-2 ${bloqueada ? "text-emerald-300" : "text-red-300"}`}>
                       {bloqueada
                         ? <>{t.rich("creada", { ver: (c) => <button type="button" className="underline" onClick={() => { dialogo.current?.close(); ctx.irA("conceptos", f.concepto!); }}>{c}</button> })}</>
-                        : f.error || problemas.join("; ")}
+                        : fr(f.error) || problemas.map(fr).join("; ")}
                     </p>
                   )}
                 </li>
@@ -181,7 +183,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
               </div>
             </div>
           )}
-          {avisos.map((a) => <Aviso key={a} tipo="info">{a}</Aviso>)}
+          {avisos.map((a) => <Aviso key={a} tipo="info">{fr(a)}</Aviso>)}
           {error && <Aviso tipo="error">{error}</Aviso>}
           {hecho && <Aviso tipo="ok">{hecho}</Aviso>}
 

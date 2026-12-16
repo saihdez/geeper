@@ -404,6 +404,41 @@
         "p3": "How does the product come in without overstating the cause?",
         "riesgos": "Fictional testimonials, undisclosed sponsorship, a synthetic image of a person, misleading dramatization."
       }
+    },
+    "tiposGancho": {
+      "descubrimiento": "Discovery",
+      "reemplazo": "Swap",
+      "llamado": "Call to the viewer",
+      "tutorial": "Quick tutorial",
+      "metodo": "Method or steps",
+      "contrario": "Contrarian",
+      "comparacion": "Comparison",
+      "advertencia": "Warning",
+      "noticia": "News or controversy",
+      "lista": "List",
+      "pov": "POV or meme",
+      "energia": "Energy",
+      "exageracion": "Exaggeration",
+      "pregunta": "Question",
+      "historia": "Story",
+      "otro": "Other"
+    },
+    "metricas": {
+      "vistas": "views",
+      "megusta": "likes"
+    },
+    "redes": {
+      "otra": "Other site"
+    },
+    "veredictos": {
+      "listo": "Ready to launch",
+      "todavia-no": "Not yet",
+      "falta": "Missing information"
+    },
+    "lentes": {
+      "ofertas": "The offer",
+      "monopolio": "The market and the competition",
+      "producto": "The product and the experience"
     }
   },
   "campana": {

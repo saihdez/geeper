@@ -404,6 +404,41 @@
         "p3": "¿Cómo entra el producto sin exagerar la causa?",
         "riesgos": "Testimonios ficticios, patrocinio no declarado, imagen sintética de una persona, dramatización engañosa."
       }
+    },
+    "tiposGancho": {
+      "descubrimiento": "Descubrimiento",
+      "reemplazo": "Reemplazo",
+      "llamado": "Llamado al espectador",
+      "tutorial": "Tutorial rápido",
+      "metodo": "Método o pasos",
+      "contrario": "Contrario",
+      "comparacion": "Comparación",
+      "advertencia": "Advertencia",
+      "noticia": "Noticia o polémica",
+      "lista": "Lista",
+      "pov": "POV o meme",
+      "energia": "Energía",
+      "exageracion": "Exageración",
+      "pregunta": "Pregunta",
+      "historia": "Historia",
+      "otro": "Otro"
+    },
+    "metricas": {
+      "vistas": "vistas",
+      "megusta": "me gusta"
+    },
+    "redes": {
+      "otra": "Otra página"
+    },
+    "veredictos": {
+      "listo": "Listo para lanzar",
+      "todavia-no": "Todavía no",
+      "falta": "Falta información"
+    },
+    "lentes": {
+      "ofertas": "La oferta",
+      "monopolio": "El mercado y la competencia",
+      "producto": "El producto y la experiencia"
     }
   },
   "campana": {

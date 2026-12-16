@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseAnuncios } from "@/i18n/anuncios";
 import type { PerfilMarca } from "@/lib/anuncios/marca";
 import { archivo, Aviso, postJson, useSondeo } from "../comun";
 import { PaletaDeImagen } from "../paleta-imagen";
@@ -13,6 +14,7 @@ const ROLES: { id: Rol }[] = [{ id: "acento1" }, { id: "acento2" }, { id: "activ
 /** ads-dna: lee el sitio, separa lo observado de lo inferido y la persona confirma antes de usarlo. */
 export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
   const t = useTranslations("anuncios.marca");
+  const fr = useFraseAnuncios();
   const b = ctx.datos.brief;
   const [url, setUrl] = useState(b.destino);
   const [perfil, setPerfil] = useState<PerfilMarca | null>(null);
@@ -132,7 +134,7 @@ export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
                 {t("logoEncontrado")}
               </div>
             )}
-            {perfil.avisos.map((a) => <Aviso key={a} tipo="info">{a}</Aviso>)}
+            {perfil.avisos.map((a) => <Aviso key={a} tipo="info">{fr(a)}</Aviso>)}
           </div>
 
           <div className="space-y-3">

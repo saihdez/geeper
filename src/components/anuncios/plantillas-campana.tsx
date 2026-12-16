@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PRODUCTOS_DIMERSO, type ProductoDimerso } from "@/lib/anuncios/esquema";
-import { useCatalogoAnuncios } from "@/i18n/anuncios";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import { construirCampana, lunesDesde, MAX_PLATAFORMAS, recomendado } from "@/lib/paquetes/aplicar";
 import { CALENDARIOS } from "@/lib/paquetes/calendarios";
 import { PERFILES, PRODUCTOS } from "@/lib/paquetes/catalogo";
@@ -20,6 +20,7 @@ type Modo = "propia" | "cliente";
 export function PlantillasCampana() {
   const t = useTranslations("anuncios.plantillas");
   const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   const router = useRouter();
   const inicial = recomendado("booka", "propia");
   const [producto, setProducto] = useState<ProductoDimerso>("booka");
@@ -113,7 +114,7 @@ export function PlantillasCampana() {
               <Chip key={p} activo={producto === p} onClick={() => elegir(p, modo)}>{cat.producto(p)}</Chip>
             ))}
           </div>
-          <p className="mt-1 text-sm text-tenue">{PRODUCTOS[producto].que}</p>
+          <p className="mt-1 text-sm text-tenue">{fr(PRODUCTOS[producto].que)}</p>
         </div>
 
         <div>
@@ -127,14 +128,14 @@ export function PlantillasCampana() {
               <label className="block text-sm">
                 <span className="etiqueta">{t("tipoNegocio")}</span>
                 <select className="campo" value={cliente.id} onChange={(e) => elegir(producto, "cliente", e.target.value)}>
-                  {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  {clientes.map((c) => <option key={c.id} value={c.id}>{fr(c.nombre)}</option>)}
                 </select>
               </label>
               <label className="block text-sm">
                 <span className="etiqueta">{t("nombreNegocio")}</span>
                 <input className="campo" value={negocio} maxLength={80} placeholder={t("negocioEjemplo")} onChange={(e) => setNegocio(e.target.value)} />
               </label>
-              <p className="text-sm text-tenue sm:col-span-2">{t("leHabla", { audiencia: cliente.audiencia })}</p>
+              <p className="text-sm text-tenue sm:col-span-2">{t("leHabla", { audiencia: fr(cliente.audiencia) })}</p>
             </div>
           )}
         </div>
@@ -155,7 +156,7 @@ export function PlantillasCampana() {
           <p className="text-sm font-medium">{t("q5")}</p>
           <p className="mt-0.5 text-xs text-tenue">{t("q5Detalle")}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            {afirmaciones.map((a) => <li key={a.id}>{a.texto}</li>)}
+            {afirmaciones.map((a) => <li key={a.id}>{fr(a.texto)}</li>)}
           </ul>
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 h-5 w-5" checked={confirmo} onChange={(e) => setConfirmo(e.target.checked)} />
@@ -177,7 +178,7 @@ export function PlantillasCampana() {
           </>
         )}
         <LineaFalta id="plantilla-falta" faltan={faltan} />
-        {faltan.length === 0 && vista.fallos.length > 0 && <Aviso tipo="alerta">{vista.fallos[0]}</Aviso>}
+        {faltan.length === 0 && vista.fallos.length > 0 && <Aviso tipo="alerta">{fr(vista.fallos[0]!)}</Aviso>}
         {error && <Aviso tipo="error">{error}</Aviso>}
         <button className="boton boton-primario px-4" disabled={!listo || creando} aria-describedby={faltan.length ? "plantilla-falta" : undefined} onClick={() => void crear()}>
           {creando ? t("creando") : t("crearLaCampana")}
@@ -195,7 +196,7 @@ export function PlantillasCampana() {
               ))}
             </div>
             <ul className="mt-2 space-y-1 text-sm text-tenue">
-              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {PERFILES.find((p) => p.ubicacion === u)?.consejos[0]}</li>)}
+              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
             </ul>
           </div>
           <div>
@@ -204,8 +205,8 @@ export function PlantillasCampana() {
               {CALENDARIOS.map((c) => (
                 <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
                   className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
-                  <span className="block font-semibold">{c.nombre}</span>
-                  <span className="mt-1 block text-tenue">{c.que}</span>
+                  <span className="block font-semibold">{fr(c.nombre)}</span>
+                  <span className="mt-1 block text-tenue">{fr(c.que)}</span>
                 </button>
               ))}
             </div>

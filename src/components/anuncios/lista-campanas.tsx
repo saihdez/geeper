@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { OBJETIVOS } from "@/lib/anuncios/catalogo";
-import { useCatalogoAnuncios } from "@/i18n/anuncios";
+import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import { Aviso, Estado, postJson, useSondeo } from "../comun";
 import { BarraResumen, Contadores, type Resumen } from "./ui";
 
@@ -101,6 +101,7 @@ export function ListaCampanas() {
 function Rejilla({ campanas }: { campanas: CampanaV[] }) {
   const t = useTranslations("anuncios.lista");
   const cat = useCatalogoAnuncios();
+  const fr = useFraseAnuncios();
   return (
     <ul className="rejilla-tarjetas gap-3">
       {campanas.map((c) => (
@@ -115,7 +116,7 @@ function Rejilla({ campanas }: { campanas: CampanaV[] }) {
             </div>
             <p className="line-clamp-2 text-xs text-tenue">{c.ubicaciones.map((u) => cat.ubicacion(u)).join(" · ") || t("sinUbicaciones")}</p>
             <p className={`rounded-md px-2 py-1.5 text-sm ${c.siguiente.listo ? "bg-emerald-950/40 text-emerald-200" : "bg-cyan-950/40 text-cyan-100"}`}>
-              <span className="text-xs text-tenue">{t("siguiente")} </span>{c.siguiente.titulo}
+              <span className="text-xs text-tenue">{t("siguiente")} </span>{fr(c.siguiente.titulo)}
             </p>
             <div className="mt-auto space-y-2">
               <BarraResumen r={c.resumen} />
