@@ -9,6 +9,7 @@ import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNombreMotor, useTextosCharla, type IdMotor } from "@/i18n/shady";
+import { sinRedundancias } from "@/lib/shady/duenos";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
@@ -25,9 +26,11 @@ interface Opcion { valor: string; nombre: string }
 const nombreEs = (id: IdMotor) => (id === "auto-nube" ? "Automático: Nemotron Ultra" : id === "auto-local" ? "Automático: la IA de esta computadora" : NOMBRE_MOTOR[id]);
 
 export function opcionesShady(estado: Estado, nombre: (id: IdMotor) => string = nombreEs): { hacer: Opcion[]; hablar: Opcion[] } {
-  const chatgpt = (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:"));
+  // Sin los que otro supera en todo (versiones anteriores, variantes más lentas del mismo modelo).
+  const modelos = sinRedundancias(estado.modelos ?? []);
+  const chatgpt = modelos.filter((m) => m.id.startsWith("chatgpt:"));
   const hacer: Opcion[] = [
-    ...(estado.claude ? MODELOS_CLAUDE.map((m) => ({ valor: `hacer:${m}`, nombre: nombre(`claude-${m}`) })) : []),
+    ...(estado.claude ? MODELOS_CLAUDE.filter((m) => !m.startsWith("claude-")).map((m) => ({ valor: `hacer:${m}`, nombre: nombre(`claude-${m}`) })) : []),
     ...(estado.codex ? chatgpt.map((m) => ({ valor: `hacer:${m.id}`, nombre: `Codex: ${m.nombre.replace(/ \(internet, (?:tu suscripción de ChatGPT|your ChatGPT subscription|tu suscripción|your subscription)\)$/, "")}` })) : []),
   ];
   const hablar: Opcion[] = [
@@ -35,7 +38,7 @@ export function opcionesShady(estado: Estado, nombre: (id: IdMotor) => string = 
       valor: `hablar:${m}`,
       nombre: m === "auto" ? nombre(estado.nube ? "auto-nube" : "auto-local") : nombre(m),
     })),
-    ...(estado.modelos ?? []).map((m) => ({ valor: `hablar:${m.id}`, nombre: m.nombre })),
+    ...modelos.map((m) => ({ valor: `hablar:${m.id}`, nombre: m.nombre })),
   ];
   return { hacer: sinRepetidas(hacer), hablar: sinRepetidas(hablar) };
 }

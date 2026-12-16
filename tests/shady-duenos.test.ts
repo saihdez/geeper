@@ -64,16 +64,28 @@ describe("modelos por dueño, del más capaz al menos", () => {
   });
 });
 
-describe("sin variantes repetidas", () => {
-  const lista = ["lms:qwen3.8-27b@iq3_s", "lms:qwen3.8-27b@q4_k_xl", "lms:qwen4-35b-a3b", "lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-a4b-it-uncensored-heretic", "lms:gemma-4-31b-it-qat-uncensored-heretic"].map((id) => ({ id }));
+describe("sin los que otro supera en todo", () => {
+  const locales = ["lms:qwen3.8-27b@iq3_s", "lms:qwen3.8-27b@q4_k_xl", "lms:qwen4-35b-a3b", "lms:gemma-4-e4b-it", "lms:openai/gpt-oss-20b",
+    "lms:qwen4-35b-a3b-abliterated-ud", "lms:huihui-qwen3.8-27b-abliterated", "lms:gemma-4-26b-a4b-it-uncensored-heretic", "lms:gemma-4-31b-it-qat-uncensored-heretic"].map((id) => ({ id }));
+  const ids = (l: { id: string }[]) => l.map((m) => m.id);
 
-  it("deja la más eficiente de cada modelo", () => {
-    expect(sinRedundancias(lista).map((m) => m.id)).toEqual(["lms:qwen3.8-27b@iq3_s", "lms:qwen4-35b-a3b", "lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-a4b-it-uncensored-heretic"]);
-    expect(sinRedundancias([...lista, { id: "basalt:qwen4" }]).map((m) => m.id)).not.toContain("lms:qwen4-35b-a3b");
+  it("Qwen4 35B deja fuera a los Qwen3.8 y Gemma 26B, también sin censura", () => {
+    expect(ids(sinRedundancias(locales))).toEqual(["lms:qwen4-35b-a3b", "lms:gemma-4-e4b-it", "lms:openai/gpt-oss-20b", "lms:qwen4-35b-a3b-abliterated-ud"]);
+    expect(ids(sinRedundancias([...locales, { id: "basalt:qwen4" }]))).not.toContain("lms:qwen4-35b-a3b");
   });
 
-  it("si es la única variante, o la que está elegida, se queda", () => {
-    expect(sinRedundancias([{ id: "lms:qwen3.8-27b@q4_k_xl" }]).map((m) => m.id)).toEqual(["lms:qwen3.8-27b@q4_k_xl"]);
-    expect(sinRedundancias(lista, "lms:gemma-4-31b-it-qat-uncensored-heretic").map((m) => m.id)).toContain("lms:gemma-4-31b-it-qat-uncensored-heretic");
+  it("sin Qwen4, del Qwen3.8 queda sólo el rápido", () => {
+    expect(ids(sinRedundancias([{ id: "lms:qwen3.8-27b@iq3_s" }, { id: "lms:qwen3.8-27b@q4_k_xl" }]))).toEqual(["lms:qwen3.8-27b@iq3_s"]);
+  });
+
+  it("las versiones anteriores de Claude y ChatGPT, cuando está la nueva", () => {
+    const nube = ["claude:fable", "claude:claude-fable-5-1", "claude:haiku", "claude:claude-haiku-4-5", "chatgpt:auto", "chatgpt:gpt-6.3-astra", "chatgpt:gpt-6.2-astra", "chatgpt:gpt-6.2-sol", "chatgpt:gpt-6-sol", "chatgpt:gpt-6-luna"].map((id) => ({ id }));
+    expect(ids(sinRedundancias(nube))).toEqual(["claude:fable", "claude:haiku", "chatgpt:auto", "chatgpt:gpt-6.3-astra", "chatgpt:gpt-6.2-sol", "chatgpt:gpt-6-luna"]);
+    expect(ids(sinRedundancias([{ id: "fable" }, { id: "claude-fable-5-1" }]))).toEqual(["fable"]);
+  });
+
+  it("si es el único, o el que está elegido, se queda", () => {
+    expect(ids(sinRedundancias([{ id: "lms:huihui-qwen3.8-27b-abliterated" }]))).toEqual(["lms:huihui-qwen3.8-27b-abliterated"]);
+    expect(ids(sinRedundancias(locales, "lms:gemma-4-31b-it-qat-uncensored-heretic"))).toContain("lms:gemma-4-31b-it-qat-uncensored-heretic");
   });
 });

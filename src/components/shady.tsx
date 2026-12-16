@@ -903,8 +903,8 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
             <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
               repo ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
               grupos={[
-                ...(estado.claude ? [[t("grupoClaude"), ["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
-                ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(deChatgpt).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
+                ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
+                ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
               ]} />
             </>
           )

@@ -117,21 +117,36 @@ export function porDueno<T extends Opcion>(grupos: readonly [string, T[]][], tit
 }
 
 /**
- * Variantes del mismo modelo que sobran: se deja la más eficiente. `si` dice cuál tiene que estar para quitar la
- * otra (si no está, la que sobra se queda, porque es la única).
+ * Modelos que otro supera en todo (más rápido y más capaz): nunca se usarían, así que no se muestran. `si` dice cuál
+ * tiene que estar para quitar el otro; si no está, el otro se queda porque es el que hay.
+ * Qwen4 35B-A3B usa 3B por palabra: es más rápido que el Qwen3.8 27B (denso) y que Gemma 4 26B-A4B, y más capaz.
  */
+const QWEN4 = /^(basalt:qwen4|lms:qwen4-35b-a3b)$/i;
+const QWEN4_LIBRE = /qwen4.*abliterated/i;
 const REDUNDANTES: { quita: RegExp; si: RegExp }[] = [
-  // El mismo Qwen3.8 27B en otra compresión: el IQ3 cabe entero en la tarjeta y es el rápido.
+  { quita: /^(lms|gguf):qwen3\.8-27b(?!.*abliterated)/i, si: QWEN4 },
+  // Mientras no esté Qwen4, del Qwen3.8 27B se deja sólo el IQ3, que cabe entero en la tarjeta.
   { quita: /^(lms:qwen3\.8-27b@q4|gguf:qwen3\.8-27b\.gguf$)/i, si: /^(lms:qwen3\.8-27b@iq3|gguf:qwen3\.8-27b-ud-iq3)/i },
-  // Qwen4 35B por LM Studio cuando está basalt, que lo corre más rápido.
   { quita: /^lms:qwen4-35b-a3b$/i, si: /^basalt:qwen4$/ },
-  // Gemma 4 31B sin censura: más lento que el 26B y menos capaz que Qwen4 35B sin censura.
+  { quita: /^gguf:gemma4-26b/i, si: QWEN4 },
+  { quita: /huihui-qwen3\.8.*abliterated/i, si: QWEN4_LIBRE },
+  { quita: /gemma-4-26b.*(uncensored|heretic)/i, si: QWEN4_LIBRE },
   { quita: /gemma-4-31b.*(uncensored|heretic)/i, si: /qwen4.*abliterated|gemma-4-26b.*(uncensored|heretic)/i },
 ];
 
-/** La lista sin las variantes que sobran (salvo `dejar`, el que está elegido). */
+/** Una versión anterior de Claude o de ChatGPT cuando está la nueva de la misma familia. */
+function anteriorConNueva(id: string, ids: readonly string[]): boolean {
+  const c = /^(claude:)?claude-([a-z]+)-\d/.exec(id);
+  if (c) return ids.includes(`claude:${c[2]}`) || ids.includes(c[2]!);
+  const v = versionGpt(id), f = familiaGpt(id);
+  return id.startsWith("chatgpt:") && v !== null && f >= 0 && ids.some((x) => x.startsWith("chatgpt:") && familiaGpt(x) === f && (versionGpt(x) ?? 0) > v);
+}
+
+/** La lista sin los modelos que otro supera en todo (salvo `dejar`, el que está elegido). */
 export function sinRedundancias<T extends { id: string }>(lista: readonly T[], dejar?: string): T[] {
-  return lista.filter((m) => m.id === dejar || !REDUNDANTES.some((r) => r.quita.test(m.id) && lista.some((x) => x.id !== m.id && r.si.test(x.id))));
+  const ids = lista.map((m) => m.id);
+  return lista.filter((m) => m.id === dejar || !(anteriorConNueva(m.id, ids)
+    || REDUNDANTES.some((r) => r.quita.test(m.id) && ids.some((x) => x !== m.id && r.si.test(x)))));
 }
 
 /** «Rápidos: títulos, ideas y textos cortos» → «Para títulos, ideas y textos cortos». */
