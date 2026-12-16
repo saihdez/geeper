@@ -217,6 +217,13 @@ real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs
   campaña cuyo concepto apunta a ese proyecto; `campana` es el id de esa campaña. `publicada` es cuando
   el worker la cerró (`publicadaEn`), y si estaba programada para más tarde (YouTube) va vacía hasta esa
   hora y el calendario usa la hora programada.
+- **El plan también viaja (2026-12-16):** las fechas de la pestaña «Calendario» de cada campaña que todavía
+  no tienen video subido van en `publicaciones` como `borrador`, con la hora planeada en `programada`, el
+  nombre de la idea como título, la red de la ubicación y `cuenta` vacía (id `plan-` + hash de campaña y
+  entrada). Nunca la nota. Quedan fuera las campañas archivadas, las fechas marcadas como hechas, LinkedIn y
+  las que ya tienen una publicación real de la misma campaña, en la misma red y el mismo día
+  (`planDelCalendario` en `resumen.ts`). Las reales tienen prioridad si no caben todas. La consola no las
+  cuenta en «Qué videos sirven» porque no traen cifras. Sin cambios en el contrato.
 - **Producto de un video suelto:** «¿De qué producto de Dimerso es?» al publicar (Publicar en redes),
   ya elegido con el de la campaña si el video es de una. Se guarda en `Publicacion.productoDimerso`
   (columna opcional nueva). Una publicación ya creada no se edita: para cambiarlo hay que publicar de
