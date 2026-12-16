@@ -8,6 +8,7 @@ import { AJUSTES_INICIALES, ANCHO_TARJETA, ESPERA_REVISAR, Interruptor, TAM_ICON
 import { publicarAviso } from "@/lib/avisos-cliente";
 import { PestanaFuentes, TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 import { HojaApp } from "./media-ficha";
+import { InstalarPieza } from "./instalar-pieza";
 
 interface EstadoInstalacion {
   fase: "inactiva" | "descargando" | "verificando" | "descomprimiendo" | "lista" | "error";
@@ -293,16 +294,10 @@ function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
   return (
     <>
       {a.instalada && a.falta && (
-        <div className="space-y-1 text-xs">
-          <p className="text-amber-300">Ya está instalada, pero a esta computadora le falta una pieza para abrirla. Pídele a quien administra el equipo que corra esto una vez en una terminal:</p>
-          <code className="block select-all rounded bg-black/40 px-2 py-1">{a.falta}</code>
-        </div>
+        <InstalarPieza tono="text-amber-300" texto="Ya está instalada, pero a esta computadora le falta una pieza para abrirla." comando={a.falta} alTerminar={x.recargar} />
       )}
       {a.soloEscritorio && a.instalada && !a.falta && a.sugerencia && (
-        <div className="space-y-1 text-xs">
-          <p className="text-tenue">{a.sugerencia.texto}</p>
-          <code className="block select-all rounded bg-black/40 px-2 py-1">{a.sugerencia.comando}</code>
-        </div>
+        <InstalarPieza texto={a.sugerencia.texto} comando={a.sugerencia.comando} alTerminar={x.recargar} />
       )}
       {a.usaTarjeta && a.soloEscritorio && a.instalada && !a.falta && (
         <>
