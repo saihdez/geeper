@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { filtrar, type AccionPaleta } from "@/components/paleta";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
+import en from "../mensajes/en.json";
+import es from "../mensajes/es.json";
 
-const irA: AccionPaleta[] = DESTINOS.map((d) => ({ id: d.ruta, titulo: d.titulo, grupo: "Ir a", palabras: d.palabras, hacer: () => {} }));
+const irA: AccionPaleta[] = DESTINOS.map((d) => ({ id: d.ruta, ...es.destinos[d.id], grupo: "Ir a", palabras: es.destinos[d.id].palabras, hacer: () => {} }));
+const goTo: AccionPaleta[] = DESTINOS.map((d) => ({ id: d.ruta, ...en.destinos[d.id], grupo: "Go to", hacer: () => {} }));
 
 describe("secciones de la barra y del buscador", () => {
   it("el buscador encuentra Clips, Avatares y Workflows (antes respondía «No encontré nada»)", () => {
@@ -21,6 +24,20 @@ describe("secciones de la barra y del buscador", () => {
     expect(destinoActual("/anuncios/abc")?.ruta).toBe("/anuncios");
     expect(destinoActual("/clipsx")).toBeNull();
     expect(destinoActual("/trabajos")?.ruta).toBe("/trabajos");
+  });
+
+  it("en inglés el buscador encuentra las secciones por su nombre y sus palabras", () => {
+    expect(filtrar(goTo, "clips")[0]?.id).toBe("/clips");
+    expect(filtrar(goTo, "settings")[0]?.id).toBe("/configuracion");
+    expect(filtrar(goTo, "remove background")[0]?.id).toBe("/fondo");
+    expect(filtrar(goTo, "how did it go")[0]?.id).toBe("/resultados");
+    expect(filtrar(goTo, "language")[0]?.id).toBe("/configuracion");
+  });
+
+  it("cada sección tiene nombre y palabras en cada idioma, y nada sobra", () => {
+    const ids = DESTINOS.map((d) => d.id).sort();
+    expect(Object.keys(es.destinos).sort()).toEqual(ids);
+    expect(Object.keys(en.destinos).sort()).toEqual(ids);
   });
 
   it("no repite rutas", () => {

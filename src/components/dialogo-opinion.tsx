@@ -14,6 +14,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ES_WEB } from "@/lib/web";
 import { pedir } from "./comun";
@@ -359,12 +360,13 @@ export function DialogoOpinion() {
 
 /** «Cuéntanos» en la barra de la izquierda. */
 export function BotonCuentanos({ alAbrir }: { alAbrir?: () => void }) {
+  const t = useTranslations("opiniones");
   return (
     <button type="button" className="panel-enlace w-full" onClick={() => { alAbrir?.(); abrirCuentanos(); }}>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
       </svg>
-      <span className="panel-nombre">Cuéntanos</span>
+      <span className="panel-nombre">{t("boton")}</span>
     </button>
   );
 }

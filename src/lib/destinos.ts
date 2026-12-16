@@ -1,25 +1,21 @@
 /**
  * Las secciones de Geeper, en un solo sitio: la barra de arriba y el «Ir a» del buscador Ctrl+K
- * salen de esta lista, así no se separan (antes el buscador no conocía Clips, Avatares ni Workflows).
+ * salen de esta lista, así no se separan. El nombre de cada una y las palabras con las que se busca
+ * están en mensajes/<idioma>.json («destinos.<id>»; los grupos en «grupos.<id>»).
  */
+import type es from "../../mensajes/es.json";
+
+export type IdDestino = keyof typeof es.destinos;
 /** «pie» va al final del menú, sin título, junto a «Cuéntanos» (no está en GRUPOS). */
 export type GrupoDestino = "inicio" | "crear" | "editar" | "extras" | "publicar" | "negocio" | "avanzado" | "pie";
 
-export const GRUPOS: { id: GrupoDestino; titulo: string }[] = [
-  { id: "inicio", titulo: "Inicio" },
-  { id: "crear", titulo: "Crear" },
-  { id: "editar", titulo: "Editar" },
-  { id: "extras", titulo: "Extras" },
-  { id: "publicar", titulo: "Publicar" },
-  { id: "negocio", titulo: "Mi negocio" },
-  { id: "avanzado", titulo: "Avanzado" },
-];
+/** Los grupos del menú, en orden (su nombre: «grupos.<id>» en los mensajes). */
+export const GRUPOS: Exclude<GrupoDestino, "pie">[] = ["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado"];
 
 export interface Destino {
-  titulo: string;
+  /** Clave de su nombre y sus palabras de búsqueda en los mensajes («destinos.<id>»). */
+  id: IdDestino;
   ruta: string;
-  /** Otras palabras con las que alguien podría buscarla en Ctrl+K (incluye los nombres de antes). */
-  palabras: string;
   /** En qué grupo del menú vive. «avanzado» sólo se ve con el «Modo avanzado» (el buscador lo encuentra siempre). */
   grupo: GrupoDestino;
   /**
@@ -32,36 +28,36 @@ export interface Destino {
 }
 
 export const DESTINOS: Destino[] = [
-  { titulo: "Inicio", ruta: "/", grupo: "inicio", palabras: "portada crear herramientas que vas a crear hoy hub empezar" },
-  { titulo: "Biblioteca", ruta: "/biblioteca", grupo: "inicio", palabras: "biblioteca todo lo que hice mis cosas archivos creaciones galeria imagenes audios avatares escenas 3d tableros invitaciones webs juegos clips historial" },
-  { titulo: "Mis videos", ruta: "/videos", grupo: "inicio", oculto: true, palabras: "mis videos proyectos lista hoy semana campaña eliminar abrir" },
-  { titulo: "Apps", ruta: "/media", grupo: "inicio", palabras: "mis archivos aplicaciones programas fuentes letras tipografias google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto" },
-  { titulo: "ShadyAI", ruta: "/shady", grupo: "inicio", palabras: "chat ia asistente programar mejorar geeper farol codigo agente claude nemotron modelo" },
-  { titulo: "Nuevo video", ruta: "/nuevo", grupo: "crear", palabras: "crear generar tema lote proyecto pagina web" },
-  { titulo: "Imágenes con IA", ruta: "/workflows", grupo: "crear", palabras: "workflows recetas comfyui imagen ia quitar fondo" },
-  { titulo: "Música y voz", ruta: "/audio", grupo: "crear", palabras: "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step" },
-  { titulo: "Clips", ruta: "/clips", grupo: "crear", palabras: "recortes momentos directo vod stream largo cortar" },
-  { titulo: "Avatares", ruta: "/avatares", grupo: "crear", palabras: "presentador personaje cara voz propia" },
-  { titulo: "Escenas 3D", ruta: "/escenas-3d", grupo: "crear", palabras: "blender 3d logo producto titulo animacion personaje graficos" },
-  { titulo: "Editar una foto", ruta: "/media/photocraft", grupo: "editar", palabras: "editar foto retocar recortar arreglar capas photoshop photocraft" },
-  { titulo: "Editar un video a mano", ruta: "/media/filmcraft", grupo: "editar", palabras: "editar video cortar unir linea de tiempo premiere filmcraft montaje" },
-  { titulo: "Quitar el fondo", ruta: "/fondo", grupo: "editar", palabras: "quitar fondo recortar sin fondo transparente png remove background" },
-  { titulo: "Ángulos", ruta: "/angulos", grupo: "editar", palabras: "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma" },
-  { titulo: "Fotos de un video", ruta: "/fotos-de-video", grupo: "editar", palabras: "fotos de un video sacar cuadros fotogramas captura frame extractor" },
-  { titulo: "Animar textos", ruta: "/media/effectcraft", grupo: "editar", palabras: "animar textos graficos movimiento after effects effectcraft titulos" },
-  { titulo: "Tablero de ideas", ruta: "/tablero", grupo: "extras", palabras: "moodboard tablero referencias inspiracion ideas collage notas crear imagen" },
-  { titulo: "Invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "extras", palabras: "boda cumpleaños evento fiesta invitacion whatsapp confirmar" },
-  { titulo: "Webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "extras", palabras: "pagina web sitio landing crear publicar negocio link en la bio" },
-  { titulo: "Juegos", ruta: "/juegos", grupo: "extras", palabras: "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod" },
-  { titulo: "Anuncios", ruta: "/anuncios", grupo: "publicar", palabras: "campañas ads publicidad calendario" },
-  { titulo: "Cuentas", ruta: "/cuentas", grupo: "publicar", palabras: "redes youtube tiktok instagram facebook conectar vpn publicar" },
-  { titulo: "Resultados", ruta: "/resultados", grupo: "publicar", palabras: "como les fue estadisticas numeros vistas me gusta comentarios compartidos rendimiento redes mejores videos" },
-  { titulo: "Mi negocio", ruta: "/negocios", grupo: "negocio", palabras: "negocio empresa marca cliente perfil cambiar agregar tu negocio" },
-  { titulo: "Tu estilo", ruta: "/plantillas", grupo: "negocio", palabras: "estilos del canal plantillas diseño marca colores logo" },
-  { titulo: "En marcha", ruta: "/trabajos", grupo: "avanzado", palabras: "trabajos cola avance log progreso" },
-  { titulo: "Conectar otros programas", ruta: "/programas", grupo: "avanzado", palabras: "programas cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar apps conexiones" },
-  { titulo: "Configuración", ruta: "/configuracion", grupo: "pie", palabras: "configuracion ajustes preferencias opciones engranaje actualizaciones apariencia almacenamiento espacio disco fuentes letras modo avanzado restablecer" },
-  { titulo: "Sistema", ruta: "/sistema", grupo: "avanzado", palabras: "diagnostico doctor problemas estado revisar" },
+  { id: "inicio", ruta: "/", grupo: "inicio" },
+  { id: "biblioteca", ruta: "/biblioteca", grupo: "inicio" },
+  { id: "videos", ruta: "/videos", grupo: "inicio", oculto: true },
+  { id: "apps", ruta: "/media", grupo: "inicio" },
+  { id: "shady", ruta: "/shady", grupo: "inicio" },
+  { id: "nuevo", ruta: "/nuevo", grupo: "crear" },
+  { id: "imagenes", ruta: "/workflows", grupo: "crear" },
+  { id: "audio", ruta: "/audio", grupo: "crear" },
+  { id: "clips", ruta: "/clips", grupo: "crear" },
+  { id: "avatares", ruta: "/avatares", grupo: "crear" },
+  { id: "escenas3d", ruta: "/escenas-3d", grupo: "crear" },
+  { id: "editarFoto", ruta: "/media/photocraft", grupo: "editar" },
+  { id: "editarVideo", ruta: "/media/filmcraft", grupo: "editar" },
+  { id: "quitarFondo", ruta: "/fondo", grupo: "editar" },
+  { id: "angulos", ruta: "/angulos", grupo: "editar" },
+  { id: "fotosDeVideo", ruta: "/fotos-de-video", grupo: "editar" },
+  { id: "animarTextos", ruta: "/media/effectcraft", grupo: "editar" },
+  { id: "tablero", ruta: "/tablero", grupo: "extras" },
+  { id: "invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "extras" },
+  { id: "webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "extras" },
+  { id: "juegos", ruta: "/juegos", grupo: "extras" },
+  { id: "anuncios", ruta: "/anuncios", grupo: "publicar" },
+  { id: "cuentas", ruta: "/cuentas", grupo: "publicar" },
+  { id: "resultados", ruta: "/resultados", grupo: "publicar" },
+  { id: "negocio", ruta: "/negocios", grupo: "negocio" },
+  { id: "estilo", ruta: "/plantillas", grupo: "negocio" },
+  { id: "trabajos", ruta: "/trabajos", grupo: "avanzado" },
+  { id: "programas", ruta: "/programas", grupo: "avanzado" },
+  { id: "configuracion", ruta: "/configuracion", grupo: "pie" },
+  { id: "sistema", ruta: "/sistema", grupo: "avanzado" },
 ];
 
 /** Los destinos de un grupo, en el orden del menú. */

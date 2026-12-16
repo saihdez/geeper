@@ -6,7 +6,9 @@
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { DESTINOS } from "@/lib/destinos";
+import { useTextoDestino } from "@/i18n/destinos";
 
 export interface AccionPaleta {
   id: string;
@@ -88,6 +90,8 @@ export function filtrar(acciones: AccionPaleta[], consulta: string): AccionPalet
 /** `claseBoton` cambia cómo se ve la lupa (en el panel de la izquierda va sin el empuje a la derecha). */
 export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {}) {
   const router = useRouter();
+  const t = useTranslations("paleta");
+  const texto = useTextoDestino();
   const propias = useSyncExternalStore(suscribir, () => instantanea, () => VACIO);
   const [abierta, setAbierta] = useState(false);
   const [consulta, setConsulta] = useState("");
@@ -98,8 +102,8 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
 
   const todas = useMemo<AccionPaleta[]>(() => [
     ...propias,
-    ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, titulo: r.titulo, grupo: "Ir a", palabras: r.palabras, hacer: () => router.push(r.ruta) })),
-  ], [propias, router]);
+    ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, ...texto(r), grupo: t("irA"), hacer: () => router.push(r.ruta) })),
+  ], [propias, router, texto, t]);
   const lista = useMemo(() => filtrar(todas, consulta), [todas, consulta]);
 
   const abrir = useCallback(() => {
@@ -162,7 +166,7 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
 
   return (
     <>
-      <button type="button" onClick={abrir} aria-label="Buscar acción" title="Buscar acción (Ctrl K)"
+      <button type="button" onClick={abrir} aria-label={t("buscar")} title={t("buscarAtajo")}
         className={`${claseBoton} flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-tenue transition hover:bg-white/5 hover:text-white`}
         aria-keyshortcuts="Control+K Meta+K">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -170,19 +174,19 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
         </svg>
       </button>
       <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }}
-        aria-label="Buscar acción"
+        aria-label={t("buscar")}
         className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-borde bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-black/60">
         {abierta && (
           <div className="flex max-h-[70vh] flex-col">
             <input autoFocus className="w-full border-b border-borde bg-transparent px-4 py-3 text-base outline-none"
-              placeholder="¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video"
+              placeholder={t("placeholder")}
               value={consulta} onKeyDown={teclas}
               onChange={(e) => { setConsulta(e.target.value); setActiva(0); }}
               role="combobox" aria-expanded aria-controls={idLista} aria-autocomplete="list"
               aria-activedescendant={lista[activa] ? `${idLista}-${activa}` : undefined} />
             {error && <p className="border-b border-red-800 bg-red-950/50 px-4 py-2 text-sm" role="alert">{error}</p>}
-            <ul id={idLista} role="listbox" aria-label="Acciones" className="overflow-auto py-1">
-              {lista.length === 0 && <li className="px-4 py-3 text-sm text-tenue">No encontré nada con «{consulta}». Prueba con otra palabra.</li>}
+            <ul id={idLista} role="listbox" aria-label={t("acciones")} className="overflow-auto py-1">
+              {lista.length === 0 && <li className="px-4 py-3 text-sm text-tenue">{t("nada", { consulta })}</li>}
               {lista.map((a, i) => {
                 const titulo = i === 0 || lista[i - 1]!.grupo !== a.grupo ? a.grupo : null;
                 return (
@@ -198,7 +202,7 @@ export function Paleta({ claseBoton = "ml-auto" }: { claseBoton?: string } = {})
                 );
               })}
             </ul>
-            <p className="border-t border-borde px-4 py-2 text-xs text-tenue">↑ ↓ para elegir · Enter para hacerlo · Esc para cerrar</p>
+            <p className="border-t border-borde px-4 py-2 text-xs text-tenue">{t("teclas")}</p>
           </div>
         )}
       </dialog>

@@ -25,10 +25,10 @@ describe("Biblioteca", () => {
   });
 
   it("las secciones que van directo a crear se siguen marcando en sus otras páginas", () => {
-    expect(destinoActual("/webs/abc")?.titulo).toBe("Webs");
-    expect(destinoActual("/invitaciones/boda-ana")?.titulo).toBe("Invitaciones");
-    expect(DESTINOS.find((d) => d.titulo === "Webs")?.ruta).toBe("/webs/nueva");
+    expect(destinoActual("/webs/abc")?.id).toBe("webs");
+    expect(destinoActual("/invitaciones/boda-ana")?.id).toBe("invitaciones");
+    expect(DESTINOS.find((d) => d.id === "webs")?.ruta).toBe("/webs/nueva");
     // «Editar una foto» no se confunde con «Apps» (sin `seccion`, cada una con lo suyo).
-    expect(destinoActual("/media/photocraft")?.titulo).toBe("Editar una foto");
+    expect(destinoActual("/media/photocraft")?.id).toBe("editarFoto");
   });
 });

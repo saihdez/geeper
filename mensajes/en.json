@@ -5,5 +5,367 @@
       "ayuda": "The language of Geeper's buttons and text. What the AI makes (scripts, subtitles, voices) is chosen in each project.",
       "aviso": "Some parts are still in Spanish: we're translating them little by little."
     }
+  },
+  "comun": {
+    "irAlInicio": "Go home",
+    "volverAIntentar": "Try again"
+  },
+  "grupos": {
+    "inicio": "Home",
+    "crear": "Create",
+    "editar": "Edit",
+    "extras": "Extras",
+    "publicar": "Publish",
+    "negocio": "My business",
+    "avanzado": "Advanced"
+  },
+  "destinos": {
+    "inicio": {
+      "titulo": "Home",
+      "palabras": "home start create tools today hub"
+    },
+    "biblioteca": {
+      "titulo": "Library",
+      "palabras": "library everything i made my stuff files creations gallery images audio avatars 3d scenes boards invitations websites games clips history"
+    },
+    "videos": {
+      "titulo": "My videos",
+      "palabras": "my videos projects list today week campaign delete open"
+    },
+    "apps": {
+      "titulo": "Apps",
+      "palabras": "my files applications programs fonts typefaces google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects edit photo"
+    },
+    "shady": {
+      "titulo": "ShadyAI",
+      "palabras": "chat ai assistant code improve geeper farol agent claude nemotron model"
+    },
+    "nuevo": {
+      "titulo": "New video",
+      "palabras": "create make generate topic batch project web page video"
+    },
+    "imagenes": {
+      "titulo": "AI images",
+      "palabras": "workflows recipes comfyui image picture ai remove background"
+    },
+    "audio": {
+      "titulo": "Music and voice",
+      "palabras": "audio music song voice voiceover narrate read text aloud lyrics sing sound kokoro ace step"
+    },
+    "clips": {
+      "titulo": "Clips",
+      "palabras": "clips highlights moments live vod stream long video cut"
+    },
+    "avatares": {
+      "titulo": "Avatars",
+      "palabras": "presenter host character face own voice avatar"
+    },
+    "escenas3d": {
+      "titulo": "3D scenes",
+      "palabras": "blender 3d logo product title animation character graphics scene"
+    },
+    "editarFoto": {
+      "titulo": "Edit a photo",
+      "palabras": "edit photo picture retouch crop fix layers photoshop photocraft"
+    },
+    "editarVideo": {
+      "titulo": "Edit a video by hand",
+      "palabras": "edit video cut join timeline premiere filmcraft montage"
+    },
+    "quitarFondo": {
+      "titulo": "Remove background",
+      "palabras": "remove background cut out transparent png no background"
+    },
+    "angulos": {
+      "titulo": "Angles",
+      "palabras": "angle camera rotate profile from behind from above another view photo product shot"
+    },
+    "fotosDeVideo": {
+      "titulo": "Photos from a video",
+      "palabras": "photos from a video grab frames stills screenshot frame extractor"
+    },
+    "animarTextos": {
+      "titulo": "Animate text",
+      "palabras": "animate text motion graphics after effects effectcraft titles"
+    },
+    "tablero": {
+      "titulo": "Idea board",
+      "palabras": "moodboard board references inspiration ideas collage notes create image"
+    },
+    "invitaciones": {
+      "titulo": "Invitations",
+      "palabras": "wedding birthday event party invitation whatsapp rsvp"
+    },
+    "webs": {
+      "titulo": "Websites",
+      "palabras": "web page website site landing create publish business link in bio"
+    },
+    "juegos": {
+      "titulo": "Games",
+      "palabras": "game video game create play match record gameplay phaser opengame itch arcade platformer console playstation ps2 disc iso textures sounds mod"
+    },
+    "anuncios": {
+      "titulo": "Ads",
+      "palabras": "campaigns ads advertising calendar marketing"
+    },
+    "cuentas": {
+      "titulo": "Accounts",
+      "palabras": "social networks youtube tiktok instagram facebook connect vpn publish post accounts"
+    },
+    "resultados": {
+      "titulo": "Results",
+      "palabras": "how did it go stats statistics numbers views likes comments shares performance best videos results"
+    },
+    "negocio": {
+      "titulo": "My business",
+      "palabras": "business company brand client profile switch add your business"
+    },
+    "estilo": {
+      "titulo": "Your style",
+      "palabras": "channel styles templates design brand colors logo style"
+    },
+    "trabajos": {
+      "titulo": "In progress",
+      "palabras": "jobs queue progress log running tasks"
+    },
+    "programas": {
+      "titulo": "Connect other programs",
+      "palabras": "programs cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n control apps connections"
+    },
+    "configuracion": {
+      "titulo": "Settings",
+      "palabras": "settings preferences options gear updates appearance storage disk space fonts advanced mode reset language"
+    },
+    "sistema": {
+      "titulo": "System",
+      "palabras": "diagnostics doctor problems status check system"
+    }
+  },
+  "barra": {
+    "saltar": "Skip to content",
+    "abrirMenu": "Open the menu",
+    "cerrarMenu": "Close the menu",
+    "mostrarPanel": "Show the panel",
+    "ocultarPanel": "Hide the panel",
+    "secciones": "Sections"
+  },
+  "cabecera": {
+    "acciones": "Assistant, notifications and settings",
+    "asistente": "Assistant",
+    "avisos": "Notifications",
+    "avisosSinVer": "Notifications: {n} unread",
+    "todoAlDia": "All caught up.",
+    "verTodo": "See everything in In progress",
+    "aClaro": "Switch to light mode",
+    "aOscuro": "Switch to dark mode",
+    "modoClaro": "Light mode",
+    "modoOscuro": "Dark mode",
+    "configuracion": "Settings",
+    "ahora": "just now",
+    "haceMin": "{n} min ago",
+    "haceH": "{n} h ago",
+    "haceD": "{n} d ago"
+  },
+  "paleta": {
+    "buscar": "Search actions",
+    "buscarAtajo": "Search actions (Ctrl K)",
+    "placeholder": "What do you want to do? For example: remove silences, 16:9, create the video",
+    "acciones": "Actions",
+    "nada": "Nothing found for “{consulta}”. Try another word.",
+    "teclas": "↑ ↓ to choose · Enter to do it · Esc to close",
+    "irA": "Go to"
+  },
+  "inicio": {
+    "titulo": "What will you create today?",
+    "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
+    "misVideos": "My videos",
+    "nuevo": "New",
+    "beta": "Beta",
+    "seInstala": "Installs once ({nombre})",
+    "seAbreEn": "Opens in {programa}",
+    "seAbreEnElige": "Opens in {programa}: choose “{donde}”",
+    "abriendo": "{programa} is opening in another window.",
+    "abriendoElige": "{programa} is opening in another window. In its left menu, choose “{donde}”.",
+    "noSePudoAbrir": "Couldn't open it: {error}"
+  },
+  "herramientas": {
+    "video": {
+      "titulo": "Create a video",
+      "texto": "From an idea to a video with voice, music and subtitles."
+    },
+    "imagen": {
+      "titulo": "Create an image",
+      "texto": "Write what you want to see and get the image."
+    },
+    "audio": {
+      "titulo": "Music and voice",
+      "texto": "A song, or a voice that reads your text."
+    },
+    "clips": {
+      "titulo": "Clips from a long video",
+      "texto": "Pull the best moments from a live stream or a recording."
+    },
+    "avatar": {
+      "titulo": "A presenter",
+      "texto": "A face that talks with your voice or a Geeper voice."
+    },
+    "escena3d": {
+      "titulo": "3D scene",
+      "texto": "3D titles, logos, graphics and products for your videos."
+    },
+    "objeto3d": {
+      "titulo": "A 3D object",
+      "texto": "A mug, a trophy or a sign with your colors and your text."
+    },
+    "editar-foto": {
+      "titulo": "Edit a photo",
+      "texto": "Crop, retouch and fix your photos."
+    },
+    "editar-video": {
+      "titulo": "Edit a video by hand",
+      "texto": "Cut and join your videos on a timeline."
+    },
+    "quitar-fondo": {
+      "titulo": "Remove the background",
+      "texto": "Keep only the person or the object in a photo."
+    },
+    "angulos": {
+      "titulo": "Angles",
+      "texto": "The same photo seen from another side."
+    },
+    "cuadros": {
+      "titulo": "Photos from a video",
+      "texto": "Pull images from the best moments of a video."
+    },
+    "portada": {
+      "titulo": "Design a cover",
+      "texto": "Covers, posters and social media pieces, by hand."
+    },
+    "animar": {
+      "titulo": "Animate text",
+      "texto": "Moving text and graphics to put on top."
+    },
+    "moodboard": {
+      "titulo": "Idea board",
+      "texto": "Gather reference images and create from them."
+    },
+    "invitacion": {
+      "titulo": "An invitation",
+      "texto": "For a wedding, a birthday or your event, ready to send."
+    },
+    "web": {
+      "titulo": "A web page",
+      "texto": "Your business page, ready to share."
+    },
+    "juego": {
+      "titulo": "A game",
+      "texto": "A simple game you can play and record."
+    },
+    "anuncios": {
+      "titulo": "Ads",
+      "texto": "Campaigns and their calendar, with ideas to get started."
+    },
+    "cuentas": {
+      "titulo": "Connect your accounts",
+      "texto": "YouTube, TikTok, Instagram and Facebook."
+    },
+    "resultados": {
+      "titulo": "How it went",
+      "texto": "Views, likes and your best videos."
+    }
+  },
+  "errores": {
+    "pagina": {
+      "pestana": "Something went wrong · Geeper",
+      "titulo": "Something went wrong opening this screen.",
+      "texto": "Your videos are safe. Try again; if it keeps happening, check “System”.",
+      "detalle": "Technical details"
+    },
+    "noExiste": {
+      "pestana": "Not found",
+      "titulo": "This page doesn't exist.",
+      "texto": "The link may be mistyped, or what it pointed to was deleted."
+    }
+  },
+  "asistente": {
+    "abrir": "Open the assistant",
+    "cerrar": "Close the assistant",
+    "ayudaBoton": "Assistant and ShadyAI: ask me for anything. Drag me wherever you like.",
+    "panel": "Geeper assistant",
+    "conQuien": "Who to talk to",
+    "pestana": "Assistant",
+    "volverLugar": "Back to its place",
+    "volverLugarAyuda": "The assistant button goes back to the bottom left",
+    "editor": "Project editor",
+    "editorDe": "Project editor “{nombre}”",
+    "irA": "Go to {seccion}",
+    "recomendado": "Recommended",
+    "sugerenciasInicio": [
+      "What's missing in my video?",
+      "I want to make a new video",
+      "Get clips from a long video",
+      "What can you do?"
+    ],
+    "sugerenciasProyecto": [
+      "What's missing in this video?",
+      "Remove the silences",
+      "Make it horizontal for YouTube",
+      "Create the video"
+    ],
+    "sugerenciaNuevo": "I want to make a new video",
+    "nadaQueMejorar": "I don't see anything to improve in this video right now. If you change something, I'll check again.",
+    "deUrgenteAOpcional": "{intro} From most urgent to optional:",
+    "recientesAlDia": "Your recent videos have nothing pending. Want to make a new one?",
+    "recientesMejorar": "This would improve your recent videos the most. Open one and I'll tell you how:",
+    "noPudeRevisar": "I couldn't check your videos right now. Try again in a moment.",
+    "revisando": "Hi. I'm checking this video…",
+    "saludoProyectoRecs": "Hi. I'm looking at “{nombre}”. This would improve it the most; tell me if you want something else.",
+    "saludoProyecto": "Hi. Tell me what you want to do with this video and we'll do it together.",
+    "saludoPagina": "Hi. You're in “{pagina}”. Tell me in your own words what you want to do and I'll show you the button, or do it for you.",
+    "completarPaso": "Complete “{paso}” for {nombre}",
+    "hola": "Hi! Tell me what you want to do in your own words, for example “remove the silences” or “I want an avatar”.",
+    "deNada": "You're welcome! I'm here if you need anything else.",
+    "queHago": "I tell you what to improve in your videos and do things for you: remove silences, change the video's shape, create the video, go to another section… Write it the way you'd say it to someone. I ask before anything big, and whatever I change can be undone.",
+    "loQueHaria": "Here's what I'd do.",
+    "encontreUna": "Here's what I found:",
+    "encontreVarias": "I found these. Pick one:",
+    "sinBoton": "I didn't find a button for that. Should I ask your PC's AI? It takes a few seconds and uses the graphics card.",
+    "listoRec": "Done: “{titulo}”. You can see it in the preview.",
+    "listoRender": "Done: I'm putting the video together. It takes 1 or 2 minutes and doesn't use the graphics card; you'll see the progress at the bottom right.",
+    "listoMusica": "Done: the cuts land on the beat of the music.",
+    "noMusica": "Couldn't line up the music.",
+    "escribirlo": "You write that one: I took you to the project's Assistant, where the “{etiqueta}” field is.",
+    "escribirloSugerir": "You write that one: I took you to the project's Assistant, where the “{etiqueta}” field and the “Suggest 3” button are.",
+    "teLleve": "I took you there: it's highlighted on the page.",
+    "noEncontreParte": "I couldn't find that part on the page.",
+    "yaNoEsta": "That action isn't available on this page anymore.",
+    "enCurso": "Not right now: something is running. Wait for it to finish and ask me again.",
+    "noLoHice": "OK, I didn't do it.",
+    "estasEn": "Done, you're in {seccion}.",
+    "hecho": "Done: “{titulo}”. You can see the result on the page above.",
+    "deshecho": "Done: I put it back the way it was (saved as a new version, nothing is lost).",
+    "hacerlo": "Do it",
+    "armar": "Create the video",
+    "alinear": "Match the beat",
+    "escribir": "Write it",
+    "llevame": "Take me there",
+    "usaTarjeta": "uses the graphics card",
+    "titulo": "Assistant",
+    "empezarDeNuevo": "Start over",
+    "ahoraEn": "You're now in “{pagina}”",
+    "deshacer": "Undo",
+    "noEraEsto": "Not this? Ask the AI",
+    "preguntarIa": "Ask the AI",
+    "pensando": "Your PC's AI is thinking… (it can take up to 1 minute the first time)",
+    "escribe": "Write what you want to do",
+    "placeholder": "Write what you want to do…",
+    "enviar": "Send"
+  },
+  "opiniones": {
+    "boton": "Tell us"
+  },
+  "modeloIa": {
+    "etiqueta": "AI model",
+    "noGuardo": "Couldn't save the model."
   }
 }

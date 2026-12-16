@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { OpcionModelo, TareaIa } from "@/lib/modelos-ia-tareas";
 
@@ -18,7 +19,9 @@ export function gruposDe(opciones: readonly OpcionModelo[]): [string, OpcionMode
 }
 
 /** Con qué modelo de IA se va a generar, y cambiarlo. La elección queda guardada para esa sección. */
-export function SelectorModelo({ tarea, className = "", etiqueta = "Modelo de IA" }: { tarea: TareaIa; className?: string; etiqueta?: string }) {
+export function SelectorModelo({ tarea, className = "", etiqueta: propia }: { tarea: TareaIa; className?: string; etiqueta?: string }) {
+  const t = useTranslations("modeloIa");
+  const etiqueta = propia ?? t("etiqueta");
   const [estado, setEstado] = useState<Estado | null>(null);
   const [error, setError] = useState("");
 
@@ -47,7 +50,7 @@ export function SelectorModelo({ tarea, className = "", etiqueta = "Modelo de IA
     }).catch(() => null);
     if (!r?.ok) {
       setEstado({ ...estado, elegido: antes });
-      setError("No se pudo guardar el modelo.");
+      setError(t("noGuardo"));
     }
   };
 

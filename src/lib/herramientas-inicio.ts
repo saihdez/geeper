@@ -5,13 +5,15 @@
  * - `escritorio`: un programa aparte que Geeper abre (ArtCraft, Avnac); `donde` dice qué elegir dentro.
  * Los iconos son trazos propios de 24×24 (no se copian los de ArtCraft, que son marca).
  */
+import type es from "../../mensajes/es.json";
+
 export type GrupoHerramienta = "crear" | "editar" | "extras" | "publicar";
+/** Su nombre y su descripción están en mensajes/<idioma>.json («herramientas.<id>»). */
+export type IdHerramienta = keyof typeof es.herramientas;
 
 export interface Herramienta {
-  id: string;
+  id: IdHerramienta;
   grupo: GrupoHerramienta;
-  titulo: string;
-  texto: string;
   /** Color del cuadro del icono. */
   color: string;
   /** Trazos SVG (atributo `d`) en una caja de 24×24. */
@@ -24,12 +26,8 @@ export interface Herramienta {
   insignia?: "nuevo" | "beta";
 }
 
-export const GRUPOS_HERRAMIENTAS: { id: GrupoHerramienta; titulo: string }[] = [
-  { id: "crear", titulo: "Crear" },
-  { id: "editar", titulo: "Editar" },
-  { id: "extras", titulo: "Extras" },
-  { id: "publicar", titulo: "Publicar" },
-];
+/** En orden; su nombre es el del grupo del menú («grupos.<id>»). */
+export const GRUPOS_HERRAMIENTAS: GrupoHerramienta[] = ["crear", "editar", "extras", "publicar"];
 
 const I = {
   video: "M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4",
@@ -56,27 +54,27 @@ const I = {
 };
 
 export const HERRAMIENTAS: Herramienta[] = [
-  { id: "video", grupo: "crear", titulo: "Crear un video", texto: "De una idea a un video con voz, música y subtítulos.", color: "#60a5fa", icono: I.video, ruta: "/nuevo" },
-  { id: "imagen", grupo: "crear", titulo: "Crear una imagen", texto: "Escribe lo que quieres ver y sale la imagen.", color: "#a78bfa", icono: I.imagen, ruta: "/workflows" },
-  { id: "audio", grupo: "crear", titulo: "Música y voz", texto: "Una canción o una voz que lee tu texto.", color: "#f472b6", icono: I.musica, ruta: "/audio", insignia: "nuevo" },
-  { id: "clips", grupo: "crear", titulo: "Clips de un video largo", texto: "Saca los mejores momentos de un directo o una grabación.", color: "#fb923c", icono: I.tijera, ruta: "/clips" },
-  { id: "avatar", grupo: "crear", titulo: "Un presentador", texto: "Una cara que habla con tu voz o con una voz de Geeper.", color: "#34d399", icono: I.persona, ruta: "/avatares" },
-  { id: "escena3d", grupo: "crear", titulo: "Escena en 3D", texto: "Títulos, logos, gráficos y productos en 3D para tus videos.", color: "#facc15", icono: I.escena, ruta: "/escenas-3d" },
-  { id: "objeto3d", grupo: "crear", titulo: "Un objeto en 3D", texto: "Una taza, un trofeo o un letrero con tus colores y tu texto.", color: "#22d3ee", icono: I.cubo, ruta: "/escenas-3d?forma=objeto" },
-  { id: "editar-foto", grupo: "editar", titulo: "Editar una foto", texto: "Recorta, retoca y arregla tus fotos.", color: "#38bdf8", icono: I.lapiz, ruta: "/media/photocraft", app: "photocraft" },
-  { id: "editar-video", grupo: "editar", titulo: "Editar un video a mano", texto: "Corta y une tus videos en una línea de tiempo.", color: "#f87171", icono: I.peliculas, ruta: "/media/filmcraft", app: "filmcraft" },
-  { id: "quitar-fondo", grupo: "editar", titulo: "Quitar el fondo", texto: "Deja sólo a la persona o el objeto de una foto.", color: "#a78bfa", icono: I.varita, ruta: "/fondo", insignia: "nuevo" },
-  { id: "angulos", grupo: "editar", titulo: "Ángulos", texto: "La misma foto vista desde otro lado.", color: "#a3e635", icono: I.angulos, ruta: "/angulos", insignia: "nuevo" },
-  { id: "cuadros", grupo: "editar", titulo: "Fotos de un video", texto: "Saca imágenes de los mejores momentos de un video.", color: "#fb923c", icono: I.cuadros, ruta: "/fotos-de-video" },
-  { id: "portada", grupo: "editar", titulo: "Diseñar una portada", texto: "Portadas, pósters y piezas para redes, a mano.", color: "#60a5fa", icono: I.pluma, escritorio: { app: "avnac" } },
-  { id: "animar", grupo: "editar", titulo: "Animar textos", texto: "Textos y gráficos que se mueven, para poner encima.", color: "#f472b6", icono: I.destello, ruta: "/media/effectcraft", app: "effectcraft" },
-  { id: "moodboard", grupo: "extras", titulo: "Tablero de ideas", texto: "Junta imágenes de referencia y crea a partir de ellas.", color: "#818cf8", icono: I.tablero, ruta: "/tablero", insignia: "beta" },
-  { id: "invitacion", grupo: "extras", titulo: "Una invitación", texto: "Para una boda, un cumpleaños o tu evento, lista para mandar.", color: "#fda4af", icono: I.sobre, ruta: "/invitaciones" },
-  { id: "web", grupo: "extras", titulo: "Una página web", texto: "La página de tu negocio, lista para compartir.", color: "#2dd4bf", icono: I.web, ruta: "/webs" },
-  { id: "juego", grupo: "extras", titulo: "Un juego", texto: "Un juego sencillo que puedes jugar y grabar.", color: "#c084fc", icono: I.juego, ruta: "/juegos" },
-  { id: "anuncios", grupo: "publicar", titulo: "Anuncios", texto: "Campañas y su calendario, con ideas para empezar.", color: "#fbbf24", icono: I.megafono, ruta: "/anuncios" },
-  { id: "cuentas", grupo: "publicar", titulo: "Conectar tus redes", texto: "YouTube, TikTok, Instagram y Facebook.", color: "#34d399", icono: I.enlace, ruta: "/cuentas" },
-  { id: "resultados", grupo: "publicar", titulo: "Cómo te fue", texto: "Vistas, me gusta y tus mejores videos.", color: "#60a5fa", icono: I.grafica, ruta: "/resultados" },
+  { id: "video", grupo: "crear", color: "#60a5fa", icono: I.video, ruta: "/nuevo" },
+  { id: "imagen", grupo: "crear", color: "#a78bfa", icono: I.imagen, ruta: "/workflows" },
+  { id: "audio", grupo: "crear", color: "#f472b6", icono: I.musica, ruta: "/audio", insignia: "nuevo" },
+  { id: "clips", grupo: "crear", color: "#fb923c", icono: I.tijera, ruta: "/clips" },
+  { id: "avatar", grupo: "crear", color: "#34d399", icono: I.persona, ruta: "/avatares" },
+  { id: "escena3d", grupo: "crear", color: "#facc15", icono: I.escena, ruta: "/escenas-3d" },
+  { id: "objeto3d", grupo: "crear", color: "#22d3ee", icono: I.cubo, ruta: "/escenas-3d?forma=objeto" },
+  { id: "editar-foto", grupo: "editar", color: "#38bdf8", icono: I.lapiz, ruta: "/media/photocraft", app: "photocraft" },
+  { id: "editar-video", grupo: "editar", color: "#f87171", icono: I.peliculas, ruta: "/media/filmcraft", app: "filmcraft" },
+  { id: "quitar-fondo", grupo: "editar", color: "#a78bfa", icono: I.varita, ruta: "/fondo", insignia: "nuevo" },
+  { id: "angulos", grupo: "editar", color: "#a3e635", icono: I.angulos, ruta: "/angulos", insignia: "nuevo" },
+  { id: "cuadros", grupo: "editar", color: "#fb923c", icono: I.cuadros, ruta: "/fotos-de-video" },
+  { id: "portada", grupo: "editar", color: "#60a5fa", icono: I.pluma, escritorio: { app: "avnac" } },
+  { id: "animar", grupo: "editar", color: "#f472b6", icono: I.destello, ruta: "/media/effectcraft", app: "effectcraft" },
+  { id: "moodboard", grupo: "extras", color: "#818cf8", icono: I.tablero, ruta: "/tablero", insignia: "beta" },
+  { id: "invitacion", grupo: "extras", color: "#fda4af", icono: I.sobre, ruta: "/invitaciones" },
+  { id: "web", grupo: "extras", color: "#2dd4bf", icono: I.web, ruta: "/webs" },
+  { id: "juego", grupo: "extras", color: "#c084fc", icono: I.juego, ruta: "/juegos" },
+  { id: "anuncios", grupo: "publicar", color: "#fbbf24", icono: I.megafono, ruta: "/anuncios" },
+  { id: "cuentas", grupo: "publicar", color: "#34d399", icono: I.enlace, ruta: "/cuentas" },
+  { id: "resultados", grupo: "publicar", color: "#60a5fa", icono: I.grafica, ruta: "/resultados" },
 ];
 
 export const herramientasDe = (g: GrupoHerramienta): Herramienta[] => HERRAMIENTAS.filter((h) => h.grupo === g);

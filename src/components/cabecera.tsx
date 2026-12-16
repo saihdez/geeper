@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Aviso } from "@/lib/avisos";
 import { avisosPublicados, avisosPublicadosServidor, suscribirAvisos } from "@/lib/avisos-cliente";
+import { useTranslations } from "next-intl";
 import { useSondeo } from "./comun";
 import { useTema } from "./tema";
 
@@ -38,13 +39,15 @@ const D = {
 
 const REDONDO = "relative grid size-9 shrink-0 place-items-center rounded-full text-tenue transition-[background-color,color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-95 motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.08] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-expanded:bg-white/[.08] aria-expanded:text-white";
 
-function haceCuanto(iso: string | null): string {
+type T = ReturnType<typeof useTranslations<"cabecera">>;
+
+function haceCuanto(iso: string | null, t: T): string {
   if (!iso) return "";
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (min < 1) return "ahora";
-  if (min < 60) return `hace ${min} min`;
+  if (min < 1) return t("ahora");
+  if (min < 60) return t("haceMin", { n: min });
   const h = Math.round(min / 60);
-  return h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+  return h < 24 ? t("haceH", { n: h }) : t("haceD", { n: Math.round(h / 24) });
 }
 
 function leerVistos(): string[] {
@@ -68,6 +71,7 @@ const COLOR: Record<Aviso["tipo"], string> = { ok: "bg-emerald-400", error: "bg-
 
 /** La campana: lo de todo Geeper (lib/avisos.ts) y lo que publicó la pantalla abierta (avisos-cliente.ts). */
 function Campana() {
+  const t = useTranslations("cabecera");
   const { datos } = useSondeo<Aviso[]>("/api/avisos", 60_000, ["trabajos"]);
   const publicados = useSyncExternalStore(suscribirAvisos, avisosPublicados, avisosPublicadosServidor);
   const [abierta, setAbierta] = useState(false);
@@ -107,15 +111,15 @@ function Campana() {
   return (
     <div ref={caja} className="relative">
       <button type="button" className={REDONDO} aria-expanded={abierta} aria-controls={id} onClick={abrir}
-        aria-label={nuevos ? `Avisos: ${nuevos} sin ver` : "Avisos"} title="Avisos">
+        aria-label={nuevos ? t("avisosSinVer", { n: nuevos }) : t("avisos")} title={t("avisos")}>
         <Trazo d={D.campana} />
         {nuevos > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#ff453a] ring-2 ring-fondo" aria-hidden="true" />}
       </button>
       {abierta && (
-        <div id={id} role="dialog" aria-label="Avisos"
+        <div id={id} role="dialog" aria-label={t("avisos")}
           className="aviso-entra absolute right-0 top-11 z-50 w-[min(24rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-[14px] border border-white/10 bg-panel shadow-2xl shadow-black/40">
-          <p className="border-b border-white/[.06] px-4 py-3 text-sm font-semibold">Avisos</p>
-          {avisos.length === 0 ? <p className="px-4 py-8 text-center text-sm text-tenue">Todo al día.</p> : (
+          <p className="border-b border-white/[.06] px-4 py-3 text-sm font-semibold">{t("avisos")}</p>
+          {avisos.length === 0 ? <p className="px-4 py-8 text-center text-sm text-tenue">{t("todoAlDia")}</p> : (
             <ul className="max-h-[min(28rem,70dvh)] overflow-y-auto overscroll-contain">
               {avisos.map((a) => {
                 const cuerpo = (
@@ -123,7 +127,7 @@ function Campana() {
                     <span className={`mt-1.5 size-2 shrink-0 rounded-full ${COLOR[a.tipo]}`} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block">{a.texto}</span>
-                      {a.fecha && <span className="mt-0.5 block text-xs text-tenue">{haceCuanto(a.fecha)}</span>}
+                      {a.fecha && <span className="mt-0.5 block text-xs text-tenue">{haceCuanto(a.fecha, t)}</span>}
                     </span>
                   </>
                 );
@@ -138,7 +142,7 @@ function Campana() {
               })}
             </ul>
           )}
-          <Link href="/trabajos" className="block border-t border-white/[.06] px-4 py-2.5 text-center text-sm text-enlace" onClick={() => setAbierta(false)}>Ver todo en En marcha</Link>
+          <Link href="/trabajos" className="block border-t border-white/[.06] px-4 py-2.5 text-center text-sm text-enlace" onClick={() => setAbierta(false)}>{t("verTodo")}</Link>
         </div>
       )}
     </div>
@@ -146,11 +150,12 @@ function Campana() {
 }
 
 function BotonTema() {
+  const t = useTranslations("cabecera");
   const { visible, elegir } = useTema();
   const aClaro = visible === "oscuro";
   return (
     <button type="button" className={REDONDO} onClick={() => elegir(aClaro ? "claro" : "oscuro")}
-      aria-label={aClaro ? "Pasar al modo claro" : "Pasar al modo oscuro"} title={aClaro ? "Modo claro" : "Modo oscuro"}>
+      aria-label={aClaro ? t("aClaro") : t("aOscuro")} title={aClaro ? t("modoClaro") : t("modoOscuro")}>
       <Trazo d={aClaro ? D.sol : D.luna} />
     </button>
   );
@@ -159,18 +164,19 @@ function BotonTema() {
 /** Los cuatro botones del encabezado. `compacta`: sin la palabra «Asistente» (teléfono). */
 export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
   const ruta = usePathname() ?? "/";
+  const t = useTranslations("cabecera");
   const config = ruta.startsWith("/media") ? "/configuracion?seccion=apps" : "/configuracion";
   return (
     <div className="flex items-center gap-1">
-      <button type="button" onClick={() => window.dispatchEvent(new Event(EVENTO_ASISTENTE))} title="Asistente"
+      <button type="button" onClick={() => window.dispatchEvent(new Event(EVENTO_ASISTENTE))} title={t("asistente")}
         className={compacta ? REDONDO : "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[.06] px-3.5 text-sm font-medium transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10"}
-        aria-label={compacta ? "Asistente" : undefined}>
+        aria-label={compacta ? t("asistente") : undefined}>
         <Trazo d={D.asistente} className="size-4 text-[#0a84ff]" />
-        {!compacta && <span>Asistente</span>}
+        {!compacta && <span>{t("asistente")}</span>}
       </button>
       <Campana />
       <BotonTema />
-      <Link href={config} className={REDONDO} aria-label="Configuración" title="Configuración" aria-current={ruta === "/configuracion" ? "page" : undefined}>
+      <Link href={config} className={REDONDO} aria-label={t("configuracion")} title={t("configuracion")} aria-current={ruta === "/configuracion" ? "page" : undefined}>
         <Trazo d={D.engranaje} />
       </Link>
     </div>
@@ -181,11 +187,12 @@ export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
 export function CabeceraGlobal() {
   const ruta = usePathname() ?? "/";
   const ancha = useEsAncha();
+  const t = useTranslations("cabecera");
   // Una app abierta a pantalla completa trae su propia barra. La franja se pinta siempre (el CSS la oculta en
   // el teléfono), así la página no salta al cargar; los botones, sólo donde se ven.
   if (ruta.startsWith("/media/")) return null;
   return (
-    <div className="cabecera-global" role="toolbar" aria-label="Asistente, avisos y configuración">
+    <div className="cabecera-global" role="toolbar" aria-label={t("acciones")}>
       {ancha && <AccionesGlobales />}
     </div>
   );

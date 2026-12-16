@@ -1,6 +1,6 @@
 # Plan: Geeper en inglés (issue #9)
 
-Estado: **aprobado** (2026-12-16). **I0 hecha**; sigue I1.
+Estado: **aprobado** (2026-12-16). **I0 e I1 hechas**; sigue I2.
 
 ## Cómo está hecho (I0)
 
@@ -14,6 +14,21 @@ Estado: **aprobado** (2026-12-16). **I0 hecha**; sigue I1.
   (servidor), y la clave nueva en `es.json` **y** en `en.json`.
 - **Pendiente:** en la web estática (`GEEPER_WEB=1`) no hay servidor que lea la cookie: va siempre en español y el
   selector no se muestra. Para cambiarlo hace falta elegir el idioma en el navegador; queda para cuando la web lo pida.
+
+## Cómo está hecho (I1)
+
+- Menú, cabecera, inicio, buscador Ctrl+K, chat del Asistente, «Cuéntanos», selector de modelo y las páginas
+  de error y «no existe».
+- **Los mensajes son la fuente** de los nombres de las secciones y sus palabras de búsqueda (`destinos.<id>`),
+  y de las herramientas de la portada (`herramientas.<id>`). `src/lib/destinos.ts` y
+  `src/lib/herramientas-inicio.ts` sólo guardan ids, rutas y grupos. `useTextoDestino()` (`src/i18n/destinos.ts`) los lee.
+- El Asistente entiende también inglés sin IA (saludos, «help», stopwords y verbos en `src/lib/chat-asistente.ts`);
+  una prueba comprueba que cada sugerencia que muestra lleve a algo, en los dos idiomas.
+- `global-error.tsx` vive fuera del layout (sin proveedor): lleva sus textos y lee la cookie.
+- En las pruebas, `tests/ayudas/idioma.ts` (cargado por `vitest.config.ts`) da los textos de `es.json`.
+- **Sigue en español en estas pantallas:** lo que llega del servidor (los avisos de la campana, las
+  recomendaciones del proyecto, las respuestas de la IA del chat) → I4; las acciones que registra cada página en
+  Ctrl+K y en el chat («Este proyecto») → con su sección; el aviso de fallo que va al buzón del dueño, a propósito.
 
 ## 1. Lo que hay
 

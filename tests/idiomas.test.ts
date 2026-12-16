@@ -41,6 +41,10 @@ describe("conBase", () => {
     expect(conBase(base, { a: { b: "one" } })).toEqual({ a: { b: "one", c: "dos" }, d: "tres" });
   });
 
+  it("una lista se reemplaza entera", () => {
+    expect(conBase({ s: ["uno", "dos", "tres"] }, { s: ["one", "two"] })).toEqual({ s: ["one", "two"] });
+  });
+
   it("no cambia la base", () => {
     const base = { a: { b: "uno" } };
     conBase(base, { a: { b: "one" } });

@@ -11,14 +11,16 @@ export function esIdioma(v: unknown): v is Idioma {
   return typeof v === "string" && (IDIOMAS as readonly string[]).includes(v);
 }
 
-type Arbol = { [clave: string]: string | Arbol };
+type Arbol = { [clave: string]: string | readonly string[] | Arbol };
+const esRama = (v: unknown): v is Arbol => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Los textos de un idioma sobre los de la base: una clave que falta se ve en español, nunca la clave. */
 export function conBase(base: Arbol, idioma: Arbol): Arbol {
   const salida: Arbol = { ...base };
   for (const [k, v] of Object.entries(idioma)) {
     const b = base[k];
-    salida[k] = typeof v === "object" && typeof b === "object" ? conBase(b, v) : v;
+    // Una lista (las sugerencias del chat) se reemplaza entera: mezclarla dejaría frases de los dos idiomas.
+    salida[k] = esRama(v) && esRama(b) ? conBase(b, v) : v;
   }
   return salida;
 }

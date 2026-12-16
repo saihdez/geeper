@@ -5,5 +5,367 @@
       "ayuda": "El idioma de los botones y los textos de Geeper. Lo que crea la IA (guiones, subtítulos, voces) se elige en cada proyecto.",
       "aviso": "Todavía hay partes que se ven en español: las vamos traduciendo de a poco."
     }
+  },
+  "comun": {
+    "irAlInicio": "Ir al inicio",
+    "volverAIntentar": "Volver a intentar"
+  },
+  "grupos": {
+    "inicio": "Inicio",
+    "crear": "Crear",
+    "editar": "Editar",
+    "extras": "Extras",
+    "publicar": "Publicar",
+    "negocio": "Mi negocio",
+    "avanzado": "Avanzado"
+  },
+  "destinos": {
+    "inicio": {
+      "titulo": "Inicio",
+      "palabras": "portada crear herramientas que vas a crear hoy hub empezar"
+    },
+    "biblioteca": {
+      "titulo": "Biblioteca",
+      "palabras": "biblioteca todo lo que hice mis cosas archivos creaciones galeria imagenes audios avatares escenas 3d tableros invitaciones webs juegos clips historial"
+    },
+    "videos": {
+      "titulo": "Mis videos",
+      "palabras": "mis videos proyectos lista hoy semana campaña eliminar abrir"
+    },
+    "apps": {
+      "titulo": "Apps",
+      "palabras": "mis archivos aplicaciones programas fuentes letras tipografias google fonts media apps craft photocraft filmcraft vectorcraft effectcraft lightcraft designcraft pdfcraft soundcraft photoshop premiere illustrator after effects editar foto"
+    },
+    "shady": {
+      "titulo": "ShadyAI",
+      "palabras": "chat ia asistente programar mejorar geeper farol codigo agente claude nemotron modelo"
+    },
+    "nuevo": {
+      "titulo": "Nuevo video",
+      "palabras": "crear generar tema lote proyecto pagina web"
+    },
+    "imagenes": {
+      "titulo": "Imágenes con IA",
+      "palabras": "workflows recetas comfyui imagen ia quitar fondo"
+    },
+    "audio": {
+      "titulo": "Música y voz",
+      "palabras": "audio musica cancion voz locucion narrar leer texto en voz alta letra cantar sonido kokoro ace step"
+    },
+    "clips": {
+      "titulo": "Clips",
+      "palabras": "recortes momentos directo vod stream largo cortar"
+    },
+    "avatares": {
+      "titulo": "Avatares",
+      "palabras": "presentador personaje cara voz propia"
+    },
+    "escenas3d": {
+      "titulo": "Escenas 3D",
+      "palabras": "blender 3d logo producto titulo animacion personaje graficos"
+    },
+    "editarFoto": {
+      "titulo": "Editar una foto",
+      "palabras": "editar foto retocar recortar arreglar capas photoshop photocraft"
+    },
+    "editarVideo": {
+      "titulo": "Editar un video a mano",
+      "palabras": "editar video cortar unir linea de tiempo premiere filmcraft montaje"
+    },
+    "quitarFondo": {
+      "titulo": "Quitar el fondo",
+      "palabras": "quitar fondo recortar sin fondo transparente png remove background"
+    },
+    "angulos": {
+      "titulo": "Ángulos",
+      "palabras": "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma"
+    },
+    "fotosDeVideo": {
+      "titulo": "Fotos de un video",
+      "palabras": "fotos de un video sacar cuadros fotogramas captura frame extractor"
+    },
+    "animarTextos": {
+      "titulo": "Animar textos",
+      "palabras": "animar textos graficos movimiento after effects effectcraft titulos"
+    },
+    "tablero": {
+      "titulo": "Tablero de ideas",
+      "palabras": "moodboard tablero referencias inspiracion ideas collage notas crear imagen"
+    },
+    "invitaciones": {
+      "titulo": "Invitaciones",
+      "palabras": "boda cumpleaños evento fiesta invitacion whatsapp confirmar"
+    },
+    "webs": {
+      "titulo": "Webs",
+      "palabras": "pagina web sitio landing crear publicar negocio link en la bio"
+    },
+    "juegos": {
+      "titulo": "Juegos",
+      "palabras": "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod"
+    },
+    "anuncios": {
+      "titulo": "Anuncios",
+      "palabras": "campañas ads publicidad calendario"
+    },
+    "cuentas": {
+      "titulo": "Cuentas",
+      "palabras": "redes youtube tiktok instagram facebook conectar vpn publicar"
+    },
+    "resultados": {
+      "titulo": "Resultados",
+      "palabras": "como les fue estadisticas numeros vistas me gusta comentarios compartidos rendimiento redes mejores videos"
+    },
+    "negocio": {
+      "titulo": "Mi negocio",
+      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio"
+    },
+    "estilo": {
+      "titulo": "Tu estilo",
+      "palabras": "estilos del canal plantillas diseño marca colores logo"
+    },
+    "trabajos": {
+      "titulo": "En marcha",
+      "palabras": "trabajos cola avance log progreso"
+    },
+    "programas": {
+      "titulo": "Conectar otros programas",
+      "palabras": "programas cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar apps conexiones"
+    },
+    "configuracion": {
+      "titulo": "Configuración",
+      "palabras": "configuracion ajustes preferencias opciones engranaje actualizaciones apariencia almacenamiento espacio disco fuentes letras modo avanzado restablecer"
+    },
+    "sistema": {
+      "titulo": "Sistema",
+      "palabras": "diagnostico doctor problemas estado revisar"
+    }
+  },
+  "barra": {
+    "saltar": "Saltar al contenido",
+    "abrirMenu": "Abrir el menú",
+    "cerrarMenu": "Cerrar el menú",
+    "mostrarPanel": "Mostrar el panel",
+    "ocultarPanel": "Ocultar el panel",
+    "secciones": "Secciones"
+  },
+  "cabecera": {
+    "acciones": "Asistente, avisos y configuración",
+    "asistente": "Asistente",
+    "avisos": "Avisos",
+    "avisosSinVer": "Avisos: {n} sin ver",
+    "todoAlDia": "Todo al día.",
+    "verTodo": "Ver todo en En marcha",
+    "aClaro": "Pasar al modo claro",
+    "aOscuro": "Pasar al modo oscuro",
+    "modoClaro": "Modo claro",
+    "modoOscuro": "Modo oscuro",
+    "configuracion": "Configuración",
+    "ahora": "ahora",
+    "haceMin": "hace {n} min",
+    "haceH": "hace {n} h",
+    "haceD": "hace {n} d"
+  },
+  "paleta": {
+    "buscar": "Buscar acción",
+    "buscarAtajo": "Buscar acción (Ctrl K)",
+    "placeholder": "¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video",
+    "acciones": "Acciones",
+    "nada": "No encontré nada con «{consulta}». Prueba con otra palabra.",
+    "teclas": "↑ ↓ para elegir · Enter para hacerlo · Esc para cerrar",
+    "irA": "Ir a"
+  },
+  "inicio": {
+    "titulo": "¿Qué vas a crear hoy?",
+    "subtitulo": "Empieza con una idea. Elige una herramienta y Geeper hace el resto.",
+    "misVideos": "Mis videos",
+    "nuevo": "Nuevo",
+    "beta": "Beta",
+    "seInstala": "Se instala una vez ({nombre})",
+    "seAbreEn": "Se abre en {programa}",
+    "seAbreEnElige": "Se abre en {programa}: elige «{donde}»",
+    "abriendo": "{programa} se está abriendo en otra ventana.",
+    "abriendoElige": "{programa} se está abriendo en otra ventana. En su menú de la izquierda, elige «{donde}».",
+    "noSePudoAbrir": "No se pudo abrir: {error}"
+  },
+  "herramientas": {
+    "video": {
+      "titulo": "Crear un video",
+      "texto": "De una idea a un video con voz, música y subtítulos."
+    },
+    "imagen": {
+      "titulo": "Crear una imagen",
+      "texto": "Escribe lo que quieres ver y sale la imagen."
+    },
+    "audio": {
+      "titulo": "Música y voz",
+      "texto": "Una canción o una voz que lee tu texto."
+    },
+    "clips": {
+      "titulo": "Clips de un video largo",
+      "texto": "Saca los mejores momentos de un directo o una grabación."
+    },
+    "avatar": {
+      "titulo": "Un presentador",
+      "texto": "Una cara que habla con tu voz o con una voz de Geeper."
+    },
+    "escena3d": {
+      "titulo": "Escena en 3D",
+      "texto": "Títulos, logos, gráficos y productos en 3D para tus videos."
+    },
+    "objeto3d": {
+      "titulo": "Un objeto en 3D",
+      "texto": "Una taza, un trofeo o un letrero con tus colores y tu texto."
+    },
+    "editar-foto": {
+      "titulo": "Editar una foto",
+      "texto": "Recorta, retoca y arregla tus fotos."
+    },
+    "editar-video": {
+      "titulo": "Editar un video a mano",
+      "texto": "Corta y une tus videos en una línea de tiempo."
+    },
+    "quitar-fondo": {
+      "titulo": "Quitar el fondo",
+      "texto": "Deja sólo a la persona o el objeto de una foto."
+    },
+    "angulos": {
+      "titulo": "Ángulos",
+      "texto": "La misma foto vista desde otro lado."
+    },
+    "cuadros": {
+      "titulo": "Fotos de un video",
+      "texto": "Saca imágenes de los mejores momentos de un video."
+    },
+    "portada": {
+      "titulo": "Diseñar una portada",
+      "texto": "Portadas, pósters y piezas para redes, a mano."
+    },
+    "animar": {
+      "titulo": "Animar textos",
+      "texto": "Textos y gráficos que se mueven, para poner encima."
+    },
+    "moodboard": {
+      "titulo": "Tablero de ideas",
+      "texto": "Junta imágenes de referencia y crea a partir de ellas."
+    },
+    "invitacion": {
+      "titulo": "Una invitación",
+      "texto": "Para una boda, un cumpleaños o tu evento, lista para mandar."
+    },
+    "web": {
+      "titulo": "Una página web",
+      "texto": "La página de tu negocio, lista para compartir."
+    },
+    "juego": {
+      "titulo": "Un juego",
+      "texto": "Un juego sencillo que puedes jugar y grabar."
+    },
+    "anuncios": {
+      "titulo": "Anuncios",
+      "texto": "Campañas y su calendario, con ideas para empezar."
+    },
+    "cuentas": {
+      "titulo": "Conectar tus redes",
+      "texto": "YouTube, TikTok, Instagram y Facebook."
+    },
+    "resultados": {
+      "titulo": "Cómo te fue",
+      "texto": "Vistas, me gusta y tus mejores videos."
+    }
+  },
+  "errores": {
+    "pagina": {
+      "pestana": "Algo falló · Geeper",
+      "titulo": "Algo falló al abrir esta pantalla.",
+      "texto": "Tus videos están a salvo. Prueba otra vez; si sigue pasando, mira «Sistema».",
+      "detalle": "Detalle técnico"
+    },
+    "noExiste": {
+      "pestana": "No existe",
+      "titulo": "Esta página no existe.",
+      "texto": "Puede que el enlace esté mal escrito o que eso se haya borrado."
+    }
+  },
+  "asistente": {
+    "abrir": "Abrir el asistente",
+    "cerrar": "Cerrar el asistente",
+    "ayudaBoton": "Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras.",
+    "panel": "Asistente de Geeper",
+    "conQuien": "Con quién hablar",
+    "pestana": "Asistente",
+    "volverLugar": "Volver a su lugar",
+    "volverLugarAyuda": "El botón del asistente vuelve abajo a la izquierda",
+    "editor": "Editor del proyecto",
+    "editorDe": "Editor del proyecto «{nombre}»",
+    "irA": "Ir a {seccion}",
+    "recomendado": "Recomendado",
+    "sugerenciasInicio": [
+      "¿Qué le falta a mi video?",
+      "Quiero hacer un video nuevo",
+      "Sacar clips de un video largo",
+      "¿Qué puedes hacer?"
+    ],
+    "sugerenciasProyecto": [
+      "¿Qué le falta a este video?",
+      "Quita los silencios",
+      "Ponlo horizontal para YouTube",
+      "Crea el video"
+    ],
+    "sugerenciaNuevo": "Quiero hacer un video nuevo",
+    "nadaQueMejorar": "No veo nada que mejorar en este video ahora mismo. Si cambias algo, lo vuelvo a revisar.",
+    "deUrgenteAOpcional": "{intro} De lo más urgente a lo opcional:",
+    "recientesAlDia": "Tus videos recientes no tienen nada pendiente. ¿Quieres hacer uno nuevo?",
+    "recientesMejorar": "Esto es lo que más mejoraría tus videos recientes. Abre uno y te digo cómo hacerlo:",
+    "noPudeRevisar": "No pude revisar tus videos ahora. Prueba en un momento.",
+    "revisando": "Hola. Estoy revisando este video…",
+    "saludoProyectoRecs": "Hola. Estoy viendo «{nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.",
+    "saludoProyecto": "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
+    "saludoPagina": "Hola. Estás en «{pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.",
+    "completarPaso": "Completar «{paso}» de {nombre}",
+    "hola": "¡Hola! Dime qué quieres hacer con tus palabras, por ejemplo «quita los silencios» o «quiero un avatar».",
+    "deNada": "¡Con gusto! Aquí sigo si necesitas algo más.",
+    "queHago": "Te digo qué mejorar en tus videos y hago las cosas por ti: quitar silencios, cambiar la forma del video, crear el video, ir a otra sección… Escríbelo como se lo dirías a alguien. Antes de algo grande te pregunto, y lo que cambie se puede deshacer.",
+    "loQueHaria": "Esto es lo que haría.",
+    "encontreUna": "Esto es lo que encontré:",
+    "encontreVarias": "Encontré esto. Elige una:",
+    "sinBoton": "No encontré un botón para eso. ¿Le pregunto a la IA de tu PC? Tarda unos segundos y usa la tarjeta de video.",
+    "listoRec": "Listo: «{titulo}». Ya se ve en la vista previa.",
+    "listoRender": "Listo: estoy armando el video. Tarda 1 o 2 minutos y no usa la tarjeta de video; verás el avance abajo a la derecha.",
+    "listoMusica": "Listo: los cortes caen al ritmo de la música.",
+    "noMusica": "No se pudo alinear la música.",
+    "escribirlo": "Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «{etiqueta}».",
+    "escribirloSugerir": "Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «{etiqueta}» y el botón «Sugiéreme 3».",
+    "teLleve": "Te llevé ahí: lo marqué en la página.",
+    "noEncontreParte": "No encontré esa parte en la página.",
+    "yaNoEsta": "Esa acción ya no está disponible en esta página.",
+    "enCurso": "Ahora no se puede: hay algo en curso. Espera a que termine y vuelve a pedírmelo.",
+    "noLoHice": "Bien, no lo hice.",
+    "estasEn": "Listo, estás en {seccion}.",
+    "hecho": "Hecho: «{titulo}». Arriba en la página ves cómo quedó.",
+    "deshecho": "Listo: lo dejé como estaba (se guardó como versión nueva, no se pierde nada).",
+    "hacerlo": "Hacerlo",
+    "armar": "Armar el video",
+    "alinear": "Alinear al ritmo",
+    "escribir": "Escribirlo",
+    "llevame": "Llévame ahí",
+    "usaTarjeta": "usa la tarjeta de video",
+    "titulo": "Asistente",
+    "empezarDeNuevo": "Empezar de nuevo",
+    "ahoraEn": "Ahora estás en «{pagina}»",
+    "deshacer": "Deshacer",
+    "noEraEsto": "¿No era esto? Preguntarle a la IA",
+    "preguntarIa": "Preguntarle a la IA",
+    "pensando": "La IA de tu PC está pensando… (puede tardar hasta 1 minuto la primera vez)",
+    "escribe": "Escribe lo que quieres hacer",
+    "placeholder": "Escribe lo que quieres hacer…",
+    "enviar": "Enviar"
+  },
+  "opiniones": {
+    "boton": "Cuéntanos"
+  },
+  "modeloIa": {
+    "etiqueta": "Modelo de IA",
+    "noGuardo": "No se pudo guardar el modelo."
   }
 }

@@ -9,10 +9,12 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CLAVE_POSICION_ASISTENTE, aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
+import { useTextoDestino } from "@/i18n/destinos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
@@ -42,9 +44,6 @@ interface InformeAsistente {
   proyecto: { id: string; nombre: string; version: number };
   recomendaciones: Recomendacion[];
 }
-
-const SUGERENCIAS_INICIO = ["¿Qué le falta a mi video?", "Quiero hacer un video nuevo", "Sacar clips de un video largo", "¿Qué puedes hacer?"];
-const SUGERENCIAS_PROYECTO = ["¿Qué le falta a este video?", "Quita los silencios", "Ponlo horizontal para YouTube", "Crea el video"];
 
 let siguienteId = 1;
 let siguienteVisita = 1;
@@ -80,6 +79,8 @@ function usePantalla(): Pantalla | null {
 
 export function ChatAsistente() {
   const ruta = usePathname();
+  const t = useTranslations("asistente");
+  const textoDestino = useTextoDestino();
   const [abierto, setAbierto] = useState(false);
   /** Sube con «Empezar de nuevo»: la conversación se rehace desde cero (también al cambiar de página). */
   const [reinicio, setReinicio] = useState(0);
@@ -140,7 +141,8 @@ export function ChatAsistente() {
     try { localStorage.setItem(CLAVE_PESTANA, p); } catch { /* sin almacenamiento */ }
   };
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
-  const pagina = proyectoId ? "Editor del proyecto" : destinoActual(ruta)?.titulo ?? "Geeper";
+  const actual = destinoActual(ruta);
+  const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
   const idPestanas = useId();
 
   const boton = arrastre ?? (fraccion && pantalla ? aPixeles(fraccion, pantalla, TAM_BOTON) : null);
@@ -179,7 +181,7 @@ export function ChatAsistente() {
       <button type="button" aria-expanded={abierto} aria-controls={idPanel}
         onClick={() => { if (recienArrastrado.current) { recienArrastrado.current = false; return; } setAbierto(!abierto); }}
         onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
-        aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras."
+        aria-label={abierto ? t("cerrar") : t("abrir")} title={t("ayudaBoton")}
         style={boton ? { left: boton.x, top: boton.y, bottom: "auto", transition: arrastre ? "none" : undefined } : undefined}
         className={`flotante-izq fixed z-50 flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition-colors hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${boton ? "" : "bottom-4 left-4"} ${arrastre ? "cursor-grabbing scale-105 shadow-2xl" : "cursor-grab"}`}>
         {abierto
@@ -189,21 +191,21 @@ export function ChatAsistente() {
             </svg>}
       </button>
       {/* Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo en la misma página. */}
-      <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
+      <section id={idPanel} role="dialog" aria-label={t("panel")} hidden={!abierto}
         style={panel && tamPanel ? { left: panel.x, top: panel.y, bottom: "auto", width: tamPanel.ancho, height: tamPanel.alto } : undefined}
         className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
         <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
-          <div className="segmentado" role="tablist" aria-label="Con quién hablar">
+          <div className="segmentado" role="tablist" aria-label={t("conQuien")}>
             {(["asistente", "shady"] as const).map((p) => (
               <button key={p} type="button" role="tab" id={`${idPestanas}-${p}`} aria-controls={`${idPestanas}-${p}-panel`} aria-selected={pestana === p}
                 className="segmento py-0.5 text-sm" onClick={() => cambiarPestana(p)}
                 onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const otra = p === "asistente" ? "shady" : "asistente"; cambiarPestana(otra); document.getElementById(`${idPestanas}-${otra}`)?.focus(); } }}
                 tabIndex={pestana === p ? 0 : -1}>
-                {p === "asistente" ? "Asistente" : "ShadyAI"}
+                {p === "asistente" ? t("pestana") : "ShadyAI"}
               </button>
             ))}
           </div>
-          {fraccion && <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={() => guardar(null)} title="El botón del asistente vuelve abajo a la izquierda">Volver a su lugar</button>}
+          {fraccion && <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={() => guardar(null)} title={t("volverLugarAyuda")}>{t("volverLugar")}</button>}
         </div>
         <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
           <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
@@ -232,6 +234,11 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   setMensajes: React.Dispatch<React.SetStateAction<Mensaje[]>>;
 }) {
   const router = useRouter();
+  const t = useTranslations("asistente");
+  const tp = useTranslations("paleta");
+  const textoDestino = useTextoDestino();
+  const SUGERENCIAS_INICIO = t.raw("sugerenciasInicio") as string[];
+  const SUGERENCIAS_PROYECTO = t.raw("sugerenciasProyecto") as string[];
   const registradas = useAccionesRegistradas();
   const pendiente = usePasoNegocio();
   const [visita] = useState(() => siguienteVisita++);
@@ -248,20 +255,26 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: 500 });
 
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
-  const pagina = proyectoId ? `Editor del proyecto${informe?.proyecto.id === proyectoId ? ` «${informe.proyecto.nombre}»` : ""}` : destinoActual(ruta)?.titulo ?? "Geeper";
+  const actual = destinoActual(ruta);
+  const pagina = proyectoId
+    ? informe?.proyecto.id === proyectoId ? t("editorDe", { nombre: informe.proyecto.nombre }) : t("editor")
+    : actual ? textoDestino(actual).titulo : "Geeper";
   const recs = useMemo(() => (informe && informe.proyecto.id === proyectoId ? informe.recomendaciones : []), [informe, proyectoId]);
 
   // Todo lo que se puede hacer desde aquí: lo de la página, las secciones y las recomendaciones.
   const todas = useMemo<AccionPaleta[]>(() => [
     ...registradas,
-    ...DESTINOS.filter((d) => d.ruta !== ruta).map((d) => ({ id: `ir:${d.ruta}`, titulo: `Ir a ${d.titulo}`, grupo: "Ir a", palabras: `${d.titulo} ${d.palabras}`, hacer: () => router.push(d.ruta) })),
-  ], [registradas, ruta, router]);
+    ...DESTINOS.filter((d) => d.ruta !== ruta).map((d) => {
+      const { titulo, palabras } = textoDestino(d);
+      return { id: `ir:${d.ruta}`, titulo: t("irA", { seccion: titulo }), grupo: tp("irA"), palabras: `${titulo} ${palabras}`, hacer: () => router.push(d.ruta) };
+    }),
+  ], [registradas, ruta, router, textoDestino, t, tp]);
   const porId = useMemo(() => new Map(todas.map((a) => [a.id, a])), [todas]);
   const recPorId = useMemo(() => new Map(recs.map((r) => [`rec:${r.id}`, r])), [recs]);
   const paraBuscar = useMemo<AccionChat[]>(() => [
-    ...recs.map((r) => ({ id: `rec:${r.id}`, titulo: r.titulo, grupo: "Recomendado", palabras: r.porque })),
+    ...recs.map((r) => ({ id: `rec:${r.id}`, titulo: r.titulo, grupo: t("recomendado"), palabras: r.porque })),
     ...todas.map(({ id, titulo, grupo, palabras, detalle }) => ({ id, titulo, grupo, palabras, detalle })),
-  ], [recs, todas]);
+  ], [recs, todas, t]);
 
   const decir = (m: Omit<Mensaje, "id">) => setMensajes((xs) => [...xs, mensaje({ ...m, visita })]);
   /** Corre `fn` con los botones desactivados (un clic, una vez). */
@@ -291,18 +304,18 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     if (proyectoId) {
       const r = await cargarInforme();
       const lista = r?.recomendaciones ?? [];
-      if (!lista.length) return decir({ de: "asistente", texto: "No veo nada que mejorar en este video ahora mismo. Si cambias algo, lo vuelvo a revisar." });
-      return decir({ de: "asistente", texto: `${intro} De lo más urgente a lo opcional:`, acciones: lista.slice(0, 4).map((x) => `rec:${x.id}`) });
+      if (!lista.length) return decir({ de: "asistente", texto: t("nadaQueMejorar") });
+      return decir({ de: "asistente", texto: t("deUrgenteAOpcional", { intro }), acciones: lista.slice(0, 4).map((x) => `rec:${x.id}`) });
     }
     try {
       const r = await pedir<{ siguientes: { proyecto: { id: string; nombre: string }; recomendacion: { titulo: string } }[] }>("/api/asistente");
-      if (!r.siguientes.length) return decir({ de: "asistente", texto: "Tus videos recientes no tienen nada pendiente. ¿Quieres hacer uno nuevo?", sugerencias: ["Quiero hacer un video nuevo"] });
+      if (!r.siguientes.length) return decir({ de: "asistente", texto: t("recientesAlDia"), sugerencias: [t("sugerenciaNuevo")] });
       decir({
-        de: "asistente", texto: "Esto es lo que más mejoraría tus videos recientes. Abre uno y te digo cómo hacerlo:",
+        de: "asistente", texto: t("recientesMejorar"),
         enlaces: r.siguientes.map((s) => ({ texto: `${s.proyecto.nombre}: ${s.recomendacion.titulo}`, href: `/proyectos/${s.proyecto.id}#asistente-titulo` })),
       });
     } catch {
-      decir({ de: "asistente", texto: "No pude revisar tus videos ahora. Prueba en un momento.", error: true });
+      decir({ de: "asistente", texto: t("noPudeRevisar"), error: true });
     }
   }
 
@@ -326,45 +339,45 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const saludo: Mensaje = proyectoId
     ? {
         id: 0, de: "asistente", sugerencias: SUGERENCIAS_PROYECTO, acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
-        texto: !informe ? "Hola. Estoy revisando este video…"
-          : recs.length ? `Hola. Estoy viendo «${informe.proyecto.nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.`
-          : "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
+        texto: !informe ? t("revisando")
+          : recs.length ? t("saludoProyectoRecs", { nombre: informe.proyecto.nombre })
+          : t("saludoProyecto"),
       }
     : {
-        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: `Hola. Estás en «${pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.`,
-        enlaces: pendiente && ruta !== "/negocios" ? [{ texto: `Completar «${pendiente.paso}» de ${pendiente.nombre}`, href: pendiente.href }] : undefined,
+        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: t("saludoPagina", { pagina }),
+        enlaces: pendiente && ruta !== "/negocios" ? [{ texto: t("completarPaso", { paso: pendiente.paso, nombre: pendiente.nombre }), href: pendiente.href }] : undefined,
       };
 
-  async function enviar(t: string) {
-    const limpio = t.trim();
+  async function enviar(escrito: string) {
+    const limpio = escrito.trim();
     if (!limpio || pensando) return;
     setTexto("");
     decir({ de: "persona", texto: limpio });
     const i = intencion(limpio);
-    if (i === "saludo") return decir({ de: "asistente", texto: "¡Hola! Dime qué quieres hacer con tus palabras, por ejemplo «quita los silencios» o «quiero un avatar».", sugerencias: proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO });
-    if (i === "gracias") return decir({ de: "asistente", texto: "¡Con gusto! Aquí sigo si necesitas algo más." });
+    if (i === "saludo") return decir({ de: "asistente", texto: t("hola"), sugerencias: proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO });
+    if (i === "gracias") return decir({ de: "asistente", texto: t("deNada") });
     if (i === "ayuda") {
       return decir({
         de: "asistente",
-        texto: "Te digo qué mejorar en tus videos y hago las cosas por ti: quitar silencios, cambiar la forma del video, crear el video, ir a otra sección… Escríbelo como se lo dirías a alguien. Antes de algo grande te pregunto, y lo que cambie se puede deshacer.",
+        texto: t("queHago"),
         sugerencias: proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO,
       });
     }
-    if (i === "recomendar") return recomendar("Esto es lo que haría.");
+    if (i === "recomendar") return recomendar(t("loQueHaria"));
     const encontradas = buscarAcciones(limpio, paraBuscar, 4);
     if (encontradas.length) {
-      return decir({ de: "asistente", texto: encontradas.length === 1 ? "Esto es lo que encontré:" : "Encontré esto. Elige una:", acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
+      return decir({ de: "asistente", texto: encontradas.length === 1 ? t("encontreUna") : t("encontreVarias"), acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
     }
-    decir({ de: "asistente", texto: "No encontré un botón para eso. ¿Le pregunto a la IA de tu PC? Tarda unos segundos y usa la tarjeta de video.", ofrecerIa: limpio });
+    decir({ de: "asistente", texto: t("sinBoton"), ofrecerIa: limpio });
   }
 
-  async function preguntarIa(t: string) {
+  async function preguntarIa(escrito: string) {
     setPensando(true);
     try {
       const historial = mensajes.slice(-6).map((m) => ({ de: m.de, texto: m.texto.slice(0, 600) }));
       const acciones = paraBuscar.slice(0, 80).map(({ id, titulo, detalle }) => ({ id, titulo: titulo.slice(0, 160), detalle: detalle?.slice(0, 240) }));
       const r = await postJson<{ respuesta: string; acciones: string[] }>("/api/asistente/chat", {
-        mensaje: t.slice(0, 500), pagina, acciones, recomendaciones: recs.slice(0, 8).map((x) => x.titulo), historial,
+        mensaje: escrito.slice(0, 500), pagina, acciones, recomendaciones: recs.slice(0, 8).map((x) => x.titulo), historial,
       });
       decir({ de: "asistente", texto: r.respuesta, acciones: r.acciones });
     } catch (e) {
@@ -381,19 +394,19 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     try {
       if (eds?.length) {
         await postJson(`/api/proyectos/${proyectoId}/editar`, { ediciones: eds });
-        decir({ de: "asistente", texto: `Listo: «${r.titulo}». Ya se ve en la vista previa.`, deshacer: { proyecto: proyectoId, version: antes } });
+        decir({ de: "asistente", texto: t("listoRec", { titulo: r.titulo }), deshacer: { proyecto: proyectoId, version: antes } });
       } else if (r.accion === "renderizar") {
         await postJson(`/api/proyectos/${proyectoId}/render`, {});
-        decir({ de: "asistente", texto: "Listo: estoy armando el video. Tarda 1 o 2 minutos y no usa la tarjeta de video; verás el avance abajo a la derecha." });
+        decir({ de: "asistente", texto: t("listoRender") });
       } else if (r.accion === "alinearMusica") {
         const x = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${proyectoId}/musica`, {});
-        decir(x.cambio ? { de: "asistente", texto: "Listo: los cortes caen al ritmo de la música.", deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? "No se pudo alinear la música.", error: true });
+        decir(x.cambio ? { de: "asistente", texto: t("listoMusica"), deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? t("noMusica"), error: true });
       } else if (r.escribir) {
         irA("#asistente-titulo");
-        decir({ de: "asistente", texto: `Eso lo escribes tú: te llevé al Asistente del proyecto, donde está el campo «${r.escribir.etiqueta}»${r.escribir.sugerir ? " y el botón «Sugiéreme 3»" : ""}.` });
+        decir({ de: "asistente", texto: t(r.escribir.sugerir ? "escribirloSugerir" : "escribirlo", { etiqueta: r.escribir.etiqueta }) });
       } else if (r.ir) {
         const fue = r.ir.startsWith("#") ? irA(r.ir) : (router.push(r.ir), true);
-        decir({ de: "asistente", texto: fue ? "Te llevé ahí: lo marqué en la página." : "No encontré esa parte en la página." });
+        decir({ de: "asistente", texto: fue ? t("teLleve") : t("noEncontreParte") });
       }
       void cargarInforme();
     } catch (e) {
@@ -405,13 +418,14 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     const r = recPorId.get(id);
     if (r) return hacerRecomendacion(r);
     const a = porId.get(id);
-    if (!a) return decir({ de: "asistente", texto: "Esa acción ya no está disponible en esta página.", error: true });
-    if (a.deshabilitada) return decir({ de: "asistente", texto: "Ahora no se puede: hay algo en curso. Espera a que termine y vuelve a pedírmelo.", error: true });
-    if (a.confirmar && !confirm(a.confirmar)) return decir({ de: "asistente", texto: "Bien, no lo hice." });
+    if (!a) return decir({ de: "asistente", texto: t("yaNoEsta"), error: true });
+    if (a.deshabilitada) return decir({ de: "asistente", texto: t("enCurso"), error: true });
+    if (a.confirmar && !confirm(a.confirmar)) return decir({ de: "asistente", texto: t("noLoHice") });
     try {
       await a.hacer();
       // Los botones de la página muestran su propio aviso (y si no había nada que cambiar, lo dicen ahí).
-      decir({ de: "asistente", texto: id.startsWith("ir:") ? `Listo, estás en ${a.titulo.replace(/^Ir a /, "")}.` : `Hecho: «${a.titulo}». Arriba en la página ves cómo quedó.` });
+      const seccion = DESTINOS.find((d) => `ir:${d.ruta}` === id);
+      decir({ de: "asistente", texto: seccion ? t("estasEn", { seccion: textoDestino(seccion).titulo }) : t("hecho", { titulo: a.titulo }) });
       if (proyectoId) void cargarInforme();
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
@@ -421,7 +435,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   async function deshacer(d: NonNullable<Mensaje["deshacer"]>) {
     try {
       await postJson(`/api/proyectos/${d.proyecto}/version`, { numero: d.version });
-      decir({ de: "asistente", texto: "Listo: lo dejé como estaba (se guardó como versión nueva, no se pierde nada)." });
+      decir({ de: "asistente", texto: t("deshecho") });
       void cargarInforme();
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
@@ -445,9 +459,9 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
                   {r.opciones
                     ? r.opciones.map((o) => <button key={o.etiqueta} type="button" className="boton py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r, o.ediciones))}>{o.etiqueta}</button>)
                     : <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r))}>
-                        {r.ediciones?.length ? "Hacerlo" : r.accion === "renderizar" ? "Armar el video" : r.accion === "alinearMusica" ? "Alinear al ritmo" : r.escribir ? "Escribirlo" : "Llévame ahí"}
+                        {r.ediciones?.length ? t("hacerlo") : r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.escribir ? t("escribir") : t("llevame")}
                       </button>}
-                  {r.gpu && <span className="self-center text-xs text-amber-300">usa la tarjeta de video</span>}
+                  {r.gpu && <span className="self-center text-xs text-amber-300">{t("usaTarjeta")}</span>}
                 </div>
               </div>
             );
@@ -467,9 +481,9 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   return (
     <>
       <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
-        <h2 className="sr-only">Asistente</h2>
+        <h2 className="sr-only">{t("titulo")}</h2>
         <span className="truncate text-xs text-tenue">{pagina}</span>
-        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>Empezar de nuevo</button>
+        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>{t("empezarDeNuevo")}</button>
       </header>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {antes.map((m) => (
@@ -477,7 +491,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
                 <p className={`max-w-[92%] whitespace-pre-wrap wrap-break-word rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-900 text-white" : "bg-white/5"}`}>{m.texto}</p>
               </div>
             ))}
-            {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">Ahora estás en «{pagina}»</p>}
+            {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">{t("ahoraEn", { pagina })}</p>}
             {[saludo, ...mensajes].map((m) => (
           <div key={m.id} className={m.de === "persona" ? "flex justify-end" : ""}>
             <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
@@ -490,11 +504,11 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
                   ))}
                 </ul>
               )}
-              {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>Deshacer</button>}
+              {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>{t("deshacer")}</button>}
               {m.ofrecerIa && (
                 <button type="button" disabled={pensando} onClick={() => void preguntarIa(m.ofrecerIa!)}
                   className={m.acciones?.length ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
-                  {m.acciones?.length ? "¿No era esto? Preguntarle a la IA" : "Preguntarle a la IA"}
+                  {m.acciones?.length ? t("noEraEsto") : t("preguntarIa")}
                 </button>
               )}
               {m.sugerencias && (
@@ -505,16 +519,16 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
             </div>
           </div>
         ))}
-        {pensando && <p className="text-sm text-tenue" role="status">La IA de tu PC está pensando… (puede tardar hasta 1 minuto la primera vez)</p>}
+        {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
       </div>
       <SelectorModelo tarea="asistente" className="border-t border-borde px-3 pt-2" />
       <form className="flex gap-2 border-t border-borde p-3" onSubmit={(e) => { e.preventDefault(); void enviar(texto); }}>
-        <label htmlFor={idTexto} className="sr-only">Escribe lo que quieres hacer</label>
+        <label htmlFor={idTexto} className="sr-only">{t("escribe")}</label>
         <input id={idTexto} ref={entrada} className="campo min-w-0 flex-1" value={texto} maxLength={500} autoComplete="off"
-          placeholder="Escribe lo que quieres hacer…" onChange={(e) => setTexto(e.target.value)} />
+          placeholder={t("placeholder")} onChange={(e) => setTexto(e.target.value)} />
         <BotonDictar {...voz.boton} disabled={pensando} />
-        <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>Enviar</button>
+        <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>{t("enviar")}</button>
       </form>
       <AvisoDictado aviso={voz.aviso} className="-mt-1 px-3 pb-2" />
     </>
