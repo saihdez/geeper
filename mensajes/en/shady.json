@@ -315,8 +315,8 @@
     "uso": {
       "etiqueta": "How they are used",
       "todas": "All · {n}",
-      "solas": "Run on their own · {n}",
-      "manuales": "Only when asked · {n}",
+      "solas": "On their own · {n}",
+      "manuales": "On request · {n}",
       "ayuda": {
         "todas": "Every installed skill, sorted by topic.",
         "solas": "Claude Code and Codex use them on their own when your request needs them. Nothing to do.",

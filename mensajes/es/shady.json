@@ -315,8 +315,8 @@
     "uso": {
       "etiqueta": "Cómo se usan",
       "todas": "Todas · {n}",
-      "solas": "Se usan solas · {n}",
-      "manuales": "Sólo si las pides · {n}",
+      "solas": "Solas · {n}",
+      "manuales": "A pedido · {n}",
       "ayuda": {
         "todas": "Todas las skills instaladas, ordenadas por tema.",
         "solas": "Claude Code y Codex las usan solos cuando tu pedido lo necesita. No tienes que hacer nada.",
