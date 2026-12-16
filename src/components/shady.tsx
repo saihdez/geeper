@@ -322,14 +322,22 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   );
 }
 
-/** La pastilla de modo: Conversar o Cambiar un repo. */
-function PastillaModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => void }) {
+/** Conversar o Cambiar un repo, arriba y con íconos, como el selector de chat y código de Claude. */
+function SelectorModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => void }) {
   const t = useTranslations("shady.modo");
+  const opciones: [Modo, string, React.ReactNode][] = [
+    ["charlar", t("charlar"), <path key="c" d="M4.5 3h7A1.5 1.5 0 0 1 13 4.5v5a1.5 1.5 0 0 1-1.5 1.5H7.5l-3 2.5V11A1.5 1.5 0 0 1 3 9.5v-5A1.5 1.5 0 0 1 4.5 3Z" />],
+    ["cambiar", t("cambiar"), <path key="r" d="M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5" />],
+  ];
   return (
-    <select className="pastilla" aria-label={t("etiqueta")} value={modo} onChange={(e) => cambiar(e.target.value as Modo)}>
-      <option value="charlar">{t("charlar")}</option>
-      <option value="cambiar">{t("cambiar")}</option>
-    </select>
+    <div role="group" aria-label={t("etiqueta")} className="inline-flex shrink-0 rounded-xl bg-[rgb(var(--tinta)/.06)] p-0.5">
+      {opciones.map(([id, nombre, icono]) => (
+        <button key={id} type="button" aria-pressed={modo === id} aria-label={nombre} title={nombre} onClick={() => cambiar(id)}
+          className={`inline-flex size-8 items-center justify-center rounded-[.6rem] transition-colors duration-150 ${modo === id ? "bg-[rgb(var(--tinta)/.14)] text-[var(--color-texto)]" : "text-tenue hover:text-[var(--color-texto-2)]"}`}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icono}</svg>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -448,7 +456,7 @@ function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!lista ? !error && <Cargando>{t("cargando")}</Cargando> : (
         <>
-          <ul className="space-y-1">
+          <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
             {lista.activos.map((r) => (
               <li key={r.nombre} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
@@ -459,7 +467,7 @@ function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar
           {lista.sugeridos.length > 0 && (
             <div>
               <p className="mb-1 text-xs font-medium text-tenue">{t("sugeridos")}</p>
-              <ul className="max-h-48 space-y-1 overflow-y-auto">
+              <ul className="max-h-40 space-y-1 overflow-y-auto pr-1">
                 {lista.sugeridos.map((r) => (
                   <li key={r.ruta} className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
@@ -514,9 +522,23 @@ export function Shady() {
   const tituloVista = vista.tipo === "plugins" ? t("plugins") : vista.tipo === "nueva" ? t("nueva")
     : elementosHistorial(historial.charlas, historial.tareas, historial.marcas, tHist("sinNombre")).find((e) => e.id === vista.id)?.titulo ?? "ShadyAI";
 
+  // En un cambio abierto el modo es «Cambiar un repo»; en una conversación, «Conversar».
+  const modoActivo: Modo = vista.tipo === "tarea" ? "cambiar" : vista.tipo === "charla" ? "charlar" : modo;
+  const elegirModo = (m: Modo) => { setModo(m); ir({ tipo: "nueva" }); };
+  const selectorModo = <SelectorModo modo={modoActivo} cambiar={elegirModo} />;
+  const botonPanel = (
+    <button type="button" className="boton-redondo" aria-controls="shady-panel" aria-expanded={panel}
+      aria-label={panel ? tEstado("ocultarPanel") : tEstado("mostrarPanel")} title={panel ? tEstado("ocultarPanel") : tEstado("mostrarPanel")} onClick={alternarPanel}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" /><path d="M6 3v10" />{!panel && <path d="M8.5 6.5 10 8l-1.5 1.5" strokeLinecap="round" strokeLinejoin="round" />}</svg>
+    </button>
+  );
   return (
     <section className="shady-app -mx-4 -my-6 flex min-h-[calc(100dvh-3.25rem)] sm:-mx-6 2xl:-mx-10">
       <aside id="shady-panel" className={`${barraTel ? "fixed inset-0 z-40 flex bg-fondo p-3" : "hidden"} w-full shrink-0 flex-col border-r border-white/[.06] md:sticky md:top-[3.25rem] ${panel ? "md:flex" : "md:hidden"} md:h-[calc(100dvh-3.25rem)] md:w-64 md:bg-transparent md:p-3 md:pt-4`}>
+        <div className="mb-2 hidden items-center justify-between md:flex">
+          {botonPanel}
+          {selectorModo}
+        </div>
         <div className="mb-2 flex items-center justify-between md:hidden">
           <p className="font-semibold">ShadyAI</p>
           <button type="button" className="boton px-3 py-1 text-sm" onClick={() => setBarraTel(false)}>{t("cerrar")}</button>
@@ -527,10 +549,9 @@ export function Shady() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="md:hidden"><button type="button" className="boton px-3 py-1.5 text-sm" onClick={() => setBarraTel(true)}>{t("historial")}</button></span>
-            <span className="hidden md:inline-flex"><button type="button" className="boton-redondo" aria-controls="shady-panel" aria-expanded={panel}
-              aria-label={panel ? tEstado("ocultarPanel") : tEstado("mostrarPanel")} title={panel ? tEstado("ocultarPanel") : tEstado("mostrarPanel")} onClick={alternarPanel}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" /><path d="M6 3v10" />{!panel && <path d="M8.5 6.5 10 8l-1.5 1.5" strokeLinecap="round" strokeLinejoin="round" />}</svg>
-            </button></span>
+            {/* Con el panel oculto, el botón del panel y el modo quedan aquí arriba; en el teléfono, el modo siempre. */}
+            {!panel && <span className="hidden items-center gap-2 md:inline-flex">{botonPanel}{selectorModo}</span>}
+            <span className="md:hidden">{selectorModo}</span>
             <h1 className={`truncate text-base font-semibold ${vista.tipo === "plugins" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
           </div>
         </div>
@@ -545,11 +566,11 @@ export function Shady() {
         )}
         {!estado && !apagado && !error && <Cargando>{t("buscando")}</Cargando>}
         {vista.tipo === "plugins" && <VistaPlugins />}
-        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} modo="charlar" cambiarModo={(m) => { setModo(m); ir({ tipo: "nueva" }); }} alGuardar={alGuardar} />}
+        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
         {estado && vista.tipo === "tarea" && <VistaTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} />}
         {estado && vista.tipo === "nueva" && (modo === "charlar"
-          ? <Charla key="nueva" estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} modo={modo} cambiarModo={setModo} alGuardar={alGuardar} />
-          : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} modo={modo} cambiarModo={setModo} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
+          ? <Charla key="nueva" estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
+          : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
       </div>
     </section>
   );
@@ -574,7 +595,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: { id?: string; estado: Estado; agentes: number; cuentas: React.ReactNode; modo: Modo; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
+function Charla({ id, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
@@ -683,7 +704,6 @@ function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: 
         izquierda={
           <>
             <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
-            <PastillaModo modo={modo} cambiar={cambiarModo} />
             <PastillaAgentes n={agentes} />
           </>
         }
@@ -706,8 +726,8 @@ function Charla({ id, estado, agentes, cuentas, modo, cambiarModo, alGuardar }: 
   );
 }
 
-function Cambios({ estado, agentes, cuentas, recargarEstado, modo, cambiarModo, alEmpezar }: {
-  estado: Estado; agentes: number; cuentas: React.ReactNode; recargarEstado: () => void; modo: Modo; cambiarModo: (m: Modo) => void; alEmpezar: (id: string) => void;
+function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
+  estado: Estado; agentes: number; cuentas: React.ReactNode; recargarEstado: () => void; alEmpezar: (id: string) => void;
 }) {
   const t = useTranslations("shady.cambios");
   const tRepos = useTranslations("shady.repos");
@@ -762,7 +782,6 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, modo, cambiarModo, 
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repoValido) }] })).texto}
         izquierda={
           <>
-            <PastillaModo modo={modo} cambiar={cambiarModo} />
             <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
               <option value="__administrar">{tRepos("administrar")}</option>

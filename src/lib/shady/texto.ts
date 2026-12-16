@@ -7,6 +7,11 @@ import { Contexto, opcionesClaude } from "./contexto";
 import { z } from "zod";
 
 export const PUERTO_SHADY = 3322;
+/**
+ * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
+ * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
+ */
+export const VERSION_SHADY = 2;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;

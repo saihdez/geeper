@@ -26,7 +26,7 @@ import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/arch
 import { dirConfig } from "../../src/lib/redes/config";
 import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, motorElegido, Pedido, PedidoCambio, PedidoCharla,
-  promptCharla, PUERTO_SHADY, type EventoShady, type ModeloCambio,
+  promptCharla, PUERTO_SHADY, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
@@ -125,7 +125,9 @@ function quitarRepo(d: unknown) {
   const propios = { ...(c.repos ?? {}) };
   delete propios[nombre];
   // Sólo sale de la lista: la carpeta no se toca.
-  guardarConfigRepos({ ...c, repos: propios, quitados: [...new Set([...(c.quitados ?? []), nombre])] });
+  // Los que vienen solos (Geeper, productos, ~/dev) se anotan como quitados; los sumados a mano sólo se borran.
+  const porDefecto = nombre === "geeper" || nombre in encontrados(false);
+  guardarConfigRepos({ ...c, repos: propios, quitados: porDefecto ? [...new Set([...(c.quitados ?? []), nombre])] : (c.quitados ?? []) });
 }
 
 interface Tarea {
@@ -486,6 +488,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   if (req.method === "GET" && url.pathname === "/estado") {
     const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
     return [200, {
+      version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
       repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...claude, ...chatgpt, ...locales],
       claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
       codex: conCodex,
