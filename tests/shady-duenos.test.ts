@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duenoDe, porCapacidad, porDueno, presentar } from "@/lib/shady/duenos";
+import { duenoDe, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
 
 const m = (id: string, nombre = id) => ({ id, nombre });
 const ids = (l: { id: string }[]) => l.map((x) => x.id);
@@ -61,5 +61,19 @@ describe("modelos por dueño, del más capaz al menos", () => {
       .toMatchObject({ nombre: "Magnitude", detalle: "El más grande que tengas, tarda más, piensa mejor · Para guiones y textos largos · En esta PC, nada sale" });
     expect(presentar(m("lms:qwen4-35b-a3b-abliterated-ud", "Qwen4 35B · sin censura (en esta PC, LM Studio)"), "es", "Sin censura: sólo si otro se niega"))
       .toMatchObject({ nombre: "Qwen4 35B · sin censura", detalle: "Sólo si otro se niega · En esta PC, nada sale" });
+  });
+});
+
+describe("sin variantes repetidas", () => {
+  const lista = ["lms:qwen3.8-27b@iq3_s", "lms:qwen3.8-27b@q4_k_xl", "lms:qwen4-35b-a3b", "lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-a4b-it-uncensored-heretic", "lms:gemma-4-31b-it-qat-uncensored-heretic"].map((id) => ({ id }));
+
+  it("deja la más eficiente de cada modelo", () => {
+    expect(sinRedundancias(lista).map((m) => m.id)).toEqual(["lms:qwen3.8-27b@iq3_s", "lms:qwen4-35b-a3b", "lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-a4b-it-uncensored-heretic"]);
+    expect(sinRedundancias([...lista, { id: "basalt:qwen4" }]).map((m) => m.id)).not.toContain("lms:qwen4-35b-a3b");
+  });
+
+  it("si es la única variante, o la que está elegida, se queda", () => {
+    expect(sinRedundancias([{ id: "lms:qwen3.8-27b@q4_k_xl" }]).map((m) => m.id)).toEqual(["lms:qwen3.8-27b@q4_k_xl"]);
+    expect(sinRedundancias(lista, "lms:gemma-4-31b-it-qat-uncensored-heretic").map((m) => m.id)).toContain("lms:gemma-4-31b-it-qat-uncensored-heretic");
   });
 });

@@ -31,7 +31,8 @@ import {
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
-import { clasificar, razonDe, rutaAutomatica } from "../../src/lib/shady/enrutador";
+import { sinRedundancias } from "../../src/lib/shady/duenos";
+import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 
@@ -455,24 +456,30 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
 /** Los modelos que hay hoy, para el automático (los mismos de `/estado`). */
 async function disponibles() {
   const [claude, chatgpt, locales] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales()]);
-  return { modelos: [...claude, ...chatgpt, ...locales].map((m) => m.id), nube: !!claveNvidia(), local: llamaDisponible() };
+  return { modelos: sinRedundancias([...claude, ...chatgpt, ...locales]).map((m) => m.id), nube: !!claveNvidia(), local: llamaDisponible() };
 }
 
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string }> {
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const mensajes = recortarCharla(d.mensajes).mensajes;
   const { sistema, prompt } = promptCharla(mensajes);
-  if (d.motor !== "auto") return responderCon(d.motor, d, sistema, prompt);
+  if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) return responderCon(d.motor, d, sistema, prompt);
   // Automático: elige por pedido y, si el elegido falla, salta al siguiente.
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
-  const ruta = rutaAutomatica(c, await disponibles(), d.evitar ?? [], prompt.length);
-  if (!ruta.length) throw new ErrorPedido(c.imagenes ? "Para ver imágenes conecta Claude o ChatGPT en «Cuentas»." : "No hay ningún modelo disponible: conecta una cuenta o prende la IA de esta computadora.");
+  const sinCensura = d.motor === AUTO_SIN_CENSURA;
+  if (sinCensura) c.privado = false; // todo queda en esta PC: no hace falta avisarlo.
+  if (sinCensura && c.imagenes) throw new ErrorPedido("Los modelos sin censura no ven imágenes: quita la imagen o elige Claude o ChatGPT.");
+  const ruta = sinCensura ? rutaSinCensura(c, await disponibles(), d.evitar ?? []) : rutaAutomatica(c, await disponibles(), d.evitar ?? [], prompt.length);
+  if (!ruta.length) {
+    throw new ErrorPedido(sinCensura ? "No hay modelos sin censura en esta computadora: se agregan en LM Studio."
+      : c.imagenes ? "Para ver imágenes conecta Claude o ChatGPT en «Cuentas»." : "No hay ningún modelo disponible: conecta una cuenta o prende la IA de esta computadora.");
+  }
   let ultimo: unknown;
   for (const [i, motor] of ruta.entries()) {
     try {
       // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
       const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
-      return { ...(await responderCon(motor, pedido, sistema, prompt)), razon: razonDe(c, i) };
+      return { ...(await responderCon(motor, pedido, sistema, prompt)), razon: `${sinCensura ? "sin censura · " : ""}${razonDe(c, i)}` };
     } catch (e) {
       ultimo = e;
       console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);

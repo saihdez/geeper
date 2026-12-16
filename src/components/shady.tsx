@@ -14,7 +14,8 @@ import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
-import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar } from "@/lib/shady/duenos";
+import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
+import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
@@ -736,7 +737,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       const aEnviar = ctx?.texto && paraEnviar.mensajes[0]
         ? [{ ...paraEnviar.mensajes[0], texto: `${ctx.texto}\n\n${paraEnviar.mensajes[0].texto}` }, ...paraEnviar.mensajes.slice(1)]
         : paraEnviar.mensajes;
-      const r = await postJson<{ texto: string; motor: string; razon?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" ? { evitar: modelosApagados() } : {}) });
+      const r = await postJson<{ texto: string; motor: string; razon?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
       contextoIA.limpiar();
       const segundos = Math.round((Date.now() - inicio) / 1000);
       try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
@@ -754,6 +755,8 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   }
 
   const sale = motor.startsWith("nemotron") || (motor === "auto" && estado.nube);
+  // Las variantes que sobran del mismo modelo no se muestran (se deja la más eficiente).
+  const utiles = new Set(sinRedundancias(estado.modelos ?? [], motor).map((m) => m.id));
   return (
     <>
       {nombreProyecto && <p className="pastilla-sutil self-start">{t("enProyecto", { nombre: nombreProyecto })}</p>}
@@ -812,8 +815,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           {cuentas}
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
-            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") }]],
-              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.map((m) => presentar(m, idioma, g, estado.modelos ?? []))])],
+            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
+              ...((estado.modelos ?? []).some((m) => esSinCensura(m.id)) ? [{ id: AUTO_SIN_CENSURA, nombre: tGrupos("autoSinCensuraNombre"), detalle: tGrupos("autoSinCensuraDetalle") }] : [])]],
+              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.filter((m) => utiles.has(m.id) || !estado.modelos?.some((x) => x.id === m.id)).map((m) => presentar(m, idioma, g, estado.modelos ?? []))])],
             (d) => tGrupos(`duenos.${d}`))} />
           </>
         }

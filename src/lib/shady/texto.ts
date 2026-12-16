@@ -13,7 +13,7 @@ export const PUERTO_SHADY = 3322;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
  */
-export const VERSION_SHADY = 6;
+export const VERSION_SHADY = 8;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -60,9 +60,9 @@ const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-
 export const PedidoCharla = z.object({
   ...Contexto.shape,
   modo: z.literal("charlar"),
-  motor: z.union([z.enum(MOTORES_CHARLA), z.string().max(200).regex(MODELO_LOCAL)]).default("auto"),
+  motor: z.union([z.enum([...MOTORES_CHARLA, "auto-sin-censura"]), z.string().max(200).regex(MODELO_LOCAL)]).default("auto"),
   mensajes: z.array(z.object({ rol: z.enum(["persona", "ia"]), texto: z.string().max(20_000) })).min(1).max(60),
-  /** Con «auto»: los modelos que la persona apagó en «Elegir modelos» y no se deben usar. */
+  /** Con «auto» o «auto-sin-censura»: los modelos que la persona apagó en «Elegir modelos» y no se deben usar. */
   evitar: z.array(z.string().max(200)).max(200).optional(),
 });
 

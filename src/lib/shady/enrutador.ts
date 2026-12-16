@@ -60,7 +60,7 @@ function ultimoGpt(modelos: readonly string[], familia: string): string | null {
   return mejor?.[1] ?? null;
 }
 
-const LOCALES = ["basalt:qwen4", "local"];
+const LOCALES = ["basalt:qwen4", "lms:qwen4-35b-a3b", "local"];
 const deInternetGratis = (id: string) => id.startsWith("nemotron");
 const veImagenes = (id: string) => id.startsWith("claude:") || id.startsWith("chatgpt:");
 
@@ -80,7 +80,9 @@ export function rutaAutomatica(c: Clasificacion, d: Disponibles, evitar: readonl
   };
   const hay = (id: string) =>
     id === "local" ? d.local : id.startsWith("nemotron") ? d.nube : d.modelos.includes(id);
-  let ruta = escalera[c.nivel].filter((id): id is string => !!id && hay(id) && !evitar.includes(id));
+  // Qwen4 35B: con basalt si está, si no por LM Studio.
+  const conQwen4 = escalera[c.nivel].flatMap((id) => (id === "basalt:qwen4" ? [id, "lms:qwen4-35b-a3b"] : [id]));
+  let ruta = conQwen4.filter((id): id is string => !!id && hay(id) && !evitar.includes(id));
   // Con imágenes sólo sirven Claude y ChatGPT; si no hay ninguno de esta escalera, cualquiera de ellos.
   if (c.imagenes) {
     const ven = ruta.filter(veImagenes);
@@ -91,6 +93,25 @@ export function rutaAutomatica(c: Clasificacion, d: Disponibles, evitar: readonl
   // Una charla muy larga no cabe en la IA de esta PC de siempre (basalt sí aguanta 64k).
   if (largo > 24_000) ruta = ruta.filter((id) => id !== "local");
   return [...new Set(ruta)];
+}
+
+/** «Automático sin censura»: sólo los modelos sin censura de esta PC (nada sale de la computadora). */
+export const AUTO_SIN_CENSURA = "auto-sin-censura";
+export const esSinCensura = (id: string) => /abliterated|uncensored|heretic|sin[ -]censura/i.test(id);
+
+/**
+ * Los sin censura a probar, en orden. Qwen4 35B es el más capaz y el mejor para código; el Huihui Qwen3.8 cabe
+ * entero en la tarjeta y responde rápido; los Gemma no van primero para código.
+ */
+export function rutaSinCensura(c: Clasificacion, d: Disponibles, evitar: readonly string[] = []): string[] {
+  const hay = d.modelos.filter((id) => esSinCensura(id) && !evitar.includes(id));
+  const de = (re: RegExp) => hay.filter((id) => re.test(id));
+  const qwen4 = de(/qwen4/i), huihui = de(/huihui|qwen3/i), gemmaRapido = de(/gemma.*26b/i), gemmaFino = de(/gemma.*31b/i);
+  const orden = c.nivel === "simple" ? [huihui, gemmaRapido, qwen4, gemmaFino]
+    : c.tipo === "codigo" ? [qwen4, huihui, gemmaFino, gemmaRapido]
+    : c.nivel === "normal" ? [qwen4, huihui, gemmaFino, gemmaRapido]
+    : [qwen4, gemmaFino, huihui, gemmaRapido];
+  return [...new Set([...orden.flat(), ...hay])];
 }
 
 const NIVEL_TEXTO: Record<NivelTarea, string> = { simple: "algo rápido", normal: "algo normal", dificil: "algo difícil", maximo: "lo más difícil" };

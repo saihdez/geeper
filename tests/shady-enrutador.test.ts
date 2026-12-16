@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clasificar, razonDe, rutaAutomatica, type Disponibles } from "@/lib/shady/enrutador";
+import { clasificar, esSinCensura, razonDe, rutaAutomatica, rutaSinCensura, type Disponibles } from "@/lib/shady/enrutador";
 
 const p = (texto: string) => [{ rol: "persona" as const, texto }];
 const todo: Disponibles = {
@@ -48,5 +48,35 @@ describe("el automático de ShadyAI", () => {
   it("explica por qué eligió", () => {
     expect(razonDe(clasificar(p("Explícame este error de typescript")))).toBe("código, algo normal");
     expect(razonDe(clasificar(p("hola")), 1)).toBe("conversar, algo rápido · el primero falló");
+  });
+});
+
+describe("el automático sin censura", () => {
+  const conSin: Disponibles = {
+    ...todo,
+    modelos: [...todo.modelos, "lms:qwen4-35b-a3b-abliterated-ud", "lms:huihui-qwen3.8-27b-abliterated", "lms:gemma-4-26b-a4b-it-uncensored-heretic", "lms:gemma-4-31b-it-qat-uncensored-heretic"],
+  };
+
+  it("sólo usa los sin censura de esta PC", () => {
+    const ruta = rutaSinCensura(clasificar(p("Analiza la arquitectura")), conSin);
+    expect(ruta.every(esSinCensura)).toBe(true);
+    expect(ruta).toHaveLength(4);
+  });
+
+  it("lo rápido al que cabe entero en la tarjeta; lo difícil y el código, al más capaz", () => {
+    expect(rutaSinCensura(clasificar(p("hola")), conSin)[0]).toBe("lms:huihui-qwen3.8-27b-abliterated");
+    expect(rutaSinCensura(clasificar(p("Analiza la arquitectura")), conSin)[0]).toBe("lms:qwen4-35b-a3b-abliterated-ud");
+    expect(rutaSinCensura(clasificar(p("Explícame este error de typescript")), conSin).slice(0, 2)).toEqual(["lms:qwen4-35b-a3b-abliterated-ud", "lms:huihui-qwen3.8-27b-abliterated"]);
+  });
+
+  it("respeta los apagados y no inventa si no hay", () => {
+    expect(rutaSinCensura(clasificar(p("hola")), conSin, ["lms:huihui-qwen3.8-27b-abliterated"])[0]).toBe("lms:gemma-4-26b-a4b-it-uncensored-heretic");
+    expect(rutaSinCensura(clasificar(p("hola")), todo)).toEqual([]);
+  });
+
+  it("el automático óptimo nunca usa uno sin censura", () => {
+    for (const texto of ["hola", "Analiza la arquitectura", "Piensa a fondo", "Escribe un cuento"]) {
+      expect(rutaAutomatica(clasificar(p(texto)), conSin).some(esSinCensura)).toBe(false);
+    }
   });
 });

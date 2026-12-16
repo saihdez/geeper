@@ -60,7 +60,9 @@
       "otros": "Others"
     },
     "autoNombre": "Automatic (recommended)",
-    "autoDetalle": "Picks the best model for each request and switches when needed: easy things go to the free ones, hard ones to the most capable"
+    "autoDetalle": "Picks the best model for each request and switches when needed: easy things go to the free ones, hard ones to the most capable",
+    "autoSinCensuraNombre": "Automatic, uncensored",
+    "autoSinCensuraDetalle": "Only the uncensored models on this PC: picks the best one for each request. Nothing leaves the computer"
   },
   "shady": {
     "plugins": "Plugins",

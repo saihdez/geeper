@@ -60,7 +60,9 @@
       "otros": "Otros"
     },
     "autoNombre": "Automático (recomendado)",
-    "autoDetalle": "Elige el mejor modelo para cada pedido y cambia cuando haga falta: lo fácil a los gratis, lo difícil al más capaz"
+    "autoDetalle": "Elige el mejor modelo para cada pedido y cambia cuando haga falta: lo fácil a los gratis, lo difícil al más capaz",
+    "autoSinCensuraNombre": "Automático sin censura",
+    "autoSinCensuraDetalle": "Sólo los sin censura de esta PC: elige el mejor para cada pedido. Nada sale de la computadora"
   },
   "shady": {
     "plugins": "Plugins",
