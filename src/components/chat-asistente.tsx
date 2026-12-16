@@ -11,6 +11,7 @@ import { ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
@@ -172,6 +173,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const router = useRouter();
   const t = useTranslations("asistente");
   const tp = useTranslations("paleta");
+  const fr = useFraseServidor();
   const textoDestino = useTextoDestino();
   const SUGERENCIAS_INICIO = t.raw("sugerenciasInicio") as string[];
   const SUGERENCIAS_PROYECTO = t.raw("sugerenciasProyecto") as string[];
@@ -208,9 +210,9 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const porId = useMemo(() => new Map(todas.map((a) => [a.id, a])), [todas]);
   const recPorId = useMemo(() => new Map(recs.map((r) => [`rec:${r.id}`, r])), [recs]);
   const paraBuscar = useMemo<AccionChat[]>(() => [
-    ...recs.map((r) => ({ id: `rec:${r.id}`, titulo: r.titulo, grupo: t("recomendado"), palabras: r.porque })),
+    ...recs.map((r) => ({ id: `rec:${r.id}`, titulo: fr(r.titulo), grupo: t("recomendado"), palabras: fr(r.porque) })),
     ...todas.map(({ id, titulo, grupo, palabras, detalle }) => ({ id, titulo, grupo, palabras, detalle })),
-  ], [recs, todas, t]);
+  ], [recs, todas, t, fr]);
 
   const decir = (m: Omit<Mensaje, "id">) => setMensajes((xs) => [...xs, mensaje({ ...m, visita })]);
   /** Corre `fn` con los botones desactivados (un clic, una vez). */
@@ -248,7 +250,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
       if (!r.siguientes.length) return decir({ de: "asistente", texto: t("recientesAlDia"), sugerencias: [t("sugerenciaNuevo")] });
       decir({
         de: "asistente", texto: t("recientesMejorar"),
-        enlaces: r.siguientes.map((s) => ({ texto: `${s.proyecto.nombre}: ${s.recomendacion.titulo}`, href: `/proyectos/${s.proyecto.id}#asistente-titulo` })),
+        enlaces: r.siguientes.map((s) => ({ texto: `${s.proyecto.nombre}: ${fr(s.recomendacion.titulo)}`, href: `/proyectos/${s.proyecto.id}#asistente-titulo` })),
       });
     } catch {
       decir({ de: "asistente", texto: t("noPudeRevisar"), error: true });
@@ -330,7 +332,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     try {
       if (eds?.length) {
         await postJson(`/api/proyectos/${proyectoId}/editar`, { ediciones: eds });
-        decir({ de: "asistente", texto: t("listoRec", { titulo: r.titulo }), deshacer: { proyecto: proyectoId, version: antes } });
+        decir({ de: "asistente", texto: t("listoRec", { titulo: fr(r.titulo) }), deshacer: { proyecto: proyectoId, version: antes } });
       } else if (r.accion === "renderizar") {
         await postJson(`/api/proyectos/${proyectoId}/render`, {});
         decir({ de: "asistente", texto: t("listoRender") });
@@ -389,8 +391,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
           if (r) {
             return (
               <div key={id} className="rounded border border-borde bg-black/20 p-2">
-                <p className="text-sm font-medium">{r.titulo}{r.efecto && <span className="ml-1 text-xs text-emerald-300">{r.efecto}</span>}</p>
-                <p className="mt-0.5 text-xs text-tenue">{r.porque}</p>
+                <p className="text-sm font-medium">{fr(r.titulo)}{r.efecto && <span className="ml-1 text-xs text-emerald-300">{fr(r.efecto)}</span>}</p>
+                <p className="mt-0.5 text-xs text-tenue">{fr(r.porque)}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {r.opciones
                     ? r.opciones.map((o) => <button key={o.etiqueta} type="button" className="boton py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r, o.ediciones))}>{o.etiqueta}</button>)

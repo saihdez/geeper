@@ -5,6 +5,7 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { postJson, useSondeo } from "./comun";
 import { UsarDatos } from "./usar-datos";
@@ -46,6 +47,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
   volverA: (numero: number) => Promise<void>;
 }) {
   const t = useTranslations("editor.panelAsistente");
+  const fr = useFraseServidor();
   const clave = `geeper:asistente:${proyectoId}`;
   // El panel no se pinta hasta tener datos (sólo en el navegador), así que leer aquí no desincroniza.
   const [descartadas, setDescartadas] = useState<string[]>(() => {
@@ -106,7 +108,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
   const conTexto = (eds: object[], texto: string): object[] =>
     JSON.parse(JSON.stringify(eds), (_k, v: unknown) => (typeof v === "string" ? v.replaceAll("{texto}", texto) : v)) as object[];
   const hacer = async (r: Recomendacion) => {
-    if (r.ediciones?.length || r.accion === "alinearMusica") setHecho({ titulo: t("hechoTitulo", { titulo: r.titulo }), antes: version });
+    if (r.ediciones?.length || r.accion === "alinearMusica") setHecho({ titulo: t("hechoTitulo", { titulo: fr(r.titulo) }), antes: version });
     if (r.ediciones?.length) return editarVarias(r.ediciones);
     if (r.accion === "renderizar") return renderizar();
     if (r.accion === "alinearMusica") return alinearMusica();
@@ -149,11 +151,11 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
             <li key={r.id} className="rounded border border-borde p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded px-1.5 py-0.5 text-xs ${pr.clase}`}>{t(`prioridad.${r.prioridad}`)}</span>
-                <span className="font-medium">{r.titulo}</span>
-                {r.efecto && <span className="text-xs text-emerald-300">{r.efecto}</span>}
+                <span className="font-medium">{fr(r.titulo)}</span>
+                {r.efecto && <span className="text-xs text-emerald-300">{fr(r.efecto)}</span>}
                 {r.gpu && <span className="text-xs text-amber-300" title={t("usaTarjetaTitle")}>{t("usaTarjeta")}</span>}
               </div>
-              <p className="mt-1 text-sm text-tenue">{r.porque}</p>
+              <p className="mt-1 text-sm text-tenue">{fr(r.porque)}</p>
               {r.tecnico && (
                 <details className="mt-1 text-xs text-tenue">
                   <summary className="cursor-pointer">{t("detalleTecnico")}</summary>
@@ -197,7 +199,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
                 );
               })()}
               {r.opciones && (
-                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={r.titulo}>
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={fr(r.titulo)}>
                   {r.opciones.map((o) => (
                     <button key={o.etiqueta} type="button" className="boton py-1 text-sm" disabled={ocupado}
                       onClick={() => void aplicar(t("elegiste", { etiqueta: o.etiqueta }), o.ediciones)}>{o.etiqueta}</button>
