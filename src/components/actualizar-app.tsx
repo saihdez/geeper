@@ -1,11 +1,14 @@
 "use client";
 /**
  * Configuración → Actualizaciones → «Geeper»: la versión instalada, «Buscar ahora» y «Reiniciar y actualizar»
- * para la app de escritorio (src/lib/actualizar-app.ts). En Geeper en vivo y en la web no se muestra.
+ * para la app de escritorio (src/lib/actualizar-app.ts). En Geeper en vivo muestra los cambios nuevos del repo
+ * (src/lib/actualizar-geeper.ts) con «Buscar ahora» y «Actualizar ahora». En la web no se muestra.
  */
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import type { EstadoApp } from "@/lib/actualizar-app";
+import type { EstadoActualizacion, ResultadoActualizar } from "@/lib/actualizar-geeper";
+import { esperarYRecargar } from "./actualizar-geeper";
 import { pedir, useSondeo } from "./comun";
 import { BOTON, Caja, Fila } from "./media-ajustes";
 
@@ -23,6 +26,13 @@ const TEXTOS = {
     buscar: "Buscar ahora",
     instalar: "Reiniciar y actualizar",
     reiniciando: "Reiniciando…",
+    vivoAlDia: "Tienes los últimos cambios de Geeper.",
+    vivoHay: (n: number) => (n === 1 ? "Hay 1 cambio nuevo para Geeper." : `Hay ${n} cambios nuevos para Geeper.`),
+    vivoAyuda: (reinicia: boolean) => (reinicia ? "Al actualizar, Geeper se reinicia solo en unos segundos." : "Al actualizar, la página se recarga sola."),
+    vivoMas: (n: number) => `y ${n} más`,
+    actualizar: "Actualizar ahora",
+    actualizando: "Actualizando…",
+    listoCerrar: "Listo. Cierra Geeper y vuelve a abrirlo para usar la versión nueva.",
   },
   en: {
     titulo: "Geeper",
@@ -37,8 +47,83 @@ const TEXTOS = {
     buscar: "Check now",
     instalar: "Restart and update",
     reiniciando: "Restarting…",
+    vivoAlDia: "You have the latest Geeper changes.",
+    vivoHay: (n: number) => (n === 1 ? "There is 1 new change for Geeper." : `There are ${n} new changes for Geeper.`),
+    vivoAyuda: (reinicia: boolean) => (reinicia ? "Updating restarts Geeper by itself in a few seconds." : "Updating reloads the page by itself."),
+    vivoMas: (n: number) => `and ${n} more`,
+    actualizar: "Update now",
+    actualizando: "Updating…",
+    listoCerrar: "Done. Close Geeper and open it again to use the new version.",
   },
 };
+
+type Textos = (typeof TEXTOS)[keyof typeof TEXTOS];
+
+/** Geeper en vivo: los cambios nuevos que llegaron al repo, y aplicarlos con un toque. */
+function ActualizarEnVivo({ t, idioma }: { t: Textos; idioma: string }) {
+  const { datos, recargar } = useSondeo<EstadoActualizacion>("/api/actualizar-geeper", 5 * 60_000);
+  const [ocupado, setOcupado] = useState<"buscar" | "actualizar" | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!datos?.puede) return null;
+
+  async function buscar() {
+    setError(null);
+    setOcupado("buscar");
+    try {
+      await pedir("/api/actualizar-geeper?ahora=1");
+      await recargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  async function actualizar() {
+    setError(null);
+    setOcupado("actualizar");
+    try {
+      const r = await pedir<ResultadoActualizar>("/api/actualizar-geeper", { method: "POST" });
+      if (r.fin === "cerrar") {
+        setOcupado(null);
+        setAviso(t.listoCerrar);
+      } else if (r.fin === "reiniciando") await esperarYRecargar();
+      else setTimeout(() => location.reload(), 2500);
+    } catch (e) {
+      setOcupado(null);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const fecha = datos.revisado ? new Date(datos.revisado).toLocaleString(idioma, { dateStyle: "medium", timeStyle: "short" }) : null;
+  const hay = datos.cuantas > 0;
+  return (
+    <Caja titulo={t.titulo}>
+      <Fila titulo={hay ? t.vivoHay(datos.cuantas) : t.vivoAlDia}
+        ayuda={hay ? t.vivoAyuda(datos.reinicia) : fecha ? t.revisado(fecha) : undefined}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className={BOTON} disabled={ocupado !== null || datos.enCurso} onClick={() => void buscar()}>
+            {ocupado === "buscar" ? t.buscando : t.buscar}
+          </button>
+          {hay && (
+            <button type="button" className={`${BOTON} boton-primario`} disabled={ocupado !== null || datos.enCurso} onClick={() => void actualizar()}>
+              {ocupado === "actualizar" ? t.actualizando : t.actualizar}
+            </button>
+          )}
+        </div>
+      </Fila>
+      {hay && (
+        <ul className="space-y-1 px-4 pb-3.5 text-sm text-tenue">
+          {datos.novedades.slice(0, 5).map((n) => <li key={n.hash} className="truncate" title={n.titulo}>· {n.titulo}</li>)}
+          {datos.cuantas > 5 && <li>{t.vivoMas(datos.cuantas - 5)}</li>}
+        </ul>
+      )}
+      {aviso && <p role="status" className="px-4 pb-3.5 text-sm">{aviso}</p>}
+      {(error || datos.error) && <p role="alert" className="px-4 pb-3.5 text-sm text-red-400">{error ?? datos.error}</p>}
+    </Caja>
+  );
+}
 
 export function ActualizarApp() {
   const idioma = useLocale().startsWith("en") ? "en" : "es";
@@ -48,7 +133,8 @@ export function ActualizarApp() {
   const [reiniciando, setReiniciando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!datos?.disponible || !datos.version) return null;
+  if (!datos) return null;
+  if (!datos.disponible || !datos.version) return <ActualizarEnVivo t={t} idioma={idioma} />;
 
   async function hacer(accion: "buscar" | "instalar") {
     setError(null);

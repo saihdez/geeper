@@ -5,6 +5,7 @@
  * resumen a la derecha. Lo general, la IA y la privacidad son de Geeper; Apps, Actualizaciones, Apariencia,
  * Almacenamiento, Fuentes y Avanzado vienen de la configuración de las apps (media-ajustes.tsx).
  */
+import { ActualizarApp } from "./actualizar-app";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -98,6 +99,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
               </div>
             </Fila>
           </Caja>
+          <ActualizarApp />
           <Caja titulo={t("comunidad")}>
             <Fila titulo={t("cuentanos.titulo")} ayuda={t("cuentanos.ayuda")}>
               <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>{t("cuentanos.boton")}</button>

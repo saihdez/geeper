@@ -12,7 +12,7 @@ const CADA_MS = 5 * 60_000;
 type Fase = { paso: "quieto" } | { paso: "actualizando" } | { paso: "volviendo" } | { paso: "cerrar" } | { paso: "error"; texto: string };
 
 /** Espera a que Geeper vuelva tras reiniciarse y recarga la página. */
-async function esperarYRecargar(): Promise<void> {
+export async function esperarYRecargar(): Promise<void> {
   await new Promise((r) => setTimeout(r, 5000));
   for (let i = 0; i < 120; i++) {
     const ok = await fetch(URL_ESTADO, { cache: "no-store" }).then((r) => r.ok, () => false);

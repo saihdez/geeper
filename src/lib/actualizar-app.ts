@@ -19,7 +19,7 @@ export interface EstadoApp {
 const ACCIONES = { buscar: "/actualizacion/buscar", instalar: "/actualizacion/instalar" } as const;
 export type AccionApp = keyof typeof ACCIONES;
 
-export async function pedirAlControl(accion?: AccionApp, env: NodeJS.ProcessEnv = process.env): Promise<EstadoApp> {
+export async function pedirAlControl(accion?: AccionApp, env: Record<string, string | undefined> = process.env): Promise<EstadoApp> {
   const base = env.GEEPER_CONTROL_URL;
   const clave = env.GEEPER_CONTROL_CLAVE;
   if (!base || !clave || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) return { disponible: false };
