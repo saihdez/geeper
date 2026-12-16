@@ -8,8 +8,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { AvisoOlvido, DetalleTarea, ESTADO_TAREA, EsperandoRespuesta, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
-import { esMotorLocal, recortarCharla } from "@/lib/shady/charla";
+import { AdjuntarArchivo, AvisoOlvido, DetalleTarea, ESTADO_TAREA, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
 
 const CLAVE_MODELO = "geeper:shady:modelo";
 const REPO = "geeper";
@@ -51,6 +51,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pensando, setPensando] = useState(false);
   const [olvidados, setOlvidados] = useState(0);
+  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const idTexto = useId();
   const entrada = useRef<HTMLTextAreaElement>(null);
@@ -104,8 +105,14 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     const pedido = texto.trim();
-    if (pedido.length < 3 || !valor) return;
+    const conArchivo = !hace && !!adjunto;
+    if ((pedido.length < 3 && !conArchivo) || !valor) return;
     const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
+    const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
+    if (!hace) {
+      const largo = avisoMensajeLargo(completo);
+      if (largo) return setFallo(largo);
+    }
     setFallo(null);
     setTexto("");
     if (hace) {
@@ -121,7 +128,9 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
       return;
     }
     const motor = valor.slice("hablar:".length);
-    const nuevo: Mensaje = { rol: "persona", texto: pedido };
+    const nuevo: Mensaje = { rol: "persona", texto: completo, visible: pedido, ...(conArchivo && adjunto ? { adjunto: adjunto.nombre } : {}) };
+    setAdjunto(null);
+    const inicio = Date.now();
     const charla = [...items.flatMap((x) => (x.tipo === "mensaje" ? [x.mensaje] : [])), nuevo];
     setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
     setPensando(true);
@@ -129,9 +138,9 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     setOlvidados(paraEnviar.olvidados);
     try {
       const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
-      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor } }]);
+      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) } }]);
     } catch (err) {
-      setFallo(err instanceof Error ? err.message : String(err));
+      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
       setPensando(false);
     }
@@ -174,7 +183,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
                 <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
                   {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
-                  {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} /></div> : <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>}
+                  {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
                 </div>
               </div>
             );
@@ -215,16 +224,17 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
               <span className="max-w-[10rem] truncate">Sobre «{pagina}»</span>
             </label>
+            {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
             {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>Charla nueva</button>}
           </div>
           {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes.</p>}
           <div className="flex gap-2">
             <label htmlFor={idTexto} className="sr-only">Lo que quieres que haga</label>
-            <textarea id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={6000}
+            <textarea id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={hace ? 6000 : undefined}
               placeholder={hace ? "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…" : "Pregúntale algo…"}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-            <button type="submit" className="boton boton-primario self-end" disabled={texto.trim().length < 3 || pensando || !valor || !!sinRepo}>
+            <button type="submit" className="boton boton-primario self-end" disabled={(texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
               {hace ? "Hacer" : "Enviar"}
             </button>
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esMotorLocal, recortarCharla, separarPensamiento, textoEspera } from "@/lib/shady/charla";
+import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera } from "@/lib/shady/charla";
 
 describe("separarPensamiento", () => {
   it("deja igual una respuesta sin razonamiento", () => {
@@ -72,5 +72,35 @@ describe("la espera", () => {
     expect(esMotorLocal("nemotron-lightning", true)).toBe(false);
     expect(esMotorLocal("chatgpt:gpt-5", true)).toBe(false);
     expect(esMotorLocal("claude:opus", true)).toBe(false);
+  });
+});
+
+describe("adjuntar un archivo a la charla", () => {
+  it("corta los archivos largos y lo marca", () => {
+    const a = prepararAdjunto("notas.md", "x".repeat(9000));
+    expect(a?.contenido).toHaveLength(8000);
+    expect(a?.cortado).toBe(true);
+    expect(prepararAdjunto("vacio.txt", "  ")).toBeNull();
+    expect(prepararAdjunto("foto.txt", "a\u0000b")).toBeNull();
+  });
+
+  it("pone el archivo antes del mensaje", () => {
+    const a = { nombre: "plan.md", contenido: "paso 1", cortado: true };
+    expect(mensajeConAdjunto("¿Qué opinas?", a)).toBe("Archivo adjunto «plan.md» (recortado por tamaño):\n<<<\npaso 1\n>>>\n\n¿Qué opinas?");
+    expect(mensajeConAdjunto("", a)).toMatch(/Analiza el archivo adjunto\.$/);
+    expect(mensajeConAdjunto("hola", null)).toBe("hola");
+  });
+});
+
+describe("mensajes que no entran", () => {
+  it("avisa antes de mandar un mensaje gigante", () => {
+    expect(avisoMensajeLargo("x".repeat(100))).toBeNull();
+    expect(avisoMensajeLargo("x".repeat(13_000))).toMatch(/Pártelo en mensajes más cortos/);
+  });
+
+  it("traduce el error de contexto del modelo", () => {
+    expect(errorLegible('{"error":{"type":"exceed_context_size_error"}}')).toBe(TEXTO_ERROR_CONTEXTO);
+    expect(errorLegible("This model's maximum context length is 8192 tokens")).toBe(TEXTO_ERROR_CONTEXTO);
+    expect(errorLegible("La tarjeta está ocupada")).toBe("La tarjeta está ocupada");
   });
 });

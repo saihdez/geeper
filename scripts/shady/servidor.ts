@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { tomarGpu } from "../../src/lib/gpu";
 import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
-import { recortarCharla } from "../../src/lib/shady/charla";
+import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/lib/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
 import { correr } from "../../src/lib/proceso";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
@@ -269,7 +269,16 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       codex: conCodex,
     }];
   }
-  if (req.method === "POST" && url.pathname === "/charla") return [200, await charlar(PedidoCharla.parse(await leerCuerpo(req)))];
+  if (req.method === "POST" && url.pathname === "/charla") {
+    const pedido = PedidoCharla.parse(await leerCuerpo(req));
+    try {
+      return [200, await charlar(pedido)];
+    } catch (e) {
+      // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
+      if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
+      throw e;
+    }
+  }
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];
   if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
   if (req.method === "POST" && partes.length === 1) {

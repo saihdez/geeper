@@ -64,3 +64,42 @@ export function textoEspera(segundos: number, local: boolean): string {
   if (segundos >= 45) return `${base}. Sigue trabajando; las respuestas largas tardan.`;
   return base;
 }
+
+/** Lo que entra de un archivo adjunto en la charla, y de un mensaje entero (con su archivo). */
+export const TOPE_ADJUNTO = 8000;
+export const TOPE_MENSAJE = 12_000;
+/** Archivos de texto o código que se pueden adjuntar (nada binario). */
+export const ACEPTA_ADJUNTO = ".txt,.md,.csv,.tsv,.json,.log,.yaml,.yml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.sh,.sql,.srt,.vtt";
+
+export interface AdjuntoCharla {
+  nombre: string;
+  contenido: string;
+  cortado: boolean;
+}
+
+/** Prepara un archivo leído para la charla: lo corta en `TOPE_ADJUNTO` letras. null si no es texto o está vacío. */
+export function prepararAdjunto(nombre: string, texto: string): AdjuntoCharla | null {
+  if (texto.includes("\u0000") || !texto.trim()) return null;
+  return { nombre, contenido: texto.slice(0, TOPE_ADJUNTO), cortado: texto.length > TOPE_ADJUNTO };
+}
+
+/** El mensaje que recibe el modelo: el archivo primero, entre marcas, y después lo que escribió la persona. */
+export function mensajeConAdjunto(texto: string, adjunto: AdjuntoCharla | null): string {
+  if (!adjunto) return texto;
+  const cabeza = `Archivo adjunto «${adjunto.nombre}»${adjunto.cortado ? " (recortado por tamaño)" : ""}:`;
+  return `${cabeza}\n<<<\n${adjunto.contenido}\n>>>\n\n${texto.trim() || "Analiza el archivo adjunto."}`;
+}
+
+/** Aviso si el mensaje, él solo, no entra en el modelo (null si entra). No se manda ni se gasta el turno. */
+export function avisoMensajeLargo(mensaje: string): string | null {
+  if (mensaje.length <= TOPE_MENSAJE) return null;
+  return `Ese mensaje tiene ${mensaje.length.toLocaleString("es")} letras y a ShadyAI le entran unas ${TOPE_MENSAJE.toLocaleString("es")} por turno. Pártelo en mensajes más cortos o adjunta sólo la parte importante.`;
+}
+
+const ERROR_CONTEXTO = /context|too long|exceed|maximum.*tokens|tokens.*maximum/i;
+export const TEXTO_ERROR_CONTEXTO = "Lo que mandaste, con la charla de antes, es muy largo para lo que este modelo puede leer de una vez. Empieza una charla nueva o escribe algo más corto.";
+
+/** Cambia un error crudo de «contexto excedido» por una frase que dice qué hacer. */
+export function errorLegible(mensaje: string): string {
+  return ERROR_CONTEXTO.test(mensaje) ? TEXTO_ERROR_CONTEXTO : mensaje;
+}

@@ -6,10 +6,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
-import { esMotorLocal, recortarCharla, separarPensamiento, textoEspera } from "@/lib/shady/charla";
+import { ACEPTA_ADJUNTO, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, textoEspera, type AdjuntoCharla } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string }[] }
-export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
+/** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
 
@@ -30,18 +31,55 @@ export function EsperandoRespuesta({ local }: { local: boolean }) {
 }
 
 /** Una respuesta de ShadyAI. Si el modelo escribió su razonamiento, va aparte y plegado. */
-export function RespuestaIa({ texto }: { texto: string }) {
+export function RespuestaIa({ texto, segundos }: { texto: string; segundos?: number }) {
   const { pensamiento, respuesta, incompleta } = separarPensamiento(texto);
   return (
     <>
       {pensamiento && (
         <details className="mb-2 rounded border border-borde px-2 py-1 text-xs text-tenue">
-          <summary className="cursor-pointer select-none">💭 Cómo lo pensó</summary>
+          <summary className="cursor-pointer select-none">💭 {segundos ? `Pensó durante ${segundos} s` : "Cómo lo pensó"} · toca para ver</summary>
           <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{pensamiento}</p>
         </details>
       )}
       {respuesta ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{respuesta}</span> : null}
       {!respuesta && incompleta && <span className="text-tenue">Se quedó pensando y no llegó a responder. Prueba otra vez o con otro modelo.</span>}
+    </>
+  );
+}
+
+/** Lo que escribió la persona, con el nombre del archivo que adjuntó. */
+export function MensajePersona({ m }: { m: Mensaje }) {
+  return (
+    <>
+      {m.adjunto && <span className="mb-1 block text-xs opacity-80">📎 {m.adjunto}</span>}
+      <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.visible ?? m.texto}</span>
+    </>
+  );
+}
+
+/** El botón 📎 y, si ya hay un archivo, su nombre con una × para quitarlo. Sólo archivos de texto o código. */
+export function AdjuntarArchivo({ adjunto, cambiar, fallo }: { adjunto: AdjuntoCharla | null; cambiar: (a: AdjuntoCharla | null) => void; fallo: (m: string) => void }) {
+  const selector = useRef<HTMLInputElement>(null);
+  async function elegido(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    if (archivo.size > 1024 * 1024) return fallo("Ese archivo es muy grande. Adjunta uno de menos de 1 MB, o copia sólo la parte importante.");
+    const a = prepararAdjunto(archivo.name, await archivo.text());
+    if (!a) return fallo("Ese archivo está vacío o no es de texto. Prueba con un .txt, .md, .csv o un archivo de código.");
+    cambiar(a);
+  }
+  return (
+    <>
+      <input ref={selector} type="file" accept={ACEPTA_ADJUNTO} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegido(e)} />
+      {adjunto ? (
+        <span className="inline-flex max-w-full items-center gap-1 rounded bg-white/10 px-2 py-1 text-xs">
+          <span className="min-w-0 truncate">📎 {adjunto.nombre}{adjunto.cortado ? " (recortado por tamaño)" : ""}</span>
+          <button type="button" className="px-1" aria-label="Quitar el archivo" onClick={() => cambiar(null)}>×</button>
+        </span>
+      ) : (
+        <button type="button" className="boton px-2 py-1 text-sm" title="Adjuntar un archivo de texto" aria-label="Adjuntar un archivo de texto" onClick={() => selector.current?.click()}>📎</button>
+      )}
     </>
   );
 }
@@ -144,6 +182,7 @@ function Charla({ estado }: { estado: Estado }) {
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [olvidados, setOlvidados] = useState(0);
+  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function nueva() {
@@ -154,18 +193,23 @@ function Charla({ estado }: { estado: Estado }) {
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: texto.trim() }];
+    const completo = mensajeConAdjunto(texto.trim(), adjunto);
+    const largo = avisoMensajeLargo(completo);
+    if (largo) return setError(largo);
+    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: completo, visible: texto.trim(), ...(adjunto ? { adjunto: adjunto.nombre } : {}) }];
     setMensajes(nuevos);
     setTexto("");
+    setAdjunto(null);
     setPensando(true);
     setError(null);
+    const inicio = Date.now();
     const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
       const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
-      setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor }]);
+      setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
       setPensando(false);
     }
@@ -188,7 +232,7 @@ function Charla({ estado }: { estado: Estado }) {
         {mensajes.map((m, i) => (
           <li key={i} className={`tarjeta whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-6" : "mr-6"}`}>
             <p className="mb-1 text-xs text-tenue">{m.rol === "persona" ? "Tú" : `ShadyAI · ${NOMBRE_MOTOR[m.motor as MotorCharla] ?? estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor}`}</p>
-            {m.rol === "ia" ? <RespuestaIa texto={m.texto} /> : m.texto}
+            {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
           </li>
         ))}
         {pensando && <li><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} /></li>}
@@ -199,7 +243,8 @@ function Charla({ estado }: { estado: Estado }) {
         <label className="sr-only" htmlFor="shady-texto">Tu mensaje</label>
         <textarea id="shady-texto" className="campo min-h-24 w-full text-base sm:text-sm" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregúntale algo o pídele ideas…" />
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="boton boton-primario" disabled={pensando || texto.trim().length < 2}>Enviar</button>
+          <button type="submit" className="boton boton-primario" disabled={pensando || (texto.trim().length < 2 && !adjunto)}>Enviar</button>
+          <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
           {mensajes.length > 0 && <button type="button" className="boton" disabled={pensando} onClick={nueva}>Charla nueva</button>}
         </div>
       </form>
