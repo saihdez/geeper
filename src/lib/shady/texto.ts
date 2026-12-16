@@ -3,6 +3,7 @@
  * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
  * Aquí lo que no toca nada: motores, repos, órdenes y cómo se leen los eventos de Claude Code.
  */
+import { Contexto, opcionesClaude } from "./contexto";
 import { z } from "zod";
 
 export const PUERTO_SHADY = 3322;
@@ -37,12 +38,14 @@ export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 const MODELO_LOCAL = /^(claude:(opus|sonnet|haiku)|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
 
 export const PedidoCharla = z.object({
+  ...Contexto.shape,
   modo: z.literal("charlar"),
   motor: z.union([z.enum(MOTORES_CHARLA), z.string().max(200).regex(MODELO_LOCAL)]).default("auto"),
   mensajes: z.array(z.object({ rol: z.enum(["persona", "ia"]), texto: z.string().max(20_000) })).min(1).max(60),
 });
 
 export const PedidoCambio = z.object({
+  ...Contexto.shape,
   modo: z.literal("cambiar"),
   repo: NombreRepo,
   modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
@@ -109,9 +112,9 @@ export function instruccionesCodex(rama: string): string {
 }
 
 /** Los argumentos de `claude -p` para una vuelta de una tarea. */
-export function argsClaude(o: { pedido: string; rama: string; modelo: ModeloClaude; sesion?: string; nueva: boolean }): string[] {
+export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; sesion?: string; nueva: boolean }): string[] {
   return [
-    "-p", o.pedido,
+    "-p", ...(o.imagenes?.length ? [] : [o.pedido]), ...opcionesClaude(o),
     "--output-format", "stream-json", "--verbose",
     "--permission-mode", "acceptEdits",
     "--allowedTools", ...PERMITIDO_CLAUDE,

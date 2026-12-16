@@ -5,6 +5,7 @@
  * «Integrar». Con un modelo que sólo conversa (Nemotron, la IA de esta computadora…), responde aquí mismo.
  * En los dos casos le dice en qué página estás, para que «esto» o «esta página» se entienda.
  */
+import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
@@ -82,6 +83,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   // La elegida antes (si sigue disponible) o la primera que hace cambios.
   const valor = eleccion && todas.some((o) => o.valor === eleccion) ? eleccion : (ops?.hacer[0] ?? ops?.hablar[0])?.valor ?? "";
   const hace = valor.startsWith("hacer:");
+  const contextoIA = useContextoShady(valor.slice(valor.indexOf(":") + 1), hace, setFallo);
 
   useEffect(() => {
     // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
@@ -106,7 +108,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     e.preventDefault();
     const pedido = texto.trim();
     const conArchivo = !hace && !!adjunto;
-    if ((pedido.length < 3 && !conArchivo) || !valor) return;
+    if (pensando || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
     const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
     const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
     if (!hace) {
@@ -116,14 +118,18 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     setFallo(null);
     setTexto("");
     if (hace) {
+      setPensando(true);
       try {
-        const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", repo: REPO, modelo: valor.slice("hacer:".length), pedido: `${pedido}${contexto}` });
+        const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo: REPO, modelo: valor.slice("hacer:".length), pedido: `${pedido}${contexto}` });
+        contextoIA.limpiar();
         setTareas((ts) => ({ ...ts, [t.id]: { ...t, pedido } }));
         setItems((xs) => [...xs, { tipo: "tarea", id: t.id }]);
         setAbierta(t.id);
       } catch (err) {
         setTexto(pedido);
         setFallo(err instanceof Error ? err.message : String(err));
+      } finally {
+        setPensando(false);
       }
       return;
     }
@@ -137,7 +143,8 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+      contextoIA.limpiar();
       setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) } }]);
     } catch (err) {
       setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
@@ -148,6 +155,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
 
   /** Quita la conversación; las tareas siguen ahí. */
   function charlaNueva() {
+    contextoIA.limpiar();
     setItems((xs) => xs.filter((x) => x.tipo === "tarea"));
     setOlvidados(0);
     setFallo(null);
@@ -216,10 +224,11 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
           )}
           <div className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor={`${idTexto}-modelo`}>Modelo</label>
-            <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
+            <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
               {ops?.hacer.length ? <optgroup label="Hacen cambios en Geeper">{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
               {ops?.hablar.length ? <optgroup label="Sólo responden">{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
             </select>
+            {contextoIA.selector}
             <label className="flex items-center gap-1.5 text-xs text-tenue" title="Le dice en qué página estás">
               <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
               <span className="max-w-[10rem] truncate">Sobre «{pagina}»</span>
@@ -228,13 +237,14 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
             {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>Charla nueva</button>}
           </div>
           {!hace && valor.includes("nemotron") && <p className="text-xs text-tenue">Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes.</p>}
+          {contextoIA.vista}
           <div className="flex gap-2">
             <label htmlFor={idTexto} className="sr-only">Lo que quieres que haga</label>
-            <textarea id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={hace ? 6000 : undefined}
+            <textarea onPaste={contextoIA.pegar} id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={hace ? 6000 : undefined}
               placeholder={hace ? "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…" : "Pregúntale algo…"}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-            <button type="submit" className="boton boton-primario self-end" disabled={(texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
+            <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
               {hace ? "Hacer" : "Enviar"}
             </button>
           </div>

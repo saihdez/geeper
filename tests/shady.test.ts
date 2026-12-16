@@ -11,6 +11,19 @@ describe("ShadyAI", () => {
     expect(argsClaude({ pedido: "x", rama: "r", modelo: "opus", sesion: "s", nueva: false }).join(" ")).toMatch(/--model opus --resume s$/);
   });
 
+  it("valida el nivel y las imágenes de una tarea y mantiene el pedido fuera de los argumentos", () => {
+    const imagen = { tipo: "image/png", datos: "iVBORw==" };
+    const tarea = { modo: "cambiar", repo: "geeper", pedido: "arregla esto", nivel: "high", imagenes: [imagen] };
+    expect(Pedido.parse(tarea)).toMatchObject(tarea);
+    expect(Pedido.safeParse({ ...tarea, nivel: "otro" }).success).toBe(false);
+    expect(Pedido.safeParse({ ...tarea, imagenes: Array(4).fill(imagen) }).success).toBe(false);
+    expect(Pedido.safeParse({ ...tarea, imagenes: [{ ...imagen, tipo: "image/svg+xml" }] }).success).toBe(false);
+    const args = argsClaude({ pedido: tarea.pedido, nivel: "high", imagenes: [{ tipo: "image/png", datos: imagen.datos }], rama: "r", modelo: "opus", nueva: true });
+    expect(args).toContain("--input-format");
+    expect(args).toContain("high");
+    expect(args).not.toContain(tarea.pedido);
+  });
+
   it("lee los eventos de Claude Code en pasos simples", () => {
     const asistente = JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "Miro el código" }, { type: "tool_use", name: "Bash", input: { command: "pnpm test" } }, { type: "tool_use", name: "Edit", input: { file_path: "src/a.ts" } }] } });
     expect(leerEventoClaude(asistente)).toEqual([
