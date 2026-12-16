@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
+import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
 import { ACEPTA_ADJUNTO, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, textoEspera, type AdjuntoCharla } from "@/lib/shady/charla";
@@ -306,35 +307,79 @@ export function gruposCharla(estado: Estado): [string, { id: string; nombre: str
   return [["Modelos", [...fijos, ...modelos.filter((m) => !fijos.some((f) => f.id === m.id))]]];
 }
 
+const CLAVE_VISTA = "geeper:shady:vista";
+
 export function Shady() {
   const { estado, apagado, error, encendiendo, encender, recargar } = useShady();
   const [modo, setModo] = useState<Modo>("charlar");
+  const [vista, setVista] = useState<Vista>({ tipo: "nueva" });
+  const [barraTel, setBarraTel] = useState(false);
+  const historial = useHistorial();
+  const recargarHistorial = historial.recargar;
   const alConectar = useCallback(() => void recargar(), [recargar]);
+  // Estable: DetalleTarea vuelve a mirar cada vez que cambia.
+  const alCambiarTarea = useCallback(() => void recargarHistorial(), [recargarHistorial]);
+
+  // Al volver, abre lo último que tenía abierto.
+  useEffect(() => {
+    const leer = () => {
+      try { const v = JSON.parse(sessionStorage.getItem(CLAVE_VISTA) ?? "null") as Vista | null; if (v?.tipo) setVista(v); } catch { /* nada guardado */ }
+    };
+    leer();
+  }, []);
+  const ir = useCallback((v: Vista) => {
+    setVista(v);
+    setBarraTel(false);
+    try { sessionStorage.setItem(CLAVE_VISTA, JSON.stringify(v)); } catch { /* sin almacenamiento */ }
+  }, []);
+  const alGuardar = useCallback((id: string) => { ir({ tipo: "charla", id }); void recargarHistorial(); }, [ir, recargarHistorial]);
+  const tituloVista = vista.tipo === "plugins" ? "Plugins" : vista.tipo === "nueva" ? "Conversación nueva"
+    : elementosHistorial(historial.charlas, historial.tareas, historial.marcas).find((e) => e.id === vista.id)?.titulo ?? "ShadyAI";
 
   return (
-    <section className="flex min-h-[calc(100dvh-8.5rem)] flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-        <h1 className="titulo-pagina">ShadyAI</h1>
-        <p className="text-sm text-tenue">
-          Conversa con la IA o pídele que mejore Geeper, Farol u otro de tus sistemas. Los cambios se hacen en una copia aparte y sólo
-          entran cuando tú dices que sí.
-        </p>
+    <section className="shady-app -mx-4 -my-6 flex min-h-[calc(100dvh-3.25rem)] sm:-mx-6 2xl:-mx-10">
+      <aside className={`${barraTel ? "fixed inset-0 z-40 flex bg-fondo p-3" : "hidden"} w-full shrink-0 flex-col border-r border-white/[.06] md:sticky md:top-[3.25rem] md:flex md:h-[calc(100dvh-3.25rem)] md:w-64 md:bg-transparent md:p-3 md:pt-4`}>
+        <div className="mb-2 flex items-center justify-between md:hidden">
+          <p className="font-semibold">ShadyAI</p>
+          <button type="button" className="boton px-3 py-1 text-sm" onClick={() => setBarraTel(false)}>Cerrar</button>
         </div>
-        <CuentasIa alConectar={alConectar} />
+        <BarraShady vista={vista} ir={ir} repos={estado?.repos ?? []} historial={historial} />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="md:hidden"><button type="button" className="boton px-3 py-1.5 text-sm" onClick={() => setBarraTel(true)}>Historial</button></span>
+            <h1 className={`truncate text-base font-semibold ${vista.tipo === "plugins" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
+          </div>
+          <CuentasIa alConectar={alConectar} />
+        </div>
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        {apagado && (
+          <Aviso tipo="alerta">
+            <p>ShadyAI corre en Linux y ahora está apagado.</p>
+            <button type="button" className="boton boton-primario mt-2" disabled={encendiendo} onClick={() => void encender()}>
+              {encendiendo ? "Encendiendo…" : "Encender ShadyAI"}
+            </button>
+          </Aviso>
+        )}
+        {!estado && !apagado && !error && <Cargando>Buscando a ShadyAI…</Cargando>}
+        {vista.tipo === "plugins" && <VistaPlugins />}
+        {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} estado={estado} modo="charlar" cambiarModo={(m) => { setModo(m); ir({ tipo: "nueva" }); }} alGuardar={alGuardar} />}
+        {estado && vista.tipo === "tarea" && <VistaTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} />}
+        {estado && vista.tipo === "nueva" && (modo === "charlar"
+          ? <Charla key="nueva" estado={estado} modo={modo} cambiarModo={setModo} alGuardar={alGuardar} />
+          : <Cambios estado={estado} modo={modo} cambiarModo={setModo} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
       </div>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {apagado && (
-        <Aviso tipo="alerta">
-          <p>ShadyAI corre en Linux y ahora está apagado.</p>
-          <button type="button" className="boton boton-primario mt-2" disabled={encendiendo} onClick={() => void encender()}>
-            {encendiendo ? "Encendiendo…" : "Encender ShadyAI"}
-          </button>
-        </Aviso>
-      )}
-      {!estado && !apagado && !error && <Cargando>Buscando a ShadyAI…</Cargando>}
-      {estado && (modo === "charlar" ? <Charla estado={estado} modo={modo} cambiarModo={setModo} /> : <Cambios estado={estado} modo={modo} cambiarModo={setModo} />)}
     </section>
+  );
+}
+
+/** Un cambio pedido: su repo, su estado y todo lo que hizo, con integrar, probar o descartar. */
+function VistaTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
+  return (
+    <div className="mx-auto w-full max-w-4xl flex-1">
+      <DetalleTarea id={id} alCambiar={alCambiar} />
+    </div>
   );
 }
 
@@ -348,9 +393,10 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void }) {
+function Charla({ id, estado, modo, cambiarModo, alGuardar }: { id?: string; estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const [motor, setMotor] = useState<string>("auto");
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+  const [cargando, setCargando] = useState(!!id);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [olvidados, setOlvidados] = useState(0);
@@ -360,12 +406,26 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
 
   const contextoIA = useContextoShady(motor, false, setError);
 
+  // Una conversación guardada: se trae con sus mensajes y su modelo.
+  useEffect(() => {
+    if (!id) return;
+    let vivo = true;
+    void pedir<{ motor: string; mensajes: Mensaje[] }>(`/api/shady/charlas/${id}`).then((c) => {
+      if (!vivo) return;
+      setMensajes(c.mensajes);
+      setMotor(c.motor);
+    }, (e: unknown) => vivo && setError(e instanceof Error ? e.message : String(e))).finally(() => vivo && setCargando(false));
+    return () => { vivo = false; };
+  }, [id]);
+
   // Cada mensaje nuevo queda a la vista, encima de la barra.
   useEffect(() => {
     if (mensajes.length || pensando) final.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [mensajes.length, pensando]);
 
   function nueva() {
+    // Una guardada se deja como está: se empieza otra desde la barra.
+    if (id) return cambiarModo("charlar");
     contextoIA.limpiar();
     setMensajes([]);
     setOlvidados(0);
@@ -388,7 +448,11 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
     try {
       const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
       contextoIA.limpiar();
-      setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }]);
+      const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }];
+      setMensajes(conRespuesta);
+      // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
+      const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(id ? { id } : {}), motor, mensajes: conRespuesta }).catch(() => null);
+      if (guardada && !id) alGuardar(guardada.id);
     } catch (err) {
       setError(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
@@ -399,12 +463,7 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
   const sale = motor.startsWith("nemotron") || (motor === "auto" && estado.nube);
   return (
     <>
-      {mensajes.length > 0 && (
-        <div className="flex justify-end">
-          <button type="button" className="boton px-3 py-1 text-sm" disabled={pensando} onClick={nueva}>Charla nueva</button>
-        </div>
-      )}
-      {mensajes.length === 0 && !pensando ? (
+      {cargando ? <Cargando>Abriendo la conversación…</Cargando> : mensajes.length === 0 && !pensando ? (
         <Vacio titulo="¿En qué te ayudo?" texto="Pregúntale algo, pídele ideas o adjunta un archivo de texto para que lo revise." />
       ) : (
         <ul className="flex-1 space-y-2" aria-live="polite">
@@ -454,39 +513,14 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
   );
 }
 
-function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void }) {
+function Cambios({ estado, modo, cambiarModo, alEmpezar }: { estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void; alEmpezar: (id: string) => void }) {
   const [repo, setRepo] = useState(estado.repos[0] ?? "");
   const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
   // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
   const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
   const [pedido, setPedido] = useState("");
-  const [tareas, setTareas] = useState<Tarea[]>([]);
-  const [abierta, setAbierta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-
-  const [verTerminadas, setVerTerminadas] = useState(false);
-  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => {
-    setTareas(r.tareas);
-    // Al volver, se abre sola la tarea que sigue trabajando, para ver por dónde va.
-    setAbierta((a) => a ?? r.tareas.find((t) => t.estado === "trabajando")?.id ?? null);
-  }, () => {}), []);
-  useEffect(() => void cargarTareas(), [cargarTareas]);
-  const enCurso = tareas.filter((t) => t.estado !== "integrada" && t.estado !== "descartada");
-  const terminadas = tareas.filter((t) => t.estado === "integrada" || t.estado === "descartada");
-  const visibles = verTerminadas ? tareas : enCurso;
-  /** Las integradas y descartadas ya no tienen nada que perder: se quitan de la lista de una vez. */
-  async function borrarTerminadas() {
-    setError(null);
-    try {
-      for (const t of terminadas) await postJson(`/api/shady/tareas/${t.id}/borrar`, {});
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    void cargarTareas();
-  }
-  // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
-  const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
 
   const contextoIA = useContextoShady(modelo, true, setError);
 
@@ -497,8 +531,7 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
       const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo, modelo, pedido: pedido.trim() });
       contextoIA.limpiar();
       setPedido("");
-      setAbierta(t.id);
-      await cargarTareas();
+      alEmpezar(t.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -510,29 +543,7 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   return (
     <>
       {sinMotor && <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.</Aviso>}
-      {visibles.length === 0 ? (
-        <Vacio titulo="¿Qué quieres que cambie?" texto="Elige el repo abajo y cuéntale el cambio. Trabaja en una copia aparte: nada cambia hasta que pulses «Integrar»." />
-      ) : (
-        <ul className="flex-1 space-y-2">
-          {visibles.map((t) => (
-            <li key={t.id} className="tarjeta p-3 text-sm">
-              <button type="button" className="w-full text-left" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>
-                <span className="font-medium">{t.repo}</span> · <span className="text-tenue">{ESTADO_TAREA[t.estado]}</span>
-                <span className="block truncate text-tenue">{t.pedido}</span>
-              </button>
-              {abierta === t.id && <DetalleTarea id={t.id} alCambiar={alCambiarTarea} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {terminadas.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 text-xs text-tenue">
-          <button type="button" className="underline-offset-2 hover:underline" aria-expanded={verTerminadas} onClick={() => setVerTerminadas((v) => !v)}>
-            {verTerminadas ? "Ocultar las terminadas" : `Ver las terminadas (${terminadas.length})`}
-          </button>
-          <button type="button" className="underline-offset-2 hover:underline" onClick={() => void borrarTerminadas()}>Borrar las terminadas</button>
-        </div>
-      )}
+      <Vacio titulo="¿Qué quieres que cambie?" texto="Elige el repo abajo y cuéntale el cambio. Trabaja en una copia aparte: nada cambia hasta que pulses «Integrar». Lo que pidas queda en Proyectos, a la izquierda." />
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
         contextoIA={contextoIA}
