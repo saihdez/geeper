@@ -230,7 +230,7 @@ type Modo = "charlar" | "cambiar";
  * El círculo de contexto, como el de Claude Code: se llena con la conversación; al llegar a UMBRAL_RESUMEN
  * se resume sola antes de enviar. Tocarlo resume ahora.
  */
-function MedidorContexto({ uso, resumir, disabled }: { uso: number; resumir: () => void; disabled?: boolean }) {
+export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resumir: () => void; disabled?: boolean }) {
   const t = useTranslations("shady.charla");
   const usado = Math.round(uso * 100);
   const libre = Math.max(0, Math.round((UMBRAL_RESUMEN - uso) * 100));
@@ -921,7 +921,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           { comando: "compact", grupo: "contexto", titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void resumirAhora() },
           { comando: "exportar", grupo: "contexto", titulo: tAcc("exportar"), detalle: tAcc("exportarDetalle"), hacer: guardarArchivo },
         ]}
-        medidor={mensajes.length > 0 ? <MedidorContexto uso={uso} disabled={pensando || resumiendo} resumir={() => void resumirAhora()} /> : null}
+        medidor={<MedidorContexto uso={uso} disabled={pensando || resumiendo || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
         placeholder={herramienta === "imagen" ? t("placeholderImagen") : herramienta === "web" ? t("placeholderWeb") : t("placeholder")}
         fallo={setError}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoMejora(b, "charlar") }] })).texto}

@@ -15,8 +15,9 @@ import { sinRedundancias } from "@/lib/shady/duenos";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
-import { AdjuntarArchivo, AvisoOlvido, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
 import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
+import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/lib/shady/compactar";
 
 const CLAVE_MODELO = "geeper:shady:modelo";
 const REPO = "geeper";
@@ -63,6 +64,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const t = useTranslations("shady.flotante");
   const tTarea = useTranslations("shady.estadoTarea");
   const tShady = useTranslations("shady.shady");
+  const tCharla = useTranslations("shady.charla");
   const nombreDe = useNombreMotor();
   const { mensajeLargo, errorLegible } = useTextosCharla();
   const { estado, apagado, error, encendiendo, encender } = useShady();
@@ -77,6 +79,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     return () => window.removeEventListener(EVENTO_SHADY_PEDIR, alPedir);
   }, []);
   const [items, setItems] = useState<Item[]>([]);
+  const mensajes = items.flatMap((x) => (x.tipo === "mensaje" ? [x.mensaje] : []));
   const [tareas, setTareas] = useState<Record<string, Tarea>>({});
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pensando, setPensando] = useState(false);
@@ -167,16 +170,47 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const motor = valor.slice("hablar:".length);
     const nuevo: Mensaje = { rol: "persona", texto: completo, visible: pedido, ...(conArchivo && adjunto ? { adjunto: adjunto.nombre } : {}) };
     setAdjunto(null);
-    const inicio = Date.now();
-    const charla = [...items.flatMap((x) => (x.tipo === "mensaje" ? [x.mensaje] : [])), nuevo];
-    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
+    const inicio = ahora();
     setPensando(true);
+    // Como en la charla de ShadyAI: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
+    let previos = mensajes;
+    if (tocaResumir([...previos, nuevo])) {
+      try {
+        const resumen = await resumir(motor, previos);
+        previos = [...previos, resumen];
+        setItems((xs) => [...xs, { tipo: "mensaje", mensaje: resumen }]);
+      } catch { /* si no pudo resumir, sigue y recorta como antes */ }
+    }
+    const charla = desdeUltimoResumen([...previos, nuevo]);
+    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
     const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
       const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
       contextoIA.limpiar();
-      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) } }]);
+      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000) } }]);
+    } catch (err) {
+      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setPensando(false);
+    }
+  }
+
+  /** Pide el resumen de lo conversado; devuelve la marca que lo guarda en la charla. */
+  async function resumir(motor: string, base: Mensaje[]): Promise<Mensaje> {
+    const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }] });
+    return mensajeResumen(r.texto);
+  }
+
+  /** El medidor: resume ahora. */
+  async function resumirAhora() {
+    if (pensando || !valor.startsWith("hablar:")) return;
+    setPensando(true);
+    setFallo(null);
+    try {
+      const resumen = await resumir(valor.slice("hablar:".length), mensajes);
+      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: resumen }]);
+      setOlvidados(0);
     } catch (err) {
       setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
@@ -218,6 +252,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
         {items.map((x, i) => {
           if (x.tipo === "mensaje") {
             const m = x.mensaje;
+            if (m.resumen) return <p key={`m${i}`} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>;
             return (
               <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
                 <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
@@ -275,6 +310,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+            {!hace && <span className="self-end"><MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} /></span>}
             <BotonDictar {...voz.boton} disabled={pensando} />
             <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
               {hace ? t("hacer") : t("enviar")}
@@ -286,3 +322,6 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     </>
   );
 }
+
+/** El reloj, fuera del componente (la regla de pureza de React no deja llamar a Date.now dentro). */
+const ahora = () => Date.now();
