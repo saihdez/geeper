@@ -1,4 +1,4 @@
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { efectosLibres, GRUPOS_EFECTO } from "@/lib/audio-libre";
 import { PRESETS, efectosInstalados, listarEfectos } from "@/lib/efectos-sonido";
 
@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   return manejar(async () => {
-    const biblioteca = (await listarEfectos()).map((e) => ({ id: e.id, nombre: e.nombre, segundos: e.segundos, licencia: e.licencia, muestra: `efectos/${e.id}.wav` }));
-    const libres = efectosLibres().map((s) => ({ id: s.id, nombre: s.nombre, grupo: s.grupo, segundos: s.segundos, muestra: `/api/audio-libre/${s.id}` }));
-    return json({ instalado: efectosInstalados(), grupos: GRUPOS_EFECTO, libres, presets: PRESETS.map((p) => ({ id: p.id, nombre: p.nombre, segundos: p.segundos })), biblioteca });
+    const biblioteca = await Promise.all((await listarEfectos()).map(async (e) => ({ id: e.id, nombre: await enIdioma(e.nombre), segundos: e.segundos, licencia: e.licencia, muestra: `efectos/${e.id}.wav` })));
+    const libres = await Promise.all(efectosLibres().map(async (s) => ({ id: s.id, nombre: await enIdioma(s.nombre), grupo: s.grupo, segundos: s.segundos, muestra: `/api/audio-libre/${s.id}` })));
+    return json({ instalado: efectosInstalados(), grupos: GRUPOS_EFECTO, libres, presets: await Promise.all(PRESETS.map(async (p) => ({ id: p.id, nombre: await enIdioma(p.nombre), segundos: p.segundos }))), biblioteca });
   });
 }

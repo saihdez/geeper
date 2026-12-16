@@ -998,5 +998,28 @@
     "cuenta": "the countdown",
     "texto": "the text",
     "conTexto": "{que} «{texto}»"
+  },
+  "hechos": {
+    "texto": "I changed {pieza} to «{texto}».",
+    "estilo": "I changed how {pieza} looks{pantalla}.",
+    "quitar": "I removed {pieza}.",
+    "duplicar": "I made a copy of {pieza}.",
+    "mover": "I moved {pieza} {donde} {destino}.",
+    "agregar": "I added {que}.",
+    "agregarEn": "I added {que} {donde} {destino}.",
+    "reemplazar": "I redid {pieza}.",
+    "enlace": "{pieza} now goes to {destino}.",
+    "imagen": "I put another photo in {pieza}.",
+    "pagina": "I changed the whole page to «{nombre}».",
+    "estiloWeb": "I changed the style of the whole website.",
+    "movSuave": "Sections now appear smoothly as you scroll.",
+    "movNinguno": "I removed the scrolling movement.",
+    "antes": "before",
+    "despues": "after",
+    "dentro": "inside",
+    "computadora": " on the computer",
+    "tableta": " on the tablet",
+    "telefono": " on the phone",
+    "piezaNueva": "a new piece"
   }
 }

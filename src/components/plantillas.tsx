@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import type { EstiloPlantilla } from "@/lib/estilos-plantilla";
 import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { EditorPlantilla, EstilosDePartida, MarcaDeWeb, type FilaPlantilla, type IdEstilo, type RespuestaMarcaWeb } from "./editor-plantilla";
@@ -10,6 +11,7 @@ import { Vacio } from "./vacio";
 
 function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantilla; abierta: boolean; alEditar: () => void; alDuplicar: () => void; alColor: () => void }) {
   const t = useTranslations("editor.plantillas");
+  const fr = useFraseServidor();
   const c = p.datos.colores;
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -17,9 +19,9 @@ function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantil
         {[c.acento1, c.acento2, c.activa, c.tinta].map((x, i) => <span key={i} className="h-6 w-6 rounded-full border-2 border-[#141821]" style={{ background: x }} />)}
       </div>
       <div className="min-w-0 flex-1 basis-40">
-        <h2 className="font-medium">{p.nombre}</h2>
+        <h2 className="font-medium">{fr(p.nombre)}</h2>
         <p className="line-clamp-2 text-xs text-tenue">
-          {p.datos.tipografia.titulos} · {t("usos", { n: p.usos })}{p.datos.descripcion ? ` · ${p.datos.descripcion}` : ""}
+          {p.datos.tipografia.titulos} · {t("usos", { n: p.usos })}{p.datos.descripcion ? ` · ${fr(p.datos.descripcion)}` : ""}
         </p>
       </div>
       {!abierta && <button type="button" className="boton boton-primario" onClick={alEditar}>{t("editar")}</button>}
@@ -42,6 +44,7 @@ const CAMINOS: { id: Camino; recomendado?: boolean }[] = [{ id: "web", recomenda
 function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPlantilla[]; alCrear: (slug: string) => void; alCerrar: () => void }) {
   const t = useTranslations("editor.plantillas");
   const te = useTranslations("editor.editorPlantilla");
+  const fr = useFraseServidor();
   const [camino, setCamino] = useState<Camino | null>(null);
   const [nombre, setNombre] = useState("");
   const [copia, setCopia] = useState(plantillas[0]?.slug ?? "");
@@ -114,7 +117,7 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
               <label className="block min-w-0 flex-1 text-sm">
                 <span className="etiqueta">{t("cualCopiar")}</span>
                 <select className="campo" value={copia} onChange={(e) => setCopia(e.target.value)}>
-                  {plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
+                  {plantillas.map((p) => <option key={p.slug} value={p.slug}>{fr(p.nombre)}</option>)}
                 </select>
               </label>
               <button type="button" className="boton boton-primario" disabled={!copia || creando} onClick={() => void crear({ base: copia }, `${plantillas.find((p) => p.slug === copia)?.nombre ?? t("estiloPorDefecto")}${t("sufijoCopia")}`)}>

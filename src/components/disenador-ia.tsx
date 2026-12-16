@@ -8,6 +8,7 @@ import type { Component, Editor, ProjectData } from "grapesjs";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNombrePieza } from "@/i18n/invitaciones";
+import { useHechoWeb } from "@/i18n/datos";
 import type { Cambio, Pantalla } from "@/lib/webs/disenador-ia";
 import { aplicarCambios, mapaPagina, mostrar } from "@/lib/webs/disenador-ia-editor";
 import { esDeshacer } from "@/lib/webs/disenador-ia-nombres";
@@ -59,6 +60,7 @@ const pasosDeshacer = (ed: Editor) => ed.UndoManager.getStack().length;
 
 export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: Props) {
   const t = useTranslations("invitaciones.disenadorIa");
+  const hecho = useHechoWeb();
   const nombrePieza = useNombrePieza();
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
@@ -207,7 +209,7 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
                       <details className="text-xs text-tenue">
                         <summary className="cursor-pointer hover:text-white">{t("queCambie", { n: m.hechos.length })}</summary>
                         <ul className="mt-0.5 space-y-0.5">
-                          {m.hechos.map((h) => <li key={h}>✓ {h}</li>)}
+                          {m.hechos.map((h) => <li key={h}>✓ {hecho(h)}</li>)}
                         </ul>
                       </details>
                     )}

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
+import { enIdiomaDatos } from "@/lib/frases-datos";
 import { existsSync } from "node:fs";
 import { KOKORO, LICENCIA_VOXCPM, dirVoces, guardarVoz, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
 import { CATEGORIAS_VOZ, clonadoresPara, MOTORES_ESTUDIO, rutaMuestraEstudio, VOCES_ZONOS } from "@/lib/voces-estudio";
@@ -18,14 +19,14 @@ export async function GET(req: Request) {
     const idioma = new URL(req.url).searchParams.get("idioma") ?? "es";
     const estudio = {
       listo: !faltaEnInstalacion(instalacionWan2gp()),
-      voces: (VOCES_ZONOS[idioma] ?? []).map((x) => {
+      voces: await Promise.all((VOCES_ZONOS[idioma] ?? []).map(async (x) => {
         const voz = `zonos3:${x.voz}`;
         const m = rutaMuestraEstudio(voz, idioma);
-        return { voz, nombre: x.nombre, detalle: x.detalle, muestra: existsSync(m) ? relativaADatos(m) : null };
-      }),
-      clonadores: clonadoresPara(idioma).map((c) => ({ motor: c.motor, nombre: MOTORES_ESTUDIO[c.motor].nombre, detalle: c.detalle, grupo: CATEGORIAS_VOZ[c.categoria] })),
+        return { voz, nombre: x.nombre, detalle: await enIdiomaDatos(x.detalle), muestra: existsSync(m) ? relativaADatos(m) : null };
+      })),
+      clonadores: await Promise.all(clonadoresPara(idioma).map(async (c) => ({ motor: c.motor, nombre: MOTORES_ESTUDIO[c.motor].nombre, detalle: await enIdiomaDatos(c.detalle), grupo: await enIdiomaDatos(CATEGORIAS_VOZ[c.categoria]) }))),
     };
-    return json({ instalada: vozInstalada(), licencia: LICENCIA_VOXCPM, kokoro: KOKORO[idioma] ?? [], guardadas, estudio });
+    return json({ instalada: vozInstalada(), licencia: LICENCIA_VOXCPM, kokoro: await Promise.all((KOKORO[idioma] ?? []).map(async (k) => ({ ...k, detalle: await enIdiomaDatos(k.detalle) }))), guardadas, estudio });
   });
 }
 

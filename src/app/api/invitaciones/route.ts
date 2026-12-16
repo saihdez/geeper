@@ -1,4 +1,4 @@
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { guardarInvitacion, listarInvitaciones } from "@/lib/invitaciones/construir";
 import { leerFormulario } from "@/lib/invitaciones/formulario";
 import { enlazarPedido } from "@/lib/invitaciones/formularios";
@@ -6,7 +6,7 @@ import { enlazarPedido } from "@/lib/invitaciones/formularios";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return manejar(async () => json({ invitaciones: await listarInvitaciones() }));
+  return manejar(async () => json({ invitaciones: await Promise.all((await listarInvitaciones()).map(async (i) => ({ ...i, tipo: await enIdioma(i.tipo) }))) }));
 }
 
 /** «Crear invitación»: multipart con `datos` (JSON del formulario) y, opcionales, `foto` y `audio`. */

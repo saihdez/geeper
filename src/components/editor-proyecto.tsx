@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
-import { useExplicarError } from "@/i18n/textos";
+import { useExplicarError, useFraseServidor } from "@/i18n/textos";
+import { useFraseDatos } from "@/i18n/datos";
 import { avisoMezclaVocesT, avisoSubtitulosRapidosT, explicarReglaT, porQueFallaT, resumirQcT } from "@/i18n/editor";
 import { LIMITES_SUBTITULOS, type FraseQc, type SubtitulosRapidos } from "@/lib/qc-explicado";
 import { VistaEnVivo, type IrA } from "./vista-en-vivo";
@@ -168,6 +169,7 @@ export function escenaDeFrase(f: Pick<FraseQc, "texto"> & { t?: number }, escena
 
 export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; slug: string; vectorizar?: Vectorizar; escenas?: EscenaFrases[] }) {
   const te = useTranslations("editor.editorProyecto");
+  const fr = useFraseServidor();
   const inf = r.informeQc;
   if (!inf) return null;
   const res = resumirQcT(te, inf.reglas);
@@ -207,7 +209,7 @@ export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; sl
         <tbody>
           {inf.reglas.map((g) => (
             <tr key={g.id} className="border-t border-borde align-top">
-              <td className="py-1 pr-2"><span aria-hidden>{g.ok ? "✓" : g.aviso ? "!" : "✗"}</span> <span className={g.ok ? "" : g.aviso ? "text-amber-300" : "text-red-300"}>{g.nombre}</span>
+              <td className="py-1 pr-2"><span aria-hidden>{g.ok ? "✓" : g.aviso ? "!" : "✗"}</span> <span className={g.ok ? "" : g.aviso ? "text-amber-300" : "text-red-300"}>{fr(g.nombre)}</span>
                 {g.detalle && !g.ok && <pre className="mt-1 whitespace-pre-wrap text-xs text-tenue">{g.detalle}</pre>}
                 {vectorizar && vectorizables(g).filter((x) => vectorizar.sigue(x.asset)).map((x) => (
                   <button key={x.asset} type="button" className="boton mt-1 mr-1 py-0.5 text-xs" disabled={vectorizar.ocupado}
@@ -228,7 +230,7 @@ export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; sl
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={archivo(`${slug}/${inf.hojaContacto}`)} alt={te("hojaAlt")} className="w-full rounded border border-borde" />
-          <figcaption className="mt-1 text-xs text-tenue">{te("hojaPie", { lista: inf.fotogramas.map((f) => `${f.nota} (${numero(f.t, 1)} s)`).join(" · ") })}</figcaption>
+          <figcaption className="mt-1 text-xs text-tenue">{te("hojaPie", { lista: inf.fotogramas.map((f) => `${fr(f.nota)} (${numero(f.t, 1)} s)`).join(" · ") })}</figcaption>
         </figure>
       )}
     </div>
@@ -330,12 +332,13 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
   animar: (escena: string, opciones: OpcionesAnimar) => Promise<void>;
 }) {
   const te = useTranslations("editor.editorProyecto");
+  const fr = useFraseServidor();
   const [preguntando, setPreguntando] = useState(false);
   const reparto = repartoDeGrupos(e.grupos, e.correcciones);
   return (
     <li id={`escena-${e.id}`} className="tarjeta flex scroll-mt-28 flex-col gap-3 p-3 md:flex-row">
       <div className="shrink-0">
-        <SelectorEncuadre escena={e.id} numero={e.indice + 1} encuadre={e.visual.encuadre} ocupado={ocupado}
+        <SelectorEncuadre escena={e.id} numero={e.indice + 1} encuadre={{ ...e.visual.encuadre, opciones: e.visual.encuadre.opciones.map((o) => ({ ...o, etiqueta: fr(o.etiqueta), ayuda: fr(o.ayuda) })) }} ocupado={ocupado}
           src={ruta(`/api/miniatura?p=${slug}&ruta=${encodeURIComponent(e.visual.ruta)}&t=${(e.visual.inicio + 0.5).toFixed(1)}`)}
           elegir={(ajuste, ancla) => void editar({ tipo: "ajusteVisual", escena: e.id, ajuste, ancla })} />
       </div>
@@ -418,6 +421,8 @@ function EditorVentanas({ id }: { id: string }) {
   const te = useTranslations("editor.editorProyecto");
   const tf = useTranslations("formas");
   const idioma = useLocale();
+  const fr = useFraseServidor();
+  const frd = useFraseDatos();
   const explicarError = useExplicarError();
   const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`], { recordar: true });
   const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
@@ -571,7 +576,7 @@ function EditorVentanas({ id }: { id: string }) {
   /** Otro trabajo en marcha que no es el render (ése ya tiene su franja). */
   const otroActivo = activos.find((t) => t !== enCurso) ?? null;
   const deshacer = versionParaDeshacer(fila.versiones, fila.versionActual);
-  const notaActual = fila.versiones.find((x) => x.numero === fila.versionActual)?.nota ?? te("ultimoCambio");
+  const notaActual = frd(fila.versiones.find((x) => x.numero === fila.versionActual)?.nota ?? "") || te("ultimoCambio");
   const volverA = (numero: number, pregunta: string) => {
     if (confirm(pregunta)) void hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), te("volviste", { n: numero }));
   };
@@ -834,7 +839,7 @@ function EditorVentanas({ id }: { id: string }) {
               <div>
                 <label className="etiqueta" htmlFor="plant">{te("estiloCanal")}</label>
                 <select id="plant" className="campo" value={p.plantilla} disabled={ocupado} onChange={(e) => void editar({ tipo: "cambiarPlantilla", plantilla: e.target.value })}>
-                  {pl?.plantillas.map((x) => <option key={x.slug} value={x.slug}>{x.nombre}</option>)}
+                  {pl?.plantillas.map((x) => <option key={x.slug} value={x.slug}>{fr(x.nombre)}</option>)}
                 </select>
               </div>
             </div>
@@ -958,11 +963,11 @@ function EditorVentanas({ id }: { id: string }) {
               {fila.versiones.map((x) => (
                 <li key={x.numero} className="flex items-center gap-2">
                   <span className="w-10 font-mono text-tenue">v{x.numero}</span>
-                  <span className="flex-1">{x.nota}</span>
+                  <span className="flex-1">{frd(x.nota)}</span>
                   <span className="text-xs text-tenue" title={fecha(x.creado)}>{haceCuanto(x.creado)}</span>
                   {x.numero !== fila.versionActual && (
                     <button type="button" className="boton py-0.5 text-xs" disabled={ocupado}
-                      onClick={() => volverA(x.numero, te("confirmarVolver", { n: x.numero, nota: x.nota }))}>{te("volverEsta")}</button>
+                      onClick={() => volverA(x.numero, te("confirmarVolver", { n: x.numero, nota: frd(x.nota) }))}>{te("volverEsta")}</button>
                   )}
                 </li>
               ))}

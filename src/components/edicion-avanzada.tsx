@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { ACCEPT_IMAGEN } from "@/lib/formatos-vector";
 import type { Fusion } from "@/lib/efectos-esquema";
 import { numero, segundos } from "./comun";
-import { ASPECTOS, claveAspecto, claveTransicion, GaleriaAspectos, GaleriaTransiciones, nombreDe, SelectorMezcla, SelectorRitmo, TRANSICIONES, type TransicionV } from "./galeria-efectos";
+import { ASPECTOS, claveAspecto, claveTransicion, GaleriaAspectos, GaleriaTransiciones, SelectorMezcla, SelectorRitmo, TRANSICIONES, useNombreOpcion, type TransicionV } from "./galeria-efectos";
 
 export type Motivo = "palabras" | "silencio" | "muletilla";
 
@@ -435,6 +435,7 @@ export function EfectosEscena({ escena, indice, efectos, estilo, formato, imgA, 
   editar: Editar; ocupado: boolean;
 }) {
   const t = useTranslations("editor.edicionAvanzada");
+  const nombreOpcion = useNombreOpcion();
   const { curva, ...movSinCurva } = efectos.movimiento ?? {};
   const mov = clave(MOVIMIENTOS, efectos.movimiento ? (movSinCurva as EfectosV["movimiento"]) : null);
   const col = clave(COLORES, efectos.color);
@@ -443,8 +444,8 @@ export function EfectosEscena({ escena, indice, efectos, estilo, formato, imgA, 
   const aspEfectivo = (efectos.efectos ?? estilo?.efectos ?? []) as EfectoUI[];
   const cambiosPropios = (indice > 0 && propia ? 1 : 0) + (efectos.efectos !== null ? 1 : 0) + (curva ? 1 : 0);
   const resumen = [
-    indice === 0 ? null : t("resEntrada", { nombre: nombreDe(TRANSICIONES, claveTransicion(trEfectiva)).toLowerCase() }),
-    t("resAspecto", { nombre: nombreDe(ASPECTOS, claveAspecto(aspEfectivo)).toLowerCase() }),
+    indice === 0 ? null : t("resEntrada", { nombre: nombreOpcion(TRANSICIONES, claveTransicion(trEfectiva)).toLowerCase() }),
+    t("resAspecto", { nombre: nombreOpcion(ASPECTOS, claveAspecto(aspEfectivo)).toLowerCase() }),
     efectos.movimiento ? t("resCamara", { nombre: mov === "personalizado" ? t("movPersonalizada") : mov in MOVIMIENTOS ? t(`movimientos.${mov as (typeof OPCIONES_MOV)[number]["clave"]}.nombre`).toLowerCase() : mov }) : null,
   ].filter(Boolean).join(" · ");
   const ed = (cambio: object) => editar({ tipo: "efectosVisual", escena, ...cambio });

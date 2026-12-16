@@ -2,6 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { Aviso, archivo, postJson, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 import { UsarDatos } from "./usar-datos";
@@ -98,6 +99,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
   arreglos: { acortar?: () => void; banda?: () => void; plantillas?: boolean; ocupado: boolean };
 }) {
   const t = useTranslations("paneles.portada");
+  const fr = useFraseServidor();
   const r = o.revision;
   if (!r) return null;
   const v = VEREDICTO[r.veredicto];
@@ -106,7 +108,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
   return (
     <div className="space-y-1 text-xs">
       <p className={`font-medium ${v.clase}`}><span aria-hidden>{v.icono}</span> {t(`veredicto.${r.veredicto}`)}</p>
-      {r.avisos.map((a) => <p key={a.id} className={a.nivel === "mal" ? "text-red-300" : "text-amber-300"}>{a.texto}</p>)}
+      {r.avisos.map((a) => <p key={a.id} className={a.nivel === "mal" ? "text-red-300" : "text-amber-300"}>{fr(a.texto)}</p>)}
       {(largo || ids.has("contraste") || ids.has("reloj")) && (
         <div className="flex flex-wrap gap-2 pt-1">
           {largo && arreglos.acortar && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.acortar}>{t("acortar")}</button>}
@@ -114,7 +116,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
           {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/plantillas")}>{t("cambiarDiseno")}</a>}
         </div>
       )}
-      {r.bien[0] && <p className="text-tenue"><span aria-hidden className="text-emerald-400">✓</span> {r.bien[0]}</p>}
+      {r.bien[0] && <p className="text-tenue"><span aria-hidden className="text-emerald-400">✓</span> {fr(r.bien[0])}</p>}
       <div className="flex items-center gap-2 pt-1">
         {/* eslint-disable-next-line @next/next/no-img-element -- archivo local servido por /api/archivos */}
         <img src={archivo(o.archivo)} alt={t("vistaChica", { alt })} style={{ width: r.medidas.anchoChica }} className="shrink-0 rounded" />
@@ -134,6 +136,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
   alDia?: (version: number) => boolean;
 }) {
   const t = useTranslations("paneles.portada");
+  const fr = useFraseServidor();
   const { datos: e, recargar } = useSondeo<Estado>(`/api/proyectos/${proyectoId}/portada`, 120_000);
   const [escena, setEscena] = useState<number | null>(null);
   const [titulos, setTitulos] = useState<string[] | null>(null);
@@ -325,11 +328,11 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
                 role="radio"
                 aria-checked={s.id === estiloSel}
                 onClick={() => setEstilo(s.id)}
-                title={s.descripcion}
+                title={fr(s.descripcion)}
                 className={`rounded border px-3 py-2 text-left text-sm ${s.id === estiloSel ? "border-sky-400 bg-sky-400/10" : "border-borde"}`}
               >
-                <span className="block font-medium">{s.nombre}</span>
-                <span className="block text-xs text-tenue">{s.descripcion}</span>
+                <span className="block font-medium">{fr(s.nombre)}</span>
+                <span className="block text-xs text-tenue">{fr(s.descripcion)}</span>
               </button>
             ))}
           </div>

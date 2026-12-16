@@ -2,6 +2,7 @@
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { KOKORO } from "@/lib/voces-kokoro";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { Vacio } from "./vacio";
@@ -146,6 +147,7 @@ function Paso({ actual, n, titulo }: { actual: number; n: number; titulo: string
 
 function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: EstadoAsistente | null; cerrar: () => void; alGuardar: () => void }) {
   const t = useTranslations("voces.avatares");
+  const fr = useFraseServidor();
   const [paso, setPaso] = useState<1 | 2 | 3>(inicial ? 2 : 1);
   const { perfil } = usePerfil();
   // Tres presentadores listos según el tipo de negocio; sin perfil, los de siempre.
@@ -305,8 +307,8 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               {datos.estilos.map((e) => (
                 <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
                   className="opcion-tarjeta p-3">
-                  <span className="block font-medium">{e.nombre}</span>
-                  <span className="block text-xs text-tenue">{e.detalle}</span>
+                  <span className="block font-medium">{fr(e.nombre)}</span>
+                  <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
                 </button>
               ))}
             </div>
@@ -348,7 +350,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t("fondo")}</legend>
             <div className="flex flex-wrap gap-2">
-              {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{f.nombre}</button>)}
+              {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{fr(f.nombre)}</button>)}
             </div>
           </fieldset>
 
@@ -360,13 +362,13 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
                 <select className="campo" value={luz} onChange={(ev) => setLuz(ev.target.value)}>
                   <option value="">{t("luzRecomendada")}</option>
                   {/* «estudio» es la misma luz que la recomendada: no se repite (UX-32). */}
-                  {datos.luces.filter((l) => l.id !== "estudio").map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+                  {datos.luces.filter((l) => l.id !== "estudio").map((l) => <option key={l.id} value={l.id}>{fr(l.nombre)}</option>)}
                 </select>
               </label>
               <label className="space-y-1"><span className="block text-xs text-tenue">{t("look")}</span>
                 <select className="campo" value={look} onChange={(ev) => setLook(ev.target.value)}>
                   <option value="">{t("lookNatural")}</option>
-                  {datos.looks.map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+                  {datos.looks.map((l) => <option key={l.id} value={l.id}>{fr(l.nombre)}</option>)}
                 </select>
               </label>
             </div>
@@ -445,6 +447,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 
 function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
+  const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
   const [retocar, setRetocar] = useState(false);
   const [editando, setEditando] = useState<"nombre" | "voz" | null>(null);
@@ -477,7 +480,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
       <div className="space-y-2 p-3">
         <div>
           <h3 className="font-semibold">{a.nombre}</h3>
-          <p className="text-xs text-tenue">{[a.estiloNombre, a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
           <p className="text-xs">{a.voz ? t("voz", { nombre: a.voz.nombre }) : <span className="text-amber-300">{t("sinVoz")}</span>}</p>
         </div>
         {editando === "nombre" && (

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { planearPlano, type OpcionesPlano } from "@/lib/plano";
 import { APERTURAS, CAMARAS, LENTES, LOOKS, LUCES, MOVIMIENTOS, PLANOS } from "@/lib/prompt-camara";
@@ -53,14 +53,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     let error = null;
     try {
       const x = planearPlano(p, escena, opciones);
-      plan = { ...x, modelo: x.modelo.id };
+      plan = { ...x, modelo: x.modelo.id, notas: await Promise.all(x.notas.map((n) => enIdioma(n))), avisos: await Promise.all(x.avisos.map((n) => enIdioma(n))) };
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = await enIdioma(e instanceof Error ? e.message : String(e));
     }
     return json({
       wan2gp: { listo: !w.falta, falta: w.falta, instalando: w.corriendo },
       modeloPorDefecto: MODELO_POR_DEFECTO,
-      modelos: MODELOS_PLANO.map((m) => ({ id: m.id, categoria: CATEGORIAS_VIDEO[m.categoria], minutos: m.minutos, cabe: cabeEnRam(m), ramMinGb: m.ramMinGb ?? null, nombre: m.nombre, nota: m.nota, descripcion: m.descripcion, simple: m.simple, maxSegundos: m.maxSegundos, necesitaImagen: m.necesitaImagen, licencia: m.licencia, estado: estado?.[m.id] ?? null })),
+      modelos: await Promise.all(MODELOS_PLANO.map(async (m) => ({ id: m.id, categoria: await enIdioma(CATEGORIAS_VIDEO[m.categoria]), minutos: m.minutos, cabe: cabeEnRam(m), ramMinGb: m.ramMinGb ?? null, nombre: await enIdioma(m.nombre), nota: await enIdioma(m.nota), descripcion: await enIdioma(m.descripcion), simple: m.simple, maxSegundos: m.maxSegundos, necesitaImagen: m.necesitaImagen, licencia: m.licencia, estado: estado?.[m.id] ?? null }))),
       plan,
       error,
       trabajos: (await activos(id)).map((t) => ({ ...t, escena: (t.payload as { escena?: string }).escena ?? null, payload: undefined })),

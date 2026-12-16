@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { Aviso, archivo, pedir, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 
@@ -21,6 +22,7 @@ interface Revision { ok: boolean; encontradas: string[]; faltan: string[]; extra
  */
 export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambiar?: () => void }) {
   const t = useTranslations("editor.aparienciaPlantilla");
+  const fr = useFraseServidor();
   const nombreFormato = (f: string) => (f === "16:9" || f === "9:16" || f === "1:1" ? t(`formato.${f}`) : f);
   const [intensidad, setIntensidad] = useState<number | null>(null);
   const url = `/api/plantillas/${slug}/apariencia${intensidad !== null ? `?intensidad=${intensidad}` : ""}`;
@@ -96,12 +98,12 @@ export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambi
           {d.muestras.looks.map((l) => {
             const sel = l.id === d.color.look;
             return (
-              <button key={l.id} type="button" role="radio" aria-checked={sel} disabled={ocupado} title={l.descripcion}
-                onClick={() => !sel && void guardar({ color: { look: l.id } }, t("lookGuardado", { nombre: l.nombre }))}
+              <button key={l.id} type="button" role="radio" aria-checked={sel} disabled={ocupado} title={fr(l.descripcion)}
+                onClick={() => !sel && void guardar({ color: { look: l.id } }, t("lookGuardado", { nombre: fr(l.nombre) }))}
                 className={`overflow-hidden rounded border-2 text-left text-sm ${sel ? "border-sky-400" : "border-transparent hover:border-borde"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- muestra local */}
                 <img src={archivo(l.imagen)} alt="" className="aspect-video w-full object-cover" loading="lazy" />
-                <span className="block px-2 py-1 font-medium">{sel ? "✓ " : ""}{l.nombre}</span>
+                <span className="block px-2 py-1 font-medium">{sel ? "✓ " : ""}{fr(l.nombre)}</span>
               </button>
             );
           })}
@@ -136,12 +138,12 @@ export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambi
             const sel = s.id === d.estilo;
             return (
               <button key={s.id} type="button" role="radio" aria-checked={sel} disabled={ocupado}
-                onClick={() => !sel && void guardar({ estilo: s.id }, t("disenoGuardado", { nombre: s.nombre }))}
+                onClick={() => !sel && void guardar({ estilo: s.id }, t("disenoGuardado", { nombre: fr(s.nombre) }))}
                 className={`overflow-hidden rounded border-2 text-left text-sm ${sel ? "border-sky-400" : "border-transparent hover:border-borde"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- muestra local */}
                 <img src={archivo(s.imagen)} alt="" className="aspect-video w-full object-cover" loading="lazy" />
-                <span className="block px-2 pt-1 font-medium">{sel ? "✓ " : ""}{s.nombre}</span>
-                <span className="block px-2 pb-1 text-xs text-tenue">{s.descripcion}</span>
+                <span className="block px-2 pt-1 font-medium">{sel ? "✓ " : ""}{fr(s.nombre)}</span>
+                <span className="block px-2 pb-1 text-xs text-tenue">{fr(s.descripcion)}</span>
               </button>
             );
           })}
@@ -169,9 +171,9 @@ export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambi
           </details>
           {revision && (
             <div className="space-y-2 text-sm">
-              {revision.revision.problemas.map((p) => <p key={p} className="text-red-300">✗ {p}</p>)}
-              {revision.revision.encontradas.length > 0 && <p className="text-emerald-300">{t("encontramos", { lista: revision.revision.encontradas.join(", ") })}</p>}
-              {revision.revision.ok && revision.revision.faltan.length > 0 && <p className="text-tenue">{t("sin", { lista: revision.revision.faltan.join(", ") })}</p>}
+              {revision.revision.problemas.map((p) => <p key={p} className="text-red-300">✗ {fr(p)}</p>)}
+              {revision.revision.encontradas.length > 0 && <p className="text-emerald-300">{t("encontramos", { lista: revision.revision.encontradas.map((x) => fr(x)).join(", ") })}</p>}
+              {revision.revision.ok && revision.revision.faltan.length > 0 && <p className="text-tenue">{t("sin", { lista: revision.revision.faltan.map((x) => fr(x)).join(", ") })}</p>}
               {revision.revision.ok && <p>{t("quedoGuardado", { forma: nombreFormato(revision.formato) })}</p>}
               {/* eslint-disable-next-line @next/next/no-img-element -- muestra local */}
               {revision.muestra && <img src={archivo(revision.muestra)} alt={t("muestraAlt")} className="max-h-72 rounded" />}

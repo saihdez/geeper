@@ -28,7 +28,7 @@ export function opcionesShady(estado: Estado, nombre: (id: IdMotor) => string = 
   const chatgpt = (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:"));
   const hacer: Opcion[] = [
     ...(estado.claude ? MODELOS_CLAUDE.map((m) => ({ valor: `hacer:${m}`, nombre: nombre(`claude-${m}`) })) : []),
-    ...(estado.codex ? chatgpt.map((m) => ({ valor: `hacer:${m.id}`, nombre: `Codex: ${m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}` })) : []),
+    ...(estado.codex ? chatgpt.map((m) => ({ valor: `hacer:${m.id}`, nombre: `Codex: ${m.nombre.replace(/ \(internet, (?:tu suscripción de ChatGPT|your ChatGPT subscription|tu suscripción|your subscription)\)$/, "")}` })) : []),
   ];
   const hablar: Opcion[] = [
     ...MOTORES_CHARLA.filter((m) => (m === "auto" ? estado.nube || estado.local : m === "local" ? estado.local : estado.nube)).map((m) => ({

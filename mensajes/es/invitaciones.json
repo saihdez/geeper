@@ -998,5 +998,28 @@
     "cuenta": "la cuenta regresiva",
     "texto": "el texto",
     "conTexto": "{que} «{texto}»"
+  },
+  "hechos": {
+    "texto": "Cambié {pieza} por «{texto}».",
+    "estilo": "Cambié cómo se ve {pieza}{pantalla}.",
+    "quitar": "Quité {pieza}.",
+    "duplicar": "Hice una copia de {pieza}.",
+    "mover": "Moví {pieza} {donde} {destino}.",
+    "agregar": "Agregué {que}.",
+    "agregarEn": "Agregué {que} {donde} {destino}.",
+    "reemplazar": "Rehice {pieza}.",
+    "enlace": "{pieza} ahora lleva a {destino}.",
+    "imagen": "Puse otra foto en {pieza}.",
+    "pagina": "Cambié toda la página por «{nombre}».",
+    "estiloWeb": "Cambié el estilo de toda la web.",
+    "movSuave": "Las secciones aparecen con suavidad al bajar.",
+    "movNinguno": "Quité el movimiento al bajar.",
+    "antes": "antes de",
+    "despues": "después de",
+    "dentro": "dentro de",
+    "computadora": " en la computadora",
+    "tableta": " en la tableta",
+    "telefono": " en el teléfono",
+    "piezaNueva": "una pieza nueva"
   }
 }

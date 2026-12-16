@@ -2,7 +2,7 @@ import { z } from "zod";
 import { leerAvatar, listarAvatares, vistaAvatar } from "@/lib/avatares";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { MAX_CAMARA, MAX_EDITAR, MAX_PERSONA, MOVIMIENTOS, PedidoRehacer, planearRehacer } from "@/lib/rehacer";
 import { versionDeProyecto } from "@/lib/render";
@@ -24,9 +24,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     for (const [tipo, pedido] of [["persona", { tipo: "persona", avatar: "x" }], ["camara", { tipo: "camara", movimiento: 1 }], ["realista", { tipo: "realista" }], ["editar", { tipo: "editar", instruccion: "xxx" }]] as const) {
       try {
         const x = planearRehacer(p, escena, PedidoRehacer.parse(pedido));
-        planes[tipo] = { ok: true, notas: x.notas, segundos: x.tramo.largo };
+        planes[tipo] = { ok: true, notas: await Promise.all(x.notas.map((n) => enIdioma(n))), segundos: x.tramo.largo };
       } catch (e) {
-        planes[tipo] = { ok: false, error: e instanceof Error ? e.message : String(e) };
+        planes[tipo] = { ok: false, error: await enIdioma(e instanceof Error ? e.message : String(e)) };
       }
     }
     return json({

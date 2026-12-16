@@ -6,6 +6,8 @@
 import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseDatos } from "@/i18n/datos";
+import { useFraseServidor } from "@/i18n/textos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
@@ -116,6 +118,7 @@ export function AvisoOlvido({ olvidados, nueva }: { olvidados: number; nueva: ()
 
 /** El estado del servicio de ShadyAI (corre en Linux) y cómo encenderlo. Lo usan esta página y la pestaña del asistente. */
 export function useShady() {
+  const frd = useFraseDatos();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [apagado, setApagado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +129,7 @@ export function useShady() {
     () =>
       pedir<Estado>("/api/shady/estado").then(
         (d) => {
-          setEstado(d);
+          setEstado({ ...d, modelos: d.modelos?.map((m) => ({ ...m, nombre: frd(m.nombre), ...(m.grupo ? { grupo: frd(m.grupo) } : {}) })) });
           setApagado(false);
           setError(null);
         },
@@ -142,7 +145,7 @@ export function useShady() {
           } else setError(m);
         },
       ),
-    [],
+    [frd],
   );
   useEffect(() => void cargar(), [cargar]);
 
@@ -750,6 +753,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, modo, cambiarModo, 
 
 export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
   const t = useTranslations("shady.detalle");
+  const fr = useFraseServidor();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);
@@ -870,7 +874,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
         {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
           <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
-            {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.texto}
+            {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.tipo === "texto" ? ev.texto : fr(ev.texto)}
           </li>
         ))}
       </ol>
