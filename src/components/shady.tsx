@@ -15,7 +15,7 @@ export interface Estado { repos: string[]; nube: boolean; local: boolean; claude
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
+export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string }
 
 /** Mientras espera la respuesta: cuenta los segundos, para que se note que sigue viva. */
 export function EsperandoRespuesta({ local }: { local: boolean }) {
@@ -595,12 +595,29 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
     try {
-      const r = await postJson<{ mensaje?: string }>(`/api/shady/tareas/${id}/${que}`, {});
+      const r = await postJson<{ mensaje?: string; estado?: Tarea["estado"] }>(`/api/shady/tareas/${id}/${que}`, {});
       setAviso({ tipo: "ok", texto: r.mensaje ?? (que === "descartar" ? "Descartada: se borró la copia aparte." : "Detenida.") });
       alCambiar();
-      setTarea((t) => (t ? { ...t, estado: que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : t.estado } : t));
+      const nuevo = r.estado ?? (que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : undefined);
+      setTarea((t) => (t && nuevo ? { ...t, estado: nuevo, prueba: undefined } : t));
+      // Si la IA está juntando las dos versiones, se vuelve a mirar cómo avanza.
+      if (nuevo === "trabajando") setVuelta((v) => v + 1);
     } catch (e) {
       setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  const [preparando, setPreparando] = useState(false);
+  async function probar(parar = false) {
+    setAviso(null);
+    if (!parar) setPreparando(true);
+    try {
+      const r = await postJson<{ url?: string }>(`/api/shady/tareas/${id}/${parar ? "parar-prueba" : "probar"}`, {});
+      setTarea((t) => (t ? { ...t, prueba: parar ? undefined : r.url } : t));
+    } catch (e) {
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setPreparando(false);
     }
   }
 
@@ -635,9 +652,20 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
         <>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>Ver cambios</button>
+            {tarea.repo === "geeper" && !tarea.prueba && (
+              <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? "Preparando la prueba…" : "Probar ahora"}</button>
+            )}
             {tarea.estado === "lista" && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>Integrar</button>}
             <button type="button" className="boton" onClick={() => void accion("descartar")}>Descartar</button>
           </div>
+          {preparando && <p className="text-xs text-tenue">Armo Geeper con estos cambios en una ventana aparte. La primera vez tarda un par de minutos.</p>}
+          {tarea.prueba && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[rgb(var(--tinta)/.06)] p-2 text-xs">
+              <span className="min-w-0 flex-1">Geeper con estos cambios está listo. Usa una copia de tus datos: lo que hagas ahí no cambia tus proyectos.</span>
+              <a className="boton boton-primario" href={tarea.prueba} target="_blank" rel="noreferrer">Abrir la prueba</a>
+              <button type="button" className="boton" onClick={() => void probar(true)}>Cerrar la prueba</button>
+            </div>
+          )}
           {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || "Sin cambios."}</pre>}
           <form onSubmit={(e) => void seguir(e)} className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor={`otra-${id}`}>Pídele otra vuelta</label>

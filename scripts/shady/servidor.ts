@@ -20,6 +20,8 @@ import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
 import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/lib/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
 import { correr } from "../../src/lib/proceso";
+import { rutaBaseDatos } from "../../src/lib/rutas";
+import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
@@ -76,6 +78,8 @@ interface Tarea {
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
   creada: string;
+  /** Al terminar de resolver conflictos, se integra sola. */
+  integrarAlTerminar?: boolean;
 }
 const tareas = new Map<string, Tarea>();
 const procesos = new Map<string, ChildProcess>();
@@ -188,6 +192,14 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
     guardar(t);
+    if (t.integrarAlTerminar) {
+      t.integrarAlTerminar = false;
+      if (t.estado !== "lista") return void guardar(t);
+      integrar(t).then(
+        (m) => { t.eventos.push({ tipo: "aviso", texto: m }); guardar(t); },
+        (e: unknown) => { t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) }); guardar(t); },
+      );
+    }
   });
 }
 
@@ -214,6 +226,13 @@ async function diff(t: Tarea): Promise<string> {
   return r.stdout.length > 200_000 ? `${r.stdout.slice(0, 200_000)}\n[…recortado]` : r.stdout;
 }
 
+/** Lo que se le pide al agente cuando su rama choca con cambios nuevos del repo. */
+const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe) y termina el merge con git commit --no-edit. No cambies nada más.`;
+
+/**
+ * Integra la rama de la tarea en el repo. Si choca con cambios nuevos, mezcla primero esos cambios en la copia
+ * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
+ */
 async function integrar(t: Tarea): Promise<string> {
   const raiz = repos()[t.repo]!;
   const sucio = await git(t.worktree, ["status", "--porcelain"]);
@@ -222,22 +241,83 @@ async function integrar(t: Tarea): Promise<string> {
     await git(t.worktree, ["commit", "-m", `chore(shady): ${t.pedidos[0]?.slice(0, 60) ?? "cambios"}`]);
   }
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
-  if (rama !== t.ramaBase) throw new ErrorPedido(`El repo ahora está en la rama ${rama}, no en ${t.ramaBase}. Los cambios quedan en ${t.rama}.`);
-  const limpio = await git(raiz, ["status", "--porcelain", "--untracked-files=no"]);
-  if (limpio.stdout.trim()) throw new ErrorPedido(`El repo tiene cambios sin guardar de otra sesión. Los cambios quedan listos en la rama ${t.rama}; intégralos cuando esté limpio.`);
+  if (rama !== t.ramaBase) throw new ErrorPedido(`El repo ahora está en la rama ${rama}, no en ${t.ramaBase}. Vuelve a ${t.ramaBase} para integrar; los cambios siguen en ${t.rama}.`);
   const m = await git(raiz, ["merge", "--no-ff", "--no-edit", t.rama]);
-  if (m.codigo !== 0) {
+  if (m.codigo === 0) return terminarIntegracion(t, raiz);
+  const salida = `${m.stdout}\n${m.stderr}`;
+  if (/CONFLICT|conflict/.test(salida)) await git(raiz, ["merge", "--abort"]);
+  else throw new ErrorPedido(`No pude integrar: otra sesión tiene sin guardar los mismos archivos que cambia esta tarea. Cuando los guarde, vuelve a pulsar «Integrar». (${(m.stderr.trim().split("\n")[0] ?? "").slice(0, 160)})`);
+  // Choca con cambios nuevos: se traen a la copia aparte.
+  const traer = await git(t.worktree, ["merge", "--no-edit", t.ramaBase]);
+  if (traer.codigo === 0) {
+    const otra = await git(raiz, ["merge", "--no-ff", "--no-edit", t.rama]);
+    if (otra.codigo === 0) return terminarIntegracion(t, raiz);
     await git(raiz, ["merge", "--abort"]);
-    throw new ErrorPedido(`No se pudo integrar sin conflictos. Los cambios quedan en la rama ${t.rama}.`);
+    throw new ErrorPedido(`No se pudo integrar. Los cambios quedan en la rama ${t.rama}.`);
   }
+  t.integrarAlTerminar = true;
+  vuelta(t, RESOLVER(t.ramaBase), false, undefined);
+  t.eventos.push({ tipo: "aviso", texto: "Chocaba con cambios nuevos: estoy juntando las dos versiones y la integro sola al terminar." });
+  guardar(t);
+  return "Chocaba con cambios nuevos de Geeper. La IA está juntando las dos versiones y la integra sola al terminar.";
+}
+
+async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
+  pararPrueba(t.id);
   await git(raiz, ["worktree", "remove", "--force", t.worktree]);
   t.estado = "integrada";
   guardar(t);
   return `Integrado en ${t.ramaBase}. No se subió nada.`;
 }
 
+/** «Probar ahora»: Geeper con los cambios de la tarea, en otro puerto y con una copia de los datos. Una a la vez. */
+const PUERTO_PRUEBA = 3330;
+let prueba: { id: string; proceso: ChildProcess; url: string } | null = null;
+
+function pararPrueba(id?: string) {
+  if (!prueba || (id && prueba.id !== id)) return;
+  try { process.kill(-prueba.proceso.pid!, "SIGTERM"); } catch { /* ya terminó */ }
+  prueba = null;
+}
+
+async function probar(t: Tarea): Promise<string> {
+  if (t.repo !== "geeper") throw new ErrorPedido("«Probar ahora» sólo está para Geeper por ahora.");
+  if (!existsSync(t.worktree)) throw new ErrorPedido("Ya no está la copia aparte de esta tarea.");
+  if (prueba?.id === t.id) return prueba.url;
+  pararPrueba();
+  // Lo que necesita para arrancar (rápido: pnpm reusa lo ya bajado).
+  const instalar = await correr("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], { cwd: t.worktree, permitirFallo: true, timeout: 600_000, signal: null });
+  if (instalar.codigo !== 0) throw new ErrorPedido(`No pude preparar la prueba: ${instalar.stderr.trim().split("\n").slice(-2).join(" ").slice(0, 300)}`);
+  // Una copia de tus datos: lo que hagas en la prueba no cambia tus proyectos.
+  const datos = path.join(DATOS, "prueba");
+  rmSync(datos, { recursive: true, force: true });
+  mkdirSync(datos, { recursive: true });
+  const db = path.join(datos, "geeper.db");
+  if (existsSync(rutaBaseDatos())) { const origen = new DatabaseSync(rutaBaseDatos(), { readOnly: true }); try { await backup(origen, db); } finally { origen.close(); } }
+  const entorno = { ...process.env, GEEPER_DATA: datos, GEEPER_DB: db, GPU_LOCK: path.join(datos, "gpu.lock"), GEEPER_ARTCRAFT_SIN_PUERTA: "1" };
+  await correr("pnpm", ["exec", "prisma", "db", "push", "--skip-generate", "--accept-data-loss"], { cwd: t.worktree, env: entorno, permitirFallo: true, timeout: 120_000, signal: null });
+  const proceso = spawn("pnpm", ["exec", "next", "dev", "--hostname", "127.0.0.1", "--port", String(PUERTO_PRUEBA)], {
+    cwd: t.worktree, env: entorno, stdio: "ignore", detached: true,
+  });
+  proceso.unref();
+  const url = `http://127.0.0.1:${PUERTO_PRUEBA}`;
+  prueba = { id: t.id, proceso, url };
+  proceso.once("exit", () => { if (prueba?.proceso === proceso) prueba = null; });
+  for (let i = 0; i < 180; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    if (prueba?.proceso !== proceso) throw new ErrorPedido("La prueba se cerró al arrancar. Pídele a la IA que revise que Geeper arranque con sus cambios.");
+    try {
+      const r = await fetch(`${url}/api/trabajos/activos`, { signal: AbortSignal.timeout(60_000) });
+      if (r.status < 500) return url;
+    } catch { /* todavía arrancando */ }
+  }
+  pararPrueba(t.id);
+  throw new ErrorPedido("La prueba tardó demasiado en arrancar.");
+}
+
 async function descartar(t: Tarea) {
   procesos.get(t.id)?.kill("SIGTERM");
+  pararPrueba(t.id);
   const raiz = repos()[t.repo];
   if (raiz) {
     await git(raiz, ["worktree", "remove", "--force", t.worktree]);
@@ -278,7 +358,7 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
 
 class ErrorPedido extends Error {}
 
-const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length });
+const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, prueba: prueba?.id === t.id ? prueba.url : undefined });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
   let s = "";
@@ -341,7 +421,13 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   if (req.method === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
   if (req.method === "POST" && partes[2] === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
-    return [200, { mensaje: await integrar(t) }];
+    const mensaje = await integrar(t);
+    return [200, { mensaje, estado: t.estado }];
+  }
+  if (req.method === "POST" && partes[2] === "probar") return [200, { url: await probar(t) }];
+  if (req.method === "POST" && partes[2] === "parar-prueba") {
+    pararPrueba(t.id);
+    return [200, { ok: true }];
   }
   if (req.method === "POST" && partes[2] === "detener") {
     procesos.get(t.id)?.kill("SIGTERM");
@@ -410,3 +496,4 @@ http
     console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`);
     for (const t of cortadas) retomar(t);
   });
+for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => { pararPrueba(); process.exit(0); });
