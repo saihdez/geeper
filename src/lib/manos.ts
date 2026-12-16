@@ -15,15 +15,24 @@ export type Datos = Record<string, string>;
 export interface Campo {
   clave: string;
   etiqueta: string;
-  tipo: "texto" | "largo" | "enlace" | "opcion";
+  /** «archivo»: se elige en la tarjeta y viaja con el paso (en `datos` queda sólo su nombre). */
+  tipo: "texto" | "largo" | "enlace" | "opcion" | "archivo" | "fecha" | "hora";
   opciones?: { valor: string; etiqueta: string }[];
+  /** Las opciones salen del catálogo del servidor (voces, estilos de avatar…). */
+  opcionesDe?: string;
+  /** Para «archivo»: qué se puede subir. */
+  acepta?: "imagen" | "audio";
   requerido?: boolean;
+  /** Obligatorio sólo si se completó este otro campo (p. ej. el permiso cuando se sube una foto). */
+  requeridoSi?: string;
 }
 
 /** Lo que el servidor sabe y el reconocedor necesita: apps de Media y cuentas conectadas para publicar. */
 export interface Catalogo {
   apps: { id: string; nombre: string }[];
   cuentas: { red: string; nombre: string }[];
+  /** Listas que sólo conoce el servidor, por nombre (`Campo.opcionesDe`). */
+  opciones?: Record<string, { valor: string; etiqueta: string }[]>;
 }
 
 export interface Mano {
@@ -115,7 +124,7 @@ const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo c
 
 // ---- Las manos ---------------------------------------------------------------------------------------
 
-export const MANOS: Mano[] = [
+const BASICAS: Mano[] = [
   {
     id: "video.crear",
     titulo: "Crear un video",
@@ -180,8 +189,10 @@ export const MANOS: Mano[] = [
       { clave: "descripcion", etiqueta: "Algo más (opcional, p. ej. «con guitarra»)", tipo: "texto" },
     ],
     resumen: (d) => `Crear música ${d.animo ? NOMBRE_ANIMO[d.animo] ?? d.animo : "nueva"}${d.descripcion ? ` (${d.descripcion})` : ""}`,
-    reconocer: (t, original) => {
+    reconocer: (t, original, _c, x) => {
       if (!/\bmusica\b/.test(t) || !/\b(pon|ponle|agrega|agregale|anade|crea|creale|genera|haz|hazle|cambia|cambiale|otra|nueva|compon)\b/.test(t)) return null;
+      // Sin un video abierto (ni nombrado), la música va suelta a «Audio».
+      if (!x.hayVideo && !/\b(al|del|el|este|mi) video\b/.test(t)) return null;
       const animo = primero(ANIMOS, t);
       const descripcion = despuesDe(original, /\bm[uú]sica\b.*?\bcon\s/i)?.slice(0, 300);
       return { ...(animo ? { animo } : {}), ...(descripcion ? { descripcion } : {}) };
@@ -375,6 +386,283 @@ export const MANOS: Mano[] = [
   },
 ];
 
+// ---- Lo que en la app es un formulario: el asistente hace sólo las preguntas que faltan ----------------------
+
+const SI_PERMISO = [{ valor: "si", etiqueta: "Sí: soy yo o tengo su permiso" }];
+const LADOS: Datos = { izquierda: "desde la izquierda", derecha: "desde la derecha", perfil: "de perfil", atras: "desde atrás", arriba: "desde arriba", abajo: "desde abajo" };
+const TIPOS_INVITACION: [RegExp, string][] = [
+  [/\b(boda|casamiento|nos casamos)\b/, "boda"],
+  [/\b(xv|quince|quinceanera|15 anos)\b/, "xv"],
+  [/\b(cumple|cumpleanos)\b/, "cumpleanos"],
+  [/\bbautizo\b/, "bautizo"],
+  [/\bbaby ?shower\b/, "babyshower"],
+  [/\bgraduacion\b/, "graduacion"],
+  [/\b(inauguracion|negocio|lanzamiento)\b/, "negocio"],
+];
+const NOMBRE_INVITACION: Datos = { boda: "Boda", xv: "XV años", cumpleanos: "Cumpleaños", bautizo: "Bautizo", babyshower: "Baby shower", graduacion: "Graduación", negocio: "Evento de negocio", otro: "Otra fiesta" };
+const NUMEROS: Datos = { un: "1", una: "1", dos: "2", tres: "3", cuatro: "4" };
+
+/** Van antes que las de siempre: «crea un avatar para mis videos» es un avatar, no un video. */
+const ANTES: Mano[] = [
+  {
+    id: "avatar.crear",
+    titulo: "Crear un avatar",
+    que: "Crea un presentador virtual (un retrato que luego habla en tus videos) desde una descripción o desde una foto tuya.",
+    destino: "avatares",
+    tarjeta: true,
+    tarda: "unos minutos",
+    campos: (c) => [
+      { clave: "descripcion", etiqueta: "¿Cómo es? (edad, pelo, ropa…)", tipo: "largo", requerido: true },
+      { clave: "estilo", etiqueta: "Estilo", tipo: "opcion", opcionesDe: "avatar.estilo", opciones: c.opciones?.["avatar.estilo"] },
+      { clave: "fondo", etiqueta: "Fondo", tipo: "opcion", opcionesDe: "avatar.fondo", opciones: c.opciones?.["avatar.fondo"] },
+      { clave: "foto", etiqueta: "O una foto de la persona (opcional)", tipo: "archivo", acepta: "imagen" },
+      { clave: "consiento", etiqueta: "¿Eres tú o tienes su permiso?", tipo: "opcion", opciones: SI_PERMISO, requeridoSi: "foto" },
+    ],
+    resumen: (d) => `Crear un avatar${d.descripcion ? `: «${d.descripcion.slice(0, 80)}»` : ""}${d.foto ? " con tu foto" : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(avatar|avatares|presentador virtual|presentadora virtual|mi doble|clon mio)\b/.test(t) || !CREAR.test(t)) return null;
+      const descripcion = despuesDe(original, /\b(avatar|presentador(a)? virtual)\b\s*(que sea|de|con|como)?\s*/i);
+      return descripcion && descripcion.length >= 4 && !/^(para|en)\b/i.test(descripcion) ? { descripcion } : SIN_DATOS;
+    },
+  },
+  {
+    id: "escena3d.crear",
+    titulo: "Crear una escena 3D",
+    que: "Arma una animación 3D a partir de lo que describas (tu logo girando, un gráfico, un producto, un personaje que habla…).",
+    destino: "escenas3d",
+    tarjeta: true,
+    tarda: "unos minutos",
+    campos: () => [
+      { clave: "descripcion", etiqueta: "¿Qué quieres ver en 3D?", tipo: "largo", requerido: true },
+      { clave: "archivo", etiqueta: "Tu logo o una foto, si la escena la usa (opcional)", tipo: "archivo", acepta: "imagen" },
+    ],
+    resumen: (d) => `Crear una escena 3D${d.descripcion ? `: «${d.descripcion.slice(0, 80)}»` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(3d|tres d)\b/.test(t) || !(CREAR.test(t) || /\b(escena|animacion|anima)\b/.test(t))) return null;
+      return original.trim().length >= 12 ? { descripcion: original.trim().slice(0, 600) } : SIN_DATOS;
+    },
+  },
+  {
+    id: "invitacion.crear",
+    titulo: "Crear una invitación",
+    que: "Crea una invitación digital para una fiesta o evento (boda, XV, cumpleaños…) con fecha, lugar, mapa y confirmación por WhatsApp.",
+    destino: "invitaciones",
+    tarjeta: false,
+    campos: () => [
+      { clave: "tipo", etiqueta: "¿Qué celebras?", tipo: "opcion", requerido: true, opciones: Object.entries(NOMBRE_INVITACION).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "nombres", etiqueta: "¿De quién es? (nombres)", tipo: "texto", requerido: true },
+      { clave: "fecha", etiqueta: "Fecha", tipo: "fecha", requerido: true },
+      { clave: "hora", etiqueta: "Hora", tipo: "hora", requerido: true },
+      { clave: "lugar", etiqueta: "Lugar", tipo: "texto", requerido: true },
+      { clave: "direccion", etiqueta: "Dirección (opcional)", tipo: "texto" },
+      { clave: "whatsapp", etiqueta: "WhatsApp para confirmar, con código de país", tipo: "texto", requerido: true },
+      { clave: "mensaje", etiqueta: "Un mensaje para los invitados (opcional)", tipo: "largo" },
+      { clave: "foto", etiqueta: "Una foto (opcional)", tipo: "archivo", acepta: "imagen" },
+    ],
+    resumen: (d) => `Crear la invitación${d.tipo ? ` de ${NOMBRE_INVITACION[d.tipo]?.toLowerCase() ?? d.tipo}` : ""}${d.nombres ? ` de ${d.nombres}` : ""}${d.fecha ? ` para el ${d.fecha}` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\binvitacion(es)?\b/.test(t) || !(CREAR.test(t) || /\bnueva\b/.test(t))) return null;
+      const tipo = primero(TIPOS_INVITACION, t);
+      const nombres = despuesDe(original, /\b(boda|xv|quince|cumplea[nñ]os|cumple|bautizo|graduaci[oó]n)\s+(de|para)\s+/i)?.slice(0, 80);
+      const fecha = /\b(\d{4}-\d{2}-\d{2})\b/.exec(original)?.[1];
+      return { ...(tipo ? { tipo } : {}), ...(nombres ? { nombres } : {}), ...(fecha ? { fecha } : {}) };
+    },
+  },
+  {
+    id: "voz.clonar",
+    titulo: "Copiar una voz",
+    que: "Copia una voz (la tuya o la de alguien que te dio permiso) a partir de una grabación, para que diga tus guiones.",
+    destino: "audio",
+    tarjeta: true,
+    tarda: "unos minutos",
+    campos: () => [
+      { clave: "nombre", etiqueta: "Nombre para la voz", tipo: "texto", requerido: true },
+      { clave: "audio", etiqueta: "Una grabación de esa voz (10 a 30 segundos, sin música)", tipo: "archivo", acepta: "audio", requerido: true },
+      { clave: "idioma", etiqueta: "Idioma", tipo: "opcion", opciones: Object.entries(NOMBRE_IDIOMA).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "consiento", etiqueta: "¿Es tu voz o tienes permiso?", tipo: "opcion", requerido: true, opciones: SI_PERMISO },
+    ],
+    resumen: (d) => `Copiar una voz${d.nombre ? ` («${d.nombre}»)` : ""}`,
+    reconocer: (t) => (/\b(clona|clonar|clonen|copia|copiar|imita)\b.*\bvoz\b|\bmi propia voz\b/.test(t) ? SIN_DATOS : null),
+  },
+  {
+    id: "voz.disenar",
+    titulo: "Diseñar una voz",
+    que: "Inventa una voz nueva a partir de una descripción («mujer joven, cálida, que hable despacio») para usarla en tus videos.",
+    destino: "audio",
+    tarjeta: true,
+    tarda: "uno o dos minutos",
+    campos: () => [{ clave: "descripcion", etiqueta: "¿Cómo suena? (edad, tono, ritmo…)", tipo: "largo", requerido: true }],
+    resumen: (d) => `Diseñar una voz${d.descripcion ? `: «${d.descripcion.slice(0, 80)}»` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\bvoz\b/.test(t) || !/\b(disena|disename|disenar|inventa|inventame|crea|creame|haz|hazme|genera)\b/.test(t) || /\b(que diga|video|clona|copia)\b/.test(t)) return null;
+      const descripcion = despuesDe(original, /\bvoz\b\s*(de|que sea|con|como)?\s*/i);
+      return descripcion && descripcion.length >= 8 ? { descripcion } : SIN_DATOS;
+    },
+  },
+  {
+    id: "imagen.fondo",
+    titulo: "Quitar el fondo de una foto",
+    que: "Le quita el fondo a una imagen y deja sólo a la persona u objeto (PNG transparente, en la biblioteca).",
+    destino: "quitarFondo",
+    tarjeta: true,
+    tarda: "menos de un minuto",
+    campos: () => [{ clave: "imagen", etiqueta: "La imagen", tipo: "archivo", acepta: "imagen", requerido: true }],
+    resumen: () => "Quitarle el fondo a la imagen",
+    reconocer: (t) => (/\b(quita|quitale|quitar|borra|borrale|elimina|saca|sacale)\b.*\bfondo\b|\bsin fondo\b/.test(t) ? SIN_DATOS : null),
+  },
+  {
+    id: "imagen.angulo",
+    titulo: "Ver una foto desde otro ángulo",
+    que: "Crea otra versión de una imagen como si la cámara estuviera en otro lugar (de lado, de perfil, desde arriba…).",
+    destino: "angulos",
+    tarjeta: true,
+    tarda: "un minuto",
+    campos: () => [
+      { clave: "imagen", etiqueta: "La imagen", tipo: "archivo", acepta: "imagen", requerido: true },
+      { clave: "lado", etiqueta: "¿Desde dónde?", tipo: "opcion", requerido: true, opciones: Object.entries(LADOS).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "detalle", etiqueta: "Algo más (opcional)", tipo: "texto" },
+    ],
+    resumen: (d) => `Ver la imagen ${d.lado ? LADOS[d.lado] : "desde otro ángulo"}`,
+    reconocer: (t) => {
+      if (!/\b(otro angulo|otros angulos|angulo|desde otro lado|de lado|de perfil|desde arriba|desde abajo|por detras|desde atras)\b/.test(t) || !/\b(foto|imagen|producto|esto)\b/.test(t)) return null;
+      const lado = /\bperfil\b/.test(t) ? "perfil" : /\b(detras|atras)\b/.test(t) ? "atras" : /\barriba\b/.test(t) ? "arriba" : /\babajo\b/.test(t) ? "abajo" : /\bizquierd/.test(t) ? "izquierda" : /\bderech/.test(t) ? "derecha" : undefined;
+      return lado ? { lado } : SIN_DATOS;
+    },
+  },
+  {
+    id: "cuenta.conectar",
+    titulo: "Conectar una cuenta",
+    que: "Conecta tu cuenta de YouTube, TikTok, Instagram o Facebook para publicar desde Geeper (te lleva a la página de la red para dar permiso).",
+    destino: "cuentas",
+    tarjeta: false,
+    campos: (c) => [{ clave: "red", etiqueta: "¿Qué red?", tipo: "opcion", requerido: true, opcionesDe: "redes", opciones: c.opciones?.["redes"] }],
+    resumen: (d, c) => `Conectar tu cuenta de ${c.opciones?.["redes"]?.find((o) => o.valor === d.red)?.etiqueta ?? "una red"}`,
+    reconocer: (t) => {
+      if (!/\b(conecta|conectar|conectame|vincula|vincular|enlaza|enlazar)\b/.test(t) || !/\b(cuenta|canal|youtube|tiktok|instagram|facebook)\b/.test(t)) return null;
+      const red = primero(REDES, t);
+      return red ? { red } : SIN_DATOS;
+    },
+  },
+];
+
+/** Van después de las de siempre: son las más generales («crea una imagen…», «una canción…»). */
+const DESPUES: Mano[] = [
+  {
+    id: "audio.musica",
+    titulo: "Crear una canción o música",
+    que: "Compone una pieza de música suelta (instrumental o con letra), que queda en la biblioteca para usarla donde quieras.",
+    destino: "audio",
+    tarjeta: true,
+    tarda: "uno o dos minutos",
+    campos: (c) => [
+      { clave: "animo", etiqueta: "¿Qué ánimo?", tipo: "opcion", requerido: true, opciones: Object.entries(NOMBRE_ANIMO).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "descripcion", etiqueta: "¿Cómo suena o de qué trata? (opcional)", tipo: "texto" },
+      { clave: "letra", etiqueta: "Letra (opcional; vacía = instrumental)", tipo: "largo" },
+      { clave: "segundos", etiqueta: "Duración", tipo: "opcion", opcionesDe: "audio.segundos", opciones: c.opciones?.["audio.segundos"] },
+    ],
+    resumen: (d) => `Crear música ${d.animo ? NOMBRE_ANIMO[d.animo] ?? d.animo : ""}${d.letra ? " con letra" : ""}${d.descripcion ? ` («${d.descripcion.slice(0, 60)}»)` : ""}`.replace(/\s+/g, " ").trim(),
+    reconocer: (t, original) => {
+      if (!/\b(cancion|canciones|musica|jingle|pista|melodia|beat|base musical)\b/.test(t) || !(CREAR.test(t) || /\b(compon|componme|pon|ponle|ponme)\b/.test(t))) return null;
+      const animo = primero(ANIMOS, t);
+      const descripcion = despuesDe(original, /\b(canci[oó]n|m[uú]sica|jingle|pista|melod[ií]a|beat)\b\s*(de|sobre|para|con)?\s*/i)?.slice(0, 300);
+      return { ...(animo ? { animo } : {}), ...(descripcion ? { descripcion } : {}) };
+    },
+  },
+  {
+    id: "audio.voz",
+    titulo: "Grabar una voz que diga un texto",
+    que: "Convierte un texto en audio con una de tus voces (locución, mensaje, narración), que queda en la biblioteca.",
+    destino: "audio",
+    tarjeta: false,
+    tarda: "menos de un minuto",
+    campos: (c) => [
+      { clave: "texto", etiqueta: "¿Qué tiene que decir?", tipo: "largo", requerido: true },
+      { clave: "voz", etiqueta: "Voz", tipo: "opcion", opcionesDe: "voces", opciones: c.opciones?.["voces"] },
+    ],
+    resumen: (d) => `Grabar una voz que diga «${(d.texto ?? "…").slice(0, 80)}»`,
+    reconocer: (t, original) => {
+      if (!/\b(locucion|narracion|narra|narrame|graba|grabame|lee|leeme|que diga|audio que diga|voz que diga)\b/.test(t) || /\bvideo\b/.test(t)) return null;
+      // «que diga» manda sobre «graba» («graba una voz que diga: …»).
+      const texto = (despuesDe(original, /\bque (lo )?diga\s*:?\s*/i) ?? despuesDe(original, /\b(narra(me)?|l[eé]e(me)?|locuci[oó]n( de| con)?|narraci[oó]n( de| con)?|gr[aá]ba(me)?)\s*:?\s*/i))?.slice(0, 4000);
+      return texto && texto.length >= 3 ? { texto } : SIN_DATOS;
+    },
+  },
+  {
+    id: "imagen.crear",
+    titulo: "Crear una imagen",
+    que: "Crea imágenes nuevas a partir de una descripción (hasta 4 a la vez), que quedan en la biblioteca.",
+    destino: "imagenes",
+    tarjeta: true,
+    tarda: "un minuto",
+    campos: () => [
+      { clave: "prompt", etiqueta: "¿Qué quieres ver?", tipo: "largo", requerido: true },
+      { clave: "formato", etiqueta: "Forma", tipo: "opcion", opciones: [{ valor: "cuadrada", etiqueta: "Cuadrada" }, { valor: "vertical", etiqueta: "Vertical" }, { valor: "horizontal", etiqueta: "Horizontal" }] },
+      { clave: "cantidad", etiqueta: "¿Cuántas?", tipo: "opcion", opciones: ["1", "2", "3", "4"].map((v) => ({ valor: v, etiqueta: v })) },
+    ],
+    resumen: (d) => `Crear ${d.cantidad && d.cantidad !== "1" ? `${d.cantidad} imágenes` : "una imagen"}${d.prompt ? `: «${d.prompt.slice(0, 80)}»` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(imagen|imagenes|foto|fotos|ilustracion|ilustraciones|dibujo|poster|fondo de pantalla)\b/.test(t) || !(CREAR.test(t) || /\bdibuja(me)?\b/.test(t))) return null;
+      const prompt = despuesDe(original, /\b(im[aá]gen(es)?|fotos?|ilustraci[oó]n(es)?|dibujo|p[oó]ster|fondo de pantalla)\b\s*(de|con|que|sobre|del|para)?\s*/i)?.slice(0, 1000);
+      const formato = /\bvertical\b/.test(t) ? "vertical" : /\bhorizontal\b/.test(t) ? "horizontal" : undefined;
+      const n = /\b([1-4]|un|una|dos|tres|cuatro) (imagenes|fotos|ilustraciones|versiones|opciones)\b/.exec(t)?.[1];
+      const cantidad = n ? (NUMEROS[n] ?? n) : undefined;
+      return { ...(prompt && prompt.length >= 3 ? { prompt } : {}), ...(formato ? { formato } : {}), ...(cantidad ? { cantidad } : {}) };
+    },
+  },
+  {
+    id: "tablero.crear",
+    titulo: "Crear un tablero de ideas",
+    que: "Abre un tablero nuevo para juntar imágenes de referencia y crear a partir de ellas.",
+    destino: "tablero",
+    tarjeta: false,
+    campos: () => [{ clave: "nombre", etiqueta: "Nombre del tablero", tipo: "texto", requerido: true }],
+    resumen: (d) => `Crear el tablero${d.nombre ? ` «${d.nombre}»` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(tablero|moodboard)\b/.test(t) || !CREAR.test(t)) return null;
+      const nombre = despuesDe(original, /\b(tablero|moodboard)\b(\s+de\s+ideas)?\s+(de|para|sobre|llamado)\s+/i)?.slice(0, 80);
+      return nombre ? { nombre } : SIN_DATOS;
+    },
+  },
+  {
+    id: "estilo.crear",
+    titulo: "Crear un estilo para tus videos",
+    que: "Crea un estilo nuevo de canal (colores, letras, voz y forma de los videos) para usarlo al crear videos.",
+    destino: "estilo",
+    tarjeta: false,
+    campos: () => [
+      { clave: "nombre", etiqueta: "Nombre del estilo", tipo: "texto", requerido: true },
+      { clave: "color", etiqueta: "Color principal (opcional, p. ej. #E4572E)", tipo: "texto" },
+    ],
+    resumen: (d) => `Crear el estilo${d.nombre ? ` «${d.nombre}»` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(estilo|plantilla)\b/.test(t) || !CREAR.test(t) || /\b(invitacion|web|pagina|avatar|imagen|cancion|voz)\b/.test(t)) return null;
+      const nombre = despuesDe(original, /\b(estilo|plantilla)\b.*?\b(llamado|que se llame|para|de)\s+/i)?.slice(0, 80);
+      const color = /#[0-9a-fA-F]{6}\b/.exec(original)?.[0];
+      return { ...(nombre ? { nombre } : {}), ...(color ? { color } : {}) };
+    },
+  },
+  {
+    id: "negocio.crear",
+    titulo: "Agregar un negocio",
+    que: "Suma un negocio a «Mi negocio» para que los videos, webs y anuncios usen sus datos.",
+    destino: "negocio",
+    tarjeta: false,
+    campos: () => [
+      { clave: "nombre", etiqueta: "Nombre del negocio", tipo: "texto", requerido: true },
+      { clave: "enlace", etiqueta: "¿A dónde lleva a la gente? (tu página o tu WhatsApp)", tipo: "texto", requerido: true },
+      { clave: "ciudad", etiqueta: "Ciudad (opcional)", tipo: "texto" },
+    ],
+    resumen: (d) => `Agregar el negocio${d.nombre ? ` «${d.nombre}»` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\bnegocio\b/.test(t) || !/\b(agrega|agregar|registra|registrar|anade|crea|crear|nuevo|alta)\b/.test(t) || /\b(web|pagina|video|campana|anuncio|invitacion|imagen|logo)\b/.test(t)) return null;
+      const nombre = despuesDe(original, /\bnegocio\b\s*(llamado|que se llama|:)?\s*/i)?.slice(0, 80);
+      return nombre && nombre.length >= 2 ? { nombre } : SIN_DATOS;
+    },
+  },
+];
+
+export const MANOS: Mano[] = [...ANTES, ...BASICAS, ...DESPUES];
+
 export const manoPorId = (id: string) => MANOS.find((m) => m.id === id);
 
 // ---- Pasos: lo que se muestra antes de hacerlo -------------------------------------------------------
@@ -400,7 +688,10 @@ export function limpiarDatos(m: Mano, datos: Datos, c: Catalogo): Datos {
   for (const campo of m.campos(c)) {
     const v = datos[campo.clave];
     if (typeof v !== "string" || !v.trim()) continue;
-    if (campo.tipo === "opcion" && campo.opciones && !campo.opciones.some((o) => o.valor === v)) continue;
+    if (campo.tipo === "opcion" && (campo.opciones ?? []).length && !campo.opciones!.some((o) => o.valor === v)) continue;
+    if (campo.tipo === "opcion" && campo.opcionesDe && !campo.opciones?.length) continue;
+    if (campo.tipo === "fecha" && !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) continue;
+    if (campo.tipo === "hora" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())) continue;
     limpio[campo.clave] = v.trim().slice(0, campo.tipo === "largo" ? 4000 : 400);
   }
   return limpio;
@@ -409,7 +700,7 @@ export function limpiarDatos(m: Mano, datos: Datos, c: Catalogo): Datos {
 export function armarPaso(m: Mano, datos: Datos, c: Catalogo): Paso {
   const d = limpiarDatos(m, datos, c);
   const campos = m.campos(c);
-  const faltan = campos.filter((x) => x.requerido && !d[x.clave]).map((x) => x.clave);
+  const faltan = campos.filter((x) => (x.requerido || (x.requeridoSi && d[x.requeridoSi])) && !d[x.clave]).map((x) => x.clave);
   return {
     mano: m.id, titulo: m.titulo, resumen: m.resumen(d, c), datos: d, campos, faltan,
     usaProyecto: !!m.usaProyecto, tarjeta: m.tarjeta, tarda: m.tarda, cliente: !!m.cliente,
@@ -460,7 +751,9 @@ export function entenderPedido(texto: string, c: Catalogo, op: { hayVideo: boole
 /** La lista de manos en pocas líneas para el prompt del chat. */
 export function textoManos(c: Catalogo): string {
   return MANOS.map((m) => {
-    const campos = m.campos(c).map((x) => `${x.clave}${x.requerido ? "" : "?"}${x.opciones?.length ? `=${x.opciones.map((o) => o.valor).slice(0, 25).join("|")}` : ""}`);
+    const campos = m.campos(c).map((x) =>
+      x.tipo === "archivo" ? `${x.clave}?(archivo: lo elige la persona, no lo pongas)`
+      : `${x.clave}${x.requerido ? "" : "?"}${x.opciones?.length ? `=${x.opciones.map((o) => o.valor).slice(0, 25).join("|")}` : x.tipo === "fecha" ? "=AAAA-MM-DD" : x.tipo === "hora" ? "=HH:MM" : ""}`);
     return `- ${m.id}(${campos.join(", ")}): ${m.que}${m.usaProyecto ? " [sobre el video abierto o el que dejó el paso anterior]" : ""}`;
   }).join("\n");
 }
@@ -474,7 +767,9 @@ export function pasosDeIa(plan: z.infer<typeof PlanIa>, c: Catalogo): Paso[] {
     const m = manoPorId(p.mano.trim());
     if (!m) continue;
     const datos: Datos = {};
-    for (const [k, v] of Object.entries(p.datos)) if (typeof v === "string" || typeof v === "number") datos[k] = String(v);
+    // Los archivos los elige la persona en la tarjeta: la IA no puede ponerlos.
+    const archivos = new Set(m.campos(c).filter((x) => x.tipo === "archivo").map((x) => x.clave));
+    for (const [k, v] of Object.entries(p.datos)) if ((typeof v === "string" || typeof v === "number") && !archivos.has(k)) datos[k] = String(v);
     pasos.push(armarPaso(m, datos, c));
   }
   return pasos;
@@ -497,4 +792,6 @@ export interface ResultadoMano {
   esperar?: boolean;
   /** Para los pasos que hace la página: pasarle el pedido a otra IA. */
   delegar?: { a: "shady" | "app" | "programas"; pedido: string; app?: string };
+  /** Una página fuera de la app a la que hay que ir (dar permiso en una red social). */
+  abrir?: string;
 }

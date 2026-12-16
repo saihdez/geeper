@@ -1427,8 +1427,11 @@ el asistente de una app de Media.
   se repite solo.
 - **Sin IA primero.** El reconocedor sin IA entiende las órdenes comunes; «Preguntarle a la IA» también puede proponer
   un plan, pero sólo con manos y datos válidos (`pasosDeIa`).
-- **Fuera por ahora:** borrar cosas, avatares y escenas 3D desde el chat (piden una foto o un formulario largo), y elegir
-  entre varias cuentas de la misma red (usa la primera conectada).
+- **Los formularios también.** Lo que en la app es un formulario (avatares, escenas 3D, invitaciones, música y voces
+  sueltas, diseñar o copiar una voz, imágenes, quitar fondo, otro ángulo, tableros, estilos, negocios, conectar una red)
+  es una mano más: la tarjeta pregunta sólo lo obligatorio que falta y las opciones, y acepta archivos, fechas y horas.
+  Los archivos viven en memoria (no en localStorage): tras recargar se eligen otra vez. La IA nunca pone archivos.
+- **Fuera por ahora:** borrar cosas desde el chat y elegir entre varias cuentas de la misma red (usa la primera conectada).
 
 **Por qué.** El dueño pidió que el asistente pueda «hacer absolutamente todo» de forma holística. Reusar las rutas
 existentes evita duplicar lógica, y el «sí» previo cumple la regla de no usar la tarjeta ni publicar sin permiso.

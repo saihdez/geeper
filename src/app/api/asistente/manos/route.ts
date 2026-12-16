@@ -4,16 +4,26 @@ import { catalogoManos, hacerMano } from "@/lib/manos-servidor";
 
 export const dynamic = "force-dynamic";
 
+/** «hacer» con archivos llega como formulario: `pedido` (JSON) y un `archivo:<clave>` por cada archivo elegido. */
+async function leerPedido(req: Request): Promise<{ pedido: unknown; archivos: Record<string, File> }> {
+  if (!(req.headers.get("content-type") ?? "").includes("multipart/form-data")) return { pedido: await req.json(), archivos: {} };
+  const fd = await req.formData();
+  const archivos: Record<string, File> = {};
+  for (const [k, v] of fd.entries()) if (k.startsWith("archivo:") && v instanceof File && v.size > 0) archivos[k.slice("archivo:".length)] = v;
+  return { pedido: JSON.parse(String(fd.get("pedido") ?? "{}")), archivos };
+}
+
 /**
  * Las manos del asistente (src/lib/manos.ts):
  * - `entender`: reconoce sin IA uno o varios pasos en lo que escribió la persona («crea un video sobre X y publícalo»).
  * - `armar`: rehace un paso con los datos que completó la persona (para mostrar el resumen y lo que falta).
- * - `hacer`: hace un paso, sólo después del «sí» de la persona en el chat.
+ * - `hacer`: hace un paso, sólo después del «sí» de la persona en el chat (con los archivos que eligió).
  */
 export async function POST(req: Request) {
   return manejar(async () => {
-    const d = PedidoManos.parse(await req.json());
-    if (d.accion === "hacer") return json(await hacerMano(d.mano, d.datos, d.proyecto ?? null));
+    const { pedido, archivos } = await leerPedido(req);
+    const d = PedidoManos.parse(pedido);
+    if (d.accion === "hacer") return json(await hacerMano(d.mano, d.datos, d.proyecto ?? null, archivos));
     const c = await catalogoManos();
     if (d.accion === "armar") {
       const m = manoPorId(d.mano);
