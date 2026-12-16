@@ -11,11 +11,8 @@ const DE_DONDE: Record<NonNullable<Estado["origen"]>, string> = {
   variable: "Viene de una variable del sistema (GEEPER_NVIDIA_KEY) y manda sobre la que pegues aquí.",
 };
 
-/**
- * Nemotron, la IA por internet de Geeper (gratis con una clave de NVIDIA). Se puede pegar la clave la
- * primera vez, probar la que hay, cambiarla por otra o quitarla; la de esta computadora queda de respaldo.
- */
-export function IaNemotron() {
+/** Estado y acciones de la clave de NVIDIA; lo usan Configuración y las Cuentas de ShadyAI. */
+export function useClaveNemotron(alCambiar?: () => void) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [clave, setClave] = useState("");
   const [cambiando, setCambiando] = useState(false);
@@ -35,6 +32,7 @@ export function IaNemotron() {
       setCambiando(false);
       setAviso(r.aviso ? { tipo: "alerta", texto: r.aviso } : { tipo: "ok", texto: "Listo: la clave funciona y Geeper ya usa Nemotron." });
       await cargar();
+      alCambiar?.();
     } catch (err) {
       setAviso({ tipo: "error", texto: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -60,9 +58,35 @@ export function IaNemotron() {
     setAviso(null);
     await pedir("/api/sistema/nemotron", { method: "DELETE" }).catch(() => {});
     await cargar();
+    alCambiar?.();
     setAviso({ tipo: "ok", texto: "Quité la clave que pegaste." });
     setOcupado(null);
   }
+
+  return { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar, quitar };
+}
+
+/** Pasos cortos para sacar la clave gratis. */
+export function PasosClaveNvidia() {
+  return (
+    <ol className="list-decimal space-y-0.5 pl-5 text-tenue">
+      <li>
+        Entra a{" "}
+        <a href="https://build.nvidia.com/settings/api-keys" target="_blank" rel="noreferrer" className="underline">build.nvidia.com</a>{" "}
+        con tu cuenta (es gratis).
+      </li>
+      <li>Pulsa «Generate API Key» y copia la clave: empieza con «nvapi-».</li>
+      <li>Pégala aquí y pulsa «Guardar». Geeper la prueba antes de usarla.</li>
+    </ol>
+  );
+}
+
+/**
+ * Nemotron, la IA por internet de Geeper (gratis con una clave de NVIDIA). Se puede pegar la clave la
+ * primera vez, probar la que hay, cambiarla por otra o quitarla; la de esta computadora queda de respaldo.
+ */
+export function IaNemotron() {
+  const { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar, quitar } = useClaveNemotron();
 
   if (!estado) return null;
   const pedirClave = !estado.configurada || cambiando;
@@ -104,15 +128,7 @@ export function IaNemotron() {
 
         {pedirClave && (
           <div className="space-y-2">
-            <ol className="list-decimal space-y-0.5 pl-5 text-tenue">
-              <li>
-                Entra a{" "}
-                <a href="https://build.nvidia.com/settings/api-keys" target="_blank" rel="noreferrer" className="underline">build.nvidia.com</a>{" "}
-                con tu cuenta (es gratis).
-              </li>
-              <li>Pulsa «Generate API Key» y copia la clave: empieza con «nvapi-».</li>
-              <li>Pégala aquí y pulsa «Guardar». Geeper la prueba antes de usarla.</li>
-            </ol>
+            <PasosClaveNvidia />
             <form onSubmit={(e) => void guardar(e)} className="flex flex-wrap gap-2">
               <label className="sr-only" htmlFor="clave-nvidia">Clave de NVIDIA</label>
               <input id="clave-nvidia" type="password" autoComplete="off" spellCheck={false}

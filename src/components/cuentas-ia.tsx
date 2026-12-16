@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { pedir, postJson } from "./comun";
+import { PasosClaveNvidia, useClaveNemotron } from "./ia-nemotron";
 
 interface EstadoCuenta { instalado: boolean; sesion: boolean; entrando?: { url: string | null; pideCodigo: boolean; error?: string } }
 type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
@@ -57,15 +58,16 @@ export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
     }
   }
 
-  const conectadas = cuentas ? (["claude", "chatgpt"] as const).filter((c) => cuentas[c].sesion).length : 0;
+  const nemotron = useClaveNemotron(alConectar);
+  const conectadas = (cuentas ? (["claude", "chatgpt"] as const).filter((c) => cuentas[c].sesion).length : 0) + (nemotron.estado?.configurada ? 1 : 0);
   return (
     <div className="relative">
       <button type="button" className="boton px-3 py-1.5 text-sm" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-        Cuentas{cuentas ? ` · ${conectadas} de 2` : ""}
+        Cuentas{cuentas ? ` · ${conectadas} de 3` : ""}
       </button>
       {abierta && cuentas && (
         <div className="tarjeta absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] space-y-3 p-3 text-sm shadow-xl">
-          <p className="text-xs text-tenue">Conecta tu suscripción para usar sus modelos aquí. Entras en la página de cada servicio; Geeper no ve tu contraseña.</p>
+          <p className="text-xs text-tenue">Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.</p>
           {(["claude", "chatgpt"] as const).map((c) => {
             const e = cuentas[c];
             return (
@@ -105,10 +107,49 @@ export function CuentasIa({ alConectar }: { alConectar?: () => void }) {
               </div>
             );
           })}
+          <FilaNemotron n={nemotron} />
           {error && <p className="text-xs text-naranja">{error}</p>}
           <p className="text-xs text-tenue">Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Nemotron (NVIDIA): no es una suscripción, va con una clave gratis que se pega aquí. */
+function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
+  const { estado, clave, setClave, cambiando, setCambiando, ocupado, aviso, setAviso, guardar, probar } = n;
+  if (!estado) return null;
+  const pedirClave = !estado.configurada || cambiando;
+  return (
+    <div className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium">Nemotron <span className="text-xs font-normal text-tenue">(NVIDIA, gratis)</span></span>
+        {estado.configurada && !cambiando ? (
+          <span className="text-xs text-verde">✓ Conectada</span>
+        ) : !cambiando ? (
+          <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => { setCambiando(true); setAviso(null); }}>Conectar</button>
+        ) : null}
+      </div>
+      {estado.configurada && !cambiando && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => void probar()}>{ocupado === "probar" ? "Probando…" : "Probar la clave"}</button>
+          <button type="button" className="text-enlace" disabled={!!ocupado} onClick={() => { setCambiando(true); setAviso(null); }}>Cambiar la clave</button>
+        </div>
+      )}
+      {pedirClave && cambiando && (
+        <div className="space-y-2 text-xs">
+          <PasosClaveNvidia />
+          <form className="flex gap-1.5" onSubmit={(e) => void guardar(e)}>
+            <label className="sr-only" htmlFor="clave-nvidia-cuentas">Clave de NVIDIA</label>
+            <input id="clave-nvidia-cuentas" type="password" autoComplete="off" spellCheck={false} className="campo min-w-0 flex-1 text-base sm:text-xs"
+              placeholder="nvapi-…" value={clave} onChange={(e) => setClave(e.target.value)} />
+            <button type="submit" className="boton boton-primario px-2 text-xs" disabled={!!ocupado || !clave.trim()}>{ocupado === "guardar" ? "Probando…" : "Guardar"}</button>
+          </form>
+          <button type="button" className="text-enlace" onClick={() => { setCambiando(false); setClave(""); }}>Cancelar</button>
+        </div>
+      )}
+      {aviso && <p className={`text-xs ${aviso.tipo === "ok" ? "text-verde" : "text-naranja"}`}>{aviso.texto}</p>}
     </div>
   );
 }
