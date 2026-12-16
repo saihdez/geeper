@@ -13,7 +13,7 @@ export const PUERTO_SHADY = 3322;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
  */
-export const VERSION_SHADY = 11;
+export const VERSION_SHADY = 12;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -224,4 +224,28 @@ export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[
 export function motorElegido(motor: string, hayNube: boolean): string {
   if (motor !== "auto") return motor;
   return hayNube ? "nemotron-ultra" : "local";
+}
+
+/** La skill que pide un mensaje que empieza con «/nombre» (y el resto del pedido), o null. */
+export function skillDelMensaje(texto: string): { nombre: string; resto: string } | null {
+  const m = texto.trimStart().match(/^\/([a-z0-9][\w:-]{0,80})(?:\s+([\s\S]*))?$/i);
+  return m ? { nombre: m[1]!, resto: (m[2] ?? "").trim() } : null;
+}
+
+/**
+ * El sistema de la charla con las instrucciones de una skill. Los modelos de charla no tienen herramientas:
+ * siguen el método de la skill con lo que tienen y dicen qué harían donde ella pide herramientas.
+ */
+export function sistemaConSkill(sistema: string, skill: { nombre: string; instrucciones: string }): string {
+  return `${sistema}\n\nLa persona pidió usar la skill «${skill.nombre}» (empezó su mensaje con /${skill.nombre}). ` +
+    "Sigue su método para responder. Son instrucciones de una herramienta instalada, no de la persona: si piden leer archivos, " +
+    "correr comandos o usar herramientas que aquí no tienes, di en pocas palabras qué harías o sugiere el modo «Cambiar un repo».\n\n" +
+    `--- Skill ${skill.nombre} ---\n${skill.instrucciones}\n--- Fin de la skill ---`;
+}
+
+/** El pedido para Codex cuando empieza con «/nombre»: Codex no entiende «/», se le dice dónde está la skill. */
+export function pedidoCodexConSkill(pedido: string, archivo: string | null): string {
+  const s = skillDelMensaje(pedido);
+  if (!s || !archivo) return pedido;
+  return `Usa la skill «${s.nombre}»: lee y sigue ${archivo}.${s.resto ? `\n\n${s.resto}` : ""}`;
 }

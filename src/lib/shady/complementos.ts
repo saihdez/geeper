@@ -54,6 +54,9 @@ export function conectoresDeClaude(salida: string): Conector[] {
   return lista;
 }
 
+/** Dónde está el SKILL.md de cada skill (sólo en el servidor: las rutas no van a la pantalla). */
+const archivos = new Map<string, string>();
+
 function agregarSkill(archivo: string, de: string, todas: Map<string, Skill>) {
   let texto = "";
   try { texto = fs.readFileSync(archivo, "utf8").slice(0, 8000); } catch { return; }
@@ -62,6 +65,7 @@ function agregarSkill(archivo: string, de: string, todas: Map<string, Skill>) {
   const previa = todas.get(e.nombre);
   if (previa) { if (!previa.de.includes(de)) previa.de.push(de); previa.manual ||= e.manual; return; }
   todas.set(e.nombre, { ...e, de: [de], resumen: resumenDe(e.nombre), categoria: categoriaDe(e.nombre) });
+  archivos.set(e.nombre, archivo);
 }
 
 function skillsEn(dir: string, de: string, todas: Map<string, Skill>) {
@@ -92,16 +96,45 @@ const almacen = globalThis as typeof globalThis & {
   __geeperConectoresPrevios?: Promise<Conector[]>;
 };
 
+/** Las skills instaladas, leídas del disco (rápido: no pregunta por los conectores). */
+export function leerSkills(casa = os.homedir()): Skill[] {
+  const todas = new Map<string, Skill>();
+  archivos.clear();
+  skillsEn(path.join(casa, ".claude", "skills"), "Claude Code", todas);
+  skillsDePlugins(casa, todas);
+  skillsEn(path.join(casa, ".agents", "skills"), "Codex", todas);
+  skillsEn(path.join(casa, ".codex", "skills"), "Codex", todas);
+  return [...todas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+/** Lo que el autocompletado de «/» necesita de cada skill. */
+export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean }
+export function skillsCortas(casa = os.homedir()): SkillCorta[] {
+  return leerSkills(casa).map(({ nombre, resumen, descripcion, manual }) => ({ nombre, resumen, descripcion: descripcion.slice(0, 200), manual }));
+}
+
+/** Tope de instrucciones de una skill que se le pasan a un modelo de charla. */
+export const TOPE_SKILL = 16_000;
+
+/** Las instrucciones de una skill (sin su encabezado) y dónde está, o null si no está instalada. */
+export function leerSkill(nombre: string, casa = os.homedir()): { nombre: string; instrucciones: string; archivo: string } | null {
+  if (!/^[a-z0-9][\w:-]{0,80}$/i.test(nombre)) return null;
+  const corto = nombre.replace(/^[\w-]+:/, "");
+  if (!archivos.has(corto)) leerSkills(casa);
+  const archivo = archivos.get(corto);
+  if (!archivo) return null;
+  let texto = "";
+  try { texto = fs.readFileSync(archivo, "utf8"); } catch { return null; }
+  const instrucciones = texto.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "").trim().slice(0, TOPE_SKILL);
+  return { nombre: corto, instrucciones, archivo };
+}
+
 export function complementos(): Promise<Complementos> {
   const c = almacen.__geeperComplementosV3;
   if (c && Date.now() - c.cuando < CACHE_MS) return c.datos;
   const datos = (async (): Promise<Complementos> => {
     const casa = os.homedir();
-    const todas = new Map<string, Skill>();
-    skillsEn(path.join(casa, ".claude", "skills"), "Claude Code", todas);
-    skillsDePlugins(casa, todas);
-    skillsEn(path.join(casa, ".agents", "skills"), "Codex", todas);
-    skillsEn(path.join(casa, ".codex", "skills"), "Codex", todas);
+    const skills = leerSkills(casa);
     const conectores: Conector[] = [];
     const previos = almacen.__geeperConectoresPrevios;
     delete almacen.__geeperConectoresPrevios;
@@ -114,7 +147,6 @@ export function complementos(): Promise<Complementos> {
       const toml = fs.readFileSync(path.join(casa, ".codex", "config.toml"), "utf8");
       for (const m of toml.matchAll(/^\[mcp_servers\.("?)([^\]"]+)\1\]/gm)) conectores.push({ nombre: m[2]!, conectado: null, de: "Codex" });
     } catch { /* sin Codex */ }
-    const skills = [...todas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
     return { skills, conectores, parecidas: parecidasPresentes(skills.map((x) => x.nombre)) };
   })();
   almacen.__geeperComplementosV3 = { cuando: Date.now(), datos };

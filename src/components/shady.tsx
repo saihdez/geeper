@@ -23,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
+import { useMenuSkills } from "./shady-skills";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
@@ -267,7 +268,9 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
     t.style.height = "auto";
     t.style.height = `${t.scrollHeight}px`;
   }, [texto]);
+  const skills = useMenuSkills(texto, cambiar);
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (skills.alTeclear(e)) return;
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
     if (puedeEnviar && !ocupado) enviar();
@@ -275,11 +278,13 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   return (
     <div className="sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6">
       <form
-        className="compositor"
+        className="compositor relative"
         onSubmit={(e) => { e.preventDefault(); if (puedeEnviar && !ocupado) enviar(); }}
       >
         <label className="sr-only" htmlFor={id}>{etiqueta}</label>
+        {skills.menu}
         <textarea
+          {...skills.atributos}
           onPaste={contextoIA.pegar}
           ref={area}
           id={id}

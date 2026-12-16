@@ -82,7 +82,11 @@
     "volver": "Go back to what I wrote",
     "esperando": "Waiting for the answer",
     "enviar": "Send",
-    "enviarTitulo": "Send (Enter)"
+    "enviarTitulo": "Send (Enter)",
+    "skillsEtiqueta": "Skills",
+    "skillsAyuda": "Skills · ↑↓ to move, Enter or Tab to pick, Esc to close",
+    "skillsCargando": "Looking for your skills…",
+    "skillsAPedido": "on request"
   },
   "modo": {
     "etiqueta": "What to do",

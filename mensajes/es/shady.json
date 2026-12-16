@@ -82,7 +82,11 @@
     "volver": "Volver a lo que escribí",
     "esperando": "Esperando la respuesta",
     "enviar": "Enviar",
-    "enviarTitulo": "Enviar (Enter)"
+    "enviarTitulo": "Enviar (Enter)",
+    "skillsEtiqueta": "Skills",
+    "skillsAyuda": "Skills · ↑↓ para moverte, Enter o Tab para elegir, Esc para cerrar",
+    "skillsCargando": "Buscando tus skills…",
+    "skillsAPedido": "a pedido"
   },
   "modo": {
     "etiqueta": "Qué hacer",

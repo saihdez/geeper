@@ -27,8 +27,9 @@ import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/arch
 import { dirConfig } from "../../src/lib/redes/config";
 import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, Pedido, PedidoCambio, PedidoCharla,
-  promptCharla, PUERTO_SHADY, VERSION_SHADY, type EventoShady, type ModeloCambio,
+  pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
@@ -265,7 +266,8 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   if (!codex) {
     p.stdin?.end(imagenes?.length ? entradaClaude(pedido, contexto) : "");
   } else {
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${pedido}` : pedido);
+    const paraCodex = pedidoCodexConSkill(pedido, leerSkill(skillDelMensaje(pedido)?.nombre ?? "")?.archivo ?? null);
+    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
   }
   procesos.set(t.id, p);
   let resto = "";
@@ -500,7 +502,13 @@ async function medir(motor: string, clave: string, d: PedidoCharla, sistema: str
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string; rid?: string }> {
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const mensajes = recortarCharla(d.mensajes).mensajes;
-  const { sistema, prompt } = promptCharla(mensajes);
+  const armado = promptCharla(mensajes);
+  const { prompt } = armado;
+  // «/nombre» al empezar: el modelo recibe las instrucciones de esa skill (los de charla no las cargan solos).
+  const delaPersona = mensajes.at(-1);
+  const pedida = delaPersona?.rol === "persona" ? skillDelMensaje(delaPersona.texto) : null;
+  const skill = pedida ? leerSkill(pedida.nombre) : null;
+  const sistema = skill ? sistemaConSkill(armado.sistema, skill) : armado.sistema;
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
   const clave = `${c.nivel}:${c.tipo}`;
   if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) {
