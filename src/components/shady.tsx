@@ -303,7 +303,7 @@ export function gruposCharla(estado: Estado): [string, { id: string; nombre: str
     return [...grupos];
   }
   const fijos = MOTORES_CHARLA.filter((m) => m !== "auto").map((m) => ({ id: m, nombre: NOMBRE_MOTOR[m], apagado: (m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local) }));
-  return [["Modelos", [...fijos, ...modelos]]];
+  return [["Modelos", [...fijos, ...modelos.filter((m) => !fijos.some((f) => f.id === m.id))]]];
 }
 
 export function Shady() {

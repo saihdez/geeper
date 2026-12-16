@@ -32,7 +32,13 @@ export function opcionesShady(estado: Estado): { hacer: Opcion[]; hablar: Opcion
     })),
     ...(estado.modelos ?? []).map((m) => ({ valor: `hablar:${m.id}`, nombre: m.nombre })),
   ];
-  return { hacer, hablar };
+  return { hacer: sinRepetidas(hacer), hablar: sinRepetidas(hablar) };
+}
+
+/** La lista de modelos de ShadyAI también trae a Nemotron, que ya está entre los fijos: se deja el primero. */
+function sinRepetidas(ops: Opcion[]): Opcion[] {
+  const vistas = new Set<string>();
+  return ops.filter((o) => !vistas.has(o.valor) && vistas.add(o.valor));
 }
 
 /** Lo que se le agrega al pedido para que sepa dónde estás. */

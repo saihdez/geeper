@@ -25,6 +25,13 @@ describe("la pestaña ShadyAI del asistente", () => {
     expect(o.hacer.some((x) => x.valor.includes("chatgpt"))).toBe(false);
   });
 
+  it("no repite a Nemotron cuando también viene en la lista de modelos", () => {
+    const o = opcionesShady({ ...base, nube: true, modelos: [{ id: "nemotron-ultra", nombre: "Nemotron Ultra (internet, gratis)" }, { id: "nemotron-lightning", nombre: "Nemotron Lightning" }] });
+    const valores = o.hablar.map((x) => x.valor);
+    expect(new Set(valores).size).toBe(valores.length);
+    expect(valores.filter((v) => v === "hablar:nemotron-ultra")).toHaveLength(1);
+  });
+
   it("le dice en qué página y con qué proyecto estás", () => {
     expect(contextoPagina("Apps", "/media")).toBe("(Contexto: lo pido desde Geeper, en la página «Apps», ruta /media.)");
     expect(contextoPagina("Editor del proyecto", "/proyectos/abc123/editar")).toContain("con el proyecto abc123 abierto");
