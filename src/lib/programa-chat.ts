@@ -21,11 +21,11 @@ import { dirDatos, ESTUDIO } from "./rutas";
 import { type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
 
 /**
- * Las apps que se pueden abrir con asistente. Fuera: Craft Anything (un taller con su propia IA) y las nocturnas,
- * que todavía no publican el `<app>-cli` con el servidor de herramientas.
+ * Las apps que se pueden abrir con asistente. Fuera: Craft Anything (un taller con su propia IA), las nocturnas y
+ * las compiladas, que todavía no publican el `<app>-cli` con el servidor de herramientas.
  */
 export const appConChat = (app: string): AppCraft | null =>
-  app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app && !a.nocturna) ?? null);
+  app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app && !a.nocturna && !a.compilar) ?? null);
 
 /** La carpeta donde el asistente puede leer y guardar. */
 export const carpetaProgramas = () => path.join(dirDatos(), "programas");

@@ -1385,4 +1385,7 @@ Cambia lo que §60 excluía por licencia.
   `craft-wiki.ts`) y los textos de Media; los títulos de la wiki pesan menos.
 - **LoopCraft y StencilCraft** sólo publican compilaciones nocturnas de escritorio: entran con `nocturna: true` y la
   etiqueta fijada; traen un lanzador en vez de `<app>-cli`, así que no tienen «Abrir con asistente» todavía.
-  **FontCraft** no publica nada (sólo código fuente con Rust): queda fuera de Media.
+  **FontCraft** no publica nada: entra con `compilar: { commit }` y en Linux con Rust «Instalar» baja ese commit y
+  lo compila (`compilar-craft.ts`, `nice -n 19`, sin la tarjeta). En esta PC Rust se instaló con rustup y las
+  bibliotecas de desarrollo que faltaban se abrieron sin `sudo` en `~/.local/opt/craft-deps` (`apt-get download` +
+  `dpkg-deb -x`, con los `.pc` y los `.so` apuntando ahí y al sistema). En Windows y macOS, Media da el enlace al código.

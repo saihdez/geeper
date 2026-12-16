@@ -754,6 +754,12 @@
         "que": "Dibujo técnico y CAD.",
         "comoA": "AutoCAD"
       },
+      "fontcraft": {
+        "accion": "Ordenar y activar tus fuentes",
+        "que": "Organiza tus fuentes en colecciones, mira cómo se ven y actívalas para usarlas en todos tus programas. Todavía en pruebas.",
+        "comoA": "FontBase o Suitcase",
+        "paraGeeper": "Tener a mano las fuentes de tu marca para títulos y subtítulos."
+      },
       "stencilcraft": {
         "accion": "Preparar un diseño para cortar",
         "que": "Prepara diseños para cortar en vinilo, esténcil o láser: contornos, puentes y etiquetas. Todavía en pruebas.",

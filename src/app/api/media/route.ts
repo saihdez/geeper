@@ -1,6 +1,6 @@
 import { ARTCRAFT, ARTCRAFT_INSTALABLE, COMANDO_DECODIFICADOR, faltaDecodificador, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/lib/artcraft";
 import { AVNAC, AVNAC_INSTALABLE, estadoAvnac, instalacionAvnac, paginaAvnac } from "@/lib/avnac";
-import { ESCRITORIO_CRAFT, instalacionEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
+import { ESCRITORIO_CRAFT, escritorioDisponible, instalacionEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { catalogoLauncher } from "@/lib/catalogo-launcher";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { APPS_CRAFT, instalacionWeb, paginaRelease, repoDe, versionesWeb, versionWeb } from "@/lib/craft-web";
@@ -55,7 +55,7 @@ export async function GET(req: Request) {
           actualizada: c?.fecha ?? null,
           instalacion: a.soloEscritorio ? instalacionEscritorio(a) : instalacionWeb(a),
           // Las que no tienen versión web se instalan como programa (Windows y Linux; macOS: descarga).
-          escritorio: a.soloEscritorio ? ESCRITORIO_CRAFT : undefined,
+          escritorio: a.soloEscritorio ? escritorioDisponible(a) : undefined,
           // En Linux cada programa se puede abrir de escritorio con un asistente al lado (programa-chat.ts).
           asistente: SISTEMA === "linux" && ESCRITORIO_CRAFT && appConChat(a.app) !== null,
           };

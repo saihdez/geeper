@@ -42,6 +42,11 @@ export interface AppCraft {
    * etiqueta nocturna fijada, el archivo termina en `-nightly` y el programa trae un lanzador en vez de `<app>-cli`.
    */
   nocturna?: boolean;
+  /**
+   * No publica ningún programa todavía: se compila desde el código en este commit (compilar-craft.ts). `version`
+   * es la del Cargo.toml con el commit corto.
+   */
+  compilar?: { commit: string };
 }
 
 export const APPS_CRAFT: AppCraft[] = [
@@ -62,6 +67,7 @@ export const APPS_CRAFT: AppCraft[] = [
   { app: "mailcraft", nombre: "MailCraft", accion: "Leer tu correo y tu agenda", version: "0.18.0", grupo: "Documentos", que: "Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP).", comoA: "Outlook", repo: "UCSLabs/mailcraft", editor: "UCS Labs", formatoWeb: "tar" },
   { app: "cadcraft", nombre: "CADCraft", accion: "Dibujar un plano", version: "0.20.1", grupo: "3D y técnico", que: "Dibujo técnico y CAD.", comoA: "AutoCAD" },
   // De la comunidad (Apache-2.0), aprobadas en el catálogo del ArtCraft Launcher.
+  { app: "fontcraft", nombre: "FontCraft", accion: "Ordenar y activar tus fuentes", version: "0.1.0+82fee0c", grupo: "Imagen y diseño", que: "Organiza tus fuentes en colecciones, mira cómo se ven y actívalas para usarlas en todos tus programas. Todavía en pruebas.", comoA: "FontBase o Suitcase", paraGeeper: "Tener a mano las fuentes de tu marca para títulos y subtítulos.", soloEscritorio: true, compilar: { commit: "82fee0cd26ba27b097ba6acd531b5b3cb0e7a7ba" } },
   { app: "stencilcraft", nombre: "StencilCraft", accion: "Preparar un diseño para cortar", version: "0.1.0-nightly.20261216.49755057770.1.gf2a045b8249b", grupo: "3D y técnico", que: "Prepara diseños para cortar en vinilo, esténcil o láser: contornos, puentes y etiquetas. Todavía en pruebas.", comoA: "Cricut Design Space", soloEscritorio: true, nocturna: true },
   { app: "solidcraft", nombre: "SolidCraft", accion: "Diseñar una pieza en 3D", version: "0.64.0", grupo: "3D y técnico", que: "CAD 3D paramétrico: bocetos y sólidos que se pueden cambiar después.", comoA: "SolidWorks o Fusion 360", repo: "tangency-labs/solidcraft", editor: "Tangency Labs" },
   { app: "materialcraft", nombre: "MaterialCraft", accion: "Crear materiales 3D", version: "0.4.1", grupo: "3D y técnico", que: "Materiales 3D con nodos.", comoA: "Substance Designer" },
@@ -86,7 +92,8 @@ export const dirWeb = (app: string) => path.join(ESTUDIO, `${app}-web`, "actual"
 
 /** owner/repo de la app en GitHub. */
 export const repoDe = (a: Pick<AppCraft, "app" | "repo">) => a.repo ?? `storytold/${a.app}`;
-export const paginaRelease = (a: AppCraft, version = a.version) => `https://github.com/${repoDe(a)}/releases/tag/v${version}`;
+export const paginaRelease = (a: AppCraft, version = a.version) =>
+  a.compilar ? `https://github.com/${repoDe(a)}` : `https://github.com/${repoDe(a)}/releases/tag/v${version}`;
 
 /** Versión web instalada (la de la carpeta a la que apunta `actual`) o null. */
 export async function versionWeb(app: string): Promise<string | null> {

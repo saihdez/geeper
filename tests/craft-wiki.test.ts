@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { archivoNocturna, appEscritorio, programa } from "@/lib/craft-escritorio";
 import { aMarkdown, appsDeLaPortada, contenidoPrincipal, enlacesDeApp, indiceDePagina } from "@/lib/craft-wiki-html";
 import { guiaDe, programasPara, WIKI } from "@/lib/craft-wiki";
-import { APPS_CRAFT } from "@/lib/craft-web";
+import { entornoCompilar, rutaCargo } from "@/lib/compilar-craft";
+import { APPS_CRAFT, paginaRelease } from "@/lib/craft-web";
 import { SISTEMA, exe } from "@/lib/plataforma";
 import { appConChat } from "@/lib/programa-chat";
 import { instrucciones } from "@/lib/programa-chat-texto";
@@ -128,5 +129,29 @@ describe("apps nocturnas (LoopCraft, StencilCraft)", () => {
   it("sin «Abrir con asistente» hasta que publiquen su CLI con herramientas", () => {
     expect(appConChat("loopcraft")).toBeNull();
     expect(appConChat("filmcraft")?.nombre).toBe("FilmCraft");
+  });
+});
+
+describe("apps que se compilan (FontCraft)", () => {
+  const fontcraft = APPS_CRAFT.find((a) => a.app === "fontcraft")!;
+
+  it("van fijadas a un commit completo y su página es el código", () => {
+    expect(fontcraft.compilar?.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(paginaRelease(fontcraft)).toBe("https://github.com/storytold/fontcraft");
+    expect(programa("fontcraft")).toBe(path.join(ESTUDIO, "fontcraft-escritorio", "actual", exe("fontcraft")));
+    expect(appConChat("fontcraft")).toBeNull();
+  });
+
+  it("encuentra cargo de rustup aunque no esté en el PATH", () => {
+    expect(rutaCargo("/h", (p) => p === "/h/.cargo/bin/cargo")).toBe("/h/.cargo/bin/cargo");
+    expect(rutaCargo("/h", () => false)).toBeNull();
+  });
+
+  it("suma las bibliotecas abiertas sin sudo sólo si están", () => {
+    const pc = "/h/.local/opt/craft-deps/raiz/usr/lib/x86_64-linux-gnu/pkgconfig";
+    const con = entornoCompilar("/h", (p) => p === pc, { PATH: "/usr/bin", PKG_CONFIG_PATH: "/x" });
+    expect(con.PKG_CONFIG_PATH).toBe(`${pc}${path.delimiter}/x`);
+    expect(con.PATH).toBe(`/h/.cargo/bin${path.delimiter}/usr/bin`);
+    expect(entornoCompilar("/h", () => false, { PATH: "/usr/bin" }).PKG_CONFIG_PATH).toBeUndefined();
   });
 });

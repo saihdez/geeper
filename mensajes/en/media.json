@@ -754,6 +754,12 @@
         "que": "Technical drawing and CAD.",
         "comoA": "AutoCAD"
       },
+      "fontcraft": {
+        "accion": "Organize and activate your fonts",
+        "que": "Organizes your fonts into collections, previews them and activates them for all your programs. Still in testing.",
+        "comoA": "FontBase or Suitcase",
+        "paraGeeper": "Keep your brand fonts at hand for titles and captions."
+      },
       "stencilcraft": {
         "accion": "Prepare a design for cutting",
         "que": "Prepares designs for vinyl, stencil or laser cutting: outlines, bridges and labels. Still in testing.",
