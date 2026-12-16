@@ -351,39 +351,45 @@ function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
   );
 }
 
+/** Lo único que la tarjeta muestra además del nombre: actualizar o el error de una instalación. */
+function AvisoCorto({ a, x }: { a: FilaApp; x: Acciones }) {
+  const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  if (a.instalacion?.fase === "error") return <p className="text-xs text-red-300" role="alert">{a.instalada ? "No se actualizó" : "No se instaló"}. Toca la tarjeta para ver por qué.</p>;
+  if (nueva && !instalando(a.instalacion)) {
+    return (
+      <button type="button" className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#ff9f0a]/15 px-2.5 py-1 text-xs font-medium text-naranja"
+        onClick={() => void x.enviar(a, { version: nueva.version })}>
+        <Icono d={I.refrescar} className="size-3" />Actualizar a la {nueva.version}
+      </button>
+    );
+  }
+  return null;
+}
+
+/** Tocar la tarjeta (fuera de sus botones) abre la ficha de la app. */
+const alTocar = (abrir: () => void) => (e: React.MouseEvent) => {
+  if ((e.target as Element).closest("a, button, input, select, [role='menu']")) return;
+  abrir();
+};
+
 function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
-  const estado = estadoDeApp(a);
   return (
-    <li className="flex flex-col rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel">
-      <div className="tarjeta-app flex flex-1 flex-col gap-3 p-5">
-        <div className="flex items-start gap-3">
-          <button type="button" onClick={x.abrirFicha} aria-label={`Ver la ficha de ${a.nombre}`} className="shrink-0 rounded-md transition-transform active:scale-95"><Inicial a={a} /></button>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-semibold leading-tight tracking-[-.01em]">
-              <button type="button" onClick={x.abrirFicha} className="text-left underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"><NombreApp nombre={a.nombre} /></button>
-            </h3>
-            <p className="mt-0.5 text-sm text-tenue">{a.accion}</p>
-            <p className="mt-0.5 text-xs text-tenue">
-              {a.editor ? `De ${a.editor} · ` : ""}v{versionVisible(a)}
-              {a.repo && <> · <a href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer" className="underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white [@media(hover:hover)_and_(pointer:fine)]:hover:underline">GitHub<span className="sr-only"> de {a.nombre}</span></a></>}
-            </p>
-          </div>
-          <Insignia e={estado} />
-        </div>
-        <p className="text-sm">{a.que}</p>
-        {a.paraGeeper && <p className="text-xs text-tenue">En Geeper: {a.paraGeeper}</p>}
-        <p className="text-xs text-tenue">
-          {a.actualizada ? <>Última actualización: {fechaCorta(a.actualizada)}</> : a.instalada ? <>Instalada: {a.instalada}</> : null}
-          {!a.instalada && <>{a.actualizada ? " · " : ""}Descarga: {a.peso ?? "entre 15 y 100 MB"}</>}
-        </p>
-        <Detalles a={a} x={x} />
-        <div className="mt-auto flex items-center gap-2 pt-2">
-          <AccionPrincipal a={a} x={x} />
-          <button type="button" className={CHICO} aria-pressed={x.fijada} aria-label={x.fijada ? `Dejar de fijar ${a.nombre}` : `Fijar ${a.nombre} arriba`} title={x.fijada ? "Fijada arriba" : "Fijar arriba"} onClick={x.alternarFijada}>
-            <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
-          </button>
-          <MenuApp a={a} x={x} />
-        </div>
+    <li onClick={alTocar(x.abrirFicha)}
+      className="group flex cursor-pointer flex-col gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.99] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
+      <div className="flex items-center gap-3">
+        <Inicial a={a} />
+        <h3 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-[-.01em]">
+          {/* El nombre es el botón para el teclado y los lectores de pantalla; con el ratón, toda la tarjeta. */}
+          <button type="button" onClick={x.abrirFicha} className="text-left" aria-label={`${a.nombre}: ver la ficha`}><NombreApp nombre={a.nombre} /></button>
+        </h3>
+      </div>
+      <AvisoCorto a={a} x={x} />
+      <div className="mt-auto flex items-center gap-2">
+        <AccionPrincipal a={a} x={x} />
+        <button type="button" className={CHICO} aria-pressed={x.fijada} aria-label={x.fijada ? `Dejar de fijar ${a.nombre}` : `Fijar ${a.nombre} arriba`} title={x.fijada ? "Fijada arriba" : "Fijar arriba"} onClick={x.alternarFijada}>
+          <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
+        </button>
+        <MenuApp a={a} x={x} />
       </div>
     </li>
   );
@@ -391,22 +397,14 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
 
 function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(14rem,1.2fr)_2fr_8rem_6rem_auto]">
-      <button type="button" onClick={x.abrirFicha} className="flex min-w-0 items-center gap-3 text-left">
-        <Inicial a={a} chica />
-        <div className="min-w-0">
-          <p className="truncate font-semibold underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"><NombreApp nombre={a.nombre} /></p>
-          <p className="truncate text-xs text-tenue">{a.accion}</p>
-        </div>
-      </button>
-      <div className="col-span-2 min-w-0 space-y-1 text-sm md:col-span-1">
-        <p className="text-tenue">{a.que}</p>
-        <Insignia e={estadoDeApp(a)} />
-        <Detalles a={a} x={x} />
+    <li onClick={alTocar(x.abrirFicha)}
+      className="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
+      <Inicial a={a} chica />
+      <div className="min-w-0 flex-1 space-y-1">
+        <button type="button" onClick={x.abrirFicha} className="block max-w-full truncate text-left font-semibold" aria-label={`${a.nombre}: ver la ficha`}><NombreApp nombre={a.nombre} /></button>
+        <AvisoCorto a={a} x={x} />
       </div>
-      <p className="hidden text-xs font-medium text-tenue md:block">{a.editor ?? "—"}</p>
-      <p className="hidden text-xs text-tenue tabular-nums md:block">v{versionVisible(a)}</p>
-      <div className="col-start-2 row-start-1 flex items-center gap-2 md:col-start-auto md:row-start-auto md:w-60">
+      <div className="flex w-44 shrink-0 items-center gap-2 sm:w-56">
         <AccionPrincipal a={a} x={x} />
         <MenuApp a={a} x={x} />
       </div>
