@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { tituloDe } from "@/i18n/metadatos";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("escenas.workflows");
-  return { title: t("titulo") };
-}
+export const generateMetadata = tituloDe("imagenes");
 
 export default function Seccion({ children }: { children: React.ReactNode }) {
   return children;
