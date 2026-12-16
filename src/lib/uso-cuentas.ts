@@ -80,7 +80,7 @@ export function usoChatgpt(): Promise<UsoCuenta> {
   return guardado("chatgpt", () => new Promise<UsoCuenta>((ok, mal) => {
     const cmd = rutaCodex();
     if (!cmd || process.env.VITEST) return ok({ plan: null, limites: [], error: "Codex no está instalado." });
-    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd), stdio: ["pipe", "pipe", "ignore"] });
+    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let resto = "";
     const fin = (f: () => void) => { clearTimeout(reloj); hijo.kill(); f(); };
     const reloj = setTimeout(() => fin(() => mal(new Error("ChatGPT tardó demasiado en responder."))), 30_000);
