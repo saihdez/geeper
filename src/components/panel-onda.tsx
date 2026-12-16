@@ -1,15 +1,13 @@
 "use client";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { postJson } from "./comun";
 
-const POSICIONES = [
-  { id: "arriba", nombre: "Arriba" },
-  { id: "centro", nombre: "Al centro" },
-  { id: "abajo", nombre: "Abajo" },
-] as const;
+const POSICIONES = ["arriba", "centro", "abajo"] as const;
 
 /** «Onda de la voz»: una línea que se mueve con lo que se dice. Para podcasts y videos de voz sola. */
 export function PanelOnda({ proyectoId, posicion, ocupado, alCambiar }: { proyectoId: string; posicion: "arriba" | "centro" | "abajo" | null; ocupado: boolean; alCambiar: () => void }) {
+  const t = useTranslations("paneles.onda");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,15 +28,15 @@ export function PanelOnda({ proyectoId, posicion, ocupado, alCambiar }: { proyec
     <div className="space-y-2">
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={Boolean(posicion)} disabled={ocupado || enviando} onChange={(e) => void fijar(e.target.checked ? "centro" : null)} />
-        Mostrar la onda de la voz
+        {t("mostrar")}
       </label>
-      <p className="text-xs text-tenue">Una línea que sube y baja con lo que se dice. Para podcasts o videos donde sólo se habla.</p>
+      <p className="text-xs text-tenue">{t("ayuda")}</p>
       {posicion && (
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Dónde va la onda">
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("dondeVa")}>
           {POSICIONES.map((x) => (
-            <button key={x.id} type="button" role="radio" aria-checked={posicion === x.id} disabled={ocupado || enviando} onClick={() => void fijar(x.id)}
-              className={`rounded-full border px-3 py-1 text-sm ${posicion === x.id ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
-              {x.nombre}
+            <button key={x} type="button" role="radio" aria-checked={posicion === x} disabled={ocupado || enviando} onClick={() => void fijar(x)}
+              className={`rounded-full border px-3 py-1 text-sm ${posicion === x ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
+              {t(`posicion.${x}`)}
             </button>
           ))}
         </div>

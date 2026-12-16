@@ -1,6 +1,7 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Aviso, archivo, postJson, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 import { UsarDatos } from "./usar-datos";
@@ -36,13 +37,13 @@ interface Estado {
 }
 
 /** Avisos de una opción, en palabras simples. */
-function avisosDe(o: Opcion): string[] {
+function avisosDe(o: Opcion, t: (clave: "tituloMuyLargo" | "letraFalta", valores?: { fuente: string }) => string): string[] {
   const out: string[] = [];
   // Con revisión, el título que no entra ya va en sus avisos.
-  if (o.desbordan.length && !o.revision) out.push("El título es muy largo y no entra entero: acórtalo.");
+  if (o.desbordan.length && !o.revision) out.push(t("tituloMuyLargo"));
   for (const a of o.avisos) {
     const fuente = /font family `([^`]+)`/i.exec(a);
-    out.push(fuente ? `La letra «${fuente[1]}» no está en esta computadora: se usó una parecida.` : a);
+    out.push(fuente ? t("letraFalta", { fuente: fuente[1]! }) : a);
   }
   return out;
 }
@@ -81,9 +82,9 @@ export function opcionRecomendada(opciones: { revision?: Revision }[]): number |
 }
 
 const VEREDICTO = {
-  lista: { texto: "Lista para publicar", clase: "text-emerald-400", icono: "✓" },
-  mejorable: { texto: "Se puede usar; mejor si…", clase: "text-amber-300", icono: "!" },
-  cambiar: { texto: "Conviene cambiarla", clase: "text-red-400", icono: "✕" },
+  lista: { clase: "text-emerald-400", icono: "✓" },
+  mejorable: { clase: "text-amber-300", icono: "!" },
+  cambiar: { clase: "text-red-400", icono: "✕" },
 } as const;
 
 /**
@@ -96,6 +97,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
   /** Arreglos de un clic: acortar el título (lleva al campo) y probar un diseño que siempre se lee. */
   arreglos: { acortar?: () => void; banda?: () => void; plantillas?: boolean; ocupado: boolean };
 }) {
+  const t = useTranslations("paneles.portada");
   const r = o.revision;
   if (!r) return null;
   const v = VEREDICTO[r.veredicto];
@@ -103,20 +105,20 @@ function RevisionOpcion({ o, alt, arreglos }: {
   const largo = ids.has("letra-chica") || ids.has("muchas-palabras") || ids.has("no-entra");
   return (
     <div className="space-y-1 text-xs">
-      <p className={`font-medium ${v.clase}`}><span aria-hidden>{v.icono}</span> {v.texto}</p>
+      <p className={`font-medium ${v.clase}`}><span aria-hidden>{v.icono}</span> {t(`veredicto.${r.veredicto}`)}</p>
       {r.avisos.map((a) => <p key={a.id} className={a.nivel === "mal" ? "text-red-300" : "text-amber-300"}>{a.texto}</p>)}
       {(largo || ids.has("contraste") || ids.has("reloj")) && (
         <div className="flex flex-wrap gap-2 pt-1">
-          {largo && arreglos.acortar && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.acortar}>✏️ Acortar el título</button>}
-          {ids.has("contraste") && arreglos.banda && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.banda}>Probar con «Banda de color» (siempre se lee)</button>}
-          {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/plantillas")}>Cambiar el diseño en Plantillas</a>}
+          {largo && arreglos.acortar && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.acortar}>{t("acortar")}</button>}
+          {ids.has("contraste") && arreglos.banda && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.banda}>{t("probarBanda")}</button>}
+          {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/plantillas")}>{t("cambiarDiseno")}</a>}
         </div>
       )}
       {r.bien[0] && <p className="text-tenue"><span aria-hidden className="text-emerald-400">✓</span> {r.bien[0]}</p>}
       <div className="flex items-center gap-2 pt-1">
         {/* eslint-disable-next-line @next/next/no-img-element -- archivo local servido por /api/archivos */}
-        <img src={archivo(o.archivo)} alt={`${alt}, vista chica`} style={{ width: r.medidas.anchoChica }} className="shrink-0 rounded" />
-        <span className="text-tenue">Así se ve en chico. Si aquí no lees el título, la gente tampoco.</span>
+        <img src={archivo(o.archivo)} alt={t("vistaChica", { alt })} style={{ width: r.medidas.anchoChica }} className="shrink-0 rounded" />
+        <span className="text-tenue">{t("asiSeVe")}</span>
       </div>
     </div>
   );
@@ -131,6 +133,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
   /** UX-21: si la versión de la portada tiene el mismo contenido que la actual (por hash). */
   alDia?: (version: number) => boolean;
 }) {
+  const t = useTranslations("paneles.portada");
   const { datos: e, recargar } = useSondeo<Estado>(`/api/proyectos/${proyectoId}/portada`, 120_000);
   const [escena, setEscena] = useState<number | null>(null);
   const [titulos, setTitulos] = useState<string[] | null>(null);
@@ -153,7 +156,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
     try {
       const r = await postJson<Propuesta>(`/api/proyectos/${proyectoId}/portada`, { accion: "titulos", usarDatos });
       setTitulos([...r.titulos]);
-      setNota(r.fuente === "ia" ? (r.aviso ?? "La IA propuso estos títulos. Cámbialos como quieras.") : `No se usó la IA: ${r.motivo ?? ""} Te dejamos títulos sugeridos.`);
+      setNota(r.fuente === "ia" ? (r.aviso ?? t("iaPropuso")) : t("sinIa", { motivo: r.motivo ?? "" }));
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));
     } finally {
@@ -171,9 +174,9 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
   }, [e]);
 
   async function crear(otroEstilo?: string) {
-    const validos = campos.map((t) => t.trim()).filter(Boolean);
+    const validos = campos.map((x) => x.trim()).filter(Boolean);
     if (!validos.length) {
-      setError("Escribe al menos un título.");
+      setError(t("escribeUno"));
       return;
     }
     setOcupado("crear");
@@ -204,12 +207,12 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
 
   /** Lleva al campo de ese título (o al primero) y lo deja seleccionado para escribir uno más corto. */
   function irAlTitulo(titulo: string) {
-    const i = Math.max(0, campos.findIndex((t) => t.trim() === titulo.trim()));
+    const i = Math.max(0, campos.findIndex((x) => x.trim() === titulo.trim()));
     const el = campoTitulo.current[i];
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     el?.focus();
     el?.select();
-    setNota("Escribe un título más corto (hasta 6 palabras) y vuelve a pulsar «Crear portadas».");
+    setNota(t("escribeCorto"));
   }
 
   if (!e) return null;
@@ -218,43 +221,43 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
   return (
     <section id="portada" className="tarjeta scroll-mt-4 space-y-5 p-4" aria-labelledby="titulo-portada">
       <div>
-        <h2 id="titulo-portada" className="font-medium">Portada del video</h2>
-        <p className="text-sm text-tenue">La imagen que la gente ve antes de darle play. Hazla en tres pasos.</p>
+        <h2 id="titulo-portada" className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
       </div>
 
       {!e.herramienta && (
         <Aviso tipo="alerta">
-          Falta la herramienta que arma las portadas. <a className="underline" href={ruta("/sistema")}>Instálala con un clic en Sistema</a> y vuelve aquí.
+          {t.rich("faltaHerramienta", { a: (c) => <a className="underline" href={ruta("/sistema")}>{c}</a> })}
         </Aviso>
       )}
 
       {e.elegida && (
         <div className="flex flex-wrap items-start gap-4 rounded border border-emerald-700/50 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- archivo local servido por /api/archivos */}
-          <img src={`${archivo(e.elegida.archivo)}?v=${encodeURIComponent(e.elegida.creada)}`} alt={`Portada elegida: ${e.elegida.titulo}`} className={vertical ? "h-56 rounded" : "w-72 rounded"} />
+          <img src={`${archivo(e.elegida.archivo)}?v=${encodeURIComponent(e.elegida.creada)}`} alt={t("elegidaAlt", { titulo: e.elegida.titulo })} className={vertical ? "h-56 rounded" : "w-72 rounded"} />
           <div className="space-y-2 text-sm">
-            <p><span aria-hidden className="text-emerald-400">✓</span> <strong>Esta es la portada del video.</strong> Se usa al publicar en YouTube.</p>
-            {!alDia(e.elegida.version) && <p className="text-amber-300">El video cambió desde que la hiciste: conviene crearla otra vez.</p>}
-            <a className="boton inline-block" href={archivo(e.elegida.archivo, true)}>Descargar</a>
+            <p><span aria-hidden className="text-emerald-400">✓</span> {t.rich("esLaPortada", { b: (c) => <strong>{c}</strong> })}</p>
+            {!alDia(e.elegida.version) && <p className="text-amber-300">{t("cambioVideo")}</p>}
+            <a className="boton inline-block" href={archivo(e.elegida.archivo, true)}>{t("descargar")}</a>
           </div>
         </div>
       )}
 
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">1. Elige la imagen</h3>
+        <h3 className="text-sm font-medium">{t("paso1")}</h3>
         {e.escenas.length === 0 ? (
-          <p className="text-sm text-tenue">Las imágenes aparecen cuando el video termine de prepararse.</p>
+          <p className="text-sm text-tenue">{t("imagenesCuando")}</p>
         ) : (
           <>
-          {e.escenas.some((s) => s.cara) && <p className="text-xs text-tenue">🙂 = sale una cara. Las portadas con una cara se miran más: ya te dejamos elegida una.</p>}
-          <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Imagen de la portada">
+          {e.escenas.some((s) => s.cara) && <p className="text-xs text-tenue">{t("caraAyuda")}</p>}
+          <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label={t("imagenPortada")}>
             {e.escenas.map((s) => (
               <button
                 key={s.escena}
                 type="button"
                 role="radio"
                 aria-checked={s.escena === escenaSel}
-                aria-label={`Escena ${s.escena + 1}${s.cara ? ", sale una cara" : ""}`}
+                aria-label={t("escenaAria", { n: s.escena + 1, cara: s.cara ? t("conCara") : "" })}
                 onClick={() => setEscena(s.escena)}
                 className={`relative shrink-0 overflow-hidden rounded border-2 ${s.escena === escenaSel ? "border-sky-400" : "border-transparent opacity-80 hover:opacity-100"}`}
               >
@@ -271,25 +274,25 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-medium">2. Elige los títulos (hasta 3, uno por portada)</h3>
+          <h3 className="text-sm font-medium">{t("paso2")}</h3>
           <SelectorModelo tarea="titulos" />
           <button type="button" className="boton" disabled={!!ocupado} onClick={() => void proponer()}>
-            {ocupado === "titulos" ? "Pensando títulos…" : "Proponer otros con IA"}
+            {ocupado === "titulos" ? t("pensando") : t("otrosIa")}
           </button>
         </div>
         <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />
         {nota && <p className="text-xs text-tenue">{nota}</p>}
         <div className="grid gap-2">
-          {campos.map((t, i) => {
-            const n = contarPalabras(t);
+          {campos.map((texto, i) => {
+            const n = contarPalabras(texto);
             return (
             <div key={i} className="space-y-0.5">
             <input
               ref={(el) => { campoTitulo.current[i] = el; }}
               className="campo w-full"
-              aria-label={`Título ${i + 1}`}
-              placeholder={i === 0 ? "Título de la portada" : "Otro título (opcional)"}
-              value={t}
+              aria-label={t("tituloN", { n: i + 1 })}
+              placeholder={i === 0 ? t("tituloPlaceholder") : t("otroTitulo")}
+              value={texto}
               maxLength={90}
               onChange={(ev) => {
                 const n = [...campos];
@@ -299,22 +302,22 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
             />
             {n > 0 && (
               <p className={`text-xs ${n > PALABRAS_MAX ? "text-amber-300" : "text-tenue"}`}>
-                {n} {n === 1 ? "palabra" : "palabras"}{n > PALABRAS_MAX ? ": largo para una portada, la letra va a quedar chica. Deja sólo la idea principal." : " ✓"}
+                {t("palabras", { n, largo: n > PALABRAS_MAX ? t("palabrasLargo") : " ✓" })}
               </p>
             )}
             </div>
             );
           })}
         </div>
-        <p className="text-xs text-tenue">En la portada se leen de un vistazo hasta 6 palabras. El título completo va al publicar.</p>
+        <p className="text-xs text-tenue">{t("seLeen")}</p>
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">3. Elige el diseño</h3>
+        <h3 className="text-sm font-medium">{t("paso3")}</h3>
         {e.disenoPropio ? (
-          <p className="text-sm text-tenue">Este canal usa su propio diseño de portada (se cambia en Plantillas).</p>
+          <p className="text-sm text-tenue">{t("disenoPropio")}</p>
         ) : (
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Diseño de la portada">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("disenoAria")}>
             {e.estilos.map((s) => (
               <button
                 key={s.id}
@@ -334,24 +337,24 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
       </div>
 
       <button type="button" className="boton boton-primario" disabled={!!ocupado || !e.herramienta || e.escenas.length === 0} onClick={() => void crear()}>
-        {ocupado === "crear" ? "Creando portadas…" : "Crear portadas"}
+        {ocupado === "crear" ? t("creando") : t("crear")}
       </button>
       {error && <Aviso tipo="error">{error}</Aviso>}
 
       {e.opciones.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Elige tu favorita</h3>
+          <h3 className="text-sm font-medium">{t("favorita")}</h3>
           <div className={`grid gap-3 ${vertical ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
             {e.opciones.map((o, i) => {
               const esElegida = !!e.elegida && e.elegida.titulo === o.titulo && e.elegida.escena === o.escena && e.elegida.estilo === o.estilo;
               return (
                 <figure key={o.archivo} className={`space-y-2 rounded border p-2 ${esElegida ? "border-emerald-500" : i === recomendada ? "border-sky-400" : "border-borde"}`}>
-                  {i === recomendada && e.opciones.length > 1 && <p className="text-xs font-medium text-sky-300">⭐ Te recomendamos esta: es la que mejor se lee.</p>}
+                  {i === recomendada && e.opciones.length > 1 && <p className="text-xs font-medium text-sky-300">{t("recomendamos")}</p>}
                   {/* eslint-disable-next-line @next/next/no-img-element -- archivo local servido por /api/archivos */}
-                  <img src={archivo(o.archivo)} alt={`Opción ${i + 1}: ${o.titulo}`} className={vertical ? "mx-auto max-h-96 rounded" : "w-full rounded"} />
+                  <img src={archivo(o.archivo)} alt={t("opcion", { n: i + 1, titulo: o.titulo })} className={vertical ? "mx-auto max-h-96 rounded" : "w-full rounded"} />
                   <RevisionOpcion
                     o={o}
-                    alt={`Opción ${i + 1}: ${o.titulo}`}
+                    alt={t("opcion", { n: i + 1, titulo: o.titulo })}
                     arreglos={{
                       ocupado: !!ocupado,
                       acortar: () => irAlTitulo(o.titulo),
@@ -359,10 +362,10 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
                       plantillas: e.disenoPropio,
                     }}
                   />
-                  {avisosDe(o).map((a) => <p key={a} className="text-xs text-amber-300">{a}</p>)}
-                  {o.achicados.titulo && !o.desbordan.length && <p className="text-xs text-tenue">La letra se achicó un poco para que entre el título.</p>}
+                  {avisosDe(o, t).map((a) => <p key={a} className="text-xs text-amber-300">{a}</p>)}
+                  {o.achicados.titulo && !o.desbordan.length && <p className="text-xs text-tenue">{t("letraAchicada")}</p>}
                   <button type="button" className={`boton w-full ${esElegida ? "" : "boton-primario"}`} disabled={!!ocupado || esElegida} onClick={() => void elegir(i)}>
-                    {esElegida ? "✓ Elegida" : "Usar esta"}
+                    {esElegida ? t("elegida") : t("usarEsta")}
                   </button>
                 </figure>
               );

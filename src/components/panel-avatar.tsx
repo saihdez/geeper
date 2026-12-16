@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { AvatarV } from "./avatares";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { enlaceAvatares } from "@/lib/asistente-avatar";
@@ -19,15 +20,10 @@ interface Datos {
 }
 type Encuadre = "cara" | "medio" | "completo";
 
-const DESCRIPCION_ENCUADRE: Record<Encuadre, string> = {
-  cara: "Hombros y cara, como un presentador de noticias.",
-  medio: "De la cintura para arriba: se ven sus manos y gestos.",
-  completo: "De pies a cabeza: puede caminar y moverse.",
-};
-
 /** Las tarjetas para elegir avatar (o el aviso para crear uno). */
 function ElegirAvatar({ avatares, elegido, elegir, proyectoId }: { avatares: AvatarV[]; elegido: string | null; elegir: (id: string) => void; proyectoId: string }) {
-  if (!avatares.length) return <p className="text-xs">Primero crea un avatar (3 pasos, unos minutos). Después vuelves aquí y lo eliges. <Link className="text-acento underline" href={enlaceAvatares(proyectoId)}>Crear un avatar</Link></p>;
+  const t = useTranslations("paneles.avatar");
+  if (!avatares.length) return <p className="text-xs">{t.rich("crearPrimero", { a: (c) => <Link className="text-acento underline" href={enlaceAvatares(proyectoId)}>{c}</Link> })}</p>;
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {avatares.map((a) => (
@@ -58,6 +54,7 @@ function Opciones<T extends string>({ valor, opciones, cambiar }: { valor: T; op
 
 /** Sube la foto del producto al proyecto; devuelve su ruta. */
 function SubirProducto({ proyectoId, producto, cambiar }: { proyectoId: string; producto: string | null; cambiar: (p: string | null) => void }) {
+  const t = useTranslations("paneles.avatar");
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function subir(f: File) {
@@ -78,12 +75,12 @@ function SubirProducto({ proyectoId, producto, cambiar }: { proyectoId: string; 
     <div className="space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <label className="boton cursor-pointer">
-          {subiendo ? "Subiendo…" : producto ? "Cambiar la foto del producto" : "Subir la foto de tu producto (opcional)"}
+          {subiendo ? t("subiendo") : producto ? t("cambiarFoto") : t("subirFoto")}
           <input type="file" className="sr-only" accept=".png,.jpg,.jpeg,.webp" onChange={(e) => e.target.files?.[0] && void subir(e.target.files[0])} />
         </label>
-        {producto && <button type="button" className="boton" onClick={() => cambiar(null)}>Sin producto</button>}
+        {producto && <button type="button" className="boton" onClick={() => cambiar(null)}>{t("sinProducto")}</button>}
       </div>
-      {producto && <p className="text-emerald-300">Listo: tu avatar lo va a mostrar. Mejor una foto del producto solo, sobre fondo liso.</p>}
+      {producto && <p className="text-emerald-300">{t("productoListo")}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );
@@ -95,6 +92,8 @@ function SubirProducto({ proyectoId, producto, cambiar }: { proyectoId: string; 
  * «Presentador». Decisiones del dueño, 2026-11-21 a 23.
  */
 export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; ocupado: boolean }) {
+  const t = useTranslations("paneles.avatar");
+  const tp = useTranslations("paneles.comun");
   const [encuadre, setEncuadre] = useState<"medio" | "completo">("medio");
   const [avatar, setAvatar] = useState<string | null>(null);
   const { datos, recargar } = useSondeo<Datos>(`/api/proyectos/${proyectoId}/avatar${avatar ? `?avatar=${avatar}` : ""}`, 5000, [`trabajos:${proyectoId}`, `proyecto:${proyectoId}`]);
@@ -106,9 +105,9 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
   if (!datos) return null;
   const faltaGuardar = faltanConGuardar(guarde);
   const elegido = avatar ?? datos.delVideo?.avatar ?? datos.avatares[0]?.id ?? null;
-  const nombre = datos.avatares.find((a) => a.id === elegido)?.nombre ?? "tu avatar";
+  const nombre = datos.avatares.find((a) => a.id === elegido)?.nombre ?? t("tuAvatar");
   // El streamer lo sigue el «Presentador»; aquí, lo que pone al avatar de protagonista.
-  const enCurso = datos.trabajos.filter((t) => t.tipo === "avatar.escenas");
+  const enCurso = datos.trabajos.filter((x) => x.tipo === "avatar.escenas");
   const plan = datos.plan;
 
   async function enviar() {
@@ -118,7 +117,7 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
     setEnviando(true);
     try {
       await postJson(`/api/proyectos/${proyectoId}/avatar`, { accion: "proponer", avatar: elegido, cuerpo: encuadre, ...(producto ? { producto } : {}) });
-      setOk(`Listo: ${nombre} está en camino. Cuando termine, el video queda con ${nombre} de protagonista (versión nueva; se deshace desde «Historial»).`);
+      setOk(t("listoEnCamino", { nombre }));
       await recargar();
     } catch (e) {
       setError((e as Error).message);
@@ -128,42 +127,42 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
   }
 
   return (
-    <section className="tarjeta space-y-4 p-4" aria-label="Tu avatar en el video">
+    <section className="tarjeta space-y-4 p-4" aria-label={t("tituloVideo")}>
       <div>
-        <h2 className="text-lg font-semibold">Tu avatar en el video <span className="text-sm font-normal text-tenue">(protagonista)</span></h2>
-        <p className="text-sm text-tenue">Tu avatar es el protagonista: sale <b>en todas las escenas</b>, dentro del fondo de cada una (lo que generó el tema), y es <b>la única persona del video</b>: habla a cámara con su voz y gesticula como un humano. ¿Prefieres que salga en una ventana comentando encima del video? Eso es el <b>Presentador</b>, más abajo.</p>
+        <h2 className="text-lg font-semibold">{t("tituloVideo")} <span className="text-sm font-normal text-tenue">{t("protagonista")}</span></h2>
+        <p className="text-sm text-tenue">{t.rich("introVideo", { b: (c) => <b>{c}</b> })}</p>
       </div>
-      {!datos.wan2gp.listo && <Aviso tipo="alerta">Para esto hace falta Wan2GP: instálalo desde <Link className="underline" href="/sistema">Sistema</Link>.</Aviso>}
-      {datos.desfasado && !enCurso.length && <Aviso tipo="alerta">Cambiaste lo que se dice después de poner a tu avatar: ponlo otra vez para que la boca siga a la voz.</Aviso>}
-      {enCurso.map((t) => (
-        <div key={t.id} className="space-y-1">
-          <p className="text-xs">{t.estado === "pendiente" ? "En espera: la tarjeta de video está ocupada." : t.etapa || "Trabajando…"}</p>
-          <Barra valor={t.progreso} />
+      {!datos.wan2gp.listo && <Aviso tipo="alerta">{t.rich("faltaWan", { a: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>}
+      {datos.desfasado && !enCurso.length && <Aviso tipo="alerta">{t("desfasado")}</Aviso>}
+      {enCurso.map((x) => (
+        <div key={x.id} className="space-y-1">
+          <p className="text-xs">{x.estado === "pendiente" ? tp("enEspera") : x.etapa || tp("trabajando")}</p>
+          <Barra valor={x.progreso} />
         </div>
       ))}
       <fieldset className="space-y-2">
-        <legend className="font-medium">1. ¿Quién?</legend>
+        <legend className="font-medium">{t("paso1")}</legend>
         <ElegirAvatar avatares={datos.avatares} elegido={elegido} elegir={setAvatar} proyectoId={proyectoId} />
       </fieldset>
       {elegido && (
         <>
           <fieldset className="space-y-2">
-            <legend className="font-medium">2. ¿Cuánto se le ve?</legend>
+            <legend className="font-medium">{t("paso2Video")}</legend>
             <Opciones valor={encuadre} cambiar={setEncuadre} opciones={[
-              { id: "medio", titulo: "Medio cuerpo", texto: DESCRIPCION_ENCUADRE.medio },
-              { id: "completo", titulo: "Cuerpo completo", texto: "De pies a cabeza, gesticulando con todo el cuerpo." },
+              { id: "medio", titulo: t("medio"), texto: t("encuadre.medioTexto") },
+              { id: "completo", titulo: t("completo"), texto: t("completoTexto") },
             ]} />
           </fieldset>
           <div className="space-y-2 text-sm">
-            <p className="font-medium">3. ¿Muestra tu producto?</p>
+            <p className="font-medium">{t("paso3Producto")}</p>
             <SubirProducto proyectoId={proyectoId} producto={producto} cambiar={setProducto} />
           </div>
           {plan?.error && <Aviso tipo="alerta">{plan.error}</Aviso>}
           {plan && !plan.error && (
             <div className="space-y-1 text-xs text-tenue">
-              {plan.voz && <p>Primero pone la voz de {nombre} («{plan.voz}») en todo el video, para que la boca siga a su voz.</p>}
-              <p>{plan.tomas === 1 ? `Una escena de ${plan.segundos} s` : `${plan.tomas} escenas (${plan.segundos} s de voz), todas en una sola corrida`}: unos {plan.minutos} minutos en la tarjeta de video. La primera vez, más: baja los modelos (varios GB).</p>
-              <p>Después puedes cambiar una escena sola con «Tu avatar en esta escena».</p>
+              {plan.voz && <p>{t("voz", { nombre, voz: plan.voz })}</p>}
+              <p>{t("plan", { tomas: plan.tomas, segundos: plan.segundos, minutos: plan.minutos })}</p>
+              <p>{t("despues")}</p>
             </div>
           )}
           {error && <Aviso tipo="error">{error}</Aviso>}
@@ -171,7 +170,7 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
           <AvisoTarjeta g={guarde} />
           <button type="button" className="boton boton-primario" disabled={enviando || ocupado || !datos.wan2gp.listo || enCurso.length > 0 || !plan || !!plan.error || faltaGuardar.length > 0}
             aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
-            {enviando ? "Enviando…" : `Poner a ${nombre} de protagonista`}
+            {enviando ? tp("enviando") : t("ponerProtagonista", { nombre })}
           </button>
           <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
         </>
@@ -182,16 +181,20 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
 
 /** «Tu avatar en esta escena»: qué hace, cómo se ve y dónde. Se carga al abrirlo. */
 export function PanelAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId: string; escena: string; numero: number; ocupado: boolean }) {
+  const t = useTranslations("paneles.avatar");
   const [abierto, setAbierto] = useState(false);
   return (
     <details className="text-sm" open={abierto} onToggle={(ev) => setAbierto((ev.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer text-tenue">Tu avatar en esta escena <span className="text-xs">(que hable, que haga algo, que muestre tu producto)</span></summary>
+      <summary className="cursor-pointer text-tenue">{t("escenaResumen")} <span className="text-xs">{t("escenaResumenAyuda")}</span></summary>
       {abierto && <FormAvatarEscena proyectoId={proyectoId} escena={escena} numero={numero} ocupado={ocupado} />}
     </details>
   );
 }
 
 function FormAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId: string; escena: string; numero: number; ocupado: boolean }) {
+  const t = useTranslations("paneles.avatar");
+  const tc = useTranslations("comun");
+  const tp = useTranslations("paneles.comun");
   const { datos, recargar } = useSondeo<Datos>(`/api/proyectos/${proyectoId}/avatar`, 4000, [`trabajos:${proyectoId}`, `proyecto:${proyectoId}`]);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [tipo, setTipo] = useState<"habla" | "accion">("habla");
@@ -204,11 +207,11 @@ function FormAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId:
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
   const guarde = useGuardeAntes();
-  if (!datos) return <p className="mt-2 text-xs text-tenue">Cargando…</p>;
+  if (!datos) return <p className="mt-2 text-xs text-tenue">{tc("cargando")}</p>;
   const faltaGuardar = faltanConGuardar(guarde);
   const elegido = avatar ?? datos.delVideo?.avatar ?? datos.avatares[0]?.id ?? null;
-  const trabajo = datos.trabajos.find((t) => t.escena === escena);
-  const falta = tipo === "accion" && !que.trim() ? "Escribe qué hace (o toca un ejemplo)." : lugar === "describir" && !donde.trim() ? "Escribe dónde está." : null;
+  const trabajo = datos.trabajos.find((x) => x.escena === escena);
+  const falta = tipo === "accion" && !que.trim() ? t("faltaAccion") : lugar === "describir" && !donde.trim() ? t("faltaDonde") : null;
 
   async function enviar() {
     if (!elegido) return;
@@ -233,27 +236,27 @@ function FormAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId:
     <div className="mt-3 space-y-4 rounded border border-borde p-3">
       {trabajo ? (
         <div className="space-y-1">
-          <p className="text-xs">{trabajo.estado === "pendiente" ? "En espera: la tarjeta de video está ocupada." : trabajo.etapa || "Trabajando…"}</p>
+          <p className="text-xs">{trabajo.estado === "pendiente" ? tp("enEspera") : trabajo.etapa || tp("trabajando")}</p>
           <Barra valor={trabajo.progreso} />
-          <p className="text-xs text-tenue">Cuando termine, la escena {numero} cambia sola. Si no te gusta, vuelve atrás en el historial.</p>
+          <p className="text-xs text-tenue">{t("cuandoTermine", { numero })}</p>
         </div>
       ) : (
         <>
           <fieldset className="space-y-2">
-            <legend className="font-medium">1. ¿Quién?</legend>
+            <legend className="font-medium">{t("paso1")}</legend>
             <ElegirAvatar avatares={datos.avatares} elegido={elegido} elegir={setAvatar} proyectoId={proyectoId} />
           </fieldset>
           {elegido && (
             <>
               <fieldset className="space-y-2">
-                <legend className="font-medium">2. ¿Qué hace?</legend>
+                <legend className="font-medium">{t("queHace")}</legend>
                 <Opciones valor={tipo} cambiar={setTipo} opciones={[
-                  { id: "habla", titulo: "Habla a cámara", texto: "Dice lo de esta escena con la voz del video, moviendo la boca." },
-                  { id: "accion", titulo: "Hace algo", texto: "Camina, juega, celebra, muestra tu producto… (sin hablar)." },
+                  { id: "habla", titulo: t("habla"), texto: t("hablaTexto") },
+                  { id: "accion", titulo: t("accion"), texto: t("accionTexto") },
                 ]} />
                 {tipo === "accion" && (
                   <div className="space-y-2">
-                    <input className="campo" maxLength={400} value={que} onChange={(e) => setQue(e.target.value)} placeholder="Ej.: camina hacia la cámara sonriendo" aria-label="Qué hace tu avatar" />
+                    <input className="campo" maxLength={400} value={que} onChange={(e) => setQue(e.target.value)} placeholder={t("ejemploAccion")} aria-label={t("queHaceAria")} />
                     <div className="flex flex-wrap gap-1">
                       {datos.ejemplos.map((x) => <button key={x} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs hover:border-acento" onClick={() => setQue(x)}>{x}</button>)}
                     </div>
@@ -261,28 +264,28 @@ function FormAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId:
                 )}
               </fieldset>
               <fieldset className="space-y-2">
-                <legend className="font-medium">3. ¿Cuánto se le ve?</legend>
-                <Opciones valor={encuadre} cambiar={setEncuadre} opciones={(["cara", "medio", "completo"] as const).map((k) => ({ id: k, titulo: datos.encuadres[k], texto: DESCRIPCION_ENCUADRE[k] }))} />
+                <legend className="font-medium">{t("paso3Escena")}</legend>
+                <Opciones valor={encuadre} cambiar={setEncuadre} opciones={(["cara", "medio", "completo"] as const).map((k) => ({ id: k, titulo: t(`encuadre.${k}`), texto: t(`encuadre.${k}Texto`) }))} />
               </fieldset>
               <fieldset className="space-y-2">
-                <legend className="font-medium">4. ¿Dónde está?</legend>
+                <legend className="font-medium">{t("paso4")}</legend>
                 <Opciones valor={lugar} cambiar={setLugar} opciones={[
-                  { id: "escena", titulo: "En el lugar de esta escena", texto: "Lo pone dentro de la imagen que ya tiene la escena." },
-                  { id: "estudio", titulo: "Fondo de estudio", texto: "Fondo liso, como en una entrevista." },
-                  { id: "describir", titulo: "Otro lugar", texto: "Lo describes tú (una calle, un gimnasio, un mundo de videojuego…)." },
+                  { id: "escena", titulo: t("lugar.escena"), texto: t("lugar.escenaTexto") },
+                  { id: "estudio", titulo: t("lugar.estudio"), texto: t("lugar.estudioTexto") },
+                  { id: "describir", titulo: t("lugar.describir"), texto: t("lugar.describirTexto") },
                 ]} />
-                {lugar === "describir" && <input className="campo" maxLength={300} value={donde} onChange={(e) => setDonde(e.target.value)} placeholder="Ej.: una ciudad futurista de noche, estilo videojuego" aria-label="Dónde está tu avatar" />}
+                {lugar === "describir" && <input className="campo" maxLength={300} value={donde} onChange={(e) => setDonde(e.target.value)} placeholder={t("ejemploDonde")} aria-label={t("dondeAria")} />}
               </fieldset>
               <SubirProducto proyectoId={proyectoId} producto={producto} cambiar={setProducto} />
-              <AvisoTarjeta g={guarde}>Tarda unos {tipo === "habla" ? "8 a 12" : "5 a 10"} minutos (la primera vez, más: baja los modelos).</AvisoTarjeta>
+              <AvisoTarjeta g={guarde}>{tipo === "habla" ? t("tardaHabla") : t("tardaAccion")}</AvisoTarjeta>
               {(error || falta) && <Aviso tipo={error ? "error" : "info"}>{error ?? falta}</Aviso>}
               {enviado ? (
-                <Aviso tipo="ok">Listo: está en camino. Lo ves avanzar aquí mismo.</Aviso>
+                <Aviso tipo="ok">{tp("enCamino")}</Aviso>
               ) : (
                 <>
                   <button type="button" className="boton boton-primario" disabled={!!falta || enviando || ocupado || !datos.wan2gp.listo || faltaGuardar.length > 0}
                     aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
-                    {enviando ? "Enviando…" : `5. Poner a tu avatar en la escena ${numero}`}
+                    {enviando ? tp("enviando") : t("poner", { numero })}
                   </button>
                   <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
                 </>

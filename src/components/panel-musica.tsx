@@ -1,6 +1,8 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useDinamico } from "@/i18n/paneles";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
 interface Datos {
@@ -18,19 +20,17 @@ interface Datos {
   creando?: { id: string; estado: string; etapa: string | null; progreso: number; error: string | null } | null;
 }
 
-const INTENSIDADES = [
-  { id: "suave", nombre: "Suave", ayuda: "La imagen se acerca un poco cada tanto." },
-  { id: "marcada", nombre: "Marcada", ayuda: "Golpes más seguidos y los textos entran con el ritmo." },
-] as const;
+const INTENSIDADES = ["suave", "marcada"] as const;
 
 /** «Que la imagen siga la música»: apagado de entrada; sin música o sin pulso estable, dice por qué. */
 function SeguirMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; ocupado: boolean; alCambiar: () => void }) {
+  const t = useTranslations("paneles.musica.seguir");
   const { datos, recargar } = useSondeo<{ hayMusica: boolean; conPulso: boolean; intensidad: "suave" | "marcada" | null }>(`/api/proyectos/${proyectoId}/musica`, () => 60_000);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!datos) return null;
   const activa = datos.intensidad;
-  const motivo = !datos.hayMusica ? "Primero elige una canción." : !datos.conPulso ? "Esta canción no tiene un ritmo claro: prueba con otra." : null;
+  const motivo = !datos.hayMusica ? t("primero") : !datos.conPulso ? t("sinRitmo") : null;
 
   async function fijar(intensidad: "suave" | "marcada" | null) {
     setEnviando(true);
@@ -50,18 +50,18 @@ function SeguirMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; 
     <div className="space-y-2">
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={Boolean(activa)} disabled={ocupado || enviando || (!activa && Boolean(motivo))} onChange={(e) => void fijar(e.target.checked ? "suave" : null)} />
-        Que la imagen siga la música
+        {t("casilla")}
       </label>
       {motivo && <p className="text-xs text-tenue">{motivo}</p>}
       {activa && (
-        <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Cuánto sigue la música">
+        <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t("cuanto")}>
           {INTENSIDADES.map((i) => (
-            <button key={i.id} type="button" role="radio" aria-checked={activa === i.id} disabled={ocupado || enviando} onClick={() => void fijar(i.id)}
-              className={`rounded-full border px-3 py-1 text-sm ${activa === i.id ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
-              {i.nombre}
+            <button key={i} type="button" role="radio" aria-checked={activa === i} disabled={ocupado || enviando} onClick={() => void fijar(i)}
+              className={`rounded-full border px-3 py-1 text-sm ${activa === i ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
+              {t(i)}
             </button>
           ))}
-          <span className="text-xs text-tenue">{INTENSIDADES.find((i) => i.id === activa)?.ayuda}</span>
+          <span className="text-xs text-tenue">{t(`${activa}Ayuda`)}</span>
         </div>
       )}
       {error && <p className="text-xs text-amber-200">{error}</p>}
@@ -76,6 +76,10 @@ function SeguirMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; 
  * crea una canción del ánimo elegido y del largo del video (ACE-Step, en esta computadora).
  */
 export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; ocupado: boolean; alCambiar: () => void }) {
+  const t = useTranslations("paneles.musica");
+  const tp = useTranslations("paneles.comun");
+  const dinamico = useDinamico("musica");
+  const nombreAnimo = (id: string, reserva: string) => dinamico(`animos.${id}`, reserva);
   // Mientras se crea una canción, se mira seguido para mostrar el avance y ponerla al terminar.
   const { datos, recargar } = useSondeo<Datos>(`/api/proyectos/${proyectoId}/musica-libre`, (d) => (d?.creando && d.creando.estado !== "fallido" ? 3000 : 60_000));
   const [descripcion, setDescripcion] = useState("");
@@ -115,7 +119,7 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
     setMsg(null);
     try {
       await postJson(`/api/proyectos/${proyectoId}/musica-ia`, { animo, descripcion: descripcion.trim() || undefined });
-      setMsg({ tipo: "ok", texto: "Creando la canción. Entra sola al video cuando termine; el avance se ve aquí y en «Trabajos»." });
+      setMsg({ tipo: "ok", texto: t("creando") });
       await recargar();
     } catch (e) {
       setMsg({ tipo: "error", texto: (e as Error).message });
@@ -127,50 +131,50 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
   const creandoAhora = !!datos.creando && datos.creando.estado !== "fallido";
   const faltaCrear = faltanConGuardar(guarde);
   const suena = datos.creada
-    ? `Suena una canción creada para este video («${datos.creada.nombre}»).`
+    ? t("suenaCreada", { nombre: datos.creada.nombre })
     : datos.actual
-    ? `Suena «${datos.actual.nombre}» (${datos.animos[datos.actual.animo]?.toLowerCase() ?? datos.actual.animo}).`
+    ? t("suenaActual", { nombre: datos.actual.nombre, animo: nombreAnimo(datos.actual.animo, datos.animos[datos.actual.animo] ?? datos.actual.animo).toLowerCase() })
     : datos.hayMusica
-      ? "Suena la música del estilo."
-      : "Este video no tiene música.";
+      ? t("suenaEstilo")
+      : t("sinMusica");
   const canciones = datos.canciones.filter((c) => c.animo === animo);
 
   return (
     <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-musica">
       <div>
-        <h2 id="titulo-musica" className="font-medium">Música</h2>
-        <p className="text-sm text-tenue">{suena} Las de aquí vienen con Geeper y se pueden usar en videos con fines comerciales.</p>
+        <h2 id="titulo-musica" className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("licenciaAqui", { suena })}</p>
         {datos.hayMusica && !datos.actual && datos.licencia && /desconocid|revisar/i.test(datos.licencia) && (
-          <p className="mt-1 text-sm text-amber-200">No se sabe si la música del estilo se puede usar con fines comerciales. Si vas a monetizar el video, mejor elige una de aquí.</p>
+          <p className="mt-1 text-sm text-amber-200">{t("licenciaDudosa")}</p>
         )}
       </div>
 
       <div className="space-y-1">
-        <p className="etiqueta">1. ¿Qué ánimo?</p>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Ánimo de la música">
-          {Object.entries(datos.animos).map(([id, nombre]) => (
+        <p className="etiqueta">{t("paso1")}</p>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("animoMusica")}>
+          {Object.entries(datos.animos).map(([id, reserva]) => (
             <button key={id} type="button" aria-pressed={animo === id} onClick={() => setAnimo(id)}
               className={`rounded-full border px-3 py-1 text-sm ${animo === id ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
-              {nombre}{id === datos.sugerido ? " · recomendado para este tema" : ""}
+              {nombreAnimo(id, reserva)}{id === datos.sugerido ? t("recomendado") : ""}
             </button>
           ))}
         </div>
       </div>
 
       <div className="space-y-1">
-        <p className="etiqueta">2. Escúchalas y elige una</p>
+        <p className="etiqueta">{t("paso2")}</p>
         <ul className="space-y-2">
           {canciones.map((c) => {
             const es = datos.actual?.id === c.id;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-36 text-sm">{c.nombre} <span className="text-tenue">· {numero(c.segundos, 0)} s, se repite</span></span>
-                <audio controls preload="none" src={c.muestra} className="h-7 max-w-56" aria-label={`Escuchar «${c.nombre}»`} />
+                <span className="min-w-36 text-sm">{c.nombre} <span className="text-tenue">· {t("duracion", { s: numero(c.segundos, 0) })}</span></span>
+                <audio controls preload="none" src={c.muestra} className="h-7 max-w-56" aria-label={t("escuchar", { nombre: c.nombre })} />
                 {es
-                  ? <span className="text-sm text-emerald-300">Es la que suena</span>
+                  ? <span className="text-sm text-emerald-300">{t("esLaQueSuena")}</span>
                   : <button type="button" className="boton" disabled={ocupado || enviando}
-                      onClick={() => void enviar({ cancion: c.id }, `Listo: ahora suena «${c.nombre}». Escúchalo en «En vivo». Para que los cortes caigan al ritmo, usa «Alinear cortes al ritmo» en «Más opciones».`)}>
-                      Usar esta
+                      onClick={() => void enviar({ cancion: c.id }, t("listoSuena", { nombre: c.nombre }))}>
+                      {t("usarEsta")}
                     </button>}
               </li>
             );
@@ -182,33 +186,30 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
 
       {datos.ia?.listo && (
         <div className="space-y-2 rounded-lg border border-borde p-3">
-          <p className="etiqueta">3. ¿Ninguna te convence? Crea una para este video</p>
-          <p className="text-sm text-tenue">
-            Una canción nueva, sin letra, {datos.animos[animo]?.toLowerCase() ?? animo} y de {numero(datos.ia.segundos, 0)} segundos, como el video.
-            Se hace en esta computadora con la tarjeta de video (unos 2 minutos; la primera vez baja el modelo, hasta 9 GB) y se puede usar con fines comerciales.
-          </p>
+          <p className="etiqueta">{t("paso3")}</p>
+          <p className="text-sm text-tenue">{t("crearAyuda", { animo: nombreAnimo(animo, datos.animos[animo] ?? animo).toLowerCase(), segundos: numero(datos.ia.segundos, 0) })}</p>
           {creandoAhora ? (
             <div className="space-y-1" role="status">
-              <p className="text-sm">{datos.creando!.etapa ?? "En la fila, esperando la tarjeta de video"}</p>
-              <Barra valor={datos.creando!.progreso} etiqueta="Avance de la canción" />
+              <p className="text-sm">{datos.creando!.etapa ?? t("enFila")}</p>
+              <Barra valor={datos.creando!.progreso} etiqueta={t("avance")} />
             </div>
           ) : (
             <>
               <label className="block space-y-1 text-sm" htmlFor="musica-descripcion">
-                <span className="text-tenue">Si quieres, di cómo la imaginas (opcional):</span>
+                <span className="text-tenue">{t("imaginas")}</span>
                 <input id="musica-descripcion" className="campo" maxLength={300} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Por ejemplo: con guitarra española y un poco de misterio" />
+                  placeholder={t("ejemplo")} />
               </label>
               <AvisoTarjeta g={guarde} />
               <div className="space-y-1">
                 <SelectorModelo tarea="musica" />
                 <button type="button" className="boton boton-primario" disabled={ocupado || enviando || faltaCrear.length > 0}
                   aria-describedby={faltaCrear.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
-                  {enviando ? "Enviando…" : datos.creada ? "Crear otra" : "Crear la canción"}
+                  {enviando ? tp("enviando") : datos.creada ? t("crearOtra") : t("crearCancion")}
                 </button>
                 <LineaFalta id={guarde.idFalta} faltan={faltaCrear} />
               </div>
-              {datos.creando?.estado === "fallido" && <Aviso tipo="error">No se pudo crear la última: {datos.creando.error || "falló sin decir por qué"}. Puedes volver a intentarlo.</Aviso>}
+              {datos.creando?.estado === "fallido" && <Aviso tipo="error">{t("fallo", { error: datos.creando.error || t("falloSinMotivo") })}</Aviso>}
             </>
           )}
         </div>
@@ -216,8 +217,8 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
 
       {datos.hayMusica && (
         <button type="button" className="boton" disabled={ocupado || enviando}
-          onClick={() => { if (confirm("¿Quitar la música de este video? Se puede volver a poner aquí mismo.")) void enviar({ quitar: true }, "Listo: el video quedó sin música."); }}>
-          Quitar la música
+          onClick={() => { if (confirm(t("confirmarQuitar"))) void enviar({ quitar: true }, t("quitada")); }}>
+          {t("quitar")}
         </button>
       )}
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}

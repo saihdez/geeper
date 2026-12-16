@@ -1,1 +1,826 @@
-{}
+{
+  "animados": {
+    "titulo": "Efectos animados",
+    "intro": "Fuego, lluvia, rayos, confeti… Son de estilo pixel art, como en los videojuegos antiguos.",
+    "item": "{nombre} · en el segundo {inicio}, durante {duracion} s",
+    "quitar": "Quitar",
+    "anadir": "Añadir efecto animado",
+    "tipoEfecto": "Tipo de efecto",
+    "efecto": "Efecto",
+    "tamano": "Tamaño",
+    "altura": "Altura",
+    "lado": "Lado",
+    "enQueEscena": "En qué escena aparece",
+    "escena": "Escena {numero}",
+    "ponerlo": "Ponerlo en el video",
+    "tamanos": {
+      "chico": "Pequeño",
+      "medio": "Mediano",
+      "grande": "Grande",
+      "cubrir": "Todo el cuadro"
+    },
+    "lugares": {
+      "arriba": "Arriba",
+      "medio": "En medio",
+      "abajo": "Abajo"
+    },
+    "lados": {
+      "izquierda": "Izquierda",
+      "centro": "Centro",
+      "derecha": "Derecha"
+    },
+    "grupos": {
+      "fuego": "Fuego",
+      "explosiones": "Explosiones",
+      "magia": "Magia",
+      "rayos": "Rayos",
+      "clima": "Clima",
+      "celebrar": "Celebrar"
+    },
+    "efectos": {
+      "campfire": "Fogata",
+      "torch": "Antorcha",
+      "fire-ring": "Anillo de fuego",
+      "flame-pillar": "Columna de fuego",
+      "big-explosion": "Gran explosión",
+      "small-explosion": "Explosión chica",
+      "firework-burst": "Fuegos artificiales",
+      "cartoon-pow": "¡Pum!",
+      "portal": "Portal",
+      "magic-circle-cast": "Círculo mágico",
+      "mana-burst": "Estallido de energía",
+      "sunburst": "Rayos de sol",
+      "lightning-strike": "Rayo",
+      "spark-arc": "Chispas eléctricas",
+      "plasma-ball": "Bola de rayos",
+      "rain": "Lluvia",
+      "snow": "Nieve",
+      "aurora": "Aurora",
+      "fireflies": "Luciérnagas",
+      "cherry-blossoms": "Pétalos",
+      "falling-leaves": "Hojas que caen",
+      "confetti": "Confeti",
+      "level-up": "Subida de nivel",
+      "coin-spin": "Moneda"
+    }
+  },
+  "animar": {
+    "resumen": "Animar esta escena con IA",
+    "resumenAyuda": "(convierte la imagen en video{estado})",
+    "enEsperaCorto": "en espera",
+    "animandoCorto": "animando",
+    "instalando": "Se está instalando el programa que anima las escenas. Puedes ver cómo va en Sistema; cuando termine, vuelve aquí.",
+    "hayQueInstalar": "Para animar escenas hace falta instalar una vez Wan2GP, el programa gratuito que genera el video con la tarjeta de video de este equipo. Ocupa unos 10 GB y tarda entre 15 y 30 minutos.",
+    "irSistema": "Ir a Sistema para instalarlo",
+    "enEspera": "En espera: empieza cuando la tarjeta de video quede libre.",
+    "animando": "Animando…",
+    "animandoEscena": "Animando la escena {numero}",
+    "puedesSeguir": "Puedes seguir editando. Cuando termine, la escena queda con el video nuevo en una versión nueva («Historial» la deshace). Para cancelar, usa «Trabajos» más abajo.",
+    "comoSeMueve": "Cómo se mueve la cámara en el video nuevo",
+    "decidaIa": "Que decida la IA",
+    "duracion": "Duración del video nuevo: {s} s",
+    "duracionAyuda": " (la escena dura {largo} s; como mucho {max} s)",
+    "rapidoODetalle": "¿Más rápido o más detalle?",
+    "primeraVez": " La primera vez tarda unos 10 minutos más: descarga lo que necesita (unos 14 GB).",
+    "masOpciones": "Más opciones",
+    "quePasa": "Qué tiene que pasar en el video",
+    "vacioImagen": "Vacío: se usa la descripción con la que se hizo la imagen. ",
+    "vacioTexto": "Vacío: se usa lo que se dice en la escena. ",
+    "enEspanol": "Puedes escribirlo en español.",
+    "enIngles": "En inglés suele funcionar mejor (p. ej. «waves crash against the rocks, seagulls fly»).",
+    "mejorar": "Que la IA describa mejor el movimiento",
+    "recomendado": "(recomendado)",
+    "mejorarAyuda": "Antes de animar, la IA de tu equipo reescribe la descripción para que el video se mueva de forma más natural. Suma menos de un minuto.",
+    "campo": {
+      "plano": "Plano",
+      "luz": "Luz",
+      "look": "Look",
+      "lente": "Lente",
+      "focal": "Distancia focal",
+      "apertura": "Desenfoque del fondo",
+      "camara": "Tipo de cámara"
+    },
+    "sinIndicar": "Sin indicar",
+    "motor": "Motor",
+    "minutosToma": "· unos {minutos} min por toma · {nota} · {licencia}{estado}",
+    "necesitaMemoria": "Necesita {gb} GB de memoria: este equipo no alcanza.",
+    "partirImagen": "Partir de la imagen de la escena",
+    "partirImagenAyuda": "(si no, el video sale sólo de la descripción)",
+    "semilla": "Semilla",
+    "semillaAyuda": "(el mismo número repite el mismo resultado; vacío = al azar)",
+    "seraPedido": "{base}: «{prompt}»",
+    "parteDeEsto": "La IA parte de esto para describir el movimiento",
+    "sePedira": "Se pedirá",
+    "tarda": "Animar la escena {numero} tarda varios minutos (la primera vez, además, baja el modelo) y pausa la IA de MoneyPrinterTurbo mientras tanto.",
+    "animar": "Animar la escena {numero}",
+    "versionNueva": "Queda como versión nueva: si no te gusta, vuelves atrás en «Historial».",
+    "pesos": {
+      "listo": "descargado",
+      "sin-pesos": "se descarga la primera vez",
+      "definido": "listo",
+      "no-existe": "no está en esta versión de Wan2GP"
+    }
+  },
+  "avatar": {
+    "crearPrimero": "Primero crea un avatar (3 pasos, unos minutos). Después vuelves aquí y lo eliges. <a>Crear un avatar</a>",
+    "subiendo": "Subiendo…",
+    "cambiarFoto": "Cambiar la foto del producto",
+    "subirFoto": "Subir la foto de tu producto (opcional)",
+    "sinProducto": "Sin producto",
+    "productoListo": "Listo: tu avatar lo va a mostrar. Mejor una foto del producto solo, sobre fondo liso.",
+    "tuAvatar": "tu avatar",
+    "listoEnCamino": "Listo: {nombre} está en camino. Cuando termine, el video queda con {nombre} de protagonista (versión nueva; se deshace desde «Historial»).",
+    "tituloVideo": "Tu avatar en el video",
+    "protagonista": "(protagonista)",
+    "introVideo": "Tu avatar es el protagonista: sale <b>en todas las escenas</b>, dentro del fondo de cada una (lo que generó el tema), y es <b>la única persona del video</b>: habla a cámara con su voz y gesticula como un humano. ¿Prefieres que salga en una ventana comentando encima del video? Eso es el <b>Presentador</b>, más abajo.",
+    "faltaWan": "Para esto hace falta Wan2GP: instálalo desde <a>Sistema</a>.",
+    "desfasado": "Cambiaste lo que se dice después de poner a tu avatar: ponlo otra vez para que la boca siga a la voz.",
+    "paso1": "1. ¿Quién?",
+    "paso2Video": "2. ¿Cuánto se le ve?",
+    "paso3Producto": "3. ¿Muestra tu producto?",
+    "medio": "Medio cuerpo",
+    "completo": "Cuerpo completo",
+    "completoTexto": "De pies a cabeza, gesticulando con todo el cuerpo.",
+    "voz": "Primero pone la voz de {nombre} («{voz}») en todo el video, para que la boca siga a su voz.",
+    "plan": "{tomas, plural, one {Una escena de {segundos} s} other {# escenas ({segundos} s de voz), todas en una sola corrida}}: unos {minutos} minutos en la tarjeta de video. La primera vez, más: baja los modelos (varios GB).",
+    "despues": "Después puedes cambiar una escena sola con «Tu avatar en esta escena».",
+    "ponerProtagonista": "Poner a {nombre} de protagonista",
+    "escenaResumen": "Tu avatar en esta escena",
+    "escenaResumenAyuda": "(que hable, que haga algo, que muestre tu producto)",
+    "faltaAccion": "Escribe qué hace (o toca un ejemplo).",
+    "faltaDonde": "Escribe dónde está.",
+    "cuandoTermine": "Cuando termine, la escena {numero} cambia sola. Si no te gusta, vuelve atrás en el historial.",
+    "queHace": "2. ¿Qué hace?",
+    "habla": "Habla a cámara",
+    "hablaTexto": "Dice lo de esta escena con la voz del video, moviendo la boca.",
+    "accion": "Hace algo",
+    "accionTexto": "Camina, juega, celebra, muestra tu producto… (sin hablar).",
+    "ejemploAccion": "Ej.: camina hacia la cámara sonriendo",
+    "queHaceAria": "Qué hace tu avatar",
+    "paso3Escena": "3. ¿Cuánto se le ve?",
+    "encuadre": {
+      "cara": "Cara",
+      "caraTexto": "Hombros y cara, como un presentador de noticias.",
+      "medio": "Medio cuerpo",
+      "medioTexto": "De la cintura para arriba: se ven sus manos y gestos.",
+      "completo": "Cuerpo completo",
+      "completoTexto": "De pies a cabeza: puede caminar y moverse."
+    },
+    "paso4": "4. ¿Dónde está?",
+    "lugar": {
+      "escena": "En el lugar de esta escena",
+      "escenaTexto": "Lo pone dentro de la imagen que ya tiene la escena.",
+      "estudio": "Fondo de estudio",
+      "estudioTexto": "Fondo liso, como en una entrevista.",
+      "describir": "Otro lugar",
+      "describirTexto": "Lo describes tú (una calle, un gimnasio, un mundo de videojuego…)."
+    },
+    "ejemploDonde": "Ej.: una ciudad futurista de noche, estilo videojuego",
+    "dondeAria": "Dónde está tu avatar",
+    "poner": "5. Poner a tu avatar en la escena {numero}",
+    "tardaHabla": "Tarda unos 8 a 12 minutos (la primera vez, más: baja los modelos).",
+    "tardaAccion": "Tarda unos 5 a 10 minutos (la primera vez, más: baja los modelos)."
+  },
+  "comun": {
+    "enEspera": "En espera: la tarjeta de video está ocupada.",
+    "enEsperaPausa": "En espera: Geeper está en pausa (mira el aviso de arriba).",
+    "trabajando": "Trabajando…",
+    "enviando": "Enviando…",
+    "enCamino": "Listo: está en camino. Lo ves avanzar aquí mismo."
+  },
+  "creditos": {
+    "titulo": "Créditos",
+    "hacenFalta": "Hace falta dar crédito: pega esto al final de la descripción",
+    "siPublicas": "(si publicas desde aquí, ya va puesto).",
+    "copiar": "Copiar",
+    "copiado": "Copiado",
+    "noHacenFalta": "No hace falta dar crédito: todo lo que suena y se ve es tuyo o tiene licencia libre.",
+    "agradecer": "Si quieres agradecer (no es obligatorio): «{texto}»",
+    "copiarMin": "copiar",
+    "copiadoMin": "copiado"
+  },
+  "escena3d": {
+    "resumen": "Escena 3D aquí",
+    "resumenAyuda": "(un título, tu logo o tu producto en 3D)",
+    "queQuieres": "Qué quieres hacer",
+    "crearNueva": "Crear una nueva",
+    "usarHecha": "Usar una que ya hice ({n})",
+    "ponerAqui": "Poner aquí",
+    "poniendo": "Poniendo…",
+    "trabajando": "Trabajando…",
+    "cuandoTermine": "Cuando termine, la escena {numero} cambia sola. Si no te gusta, vuelve atrás en el historial.",
+    "listo": "Listo: la escena {numero} ya tiene tu escena 3D. Si no te gusta, vuelve atrás en el historial."
+  },
+  "camara3d": {
+    "resumen": "Cámara 3D",
+    "resumenAyuda": "(que la foto se vea filmada: profundidad y desenfoque reales)",
+    "explicacion": "Geeper mide qué está cerca y qué está lejos en la foto y mueve una cámara de verdad delante: lo de adelante se mueve distinto que el fondo, con desenfoque como en una lente real. No inventa nada: la foto queda igual. Tarda menos de un minuto.",
+    "paso1": "1. ¿Cómo se mueve la cámara?",
+    "paso2": "2. ¿Cuánta profundidad?",
+    "auto": "Que elija Geeper",
+    "autoTexto": "Según la foto y lo que tienen las otras escenas.",
+    "aviso": "Mover la cámara usa la tarjeta de video menos de un minuto.",
+    "enviando": "Enviando…",
+    "mover": "Mover la cámara en la escena {numero}",
+    "movimiento": {
+      "acercar": "Acercarse",
+      "acercarTexto": "La cámara avanza hacia lo importante; el fondo queda atrás.",
+      "lateral": "Pasar de lado",
+      "lateralTexto": "La cámara se desliza: lo de adelante pasa más rápido que el fondo.",
+      "orbitar": "Rodear",
+      "orbitarTexto": "La cámara gira un poco alrededor del sujeto.",
+      "alejar": "Alejarse",
+      "alejarTexto": "Empieza cerca y se abre para mostrar más.",
+      "subir": "Subir",
+      "subirTexto": "La cámara sube despacio, como una grúa."
+    },
+    "intensidad": {
+      "suave": "Suave",
+      "suaveTexto": "Casi no se nota que es una foto.",
+      "normal": "Normal",
+      "normalTexto": "Profundidad clara, natural.",
+      "marcada": "Marcada",
+      "marcadaTexto": "Más relieve; en fotos con bordes finos puede deformar."
+    },
+    "cuandoTermine": "Cuando termine, la escena {numero} cambia sola. Si no te gusta, vuelve atrás en el historial."
+  },
+  "galeria": {
+    "opcion": {
+      "golpe": {
+        "nombre": "Golpe de zoom",
+        "ayuda": "Corte con un pequeño empujón de zoom. Es la del estilo del canal: rápida y con energía."
+      },
+      "corte": {
+        "nombre": "Corte directo",
+        "ayuda": "Cambia de golpe, sin efecto. Para un ritmo rápido o un tono serio."
+      },
+      "fundido": {
+        "nombre": "Fundido",
+        "ayuda": "Una escena se disuelve en la otra. Suave, para momentos tranquilos o emotivos."
+      },
+      "luz": {
+        "nombre": "Fuga de luz",
+        "ayuda": "Un destello cálido cruza al cambiar de escena. Para recuerdos, viajes y momentos felices."
+      },
+      "deslizar": {
+        "nombre": "Deslizar",
+        "ayuda": "La escena nueva entra desde un lado, como pasar de página. Para listas y pasos."
+      },
+      "zoom": {
+        "nombre": "Acercamiento",
+        "ayuda": "La escena nueva aparece creciendo. Para sorprender o subir la emoción."
+      },
+      "barrido": {
+        "nombre": "Barrido",
+        "ayuda": "Un borde suave recorre la pantalla y descubre la escena nueva. Para cambiar de tema."
+      },
+      "radial": {
+        "nombre": "Reloj",
+        "ayuda": "Se descubre girando como una aguja. Para pasos, cuentas o «mientras tanto»."
+      },
+      "iris": {
+        "nombre": "Círculo",
+        "ayuda": "Se abre un círculo desde el centro. Para revelar algo importante."
+      },
+      "persianas": {
+        "nombre": "Persianas",
+        "ayuda": "Franjas que se abren a la vez. Llamativa: mejor usarla poco."
+      },
+      "natural": {
+        "nombre": "Natural",
+        "ayuda": "La imagen tal como es, sin efectos."
+      },
+      "pelicula": {
+        "nombre": "Película",
+        "ayuda": "Bordes un poco más oscuros y grano fino, como cine. Queda bien casi siempre."
+      },
+      "sepia": {
+        "nombre": "Recuerdo",
+        "ayuda": "Tonos cálidos de foto antigua. Para historia, nostalgia o el «antes»."
+      },
+      "noir": {
+        "nombre": "Blanco y negro",
+        "ayuda": "Blanco y negro con contraste y grano. Dramático: misterio, crimen, momentos serios."
+      },
+      "sueno": {
+        "nombre": "Sueño",
+        "ayuda": "Más claro y apenas desenfocado. Para recuerdos, fantasía o calma."
+      },
+      "brillo": {
+        "nombre": "Brillo de cine",
+        "ayuda": "Las luces se desbordan suavemente. Para atardeceres, luces de ciudad y productos que brillan."
+      },
+      "borde-colores": {
+        "nombre": "Borde de colores",
+        "ayuda": "Un filo rojo y azul en los contornos, como una lente antigua. Para tecnología, juegos y música."
+      },
+      "tinta": {
+        "nombre": "Tinta",
+        "ayuda": "Como dibujado con tinta sobre papel crema. Para historias, cuentos y citas."
+      },
+      "papel": {
+        "nombre": "Papel recortado",
+        "ayuda": "Colores planos y textura de papel, como un collage. Para explicar y para público joven."
+      },
+      "cine": {
+        "nombre": "Cine",
+        "ayuda": "Luz suave, bordes más oscuros y un grano muy fino. Para historias y anuncios con ambiente."
+      },
+      "suave": {
+        "nombre": "Suave",
+        "ayuda": "Arranca y frena con suavidad. Se ve natural, como una cámara de cine."
+      },
+      "lineal": {
+        "nombre": "Constante",
+        "ayuda": "Siempre a la misma velocidad. Más mecánico."
+      },
+      "acelera": {
+        "nombre": "Arranca despacio",
+        "ayuda": "Empieza lento y termina rápido: lleva hacia lo que viene."
+      },
+      "frena": {
+        "nombre": "Frena al final",
+        "ayuda": "Empieza rápido y se detiene suave: deja la mirada en el final."
+      },
+      "normal": {
+        "nombre": "Normal",
+        "ayuda": "Se ve tal cual, tapando lo de abajo."
+      },
+      "aclarar": {
+        "nombre": "Aclarar",
+        "ayuda": "Lo negro desaparece y sólo suman las partes claras. Para luces, destellos, polvo y partículas."
+      },
+      "oscurecer": {
+        "nombre": "Oscurecer",
+        "ayuda": "Lo blanco desaparece y sólo quedan las partes oscuras. Para papel, manchas y trazos."
+      },
+      "contraste": {
+        "nombre": "Contraste",
+        "ayuda": "Tiñe y da contraste sin tapar. Para texturas y colores encima."
+      },
+      "personalizado": {
+        "nombre": "Personalizado",
+        "ayuda": "Efectos puestos a mano o por Claude."
+      }
+    },
+    "delEstilo": "del estilo",
+    "viene": "(viene del estilo del video)",
+    "volver": "Volver al estilo del video",
+    "direccion": "Dirección",
+    "direccionDos": "Dirección:",
+    "dir": {
+      "d90": "De izquierda a derecha",
+      "d270": "De derecha a izquierda",
+      "d180": "De arriba abajo",
+      "d135": "En diagonal",
+      "v90": "Franjas verticales",
+      "h180": "Franjas horizontales",
+      "horario": "Como el reloj",
+      "antihorario": "Al revés del reloj",
+      "ambos": "Hacia los dos lados"
+    },
+    "mezcla": "Cómo se mezcla con el video",
+    "avanzado": "(modo avanzado: {fusion})"
+  },
+  "imagenEscena": {
+    "resumen": "Imagen con IA",
+    "resumenAyuda": "(cambiar algo de la imagen o dibujar una nueva)",
+    "enFila": "En la fila, esperando la tarjeta de video.",
+    "dibujando": "Dibujando…",
+    "alTerminar": "Al terminar, la imagen nueva entra sola en la escena {numero}.",
+    "avance": "Avance de la imagen de la escena {numero}",
+    "fallo": "No se pudo hacer la última imagen: {error}. Puedes volver a intentarlo.",
+    "falloSinMotivo": "falló sin decir por qué",
+    "paso1": "1. ¿Qué quieres?",
+    "queHacer": "Qué hacer con la imagen",
+    "paso2Crear": "2. Descríbela",
+    "paso2Retocar": "2. ¿Qué le cambias?",
+    "nota": "Tarda alrededor de un minuto. La imagen nueva reemplaza la de la escena {numero}; si no te gusta, vuelve atrás en «Historial». Después puedes darle movimiento con «Animar esta escena con IA». Se puede usar con fines comerciales.",
+    "paso3Crear": "3. Dibujar la imagen",
+    "paso3Retocar": "3. Cambiar la imagen",
+    "faltaDescribir": "describir la imagen",
+    "faltaCambio": "escribir qué cambiar",
+    "modo": {
+      "retocar": "Cambiar algo de esta imagen",
+      "retocarTexto": "Dices qué cambiar y el resto queda igual.",
+      "retocarEjemplo": "Por ejemplo: que sea de noche, con luces de ciudad",
+      "crear": "Una imagen nueva",
+      "crearTexto": "La describes y la IA la dibuja desde cero.",
+      "crearEjemplo": "Por ejemplo: un faro en un acantilado al atardecer, con olas grandes"
+    }
+  },
+  "todo3d": {
+    "titulo": "Video «Todo en 3D»",
+    "haciendo": "Haciendo las escenas en 3D: {etapa}",
+    "avance": "Avance de las escenas 3D",
+    "pausaAyuda": "Si necesitas la tarjeta para otra cosa, pausa: al reanudar sigue desde el último cuadro dibujado.",
+    "pausar": "Pausar",
+    "enCola": "En cola: empieza en cuanto se libere la tarjeta de video.",
+    "enPausa": "En pausa. Faltan {n} de las escenas en 3D; al reanudar sigue desde el último cuadro dibujado.",
+    "reanudar": "Reanudar",
+    "faltan": "{n, plural, one {Falta # escena} other {Faltan # escenas}} por hacer en 3D (escena {lista}): por ahora se ven con su imagen normal. Puedes continuar donde quedó; las que ya están listas no se repiten.",
+    "tarda": "Tarda {duracion} con la tarjeta de video (medido en tu PC: unos 5 segundos por cuadro). Al terminar se vuelve a crear el video para que veas el resultado. Puedes pausarlo cuando quieras.",
+    "continuar": "Continuar el video 3D",
+    "duracion": "{tipo, select, minutos {unos {n} minutos} hora {una hora} media {una hora y media} other {unas {n, number} horas}}"
+  },
+  "musica": {
+    "seguir": {
+      "primero": "Primero elige una canción.",
+      "sinRitmo": "Esta canción no tiene un ritmo claro: prueba con otra.",
+      "casilla": "Que la imagen siga la música",
+      "cuanto": "Cuánto sigue la música",
+      "suave": "Suave",
+      "suaveAyuda": "La imagen se acerca un poco cada tanto.",
+      "marcada": "Marcada",
+      "marcadaAyuda": "Golpes más seguidos y los textos entran con el ritmo."
+    },
+    "titulo": "Música",
+    "suenaCreada": "Suena una canción creada para este video («{nombre}»).",
+    "suenaActual": "Suena «{nombre}» ({animo}).",
+    "suenaEstilo": "Suena la música del estilo.",
+    "sinMusica": "Este video no tiene música.",
+    "licenciaAqui": "{suena} Las de aquí vienen con Geeper y se pueden usar en videos con fines comerciales.",
+    "licenciaDudosa": "No se sabe si la música del estilo se puede usar con fines comerciales. Si vas a monetizar el video, mejor elige una de aquí.",
+    "paso1": "1. ¿Qué ánimo?",
+    "animoMusica": "Ánimo de la música",
+    "recomendado": " · recomendado para este tema",
+    "paso2": "2. Escúchalas y elige una",
+    "duracion": "{nombre} · {s} s, se repite",
+    "escuchar": "Escuchar «{nombre}»",
+    "esLaQueSuena": "Es la que suena",
+    "usarEsta": "Usar esta",
+    "listoSuena": "Listo: ahora suena «{nombre}». Escúchalo en «En vivo». Para que los cortes caigan al ritmo, usa «Alinear cortes al ritmo» en «Más opciones».",
+    "paso3": "3. ¿Ninguna te convence? Crea una para este video",
+    "crearAyuda": "Una canción nueva, sin letra, {animo} y de {segundos} segundos, como el video. Se hace en esta computadora con la tarjeta de video (unos 2 minutos; la primera vez baja el modelo, hasta 9 GB) y se puede usar con fines comerciales.",
+    "enFila": "En la fila, esperando la tarjeta de video",
+    "avance": "Avance de la canción",
+    "imaginas": "Si quieres, di cómo la imaginas (opcional):",
+    "ejemplo": "Por ejemplo: con guitarra española y un poco de misterio",
+    "crearOtra": "Crear otra",
+    "crearCancion": "Crear la canción",
+    "fallo": "No se pudo crear la última: {error}. Puedes volver a intentarlo.",
+    "falloSinMotivo": "falló sin decir por qué",
+    "creando": "Creando la canción. Entra sola al video cuando termine; el avance se ve aquí y en «Trabajos».",
+    "confirmarQuitar": "¿Quitar la música de este video? Se puede volver a poner aquí mismo.",
+    "quitada": "Listo: el video quedó sin música.",
+    "quitar": "Quitar la música",
+    "animos": {
+      "upbeat": "Alegre",
+      "calm": "Tranquila",
+      "lofi": "Lo-fi relajada",
+      "cinematic": "Épica",
+      "dramatic": "Tensa",
+      "corporate": "Profesional",
+      "playful": "Divertida",
+      "romantic": "Romántica"
+    }
+  },
+  "efectosSonido": {
+    "titulo": "Efectos de sonido",
+    "intro": "Un whoosh al cambiar de escena, un golpe cuando aparece un título, olas de fondo… Se suman a la voz y la música.",
+    "facil": "Lo más fácil:",
+    "facilTexto": "un whoosh suave en cada cambio de escena y un pop cuando aparece un texto.",
+    "yaHay": "Ya hay {n} puestos así.",
+    "serian": "Serían {n}.",
+    "ponerNuevo": "Ponerlos de nuevo",
+    "ponerSolos": "Poner sonidos solos",
+    "quitarAuto": "Quitar los automáticos",
+    "alInstante": "Al instante, sin tarjeta de video. Quitarlos no toca los que elijas abajo.",
+    "oUnoPorUno": "O elige uno por uno — 1. ¿Qué sonido?",
+    "paso1": "1. ¿Qué sonido?",
+    "listosAlInstante": "Listos al instante (vienen con Geeper, libres para usar en videos con fines comerciales):",
+    "escuchalo": "Escúchalo:",
+    "escuchar": "Escuchar «{nombre}»",
+    "yaCreados": "Ya creados (entran al instante):",
+    "paraCrear": "Para crear con la tarjeta de video (la primera vez tardan unos 3 minutos):",
+    "otro": "Otro: lo describo yo",
+    "ejemplo": "Por ejemplo: puerta de madera vieja que rechina al abrirse",
+    "describe": "Describe el sonido",
+    "dura": "Dura",
+    "paso2": "2. ¿Cuándo suena?",
+    "alEmpezar": "Al empezar la escena {numero} ({inicio} s)",
+    "exacto": "En un segundo exacto…",
+    "segundosVideo": "segundos (el video dura {total} s)",
+    "tardaCrear": "Crear el sonido tarda unos 3 minutos.",
+    "agregando": "Agregando…",
+    "crearYAgregar": "3. Crear y agregar al video",
+    "agregar": "3. Agregar al video",
+    "listoSuena": "Listo: «{nombre}» suena en el segundo {inicio}. Escúchalo en «En vivo»; si no te convence, quítalo en «Superposiciones y efectos de sonido».",
+    "creandoSonido": "Creando el sonido con la tarjeta de video (unos 3 minutos). Se agrega solo al terminar; el avance está en «Trabajos». Queda guardado para usarlo otra vez al instante.",
+    "quitados": "Listo: quité los sonidos automáticos. Los que elegiste a mano siguen.",
+    "puestos": "Listo: puse {n} sonidos. Escúchalo en «En vivo».",
+    "grupos": {
+      "transicion": "Para pasar de escena",
+      "golpe": "Golpes (para un título)",
+      "aparecer": "Para un texto que aparece",
+      "logro": "Logros y brillos",
+      "aviso": "Avisos y tecnología",
+      "comico": "Cómicos",
+      "ambiente": "Naturaleza y ambiente"
+    }
+  },
+  "traducir": {
+    "titulo": "Hacer una versión en otro idioma",
+    "intro": "Geeper traduce lo que se dice, lo graba con una voz nueva en ese idioma, acomoda los subtítulos y lo renderiza. Las imágenes y la música son las mismas. <b>Este video no cambia</b>: la traducción queda como un proyecto aparte.",
+    "aQueIdioma": "¿A qué idioma?",
+    "nota": "No tienes que hacer nada mientras tanto. La traducción la hace la IA y la voz nueva, la tarjeta de video: si está ocupada con otro video, espera su turno. La voz tendrá el mismo tipo (mujer u hombre) que la original.",
+    "creando": "Creando la versión…",
+    "crear": "Crear versión en {idioma}",
+    "idiomas": {
+      "es": {
+        "nombre": "Español",
+        "corto": "español"
+      },
+      "en": {
+        "nombre": "Inglés",
+        "corto": "inglés"
+      },
+      "pt": {
+        "nombre": "Portugués (Brasil)",
+        "corto": "portugués"
+      },
+      "fr": {
+        "nombre": "Francés",
+        "corto": "francés"
+      },
+      "it": {
+        "nombre": "Italiano",
+        "corto": "italiano"
+      }
+    },
+    "informe": {
+      "intro": "Ésta es la versión en {idioma} de <a>«{nombre}»</a>. La voz y los subtítulos son nuevos; las imágenes y la música, las del original.",
+      "todoEntro": " Todo entró en su tiempo: mírala una vez antes de publicar.",
+      "escena": "Escena {numero}",
+      "sinTraducir": "No se pudieron traducir estos textos en pantalla y quedaron en español: {lista}. Edítalos en «Textos en pantalla».",
+      "acortada": "la frase traducida era muy larga y se dijo más corta: escúchala para confirmar que dice lo mismo",
+      "repite": "aun así la voz dura más que el video de la escena, así que el video vuelve a empezar: cámbialo por otro clip o recorta palabras",
+      "lento": "el video va un poco más lento ({velocidad}×) para que alcance a cubrir la voz"
+    }
+  },
+  "onda": {
+    "mostrar": "Mostrar la onda de la voz",
+    "ayuda": "Una línea que sube y baja con lo que se dice. Para podcasts o videos donde sólo se habla.",
+    "dondeVa": "Dónde va la onda",
+    "posicion": {
+      "arriba": "Arriba",
+      "centro": "Al centro",
+      "abajo": "Abajo"
+    }
+  },
+  "planos": {
+    "ejemplo": "Ejemplo",
+    "titulo": "Planos de lanzamiento",
+    "intro": "Pantallas animadas para presentar un producto. Tapan la imagen de una escena; la voz y los subtítulos siguen.",
+    "item": "{nombre}: «{titulo}» · en el segundo {inicio}",
+    "quitar": "Quitar",
+    "plano": "Plano",
+    "necesitaImagenes": "«Paneles» necesita al menos dos imágenes en el video.",
+    "ejemploDe": "Ejemplo: {texto}",
+    "tusCifras": "Tus cifras",
+    "nombreBarra": "Nombre de la barra {n}",
+    "ejemploAntes": "Ejemplo: Antes",
+    "nombre": "Nombre",
+    "cifraBarra": "Cifra de la barra {n}",
+    "cifra": "Cifra",
+    "imagenes": "Imágenes",
+    "imagen": "Imagen {id}",
+    "sobreEscena": "Sobre qué escena",
+    "escena": "Escena {numero}",
+    "ponerlo": "Ponerlo en el video",
+    "falta": {
+      "titulo": "Escribe: {que}.",
+      "puntos": "Escribe al menos {n} en «{etiqueta}».",
+      "imagenes": "Elige al menos {n} imágenes.",
+      "cifras": "Escribe al menos dos cifras con su nombre."
+    },
+    "tipo": {
+      "titulo": {
+        "nombre": "Título que se arma",
+        "cuando": "Para empezar: el nombre de tu producto o la promesa, palabra por palabra.",
+        "campo": "Frase grande",
+        "ejemplo": "Tu agenda sin llamadas",
+        "puntos": "Segunda línea (si quieres)",
+        "puntosEjemplo": "Para peluquerías"
+      },
+      "tarjeta": {
+        "nombre": "Tarjeta por partes",
+        "cuando": "Para explicar qué incluye: la imagen, el nombre y hasta 3 cosas que hace, una a una.",
+        "campo": "Nombre",
+        "ejemplo": "Plan para tiendas",
+        "puntos": "Qué incluye",
+        "puntosEjemplo": "Pedidos por WhatsApp"
+      },
+      "selector": {
+        "nombre": "Elegir una opción",
+        "cuando": "Para mostrar que la persona decide: un cursor elige la primera opción de la lista.",
+        "campo": "Pregunta",
+        "ejemplo": "¿Qué quieres hacer hoy?",
+        "puntos": "Opciones (la primera es la que se elige)",
+        "puntosEjemplo": "Cobrar"
+      },
+      "rejilla": {
+        "nombre": "Paneles",
+        "cuando": "Para enseñar varias capturas a la vez, una detrás de otra.",
+        "campo": "Título",
+        "ejemplo": "Todo en un lugar"
+      },
+      "barras": {
+        "nombre": "Barras en cadena",
+        "cuando": "Para comparar cifras tuyas y reales. Se ven tal como las escribes.",
+        "campo": "Qué se compara",
+        "ejemplo": "Minutos para hacer un pedido"
+      },
+      "cierre": {
+        "nombre": "Cierre con tu logo",
+        "cuando": "Para terminar: tu logo, la frase y qué hacer ahora.",
+        "campo": "Frase final",
+        "ejemplo": "Pruébalo esta semana",
+        "puntos": "Botón",
+        "puntosEjemplo": "Entra a la web"
+      }
+    }
+  },
+  "portada": {
+    "tituloMuyLargo": "El título es muy largo y no entra entero: acórtalo.",
+    "letraFalta": "La letra «{fuente}» no está en esta computadora: se usó una parecida.",
+    "veredicto": {
+      "lista": "Lista para publicar",
+      "mejorable": "Se puede usar; mejor si…",
+      "cambiar": "Conviene cambiarla"
+    },
+    "acortar": "✏️ Acortar el título",
+    "probarBanda": "Probar con «Banda de color» (siempre se lee)",
+    "cambiarDiseno": "Cambiar el diseño en Plantillas",
+    "vistaChica": "{alt}, vista chica",
+    "asiSeVe": "Así se ve en chico. Si aquí no lees el título, la gente tampoco.",
+    "iaPropuso": "La IA propuso estos títulos. Cámbialos como quieras.",
+    "sinIa": "No se usó la IA: {motivo} Te dejamos títulos sugeridos.",
+    "escribeUno": "Escribe al menos un título.",
+    "escribeCorto": "Escribe un título más corto (hasta 6 palabras) y vuelve a pulsar «Crear portadas».",
+    "titulo": "Portada del video",
+    "intro": "La imagen que la gente ve antes de darle play. Hazla en tres pasos.",
+    "faltaHerramienta": "Falta la herramienta que arma las portadas. <a>Instálala con un clic en Sistema</a> y vuelve aquí.",
+    "elegidaAlt": "Portada elegida: {titulo}",
+    "esLaPortada": "<b>Esta es la portada del video.</b> Se usa al publicar en YouTube.",
+    "cambioVideo": "El video cambió desde que la hiciste: conviene crearla otra vez.",
+    "descargar": "Descargar",
+    "paso1": "1. Elige la imagen",
+    "imagenesCuando": "Las imágenes aparecen cuando el video termine de prepararse.",
+    "caraAyuda": "🙂 = sale una cara. Las portadas con una cara se miran más: ya te dejamos elegida una.",
+    "imagenPortada": "Imagen de la portada",
+    "escenaAria": "Escena {n}{cara}",
+    "conCara": ", sale una cara",
+    "paso2": "2. Elige los títulos (hasta 3, uno por portada)",
+    "pensando": "Pensando títulos…",
+    "otrosIa": "Proponer otros con IA",
+    "tituloN": "Título {n}",
+    "tituloPlaceholder": "Título de la portada",
+    "otroTitulo": "Otro título (opcional)",
+    "palabras": "{n, plural, one {# palabra} other {# palabras}}{largo}",
+    "palabrasLargo": ": largo para una portada, la letra va a quedar chica. Deja sólo la idea principal.",
+    "seLeen": "En la portada se leen de un vistazo hasta 6 palabras. El título completo va al publicar.",
+    "paso3": "3. Elige el diseño",
+    "disenoPropio": "Este canal usa su propio diseño de portada (se cambia en Plantillas).",
+    "disenoAria": "Diseño de la portada",
+    "creando": "Creando portadas…",
+    "crear": "Crear portadas",
+    "favorita": "Elige tu favorita",
+    "recomendamos": "⭐ Te recomendamos esta: es la que mejor se lee.",
+    "opcion": "Opción {n}: {titulo}",
+    "letraAchicada": "La letra se achicó un poco para que entre el título.",
+    "elegida": "✓ Elegida",
+    "usarEsta": "Usar esta"
+  },
+  "presentador": {
+    "esquina": {
+      "auto": "Automático (donde no tape caras)",
+      "arriba-izquierda": "Arriba a la izquierda",
+      "arriba-derecha": "Arriba a la derecha",
+      "abajo-izquierda": "Abajo a la izquierda",
+      "abajo-derecha": "Abajo a la derecha"
+    },
+    "actitud": {
+      "natural": "Natural",
+      "alegre": "Alegre y con energía",
+      "seria": "Seria y profesional",
+      "tranquila": "Tranquila y cálida",
+      "expresiva": "Muy expresiva"
+    },
+    "tamano": {
+      "chica": "Chica",
+      "mediana": "Mediana",
+      "grande": "Grande"
+    },
+    "vistaPrevia": "Vista previa de dónde aparece el avatar",
+    "subtitulos": "Subtítulos",
+    "confirmarCancelar": "¿Cancelar el presentador? Lo que lleva hecho se pierde.",
+    "movido": "Listo: el presentador quedó en su lugar nuevo (versión {version}). Míralo en la vista «En vivo».",
+    "streamerOk": "Listo: está en camino. Cuando termine aparece recortado encima de todo el video, como una versión nueva.",
+    "enEsperaCorto": "en espera",
+    "generandoCorto": "generando",
+    "hayQueActualizar": " · hay que actualizarlo",
+    "enElVideo": " · en el video",
+    "titulo": "Presentador",
+    "tituloAyuda": "(tu avatar en una ventana, comentando encima del video{resumen})",
+    "faltaWan": "Para el presentador hace falta instalar una vez Wan2GP (el mismo programa de «Animar esta escena»).",
+    "irSistema": "Ir a Sistema para instalarlo",
+    "primeroAvatar": "Primero crea un avatar (3 pasos, unos minutos). Después vuelves aquí y lo eliges.",
+    "crearAvatar": "Crear un avatar",
+    "sinVoz": "{nombre} todavía no tiene voz elegida: va a hablar con la voz del video. <a>Elegirle una voz</a>",
+    "otraVoz": "El video habla con otra voz, no con la de {nombre} ({voz}). Para que cuadre, primero pon su voz en el video; cuando termine, pon el presentador.",
+    "usarVoz": "Usar la voz de {nombre} en el video",
+    "viejo": "Cambiaste lo que se dice después de poner el presentador: genéralo otra vez para que la boca siga a la voz.",
+    "paso1": "1. ¿Quién presenta?",
+    "otroAvatar": "＋ Otro avatar",
+    "paso2": "2. ¿Dónde aparece?",
+    "burbuja": "En una burbuja, todo el video",
+    "burbujaTexto": "Las imágenes siguen detrás y el avatar comenta desde una esquina.",
+    "streamer": "Recortado, como streamer",
+    "streamerTexto": "Sin fondo, encima del video (ideal para gameplay), hablando y gesticulando.",
+    "enEscenas": "¿Quieres que salga en las escenas, en lugar de las imágenes? Eso es «Tu avatar en el video», más arriba.",
+    "esquinaCampo": "Esquina",
+    "queda": "Queda {donde}",
+    "forma": "Forma",
+    "circulo": "Círculo",
+    "redondeado": "Rectángulo redondeado",
+    "tamanoCampo": "Tamaño",
+    "cuantoSeLe": "Cuánto se le ve",
+    "medio": "Medio cuerpo",
+    "completo": "Cuerpo completo",
+    "lado": "Lado",
+    "ladoIzq": "↙ Abajo a la izquierda",
+    "ladoDer": "↘ Abajo a la derecha",
+    "paso3": "3. ¿Cómo habla?",
+    "masOpciones": "Más opciones",
+    "motorCampo": "Motor (de más rápido a más lento en cada grupo)",
+    "tiempo": "{nombre} · ×{x} el tiempo",
+    "otraForma": "Otra forma de hablar, escrita (en inglés funciona mejor)",
+    "streamerTarda": "Habla con la voz de todo el video. Tarda unos 7 minutos más ~40 s por cada segundo de voz (un short de 30 s, ~23 minutos).",
+    "vaAHablar": "Va a hablar {segundos} s. Tarda unos {minutos} minutos (la primera vez, más: baja el modelo, unos 28 GB).",
+    "soloOtraVez": "Sólo para generarlo otra vez: moverlo no usa la tarjeta.",
+    "generando": "Generando…",
+    "avance": "Avance del presentador",
+    "puedesSeguir": "Puedes seguir editando; cuando termine aparece en el video como una versión nueva (se deshace desde «Historial»).",
+    "aplicar": "Aplicar la ubicación (al instante)",
+    "yaEsta": "Ya está en ese lugar",
+    "generarOtra": "Generar el presentador otra vez",
+    "moverAyuda": "Mover, agrandar o cambiar la forma no vuelve a generar el avatar: se aplica en segundos. Generarlo otra vez sólo hace falta si cambias el avatar, cómo habla o lo que dice.",
+    "ponerRecortado": "Poner el presentador recortado",
+    "poner": "Poner el presentador"
+  },
+  "rehacer": {
+    "resumen": "Rehacer la toma con IA",
+    "resumenAyuda": "(cambiar la persona, la cámara, cambiar con palabras o hacerla más real{estado})",
+    "enEsperaCorto": "en espera",
+    "trabajandoCorto": "trabajando",
+    "faltaWan": "Para esto hace falta Wan2GP: instálalo desde <a>Sistema</a>.",
+    "avance": "Avance de la escena {numero}",
+    "cuandoTermine": "Cuando termine, la escena {numero} cambia sola. Si no te gusta, vuelve atrás en el historial.",
+    "paso1": "1. ¿Qué quieres cambiar?",
+    "modo": {
+      "persona": "Cambiar la persona",
+      "personaTexto": "Pon a uno de tus avatares en lugar de quien sale. Copia sus movimientos, sus gestos y su boca.",
+      "camara": "Mover la cámara",
+      "camaraTexto": "La misma toma, filmada otra vez con otro movimiento de cámara.",
+      "editar": "Cambiar con palabras",
+      "editarTexto": "Escribe qué cambiar («que llueva», «ponle una chaqueta roja»). Se conservan los movimientos, también la boca.",
+      "realista": "Hacerla más real",
+      "realistaTexto": "Para una toma de la cámara 3D: otro modelo la rehace siguiendo su movimiento, y la gente y las cosas se mueven de verdad."
+    },
+    "fuerza": {
+      "suave": "Suave",
+      "suaveTexto": "Respeta la cámara de la toma y le da vida y textura real.",
+      "fuerte": "Fuerte",
+      "fuerteTexto": "Más movimiento propio; la cámara puede cambiar un poco."
+    },
+    "personaPaso2": "2. ¿Quién aparece en su lugar?",
+    "sinAvatares": "Todavía no tienes avatares. <a>Crea uno</a> y vuelve aquí.",
+    "igualarLuz": "Igualar la luz de la escena (recomendado: así el avatar no parece pegado)",
+    "camaraPaso2": "2. ¿Cómo se mueve la cámara?",
+    "camaraPaso2Ayuda": "(cada cuadro muestra el movimiento)",
+    "masOpciones": "Más opciones",
+    "queSeVe": "Qué se ve en la toma (opcional; en inglés sale mejor)",
+    "ejemploVe": "A lighthouse on a cliff at sunset, waves crashing",
+    "editarPaso2": "2. ¿Qué quieres cambiar?",
+    "comoPersona": "Escríbelo como se lo pedirías a una persona",
+    "ejemploCambio": "Que sea de noche y llueva; lo demás igual",
+    "realistaPaso2": "2. ¿Cuánto puede cambiar?",
+    "quePasa": "Qué pasa en la toma (opcional; en inglés sale mejor)",
+    "ejemploPasa": "A woman walks through a market, people passing by, handheld camera",
+    "tarda": "Tarda varios minutos{persona}. {detalle}",
+    "tardaPersona": " (más cuanto más larga sea la escena)",
+    "detalleRealista": "Usa el mismo modelo que «Máxima calidad».",
+    "detalleEditar": "Sale en alta definición. La primera vez baja el modelo (unos 11 GB).",
+    "detallePersona": "La primera vez baja el modelo (unos 23 GB).",
+    "detalleCamara": "La primera vez baja el modelo (unos 3 GB).",
+    "enCamino": "Listo: está en camino. Lo ves avanzar aquí mismo.",
+    "rehacer": "3. Rehacer la escena {numero}",
+    "falta": {
+      "persona": "elegir quién aparece",
+      "editar": "escribir qué cambiar",
+      "camara": "elegir cómo se mueve la cámara"
+    },
+    "realistaAria": "¿Cuánto puede cambiar?"
+  }
+}

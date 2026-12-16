@@ -1,6 +1,8 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useTextoEspera } from "@/i18n/paneles";
 import type { AvatarV } from "./avatares";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import type { MotorVoz } from "./elegir-voz";
@@ -34,21 +36,21 @@ interface Datos {
 type Modo = "burbuja" | "pantalla";
 type Esquina = "auto" | "abajo-derecha" | "abajo-izquierda" | "arriba-derecha" | "arriba-izquierda";
 
-const ESQUINAS: { id: Esquina; nombre: string }[] = [
-  { id: "auto", nombre: "✦ Automático (donde no tape caras)" },
-  { id: "arriba-izquierda", nombre: "↖ Arriba a la izquierda" },
-  { id: "arriba-derecha", nombre: "↗ Arriba a la derecha" },
-  { id: "abajo-izquierda", nombre: "↙ Abajo a la izquierda" },
-  { id: "abajo-derecha", nombre: "↘ Abajo a la derecha" },
+const ESQUINAS: { id: Esquina; icono: string }[] = [
+  { id: "auto", icono: "✦" },
+  { id: "arriba-izquierda", icono: "↖" },
+  { id: "arriba-derecha", icono: "↗" },
+  { id: "abajo-izquierda", icono: "↙" },
+  { id: "abajo-derecha", icono: "↘" },
 ];
-/** Cómo habla: al modelo va el texto en inglés. */
+/** Cómo habla: al modelo va el texto en inglés (el nombre sale de «presentador.actitud.<id>»). */
 const ACTITUDES = [
-  { nombre: "Natural", prompt: "" },
-  { nombre: "Alegre y con energía", prompt: "cheerful and energetic, smiling often" },
-  { nombre: "Seria y profesional", prompt: "serious and professional, composed expression" },
-  { nombre: "Tranquila y cálida", prompt: "calm and warm, gentle expressions" },
-  { nombre: "Muy expresiva", prompt: "very enthusiastic and expressive, lively head movements" },
-];
+  { id: "natural", prompt: "" },
+  { id: "alegre", prompt: "cheerful and energetic, smiling often" },
+  { id: "seria", prompt: "serious and professional, composed expression" },
+  { id: "tranquila", prompt: "calm and warm, gentle expressions" },
+  { id: "expresiva", prompt: "very enthusiastic and expressive, lively head movements" },
+] as const;
 
 /** ¿Habla el video con esta voz? (MPT antepone «kokoro:»). */
 const mismaVoz = (video: { motor: string; voz: string }, v: { motor: string; voz: string }) =>
@@ -56,6 +58,7 @@ const mismaVoz = (video: { motor: string; voz: string }, v: { motor: string; voz
 
 /** Vista previa a escala de dónde queda el avatar (la misma cuenta que el compilador). */
 function Vista({ formato, plataformas, zonas, modo, marco, retrato }: { formato: Formato; plataformas: Datos["plataformas"]; zonas: Zona[]; modo: Modo; marco: Marco; retrato?: string }) {
+  const t = useTranslations("paneles.presentador");
   const base = metricas(formato, { plataformas });
   const ancho = formato === "9:16" ? 108 : formato === "1:1" ? 150 : 192;
   const k = ancho / base.W;
@@ -65,12 +68,12 @@ function Vista({ formato, plataformas, zonas, modo, marco, retrato }: { formato:
   const m = modo === "burbuja" && r.esquina.startsWith("abajo") ? metricas(formato, { plataformas, burbuja: c }) : base;
   const px = (n: number) => `${Math.round(n * k)}px`;
   return (
-    <div className="relative shrink-0 overflow-hidden rounded border border-borde bg-gradient-to-b from-slate-600 to-slate-800" style={{ width: px(m.W), height: px(m.H) }} aria-label="Vista previa de dónde aparece el avatar" role="img">
+    <div className="relative shrink-0 overflow-hidden rounded border border-borde bg-gradient-to-b from-slate-600 to-slate-800" style={{ width: px(m.W), height: px(m.H) }} aria-label={t("vistaPrevia")} role="img">
       {modo === "pantalla" && retrato && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={retrato} alt="" className={`absolute inset-0 h-full w-full ${formato === "16:9" ? "object-contain" : "object-cover"}`} />
       )}
-      <div className="absolute rounded bg-white/70" style={{ left: px(m.subs.x + m.subs.w * 0.15), top: px(m.subs.y + m.subs.h * 0.35), width: px(m.subs.w * 0.7), height: px(m.subs.h * 0.3) }} title="Subtítulos" />
+      <div className="absolute rounded bg-white/70" style={{ left: px(m.subs.x + m.subs.w * 0.15), top: px(m.subs.y + m.subs.h * 0.35), width: px(m.subs.w * 0.7), height: px(m.subs.h * 0.3) }} title={t("subtitulos")} />
       {modo === "burbuja" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={retrato} alt="" className="absolute border-2 border-white object-cover object-top" style={{ left: px(c.x), top: px(c.y), width: px(c.w), height: px(c.h), borderRadius: marco.forma === "circulo" ? "50%" : "18%" }} />
@@ -80,10 +83,10 @@ function Vista({ formato, plataformas, zonas, modo, marco, retrato }: { formato:
 }
 
 const TAMANOS = [
-  { id: 0.26, nombre: "Chica" },
-  { id: 0.34, nombre: "Mediana" },
-  { id: 0.45, nombre: "Grande" },
-];
+  { id: 0.26, clave: "chica" },
+  { id: 0.34, clave: "mediana" },
+  { id: 0.45, clave: "grande" },
+] as const;
 
 /**
  * «Presentador»: un avatar de la biblioteca comenta el video en una ventana encima, todo el video: en una
@@ -96,6 +99,9 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
   /** Cambia la voz del video (y ofrece decirla de nuevo), como en la sección de voz. */
   usarVoz: (motor: MotorVoz, voz: string, nombre: string) => Promise<void>;
 }) {
+  const t = useTranslations("paneles.presentador");
+  const tc = useTranslations("comun");
+  const textoEspera = useTextoEspera();
   const [abierto, setAbierto] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
   const modo: Modo = "burbuja";
@@ -129,8 +135,8 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
   }, [elegido, modo, esquina, forma, tamano, actitud, otraActitud, calidad]);
   const [pedidas, setPedidas] = useState(opciones);
   useEffect(() => {
-    const t = setTimeout(() => setPedidas(opciones), 400);
-    return () => clearTimeout(t);
+    const espera = setTimeout(() => setPedidas(opciones), 400);
+    return () => clearTimeout(espera);
   }, [opciones]);
   const url = `/api/proyectos/${proyectoId}/presentador${pedidas ? `?opciones=${encodeURIComponent(JSON.stringify(pedidas))}` : ""}`;
   // Como «Animar» y «Rehacer la toma»: cerrado sólo pide mientras hay un presentador en curso.
@@ -168,7 +174,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
   }, [trabajo, alCambiar]);
 
   async function cancelar() {
-    if (!trabajo || !confirm("¿Cancelar el presentador? Lo que lleva hecho se pierde.")) return;
+    if (!trabajo || !confirm(t("confirmarCancelar"))) return;
     try {
       await postJson(`/api/trabajos/${trabajo.id}`, { accion: "cancelar" });
       await Promise.all([recargar(), recargarAv()]);
@@ -190,7 +196,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
     setEnviando(true);
     try {
       const r = await pedir<{ version: number }>(`/api/proyectos/${proyectoId}/presentador`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ marco: { esquina, forma, tamano } }) });
-      setMovido(`Listo: el presentador quedó en su lugar nuevo (versión ${r.version}). Míralo en la vista «En vivo».`);
+      setMovido(t("movido", { version: r.version }));
       await recargar();
     } catch (e) {
       setError((e as Error).message);
@@ -208,7 +214,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
       if (ventana === "streamer") {
         const prompt = otraActitud.trim() || actitud;
         await postJson(`/api/proyectos/${proyectoId}/avatar`, { accion: "streamer", pedido: { avatar: elegido, encuadre: sEncuadre, lado: sLado, tamano: sTamano, ...(prompt ? { actitud: prompt } : {}) } });
-        setStreamerOk("Listo: está en camino. Cuando termine aparece recortado encima de todo el video, como una versión nueva.");
+        setStreamerOk(t("streamerOk"));
         await recargarAv();
       } else {
         await postJson(`/api/proyectos/${proyectoId}/presentador`, { opciones });
@@ -221,7 +227,8 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
     }
   }
 
-  const resumen = trabajo ? ` · ${trabajo.estado === "pendiente" ? "en espera" : trabajo.etapa || "generando"}` : d?.estado.viejoBurbuja ? " · hay que actualizarlo" : d?.estado.burbuja ? " · en el video" : "";
+  const esquinaAuto = d ? resolverMarco({ esquina, forma, tamano } satisfies Marco, metricas(d.formato, { plataformas: d.plataformas }), d.zonas).esquina : "abajo-derecha";
+  const resumen = trabajo ? ` · ${trabajo.estado === "pendiente" ? t("enEsperaCorto") : trabajo.etapa || t("generandoCorto")}` : d?.estado.viejoBurbuja ? t("hayQueActualizar") : d?.estado.burbuja ? t("enElVideo") : "";
   return (
     <section className="tarjeta p-4">
       <details open={abierto} onToggle={(ev) => {
@@ -231,39 +238,39 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
         if (abre) void recargarAv();
       }}>
         <summary className="cursor-pointer font-medium">
-          Presentador <span className="text-xs font-normal text-tenue">(tu avatar en una ventana, comentando encima del video{resumen})</span>
+          {t("titulo")} <span className="text-xs font-normal text-tenue">{t("tituloAyuda", { resumen })}</span>
         </summary>
-        {abierto && !d && <p className="mt-2 text-xs text-tenue">Cargando…</p>}
+        {abierto && !d && <p className="mt-2 text-xs text-tenue">{tc("cargando")}</p>}
         {abierto && d && (
           <div className="mt-3 space-y-4 text-sm">
             {!d.wan2gp.listo ? (
               <div className="space-y-2">
-                <Aviso tipo="info">Para el presentador hace falta instalar una vez Wan2GP (el mismo programa de «Animar esta escena»).</Aviso>
-                <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>Ir a Sistema para instalarlo</a>
+                <Aviso tipo="info">{t("faltaWan")}</Aviso>
+                <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>{t("irSistema")}</a>
               </div>
             ) : d.avatares.length === 0 ? (
               <div className="space-y-2">
-                <p>Primero crea un avatar (3 pasos, unos minutos). Después vuelves aquí y lo eliges.</p>
-                <a className="boton boton-primario inline-block" href={enlaceAvatares(proyectoId)}>Crear un avatar</a>
+                <p>{t("primeroAvatar")}</p>
+                <a className="boton boton-primario inline-block" href={enlaceAvatares(proyectoId)}>{t("crearAvatar")}</a>
               </div>
             ) : (
               <>
                 {(() => {
                   const sel = d.avatares.find((a) => a.id === elegido);
                   if (!sel) return null;
-                  if (!sel.voz) return <Aviso tipo="info">{sel.nombre} todavía no tiene voz elegida: va a hablar con la voz del video. <a className="underline" href={enlaceAvatares(proyectoId)}>Elegirle una voz</a></Aviso>;
+                  if (!sel.voz) return <Aviso tipo="info">{t.rich("sinVoz", { nombre: sel.nombre, a: (c) => <a className="underline" href={enlaceAvatares(proyectoId)}>{c}</a> })}</Aviso>;
                   if (mismaVoz(d.vozVideo, sel.voz)) return null;
                   const v = sel.voz;
                   return (
                     <Aviso tipo="alerta">
-                      <p>El video habla con otra voz, no con la de {sel.nombre} ({v.nombre}). Para que cuadre, primero pon su voz en el video; cuando termine, pon el presentador.</p>
-                      <button type="button" className="boton mt-2" disabled={ocupado} onClick={() => void usarVoz(v.motor, v.voz, v.nombre)}>Usar la voz de {sel.nombre} en el video</button>
+                      <p>{t("otraVoz", { nombre: sel.nombre, voz: v.nombre })}</p>
+                      <button type="button" className="boton mt-2" disabled={ocupado} onClick={() => void usarVoz(v.motor, v.voz, v.nombre)}>{t("usarVoz", { nombre: sel.nombre })}</button>
                     </Aviso>
                   );
                 })()}
-                {d.estado.viejoBurbuja && <Aviso tipo="alerta">Cambiaste lo que se dice después de poner el presentador: genéralo otra vez para que la boca siga a la voz.</Aviso>}
+                {d.estado.viejoBurbuja && <Aviso tipo="alerta">{t("viejo")}</Aviso>}
                 <fieldset className="space-y-2">
-                  <legend className="font-medium">1. ¿Quién presenta?</legend>
+                  <legend className="font-medium">{t("paso1")}</legend>
                   <div className="flex flex-wrap gap-3">
                     {d.avatares.map((a) => (
                       <button key={a.id} type="button" aria-pressed={elegido === a.id} onClick={() => setAvatar(a.id)}
@@ -273,47 +280,47 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                         <span className="block truncate px-1 py-0.5 text-xs">{a.nombre}</span>
                       </button>
                     ))}
-                    <a href={enlaceAvatares(proyectoId)} className="flex w-24 items-center justify-center rounded-lg border border-dashed border-borde text-center text-xs text-tenue hover:text-white">＋ Otro avatar</a>
+                    <a href={enlaceAvatares(proyectoId)} className="flex w-24 items-center justify-center rounded-lg border border-dashed border-borde text-center text-xs text-tenue hover:text-white">{t("otroAvatar")}</a>
                   </div>
                 </fieldset>
 
                 <fieldset className="space-y-2">
-                  <legend className="font-medium">2. ¿Dónde aparece?</legend>
+                  <legend className="font-medium">{t("paso2")}</legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <button type="button" aria-pressed={ventana === "burbuja"} onClick={() => setVentana("burbuja")} className="opcion-tarjeta p-3">
-                      <span className="block font-medium">En una burbuja, todo el video</span>
-                      <span className="block text-xs text-tenue">Las imágenes siguen detrás y el avatar comenta desde una esquina.</span>
+                      <span className="block font-medium">{t("burbuja")}</span>
+                      <span className="block text-xs text-tenue">{t("burbujaTexto")}</span>
                     </button>
                     <button type="button" aria-pressed={ventana === "streamer"} onClick={() => setVentana("streamer")} className="opcion-tarjeta p-3">
-                      <span className="block font-medium">Recortado, como streamer</span>
-                      <span className="block text-xs text-tenue">Sin fondo, encima del video (ideal para gameplay), hablando y gesticulando.</span>
+                      <span className="block font-medium">{t("streamer")}</span>
+                      <span className="block text-xs text-tenue">{t("streamerTexto")}</span>
                     </button>
                   </div>
-                  <p className="text-xs text-tenue">¿Quieres que salga en las escenas, en lugar de las imágenes? Eso es «Tu avatar en el video», más arriba.</p>
+                  <p className="text-xs text-tenue">{t("enEscenas")}</p>
                   {ventana === "burbuja" ? (
                   <div className="flex flex-wrap items-start gap-4">
                   <Vista formato={d.formato} plataformas={d.plataformas} zonas={d.zonas} modo={modo} marco={{ esquina, forma, tamano } satisfies Marco} retrato={d.avatares.find((a) => a.id === elegido)?.retrato} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap gap-3">
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Esquina</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("esquinaCampo")}</span>
                         <select className="campo w-auto" value={esquina} onChange={(ev) => setEsquina(ev.target.value as Esquina)}>
-                          {ESQUINAS.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+                          {ESQUINAS.map((x) => <option key={x.id} value={x.id}>{x.icono} {t(`esquina.${x.id}`)}</option>)}
                         </select>
                         {esquina === "auto" && (
                           <span className="block text-xs text-tenue">
-                            Queda {ESQUINAS.find((x) => x.id === resolverMarco({ esquina, forma, tamano } satisfies Marco, metricas(d.formato, { plataformas: d.plataformas }), d.zonas).esquina)?.nombre.slice(2).toLowerCase()}
+                            {t("queda", { donde: t(`esquina.${esquinaAuto}`).toLowerCase() })}
                           </span>
                         )}
                       </label>
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Forma</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("forma")}</span>
                         <select className="campo w-auto" value={forma} onChange={(ev) => setForma(ev.target.value as "circulo" | "redondeado")}>
-                          <option value="circulo">Círculo</option>
-                          <option value="redondeado">Rectángulo redondeado</option>
+                          <option value="circulo">{t("circulo")}</option>
+                          <option value="redondeado">{t("redondeado")}</option>
                         </select>
                       </label>
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Tamaño</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("tamanoCampo")}</span>
                         <select className="campo w-auto" value={String(tamano)} onChange={(ev) => setTamano(Number(ev.target.value))}>
-                          {TAMANOS.map((x) => <option key={x.id} value={String(x.id)}>{x.nombre}</option>)}
+                          {TAMANOS.map((x) => <option key={x.id} value={String(x.id)}>{t(`tamano.${x.clave}`)}</option>)}
                         </select>
                       </label>
                     </div>
@@ -321,19 +328,19 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                   </div>
                   ) : (
                     <div className="flex flex-wrap gap-3">
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Cuánto se le ve</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("cuantoSeLe")}</span>
                         <select className="campo w-auto" value={sEncuadre} onChange={(ev) => setSEncuadre(ev.target.value as "medio" | "completo")}>
-                          <option value="medio">Medio cuerpo</option>
-                          <option value="completo">Cuerpo completo</option>
+                          <option value="medio">{t("medio")}</option>
+                          <option value="completo">{t("completo")}</option>
                         </select>
                       </label>
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Lado</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("lado")}</span>
                         <select className="campo w-auto" value={sLado} onChange={(ev) => setSLado(ev.target.value as "derecha" | "izquierda")}>
-                          <option value="izquierda">↙ Abajo a la izquierda</option>
-                          <option value="derecha">↘ Abajo a la derecha</option>
+                          <option value="izquierda">{t("ladoIzq")}</option>
+                          <option value="derecha">{t("ladoDer")}</option>
                         </select>
                       </label>
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Tamaño</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("tamanoCampo")}</span>
                         <input type="range" className="block" min={0.25} max={0.6} step={0.05} value={sTamano} onChange={(ev) => setSTamano(Number(ev.target.value))} />
                       </label>
                     </div>
@@ -341,53 +348,53 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                 </fieldset>
 
                 <fieldset className="space-y-2">
-                  <legend className="font-medium">3. ¿Cómo habla?</legend>
+                  <legend className="font-medium">{t("paso3")}</legend>
                   <div className="flex flex-wrap gap-2">
                     {ACTITUDES.map((x) => (
-                      <button key={x.nombre} type="button" aria-pressed={!otraActitud && actitud === x.prompt} onClick={() => { setActitud(x.prompt); setOtraActitud(""); }}
-                        className="opcion">{x.nombre}</button>
+                      <button key={x.id} type="button" aria-pressed={!otraActitud && actitud === x.prompt} onClick={() => { setActitud(x.prompt); setOtraActitud(""); }}
+                        className="opcion">{t(`actitud.${x.id}`)}</button>
                     ))}
                   </div>
                 </fieldset>
 
                 <details>
-                  <summary className="cursor-pointer text-tenue">Más opciones</summary>
+                  <summary className="cursor-pointer text-tenue">{t("masOpciones")}</summary>
                   <div className="mt-2 grid gap-3 sm:grid-cols-2">
                     {ventana === "burbuja" && d.calidades.length > 1 && (
-                      <label className="space-y-1"><span className="block text-xs text-tenue">Motor (de más rápido a más lento en cada grupo)</span>
+                      <label className="space-y-1"><span className="block text-xs text-tenue">{t("motorCampo")}</span>
                         <select className="campo w-full" value={calidad} onChange={(ev) => setCalidad(ev.target.value)}>
                           {[...new Set(d.calidades.map((c) => c.categoria))].map((cat) => (
                             <optgroup key={cat} label={cat}>
-                              {d.calidades.filter((c) => c.categoria === cat).map((c) => <option key={c.id} value={c.id}>{c.nombre} · ×{(c.minutos / 3).toFixed(1).replace(".0", "")} el tiempo</option>)}
+                              {d.calidades.filter((c) => c.categoria === cat).map((c) => <option key={c.id} value={c.id}>{t("tiempo", { nombre: c.nombre, x: (c.minutos / 3).toFixed(1).replace(".0", "") })}</option>)}
                             </optgroup>
                           ))}
                         </select>
                       </label>
                     )}
-                    <label className="space-y-1"><span className="block text-xs text-tenue">Otra forma de hablar, escrita (en inglés funciona mejor)</span>
+                    <label className="space-y-1"><span className="block text-xs text-tenue">{t("otraForma")}</span>
                       <input className="campo" maxLength={300} value={otraActitud} onChange={(ev) => setOtraActitud(ev.target.value)} placeholder="nods often, friendly smile" />
                     </label>
                   </div>
                 </details>
 
                 {d.error && <Aviso tipo="alerta">{d.error}</Aviso>}
-                {ventana === "streamer" && <p className="text-xs text-tenue">Habla con la voz de todo el video. Tarda unos 7 minutos más ~40 s por cada segundo de voz (un short de 30 s, ~23 minutos).</p>}
+                {ventana === "streamer" && <p className="text-xs text-tenue">{t("streamerTarda")}</p>}
                 {streamerOk && <Aviso tipo="ok">{streamerOk}</Aviso>}
                 {ventana === "burbuja" && d.plan && (
                   <div className="space-y-1 text-xs text-tenue">
-                    <p>Va a hablar {Math.round(d.plan.segundos)} s. Tarda unos {minutosHablar(d.plan.segundos)} minutos (la primera vez, más: baja el modelo, unos 28 GB).</p>
+                    <p>{t("vaAHablar", { segundos: Math.round(d.plan.segundos), minutos: minutosHablar(d.plan.segundos) })}</p>
                     {d.plan.notas.map((n) => <p key={n}>{n}</p>)}
                     {d.plan.avisos.map((n) => <p key={n} className="text-amber-300">{n}</p>)}
                   </div>
                 )}
-                {!trabajo && <AvisoTarjeta g={guarde}>{puedeMover ? "Sólo para generarlo otra vez: moverlo no usa la tarjeta." : null}</AvisoTarjeta>}
+                {!trabajo && <AvisoTarjeta g={guarde}>{puedeMover ? t("soloOtraVez") : null}</AvisoTarjeta>}
                 {error && <Aviso tipo="error">{error}</Aviso>}
                 {trabajo ? (
                   <div className="space-y-1">
-                    <p>{trabajo.estado === "pendiente" ? (motorVivo === false ? "En espera: Geeper está en pausa (mira el aviso de arriba)." : "En espera: la tarjeta de video está ocupada.") : trabajo.etapa || "Generando…"}</p>
-                    <Barra valor={trabajo.progreso} etiqueta="Avance del presentador" />
-                    <p className="text-xs text-tenue">Puedes seguir editando; cuando termine aparece en el video como una versión nueva (se deshace desde «Historial»).</p>
-                    <button type="button" className="boton" onClick={() => void cancelar()}>Cancelar</button>
+                    <p>{trabajo.estado === "pendiente" ? textoEspera(motorVivo) : trabajo.etapa || t("generando")}</p>
+                    <Barra valor={trabajo.progreso} etiqueta={t("avance")} />
+                    <p className="text-xs text-tenue">{t("puedesSeguir")}</p>
+                    <button type="button" className="boton" onClick={() => void cancelar()}>{tc("cancelar")}</button>
                   </div>
                 ) : puedeMover ? (
                   <div className="space-y-2">
@@ -395,19 +402,19 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                     <div className="flex flex-wrap gap-2">
                       <SelectorModelo tarea="presentador" />
                       <button className="boton boton-primario" disabled={ocupado || enviando || !cambioUbicacion} onClick={() => void mover()}>
-                        {cambioUbicacion ? "Aplicar la ubicación (al instante)" : "Ya está en ese lugar"}
+                        {cambioUbicacion ? t("aplicar") : t("yaEsta")}
                       </button>
-                      <button className="boton" disabled={ocupado || enviando || !d.plan || faltaGuardar.length > 0} aria-describedby={describe} onClick={() => void generar()}>Generar el presentador otra vez</button>
+                      <button className="boton" disabled={ocupado || enviando || !d.plan || faltaGuardar.length > 0} aria-describedby={describe} onClick={() => void generar()}>{t("generarOtra")}</button>
                     </div>
                     <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
-                    <p className="text-xs text-tenue">Mover, agrandar o cambiar la forma no vuelve a generar el avatar: se aplica en segundos. Generarlo otra vez sólo hace falta si cambias el avatar, cómo habla o lo que dice.</p>
+                    <p className="text-xs text-tenue">{t("moverAyuda")}</p>
                   </div>
                 ) : (
                   <div className="space-y-1">
                     <SelectorModelo tarea="presentador" />
                     <button className="boton boton-primario" disabled={ocupado || enviando || (ventana === "burbuja" && !d.plan) || faltaGuardar.length > 0}
                       aria-describedby={describe} onClick={() => void generar()}>
-                      {ventana === "streamer" ? "Poner el presentador recortado" : d.estado.burbuja ? "Generar el presentador otra vez" : "Poner el presentador"}
+                      {ventana === "streamer" ? t("ponerRecortado") : d.estado.burbuja ? t("generarOtra") : t("poner")}
                     </button>
                     <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
                   </div>
