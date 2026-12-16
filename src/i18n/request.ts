@@ -2,12 +2,12 @@ import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import { fijarIdiomaFormato } from "@/lib/formato";
 import { ES_WEB } from "@/lib/web";
-import base from "../../mensajes/es.json";
+import base from "./mensajes-es";
 import { conBase, esIdioma, COOKIE_IDIOMA, IDIOMA_BASE, type Idioma } from "./idiomas";
 
 const MENSAJES: Record<Idioma, () => Promise<{ default: object }>> = {
-  es: () => import("../../mensajes/es.json"),
-  en: () => import("../../mensajes/en.json"),
+  es: () => import("./mensajes-es"),
+  en: () => import("./mensajes-en"),
 };
 
 export default getRequestConfig(async () => {

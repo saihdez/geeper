@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import en from "../mensajes/en.json";
-import es from "../mensajes/es.json";
+import en from "../src/i18n/mensajes-en";
+import es from "../src/i18n/mensajes-es";
 import { conBase, esIdioma, IDIOMAS } from "../src/i18n/idiomas";
 
 /** Todas las claves de un árbol de textos, como "a.b.c". */

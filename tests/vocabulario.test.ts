@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FORMAS, jergaEn, nombreForma, palabrasAEvitar, VOCABULARIO } from "@/lib/glosario";
+import es from "../src/i18n/mensajes-es";
 import { textosDePantalla } from "./ayudas/textos-pantalla";
 
 /**
@@ -53,7 +54,7 @@ describe("las pantallas usan el vocabulario", () => {
   // «palabras» son sinónimos escondidos del buscador: llevan la jerga a propósito, para encontrar la sección.
   const hojas = (o: unknown): string[] => (typeof o === "string" ? [o] : Array.isArray(o) ? o.flatMap(hojas)
     : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => (k === "palabras" ? [] : hojas(v))) : []);
-  const textosEs = hojas(JSON.parse(fs.readFileSync(path.join(raiz, "mensajes/es.json"), "utf8"))).map((t) => t.replace(/<\/?\w+>/g, ""));
+  const textosEs = hojas(es).map((t) => t.replace(/<\/?\w+>/g, ""));
   const archivos = [...pantallas(path.join(raiz, "src/components")), ...pantallas(path.join(raiz, "src/app"))]
     .map((a) => path.relative(raiz, a).split(path.sep).join("/"))
     .filter((a) => !PENDIENTES.has(a));
@@ -63,7 +64,7 @@ describe("las pantallas usan el vocabulario", () => {
     expect(textosEs).toEqual(expect.arrayContaining(["Forma del video", "Estilo del canal"]));
   });
 
-  // Los textos de las pantallas traducidas viven en mensajes/es.json (docs/PLAN-INGLES.md).
+  // Los textos de las pantallas traducidas viven en mensajes/es.json y mensajes/es/ (docs/PLAN-INGLES.md).
   it.each(textosEs.map((t) => [t]))("mensajes/es.json: «%s» no usa jerga", (t) => {
     expect(jergaEn(t).map((j) => `«${j.palabra}» → «${j.usar}»`)).toEqual([]);
   });
