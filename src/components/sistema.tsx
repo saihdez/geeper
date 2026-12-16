@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, pedir, postJson } from "./comun";
-import { IDIOMA_FORMATO } from "@/lib/formato";
+import { idiomaFormato } from "@/lib/formato";
 import { IaNemotron } from "./ia-nemotron";
 import { InstalarHerramienta } from "./instalar-herramienta";
 import { InstalarWan2gp } from "./instalar-wan2gp";
@@ -61,7 +61,7 @@ export function estadoChequeo(c: Pick<Chequeo, "ok" | "aviso">): { signo: string
   return { signo: "✗", texto: "Falta o falla", clase: "text-red-400" };
 }
 
-const fechaLarga = (iso: string) => new Date(iso).toLocaleString(IDIOMA_FORMATO, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const fechaLarga = (iso: string) => new Date(iso).toLocaleString(idiomaFormato(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Qué decir de la copia de seguridad: aviso si no hay, si tiene más de 2 días o si no llegó al otro disco. */
 export function textoRespaldo(r: Respaldo, fecha: (iso: string) => string = fechaLarga): { tipo: "ok" | "alerta"; titulo: string; detalle: string } {

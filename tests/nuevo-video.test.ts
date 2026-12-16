@@ -125,15 +125,15 @@ describe("lo elegido no se pinta como el botón principal (A11-08)", () => {
 describe("el botón apagado dice qué falta (UX-31)", () => {
   it("Desde un tema: sólo el tema (sin casilla de la tarjeta)", async () => {
     const { faltaNuevo } = await import("@/components/form-nuevo");
-    expect(faltaNuevo({ temas: 0, necesitaGpu: true, aceptoGpu: false })).toEqual(["escribir el tema"]);
+    expect(faltaNuevo({ temas: 0, necesitaGpu: true, aceptoGpu: false })).toEqual(["tema"]);
     expect(faltaNuevo({ temas: 1, necesitaGpu: true, aceptoGpu: true })).toEqual([]);
     expect(faltaNuevo({ temas: 1, necesitaGpu: false, aceptoGpu: false })).toEqual([]);
   });
 
   it("Desde una página web: el link, un link completo, la voz y el estilo", async () => {
     const { faltaDemo } = await import("@/components/form-demo");
-    expect(faltaDemo({ url: "", linkOk: false, largo: 0, plantilla: "a" })).toEqual(["el link de la página", "lo que dice la voz"]);
-    expect(faltaDemo({ url: "hola", linkOk: false, largo: 10, plantilla: "" })).toEqual(["un link completo", "el estilo del canal"]);
+    expect(faltaDemo({ url: "", linkOk: false, largo: 0, plantilla: "a" })).toEqual(["linkPagina", "voz"]);
+    expect(faltaDemo({ url: "hola", linkOk: false, largo: 10, plantilla: "" })).toEqual(["link", "estilo"]);
     expect(faltaDemo({ url: "https://x.com", linkOk: true, largo: 10, plantilla: "a" })).toEqual([]);
     // Mientras cargan los estilos no aparece «falta: el estilo del canal».
     expect(faltaDemo({ url: "https://x.com", linkOk: true, largo: 10, plantilla: "", cargando: true })).toEqual([]);
@@ -159,9 +159,12 @@ describe("usar un video de MoneyPrinterTurbo (UX-39)", () => {
     expect(html).not.toMatch(/task_id|\bMPT\b|Kokoro|\bQC\b/);
     const fuente = readFileSync(path.join(process.cwd(), "src/components/form-nuevo.tsx"), "utf8");
     expect(fuente).toContain("{(avanzado || importa) && (");
-    expect(fuente).toContain("Usar un video que ya hice con MoneyPrinterTurbo");
-    expect(fuente).toContain("Código del video (como el de ejemplo, con guiones)");
-    expect(fuente).toContain("storage/tasks");
+    expect(fuente).toContain('t("mpt")');
+    expect(fuente).toContain('t("mptCodigo")');
+    const textos = JSON.parse(readFileSync(path.join(process.cwd(), "mensajes/es.json"), "utf8")).nuevo;
+    expect(textos.mpt).toBe("Usar un video que ya hice con MoneyPrinterTurbo");
+    expect(textos.mptCodigo).toBe("Código del video (como el de ejemplo, con guiones)");
+    expect(textos.mptAyuda).toContain("storage/tasks");
   });
 
   it("un código incompleto se avisa antes de enviar, con la misma regla que el servidor", async () => {

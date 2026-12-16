@@ -1,6 +1,6 @@
 # Plan: Geeper en inglés (issue #9)
 
-Estado: **aprobado** (2026-12-16). **I0 e I1 hechas**; sigue I2.
+Estado: **aprobado** (2026-12-16). **I0, I1 e I2a hechas**; sigue I2b (el editor del proyecto).
 
 ## Cómo está hecho (I0)
 
@@ -29,6 +29,31 @@ Estado: **aprobado** (2026-12-16). **I0 e I1 hechas**; sigue I2.
 - **Sigue en español en estas pantallas:** lo que llega del servidor (los avisos de la campana, las
   recomendaciones del proyecto, las respuestas de la IA del chat) → I4; las acciones que registra cada página en
   Ctrl+K y en el chat («Este proyecto») → con su sección; el aviso de fallo que va al buzón del dueño, a propósito.
+
+## Cómo está hecho (I2a)
+
+I2 va en tres tandas: **I2a** (Nuevo video en sus tres modos, En marcha, Resultados y lo que se ve en todas las
+páginas: el aviso de Geeper en pausa, el panel flotante de tareas, «Avisar de este fallo»), **I2b** (el núcleo del
+editor del proyecto) e **I2c** (los paneles del editor).
+
+- **Una librería que comparte el servidor sigue en español y da datos**; la pantalla los dice con los mensajes.
+  Así quedaron `etapaDe()` (textos.ts), `datosIntentos()` (intentos.ts), `duracion()`/`minutosDeEstilo()`
+  (estilos-generacion.ts), los avisos de `leerTabla()` (tabla-videos.ts: `{ clave, …datos }`), `faltaAprox()`
+  (minutos) y los `falta…()` de los formularios (claves). La versión en español (`etapaSimple`, `textoIntentos`…)
+  queda para el servidor y los registros.
+- Las ayudas de cliente están en `src/i18n/textos.ts`: `useNombreTipo`, `useEtapaSimple`, `useExplicarError`,
+  `useTextoIntentos`, `useNombreEstado`, `useTiempos` y `useFrase` (las frases de los pasos de un estilo, por
+  partes, con el diccionario `frases`).
+- **Nombres de cámara, grano, segunda pasada y formas** van por id en los mensajes (`camara.*`, `formas.*`); las
+  claves no llevan punto, porque next-intl lo usa para separar niveles (`f/1.4` → `f1_4`; hay prueba).
+- `src/lib/formato.ts` sigue el idioma de la interfaz (`fijarIdiomaFormato`: el servidor en `request.ts`, el
+  cliente con `<IdiomaFormato/>` en el layout).
+- El título de la pestaña de una sección: `export const generateMetadata = tituloDe("<id>")` (`src/i18n/metadatos.ts`),
+  con el nombre del menú.
+- La prueba de jerga (`tests/vocabulario.test.ts`) también revisa `mensajes/es.json` (menos las palabras de búsqueda).
+- **Sigue en español en estas pantallas:** lo que arma el servidor (las etapas que el worker no nombra con una
+  frase conocida, los errores que ya vienen explicados, las carpetas rápidas y el aviso de «Desde una carpeta», los
+  nombres de los estilos y los avisos de Resultados) → I4; el cuadro de «Cuéntanos» (`textoEnviado`) → con Ayuda.
 
 ## 1. Lo que hay
 

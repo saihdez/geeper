@@ -125,10 +125,13 @@ const cambiarAjustes = (cuerpo: Record<string, unknown>) =>
   pedir<ResumenOpiniones & { preguntar: boolean }>("/api/opiniones", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
 
 /** Qué decirle a la persona después de enviar. Nunca un error por falta de conexión. */
+/** Qué pasó con lo enviado, como clave de «opiniones.enviado». */
+export function claveEnviado(r: Pick<Respuesta, "enviado" | "envioApagado">): "apagado" | "enviado" | "guardado" {
+  return r.envioApagado ? "apagado" : r.enviado ? "enviado" : "guardado";
+}
+
 export function textoEnviado(r: Pick<Respuesta, "enviado" | "envioApagado">): string {
-  if (r.envioApagado) return "Lo guardé en esta computadora. El envío está apagado, así que no sale de aquí.";
-  if (r.enviado) return "¡Gracias! Ya nos llegó. Verás cómo avanza en «Ideas y pedidos».";
-  return "Lo guardé. Se envía solo cuando haya conexión.";
+  return { apagado: "Lo guardé en esta computadora. El envío está apagado, así que no sale de aquí.", enviado: "¡Gracias! Ya nos llegó. Verás cómo avanza en «Ideas y pedidos».", guardado: "Lo guardé. Se envía solo cuando haya conexión." }[claveEnviado(r)];
 }
 
 const OPCIONES: { tipo: TipoCuadro; titulo: string; ayuda: string; ejemplo: string }[] = [
@@ -395,6 +398,7 @@ function marcarAvisado(id: string) {
  * una pantalla que falló). Después ofrece «Contar más».
  */
 export function AvisarFallo({ trabajoId, texto, className = "boton" }: { trabajoId?: string; texto?: string; className?: string }) {
+  const t = useTranslations("opiniones");
   const ruta = usePathname() ?? "/";
   const clave = trabajoId ?? `pantalla:${texto ?? ""}`;
   const [estado, setEstado] = useState<"listo" | "enviando" | "hecho">(() => (typeof window !== "undefined" && yaAvisado(clave) ? "hecho" : "listo"));
@@ -405,7 +409,7 @@ export function AvisarFallo({ trabajoId, texto, className = "boton" }: { trabajo
     try {
       const r = await enviarOpinion({ tipo: "error", texto: trabajoId ? "" : (texto ?? ""), pantalla: ruta, ...(trabajoId ? { trabajoId } : {}) });
       marcarAvisado(clave);
-      setAviso(textoEnviado(r));
+      setAviso(t(`enviado.${claveEnviado(r)}`));
       setEstado("hecho");
     } catch {
       // Sin motor no se puede ni guardar: que lo cuente con el cuadro.
@@ -417,14 +421,14 @@ export function AvisarFallo({ trabajoId, texto, className = "boton" }: { trabajo
   if (estado === "hecho") {
     return (
       <span className="inline-flex flex-wrap items-center gap-2 text-sm text-emerald-300" role="status">
-        {aviso ?? "Ya avisaste de este fallo."}
-        <button type="button" className="text-tenue underline" onClick={() => abrirCuentanos({ tipo: "error", trabajoId, texto })}>Contar más</button>
+        {aviso ?? t("yaAvisaste")}
+        <button type="button" className="text-tenue underline" onClick={() => abrirCuentanos({ tipo: "error", trabajoId, texto })}>{t("contarMas")}</button>
       </span>
     );
   }
   return (
-    <button type="button" className={className} disabled={estado === "enviando"} title="Nos llega qué falló, sin tus archivos ni tus videos" onClick={() => void avisar()}>
-      {estado === "enviando" ? "Avisando…" : "Avisar a Geeper de este fallo"}
+    <button type="button" className={className} disabled={estado === "enviando"} title={t("avisarAyuda")} onClick={() => void avisar()}>
+      {estado === "enviando" ? t("avisando") : t("avisarFallo")}
     </button>
   );
 }

@@ -10,6 +10,7 @@ vi.mock("next-intl", async (original) => {
   return {
     ...real,
     useLocale: () => "es",
+    useMessages: () => es,
     useTranslations: (namespace?: string) => real.createTranslator({ locale: "es", messages: es, namespace: namespace as never }),
   };
 });

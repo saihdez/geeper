@@ -11,7 +11,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "proyecto.importar": "Preparando el video y sus subtítulos",
   "clip.momentos": "Buscando los mejores momentos",
   "clip.importar": "Preparando el clip",
-  "visual.reencuadrar": "Acomodando la imagen al formato",
+  "visual.reencuadrar": "Acomodando la imagen a la forma del video",
   "plano.generar": "Animando una escena",
   "avatar.proponer": "Creando tu avatar",
   "avatar.retocar": "Retocando tu avatar",
@@ -107,39 +107,73 @@ export function nombreEstado(estado: string): string {
   return ESTADOS[estado] ?? (estado ? estado[0]!.toLocaleUpperCase("es") + estado.slice(1) : "—");
 }
 
+/** Las etapas que se dicen con una frase propia. El texto en español está en ETAPAS_ES y en los mensajes («trabajos.etapas»). */
+export type ClaveEtapa =
+  | "esperandoGpu" | "mpt" | "copiandoMpt" | "cortando" | "trayendo" | "cara" | "verificando" | "mezclando"
+  | "armando" | "color" | "volumen" | "master" | "revisando" | "turno" | "empezando" | "trabajando";
+
 /** Etapas con nombres de programas o de piezas del equipo y cómo decirlas. Gana la primera que coincide. */
-const ETAPAS: [RegExp, string | ((m: RegExpExecArray) => string)][] = [
-  [/^Esperando la GPU/i, "Esperando turno: la tarjeta de video está ocupada."],
-  [/^MPT generando(?:\D*(\d+) %)?/i, (m) => `Haciendo el video nuevo${m[1] ? ` (${m[1]} %)` : ""}…`],
-  [/Copiando la tarea de MPT/i, "Preparando el video y sus subtítulos…"],
-  [/^Cortando el tramo/i, "Cortando el momento y escribiendo los subtítulos…"],
-  [/^Trayendo la fuente/i, "Trayendo el video y midiendo dónde hay más reacción…"],
-  [/^Buscando la cara/i, "Buscando la cara en el video…"],
-  [/^Verificando render/i, "Revisando el video y la cuenta…"],
-  [/^Mezclando audio/i, "Mezclando el sonido…"],
-  [/^Compilando a Hyperframes|^hyperframes check|^Renderizando/i, "Armando el video final…"],
-  [/^Aplicando el color/i, "Dándole el color del canal…"],
-  [/^Normalizando sonoridad/i, "Emparejando el volumen…"],
-  [/^Máster de archivo/i, "Guardando una copia en máxima calidad…"],
-  [/^Control de calidad|\bQC\b/i, "Revisando que el video quede bien…"],
+const ETAPAS: [RegExp, ClaveEtapa][] = [
+  [/^Esperando la GPU/i, "esperandoGpu"],
+  [/^MPT generando(?:\D*(\d+) %)?/i, "mpt"],
+  [/Copiando la tarea de MPT/i, "copiandoMpt"],
+  [/^Cortando el tramo/i, "cortando"],
+  [/^Trayendo la fuente/i, "trayendo"],
+  [/^Buscando la cara/i, "cara"],
+  [/^Verificando render/i, "verificando"],
+  [/^Mezclando audio/i, "mezclando"],
+  [/^Compilando a Hyperframes|^hyperframes check|^Renderizando/i, "armando"],
+  [/^Aplicando el color/i, "color"],
+  [/^Normalizando sonoridad/i, "volumen"],
+  [/^Máster de archivo/i, "master"],
+  [/^Control de calidad|\bQC\b/i, "revisando"],
 ];
 
+const ETAPAS_ES: Record<ClaveEtapa, string> = {
+  esperandoGpu: "Esperando turno: la tarjeta de video está ocupada.",
+  mpt: "Haciendo el video nuevo…",
+  copiandoMpt: "Preparando el video y sus subtítulos…",
+  cortando: "Cortando el momento y escribiendo los subtítulos…",
+  trayendo: "Trayendo el video y midiendo dónde hay más reacción…",
+  cara: "Buscando la cara en el video…",
+  verificando: "Revisando el video y la cuenta…",
+  mezclando: "Mezclando el sonido…",
+  armando: "Armando el video final…",
+  color: "Dándole el color del canal…",
+  volumen: "Emparejando el volumen…",
+  master: "Guardando una copia en máxima calidad…",
+  revisando: "Revisando que el video quede bien…",
+  turno: "Esperando su turno: empieza en cuanto se libere el motor.",
+  empezando: "Empezando…",
+  trabajando: "Trabajando…",
+};
+
 /**
- * La etapa que avisa el worker, sin nombres de programas ni piezas del equipo. Las que ya están en
- * palabras simples pasan tal cual, sin los paréntesis con jerga («(Kokoro, CPU)»).
+ * La etapa que avisa el worker, como clave (con el porcentaje, si lo trae) o como texto sin jerga: las
+ * que ya están en palabras simples pasan tal cual, sin los paréntesis con nombres de programas.
  */
-export function etapaSimple(etapa: string, estado = "corriendo"): string {
-  if (estado === "pendiente") return "Esperando su turno: empieza en cuanto se libere el motor.";
+export type Etapa = { clave: ClaveEtapa; n?: number } | { texto: string };
+
+export function etapaDe(etapa: string, estado = "corriendo"): Etapa {
+  if (estado === "pendiente") return { clave: "turno" };
   const e = etapa.trim();
-  if (!e || /^En cola$/i.test(e)) return "Empezando…";
-  for (const [re, texto] of ETAPAS) {
+  if (!e || /^En cola$/i.test(e)) return { clave: "empezando" };
+  for (const [re, clave] of ETAPAS) {
     const m = re.exec(e);
-    if (m) return typeof texto === "string" ? texto : texto(m);
+    if (m) return m[1] ? { clave, n: Number(m[1]) } : { clave };
   }
-  return e
+  const texto = e
     .replace(/\s*\((?:[^)]*\b(?:CPU|GPU|IA local|VoxCPM2?|Kokoro|whisper|MPT|ffmpeg|Wan2GP|ComfyUI)\b[^)]*)\)/gi, "")
     .replace(/ con (?:Gemma|Qwen|Kokoro|VoxCPM2?)\b/gi, "")
-    .trim() || "Trabajando…";
+    .trim();
+  return texto ? { texto } : { clave: "trabajando" };
+}
+
+/** La etapa en español (registros, avisos del servidor). La pantalla usa `etapaDe` y los mensajes. */
+export function etapaSimple(etapa: string, estado = "corriendo"): string {
+  const e = etapaDe(etapa, estado);
+  if ("texto" in e) return e.texto;
+  return e.clave === "mpt" && e.n !== undefined ? `Haciendo el video nuevo (${e.n} %)…` : ETAPAS_ES[e.clave];
 }
 
 /** Separa, dentro de un error, lo que se le dice a la persona del detalle para soporte. */

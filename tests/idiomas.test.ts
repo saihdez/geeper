@@ -9,10 +9,55 @@ function claves(arbol: object, prefijo = ""): string[] {
     typeof v === "object" && v !== null ? claves(v as object, `${prefijo}${k}.`) : [`${prefijo}${k}`]);
 }
 
-/** Las variables de un texto: {nombre}, y las de plural o select ({n, plural, ...}). */
+/**
+ * Las variables de un texto ICU: {nombre} y las de plural o select ({n, plural, ...}), también las que van
+ * dentro de una opción. El texto de las opciones ({failed}, {# videos}) no cuenta como variable.
+ */
 function variables(texto: string): string[] {
-  return [...texto.matchAll(/\{\s*([a-zA-Z_]\w*)\s*[,}]/g)].map((m) => m[1]!).sort();
+  const nombres = new Set<string>();
+  let i = 0;
+  /** Lee un mensaje hasta la llave que cierra el nivel (o el final). */
+  const mensaje = () => {
+    while (i < texto.length && texto[i] !== "}") {
+      if (texto[i] === "{") argumento();
+      else i++;
+    }
+  };
+  /** Lee «{nombre}» o «{nombre, tipo, opciones}» desde la llave que abre. */
+  const argumento = () => {
+    i++;
+    const fin = texto.slice(i).search(/[,}]/);
+    const nombre = texto.slice(i, i + fin).trim();
+    nombres.add(nombre);
+    i += fin;
+    if (texto[i] === ",") {
+      const tipo = /^,\s*(\w+)\s*/.exec(texto.slice(i))!;
+      i += tipo[0].length;
+      if (["plural", "select", "selectordinal"].includes(tipo[1]!)) {
+        i++; // la coma antes de las opciones
+        while (i < texto.length && texto[i] !== "}") {
+          if (texto[i] === "{") {
+            i++;
+            mensaje();
+            i++;
+          } else i++;
+        }
+      } else while (i < texto.length && texto[i] !== "}") i++;
+    }
+    i++;
+  };
+  mensaje();
+  return [...nombres].sort();
 }
+
+describe("variables de un texto", () => {
+  it("lee las de las opciones y no confunde el texto de una opción con una variable", () => {
+    expect(variables("Hola {nombre}")).toEqual(["nombre"]);
+    expect(variables("{n, plural, one {# video} other {# videos de {canal}}}")).toEqual(["canal", "n"]);
+    expect(variables("{estado, select, fallido {failed} other {didn't finish}}")).toEqual(["estado"]);
+    expect(variables("<b>{v}</b> {n, selectordinal, one {#st} other {#th}}")).toEqual(["n", "v"]);
+  });
+});
 
 describe("textos de la interfaz", () => {
   it("el inglés tiene las mismas claves que el español", () => {
@@ -32,6 +77,15 @@ describe("textos de la interfaz", () => {
       const valor = (c: string) => c.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], arbol);
       for (const c of claves(arbol)) expect(String(valor(c)).trim(), c).not.toBe("");
     }
+  });
+});
+
+describe("claves", () => {
+  it("ninguna lleva punto: next-intl lo usa para separar los niveles", () => {
+    const conPunto = (arbol: object): string[] => Object.entries(arbol).flatMap(([k, v]) =>
+      [...(k.includes(".") ? [k] : []), ...(typeof v === "object" && v !== null && !Array.isArray(v) ? conPunto(v as object) : [])]);
+    expect(conPunto(es)).toEqual([]);
+    expect(conPunto(en)).toEqual([]);
   });
 });
 

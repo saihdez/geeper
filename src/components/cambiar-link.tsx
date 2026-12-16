@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { pedir } from "./comun";
 
 /** Estados de un trabajo en los que se ofrece «Cambiar el link». */
@@ -15,6 +16,7 @@ export function ofreceCambiarLink(t: { tipo: string; estado: string }): boolean 
  * elegido ya puestos, para corregir el link sin escribir todo otra vez. Va junto a «Volver a intentar».
  */
 export function CambiarLink({ trabajoId, grabacion = false }: { trabajoId: string; grabacion?: boolean }) {
+  const t = useTranslations("trabajos");
   const [error, setError] = useState<string | null>(null);
   const [yendo, setYendo] = useState(false);
   async function ir() {
@@ -30,7 +32,7 @@ export function CambiarLink({ trabajoId, grabacion = false }: { trabajoId: strin
   }
   return (
     <>
-      <button type="button" className="boton" disabled={yendo} onClick={() => void ir()}>{grabacion ? "Usar una grabación mía" : "Cambiar el link"}</button>
+      <button type="button" className="boton" disabled={yendo} onClick={() => void ir()}>{grabacion ? t("usarGrabacion") : t("cambiarLink")}</button>
       {error && <span role="alert" className="text-xs text-rose-300">{error}</span>}
     </>
   );

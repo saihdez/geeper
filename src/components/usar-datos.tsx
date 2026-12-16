@@ -1,5 +1,6 @@
 "use client";
 /** «Uso los datos de <negocio>», con casilla para no usarlos esta vez. Sin nada guardado no aparece. */
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { Brief } from "@/lib/anuncios/esquema";
 import type { ParaQue } from "@/lib/memoria";
@@ -7,6 +8,7 @@ import { ES_WEB } from "@/lib/web";
 import { pedir } from "./comun";
 
 export function UsarDatos({ para, proyecto, plantilla, marca, usar, alCambiar }: { para: ParaQue; proyecto?: string; plantilla?: string; marca?: string; usar: boolean; alCambiar: (v: boolean) => void }) {
+  const t = useTranslations("compartido");
   const [nombre, setNombre] = useState<string | null>(null);
   useEffect(() => {
     if (ES_WEB) return;
@@ -21,7 +23,7 @@ export function UsarDatos({ para, proyecto, plantilla, marca, usar, alCambiar }:
   return (
     <label className="flex items-center gap-2 text-sm text-tenue">
       <input type="checkbox" checked={usar} onChange={(e) => alCambiar(e.target.checked)} />
-      Uso los datos de {nombre}
+      {t("usoDatos", { nombre })}
     </label>
   );
 }

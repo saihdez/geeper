@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { PRESETS } from "@/lib/presets";
 import { postJson } from "./comun";
@@ -12,6 +13,7 @@ import { GuardarIdea } from "./mis-ideas";
  * YouTube, las cambia si quiere y pulsa. Mientras busca, el campo del tema sigue libre.
  */
 export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; plantilla: string; alElegir: (idea: string) => void }) {
+  const t = useTranslations("compartido");
   const [usarDatos, setUsarDatos] = useState(true);
   const { perfil } = usePerfil();
   const [disponible, setDisponible] = useState(false);
@@ -46,14 +48,14 @@ export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; p
   const corta = palabras.trim().length < 3;
 
   if (!abierto) {
-    return <button type="button" className="mt-1 text-xs text-cyan-300 underline" onClick={abrir}>No sé de qué hablar</button>;
+    return <button type="button" className="mt-1 text-xs text-cyan-300 underline" onClick={abrir}>{t("noSeQue")}</button>;
   }
   return (
     <div className="mt-2 space-y-2 rounded-lg border border-borde p-3 text-sm">
       <label className="block">
-        <span className="etiqueta">Busco en YouTube estas palabras y te propongo 3 temas</span>
+        <span className="etiqueta">{t("buscoYoutube")}</span>
         {/* Enter busca; no envía el formulario del video. */}
-        <input className="campo w-full" value={palabras} maxLength={80} placeholder="Por ejemplo: panadería artesanal"
+        <input className="campo w-full" value={palabras} maxLength={80} placeholder={t("ejemploPalabras")}
           onChange={(e) => setPalabras(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
@@ -63,16 +65,16 @@ export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; p
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton py-1 text-sm" disabled={corta || estado.cargando} onClick={() => void buscar()}>
-          {estado.cargando ? "Buscando… (1 o 2 min)" : estado.ideas ? "Buscar otra vez" : "Buscar ideas"}
+          {estado.cargando ? t("buscando") : estado.ideas ? t("buscarOtraVez") : t("buscarIdeas")}
         </button>
         <SelectorModelo tarea="ideas-tema" />
       </div>
       <UsarDatos para="temas" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
-      {estado.cargando && <p className="text-xs text-tenue" role="status">Estoy mirando qué se está viendo. Puedes seguir escribiendo.</p>}
+      {estado.cargando && <p className="text-xs text-tenue" role="status">{t("mirando")}</p>}
       {estado.error && <p className="text-xs text-red-300" role="alert">{estado.error}</p>}
       {estado.ideas && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Ideas de tema">
-          <span className="w-full text-xs text-tenue">Toca una para usarla como tema (puedes cambiarla).</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("ideasTema")}>
+          <span className="w-full text-xs text-tenue">{t("tocaTema")}</span>
           {estado.ideas.map((i) => (
             <span key={i} className="flex flex-col items-start gap-1">
               <button type="button" className="rounded border border-borde px-3 py-1 text-left hover:border-cyan-700" onClick={() => alElegir(i)}>{i}</button>

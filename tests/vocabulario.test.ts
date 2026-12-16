@@ -49,14 +49,23 @@ describe("glosario de pantalla", () => {
 
 describe("las pantallas usan el vocabulario", () => {
   const raiz = process.cwd();
+  /** Todos los textos de la interfaz en español, sin las etiquetas (<b>, <code>). */
+  // «palabras» son sinónimos escondidos del buscador: llevan la jerga a propósito, para encontrar la sección.
+  const hojas = (o: unknown): string[] => (typeof o === "string" ? [o] : Array.isArray(o) ? o.flatMap(hojas)
+    : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => (k === "palabras" ? [] : hojas(v))) : []);
+  const textosEs = hojas(JSON.parse(fs.readFileSync(path.join(raiz, "mensajes/es.json"), "utf8"))).map((t) => t.replace(/<\/?\w+>/g, ""));
   const archivos = [...pantallas(path.join(raiz, "src/components")), ...pantallas(path.join(raiz, "src/app"))]
     .map((a) => path.relative(raiz, a).split(path.sep).join("/"))
     .filter((a) => !PENDIENTES.has(a));
 
   it("revisa de verdad las pantallas (Nuevo, demo web, publicar, cuentas…)", () => {
     for (const a of ["src/components/form-nuevo.tsx", "src/components/form-demo.tsx", "src/components/panel-publicar.tsx", "src/components/cuentas.tsx"]) expect(archivos).toContain(a);
-    const nuevo = textosDePantalla(fs.readFileSync(path.join(raiz, "src/components/form-nuevo.tsx"), "utf8"));
-    expect(nuevo).toEqual(expect.arrayContaining(["Forma del video", "Estilo del canal"]));
+    expect(textosEs).toEqual(expect.arrayContaining(["Forma del video", "Estilo del canal"]));
+  });
+
+  // Los textos de las pantallas traducidas viven en mensajes/es.json (docs/PLAN-INGLES.md).
+  it.each(textosEs.map((t) => [t]))("mensajes/es.json: «%s» no usa jerga", (t) => {
+    expect(jergaEn(t).map((j) => `«${j.palabra}» → «${j.usar}»`)).toEqual([]);
   });
 
   it.each(archivos)("%s no usa jerga en pantalla", (a) => {
