@@ -22,7 +22,7 @@ interface Datos {
   zonas: Zona[];
   vozVideo: { motor: string; voz: string; idioma: string };
   maxSegundos: number;
-  calidades: { id: string; nombre: string }[];
+  calidades: { id: string; nombre: string; categoria: string; minutos: number }[];
   estado: { burbuja: boolean; escenas: string[]; viejoBurbuja: boolean; avatar: string | null };
   /** Dónde está ahora la burbuja ya generada (null si no hay). */
   marcoActual: Marco | null;
@@ -109,6 +109,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
   const [tamano, setTamano] = useState(0.34);
   const [actitud, setActitud] = useState("");
   const [otraActitud, setOtraActitud] = useState("");
+  const [calidad, setCalidad] = useState("normal");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const guarde = useGuardeAntes();
@@ -123,8 +124,9 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
     const o: Record<string, unknown> = { avatar: elegido, modo, marco: { esquina, forma, tamano } };
     const prompt = otraActitud.trim() || actitud;
     if (prompt) o.prompt = prompt;
+    if (calidad !== "normal") o.calidad = calidad;
     return o;
-  }, [elegido, modo, esquina, forma, tamano, actitud, otraActitud]);
+  }, [elegido, modo, esquina, forma, tamano, actitud, otraActitud, calidad]);
   const [pedidas, setPedidas] = useState(opciones);
   useEffect(() => {
     const t = setTimeout(() => setPedidas(opciones), 400);
@@ -178,7 +180,7 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
   // Con la burbuja ya generada (mismo avatar y misma forma de hablar), cambiar esquina, tamaño o forma no
   // necesita la tarjeta gráfica: se mueve al instante (PATCH, presentador-ubicar.ts).
   const ma = d?.marcoActual ?? null;
-  const puedeMover = Boolean(d && ventana === "burbuja" && d.estado.burbuja && ma && (ma.forma === "circulo" || ma.forma === "redondeado") && elegido === d.estado.avatar && !actitud && !otraActitud.trim());
+  const puedeMover = Boolean(d && ventana === "burbuja" && d.estado.burbuja && ma && (ma.forma === "circulo" || ma.forma === "redondeado") && elegido === d.estado.avatar && !actitud && !otraActitud.trim() && calidad === "normal");
   const cambioUbicacion = Boolean(puedeMover && ma && (ma.esquina !== esquina || ma.forma !== forma || Math.abs(ma.tamano - tamano) > 1e-6));
   const [movido, setMovido] = useState<string | null>(null);
 
@@ -351,6 +353,17 @@ export function PanelPresentador({ proyectoId, ocupado, alCambiar, usarVoz }: {
                 <details>
                   <summary className="cursor-pointer text-tenue">Más opciones</summary>
                   <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                    {ventana === "burbuja" && d.calidades.length > 1 && (
+                      <label className="space-y-1"><span className="block text-xs text-tenue">Motor (de más rápido a más lento en cada grupo)</span>
+                        <select className="campo w-full" value={calidad} onChange={(ev) => setCalidad(ev.target.value)}>
+                          {[...new Set(d.calidades.map((c) => c.categoria))].map((cat) => (
+                            <optgroup key={cat} label={cat}>
+                              {d.calidades.filter((c) => c.categoria === cat).map((c) => <option key={c.id} value={c.id}>{c.nombre} · ×{(c.minutos / 3).toFixed(1).replace(".0", "")} el tiempo</option>)}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <label className="space-y-1"><span className="block text-xs text-tenue">Otra forma de hablar, escrita (en inglés funciona mejor)</span>
                       <input className="campo" maxLength={300} value={otraActitud} onChange={(ev) => setOtraActitud(ev.target.value)} placeholder="nods often, friendly smile" />
                     </label>

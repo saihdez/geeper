@@ -1,5 +1,7 @@
 import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
 import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
+import { z } from "zod";
+import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { db } from "@/lib/db";
 import { aprendizajeDesdeLaBase } from "@/lib/estadisticas/vista";
 import { sugerirGanchos } from "@/lib/ganchos";
@@ -19,9 +21,10 @@ export const dynamic = "force-dynamic";
  * hay videos de ese producto con cifras, el pedido lleva los que mejor y peor funcionaron. Si además
  * ya se trajo lo real de ese producto, lleva sus hechos y lo que no hace, con la regla de no inventar.
  */
-export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
+    const { usarDatos } = z.object({ usarDatos: z.boolean().default(true) }).parse(await req.json().catch(() => ({})));
     const fila = await db.proyecto.findUniqueOrThrow({ where: { id } });
     if (fila.versionActual < 1) throw new Error("El proyecto todavía no tiene contenido");
     const { p } = await versionDeProyecto(id);
@@ -31,9 +34,9 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     const aprendizaje = await aprendizajeDesdeLaBase({ producto }).catch(() => null);
     // Lo real del producto (si ya se trajo en su campaña): los ganchos no afirman nada fuera de eso.
     const ficha = await leerFichaEnCache(producto);
-    const s = await sugerirGanchos({ texto, canal: typeof canal === "string" ? canal : null, idioma: p.voz.idioma, react: false, aprendizaje, ficha });
+    const s = await sugerirGanchos({ texto, canal: typeof canal === "string" ? canal : null, idioma: p.voz.idioma, react: false, aprendizaje, ficha, contexto: usarDatos ? (await contextoDeVideo(id, "ganchos")).contexto : null });
     if (!s.ganchos.length) throw new Error("La IA no dio ganchos que cumplan las reglas: prueba otra vez o escribe el tuyo.");
-    return json({ ganchos: s.ganchos, basadoEn: aprendizaje?.basadoEn ?? 0 });
+    return json({ ganchos: s.ganchos, basadoEn: aprendizaje?.basadoEn ?? 0, aviso: s.aviso });
   });
 }
 

@@ -16,6 +16,8 @@ export interface DatosSemana {
   programadas: { id: string; proyectoId: string; titulo: string; cuenta: string; programada: Date }[];
   recomendaciones: { proyecto: { id: string; nombre: string }; recomendacion: { titulo: string }; mas: number }[];
   mejor: { titulo: string } | null;
+  /** Lo que falta en «Mi negocio»: sólo se dice si no hay nada más urgente. */
+  negocio?: { nombre: string; paso: string; href: string } | null;
 }
 
 export interface PuntoSemana {
@@ -77,6 +79,9 @@ export function tuSemana(d: DatosSemana): PuntoSemana[] {
 
   if (d.mejor) {
     out.push({ id: "repetir", tipo: "repetir", frase: `«${d.mejor.titulo}» funcionó bien: repite ese mensaje.`, enlace: { texto: "Repetir lo que funcionó", href: `/nuevo?tema=${encodeURIComponent(d.mejor.titulo)}` } });
+  }
+  if (!out.length && d.negocio) {
+    out.push({ id: "negocio", tipo: "mejora", frase: `A «${d.negocio.nombre}» le falta «${d.negocio.paso}».`, enlace: { texto: "Completar", href: d.negocio.href } });
   }
   return out;
 }

@@ -4,6 +4,7 @@
  * permite que otra app ofrezca el inicio de sesión de claude.ai (DECISIONES §49). Sólo se usa si la persona
  * lo elige en el selector. `GEEPER_CLAUDE=0` lo apaga.
  */
+import { entradaClaude, opcionesClaude, type Contexto } from "./shady/contexto";
 import { execFile } from "node:child_process";
 import os from "node:os";
 
@@ -40,6 +41,10 @@ function correr(cmd: string, args: string[], op: { timeout: number; signal?: Abo
 }
 
 let sesion: { hasta: number; hay: boolean } | null = null;
+/** Tras iniciar sesión: que la próxima consulta vuelva a mirar. */
+export function olvidarSesionClaude(): void {
+  sesion = null;
+}
 
 /** ¿Hay un Claude Code con la sesión de una suscripción iniciada? */
 export async function haySuscripcionClaude(): Promise<boolean> {
@@ -59,7 +64,7 @@ export async function haySuscripcionClaude(): Promise<boolean> {
 export async function preguntarClaude(
   prompt: string,
   modelo: string,
-  op: { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal } = {},
+  op: Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal } = {},
 ): Promise<string> {
   const cmd = programa();
   if (!cmd) throw new Error("Claude Code no está disponible.");
@@ -67,11 +72,13 @@ export async function preguntarClaude(
   const salida = await correr(
     cmd,
     // Sólo escribe: sin herramientas, sin conectores y sin la configuración ni la memoria de la persona.
-    ["-p", "--model", modelo, "--output-format", "json", "--tools", "", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
+    ["-p", "--model", modelo, ...opcionesClaude(op), "--output-format", ...(op.imagenes?.length ? ["stream-json", "--verbose"] : ["json"]), "--tools", "", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
       ...(sistema ? ["--system-prompt", sistema] : [])],
-    { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: prompt },
+    { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: entradaClaude(prompt, op) },
   );
-  const d = JSON.parse(salida) as { result?: string; is_error?: boolean };
+  // Con imágenes, Claude emite un evento por línea y cierra con el resultado.
+  const resultado = op.imagenes?.length ? salida.trim().split("\n").at(-1)! : salida;
+  const d = JSON.parse(resultado) as { result?: string; is_error?: boolean };
   if (d.is_error || !d.result?.trim()) throw new Error((d.result || "respuesta vacía").slice(0, 200));
   return d.result;
 }

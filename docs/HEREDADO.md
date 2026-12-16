@@ -1030,3 +1030,66 @@ con `scripts/exportar-efectos-animados.mjs`. El compilador las reproduce con un 
 reescritos en `src/lib/planos.ts` como capa del compilador.
 
 **No traído:** su código Remotion, plantillas, sonidos ni el taller.
+
+## ArtCraft (storytold/artcraft, MIT o Apache-2.0) — en Media desde 2026-12-14 (0.41.1)
+
+Programa aparte que Geeper instala y abre (`src/lib/artcraft.ts`); no se copia código. Sólo Linux x64.
+Para subir de versión: cambiar `version`, `archivo` y `sha256` (la suma que publica la release) y repasar
+la lista de abajo, porque el motor sigue las formas de la API de esa versión.
+
+**Geeper es su motor (2026-12-14, `src/lib/artcraft-motor/`, DECISIONES §56).** ArtCraft no genera con
+su nube de pago: le habla a esta PC y cada pedido entra a la cola de Geeper. No se copió código de
+ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para saber qué pide y qué espera.
+
+| Pantalla de ArtCraft | Qué corre aquí | Estado |
+|---|---|---|
+| Crear imagen (texto) | Z-Image Turbo (Wan2GP) | Probado sin tarjeta |
+| Editar con imágenes de referencia, lienzo, escena 3D (su foto) | Qwen Image Edit 2511 | Probado sin tarjeta (lienzo y referencia); la escena 3D usa la misma ruta |
+| Ángulos | Qwen Edit con la instrucción del giro | Sólo pruebas unitarias |
+| Video desde texto o imagen | Wan 2.2 «rápido», «calidad» o I2V 14B | Probado sin tarjeta |
+| Biblioteca, visor, «recrear», renombrar, quitar | Archivos en `<datos>/_artcraft/medios/` | Probado |
+| Escena 3D: «Destacados» (objetos, lugares, criaturas) | Los 8 objetos de Sculta y los 488 modelos CC0 de Poly Haven (`biblioteca3d.ts`): se bajan o arman al ponerlos en la escena y se juntan en un GLB | Probado sin ArtCraft (HTTP y GLB abiertos en Blender); sin miniaturas: ArtCraft las pide a su CDN fijo, y no se le manda nada |
+| Escena 3D: «Mis objetos» y subir modelos | Los GLB que suba la persona, por pestaña; sus imágenes y videos como planos | Probado sin ArtCraft (HTTP) |
+| Audio: música | ACE-Step 1.5 (Wan2GP), 60 s; con «estilo» y sin «instrumental» lo escrito es la letra | Pruebas unitarias; se ofrece cuando el modelo esté en el disco |
+| Audio: voz (Seed Audio y la ruta vieja de texto a voz) | Kokoro (`ef_dora`), con su velocidad | Pruebas unitarias |
+| Quitar el fondo (Remove BG) | BiRefNet lite en ONNX (MIT, 224 MB, se baja la primera vez y se comprueba su suma) por CPU con onnxruntime del entorno de caras (`src/lib/quitar-fondo.ts`, `py/quitar_fondo.py`, trabajo `artcraft.fondo`, sin tarjeta) | Probado con una foto real: 11-15 s y ~7 GB de RAM de pico |
+| Pintar una zona (máscara), efectos de sonido, remezclar | — | No hay: avisa con palabras |
+| Objeto 3D desde una imagen, mundo 3D | — | No hay modelo local conectado: avisa |
+| Guardar la escena 3D | — | Avisa: ArtCraft la reabre desde su CDN fijo (`cdn-2.fakeyou.com`), así que guardada aquí no se podría abrir |
+| Carpetas (crear, subcarpetas, color, estrella, portada, mover medios) y etiquetas | `<datos>/_artcraft/organizar.json` (`organizar.ts`, `api-organizar.ts`); las rutas `/v1/folders/*` y `/v1/tags/*` como las pide su `FoldersApi`/`TagsApi` | Pruebas unitarias y de la puerta |
+| Moodboard | Lo guarda ArtCraft en su propio almacenamiento local, igual que el original (su adaptador de escritorio no tiene servidor); las imágenes subidas se pierden al recargar, las elegidas de la biblioteca quedan | Sin cambios en Geeper |
+| Personajes guardados, proyectos | — | Responden vacío |
+
+«Probado sin tarjeta» = el programa real 0.41.1 contra el código de la puerta, con trabajos simulados.
+La generación real con la tarjeta la prueba el dueño. Para ver videos dentro de ArtCraft hace falta
+`gstreamer1.0-libav` en el sistema (Media muestra el comando si falta).
+
+**Media al estilo del ArtCraft Launcher (2026-12-14, `src/components/media.tsx`, `src/lib/catalogo-launcher.ts`).**
+La pantalla de Media copia el orden del Launcher (storytold/craft-launcher): rejilla o lista, ordenar, buscar,
+fijar, pestaña «Fuentes» y «comprobado hace…». Lee el catálogo firmado del Launcher
+(`getartcraft.com/launcher-catalog.toml` + `.sig`, Ed25519 con la clave pública fijada en el código): si la
+firma no cuadra no se usa; se guarda una copia en `<datos>` para cuando no hay internet. De ahí salen la última
+versión estable, la fecha y dos apps de la comunidad: **SolidCraft** (tangency-labs, Apache-2.0, zip web) y
+**MailCraft** (UCSLabs, Apache-2.0, tar.gz web), las dos instaladas y abiertas en una copia de prueba. NoteCraft
+no entra: no tiene versión estable. **Los íconos y el logo del Launcher no se copian**: su
+`assets/app-icon/LICENSE.txt` dice que son marcas y no son libres; Geeper usa su propio cuadro con la inicial.
+
+## Wan 2.2 (Wan-Video/Wan2.2, Apache-2.0) — revisión 2026-12-14 (commit `1ea34ff`)
+
+El repo oficial de los modelos de video. Geeper los corre con Wan2GP (sección de Open-Generative-AI y
+de ComfyUI, arriba), que ya trae su código de inferencia, los valores oficiales de cada modelo (pasos,
+guidance, shift, cuadros), el negativo por defecto y el manejo de memoria para 16 GB.
+
+| Pieza | Qué hace | Estado en Geeper |
+|---|---|---|
+| `wan/utils/system_prompt.py`, `prompt_extend.py` | «Prompt extension»: un modelo de texto reescribe la descripción antes de generar. Wan lo recomienda: imagen → video quiere sólo lo que se mueve; texto → video, la escena completa con las etiquetas de luz, plano y composición con las que se entrenó | **Traído** a `src/lib/prompt-video.ts`, con la IA local de Geeper (el original usa Dashscope, de pago, o baja Qwen2.5 aparte). Casilla «Que la IA describa mejor el movimiento» en «Animar esta escena» y automático al animar todas las escenas de un video nuevo (un solo pedido para todas). Si la respuesta no sirve, se anima con la descripción de siempre. `GEEPER_MEJORAR_PROMPT=0` lo apaga |
+| TI2V-5B, I2V-A14B (`wan/textimage2video.py`, `image2video.py`, `configs/`) | Imagen o texto → video | **Ya estaba** (Wan2GP): «Rápido», «Calidad» e I2V en `src/lib/wan2gp.ts`. Los valores de `configs/` coinciden con los de `<Wan2GP>/defaults/` |
+| I2V-A14B como «video a video» (`video_prompt_type: "GUV"` + `denoising_strength` en Wan2GP) | Rehace un video existente partiendo de su primer cuadro y siguiendo su movimiento | **Traído** (2026-12-14) como «segunda pasada»: la toma de la cámara 3D de Blender se rehace con el I2V 14B + Lightning + RIFE (`src/lib/rehacer.ts`, tipo `realista`; `segundaPasada` en `src/lib/setup-video.ts`). En «Nuevo» → «Personalizar el setup» y en «Rehacer la toma» de cada escena. Fuerzas 0,5 y 0,75 (2 y 3 de los 4 pasos); validado con `--dry-run`, **sin medir en la tarjeta** |
+| Animate-14B (`wan/animate.py`), reiluminación (`relighting_lora`) | Cambiar a la persona de un video o animar un personaje con el movimiento de otro | **Ya estaba** el reemplazo, con reiluminación («Cambiar la persona», `src/lib/rehacer.ts`). El modo que copia el movimiento sobre un personaje nuevo no tiene pantalla |
+| `wan/modules/animate/preprocess/` | Esqueleto (ViTPose), máscara (SAM 2) y ajuste de proporciones con FLUX.1 Kontext | **No hace falta**: Wan2GP hace su propio preproceso y la máscara sale de SAM 3.1 (`py/mascara_persona.py`). FLUX.1 Kontext dev no permite uso comercial |
+| T2V-A14B (`wan/text2video.py`) | Texto → video con el modelo grande | **No**: sin imagen de partida, TI2V-5B da 720p en menos tiempo; `t2v_2_2` está en Wan2GP si hace falta |
+| S2V-14B (`wan/speech2video.py`, `modules/s2v/`) | Una foto y un audio → persona que habla o canta, con cuerpo y cámara | **No por ahora**: Wan2GP v20 no lo trae y el código oficial pide 80 GB de VRAM (o descarga a RAM, sin medir en 16 GB). El presentador usa InfiniteTalk |
+| CosyVoice para S2V (`requirements_s2v.txt`) | Voz sintética para S2V | **No**: la voz de Geeper es otra |
+| `wan/distributed/` (FSDP, Ulysses) | Repartir el modelo entre varias tarjetas | **No aplica**: una sola tarjeta |
+
+Las reglas del original que reemplazan un pedido por otro distinto no se trajeron.

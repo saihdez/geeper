@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { AvisoPrivados } from "./aviso-privados";
 import { AppsRedes } from "./apps-redes";
-import { Aviso, Estado, fecha, pedir, useSondeo } from "./comun";
+import { Aviso, Estado, fecha, inicial, pedir, useSondeo } from "./comun";
 import { enPc } from "@/lib/web";
 
 export interface RedInfo {
@@ -147,6 +147,7 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
   const [editando, setEditando] = useState(false);
   const [alias, setAlias] = useState(c.alias ?? "");
   const [ocupado, setOcupado] = useState(false);
+  const [sinFoto, setSinFoto] = useState(false);
   const nombre = c.alias ?? c.usuario;
 
   async function hacer(fn: () => Promise<unknown>, ok: string) {
@@ -175,16 +176,17 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
 
   return (
     <li className="tarjeta flex gap-3 p-3">
-      {c.avatarUrl ? (
+      {c.avatarUrl && !sinFoto ? (
+        // Si la foto no carga (la red la borró o cambió), queda la inicial en el mismo círculo.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.avatarUrl} alt={`Foto de ${c.usuario}`} referrerPolicy="no-referrer" className="h-12 w-12 shrink-0 rounded-full bg-slate-800 object-cover" />
+        <img src={c.avatarUrl} alt={`Foto de ${c.usuario}`} referrerPolicy="no-referrer" width={48} height={48} onError={() => setSinFoto(true)} className="h-12 w-12 shrink-0 rounded-full bg-slate-800 object-cover" />
       ) : (
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-800 text-lg" aria-hidden>{c.usuario.slice(0, 1).toUpperCase()}</div>
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-800 text-lg" aria-hidden>{inicial(c.usuario)}</div>
       )}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{nombre}</span>
-          {c.alias && <span className="text-sm text-tenue">{c.usuario}</span>}
+          {c.alias && <span className="min-w-0 text-sm text-tenue">{c.usuario}</span>}
           <Estado valor={c.estado} />
         </div>
         {editando && (
@@ -198,13 +200,13 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
         <p className="text-xs text-tenue">
           {c.estado === "desconectada" ? "Sin permiso: reconéctala para volver a publicar." : c.expira ? `El permiso actual vence ${fecha(c.expira)} (se renueva solo si la red lo permite).` : "El permiso no vence."}
         </p>
-        {c.error && <p className="text-xs text-red-300">{c.error}</p>}
+        {c.error && <p className="line-clamp-3 text-xs text-red-300" title={c.error}>{c.error}</p>}
         {c.publicaciones.length > 0 && (
           <ul className="space-y-0.5 text-xs">
             {c.publicaciones.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2">
                 <Estado valor={p.estado} />
-                {p.urlExterna ? <a className="text-acento hover:underline" href={p.urlExterna} target="_blank" rel="noreferrer">{p.titulo}</a> : <span>{p.titulo}</span>}
+                {p.urlExterna ? <a className="min-w-0 text-acento hover:underline" href={p.urlExterna} target="_blank" rel="noreferrer">{p.titulo}</a> : <span className="min-w-0">{p.titulo}</span>}
                 <span className="text-tenue">{fecha(p.creado)}</span>
               </li>
             ))}
@@ -270,7 +272,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
 }
 
 export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string | null; aviso: string | null }) {
-  const { datos, error: errorCarga, recargar } = useSondeo<DatosCuentas>("/api/cuentas", 30_000);
+  const { datos, error: errorCarga, recargar } = useSondeo<DatosCuentas>("/api/cuentas", 30_000, undefined, { recordar: true });
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   const [vuelta] = useState(() => ({ ok, error, aviso }));
   const [conexion, setConexion] = useState<{ abierto: boolean; red: string | null }>({ abierto: false, red: null });
@@ -288,7 +290,7 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-xl font-semibold">Cuentas conectadas</h1>
+        <h1 className="titulo-pagina">Cuentas conectadas</h1>
         <p className="text-sm text-tenue">
           Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.
         </p>

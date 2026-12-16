@@ -1,0 +1,72 @@
+import { existsSync } from "node:fs";
+import { ANIMOS } from "@/lib/animos-musica";
+import { disponibles } from "@/lib/artcraft-motor/catalogo";
+import { listarMedios } from "@/lib/artcraft-motor/medios";
+import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/lib/artcraft-motor/trabajos";
+import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/lib/audio-estudio";
+import { json, manejar } from "@/lib/http";
+import { revisarWan2gp } from "@/lib/instalar-wan2gp";
+import { ESTILOS_MUSICA } from "@/lib/musica-ia";
+import { PYTHON_VOZ } from "@/lib/rutas";
+import { listarGuardadas, vozInstalada } from "@/lib/voces";
+
+export const dynamic = "force-dynamic";
+
+/** Lo que se ve de un trabajo de audio en curso (o que falló hace poco). */
+const RECIENTE_MS = 24 * 3_600_000;
+const MAX_AUDIOS = 100;
+
+async function voces() {
+  return opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() });
+}
+
+/** Qué se puede crear, las voces, lo que se está haciendo y los audios hechos (también los de ArtCraft). */
+export async function GET() {
+  return manejar(async () => {
+    const [lista, medios, trabajos] = await Promise.all([voces(), listarMedios(), listarTrabajos()]);
+    const ahora = Date.now();
+    return json({
+      musica: { lista: !revisarWan2gp().falta, modeloBajado: disponibles().musica === true },
+      vozRapida: existsSync(PYTHON_VOZ),
+      voces: lista,
+      animos: Object.keys(ESTILOS_MUSICA).map((id) => ({ id, nombre: ANIMOS[id] ?? id })),
+      trabajos: trabajos
+        .filter((t) => t.plan?.clase === "audio" && t.estado !== "hecho" && t.estado !== "cancelado" && ahora - new Date(t.creado).getTime() < RECIENTE_MS)
+        .map((t) => {
+          const plan = t.plan as Extract<NonNullable<typeof t.plan>, { clase: "audio" }>;
+          return { id: t.id, estado: t.estado, etapa: t.etapa, progreso: t.progreso, error: t.error, modo: plan.modo, nombre: plan.nombre ?? plan.prompt, creado: t.creado };
+        }),
+      audios: medios
+        .filter((m) => m.clase === "audio" && !m.interno && !m.quitado)
+        .sort((a, b) => b.creado.localeCompare(a.creado))
+        .slice(0, MAX_AUDIOS)
+        .map((m) => ({ token: m.token, nombre: m.nombre ?? m.prompt ?? "Audio", prompt: m.prompt ?? "", motor: m.motor ?? "", creado: m.creado, milisegundos: m.milisegundos ?? null, origen: m.origen })),
+    });
+  });
+}
+
+/** Encola una canción o una voz. Con la misma `clave` devuelve el mismo trabajo (no se crea dos veces). */
+export async function POST(req: Request) {
+  return manejar(async () => {
+    const pedido = PedidoAudio.parse(await req.json());
+    if (pedido.modo === "musica" && revisarWan2gp().falta) {
+      throw new Error("Para crear música falta instalar Wan2GP: Sistema → «Wan2GP (animar escenas)» → «Instalar con un clic».");
+    }
+    const lista = await voces();
+    if (pedido.modo === "voz" && pedido.voz.startsWith("kokoro:") && !existsSync(PYTHON_VOZ)) {
+      throw new Error("Las voces rápidas todavía no están instaladas: abre «Sistema» y prepara la voz.");
+    }
+    const trabajo = await encolarPlan(planDeAudio(pedido, lista), pedido.clave);
+    return json({ trabajo }, 202);
+  });
+}
+
+/** Cancela un audio que todavía no terminó (sólo trabajos del motor de audio e imagen). */
+export async function DELETE(req: Request) {
+  return manejar(async () => {
+    const id = new URL(req.url).searchParams.get("trabajo");
+    if (!id) throw new Error("Falta cuál cancelar.");
+    await cancelarTrabajo(id);
+    return json({ ok: true });
+  });
+}

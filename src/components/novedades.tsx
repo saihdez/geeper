@@ -16,7 +16,7 @@ const pedido = (n: Novedad) => `/novedades ${n.id}`;
 
 /** Novedades de los repos de los que salió Geeper (docs/fuentes.json): versiones nuevas y commits desde la última revisión. */
 export function Novedades() {
-  const { datos, error, recargar } = useSondeo<Informe>("/api/novedades", 60_000);
+  const { datos, error, recargar } = useSondeo<Informe>("/api/novedades", 60_000, undefined, { recordar: true });
   const [buscando, setBuscando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);

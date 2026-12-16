@@ -3,25 +3,116 @@
  * ShadyAI (DECISIONES §39): conversar con Nemotron o con la IA local, y pedirle a Claude Code que cambie
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
+import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloClaude, type MotorCharla } from "@/lib/shady/texto";
+import { CuentasIa } from "./cuentas-ia";
+import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
+import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
+import { ACEPTA_ADJUNTO, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, textoEspera, type AdjuntoCharla } from "@/lib/shady/charla";
 
-interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; modelos?: { id: string; nombre: string }[] }
-interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string }
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] }
+/** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; visible?: string; adjunto?: string; segundos?: number }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number }
+export interface Tarea { id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string }
 
-const ESTADO_TAREA: Record<Tarea["estado"], string> = {
+/** Mientras espera la respuesta: cuenta los segundos, para que se note que sigue viva. */
+export function EsperandoRespuesta({ local }: { local: boolean }) {
+  const [segundos, setSegundos] = useState(0);
+  useEffect(() => {
+    const reloj = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(reloj);
+  }, []);
+  // El lector de pantalla oye «Pensando…» una vez; los segundos sólo se ven.
+  return (
+    <p className="text-sm text-tenue" role="status">
+      <span className="sr-only">Pensando…</span>
+      <span aria-hidden="true" className="tabular-nums">{textoEspera(segundos, local)}</span>
+    </p>
+  );
+}
+
+/** Una respuesta de ShadyAI. Si el modelo escribió su razonamiento, va aparte y plegado. */
+export function RespuestaIa({ texto, segundos }: { texto: string; segundos?: number }) {
+  const { pensamiento, respuesta, incompleta } = separarPensamiento(texto);
+  return (
+    <>
+      {pensamiento && (
+        <details className="mb-2 rounded border border-borde px-2 py-1 text-xs text-tenue">
+          <summary className="cursor-pointer select-none">💭 {segundos ? `Pensó durante ${segundos} s` : "Cómo lo pensó"} · toca para ver</summary>
+          <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{pensamiento}</p>
+        </details>
+      )}
+      {respuesta ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{respuesta}</span> : null}
+      {!respuesta && incompleta && <span className="text-tenue">Se quedó pensando y no llegó a responder. Prueba otra vez o con otro modelo.</span>}
+    </>
+  );
+}
+
+/** Lo que escribió la persona, con el nombre del archivo que adjuntó. */
+export function MensajePersona({ m }: { m: Mensaje }) {
+  return (
+    <>
+      {m.adjunto && <span className="mb-1 block text-xs opacity-80">📎 {m.adjunto}</span>}
+      <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.visible ?? m.texto}</span>
+    </>
+  );
+}
+
+/** El botón 📎 y, si ya hay un archivo, su nombre con una × para quitarlo. Sólo archivos de texto o código. */
+export function AdjuntarArchivo({ adjunto, cambiar, fallo, redondo }: { adjunto: AdjuntoCharla | null; cambiar: (a: AdjuntoCharla | null) => void; fallo: (m: string) => void; redondo?: boolean }) {
+  const selector = useRef<HTMLInputElement>(null);
+  async function elegido(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    if (archivo.size > 1024 * 1024) return fallo("Ese archivo es muy grande. Adjunta uno de menos de 1 MB, o copia sólo la parte importante.");
+    const a = prepararAdjunto(archivo.name, await archivo.text());
+    if (!a) return fallo("Ese archivo está vacío o no es de texto. Prueba con un .txt, .md, .csv o un archivo de código.");
+    cambiar(a);
+  }
+  return (
+    <>
+      <input ref={selector} type="file" accept={ACEPTA_ADJUNTO} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegido(e)} />
+      {adjunto ? (
+        <span className="inline-flex max-w-full items-center gap-1 rounded bg-white/10 px-2 py-1 text-xs">
+          <span className="min-w-0 truncate">📎 {adjunto.nombre}{adjunto.cortado ? " (recortado por tamaño)" : ""}</span>
+          <button type="button" className="px-1" aria-label="Quitar el archivo" onClick={() => cambiar(null)}>×</button>
+        </span>
+      ) : redondo ? (
+        <button type="button" className="boton-redondo" title="Adjuntar un archivo de texto" aria-label="Adjuntar un archivo de texto" onClick={() => selector.current?.click()}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+        </button>
+      ) : (
+        <button type="button" className="boton px-2 py-1 text-sm" title="Adjuntar un archivo de texto" aria-label="Adjuntar un archivo de texto" onClick={() => selector.current?.click()}>📎</button>
+      )}
+    </>
+  );
+}
+
+/** Aviso de que la charla ya no entra entera, con la salida: empezar otra. */
+export function AvisoOlvido({ olvidados, nueva }: { olvidados: number; nueva: () => void }) {
+  if (!olvidados) return null;
+  return (
+    <p className="text-xs text-tenue">
+      La charla es larga: ShadyAI ya no ve {olvidados === 1 ? "el primer mensaje" : `los primeros ${olvidados} mensajes`}.{" "}
+      <button type="button" className="underline" onClick={nueva}>Empezar una charla nueva</button>
+    </p>
+  );
+}
+
+export const ESTADO_TAREA: Record<Tarea["estado"], string> = {
   trabajando: "Trabajando…", lista: "Lista para revisar", error: "Se detuvo", integrada: "Integrada", descartada: "Descartada",
 };
 
-export function Shady() {
+/** El estado del servicio de ShadyAI (corre en Linux) y cómo encenderlo. Lo usan esta página y la pestaña del asistente. */
+export function useShady() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [apagado, setApagado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [modo, setModo] = useState<"charlar" | "cambiar">("charlar");
   const [encendiendo, setEncendiendo] = useState(false);
+  const intentado = useRef(false);
 
   const cargar = useCallback(
     () =>
@@ -33,13 +124,22 @@ export function Shady() {
         },
         (e: unknown) => {
           const m = e instanceof Error ? e.message : String(e);
-          if (/no está encendido/.test(m)) setApagado(true);
-          else setError(m);
+          if (/no está encendido/.test(m)) {
+            setApagado(true);
+            // Se enciende solo una vez al entrar: así lo que estaba trabajando sigue sin pulsar nada.
+            if (!intentado.current) {
+              intentado.current = true;
+              void encenderRef.current();
+            }
+          } else setError(m);
         },
       ),
     [],
   );
   useEffect(() => void cargar(), [cargar]);
+
+  const encenderRef = useRef(encender);
+  useEffect(() => { encenderRef.current = encender; });
 
   async function encender() {
     setEncendiendo(true);
@@ -53,13 +153,172 @@ export function Shady() {
     }
   }
 
+  return { estado, apagado, error, encendiendo, encender, recargar: cargar };
+}
+
+type Modo = "charlar" | "cambiar";
+
+/**
+ * La barra para escribir, como la de un editor de código: flota abajo de la página, crece con el texto
+ * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
+ * modelo a la izquierda y la flecha de enviar a la derecha.
+ */
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
+  contextoIA: ReturnType<typeof useContextoShady>;
+  id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
+  placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
+  /** Pide al modelo la instrucción mejorada a partir del borrador. */
+  mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
+}) {
+  const puedeEnviar = habilitado && !contextoIA.bloqueado;
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [mejorando, setMejorando] = useState(false);
+  const [previo, setPrevio] = useState<string | null>(null);
+  async function alMejorar() {
+    if (!mejorar) return;
+    setMejorando(true);
+    fallo?.(null);
+    try {
+      const nuevo = limpiarMejora(await mejorar(texto));
+      if (!nuevo) throw new Error("No pude mejorarlo esta vez. Prueba otra vez o con otro modelo.");
+      setPrevio(texto);
+      cambiar(nuevo);
+      area.current?.focus();
+    } catch (e) {
+      fallo?.(errorLegible(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setMejorando(false);
+    }
+  }
+  // Crece con lo escrito; el tope lo pone el CSS (40 % de la pantalla) y desde ahí se desplaza por dentro.
+  useEffect(() => {
+    const t = area.current;
+    if (!t) return;
+    t.style.height = "auto";
+    t.style.height = `${t.scrollHeight}px`;
+  }, [texto]);
+  function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    if (puedeEnviar && !ocupado) enviar();
+  }
   return (
-    <section className="space-y-3">
-      <h1 className="text-xl font-semibold">ShadyAI</h1>
-      <p className="text-sm text-tenue">
-        Conversa con la IA o pídele que mejore Geeper, Farol u otro de tus sistemas. Los cambios se hacen en una copia aparte y sólo
-        entran cuando tú dices que sí. Nunca sube nada a internet.
-      </p>
+    <div className="sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6">
+      <form
+        className="compositor"
+        onSubmit={(e) => { e.preventDefault(); if (puedeEnviar && !ocupado) enviar(); }}
+      >
+        <label className="sr-only" htmlFor={id}>{etiqueta}</label>
+        <textarea
+          onPaste={contextoIA.pegar}
+          ref={area}
+          id={id}
+          rows={2}
+          className="text-base sm:text-sm"
+          value={texto}
+          onChange={(e) => cambiar(e.target.value)}
+          onKeyDown={alTeclear}
+          placeholder={placeholder}
+          readOnly={mejorando}
+          aria-busy={mejorando}
+        />
+        {contextoIA.vista}
+        {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
+        {previo !== null && texto !== "" && !mejorando && (
+          <p className="px-3.5 pb-1 text-xs text-tenue">
+            ✨ Lo dejé mejorado; revísalo antes de enviar.{" "}
+            <button type="button" className="text-enlace" onClick={() => { cambiar(previo); setPrevio(null); }}>Volver a lo que escribí</button>
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+          {izquierda}
+          <span className="flex-1" />
+          {derecha}
+          {contextoIA.selector}
+          {mejorar && (
+            <button
+              type="button"
+              className="boton-redondo"
+              disabled={mejorando || ocupado || texto.trim().length < 3}
+              aria-label={mejorando ? "Mejorando la instrucción" : "Mejorar la instrucción antes de enviar"}
+              title="Mejorar la instrucción antes de enviar"
+              onClick={() => void alMejorar()}
+            >
+              {mejorando ? (
+                <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1.5 7.6 4.9 11 6l-3.4 1.1L6.5 10.5 5.4 7.1 2 6l3.4-1.1L6.5 1.5Zm6 7 .6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9-1.9-.6 1.9-.6.6-1.9Z" /></svg>
+              )}
+            </button>
+          )}
+          <button type="submit" className="boton-redondo boton-enviar" disabled={!puedeEnviar || ocupado} aria-label={ocupado ? "Esperando la respuesta" : "Enviar"} title="Enviar (Enter)">
+            {ocupado ? (
+              <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
+            )}
+          </button>
+        </div>
+      </form>
+      {nota && <p className="mt-1.5 px-2 text-center text-[11px] text-tenue">{nota}</p>}
+    </div>
+  );
+}
+
+/** La pastilla de modo: Conversar o Cambiar un repo. */
+function PastillaModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => void }) {
+  return (
+    <select className="pastilla" aria-label="Qué hacer" value={modo} onChange={(e) => cambiar(e.target.value as Modo)}>
+      <option value="charlar">Conversar</option>
+      <option value="cambiar">Cambiar un repo</option>
+    </select>
+  );
+}
+
+/** Para cambiar código, del más eficiente al menos: el automático, Sonnet y Opus. */
+const ORDEN_CLAUDE = ["auto", "sonnet", "opus"] as const satisfies readonly (typeof MODELOS_CLAUDE)[number][];
+
+/**
+ * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
+ * menos, como los manda ShadyAI. Si el servicio es de antes y no trae grupos, la lista de siempre.
+ */
+/** El resultado final repite el último texto del agente: se muestra una sola vez. */
+function sinRepetir(eventos: Evento[], i: number): boolean {
+  const ev = eventos[i]!, siguiente = eventos[i + 1];
+  return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
+}
+
+export function gruposCharla(estado: Estado): [string, { id: string; nombre: string; apagado?: boolean }[]][] {
+  const modelos = estado.modelos ?? [];
+  if (modelos.some((m) => m.grupo)) {
+    const grupos = new Map<string, { id: string; nombre: string }[]>();
+    for (const m of modelos) {
+      const g = m.grupo ?? "Otros";
+      grupos.set(g, [...(grupos.get(g) ?? []), { id: m.id, nombre: m.nombre }]);
+    }
+    return [...grupos];
+  }
+  const fijos = MOTORES_CHARLA.filter((m) => m !== "auto").map((m) => ({ id: m, nombre: NOMBRE_MOTOR[m], apagado: (m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local) }));
+  return [["Modelos", [...fijos, ...modelos]]];
+}
+
+export function Shady() {
+  const { estado, apagado, error, encendiendo, encender, recargar } = useShady();
+  const [modo, setModo] = useState<Modo>("charlar");
+  const alConectar = useCallback(() => void recargar(), [recargar]);
+
+  return (
+    <section className="flex min-h-[calc(100dvh-8.5rem)] flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+        <h1 className="titulo-pagina">ShadyAI</h1>
+        <p className="text-sm text-tenue">
+          Conversa con la IA o pídele que mejore Geeper, Farol u otro de tus sistemas. Los cambios se hacen en una copia aparte y sólo
+          entran cuando tú dices que sí.
+        </p>
+        </div>
+        <CuentasIa alConectar={alConectar} />
+      </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {apagado && (
         <Aviso tipo="alerta">
@@ -70,146 +329,250 @@ export function Shady() {
         </Aviso>
       )}
       {!estado && !apagado && !error && <Cargando>Buscando a ShadyAI…</Cargando>}
-      {estado && (
-        <>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Qué hacer">
-            {(["charlar", "cambiar"] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={modo === m} className="opcion" onClick={() => setModo(m)}>
-                {m === "charlar" ? "Conversar" : "Cambiar un repo"}
-              </button>
-            ))}
-          </div>
-          {modo === "charlar" ? <Charla estado={estado} /> : <Cambios estado={estado} />}
-        </>
-      )}
+      {estado && (modo === "charlar" ? <Charla estado={estado} modo={modo} cambiarModo={setModo} /> : <Cambios estado={estado} modo={modo} cambiarModo={setModo} />)}
     </section>
   );
 }
 
-function Charla({ estado }: { estado: Estado }) {
+/** Cuando todavía no hay nada arriba de la barra: una frase al centro, sin ruido. */
+function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+      <p className="text-lg font-semibold">{titulo}</p>
+      <p className="mt-1 max-w-md text-sm text-tenue">{texto}</p>
+    </div>
+  );
+}
+
+function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void }) {
   const [motor, setMotor] = useState<string>("auto");
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
+  const [olvidados, setOlvidados] = useState(0);
+  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const final = useRef<HTMLDivElement>(null);
 
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: texto.trim() }];
+  const contextoIA = useContextoShady(motor, false, setError);
+
+  // Cada mensaje nuevo queda a la vista, encima de la barra.
+  useEffect(() => {
+    if (mensajes.length || pensando) final.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [mensajes.length, pensando]);
+
+  function nueva() {
+    contextoIA.limpiar();
+    setMensajes([]);
+    setOlvidados(0);
+    setError(null);
+  }
+
+  async function enviar() {
+    const completo = mensajeConAdjunto(texto.trim(), adjunto);
+    const largo = avisoMensajeLargo(completo);
+    if (largo) return setError(largo);
+    const nuevos: Mensaje[] = [...mensajes, { rol: "persona", texto: completo, visible: texto.trim(), ...(adjunto ? { adjunto: adjunto.nombre } : {}) }];
     setMensajes(nuevos);
     setTexto("");
+    setAdjunto(null);
     setPensando(true);
     setError(null);
+    const inicio = Date.now();
+    const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
+    setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", {
-        modo: "charlar", motor, mensajes: nuevos.slice(-40).map(({ rol, texto }) => ({ rol, texto })),
-      });
-      setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor }]);
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+      contextoIA.limpiar();
+      setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
       setPensando(false);
     }
   }
 
+  const sale = motor.startsWith("nemotron") || (motor === "auto" && estado.nube);
   return (
-    <div className="space-y-3">
-      <label className="block text-sm">
-        <span className="text-tenue">Modelo</span>
-        <select className="campo mt-1 block w-full sm:w-auto" value={motor} onChange={(e) => setMotor(e.target.value)}>
-          {MOTORES_CHARLA.map((m) => (
-            <option key={m} value={m} disabled={(m.startsWith("nemotron") && !estado.nube) || (m === "local" && !estado.local)}>{m === "auto" && estado.nube ? "Automático: Nemotron Ultra" : m === "auto" ? "Automático: la IA de esta computadora" : NOMBRE_MOTOR[m]}</option>
+    <>
+      {mensajes.length > 0 && (
+        <div className="flex justify-end">
+          <button type="button" className="boton px-3 py-1 text-sm" disabled={pensando} onClick={nueva}>Charla nueva</button>
+        </div>
+      )}
+      {mensajes.length === 0 && !pensando ? (
+        <Vacio titulo="¿En qué te ayudo?" texto="Pregúntale algo, pídele ideas o adjunta un archivo de texto para que lo revise." />
+      ) : (
+        <ul className="flex-1 space-y-2" aria-live="polite">
+          {mensajes.map((m, i) => (
+            <li key={i} className={`whitespace-pre-wrap rounded-2xl p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-auto max-w-[85%] bg-[rgb(var(--tinta)/.08)]" : "mr-6"}`}>
+              {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{`ShadyAI · ${NOMBRE_MOTOR[m.motor as MotorCharla] ?? estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor}`}</p>}
+              {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
+            </li>
           ))}
-          {estado.modelos?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
-        </select>
-      </label>
-      {!estado.nube && <p className="text-xs text-tenue">Para usar Nemotron, pega tu clave de NVIDIA en Sistema.</p>}
-      <p className="text-xs text-tenue">Con Nemotron, lo que escribes sale a NVIDIA: no pegues datos de clientes; para eso elige la IA de esta computadora.</p>
-      <ul className="space-y-2" aria-live="polite">
-        {mensajes.map((m, i) => (
-          <li key={i} className={`tarjeta whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere] ${m.rol === "persona" ? "ml-6" : "mr-6"}`}>
-            <p className="mb-1 text-xs text-tenue">{m.rol === "persona" ? "Tú" : `ShadyAI · ${NOMBRE_MOTOR[m.motor as MotorCharla] ?? estado.modelos?.find((x) => x.id === m.motor)?.nombre ?? m.motor}`}</p>
-            {m.texto}
-          </li>
-        ))}
-        {pensando && <li><Cargando>Pensando…</Cargando></li>}
-      </ul>
+          {pensando && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} /></li>}
+        </ul>
+      )}
+      <AvisoOlvido olvidados={olvidados} nueva={nueva} />
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <form onSubmit={(e) => void enviar(e)} className="space-y-2">
-        <label className="sr-only" htmlFor="shady-texto">Tu mensaje</label>
-        <textarea id="shady-texto" className="campo min-h-24 w-full text-base sm:text-sm" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregúntale algo o pídele ideas…" />
-        <button type="submit" className="boton boton-primario" disabled={pensando || texto.trim().length < 2}>Enviar</button>
-      </form>
-    </div>
+      <div ref={final} />
+      <Compositor
+        contextoIA={contextoIA}
+        id="shady-texto"
+        etiqueta="Tu mensaje"
+        texto={texto}
+        cambiar={setTexto}
+        enviar={() => void enviar()}
+        puedeEnviar={texto.trim().length >= 2 || !!adjunto}
+        ocupado={pensando}
+        placeholder="Pregúntale algo o pídele ideas…"
+        fallo={setError}
+        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoMejora(b, "charlar") }] })).texto}
+        izquierda={
+          <>
+            <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
+            <PastillaModo modo={modo} cambiar={cambiarModo} />
+          </>
+        }
+        derecha={
+          <select className="pastilla" aria-label="Modelo" value={motor} onChange={(e) => setMotor(e.target.value)}>
+            <option value="auto">{estado.nube ? "Automático: Nemotron Ultra" : "Automático: la IA de esta computadora"}</option>
+            {gruposCharla(estado).map(([grupo, opciones]) => (
+              <optgroup key={grupo} label={grupo}>
+                {opciones.map((m) => <option key={m.id} value={m.id} disabled={m.apagado}>{m.nombre}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        }
+        nota={sale ? "Con Nemotron lo que escribes sale a NVIDIA: no pegues datos de clientes." : !estado.nube ? "Para usar Nemotron, pega tu clave de NVIDIA en Sistema." : undefined}
+      />
+    </>
   );
 }
 
-function Cambios({ estado }: { estado: Estado }) {
+function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cambiarModo: (m: Modo) => void }) {
   const [repo, setRepo] = useState(estado.repos[0] ?? "");
-  const [modelo, setModelo] = useState<ModeloClaude>("auto");
+  const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
+  // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
+  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
   const [pedido, setPedido] = useState("");
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
-  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}), []);
+  const [verTerminadas, setVerTerminadas] = useState(false);
+  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => {
+    setTareas(r.tareas);
+    // Al volver, se abre sola la tarea que sigue trabajando, para ver por dónde va.
+    setAbierta((a) => a ?? r.tareas.find((t) => t.estado === "trabajando")?.id ?? null);
+  }, () => {}), []);
   useEffect(() => void cargarTareas(), [cargarTareas]);
-
-  async function empezar(e: React.FormEvent) {
-    e.preventDefault();
+  const enCurso = tareas.filter((t) => t.estado !== "integrada" && t.estado !== "descartada");
+  const terminadas = tareas.filter((t) => t.estado === "integrada" || t.estado === "descartada");
+  const visibles = verTerminadas ? tareas : enCurso;
+  /** Las integradas y descartadas ya no tienen nada que perder: se quitan de la lista de una vez. */
+  async function borrarTerminadas() {
     setError(null);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", repo, modelo, pedido: pedido.trim() });
+      for (const t of terminadas) await postJson(`/api/shady/tareas/${t.id}/borrar`, {});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    void cargarTareas();
+  }
+  // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
+  const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
+
+  const contextoIA = useContextoShady(modelo, true, setError);
+
+  async function empezar() {
+    setError(null);
+    setEnviando(true);
+    try {
+      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo, modelo, pedido: pedido.trim() });
+      contextoIA.limpiar();
       setPedido("");
       setAbierta(t.id);
       await cargarTareas();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setEnviando(false);
     }
   }
 
-  if (!estado.claude) return <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code en Linux (el comando <code>claude</code>), con tu sesión iniciada.</Aviso>;
+  const sinMotor = !estado.claude && !deChatgpt.length;
   return (
-    <div className="space-y-3">
-      <form onSubmit={(e) => void empezar(e)} className="tarjeta space-y-2 p-3 text-sm">
-        <div className="flex flex-wrap gap-3">
-          <label>
-            <span className="text-tenue">Repo</span>
-            <select className="campo mt-1 block" value={repo} onChange={(e) => setRepo(e.target.value)}>
+    <>
+      {sinMotor && <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.</Aviso>}
+      {visibles.length === 0 ? (
+        <Vacio titulo="¿Qué quieres que cambie?" texto="Elige el repo abajo y cuéntale el cambio. Trabaja en una copia aparte: nada cambia hasta que pulses «Integrar»." />
+      ) : (
+        <ul className="flex-1 space-y-2">
+          {visibles.map((t) => (
+            <li key={t.id} className="tarjeta p-3 text-sm">
+              <button type="button" className="w-full text-left" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>
+                <span className="font-medium">{t.repo}</span> · <span className="text-tenue">{ESTADO_TAREA[t.estado]}</span>
+                <span className="block truncate text-tenue">{t.pedido}</span>
+              </button>
+              {abierta === t.id && <DetalleTarea id={t.id} alCambiar={alCambiarTarea} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      {terminadas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 text-xs text-tenue">
+          <button type="button" className="underline-offset-2 hover:underline" aria-expanded={verTerminadas} onClick={() => setVerTerminadas((v) => !v)}>
+            {verTerminadas ? "Ocultar las terminadas" : `Ver las terminadas (${terminadas.length})`}
+          </button>
+          <button type="button" className="underline-offset-2 hover:underline" onClick={() => void borrarTerminadas()}>Borrar las terminadas</button>
+        </div>
+      )}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      <Compositor
+        contextoIA={contextoIA}
+        id="shady-pedido"
+        etiqueta="Qué quieres que cambie"
+        texto={pedido}
+        cambiar={setPedido}
+        enviar={() => void empezar()}
+        puedeEnviar={!sinMotor && pedido.trim().length >= 3 && !!repo}
+        ocupado={enviando}
+        placeholder="Por ejemplo: en Programas, que el buscador también encuentre por categoría"
+        fallo={setError}
+        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repo) }] })).texto}
+        izquierda={
+          <>
+            <PastillaModo modo={modo} cambiar={cambiarModo} />
+            <select className="pastilla" aria-label="Repo" value={repo} onChange={(e) => setRepo(e.target.value)}>
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
-          </label>
-          <label>
-            <span className="text-tenue">Motor</span>
-            <select className="campo mt-1 block" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloClaude)}>
-              {MODELOS_CLAUDE.map((m) => <option key={m} value={m}>{NOMBRE_MOTOR[`claude-${m}`]}</option>)}
+          </>
+        }
+        derecha={
+          sinMotor ? undefined : (
+            <select className="pastilla" aria-label="Modelo" value={modelo} onChange={(e) => setModelo(e.target.value as ModeloCambio)}>
+              {estado.claude && (
+                <optgroup label="Claude Code (tu suscripción)">
+                  {ORDEN_CLAUDE.map((m) => <option key={m} value={m}>{NOMBRE_MOTOR[`claude-${m}`]}</option>)}
+                </optgroup>
+              )}
+              {deChatgpt.length > 0 && (
+                <optgroup label="ChatGPT con Codex (tu suscripción)">
+                  {deChatgpt.map((m) => <option key={m.id} value={m.id}>{m.nombre.replace(/ \(internet, tu suscripción( de ChatGPT)?\)$/, "")}</option>)}
+                </optgroup>
+              )}
             </select>
-          </label>
-        </div>
-        <label className="block">
-          <span className="text-tenue">¿Qué quieres que cambie?</span>
-          <textarea className="campo mt-1 min-h-24 w-full text-base sm:text-sm" value={pedido} onChange={(e) => setPedido(e.target.value)} placeholder="Por ejemplo: en Programas, que el buscador también encuentre por categoría" />
-        </label>
-        <button type="submit" className="boton boton-primario" disabled={pedido.trim().length < 3 || !repo}>Empezar</button>
-        <span className="ml-2 text-xs text-tenue">Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar».</span>
-      </form>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      <ul className="space-y-2">
-        {tareas.map((t) => (
-          <li key={t.id} className="tarjeta p-3 text-sm">
-            <button type="button" className="w-full text-left" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>
-              <span className="font-medium">{t.repo}</span> · <span className="text-tenue">{ESTADO_TAREA[t.estado]}</span>
-              <span className="block truncate text-tenue">{t.pedido}</span>
-            </button>
-            {abierta === t.id && <DetalleTarea id={t.id} alCambiar={() => void cargarTareas()} />}
-          </li>
-        ))}
-      </ul>
-    </div>
+          )
+        }
+        nota="Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar»."
+      />
+    </>
   );
 }
 
-function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
+export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);
@@ -245,12 +608,44 @@ function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) 
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
     try {
-      const r = await postJson<{ mensaje?: string }>(`/api/shady/tareas/${id}/${que}`, {});
+      const r = await postJson<{ mensaje?: string; estado?: Tarea["estado"] }>(`/api/shady/tareas/${id}/${que}`, {});
       setAviso({ tipo: "ok", texto: r.mensaje ?? (que === "descartar" ? "Descartada: se borró la copia aparte." : "Detenida.") });
       alCambiar();
-      setTarea((t) => (t ? { ...t, estado: que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : t.estado } : t));
+      const nuevo = r.estado ?? (que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : undefined);
+      setTarea((t) => (t && nuevo ? { ...t, estado: nuevo, prueba: undefined } : t));
+      // Si la IA está juntando las dos versiones, se vuelve a mirar cómo avanza.
+      if (nuevo === "trabajando") setVuelta((v) => v + 1);
     } catch (e) {
       setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  const [borrando, setBorrando] = useState<"preguntar" | "borrando" | null>(null);
+  const [borrada, setBorrada] = useState(false);
+  async function borrar() {
+    setBorrando("borrando");
+    try {
+      await postJson(`/api/shady/tareas/${id}/borrar`, {});
+      setBorrada(true);
+      alCambiar();
+    } catch (e) {
+      setBorrando(null);
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  const sinIntegrar = tarea?.estado === "lista" || tarea?.estado === "error" || tarea?.estado === "trabajando";
+
+  const [preparando, setPreparando] = useState(false);
+  async function probar(parar = false) {
+    setAviso(null);
+    if (!parar) setPreparando(true);
+    try {
+      const r = await postJson<{ url?: string }>(`/api/shady/tareas/${id}/${parar ? "parar-prueba" : "probar"}`, {});
+      setTarea((t) => (t ? { ...t, prueba: parar ? undefined : r.url } : t));
+    } catch (e) {
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setPreparando(false);
     }
   }
 
@@ -266,10 +661,20 @@ function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) 
   }
 
   const abierta = tarea && (tarea.estado === "lista" || tarea.estado === "error");
+  if (borrada) return <p className="mt-2 text-xs text-tenue">Borrada.</p>;
+  const botonBorrar = borrando === null ? (
+    <button type="button" className="boton" onClick={() => setBorrando("preguntar")}>Borrar</button>
+  ) : (
+    <span className="flex flex-wrap items-center gap-2 text-xs">
+      <span>{sinIntegrar ? "¿La borro? Se pierden los cambios que no integraste." : "¿La borro de la lista?"}</span>
+      <button type="button" className="boton boton-peligro" disabled={borrando === "borrando"} onClick={() => void borrar()}>{borrando === "borrando" ? "Borrando…" : "Sí, borrar"}</button>
+      <button type="button" className="boton" disabled={borrando === "borrando"} onClick={() => setBorrando(null)}>No</button>
+    </span>
+  );
   return (
     <div className="mt-2 space-y-2">
       <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
-        {eventos.map((ev, i) => (
+        {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
           <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
             {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.texto}
           </li>
@@ -277,7 +682,7 @@ function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) 
       </ol>
       {tarea?.estado === "trabajando" && (
         <div className="flex flex-wrap items-center gap-2">
-          <Cargando>Claude Code está trabajando…</Cargando>
+          <Cargando>La IA está trabajando…</Cargando>
           <button type="button" className="boton" onClick={() => void accion("detener")}>Detener</button>
         </div>
       )}
@@ -285,9 +690,21 @@ function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) 
         <>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>Ver cambios</button>
+            {tarea.repo === "geeper" && !tarea.prueba && (
+              <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? "Preparando la prueba…" : "Probar ahora"}</button>
+            )}
             {tarea.estado === "lista" && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>Integrar</button>}
             <button type="button" className="boton" onClick={() => void accion("descartar")}>Descartar</button>
+            {botonBorrar}
           </div>
+          {preparando && <p className="text-xs text-tenue">Armo Geeper con estos cambios en una ventana aparte. La primera vez tarda un par de minutos.</p>}
+          {tarea.prueba && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[rgb(var(--tinta)/.06)] p-2 text-xs">
+              <span className="min-w-0 flex-1">Geeper con estos cambios está listo. Usa una copia de tus datos: lo que hagas ahí no cambia tus proyectos.</span>
+              <a className="boton boton-primario" href={tarea.prueba} target="_blank" rel="noreferrer">Abrir la prueba</a>
+              <button type="button" className="boton" onClick={() => void probar(true)}>Cerrar la prueba</button>
+            </div>
+          )}
           {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || "Sin cambios."}</pre>}
           <form onSubmit={(e) => void seguir(e)} className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor={`otra-${id}`}>Pídele otra vuelta</label>
@@ -296,6 +713,7 @@ function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) 
           </form>
         </>
       )}
+      {tarea && !abierta && tarea.estado !== "trabajando" && <div className="flex flex-wrap gap-2">{botonBorrar}</div>}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
     </div>
   );

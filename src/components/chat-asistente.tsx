@@ -6,13 +6,18 @@
  * persona pulsa «Preguntarle a la IA» (src/lib/chat-asistente.ts).
  */
 import { SelectorModelo } from "@/components/selector-modelo";
+import { ShadyFlotante } from "@/components/shady-flotante";
+import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { CLAVE_POSICION_ASISTENTE, aFraccion, aPixeles, leerFraccion, lugarPanel, type Fraccion, type Pantalla, type Punto } from "@/lib/posicion-flotante";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
+import { usePasoNegocio } from "./use-paso-negocio";
+import { EVENTO_ASISTENTE } from "./cabecera";
 
 interface Mensaje {
   id: number;
@@ -46,12 +51,30 @@ const mensaje = (m: Omit<Mensaje, "id">): Mensaje => ({ ...m, id: siguienteId++ 
 
 /** Lleva a una parte de la página y la marca un momento (como «Ir ahí» del panel). */
 function irA(destino: string) {
-  const el = document.querySelector<HTMLElement>(destino);
-  if (!el) return false;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-  el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
-  setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
-  return true;
+  // Si está dentro de una ventana cerrada (los pasos del editor), primero se abre.
+  return mostrarLugar(destino, (el) => {
+    el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
+    setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
+  });
+}
+
+const CLAVE_PESTANA = "geeper:asistente:pestana";
+type Pestana = "asistente" | "shady";
+
+/** Lado del botón (h-12) en px. */
+const TAM_BOTON = 48;
+/** Cuánto hay que mover el dedo o el ratón para que cuente como arrastrar y no como tocar. */
+const UMBRAL_ARRASTRE = 5;
+
+function usePantalla(): Pantalla | null {
+  const [p, setP] = useState<Pantalla | null>(null);
+  useEffect(() => {
+    const medir = () => setP({ ancho: window.innerWidth, alto: window.innerHeight });
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
+  return p;
 }
 
 export function ChatAsistente() {
@@ -62,6 +85,41 @@ export function ChatAsistente() {
   /** Toda la conversación, también la de páginas anteriores (vive aquí para no perderse al navegar). */
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const idPanel = useId();
+  const pantalla = usePantalla();
+  /** Dónde lo dejó la persona; null = su lugar de siempre (abajo a la izquierda). */
+  const [fraccion, setFraccion] = useState<Fraccion | null>(null);
+  /** Mientras se arrastra, la esquina en px (sigue al dedo 1:1). */
+  const [arrastre, setArrastre] = useState<Punto | null>(null);
+  /** Pestaña elegida: el asistente de siempre o ShadyAI. ShadyAI se monta la primera vez que se abre y sigue viva. */
+  const [pestana, setPestana] = useState<Pestana>("asistente");
+  const [shadyVisto, setShadyVisto] = useState(false);
+  const gesto = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; movio: boolean } | null>(null);
+  const recienArrastrado = useRef(false);
+
+  useEffect(() => {
+    // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
+    const leer = () => {
+      try { setFraccion(leerFraccion(localStorage.getItem(CLAVE_POSICION_ASISTENTE))); } catch { /* sin almacenamiento */ }
+    };
+    const leerPestana = () => {
+      try {
+        if (localStorage.getItem(CLAVE_PESTANA) === "shady") { setPestana("shady"); setShadyVisto(true); }
+      } catch { /* sin almacenamiento */ }
+    };
+    leer();
+    leerPestana();
+    // Otra ventana de Geeper lo movió: aquí también.
+    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_POSICION_ASISTENTE) leer(); };
+    window.addEventListener("storage", alCambiar);
+    return () => window.removeEventListener("storage", alCambiar);
+  }, []);
+
+  // El botón «Asistente» del encabezado (cabecera.tsx) lo abre o lo cierra.
+  useEffect(() => {
+    const alternar = () => setAbierto((a) => !a);
+    window.addEventListener(EVENTO_ASISTENTE, alternar);
+    return () => window.removeEventListener(EVENTO_ASISTENTE, alternar);
+  }, []);
 
   useEffect(() => {
     if (!abierto) return;
@@ -70,11 +128,59 @@ export function ChatAsistente() {
     return () => window.removeEventListener("keydown", tecla);
   }, [abierto]);
 
+  const guardar = (f: Fraccion | null) => {
+    setFraccion(f);
+    try { if (f) localStorage.setItem(CLAVE_POSICION_ASISTENTE, JSON.stringify(f)); else localStorage.removeItem(CLAVE_POSICION_ASISTENTE); } catch { /* sin almacenamiento */ }
+  };
+
+  const cambiarPestana = (p: Pestana) => {
+    setPestana(p);
+    if (p === "shady") setShadyVisto(true);
+    try { localStorage.setItem(CLAVE_PESTANA, p); } catch { /* sin almacenamiento */ }
+  };
+  const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
+  const pagina = proyectoId ? "Editor del proyecto" : destinoActual(ruta)?.titulo ?? "Geeper";
+  const idPestanas = useId();
+
+  const boton = arrastre ?? (fraccion && pantalla ? aPixeles(fraccion, pantalla, TAM_BOTON) : null);
+  const tamPanel = pantalla ? { ancho: Math.min(pestana === "shady" ? 460 : 400, pantalla.ancho - 32), alto: Math.min(576, pantalla.alto - 112) } : null;
+  const panel = boton && pantalla && tamPanel ? lugarPanel(boton, TAM_BOTON, tamPanel, pantalla) : null;
+
+  const alBajar = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    gesto.current = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, movio: false };
+    // Desde el primer momento: un movimiento rápido saca el puntero del botón antes de llegar al umbral.
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const alMover = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const g = gesto.current;
+    if (!g || g.id !== e.pointerId || !pantalla) return;
+    if (!g.movio) {
+      if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < UMBRAL_ARRASTRE) return;
+      g.movio = true;
+    }
+    setArrastre(aPixeles(aFraccion({ x: e.clientX - g.dx, y: e.clientY - g.dy }, pantalla, TAM_BOTON), pantalla, TAM_BOTON));
+  };
+  const alSoltar = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const g = gesto.current;
+    if (!g || g.id !== e.pointerId) return;
+    gesto.current = null;
+    if (g.movio && arrastre && pantalla) {
+      recienArrastrado.current = true;
+      guardar(aFraccion(arrastre, pantalla, TAM_BOTON));
+    }
+    setArrastre(null);
+  };
+
   return (
     <>
-      <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} aria-controls={idPanel}
-        aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente: pídeme lo que quieras hacer"
-        className="flotante-izq fixed bottom-4 left-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
+      <button type="button" aria-expanded={abierto} aria-controls={idPanel}
+        onClick={() => { if (recienArrastrado.current) { recienArrastrado.current = false; return; } setAbierto(!abierto); }}
+        onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
+        aria-label={abierto ? "Cerrar el asistente" : "Abrir el asistente"} title="Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras."
+        style={boton ? { left: boton.x, top: boton.y, bottom: "auto", transition: arrastre ? "none" : undefined } : undefined}
+        className={`flotante-izq fixed z-50 flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition-colors hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${boton ? "" : "bottom-4 left-4"} ${arrastre ? "cursor-grabbing scale-105 shadow-2xl" : "cursor-grab"}`}>
         {abierto
           ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -83,9 +189,30 @@ export function ChatAsistente() {
       </button>
       {/* Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo en la misma página. */}
       <section id={idPanel} role="dialog" aria-label="Asistente de Geeper" hidden={!abierto}
-        className="flotante-izq fixed bottom-20 left-4 z-50 flex h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))] flex-col rounded-xl border border-borde bg-[#0f131a]/95 shadow-2xl backdrop-blur [[hidden]]:hidden">
-        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto} mensajes={mensajes} setMensajes={setMensajes}
-          reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
+        style={panel && tamPanel ? { left: panel.x, top: panel.y, bottom: "auto", width: tamPanel.ancho, height: tamPanel.alto } : undefined}
+        className={`flotante-izq fixed z-50 flex flex-col rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur [[hidden]]:hidden ${panel ? "" : "bottom-20 left-4 h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))]"}`}>
+        <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
+          <div className="segmentado" role="tablist" aria-label="Con quién hablar">
+            {(["asistente", "shady"] as const).map((p) => (
+              <button key={p} type="button" role="tab" id={`${idPestanas}-${p}`} aria-controls={`${idPestanas}-${p}-panel`} aria-selected={pestana === p}
+                className="segmento py-0.5 text-sm" onClick={() => cambiarPestana(p)}
+                onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const otra = p === "asistente" ? "shady" : "asistente"; cambiarPestana(otra); document.getElementById(`${idPestanas}-${otra}`)?.focus(); } }}
+                tabIndex={pestana === p ? 0 : -1}>
+                {p === "asistente" ? "Asistente" : "ShadyAI"}
+              </button>
+            ))}
+          </div>
+          {fraccion && <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={() => guardar(null)} title="El botón del asistente vuelve abajo a la izquierda">Volver a su lugar</button>}
+        </div>
+        <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+          <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
+            reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
+        </div>
+        {shadyVisto && (
+          <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+            <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} />
+          </div>
+        )}
       </section>
     </>
   );
@@ -99,11 +226,13 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   ruta: string;
   abierto: boolean;
   reiniciar: () => void;
+  /** Sólo si la persona movió el botón: lo devuelve a su lugar de siempre. */
   mensajes: Mensaje[];
   setMensajes: React.Dispatch<React.SetStateAction<Mensaje[]>>;
 }) {
   const router = useRouter();
   const registradas = useAccionesRegistradas();
+  const pendiente = usePasoNegocio();
   const [visita] = useState(() => siguienteVisita++);
   const mensajes = useMemo(() => todos.filter((m) => m.visita === visita), [todos, visita]);
   const antes = useMemo(() => todos.filter((m) => m.visita !== visita).slice(-10), [todos, visita]);
@@ -199,7 +328,10 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
           : recs.length ? `Hola. Estoy viendo «${informe.proyecto.nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.`
           : "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
       }
-    : { id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: `Hola. Estás en «${pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.` };
+    : {
+        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: `Hola. Estás en «${pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.`,
+        enlaces: pendiente && ruta !== "/negocios" ? [{ texto: `Completar «${pendiente.paso}» de ${pendiente.nombre}`, href: pendiente.href }] : undefined,
+      };
 
   async function enviar(t: string) {
     const limpio = t.trim();
@@ -332,8 +464,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-borde px-4 py-3">
-        <h2 className="font-medium">Asistente</h2>
+      <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
+        <h2 className="sr-only">Asistente</h2>
         <span className="truncate text-xs text-tenue">{pagina}</span>
         <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>Empezar de nuevo</button>
       </header>

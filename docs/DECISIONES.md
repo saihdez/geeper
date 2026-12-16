@@ -954,3 +954,394 @@ Decisión del dueño (2026-12-10).
   audio. El volumen sale de una mezcla aparte con sólo la voz (`onda.ts`), y la figura es un SVG que se
   desliza con un solo movimiento: igual en la vista previa y en el render.
 - «Tinta» usa efectos que ya había; «Papel recortado» suma el efecto `posterizar`. Hechos desde cero.
+
+## 53. Webs: se elige de un catálogo, la IA no escribe código (2026-12-10, `PLAN-WEBS.md`)
+
+- **`web.json` es la fuente de verdad** y `src/lib/webs/compilar.ts` lo convierte en HTML, CSS y un poco de
+  JavaScript. La persona (y más adelante la IA) elige secciones, variantes y estilo, y escribe textos
+  cortos. El código libre de un modelo local sale irregular y se rompe en el teléfono.
+- **Sin GSAP en las webs generadas:** su licencia gratuita limita las herramientas que crean animaciones sin
+  código. El movimiento es CSS, `IntersectionObserver` y un `scroll`, con `prefers-reduced-motion`.
+- **La vista previa es una sola página** (`/api/webs/<id>/vista`) con letras e imágenes dentro y `sandbox`
+  en la cabecera. `/api/archivos` no sirve nada de `webs/`.
+- Sin cambios en Prisma: `<datos>/webs/<id>/`, como las invitaciones.
+
+## 54. «Desde una carpeta»: Claude Code encerrado (2026-12-10, `PLAN-CARPETA-BRAG.md`)
+
+- Se trabaja sobre una **copia filtrada por lista de permitidos** (código, textos, imágenes, audio, video y
+  letras); nunca claves, bases de datos, volcados, hojas de cálculo, PDF ni enlaces. Se borra al terminar.
+- Claude se abre con `--safe-mode --restricted --strict-mcp-config`, sin permisos sueltos: sus herramientas
+  de archivos no salen de la carpeta de trabajo y los programas sólo corren dentro de la **caja de Claude
+  Code** (`bwrap` + `socat`): sin internet, sin la carpeta personal ni `/mnt`. Si la caja no arranca, no se
+  hace el video. Se descartó encerrar todo Claude con `bwrap`: sus programas podrían leer la sesión y salir a
+  internet. Comprobado con Haiku (Claude Code 2.1.330).
+- Las instrucciones de `brag-slim` se pasan como texto, porque en ese modo no se cargan complementos.
+- **No se reintenta, pausa ni relanza**: gasta la suscripción. Sólo se pide desde la PC (ni la web ni la VPN).
+- Límite conocido: lo que Claude lee de la copia llega a Anthropic, y el filtro de claves escritas dentro del
+  código sólo reconoce los formatos más comunes.
+- Sólo en Linux. El resultado no es un proyecto editable de «Mis videos»; se decide con la segunda parte.
+
+**Carpetas grandes (2026-12-10).** El tope de la copia no rechaza la carpeta: quedan fuera las pruebas y,
+hasta 8.000 archivos y 600 MB, se copia primero la raíz, luego medios, pantallas y estilos, código y textos.
+
+**Comandos permitidos (2026-12-10).** `--allowedTools Bash`: sin él, la caja no aprueba sola los comandos
+encadenados y el video nunca se arma (visto en la primera prueba real). Todos siguen encerrados; probado.
+
+
+## 55. «Mi negocio» como cerebro de marca (2026-12-10, `PLAN-CEREBRO.md`)
+
+- **Un estilo por negocio.** El primero conserva `mi-negocio`; los demás, `mi-negocio-<id>`. La `plantilla`
+  de cada video dice de qué negocio es, y de ahí salen sus datos, no del que esté en uso. Los videos hechos
+  antes quedan en `mi-negocio`: no se adivina a cuál pertenecían.
+- **Lo guardado vive en `<GEEPER_DATA>/memoria/<idNegocio>.json`**, no en `negocios.json`: la web y el
+  navegador copian el perfil, y esto no debe salir de la PC por ese camino. Entra en el respaldo diario.
+- **Qué sale a la nube.** Los datos, la forma de hablar y lo que diferencia al negocio son para publicarse, así
+  que acompañan a los pedidos que ya podían ir a Nemotron (§38), con la casilla «Uso los datos de …» para
+  quitarlos. Los textos pegados en «Cómo hablas» y las «Palabras que se escriben así» no salen nunca.
+- **Sin sumar** a clips de otra persona ni a videos de un producto de Dimerso con ficha. En una campaña manda
+  el negocio que se llama como la marca; si ninguno coincide, no se suma nada.
+- **El segundo color** está en el perfil (`colores.secundario`), junto al principal.
+
+## 56. ArtCraft genera con Geeper, no con su nube (2026-12-14)
+
+El dueño pidió ArtCraft a costo cero con Geeper de motor. ArtCraft trae un ajuste propio para hablarle a
+un servidor local, así que Geeper atiende su API en esta PC (`src/lib/artcraft-motor/`).
+
+- **Puerto 12345, dentro de la web de Geeper.** Es el único `http://localhost` que la política de
+  contenido de ArtCraft acepta. La puerta vive en el proceso de Next (se abre al arrancar si ArtCraft
+  está instalada, y al abrirla desde Media): sin otro proceso que cuidar. Sólo escucha en esta PC y
+  revisa Host y Origin. `GEEPER_ARTCRAFT_SIN_PUERTA=1` no la abre al arrancar.
+- **Cada pedido es un trabajo «artcraft.generar»** de la cola: respeta el turno de la tarjeta, se ve en
+  Trabajos y, si la PC se reinicia, queda «interrumpido» y ArtCraft lo muestra como fallido (no se
+  reintenta solo).
+- **Los modelos llevan nombres de ArtCraft.** Cada pantalla elige un id fijo de su nube (`nano_banana_pro`,
+  `gpt_image_1p5`, `seedance_2p0`, `flux_2_lora_angles`) y el nombre del selector viene dentro del
+  programa. Esos ids se atienden con los modelos locales; el motor de verdad se dice donde sí se puede
+  (la lista de tareas, el visor: «Modelo: Wan 2.2 rápido · Proveedor: Geeper», las descripciones de
+  video y la tarjeta de Media). Los demás modelos de la nube salen apagados.
+- **Lo que se toca en el equipo** (`perfil.ts`): `~/Artcraft/settings/env_configs.json` (se guarda el
+  anterior como `.antes-de-geeper`), la cookie de sesión local en `~/.cache/ai.artcraft.app/.cookies`
+  (sólo se suma), y un texto de la política de contenido en la copia que instaló Geeper, cambiado por
+  otro del mismo largo para que deje reproducir videos de `localhost:12345`. El original queda en
+  `artcraft.original`; `GEEPER_ARTCRAFT_SIN_PERMISO=1` no lo toca. **Para volver a la nube de ArtCraft:**
+  borrar `env_configs.json` (o restaurar el respaldo) y copiar `artcraft.original` sobre `artcraft`.
+- **Alternativa descartada por ahora:** un fork de ArtCraft compilado en CI con la política cambiada
+  (lo que sugirió la segunda opinión de Nemotron). Es más limpio que cambiar el texto, pero obliga a
+  mantener una compilación propia en cada versión.
+- **Sólo imágenes, videos y audios** reconocidos por sus bytes se guardan y se sirven, con tipo fijo y
+  `nosniff`. Por eso todavía no se guardan proyectos (JSON) ni modelos 3D subidos.
+- **No se instala el decodificador de video** por el usuario: pide `sudo`. Media muestra el comando.
+
+**Biblioteca 3D y audio (2026-12-14, después).** La escena 3D lista como «Destacados» los objetos de Sculta y
+los modelos de Poly Haven; cada uno se baja la primera vez que se usa y se guarda con un token fijo (md5 de
+fuente e id), así que el mismo modelo nunca se baja dos veces. Los GLB que sube la persona se guardan como
+los demás medios (se reconocen por sus bytes; se sirven como `model/gltf-binary`, nada ejecutable). Guardar la
+escena no se ofrece: ArtCraft la reabre con `cdn-2.fakeyou.com` + la ruta, fijo en el programa. Audio:
+«Suno Music» se atiende con ACE-Step y «Seed Audio» con Kokoro; lo demás de su nube se lista apagado.
+
+
+## 57. ChatGPT con la suscripción de la persona (2026-12-14)
+
+Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en ShadyAI.
+
+- **Por el Codex CLI oficial de OpenAI** (`src/lib/chatgpt-texto.ts`), con la sesión que la persona inició
+  con «Sign in with ChatGPT» (`codex login`). Geeper no ofrece su propio inicio de sesión ni lee
+  `~/.codex/auth.json`. Se quitan `OPENAI_API_KEY` y `CODEX_API_KEY` del entorno: nunca cobra por uso. Sólo
+  aparece si `codex login status` dice ChatGPT (con clave de API no se ofrece). `GEEPER_CHATGPT=0` lo apaga.
+- **Los modelos salen del catálogo del propio Codex** (`codex debug models`, los visibles), no del código:
+  cambian seguido. «ChatGPT: el que Codex usa por defecto» va primero.
+- **Para escribir** (todas las tareas de texto que admiten internet y la charla de ShadyAI): `codex exec` con
+  `--ignore-user-config` (sin los conectores ni el modelo de la persona), `--ephemeral`, sandbox de sólo
+  lectura, sin terminal, navegador, control de pantalla, apps, complementos, memorias ni búsqueda web, desde
+  una carpeta temporal vacía. Si falla, sigue la IA local.
+- **Asistente de programas:** Codex con sólo el servidor MCP del programa abierto (en `-c mcp_servers…`,
+  porque Codex no lee el `mcp.json`) y sin terminal. Las vueltas siguen la misma conversación con
+  `codex exec resume <hilo>`.
+- **ShadyAI «Cambiar un repo»:** Codex con terminal, escribiendo sólo en la copia aparte y sin red (sandbox
+  `workspace-write`): no puede subir nada. No hace commit (el gitdir de la copia queda fuera de lo que puede
+  escribir); ShadyAI guarda sus cambios al integrar. A diferencia de Claude Code, Codex no tiene una lista de
+  archivos prohibidos: puede *leer* fuera de la copia, así que lo de no leer secretos va en sus instrucciones.
+- OpenAI permite usar Codex con la cuenta de ChatGPT de cada persona; si Geeper se distribuye a más gente,
+  conviene revisar sus términos.
+
+## 58. «Cuéntanos»: el público ayuda a mejorar Geeper (2026-12-14, `PLAN-OPINIONES.md`, `OPINIONES.md`)
+
+- **El motor llama al relevo, no el navegador.** Sirve igual en el escritorio y en la web, sin CORS, y el
+  service worker no estorba. El relevo no manda cabeceras CORS.
+- **El relevo es otro proyecto de Vercel** (`geeper-buzon`, carpeta `buzon/`), no una función en
+  `geeper.vercel.app`, cuyo `/api` es del motor (`docs/WEB.md` «Seguridad»). `buzon/src/manejar.ts` no
+  depende de Vercel: si Geeper pasa a cobrarse (Hobby es sólo para uso no comercial), se muda tal cual.
+- **Buzón privado primero.** Lo que escribe la gente nunca llega tal cual al repo público. Publicar una idea
+  nueva y aprobarla es del dueño; lo automático sólo clasifica, junta, cuenta y sincroniza estados.
+- **El texto del público es dato, nunca instrucción.** El agente que programa lee sólo el issue público
+  aprobado. El triaje lo pasa a kev (en la PC) y a `gh` por stdin, nunca en argumentos; el resumen no lo copia.
+- **Sin tabla nueva en Prisma:** la cola es `<datos>/opiniones.json` (la cubre el respaldo). Sin dependencias.
+- **Sin capturas de pantalla** (pueden mostrar el contenido de la persona). **Conteos de uso apagados** y sin
+  hacer hasta el «sí» del dueño.
+- Después de la revisión de seguridad: el relevo cuenta por `x-real-ip` y por instalación (en minúsculas);
+  «Lo pidieron N» es una orientación y no sube más de 20 por vuelta sin `--sin-tope`; el triaje sólo escribe
+  en issues públicos con `idea`, `bug` o `area:*` y se niega a correr si el buzón no es privado.
+- 2026-12-15, archivo adjunto y plan (pedido del dueño): se puede subir un archivo de texto con el mensaje; sale
+  limpio pero **las rutas del código de Geeper pasan** (un plan sin ellas no sirve; las personales se siguen
+  tapando). Un mensaje con archivo nunca se junta solo. El plan de implementación lo escribe el agente en el
+  issue público con `buzon.ts publicar`, que se niega a publicar datos del público, frases copiadas o un plan
+  incompleto; el dueño lo aprueba junto con la idea y `/opiniones hacer` lo sigue. Sólo texto: PDF y Word
+  pedirían una dependencia nueva.
+
+## 59. Pantallas quietas al cargar y con datos difíciles (2026-12-14, skills `fix-layout-shift` y `break-ui`)
+
+- **Cada pantalla recuerda su última respuesta** (`src/lib/recuerdo.ts`, `useSondeo(..., { recordar: true })`):
+  en la segunda visita se pinta ya con forma y luego se actualiza. Se guarda en el `localStorage` del navegador
+  (tope de 200 000 letras por respuesta); son datos de la propia persona y en su propio equipo. Se usa sólo en
+  las pantallas de lectura que vuelven a pedirse sin parar, no en formularios.
+- **El aviso «el motor está apagado» se decide antes de pintar** (`SCRIPT_MOTOR` en `src/lib/panel.ts`, mismo
+  patrón que el panel plegado): el último estado conocido queda en `localStorage`, y el aviso tiene su lugar desde
+  el primer cuadro.
+- **Una pantalla espera a todo lo que va arriba de lo que se puede tocar** (portada: «Tu semana» y el aviso del
+  estudio; video: el asistente) en vez de pintar por partes. Las piezas se piden a la vez, no una tras otra.
+- **Textos y números largos**: `overflow-wrap: break-word` en todo y `min-width: 0` en las celdas de grilla;
+  las iniciales salen de grafemas (`inicial()` en `comun.tsx`); los tiempos de 48 h o más se dicen en días.
+- **Para volver a medir** (siempre sobre una copia, nunca con `~/geeper-data`): `scripts/ui/saltos.ts` (saltos
+  con red lenta, 390 y 1440 px, videos), `scripts/ui/datos-extremos.ts extremo|vacio|uno|mil|demo` y
+  `scripts/ui/romper.ts` (busca desbordes a 320, 390 y 1440 px).
+
+## 60. Elegir el modelo de las imágenes y de la voz (2026-12-14)
+
+Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una plataforma de primera calidad».
+
+- **Todo pasa por Wan2GP**, que ya está instalado: ningún entorno nuevo ni dependencia nueva. Cada modelo baja sus
+  pesos la primera vez que se usa (se avisa en la lista).
+- **Imágenes** (`src/lib/modelos-imagen.ts`): «Automático» sigue siendo Z-Image Turbo dentro de MPT. Si se elige
+  otro modelo, MPT arma el video como siempre y después `repintarEscenas` (`src/lib/repintar.ts`) vuelve a dibujar
+  las escenas de MPT en un solo lote. Sólo pisa una escena si sigue con la imagen de MPT, y si el lote falla quedan
+  las de MPT. Las escenas repintadas se marcan con `regenerar.repintada` y siguen contando como «de la fábrica»
+  para animar y para la cámara 3D (`src/lib/fabrica.ts`). La misma elección vale para «Imagen nueva» de una escena.
+- **Voz** (`src/lib/voces-estudio.ts`): se suma el motor `wan2gp` a `Voz.motor` (cambio de esquema, sólo suma). Hay
+  voces de estudio con nombre (ZONOS3) y dos formas de decir el guion con una voz guardada: Chatterbox («más
+  expresiva») y Qwen3-TTS («más fiel a la muestra»). La voz se elige al crear el video y se rehace escena por
+  escena (ZONOS3 tiene un tope de 60 s), adelantando todas las escenas en un solo lote. Las muestras para escuchar
+  se crean bajo pedido (trabajo `voz.muestras`).
+- **Excluidos por licencia** (fichas de Hugging Face, 2026-12-14): Qwen Image 2.1 (qwen-research), FLUX 3 Klein,
+  FLUX.2 Klein 9B y Dev (no comerciales), Krea 2 (sin licencia clara), IndexTTS 2.5 («other»), OmniVoice (sin
+  licencia clara). Qwen3-TTS CustomVoice no tiene voces en español: sólo se usa la versión Base, que clona.
+
+## 61. Instalar la última versión del catálogo firmado y quitar fondos en CPU (2026-12-14)
+
+- **«Instalar» en Media baja la última versión estable del catálogo del ArtCraft Launcher** cuando es más nueva
+  que la fijada en `craft-web.ts` y tiene compilación web (`versionParaInstalar`). Se confía en el catálogo sólo
+  si su firma Ed25519 cuadra con la clave fijada en `catalogo-launcher.ts`; cada archivo se sigue comprobando con
+  el `SHA256SUMS.txt` de su release. Si cambian la clave, el catálogo deja de usarse y vuelven las versiones
+  fijadas: hay que poner la nueva clave a mano tras revisarla.
+- **Quitar el fondo corre en el procesador, no en la tarjeta**: BiRefNet lite (ONNX, MIT) con onnxruntime de
+  CPU tarda 11-15 s por imagen y no compite con la cola de GPU (PC inestable con la tarjeta). Pico de ~7 GB de
+  RAM: por eso va en la fila del motor `voz` (uno a la vez) y con `enable_cpu_mem_arena = False`.
+- **Carpetas y etiquetas de ArtCraft en un JSON** (`<datos>/_artcraft/organizar.json`), no en Prisma: son de
+  ArtCraft, nadie más las lee y así no se toca el esquema.
+
+
+## 62. Las herramientas de ArtCraft, también dentro de Geeper (2026-12-15)
+
+Ángulos (`/angulos`), Tablero de ideas (`/tablero`), Quitar el fondo (`/fondo`) y Fotos de un video
+(`/fotos-de-video`) son páginas propias de Geeper; ya no hace falta abrir ArtCraft para usarlas.
+
+- **Un solo motor y una sola biblioteca.** Usan los mismos trabajos que ArtCraft (`artcraft.generar`,
+  `artcraft.fondo`) y guardan en `<datos>/_artcraft/medios`, así que lo hecho en una aparece en la otra. El
+  pedido lleva `herramienta` para que cada página muestre sólo lo suyo (`src/lib/estudio-imagenes.ts`).
+- **Ángulos** usa Qwen Edit con una sola imagen. **El tablero** usa Qwen Edit con hasta 3 imágenes, o
+  Z-Image sin ninguna; sus notas se suman al pedido como «Ideas». Con Wan2GP instalado, el modelo que falte se
+  baja la primera vez.
+- **Los tableros** se guardan en `<datos>/_artcraft/tableros.json`, de a un cambio por vez. Si el archivo se
+  rompe, se aparta como `.roto-<hora>` en vez de pisarlo.
+- **Fotos de un video** saca los cuadros en el navegador (canvas), sin la tarjeta ni el worker, y sólo sube
+  las fotos que se guardan.
+- Las subidas a `/api/biblioteca` (hasta 40 MB) están en la lista de subidas de `src/proxy.ts`.
+- Avnac («Diseñar una portada») sigue abriéndose como programa aparte.
+
+## 63. Sin aviso de «guarda antes» al usar la tarjeta de video; Media con íconos oficiales y a todo el ancho (2026-12-15)
+
+- **El aviso «Esto usa toda la tarjeta de video… guarda antes lo que tengas abierto» y su casilla «Ya guardé lo
+  que tenía abierto» se quitaron de todas las pantallas** a pedido del dueño. Ninguna acción espera a que se
+  marque nada. `useGuardeAntes` y `AvisoTarjeta` (src/components/comun.tsx) quedan para el texto propio de
+  cada acción; `tests/aviso-tarjeta.test.ts` cuida que el aviso no vuelva. Volver atrás: recuperar esa parte de
+  `comun.tsx` y sus pruebas del commit anterior a este cambio.
+- **Media muestra el ícono oficial de cada app**, como el ArtCraft Launcher: los de la Craft App Suite salen del
+  catálogo firmado (`icon_url`, sólo de getartcraft.com, e `icon_sha256`); ArtCraft y Avnac Studio van fijos a
+  un commit de su repo. Se bajan una vez, se comprueba la huella y quedan en `<datos>/iconos-apps/`
+  (src/lib/iconos-apps.ts). Esto reemplaza la decisión anterior de no usar sus íconos. Los nombres se muestran
+  sin «Craft» («Photo», «Anything»).
+- **La página usa todo el ancho** (sin la columna de 1.280 px) y las listas de tarjetas y miniaturas se reparten
+  solas (`.rejilla-tarjetas`, `.rejilla-miniaturas`, `.rejilla-mini` en globals.css). El panel de la izquierda
+  pasa a 14,5 rem, los nombres largos bajan de línea y la página no tiene barra de desplazamiento horizontal.
+
+## 64. Magnitude para los modelos que no caben en la tarjeta (2026-12-15)
+
+**Qué:** [Magnitude](https://github.com/magnitudedev/magnitude) (Apache-2.0) es un motor de IA local que reparte los
+modelos MoE grandes entre la tarjeta, la RAM y el SSD: los expertos que no caben se leen del disco en cada palabra,
+con prefetch, kernels ajustados a la tarjeta en la primera carga y un borrador para la decodificación especulativa.
+Da una API compatible con OpenAI en `127.0.0.1:10100/inference/v1`.
+
+**Decisión:** se suma como un motor más, sin reemplazar a basalt (`src/lib/magnitude-local.ts`):
+
+- **Modelo elegido** `magnitude:<id>` o `magnitude:auto` (el más capaz que haya) en el selector de cada tarea.
+- **Automático:** en una PC sin basalt (la app de escritorio en Windows o Mac) los pedidos largos van al Magnitude de
+  la persona si lo tiene abierto o instalado. En la PC del estudio basalt sigue primero: Qwen4 a 160-220 tok/s es
+  mucho más rápido que un modelo de 180B leído del SSD, y Geeper pide sobre todo JSON corto.
+- Si Geeper abre el servicio, lo cierra al terminar (como basalt y llama.cpp, con el candado de GPU de quien llama).
+  Uno que abrió la persona se usa tal cual y no se cierra. `GEEPER_MAGNITUDE=0` lo apaga.
+
+**Por qué no en Windows en la PC del estudio:** el dueño pidió tenerlo donde corre todo (WSL). Los modelos van en el
+disco de Linux (`~/ia-modelos`, dentro del NVMe C:), no en `/mnt/c` ni `/mnt/e`, que desde WSL se leen a ~300 MB/s.
+
+**Modelos:** sólo Qwen3.8 Flash Next 180B-A6B (UD-Q4_K_XL, 105 GB, copiado del archivo en F:). GLM-5.3 Flash
+(18B activos, 186 GB) y DeepSeek V4.1 Flash (552B, 467 GB, versión 1017 ya reemplazada) leerían demasiado del SSD por
+palabra con 16 GB de VRAM y 40 GB de RAM en WSL: siguen archivados.
+
+**Costo:** US$0, nada sale de la PC. La primera carga de cada modelo ajusta los kernels en la tarjeta.
+
+**Medido con la tarjeta (2026-12-15):** primera carga ~5 min; después ~5,5 tok/s con el pedido incluido (Magnitude
+estimaba ~14), con respuestas correctas en texto y JSON. Por eso queda para lo que basalt no puede (pedidos enormes o
+«lo más capaz»), no para el trabajo de todos los días. Recién abierto, `/inference/v1/models` sale vacío 1-3 min
+(sólo lista lo que entra); Geeper espera hasta 5 min y le da 2 min para cerrar.
+
+## 65. Wan2GP v21.31, SageGP, Vidu S3 y las listas de modelos por uso y eficiencia (2026-12-15)
+
+- **Wan2GP pasa a v21.31** (`34499591`, 2026-12-15), no a la v20.10: Ideogram 4.6, Magi 2 y Vidu S3 llegaron en la
+  v21. El botón de Sistema dice «Actualizar» cuando el commit instalado no es el fijado (`wan2gpDesactualizado`) y el
+  doctor lo avisa. Con un checkout de git, la actualización deshace los parches de Geeper (sólo si el cambio local
+  es exactamente un parche; otro cambio la frena), cambia de versión y los vuelve a aplicar. Dependencia nueva:
+  `py3langid`.
+- **SageGP 1.0.6** (Sage Attention 2.2 con núcleos para RTX 50) se instala en el venv de Wan2GP junto con
+  FlashAttention, con la rueda oficial (torch ≥ 2.10, CUDA 13). Si no carga, se desinstala y la instalación sigue.
+- **Nuevos:** imágenes Ideogram 4.6 (diseño, letras) y Z-Image NitroFusion2 (2 pasos); Qwen Image 2.1 pasa a la
+  versión DWD, más rápida. Presentador «Alta definición 1080p» con Vidu S3 Avatar. «Rehacer la toma» → «Cambiar con
+  palabras» con Vidu S3 Editing: edita con una instrucción (la IA local la pasa al inglés) y conserva cada
+  movimiento, así que sirve en escenas que siguen a su voz.
+- **Magi 2 se ve pero no se puede elegir ni se baja** si el equipo tiene menos de 96 GB de RAM (`cabeEnRam`): sus
+  pesos NVFP4 ocupan ~57 GB y WSL tiene 39 GB. Subir la memoria de WSL es decisión del dueño.
+- **Todas las listas de modelos van por para qué sirven y, dentro de cada grupo, del más eficiente al menos** (pedido
+  del dueño): imágenes (`CATEGORIAS_IMAGEN`), animar (`CATEGORIAS_VIDEO`), presentador (`CATEGORIAS_HABLAR`), voces
+  (`CATEGORIAS_VOZ`) y texto (`agruparTexto`: rápidos, capaces, sin censura). Los tiempos son estimados por tamaño de
+  modelo, sin medir en la tarjeta; al medirlos, se corrigen en esos catálogos.
+
+## 66. «Configuración» de todo Geeper y «Apps» en el menú (2026-12-15)
+
+**Qué:** el menú tiene «Apps» (arriba, con Inicio y Mis videos: las aplicaciones y las letras que antes eran «Mis
+archivos») y «Configuración» (al pie, junto a «Cuéntanos»). Configuración es de todo Geeper, en una página propia con
+el formato del ArtCraft Launcher: General (modo avanzado, el botón del asistente, Cuéntanos y tus opiniones),
+Inteligencia artificial (qué modelo usa cada cosa, la IA de Geeper y bajar los modelos), y las secciones de las apps
+(Apps, Actualizaciones, Apariencia, Almacenamiento, Fuentes y Avanzado). Almacenamiento suma «Liberar espacio» de los
+videos. El engranaje de Apps lleva a `/configuracion?seccion=apps`.
+
+**Por qué:** el dueño pidió que la configuración fuera de todo Geeper y que las apps tuvieran su propia entrada. Se
+reutilizan las piezas que ya estaban en Sistema (IA, modelos, espacio, opiniones); Sistema sigue siendo la revisión
+del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada se migra.
+
+## 67. Los programas instalados se abren dentro de Geeper (2026-12-15)
+
+**Pedido:** ArtCraft, Avnac Studio, Craft Anything, AniCraft y cualquier programa de escritorio que se sume se
+abren dentro de Geeper. Otra ventana, sólo si la persona lo elige (Configuración → Apps → «Dónde se abren las
+apps», o «Abrir en su propia ventana» en la barra o en el menú ⋯ de la app).
+
+**Decisión:** en Linux, Broadway de GTK 3 (`broadwayd`, del paquete `libgtk-3-bin`): todos estos programas son
+GTK (WebKitGTK con Tauri o Wails), así que dibujan su ventana como una página web. `src/lib/ventana-integrada.ts`
+arranca un `broadwayd` por programa (pantallas :40–:79, sólo en 127.0.0.1, puerto libre), lanza el programa con
+`GDK_BACKEND=broadway` y sin `DISPLAY`/`WAYLAND_DISPLAY`, y `/media/<app>` lo muestra en un marco. Al cerrarse el
+programa se apaga su Broadway. El asistente de los programas también lo muestra al lado del chat. No usa la
+tarjeta (WebKit dibuja por software). Probado con Avnac Studio 0.4.1.
+
+**Descartado:** xpra o VNC con noVNC (dependencias nuevas y no están en la PC); copiar la interfaz de cada
+programa a una página propia (no escala a «cualquiera que se sume»).
+
+**Límites:**
+- Windows y macOS no tienen Broadway: ahí se abren en su ventana y la pantalla lo dice.
+- Programas que no son GTK (Blender, apps Qt) siguen en su ventana.
+- Sólo se ve desde la misma computadora: la vista escucha en 127.0.0.1, así que desde la web, la Mac o el teléfono
+  se avisa en vez de mostrarla.
+- El programa llena el marco solo: se lanza cuando la página ya se conectó a su Broadway (si arranca antes, GTK no
+  sabe el tamaño y queda en 600×600), y la vista mueve el marco 1 px unas veces al abrir para que Broadway le
+  pase el tamaño. Conserva su barra de título.
+- Si falta `broadwayd`, se abre en su ventana y Apps dice el comando para instalarlo.
+
+## 68. «Actualizar Geeper» desde el repo, con un botón (2026-12-15)
+
+**Pedido:** si se suben cambios, que salga un botón que actualice todo Geeper a lo último del repo.
+
+**Decisión:** en Geeper en vivo (copia de git), `git merge` de la rama remota que sigue la carpeta, no
+`pull --rebase` ni `reset`: aquí casi siempre hay commits sin subir, y juntar no reescribe nada. Ante un choque
+se deshace (`merge --abort`) y no queda la carpeta a medias. `pnpm install` sólo si cambian las dependencias, y
+el reinicio completo sólo si cambia algo que se lee al arrancar, nunca con una tarea corriendo. Detalle en
+`docs/EN-VIVO.md`. La app instalada sigue con su actualización propia (electron-updater).
+
+## 69. Uso personal: lo mejor del mercado, también con licencia no comercial (2026-12-15)
+
+Regla del dueño: «nada es de uso comercial en Geeper, todo es para uso propio local y Geeper es open source».
+Cambia lo que §60 excluía por licencia.
+
+- **Se ofrecen los modelos de licencia no comercial o propia** con la licencia anotada como «uso personal: …»
+  (`MODELOS.md`, columna «¿Comercial?»). `usoComercial()` la cuenta como «no»: el QC avisa y sólo bloquea si un
+  proyecto se marca de uso comercial, así que quien use el código abierto para vender queda avisado.
+- **Sumados:** imágenes Krea 2 Turbo, FLUX 3 Klein, Qwen Image 2.1 Turbo 7B y FLUX.2 Klein 9B; voz IndexTTS 2.5
+  (español e inglés), Fish Audio Drama 3, OmniVoice y MOSS-TTS 1.5; animar con LTX-2.5 destilado NVFP4 (reemplaza
+  a LTX-2.3 Q4 en la misma opción `ltx2`); presentador con LongCat Avatar 1.6 (calidad «Más natural»). Todos
+  validados con `wgp.py --dry-run`; sin probar con la tarjeta.
+- **Bajar todo de una vez** (Sistema → «Modelos de IA», trabajo `modelos.bajar` en la fila nueva `descargas`):
+  `py/wan2gp_bajar.py` corre la descarga de `load_models` de Wan2GP con la tarjeta escondida y se detiene antes de
+  cargar. Fila propia porque tarda horas y no debe frenar la voz ni los videos.
+- **Wan2GP no se actualizó** (sigue en v20, f4cfc125): la copia instalada tiene un cambio local y Geeper le aplica
+  parches. Se actualizó después, en §65.
+- **MiniMax H3 sigue experimental** (decisión del dueño de 2026-11-21, `plan-comfyui-avatar`).
+
+## 70. Media → Fuentes y Configuración, como el ArtCraft Launcher (2026-12-15)
+
+- **Fuentes** es el catálogo de Google Fonts (fonts.google.com/metadata/fonts, copia de un día en
+  `<datos>/letras/catalogo.json`), sólo las familias con letras latinas. «Instalar» baja los TTF de cada peso
+  desde fonts.gstatic.com a `<datos>/letras/<slug>/`; desde ahí las usan los videos y las webs
+  (`fuentesParaProyecto`), «Tu estilo» y la pantalla (`/api/fuentes/css`). No se copian a las fuentes del
+  sistema: Geeper no toca la configuración de Windows ni de macOS.
+- La vista previa de las no instaladas pide a Google sólo los caracteres del texto de prueba (`text=`): pesa
+  pocos KB y sale con tildes. Se apaga en Configuración → Fuentes.
+- **Configuración** (engranaje) guarda sus ajustes en el navegador. Lo que no aplica a Geeper no está: idioma,
+  bandeja, iniciar con Windows, canal beta, logos y temas de ArtCraft (marca registrada) y fuentes de letras de
+  terceros sin revisar. «Borrar anteriores» deja sólo la versión en uso de cada app.
+- **Campana**: versiones nuevas (con «Actualizar»), instalaciones en curso o con error y lo que se acaba de
+  hacer. «Instalar las actualizaciones solas» instala de a una y no reintenta sola una que falló.
+
+## 71. Webs: «Diseñar a mano» con GrapesJS (2026-12-15)
+
+- **Se suma, no reemplaza a la §53.** El modo guiado (catálogo + IA que sólo elige y rellena) sigue siendo la
+  entrada. «Diseñar a mano» abre un editor de arrastrar y soltar (GrapesJS 0.23.9, BSD-3) para quien quiera
+  mover todo a su gusto, como Elementor o Astra. La IA sigue sin escribir código: lo arma la persona.
+- **Fuente de verdad:** mientras `web.json` tenga `libre: true`, el sitio sale de `diseno.json` (proyecto
+  del editor + HTML y CSS exportados, `src/lib/webs/diseno.ts`). Encima del CSS del diseño va siempre la hoja
+  del estilo elegido: letras, colores y movimiento son el kit global y se cambian desde el editor. «Volver al
+  modo guiado» guarda el diseño en `disenos-anteriores/` (los últimos 5), fuera de `historial/`.
+- **Qué entra de GrapesJS:** sólo el núcleo y `grapesjs-style-bg` (fondos con degradado). Los paneles se montan
+  en la interfaz de Geeper, en español con tuteo y con nombres simples. **Telemetría apagada**
+  (`telemetry: false`; por defecto manda dominio y versión a GrapesJS).
+- **Qué no entra:** el Studio SDK (de pago), `grapesjs-preset-webpage` y los plugins de 2023 en inglés,
+  `grapesjs-tailwind` (carga de CDN), formularios (no hay a dónde enviarlos; se usan los botones de contacto),
+  código propio y `@grapesjs/webmcp` (experimental; sirve más adelante para que el asistente local edite la
+  página con herramientas).
+- **Seguridad:** al guardar se quitan `<script>`, atributos `on*` y enlaces `javascript:`; las imágenes se
+  suben a `medios/` con nombre limpio (WebP, PNG, JPG, SVG, GIF, hasta 8 MB) y se sirven con `sandbox`.
+  `/api/webs/<id>/medios` es una ruta de subida en `src/proxy.ts`.
+- El editor necesita pantalla grande: en el teléfono se avisa y se sigue con el modo guiado.
+- **Páginas listas** (`src/lib/webs/plantillas.ts`; en pantalla no se dicen «plantillas», que son del video): 8
+  páginas completas (servicios, restaurante, producto, belleza, portafolio, evento, lanzamiento, tarjeta de
+  enlaces) armadas con los datos del negocio y una recomendada según su tipo y objetivo. No inventan precios,
+  opiniones ni horarios: dejan «Escribe aquí…», «Tu precio» o una foto de ejemplo, y «Publica» avisa si quedan.
+- **Cuenta regresiva:** pieza con fecha y texto al terminar (`data-cuenta`, `data-fin`); en el lienzo muestra lo
+  que falta, al cambiar la fecha deja los números en el HTML y en el sitio la actualiza `web.js` cada segundo.
+- **`grapesjs-parser-postcss`** (BSD-3) lee el CSS en el editor: el lector del navegador pierde `background`,
+  `border`, `font` o `border-radius` cuando llevan `var(--…)`, que es como el estilo de la web pasa sus colores.
+- **«Pídeselo a la IA»** (`src/lib/webs/disenador-ia*.ts`, `POST /api/webs/<id>/ia`, `src/components/disenador-ia.tsx`):
+  un chat debajo del lienzo. La IA no escribe la página: recibe el mapa de piezas (con la elegida y cómo se ve) y
+  devuelve cambios de una lista cerrada (texto, estilo por pantalla, quitar, mover, duplicar, agregar una pieza
+  o HTML simple, reemplazar, enlace, foto del negocio, página lista, estilo de la web). El servidor revisa cada
+  uno (piezas que existen, CSS de una lista sin `url()` de fuera, enlaces seguros, HTML sin código y fotos sólo
+  del negocio) y el editor los aplica con una foto previa para deshacer el pedido entero. Va por `pedirJson` con
+  la tarea `webs` (la IA local por defecto; se puede elegir otra en Configuración), sin esperar la tarjeta.
+  Probado con un modelo chico (Nemotron Lightning): se equivoca de forma («oscuro» por «nocturno», la pantalla
+  que se ve, el estilo de la web por el fondo de una sección); por eso la respuesta se lee con textos libres,
+  se traducen sinónimos, la pantalla vale sólo si el pedido la nombra y el estilo de la web sólo cambia si el
+  pedido habla de eso. Si nada se pudo hacer, el chat lo dice en vez de repetir el «Cambié…» del modelo.

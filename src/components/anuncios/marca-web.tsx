@@ -117,7 +117,7 @@ export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
               <p className="text-xs text-tenue">Colores (toca uno para asignarlo a «{ROLES.find((r) => r.id === rol)?.nombre}»)</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {o.colores.map((c) => (
-                  <button key={c.valor} onClick={() => setEleccion((x) => ({ ...x, [rol]: c.valor }))} className="flex items-center gap-1.5 rounded-md border border-borde bg-[#0f131a] px-1.5 py-1 text-xs hover:border-slate-500" title={`${c.valor} · ${c.veces} veces`}>
+                  <button key={c.valor} onClick={() => setEleccion((x) => ({ ...x, [rol]: c.valor }))} className="flex items-center gap-1.5 rounded-md border border-borde bg-fondo px-1.5 py-1 text-xs hover:border-slate-500" title={`${c.valor} · ${c.veces} veces`}>
                     <span className="h-4 w-4 rounded border border-white/20" style={{ background: c.valor }} />
                     <span className="tabular-nums">{c.valor}</span>
                   </button>
@@ -143,7 +143,7 @@ export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
             <div className="grid grid-cols-3 gap-2">
               {ROLES.map((r) => (
                 // A11-09: el botón y el campo van como hermanos (como ControlColor): un campo dentro de un botón no se puede usar con el teclado.
-                <div key={r.id} className={`rounded-lg border p-2 text-xs ${rol === r.id ? "border-cyan-600 bg-cyan-950/40 ring-2 ring-cyan-600" : "border-borde bg-[#0f131a]"}`}>
+                <div key={r.id} className={`rounded-lg border p-2 text-xs ${rol === r.id ? "border-cyan-600 bg-cyan-950/40 ring-2 ring-cyan-600" : "border-borde bg-fondo"}`}>
                   <button type="button" onClick={() => setRol(r.id)} aria-pressed={rol === r.id} title={r.ayuda} className="block w-full text-left">
                     <span className="mb-1 block h-6 rounded" style={{ background: eleccion[r.id] }} />
                     {r.nombre}

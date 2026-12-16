@@ -22,14 +22,14 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("a la vista sólo hay Inicio y cuatro grupos; lo técnico queda oculto hasta el Modo avanzado", () => {
+  it("a la vista están Inicio y todos los grupos, también el de lo técnico; ya no hay interruptor de modo", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Crear", "Publicar", "Mi negocio"]);
-    expect(nav).not.toContain('data-grupo="avanzado"');
+    expect(titulos).toEqual(["Crear", "Editar", "Extras", "Publicar", "Mi negocio", "Avanzado"]);
+    expect(nav).toContain('data-grupo="avanzado"');
     // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
     expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);
-    expect(nav).toContain("Modo avanzado");
+    expect(nav).not.toContain("Modo avanzado");
   });
 
   it("el grupo de la página donde estás se muestra abierto, también si es de lo avanzado", () => {
@@ -42,10 +42,10 @@ describe("panel de la izquierda", () => {
   });
 
   it("todos los destinos están en un grupo y tienen icono y nombre", () => {
-    const grupos = new Set(["inicio", "crear", "publicar", "negocio", "avanzado"]);
+    const grupos = new Set(["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado", "pie"]);
     for (const d of DESTINOS) {
       expect(grupos.has(d.grupo), d.titulo).toBe(true);
-      expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);
+      expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.titulo).toBe(true);
     }
     const nav = secciones(pintar("/trabajos"));
     for (const d of DESTINOS.filter((x) => x.grupo === "avanzado" || x.ruta === "/trabajos")) {
@@ -57,7 +57,7 @@ describe("panel de la izquierda", () => {
     expect(secciones(pintar("/cuentas"))).toMatch(/<a[^>]*href="\/cuentas"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/cuentas"/);
     const enProyecto = secciones(pintar("/proyectos/abc"));
     expect(enProyecto.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(enProyecto).toMatch(/<a[^>]*href="\/"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/"/);
+    expect(enProyecto).toMatch(/<a[^>]*href="\/biblioteca"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/biblioteca"/);
   });
 
   it("trae el botón para ocultarlo o mostrarlo y el menú del teléfono, los dos atados a las secciones", () => {

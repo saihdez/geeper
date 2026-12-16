@@ -36,10 +36,15 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "voz.regenerar": "Grabando la voz otra vez",
   "proyecto.traducir": "Traduciendo el video",
   "voz.disenar": "Creando una voz nueva",
+  "voz.muestras": "Creando las muestras de las voces de estudio",
+  "modelos.bajar": "Bajando los modelos de IA",
   "voz.clonar": "Aprendiendo tu voz",
   "efecto.generar": "Creando un efecto de sonido",
   "musica.generar": "Creando la música del video",
   "escena.imagen": "Dibujando la imagen de una escena",
+  "artcraft.generar": "Creando lo que pediste en ArtCraft",
+  "artcraft.fondo": "Quitando el fondo de una imagen de ArtCraft",
+  "artcraft.voz": "Leyendo un texto en voz alta",
   "efectos.preparar": "Preparando los sonidos listos",
   "render.entregar": "Armando el video final y revisándolo",
   "publicar.subir": "Subiendo el video a tus redes",
@@ -51,6 +56,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "juego.arreglar": "Arreglando un juego",
   "juego.instalar": "Preparando lo necesario para crear juegos",
   "consola.abrir": "Sacando las texturas y los sonidos de tu juego",
+  "brag.crear": "Video desde una carpeta",
 };
 
 export function nombreTipo(tipo: string): string {

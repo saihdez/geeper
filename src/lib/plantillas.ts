@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { Formato, Mostrar, Voz } from "./esquema";
 import { AjustesColor, COLOR_POR_DEFECTO } from "./looks";
+import { esEstiloDeNegocio } from "./presets";
 
 const Color = z.string().regex(/^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,]+\))$/);
 
@@ -145,8 +146,8 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
 
 export async function obtenerPlantilla(slug: string): Promise<{ slug: string; nombre: string; datos: DatosPlantilla }> {
   const { db } = await import("./db");
-  // El estilo del negocio se hace la primera vez que se usa.
-  if (slug === "mi-negocio") await (await import("./estilo-negocio")).sincronizarEstiloNegocio();
+  // El estilo de un negocio se hace la primera vez que se usa.
+  if (esEstiloDeNegocio(slug)) await (await import("./estilo-negocio")).asegurarEstiloDeSlug(slug);
   const fila = await db.plantilla.findUnique({ where: { slug } });
   if (!fila) throw new Error(`No existe la plantilla «${slug}»`);
   return { slug: fila.slug, nombre: fila.nombre, datos: DatosPlantilla.parse(fila.datos) };

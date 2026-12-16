@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { BOTONES_CTA, CATEGORIAS_SENSIBLES, OBJETIVOS, UBICACIONES } from "@/lib/anuncios/catalogo";
 import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
 import { Aviso, useSondeo } from "../comun";
@@ -7,6 +8,8 @@ import { MarcaDesdeWeb } from "./marca-web";
 import { PreguntarAlProducto, SeccionProductoReal, useConsolaConectada } from "./producto-real";
 import { OBJETIVO_SIMPLE, QUE } from "./textos";
 import { Campo, Chip, Seccion, nuevoId } from "./ui";
+import { ES_WEB } from "@/lib/web";
+import { datosDeCampana } from "../usar-datos";
 
 const REDES: { id: (typeof UBICACIONES)[number]["red"]; nombre: string }[] = [
   { id: "youtube", nombre: "YouTube" },
@@ -29,8 +32,28 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
   const setAf = (i: number, cambio: Partial<Brief["afirmaciones"][number]>) =>
     set("afirmaciones", afs.map((a, j) => (j === i ? { ...a, ...cambio, ...(cambio.texto !== undefined && cambio.texto !== a.texto ? { consulta: null } : {}) } : a)));
 
+  const [aviso, setAviso] = useState<string | null>(null);
+  // Sólo rellena huecos y suma datos sin aprobar: no pisa lo escrito.
+  async function traer() {
+    const d = await datosDeCampana(b.marca).catch(() => null);
+    if (!d?.nombre) return setAviso("No encontré datos guardados de un negocio con el nombre de esta marca. Se llenan en «Mi negocio».");
+    const ya = new Set(afs.map((a) => a.texto.trim().toLowerCase()));
+    const nuevas = (d.afirmaciones ?? []).filter((a) => !ya.has(a.texto.trim().toLowerCase()) && !afs.some((x) => x.id === a.id));
+    ctx.cambiar((x) => ({
+      ...x,
+      brief: { ...x.brief, audiencia: x.brief.audiencia || (d.audiencia ?? ""), oferta: x.brief.oferta || (d.oferta ?? ""), afirmaciones: [...x.brief.afirmaciones, ...nuevas] },
+    }));
+    setAviso(`Traje los datos de ${d.nombre}. Los datos nuevos quedan sin aprobar: revísalos abajo.`);
+  }
+
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      {!b.productoDimerso && !ES_WEB && (
+        <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
+          <button type="button" className="boton" onClick={() => void traer()}>Traer los datos de tu negocio</button>
+          {aviso && <p className="text-sm text-tenue" role="status">{aviso}</p>}
+        </div>
+      )}
       <Seccion titulo="Qué vendes" descripcion="Con esto se escriben las ideas y se revisa cada anuncio.">
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo etiqueta="Marca"><input className="campo" value={b.marca} maxLength={120} onChange={(e) => set("marca", e.target.value)} /></Campo>
@@ -105,7 +128,7 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
         {afs.length === 0 && <p className="text-sm text-tenue">Ninguno todavía. Si una idea dice algo como «el más rápido» o «30 % menos», Geeper te lo pedirá aquí. <span className="text-slate-300">{QUE.afirmaciones}</span></p>}
         <ul className="space-y-3">
           {afs.map((a, i) => (
-            <li key={a.id} className={`rounded-lg border p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-[#0f131a]"}`}>
+            <li key={a.id} className={`rounded-lg border p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-fondo"}`}>
               <div className="flex gap-2">
                 <input className="campo" placeholder="El dato (ej.: «Envío gratis en todo el país»)" value={a.texto} maxLength={500} onChange={(e) => setAf(i, { texto: e.target.value })} aria-label="Afirmación" />
                 <button className="boton shrink-0" aria-label="Quitar afirmación" onClick={() => set("afirmaciones", afs.filter((_, j) => j !== i))}>✕</button>

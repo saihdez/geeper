@@ -24,7 +24,7 @@ function leerBanderas(args: string[]) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (!a.startsWith("--")) pos.push(a);
-    else if (["--probar", "--sin-imagen", "--estado"].includes(a)) op[a.slice(2)] = "1";
+    else if (["--probar", "--sin-imagen", "--estado", "--mejorar"].includes(a)) op[a.slice(2)] = "1";
     else {
       const v = args[++i];
       if (v === undefined) throw new Error(`Falta el valor de ${a}`);
@@ -49,7 +49,7 @@ async function main() {
     return;
   }
   const [slug, escena] = pos;
-  if (!slug || !escena) throw new Error("Uso: <slug> <escena> [--probar] [--modelo rapido|ti2v|i2v|ltx2] [--prompt …] [--segundos N] … (o --estado)");
+  if (!slug || !escena) throw new Error("Uso: <slug> <escena> [--probar] [--modelo rapido|ti2v|i2v|ltx2] [--prompt …] [--mejorar] [--segundos N] … (o --estado)");
   const opciones: OpcionesPlano = {
     modelo: op.modelo,
     prompt: op.prompt,
@@ -58,6 +58,7 @@ async function main() {
     pasos: num(op.pasos),
     negativo: op.negativo,
     sinImagen: Boolean(op["sin-imagen"]),
+    mejorar: Boolean(op.mejorar),
     camara: camaraDe(op),
   };
   const fila = await db.proyecto.findUniqueOrThrow({ where: { slug } });

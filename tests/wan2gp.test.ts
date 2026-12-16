@@ -63,7 +63,7 @@ describe("ajustes de Wan2GP", () => {
 
   it("I2V sin imagen no se puede pedir; un modelo desconocido dice cuáles hay", () => {
     expect(() => ajustesWan2gp(modeloPlano("i2v"), { prompt: "x", formato: "1:1", segundos: 2 })).toThrow(/imagen de inicio/);
-    expect(() => modeloPlano("sora")).toThrow(/ti2v, i2v, ltx2/);
+    expect(() => modeloPlano("sora")).toThrow(/rapido, i2v, ti2v, ltx2, magi2/);
   });
 });
 
@@ -72,7 +72,7 @@ describe("catálogo y valores del modelo", () => {
     expect(MODELO_POR_DEFECTO).toBe("rapido");
     expect(MODELOS_PLANO.filter((m) => m.simple).map((m) => m.id)).toEqual(["rapido", "ti2v"]);
     for (const m of MODELOS_PLANO.filter((x) => x.simple)) expect(m.licencia).toMatch(/^Apache-2\.0/);
-    expect(modeloPlano("ltx2").licencia).toMatch(/^revisar/);
+    expect(modeloPlano("ltx2").licencia).toMatch(/^uso personal/);
   });
 
   it("los valores de defaults/<modelo>.json van debajo de lo pedido (sin «model» ni su prompt de ejemplo)", async () => {
@@ -120,11 +120,11 @@ describe("plan de una escena", () => {
     expect(planearPlano(p, "e01", { prompt: " waves " }).promptBase).toBe("waves");
   });
 
-  it("errores claros: escena que no existe, I2V sin imagen, licencia por revisar", () => {
+  it("errores claros: escena que no existe, I2V sin imagen, licencia de uso personal", () => {
     const p = proyectoDePrueba();
     expect(() => planearPlano(p, "e09")).toThrow(/No hay escena e09 \(hay 3\)/);
     expect(() => planearPlano(p, "e01", { modelo: "i2v", sinImagen: true })).toThrow(/necesita partir de la imagen/);
-    expect(planearPlano(p, "e01", { modelo: "ltx2" }).avisos.join(" ")).toMatch(/licencia por revisar/);
+    expect(planearPlano(p, "e01", { modelo: "ltx2" }).avisos.join(" ")).toMatch(/sólo para uso personal/);
   });
 });
 
@@ -138,7 +138,7 @@ describe("instalación con un clic", () => {
     // Sin mezclar índices: PyTorch queda fijado por restricciones, no por un índice extra.
     expect(c[2]!.args).toEqual(["pip", "install", "--python", "/h/Wan2GP/venv/bin/python", "-r", "/h/Wan2GP/requirements.txt", "-c", "/h/Wan2GP/venv/geeper-restricciones.txt", "--exclude-newer", FECHA_CORTE]);
     // Nada publicado después del commit fijado (reproducible y sin paquetes de hace minutos).
-    expect(FECHA_CORTE).toMatch(/^2026-11-18T/);
+    expect(FECHA_CORTE).toMatch(/^2026-12-16T/);
     expect(c.flatMap((x) => x.args)).not.toContain("unsafe-best-match");
   });
 });
@@ -224,7 +224,7 @@ describe("instalación de Wan2GP", () => {
     await fs.writeFile(path.join(dir, "ckpts", "wan5b_int8.safetensors"), "");
     // FastWan («rápido») nombra los pesos de ti2v_2_2 en vez de listarlos.
     await fs.writeFile(path.join(dir, "defaults", "ti2v_2_2_fastwan.json"), def("ti2v_2_2"));
-    expect(estadoModelos(instalacionWan2gp(dir, process.execPath))).toEqual({ rapido: "listo", ti2v: "listo", i2v: "sin-pesos", ltx2: "no-existe" });
+    expect(estadoModelos(instalacionWan2gp(dir, process.execPath))).toEqual({ rapido: "listo", ti2v: "listo", i2v: "sin-pesos", ltx2: "no-existe", magi2: "no-existe" });
     await fs.rm(dir, { recursive: true, force: true });
   });
 });

@@ -1,0 +1,218 @@
+/**
+ * ChatGPT con la suscripción de la persona, a través del Codex CLI oficial de OpenAI que ella tiene instalado
+ * y con la sesión de ChatGPT iniciada (`codex login`). Igual que con Claude (DECISIONES §49 y §57): Geeper no
+ * ofrece su propio inicio de sesión ni lee ni guarda credenciales. Sólo se usa si la persona lo elige.
+ * `GEEPER_CHATGPT=0` lo apaga; `GEEPER_CHATGPT=<ruta>` usa otro `codex`.
+ */
+import { execFile } from "node:child_process";
+import type { Contexto } from "./shady/contexto";
+import { writeFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+export interface ModeloChatgpt {
+  slug: string;
+  nombre: string;
+}
+
+/** Un nombre de modelo de Codex («gpt-6.2-sol»); evita que un valor guardado se cuele como opción. */
+const NOMBRE_MODELO = /^[a-z0-9][\w.-]{0,60}$/i;
+
+export const modeloChatgptValido = (valor: string) => valor === "auto" || NOMBRE_MODELO.test(valor);
+
+/** El `codex` de la persona; una app abierta desde el menú no hereda el PATH de su terminal. */
+export function rutaCodex(env = process.env, home = os.homedir()): string | null {
+  if (env.GEEPER_CHATGPT === "0") return null;
+  if (env.GEEPER_CHATGPT) return env.GEEPER_CHATGPT;
+  // En las pruebas nunca se llama al Codex real (gastaría la suscripción).
+  if (env.VITEST) return null;
+  const nvm = path.join(home, ".nvm", "versions", "node");
+  const candidatos = [
+    path.join(home, ".local", "bin", "codex"),
+    ...(existsSync(nvm) ? readdirSync(nvm).sort().reverse().map((v) => path.join(nvm, v, "bin", "codex")) : []),
+    ...(env.PATH ?? "").split(path.delimiter).map((d) => path.join(d, process.platform === "win32" ? "codex.cmd" : "codex")),
+  ];
+  return candidatos.find((c) => existsSync(c)) ?? null;
+}
+
+/** Sin claves de API: así nunca cobra por uso, sólo cuenta contra la suscripción. */
+export function entornoCodex(cmd: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const k of ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL", "ELECTRON_RUN_AS_NODE"]) delete env[k];
+  // `codex` es un script de node: que encuentre el node que lo instaló.
+  if (path.isAbsolute(cmd)) env.PATH = `${path.dirname(cmd)}${path.delimiter}${env.PATH ?? ""}`;
+  return env;
+}
+
+/** La última línea con sentido de lo que Codex dijo al fallar. */
+const motivo = (t: string) =>
+  t.replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").filter((l) => l.trim()).slice(-2).join(" ").slice(0, 300);
+
+function correr(
+  cmd: string,
+  args: string[],
+  op: { timeout: number; cwd: string; signal?: AbortSignal; entrada?: string },
+): Promise<{ salida: string; err: string }> {
+  return new Promise((ok, mal) => {
+    const hijo = execFile(cmd, args, { cwd: op.cwd, env: entornoCodex(cmd), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
+      e ? mal(new Error(motivo(err || salida || e.message))) : ok({ salida, err }),
+    );
+    hijo.stdin?.on("error", () => {});
+    hijo.stdin?.end(op.entrada ?? "");
+  });
+}
+
+let sesion: { hasta: number; hay: boolean } | null = null;
+
+/** ¿Hay un Codex con la sesión de ChatGPT iniciada (no con una clave de API)? */
+export async function haySuscripcionChatgpt(): Promise<boolean> {
+  const cmd = rutaCodex();
+  if (!cmd) return false;
+  if (sesion && sesion.hasta > Date.now()) return sesion.hay;
+  const hay = await correr(cmd, ["login", "status"], { timeout: 15_000, cwd: os.tmpdir() }).then(
+    ({ salida, err }) => /logged in using chatgpt/i.test(`${salida}\n${err}`),
+  ).catch(() => false);
+  sesion = { hasta: Date.now() + 60_000, hay };
+  return hay;
+}
+
+/** Lo que imprime `codex debug models`, en la lista que se ofrece (pura). */
+export function leerCatalogo(json: string): ModeloChatgpt[] {
+  let d: unknown;
+  try {
+    d = JSON.parse(json);
+  } catch {
+    return [];
+  }
+  const lista = (Array.isArray(d) ? d : (d as { models?: unknown } | null)?.models) as
+    | { slug?: string; display_name?: string; visibility?: string; priority?: number }[]
+    | undefined;
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((m) => m.visibility === "list" && typeof m.slug === "string" && NOMBRE_MODELO.test(m.slug))
+    .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))
+    .map((m) => ({ slug: m.slug!, nombre: (m.display_name || m.slug!).replace(/-/g, " ") }));
+}
+
+let catalogo: { hasta: number; modelos: ModeloChatgpt[] } | null = null;
+/** Tras iniciar sesión: que la próxima consulta vuelva a mirar la sesión y el catálogo. */
+export function olvidarSesionChatgpt(): void {
+  sesion = null;
+  catalogo = null;
+}
+
+/** Los modelos que la suscripción puede usar, del catálogo del propio Codex (cambian seguido). */
+export async function modelosDeChatgpt(): Promise<ModeloChatgpt[]> {
+  const cmd = rutaCodex();
+  if (!cmd || !(await haySuscripcionChatgpt())) return [];
+  if (catalogo && catalogo.hasta > Date.now()) return catalogo.modelos;
+  const modelos = await correr(cmd, ["debug", "models"], { timeout: 20_000, cwd: os.tmpdir() })
+    .then(({ salida }) => leerCatalogo(salida))
+    .catch(() => []);
+  catalogo = { hasta: Date.now() + 10 * 60_000, modelos };
+  return modelos;
+}
+
+/**
+ * Lo que Codex nunca usa desde Geeper: ni terminal ni navegador ni control de la pantalla ni las apps,
+ * complementos o memorias de la persona. Con esto, `--ignore-user-config` (sin sus conectores) y la carpeta
+ * de sólo lectura, Codex sólo escribe la respuesta (o usa las herramientas MCP que se le den).
+ */
+export function sinHerramientasCodex(o: { terminal?: boolean } = {}): string[] {
+  const apagar = ["browser_use", "browser_use_external", "in_app_browser", "computer_use", "apps", "plugins", "memories", ...(o.terminal ? [] : ["shell_tool"])];
+  return [...apagar.flatMap((f) => ["--disable", f]), "-c", 'web_search="disabled"'];
+}
+
+/** Elegir un modelo concreto; «auto» deja el que Codex usa por defecto. */
+export const argModeloCodex = (modelo: string) => (modelo !== "auto" && NOMBRE_MODELO.test(modelo) ? ["--model", modelo] : []);
+
+/** Los argumentos de `codex exec` para sólo escribir (pura). */
+export function contextoCodex({ nivel, imagenes }: Contexto, dir: string): string[] {
+  const args = nivel ? ["-c", `model_reasoning_effort="${nivel}"`] : [];
+  imagenes?.forEach(({ tipo, datos }, i) => {
+    const archivo = path.join(dir, `imagen-${i}.${tipo.split("/")[1]}`);
+    writeFileSync(archivo, datos, { encoding: "base64", mode: 0o600 });
+    args.push("--image", archivo);
+  });
+  return args;
+}
+
+export function argumentosCodex(modelo: string, archivoRespuesta: string, contexto: string[] = []): string[] {
+  return [
+    "exec",
+    "--ignore-user-config", "--ignore-rules", "--ephemeral",
+    "--sandbox", "read-only",
+    "--skip-git-repo-check",
+    "--color", "never",
+    ...sinHerramientasCodex(),
+    ...argModeloCodex(modelo),
+    ...contexto,
+    "--output-last-message", archivoRespuesta,
+    "-",
+  ];
+}
+
+export async function preguntarChatgpt(
+  prompt: string,
+  modelo: string,
+  op: Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal } = {},
+): Promise<string> {
+  const cmd = rutaCodex();
+  if (!cmd) throw new Error("Codex no está instalado.");
+  const sistema = [op.sistema, op.json === false ? "" : "Responde sólo con el JSON pedido, sin texto alrededor."].filter(Boolean).join("\n\n");
+  const pedido = [sistema, prompt].filter(Boolean).join("\n\n");
+  // Una carpeta vacía por pedido: no hay nada que leer y ahí queda la respuesta.
+  const dir = mkdtempSync(path.join(os.tmpdir(), "geeper-codex-"));
+  try {
+    const archivo = path.join(dir, "respuesta.txt");
+    await correr(cmd, argumentosCodex(modelo, archivo, contextoCodex(op, dir)), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir });
+    let texto = "";
+    try {
+      texto = readFileSync(archivo, "utf8").trim();
+    } catch {
+      // Sin archivo: Codex terminó sin responder.
+    }
+    if (!texto) throw new Error("respuesta vacía");
+    return texto;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Un paso que la persona ve (mismo formato que los de Claude Code en ShadyAI y el asistente de programas). */
+export interface EventoCodex {
+  tipo: "texto" | "herramienta" | "fin" | "error" | "aviso";
+  texto: string;
+}
+
+/** Una línea de `codex exec --json` en pasos para la persona, y el id de la conversación si llega (pura). */
+export function leerEventoCodex(linea: string): { eventos: EventoCodex[]; hilo?: string } {
+  let e: { type?: string; thread_id?: string; message?: string; error?: { message?: string }; item?: Record<string, unknown> };
+  try {
+    e = JSON.parse(linea);
+  } catch {
+    return { eventos: [] };
+  }
+  if (e.type === "thread.started" && typeof e.thread_id === "string") return { eventos: [], hilo: e.thread_id };
+  if (e.type === "turn.failed") return { eventos: [{ tipo: "error", texto: e.error?.message ?? "Codex no pudo terminar." }] };
+  if (e.type === "error" && e.message) return { eventos: [{ tipo: "error", texto: e.message }] };
+  if (e.type === "turn.completed") return { eventos: [{ tipo: "fin", texto: "Terminado." }] };
+  if (e.type !== "item.completed" || !e.item) return { eventos: [] };
+  const it = e.item;
+  const s = (k: string) => (typeof it[k] === "string" ? (it[k] as string) : "");
+  const corto = (t: string) => (t.length > 140 ? `${t.slice(0, 140)}…` : t);
+  switch (it.type) {
+    case "agent_message":
+      return { eventos: s("text").trim() ? [{ tipo: "texto", texto: s("text").trim() }] : [] };
+    case "command_execution":
+      return { eventos: [{ tipo: "herramienta", texto: `Corre: ${corto(s("command"))}` }] };
+    case "file_change": {
+      const cambios = Array.isArray(it.changes) ? (it.changes as { path?: string }[]).map((c) => c.path).filter(Boolean) : [];
+      return { eventos: [{ tipo: "herramienta", texto: `Cambia ${cambios.join(", ") || "archivos"}` }] };
+    }
+    case "mcp_tool_call":
+      return { eventos: [{ tipo: "herramienta", texto: `Usa ${s("tool") || "una herramienta"}` }] };
+    default:
+      return { eventos: [] };
+  }
+}

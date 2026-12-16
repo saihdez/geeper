@@ -1,28 +1,44 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
+import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
 import { MotorWeb } from "@/components/motor-web";
 import { TrabajosFlotantes } from "@/components/trabajos-flotantes";
-import { SCRIPT_PANEL } from "@/lib/panel";
+import { SCRIPT_MOTOR, SCRIPT_PANEL } from "@/lib/panel";
+import { SCRIPT_TEMA } from "@/lib/tema";
+import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import "./globals.css";
 
 export const metadata: Metadata = {
   // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
-  title: { default: "Mis videos · Geeper", template: "%s · Geeper" },
+  title: { default: "Inicio · Geeper", template: "%s · Geeper" },
   description: "Estudio de video local de Dimerso",
   // En la web se puede instalar como app (docs/WEB.md).
   ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
 };
 
+// En el teléfono: la barra del navegador toma el color de la franja de arriba, y el teclado achica la
+// página (así el chat y lo que va pegado abajo no quedan tapados).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#141821",
+  colorScheme: "dark light",
+  interactiveWidget: "resizes-content",
+};
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    // data-panel lo pone SCRIPT_PANEL antes de pintar (panel de la izquierda cerrado o abierto).
+    // data-panel y data-motor los ponen SCRIPT_PANEL y SCRIPT_MOTOR antes de pintar (panel de la izquierda cerrado o abierto).
     <html lang="es" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PANEL + SCRIPT_MOTOR + SCRIPT_TEMA }} />
+        {/* Las letras instaladas desde Media → Fuentes (el navegador baja sólo las que se usan). */}
+        {/* eslint-disable-next-line @next/next/no-css-tags -- es CSS dinámico de la API, no un archivo del proyecto */}
+        {!ES_WEB && <link id="letras-instaladas" rel="stylesheet" href="/api/fuentes/css" />}
       </head>
-      <body className="min-h-screen">
+      <body className="min-h-dvh">
         {/* En la web, la interfaz aparece cuando el Geeper de la PC responde (MotorWeb). */}
         {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
       </body>
@@ -34,9 +50,12 @@ function interfaz(children: React.ReactNode) {
   return (
     <>
       <Barra />
-      <main id="contenido" tabIndex={-1} className="outline-none mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <CabeceraGlobal />
+      <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-6 outline-none sm:px-6 2xl:px-10">{children}</main>
       <TrabajosFlotantes />
       <ChatAsistente />
+      <DialogoOpinion />
+      <FranjaLoPediste />
     </>
   );
 }

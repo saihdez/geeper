@@ -3,8 +3,12 @@
  * trazo, para que se reconozcan también con el panel cerrado (sólo iconos).
  */
 const TRAZOS: Record<string, React.ReactNode> = {
+  // Inicio: cuatro cuadros (todas las herramientas).
+  "/": <><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><path d="M16.75 13.5v6.5M13.5 16.75H20" /></>,
+  // Biblioteca: tres lomos en un estante, uno inclinado.
+  "/biblioteca": <><path d="M4 20h16" /><rect x="5" y="5" width="3.5" height="15" rx="1" /><rect x="10" y="7" width="3.5" height="13" rx="1" /><path d="m15.5 8.2 3.4-.9 3.1 11.6-3.4.9z" /></>,
   // Mis videos: una pantalla con «reproducir».
-  "/": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></>,
+  "/videos": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></>,
   // Nuevo video: un más en un círculo.
   "/nuevo": <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>,
   // Clips: tijeras.
@@ -14,6 +18,14 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Workflows: pasos conectados.
   "/workflows": <><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6" /></>,
   // Escenas 3D: un cubo.
+  "/audio": <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
+  "/angulos": <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" /></>,
+  "/tablero": <><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>,
+  "/media/photocraft": <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />,
+  "/media/filmcraft": <path d="M3 4h18v16H3zM3 9h18M3 15h18M8 4v5M16 4v5M8 15v5M16 15v5" />,
+  "/media/effectcraft": <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" />,
+  "/fondo": <><path d="m15 4 5 5M4 20 16 8M17 3v2M21 7h-2M7 3v2M3 7h2" /></>,
+  "/fotos-de-video": <><rect x="7" y="3" width="14" height="14" rx="1.5" /><path d="M3 7v14h14M11 13l3-3 3 3" /></>,
   "/escenas-3d": <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,
   // Trabajos: un reloj.
   "/trabajos": <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
@@ -21,6 +33,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/anuncios": <><path d="M3 10v4h4l6 4V6l-6 4z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" /></>,
   // Invitaciones: un sobre.
   "/invitaciones": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  // Webs: un globo.
+  "/webs": <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.7 2.7 2.7 15.3 0 18M12 3c-2.7 2.7-2.7 15.3 0 18" /></>,
   // Juegos: un control.
   "/juegos": <><path d="M7 7h10a5 5 0 0 1 0 10c-1.6 0-2.4-1-3-2h-4c-.6 1-1.4 2-3 2A5 5 0 0 1 7 7z" /><path d="M7 10v4M5 12h4M15.5 11h.01M17.5 13h.01" /></>,
   // Estilos del canal: una paleta de pintor.
@@ -36,6 +50,7 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Cuentas: compartir en redes.
   "/cuentas": <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6" /></>,
   // Sistema: controles deslizantes.
+  "/configuracion": <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
   "/sistema": <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
 };
 

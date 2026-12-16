@@ -1,0 +1,8 @@
+{
+  "name": "geeper-buzon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Relevo de «Cuéntanos»: recibe los mensajes de Geeper y los deja en un repo privado. Sin dependencias.",
+  "engines": { "node": ">=22" }
+}

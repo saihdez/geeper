@@ -19,6 +19,7 @@
  * Traído de la rama feat/stack-llm-local (8d8cbfe y d2bc173) sin las trazas de OpenTelemetry, que esa
  * rama trae aparte (decisión 6.3 #5 de la auditoría: sólo el cliente).
  */
+import { preguntarChatgpt } from "./chatgpt-texto";
 import { preguntarClaude } from "./claude-texto";
 import { z } from "zod";
 import { tomarGpu, type Candado } from "./gpu";
@@ -214,6 +215,19 @@ export async function pedirJson<T>(modelo: string, prompt: string, esquema: z.Zo
     } catch (e) {
       if (op.signal?.aborted) throw e;
       op.avisar?.(`Claude no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
+    }
+  }
+  // ChatGPT, igual que Claude: sólo si la persona lo eligió; si falla, sigue la IA local.
+  if (ruta.chatgpt && !op.ejecutar && !op.imagenes?.length) {
+    const inicio = Date.now();
+    try {
+      const crudo = await preguntarChatgpt(prompt, ruta.chatgpt, { sistema: op.sistema, signal: op.signal });
+      const datos = validarLlama(crudo, esquema);
+      if (datos !== null) return { datos, crudo, modelo: `ChatGPT (${ruta.chatgpt})`, duracionMs: Date.now() - inicio };
+      op.avisar?.("La respuesta de ChatGPT no tenía la forma pedida; sigo con la IA local.");
+    } catch (e) {
+      if (op.signal?.aborted) throw e;
+      op.avisar?.(`ChatGPT no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
     }
   }
   const tomar = op.candado ?? ((t: string, esperar: boolean, alEsperar?: (quien: string) => void) => tomarGpu(t, { esperar, signal: op.signal, alEsperar }));

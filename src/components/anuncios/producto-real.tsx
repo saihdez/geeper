@@ -133,9 +133,9 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
           {vigente.capturas.length > 0 && (
             <div>
               <h4 className="text-sm font-semibold">Capturas</h4>
-              <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-2 rejilla-tarjetas gap-3">
                 {vigente.capturas.map((c) => (
-                  <li key={c.id} className="rounded-lg border border-borde bg-[#0f131a] p-2">
+                  <li key={c.id} className="rounded-lg border border-borde bg-fondo p-2">
                     {c.ruta ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={archivo(c.ruta)} alt={c.descripcion} width={c.ancho} height={c.alto} className="mx-auto h-auto max-h-80 w-auto max-w-full rounded object-contain" loading="lazy" />

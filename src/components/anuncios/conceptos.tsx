@@ -260,7 +260,7 @@ function VideoDelConcepto({ ctx, c }: { ctx: Ctx; c: ConceptoT }) {
       <h3 className="font-semibold">Video</h3>
       {c.proyectoId && p ? (
         <>
-          <div className="rounded-lg border border-borde bg-[#0f131a] p-3">
+          <div className="rounded-lg border border-borde bg-fondo p-3">
             <div className="flex items-start justify-between gap-2">
               <Link href={`/proyectos/${p.id}`} className="font-medium text-acento hover:underline">{p.nombre}</Link>
               <Estado valor={p.estado} />
@@ -337,7 +337,7 @@ function VarianteGancho({ c, ocupado, correr }: { c: ConceptoT; ocupado: boolean
     );
   }
   return (
-    <div className="space-y-2 rounded-lg border border-borde bg-[#0f131a] p-3">
+    <div className="space-y-2 rounded-lg border border-borde bg-fondo p-3">
       <p className="text-sm font-medium">Probar otro comienzo</p>
       <p className="text-xs text-tenue">
         Hace una copia del video que sólo cambia lo que se dice al principio, para comparar qué comienzo funciona mejor. Tarda un par de minutos y no usa la tarjeta de video. Aparece como una idea nueva.

@@ -170,7 +170,7 @@ function ControlColor({ rol, valor, activo, alActivar, alCambiar }: { rol: (type
   const c = leerColor(valor) ?? { r: 0, g: 0, b: 0, a: 1 };
   const hex = aHex(c);
   return (
-    <div className={`rounded-lg border p-2 ${activo ? "border-cyan-600 bg-cyan-950/30" : "border-borde bg-[#0f131a]"}`}>
+    <div className={`rounded-lg border p-2 ${activo ? "border-cyan-600 bg-cyan-950/30" : "border-borde bg-fondo"}`}>
       <button type="button" onClick={alActivar} aria-pressed={activo} className="w-full text-left text-sm font-medium" title="Tócalo y luego toca un color de la imagen para ponerlo aquí">
         {rol.nombre}
       </button>
@@ -200,7 +200,7 @@ export function EstilosDePartida({ alElegir }: { alElegir: (e: EstiloPlantilla) 
       {ESTILOS_PLANTILLA.map((e) => {
         const c = e.colores;
         return (
-          <button key={e.id} type="button" onClick={() => alElegir(e)} className="rounded-lg border border-borde bg-[#0f131a] p-2 text-left hover:border-slate-500">
+          <button key={e.id} type="button" onClick={() => alElegir(e)} className="rounded-lg border border-borde bg-fondo p-2 text-left hover:border-slate-500">
             <div className="mb-2 flex h-16 items-center justify-center rounded-md" style={{ background: "linear-gradient(160deg, #94a3b8, #334155)" }} aria-hidden>
               <span className="rounded-lg px-2 py-1 text-sm uppercase" style={{ background: c.fondoPastilla, fontFamily: `"${e.tipografia.titulos}", sans-serif` }}>
                 <span style={{ color: c.tinta }}>Así </span><span style={{ color: c.activa }}>suena</span>
@@ -521,7 +521,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
             <h3 className="text-sm font-semibold">Así se verá</h3>
             <div className="flex gap-1 text-xs" role="group" aria-label="Fondo de prueba">
               {(["claro", "oscuro"] as const).map((f) => (
-                <button key={f} type="button" aria-pressed={fondo === f} onClick={() => setFondo(f)} className={`rounded px-2 py-0.5 ${fondo === f ? "bg-slate-600" : "bg-[#0f131a]"}`}>Video {f}</button>
+                <button key={f} type="button" aria-pressed={fondo === f} onClick={() => setFondo(f)} className={`rounded px-2 py-0.5 ${fondo === f ? "bg-slate-600" : "bg-fondo"}`}>Video {f}</button>
               ))}
             </div>
           </div>

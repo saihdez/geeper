@@ -4,22 +4,27 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
-import { Aviso, AvisoTarjeta, FALTA_GUARDAR, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { Aviso, AvisoTarjeta, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ESTILOS_GENERACION, pasosDe, tiempoCorto, tiempoEstimado, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { mismoSetup, type SetupVideo } from "@/lib/setup-video";
 import { PanelSetup } from "./panel-setup";
 import { FORMAS } from "@/lib/glosario";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
+import { UsarDatos } from "./usar-datos";
+import { GuardarIdea, MisIdeas } from "./mis-ideas";
+import { useMemoria } from "./use-memoria";
+import { llano, temasPropios } from "@/lib/memoria";
 import { ruta } from "@/lib/web";
 import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { useModoAvanzado } from "./use-modo";
+import { SelectorVozNuevo, type VozNuevo } from "./selector-voz-nuevo";
 
 interface Plantilla {
   slug: string;
   nombre: string;
-  datos: { descripcion: string };
+  datos: { descripcion: string; voz?: { idioma?: string } };
 }
 
 /** El código (task_id) de un video de MoneyPrinterTurbo, como lo valida el servidor (servicios.ts). */
@@ -29,14 +34,13 @@ export const CODIGO_MPT = /^[0-9a-f-]{36}$/;
 export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: boolean }): string[] {
   const falta: string[] = [];
   if (o.temas === 0) falta.push("escribir el tema");
-  if (o.necesitaGpu && !o.aceptoGpu) falta.push(FALTA_GUARDAR);
   return falta;
 }
 
 export function FormNuevo() {
   const router = useRouter();
   const temaDelEnlace = useSearchParams().get("tema") ?? "";
-  const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000);
+  const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   // Un tema que llega por el enlace (los de la portada).
   const [temas, setTemas] = useState(temaDelEnlace);
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
@@ -50,7 +54,7 @@ export function FormNuevo() {
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
   // Tu avatar en el video (protagonista.ts): protagoniza cada escena, dentro de su fondo, y es la única persona.
-  const { datos: lib } = useSondeo<{ avatares: { id: string; nombre: string; retrato: string }[] }>("/api/avatares", 60_000);
+  const { datos: lib } = useSondeo<{ avatares: { id: string; nombre: string; retrato: string }[] }>("/api/avatares", 60_000, undefined, { recordar: true });
   const [avatar, setAvatar] = useState<string | null>(null);
   // Qué tan real (estilos-generacion.ts): «Máxima calidad» anima cada escena con Wan 2.2 y la interpola a 32 fps.
   const [estilo, setEstilo] = useState<EstiloGeneracion>("rapido");
@@ -72,6 +76,12 @@ export function FormNuevo() {
   }, [perfil]);
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
+  // Otra voz que la del estilo (selector-voz-nuevo.tsx); con avatar habla el avatar.
+  const [voz, setVoz] = useState<VozNuevo | null>(null);
+  const idiomaVoz = datos?.plantillas.find((x) => x.slug === plantilla)?.datos.voz?.idioma ?? "es";
+  const [usarDatos, setUsarDatos] = useState(true);
+  const { datos: delNegocio, cambiar } = useMemoria();
+  const propios = temasPropios(delNegocio?.memoria.diferencia);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
@@ -86,7 +96,12 @@ export function FormNuevo() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined });
+      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, voz: !importa && !avatar && voz ? voz : undefined, usarDatos });
+      // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
+      const negocio = delNegocio?.negocio;
+      const creados = new Set(lista.map(llano));
+      const hechas = (delNegocio?.memoria.ideas ?? []).filter((i) => i.estado === "por_hacer" && creados.has(llano(i.texto)));
+      if (negocio && !importa) await Promise.all(hechas.map((i) => cambiar(negocio.id, { accion: "estadoIdea", id: i.id, estado: "hecha" }).catch(() => {})));
       router.push(r.proyectos.length === 1 ? `/proyectos/${r.proyectos[0]!.id}` : "/");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -109,11 +124,24 @@ export function FormNuevo() {
                 setVerTabla(true);
               } else setTemas(e.target.value);
             }}
-            placeholder={perfil ? `${valoresPara(perfil, "nuevo-video").temas.slice(0, 2).join("\n")}` : "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre"} required={!filas.length} />
+            placeholder={perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre"} required={!filas.length} />
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? "Sin temas todavía" : lista.length === 1 ? "1 video" : `${lista.length} videos (si se corta, se retoma sin repetir los terminados)`}</p>
+        {!filas.length && !importa && propios.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Temas de tu negocio">
+            {propios.map((t) => (
+              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 text-left text-xs hover:border-cyan-700" onClick={() => setTemas(cambiarUltimaLinea(temas, t))}>{t}</button>
+            ))}
+          </div>
+        )}
+        {!filas.length && !importa && (
+          <>
+            <MisIdeas alUsar={(t) => setTemas(cambiarUltimaLinea(temas, t))} />
+            <GuardarIdea texto={ultimaLinea(temas)} origen="escrita" etiqueta="Guardar este tema para después" />
+          </>
+        )}
         {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto="Toca una para usarla como tema." />}
-        {!filas.length && !importa && <IdeasTema escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
+        {!filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
       </div>
       <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
         <summary className="cursor-pointer text-sm font-medium">Ajustes (ya vienen listos)</summary>
@@ -181,7 +209,7 @@ export function FormNuevo() {
                 <span className="block text-xs text-tenue">{d.descripcion}</span>
                 {avanzado && (
                   <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-xs">
-                    {pasosDe(d.id, !!avatar).map((x) => (
+                    {(d.id !== estilo ? pasosDe(d.id, !!avatar) : d.id === "3d" ? pasosDe("3d", !!avatar, setup) : pasosDe(setup, !!avatar)).map((x) => (
                       <div key={x.paso} className="flex gap-1">
                         <dt className="shrink-0 text-tenue">{x.paso}:</dt>
                         <dd className="min-w-0">{x.workflow}</dd>
@@ -192,7 +220,8 @@ export function FormNuevo() {
               </button>
             ))}
           </div>
-          {avanzado && estilo !== "3d" && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} alCambiar={setSetup} />}
+          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={ESTILOS_GENERACION[estilo].nombre} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup}
+            voz={<SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} etiqueta="Voz:" />} />}
           <p className="text-xs text-tenue">{estilo === "3d" ? `${tiempoEstimado("3d")} Necesita el programa de 3D (se instala con un clic en Sistema).` : avatar ? "Con tu avatar de protagonista el video ya es video de verdad: esto sólo cambia el acabado (grano, viñeta) y no suma tiempo." : tiempoEstimado(setup)}</p>
         </fieldset>
       )}
@@ -225,8 +254,11 @@ export function FormNuevo() {
       </details>
       {!importa && (
         <div className="space-y-2">
-          <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />
-          <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />
+          <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
+          {/* En modo avanzado, los modelos de cada paso se eligen juntos en «Personalizar el setup». */}
+          {!avanzado && <SelectorModelo tarea="guion" etiqueta="Modelo de IA para el guion" />}
+          {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta="Modelo de IA para las imágenes" />}
+          {!avanzado && !avatar && <SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} />}
         </div>
       )}
       {necesitaGpu && (

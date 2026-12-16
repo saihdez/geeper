@@ -4,8 +4,9 @@ import { pista, validarProyecto } from "@/lib/esquema";
 import { ENTRADA, escenasEnLinea } from "@/lib/linea";
 import { LORA_HABLAR } from "@/lib/presentador";
 import {
-  ajustesRehacer, argsTramo, clipNuevo, CUADROS_CAMARA, cuadros4k1, FPS_PERSONA, MAX_CAMARA, MAX_PERSONA, MODELO_CAMARA, MODELO_PERSONA, PedidoRehacer, planearRehacer, SEGUNDOS_CAMARA, tramoDeEscena,
+  ajustesRehacer, argsTramo, clipNuevo, CUADROS_CAMARA, cuadros4k1, esToma3d, FPS_PERSONA, FUERZAS_REALISTA, MAX_CAMARA, MODELO_REALISTA, MAX_PERSONA, MODELO_CAMARA, MODELO_PERSONA, PedidoRehacer, planearRehacer, SEGUNDOS_CAMARA, tramoDeEscena,
 } from "@/lib/rehacer";
+import { modeloPlano } from "@/lib/wan2gp";
 import { proyectoDePrueba } from "./fixtures";
 
 const persona = PedidoRehacer.parse({ tipo: "persona", avatar: "sofia-1a2b" });
@@ -142,5 +143,72 @@ describe("rehacer la toma: el clip nuevo", () => {
     const c = clipNuevo({ ...pista(p, "visual").clips[1]!, velocidad: 2 }, plan, "camara-x");
     expect(c).toMatchObject({ asset: "camara-x", rango: { inicio: 0, duracion: 3 }, velocidad: 0.8 });
     expect(c.sincro).toBeUndefined();
+  });
+});
+
+describe("rehacer la toma: segunda pasada para que se vea real", () => {
+  const realista = PedidoRehacer.parse({ tipo: "realista", descripcion: "A woman walks through a market", negativo: "CGI, cartoon" });
+
+  /** El fixture con la escena 2 como una toma de la cámara 3D (camara3d.ts) de `segundos`. */
+  function conToma3d(segundos = 3) {
+    const p = proyectoDePrueba();
+    p.assets.foto = { id: "foto", tipo: "imagen", ruta: "assets/foto.png", hash: "d".repeat(64), source: "mpt", licencia: "propia", ancho: 1080, alto: 1920, regenerar: { prompt: "a busy street market at noon" } };
+    p.assets.cam3d = { id: "cam3d", tipo: "video", ruta: "assets/cam3d.mp4", hash: "e".repeat(64), source: "archivo", licencia: "propia", duracion: segundos, ancho: 1080, alto: 1920, regenerar: { motor: "blender-camara3d", imagenDe: "foto" } };
+    const c = pista(p, "visual").clips[1]!;
+    c.asset = "cam3d";
+    c.rango = { inicio: 0, duracion: Math.min(segundos, c.rango.duracion) };
+    return validarProyecto(p);
+  }
+
+  it("por defecto es suave", () => {
+    expect(realista).toMatchObject({ tipo: "realista", fuerza: "suave" });
+  });
+
+  it("sólo sobre una toma de la cámara 3D: un video cualquiera se rechaza con un motivo claro", () => {
+    expect(esToma3d(conToma3d().assets.cam3d)).toBe(true);
+    expect(esToma3d(conSincro().assets.vod)).toBe(false);
+    const p = proyectoDePrueba();
+    p.assets.otro = { id: "otro", tipo: "video", ruta: "assets/otro.mp4", hash: "f".repeat(64), source: "wan", licencia: "propia", duracion: 6, ancho: 480, alto: 832, regenerar: { motor: "wan2gp" } };
+    pista(p, "visual").clips[1]!.asset = "otro";
+    expect(() => planearRehacer(validarProyecto(p), "e02", realista)).toThrow(/cámara 3D/);
+    expect(() => planearRehacer(conSincro(), "e02", realista)).toThrow(/sigue a su voz/);
+  });
+
+  it("81 cuadros a 16 por segundo, como la cámara", () => {
+    const plan = planearRehacer(conToma3d(), "e02", realista);
+    expect(plan).toMatchObject({ cuadros: CUADROS_CAMARA, fps: 16, velocidadFinal: null });
+  });
+
+  it("los ajustes: video a video con el I2V 14B, la imagen de inicio, Lightning y RIFE", () => {
+    const plan = planearRehacer(conToma3d(), "e02", realista);
+    const a = ajustesRehacer(plan, "9:16", "/c/toma.mp4", null, "A woman walks", null, "/c/inicio.png");
+    expect(a).toMatchObject({
+      model_type: modeloPlano(MODELO_REALISTA).modelType,
+      resolution: "480x832",
+      image_prompt_type: "S",
+      image_start: "/c/inicio.png",
+      video_guide: "/c/toma.mp4",
+      video_prompt_type: "GUV",
+      denoising_strength: FUERZAS_REALISTA.suave.fuerza,
+      video_length: 81,
+      num_inference_steps: 4,
+      temporal_upsampling: "rife*2",
+      negative_prompt: "CGI, cartoon",
+      prompt: "A woman walks",
+    });
+    const fuerte = planearRehacer(conToma3d(), "e02", PedidoRehacer.parse({ tipo: "realista", fuerza: "fuerte" }));
+    const b = ajustesRehacer(fuerte, "16:9", "/c/toma.mp4", null, "", null, "/c/inicio.png");
+    expect(b.denoising_strength).toBe(FUERZAS_REALISTA.fuerte.fuerza);
+    expect(b.resolution).toBe("832x480");
+    expect(b.negative_prompt).toBeUndefined();
+    expect(String(b.prompt).length).toBeGreaterThan(0);
+  });
+
+  it("la fuerza siempre deja pasos enteros de Lightning sin hacer (si no, no se conserva nada del 3D)", () => {
+    for (const f of Object.values(FUERZAS_REALISTA)) {
+      const saltados = 4 * (1 - f.fuerza);
+      expect(Number.isInteger(saltados)).toBe(true);
+      expect(saltados).toBeGreaterThanOrEqual(1);
+    }
   });
 });

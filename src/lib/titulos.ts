@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { ErrorLlm, pedirJson, type OpcionesLlm } from "./llm-local";
+import { lineasNegocio, sinLoQueNoDice, type ContextoNegocio } from "./memoria";
 
 export const MODELO_TITULOS = process.env.GEEPER_LLM_TITULOS ?? "gemma4:12b";
 export const MAX_TITULO = 70;
@@ -16,10 +17,12 @@ export interface Propuesta {
   fuente: "ia" | "sugeridos";
   /** Por qué no se usó la IA (si no se usó). */
   motivo?: string;
+  /** Usa algo que el negocio dijo que nunca diría. */
+  aviso?: string;
 }
 
 /** Prompt para el LLM (función pura). */
-export function promptTitulos(o: { tema: string; guion: string; formato: string }): string {
+export function promptTitulos(o: { tema: string; guion: string; formato: string; contexto?: ContextoNegocio | null }): string {
   const guion = o.guion.replace(/\s+/g, " ").trim().slice(0, 1500);
   return [
     "Eres editor de un canal de videos cortos en español.",
@@ -29,6 +32,7 @@ export function promptTitulos(o: { tema: string; guion: string; formato: string 
     "estilos distintos: uno directo, uno con pregunta y uno con curiosidad.",
     `Tema: ${o.tema}`,
     `Guion: ${guion}`,
+    ...lineasNegocio(o.contexto),
     'Responde sólo JSON: {"titulos": ["…", "…", "…"]}',
   ].join("\n");
 }
@@ -91,14 +95,17 @@ export function motivoFallo(stderr: string): string {
 }
 
 export async function proponerTitulos(
-  o: { nombre: string; tema: string; guion: string; formato: string },
+  o: { nombre: string; tema: string; guion: string; formato: string; contexto?: ContextoNegocio | null },
   op: Pick<OpcionesLlm, "ejecutar" | "candado" | "encender"> = {},
 ): Promise<Propuesta> {
   const respaldo = (motivo: string): Propuesta => ({ titulos: titulosSugeridos(o.nombre, o.tema), fuente: "sugeridos", motivo });
   try {
-    const r = await pedirJson(MODELO_TITULOS, promptTitulos(o), RespuestaTitulos, { tarea: "titulos", nube: "rapido", eleccion: "titulos", ...op });
-    const titulos = limpiarTitulos(JSON.stringify(r.datos));
-    return titulos.length ? { titulos, fuente: "ia" } : respaldo("La IA respondió algo que no se pudo usar.");
+    const { resultado: titulos, aviso } = await sinLoQueNoDice(
+      o.contexto?.nunca ?? [],
+      async () => limpiarTitulos(JSON.stringify((await pedirJson(MODELO_TITULOS, promptTitulos(o), RespuestaTitulos, { tarea: "titulos", nube: "rapido", eleccion: "titulos", ...op })).datos)),
+      (t) => t.join(" "),
+    );
+    return titulos.length ? { titulos, fuente: "ia", ...(aviso ? { aviso } : {}) } : respaldo("La IA respondió algo que no se pudo usar.");
   } catch (e) {
     if (e instanceof ErrorLlm) {
       if (e.causa === "gpu-ocupada") return respaldo("La tarjeta de video está ocupada con otro trabajo (un video o un render). Prueba de nuevo en unos minutos.");

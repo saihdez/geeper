@@ -13,7 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo, LineaFalta } from "./comun";
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
+import { useMemoria } from "./use-memoria";
 import { etapaSimple, explicarError, ERROR_GENERICO } from "@/lib/textos";
+import { useIrAlAncla } from "./ir-al-ancla";
 
 interface Vista { video: string; poster: string; desde: number; hasta: number }
 interface Candidato { n: number; inicio: number; fin: number; puntaje: number; motivos: string[]; texto?: string; vista?: Vista }
@@ -72,9 +74,9 @@ export function PaginaClips() {
   const paso = cand ? 3 : fuente ? 2 : 1;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Hacer clips de un video largo</h1>
+        <h1 className="titulo-pagina">Hacer clips de un video largo</h1>
         <p className="text-sm text-tenue">Geeper encuentra los mejores momentos de un video y los convierte en clips verticales listos para redes.</p>
       </div>
       <Pasos actual={paso} ir={(n) => (n === 1 ? ir(null) : n === 2 && fuente ? ir(fuente.id) : undefined)} />
@@ -111,6 +113,7 @@ function Pasos({ actual, ir }: { actual: number; ir: (n: number) => void }) {
 // ---- Paso 1 ---------------------------------------------------------------------------------------
 
 export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { datos: Datos; recargar: () => Promise<void>; elegir: (id: string) => void; trabajoInicial?: string | null }) {
+  useIrAlAncla(datos.fuentes.length > 0);
   const [modo, setModo] = useState<"enlace" | "archivo">("enlace");
   const [url, setUrl] = useState("");
   const [idioma, setIdioma] = useState("es");
@@ -255,12 +258,12 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
             {conMomentos.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
               return (
-                <li key={f.id}>
+                <li key={f.id} id={`fuente-${f.id}`}>
                   <button type="button" onClick={() => elegir(f.id)} className="tarjeta flex w-full items-center gap-3 p-3 text-left hover:border-cyan-700">
                     {poster
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={archivo(poster)} alt="" className="h-16 w-28 shrink-0 rounded object-cover" />
-                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-[#0f131a] text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
+                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-fondo text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{f.info.titulo}</span>
                       <span className="block text-xs text-tenue">{f.info.canal ?? "Video tuyo"} · {f.candidatos!.length === 1 ? "1 momento" : `${f.candidatos!.length} momentos`}</span>
@@ -480,7 +483,7 @@ export function revisadoParcial(f: Pick<Fuente, "info" | "revisado">): string | 
 /** Miniatura que, al darle play, reproduce sólo el momento (dentro de la vista previa con aire). */
 function VistaMomento({ c }: { c: Candidato }) {
   const ref = useRef<HTMLVideoElement>(null);
-  if (!c.vista) return <div className="grid aspect-video place-items-center bg-[#0f131a] text-sm text-tenue">Sin vista previa</div>;
+  if (!c.vista) return <div className="grid aspect-video place-items-center bg-fondo text-sm text-tenue">Sin vista previa</div>;
   const v = c.vista;
   return (
     <video ref={ref} src={archivo(v.video)} poster={archivo(v.poster)} controls preload="none" className="aspect-video w-full bg-black"
@@ -498,7 +501,7 @@ const ESTILOS = [
 ] as const;
 
 function Dibujo({ id }: { id: string }) {
-  const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-[#0f131a]";
+  const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-fondo";
   if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-lg">🙂</span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
   if (id === "cara") return <span className={`${caja} place-items-center bg-[#334155] text-2xl`} aria-hidden>🙂</span>;
   if (id === "contener") return <span className={`${caja} place-items-center bg-gradient-to-b from-[#1e293b] to-[#0f172a]`} aria-hidden><span className="h-7 w-full bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
@@ -532,7 +535,10 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
   const [tienePermiso, setTienePermiso] = useState(!!recordado || f.info.plataforma === "archivo");
   const [tipoPermiso, setTipoPermiso] = useState<string>(recordado?.tipo ?? (f.info.plataforma === "archivo" ? "propio" : "campania"));
   const [detallePermiso, setDetallePermiso] = useState(recordado?.detalle ?? "");
-  const [glosario, setGlosario] = useState("");
+  // Arranca con las «Palabras que se escriben así» del negocio, hasta que la persona escriba.
+  const { datos: delNegocio } = useMemoria();
+  const [glosarioEscrito, setGlosario] = useState<string | null>(null);
+  const glosario = glosarioEscrito ?? (delNegocio?.memoria.palabras ?? []).reduce(sumarAlGlosario, "");
   const [mejorarVoz, setMejorarVoz] = useState(true);
   const [prueba, setPrueba] = useState<{ antes: string; despues: string; clave: string } | null>(null);
   const [probando, setProbando] = useState(false);

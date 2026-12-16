@@ -160,6 +160,9 @@ export async function alinearVozNueva(
   const dur = (await probar(rutaVoz)).duracion;
   const pesos = await etiquetaPesos(`whisper-${MODELO_WHISPER}`);
   const silencios = await detectarSilencios(rutaVoz);
+  // Marcas y nombres del negocio del video. Sin lista no cambia nada (ni la clave de caché).
+  const { glosarioDeCarpeta } = await import("./contexto-pedido");
+  const glosario = await glosarioDeCarpeta(ctx.dir);
   let escena = o.escena ?? null;
   const revisarTodo = (fuera: number, palabras: Palabra[]): ProblemaVoz | null =>
     fuera ? { problema: `dejó ${fuera} palabra(s) después del final de la voz (${dur.toFixed(2)} s)` } : revisar(palabras, dur);
@@ -172,12 +175,12 @@ export async function alinearVozNueva(
         "voz.alinear",
         {
           archivos: [rutaVoz],
-          params: { texto, idioma, modelo: MODELO_WHISPER, vad },
+          params: { texto, idioma, modelo: MODELO_WHISPER, vad, ...(glosario ? { glosario } : {}) },
           motor: `alinear-v3+hyperframes@${HYPERFRAMES_VERSION}+${await motorTranscripcion({ vad })}+${pesos}`,
         },
         [salida],
         async ([tmp]) => {
-          const w = await transcribir(rutaVoz, idioma, ctx.log, { vad });
+          const w = await transcribir(rutaVoz, idioma, ctx.log, { vad, glosario });
           const palabras = puntuarPalabras(await alinear(texto, w, dur), w, silencios);
           const fuera = palabrasFueraDelAudio(w, dur);
           const problema = revisarTodo(fuera, palabras);

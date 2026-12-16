@@ -38,7 +38,7 @@ describe("lista de proyectos (A11-12)", () => {
     const html = renderToStaticMarkup(createElement(ListaProyectos));
     expect(html).toContain('role="status"');
     expect(html).toContain("Cargando tus videos");
-    expect(html).not.toContain("<ul");
+    expect(html).not.toContain('aria-label="Tus videos"');
   });
 
   it("la lista vacía dice qué hacer", () => {

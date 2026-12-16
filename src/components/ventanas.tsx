@@ -1,0 +1,216 @@
+"use client";
+/**
+ * Ventanas: una página larga partida en partes que se ven de a una, con una lista para elegir cuál. Todas quedan
+ * montadas (ocultas), así lo que se escribió no se pierde y los enlaces internos siguen sirviendo: un «#ancla»,
+ * el «Ir ahí» del asistente o el evento «geeper:mostrar» abren las ventanas que contienen ese lugar y lo muestran.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+
+type Elecciones = Record<string, string>;
+interface CtxVentanas {
+  elegida: (grupo: string) => string | undefined;
+  elegir: (grupo: string, id: string) => void;
+  /** Busca otra vez el «#ancla» de la dirección (cuando ya llegó lo que hay que mostrar). */
+  revisarAncla: () => void;
+}
+const Ctx = createContext<CtxVentanas | null>(null);
+
+/** Nombre del evento con el que cualquier parte de Geeper pide mostrar un lugar (detalle: un selector CSS). */
+export const EVENTO_MOSTRAR = "geeper:mostrar";
+
+/** Pide abrir las ventanas que contienen `selector` y, un momento después, lo lleva a la vista. */
+export function mostrarLugar(selector: string, alLlegar?: (el: HTMLElement) => void): boolean {
+  let el: HTMLElement | null = null;
+  try { el = document.querySelector<HTMLElement>(selector); } catch { return false; }
+  if (!el) return false;
+  window.dispatchEvent(new CustomEvent(EVENTO_MOSTRAR, { detail: selector }));
+  // Dos cuadros: el primero dibuja la ventana que se abrió, el segundo ya puede desplazarse hasta ahí.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el!.scrollIntoView({ behavior: "smooth", block: "start" });
+    alLlegar?.(el!);
+  }));
+  return true;
+}
+
+/** Las ventanas que envuelven a `el` (de adentro hacia afuera); de paso abre los desplegables cerrados. */
+export function ventanasDe(el: Element): [string, string][] {
+  const pares: [string, string][] = [];
+  for (let x: Element | null = el; x; x = x.parentElement) {
+    const v = x.getAttribute("data-ventana");
+    if (v) {
+      const i = v.indexOf(":");
+      if (i > 0) pares.push([v.slice(0, i), v.slice(i + 1)]);
+    }
+    if (typeof HTMLDetailsElement !== "undefined" && x instanceof HTMLDetailsElement && x !== el && !x.open) x.open = true;
+  }
+  return pares;
+}
+
+export function ProveedorVentanas({ children }: { children: React.ReactNode }) {
+  const [elecciones, setElecciones] = useState<Elecciones>({});
+  const elegir = useCallback((grupo: string, id: string) => setElecciones((e) => (e[grupo] === id ? e : { ...e, [grupo]: id })), []);
+  const abrir = useCallback((selector: string): Element | null => {
+    let el: Element | null = null;
+    try { el = document.querySelector(selector); } catch { return null; }
+    if (!el) return null;
+    const pares = ventanasDe(el);
+    if (!pares.length) return null;
+    setElecciones((e) => {
+      const n = { ...e };
+      for (const [g, id] of pares) n[g] = id;
+      return n;
+    });
+    return el;
+  }, []);
+
+  useEffect(() => {
+    const desplazar = (el: Element) => requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" })));
+    const alHash = () => {
+      if (location.hash.length < 2) return;
+      const el = abrir(decodeURIComponent(location.hash).replace(/^#(.*)$/, (_, id: string) => `#${CSS.escape(id)}`));
+      if (el) desplazar(el);
+    };
+    // Un enlace «#algo» dentro de la página: se abre su ventana antes de que el navegador intente ir (y no encuentre nada visible).
+    const alClic = (ev: MouseEvent) => {
+      const a = (ev.target as Element | null)?.closest?.("a[href^='#']");
+      const h = a?.getAttribute("href");
+      if (!h || h.length < 2 || ev.defaultPrevented) return;
+      const el = abrir(`#${CSS.escape(decodeURIComponent(h.slice(1)))}`);
+      if (!el) return;
+      ev.preventDefault();
+      history.replaceState(null, "", h);
+      desplazar(el);
+    };
+    const alPedido = (ev: Event) => {
+      const sel = (ev as CustomEvent<unknown>).detail;
+      if (typeof sel === "string") abrir(sel);
+    };
+    window.addEventListener("hashchange", alHash);
+    document.addEventListener("click", alClic, true);
+    window.addEventListener(EVENTO_MOSTRAR, alPedido);
+    return () => {
+      window.removeEventListener("hashchange", alHash);
+      document.removeEventListener("click", alClic, true);
+      window.removeEventListener(EVENTO_MOSTRAR, alPedido);
+    };
+  }, [abrir]);
+
+  const revisarAncla = useCallback(() => {
+    if (location.hash.length < 2) return;
+    const el = abrir(`#${CSS.escape(decodeURIComponent(location.hash.slice(1)))}`);
+    if (el) requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ block: "start" })));
+  }, [abrir]);
+
+  const valor = useMemo<CtxVentanas>(() => ({ elegida: (g) => elecciones[g], elegir, revisarAncla }), [elecciones, elegir, revisarAncla]);
+  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
+}
+
+/** Cuando `listo` pasa a verdadero (llegaron los datos), se abre lo que pide el «#ancla» con que se abrió la página. */
+export function useAnclaInicial(listo: boolean) {
+  const c = useContext(Ctx);
+  const revisar = c?.revisarAncla;
+  useEffect(() => {
+    if (listo) revisar?.();
+  }, [listo, revisar]);
+}
+
+/** La ventana elegida de un grupo (o `porDefecto`) y cómo cambiarla. */
+export function useVentana(grupo: string, porDefecto: string): [string, (id: string) => void] {
+  const c = useContext(Ctx);
+  const [propia, setPropia] = useState(porDefecto);
+  if (!c) return [propia, setPropia];
+  return [c.elegida(grupo) ?? porDefecto, (id) => c.elegir(grupo, id)];
+}
+
+export interface ItemVentana {
+  id: string;
+  titulo: React.ReactNode;
+  /** Una línea corta bajo el título. */
+  detalle?: React.ReactNode;
+  /** Un punto para llamar la atención (algo en marcha, algo que revisar). */
+  aviso?: boolean;
+  /** Una imagen chica al lado del título (las escenas). */
+  imagen?: string;
+  /** Un id para llegar con «#…» aunque la ventana todavía no se haya abierto. */
+  ancla?: string;
+  /** Lo de adentro pide datos o mira cada tanto: se monta recién la primera vez que se abre. */
+  perezoso?: boolean;
+  contenido: React.ReactNode;
+}
+
+/**
+ * Un grupo de ventanas: la lista a la izquierda (arriba en el teléfono) y sólo la elegida a la derecha. Con
+ * `pasoAPaso`, abajo de cada una van «Anterior» y «Siguiente».
+ */
+export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = false, anchoLista = "15rem" }: {
+  grupo: string;
+  items: (ItemVentana | false | null | undefined)[];
+  etiqueta: string;
+  porDefecto?: string;
+  pasoAPaso?: boolean;
+  anchoLista?: string;
+}) {
+  const lista = items.filter((x): x is ItemVentana => !!x);
+  const [elegida, elegir] = useVentana(grupo, porDefecto ?? lista[0]?.id ?? "");
+  const activa = lista.some((x) => x.id === elegida) ? elegida : lista[0]?.id;
+  const i = lista.findIndex((x) => x.id === activa);
+  // Las perezosas que ya se abrieron siguen montadas (no pierden lo escrito ni vuelven a cargar).
+  const [vistas, setVistas] = useState<ReadonlySet<string>>(() => new Set());
+  if (activa && !vistas.has(activa)) setVistas(new Set(vistas).add(activa));
+  const ir = (id: string) => {
+    elegir(id);
+    // En el teléfono la lista queda arriba: se sube al principio de lo elegido.
+    requestAnimationFrame(() => document.getElementById(`${grupo}-${id}-panel`)?.scrollIntoView({ block: "nearest" }));
+  };
+  if (!lista.length) return null;
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[var(--ancho-lista)_minmax(0,1fr)]" style={{ "--ancho-lista": anchoLista } as React.CSSProperties}>
+      <div role="tablist" aria-label={etiqueta} aria-orientation="vertical"
+        className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:max-h-[calc(100dvh-8rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:px-0">
+        {lista.map((x, n) => {
+          const sel = x.id === activa;
+          return (
+            <button key={x.id} type="button" role="tab" id={`${grupo}-${x.id}-tab`} aria-selected={sel} aria-controls={`${grupo}-${x.id}-panel`} tabIndex={sel ? 0 : -1}
+              onClick={() => ir(x.id)}
+              onKeyDown={(e) => {
+                const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+                if (!d) return;
+                e.preventDefault();
+                const otro = lista[(n + d + lista.length) % lista.length]!;
+                ir(otro.id);
+                document.getElementById(`${grupo}-${otro.id}-tab`)?.focus();
+              }}
+              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 lg:w-full ${sel ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5 hover:text-white"}`}>
+              {x.imagen && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={x.imagen} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded object-cover" />
+              )}
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 whitespace-nowrap font-medium">
+                  {x.titulo}
+                  {x.aviso && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label="(hay algo para mirar)" />}
+                </span>
+                {x.detalle && <span className="hidden max-w-[13rem] truncate text-xs text-tenue lg:block">{x.detalle}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="min-w-0">
+        {lista.map((x) => (
+          <div key={x.id} role="tabpanel" id={`${grupo}-${x.id}-panel`} aria-labelledby={`${grupo}-${x.id}-tab`} data-ventana={`${grupo}:${x.id}`}
+            hidden={x.id !== activa} className="scroll-mt-28">
+            <div id={x.ancla} className="scroll-mt-28 space-y-4">{!x.perezoso || vistas.has(x.id) ? x.contenido : null}</div>
+          </div>
+        ))}
+        {pasoAPaso && lista.length > 1 && (
+          <div className="mt-4 flex items-center gap-2">
+            <button type="button" className="boton" disabled={i <= 0} onClick={() => ir(lista[i - 1]!.id)}>‹ Anterior</button>
+            <span className="text-xs tabular-nums text-tenue">{i + 1} de {lista.length}</span>
+            <button type="button" className="boton ml-auto" disabled={i >= lista.length - 1} onClick={() => ir(lista[i + 1]!.id)}>Siguiente ›</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

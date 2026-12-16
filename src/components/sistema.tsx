@@ -1,8 +1,9 @@
 "use client";
+import { AjustesOpiniones } from "./dialogo-opinion";
 import Link from "next/link";
 import { AvisoPrivados } from "./aviso-privados";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Aviso, Cargando, pedir } from "./comun";
+import { Aviso, pedir, postJson } from "./comun";
 import { IDIOMA_FORMATO } from "@/lib/formato";
 import { IaNemotron } from "./ia-nemotron";
 import { InstalarHerramienta } from "./instalar-herramienta";
@@ -10,9 +11,11 @@ import { InstalarWan2gp } from "./instalar-wan2gp";
 import { LiberarEspacio } from "./liberar-espacio";
 import { Novedades } from "./novedades";
 import { PrepararEstudio } from "./preparar-estudio";
+import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { ES_WEB } from "@/lib/web";
 
-interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string }
+interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string; reparo?: string }
+interface Hecho { reparo: string; ok: boolean; texto: string }
 
 /** Cómo va la copia de seguridad diaria (lo arma estadoRespaldo en el servidor). */
 export interface Respaldo { hecho: string | null; dias: number | null; copia: string | null; error: string | null; aviso: string | null; otroDisco: boolean }
@@ -99,13 +102,63 @@ export function resumenChequeos(chequeos: Pick<Chequeo, "nombre" | "ok" | "aviso
 /** Problemas que se ven al llegar: al arreglar uno aparece el siguiente. */
 const PROBLEMAS_A_LA_VEZ = 3;
 
+/**
+ * «Arreglar todo»: un solo botón para lo que Geeper sabe arreglar solo (encender Docker, levantar
+ * MoneyPrinterTurbo, instalar lo que falta). Dice qué hizo con cada cosa y vuelve a revisar.
+ */
+function ArreglarTodo({ chequeos, alTerminar }: { chequeos: Chequeo[]; alTerminar: () => Promise<void> }) {
+  const [arreglando, setArreglando] = useState(false);
+  const [hechos, setHechos] = useState<Hecho[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const pendientes = chequeos.filter((c) => c.reparo && (!c.ok || c.aviso));
+  if (!pendientes.length && !hechos && !error) return null;
+  async function arreglar() {
+    setArreglando(true);
+    setError(null);
+    setHechos(null);
+    try {
+      const r = await postJson<{ hechos: Hecho[] }>("/api/sistema/reparar", {});
+      setHechos(r.hechos);
+      await alTerminar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setArreglando(false);
+    }
+  }
+  return (
+    <div className="tarjeta space-y-2 p-3 text-sm">
+      {pendientes.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p>
+            <span className="font-medium">{pendientes.length === 1 ? "1 cosa se puede arreglar sola" : `${pendientes.length} cosas se pueden arreglar solas`}</span>
+            <span className="block text-xs text-tenue">{pendientes.map((c) => c.nombre).join(" · ")}</span>
+          </p>
+          <button type="button" className="boton boton-primario" disabled={arreglando} onClick={() => void arreglar()}>
+            {arreglando ? "Arreglando… puede tardar un par de minutos" : "Arreglar todo"}
+          </button>
+        </div>
+      )}
+      {hechos && (
+        <ul className="space-y-1" role="status">
+          {hechos.length === 0 && <li className="text-tenue">No había nada que arreglar.</li>}
+          {hechos.map((h) => (
+            <li key={h.reparo}><span aria-hidden className={h.ok ? "text-emerald-400" : "text-red-400"}>{h.ok ? "✓" : "✗"}</span> {h.texto}</li>
+          ))}
+        </ul>
+      )}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+    </div>
+  );
+}
+
 export function Sistema() {
   const { datos, error, revisando, recargar } = useRevision();
   const [verTodo, setVerTodo] = useState(false);
   const resumen = datos ? resumenChequeos(datos.chequeos) : null;
   return (
     <section className="space-y-3">
-      <h1 className="text-xl font-semibold">Sistema</h1>
+      <h1 className="titulo-pagina">Sistema</h1>
       <p className="text-sm text-tenue">Revisa qué programas están instalados y si funcionan. Mirar no cambia nada; sólo cambian cosas los botones de instalar o arreglar.</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton" disabled={revisando} onClick={() => void recargar()}>
@@ -113,20 +166,25 @@ export function Sistema() {
         </button>
         {datos && <span className="text-xs text-tenue" role="status">Revisado a las {hora(datos.revisado)}</span>}
       </div>
-      {resumen && <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>}
+      {/* El resumen ocupa desde el principio el recuadro de «Revisando…»: al llegar no empuja lo de abajo. */}
+      {resumen ? <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>
+        : error ? <Aviso tipo="error">{error}</Aviso>
+        : <Aviso tipo="info"><p className="font-medium">Revisando… puede tardar unos segundos.</p></Aviso>}
+      {datos && !ES_WEB && <ArreglarTodo chequeos={datos.chequeos} alTerminar={recargar} />}
       <PrepararEstudio alTerminar={() => void recargar()} />
+      {!ES_WEB && <ModelosIaBajar />}
       {!ES_WEB && <IaNemotron />}
       <AvisoPrivados alCambiar={() => void recargar()} />
-      {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <LiberarEspacio />
+      <AjustesOpiniones />
       {!ES_WEB && (
         <p className="tarjeta p-3 text-sm">
           <span className="font-medium">Geeper en la web:</span> úsalo desde el navegador con la potencia de esta PC.{" "}
           <Link href="/sistema/web" className="underline">Conectar o desconectar</Link>
         </p>
       )}
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {!datos && !error && <Cargando>Revisando… puede tardar unos segundos.</Cargando>}
+      {/* Llega con la revisión, como la lista: va junto a ella para no empujar las tarjetas de arriba. */}
+      {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
       <ul className="space-y-2">
         {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
           const e = estadoChequeo(c);

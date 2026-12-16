@@ -260,7 +260,7 @@ export function soltarCuandoTermine(
 
 /**
  * La API viva, o levantada: si no responde y hay contenedores de MPT parados (un reinicio de WSL los tumba),
- * los levanta y espera hasta `esperaMs` a que contesten. Sólo en la app de escritorio (liberar-mpt.ts).
+ * los levanta y espera hasta `esperaMs` a que contesten (liberar-mpt.ts).
  */
 export async function asegurarApi(log?: (l: string) => void, esperaMs = 120_000): Promise<boolean> {
   if (await apiViva()) return true;

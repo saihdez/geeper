@@ -76,7 +76,7 @@ export function PaginaWorkflows() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">Imágenes con IA</h1>
+        <h1 className="titulo-pagina">Imágenes con IA</h1>
         <p className="text-sm text-tenue">
           Escribe lo que quieres ver y Geeper lo dibuja en esta computadora. La primera vez descarga lo que necesita.
         </p>
@@ -89,7 +89,7 @@ export function PaginaWorkflows() {
           <Resultados corridas={datos.corridas} trabajos={datos.trabajos} cambio={() => void recargar()} editar={(c) => setAbierto({ id: c.workflow, desde: c.id })} />
           <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}:${abierto.frase ?? ""}`} id={abierto.id} desde={abierto.desde} frase={abierto.frase} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
           {receta && (
-            <form className="tarjeta max-w-2xl space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setAbierto({ id: receta.id, frase: frase.trim() }); }}>
+            <form className="tarjeta space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setAbierto({ id: receta.id, frase: frase.trim() }); }}>
               <label className="block">
                 <span className="font-medium">¿Qué imagen quieres?</span>
                 <textarea className="campo mt-2 min-h-20" maxLength={5000} value={frase} onChange={(e) => setFrase(e.target.value)} placeholder="Ej.: una taza de café humeante sobre una mesa de madera, luz de mañana" />
@@ -119,7 +119,7 @@ export function PaginaWorkflows() {
             {lista.length === 0 ? (
               <p className="text-sm text-tenue">No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="rejilla-miniaturas gap-3">
                 {lista.slice(0, cuantos).map((w) => (
                   <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
                     <div className="relative aspect-video bg-slate-800">
@@ -458,7 +458,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">Lo que estás creando</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="rejilla-tarjetas gap-3">
         {visibles.map((c) => {
           const t = trabajos.find((x) => x.corrida === c.id);
           return (

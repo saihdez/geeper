@@ -35,7 +35,7 @@ export function PantallaGuiada({
   return (
     <div className="space-y-5">
       <div>
-        {subtitulo ? <h2 className="text-lg font-semibold">{titulo}</h2> : <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>}
+        {subtitulo ? <h2 className="text-lg font-semibold">{titulo}</h2> : <h1 className="titulo-pagina">{titulo}</h1>}
         {intro && <p className="mt-1 max-w-2xl text-sm text-tenue">{intro}</p>}
         {usando && <p className="mt-1 text-sm text-tenue">{usando}</p>}
       </div>

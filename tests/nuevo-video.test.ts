@@ -27,8 +27,8 @@ describe("Nuevo video simple (F2)", () => {
     expect(iAjustes).toBeGreaterThan(iTema);
     // Forma, estilo del canal, qué tan real y la tabla viven dentro de Ajustes.
     for (const t of ["Forma del video", "Estilo del canal", "¿Qué tan real?", "Muchos videos a la vez"]) expect(html.indexOf(t), t).toBeGreaterThan(iAjustes);
-    // «Todo en 3D» sólo en Modo avanzado; las tarjetas dicen cuánto tardan, en minutos.
-    expect(html).not.toContain("Todo en 3D");
+    // «Todo en 3D» se ve siempre (ya no hay modo simple); las tarjetas dicen cuánto tardan, en minutos.
+    expect(html).toContain("Todo en 3D");
     expect(html).toMatch(/Rápido · <span[^>]*>unos \d+ minutos/);
   });
   it("«Invitación interactiva» ya no está aquí: vive en Crear", () => {
@@ -61,7 +61,7 @@ describe("semántica de Nuevo (A11-09)", () => {
   it("sólo la opción elegida entra con Tab (las otras, con las flechas)", () => {
     const grupo = pintar().match(/<div[^>]*role="radiogroup"[^>]*>([\s\S]*?)<\/div><a /)?.[1] ?? "";
     const radios = [...grupo.matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(3);
     expect(radios[0]).toMatch(/aria-checked="true"[^>]*tabindex="0"/);
     expect(radios[1]).toMatch(/aria-checked="false"[^>]*tabindex="-1"/);
   });
@@ -123,9 +123,9 @@ describe("lo elegido no se pinta como el botón principal (A11-08)", () => {
 });
 
 describe("el botón apagado dice qué falta (UX-31)", () => {
-  it("Desde un tema: el tema y la casilla", async () => {
+  it("Desde un tema: sólo el tema (sin casilla de la tarjeta)", async () => {
     const { faltaNuevo } = await import("@/components/form-nuevo");
-    expect(faltaNuevo({ temas: 0, necesitaGpu: true, aceptoGpu: false })).toEqual(["escribir el tema", "marcar «Ya guardé lo que tenía abierto»"]);
+    expect(faltaNuevo({ temas: 0, necesitaGpu: true, aceptoGpu: false })).toEqual(["escribir el tema"]);
     expect(faltaNuevo({ temas: 1, necesitaGpu: true, aceptoGpu: true })).toEqual([]);
     expect(faltaNuevo({ temas: 1, necesitaGpu: false, aceptoGpu: false })).toEqual([]);
   });
@@ -141,7 +141,7 @@ describe("el botón apagado dice qué falta (UX-31)", () => {
 
   it("la línea va debajo del botón y el botón la nombra", () => {
     const html = pintar();
-    expect(html).toMatch(/disabled=""[^>]*aria-describedby="([^"]+-falta)"[^>]*>Crear el video<\/button><p id="\1"[^>]*>Falta: escribir el tema y marcar «Ya guardé lo que tenía abierto»\.<\/p>/);
+    expect(html).toMatch(/disabled=""[^>]*aria-describedby="([^"]+-falta)"[^>]*>Crear el video<\/button><p id="\1"[^>]*>Falta: escribir el tema\.<\/p>/);
     expect(html).toMatch(/aria-describedby="demo-falta"[^>]*>Crear video de la página<\/button><p id="demo-falta"[^>]*>Falta: el link de la página y lo que dice la voz/);
   });
 
@@ -153,10 +153,9 @@ describe("el botón apagado dice qué falta (UX-31)", () => {
 });
 
 describe("usar un video de MoneyPrinterTurbo (UX-39)", () => {
-  it("importar un video de otro programa sólo se ve en Modo avanzado, y dice dónde está el código", () => {
+  it("importar un video de otro programa se ve siempre, sin jerga, y dice dónde está el código", () => {
     const html = pintar();
-    // En modo simple (por defecto) no hay nada de esto a la vista.
-    expect(html).not.toContain("Código del video");
+    expect(html).toContain("Usar un video que ya hice con MoneyPrinterTurbo");
     expect(html).not.toMatch(/task_id|\bMPT\b|Kokoro|\bQC\b/);
     const fuente = readFileSync(path.join(process.cwd(), "src/components/form-nuevo.tsx"), "utf8");
     expect(fuente).toContain("{(avanzado || importa) && (");

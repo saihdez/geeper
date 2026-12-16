@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
+import { contextoNegocio, negocioDeMarca } from "@/lib/memoria-disco";
 import { leerCampana } from "@/lib/anuncios/servicio";
 import { guardarPrelanzamiento, leerPrelanzamiento } from "@/lib/anuncios/prelanzamiento/almacen";
 import { Numeros } from "@/lib/anuncios/prelanzamiento/economia";
@@ -49,9 +50,11 @@ export async function POST(req: Request, ctx: Ctx) {
     const { datos } = await leerCampana(id);
     const actual = await leerPrelanzamiento(id);
     const precio = actual.numeros?.precio ?? null;
+    // Lo que hace diferente al negocio que se llama como la marca; con un producto de Dimerso, sólo su ficha.
+    const delDueno = datos.brief.productoDimerso ? undefined : contextoNegocio(negocioDeMarca(datos.brief.marca), "anuncios")?.datos.lo_que_dice_el_dueno;
     const nuevo = accion === "junta"
-      ? { ...actual, junta: await convocarJunta(datos, precio) }
-      : { ...actual, panel: await armarPanel(datos, precio) };
+      ? { ...actual, junta: await convocarJunta(datos, precio, {}, delDueno) }
+      : { ...actual, panel: await armarPanel(datos, precio, undefined, {}, delDueno) };
     await guardarPrelanzamiento(id, nuevo);
     return json({ prelanzamiento: nuevo });
   });

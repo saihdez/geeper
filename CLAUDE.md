@@ -27,7 +27,14 @@ necesita (mapa más abajo).
   Hyperframes (0.9.27 fijado) es un destino de compilación, no el formato guardado.
 - **Sesiones en paralelo:** otra sesión suele editar el repo a la vez. Antes de crear un archivo,
   comprueba que no exista; commitea sólo lo tuyo; no uses `git stash` sin etiqueta ni `git reset --hard`.
-- Commits: Conventional Commits en español. Sin push hasta que el dueño lo pida.
+- Commits: Conventional Commits en español. Sin push hasta que el dueño pida publicar una versión.
+
+## Trabajo en vivo y versiones (pedido del dueño, 2026-12-10)
+
+El dueño usa «Geeper en vivo», que corre desde **esta carpeta**: lo que cambias se ve al guardar, con sus
+datos reales. Por eso: edita aquí, en `integracion/sesiones-2026-11-19` (no en worktrees ni otra rama),
+commitea sólo lo tuyo y **no hagas push, ni empaquetes ni instales** hasta que él pida publicar una versión.
+Cambios de esquema: sólo sumar, y avísale. Detalle y pasos de publicación: `docs/EN-VIVO.md`.
 
 ## Comandos de calidad
 
@@ -94,8 +101,10 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Publicar en redes | `docs/PUBLICAR.md` y `docs/TRAMITES.md` |
 | Anuncios | `docs/ANUNCIOS.md` |
 | Conectar Geeper con otro sistema por API, o que un producto le dé contenido real (no inventar) | `docs/INTEGRACIONES.md` |
+| Tocar la interfaz: animar algo, que se sienta bien en el teléfono, saltos al cargar, datos extremos | Las skills de Emil Kowalski (`/ask-emil` dice cuál). Curvas `--ease-out` / `--ease-in-out` y reglas de tocar en `src/app/globals.css`: úsalas, no inventes otras |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | VPN para el equipo | `docs/VPN.md` |
+| «Cuéntanos», el buzón del público, el triaje o la skill `/opiniones` | `docs/OPINIONES.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |
 | El alcance original del MVP | `docs/ENCARGO-MVP.md` |
 

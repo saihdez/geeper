@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { dondeAbrir } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 import { ruta } from "@/lib/web";
 
 interface Resultado {
   archivo: string;
   abierta: boolean;
+  /** Avnac quedó abierto dentro de Geeper: se va a su pantalla. */
+  dentro?: boolean;
   motivo?: string;
 }
 
@@ -20,6 +24,7 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
   const [falla, setFalla] = useState<string | null>(null);
   const [trayendo, setTrayendo] = useState(false);
   const [traido, setTraido] = useState<{ cambios: string[]; avisos: string[] } | null>(null);
+  const router = useRouter();
 
   async function traer(archivo?: File) {
     setTrayendo(true);
@@ -46,7 +51,12 @@ export function PanelAvnac({ slug, alTraer }: { slug: string; alTraer: (avisos: 
     setOcupado(true);
     setFalla(null);
     try {
-      setR(await pedir<Resultado>(`/api/invitaciones/${slug}/avnac`, { method: "POST" }));
+      const res = await pedir<Resultado>(`/api/invitaciones/${slug}/avnac?donde=${dondeAbrir()}`, { method: "POST" });
+      if (res.abierta && res.dentro) {
+        router.push(`/media/avnac?importar=${encodeURIComponent(res.archivo)}`);
+        return;
+      }
+      setR(res);
     } catch (e) {
       setFalla(e instanceof Error ? e.message : String(e));
     } finally {

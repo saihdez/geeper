@@ -8,15 +8,17 @@
  *   secciones encima de la página y se cierra al elegir una, con Escape o tocando fuera.
  * Los estilos están en globals.css («Panel de la izquierda»).
  */
+import { BotonActualizar } from "@/components/actualizar-geeper";
 import { useSondeo } from "@/components/comun";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
+import { BotonCuentanos } from "@/components/dialogo-opinion";
+import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
-import { useModoAvanzado } from "@/components/use-modo";
 import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
 
@@ -42,12 +44,12 @@ export function Barra() {
   const ruta = usePathname() ?? "/";
   const idSecciones = useId();
   const cerrado = useSyncExternalStore(suscribir, estaCerrado, () => false);
+  const ancha = useEsAncha();
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
-  const [avanzado, ponerAvanzado] = useModoAvanzado();
-  // Lo que se está haciendo ahora, a la vista aunque «En marcha» sea de Modo avanzado.
-  const { datos: activos } = useSondeo<{ trabajos: { estado: string }[] }>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 5000 : 30_000), ["trabajos"]);
+  // Cuántas tareas corren o esperan: la insignia de «En marcha».
+  const { datos: activos } = useSondeo<{ trabajos: { estado: string }[] }>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 5000 : 30_000), ["trabajos"], { recordar: true });
   const enMarcha = activos?.trabajos.filter((t) => t.estado === "corriendo" || t.estado === "pendiente").length ?? 0;
   // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
   const [abiertos, setAbiertos] = useState<{ ruta: string; grupos: GrupoDestino[] }>({ ruta: "", grupos: [] });
@@ -76,6 +78,8 @@ export function Barra() {
           </button>
           <Link href="/" className="panel-marca">Geeper</Link>
           <Paleta claseBoton="panel-lupa" />
+          {/* En el teléfono, el asistente, los avisos, el modo y la configuración van aquí (cabecera.tsx). */}
+          {!ancha && <div className="ml-auto"><AccionesGlobales compacta /></div>}
           <button type="button" className="panel-plegar" aria-expanded={!cerrado} aria-controls={idSecciones}
             aria-label={cerrado ? "Mostrar el panel" : "Ocultar el panel"} title={cerrado ? "Mostrar el panel" : "Ocultar el panel"}
             onClick={() => plegar(!cerrado)}>
@@ -84,10 +88,10 @@ export function Barra() {
         </div>
         <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
           <SelectorNegocio />
+          <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
           {GRUPOS.map((g) => {
             const items = destinosDe(g.id);
             const hayActual = actual?.grupo === g.id;
-            if (g.id === "avanzado" && !avanzado && !hayActual) return null;
             // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
             const plegable = g.id !== "inicio";
             const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
@@ -112,7 +116,7 @@ export function Barra() {
                       <li key={d.ruta}>
                         <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
                           className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-                          <Icono ruta={d.ruta} />
+                          <Icono ruta={d.seccion ?? d.ruta} />
                           <span className="panel-nombre">{d.titulo}</span>
                           {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
                         </Link>
@@ -123,17 +127,14 @@ export function Barra() {
               </div>
             );
           })}
-          {enMarcha > 0 && !avanzado && actual?.ruta !== "/trabajos" && (
-            <Link href="/trabajos" className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-              <Icono ruta="/trabajos" />
-              <span className="panel-nombre">En marcha</span>
-              <span className="panel-insignia">{enMarcha}</span>
+          {destinosDe("pie").map((d) => (
+            <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? d.titulo : undefined}
+              className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+              <Icono ruta={d.seccion ?? d.ruta} />
+              <span className="panel-nombre">{d.titulo}</span>
             </Link>
-          )}
-          <label className="panel-modo">
-            <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />
-            <span className="panel-nombre">Modo avanzado</span>
-          </label>
+          ))}
+          <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
         </nav>
       </header>
       {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}

@@ -2,6 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ruta } from "@/lib/web";
+import { dondeAbrir, enEstaComputadora, useEmpujeTamano } from "./abrir-apps";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
 
 interface Estado {
@@ -9,6 +10,8 @@ interface Estado {
   instalada: string | null;
   instalacion: { fase: string; progreso: number; detalle: string } | null;
   abierto: boolean;
+  /** Puerto de la vista del programa dentro de Geeper, o null si está en su propia ventana. */
+  vista: number | null;
   claude: boolean;
   carpeta: string;
 }
@@ -41,7 +44,7 @@ function Chat({ app }: { app: string }) {
   const hacer = useCallback(async (accion: "instalar" | "abrir") => {
     setFallo(null);
     try {
-      await pedir(url(app), { method: "POST", body: JSON.stringify({ accion }) });
+      await pedir(url(app), { method: "POST", body: JSON.stringify(accion === "abrir" ? { accion, donde: dondeAbrir() } : { accion }) });
     } catch (e) {
       setFallo(e instanceof Error ? e.message : String(e));
     }
@@ -98,17 +101,20 @@ function Chat({ app }: { app: string }) {
     }
   }
 
+  const empuje = useEmpujeTamano(estado?.abierto && estado.vista ? estado.vista : null);
+
   if (!estado) return error ? <Aviso tipo="error">{error}</Aviso> : <Cargando>Preparando el asistente…</Cargando>;
   const instalando = ["descargando", "verificando", "descomprimiendo"].includes(estado.instalacion?.fase ?? "");
 
-  return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col gap-3">
+  const vista = estado.abierto && estado.vista && enEstaComputadora() ? estado.vista : null;
+  const chat = (
+    <div className="flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3">
       <div>
-        <h1 className="text-lg font-semibold">Asistente de {estado.nombre}</h1>
+        <h1 className="titulo-pagina">Asistente de {estado.nombre}</h1>
         <p className="text-xs text-tenue">Pide cambios y se hacen en el programa abierto. Sus archivos van en {estado.carpeta}.</p>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {!estado.claude && <Aviso tipo="error">Para el asistente hace falta Claude Code instalado y con tu sesión iniciada.</Aviso>}
+      {!estado.claude && <Aviso tipo="error">Para el asistente hace falta Claude Code o Codex (ChatGPT) instalado y con tu sesión iniciada.</Aviso>}
       {instalando ? (
         <div className="space-y-1">
           <Barra valor={estado.instalacion!.progreso} etiqueta={`Avance: instalando ${estado.nombre}`} />
@@ -155,6 +161,15 @@ function Chat({ app }: { app: string }) {
           <button type="submit" className="boton boton-primario" disabled={!estado.abierto || !estado.claude || !texto.trim()}>Enviar</button>
         )}
       </form>
+    </div>
+  );
+  if (!vista) return chat;
+  // El programa a la izquierda y el chat a la derecha; en el teléfono, uno debajo del otro.
+  return (
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className="h-[60dvh] w-full rounded-[10px] border border-borde bg-white lg:h-[calc(100dvh-4rem)]" style={{ marginBottom: empuje }}
+        allow="clipboard-read; clipboard-write; fullscreen" />
+      {chat}
     </div>
   );
 }

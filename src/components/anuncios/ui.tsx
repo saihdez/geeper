@@ -124,7 +124,7 @@ export function Chip({ activo, onClick, children, titulo }: { activo: boolean; o
       aria-pressed={activo}
       title={titulo}
       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors ${
-        activo ? "border-cyan-600 bg-cyan-950/60 text-cyan-100" : "border-borde bg-[#0f131a] text-tenue hover:text-white"
+        activo ? "border-cyan-600 bg-cyan-950/60 text-cyan-100" : "border-borde bg-fondo text-tenue hover:text-white"
       }`}
     >
       {children}

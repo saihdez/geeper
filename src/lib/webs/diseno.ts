@@ -1,0 +1,140 @@
+/**
+ * «Diseñar a mano»: la web armada en el editor visual (GrapesJS). El editor guarda su proyecto y lo que
+ * exporta (HTML y CSS); el sitio sale de ahí con las letras, los colores y el poco JavaScript del estilo
+ * elegido, que siguen siendo el kit de la web. Puro: se prueba sin disco ni navegador.
+ */
+import { z } from "zod";
+import { esc } from "../invitaciones/compilar";
+import { CATALOGO } from "./catalogo";
+import { compilar, type Piezas } from "./compilar";
+import { TIPOS_SECCION, type Web } from "./esquema";
+import { contactoDe, contactos } from "./contacto";
+import { CSS_CUENTA, cuentaRegresiva, fechaDePartida } from "./plantillas";
+import { PINTORES, type Ctx } from "./secciones";
+import { seccionNueva } from "./textos";
+
+export const MAX_HTML = 2_000_000;
+export const MAX_CSS = 1_000_000;
+/** El proyecto del editor (componentes, estilos, páginas). Sólo lo lee el editor. */
+export const MAX_PROYECTO = 8_000_000;
+
+export const Diseno = z.object({
+  proyecto: z.record(z.string(), z.unknown()),
+  html: z.string().max(MAX_HTML),
+  css: z.string().max(MAX_CSS),
+});
+export type Diseno = z.infer<typeof Diseno>;
+
+/** Dirección de los medios mientras se edita: el editor los pide a Geeper. */
+export const prefijoMedios = (id: string) => `/api/webs/${id}/medios/`;
+
+const NOMBRE_MEDIO = /^[\w-]+\.(webp|png|jpg|jpeg|svg|gif)$/i;
+export const nombreMedioValido = (n: string) => NOMBRE_MEDIO.test(n);
+
+/** Lo que llega del editor, tal como se publica: medios relativos y sin código que se ejecute. */
+export function limpiarDiseno(d: Diseno, id: string): Diseno {
+  const prefijo = new RegExp(`(?:https?://[^/"'\\s)]+)?${prefijoMedios(id).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}`, "g");
+  const html = d.html
+    .replace(/^\s*<body[^>]*>/i, "")
+    .replace(/<\/body>\s*$/i, "")
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<script\b[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src|action|formaction)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"')
+    .replace(prefijo, "medios/");
+  const css = d.css.replace(prefijo, "medios/").replace(/<\/style/gi, "");
+  return { proyecto: d.proyecto, html, css };
+}
+
+const MEDIO_EN_TEXTO = /medios\/([\w-]+\.(?:webp|png|jpg|jpeg|svg|gif))/gi;
+
+/** Cambia cada `medios/<nombre>` por lo que diga `medio` (data: en la vista previa, ruta al publicar). */
+export function conMedios(texto: string, medio: Ctx["medio"]): string {
+  return texto.replace(MEDIO_EN_TEXTO, (todo, n: string) => medio(n) ?? todo);
+}
+
+/** Las familias de `disponibles` que nombra el CSS del diseño (las del estilo ya van siempre). */
+export function familiasUsadas(css: string, disponibles: readonly string[]): string[] {
+  const nombrado = css.toLowerCase();
+  return disponibles.filter((f) => nombrado.includes(f.toLowerCase()));
+}
+
+/** Las piezas del sitio con el cuerpo del diseño y, encima de su CSS, la hoja del estilo elegido. */
+export function piezasDiseno(web: Web, d: Pick<Diseno, "html" | "css">, medio: Ctx["medio"], disponibles: readonly string[] = []): Piezas {
+  const base = compilar(web, medio);
+  return {
+    ...base,
+    cuerpo: conMedios(d.html, medio),
+    estilos: `${base.estilos}\n/* Diseño a mano */\n${conMedios(d.css, medio)}`,
+    familias: [...new Set([...base.familias, ...familiasUsadas(d.css, disponibles)])],
+  };
+}
+
+export interface Bloque {
+  id: string;
+  nombre: string;
+  /** Agrupa los bloques en el panel. */
+  categoria: string;
+  /** HTML, o un componente del editor (imagen, video, mapa) descrito como objeto. */
+  html: string | Record<string, unknown>;
+  /** Al soltarlo se abre lo suyo (elegir la imagen). */
+  activar?: boolean;
+}
+
+const BASICOS = "Básicos";
+const ARMAR = "Para armar";
+// Clases propias con prefijo `g-` para no chocar con las del estilo; usan sus variables.
+const CSS_COLUMNAS = "<style>.g-columnas{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));align-items:start}</style>";
+const CSS_TARJETA = "<style>.g-tarjeta{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:1.5rem}.g-tarjeta p{color:var(--tenue)}</style>";
+
+/** Las piezas sueltas, como los widgets de un constructor de páginas. Con los datos reales del negocio. */
+export function bloquesBasicos(web: Web): Bloque[] {
+  const n = web.negocio;
+  const principal = contactoDe(n);
+  const wa = contactos(n).find((c) => c.href.startsWith("https://wa.me/"));
+  const lugar = [n.direccion, n.ciudad].filter(Boolean).join(", ");
+  const b = (id: string, nombre: string, categoria: string, html: Bloque["html"], activar?: boolean): Bloque => ({ id: `geeper-${id}`, nombre, categoria, html, ...(activar ? { activar } : {}) });
+  return [
+    b("seccion", "Sección vacía", ARMAR, `<section><div class="ancho"><h2>Título de la sección</h2><p>Escribe aquí lo que quieras contar.</p></div></section>`),
+    b("columnas-2", "Dos columnas", ARMAR, `<div class="g-columnas"><div><h3>Primera columna</h3><p>Escribe aquí.</p></div><div><h3>Segunda columna</h3><p>Escribe aquí.</p></div></div>${CSS_COLUMNAS}`),
+    b("columnas-3", "Tres columnas", ARMAR, `<div class="g-columnas"><div><h3>Uno</h3><p>Escribe aquí.</p></div><div><h3>Dos</h3><p>Escribe aquí.</p></div><div><h3>Tres</h3><p>Escribe aquí.</p></div></div>${CSS_COLUMNAS}`),
+    b("imagen-texto", "Imagen y texto", ARMAR, `<div class="g-columnas"><img alt="" style="width:100%;border-radius:var(--radio)"><div><h2>Un título</h2><p>Cuenta algo sobre esta imagen.</p></div></div>${CSS_COLUMNAS}`),
+    b("tarjeta", "Tarjeta", ARMAR, `<div class="g-tarjeta"><h3>Título de la tarjeta</h3><p>Un texto corto.</p></div>${CSS_TARJETA}`),
+    b("espacio", "Espacio", ARMAR, `<div style="height:3rem"></div>`),
+    b("linea", "Línea", ARMAR, `<hr style="border:0;border-top:1px solid var(--borde);margin-block:2rem">`),
+    b("titulo", "Título", BASICOS, `<h2>Un título</h2>`),
+    b("texto", "Texto", BASICOS, `<p>Escribe aquí tu texto.</p>`),
+    b("lista", "Lista", BASICOS, `<ul style="list-style:disc;padding-left:1.25rem"><li>Primer punto</li><li>Segundo punto</li><li>Tercer punto</li></ul>`),
+    b("boton", "Botón", BASICOS, `<a class="boton" href="${esc(principal?.href ?? "#")}" rel="noopener">${principal ? "Escríbenos" : "Botón"}</a>`),
+    ...(wa ? [b("whatsapp", "Botón de WhatsApp", BASICOS, `<a class="boton" href="${esc(wa.href)}" rel="noopener">Escríbenos por WhatsApp</a>`)] : []),
+    b("enlace", "Enlace", BASICOS, `<a href="#">Un enlace</a>`),
+    b("imagen", "Imagen", BASICOS, { type: "image", style: { width: "100%", "border-radius": "var(--radio)" }, attributes: { alt: "" } }, true),
+    b("galeria", "Galería", BASICOS, `<div class="g-columnas"><img alt=""><img alt=""><img alt=""></div>${CSS_COLUMNAS}`),
+    b("video", "Video (YouTube o archivo)", BASICOS, { type: "video", provider: "yt", style: { width: "100%", height: "360px" } }),
+    b("mapa", "Mapa", BASICOS, { type: "map", address: lugar || "Costa Rica", style: { width: "100%", height: "320px", border: "0" } }),
+    b("cuenta", "Cuenta regresiva", BASICOS, `${cuentaRegresiva(fechaDePartida())}<style>${CSS_CUENTA}</style>`),
+    b("cita", "Cita", BASICOS, `<blockquote style="border-left:4px solid var(--acento);padding-left:1.25rem"><p>Escribe aquí lo que dijo una persona real.</p><p style="color:var(--tenue)">— Su nombre</p></blockquote>`),
+  ];
+}
+
+/**
+ * Las secciones del catálogo, en cada variante y con los datos de esta web, para arrastrarlas al
+ * diseño. Si la sección ya está en la web se usan sus textos; si no, los de partida.
+ */
+export function bloquesCatalogo(web: Web, medio: Ctx["medio"]): Bloque[] {
+  const enlaces = web.secciones
+    .filter((s) => s.tipo === "beneficios" || s.tipo === "preguntas")
+    .map((s) => ({ id: s.id, texto: s.datos.titulo || CATALOGO[s.tipo].nombre }));
+  const ctx: Ctx = { web, medio, enlaces };
+  const out: Bloque[] = [];
+  for (const tipo of TIPOS_SECCION) {
+    const info = CATALOGO[tipo];
+    if (info.oculta) continue;
+    const propia = web.secciones.find((s) => s.tipo === tipo) ?? seccionNueva(tipo, web.negocio, web.objetivo);
+    for (const variante of info.variantes) {
+      const html = PINTORES[tipo]({ ...propia, variante }, ctx);
+      if (html) out.push({ id: `geeper-${tipo}-${variante}`, nombre: info.variantes.length > 1 ? `${info.nombre} (${variante})` : info.nombre, categoria: "Secciones de tu web", html });
+    }
+  }
+  return [...out, ...bloquesBasicos(web)];
+}

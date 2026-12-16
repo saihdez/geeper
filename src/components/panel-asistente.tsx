@@ -1,10 +1,12 @@
 "use client";
+import { mostrarLugar } from "./ventanas";
 import { SegundaMirada } from "@/components/segunda-mirada";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { postJson, useSondeo } from "./comun";
+import { UsarDatos } from "./usar-datos";
 
 const PRIORIDAD: Record<Recomendacion["prioridad"], { texto: string; clase: string }> = {
   bloquea: { texto: "Falta arreglar", clase: "bg-red-900 text-red-100" },
@@ -18,8 +20,22 @@ const VISIBLES = 3;
  * Las recomendaciones salen de src/lib/recomendaciones.ts (sin GPU). «Ahora no» se recuerda en este
  * navegador por proyecto.
  */
-export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, renderizar, alinearMusica, volverA }: {
+export type DatosAsistente = { recomendaciones: Recomendacion[] };
+
+/**
+ * Las recomendaciones del asistente. Se piden desde que se abre el editor, a la vez que el video (y no
+ * cuando el video ya llegó): así el panel aparece con el resto de la página en lugar de entrar después y
+ * empujar «1. Mira tu video» fuera de la pantalla. La versión en la URL las recalcula al guardar un cambio.
+ */
+export function useAsistente(proyectoId: string, version: number | undefined) {
+  const { datos, error } = useSondeo<DatosAsistente>(`/api/proyectos/${proyectoId}/asistente?v=${version ?? 0}`, 15_000);
+  return { datos, listo: datos !== null || error !== null };
+}
+
+export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVarias, renderizar, alinearMusica, volverA }: {
   proyectoId: string;
+  /** Las recomendaciones; las pide el editor junto con el video (useAsistente), así llegan a la vez. */
+  datos: DatosAsistente | null;
   version: number;
   ocupado: boolean;
   editarVarias: (eds: object[]) => Promise<void>;
@@ -28,8 +44,6 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   /** Vuelve a una versión anterior (queda como versión nueva). */
   volverA: (numero: number) => Promise<void>;
 }) {
-  // La versión en la URL hace que se recalcule en cuanto se guarda un cambio.
-  const { datos } = useSondeo<{ recomendaciones: Recomendacion[] }>(`/api/proyectos/${proyectoId}/asistente?v=${version}`, 15_000);
   const clave = `geeper:asistente:${proyectoId}`;
   // El panel no se pinta hasta tener datos (sólo en el navegador), así que leer aquí no desincroniza.
   const [descartadas, setDescartadas] = useState<string[]>(() => {
@@ -47,11 +61,12 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   const [escrito, setEscrito] = useState<Record<string, string>>({});
   /** Ideas de la IA local por recomendación (o el error en palabras simples). */
   const [ideas, setIdeas] = useState<Record<string, { cargando?: boolean; ganchos?: string[]; basadoEn?: number; error?: string }>>({});
+  const [usarDatos, setUsarDatos] = useState(true);
   const pedirIdeas = async (id: string, ruta: string) => {
     setIdeas((x) => ({ ...x, [id]: { cargando: true } }));
     try {
-      const r = await postJson<{ ganchos: string[]; basadoEn?: number }>(`/api/proyectos/${proyectoId}/${ruta}`, {});
-      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn } }));
+      const r = await postJson<{ ganchos: string[]; basadoEn?: number; aviso?: string }>(`/api/proyectos/${proyectoId}/${ruta}`, { usarDatos });
+      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn, error: r.aviso } }));
     } catch (e) {
       setIdeas((x) => ({ ...x, [id]: { error: e instanceof Error ? e.message : String(e) } }));
     }
@@ -97,13 +112,13 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   /** Lleva a la parte de la página y la marca un momento, para que se vea dónde hay que mirar. */
   const irA = (e: React.MouseEvent, destino: string) => {
     if (!destino.startsWith("#")) return;
-    const el = document.querySelector<HTMLElement>(destino);
-    if (!el) return;
     e.preventDefault();
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Si está dentro de una ventana cerrada (los pasos del editor), primero se abre.
+    if (!mostrarLugar(destino, (el) => {
+      el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
+      setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
+    })) return;
     history.replaceState(null, "", destino);
-    el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
-    setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
   };
   const deshacible = hecho && version > hecho.antes ? hecho : null;
 
@@ -163,6 +178,7 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
                       </button>
                     )}
                     {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
+                    {esc.sugerir && <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />}
                     {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">«Sugiéreme 3» usa la IA de tu PC y la tarjeta de video unos segundos.</p>}
                     {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
                     {ideas[r.id]?.ganchos && (

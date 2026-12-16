@@ -9,6 +9,8 @@ import { LISTA_PRESETS, PRESETS } from "@/lib/presets";
 import { Chip } from "./anuncios/ui";
 import { Aviso, postJson } from "./comun";
 import { PantallaGuiada } from "./pantalla-guiada";
+import { ruta } from "@/lib/web";
+import { usePasoNegocio } from "./use-paso-negocio";
 
 /**
  * «Tu negocio», una sola vez: nombre, tipo y enlace (las tres obligatorias) y, si quiere, dónde publica.
@@ -17,7 +19,8 @@ import { PantallaGuiada } from "./pantalla-guiada";
 export function PrimerArranque({
   alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo = "Cuéntanos de tu negocio", accion = "Guardar y seguir",
 }: {
-  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>) => Promise<unknown>;
+  /** `letras`: la de la página leída con «Rellenar por mí»; no es parte del perfil. */
+  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>, letras?: NegocioDesdeLink["letras"]) => Promise<unknown>;
   alSaltar?: () => Promise<unknown>;
   alCancelar?: () => void;
   titulo?: string;
@@ -91,7 +94,7 @@ export function PrimerArranque({
       accion={accion}
       ocupado={ocupado}
       error={error}
-      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }))}
+      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }, leido?.letras))}
       obligatorio={
         <>
           <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
@@ -206,6 +209,7 @@ function ResumenLeido({ leido, faltan, alUsarWhatsapp }: { leido: NegocioDesdeLi
 /** Portada de quien ya contó de su negocio y todavía no tiene videos: un tema listo y a crear (≤ 3 clics). */
 export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
   const pr = PRESETS[perfil.preset];
+  const pendiente = usePasoNegocio();
   return (
     <div className="tarjeta space-y-3 p-6">
       <h2 className="text-lg font-semibold">Crea tu primer video</h2>
@@ -220,6 +224,11 @@ export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
         ))}
       </ul>
       <a className="boton boton-primario" href="/nuevo">Crear un video</a>
+      {pendiente && (
+        <p className="text-sm text-tenue">
+          Antes, si quieres, completa <a className="text-acento underline" href={ruta(pendiente.href)}>«{pendiente.paso}»</a> para que salga más tuyo.
+        </p>
+      )}
     </div>
   );
 }

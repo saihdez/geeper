@@ -13,7 +13,7 @@ describe("pasos del editor (UX-08)", () => {
     expect(pos.every((x) => x > 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
     // Las escenas (lo que más se usa) quedan antes de publicar, portada y otro editor.
-    const escenas = editor.indexOf("<TarjetaEscena key=");
+    const escenas = editor.indexOf("<TarjetaEscena e={e}");
     expect(escenas).toBeGreaterThan(pos[1]!);
     for (const panel of ["<PanelPublicar", "<PanelPortada", "<PanelOtroEditor", "<PanelTraducir"]) expect(editor.indexOf(panel)).toBeGreaterThan(pos[3]!);
     // «¿Está listo?» va con la vista previa, en el paso 1.
@@ -27,11 +27,11 @@ describe("pasos del editor (UX-08)", () => {
     expect(editor).toContain("href={paso.ir}");
   });
 
-  it("lo que se usa poco va plegado (y plegado no pide datos)", () => {
-    for (const panel of ["PanelAvanzado", "PanelPortada", "PanelTraducir", "PanelOtroEditor"]) {
-      expect(editor).toMatch(new RegExp(`<Plegable [^>]*>\\s*<${panel} `));
-    }
-    expect(editor).toMatch(/<Plegable id="historial"[^>]*\s+abierto=\{historialAbierto\}/);
+  it("cada paso es una ventana, y lo que pide datos sólo se monta al abrir su ventana", () => {
+    for (const x of PASOS_EDITOR) expect(editor).toContain(`data-ventana="paso:${x.id}" hidden={pasoActivo !== "${x.id}"}`);
+    for (const id of ["portada", "idioma", "otro-editor", "trabajos"]) expect(editor).toMatch(new RegExp(`id: "${id}"[^\\n]*perezoso: true`));
+    expect(editor).toContain('ancla: "historial"');
+    expect(editor).toContain('<GrupoVentanas grupo="escena"');
   });
 
   it("el siguiente paso depende de cómo está el video", () => {

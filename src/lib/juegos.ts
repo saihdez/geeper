@@ -42,23 +42,35 @@ const ejecutar = promisify(execFile);
 export const OPENGAME_REPO = "https://github.com/leigest519/OpenGame.git";
 /** Commit probado (v0.6.0, 2026-09-03). Cambiarlo es como subir una versión: revisar prompts y herramientas. */
 export const OPENGAME_COMMIT = "c9bea37786af524bf3bbe802f2b67d23816fa5c0";
-export const OPENGAME_DIR = process.env.GEEPER_OPENGAME ?? path.join(ESTUDIO, "opengame");
+/**
+ * En Linux la app de escritorio y el estudio conviven en la misma computadora: la pieza que la app no tiene en su
+ * carpeta de herramientas la toma del estudio (~/dev/video-tools), que es donde se preparó el creador de juegos.
+ */
+function pieza(...partes: string[]): string {
+  const propia = path.join(ESTUDIO, ...partes);
+  const delEstudio = path.join(os.homedir(), "dev", "video-tools", ...partes);
+  return ESCRITORIO && process.platform === "linux" && !existsSync(propia) && existsSync(delEstudio) ? delEstudio : propia;
+}
+
+export const OPENGAME_DIR = process.env.GEEPER_OPENGAME ?? pieza("opengame");
 export const OPENGAME_CLI = path.join(OPENGAME_DIR, "dist", "cli.js");
 export const PLANTILLAS_JUEGO = path.join(OPENGAME_DIR, "agent-test", "templates");
 export const DOCS_JUEGO = path.join(OPENGAME_DIR, "agent-test", "docs");
 const PROMPT_BASE = path.join(OPENGAME_DIR, "agent-test", "prompts", "custom.md");
 /** Las dependencias de la plantilla (Phaser, Vite, Vitest…), instaladas una vez y enlazadas en cada juego. */
-export const MODULOS_JUEGO = process.env.GEEPER_OPENGAME_MODULOS ?? path.join(ESTUDIO, "opengame-modulos");
+export const MODULOS_JUEGO = process.env.GEEPER_OPENGAME_MODULOS ?? pieza("opengame-modulos");
 /** Python con symusic: OpenGame pasa a WAV la música que escribe el modelo (notación ABC), en CPU. */
-export const VENV_AUDIO_JUEGO = path.join(ESTUDIO, "venvs", "opengame-audio");
+export const VENV_AUDIO_JUEGO = pieza("venvs", "opengame-audio");
 export const PYTHON_AUDIO_JUEGO = pythonDeVenv(VENV_AUDIO_JUEGO);
 
 /** El GGUF de cada motor. «Rápido» usa el mismo Gemma 4 26B que el resto de Geeper. */
 export const GGUF_JUEGO: Record<MotorJuego, string> = {
-  calidad: process.env.GEEPER_JUEGOS_GGUF ?? path.join(ESTUDIO, "modelos", "gguf", "qwen3.8-27b.gguf"),
+  calidad: process.env.GEEPER_JUEGOS_GGUF ?? pieza("modelos", "gguf", "qwen3.8-27b.gguf"),
   rapido: process.env.GEEPER_JUEGOS_GGUF_RAPIDO ?? LLAMA_MODELO,
 };
 /** Contexto de llama.cpp. OpenGame supone 128K para un modelo que no conoce: se resume antes de llenarlo. */
+/** llama.cpp: el de la app o, si no lo tiene, el del estudio. */
+const SERVIDOR_JUEGO = existsSync(LLAMA_SERVER) ? LLAMA_SERVER : pieza("src", "llama.cpp", "build", "bin", "llama-server");
 const CONTEXTO = Number(process.env.GEEPER_JUEGOS_CONTEXTO ?? 65_536);
 const LIMITE_OPENGAME = 131_072;
 /** Un juego grande con el modelo de calidad (~10 tokens/s) puede llevar horas; más que esto es un atasco. */
@@ -81,12 +93,12 @@ export interface Falta {
 
 /** Lo que falta para crear juegos con ese motor (vacío: todo listo). */
 export function faltaParaJuegos(motor: MotorJuego = "calidad"): Falta[] {
-  if (ESCRITORIO || process.platform === "win32") return [{ que: "Crear juegos funciona por ahora sólo en la computadora del estudio (Linux).", instalable: false }];
+  if (process.platform !== "linux") return [{ que: "Crear juegos funciona por ahora sólo en la computadora del estudio (Linux).", instalable: false }];
   const f: Falta[] = [];
   if (!existsSync(OPENGAME_CLI) || !existsSync(PROMPT_BASE)) f.push({ que: "Falta preparar el creador de juegos.", instalable: true });
   else if (!existsSync(path.join(MODULOS_JUEGO, "node_modules", "phaser"))) f.push({ que: "Falta preparar las piezas base de los juegos.", instalable: true });
   if (!existsSync(PYTHON_AUDIO_JUEGO)) f.push({ que: "Falta preparar la música de los juegos.", instalable: true });
-  if (!existsSync(LLAMA_SERVER)) f.push({ que: "Falta el motor de texto local (llama.cpp). Pídeselo a Claude Code: «compila llama.cpp para Geeper».", instalable: false });
+  if (!existsSync(SERVIDOR_JUEGO)) f.push({ que: "Falta el motor de texto local (llama.cpp). Pídeselo a Claude Code: «compila llama.cpp para Geeper».", instalable: false });
   if (!existsSync(GGUF_JUEGO[motor])) f.push({ que: `Falta el modelo de texto «${MOTORES_JUEGO[motor].nombre}» (${path.basename(GGUF_JUEGO[motor])}).`, instalable: false });
   const wan = faltaEnInstalacion(instalacionWan2gp());
   if (wan) f.push({ que: `Para dibujar los personajes hace falta Wan2GP: ${wan}`, instalable: false });
@@ -510,7 +522,7 @@ export async function trabajarJuego(id: string, pedido: PedidoTrabajoJuego, a: A
   await a.etapa("Esperando la tarjeta gráfica", 0.02);
   const tarjeta = await (piezas.tarjeta ?? tomarTarjeta)(`juego ${id}`, a);
   const modelo = MOTORES_JUEGO[motor].modelo;
-  const motorTexto = piezas.motor ?? motorLlama({ servidor: LLAMA_SERVER, gguf: GGUF_JUEGO[motor], contexto: CONTEXTO, pensar: process.env.GEEPER_JUEGOS_PENSAR === "1", log: a.log });
+  const motorTexto = piezas.motor ?? motorLlama({ servidor: SERVIDOR_JUEGO, gguf: GGUF_JUEGO[motor], contexto: CONTEXTO, pensar: process.env.GEEPER_JUEGOS_PENSAR === "1", log: a.log });
   const dibujar: Dibujar = piezas.dibujar ?? (async (prompt, ancho, alto, signal) => {
     const corrida = path.join(dirJuego(id), "dibujos", `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     try {

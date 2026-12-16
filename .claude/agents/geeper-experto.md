@@ -26,6 +26,8 @@ esquema de `geeper.json`, todos los tipos de edición y las reglas de clips, gan
    - Subtítulos sin renderizar: `pnpm tsx scripts/revisar-subtitulos.ts <slug>`.
    - El estado real: `~/geeper-data/<slug>/geeper.json` (sólo leer) y `logs/` si un trabajo falló.
    El motor de recomendaciones es el piso, no el techo: suma tu criterio (abajo).
+   - El negocio del video (para que los textos suenen suyos): skill `geeper`, «Lo que se sabe del
+     negocio». Sólo leer.
 3. **Prioriza**: primero lo que bloquea la entrega (QC, derechos), luego lo que más sube la retención
    (gancho, ritmo), luego pulido (imagen, sonido) y al final ideas. Como mucho 5 cosas por vuelta;
    si hay más, dilo y deja el resto para después.

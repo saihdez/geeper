@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSondeo } from "./comun";
+import { AvisarFallo } from "./dialogo-opinion";
 
 interface Trabajo {
   id: string;
@@ -24,6 +25,7 @@ const enCurso = (t: Trabajo) => t.estado === "pendiente" || t.estado === "corrie
 function transcurrido(desde: string | null, ahora: number): string {
   if (!desde) return "";
   const s = Math.max(0, Math.round((ahora - new Date(desde).getTime()) / 1000));
+  if (s >= 48 * 3600) return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
   return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 }
 
@@ -39,18 +41,19 @@ function Fila({ t, ahora }: { t: Trabajo; ahora: number }) {
   return (
     <li className="space-y-1 py-2">
       <div className="flex items-baseline gap-2 text-sm">
-        <span className="font-medium">{t.nombre}</span>
-        {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="min-w-0 truncate text-xs text-tenue underline hover:text-white">{t.proyecto.nombre}</Link>}
-        <span className="ml-auto shrink-0 text-xs text-tenue">{enCurso(t) ? (t.estado === "corriendo" ? `${pct}%` : "") : ""}</span>
+        <span className="shrink-0 font-medium">{t.nombre}</span>
+        {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="min-w-0 truncate text-xs text-tenue underline hover:text-white" title={t.proyecto.nombre}>{t.proyecto.nombre}</Link>}
+        <span className="ml-auto shrink-0 text-xs tabular-nums text-tenue">{enCurso(t) ? (t.estado === "corriendo" ? `${pct}%` : "") : ""}</span>
       </div>
       <p className={`line-clamp-2 text-xs ${fallo ? "text-red-300" : hecho ? "text-emerald-300" : "text-tenue"}`}>
         {fallo ? "✗ " : hecho ? "✓ " : ""}{texto}
-        {t.estado === "corriendo" && <span className="text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
+        {t.estado === "corriendo" && <span className="tabular-nums text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
       </p>
+      {fallo && <AvisarFallo trabajoId={t.id} className="text-xs text-tenue underline hover:text-white" />}
       {enCurso(t) && (
         <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={t.nombre} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           {t.estado === "corriendo"
-            ? <div className="h-full bg-sky-500 transition-all" style={{ width: `${Math.max(pct, 2)}%` }} />
+            ? <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(100, Math.max(pct, 2)) / 100})` }} />
             : <div className="h-full w-1/4 animate-pulse bg-slate-600" />}
         </div>
       )}
@@ -70,7 +73,10 @@ export function TrabajosFlotantes() {
   // Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor).
   const [abierto, setAbierto] = useState(() => {
     try {
-      return typeof window === "undefined" || localStorage.getItem(CLAVE) !== "0";
+      // Sin elección previa: abierto en pantalla grande; en el teléfono, achicado (abierto tapa media pantalla).
+      if (typeof window === "undefined") return true;
+      const guardado = localStorage.getItem(CLAVE);
+      return guardado === null ? window.matchMedia("(min-width: 768px)").matches : guardado !== "0";
     } catch {
       return true;
     }
@@ -91,22 +97,22 @@ export function TrabajosFlotantes() {
     : "Tareas terminadas";
 
   return (
-    <aside aria-label="Tareas en curso" className="fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-borde bg-[#0f131a]/95 shadow-2xl backdrop-blur">
+    <aside aria-label="Tareas en curso" className="fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur">
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
         <span className="font-medium">{titulo}</span>
-        {!abierto && corriendo.length > 0 && <span className="text-xs text-tenue">{Math.round(promedio * 100)}%</span>}
+        {!abierto && corriendo.length > 0 && <span className="text-xs tabular-nums text-tenue">{Math.round(promedio * 100)}%</span>}
         <span className="ml-auto text-xs text-tenue">{abierto ? "▾ achicar" : "▴ ver"}</span>
       </button>
       {!abierto && corriendo.length > 0 && (
-        <div className="mx-3 mb-2 h-1 overflow-hidden rounded bg-slate-800"><div className="h-full bg-sky-500 transition-all" style={{ width: `${Math.max(2, Math.round(promedio * 100))}%` }} /></div>
+        <div className="mx-3 mb-2 h-1 overflow-hidden rounded bg-slate-800"><div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, promedio))})` }} /></div>
       )}
       {abierto && (
         <div className="border-t border-borde px-3">
           {datos && !datos.workerVivo && activos.length > 0 && (
             <p className="pt-2 text-xs text-amber-300">El procesador de tareas no responde: si no avanza en un minuto, cierra y vuelve a abrir Geeper.</p>
           )}
-          <ul className="max-h-[50vh] divide-y divide-borde overflow-y-auto">
+          <ul className="max-h-[50dvh] divide-y divide-borde overflow-y-auto overscroll-contain">
             {lista.map((t) => <Fila key={t.id} t={t} ahora={datos!.ahora} />)}
           </ul>
           <div className="py-2 text-right text-xs"><Link href="/trabajos" className="text-tenue underline hover:text-white">Ver todas en Trabajos</Link></div>

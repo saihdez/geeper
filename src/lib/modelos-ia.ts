@@ -5,10 +5,13 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
+import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
+import { MAGNITUDE_AUTO, magnitudeInstalado, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
+import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
 import { correr } from "./proceso";
 
@@ -65,10 +68,11 @@ const AUTO_NUBE: Partial<Record<TareaIa, NivelNube>> = {
 // Orden de la lista: primero lo que mejor se acopla al tipo de tarea.
 const LOCAL_AGIL = /^gguf:Qwen3\.8.*IQ3/i;
 const RESTO = [/^lms:huihui/i, /^lms:.*qwen4.*abliterated/i, /^lms:.*gemma-4-26b/i, /^gguf:/, /^lms:openai/, /^lms:/, /^ollama:/];
+const MAGNITUDE = /^magnitude:/;
 const ORDEN: Record<"pensar" | "rapido" | "local", RegExp[]> = {
-  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^basalt:/, LOCAL_AGIL, ...RESTO],
-  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, LOCAL_AGIL, /^basalt:/, ...RESTO],
-  local: [LOCAL_AGIL, /^basalt:/, ...RESTO],
+  pensar: [/^nube:pensar/, /^nube:rapido/, /^claude:/, /^chatgpt:/, /^basalt:/, MAGNITUDE, LOCAL_AGIL, ...RESTO],
+  rapido: [/^nube:rapido/, /^nube:pensar/, /^claude:/, /^chatgpt:/, LOCAL_AGIL, /^basalt:/, MAGNITUDE, ...RESTO],
+  local: [LOCAL_AGIL, /^basalt:/, MAGNITUDE, ...RESTO],
 };
 
 /** El perfil de una tarea; en escenas manda la calidad. */
@@ -84,6 +88,54 @@ export function ordenar(opciones: OpcionModelo[], como: keyof typeof ORDEN): Opc
   return [...opciones].sort((a, b) => rango(a.id) - rango(b.id));
 }
 
+export const GRUPOS_TEXTO = {
+  rapidos: "Rápidos: títulos, ideas y textos cortos",
+  capaces: "Más capaces: guiones y textos largos",
+  libres: "Sin censura: sólo si otro se niega",
+} as const;
+
+/**
+ * Del más eficiente al menos (respuesta más rápida por la calidad que da), con su grupo. Medido en esta
+ * PC: basalt da 160-220 tok/s con Qwen4 35B-A3B; el Qwen3.8 27B a 3 bits, ~60 con MTP; Nemotron
+ * Lightning responde en segundos por internet.
+ */
+const EFICIENCIA_TEXTO: readonly (readonly [RegExp, keyof typeof GRUPOS_TEXTO])[] = [
+  [/abliterated|uncensored|heretic|huihui/i, "libres"],
+  [/^nube:rapido/, "rapidos"],
+  [/^claude:haiku/, "rapidos"],
+  [/^chatgpt:.*mini/i, "rapidos"],
+  [LOCAL_AGIL, "rapidos"],
+  [/^lms:.*e[24]b/i, "rapidos"],
+  [/^ollama:.*(:e?[1-9]b|:1[0-4]b)/i, "rapidos"],
+  [/^basalt:/, "capaces"],
+  [/^nube:pensar/, "capaces"],
+  [/^gguf:/, "capaces"],
+  [/^lms:.*qwen4/i, "capaces"],
+  [/^claude:sonnet/, "capaces"],
+  [/^chatgpt:/, "capaces"],
+  [/^claude:opus/, "capaces"],
+  // Magnitude lee del disco los expertos de un modelo de 180B: el más lento de todos.
+  [/^magnitude:/, "capaces"],
+  [/^lms:/, "capaces"],
+  [/^ollama:/, "capaces"],
+];
+const ORDEN_LIBRES = [/qwen4/i, /e4b|26b/i];
+
+/** «Automático» arriba; el resto, por grupo de uso y del más eficiente al menos (pura y estable). */
+export function agruparTexto(opciones: readonly OpcionModelo[]): OpcionModelo[] {
+  const grupos = Object.keys(GRUPOS_TEXTO) as (keyof typeof GRUPOS_TEXTO)[];
+  const clase = (o: OpcionModelo) => {
+    const i = EFICIENCIA_TEXTO.findIndex(([r]) => r.test(o.id));
+    const g = i < 0 ? "capaces" : EFICIENCIA_TEXTO[i]![1];
+    const dentro = g === "libres" ? (ORDEN_LIBRES.findIndex((r) => r.test(o.id)) + ORDEN_LIBRES.length + 1) % (ORDEN_LIBRES.length + 1) : i < 0 ? EFICIENCIA_TEXTO.length : i;
+    return { g, rango: grupos.indexOf(g) * 1000 + dentro };
+  };
+  const auto = opciones.filter((o) => o.id === "auto");
+  const resto = opciones.filter((o) => o.id !== "auto").map((o, n) => ({ o, n, ...clase(o) }));
+  resto.sort((a, b) => a.rango - b.rango || a.n - b.n);
+  return [...auto, ...resto.map(({ o, g }) => ({ ...o, grupo: GRUPOS_TEXTO[g] }))];
+}
+
 /** «Qwen3.8-27B-UD-IQ3_S.gguf» → «Qwen3.8 27B (rápido)». */
 export function nombreGguf(archivo: string): string {
   const base = archivo.replace(/\.gguf$/, "");
@@ -97,16 +149,27 @@ function nombreAuto(tarea: TareaIa): string {
   if (nube && claveNvidia()) return `Automático: ${MODELOS_NEMOTRON[nube].nombre} (internet)`;
   if (tarea === "guion") return "Automático: el de MoneyPrinterTurbo (Qwen3.8 27B)";
   if (!llamaDisponible()) return "Automático: la IA de Docker";
-  const largo = basaltInstalado() ? "; Qwen4 35B si el pedido es largo" : "";
+  const largo = basaltInstalado() ? "; Qwen4 35B si el pedido es largo" : magnitudeInstalado() ? "; Magnitude si el pedido es largo" : "";
   return `Automático: ${nombreGguf(path.basename(LLAMA_MODELO))}${largo}`;
 }
 
-/** Los modelos que corren en esta PC con basalt, llama.cpp o LM Studio. */
+/** Los de Magnitude: el más capaz siempre que esté instalado o abierto, y cada modelo si el servicio está abierto. */
+export async function opcionesMagnitude(): Promise<OpcionModelo[]> {
+  const ids = await modelosMagnitude();
+  if (!ids.length && !magnitudeInstalado()) return [];
+  return [
+    { id: MAGNITUDE_AUTO, nombre: "Magnitude: el más grande que tengas (en esta PC; tarda más, piensa mejor)" },
+    ...ids.map((id) => ({ id: `${PREFIJO_MAGNITUDE}${id}`, nombre: `${nombreMagnitude(id)} (en esta PC, Magnitude)` })),
+  ];
+}
+
+/** Los modelos que corren en esta PC con basalt, Magnitude, llama.cpp o LM Studio. */
 export async function modelosLocales(como: keyof typeof ORDEN = "pensar"): Promise<OpcionModelo[]> {
   const archivos = ggufInstalados();
   const conBasalt = basaltInstalado();
   return ordenar([
-    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, el más capaz)" }] : []),
+    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, rápido y capaz)" }] : []),
+    ...(await opcionesMagnitude()),
     ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${nombreGguf(f)} (en esta PC)` })),
     ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
   ], como);
@@ -118,21 +181,43 @@ export async function modelosClaude(): Promise<OpcionModelo[]> {
   return MODELOS_CLAUDE_TEXTO.map((m) => ({ id: `claude:${m.valor}`, nombre: `${m.nombre} (internet, tu suscripción)` }));
 }
 
+/** ChatGPT con la suscripción de la persona (sólo si tiene la sesión de ChatGPT iniciada en Codex). */
+export async function modelosChatgpt(): Promise<OpcionModelo[]> {
+  const modelos = await modelosDeChatgpt();
+  if (!modelos.length) return [];
+  return [
+    { id: "chatgpt:auto", nombre: "ChatGPT: el que Codex usa por defecto (internet, tu suscripción)" },
+    ...modelos.map((m) => ({ id: `chatgpt:${m.slug}`, nombre: `${m.nombre} (internet, tu suscripción de ChatGPT)` })),
+  ];
+}
+
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
-  if (t.tipo === "claude") return CLAUDE;
+  // El asistente de programas: Claude Code o Codex, cada uno con la suscripción de la persona.
+  if (t.tipo === "claude") return [...CLAUDE, ...(await modelosChatgpt())];
   if (t.tipo === "fijo") return [{ id: "auto", nombre: t.nombre }];
+  if (t.tipo === "imagen") {
+    const { estadoModelos, instalacionWan2gp, faltaEnInstalacion } = await import("./wan2gp");
+    const i = instalacionWan2gp();
+    // Sin Wan2GP sólo queda la de MoneyPrinterTurbo.
+    if (faltaEnInstalacion(i)) return [{ id: "auto", nombre: t.nombre }];
+    const estado = estadoModelos(i, MODELOS_IMAGEN);
+    return [
+      { id: "auto", nombre: t.nombre },
+      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe").map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo"), grupo: CATEGORIAS_IMAGEN[m.categoria] })),
+    ];
+  }
   const nube: OpcionModelo[] =
     t.nube && claveNvidia()
       ? (["pensar", "rapido"] as const).map((n) => ({ id: `nube:${n}`, nombre: `${MODELOS_NEMOTRON[n].nombre} (internet, gratis)` }))
       : [];
   const auto = { ...AUTO, nombre: nombreAuto(tarea) };
   const gguf = await modelosLocales(perfil(tarea));
-  if ("soloGguf" in t) return [auto, ...gguf];
+  if ("soloGguf" in t) return agruparTexto([auto, ...gguf]);
   const ollama = (await ollamaInstalados()).map((m) => ({ id: `ollama:${m}`, nombre: `${m} (en esta PC, con Docker)` }));
   // Claude sale de la PC: sólo en las tareas que admiten internet.
-  const claude = t.nube ? await modelosClaude() : [];
-  return ordenar([auto, ...nube, ...claude, ...gguf, ...ollama], perfil(tarea));
+  const [claude, chatgpt] = t.nube ? await Promise.all([modelosClaude(), modelosChatgpt()]) : [[], []];
+  return agruparTexto(ordenar([auto, ...nube, ...claude, ...chatgpt, ...gguf, ...ollama], perfil(tarea)));
 }
 
 export async function modeloElegido(tarea: TareaIa): Promise<string> {
@@ -151,6 +236,13 @@ export async function elegirModelo(tarea: TareaIa, modelo: string): Promise<void
   await db.sistema.upsert({ where: { clave: clave(tarea) }, create: { clave: clave(tarea), valor: modelo }, update: { valor: modelo } });
 }
 
+/** El modelo de imagen elegido para la tarea (id de modelos-imagen.ts); null = «Automático». */
+export async function imagenElegida(tarea: "imagen-video" | "imagen-escena"): Promise<string | null> {
+  const e = await modeloElegido(tarea);
+  const id = e.startsWith("imagen:") ? e.slice("imagen:".length) : null;
+  return id && MODELOS_IMAGEN.some((m) => m.id === id) ? id : null;
+}
+
 /** El GGUF elegido para lo que sólo corre en llama.cpp; undefined = el de siempre. */
 export async function ggufElegido(tarea: TareaIa): Promise<string | undefined> {
   return rutaDe(await modeloElegido(tarea), { ollama: "" }).gguf ?? undefined;
@@ -161,7 +253,9 @@ export interface Ruta {
   nube?: NivelNube;
   /** Modelo de Claude, con la suscripción de la persona. */
   claude?: string;
-  /** Modelo concreto: ruta de un GGUF, `lms:<clave>` o `basalt:qwen4`; null = ir directo a Ollama. */
+  /** Modelo de ChatGPT (por Codex), con la suscripción de la persona. */
+  chatgpt?: string;
+  /** Modelo concreto: ruta de un GGUF, `lms:<clave>`, `basalt:qwen4` o `magnitude:<id>`; null = ir directo a Ollama. */
   gguf?: string | null;
   /** Modelo de Ollama. */
   ollama: string;
@@ -174,7 +268,8 @@ export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: 
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };
   if (tipo === "gguf" && valor && !valor.includes("/")) return { gguf: path.join(path.dirname(LLAMA_MODELO), valor), ollama: porDefecto.ollama };
   if (tipo === "claude" && MODELOS_CLAUDE_TEXTO.some((m) => m.valor === valor)) return { claude: valor, ollama: porDefecto.ollama };
-  if (elegido === MODELO_BASALT || (tipo === "lms" && /^[\w.@/][\w.@/-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
+  if (tipo === "chatgpt" && modeloChatgptValido(valor)) return { chatgpt: valor, ollama: porDefecto.ollama };
+  if (elegido === MODELO_BASALT || ((tipo === "lms" || tipo === "magnitude") && /^[\w.@/][\w.@/:-]*$/.test(valor))) return { gguf: elegido, ollama: porDefecto.ollama };
   if (tipo === "ollama" && valor) return { gguf: null, ollama: valor };
   return { ...porDefecto };
 }

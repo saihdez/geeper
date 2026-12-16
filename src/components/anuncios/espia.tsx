@@ -6,6 +6,7 @@ import { cifra, conTexto, MINIMO_PARA_HUECOS, NOMBRE_RED, ranking, REDES_PERFIL,
 import { archivo, Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "../comun";
 import type { Ctx } from "./campana";
 import { Chip, nuevoId } from "./ui";
+import { GuardarIdea } from "../mis-ideas";
 
 interface Trabajo { id: string; tipo: string; estado: string; etapa: string | null; progreso: number; error: string | null }
 interface Estado { espia: EspiaT | null; trabajo: Trabajo | null }
@@ -225,6 +226,7 @@ function LoQueNadieCuenta({ ctx, espia, trabajo, alEnviar }: { ctx: Ctx; espia: 
                 <Apoyo ids={h.videos} videos={espia.videos} />
               </div>
               <button type="button" className="boton" disabled={lleno} title={lleno ? "La campaña ya tiene 30 ideas" : undefined} onClick={() => usarTema(ctx, h.tema)}>Usar como idea</button>
+              <GuardarIdea texto={h.tema} origen="competencia" />
             </li>
           ))}
         </ul>

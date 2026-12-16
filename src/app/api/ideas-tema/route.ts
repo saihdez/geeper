@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { PYTHON_CLIPS } from "@/lib/fuentes";
 import { json, manejar } from "@/lib/http";
 import { ideasDeTema } from "@/lib/ideas-tema";
+import { negocioDeEstilo } from "@/lib/estilo-negocio";
+import { contextoNegocio } from "@/lib/memoria-disco";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +13,12 @@ export async function GET() {
   return json({ disponible: existsSync(PYTHON_CLIPS) });
 }
 
-const Pedido = z.object({ consulta: z.string().trim().min(3, "Escribe al menos una palabra").max(80) });
+const Pedido = z.object({ consulta: z.string().trim().min(3, "Escribe al menos una palabra").max(80), usarDatos: z.boolean().default(true), plantilla: z.string().optional() });
 
 export async function POST(req: Request) {
   return manejar(async () => {
-    const { consulta } = Pedido.parse(await req.json());
-    return json({ ideas: await ideasDeTema(consulta) });
+    const { consulta, usarDatos, plantilla } = Pedido.parse(await req.json());
+    const contexto = usarDatos ? contextoNegocio(await negocioDeEstilo(plantilla), "temas") : null;
+    return json({ ideas: await ideasDeTema(consulta, { contexto }) });
   });
 }

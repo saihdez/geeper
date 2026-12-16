@@ -1,0 +1,192 @@
+"use client";
+/**
+ * El encabezado de Geeper, igual en todas las secciones: el asistente, los avisos (campana), el modo claro
+ * u oscuro y la configuración. En una pantalla ancha es una franja fija arriba de la página; en el teléfono
+ * los mismos botones van en la franja de arriba, junto al menú (barra.tsx).
+ */
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import type { Aviso } from "@/lib/avisos";
+import { avisosPublicados, avisosPublicadosServidor, suscribirAvisos } from "@/lib/avisos-cliente";
+import { useSondeo } from "./comun";
+import { useTema } from "./tema";
+
+/** Lo que escucha el asistente flotante (chat-asistente.tsx) para abrirse o cerrarse. */
+export const EVENTO_ASISTENTE = "geeper:asistente";
+const CLAVE_VISTOS = "geeper:avisos:vistos";
+const ANCHO = "(min-width: 768px)";
+
+const suscribirAncho = (avisar: () => void) => {
+  const m = matchMedia(ANCHO);
+  m.addEventListener("change", avisar);
+  return () => m.removeEventListener("change", avisar);
+};
+/** ¿Pantalla ancha (panel a la izquierda) o teléfono (franja arriba)? */
+export const useEsAncha = () => useSyncExternalStore(suscribirAncho, () => matchMedia(ANCHO).matches, () => true);
+
+const Trazo = ({ d, className = "size-[18px]" }: { d: string; className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d={d} /></svg>
+);
+const D = {
+  asistente: "M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8zM5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z",
+  campana: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+  sol: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+  luna: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  engranaje: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+};
+
+const REDONDO = "relative grid size-9 shrink-0 place-items-center rounded-full text-tenue transition-[background-color,color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-95 motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.08] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-expanded:bg-white/[.08] aria-expanded:text-white";
+
+function haceCuanto(iso: string | null): string {
+  if (!iso) return "";
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return "ahora";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+}
+
+function leerVistos(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(CLAVE_VISTOS) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function avisarVersiones(): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem("geeper:media:ajustes") ?? "{}") as { avisar?: unknown }).avisar !== false;
+  } catch {
+    return true;
+  }
+}
+
+const COLOR: Record<Aviso["tipo"], string> = { ok: "bg-emerald-400", error: "bg-red-400", curso: "bg-amber-300", nueva: "bg-sky-400" };
+
+/** La campana: lo de todo Geeper (lib/avisos.ts) y lo que publicó la pantalla abierta (avisos-cliente.ts). */
+function Campana() {
+  const { datos } = useSondeo<Aviso[]>("/api/avisos", 60_000, ["trabajos"]);
+  const publicados = useSyncExternalStore(suscribirAvisos, avisosPublicados, avisosPublicadosServidor);
+  const [abierta, setAbierta] = useState(false);
+  const [vistos, setVistos] = useState<string[]>([]);
+  const caja = useRef<HTMLDivElement>(null);
+  const id = useId();
+  // «Avisarme cuando haya una actualización» (Configuración → Actualizaciones) también vale aquí.
+  const avisos = [...publicados, ...(datos ?? [])].filter((a) => a.tipo !== "nueva" || avisarVersiones());
+  // Lo que sigue en marcha no cuenta como «sin ver»: no es algo nuevo, sólo un estado.
+  const nuevos = avisos.filter((a) => a.tipo !== "curso" && !vistos.includes(a.id)).length;
+
+  useEffect(() => {
+    const leer = () => setVistos(leerVistos());
+    leer();
+    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_VISTOS) leer(); };
+    window.addEventListener("storage", alCambiar);
+    return () => window.removeEventListener("storage", alCambiar);
+  }, []);
+  useEffect(() => {
+    if (!abierta) return;
+    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierta(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierta(false); };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", tecla); };
+  }, [abierta]);
+
+  const abrir = () => {
+    const sigue = !abierta;
+    setAbierta(sigue);
+    if (!sigue) return;
+    const todos = [...new Set([...vistos, ...avisos.map((a) => a.id)])].slice(-300);
+    setVistos(todos);
+    try { localStorage.setItem(CLAVE_VISTOS, JSON.stringify(todos)); } catch { /* sin almacenamiento */ }
+  };
+
+  return (
+    <div ref={caja} className="relative">
+      <button type="button" className={REDONDO} aria-expanded={abierta} aria-controls={id} onClick={abrir}
+        aria-label={nuevos ? `Avisos: ${nuevos} sin ver` : "Avisos"} title="Avisos">
+        <Trazo d={D.campana} />
+        {nuevos > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#ff453a] ring-2 ring-fondo" aria-hidden="true" />}
+      </button>
+      {abierta && (
+        <div id={id} role="dialog" aria-label="Avisos"
+          className="aviso-entra absolute right-0 top-11 z-50 w-[min(24rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-[14px] border border-white/10 bg-panel shadow-2xl shadow-black/40">
+          <p className="border-b border-white/[.06] px-4 py-3 text-sm font-semibold">Avisos</p>
+          {avisos.length === 0 ? <p className="px-4 py-8 text-center text-sm text-tenue">Todo al día.</p> : (
+            <ul className="max-h-[min(28rem,70dvh)] overflow-y-auto overscroll-contain">
+              {avisos.map((a) => {
+                const cuerpo = (
+                  <>
+                    <span className={`mt-1.5 size-2 shrink-0 rounded-full ${COLOR[a.tipo]}`} aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{a.texto}</span>
+                      {a.fecha && <span className="mt-0.5 block text-xs text-tenue">{haceCuanto(a.fecha)}</span>}
+                    </span>
+                  </>
+                );
+                const fila = "flex items-start gap-3 px-4 py-3 text-sm";
+                return (
+                  <li key={a.id} className="border-b border-white/[.06] last:border-b-0">
+                    {a.enlace
+                      ? <Link href={a.enlace} className={`${fila} transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.04]`} onClick={() => setAbierta(false)}>{cuerpo}</Link>
+                      : <div className={fila}>{cuerpo}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Link href="/trabajos" className="block border-t border-white/[.06] px-4 py-2.5 text-center text-sm text-enlace" onClick={() => setAbierta(false)}>Ver todo en En marcha</Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BotonTema() {
+  const { visible, elegir } = useTema();
+  const aClaro = visible === "oscuro";
+  return (
+    <button type="button" className={REDONDO} onClick={() => elegir(aClaro ? "claro" : "oscuro")}
+      aria-label={aClaro ? "Pasar al modo claro" : "Pasar al modo oscuro"} title={aClaro ? "Modo claro" : "Modo oscuro"}>
+      <Trazo d={aClaro ? D.sol : D.luna} />
+    </button>
+  );
+}
+
+/** Los cuatro botones del encabezado. `compacta`: sin la palabra «Asistente» (teléfono). */
+export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
+  const ruta = usePathname() ?? "/";
+  const config = ruta.startsWith("/media") ? "/configuracion?seccion=apps" : "/configuracion";
+  return (
+    <div className="flex items-center gap-1">
+      <button type="button" onClick={() => window.dispatchEvent(new Event(EVENTO_ASISTENTE))} title="Asistente"
+        className={compacta ? REDONDO : "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[.06] px-3.5 text-sm font-medium transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10"}
+        aria-label={compacta ? "Asistente" : undefined}>
+        <Trazo d={D.asistente} className="size-4 text-[#0a84ff]" />
+        {!compacta && <span>Asistente</span>}
+      </button>
+      <Campana />
+      <BotonTema />
+      <Link href={config} className={REDONDO} aria-label="Configuración" title="Configuración" aria-current={ruta === "/configuracion" ? "page" : undefined}>
+        <Trazo d={D.engranaje} />
+      </Link>
+    </div>
+  );
+}
+
+/** La franja de arriba en pantallas anchas. En el teléfono los botones van en la barra (barra.tsx). */
+export function CabeceraGlobal() {
+  const ruta = usePathname() ?? "/";
+  const ancha = useEsAncha();
+  // Una app abierta a pantalla completa trae su propia barra. La franja se pinta siempre (el CSS la oculta en
+  // el teléfono), así la página no salta al cargar; los botones, sólo donde se ven.
+  if (ruta.startsWith("/media/")) return null;
+  return (
+    <div className="cabecera-global" role="toolbar" aria-label="Asistente, avisos y configuración">
+      {ancha && <AccionesGlobales />}
+    </div>
+  );
+}

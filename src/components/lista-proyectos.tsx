@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
-import { AvisoEstudio } from "./aviso-estudio";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
-import { TuSemana } from "./tu-semana";
+import { TuSemana, useSemana } from "./tu-semana";
 import { PrimerArranque, PrimerVideo } from "./primer-arranque";
 import { usePerfil } from "./use-perfil";
 import { perfilGenerico } from "@/lib/perfil";
+import { recordar, useRecordado } from "@/lib/recuerdo";
 
 const CLAVE_AHORA_NO = "geeper.perfil.ahora-no";
 const AL_CAMBIAR = "geeper-ahora-no";
@@ -23,6 +24,8 @@ const leerAhoraNo = () => {
 };
 
 interface Fila {
+  /** Sólo con dos negocios o más. */
+  negocio?: string;
   id: string;
   slug: string;
   nombre: string;
@@ -45,7 +48,7 @@ export function nombreFormato(formato: string): string {
 const VIDEO: Record<string, string> = { renderizado: "hecho, falta mirarlo", aprobado: "aprobado", rechazado: "descartado" };
 
 export function ListaProyectos() {
-  const { datos, error } = useSondeo<{ proyectos: Fila[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"]);
+  const { datos, error } = useSondeo<{ proyectos: Fila[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
   // Los eliminados se quitan al instante (el sondeo los saca en la próxima vuelta).
   const [eliminados, setEliminados] = useState<string[]>([]);
   const [borrando, setBorrando] = useState<string | null>(null);
@@ -70,7 +73,20 @@ export function ListaProyectos() {
     }
   }
   const proyectos = datos?.proyectos.filter((p) => !eliminados.includes(p.id));
-  const sinPerfil = !cargando && !perfil;
+  // Mientras llega el perfil vale lo de la última visita: la tarjeta «Completa tu negocio» sale de entrada
+  // en su sitio, en vez de entrar después y empujar la lista.
+  const sinPerfilRecordado = useRecordado<boolean>("sin-perfil");
+  const sinPerfilAntes = sinPerfilRecordado === true;
+  useEffect(() => {
+    if (!cargando) recordar("sin-perfil", !perfil);
+  }, [cargando, perfil]);
+  const sinPerfil = cargando ? sinPerfilAntes : !perfil;
+  // Lo que va encima de la lista se pide a la vez que ella, y la portada se pinta cuando está todo (o con lo
+  // de la última visita): si cada tarjeta entrara por su lado, empujaría la lista hacia abajo.
+  const semana = useSemana();
+  const estudio = useEstudio();
+  const encimaListo = semana.listo && estudio.listo && (!cargando || sinPerfilRecordado !== null);
+  const lista = encimaListo ? proyectos : undefined;
   // Instalación nueva (sin videos ni perfil): sólo se pide «Tu negocio», en la misma portada.
   if (sinPerfil && proyectos && proyectos.length === 0) {
     return (
@@ -81,12 +97,12 @@ export function ListaProyectos() {
   }
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Mis videos</h1>
+      {encimaListo && <AvisoEstudio e={estudio.datos} />}
+      <div id="mis-videos" className="mb-4 flex scroll-mt-4 items-center justify-between gap-3">
+        <h1 className="titulo-pagina">Mis videos</h1>
         <Link href="/nuevo" className="boton boton-primario">Nuevo video</Link>
       </div>
-      <AvisoEstudio />
-      {sinPerfil && !ahoraNo && proyectos && proyectos.length > 0 && (
+      {sinPerfil && !ahoraNo && lista && lista.length > 0 && (
         <div className="tarjeta mb-4 space-y-2 p-4">
           {abrirPerfil ? (
             <PrimerArranque subtitulo alGuardar={guardar} />
@@ -102,7 +118,7 @@ export function ListaProyectos() {
           )}
         </div>
       )}
-      {proyectos && <TuSemana />}
+      {lista && encimaListo && <TuSemana datos={semana.datos} recargar={semana.recargar} />}
       {error && (
         <Aviso tipo="error">
           No se pudo traer la lista de tus videos. Geeper lo vuelve a intentar solo en unos segundos.
@@ -110,16 +126,16 @@ export function ListaProyectos() {
         </Aviso>
       )}
       {aviso && <p className="mb-3 text-sm text-amber-200" role="status">{aviso}</p>}
-      {!datos && !error && <Cargando>Cargando tus videos…</Cargando>}
-      {proyectos && proyectos.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
-      {proyectos && proyectos.length === 0 && !perfil && !cargando && (
+      {((!datos && !error) || !encimaListo) && <Cargando>Cargando tus videos…</Cargando>}
+      {lista && lista.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
+      {lista && lista.length === 0 && !perfil && !cargando && (
         <div className="tarjeta p-6 text-center text-tenue">
           <p>Todavía no tienes videos.</p>
           <p className="mt-1">Eliges un tema y Geeper arma el video por ti. <Link className="text-acento underline" href="/nuevo">Haz el primero</Link>.</p>
         </div>
       )}
-      {proyectos && proyectos.length > 0 && <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {proyectos.map((p) => {
+      {lista && lista.length > 0 && <ul aria-label="Tus videos" className="rejilla-tarjetas gap-3">
+        {lista.map((p) => {
           const t = p.trabajos[0];
           const activo = t && (t.estado === "corriendo" || t.estado === "pendiente");
           const r = p.renders[0];
@@ -127,12 +143,13 @@ export function ListaProyectos() {
             <li key={p.id} className="relative">
               <Link href={`/proyectos/${p.id}`} className="tarjeta block h-full p-4 pb-10 hover:border-sky-700">
                 <div className="mb-2 flex items-start justify-between gap-2">
-                  <h2 className="font-medium leading-snug">{p.nombre}</h2>
+                  <h2 className="min-w-0 font-medium leading-snug">{p.nombre}</h2>
                   <Estado valor={p.estado} />
                 </div>
                 <p className="text-xs text-tenue">
                   {nombreFormato(p.formato)}
                   {p.lote ? ` · ${p.lote.nombre}` : ""}
+                  {p.negocio ? ` · ${p.negocio}` : ""}
                 </p>
                 {activo && (
                   <div className="mt-3 space-y-1">

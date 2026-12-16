@@ -8,6 +8,7 @@ import { bloqueProducto, reglaProducto } from "./anuncios/producto-real";
 import { terminosProhibidos } from "./clips";
 import type { Ficha } from "./consola-dimerso/contenido";
 import { ultimoJson } from "./ganchos";
+import { fuentesDe, lineasNegocio, type ContextoNegocio } from "./memoria";
 import { TIPOS_MENSAJE, type MensajeCliente } from "./mensajes-clientes";
 
 export interface DatosMensajes {
@@ -17,6 +18,8 @@ export interface DatosMensajes {
   negocio?: string;
   enlace?: string;
   ficha?: Ficha | null;
+  /** Lo guardado del negocio: cuenta como dato (sus precios no son inventos). */
+  contexto?: ContextoNegocio | null;
 }
 
 export function promptMensajes(d: DatosMensajes): string {
@@ -32,6 +35,7 @@ export function promptMensajes(d: DatosMensajes): string {
     "- No inventes precios, fechas, plazos, descuentos, cupos ni urgencia: si no está en los datos, no existe. Nada de «se acaba», «últimos» ni «solo hoy».",
     "- No escribas enlaces, direcciones web, correos ni teléfonos, ni huecos como [nombre].",
     ...(producto.hechos_del_producto ? [reglaProducto(false)] : []),
+    ...lineasNegocio(d.contexto),
   ].join("\n");
 }
 
@@ -51,7 +55,7 @@ const limpiar = (s: string) => s.replace(/https?:\/\/\S+|\bwww\.\S+/gi, "").repl
 export function armarMensajes(crudo: string, d: DatosMensajes): MensajeCliente[] {
   const leido = Respuesta.safeParse(ultimoJson(crudo));
   if (!leido.success) throw new Error("El modelo no devolvió los 3 mensajes: prueba otra vez.");
-  const fuentes = [d.guion, d.negocio, ...(d.ficha?.hechos.map((h) => h.texto) ?? [])].join(" ");
+  const fuentes = [d.guion, d.negocio, ...(d.ficha?.hechos.map((h) => h.texto) ?? []), fuentesDe(d.contexto)].join(" ");
   return TIPOS_MENSAJE.map((tipo, i) => {
     const m = leido.data.mensajes[i]!;
     const [asunto, correo, whatsapp] = [m.asunto, m.correo, m.whatsapp].map(limpiar) as [string, string, string];

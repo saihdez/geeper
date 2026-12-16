@@ -9,7 +9,7 @@
  * - Origin exactamente igual al de la web (GEEPER_WEB_ORIGEN), con la clave de emparejamiento en
  *   `Authorization: Bearer`. La clave la crea la persona en el motor (Sistema → Geeper en la web) y aquí sólo
  *   se guarda su SHA-256.
- * - Sólo /api/… y /craft/…, menos /api/web/… (emparejar o desconectar se hace en la PC, nunca desde la web).
+ * - Sólo /api/… y /craft/…, menos las de solo-pc.ts (emparejar, o mirar carpetas de la PC).
  * - GET /abrir?ruta=/…, sin Origin (es la persona que abre un enlace, no una página que pide datos): lleva
  *   a esa dirección del motor, sólo si es una de ABRIBLES. Así, emparejar (/sistema/web) o conectar una red
  *   social (OAuth, que tiene registrada la dirección local) se hacen en el motor, como siempre.
@@ -19,6 +19,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { dirDatos } from "./rutas";
+import { SOLO_PC } from "./solo-pc";
 import { PUERTO_PUERTA } from "./web";
 
 export const ORIGEN_WEB_POR_DEFECTO = "https://geeper.vercel.app";
@@ -111,9 +112,20 @@ export function decidir(p: PedidoPuerta, o: { puerto: number; origen: string; ha
   if (/(^|\/)\.\.?(\/|$)|\/\/|\\|%2e|%2f|%5c/i.test(ruta)) return { tipo: "rechazo", status: 400, motivo: "Ruta no válida" };
   if (!autorizado(p.autorizacion, o.hashClave)) return { tipo: "rechazo", status: 401, motivo: "Falta conectar Geeper en la web con esta PC" };
   if (ruta === "/puerta/estado") return { tipo: "estado" };
-  if (ruta.startsWith("/api/web/") || ruta === "/api/web") return { tipo: "rechazo", status: 403, motivo: "Esto sólo se hace desde la PC" };
+  // Se compara ya decodificada: el motor decodifica «%63arpetas» antes de buscar la ruta.
+  const clara = decodificar(ruta)?.toLowerCase();
+  if (clara === undefined) return { tipo: "rechazo", status: 400, motivo: "Ruta no válida" };
+  if (SOLO_PC.some((r) => clara === r || clara.startsWith(`${r}/`))) return { tipo: "rechazo", status: 403, motivo: "Esto sólo se hace desde la PC" };
   if (ruta.startsWith("/api/") || ruta.startsWith("/craft/")) return { tipo: "pasar" };
   return { tipo: "rechazo", status: 404, motivo: "No existe" };
+}
+
+function decodificar(ruta: string): string | null {
+  try {
+    return decodeURIComponent(ruta);
+  } catch {
+    return null;
+  }
 }
 
 /** Cabeceras de un solo tramo (hop-by-hop): no se reenvían en ningún sentido. */

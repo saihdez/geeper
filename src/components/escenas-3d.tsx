@@ -16,6 +16,8 @@ import {
   type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
+import { useIrAlAncla } from "./ir-al-ancla";
+import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
 interface EstadoInstalacion { fase: string; progreso: number; detalle: string; disponible: boolean; mb: number | null }
 export interface CorridaV {
@@ -214,8 +216,8 @@ export function numeroEscrito(t: string): number | null {
 
 const UNIDADES = [{ id: "", titulo: "Ninguna" }, { id: "%", titulo: "%" }, { id: "$", titulo: "$" }, { id: "kg", titulo: "kg" }] as const;
 
-const inicial = (destino?: Destino3d): Estado3d => ({
-  plantilla: null, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
+const inicial = (destino?: Destino3d, plantilla: Plantilla3d | null = null): Estado3d => ({
+  plantilla, texto: "", estilo: "brillante", movimiento: "entra", acabado: "normal", ambiente: "ninguno", estilo_fondo: "burbujas", colores_logo: "originales",
   paleta: PALETAS_3D[0]!.id, colores: { ...PALETAS_3D[0]!.colores },
   formato: destino?.formato ?? "9:16",
   duracion: Math.min(DURACION_3D.max, Math.max(DURACION_3D.min, Math.round(destino?.duracion ?? DURACION_3D.porDefecto))),
@@ -261,7 +263,7 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
   return (
     <div className="space-y-2">
       <p className="text-sm">¿Qué objeto?</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+      <div className="rejilla-miniaturas gap-2">
         {OBJETOS_3D.map((o) => {
           const sel = e.objeto === o.id;
           return (
@@ -447,8 +449,8 @@ function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) 
 /** Formas que se ven al llegar; el resto, con «Ver más formas». */
 const GALERIA_3D = 6;
 
-export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCrear?: () => void }) {
-  const [e, setE] = useState<Estado3d>(() => inicial(destino));
+export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Destino3d; alCrear?: () => void; plantilla?: Plantilla3d }) {
+  const [e, setE] = useState<Estado3d>(() => inicial(destino, plantilla ?? null));
   const [todas, setTodas] = useState(false);
   // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
   const { perfil } = usePerfil();
@@ -571,7 +573,7 @@ export function CrearEscena3d({ destino, alCrear }: { destino?: Destino3d; alCre
   return (
     <div className="space-y-6">
       <Paso n={1} titulo="¿Cómo empieza?">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rejilla-tarjetas gap-3">
           {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
             const p = INFO_PLANTILLAS[id];
             const sel = e.plantilla === id;
@@ -908,6 +910,7 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
 
 function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
   const visibles = corridas.filter((c) => !ocupadas.has(c.id));
+  useIrAlAncla(visibles.length > 0);
   if (!visibles.length) return <p className="text-sm text-tenue">Todavía no hiciste ninguna. Los videos de arriba son un ejemplo de cada forma: cuando crees la tuya, aparece aquí.</p>;
   async function borrar(id: string) {
     if (!confirm("¿Borrar esta escena 3D? Los videos donde ya la usaste la conservan.")) return;
@@ -915,9 +918,9 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
     recargar();
   }
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="rejilla-tarjetas gap-3">
       {visibles.map((c) => (
-        <li key={c.id} className="tarjeta space-y-2 p-3 text-sm">
+        <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
           {c.estado === "hecha" && c.imagen ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className={`max-h-80 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={c.titulo} />
@@ -977,13 +980,15 @@ function DePago() {
   );
 }
 
-export function PaginaEscenas3d() {
+/** `forma`: la forma que viene elegida al llegar (p. ej. «objeto» desde la portada), si existe. */
+export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
+  const plantilla = forma && forma in INFO_PLANTILLAS ? (forma as Plantilla3d) : undefined;
   const { datos, error, recargar } = useEscenas3d(4000);
   const ocupadas = useMemo(() => new Set((datos?.trabajos ?? []).map((t) => t.corrida).filter(Boolean) as string[]), [datos]);
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">Escenas 3D</h1>
+        <h1 className="titulo-pagina">Escenas 3D</h1>
         <p className="text-sm text-tenue">Videos e imágenes en 3D: un título, un gráfico con tus números, tu logo, tu producto o una caja sorpresa. Sirven para tus videos, portadas, publicaciones o para poner encima de otro video. Eliges, cambias el texto y los colores, y Geeper lo hace solo.</p>
       </header>
       {error && <Aviso tipo="error">{error}</Aviso>}
@@ -991,7 +996,7 @@ export function PaginaEscenas3d() {
       {datos && !datos.blender.listo && <PrepararBlender datos={datos} recargar={() => void recargar()} />}
       {datos?.blender.listo && (
         <div className="tarjeta p-4">
-          <CrearEscena3d alCrear={() => void recargar()} />
+          <CrearEscena3d plantilla={plantilla} alCrear={() => void recargar()} />
         </div>
       )}
       {datos && datos.trabajos.length > 0 && (
@@ -1002,7 +1007,7 @@ export function PaginaEscenas3d() {
       )}
       {datos && (
         <div className="space-y-2">
-          <h2 className="font-medium">Tus escenas 3D</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-medium">Tus escenas 3D</h2><VerEnBiblioteca categoria="3d" /></div>
           <TusEscenas corridas={datos.corridas} ocupadas={ocupadas} recargar={() => void recargar()} />
         </div>
       )}

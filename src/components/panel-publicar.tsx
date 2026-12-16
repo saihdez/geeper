@@ -12,6 +12,7 @@ import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } 
 import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
+import { UsarDatos } from "./usar-datos";
 
 export interface PublicacionV {
   id: string;
@@ -149,11 +150,14 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sugerido, setSugerido] = useState(false);
+  const [usarDatos, setUsarDatos] = useState(true);
+  const [aviso, setAviso] = useState<string | null>(null);
   async function sugerir() {
     setPensando(true);
     setError(null);
     try {
-      const s = await postJson<{ titulo: string; descripcion: string }>(`/api/proyectos/${proyectoId}/sugerir-texto`, { red: red.id });
+      const s = await postJson<{ titulo: string; descripcion: string; aviso?: string }>(`/api/proyectos/${proyectoId}/sugerir-texto`, { red: red.id, usarDatos });
+      setAviso(s.aviso ?? null);
       cambiar({ ...v, titulo: s.titulo, descripcion: s.descripcion });
       setSugerido(true);
     } catch (e) {
@@ -171,8 +175,10 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
         </button>
         {pensando
           ? <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>
-          : <span className="text-xs text-tenue">Con la IA de esta PC, a partir de lo que dice el video. Reemplaza lo que esté escrito abajo.</span>}
+          : <span className="text-xs text-tenue">A partir de lo que dice el video. Reemplaza lo que esté escrito abajo.</span>}
       </div>
+      <UsarDatos para="publicacion" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />
+      {aviso && <Aviso tipo="alerta">{aviso}</Aviso>}
       {sugerido && !error && <p className="text-xs text-amber-300">Léelo y corrige lo que haga falta antes de publicar: la IA puede equivocarse.</p>}
       {error && <Aviso tipo="alerta">{error}</Aviso>}
     </div>
@@ -378,11 +384,11 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
               const publicada = ya.has(c.id);
               return (
                 <div key={c.id} className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
+                  <label className="flex flex-wrap items-center gap-x-2 text-sm">
+                    <input type="checkbox" className="shrink-0" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
                     <span className="font-medium">{red.nombre}</span>
-                    <span>{c.alias ?? c.usuario}</span>
-                    {c.alias && <span className="text-tenue">{c.usuario}</span>}
+                    <span className="min-w-0">{c.alias ?? c.usuario}</span>
+                    {c.alias && <span className="min-w-0 text-tenue">{c.usuario}</span>}
                     {publicada && <span className="text-xs text-tenue">(este video ya está en esta cuenta)</span>}
                   </label>
                   {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}

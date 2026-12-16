@@ -54,7 +54,7 @@ export function ListaCampanas() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Anuncios</h1>
+          <h1 className="titulo-pagina">Anuncios</h1>
           <p className="mt-1 max-w-2xl text-sm text-tenue">
             Crea anuncios en video para Instagram, TikTok, YouTube y más: Geeper te ayuda con las ideas, hace los videos, los revisa y te dice cuál funcionó mejor. No toca tus cuentas: tú los publicas.
           </p>
@@ -76,9 +76,9 @@ export function ListaCampanas() {
               <Link href="/anuncios/plantillas" className="boton boton-primario">Crear mi primera campaña</Link>
             </div>
           </div>
-          <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-4 rejilla-tarjetas gap-4">
             {PASOS.map(([t, d], i) => (
-              <li key={t} className="rounded-lg border border-borde bg-[#0f131a] p-4">
+              <li key={t} className="rounded-lg border border-borde bg-fondo p-4">
                 <span className="text-xs font-semibold text-acento">Paso {i + 1}</span>
                 <p className="mt-1 font-medium">{t}</p>
                 <p className="mt-1 text-sm text-tenue">{d}</p>
@@ -102,7 +102,7 @@ export function ListaCampanas() {
 
 function Rejilla({ campanas }: { campanas: CampanaV[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="rejilla-tarjetas gap-3">
       {campanas.map((c) => (
         <li key={c.id}>
           <Link href={`/anuncios/${c.id}`} className="tarjeta flex h-full flex-col gap-3 p-4 transition-colors hover:border-cyan-800">

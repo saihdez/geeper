@@ -16,6 +16,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { argsAtencionWan2gp, atencionInstalada, elegirAtencion } from "./atencion";
 import { exigirEspacio, type OpcionesEspacio } from "./espacio";
@@ -29,8 +30,22 @@ import { matarArbol, patronComando } from "./proceso";
 import { anotarProceso } from "./procesos-largos";
 import { GPU_SOLO_BIN, WAN2GP_DIR, WAN2GP_PYTHON } from "./rutas";
 
+/** Para qué sirve cada grupo de motores de video; las listas salen en este orden y, dentro, del más rápido al más lento. */
+export const CATEGORIAS_VIDEO = {
+  rapido: "Rápido, para probar",
+  calidad: "Calidad",
+  largo: "Tomas largas",
+  sonido: "Con sonido propio",
+} as const;
+export type CategoriaVideo = keyof typeof CATEGORIAS_VIDEO;
+
 export interface ModeloPlano {
   id: string;
+  categoria: CategoriaVideo;
+  /** Minutos por toma en la RTX 5080 (estimados salvo «rapido»): ordena del más eficiente al menos. */
+  minutos: number;
+  /** RAM mínima del equipo (GB) para cargarlo; si no alcanza, se muestra pero no se puede elegir ni se baja. */
+  ramMinGb?: number;
   nombre: string;
   /** `model_type` de Wan2GP: el nombre de `<Wan2GP>/defaults/<modelType>.json`. */
   modelType: string;
@@ -53,9 +68,11 @@ export interface ModeloPlano {
  * Lo que cabe en la RTX 5080 (16 GB) con el manejo de memoria de Wan2GP. TI2V-5B es el mismo modelo que
  * ya se midió con OpenMontage (ESTUDIO.md); los demás quedan para probar antes de usarlos en serio.
  */
-export const MODELOS_PLANO: readonly ModeloPlano[] = [
+const CATALOGO_PLANO: ModeloPlano[] = [
   {
     id: "rapido",
+    categoria: "rapido",
+    minutos: 2,
     nombre: "Rápido",
     modelType: "ti2v_2_2_fastwan",
     fps: 24,
@@ -71,6 +88,8 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "ti2v",
+    categoria: "calidad",
+    minutos: 8,
     nombre: "Calidad",
     modelType: "ti2v_2_2",
     fps: 24,
@@ -86,6 +105,8 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "i2v",
+    categoria: "calidad",
+    minutos: 5,
     nombre: "Wan 2.2 I2V-A14B",
     modelType: "i2v_2_2",
     fps: 16,
@@ -100,20 +121,53 @@ export const MODELOS_PLANO: readonly ModeloPlano[] = [
   },
   {
     id: "ltx2",
-    nombre: "LTX-2.3 22B destilado (GGUF Q4)",
-    modelType: "ltx2_22B_distilled_gguf_q4_k_m",
+    categoria: "largo",
+    minutos: 4,
+    nombre: "LTX-2.5 22B destilado (NVFP4)",
+    modelType: "ltx2_25_22B_distilled_nvfp4",
     fps: 24,
     bloque: 8,
     maxSegundos: 10,
     resoluciones: { "9:16": "704x1280", "16:9": "1280x704", "1:1": "960x960" },
     necesitaImagen: false,
-    // Licencia propia de Lightricks, condicionada a ingresos (MODELOS.md): el QC la bloquea en uso comercial.
-    licencia: "revisar: LTX-2 Community License de Lightricks (condicionada a ingresos)",
-    nota: "8 pasos. Licencia por revisar: no sirve para uso comercial hasta revisarla.",
+    // Licencia propia de Lightricks, gratis por debajo de un tope de ingresos: Geeper es para uso propio.
+    licencia: "uso personal: LTX-2 Community License de Lightricks",
+    nota: "LTX-2.5 destilado, 8 pasos, en NVFP4 (el formato de 4 bits de la RTX 50).",
     simple: false,
-    descripcion: "Otro motor; su licencia está por revisar.",
+    descripcion: "Tomas de hasta 10 segundos con movimiento fluido, en buena resolución.",
+  },
+  {
+    id: "magi2",
+    categoria: "sonido",
+    minutos: 60,
+    // 114B de parámetros (6B activos): los pesos NVFP4 pesan unos 57 GB y se cargan en la RAM.
+    ramMinGb: 96,
+    nombre: "MAGI-2 Preview 114B",
+    modelType: "magi2",
+    fps: 12.5,
+    bloque: 4,
+    maxSegundos: 10,
+    resoluciones: { "9:16": "512x896", "16:9": "896x512", "1:1": "640x640" },
+    necesitaImagen: false,
+    licencia: "Apache-2.0 (SandAI/MAGI-2); generado con WanGP",
+    nota: "10 s con su propio sonido (voces, ambiente, efectos). Muy grande: necesita mucha memoria.",
+    simple: false,
+    descripcion: "Video de 10 segundos con su propio sonido. Muy lento.",
   },
 ];
+
+/** Por categoría y, dentro de cada una, del más rápido al más lento (función pura). */
+export function ordenarPlanos<T extends Pick<ModeloPlano, "categoria" | "minutos">>(lista: readonly T[]): T[] {
+  const orden = Object.keys(CATEGORIAS_VIDEO);
+  return [...lista].sort((a, b) => orden.indexOf(a.categoria) - orden.indexOf(b.categoria) || a.minutos - b.minutos);
+}
+
+export const MODELOS_PLANO: readonly ModeloPlano[] = ordenarPlanos(CATALOGO_PLANO);
+
+/** GB de RAM de este equipo (en WSL, lo que tiene asignado WSL). */
+export const ramEquipoGb = () => Math.round(os.totalmem() / 1024 ** 3);
+/** ¿Cabe en la memoria de este equipo? */
+export const cabeEnRam = (m: Pick<ModeloPlano, "ramMinGb">, ram = ramEquipoGb()) => !m.ramMinGb || ram >= m.ramMinGb;
 
 export const MODELO_POR_DEFECTO = "rapido";
 
@@ -142,7 +196,8 @@ export interface PedidoPlano {
   semilla?: number;
 }
 
-export type AjustesWan2gp = Record<string, string | number | string[]>;
+/** Ajustes de `wgp.py --process`; `custom_settings` (voces) es un objeto. */
+export type AjustesWan2gp = Record<string, string | number | string[] | Record<string, string | number>>;
 
 /**
  * Ajustes para `wgp.py --process`. Sólo se fija lo que se pidió; el resto queda con los valores por
@@ -345,7 +400,7 @@ export function faltaEnInstalacion(i: InstalacionWan2gp): string | null {
  * «sin-pesos» (los baja Wan2GP la primera vez), «definido» (no se pudo saber qué pesos usa) o
  * «no-existe» (esa versión de Wan2GP no lo trae).
  */
-export function estadoModelos(i: InstalacionWan2gp, modelos: readonly ModeloPlano[] = MODELOS_PLANO): Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> {
+export function estadoModelos(i: InstalacionWan2gp, modelos: readonly Pick<ModeloPlano, "id" | "modelType">[] = MODELOS_PLANO): Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> {
   const r: Record<string, "listo" | "sin-pesos" | "definido" | "no-existe"> = {};
   for (const m of modelos) {
     const def = path.join(i.dir, "defaults", `${m.modelType}.json`);
@@ -536,10 +591,10 @@ export async function generarPlanos(op: Omit<OpcionesGenerar, "ajustes"> & { aju
  * video sin posprocesar si ése falló). Si la línea no está (la salida guardada tiene tope), se busca en
  * `out` el video con esa semilla en el nombre. `existe` se inyecta para las pruebas.
  */
-export function rutasPorSemilla(salida: string, semillas: number[], out?: string, existe: (r: string) => boolean = existsSync): (string | null)[] {
+export function rutasPorSemilla(salida: string, semillas: number[], out?: string, existe: (r: string) => boolean = existsSync, extensiones: Set<string> = MEDIOS): (string | null)[] {
   const rutas = [...sinAnsi(salida).matchAll(/saved to Path:\s*(.+?)\s*$/gm)].map((m) => m[1]!);
   // Del más viejo al más nuevo: gana el último con esa semilla.
-  const enCarpeta = out && existe(out) ? archivosDe(out, MEDIOS) : [];
+  const enCarpeta = out && existe(out) ? archivosDe(out, extensiones) : [];
   return semillas.map((s) => {
     const marca = `seed${s}_`;
     return rutas.filter((r) => path.basename(r).includes(marca) && existe(r)).at(-1)
@@ -554,6 +609,23 @@ export function rutasPorSemilla(salida: string, semillas: number[], out?: string
  */
 export async function generarImagenes(op: OpcionesGenerar): Promise<string[]> {
   return (await correrWan2gp(op, "imagen")) as string[];
+}
+
+/** Varias imágenes con ajustes distintos en una sola carga del modelo (cada una con su `seed`). */
+export async function generarImagenesLote(op: Omit<OpcionesGenerar, "ajustes"> & { ajustes: AjustesWan2gp[] }): Promise<(string | null)[]> {
+  revisarSemillas(op.ajustes);
+  return correrWan2gp({ ...op, ajustes: op.ajustes[0]! }, "imagen", op.ajustes);
+}
+
+/** Varios audios (p. ej. la voz de cada escena) en una sola carga del modelo (cada uno con su `seed`). */
+export async function generarAudiosLote(op: Omit<OpcionesGenerar, "ajustes"> & { ajustes: AjustesWan2gp[] }): Promise<(string | null)[]> {
+  revisarSemillas(op.ajustes);
+  return correrWan2gp({ ...op, ajustes: op.ajustes[0]! }, "audio", op.ajustes);
+}
+
+function revisarSemillas(ajustes: AjustesWan2gp[]) {
+  const semillas = ajustes.map((a) => Number(a.seed));
+  if (semillas.some((s) => !Number.isInteger(s) || s < 0) || new Set(semillas).size !== semillas.length) throw new Error("Cada pedido del lote necesita su propia semilla");
 }
 
 /**
@@ -610,8 +682,9 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
           const r = resumirCorrida(codigo, senal, salida());
           if (lote) {
             // Un video que falla no tumba a los demás: se devuelve lo que salió (null en los que no).
-            const rutas = senal || signal?.aborted ? [] : rutasPorSemilla(salida(), lote.map((a) => Number(a.seed)), out);
-            if (!rutas.some(Boolean)) return mal(new Error(r.ok ? `Wan2GP dijo que terminó pero no hay videos en ${out}.\n\n${colaLog(salida())}` : r.error));
+            const ext = tipo === "imagen" ? IMAGENES : tipo === "audio" ? AUDIOS : MEDIOS;
+            const rutas = senal || signal?.aborted ? [] : rutasPorSemilla(salida(), lote.map((a) => Number(a.seed)), out, existsSync, ext);
+            if (!rutas.some(Boolean)) return mal(new Error(r.ok ? `Wan2GP dijo que terminó pero no hay ${tipo === "imagen" ? "imágenes" : tipo === "audio" ? "audios" : "videos"} en ${out}.\n\n${colaLog(salida())}` : r.error));
             return ok(rutas);
           }
           if (!r.ok) return mal(new Error(r.error));

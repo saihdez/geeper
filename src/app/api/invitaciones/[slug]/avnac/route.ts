@@ -4,9 +4,13 @@ import { abrirEnAvnac, archivoAvnac, traerDeAvnac } from "@/lib/invitaciones/con
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
 
-/** «Editar en Avnac Studio»: deja el diseño en la carpeta Avnac, abre el programa y muestra el archivo. */
-export async function POST(_req: Request, ctx: Ctx) {
-  return manejar(async () => json(await abrirEnAvnac((await ctx.params).slug)));
+/**
+ * «Editar en Avnac Studio»: deja el diseño en la carpeta Avnac y abre el programa, dentro de Geeper o (con
+ * `?donde=ventana`) en su propia ventana, mostrando el archivo en su carpeta.
+ */
+export async function POST(req: Request, ctx: Ctx) {
+  const donde = new URL(req.url).searchParams.get("donde") === "ventana" ? "ventana" : "dentro";
+  return manejar(async () => json(await abrirEnAvnac((await ctx.params).slug, donde)));
 }
 
 /** El mismo diseño para descargar (queda en Descargas, a mano desde «Import» de Avnac). */

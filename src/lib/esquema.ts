@@ -220,9 +220,12 @@ export const Marcador = z.object({
 });
 
 export const Voz = z.object({
-  /** kokoro: Kokoro local (CPU) · mpt: el Kokoro de MPT · voxcpm: voz diseñada de la biblioteca (voces.ts, GPU). */
-  motor: z.enum(["kokoro", "mpt", "voxcpm"]),
-  /** Con voxcpm, el id de la voz en ~/geeper-data/voces. */
+  /**
+   * kokoro: Kokoro local (CPU) · mpt: el Kokoro de MPT · voxcpm: voz diseñada de la biblioteca (voces.ts, GPU) ·
+   * wan2gp: voz de estudio en Wan2GP (voces-estudio.ts, GPU).
+   */
+  motor: z.enum(["kokoro", "mpt", "voxcpm", "wan2gp"]),
+  /** Con voxcpm, el id de la voz en ~/geeper-data/voces; con wan2gp, «zonos3:<voz>», «chatterbox:<id>» o «qwen3:<id>». */
   voz: z.string().min(1),
   velocidad: z.number().min(0.5).max(2).default(1),
   idioma: z.string().default("es"),

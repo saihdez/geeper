@@ -4,12 +4,15 @@ import { PRESETS } from "@/lib/presets";
 import { postJson } from "./comun";
 import { SelectorModelo } from "./selector-modelo";
 import { usePerfil } from "./use-perfil";
+import { UsarDatos } from "./usar-datos";
+import { GuardarIdea } from "./mis-ideas";
 
 /**
  * «No sé de qué hablar» (ideas-tema.ts). Nada se busca solo: la persona ve qué palabras se envían a
  * YouTube, las cambia si quiere y pulsa. Mientras busca, el campo del tema sigue libre.
  */
-export function IdeasTema({ escrito, alElegir }: { escrito: string; alElegir: (idea: string) => void }) {
+export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; plantilla: string; alElegir: (idea: string) => void }) {
+  const [usarDatos, setUsarDatos] = useState(true);
   const { perfil } = usePerfil();
   const [disponible, setDisponible] = useState(false);
   const [abierto, setAbierto] = useState(false);
@@ -35,7 +38,7 @@ export function IdeasTema({ escrito, alElegir }: { escrito: string; alElegir: (i
   const buscar = async () => {
     setEstado({ cargando: true });
     try {
-      setEstado(await postJson<{ ideas: string[] }>("/api/ideas-tema", { consulta: palabras }));
+      setEstado(await postJson<{ ideas: string[] }>("/api/ideas-tema", { consulta: palabras, plantilla, usarDatos }));
     } catch (e) {
       setEstado({ error: e instanceof Error ? e.message : String(e) });
     }
@@ -64,13 +67,17 @@ export function IdeasTema({ escrito, alElegir }: { escrito: string; alElegir: (i
         </button>
         <SelectorModelo tarea="ideas-tema" />
       </div>
+      <UsarDatos para="temas" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
       {estado.cargando && <p className="text-xs text-tenue" role="status">Estoy mirando qué se está viendo. Puedes seguir escribiendo.</p>}
       {estado.error && <p className="text-xs text-red-300" role="alert">{estado.error}</p>}
       {estado.ideas && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Ideas de tema">
           <span className="w-full text-xs text-tenue">Toca una para usarla como tema (puedes cambiarla).</span>
           {estado.ideas.map((i) => (
-            <button key={i} type="button" className="rounded border border-borde px-3 py-1 text-left hover:border-cyan-700" onClick={() => alElegir(i)}>{i}</button>
+            <span key={i} className="flex flex-col items-start gap-1">
+              <button type="button" className="rounded border border-borde px-3 py-1 text-left hover:border-cyan-700" onClick={() => alElegir(i)}>{i}</button>
+              <GuardarIdea texto={i} origen="temas" />
+            </span>
           ))}
         </div>
       )}

@@ -14,7 +14,7 @@ describe("aviso de la portada (ESC-10)", () => {
 
   it("la portada muestra la tarjeta y lleva a la sección de Sistema", () => {
     const leer = (r: string) => fs.readFileSync(path.join(process.cwd(), "src", "components", r), "utf8");
-    expect(leer("lista-proyectos.tsx")).toContain("<AvisoEstudio />");
+    expect(leer("lista-proyectos.tsx")).toContain("<AvisoEstudio e={estudio.datos} />");
     expect(leer("aviso-estudio.tsx")).toContain('href="/sistema#preparar-estudio"');
     expect(leer("preparar-estudio.tsx")).toContain('id="preparar-estudio"');
   });

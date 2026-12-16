@@ -49,7 +49,7 @@ export function SelectorEncuadre({ escena, numero, src, encuadre, ocupado, elegi
           <span className="absolute inset-0 rounded ring-2 ring-inset ring-white/80" aria-hidden />
         ) : (
           <span aria-hidden
-            className="absolute rounded-sm ring-2 ring-white motion-safe:transition-all motion-safe:duration-200"
+            className="absolute rounded-sm ring-2 ring-white motion-safe:transition-[left,top,width,height] motion-safe:duration-200 motion-safe:ease-in-out"
             style={{ left: pct(v.x), top: pct(v.y), width: pct(v.w), height: pct(v.h), boxShadow: "0 0 0 9999px rgba(0,0,0,0.6)" }} />
         )}
         {encuadre.cara && (

@@ -1,0 +1,135 @@
+"use client";
+/**
+ * La portada: «¿Qué vas a crear hoy?» y las herramientas de Geeper en tarjetas, por grupo (Crear, Editar,
+ * Extras, Publicar), con un botón a «Mis videos» (/videos). Cada tarjeta lleva a algo que ya funciona (src/lib/herramientas-inicio.ts); las
+ * que abren un programa aparte (ArtCraft, Avnac) lo abren desde aquí y dicen qué elegir dentro.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { dondeAbrir } from "./abrir-apps";
+import { AvisoEstudio, useEstudio } from "./aviso-estudio";
+import { pedir, useSondeo } from "./comun";
+import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
+
+interface FilaMedia { app: string; nombre: string; instalada: string | null }
+
+const NOMBRE_PROGRAMA: Record<string, string> = { artcraft: "ArtCraft", avnac: "Avnac Studio" };
+
+/** Qué falta para usar la herramienta: `null` si está lista (o si todavía no se sabe). */
+export function faltaInstalar(h: Herramienta, media: FilaMedia[] | null): string | null {
+  const app = h.escritorio?.app ?? h.app;
+  if (!app || !media) return null;
+  const fila = media.find((m) => m.app === app);
+  if (!fila || fila.instalada) return null;
+  return `Se instala una vez (${fila.nombre})`;
+}
+
+function Icono({ d, className = "size-5" }: { d: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
+  return (
+    <>
+      <span className="grid size-10 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)]" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
+        <Icono d={h.icono} />
+      </span>
+      <span className="min-w-0 flex-1 space-y-1.5">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-[15px] font-semibold leading-snug text-white">{h.titulo}</span>
+          {h.insignia && (
+            <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
+              {h.insignia === "nuevo" ? "Nuevo" : "Beta"}
+            </span>
+          )}
+        </span>
+        <span className="block text-sm leading-relaxed text-tenue">{h.texto}</span>
+        {(falta || h.escritorio) && (
+          <span className="block text-xs text-tenue/80">
+            {falta ?? `Se abre en ${NOMBRE_PROGRAMA[h.escritorio!.app]}${h.escritorio!.donde ? `: elige «${h.escritorio!.donde}»` : ""}`}
+          </span>
+        )}
+      </span>
+      <span className="self-center text-[#636366] transition-colors group-hover:text-tenue" aria-hidden="true">
+        <Icono d="m9 6 6 6-6 6" className="size-4" />
+      </span>
+    </>
+  );
+}
+
+const TARJETA = "group flex h-full w-full items-start gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
+
+export function EspacioCrear() {
+  const { datos: media } = useSondeo<FilaMedia[]>("/api/media", 60_000, undefined, { recordar: true });
+  const [abriendo, setAbriendo] = useState<string | null>(null);
+  const estudio = useEstudio();
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const router = useRouter();
+
+  async function abrir(h: Herramienta) {
+    const e = h.escritorio!;
+    // Dentro de Geeper: a la pantalla del programa, que lo abre ahí mismo.
+    if (dondeAbrir() === "dentro") {
+      router.push(`/media/${e.app}${e.donde ? `?elige=${encodeURIComponent(e.donde)}` : ""}`);
+      return;
+    }
+    setAbriendo(h.id);
+    setAviso(null);
+    try {
+      await pedir(`/api/media/${e.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir", donde: "ventana" }) });
+      const nombre = NOMBRE_PROGRAMA[e.app];
+      setAviso({ tipo: "ok", texto: e.donde ? `${nombre} se está abriendo en otra ventana. En su menú de la izquierda, elige «${e.donde}».` : `${nombre} se está abriendo en otra ventana.` });
+    } catch (err) {
+      setAviso({ tipo: "error", texto: `No se pudo abrir: ${(err as Error).message}` });
+    } finally {
+      setAbriendo(null);
+    }
+  }
+
+  return (
+    <div className="mb-10">
+      {estudio.listo && <AvisoEstudio e={estudio.datos} />}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">¿Qué vas a crear hoy?</h1>
+          <p>Empieza con una idea. Elige una herramienta y Geeper hace el resto.</p>
+        </div>
+        <Link href="/videos" className="boton">Mis videos</Link>
+      </header>
+      {aviso && (
+        <p role={aviso.tipo === "error" ? "alert" : "status"}
+          className={`mt-6 rounded-[var(--radius-control)] border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-800 bg-emerald-950/50" : "border-red-800 bg-red-950/50"}`}>
+          {aviso.texto}
+        </p>
+      )}
+      {GRUPOS_HERRAMIENTAS.map((g, i) => (
+        <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={i > 0 ? "mt-10" : "mt-8"}>
+          <h2 id={`herramientas-${g.id}`} className="mb-3 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
+          <ul className="rejilla-tarjetas gap-3">
+            {herramientasDe(g.id).map((h) => {
+              const falta = faltaInstalar(h, media);
+              return (
+                <li key={h.id}>
+                  {h.escritorio && !falta ? (
+                    <button type="button" className={TARJETA} disabled={abriendo !== null} aria-busy={abriendo === h.id || undefined} onClick={() => void abrir(h)}>
+                      <Contenido h={h} falta={falta} />
+                    </button>
+                  ) : (
+                    <Link href={falta && h.escritorio ? "/media" : h.ruta!} className={TARJETA}>
+                      <Contenido h={h} falta={falta} />
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

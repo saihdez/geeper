@@ -14,9 +14,9 @@ function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantil
       <div className="flex -space-x-1" aria-hidden>
         {[c.acento1, c.acento2, c.activa, c.tinta].map((x, i) => <span key={i} className="h-6 w-6 rounded-full border-2 border-[#141821]" style={{ background: x }} />)}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="font-medium">{p.nombre}</h2>
-        <p className="truncate text-xs text-tenue">
+        <p className="line-clamp-2 text-xs text-tenue">
           {p.datos.tipografia.titulos} · {p.usos ? `la usan ${p.usos} proyecto${p.usos === 1 ? "" : "s"}` : "sin proyectos"}{p.datos.descripcion ? ` · ${p.datos.descripcion}` : ""}
         </p>
       </div>
@@ -85,7 +85,7 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
       {!camino && (
         <div className="grid gap-2 sm:grid-cols-3">
           {CAMINOS.map((c) => (
-            <button key={c.id} type="button" onClick={() => setCamino(c.id)} className="rounded-lg border border-borde bg-[#0f131a] p-3 text-left hover:border-slate-500">
+            <button key={c.id} type="button" onClick={() => setCamino(c.id)} className="rounded-lg border border-borde bg-fondo p-3 text-left hover:border-slate-500">
               <span className="block font-medium">{c.titulo}{c.recomendado && <span className="ml-2 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs text-cyan-200">Recomendado</span>}</span>
               <span className="block text-xs text-tenue">{c.detalle}</span>
             </button>
@@ -131,9 +131,9 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   );
 }
 
-export function Plantillas({ abrirNueva = false }: { abrirNueva?: boolean }) {
+export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: boolean; abrirEstilo?: string }) {
   const { datos, recargar } = useSondeo<{ plantillas: FilaPlantilla[] }>("/api/plantillas", 600_000);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(abrirEstilo ?? null);
   // «Color y portada» y el editor no se abren a la vez: el editor guarda la plantilla entera desde su copia.
   const [color, setColor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -166,7 +166,7 @@ export function Plantillas({ abrirNueva = false }: { abrirNueva?: boolean }) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold">Tu estilo</h1>
+          <h1 className="titulo-pagina">Tu estilo</h1>
           <p className="text-sm text-tenue">El aspecto de tus videos: marca, logo, colores, letra y cierre. Cambiar un estilo no toca los videos ya hechos; se aplica cuando los vuelves a crear.</p>
         </div>
         {!nueva && <button type="button" className="boton boton-primario" onClick={() => { setAbierta(null); setColor(null); setNueva(true); }}>Nuevo estilo</button>}

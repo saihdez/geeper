@@ -59,7 +59,7 @@ export function Juego({ id }: { id: string }) {
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
 
       {activo && (
-        <div className="tarjeta max-w-3xl space-y-2 p-4">
+        <div className="tarjeta space-y-2 p-4">
           <p className="font-medium">{QUE_HACE[activo.tipo] ?? "Trabajando"}{activo.estado === "pendiente" ? " (esperando su turno)" : ""}</p>
           <p className="text-sm text-sky-200" role="status">{etapaSimple(activo.etapa, activo.estado)}</p>
           <Barra valor={activo.progreso} etiqueta="Avance del juego" />
@@ -129,7 +129,7 @@ function Titulo({ juego, alGuardar }: { juego: MetaJuego; alGuardar: (t: string)
   if (!editando) {
     return (
       <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="text-xl font-semibold">{juego.titulo}</h1>
+        <h1 className="titulo-pagina">{juego.titulo}</h1>
         <button type="button" className="text-xs text-tenue underline" onClick={() => { setTitulo(juego.titulo); setEditando(true); }}>Cambiar nombre</button>
       </div>
     );
@@ -262,7 +262,7 @@ function PedirCambio({ juego, falta, alCambiar, alArreglar }: {
   const nuevo = juego.estado === "nuevo" || juego.estado === "fallido";
 
   return (
-    <section aria-labelledby="titulo-cambio" className="tarjeta max-w-3xl space-y-3 p-4">
+    <section aria-labelledby="titulo-cambio" className="tarjeta space-y-3 p-4">
       <h2 id="titulo-cambio" className="font-medium">{nuevo ? "Volver a intentarlo" : "Pedir un cambio"}</h2>
       {nuevo ? (
         <p className="text-sm text-tenue">El juego no llegó a quedar. Puedes pedirlo otra vez con más detalle: qué se ve, cómo se juega y cómo se gana.</p>

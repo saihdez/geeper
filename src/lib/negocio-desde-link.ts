@@ -10,6 +10,8 @@ import type { IdPreset } from "./perfil";
 
 export interface NegocioDesdeLink {
   nombre?: string;
+  /** Cómo se describe la página. */
+  descripcion?: string;
   preset?: IdPreset;
   enlace: string;
   idioma?: "es" | "en" | "pt";
@@ -17,6 +19,8 @@ export interface NegocioDesdeLink {
   color?: string;
   /** Ruta del logo dentro de los datos de Geeper (como la de `leerYGuardarMarca`). */
   logo?: string;
+  /** La letra de la página (la más parecida si no es de Google Fonts). */
+  letras?: { titulos: string; texto: string };
   /** Ids de ubicación de Anuncios. */
   redes: string[];
   whatsapp?: string;
@@ -128,11 +132,13 @@ async function leerPagina(url: string, signal?: AbortSignal): Promise<NegocioDes
   return {
     nombre: pistas.nombre ?? (lectura.marca.nombre || undefined),
     preset: adivinarPreset([lectura.titulo, lectura.descripcion, lectura.h1, pistas.texto].join(" "), pistas.tipos),
+    descripcion: lectura.descripcion || undefined,
     enlace: url,
     idioma: pistas.idioma,
     ciudad: pistas.ciudad,
     color: lectura.marca.roles.acento1 ?? undefined,
     logo: logo?.ruta,
+    letras: { titulos: lectura.marca.tipografia.titulos.fuente, texto: lectura.marca.tipografia.texto.fuente },
     redes: pistas.redes,
     whatsapp: pistas.whatsapp,
     avisos: lectura.avisos,

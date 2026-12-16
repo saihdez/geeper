@@ -40,6 +40,31 @@ export const instrucciones = (nombre: string, carpeta: string) =>
     "No sobrescribas ni borres trabajo sin preguntar. Responde en español, con tuteo, en pocas palabras y sin nombres técnicos de herramientas.",
   ].join(" ");
 
+/** Codex no lee un mcp.json: el servidor del programa va en `-c` (valores TOML; JSON sirve para cadenas y listas). */
+export const mcpCodex = (nombre: string, comando: string, args: string[]): string[] => [
+  "-c", `mcp_servers.${nombre}.command=${JSON.stringify(comando)}`,
+  "-c", `mcp_servers.${nombre}.args=${JSON.stringify(args)}`,
+];
+
+/**
+ * Los argumentos de `codex exec --json` (ChatGPT con la suscripción): sin terminal ni nada de la computadora,
+ * sólo las herramientas MCP del programa abierto. `hilo` sigue una conversación ya empezada. El pedido va por
+ * la entrada (`-`), con las instrucciones delante (Codex no tiene `--append-system-prompt`).
+ */
+export function argsChatCodex(o: { mcp: string[]; sinHerramientas: string[]; modelo: string[]; hilo?: string }): string[] {
+  return [
+    "exec",
+    ...(o.hilo ? ["resume"] : []),
+    "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
+    "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="never"',
+    ...o.sinHerramientas,
+    ...o.modelo,
+    ...o.mcp,
+    ...(o.hilo ? [o.hilo] : []),
+    "-",
+  ];
+}
+
 /** Los argumentos de `claude -p`: sólo las herramientas del programa abierto, nada de la computadora. */
 export function argsChat(o: { pedido: string; config: string; nombre: string; carpeta: string; sesion: string; nueva: boolean; modelo?: string }): string[] {
   return [

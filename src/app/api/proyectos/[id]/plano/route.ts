@@ -6,7 +6,7 @@ import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { planearPlano, type OpcionesPlano } from "@/lib/plano";
 import { APERTURAS, CAMARAS, LENTES, LOOKS, LUCES, MOVIMIENTOS, PLANOS } from "@/lib/prompt-camara";
 import { versionDeProyecto } from "@/lib/render";
-import { estadoModelos, instalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO } from "@/lib/wan2gp";
+import { CATEGORIAS_VIDEO, cabeEnRam, estadoModelos, instalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO } from "@/lib/wan2gp";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ const Opciones = z.object({
   pasos: z.number().int().min(1).max(80).optional(),
   negativo: z.string().max(500).optional(),
   sinImagen: z.boolean().optional(),
+  mejorar: z.boolean().optional(),
   camara: z.object({
     camara: z.enum(claves(CAMARAS)).optional(),
     lente: z.enum(claves(LENTES)).optional(),
@@ -59,7 +60,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     return json({
       wan2gp: { listo: !w.falta, falta: w.falta, instalando: w.corriendo },
       modeloPorDefecto: MODELO_POR_DEFECTO,
-      modelos: MODELOS_PLANO.map((m) => ({ id: m.id, nombre: m.nombre, nota: m.nota, descripcion: m.descripcion, simple: m.simple, maxSegundos: m.maxSegundos, necesitaImagen: m.necesitaImagen, licencia: m.licencia, estado: estado?.[m.id] ?? null })),
+      modelos: MODELOS_PLANO.map((m) => ({ id: m.id, categoria: CATEGORIAS_VIDEO[m.categoria], minutos: m.minutos, cabe: cabeEnRam(m), ramMinGb: m.ramMinGb ?? null, nombre: m.nombre, nota: m.nota, descripcion: m.descripcion, simple: m.simple, maxSegundos: m.maxSegundos, necesitaImagen: m.necesitaImagen, licencia: m.licencia, estado: estado?.[m.id] ?? null })),
       plan,
       error,
       trabajos: (await activos(id)).map((t) => ({ ...t, escena: (t.payload as { escena?: string }).escena ?? null, payload: undefined })),

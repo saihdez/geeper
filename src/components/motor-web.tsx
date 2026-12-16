@@ -218,7 +218,7 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-16">
       {barraNueva}
-      <h1 className="text-2xl font-semibold">Geeper</h1>
+      <h1 className="titulo-pagina">Geeper</h1>
       {paso === "cargando" && <p className="text-sm text-tenue">Abriendo Geeper…</p>}
       {paso === "buscando" && <p className="text-sm text-tenue" role="status">Buscando Geeper en tu PC…</p>}
       {paso === "sin-navegador" && <Aviso tipo="error">Este navegador no puede usar Geeper en la web. Ábrelo en Chrome o Edge.</Aviso>}

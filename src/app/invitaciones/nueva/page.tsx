@@ -17,9 +17,9 @@ export default async function NuevaInvitacion({ searchParams }: { searchParams: 
   // En la web los parámetros se leen en el navegador (el sitio es estático).
   const formulario = ES_WEB ? null : (await searchParams).formulario;
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">← Invitaciones</Link>
-      <h1 className="text-xl font-semibold">Nueva invitación interactiva</h1>
+      <h1 className="titulo-pagina">Nueva invitación interactiva</h1>
       {ES_WEB ? <NuevaInvitacionWeb desdeCero={desdeCero} /> : formulario ? <DesdeFormulario id={formulario} /> : desdeCero}
     </div>
   );

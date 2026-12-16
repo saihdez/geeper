@@ -13,9 +13,10 @@ import { escenasEnLinea, type EscenaEnLinea } from "./linea";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { promptConCamara, type Camara } from "./prompt-camara";
+import { mejorarPromptsVideo, type EscenaParaMejorar } from "./prompt-video";
 import { FFMPEG } from "./rutas";
 import { aceleradorDe } from "./lightning";
-import { ajustesWan2gp, generarPlano, instalacionWan2gp, MODELO_POR_DEFECTO, modeloPlano, probarWan2gp, type AjustesWan2gp, type Avance, type ModeloPlano } from "./wan2gp";
+import { ajustesWan2gp, generarPlano, instalacionWan2gp, MODELO_POR_DEFECTO, modeloPlano, probarWan2gp, type AjustesWan2gp, type Avance, type ModeloPlano, cabeEnRam, ramEquipoGb } from "./wan2gp";
 
 export interface OpcionesPlano {
   modelo?: string;
@@ -34,6 +35,8 @@ export interface OpcionesPlano {
   extra?: AjustesWan2gp;
   /** Nota de la versión en «Historial» (por defecto, «Escena N animada»). */
   nota?: string;
+  /** Que la IA local reescriba la descripción pensando en el movimiento antes de animar (prompt-video.ts). */
+  mejorar?: boolean;
 }
 
 export interface PlanPlano {
@@ -86,6 +89,7 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
   const es = buscarEscena(p, escena);
   const actual = p.assets[es.visual.asset]!;
   const modelo = modeloPlano(op.modelo ?? MODELO_POR_DEFECTO);
+  if (!cabeEnRam(modelo)) throw new Error(`${modelo.nombre} necesita ${modelo.ramMinGb} GB de memoria y este equipo tiene ${ramEquipoGb()} GB`);
   const conImagen = !op.sinImagen;
   if (conImagen && actual.tipo === "audio") throw new Error(`El visual de la escena ${es.indice + 1} es un audio`);
   if (!conImagen && modelo.necesitaImagen) throw new Error(`${modelo.nombre} necesita partir de la imagen de la escena`);
@@ -109,6 +113,7 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
   if (velocidad) notas.push(`El video nuevo dura ${segundos.toFixed(1)} s y la escena ${largo.toFixed(1)} s: se pasa un poco más lento (${Math.round(velocidad * 100)} %) para llenarla.`);
   else if (largo > segundos + 0.05) avisos.push(`El video nuevo dura ${segundos.toFixed(1)} s y la escena ${largo.toFixed(1)} s: se repite desde el comienzo para llenarla. Puedes acortar la escena o elegir más segundos.`);
   if (/^revisar|desconocid/i.test(modelo.licencia)) avisos.push(`${modelo.nombre}: licencia por revisar. Si el proyecto es de uso comercial, el QC no lo deja pasar.`);
+  else if (/^uso personal/i.test(modelo.licencia)) avisos.push(`${modelo.nombre}: licencia sólo para uso personal. Si el proyecto es de uso comercial, el QC no lo deja pasar.`);
   return {
     escena: es.escena.id,
     numero: es.indice + 1,
@@ -123,6 +128,20 @@ export function planearPlano(p: Proyecto, escena: string, op: OpcionesPlano = {}
     avisos,
     largo,
     velocidad,
+  };
+}
+
+/** Lo que la IA necesita para describir mejor el movimiento de esta escena (prompt-video.ts). Función pura. */
+export function escenaParaMejorar(p: Proyecto, plan: PlanPlano, camara: Camara = {}): EscenaParaMejorar {
+  const elegido = promptConCamara("", camara);
+  return {
+    base: plan.promptBase,
+    narracion: buscarEscena(p, plan.escena).escena.texto,
+    conImagen: plan.conImagen,
+    // Lo que se dice en la escena no cuenta qué hay en la imagen; la descripción de la imagen y lo que escribió la persona, sí.
+    describeImagen: plan.origenPrompt !== "texto",
+    segundos: plan.segundos,
+    elegido: elegido ? [elegido] : [],
   };
 }
 
@@ -190,7 +209,11 @@ export interface ContextoPlano extends Contexto {
 export async function generarPlanoEscena(ctx: ContextoPlano, proyectoId: string, p: Proyecto, escena: string, op: OpcionesPlano = {}) {
   // Lo guardado al empezar: al terminar se compara para saber si alguien editó mientras tanto.
   const guardada = await leerGuardado(proyectoId);
-  const plan = planearPlano(p, escena, op);
+  let plan = planearPlano(p, escena, op);
+  if (op.mejorar) {
+    const [m] = await mejorarPromptsVideo([escenaParaMejorar(p, plan, op.camara)], ctx);
+    if (m?.mejorado) plan = planearPlano(p, escena, { ...op, prompt: m.prompt });
+  }
   const corrida = dirCorrida(ctx.dir, plan.escena);
   const ajustes = ajustesDe(p, plan, op, await imagenDeInicio(ctx.dir, p, plan, corrida, op.imagen));
   ctx.log(`Escena ${plan.numero}: ${plan.modelo.nombre}, ${ajustes.resolution}, ${ajustes.video_length} cuadros. Prompt: ${plan.prompt}`);

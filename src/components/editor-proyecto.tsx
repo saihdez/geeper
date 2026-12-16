@@ -1,4 +1,5 @@
 "use client";
+import { PreguntaAlTerminar } from "./dialogo-opinion";
 import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
@@ -24,7 +25,7 @@ import { PanelRehacer } from "./panel-rehacer";
 import { PanelAvatarEscena, PanelAvatarVideo } from "./panel-avatar";
 import { PanelEscena3d } from "./panel-escena3d";
 import { EditarEnBlender } from "./editar-en-blender";
-import { PanelAsistente } from "./panel-asistente";
+import { PanelAsistente, useAsistente } from "./panel-asistente";
 import { PanelTodo3d } from "./panel-todo3d";
 import { PanelCamara3d } from "./panel-camara3d";
 import { SelectorEncuadre, type EncuadreV } from "./selector-encuadre";
@@ -32,8 +33,8 @@ import { PanelOtroEditor } from "./panel-otro-editor";
 import { useAccionesProyecto } from "./acciones-proyecto";
 import { FranjaAviso, type MensajeEditor } from "./franja-aviso";
 import { AvisoRevisionVieja, NOTA_CONTINUACION, NOTA_EDITA_COMPLETO, NOTA_SUBTITULO_REPARTIDO, repartoDeGrupos } from "./aviso-revision-vieja";
-import { avisoGuardado, escenaDeEdicion, PASOS_EDITOR, siguientePaso, falloReciente, textoFalloCreacion, renderFallido, avisoRitmo, correccionesVacias, enLista, mensajeSinCambios, opcionesRitmo, versionParaDeshacer, errorSubtitulo, escenasConOtraVoz, estaActivo, idsConOtraVoz, estadoCreacion, mismoContenido, pasoRender, preguntaVozEscena, renderEnCurso, verTrabajos, TEXTO_RITMO_GUARDADO, type TrabajoV, type VocesV } from "./editor-estado";
-import { Plegable } from "./plegable";
+import { avisoGuardado, escenaDeEdicion, PASOS_EDITOR, siguientePaso, falloReciente, textoFalloCreacion, renderFallido, avisoRitmo, correccionesVacias, enLista, mensajeSinCambios, opcionesRitmo, versionParaDeshacer, errorSubtitulo, escenasConOtraVoz, estaActivo, idsConOtraVoz, estadoCreacion, mismoContenido, pasoRender, preguntaVozEscena, renderEnCurso, TEXTO_RITMO_GUARDADO, type TrabajoV, type VocesV } from "./editor-estado";
+import { GrupoVentanas, ProveedorVentanas, useAnclaInicial, useVentana } from "./ventanas";
 import { avisoMezclaVoces } from "@/lib/ediciones";
 import { FORMAS, nombreForma } from "@/lib/glosario";
 import { EdicionPorTexto, EfectosEscena, PanelAvanzado, PanelEstilo, type EfectosV, type EstiloV, type ExtrasV, type PalabraV } from "./edicion-avanzada";
@@ -398,9 +399,15 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
   );
 }
 
+/** El editor, con sus pasos y partes en ventanas (src/components/ventanas.tsx). */
 export function EditorProyecto({ id }: { id: string }) {
-  const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`]);
-  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000);
+  return <ProveedorVentanas><EditorVentanas id={id} /></ProveedorVentanas>;
+}
+
+function EditorVentanas({ id }: { id: string }) {
+  const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`], { recordar: true });
+  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
+  const asistente = useAsistente(id, v?.fila.versionActual);
   const [msg, setMsg] = useState<MensajeEditor | null>(null);
   const cerrarMsg = useCallback(() => setMsg(null), []);
   const [ocupado, setOcupado] = useState(false);
@@ -423,9 +430,7 @@ export function EditorProyecto({ id }: { id: string }) {
   const [mostrarTxt, setMostrarTxt] = useState<string | null>(null);
   const [pestana, setPestana] = useState<"vivo" | "render" | null>(null);
   /** null: la persona no la tocó (se abre sola mientras hay algo en marcha). */
-  const [trabajosAbiertos, setTrabajosAbiertos] = useState<boolean | null>(null);
   /** UX-08: el historial va plegado; el botón «Historial» de arriba lo abre. */
-  const [historialAbierto, setHistorialAbierto] = useState(false);
   /** La vista más reciente, para lo que se pulsa desde un aviso armado antes (UX-19). */
   const vistaAlDia = useRef<Vista | null>(null);
   useEffect(() => { vistaAlDia.current = v ?? null; }, [v]);
@@ -533,8 +538,12 @@ export function EditorProyecto({ id }: { id: string }) {
     volverA: (numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), `Volviste a la versión ${numero} (guardada como versión nueva).`),
   } : null);
 
+  const [pasoVisto, elegirPaso] = useVentana("paso", "paso-1");
+  useAnclaInicial(!!v?.p && asistente.listo);
   if (error && !v) return <Aviso tipo="error">{error}</Aviso>;
-  if (!v) return <p className="text-tenue">Cargando…</p>;
+  // Se espera también al asistente (se piden a la vez y tarda lo mismo): si entrara después, empujaría
+  // toda la página hacia abajo.
+  if (!v || !asistente.listo) return <p className="text-tenue">Cargando…</p>;
   const { fila, p, escenas } = v;
   const render = fila.renders[0];
   // UX-21: «al día» por contenido (hash), no por número de versión.
@@ -556,6 +565,15 @@ export function EditorProyecto({ id }: { id: string }) {
   const qc = render?.informeQc ? resumirQc(render.informeQc.reglas) : null;
   const avisoRapidos = avisoSubtitulosRapidos(v.subtitulosRapidos);
   const textoMostrar = mostrarTxt ?? (p?.mostrar ?? []).map((m) => `${m.de}=${m.a}`).join("\n");
+  // Mientras se crea el primer video sólo existe el paso 4 (con sus trabajos).
+  const pasoActivo = p ? pasoVisto : "paso-4";
+  const irPaso = (id: string) => {
+    elegirPaso(id);
+    requestAnimationFrame(() => {
+      const s = document.getElementById(id);
+      if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: "start" });
+    });
+  };
   const paso = siguientePaso({ creando: !!enCurso, fallo: !!fallo, hayVideo: !!render, alDia: renderAlDia, qc: qc?.estado ?? null, aprobado: render?.estado === "aprobado" });
 
   return (
@@ -564,12 +582,14 @@ export function EditorProyecto({ id }: { id: string }) {
       {/* A11-07: con teclado, saltar las decenas de controles de arriba. Se ven sólo al llegar con Tab. */}
       <nav aria-label="Saltar a" className="flex gap-2">
         {escenas.length > 0 && <a href="#escenas" className={SALTO}>Ir a las escenas</a>}
-        <a href="#historial" className={SALTO} onClick={() => setHistorialAbierto(true)}>Ir al historial</a>
+        <a href="#historial" className={SALTO}>Ir al historial</a>
       </nav>
       <header id="arriba" className="flex scroll-mt-4 flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">{fila.nombre}</h1>
-          <p className="text-sm text-tenue">{fila.tema !== fila.nombre ? `${fila.tema} · ` : ""}versión {fila.versionActual} · {escenas.length} escenas · {segundos(v.total)}{fila.lote ? ` · ${fila.lote.nombre}` : ""}</p>
+          <h1 className="titulo-pagina">{fila.nombre}</h1>
+          {/* Un tema pegado entero (puede ser un texto largo) no empuja el editor hacia abajo: dos líneas y el resto al pasar el ratón. */}
+          {fila.tema !== fila.nombre && <p className="line-clamp-2 text-sm text-tenue" title={fila.tema}>{fila.tema}</p>}
+          <p className="text-sm text-tenue">versión {fila.versionActual} · {escenas.length} escenas · {segundos(v.total)}{fila.lote ? ` · ${fila.lote.nombre}` : ""}</p>
           {v.extras?.clip && (
             <p className="text-xs text-tenue">
               Clip de <a className="hover:underline" href={v.extras.clip.url} target="_blank" rel="noreferrer">{v.extras.clip.titulo}</a>
@@ -585,7 +605,7 @@ export function EditorProyecto({ id }: { id: string }) {
               title={activos.length > 0 ? "Espera a que termine lo que está en marcha" : `Vuelve a como estaba antes de «${notaActual}»`}
               onClick={() => volverA(deshacer.numero, `¿Deshacer el último cambio («${notaActual}»)? Vuelve a la versión ${deshacer.numero}; se guarda como versión nueva y no se pierde nada.`)}>↶ Deshacer</button>
           )}
-          <a className="boton" href="#historial" onClick={() => setHistorialAbierto(true)}>Historial</a>
+          <a className="boton" href="#historial">Historial</a>
           {fila.estado === "entregado" && render && !renderAlDia
             ? <span className="inline-block rounded-full bg-amber-800 px-2 py-0.5 text-xs font-medium text-amber-100">Con cambios sin exportar</span>
             : <Estado valor={fila.estado} />}
@@ -620,6 +640,7 @@ export function EditorProyecto({ id }: { id: string }) {
             <>
               <p className="min-w-0 flex-1">Tu video está listo.</p>
               {render.estado === "aprobado" && <a className="boton py-1" href={archivo(`${fila.slug}/${render.ruta}`, true)}>Descargar</a>}
+              <div className="basis-full"><PreguntaAlTerminar videoId={render.id} /></div>
             </>
           )}
         </div>
@@ -671,25 +692,31 @@ export function EditorProyecto({ id }: { id: string }) {
           </Aviso>
         );
       })()}
-      {p && <PanelTodo3d proyectoId={id} alCambiar={() => void recargar()} />}
-      {p && <PanelAsistente proyectoId={id} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
-        volverA={(numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), `Volviste a como estaba antes (versión ${numero}, guardada como versión nueva).`)} />}
-      {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}
 
       {/* UX-08: índice fijo con los 4 pasos y el siguiente paso, para no perderse en una página larga. */}
       {p && (
-        <nav aria-label="Pasos del video" className="sticky top-0 z-30 -mx-4 space-y-1 border-b border-borde bg-[#0b0d12]/95 px-4 py-2 backdrop-blur">
-          <ol className="flex gap-1 overflow-x-auto text-sm">
+        <nav aria-label="Pasos del video" className="sticky top-0 z-30 -mx-4 space-y-1.5 border-b border-borde bg-fondo/85 px-4 py-2 backdrop-blur-xl">
+          <div className="segmentado max-w-full flex-nowrap! overflow-x-auto" role="tablist" aria-label="Pasos del video">
             {PASOS_EDITOR.map((x, i) => (
-              <li key={x.id} className="shrink-0"><a className="block whitespace-nowrap rounded px-2 py-1 hover:bg-white/10" href={`#${x.id}`}>{i + 1}. {x.titulo}</a></li>
+              <button key={x.id} type="button" role="tab" id={`${x.id}-tab`} aria-controls={x.id} aria-selected={pasoActivo === x.id} tabIndex={pasoActivo === x.id ? 0 : -1}
+                className="segmento shrink-0 whitespace-nowrap text-sm" onClick={() => irPaso(x.id)}
+                onKeyDown={(e) => {
+                  const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                  if (!d) return;
+                  const otro = PASOS_EDITOR[(i + d + PASOS_EDITOR.length) % PASOS_EDITOR.length]!;
+                  irPaso(otro.id);
+                  document.getElementById(`${otro.id}-tab`)?.focus();
+                }}>
+                {i + 1}. {x.titulo}
+              </button>
             ))}
-          </ol>
+          </div>
           <p className="text-xs" role="status"><span className="text-tenue">Siguiente paso:</span> <a className="text-acento underline" href={paso.ir}>{paso.texto}</a></p>
         </nav>
       )}
 
       {p && (
-        <section id="paso-1" aria-labelledby="titulo-paso-1" className="scroll-mt-28 space-y-3">
+        <section id="paso-1" role="tabpanel" aria-labelledby="titulo-paso-1" data-ventana="paso:paso-1" hidden={pasoActivo !== "paso-1"} className="scroll-mt-28 space-y-3">
           <h2 id="titulo-paso-1" className="text-lg font-semibold">1. Mira tu video</h2>
           <div className={`grid gap-4 ${render?.informeQc ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : ""}`}>
             <div className="tarjeta space-y-3 p-4">
@@ -749,26 +776,41 @@ export function EditorProyecto({ id }: { id: string }) {
               </section>
             )}
           </div>
+          <PanelTodo3d proyectoId={id} alCambiar={() => void recargar()} />
+          <PanelAsistente proyectoId={id} datos={asistente.datos} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
+            volverA={(numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), `Volviste a como estaba antes (versión ${numero}, guardada como versión nueva).`)} />
+          {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}
         </section>
       )}
 
       {escenas.length > 0 && (
-        <section id="paso-2" aria-labelledby="titulo-paso-2" className="scroll-mt-28">
+        <section id="paso-2" role="tabpanel" aria-labelledby="titulo-paso-2" data-ventana="paso:paso-2" hidden={pasoActivo !== "paso-2"} className="scroll-mt-28">
           <h2 id="titulo-paso-2" className="mb-1 text-lg font-semibold">2. Corrige lo que se dice y se ve</h2>
-          <p className="mb-3 text-sm text-tenue">Cada escena con sus subtítulos, su imagen y su voz.</p>
-          <ol id="escenas" className="scroll-mt-28 space-y-3" aria-label="Escenas">
-            {escenas.map((e, i) => (
-              <TarjetaEscena key={e.id} e={e} anterior={escenas[i - 1]} slug={fila.slug} total={escenas.length} formato={p?.formato ?? fila.formato}
-                estilo={v.extras?.estilo ?? null} editar={editar} editarOk={editarOk} subirClip={subirClip} regenerarVoz={regenerarVoz} reencuadrar={reencuadrar} animar={animar} proyectoId={id} ocupado={ocupado}
-                vozReal={Boolean(v.extras?.clip)} preguntaVoz={preguntaVozEscena(e.id, escenas, v.voces ?? null)} />
-            ))}
-          </ol>
+          <p className="mb-3 text-sm text-tenue">Elige una escena: ves y corriges sus subtítulos, su imagen y su voz.</p>
+          <div id="escenas" className="scroll-mt-28">
+            <GrupoVentanas grupo="escena" etiqueta="Escenas" pasoAPaso anchoLista="16rem"
+              items={escenas.map((e, i) => ({
+                id: e.id,
+                titulo: `Escena ${e.indice + 1}`,
+                detalle: e.texto,
+                imagen: miniatura(fila.slug, e),
+                contenido: (
+                  <ul className="list-none" aria-label={`Escena ${e.indice + 1}`}>
+                    <TarjetaEscena e={e} anterior={escenas[i - 1]} slug={fila.slug} total={escenas.length} formato={p?.formato ?? fila.formato}
+                      estilo={v.extras?.estilo ?? null} editar={editar} editarOk={editarOk} subirClip={subirClip} regenerarVoz={regenerarVoz} reencuadrar={reencuadrar} animar={animar} proyectoId={id} ocupado={ocupado}
+                      vozReal={Boolean(v.extras?.clip)} preguntaVoz={preguntaVozEscena(e.id, escenas, v.voces ?? null)} />
+                  </ul>
+                ),
+              }))} />
+          </div>
         </section>
       )}
 
       {p && (
-        <section id="paso-3" aria-labelledby="titulo-paso-3" className="scroll-mt-28 space-y-4">
+        <section id="paso-3" role="tabpanel" aria-labelledby="titulo-paso-3" data-ventana="paso:paso-3" hidden={pasoActivo !== "paso-3"} className="scroll-mt-28 space-y-4">
           <h2 id="titulo-paso-3" className="text-lg font-semibold">3. Voz y estilo</h2>
+          <GrupoVentanas grupo="ajuste" etiqueta="Qué ajustar" items={[
+            { id: "forma", titulo: "Forma y voz", detalle: "Vertical u horizontal, estilo del canal y la voz", contenido: (
           <div className="tarjeta space-y-4 p-4">
             <h3 className="font-medium">Forma del video y voz</h3>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -833,33 +875,44 @@ export function EditorProyecto({ id }: { id: string }) {
               </div>
             )}
           </div>
-          {v.extras && (
-            <>
+            ) },
+            v.extras && { id: "estilo", titulo: "Estilo", detalle: "Subtítulos, colores y letras", contenido: (
               <PanelEstilo estilo={v.extras.estilo} escenas={escenas} formato={p.formato} imgs={escenas.slice(0, 2).map((e) => miniatura(fila.slug, e))}
                 editar={editar} editarVarias={editarVarias} ocupado={ocupado} />
-              <PanelMusica proyectoId={id} ocupado={ocupado} alCambiar={() => void recargar()} />
-              <Plegado titulo="Efectos de sonido y más opciones">
-              <PanelPlanos proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} ocupado={ocupado} alCambiar={() => void recargar()} />
+            ) },
+            v.extras && { id: "musica", titulo: "Música", detalle: "La canción de fondo y su volumen", contenido: <PanelMusica proyectoId={id} ocupado={ocupado} alCambiar={() => void recargar()} /> },
+            v.extras && { id: "sonidos", titulo: "Efectos de sonido", detalle: "Golpes, transiciones y la onda de audio", contenido: (
+              <>
+                <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
+                <PanelOnda proyectoId={id} posicion={p.onda?.posicion ?? null} ocupado={ocupado} alCambiar={() => void recargar()} />
+              </>
+            ) },
+            v.extras && { id: "animados", titulo: "Efectos animados", detalle: "Textos y gráficos que se mueven", contenido: (
               <PanelAnimados proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} formato={p.formato} ocupado={ocupado} alCambiar={() => void recargar()} />
-              <PanelOnda proyectoId={id} posicion={p.onda?.posicion ?? null} ocupado={ocupado} alCambiar={() => void recargar()} />
-              <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
-              <Plegable titulo="Más opciones" detalle="Para qué redes es, silencios y muletillas, música, textos en pantalla y superposiciones.">
+            ) },
+            v.extras && { id: "planos", titulo: "Planos de lanzamiento", detalle: "Tomas extra para presentar algo", contenido: (
+              <PanelPlanos proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} ocupado={ocupado} alCambiar={() => void recargar()} />
+            ) },
+            { id: "avatar", titulo: "Avatar y presentador", detalle: "Alguien que aparece y habla", contenido: (
+              <>
+                <PanelAvatarVideo proyectoId={id} ocupado={ocupado} />
+                {!v.extras?.clip && <PanelPresentador proyectoId={id} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1, texto: e.texto }))} ocupado={ocupado} alCambiar={() => void recargar()} usarVoz={usarVoz} />}
+              </>
+            ) },
+            v.extras && { id: "mas", titulo: "Más opciones", detalle: "Redes, silencios, textos en pantalla y superposiciones", contenido: (
+              <div className="tarjeta p-4">
                 <PanelAvanzado extras={v.extras} formato={p.formato} total={v.total} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio, duracion: e.duracion }))} editar={editar} alinearMusica={alinearMusica} subirLibre={subirLibre} ocupado={ocupado} slug={fila.slug} />
-              </Plegable>
-              </Plegado>
-            </>
-          )}
-
-          <Plegado titulo="Avatar y presentador">
-          <PanelAvatarVideo proyectoId={id} ocupado={ocupado} />
-
-          {!v.extras?.clip && <PanelPresentador proyectoId={id} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1, texto: e.texto }))} ocupado={ocupado} alCambiar={() => void recargar()} usarVoz={usarVoz} />}
-          </Plegado>
+              </div>
+            ) },
+          ]} />
         </section>
       )}
 
-      <section id="paso-4" aria-labelledby="titulo-paso-4" className="scroll-mt-28 space-y-4">
+      <section id="paso-4" role="tabpanel" aria-labelledby="titulo-paso-4" data-ventana="paso:paso-4" hidden={pasoActivo !== "paso-4"} className="scroll-mt-28 space-y-4">
         <h2 id="titulo-paso-4" className="text-lg font-semibold">4. Crea, descarga y publica</h2>
+        <GrupoVentanas grupo="final" etiqueta="Qué hacer" porDefecto={p ? "crear" : "trabajos"} items={[
+          p && { id: "crear", titulo: "Crear y publicar", detalle: "Crea el video, descárgalo y súbelo a tus redes", contenido: (
+            <>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="boton boton-primario" disabled={ocupado || !p || !!enCurso} onClick={() => void renderizar()}>{enCurso ? "Creando el video…" : "Crear el video"}</button>
           {render?.estado === "aprobado" && renderAlDia && <a className="boton" href={archivo(`${fila.slug}/${render.ruta}`, true)}>Descargar</a>}
@@ -877,24 +930,19 @@ export function EditorProyecto({ id }: { id: string }) {
             <ListaPublicaciones publicaciones={fila.publicaciones} alCambiar={() => void recargar()} />
           </section>
         )}
-        {p && (
-          <Plegable titulo="Portada" detalle="La imagen que se ve antes de darle a reproducir.">
-            <PanelPortada proyectoId={id} nombre={fila.nombre} version={fila.versionActual} vertical={fila.formato === "9:16"} alDia={alDia} />
-          </Plegable>
-        )}
-        {p && !v.extras?.clip && (
-          <Plegable titulo="Otro idioma" detalle="Hace una copia del video con la voz y los subtítulos en otro idioma.">
-            <PanelTraducir proyectoId={id} idiomaActual={p.voz.idioma} ocupado={ocupado} />
-          </Plegable>
-        )}
-        {p && (
-          <Plegable titulo="Terminar en otro editor" detalle="Para seguir el video en otro programa de edición.">
-            <PanelOtroEditor proyectoId={id} version={fila.versionActual} />
-          </Plegable>
-        )}
-        <section className="grid items-start gap-4 lg:grid-cols-2">
-          <Plegable id="historial" titulo="Historial" detalle="Todas las versiones guardadas; puedes volver a cualquiera."
-            abierto={historialAbierto} alCambiar={setHistorialAbierto}>
+            </>
+          ) },
+          p && { id: "portada", titulo: "Portada", detalle: "La imagen antes de darle a reproducir", perezoso: true, contenido: (
+            <div className="tarjeta p-4"><PanelPortada proyectoId={id} nombre={fila.nombre} version={fila.versionActual} vertical={fila.formato === "9:16"} alDia={alDia} /></div>
+          ) },
+          p && !v.extras?.clip && { id: "idioma", titulo: "Otro idioma", detalle: "Una copia con voz y subtítulos en otro idioma", perezoso: true, contenido: (
+            <div className="tarjeta p-4"><PanelTraducir proyectoId={id} idiomaActual={p.voz.idioma} ocupado={ocupado} /></div>
+          ) },
+          p && { id: "otro-editor", titulo: "Terminar en otro editor", detalle: "Para seguir en otro programa de edición", perezoso: true, contenido: (
+            <div className="tarjeta p-4"><PanelOtroEditor proyectoId={id} version={fila.versionActual} /></div>
+          ) },
+          { id: "historial", titulo: "Historial", detalle: "Todas las versiones; puedes volver a cualquiera", ancla: "historial", contenido: (
+            <div className="tarjeta p-4">
             <ul className="max-h-80 space-y-1 overflow-auto text-sm">
               {fila.versiones.map((x) => (
                 <li key={x.numero} className="flex items-center gap-2">
@@ -921,12 +969,12 @@ export function EditorProyecto({ id }: { id: string }) {
                 </ul>
               </>
             )}
-          </Plegable>
-          <Plegable id="trabajos" titulo="Trabajos de este proyecto" detalle="Lo que Geeper hizo o está haciendo con este video, con su registro."
-            abierto={verTrabajos(trabajosAbiertos, activos.length > 0, !p, falloReciente(fila.trabajos))} alCambiar={setTrabajosAbiertos}>
-            <ListaTrabajos proyectoId={id} />
-          </Plegable>
-        </section>
+            </div>
+          ) },
+          { id: "trabajos", titulo: "Trabajos", detalle: "Lo que Geeper hizo o está haciendo con este video", aviso: activos.length > 0 || !!falloReciente(fila.trabajos), ancla: "trabajos", perezoso: true, contenido: (
+            <div className="tarjeta p-4"><ListaTrabajos proyectoId={id} /></div>
+          ) },
+        ]} />
       </section>
     </div>
   );

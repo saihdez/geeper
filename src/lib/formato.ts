@@ -31,9 +31,15 @@ export function segundos(s: number | null | undefined): string {
     const ss = r % 60;
     return ss ? `${m} min ${ss} s` : `${m} min`;
   }
+  // Desde dos días se cuenta en días: «1284 h 9 min» no le dice nada a nadie.
+  if (r >= 48 * 3600) {
+    const d = Math.floor(r / 86400);
+    const hh = Math.round((r % 86400) / 3600);
+    return hh === 24 ? `${d + 1} d` : hh ? `${d} d ${hh} h` : `${d} d`;
+  }
   const h = Math.floor(r / 3600);
   const m = Math.round((r % 3600) / 60);
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m === 60 ? `${h + 1} h` : m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /** Fecha y hora: «21 nov 2026, 3:28 p.m.». */

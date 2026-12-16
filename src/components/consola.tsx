@@ -28,7 +28,7 @@ const AVISO_PROPIO = "Sólo con juegos que tengas: usa la imagen de tu propio di
 
 export function JuegosConsola() {
   const { datos, error, recargar } = useSondeo<{ juegos: Meta[]; trabajos: TrabajoConsola[] }>(
-    "/api/consola", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 30_000));
+    "/api/consola", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 30_000), undefined, { recordar: true });
   const [subida, setSubida] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
@@ -64,7 +64,7 @@ export function JuegosConsola() {
     <div className="space-y-6">
       <div>
         <p className="text-sm"><Link className="text-tenue underline" href="/juegos">Juegos</Link></p>
-        <h1 className="text-xl font-semibold">Tus juegos de consola</h1>
+        <h1 className="titulo-pagina">Tus juegos de consola</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           Sube la imagen de un disco de PlayStation 2 que tengas y Geeper saca sus texturas y sonidos. Puedes verlos, bajarlos para
           tus videos o cambiarlos por los tuyos y llevarte tus cambios. No usa la tarjeta de video y nada sale de esta computadora.
@@ -73,7 +73,7 @@ export function JuegosConsola() {
       {error && <Aviso tipo="error">No se pudo leer la lista: {error}</Aviso>}
       {!datos && !error && <Cargando>Cargando tus juegos de consola…</Cargando>}
 
-      <section aria-labelledby="titulo-subir" className="tarjeta max-w-3xl space-y-3 p-4">
+      <section aria-labelledby="titulo-subir" className="tarjeta space-y-3 p-4">
         <h2 id="titulo-subir" className="font-medium">Abrir un juego</h2>
         <p className="text-sm">Elige el archivo de tu disco (termina en .iso o .bin). Si todavía no lo tienes, cópialo de tu disco con un programa para hacer imágenes de discos.</p>
         <p className="text-xs text-tenue">{AVISO_PROPIO}</p>
@@ -97,7 +97,7 @@ export function JuegosConsola() {
       {datos && datos.juegos.length > 0 && (
         <section aria-labelledby="titulo-consola" className="space-y-2">
           <h2 id="titulo-consola" className="font-medium">Tus juegos abiertos</h2>
-          <ul className="max-w-3xl space-y-2">
+          <ul className="space-y-2">
             {datos.juegos.map((j) => {
               const t = trabajoDe(j.id);
               return (
@@ -188,7 +188,7 @@ export function JuegoConsola({ id }: { id: string }) {
     <div className="space-y-5">
       <div>
         <p className="text-sm"><Link className="text-tenue underline" href="/juegos/consola">Tus juegos de consola</Link></p>
-        <h1 className="text-xl font-semibold">{meta.nombre}</h1>
+        <h1 className="titulo-pagina">{meta.nombre}</h1>
         {indice && <p className="mt-1 text-sm text-tenue">{cuantos(indice.texturas.length, "textura", "texturas")} y {cuantos(indice.sonidos.length, "sonido", "sonidos")}.</p>}
       </div>
       {meta.estado === "abriendo" && <Aviso>Todavía se está abriendo. El avance está en <Link className="underline" href="/juegos/consola">Tus juegos de consola</Link>.</Aviso>}
@@ -218,14 +218,14 @@ export function JuegoConsola({ id }: { id: string }) {
           </p>
 
           {pestana === "texturas" && (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <ul className="rejilla-miniaturas gap-3">
               {texturas.slice(0, cuantas).map((t) => (
                 <PiezaTextura key={t.id} juego={id} t={t} cambio={cambios[t.id]} version={version} alCambiar={alCambiar} />
               ))}
             </ul>
           )}
           {pestana === "sonidos" && (
-            <ul className="max-w-3xl space-y-2">
+            <ul className="space-y-2">
               {sonidos.slice(0, cuantas).map((s) => (
                 <PiezaSonido key={s.id} juego={id} s={s} cambio={cambios[s.id]} version={version} alCambiar={alCambiar} />
               ))}

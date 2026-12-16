@@ -11,6 +11,7 @@ import { z } from "zod";
 import { terminosProhibidos } from "./clips";
 import { ultimoJson } from "./ganchos";
 import type { Ficha } from "./consola-dimerso/contenido";
+import { lineasNegocio, type ContextoNegocio } from "./memoria";
 import { bloqueProducto, reglaProducto } from "./anuncios/producto-real";
 import { HASHTAGS_RECOMENDADOS, LIMITES, recortarHasta } from "./redes/revision-texto";
 
@@ -32,6 +33,8 @@ export interface DatosTexto {
   enlace?: string;
   /** Líneas «0:00 Nombre» (capitulos.ts), sólo para YouTube. */
   capitulos?: string;
+  /** Lo guardado del negocio (datos y cómo habla). */
+  contexto?: ContextoNegocio | null;
 }
 
 export interface Sugerencia {
@@ -73,6 +76,7 @@ export function promptPublicacion(d: DatosTexto): string {
           reglaProducto(false),
         ]
       : []),
+    ...lineasNegocio(d.contexto),
   ].join("\n");
 }
 

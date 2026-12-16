@@ -2,14 +2,14 @@ import { z } from "zod";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, manejar } from "@/lib/http";
 import { modeloElegido } from "@/lib/modelos-ia";
-import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude } from "@/lib/programa-chat";
-import { leerEventoClaude } from "@/lib/shady/texto";
+import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/lib/programa-chat";
+import { rutaCodex } from "@/lib/chatgpt-texto";
 
 export const dynamic = "force-dynamic";
 
 const Pedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("instalar") }).strict(),
-  z.object({ accion: z.literal("abrir") }).strict(),
+  z.object({ accion: z.literal("abrir"), donde: z.enum(["dentro", "ventana"]).default("dentro") }).strict(),
   z.object({ accion: z.literal("pedir"), texto: z.string().min(1).max(4000), sesion: z.string().uuid(), nueva: z.boolean() }).strict(),
 ]);
 
@@ -25,7 +25,8 @@ export async function GET(_req: Request, ctx: Ctx) {
       instalada: await versionEscritorio(a.app),
       instalacion: instalacionEscritorio(a),
       abierto: estaAbierto(a.app),
-      claude: rutaClaude() !== null,
+      vista: vistaAbierta(a.app),
+      claude: rutaClaude() !== null || rutaCodex() !== null,
       carpeta: carpetaProgramas(),
     });
   });
@@ -39,17 +40,17 @@ export async function POST(req: Request, ctx: Ctx) {
     const d = Pedido.parse(await req.json());
     if (d.accion === "instalar") return json(instalarEscritorio(a), 202);
     if (d.accion === "abrir") {
-      await abrirConControl(a);
+      await abrirConControl(a, d.donde);
       return json({ ok: true });
     }
-    const p = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
+    const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
     const flujo = new ReadableStream<Uint8Array>({
       start(c) {
         let resto = "";
         let errores = "";
         let cerrado = false;
         const mandar = (lineas: string[]) => {
-          for (const l of lineas) for (const e of leerEventoClaude(l)) if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
+          for (const l of lineas) for (const e of leer(l)) if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
         };
         p.stdout!.on("data", (b: Buffer) => {
           resto += b.toString("utf8");
@@ -61,7 +62,7 @@ export async function POST(req: Request, ctx: Ctx) {
         p.on("close", (codigo) => {
           mandar(resto ? [resto] : []);
           if (codigo !== 0 && !cerrado) {
-            const texto = errores.trim().split("\n").slice(-2).join(" ") || "Claude Code no pudo responder. Revisa que tengas la sesión iniciada.";
+            const texto = errores.trim().split("\n").slice(-2).join(" ") || `${quien} no pudo responder. Revisa que tengas la sesión iniciada.`;
             c.enqueue(new TextEncoder().encode(`${JSON.stringify({ tipo: "error", texto })}\n`));
           }
           if (!cerrado) c.close();

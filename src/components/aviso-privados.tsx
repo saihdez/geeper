@@ -19,7 +19,7 @@ interface ArchivoPrivado {
 }
 
 export function AvisoPrivados({ alCambiar }: { alCambiar?: () => void }) {
-  const { datos, recargar } = useSondeo<{ archivos: ArchivoPrivado[] }>("/api/sistema/privados", 30_000);
+  const { datos, recargar } = useSondeo<{ archivos: ArchivoPrivado[] }>("/api/sistema/privados", 30_000, undefined, { recordar: true });
   const [ocupado, setOcupado] = useState(false);
   const [resultado, setResultado] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
 

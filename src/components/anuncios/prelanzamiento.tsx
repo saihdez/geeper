@@ -68,7 +68,7 @@ function Lineas({ titulo, ayuda, valor, onCambio, ejemplo }: { titulo: string; a
   );
 }
 
-const COLOR_VEREDICTO = { listo: "border-emerald-700/60 bg-emerald-950/50", "todavia-no": "border-amber-700/60 bg-amber-950/40", falta: "border-borde bg-[#0f131a]" } as const;
+const COLOR_VEREDICTO = { listo: "border-emerald-700/60 bg-emerald-950/50", "todavia-no": "border-amber-700/60 bg-amber-950/40", falta: "border-borde bg-fondo" } as const;
 
 export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
   const id = ctx.id;
@@ -153,9 +153,9 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
   const m = (v: number | null) => (v == null ? "—" : dinero(v, 2));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="space-y-4">
       <div className={`rounded-xl border p-4 ${COLOR_VEREDICTO[resultado.veredicto]}`} role="status">
-        <p className="text-xs uppercase tracking-wide text-tenue">Antes de gastar en anuncios</p>
+        <p className="text-xs font-semibold text-tenue">Antes de gastar en anuncios</p>
         <h2 className="text-xl font-bold">{TITULO_VEREDICTO[resultado.veredicto]}</h2>
         {resultado.chequeos.length > 0 ? (
           <ul className="mt-2 space-y-1 text-sm">
@@ -232,7 +232,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
           {sinIdea && <span className="text-xs text-tenue">Primero llena «Tu negocio»: qué vendes y para quién.</span>}
         </div>
         {guardado?.junta?.memos.map((memo) => (
-          <article key={memo.lente} className="rounded-lg border border-borde bg-[#0f131a] p-3 text-sm">
+          <article key={memo.lente} className="rounded-lg border border-borde bg-fondo p-3 text-sm">
             <h4 className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><span>{NOMBRE_LENTE[memo.lente]}</span><span className="text-tenue">{memo.puntaje}/10 · {memo.voto === "si" ? "Sí" : memo.voto === "no" ? "No" : "Sí, si se cumple lo de abajo"}</span></h4>
             {memo.riesgos.length > 0 && <><p className="mt-2 text-tenue">Lo que podría matarlo</p><ul className="list-disc pl-5">{memo.riesgos.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
             {memo.condiciones.length > 0 && <><p className="mt-2 text-tenue">Lo que tendría que cumplirse</p><ul className="list-disc pl-5">{memo.condiciones.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
@@ -254,7 +254,7 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
         {compradores.length > 0 && (
           <ul className="space-y-1.5 text-sm">
             {compradores.map((c, i) => (
-              <li key={i} className="rounded-lg border border-borde bg-[#0f131a] p-2">
+              <li key={i} className="rounded-lg border border-borde bg-fondo p-2">
                 <span className={c.decision === "compra" ? "text-emerald-300" : "text-red-300"}>{c.decision === "compra" ? "✓ Compra" : "✕ No compra"}</span> · <span className="text-tenue">{c.perfil}</span>
                 <p>«{c.razon}»</p>
               </li>

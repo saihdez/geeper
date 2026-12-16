@@ -1,5 +1,9 @@
 import { PaginaEscenas3d } from "@/components/escenas-3d";
+import { ES_WEB } from "@/lib/web";
 
-export default function Escenas3d() {
-  return <PaginaEscenas3d />;
+export default async function Escenas3d({ searchParams }: { searchParams: Promise<{ forma?: string | string[] }> }) {
+  // En la web el sitio es estático: no se leen parámetros y se llega a la lista de formas.
+  if (ES_WEB) return <PaginaEscenas3d />;
+  const { forma } = await searchParams;
+  return <PaginaEscenas3d forma={typeof forma === "string" ? forma : undefined} />;
 }

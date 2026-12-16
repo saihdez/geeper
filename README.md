@@ -198,6 +198,15 @@ proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview buil
 - El worker no recarga código en caliente: tras cambiar código, reinicia `dev:up`.
 - M5 (plano Wan) no está hecho; era opcional.
 
+## Lo que Geeper envía («Cuéntanos»)
+
+Geeper sólo envía algo cuando tú lo pides: al pulsar «Cuéntanos», «Avisar a Geeper de este fallo», 👍/👎 al
+terminar un video o «Yo también lo quiero». Sale tu texto (sin rutas, correos, teléfonos ni claves), la
+versión, el sistema, la pantalla donde estabas, el modelo de tu tarjeta y, si fue un fallo, en qué paso
+falló. Nunca tus videos, tus proyectos, sus nombres ni tus cuentas. «Ver lo que se envía», en el mismo
+cuadro, muestra exactamente lo que sale. Llega a un buzón privado; nada se publica sin revisarlo antes.
+Para apagarlo del todo: `GEEPER_BUZON=0`. Detalle en `docs/OPINIONES.md`.
+
 ## Apagar todo
 
 ```bash

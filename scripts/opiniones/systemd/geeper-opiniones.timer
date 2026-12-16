@@ -1,0 +1,11 @@
+[Unit]
+Description=Geeper: ordenar los mensajes de «Cuéntanos» una vez al día
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=30min
+# Si la PC estaba apagada a esa hora, corre al prenderla.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

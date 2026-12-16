@@ -22,6 +22,10 @@ describe("formato (A11-11)", () => {
     expect(segundos(459)).toBe("7 min 39 s");
     expect(segundos(3600)).toBe("1 h");
     expect(segundos(12_000)).toBe("3 h 20 min");
+    // Lo muy largo va en días (una tarea colgada no dice «1284 h»), y los minutos nunca llegan a 60.
+    expect(segundos(7199)).toBe("2 h");
+    expect(segundos(1284 * 3600 + 540)).toBe("53 d 12 h");
+    expect(segundos(48 * 3600)).toBe("2 d");
   });
 
   it("la versión de comun.tsx es la misma", async () => {

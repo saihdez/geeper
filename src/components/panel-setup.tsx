@@ -1,11 +1,13 @@
 "use client";
 /**
- * «Personalizar el setup» de «Nuevo»: parte del preset elegido y deja cambiar el modelo (workflow), la
- * fluidez, la cámara (cámara, lente, focal, apertura, movimiento, luz, look), el desenfoque de movimiento
- * y el acabado (grano, viñeta). La lógica está en setup-video.ts; aquí sólo se elige.
+ * «Personalizar el setup» de «Nuevo»: parte del preset elegido y deja elegir el modelo de cada paso (guion,
+ * imágenes, video y la segunda pasada sobre las tomas 3D), la fluidez, la cámara (cámara, lente, focal,
+ * apertura, movimiento, luz, look), el desenfoque de movimiento y el acabado (grano, viñeta). La lógica
+ * está en setup-video.ts; aquí sólo se elige. Con «Todo en 3D» sólo cuentan los modelos y la segunda pasada.
  */
 import { NOMBRES } from "@/lib/prompt-camara";
-import { GRANOS, MODELOS_VIDEO, mismoSetup, pasosSetup, type ModeloVideo, type SetupVideo } from "@/lib/setup-video";
+import { conSegundaPasada, GRANOS, MODELOS_VIDEO, mismoSetup, pasosSetup, SEGUNDAS_PASADAS, type ModeloVideo, type SegundaPasada, type SetupVideo } from "@/lib/setup-video";
+import { SelectorModelo } from "./selector-modelo";
 
 type CampoCamara = keyof SetupVideo["camara"];
 
@@ -21,16 +23,23 @@ const CAMPOS: { campo: CampoCamara; nombre: string }[] = [
   { campo: "look", nombre: "Color" },
 ];
 
-export function PanelSetup({ setup, preset, nombrePreset, conAvatar, alCambiar }: {
+export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = false, alCambiar, voz }: {
   setup: SetupVideo;
   preset: SetupVideo;
   nombrePreset: string;
   conAvatar: boolean;
+  /** «Todo en 3D»: las escenas las arma Blender; del setup sólo cuenta la segunda pasada. */
+  todo3d?: boolean;
   alCambiar: (s: SetupVideo) => void;
+  /** El selector de la voz del video (lo maneja «Nuevo»). */
+  voz?: React.ReactNode;
 }) {
   const personalizado = !mismoSetup(setup, preset);
-  const anima = MODELOS_VIDEO[setup.modelo].plano !== null;
+  const pasada = conAvatar ? "no" : conSegundaPasada(setup, todo3d);
+  // Con la segunda pasada, la toma 3D también termina en un modelo de video: la cámara y el realismo cuentan.
+  const anima = !todo3d && (MODELOS_VIDEO[setup.modelo].plano !== null || pasada !== "no");
   const video = !conAvatar; // con avatar, las escenas las hace InfiniteTalk: sólo cuenta el acabado
+  const puedePasada = video && (todo3d || MODELOS_VIDEO[setup.modelo].plano === null);
   const cambiar = (c: Partial<SetupVideo>) => alCambiar({ ...setup, ...c });
   const cambiarCamara = (campo: CampoCamara, v: string) =>
     cambiar({ camara: { ...setup.camara, [campo]: v === "" ? undefined : campo === "focal" ? Number(v) : v } });
@@ -38,14 +47,22 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, alCambiar }
   return (
     <details className="tarjeta p-3" open={personalizado || undefined}>
       <summary className="cursor-pointer text-sm">
-        Personalizar el setup (modelo, cámara, acabado)
+        {todo3d ? "Personalizar el setup (modelos y segunda pasada)" : "Personalizar el setup (modelos de cada paso, cámara, acabado)"}
         <span className="ml-2 text-xs text-tenue">{personalizado ? `«${nombrePreset}», personalizado` : `igual que «${nombrePreset}»`}</span>
       </summary>
       <div className="mt-3 space-y-4 text-sm">
         {conAvatar && <p className="text-xs text-tenue">Con tu avatar de protagonista, cada escena la hace InfiniteTalk: aquí sólo cuenta el acabado (grano y viñeta).</p>}
 
-        <fieldset className="space-y-2" disabled={!video}>
-          <legend className="etiqueta">Video: qué modelo anima cada escena</legend>
+        <div className="space-y-2">
+          <p className="etiqueta">Paso 1 · Guion, imágenes y voz</p>
+          <SelectorModelo tarea="guion" etiqueta="Guion:" />
+          <SelectorModelo tarea="imagen-video" etiqueta="Imágenes" />
+          {conAvatar || !voz ? <p className="text-xs opacity-70">Voz: {conAvatar ? "la de tu avatar" : "la del estilo del canal"}</p> : voz}
+        </div>
+
+        {todo3d && <p className="text-xs text-tenue">Paso 2 · Cada escena se arma en 3D: un personaje que habla, gráficos, títulos y fotos con cámara 3D.</p>}
+        <fieldset className="space-y-2" disabled={!video} hidden={todo3d}>
+          <legend className="etiqueta">Paso 2 · Video: qué modelo anima cada escena</legend>
           <select className="campo" value={setup.modelo} onChange={(e) => cambiar({ modelo: e.target.value as ModeloVideo })} aria-label="Modelo de video">
             {Object.entries(MODELOS_VIDEO).map(([id, m]) => (
               <option key={id} value={id}>{m.nombre}{m.minutos ? ` · ${m.medido ? "" : "~"}${m.minutos} min por escena` : ""}</option>
@@ -57,7 +74,22 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, alCambiar }
           </label>
         </fieldset>
 
-        <fieldset className="space-y-2" disabled={!video || !anima}>
+        <fieldset className="space-y-2" disabled={!puedePasada}>
+          <legend className="etiqueta">Paso 3 · Segunda pasada: que otro modelo rehaga la toma 3D para que se vea real</legend>
+          <select className="campo" value={puedePasada ? (setup.segundaPasada ?? "no") : "no"} onChange={(e) => cambiar({ segundaPasada: e.target.value as SegundaPasada })} aria-label="Segunda pasada">
+            {Object.entries(SEGUNDAS_PASADAS).map(([id, x]) => (
+              <option key={id} value={id}>{x.nombre}{x.minutos ? ` · ~${x.minutos} min más por escena` : ""}</option>
+            ))}
+          </select>
+          <p className="text-xs text-tenue">
+            {!video ? "Con tu avatar no aplica."
+              : !puedePasada ? "Sólo con la cámara 3D: los otros modelos de video ya dan video real desde el principio."
+              : todo3d ? "El 3D dirige la cámara y el modelo de video le pone vida. Sólo en las escenas de foto con cámara 3D: los títulos, los gráficos y el personaje se quedan como salen (llevan letras o una boca que sigue a la voz)."
+              : "Primero el 3D mueve la cámara sobre la foto y después el modelo de video rehace esa toma siguiéndola: la gente y las cosas se mueven de verdad. Si una escena no sale, se queda con su toma 3D."}
+          </p>
+        </fieldset>
+
+        <fieldset className="space-y-2" disabled={!video || !anima} hidden={todo3d}>
           <legend className="etiqueta">Cámara {(!anima || !video) && <span className="font-normal text-tenue">(sólo cuando cada escena pasa a video)</span>}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {CAMPOS.map(({ campo, nombre }) => (
@@ -80,7 +112,7 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, alCambiar }
           </label>
         </fieldset>
 
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-2" hidden={todo3d}>
           <legend className="etiqueta">Acabado (en todo el video)</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Grano">
             {Object.entries(GRANOS).map(([id, g]) => (
@@ -96,7 +128,7 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, alCambiar }
 
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-2 text-xs">
           <span className="text-tenue">Queda así:</span>
-          {pasosSetup(conAvatar ? { ...setup, modelo: "zoom", desenfoqueMovimiento: false } : setup)
+          {(todo3d ? [{ paso: "Segunda pasada (fotos)", workflow: SEGUNDAS_PASADAS[pasada].nombre }] : pasosSetup(conAvatar ? { ...setup, modelo: "zoom", segundaPasada: "no", desenfoqueMovimiento: false } : setup))
             .filter((x) => !conAvatar || x.paso === "Acabado")
             .map((x) => <span key={x.paso} className="rounded bg-white/5 px-1.5 py-0.5"><span className="text-tenue">{x.paso}:</span> {x.workflow}</span>)}
           {personalizado && <button type="button" className="boton ml-auto" onClick={() => alCambiar(preset)}>Volver a «{nombrePreset}»</button>}
