@@ -37,7 +37,7 @@ describe("foco visible en Clips (A11-02)", () => {
   });
 
   it("el estilo elegido y el gancho elegido se marcan con .opcion (borde, fondo y ✓), no sólo color de borde", () => {
-    expect(s).toContain('<label key={s.id} className="opcion-tarjeta p-3 text-center">');
+    expect(s).toContain('<label key={s} className="opcion-tarjeta p-3 text-center">');
     expect(s).toContain('aria-pressed={gancho === g} onClick={() => setGancho(g)} className="opcion rounded-full"');
     // Las tarjetas de estilo usan un radio sr-only dentro de un label: globals.css les pone contorno.
     expect(fs.readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8")).toContain("label:has(input.sr-only:focus-visible)");
