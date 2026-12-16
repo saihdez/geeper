@@ -921,7 +921,6 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
           { comando: "compact", grupo: "contexto", titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void resumirAhora() },
           { comando: "exportar", grupo: "contexto", titulo: tAcc("exportar"), detalle: tAcc("exportarDetalle"), hacer: guardarArchivo },
         ]}
-        medidor={<MedidorContexto uso={uso} disabled={pensando || resumiendo || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
         placeholder={herramienta === "imagen" ? t("placeholderImagen") : herramienta === "web" ? t("placeholderWeb") : t("placeholder")}
         fallo={setError}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoMejora(b, "charlar") }] })).texto}
@@ -933,6 +932,8 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
               <option value="imagen">{t("herramientas.imagen")}</option>
               <option value="web">{t("herramientas.web")}</option>
             </select>
+            {/* Tocarlo hace lo mismo que «/compact». */}
+            <MedidorContexto uso={uso} disabled={pensando || resumiendo || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />
             <PastillaAgentes n={agentes} />
           </>
         }

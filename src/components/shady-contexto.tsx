@@ -209,9 +209,10 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
         <dialog ref={ventana} onClose={() => setVista(null)} aria-label={t("imagenPegada")}
           onClick={(e) => { if (e.target === e.currentTarget) ventana.current?.close(); }}
           className="ventana max-h-[92vh] max-w-[96vw] p-0">
-          <form method="dialog" className="flex justify-end p-1">
-            <button className="grid size-10 place-items-center rounded text-lg" aria-label={t("cerrarImagen")}>×</button>
-          </form>
+          {/* Un botón y no un <form method="dialog">: esto va dentro del formulario del mensaje. */}
+          <div className="flex justify-end p-1">
+            <button type="button" className="grid size-10 place-items-center rounded text-lg" aria-label={t("cerrarImagen")} onClick={() => ventana.current?.close()}>×</button>
+          </div>
           {vista && (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="max-h-[80vh] max-w-[92vw] object-contain px-3 pb-3" alt={t("imagenPegada")} src={`data:${vista.tipo};base64,${vista.datos}`} />
