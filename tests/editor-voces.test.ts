@@ -5,6 +5,9 @@ import { claveVoz } from "@/lib/ediciones";
 import { nombreDeVoz } from "@/lib/vista";
 import fs from "node:fs";
 import path from "node:path";
+import { teEditor } from "./ayudas/editor-t";
+
+const te = teEditor();
 
 const vista = fs.readFileSync(path.join(process.cwd(), "src", "lib", "vista.ts"), "utf8");
 
@@ -28,13 +31,13 @@ describe("voces mezcladas (UX-12)", () => {
 
   it("antes de regenerar una escena con otra voz, pregunta con cuántas quedan", () => {
     const escenas = [esc("e1", 0, "ef_dora"), esc("e2", 1, "ef_dora"), esc("e3", 2, "ef_dora")];
-    expect(preguntaVozEscena("e3", escenas, voces)).toBe("Esta escena quedará con la voz Álex y las otras 2 escenas seguirán con Dora.");
+    expect(preguntaVozEscena(te, "e3", escenas, voces)).toBe("Esta escena quedará con la voz Álex y las otras 2 escenas seguirán con Dora.");
   });
 
   it("si el resto ya suena con la elegida, o la voz se desconoce, no pregunta", () => {
-    expect(preguntaVozEscena("e2", [esc("e1", 0, "em_alex"), esc("e2", 1, "ef_dora")], voces)).toBeNull();
-    expect(preguntaVozEscena("e2", [esc("e1", 0, null), esc("e2", 1, "ef_dora")], voces)).toBeNull();
-    expect(preguntaVozEscena("e1", [esc("e1", 0, "ef_dora")], { elegida: null, nombres: {} })).toBeNull();
+    expect(preguntaVozEscena(te, "e2", [esc("e1", 0, "em_alex"), esc("e2", 1, "ef_dora")], voces)).toBeNull();
+    expect(preguntaVozEscena(te, "e2", [esc("e1", 0, null), esc("e2", 1, "ef_dora")], voces)).toBeNull();
+    expect(preguntaVozEscena(te, "e1", [esc("e1", 0, "ef_dora")], { elegida: null, nombres: {} })).toBeNull();
   });
 
   it("dice qué escenas suenan con otra voz que la elegida", () => {
@@ -55,6 +58,6 @@ describe("rehacer la voz de varias escenas en un solo trabajo (GPU-07)", () => {
 
   it("el botón manda la lista a la ruta de voz en un solo pedido", () => {
     expect(editor).toContain("postJson(`/api/proyectos/${id}/voz`, { escenas: ids })");
-    expect(editor).toMatch(/onClick=\{\(\) => void rehacerVoces\(idsConOtraVoz\(escenas, [^)]*\), otraVoz\)\}>Rehacer la voz de las escenas cambiadas<\/button>/);
+    expect(editor).toMatch(/onClick=\{\(\) => void rehacerVoces\(idsConOtraVoz\(escenas, [^)]*\), otraVoz\)\}>\{te\("rehacerCambiadas"\)\}<\/button>/);
   });
 });

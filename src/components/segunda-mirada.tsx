@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { Mirada } from "@/lib/segunda-mirada";
 import { postJson } from "./comun";
 import { SelectorModelo } from "./selector-modelo";
 
 /** «Segunda mirada»: qué entiende alguien que no sabe nada del video. La persona compara; no hay nota. */
 export function SegundaMirada({ proyectoId }: { proyectoId: string }) {
+  const t = useTranslations("editor.segundaMirada");
   const [estado, setEstado] = useState<{ cargando?: boolean; mirada?: Mirada; error?: string }>({});
   const pedir = async () => {
     setEstado({ cargando: true });
@@ -19,15 +21,14 @@ export function SegundaMirada({ proyectoId }: { proyectoId: string }) {
 
   return (
     <details className="rounded border border-borde p-3 text-sm">
-      <summary className="cursor-pointer font-medium">Segunda mirada: ¿se entiende tu video?</summary>
+      <summary className="cursor-pointer font-medium">{t("titulo")}</summary>
       <div className="mt-2 space-y-2">
         <p className="text-tenue">
-          La IA lo mira como alguien que no sabe nada: sólo recibe lo que se oye y lo que se lee en pantalla.
-          Usa la tarjeta de video unos segundos.
+          {t("explicacion")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="boton py-1 text-sm" disabled={estado.cargando} onClick={() => void pedir()}>
-            {estado.cargando ? "Mirando… (hasta 3 min)" : m ? "Mirar otra vez" : "Pedir una segunda mirada"}
+            {estado.cargando ? t("mirando") : m ? t("otraVez") : t("pedir")}
           </button>
           <SelectorModelo tarea="segunda-mirada" />
         </div>
@@ -35,7 +36,7 @@ export function SegundaMirada({ proyectoId }: { proyectoId: string }) {
         {m && (
           <div className="space-y-2" role="status">
             <dl className="space-y-1">
-              {([["De qué trata", m.trata], ["Para quién es", m.paraQuien], ["Qué te pide que hagas", m.pide]] as const).map(([pregunta, respuesta]) => (
+              {([[t("trata"), m.trata], [t("paraQuien"), m.paraQuien], [t("pide"), m.pide]] as const).map(([pregunta, respuesta]) => (
                 <div key={pregunta}>
                   <dt className="text-xs text-tenue">{pregunta}</dt>
                   <dd>{respuesta}</dd>
@@ -43,14 +44,14 @@ export function SegundaMirada({ proyectoId }: { proyectoId: string }) {
               ))}
             </dl>
             <div>
-              <p className="text-xs text-tenue">Lo que no se entiende</p>
+              <p className="text-xs text-tenue">{t("noSeEntiende")}</p>
               {m.noSeEntiende.length ? (
                 <ul className="list-disc pl-5">{m.noSeEntiende.map((x) => <li key={x}>{x}</li>)}</ul>
               ) : (
-                <p>No encontró nada confuso.</p>
+                <p>{t("nadaConfuso")}</p>
               )}
             </div>
-            <p className="text-xs text-tenue">¿Es lo que querías decir? Si no, cambia lo que se oye o los textos. Aquí no se cambia nada solo.</p>
+            <p className="text-xs text-tenue">{t("pie")}</p>
           </div>
         )}
       </div>

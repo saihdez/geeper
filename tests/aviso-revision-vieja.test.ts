@@ -4,8 +4,13 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AvisoRevisionVieja, NOTA_CONTINUACION, NOTA_EDITA_COMPLETO, NOTA_SUBTITULO_REPARTIDO, repartoDeGrupos, revisionVieja } from "@/components/aviso-revision-vieja";
+import { AvisoRevisionVieja, repartoDeGrupos, revisionVieja } from "@/components/aviso-revision-vieja";
 import { EditorGrupo } from "@/components/editor-proyecto";
+import { textoEs } from "./ayudas/editor-t";
+
+const NOTA_SUBTITULO_REPARTIDO = textoEs("editor.avisoRevisionVieja.subtituloRepartido");
+const NOTA_EDITA_COMPLETO = textoEs("editor.avisoRevisionVieja.editaCompleto");
+const NOTA_CONTINUACION = textoEs("editor.avisoRevisionVieja.continuacion");
 
 const nada = () => {};
 
@@ -36,7 +41,7 @@ describe("montado en el editor (UX-16)", () => {
   const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
 
   it("el aviso va arriba del panel de revisión, antes del informe", () => {
-    const panel = editor.slice(editor.indexOf("¿Está listo para publicar?</h3>"));
+    const panel = editor.slice(editor.indexOf('{te("listoPublicar")}</h3>'));
     expect(panel.indexOf("<AvisoRevisionVieja")).toBeGreaterThan(-1);
     expect(panel.indexOf("<AvisoRevisionVieja")).toBeLessThan(panel.indexOf("<InformeQc"));
     expect(panel).toMatch(/<AvisoRevisionVieja versionRevisada=\{render\.versionNumero\}[^]*?alCrear=\{\(\) => void renderizar\(\)\}/);
@@ -50,7 +55,7 @@ describe("montado en el editor (UX-16)", () => {
     expect(repartoDeGrupos(grupos, []).size).toBe(0);
     expect(editor).toContain("repartido={reparto.get(i)?.primero ?? false}");
     expect(editor).toContain("completo={reparto.get(i)?.completo} continuacion={reparto.get(i)?.primero === false}");
-    expect(editor).toContain("{NOTA_SUBTITULO_REPARTIDO}");
+    expect(editor).toContain('{ta("subtituloRepartido")}');
   });
 
   it("la nota sale bajo el subtítulo repartido", () => {

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import { tituloDe } from "@/i18n/metadatos";
 
-export const metadata: Metadata = { title: "Tu estilo" };
+export const generateMetadata = tituloDe("estilo");
 
 export default function Seccion({ children }: { children: React.ReactNode }) {
   return children;

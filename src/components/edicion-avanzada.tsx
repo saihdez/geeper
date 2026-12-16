@@ -4,6 +4,7 @@
  * música al ritmo, textos superpuestos y pistas libres. Todo son ediciones de geeper.json (sin GPU).
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ACCEPT_IMAGEN } from "@/lib/formatos-vector";
 import type { Fusion } from "@/lib/efectos-esquema";
 import { numero, segundos } from "./comun";
@@ -51,8 +52,8 @@ export interface ExtrasV {
 }
 
 type Editar = (ed: object) => Promise<void>;
-
-const MOTIVOS: Record<Motivo, string> = { palabras: "recortada", silencio: "silencio acortado", muletilla: "muletilla" };
+/** El traductor de este archivo, para las funciones que dicen algo con datos («cuandoAparece», «opcionesVelocidad»). */
+export type Traductor = ReturnType<typeof useTranslations<"editor.edicionAvanzada">>;
 
 /** Umbrales de confianza del tiempo de cada palabra (confianza.ts: < 0,6 = dudosa). */
 const DUDOSA = 0.6;
@@ -119,6 +120,7 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
   vozReal?: boolean;
   correcciones?: { desde: number; hasta: number; texto: string }[];
 }) {
+  const t = useTranslations("editor.edicionAvanzada");
   const [sel, setSel] = useState<[number, number] | null>(null);
   // Revisión en clips: «No, dice otra cosa…» abre este campo con la palabra para corregirla.
   const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
@@ -191,16 +193,14 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
   return (
     <div className="space-y-2" ref={caja}>
       <p className="text-xs text-tenue">
-        Edición por texto: toca una palabra, o la primera y la última de un tramo, y escúchala o recórtala: recortar quita lo que se oye y su tiempo.
-        {" "}Con el teclado: flechas para moverte, Enter para elegir, Mayús+flecha para alargar y Esc para cerrar.
-        {duracionOriginal - duracion > 0.05 && <> Recortado: {numero(duracionOriginal - duracion, 2)} s.</>}
+        {t("intro")}
+        {" "}{t("teclado")}
+        {duracionOriginal - duracion > 0.05 && <> {t("recortado", { n: numero(duracionOriginal - duracion, 2) })}</>}
       </p>
       {terminada && !revisando && (
         <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-800 bg-emerald-950/40 px-2 py-1.5 text-xs" role="status">
           <span>
-            {pendientes.length === 0
-              ? "Listo: revisaste las palabras dudosas de esta escena."
-              : `Terminaste esta escena; ${pendientes.length === 1 ? "queda 1 palabra" : `quedan ${pendientes.length} palabras`} sin revisar.`}
+            {pendientes.length === 0 ? t("listoRevisaste") : t("terminasteEscena", { n: pendientes.length })}
           </span>
           {terminada.hayProxima && (
             <button type="button" className="boton ml-auto py-0.5" onClick={() => {
@@ -208,24 +208,20 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
               setTerminada(null);
               b?.scrollIntoView({ behavior: "smooth", block: "center" });
               b?.click();
-            }}>Seguir con la próxima escena</button>
+            }}>{t("seguirProxima")}</button>
           )}
-          <button type="button" className="boton py-0.5" onClick={() => setTerminada(null)}>Cerrar</button>
+          <button type="button" className="boton py-0.5" onClick={() => setTerminada(null)}>{t("cerrar")}</button>
         </div>
       )}
       {pendientes.length > 0 && !revisando && !terminada && (
         <div className="flex flex-wrap items-center gap-2 rounded border border-amber-700/60 bg-amber-950/30 px-2 py-1.5 text-xs">
           <span className="text-amber-200">
-            {vozReal
-              ? pendientes.length === 1
-                ? "1 palabra que Geeper no está seguro de haber entendido bien: escúchala para que el subtítulo diga lo correcto."
-                : `${pendientes.length} palabras que Geeper no está seguro de haber entendido bien: escúchalas para que el subtítulo diga lo correcto.`
-              : `${pendientes.length === 1 ? "1 palabra" : `${pendientes.length} palabras`} con el tiempo dudoso: si recortas ahí, el corte podría caer mal.`}
+            {t(vozReal ? "dudosasVoz" : "dudosasTiempo", { n: pendientes.length })}
           </span>
-          <button type="button" data-revisar-dudosas className="boton ml-auto py-0.5" disabled={ocupado} onClick={() => siguiente(-1)}>Revisarlas una por una</button>
+          <button type="button" data-revisar-dudosas className="boton ml-auto py-0.5" disabled={ocupado} onClick={() => siguiente(-1)}>{t("revisarUnaPorUna")}</button>
         </div>
       )}
-      <div role="toolbar" className="flex flex-wrap gap-1 text-sm leading-relaxed" aria-label="Palabras de la escena">
+      <div role="toolbar" className="flex flex-wrap gap-1 text-sm leading-relaxed" aria-label={t("palabrasEtiqueta")}>
         {palabras.map((w, i) => {
           const elegida = sel && i >= sel[0] && i < sel[1];
           const n = nivel(w);
@@ -235,11 +231,11 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
               onKeyDown={(ev) => teclaPalabra(ev, i)}
               onClick={(ev) => { setRevisando(false); setFoco(i); elegir(i, ev.shiftKey); }}
               aria-pressed={Boolean(elegida)}
-              aria-description={n === "baja" ? (vozReal ? "quizás mal entendida" : "tiempo dudoso") : n === "media" ? (vozReal ? "poco segura" : "tiempo poco seguro") : undefined}
+              aria-description={n === "baja" ? t(vozReal ? "descBajaVoz" : "descBajaTiempo") : n === "media" ? t(vozReal ? "descMediaVoz" : "descMediaTiempo") : undefined}
               title={[
-                w.recorte ? MOTIVOS[w.recorte] : null,
-                corregida(i) !== null ? `corregida (Geeper había entendido «${w.texto}»)` : null,
-                w.confianza !== null ? `${vozReal ? "seguridad de lo entendido" : "seguridad del tiempo"}: ${Math.round(w.confianza * 100)} %` : null,
+                w.recorte ? t(`motivos.${w.recorte}`) : null,
+                corregida(i) !== null ? t("titleCorregida", { texto: w.texto }) : null,
+                w.confianza !== null ? t(vozReal ? "seguridadEntendido" : "seguridadTiempo", { n: Math.round(w.confianza * 100) }) : null,
               ].filter(Boolean).join(" · ") || undefined}
               className={[
                 // En pantallas táctiles, palabras de 32 px de alto para poder tocarlas.
@@ -255,69 +251,66 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
         })}
       </div>
       {medidas && palabras.some((w) => nivel(w)) && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-tenue" aria-label="Qué significan las marcas">
-          <span><span className="rounded bg-amber-500/20 px-1 underline decoration-amber-400 decoration-wavy underline-offset-4">palabra</span> {vozReal ? "quizás mal entendida: escúchala y corrígela si hace falta" : `tiempo dudoso (menos de ${DUDOSA * 100} %): escúchala antes de recortar`}</span>
-          <span><span className="px-1 underline decoration-amber-200/60 decoration-dotted underline-offset-4">palabra</span> poco seguro ({DUDOSA * 100}–{MEDIA * 100} %)</span>
-          <span>sin marca: seguro</span>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-tenue" aria-label={t("marcasEtiqueta")}>
+          <span><span className="rounded bg-amber-500/20 px-1 underline decoration-amber-400 decoration-wavy underline-offset-4">{t("palabra")}</span> {vozReal ? t("leyendaBajaVoz") : t("leyendaBajaTiempo", { n: DUDOSA * 100 })}</span>
+          <span><span className="px-1 underline decoration-amber-200/60 decoration-dotted underline-offset-4">{t("palabra")}</span> {t("leyendaMedia", { a: DUDOSA * 100, b: MEDIA * 100 })}</span>
+          <span>{t("sinMarca")}</span>
         </p>
       )}
       {actual !== null && sel && (
-        <div className="space-y-2 rounded border border-sky-800 bg-sky-950/40 p-2 text-sm" role="group" aria-label="Revisión de palabras dudosas">
+        <div className="space-y-2 rounded border border-sky-800 bg-sky-950/40 p-2 text-sm" role="group" aria-label={t("revisionEtiqueta")}>
           <p>
-            Revisando {pendientes.indexOf(actual) + 1 > 0 ? `${pendientes.indexOf(actual) + 1} de ${pendientes.length}` : ""}:
-            {" "}{vozReal ? "¿dice" : "¿se oye"} <span className="font-semibold">«{textoDe(sel)}»</span>{vozReal ? "?" : " en el audio?"}
+            {t.rich(vozReal ? "revisandoVoz" : "revisandoTts", {
+              pos: pendientes.indexOf(actual) + 1 > 0 ? t("posicion", { i: pendientes.indexOf(actual) + 1, n: pendientes.length }) : "",
+              texto: textoDe(sel),
+              b: (c) => <span className="font-semibold">{c}</span>,
+            })}
           </p>
           {vozReal && corrigiendo !== null && (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor={`corregir-${escena}`}>Lo que se oye</label>
+              <label className="sr-only" htmlFor={`corregir-${escena}`}>{t("loQueSeOye")}</label>
               <input id={`corregir-${escena}`} className="campo grow" autoFocus value={corrigiendo} maxLength={80}
                 onChange={(e) => setCorrigiendo(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && corrigiendo.trim()) { e.preventDefault(); void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true }); }
                   if (e.key === "Escape") setCorrigiendo(null);
                 }} />
-              <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? "■ Parar" : "▶ Escuchar otra vez"}</button>
+              <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>
               <button type="button" className="boton boton-primario py-1" disabled={ocupado || !corrigiendo.trim()}
-                onClick={() => void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true })}>Guardar y seguir</button>
-              <button type="button" className="boton py-1" onClick={() => setCorrigiendo(null)}>Cancelar</button>
+                onClick={() => void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true })}>{t("guardarSeguir")}</button>
+              <button type="button" className="boton py-1" onClick={() => setCorrigiendo(null)}>{t("cancelar")}</button>
             </div>
           )}
           {corrigiendo === null && <div className="flex flex-wrap gap-2">
-            <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? "■ Parar" : "▶ Escuchar otra vez"}</button>
+            <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>
             <button type="button" className="boton boton-primario py-1" disabled={ocupado}
-              onClick={() => void resolver({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{vozReal ? "Sí, dice eso" : "Sí, suena bien"}</button>
+              onClick={() => void resolver({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{vozReal ? t("siDiceEso") : t("siSuenaBien")}</button>
             {vozReal && corrigiendo === null && (
-              <button type="button" className="boton py-1" disabled={ocupado} onClick={() => setCorrigiendo(corregida(sel[0]) ?? textoDe(sel))}>No, dice otra cosa…</button>
+              <button type="button" className="boton py-1" disabled={ocupado} onClick={() => setCorrigiendo(corregida(sel[0]) ?? textoDe(sel))}>{t("noDiceOtra")}</button>
             )}
             <button type="button" className="boton boton-peligro py-1" disabled={ocupado}
-              onClick={() => void resolver({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] })}>Recortarla</button>
-            <button type="button" className="boton py-1" onClick={() => siguiente(actual)}>Saltar</button>
-            <button type="button" className="boton py-1" onClick={() => { setRevisando(false); setSel(null); setCorrigiendo(null); setTerminada({ hayProxima: !!proximaEscena() }); parar(); }}>Terminar</button>
+              onClick={() => void resolver({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{t("recortarla")}</button>
+            <button type="button" className="boton py-1" onClick={() => siguiente(actual)}>{t("saltar")}</button>
+            <button type="button" className="boton py-1" onClick={() => { setRevisando(false); setSel(null); setCorrigiendo(null); setTerminada({ hayProxima: !!proximaEscena() }); parar(); }}>{t("terminar")}</button>
           </div>}
           {vozReal ? (
-            <p className="text-xs text-tenue">
-              Es la voz real del video: si Geeper la escribió mal, elige «No, dice otra cosa…» y escribe lo que se oye; sólo cambia
-              el subtítulo. «Recortarla» quita ese pedazo del clip.
-            </p>
+            <p className="text-xs text-tenue">{t("notaVoz")}</p>
           ) : (
-            <p className="text-xs text-tenue">
-              «Sí, suena bien» la marca como revisada y deja de contar como dudosa en la revisión. Si se oye otra cosa,
-              no la recortes: usa «Regenerar voz de la escena».
-            </p>
+            <p className="text-xs text-tenue">{t("notaTts")}</p>
           )}
         </div>
       )}
       {sel && actual === null && (
-        <div ref={acciones} className="flex flex-wrap gap-2" role="group" aria-label={`Qué hacer con «${textoDe(sel)}»`}
+        <div ref={acciones} className="flex flex-wrap gap-2" role="group" aria-label={t("queHacer", { texto: textoDe(sel) })}
           onKeyDown={(ev) => { if (ev.key === "Escape") { ev.preventDefault(); cerrarAcciones(); } }}>
-          <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? "■ Parar" : "▶ Escuchar"}</button>
+          <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escuchar")}</button>
           {recortadas
-            ? <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "restaurarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>Restaurar</button>
-            : <button type="button" className="boton boton-peligro py-1" disabled={ocupado} onClick={() => void editar({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>Recortar «{textoDe(sel)}»</button>}
+            ? <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "restaurarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("restaurar")}</button>
+            : <button type="button" className="boton boton-peligro py-1" disabled={ocupado} onClick={() => void editar({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("recortarTexto", { texto: textoDe(sel) })}</button>}
           {palabras.slice(sel[0], sel[1]).some((w) => w.dudosa) && (
-            <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>Suena bien</button>
+            <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("sueneBien")}</button>
           )}
-          <button type="button" className="boton py-1" onClick={cerrarAcciones}>Cancelar</button>
+          <button type="button" className="boton py-1" onClick={cerrarAcciones}>{t("cancelar")}</button>
         </div>
       )}
     </div>
@@ -345,14 +338,13 @@ const clave = <T,>(tabla: Record<string, T>, v: T) => Object.entries(tabla).find
  * como el movimiento: la elegida siempre; las demás al pasar el cursor o con el foco.
  */
 export const OPCIONES_MOV = [
-  { clave: "ninguno", nombre: "Quieta", ayuda: "La imagen queda quieta.", reposo: "none", anim: null },
-  { clave: "acercar", nombre: "Acercarse", ayuda: "La cámara se acerca despacio.", reposo: "scale(1.07)", anim: "gm-acercar" },
-  { clave: "alejar", nombre: "Alejarse", ayuda: "La cámara se aleja despacio.", reposo: "scale(1.07)", anim: "gm-alejar" },
-  { clave: "izquierda-derecha", nombre: "Hacia la derecha", ayuda: "La cámara se corre despacio hacia la derecha.", reposo: "scale(1.15)", anim: "gm-derecha" },
-  { clave: "derecha-izquierda", nombre: "Hacia la izquierda", ayuda: "La cámara se corre despacio hacia la izquierda.", reposo: "scale(1.15)", anim: "gm-izquierda" },
+  { clave: "ninguno", reposo: "none", anim: null },
+  { clave: "acercar", reposo: "scale(1.07)", anim: "gm-acercar" },
+  { clave: "alejar", reposo: "scale(1.07)", anim: "gm-alejar" },
+  { clave: "izquierda-derecha", reposo: "scale(1.15)", anim: "gm-derecha" },
+  { clave: "derecha-izquierda", reposo: "scale(1.15)", anim: "gm-izquierda" },
 ] as const;
-
-const NOMBRES_MOV: Record<string, string> = { ...Object.fromEntries(OPCIONES_MOV.map((o) => [o.clave, o.nombre.toLowerCase()])), personalizado: "personalizada" };
+// El nombre y la ayuda de cada movimiento están en los mensajes («movimientos.<clave>»).
 
 const tamMini = (formato: string) => (formato === "16:9" ? { w: 112, h: 63 } : formato === "1:1" ? { w: 80, h: 80 } : { w: 63, h: 112 });
 
@@ -376,16 +368,17 @@ function EstilosMovimiento() {
 function GaleriaMovimiento({ valor, formato, img, deshabilitado, onElegir }: {
   valor: string; formato: string; img?: string; deshabilitado: boolean; onElegir: (clave: string) => void;
 }) {
+  const t = useTranslations("editor.edicionAvanzada");
   const id = useId();
   const { w, h } = tamMini(formato);
   const elegida = OPCIONES_MOV.find((o) => o.clave === valor);
   return (
     <div className="space-y-2">
       <EstilosMovimiento />
-      <span id={id} className="etiqueta">Movimiento de cámara</span>
+      <span id={id} className="etiqueta">{t("movCamara")}</span>
       <div role="radiogroup" aria-labelledby={id} className="flex gap-2 overflow-x-auto pb-1">
         {OPCIONES_MOV.map((o) => (
-          <button key={o.clave} type="button" role="radio" aria-checked={valor === o.clave} disabled={deshabilitado} title={o.ayuda}
+          <button key={o.clave} type="button" role="radio" aria-checked={valor === o.clave} disabled={deshabilitado} title={t(`movimientos.${o.clave}.ayuda`)}
             onClick={() => onElegir(o.clave)}
             className={`gm-tarjeta flex w-[92px] shrink-0 flex-col items-center gap-1 rounded-lg border p-1.5 text-center text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               valor === o.clave ? "border-acento bg-acento/10" : "border-borde hover:border-white/30 hover:bg-white/5"}`}>
@@ -397,16 +390,16 @@ function GaleriaMovimiento({ valor, formato, img, deshabilitado, onElegir }: {
                   : <span className="block h-full w-full" style={{ background: "linear-gradient(160deg,#f59e0b,#be185d)" }} />}
               </span>
             </span>
-            <span className={`leading-tight ${valor === o.clave ? "font-medium text-white" : ""}`}>{o.nombre}</span>
+            <span className={`leading-tight ${valor === o.clave ? "font-medium text-white" : ""}`}>{t(`movimientos.${o.clave}.nombre`)}</span>
           </button>
         ))}
         {valor === "personalizado" && (
           <span role="radio" aria-checked aria-disabled className="flex w-[92px] shrink-0 items-center justify-center rounded-lg border border-acento bg-acento/10 p-1.5 text-center text-xs">
-            Personalizado (puesto a mano o por Claude)
+            {t("personalizado")}
           </span>
         )}
       </div>
-      {elegida && <p className="text-xs text-tenue"><strong className="text-white/90">{elegida.nombre}:</strong> {elegida.ayuda}</p>}
+      {elegida && <p className="text-xs text-tenue"><strong className="text-white/90">{t(`movimientos.${elegida.clave}.nombre`)}:</strong> {t(`movimientos.${elegida.clave}.ayuda`)}</p>}
     </div>
   );
 }
@@ -419,10 +412,10 @@ const coma = (x: number) => numero(x, 2);
  * (animar con IA o traducir la ajustan para llenar la escena: 0,759×, 0,97×…), se agrega y queda elegida
  * como «Ajustada a la escena»; antes se mostraba «0.5×», que era falso (UX-22).
  */
-export function opcionesVelocidad(actual: number): { valor: string; texto: string }[] {
-  const lista = VELOCIDADES.map((x) => ({ valor: String(x), texto: x === 1 ? "Normal" : x < 1 ? `${coma(x)}× (cámara lenta)` : `${coma(x)}× (más rápido)` }));
+export function opcionesVelocidad(t: Traductor, actual: number): { valor: string; texto: string }[] {
+  const lista = VELOCIDADES.map((x) => ({ valor: String(x), texto: x === 1 ? t("velNormal") : x < 1 ? t("velLenta", { x: coma(x) }) : t("velRapida", { x: coma(x) }) }));
   if (VELOCIDADES.includes(actual)) return lista;
-  return [{ valor: String(actual), texto: `Ajustada a la escena (${coma(actual)}×)` }, ...lista];
+  return [{ valor: String(actual), texto: t("velAjustada", { x: coma(actual) }) }, ...lista];
 }
 
 /** Estilo del video tal como lo muestra la UI (vista.ts). */
@@ -441,6 +434,7 @@ export function EfectosEscena({ escena, indice, efectos, estilo, formato, imgA, 
   imgA?: string; imgB?: string;
   editar: Editar; ocupado: boolean;
 }) {
+  const t = useTranslations("editor.edicionAvanzada");
   const { curva, ...movSinCurva } = efectos.movimiento ?? {};
   const mov = clave(MOVIMIENTOS, efectos.movimiento ? (movSinCurva as EfectosV["movimiento"]) : null);
   const col = clave(COLORES, efectos.color);
@@ -449,23 +443,23 @@ export function EfectosEscena({ escena, indice, efectos, estilo, formato, imgA, 
   const aspEfectivo = (efectos.efectos ?? estilo?.efectos ?? []) as EfectoUI[];
   const cambiosPropios = (indice > 0 && propia ? 1 : 0) + (efectos.efectos !== null ? 1 : 0) + (curva ? 1 : 0);
   const resumen = [
-    indice === 0 ? null : `entrada: ${nombreDe(TRANSICIONES, claveTransicion(trEfectiva)).toLowerCase()}`,
-    `aspecto: ${nombreDe(ASPECTOS, claveAspecto(aspEfectivo)).toLowerCase()}`,
-    efectos.movimiento ? `cámara: ${NOMBRES_MOV[mov] ?? mov}` : null,
+    indice === 0 ? null : t("resEntrada", { nombre: nombreDe(TRANSICIONES, claveTransicion(trEfectiva)).toLowerCase() }),
+    t("resAspecto", { nombre: nombreDe(ASPECTOS, claveAspecto(aspEfectivo)).toLowerCase() }),
+    efectos.movimiento ? t("resCamara", { nombre: mov === "personalizado" ? t("movPersonalizada") : mov in MOVIMIENTOS ? t(`movimientos.${mov as (typeof OPCIONES_MOV)[number]["clave"]}.nombre`).toLowerCase() : mov }) : null,
   ].filter(Boolean).join(" · ");
   const ed = (cambio: object) => editar({ tipo: "efectosVisual", escena, ...cambio });
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-tenue">
-        Efectos del plano <span className="text-xs">({resumen}{cambiosPropios ? " · con cambios propios" : ""})</span>
+        {t("efectosPlano")} <span className="text-xs">({resumen}{cambiosPropios ? t("conCambiosPropios") : ""})</span>
       </summary>
       <div className="mt-3 space-y-4">
         {indice === 0
-          ? <p className="text-xs text-tenue">La primera escena no tiene entrada: es el comienzo del video.</p>
-          : <GaleriaTransiciones titulo="Cómo entra esta escena" valor={propia} heredado={estilo?.transicion ?? null} conGolpe={!estilo?.transicion}
+          ? <p className="text-xs text-tenue">{t("primeraEscena")}</p>
+          : <GaleriaTransiciones titulo={t("comoEntra")} valor={propia} heredado={estilo?.transicion ?? null} conGolpe={!estilo?.transicion}
               formato={formato} imgA={imgA} imgB={imgB} deshabilitado={ocupado}
               onElegir={(t) => void ed({ transicion: t })} onVolver={() => void ed({ transicion: null })} />}
-        <GaleriaAspectos titulo="Aspecto de esta escena" valor={efectos.efectos as EfectoUI[] | null} heredado={(estilo?.efectos ?? null) as EfectoUI[] | null}
+        <GaleriaAspectos titulo={t("aspectoEscena")} valor={efectos.efectos as EfectoUI[] | null} heredado={(estilo?.efectos ?? null) as EfectoUI[] | null}
           formato={formato} img={imgB} deshabilitado={ocupado}
           // «Natural» sin estilo que heredar no es una excepción: se guarda como «sin valor propio».
           onElegir={(e) => void ed({ efectos: e.length === 0 && !estilo?.efectos?.length ? null : e })}
@@ -476,27 +470,27 @@ export function EfectosEscena({ escena, indice, efectos, estilo, formato, imgA, 
             void ed({ movimiento: m ? { ...m, ...(curva ? { curva } : {}) } : null });
           }} />
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="etiqueta">Velocidad del video de la escena
+          <label className="etiqueta">{t("velocidadEscena")}
             <select className="campo py-1" disabled={ocupado} value={String(efectos.velocidad)}
               onChange={(ev) => void ed({ velocidad: Number(ev.target.value) })}>
-              {opcionesVelocidad(efectos.velocidad).map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+              {opcionesVelocidad(t, efectos.velocidad).map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
             </select>
           </label>
-          <label className="etiqueta">Color
+          <label className="etiqueta">{t("color")}
             <select className="campo py-1" disabled={ocupado} value={col}
               onChange={(ev) => void ed({ color: COLORES[ev.target.value] ?? null })}>
-              <option value="natural">Natural</option>
-              <option value="vivo">Más vivo</option>
-              <option value="claro">Más claro</option>
-              <option value="apagado">Apagado</option>
+              <option value="natural">{t("colores.natural")}</option>
+              <option value="vivo">{t("colores.vivo")}</option>
+              <option value="claro">{t("colores.claro")}</option>
+              <option value="apagado">{t("colores.apagado")}</option>
               {/* Blanco y negro está en «Aspecto»: aquí sólo se muestra si la escena ya lo tiene. */}
-              {col === "blanco-negro" && <option value="blanco-negro">Blanco y negro</option>}
-              {col === "personalizado" && <option value="personalizado" disabled>Personalizado</option>}
+              {col === "blanco-negro" && <option value="blanco-negro">{t("colores.blanco-negro")}</option>}
+              {col === "personalizado" && <option value="personalizado" disabled>{t("colores.personalizado")}</option>}
             </select>
           </label>
         </div>
         {efectos.movimiento && (
-          <SelectorRitmo titulo="Ritmo del movimiento de cámara" valor={curva ?? null} heredado={estilo?.curva ?? null} deshabilitado={ocupado}
+          <SelectorRitmo titulo={t("ritmoCamara")} valor={curva ?? null} heredado={estilo?.curva ?? null} deshabilitado={ocupado}
             onElegir={(c) => void ed({ curva: c })} onVolver={() => void ed({ curva: null })} />
         )}
       </div>
@@ -515,38 +509,35 @@ export function PanelEstilo({ estilo, escenas, formato, imgs, editar, editarVari
   editarVarias: (ediciones: object[]) => Promise<void>;
   ocupado: boolean;
 }) {
+  const t = useTranslations("editor.edicionAvanzada");
   const excepciones = escenas.filter((e) => (e.indice > 0 && e.efectos.transicion) || e.efectos.efectos !== null || e.efectos.movimiento?.curva);
   return (
     <section className="tarjeta space-y-5 p-4">
       <div>
-        <h2 className="font-medium">Estilo del video</h2>
-        <p className="text-xs text-tenue">
-          Se aplica a todas las escenas de una vez. Si una escena necesita algo distinto, cámbialo en sus «Efectos del plano»;
-          el resto sigue este estilo. La opción elegida se ve en movimiento; en la computadora, pasa el cursor sobre las otras para verlas.
-        </p>
+        <h2 className="font-medium">{t("estiloTitulo")}</h2>
+        <p className="text-xs text-tenue">{t("estiloAyuda")}</p>
       </div>
-      <GaleriaAspectos titulo="Aspecto" valor={(estilo.efectos ?? []) as EfectoUI[]} formato={formato} img={imgs[0]} deshabilitado={ocupado}
+      <GaleriaAspectos titulo={t("aspecto")} valor={(estilo.efectos ?? []) as EfectoUI[]} formato={formato} img={imgs[0]} deshabilitado={ocupado}
         onElegir={(e) => void editar({ tipo: "estiloVideo", efectos: e.length ? e : null })} />
-      <GaleriaTransiciones titulo="Cómo se pasa de una escena a la siguiente" valor={estilo.transicion} formato={formato} imgA={imgs[0]} imgB={imgs[1]} deshabilitado={ocupado}
+      <GaleriaTransiciones titulo={t("pasoEscenas")} valor={estilo.transicion} formato={formato} imgA={imgs[0]} imgB={imgs[1]} deshabilitado={ocupado}
         onElegir={(t) => void editar({ tipo: "estiloVideo", transicion: t })} />
-      <SelectorRitmo titulo="Ritmo del movimiento de cámara (en las escenas que se mueven)" valor={estilo.curva ?? "lineal"} deshabilitado={ocupado}
+      <SelectorRitmo titulo={t("ritmoEscenasQueSeMueven")} valor={estilo.curva ?? "lineal"} deshabilitado={ocupado}
         onElegir={(c) => void editar({ tipo: "estiloVideo", curva: c })} />
       {excepciones.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3 text-sm">
           <span className="text-tenue">
-            {excepciones.length === 1 ? "1 escena tiene" : `${excepciones.length} escenas tienen`} ajustes propios que no siguen este estilo
-            (escena {excepciones.map((e) => e.indice + 1).join(", ")}).
+            {t("ajustesPropios", { n: excepciones.length, lista: excepciones.map((e) => e.indice + 1).join(", ") })}
           </span>
           <button type="button" className="boton ml-auto" disabled={ocupado}
             onClick={() => {
-              if (!confirm("¿Quitar los ajustes propios de esas escenas para que todas sigan el estilo del video? Puedes volver atrás en el historial.")) return;
+              if (!confirm(t("confirmarQuitar"))) return;
               void editarVarias(excepciones.map((e) => ({
                 tipo: "efectosVisual", escena: e.id,
                 ...(e.indice > 0 && e.efectos.transicion ? { transicion: null } : {}),
                 ...(e.efectos.efectos !== null ? { efectos: null } : {}),
                 ...(e.efectos.movimiento?.curva ? { curva: null } : {}),
               })));
-            }}>Que todas sigan el estilo</button>
+            }}>{t("todasSigan")}</button>
         </div>
       )}
     </section>
@@ -557,16 +548,17 @@ export function PanelEstilo({ estilo, escenas, formato, imgs, editar, editarVari
 function AjustesSuperposicion({ clip, formato, img, editar, ocupado }: {
   clip: ExtrasV["libres"][number]["clips"][number]; formato: string; img?: string; editar: Editar; ocupado: boolean;
 }) {
+  const t = useTranslations("editor.edicionAvanzada");
   const ed = (cambio: object) => editar({ tipo: "editarClipLibre", clip: clip.id, ...cambio });
   return (
     <div className="space-y-3 rounded border border-borde p-2">
       <SelectorMezcla fusion={clip.fusion as Fusion | null} deshabilitado={ocupado} onElegir={(f) => void ed({ fusion: f })} />
       <details>
-        <summary className="cursor-pointer text-xs text-tenue">Cómo aparece y su aspecto</summary>
+        <summary className="cursor-pointer text-xs text-tenue">{t("comoApareceAspecto")}</summary>
         <div className="mt-2 space-y-3">
-          <GaleriaTransiciones titulo="Cómo aparece" valor={clip.transicion as TransicionV | null} conGolpe={false} formato={formato} imgB={img} deshabilitado={ocupado}
+          <GaleriaTransiciones titulo={t("comoAparece")} valor={clip.transicion as TransicionV | null} conGolpe={false} formato={formato} imgB={img} deshabilitado={ocupado}
             onElegir={(t) => void ed({ transicion: t })} />
-          <GaleriaAspectos titulo="Aspecto" valor={(clip.efectos ?? []) as EfectoUI[]} formato={formato} img={img} deshabilitado={ocupado}
+          <GaleriaAspectos titulo={t("aspecto")} valor={(clip.efectos ?? []) as EfectoUI[]} formato={formato} img={img} deshabilitado={ocupado}
             onElegir={(e) => void ed({ efectos: e.length ? e : null })} />
         </div>
       </details>
@@ -582,15 +574,13 @@ export interface EscenaT {
 }
 
 const coma1 = (x: number) => numero(x, 1);
-const ESTILOS_TEXTO: Record<string, string> = { rotulo: "Rótulo", titulo: "Título", cita: "Cita" };
-const POSICIONES_TEXTO: Record<string, string> = { arriba: "arriba", centro: "al centro", abajo: "sobre los subtítulos" };
 
 /** Cuándo aparece un texto, dicho por escenas (UX-35): «Al empezar la escena 2» o «En la escena 2, a los 1.5 s». */
-export function cuandoAparece(inicio: number, escenas: EscenaT[]): string {
+export function cuandoAparece(t: Traductor, inicio: number, escenas: EscenaT[]): string {
   const e = [...escenas].reverse().find((x) => inicio >= x.inicio - 0.05);
-  if (!e) return `Al empezar el video, a los ${coma1(inicio)} s`;
+  if (!e) return t("cuandoVideo", { s: coma1(inicio) });
   const dentro = inicio - e.inicio;
-  return dentro < 0.05 ? `Al empezar la escena ${e.numero}` : `En la escena ${e.numero}, a los ${coma1(dentro)} s`;
+  return dentro < 0.05 ? t("cuandoEscenaInicio", { n: e.numero }) : t("cuandoEscenaDentro", { n: e.numero, s: coma1(dentro) });
 }
 
 /** Inicio y duración (s) de un texto nuevo a partir de lo elegido en «¿Cuándo aparece?» y «¿Cuánto dura?». */
@@ -612,6 +602,8 @@ export function cuandoDe(elegido: string | null, escenas: EscenaT[]): string {
   return escenas.length ? "escena:1" : "segundo";
 }
 
+const ESTILOS_TEXTO = { rotulo: 1, titulo: 1, cita: 1 } as const;
+const POSICIONES_TEXTO = { arriba: 1, centro: 1, abajo: 1 } as const;
 const PLATAFORMAS = [["youtube", "YouTube Shorts"], ["tiktok", "TikTok"], ["instagram", "Instagram Reels"], ["facebook", "Facebook Reels"]] as const;
 
 /** Destino, edición por texto global, música, textos superpuestos y pistas libres del proyecto. */
@@ -625,6 +617,7 @@ export function PanelAvanzado({ extras, formato, total, editar, alinearMusica, s
   alinearMusica: () => Promise<void>;
   subirLibre: (f: File, pista: string, inicio: number, licencia: string) => Promise<void>;
 }) {
+  const t = useTranslations("editor.edicionAvanzada");
   const d = extras.destino;
   const [texto, setTexto] = useState({ texto: "", cuando: null as string | null, inicio: "0", duracion: "3", estilo: "rotulo", posicion: "arriba" });
   const cuando = cuandoDe(texto.cuando, escenas);
@@ -634,61 +627,65 @@ export function PanelAvanzado({ extras, formato, total, editar, alinearMusica, s
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
       <div id="destino" className="tarjeta scroll-mt-4 space-y-3 p-4">
-        <h2 className="font-medium">Destino y entrega</h2>
+        <h2 className="font-medium">{t("destinoTitulo")}</h2>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={d.comercial} disabled={ocupado} onChange={(e) => void editar({ tipo: "cambiarDestino", comercial: e.target.checked })} />
-          <span>Uso comercial (monetizado o para un cliente): la revisión <strong>bloquea</strong> cualquier asset cuya licencia no lo permita o no se sepa.</span>
+          <span>{t.rich("usoComercial", { b: (c) => <strong>{c}</strong> })}</span>
         </label>
         <fieldset className="space-y-1 text-sm" disabled={ocupado}>
-          <legend className="etiqueta">Dónde se publica {formato !== "9:16" && <span className="text-tenue">(sólo cambia algo en 9:16)</span>}</legend>
+          <legend className="etiqueta">{t("dondePublica")} {formato !== "9:16" && <span className="text-tenue">{t("soloCambia")}</span>}</legend>
           {PLATAFORMAS.map(([id, nombre]) => (
             <label key={id} className="mr-4 inline-flex items-center gap-1">
               <input type="checkbox" checked={d.plataformas.includes(id)} onChange={(e) => void conPlataformas(id, e.target.checked)} /> {nombre}
             </label>
           ))}
-          <p className="text-xs text-tenue">Marca, subtítulos y textos se acomodan dentro de lo que no tapa la interfaz de todas las elegidas.</p>
+          <p className="text-xs text-tenue">{t("plataformasAyuda")}</p>
         </fieldset>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={d.master} disabled={ocupado} onChange={(e) => void editar({ tipo: "cambiarDestino", master: e.target.checked })} />
-          <span>Guardar también un máster de archivo (.mov, calidad alta) cada vez que crees el video. Tarda más y ocupa mucho más disco.</span>
+          <span>{t("master")}</span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={d.marca} disabled={ocupado} onChange={(e) => void editar({ tipo: "cambiarDestino", marca: e.target.checked })} />
-          <span>Mostrar la marca del canal arriba durante el video (la tarjeta final la muestra siempre). Apágala si tapa una cara.</span>
+          <span>{t("marca")}</span>
         </label>
       </div>
 
       <div className="tarjeta space-y-3 p-4">
-        <h2 className="font-medium">Edición por texto y ritmo</h2>
+        <h2 className="font-medium">{t("edicionTextoRitmo")}</h2>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="boton" disabled={ocupado} onClick={() => void editar({ tipo: "quitarSilencios" })} title={`Pausas de más de ${numero(0.6, 1)} s quedan en ${numero(0.25, 2)} s`}>Acortar silencios largos</button>
-          <button type="button" className="boton" disabled={ocupado} onClick={() => void editar({ tipo: "quitarMuletillas" })} title="eh, em, mmm, uh…">Quitar muletillas</button>
-          <button type="button" className="boton" disabled={ocupado} onClick={() => { if (confirm("¿Deshacer todos los recortes del proyecto?")) void editar({ tipo: "quitarRecortes" }); }}>Deshacer recortes</button>
+          <button type="button" className="boton" disabled={ocupado} onClick={() => void editar({ tipo: "quitarSilencios" })} title={t("quitarSilenciosTitle", { a: numero(0.6, 1), b: numero(0.25, 2) })}>{t("quitarSilencios")}</button>
+          <button type="button" className="boton" disabled={ocupado} onClick={() => void editar({ tipo: "quitarMuletillas" })} title={t("muletillasTitle")}>{t("quitarMuletillas")}</button>
+          <button type="button" className="boton" disabled={ocupado} onClick={() => { if (confirm(t("confirmarDeshacer"))) void editar({ tipo: "quitarRecortes" }); }}>{t("deshacerRecortes")}</button>
         </div>
         {extras.confianza.medidas > 0
-          ? <p className="text-xs text-tenue">Tiempos de la voz: {extras.confianza.dudosas} de {extras.confianza.medidas} palabras dudosas ({Math.round(extras.confianza.proporcion * 100)} %).{extras.confianza.dudosas > 0 && " Revísalas en cada escena con «Revisarlas una por una»: se escuchan y se confirman o se recortan."}</p>
-          : <p className="text-xs text-tenue">Tiempos de la voz sin medir (proyecto anterior): regenera la voz para medir su confianza.</p>}
+          ? <p className="text-xs text-tenue">{t("tiemposVoz", { dudosas: extras.confianza.dudosas, medidas: extras.confianza.medidas, pct: Math.round(extras.confianza.proporcion * 100) })}{extras.confianza.dudosas > 0 && t("revisalas")}</p>
+          : <p className="text-xs text-tenue">{t("sinMedir")}</p>}
         {extras.musica && (
           <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3 text-sm">
-            <span>Música desde {numero(extras.musica.inicio, 2)} s · {extras.musica.pulsos ? `${extras.musica.pulsos} pulsos marcados` : "sin pulsos"}</span>
-            <button type="button" className="boton ml-auto" disabled={ocupado} onClick={() => void alinearMusica()}>Alinear cortes al ritmo</button>
+            <span>{t("musicaDesde", { s: numero(extras.musica.inicio, 2), pulsos: extras.musica.pulsos ? t("pulsosMarcados", { n: extras.musica.pulsos }) : t("sinPulsos") })}</span>
+            <button type="button" className="boton ml-auto" disabled={ocupado} onClick={() => void alinearMusica()}>{t("alinearCortes")}</button>
           </div>
         )}
       </div>
 
       <div id="textos" className="tarjeta scroll-mt-4 space-y-3 p-4">
-        <h2 className="font-medium">Textos en pantalla</h2>
+        <h2 className="font-medium">{t("textosTitulo")}</h2>
         {extras.textos.length > 0 && (
           <ul className="space-y-1 text-sm">
-            {extras.textos.map((t) => (
-              <li key={t.id} className="flex items-center gap-2">
+            {extras.textos.map((x) => (
+              <li key={x.id} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate">
-                  «{t.texto}»{" "}
-                  <span className="text-xs text-tenue">
-                    ({escenas.length ? cuandoAparece(t.inicio, escenas) : `a los ${coma1(t.inicio)} s`}, {coma1(t.duracion)} s · {ESTILOS_TEXTO[t.estilo] ?? t.estilo}, {POSICIONES_TEXTO[t.posicion] ?? t.posicion})
-                  </span>
+                  {t.rich("textoLinea", {
+                    texto: x.texto,
+                    cuando: escenas.length ? cuandoAparece(t, x.inicio, escenas) : t("aLosS", { s: coma1(x.inicio) }),
+                    dur: coma1(x.duracion),
+                    estilo: x.estilo in ESTILOS_TEXTO ? t(`estilosTexto.${x.estilo as "rotulo"}`) : x.estilo,
+                    posicion: x.posicion in POSICIONES_TEXTO ? t(`posicionesTexto.${x.posicion as "arriba"}`) : x.posicion,
+                    peq: (c) => <span className="text-xs text-tenue">{c}</span>,
+                  })}
                 </span>
-                <button type="button" className="boton py-0.5 text-xs" disabled={ocupado} onClick={() => void editar({ tipo: "quitarTexto", id: t.id })}>Quitar</button>
+                <button type="button" className="boton py-0.5 text-xs" disabled={ocupado} onClick={() => void editar({ tipo: "quitarTexto", id: x.id })}>{t("quitar")}</button>
               </li>
             ))}
           </ul>
@@ -699,38 +696,38 @@ export function PanelAvanzado({ extras, formato, total, editar, alinearMusica, s
           void editar({ tipo: "agregarTexto", texto: { texto: texto.texto.trim(), ...t, estilo: texto.estilo, posicion: texto.posicion } })
             .then(() => setTexto({ ...texto, texto: "" }));
         }}>
-          <input aria-label="Texto" className="campo sm:col-span-6" placeholder="Título, dato o rótulo" maxLength={160} value={texto.texto} onChange={(e) => setTexto({ ...texto, texto: e.target.value })} />
-          <label className="etiqueta sm:col-span-2">¿Cuándo aparece?
+          <input aria-label={t("textoEtiqueta")} className="campo sm:col-span-6" placeholder={t("textoPh")} maxLength={160} value={texto.texto} onChange={(e) => setTexto({ ...texto, texto: e.target.value })} />
+          <label className="etiqueta sm:col-span-2">{t("cuandoAparece")}
             <select className="campo py-1" value={cuando} onChange={(e) => setTexto({ ...texto, cuando: e.target.value, duracion: e.target.value === "segundo" && dura === "escena" ? "3" : dura })}>
-              {escenas.map((e) => <option key={e.numero} value={`escena:${e.numero}`}>Al empezar la escena {e.numero}</option>)}
-              <option value="segundo">En un segundo exacto…</option>
+              {escenas.map((e) => <option key={e.numero} value={`escena:${e.numero}`}>{t("alEmpezarEscena", { n: e.numero })}</option>)}
+              <option value="segundo">{t("segundoExacto")}</option>
             </select>
           </label>
           {cuando === "segundo" && (
-            <label className="etiqueta sm:col-span-1">Segundo<input className="campo py-1" type="number" min={0} max={total} step={0.1} value={texto.inicio} onChange={(e) => setTexto({ ...texto, inicio: e.target.value })} /></label>
+            <label className="etiqueta sm:col-span-1">{t("segundo")}<input className="campo py-1" type="number" min={0} max={total} step={0.1} value={texto.inicio} onChange={(e) => setTexto({ ...texto, inicio: e.target.value })} /></label>
           )}
-          <label className={`etiqueta ${cuando === "segundo" ? "sm:col-span-3" : "sm:col-span-4"}`}>¿Cuánto dura?
+          <label className={`etiqueta ${cuando === "segundo" ? "sm:col-span-3" : "sm:col-span-4"}`}>{t("cuantoDura")}
             <select className="campo py-1" value={dura} onChange={(e) => setTexto({ ...texto, duracion: e.target.value })}>
-              {["2", "3", "5", "8"].map((x) => <option key={x} value={x}>{x} segundos</option>)}
-              {cuando !== "segundo" && <option value="escena">Toda la escena</option>}
+              {["2", "3", "5", "8"].map((x) => <option key={x} value={x}>{t("segundos", { x })}</option>)}
+              {cuando !== "segundo" && <option value="escena">{t("todaEscena")}</option>}
             </select>
           </label>
-          <label className="etiqueta sm:col-span-3">Estilo<select className="campo py-1" value={texto.estilo} onChange={(e) => setTexto({ ...texto, estilo: e.target.value })}><option value="rotulo">Rótulo</option><option value="titulo">Título</option><option value="cita">Cita</option></select></label>
-          <label className="etiqueta sm:col-span-3">Dónde<select className="campo py-1" value={texto.posicion} onChange={(e) => setTexto({ ...texto, posicion: e.target.value })}><option value="arriba">Arriba</option><option value="centro">Centro</option><option value="abajo">Sobre los subtítulos</option></select></label>
-          <button type="submit" className="boton sm:col-span-6" disabled={ocupado || !texto.texto.trim()}>Agregar texto</button>
+          <label className="etiqueta sm:col-span-3">{t("estilo")}<select className="campo py-1" value={texto.estilo} onChange={(e) => setTexto({ ...texto, estilo: e.target.value })}><option value="rotulo">{t("estilosTexto.rotulo")}</option><option value="titulo">{t("estilosTexto.titulo")}</option><option value="cita">{t("estilosTexto.cita")}</option></select></label>
+          <label className="etiqueta sm:col-span-3">{t("donde")}<select className="campo py-1" value={texto.posicion} onChange={(e) => setTexto({ ...texto, posicion: e.target.value })}><option value="arriba">{t("arriba")}</option><option value="centro">{t("centro")}</option><option value="abajo">{t("sobreSub")}</option></select></label>
+          <button type="submit" className="boton sm:col-span-6" disabled={ocupado || !texto.texto.trim()}>{t("agregarTexto")}</button>
         </form>
       </div>
 
       <div id="superposiciones" className="tarjeta scroll-mt-4 space-y-3 p-4">
-        <h2 className="font-medium">Superposiciones y efectos de sonido</h2>
+        <h2 className="font-medium">{t("superTitulo")}</h2>
         {extras.libres.length > 0 && (
           <ul className="space-y-1 text-sm">
             {extras.libres.flatMap((pi) => pi.clips.map((c) => (
               <li key={c.id} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="w-24 shrink-0 font-mono text-xs text-tenue">{numero(c.inicio, 1)} s · {segundos(c.duracion)}</span>
-                  <span className="min-w-0 flex-1 truncate">{pi.tipo === "audio" ? "Sonido" : "Imagen/video"}: {c.ruta.split("/").pop()}</span>
-                  <button type="button" className="boton py-0.5 text-xs" disabled={ocupado} onClick={() => void editar({ tipo: "quitarClipLibre", clip: c.id })}>Quitar</button>
+                  <span className="min-w-0 flex-1 truncate">{pi.tipo === "audio" ? t("sonido") : t("imagenVideo")}: {c.ruta.split("/").pop()}</span>
+                  <button type="button" className="boton py-0.5 text-xs" disabled={ocupado} onClick={() => void editar({ tipo: "quitarClipLibre", clip: c.id })}>{t("quitar")}</button>
                 </div>
                 {pi.tipo === "video" && (
                   <AjustesSuperposicion clip={c} formato={formato} editar={editar} ocupado={ocupado}
@@ -741,11 +738,11 @@ export function PanelAvanzado({ extras, formato, total, editar, alinearMusica, s
           </ul>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="etiqueta">Desde (s)<input className="campo py-1" type="number" min={0} max={total} step={0.1} value={libre.inicio} onChange={(e) => setLibre({ ...libre, inicio: e.target.value })} /></label>
-          <label className="etiqueta">Licencia (si no es tuyo)<input className="campo py-1" placeholder="p. ej. CC0, Pixabay" value={libre.licencia} onChange={(e) => setLibre({ ...libre, licencia: e.target.value })} /></label>
+          <label className="etiqueta">{t("desdeS")}<input className="campo py-1" type="number" min={0} max={total} step={0.1} value={libre.inicio} onChange={(e) => setLibre({ ...libre, inicio: e.target.value })} /></label>
+          <label className="etiqueta">{t("licencia")}<input className="campo py-1" placeholder={t("licenciaPh")} value={libre.licencia} onChange={(e) => setLibre({ ...libre, licencia: e.target.value })} /></label>
         </div>
         <div className="flex flex-wrap gap-2">
-          {([["broll", "Agregar imagen o video encima…", `video/*,${ACCEPT_IMAGEN}`], ["efectos", "Agregar efecto de sonido…", "audio/*"]] as const).map(([pista, nombre, accept]) => (
+          {([["broll", t("agregarImagen"), `video/*,${ACCEPT_IMAGEN}`], ["efectos", t("agregarSonido"), "audio/*"]] as const).map(([pista, nombre, accept]) => (
             <label key={pista} className="boton cursor-pointer">
               {nombre}
               <input type="file" accept={accept} className="sr-only" disabled={ocupado}
@@ -753,11 +750,7 @@ export function PanelAvanzado({ extras, formato, total, editar, alinearMusica, s
             </label>
           ))}
         </div>
-        <p className="text-xs text-tenue">
-          La imagen o video va encima del plano de fondo (debajo de marca y subtítulos). Geeper elige sola cómo mezclarla: si tiene fondo negro
-          (luces, destellos) sólo se ven las partes claras; si es blanco (papel, manchas), sólo las oscuras. Lo puedes cambiar después.
-          El sonido suena fuera del ducking de la música.
-        </p>
+        <p className="text-xs text-tenue">{t("superAyuda")}</p>
       </div>
     </section>
   );

@@ -5,6 +5,7 @@
  * el «Ir ahí» del asistente o el evento «geeper:mostrar» abren las ventanas que contienen ese lugar y lo muestran.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 
 type Elecciones = Record<string, string>;
 interface CtxVentanas {
@@ -150,6 +151,7 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
   pasoAPaso?: boolean;
   anchoLista?: string;
 }) {
+  const t = useTranslations("editor.ventanas");
   const lista = items.filter((x): x is ItemVentana => !!x);
   const [elegida, elegir] = useVentana(grupo, porDefecto ?? lista[0]?.id ?? "");
   const activa = lista.some((x) => x.id === elegida) ? elegida : lista[0]?.id;
@@ -188,7 +190,7 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 whitespace-nowrap font-medium">
                   {x.titulo}
-                  {x.aviso && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label="(hay algo para mirar)" />}
+                  {x.aviso && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label={t("hayAlgo")} />}
                 </span>
                 {x.detalle && <span className="hidden max-w-[13rem] truncate text-xs text-tenue lg:block">{x.detalle}</span>}
               </span>
@@ -205,9 +207,9 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
         ))}
         {pasoAPaso && lista.length > 1 && (
           <div className="mt-4 flex items-center gap-2">
-            <button type="button" className="boton" disabled={i <= 0} onClick={() => ir(lista[i - 1]!.id)}>‹ Anterior</button>
-            <span className="text-xs tabular-nums text-tenue">{i + 1} de {lista.length}</span>
-            <button type="button" className="boton ml-auto" disabled={i >= lista.length - 1} onClick={() => ir(lista[i + 1]!.id)}>Siguiente ›</button>
+            <button type="button" className="boton" disabled={i <= 0} onClick={() => ir(lista[i - 1]!.id)}>{t("anterior")}</button>
+            <span className="text-xs tabular-nums text-tenue">{t("posicion", { i: i + 1, n: lista.length })}</span>
+            <button type="button" className="boton ml-auto" disabled={i >= lista.length - 1} onClick={() => ir(lista[i + 1]!.id)}>{t("siguiente")}</button>
           </div>
         )}
       </div>

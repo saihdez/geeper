@@ -1,37 +1,29 @@
 "use client";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { QUE_NO_LLEGA_FILMCRAFT } from "@/lib/que-no-llega";
 import { ruta } from "@/lib/web";
 
-/** Lo que de verdad trae el .zip para Resolve (UX-40): no lleva los videos ni los audios. */
-export const PAQUETE_TRAE =
-  "El paquete trae el montaje (qué va dónde) y los subtítulos, con una guía paso a paso. Los videos, la voz y la música se quedan en esta computadora: ábrelo aquí mismo.";
-
 /** «Terminar en otro editor»: abre el proyecto en FilmCraft (la de Media), ya cargado. */
 export function PanelOtroEditor({ proyectoId, version }: { proyectoId: string; version: number }) {
+  const t = useTranslations("editor.panelOtroEditor");
   return (
     <section className="tarjeta space-y-3 p-4" aria-labelledby="otro-editor">
-      <h2 id="otro-editor" className="font-medium">Terminar en otro editor</h2>
-      <p className="text-sm">
-        Para retocar el video a mano en <strong>FilmCraft</strong>, el editor de video de Media: se abre aquí mismo con
-        cada cosa por separado y en su lugar (escenas, voz, música, efectos de sonido, presentador, textos, cada
-        subtítulo, la marca y la tarjeta final). Si no está instalado, se instala en un paso.
-      </p>
+      <h2 id="otro-editor" className="font-medium">{t("titulo")}</h2>
+      <p className="text-sm">{t.rich("intro", { b: (c) => <strong>{c}</strong> })}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Link className="boton boton-primario" href={`/proyectos/${proyectoId}/filmcraft`}>Abrir en FilmCraft</Link>
-        <span className="text-xs text-tenue">Usa la versión actual (v{version}), aunque no esté renderizada.</span>
+        <Link className="boton boton-primario" href={`/proyectos/${proyectoId}/filmcraft`}>{t("abrir")}</Link>
+        <span className="text-xs text-tenue">{t("usaVersion", { version })}</span>
       </div>
       <details className="text-sm">
-        <summary className="cursor-pointer text-tenue hover:text-inherit">Lo que no llega igual a FilmCraft</summary>
+        <summary className="cursor-pointer text-tenue hover:text-inherit">{t("noLlega")}</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {QUE_NO_LLEGA_FILMCRAFT.map((x) => <li key={x}>{x}</li>)}
+          {QUE_NO_LLEGA_FILMCRAFT.map((x, i) => <li key={x}>{t(`noLlegaLista.i${i as 0 | 1 | 2 | 3 | 4}`)}</li>)}
         </ul>
       </details>
       <p className="text-xs text-tenue">
-        Lo que guardes o exportes en FilmCraft queda en la carpeta del proyecto (editor/), pero no cambia el proyecto de
-        Geeper. ¿Usas DaVinci Resolve?{" "}
-        <a className="underline" href={ruta(`/api/proyectos/${proyectoId}/editor`)} download>Descarga el paquete para Resolve</a>.{" "}
-        {PAQUETE_TRAE}
+        {t.rich("pie", { enlace: (c) => <a className="underline" href={ruta(`/api/proyectos/${proyectoId}/editor`)} download>{c}</a> })}{" "}
+        {t("paqueteTrae")}
       </p>
     </section>
   );

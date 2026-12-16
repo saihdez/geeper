@@ -6,14 +6,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { correccionesVacias, errorSubtitulo } from "@/components/editor-estado";
 import { EditorGrupo } from "@/components/editor-proyecto";
+import { teEditor } from "./ayudas/editor-t";
+
+const te = teEditor();
 
 const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
 const g = { texto: "hola mundo", inicio: 1.2, fin: 2, desde: 0, hasta: 2, oido: "hola mundo", lineas: 1, cruza: false, mostradoPropio: "hola mundo", cps: 10 };
 
 describe("corregir subtítulos (UX-02)", () => {
   it("no acepta un subtítulo vacío y dice cómo quitar la palabra", () => {
-    expect(errorSubtitulo("   ")).toMatch(/no puede quedar vacío.*recórtala/);
-    expect(errorSubtitulo("GTA VI")).toBeNull();
+    expect(errorSubtitulo(te, "   ")).toMatch(/no puede quedar vacío.*recórtala/);
+    expect(errorSubtitulo(te, "GTA VI")).toBeNull();
   });
 
   it("encuentra las correcciones vacías de versiones viejas para poder recuperarlas", () => {

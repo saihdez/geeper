@@ -12,7 +12,7 @@ describe("pantalla dividida con dos botones (A11-09)", () => {
   });
 
   it("cada opción es un botón que encola su reencuadre", () => {
-    expect(editor).toMatch(/onClick=\{\(\) => void reencuadrar\(e\.id, "react"\)\}>Cara arriba y juego abajo<\/button>/);
-    expect(editor).toMatch(/onClick=\{\(\) => void reencuadrar\(e\.id, "cara"\)\}>Cara a toda la altura<\/button>/);
+    expect(editor).toMatch(/onClick=\{\(\) => void reencuadrar\(e\.id, "react"\)\}>\{te\("caraArriba"\)\}<\/button>/);
+    expect(editor).toMatch(/onClick=\{\(\) => void reencuadrar\(e\.id, "cara"\)\}>\{te\("caraAltura"\)\}<\/button>/);
   });
 });

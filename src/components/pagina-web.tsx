@@ -4,6 +4,7 @@
  * esta pieza lee el valor real de la dirección y monta la página de siempre con él. En la PC no se usa.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { AbrirEnFilmcraft } from "./abrir-filmcraft";
 import { Campana } from "./anuncios/campana";
 import { Aviso } from "./comun";
@@ -37,11 +38,12 @@ const PAGINAS = {
 export type PaginaConValor = keyof typeof PAGINAS;
 
 export function PaginaWeb({ tipo }: { tipo: PaginaConValor }) {
+  const t = useTranslations("editor.paginaWeb");
   // En el HTML exportado no hay dirección real: se lee al hidratar (sin diferencias entre servidor y navegador).
   const pathname = useSyncExternalStore(sinCambios, () => window.location.pathname, () => null);
   if (pathname === null) return null;
   const valor = valorDeRuta(pathname, PAGINAS[tipo].patron);
-  if (valor === null) return <Aviso tipo="error">Esta dirección no existe en Geeper.</Aviso>;
+  if (valor === null) return <Aviso tipo="error">{t("direccionNoExiste")}</Aviso>;
   return PAGINAS[tipo].pintar(valor);
 }
 
@@ -54,6 +56,7 @@ export function CuentasWeb() {
 
 /** Una app Craft: nombre y versión instalada vienen del motor (en la PC los lee la página en el servidor). */
 function AppCraftWeb({ app }: { app: string }) {
+  const t = useTranslations("editor.paginaWeb");
   const [a, setA] = useState<{ nombre: string; instalada: string | null } | null | undefined>(undefined);
   useEffect(() => {
     fetch("/api/media")
@@ -62,7 +65,7 @@ function AppCraftWeb({ app }: { app: string }) {
       .catch(() => setA(null));
   }, [app]);
   if (a === undefined) return null;
-  if (a === null) return <Aviso tipo="error">Esa app no existe en Geeper.</Aviso>;
+  if (a === null) return <Aviso tipo="error">{t("appNoExiste")}</Aviso>;
   return <AppCraftAbierta app={app} nombre={a.nombre} version={a.instalada} />;
 }
 
