@@ -72,6 +72,7 @@ describe("matcher del proxy: las subidas no pasan por la copia de 10 MB", () => 
     "/api/consola/subir",
     "/api/consola/mi-juego-a1b2c3/pieza/t12",
     "/api/webs/w1/medios",
+    "/api/dictado",
   ];
 
   it("el matcher general deja fuera las subidas y cubre lo demás", () => {

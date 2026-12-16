@@ -1,6 +1,8 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useModoAvanzado } from "./use-modo";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflow";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { textoEspera, useMotorVivo } from "./motor";
 import { avisoDescarga, coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, textoFaltaArchivo, textoGb, tipoMiniatura, tuArchivo } from "@/lib/workflows-texto";
@@ -36,12 +38,18 @@ export function recetaDeFrase<T extends { id: string; titulo: string; categoria:
   return lista.filter((w) => w.local && !w.bloqueo && !w.aviso && !w.comunidad && w.categoria === "Imágenes" && /texto a imagen/i.test(w.titulo)).sort((a, b) => b.uso - a.uso)[0] ?? null;
 }
 
+/** El video y la escena de donde se llegó (desde «Más formas de hacerlo»): ahí se pone lo que salga. */
+const DestinoCtx = createContext<DestinoWorkflow>({});
+
 /** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
 export function PaginaWorkflows() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/workflows", 4000);
   const [buscar, setBuscar] = useState("");
-  const [categoria, setCategoria] = useState("Todas");
-  const [filtro, setFiltro] = useState<Filtro>("ligeras");
+  // Llegar desde una escena o una sección: el tipo ya filtrado (entre todos los de la PC, para que esté).
+  const params = useSearchParams();
+  const destino = useMemo<DestinoWorkflow>(() => leerDestinoWorkflow(params.toString()), [params]);
+  const [categoria, setCategoria] = useState(destino.categoria ?? "Todas");
+  const [filtro, setFiltro] = useState<Filtro>(destino.categoria ? "local" : "ligeras");
   const [cuantos, setCuantos] = useState(48);
   /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
   const [avanzado] = useModoAvanzado();
@@ -74,13 +82,21 @@ export function PaginaWorkflows() {
   const locales = datos.workflows.filter((w) => w.local).length;
   const ligeras = datos.workflows.filter(esLigera).length;
   return (
+    <DestinoCtx.Provider value={destino}>
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="titulo-pagina">Imágenes con IA</h1>
+        <h1 className="titulo-pagina">Workflows</h1>
         <p className="text-sm text-tenue">
-          Escribe lo que quieres ver y Geeper lo dibuja en esta computadora. La primera vez descarga lo que necesita.
+          Recetas listas de IA para imágenes, video, sonido y 3D, en esta computadora. Escribe lo que quieres y Geeper hace el resto;
+          la primera vez descarga lo que necesita.
         </p>
       </header>
+      {destino.proyecto && (
+        <Aviso tipo="info">
+          Lo que crees aquí lo puedes poner directo en la escena de tu video con «Poner en mi escena».{" "}
+          <a className="underline" href={ruta(`/proyectos/${destino.proyecto}`)}>Volver al video</a>
+        </Aviso>
+      )}
 
       {!datos.comfy.listo ? (
         <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />
@@ -88,7 +104,7 @@ export function PaginaWorkflows() {
         <>
           <Resultados corridas={datos.corridas} trabajos={datos.trabajos} cambio={() => void recargar()} editar={(c) => setAbierto({ id: c.workflow, desde: c.id })} />
           <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}:${abierto.frase ?? ""}`} id={abierto.id} desde={abierto.desde} frase={abierto.frase} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
-          {receta && (
+          {receta && (!destino.categoria || destino.categoria === "Imágenes") && (
             <form className="tarjeta space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setAbierto({ id: receta.id, frase: frase.trim() }); }}>
               <label className="block">
                 <span className="font-medium">¿Qué imagen quieres?</span>
@@ -97,8 +113,8 @@ export function PaginaWorkflows() {
               <button type="submit" className="boton boton-primario" disabled={frase.trim().length < 3}>Preparar mi imagen</button>
             </form>
           )}
-          <details className="space-y-3" open={!receta || undefined}>
-            <summary className="cursor-pointer font-medium">Más tipos de imagen, video y sonido</summary>
+          <details className="space-y-3" open={!receta || (destino.categoria && destino.categoria !== "Imágenes") || undefined}>
+            <summary className="cursor-pointer font-medium">{destino.categoria && destino.categoria !== "Imágenes" ? `Workflows de ${destino.categoria.toLowerCase()}` : "Más tipos de imagen, video y sonido"}</summary>
             <div className="flex flex-wrap items-center gap-2">
               <input className="campo max-w-sm" type="search" placeholder="Buscar: retrato, música, quitar fondo, video…" value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label="Buscar un tipo de imagen" />
               <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Qué tipos mostrar">
@@ -143,6 +159,7 @@ export function PaginaWorkflows() {
         </>
       )}
     </div>
+    </DestinoCtx.Provider>
   );
 }
 
@@ -570,6 +587,8 @@ interface EscenaV { id: string; indice: number; texto: string }
 
 /** Pone un resultado como imagen o video de una escena: elige el video y la escena. */
 function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; archivo: string }) {
+  const destino = useContext(DestinoCtx);
+  const [directo, setDirecto] = useState<"" | "enviando" | "listo">("");
   const [abierto, setAbierto] = useState(false);
   const [proyectos, setProyectos] = useState<ProyectoV[] | null>(null);
   const [proyecto, setProyecto] = useState("");
@@ -614,6 +633,30 @@ function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; archivo: s
     }
   }
 
+  async function ponerDirecto() {
+    if (!destino.proyecto || !destino.escena) return;
+    setError(null);
+    setDirecto("enviando");
+    try {
+      await postJson("/api/workflows/usar", { corrida, archivo: nombre, proyecto: destino.proyecto, escena: destino.escena });
+      setDirecto("listo");
+    } catch (e) {
+      setError((e as Error).message);
+      setDirecto("");
+    }
+  }
+
+  // Se llegó desde una escena: un botón la pone ahí sin elegir nada.
+  if (destino.proyecto && !abierto) {
+    if (directo === "listo") return <Aviso tipo="ok">Listo: ya está en tu escena. <a className="underline" href={ruta(`/proyectos/${destino.proyecto}`)}>Volver al video</a></Aviso>;
+    return (
+      <span className="flex flex-wrap gap-2">
+        <button className="boton boton-primario text-xs" disabled={directo === "enviando"} onClick={() => void ponerDirecto()}>{directo === "enviando" ? "Poniendo…" : "Poner en mi escena"}</button>
+        <button className="boton text-xs" onClick={() => void abrir()}>En otro video</button>
+        {error && <Aviso tipo="error">{error}</Aviso>}
+      </span>
+    );
+  }
   if (!abierto) return <button className="boton text-xs" onClick={() => void abrir()}>Usar en un video</button>;
   return (
     <div className="w-full space-y-2 rounded border border-white/10 p-2 text-xs">

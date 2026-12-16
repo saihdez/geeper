@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
@@ -990,6 +991,7 @@ export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
       <header className="space-y-1">
         <h1 className="titulo-pagina">Escenas 3D</h1>
         <p className="text-sm text-tenue">Videos e imágenes en 3D: un título, un gráfico con tus números, tu logo, tu producto o una caja sorpresa. Sirven para tus videos, portadas, publicaciones o para poner encima de otro video. Eliges, cambias el texto y los colores, y Geeper lo hace solo.</p>
+        <EnlaceWorkflows categoria="3D" />
       </header>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && <p className="text-tenue">Cargando…</p>}

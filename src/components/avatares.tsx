@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { KOKORO } from "@/lib/voces-kokoro";
 import { SelectorModelo } from "@/components/selector-modelo";
@@ -98,6 +99,7 @@ export function PaginaAvatares() {
           cualquier proyecto («Presentador»). Todo se hace en esta computadora, sin pagar nada.
         </p>
         {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>← Volver a tu video</a>}
+        <EnlaceWorkflows categoria="Personajes y moda" />
       </header>
       {guardado && (
         <Aviso tipo="ok">

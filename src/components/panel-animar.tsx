@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { useEffect, useMemo, useState } from "react";
 import { Aviso, AvisoTarjeta, LineaFalta, faltanConGuardar, numero as cifra, useGuardeAntes, useSondeo } from "./comun";
 import { NOMBRES, type Camara } from "@/lib/prompt-camara";
@@ -262,6 +263,7 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
         <span className="text-xs text-tenue">Queda como versión nueva: si no te gusta, vuelves atrás en «Historial».</span>
       </div>
       <LineaFalta id={guarde.idFalta} faltan={faltan} />
+      <EnlaceWorkflows categoria="Video" proyecto={proyectoId} escena={escena} />
     </div>
   );
 }

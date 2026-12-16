@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { SelectorModelo } from "@/components/selector-modelo";
 import Link from "next/link";
 import { useState } from "react";
@@ -226,6 +227,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
               )}
             </>
           )}
+          <EnlaceWorkflows categoria="Herramientas de video" proyecto={proyectoId} escena={escena} className="mt-3" />
         </div>
       )}
     </details>

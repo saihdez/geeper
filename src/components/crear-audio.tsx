@@ -4,6 +4,7 @@
  * la voz rápida tarda segundos con el procesador; la música y las voces de estudio esperan la tarjeta. Lo que
  * sale queda abajo, en «Tus audios», y también en la biblioteca de ArtCraft.
  */
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
@@ -111,6 +112,7 @@ export function CrearAudio() {
       <header>
         <h1 className="titulo-pagina">Crear audio</h1>
         <p>Una canción para tus videos o una voz que lee tu texto. Se hace en esta computadora, gratis.</p>
+        <EnlaceWorkflows categoria="Audio y música" />
       </header>
 
       <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">

@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useState } from "react";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -94,6 +95,7 @@ function Form({ proyectoId, escena, numero, ocupado }: { proyectoId: string; esc
         <LineaFalta id={guarde.idFalta} faltan={faltan} />
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
+      <EnlaceWorkflows categoria="Imágenes" proyecto={proyectoId} escena={escena} />
     </div>
   );
 }

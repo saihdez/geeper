@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { useEffect, useRef, useState } from "react";
 import type { Concepto } from "@/lib/anuncios/esquema";
 import { leerTabla, MAX_FILAS, problemasDeFila, type FilaVariante } from "@/lib/anuncios/tabla";
@@ -101,6 +102,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
                 Cada fila crea un video nuevo: una copia de éste con lo que cambies en esa fila. Deja vacío lo que no quieras cambiar. El video original no se toca.
                 Cambiar el gancho rehace la voz de la primera escena (CPU); todos los videos se renderizan solos, de a uno, en Trabajos.
               </p>
+              <EnlaceWorkflows categoria="Productos y anuncios" texto="¿Necesitas una imagen de producto para el inicio? Créala con un workflow" />
             </div>
             <button type="button" className="boton" onClick={() => dialogo.current?.close()} aria-label="Cerrar">✕</button>
           </div>
