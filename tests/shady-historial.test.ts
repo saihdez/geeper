@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { conectoresDeClaude, leerEncabezado } from "@/lib/shady/complementos";
-import { categoriaDe, PARECIDAS, parecidasPresentes, resumenDe } from "@/lib/shady/catalogo";
+import { aQuitar, categoriaDe, PARECIDAS, parecidasPresentes, resumenDe } from "@/lib/shady/catalogo";
 import resumenes from "@/lib/shady/skills-es.json";
 import { borrarCharla, cambiarCharla, guardarCharla, leerCharla, leerMarcas, listarCharlas, marcarTarea, olvidarTarea, tituloDe } from "@/lib/shady/historial";
 
@@ -77,8 +77,18 @@ describe("complementos", () => {
   it("muestra sólo los grupos repetidos que están instalados", () => {
     const g = parecidasPresentes(["tdd", "tdd-workflow", "handoff", "animate", "motion-patterns"]);
     expect(g.map((x) => x.id)).toEqual(["tdd", "animar"]);
-    expect(g[1]).toEqual({ id: "animar", skills: ["animate", "motion-patterns"], sobran: ["motion-patterns"] });
-    for (const grupo of PARECIDAS) for (const s of grupo.sobran) expect(grupo.skills).toContain(s);
+    expect(g[1]).toEqual({ id: "animar", skills: ["animate", "motion-patterns"], mejor: "animate", sobran: ["motion-patterns"] });
+    for (const grupo of PARECIDAS) {
+      expect(grupo.skills).toContain(grupo.mejor);
+      for (const s of grupo.sobran) { expect(grupo.skills).toContain(s); expect(s).not.toBe(grupo.mejor); }
+    }
+  });
+
+  it("limpiar quita las repetidas claras y consolidar deja sólo la mejor", () => {
+    const g = parecidasPresentes(["animate", "choreograph", "motion-patterns", "mobile-native", "responsive-ui"]);
+    expect(aQuitar(g, "limpiar")).toEqual(["motion-patterns"]);
+    expect(aQuitar(g, "consolidar").sort()).toEqual(["choreograph", "motion-patterns", "responsive-ui"]);
+    expect(aQuitar(parecidasPresentes(["animate"]), "consolidar")).toEqual([]);
   });
 
   it("lee claude mcp list sin los comandos", () => {

@@ -88,12 +88,12 @@ function skillsDePlugins(casa: string, todas: Map<string, Skill>) {
 
 const CACHE_MS = 5 * 60_000;
 const almacen = globalThis as typeof globalThis & {
-  __geeperComplementosV2?: { cuando: number; datos: Promise<Complementos> };
+  __geeperComplementosV3?: { cuando: number; datos: Promise<Complementos> };
   __geeperConectoresPrevios?: Promise<Conector[]>;
 };
 
 export function complementos(): Promise<Complementos> {
-  const c = almacen.__geeperComplementosV2;
+  const c = almacen.__geeperComplementosV3;
   if (c && Date.now() - c.cuando < CACHE_MS) return c.datos;
   const datos = (async (): Promise<Complementos> => {
     const casa = os.homedir();
@@ -117,14 +117,14 @@ export function complementos(): Promise<Complementos> {
     const skills = [...todas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
     return { skills, conectores, parecidas: parecidasPresentes(skills.map((x) => x.nombre)) };
   })();
-  almacen.__geeperComplementosV2 = { cuando: Date.now(), datos };
+  almacen.__geeperComplementosV3 = { cuando: Date.now(), datos };
   return datos;
 }
 
 /** Para volver a leer el disco en el próximo pedido (tras limpiar o deshacer). */
 export function olvidarComplementos() {
-  const previo = almacen.__geeperComplementosV2?.datos;
-  delete almacen.__geeperComplementosV2;
+  const previo = almacen.__geeperComplementosV3?.datos;
+  delete almacen.__geeperComplementosV3;
   // Limpiar no cambia los conectores: se reutilizan para no esperar otra vez a `claude mcp list`.
   if (previo) almacen.__geeperConectoresPrevios = previo.then((d) => d.conectores, () => []);
 }

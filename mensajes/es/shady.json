@@ -217,11 +217,12 @@
     "manual": "sólo si la pides",
     "manualAyuda": "Su autor la dejó así a propósito: se usa cuando la nombras (p. ej. /grill-me).",
     "sobra": "sobra",
-    "queda": "queda",
     "repiten": {
       "titulo": "Se repiten",
       "cuantas": "{n, plural, one {# sobra} other {# sobran}}",
-      "intro": "Grupos de skills que hacen casi lo mismo. Las tachadas conviene quitarlas; las demás se quedan."
+      "intro": "Grupos de skills que hacen casi lo mismo. La ★ es la más capaz de cada grupo.",
+      "grupos": "{n, plural, one {# grupo} other {# grupos}}",
+      "leyenda": "★ verde: la mejor, siempre se queda. Tachada: repetida clara («Limpiar» la quita). Gris: hace algo parecido; se quita sólo con «Dejar sólo la mejor»."
     },
     "categorias": {
       "video": "Video y Geeper",
@@ -244,7 +245,7 @@
     "parecidas": {
       "video": {
         "titulo": "Hacer y editar video",
-        "motivo": "video-editing y fal-ai-media usan servicios de pago (ElevenLabs, fal.ai, Descript). Geeper y HyperFrames hacen lo mismo en tu PC, gratis."
+        "motivo": "La mejor es Geeper: hace todo en tu PC y gratis. video-editing y fal-ai-media dependen de servicios de pago (ElevenLabs, fal.ai, Descript)."
       },
       "tdd": {
         "titulo": "Pruebas primero",
@@ -252,11 +253,11 @@
       },
       "animar": {
         "titulo": "Animar la pantalla",
-        "motivo": "motion-foundations y motion-patterns usan la librería motion/react; las de Emil (animate, choreograph…) cubren lo mismo con las curvas que ya usan tus apps."
+        "motivo": "La mejor es animate: decide si conviene animar, cómo y con qué curva. choreograph sólo suma el caso de varias cosas moviéndose a la vez. motion-foundations y motion-patterns usan otra librería (motion/react)."
       },
       "pulir": {
         "titulo": "Pulir el diseño",
-        "motivo": "emil-design-eng y unslop ya cubren los detalles y el estilo. frontend-design-direction está escrita para otro proyecto (ECC)."
+        "motivo": "La mejor es emil-design-eng: cubre los detalles que hacen que una pantalla se sienta bien. Las otras repiten parte de eso, y frontend-design-direction está escrita para otro proyecto (ECC)."
       },
       "react": {
         "titulo": "Buenas prácticas de React",
@@ -268,7 +269,7 @@
       },
       "navegador": {
         "titulo": "Probar en el navegador",
-        "motivo": "playwright-cli maneja el navegador y browser-qa revisa lo publicado. e2e-testing y canary-watch repiten partes de las dos."
+        "motivo": "La mejor es playwright-cli: maneja el navegador para cualquier prueba. browser-qa es una revisión guiada después de publicar; e2e-testing y canary-watch repiten partes de las dos."
       },
       "decisiones": {
         "titulo": "Anotar decisiones",
@@ -286,32 +287,32 @@
         "titulo": "Pasar el trabajo a otro agente",
         "motivo": "claude-handoff es la versión en pruebas de handoff."
       },
-      "preguntas": {
-        "titulo": "Preguntas duras sobre un plan",
-        "motivo": "Son de la misma familia: grilling se usa sola, grill-me es su atajo a mano y grill-with-docs además anota lo que se decide. Se quedan las tres."
-      },
       "telefono": {
         "titulo": "Pantallas en el teléfono",
-        "motivo": "Se complementan: responsive-ui acomoda el diseño y mobile-native hace que se sienta como app. Se quedan las dos."
+        "motivo": "La mejor es mobile-native: hace que la web se sienta como app y es la que piden tus reglas antes de terminar. responsive-ui suma reglas de ancho (390 px, qué recortar)."
       },
       "seguridad": {
         "titulo": "Seguridad",
-        "motivo": "Distintas: claude-security busca fallos, web-security-review es la lista al escribir código y agent-security-hardening es para agentes de IA. Se quedan."
+        "motivo": "La mejor es claude-security: busca fallos de verdad en el código y en cada cambio. web-security-review es una lista para tener a mano; agent-security-hardening, una guía para agentes de IA."
       },
       "idea": {
         "titulo": "¿Vale la pena construirlo?",
-        "motivo": "product-lens es para funciones de una app; founder-board, para ideas de negocio. Se quedan las dos."
+        "motivo": "La mejor es founder-board: un directorio de tres expertos vota la idea y se conecta con el resto de las skills de negocio. product-lens hace algo parecido para una función de una app."
       }
     },
     "limpieza": {
       "limpiar": "Limpiar ({n})",
       "confirmar": "¿Quitar {n, plural, one {# skill} other {# skills}}? Se guardan en un respaldo y puedes deshacerlo.",
-      "si": "Sí, limpiar",
+      "si": "Sí, quitar",
       "limpiando": "Limpiando…",
       "cancelar": "Cancelar",
       "hecha": "Quitaste {n, plural, one {# skill} other {# skills}} el {fecha}. Están en un respaldo.",
-      "deshacer": "Deshacer"
-    }
+      "deshacer": "Deshacer",
+      "consolidar": "Dejar sólo la mejor ({n})",
+      "confirmarConsolidar": "¿Dejar sólo la ★ de cada grupo? Se quitan {n, plural, one {# skill} other {# skills}}; se guardan en un respaldo y puedes deshacerlo."
+    },
+    "mejor": "la mejor",
+    "otra": "se quita al dejar sólo la mejor"
   },
   "contexto": {
     "niveles": {

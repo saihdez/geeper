@@ -217,11 +217,12 @@
     "manual": "only when asked",
     "manualAyuda": "Its author made it this way on purpose: it runs when you name it (e.g. /grill-me).",
     "sobra": "extra",
-    "queda": "stays",
     "repiten": {
       "titulo": "Overlapping",
       "cuantas": "{n, plural, one {# extra} other {# extra}}",
-      "intro": "Groups of skills that do almost the same thing. The crossed-out ones are worth removing; the rest stay."
+      "intro": "Groups of skills that do almost the same thing. The ★ is the most capable one in each group.",
+      "grupos": "{n, plural, one {# group} other {# groups}}",
+      "leyenda": "Green ★: the best, it always stays. Crossed out: a clear duplicate (“Clean up” removes it). Grey: does something similar; only “Keep only the best” removes it."
     },
     "categorias": {
       "video": "Video and Geeper",
@@ -244,7 +245,7 @@
     "parecidas": {
       "video": {
         "titulo": "Making and editing video",
-        "motivo": "video-editing and fal-ai-media rely on paid services (ElevenLabs, fal.ai, Descript). Geeper and HyperFrames do the same on your PC for free."
+        "motivo": "The best is Geeper: it does everything on your PC for free. video-editing and fal-ai-media rely on paid services (ElevenLabs, fal.ai, Descript)."
       },
       "tdd": {
         "titulo": "Tests first",
@@ -252,11 +253,11 @@
       },
       "animar": {
         "titulo": "Animating screens",
-        "motivo": "motion-foundations and motion-patterns use the motion/react library; Emil's skills (animate, choreograph…) cover the same with the curves your apps already use."
+        "motivo": "The best is animate: it decides whether to animate, how and with which curve. choreograph only adds the case of several things moving at once. motion-foundations and motion-patterns use another library (motion/react)."
       },
       "pulir": {
         "titulo": "Polishing design",
-        "motivo": "emil-design-eng and unslop already cover details and style. frontend-design-direction was written for another project (ECC)."
+        "motivo": "The best is emil-design-eng: it covers the details that make a screen feel right. The others repeat part of it, and frontend-design-direction was written for another project (ECC)."
       },
       "react": {
         "titulo": "React good practices",
@@ -268,7 +269,7 @@
       },
       "navegador": {
         "titulo": "Testing in the browser",
-        "motivo": "playwright-cli drives the browser and browser-qa checks what is live. e2e-testing and canary-watch repeat parts of both."
+        "motivo": "The best is playwright-cli: it drives the browser for any test. browser-qa is a guided check after publishing; e2e-testing and canary-watch repeat parts of both."
       },
       "decisiones": {
         "titulo": "Recording decisions",
@@ -286,32 +287,32 @@
         "titulo": "Handing work to another agent",
         "motivo": "claude-handoff is the in-progress version of handoff."
       },
-      "preguntas": {
-        "titulo": "Hard questions about a plan",
-        "motivo": "Same family: grilling runs on its own, grill-me is its manual shortcut and grill-with-docs also records decisions. All three stay."
-      },
       "telefono": {
         "titulo": "Screens on a phone",
-        "motivo": "They complement each other: responsive-ui fits the layout and mobile-native makes it feel like an app. Both stay."
+        "motivo": "The best is mobile-native: it makes the web feel like an app and your rules ask for it before finishing. responsive-ui adds width rules (390 px, what to trim)."
       },
       "seguridad": {
         "titulo": "Security",
-        "motivo": "Different jobs: claude-security finds flaws, web-security-review is the checklist while coding and agent-security-hardening is for AI agents. They stay."
+        "motivo": "The best is claude-security: it really finds flaws in the code and in each change. web-security-review is a checklist; agent-security-hardening, a guide for AI agents."
       },
       "idea": {
         "titulo": "Is it worth building?",
-        "motivo": "product-lens is for app features; founder-board, for business ideas. Both stay."
+        "motivo": "The best is founder-board: a board of three experts votes on the idea and it connects with the rest of the business skills. product-lens does something similar for one app feature."
       }
     },
     "limpieza": {
       "limpiar": "Clean up ({n})",
       "confirmar": "Remove {n, plural, one {# skill} other {# skills}}? They are kept in a backup and you can undo it.",
-      "si": "Yes, clean up",
+      "si": "Yes, remove",
       "limpiando": "Cleaning up…",
       "cancelar": "Cancel",
       "hecha": "You removed {n, plural, one {# skill} other {# skills}} on {fecha}. They are in a backup.",
-      "deshacer": "Undo"
-    }
+      "deshacer": "Undo",
+      "consolidar": "Keep only the best ({n})",
+      "confirmarConsolidar": "Keep only the ★ of each group? {n, plural, one {# skill is} other {# skills are}} removed; they are kept in a backup and you can undo it."
+    },
+    "mejor": "the best",
+    "otra": "removed when keeping only the best"
   },
   "contexto": {
     "niveles": {

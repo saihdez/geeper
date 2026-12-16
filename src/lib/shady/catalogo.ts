@@ -54,26 +54,26 @@ export function resumenDe(nombre: string): string | null {
 }
 
 /**
- * Skills que hacen casi lo mismo. `sobran` son las que conviene quitar (vacío = son distintas, quedan
- * todas). El motivo va en los mensajes (`shady.plugins.parecidas.<id>`).
+ * Skills que hacen casi lo mismo. `mejor` es la más capaz del grupo: la única que queda con «Dejar sólo la
+ * mejor». `sobran` son las repetidas claras, las que quita «Limpiar». El motivo va en los mensajes
+ * (`shady.plugins.parecidas.<id>`) y no nombra el estado (sirve antes y después de limpiar).
  */
-export interface GrupoParecidas { id: string; skills: string[]; sobran: string[] }
+export interface GrupoParecidas { id: string; skills: string[]; mejor: string; sobran: string[] }
 export const PARECIDAS: GrupoParecidas[] = [
-  { id: "video", skills: ["geeper", "hyperframes", "video-editing", "fal-ai-media"], sobran: ["video-editing", "fal-ai-media"] },
-  { id: "tdd", skills: ["tdd", "tdd-workflow"], sobran: ["tdd-workflow"] },
-  { id: "animar", skills: ["animate", "choreograph", "motion-foundations", "motion-patterns"], sobran: ["motion-foundations", "motion-patterns"] },
-  { id: "pulir", skills: ["emil-design-eng", "unslop", "make-interfaces-feel-better", "frontend-design-direction"], sobran: ["make-interfaces-feel-better", "frontend-design-direction"] },
-  { id: "react", skills: ["react-patterns", "frontend-patterns"], sobran: ["frontend-patterns"] },
-  { id: "codigo", skills: ["typescript-patterns", "coding-standards"], sobran: ["coding-standards"] },
-  { id: "navegador", skills: ["playwright-cli", "browser-qa", "e2e-testing", "canary-watch"], sobran: ["e2e-testing", "canary-watch"] },
-  { id: "decisiones", skills: ["domain-modeling", "architecture-decision-records"], sobran: ["architecture-decision-records"] },
-  { id: "costos", skills: ["cost-aware-llm-pipeline", "prompt-caching-strategy"], sobran: ["prompt-caching-strategy"] },
-  { id: "redes", skills: ["content-engine", "crosspost", "social-publisher"], sobran: ["crosspost", "social-publisher"] },
-  { id: "pasar", skills: ["handoff", "claude-handoff"], sobran: ["claude-handoff"] },
-  { id: "preguntas", skills: ["grilling", "grill-me", "grill-with-docs"], sobran: [] },
-  { id: "telefono", skills: ["responsive-ui", "mobile-native"], sobran: [] },
-  { id: "seguridad", skills: ["claude-security", "web-security-review", "agent-security-hardening"], sobran: [] },
-  { id: "idea", skills: ["product-lens", "founder-board"], sobran: [] },
+  { id: "video", skills: ["geeper", "video-editing", "fal-ai-media"], mejor: "geeper", sobran: ["video-editing", "fal-ai-media"] },
+  { id: "tdd", skills: ["tdd", "tdd-workflow"], mejor: "tdd", sobran: ["tdd-workflow"] },
+  { id: "animar", skills: ["animate", "choreograph", "motion-foundations", "motion-patterns"], mejor: "animate", sobran: ["motion-foundations", "motion-patterns"] },
+  { id: "pulir", skills: ["emil-design-eng", "make-interfaces-feel-better", "frontend-design-direction"], mejor: "emil-design-eng", sobran: ["make-interfaces-feel-better", "frontend-design-direction"] },
+  { id: "react", skills: ["react-patterns", "frontend-patterns"], mejor: "react-patterns", sobran: ["frontend-patterns"] },
+  { id: "codigo", skills: ["typescript-patterns", "coding-standards"], mejor: "typescript-patterns", sobran: ["coding-standards"] },
+  { id: "navegador", skills: ["playwright-cli", "browser-qa", "e2e-testing", "canary-watch"], mejor: "playwright-cli", sobran: ["e2e-testing", "canary-watch"] },
+  { id: "decisiones", skills: ["domain-modeling", "architecture-decision-records"], mejor: "domain-modeling", sobran: ["architecture-decision-records"] },
+  { id: "costos", skills: ["cost-aware-llm-pipeline", "prompt-caching-strategy"], mejor: "cost-aware-llm-pipeline", sobran: ["prompt-caching-strategy"] },
+  { id: "redes", skills: ["content-engine", "crosspost", "social-publisher"], mejor: "content-engine", sobran: ["crosspost", "social-publisher"] },
+  { id: "pasar", skills: ["handoff", "claude-handoff"], mejor: "handoff", sobran: ["claude-handoff"] },
+  { id: "telefono", skills: ["mobile-native", "responsive-ui"], mejor: "mobile-native", sobran: [] },
+  { id: "seguridad", skills: ["claude-security", "web-security-review", "agent-security-hardening"], mejor: "claude-security", sobran: [] },
+  { id: "idea", skills: ["founder-board", "product-lens"], mejor: "founder-board", sobran: [] },
 ];
 
 /** Los grupos con al menos dos de sus skills instaladas, sólo con las que están. */
@@ -82,6 +82,16 @@ export function parecidasPresentes(instaladas: Iterable<string>): GrupoParecidas
   return PARECIDAS.flatMap((g) => {
     const skills = g.skills.filter((s) => hay.has(s));
     if (skills.length < 2) return [];
-    return [{ id: g.id, skills, sobran: g.sobran.filter((s) => hay.has(s)) }];
+    return [{ ...g, skills, sobran: g.sobran.filter((s) => hay.has(s)) }];
   });
+}
+
+/** Lo que quita cada botón: «limpiar» las repetidas claras; «consolidar» todo menos la mejor de cada grupo. */
+export function aQuitar(grupos: Pick<GrupoParecidas, "id" | "skills">[], accion: "limpiar" | "consolidar"): string[] {
+  // La mejor y las repetidas salen siempre de PARECIDAS (nunca de datos guardados): la mejor no se quita nunca.
+  return [...new Set(grupos.flatMap((g) => {
+    const def = PARECIDAS.find((p) => p.id === g.id);
+    if (!def) return [];
+    return g.skills.filter((s) => s !== def.mejor && (accion === "consolidar" || def.sobran.includes(s)));
+  }))];
 }
