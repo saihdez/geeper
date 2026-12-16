@@ -17,7 +17,6 @@ import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 import { SelectorIdioma } from "./selector-idioma";
 import { SelectorModelo } from "./selector-modelo";
-import { CLAVE_POSICION_ASISTENTE } from "@/lib/posicion-flotante";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
@@ -67,7 +66,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
   const { datos, recargar } = useSondeo<FilaApp[]>("/api/media", Infinity, undefined, { recordar: true });
   const [revisando, setRevisando] = useState(false);
-  const [asistenteMovido, setAsistenteMovido] = useState(false);
 
   const apps = (datos ?? []).map((a) => ({ ...a, nombre: sinCraft(a.nombre) }));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
@@ -77,13 +75,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
     try { await pedir("/api/media?revisar=1"); } catch { /* la lista lo avisa */ }
     await recargar();
     setRevisando(false);
-  }
-
-  function asistenteASuLugar() {
-    try { localStorage.removeItem(CLAVE_POSICION_ASISTENTE); } catch { /* sin almacenamiento */ }
-    // El asistente escucha este aviso (también llega cuando lo cambia otra ventana).
-    window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_POSICION_ASISTENTE }));
-    setAsistenteMovido(true);
   }
 
   const extras = [
@@ -102,9 +93,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
                   <button key={v} type="button" role="radio" aria-checked={tema === v} className="segmento" onClick={() => elegirTema(v)}>{texto}</button>
                 ))}
               </div>
-            </Fila>
-            <Fila titulo="El botón del asistente" ayuda="Lo puedes arrastrar a cualquier lugar de la pantalla. Aquí lo devuelves abajo a la izquierda.">
-              <button type="button" className={BOTON} onClick={asistenteASuLugar}>{asistenteMovido ? "Listo" : "Volver a su lugar"}</button>
             </Fila>
           </Caja>
           <Caja titulo="Comunidad">

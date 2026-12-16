@@ -171,11 +171,9 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   .panel-lateral[data-menu="abierto"] .panel-secciones { display: block; position: fixed; top: var(--alto-cabeza); bottom: 0; left: 0; z-index: 41;
     width: min(18rem, 85vw); overflow-y: auto; overscroll-behavior: contain; padding: .5rem; background: var(--color-panel); border-right: 1px solid var(--color-borde); }
   /* Con el menú abierto, el botón del asistente no lo tapa. */
-  body:has(.panel-lateral[data-menu="abierto"]) .flotante-izq { display: none; }
 }
 @media (min-width: 768px) {
   body:has(.panel-lateral) { padding-left: var(--ancho-panel); }
-  body:has(.panel-lateral) .flotante-izq { left: calc(var(--ancho-panel) + 1rem); }
   .panel-lateral { position: fixed; inset: 0 auto 0 0; display: flex; width: var(--ancho-panel); flex-direction: column;
     border-bottom: 0; border-right: 1px solid rgb(var(--tinta) / .08); }
   .panel-cabeza { padding: 0 .5rem 0 1rem; }
@@ -195,7 +193,7 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   html[data-panel="cerrado"] .panel-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  body:has(.panel-lateral), .panel-lateral, .flotante-izq { transition: padding-left .18s var(--ease-out), width .18s var(--ease-out), left .18s var(--ease-out); }
+  body:has(.panel-lateral), .panel-lateral { transition: padding-left .18s var(--ease-out), padding-right .18s var(--ease-out), width .18s var(--ease-out); }
 }
 /* Con el dedo, cada sección es fácil de tocar (44 px). */
 @media (pointer: coarse) { .panel-enlace { min-height: 44px; } }
@@ -261,3 +259,20 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 .boton-enviar { background: var(--color-acento); color: #fff; }
 .boton-enviar:hover { background: var(--color-acento); filter: brightness(1.1); }
 .boton-enviar:disabled { background: rgb(var(--tinta) / .12); color: var(--color-tenue); filter: none; transform: none; cursor: default; }
+
+/* El asistente: un panel a la derecha que muestra u oculta el botón «Asistente» del encabezado.
+   En pantallas anchas la página le deja sitio; en las angostas va encima, a todo lo ancho. */
+:root { --ancho-asistente: min(26rem, 100%); }
+.asistente-lateral { position: fixed; inset: 0 0 0 auto; z-index: 45; display: flex; flex-direction: column;
+  width: var(--ancho-asistente); background: rgb(var(--material) / .92); border-left: 1px solid rgb(var(--tinta) / .08);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: -12px 0 32px rgb(0 0 0 / .25); }
+@media (prefers-reduced-transparency: reduce) { .asistente-lateral { background: rgb(var(--material)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (min-width: 1100px) {
+  html[data-asistente] body { padding-right: var(--ancho-asistente); }
+  .asistente-lateral { box-shadow: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .asistente-lateral:not([hidden]) { animation: asistente-entra .22s var(--ease-out); }
+}
+@keyframes asistente-entra { from { transform: translateX(1.5rem); opacity: 0; } }
+@media (min-width: 1100px) { html[data-asistente] .trabajos-flotantes { right: calc(var(--ancho-asistente) + 1rem); } }

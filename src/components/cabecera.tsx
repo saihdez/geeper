@@ -15,6 +15,8 @@ import { useTema } from "./tema";
 
 /** Lo que escucha el asistente flotante (chat-asistente.tsx) para abrirse o cerrarse. */
 export const EVENTO_ASISTENTE = "geeper:asistente";
+/** Lo avisa el panel del asistente al mostrarse u ocultarse (`detail`: si está a la vista). */
+export const EVENTO_ASISTENTE_ESTADO = "geeper:asistente:estado";
 const CLAVE_VISTOS = "geeper:avisos:vistos";
 const ANCHO = "(min-width: 768px)";
 
@@ -161,14 +163,23 @@ function BotonTema() {
   );
 }
 
+/** Si el panel del asistente está a la vista (lo avisa chat-asistente.tsx). */
+function suscribirAsistente(avisar: () => void) {
+  window.addEventListener(EVENTO_ASISTENTE_ESTADO, avisar);
+  return () => window.removeEventListener(EVENTO_ASISTENTE_ESTADO, avisar);
+}
+const useAsistenteAbierto = () =>
+  useSyncExternalStore(suscribirAsistente, () => document.documentElement.hasAttribute("data-asistente"), () => false);
+
 /** Los cuatro botones del encabezado. `compacta`: sin la palabra «Asistente» (teléfono). */
 export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
   const ruta = usePathname() ?? "/";
   const t = useTranslations("cabecera");
   const config = ruta.startsWith("/media") ? "/configuracion?seccion=apps" : "/configuracion";
+  const asistenteAbierto = useAsistenteAbierto();
   return (
     <div className="flex items-center gap-1">
-      <button type="button" onClick={() => window.dispatchEvent(new Event(EVENTO_ASISTENTE))} title={t("asistente")}
+      <button type="button" onClick={() => window.dispatchEvent(new Event(EVENTO_ASISTENTE))} title={t("asistente")} aria-pressed={asistenteAbierto}
         className={compacta ? REDONDO : "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[.06] px-3.5 text-sm font-medium transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10"}
         aria-label={compacta ? t("asistente") : undefined}>
         <Trazo d={D.asistente} className="size-4 text-[#0a84ff]" />
