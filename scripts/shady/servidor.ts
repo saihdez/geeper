@@ -86,6 +86,16 @@ function guardar(t: Tarea) {
   writeFileSync(rutaTarea(t.id), JSON.stringify(t));
 }
 
+/** Guarda lo que va haciendo cada pocos segundos, para que un corte (se cierra Geeper, se reinicia la PC) no borre los pasos. */
+const pendientes = new Map<string, NodeJS.Timeout>();
+function guardarPronto(t: Tarea) {
+  if (pendientes.has(t.id)) return;
+  pendientes.set(t.id, setTimeout(() => {
+    pendientes.delete(t.id);
+    guardar(t);
+  }, 2000));
+}
+
 async function git(cwd: string, args: string[]) {
   return correr("git", args, { cwd, permitirFallo: true, timeout: 120_000, signal: null });
 }
@@ -168,6 +178,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     const lineas = resto.split("\n");
     resto = lineas.pop() ?? "";
     for (const l of lineas) agregar(t, leer(l));
+    guardarPronto(t);
   });
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
   p.on("close", (codigo) => {
