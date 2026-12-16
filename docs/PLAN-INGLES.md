@@ -109,3 +109,26 @@ Cada fase es un commit chico que deja la app funcionando, con el español igual 
 
 Cuando I0–I4 estén en `main`: la app se puede usar entera en inglés en el camino principal. I5 y I6
 siguen como issues aparte, uno por sección, para que la gente pueda ayudar (`good first issue`).
+
+## Cómo está hecho (I4)
+
+- **Una sola pieza para lo que escribe el servidor en español:** `src/lib/frases-servidor.ts`. El catálogo es
+  `mensajes/{es,en}/servidor.json` → `frases` (clave → texto con `{variables}`): errores de las rutas de API y del
+  worker, etapas de trabajos, motivos de «Desde una carpeta» y textos de las recomendaciones. Una frase se
+  reconoce por su texto en español (exacto o con sus variables) y se dice en el idioma activo; lo que no está en el
+  catálogo se queda en español. Así también se traduce lo que ya estaba guardado en la base, sin cambiar el esquema.
+- **Rutas de API:** `manejar()` de `src/lib/http.ts` traduce el error con la cookie del idioma (`enIdioma`); las rutas
+  que responden `json({ error }, status)` sin lanzar usan `await jsonError(texto, status)`. El contrato JSON no cambia.
+  Sin cookie (worker, web estática) cae al español.
+- **Campana:** `/api/avisos` arma los avisos con `servidor.avisos` y los nombres de `trabajos.tipos`; `avisoDeTrabajo`
+  recibe un decidor opcional y sin él sigue en español.
+- **Pantalla:** `useFraseServidor()` (`src/i18n/textos.ts`) dice cualquier frase del catálogo; `useEtapaSimple` y
+  `useExplicarError` ya lo usan. Pendiente de conectar en componentes de otras áreas: lo que muestre `titulo`/`porque`
+  de una recomendación, el error de una publicación o el `error` de un trabajo debe pasar por `useFraseServidor()`.
+- **Para sumar una frase:** añade la clave al español y al inglés en `servidor.json` con el texto exacto del código
+  (las partes variables entre llaves); `tests/frases-servidor.test.ts` comprueba que cada frase se reconoce a sí misma.
+  La prueba de vocabulario no revisa `servidor.frases`: su jerga se corrige en el código que la escribe.
+- **Se queda en español:** logs, prompts, los errores con partes que son otras frases (condicionales dentro del texto),
+  las redirecciones de OAuth (`volver(req, { error })`) y los mensajes de validación de Zod (`z.locales.es()`).
+- **I6:** `README.en.md` se completó con lo que ya traía `README.md` (pantallas, asistente, avatares, envío de
+  «Cuéntanos», cómo está hecho, limitaciones); `docs/` sigue en español.

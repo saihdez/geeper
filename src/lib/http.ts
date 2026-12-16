@@ -1,4 +1,5 @@
 import { z, ZodError } from "zod";
+import { traducirError } from "./frases-servidor";
 import { ErrorDeComando } from "./proceso";
 
 // SRV-02: los mensajes de validación, en español (sólo en el servidor: este módulo no llega a la UI).
@@ -33,12 +34,33 @@ export function respuestaDeError(e: unknown): { status: number; error: string } 
   return { status: 500, error: "Algo salió mal. Prueba otra vez; si se repite, el detalle quedó en el registro." };
 }
 
+/**
+ * Un texto de error en el idioma de la interfaz (la cookie del idioma; docs/PLAN-INGLES.md). Las frases que no se
+ * conocen, o una ruta sin cookie (el worker, la web estática), quedan en español.
+ */
+export async function enIdioma(texto: string): Promise<string> {
+  try {
+    const { getLocale, getTranslations } = await import("next-intl/server");
+    if ((await getLocale()) === "es") return texto;
+    const t = await getTranslations("servidor.frases");
+    return traducirError(texto, (clave, valores) => t(clave as never, valores as never));
+  } catch {
+    return texto;
+  }
+}
+
+/** `{ error }` con su estado, en el idioma de la interfaz: para las rutas que responden sin lanzar. */
+export async function jsonError(error: string, status: number) {
+  return json({ error: await enIdioma(error) }, status);
+}
+
 /** Convierte errores en respuestas legibles para la UI y deja el error real en el registro del servidor. */
 export async function manejar(fn: () => Promise<Response>): Promise<Response> {
   try {
     return await fn();
   } catch (e) {
-    const { status, error } = respuestaDeError(e);
+    const { status, error: enEspanol } = respuestaDeError(e);
+    const error = await enIdioma(enEspanol);
     // La validación es un error de quien llama: no ensucia el registro.
     if (!(e instanceof ZodError)) console.error("[api]", e);
     return json({ error }, status);

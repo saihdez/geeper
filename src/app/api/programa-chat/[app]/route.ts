@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { modeloElegido } from "@/lib/modelos-ia";
 import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/lib/programa-chat";
 import { rutaCodex } from "@/lib/chatgpt-texto";
@@ -19,7 +19,7 @@ type Ctx = { params: Promise<{ app: string }> };
 export async function GET(_req: Request, ctx: Ctx) {
   return manejar(async () => {
     const a = appConChat((await ctx.params).app);
-    if (!a) return json({ error: "Ese programa no admite el asistente" }, 404);
+    if (!a) return await jsonError("Ese programa no admite el asistente", 404);
     return json({
       nombre: a.nombre,
       instalada: await versionEscritorio(a.app),
@@ -36,7 +36,7 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function POST(req: Request, ctx: Ctx) {
   return manejar(async () => {
     const a = appConChat((await ctx.params).app);
-    if (!a) return json({ error: "Ese programa no admite el asistente" }, 404);
+    if (!a) return await jsonError("Ese programa no admite el asistente", 404);
     const d = Pedido.parse(await req.json());
     if (d.accion === "instalar") return json(instalarEscritorio(a), 202);
     if (d.accion === "abrir") {

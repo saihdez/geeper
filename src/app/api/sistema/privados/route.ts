@@ -1,4 +1,4 @@
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { protegerPrivados, revisarPrivados } from "@/lib/redes/privados";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   return manejar(async () => {
-    if (!req.headers.get("content-type")?.startsWith("application/json")) return json({ error: "Se espera JSON" }, 415);
+    if (!req.headers.get("content-type")?.startsWith("application/json")) return await jsonError("Se espera JSON", 415);
     return json({ archivos: protegerPrivados() });
   });
 }

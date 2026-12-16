@@ -2,7 +2,7 @@ import { z } from "zod";
 import { abrirArtcraft, ARTCRAFT, instalarArtcraft } from "@/lib/artcraft";
 import { abrirAvnac, AVNAC, instalarAvnac } from "@/lib/avnac";
 import { abrirEscritorio, appEscritorio, instalarEscritorio } from "@/lib/craft-escritorio";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { cerrarIntegrada, integradaAbierta, motivoSinIntegrar } from "@/lib/ventana-integrada";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ app: string }>
       return json(instalarArtcraft(), 202);
     }
     const a = appEscritorio(app);
-    if (!a) return json({ error: "Esa app no es de escritorio" }, 404);
+    if (!a) return await jsonError("Esa app no es de escritorio", 404);
     if (accion === "abrir") return json(await abrirEscritorio(a, donde));
     return json(instalarEscritorio(a), 202);
   });

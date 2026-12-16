@@ -4,16 +4,23 @@ import { TIPOS } from "@/lib/cola";
 import { APPS_CRAFT, repoDe, versionWeb } from "@/lib/craft-web";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { getLocale, getTranslations } from "next-intl/server";
+import { traducirError } from "@/lib/frases-servidor";
 
 export const dynamic = "force-dynamic";
 
 /** Cuánto atrás se miran los trabajos terminados. */
 const VENTANA_MS = 48 * 60 * 60_000;
-const nombreDe = (tipo: string) => (TIPOS as Record<string, { nombre: string }>)[tipo]?.nombre ?? "Trabajo de Geeper";
 
 /** Los avisos de la campana (lib/avisos.ts): trabajos recientes y apps con versión nueva. */
 export async function GET() {
   return manejar(async () => {
+    const ta = await getTranslations("servidor.avisos");
+    const tt = await getTranslations("trabajos");
+    const tf = await getTranslations("servidor.frases");
+    const enEspanol = (await getLocale()) === "es";
+    /** El nombre del tipo de trabajo en el idioma de la interfaz («trabajos.tipos»); si no está, el de cola.ts. */
+    const nombreDe = (tipo: string) => (!enEspanol && /^\w+\.\w+$/.test(tipo) && tt.has(`tipos.${tipo}` as never) ? tt(`tipos.${tipo}` as never) : (TIPOS as Record<string, { nombre: string }>)[tipo]?.nombre ?? ta("trabajoGenerico"));
     const [terminados, enCurso, catalogo] = await Promise.all([
       db.trabajo.findMany({
         where: { estado: { in: ["hecho", "fallido", "interrumpido"] }, terminado: { gte: new Date(Date.now() - VENTANA_MS) } },
@@ -25,16 +32,16 @@ export async function GET() {
       catalogoLauncher(),
     ]);
     const avisos: Aviso[] = [];
-    if (enCurso > 0) avisos.push({ id: `curso:${enCurso}`, tipo: "curso", texto: enCurso === 1 ? "Hay 1 trabajo en marcha." : `Hay ${enCurso} trabajos en marcha.`, fecha: null, enlace: "/trabajos" });
+    if (enCurso > 0) avisos.push({ id: `curso:${enCurso}`, tipo: "curso", texto: ta("enMarcha", { n: enCurso }), fecha: null, enlace: "/trabajos" });
     const apps = await Promise.all(APPS_CRAFT.filter((a) => !a.soloEscritorio).map(async (a) => {
       const instalada = await versionWeb(a.app);
       const c = catalogo?.apps.find((x) => x.id === a.app && x.repo.toLowerCase() === repoDe(a).toLowerCase());
       return instalada && c?.version && c.web && /^\d+\.\d+\.\d+$/.test(instalada) && esMasNueva(c.version, instalada)
-        ? { id: `nueva:${a.app}@${c.version}`, tipo: "nueva" as const, texto: `Hay una versión nueva de ${a.nombre.replace(/Craft$/, "")}: la ${c.version}.`, fecha: c.fecha, enlace: "/media" }
+        ? { id: `nueva:${a.app}@${c.version}`, tipo: "nueva" as const, texto: ta("versionNueva", { app: a.nombre.replace(/Craft$/, ""), version: c.version }), fecha: c.fecha, enlace: "/media" }
         : null;
     }));
     avisos.push(...apps.filter((a) => a !== null));
-    avisos.push(...terminados.map((t) => avisoDeTrabajo({ ...t, nombre: nombreDe(t.tipo) })).filter((a) => a !== null));
+    avisos.push(...terminados.map((t) => avisoDeTrabajo({ ...t, nombre: nombreDe(t.tipo), error: t.error ? traducirError(t.error, (c, v) => tf(c as never, v as never)) : t.error }, (clave, datos) => ta(clave, datos))).filter((a) => a !== null));
     return json(avisos);
   });
 }

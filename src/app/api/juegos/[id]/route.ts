@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { borrarGrabacion, borrarJuego, faltaParaJuegos, leerJuego, listarGrabaciones, renombrarJuego } from "@/lib/juegos";
 import { IdJuego, PedidoCambio } from "@/lib/juegos-texto";
 
@@ -46,7 +46,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       await borrarGrabacion(id, d.nombre);
       return json({ ok: true });
     }
-    if ((await trabajosDe(id)).some(enMarcha)) return json({ error: "Este juego ya tiene un trabajo en marcha. Espera a que termine." }, 409);
+    if ((await trabajosDe(id)).some(enMarcha)) return await jsonError("Este juego ya tiene un trabajo en marcha. Espera a que termine.", 409);
     const motor = d.accion === "cambiar" ? d.motor ?? meta.motor : meta.motor;
     const falta = faltaParaJuegos(motor);
     if (falta.length) return json({ error: falta.map((f) => f.que).join(" ") }, 400);
@@ -61,7 +61,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   return manejar(async () => {
     const id = IdJuego.parse((await ctx.params).id);
     await leerJuego(id);
-    if ((await trabajosDe(id)).some(enMarcha)) return json({ error: "No se puede borrar mientras se está haciendo. Cancélalo primero en «Trabajos»." }, 409);
+    if ((await trabajosDe(id)).some(enMarcha)) return await jsonError("No se puede borrar mientras se está haciendo. Cancélalo primero en «Trabajos».", 409);
     await borrarJuego(id);
     return json({ ok: true });
   });

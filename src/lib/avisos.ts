@@ -7,14 +7,30 @@ export interface Aviso { id: string; tipo: TipoAviso; texto: string; fecha: stri
 
 interface TrabajoAviso { id: string; nombre: string; estado: string; terminado: Date | string | null; error: string | null; proyecto: { id: string; nombre: string } | null }
 
-/** Un trabajo terminado como aviso, o null si no se avisa (función pura). */
-export function avisoDeTrabajo(t: TrabajoAviso): Aviso | null {
+/** Dice un aviso de trabajo: la clave de «servidor.avisos» y sus datos (el español de abajo es el de esos mensajes). */
+export type DecirAviso = (clave: "termino" | "terminoDe" | "fallo" | "falloDe" | "interrumpido" | "interrumpidoDe", datos: { nombre: string; proyecto: string; detalle: string }) => string;
+
+const EN_ESPANOL: DecirAviso = (clave, { nombre, proyecto, detalle }) => ({
+  termino: `Terminó: ${nombre}.`,
+  terminoDe: `Terminó: ${nombre} de «${proyecto}».`,
+  fallo: `No se pudo: ${nombre}.${detalle}`,
+  falloDe: `No se pudo: ${nombre} de «${proyecto}».${detalle}`,
+  interrumpido: `Quedó interrumpido: ${nombre}. Lo puedes volver a lanzar desde En marcha.`,
+  interrumpidoDe: `Quedó interrumpido: ${nombre} de «${proyecto}». Lo puedes volver a lanzar desde En marcha.`,
+})[clave];
+
+/**
+ * Un trabajo terminado como aviso, o null si no se avisa (función pura). `decir` pone el texto en el idioma de la
+ * interfaz; sin él, en español. `detalle` ya viene dicho en ese idioma si se pudo.
+ */
+export function avisoDeTrabajo(t: TrabajoAviso, decir: DecirAviso = EN_ESPANOL): Aviso | null {
   const fecha = t.terminado ? new Date(t.terminado).toISOString() : null;
-  const de = t.proyecto ? ` de «${t.proyecto.nombre}»` : "";
   const enlace = t.proyecto ? `/proyectos/${t.proyecto.id}` : "/trabajos";
-  if (t.estado === "hecho") return { id: `trabajo:${t.id}`, tipo: "ok", texto: `Terminó: ${t.nombre}${de}.`, fecha, enlace };
-  if (t.estado === "fallido") return { id: `trabajo:${t.id}`, tipo: "error", texto: `No se pudo: ${t.nombre}${de}.${t.error ? ` ${t.error.slice(0, 140)}` : ""}`, fecha, enlace: "/trabajos" };
-  if (t.estado === "interrumpido") return { id: `trabajo:${t.id}`, tipo: "error", texto: `Quedó interrumpido: ${t.nombre}${de}. Lo puedes volver a lanzar desde En marcha.`, fecha, enlace: "/trabajos" };
+  const datos = { nombre: t.nombre, proyecto: t.proyecto?.nombre ?? "", detalle: t.error ? ` ${t.error.slice(0, 140)}` : "" };
+  const con = (base: "termino" | "fallo" | "interrumpido") => (t.proyecto ? (`${base}De` as const) : base);
+  if (t.estado === "hecho") return { id: `trabajo:${t.id}`, tipo: "ok", texto: decir(con("termino"), datos), fecha, enlace };
+  if (t.estado === "fallido") return { id: `trabajo:${t.id}`, tipo: "error", texto: decir(con("fallo"), datos), fecha, enlace: "/trabajos" };
+  if (t.estado === "interrumpido") return { id: `trabajo:${t.id}`, tipo: "error", texto: decir(con("interrumpido"), datos), fecha, enlace: "/trabajos" };
   return null;
 }
 

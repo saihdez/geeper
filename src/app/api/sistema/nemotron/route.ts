@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { borrarClaveNvidia, claveNvidia, ErrorNube, guardarClaveNvidia, MODELOS_NEMOTRON, pareceClaveNvidia, preguntarNemotron } from "@/lib/nemotron";
 
 export const dynamic = "force-dynamic";
@@ -16,14 +16,14 @@ const Pedido = z.union([z.object({ clave: z.string().trim().min(1).max(300) }), 
 
 /** Prueba la clave que Geeper usa ahora con una pregunta corta a Lightning. */
 async function probarClave(): Promise<Response> {
-  if (!claveNvidia()) return json({ error: "Todavía no hay una clave guardada." }, 400);
+  if (!claveNvidia()) return await jsonError("Todavía no hay una clave guardada.", 400);
   try {
     await preguntarNemotron("Responde sólo: OK", "rapido");
     return json({ ok: true });
   } catch (e) {
     const motivo = e instanceof Error ? e.message : String(e);
-    if (e instanceof ErrorNube && /clave/.test(motivo)) return json({ error: "NVIDIA no aceptó la clave: puede que la hayas borrado o que haya vencido. Pega una nueva." }, 400);
-    return json({ error: `No pude probarla: ${motivo}.` }, 502);
+    if (e instanceof ErrorNube && /clave/.test(motivo)) return await jsonError("NVIDIA no aceptó la clave: puede que la hayas borrado o que haya vencido. Pega una nueva.", 400);
+    return await jsonError(`No pude probarla: ${motivo}.`, 502);
   }
 }
 
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     const pedido = Pedido.parse(await req.json());
     if ("probar" in pedido) return probarClave();
     const { clave } = pedido;
-    if (!pareceClaveNvidia(clave)) return json({ error: "Esa no parece una clave de NVIDIA completa: empieza con «nvapi-» y es larga. Cópiala entera." }, 400);
+    if (!pareceClaveNvidia(clave)) return await jsonError("Esa no parece una clave de NVIDIA completa: empieza con «nvapi-» y es larga. Cópiala entera.", 400);
     const anterior = claveNvidia();
     guardarClaveNvidia(clave);
     try {
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       if (e instanceof ErrorNube && /clave/.test(e.message)) {
         if (anterior?.origen === "geeper") guardarClaveNvidia(anterior.clave);
         else borrarClaveNvidia();
-        return json({ error: "NVIDIA no aceptó esa clave. Revisa que la copiaste completa." }, 400);
+        return await jsonError("NVIDIA no aceptó esa clave. Revisa que la copiaste completa.", 400);
       }
       return json({ ok: true, aviso: `Quedó guardada, pero no pude probarla: ${e instanceof Error ? e.message : String(e)}.` });
     }

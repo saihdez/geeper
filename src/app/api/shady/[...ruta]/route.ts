@@ -1,4 +1,4 @@
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { encenderShady, pedirAShady, ShadyApagado } from "@/lib/shady/cliente";
 import { modelosEnGrupos } from "@/lib/shady/grupos";
 
@@ -11,9 +11,9 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
   return manejar(async () => {
     const ruta = (await ctx.params).ruta.join("/");
     if (req.method === "POST" && ruta === "encender") {
-      return (await encenderShady()) ? json({ ok: true }) : json({ error: "No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log." }, 503);
+      return (await encenderShady()) ? json({ ok: true }) : await jsonError("No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.", 503);
     }
-    if (!PERMITIDAS.test(ruta)) return json({ error: "No existe." }, 404);
+    if (!PERMITIDAS.test(ruta)) return await jsonError("No existe.", 404);
     const consulta = new URL(req.url).search;
     try {
       const r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: req.method === "POST" ? await req.text() : undefined });

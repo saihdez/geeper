@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { borrarCharla, cambiarCharla, leerCharla } from "@/lib/shady/historial";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function GET(_req: Request, { params }: Ctx) {
   return manejar(async () => {
     const c = leerCharla((await params).id);
-    return c ? json(c) : json({ error: "Esa conversación ya no existe." }, 404);
+    return c ? json(c) : await jsonError("Esa conversación ya no existe.", 404);
   });
 }
 

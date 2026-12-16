@@ -3,8 +3,9 @@
  * Textos que se arman con datos de una librería compartida con el servidor (que sigue en español): la
  * librería da el dato y aquí se dice en el idioma de la interfaz.
  */
-import { useMessages, useTranslations } from "next-intl";
+import { useLocale, useMessages, useTranslations } from "next-intl";
 import { useCallback } from "react";
+import { traducirError, traducirFrase } from "@/lib/frases-servidor";
 import { duracion, minutosDeEstilo, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { segundos } from "@/lib/formato";
 import { datosIntentos, type IntentoPrevio } from "@/lib/intentos";
@@ -66,22 +67,39 @@ export function useNombreTipo() {
   }, [t]);
 }
 
+/**
+ * Un texto que armó el servidor o el worker en español (un error de una ruta, la etapa de un trabajo, una
+ * recomendación), dicho en el idioma de la interfaz si es una frase conocida de «servidor.frases»; si no, tal cual.
+ * Lo que ya está en la base no se puede traducir de otra forma. `error` también reparte frases juntas con «; ».
+ */
+export function useFraseServidor() {
+  const t = useTranslations("servidor.frases");
+  const idioma = useLocale();
+  return useCallback((texto: string, error = false): string => {
+    if (idioma === "es" || !texto) return texto;
+    const decir = (clave: string, valores?: Record<string, string>) => t(clave as never, valores as never);
+    return error ? traducirError(texto, decir) : traducirFrase(texto, decir);
+  }, [t, idioma]);
+}
+
 /** La etapa de un trabajo en palabras simples, como `etapaSimple` de textos.ts. */
 export function useEtapaSimple() {
   const t = useTranslations("trabajos.etapas");
+  const frase = useFraseServidor();
   return useCallback((etapa: string, estado = "corriendo") => {
     const e = etapaDe(etapa, estado);
-    return "texto" in e ? e.texto : t(e.clave, { n: e.n === undefined ? "no" : String(e.n) });
-  }, [t]);
+    return "texto" in e ? frase(e.texto) : t(e.clave, { n: e.n === undefined ? "no" : String(e.n) });
+  }, [t, frase]);
 }
 
-/** El error de un trabajo dicho simple (UX-14): el aviso genérico va en el idioma de la interfaz. */
+/** El error de un trabajo dicho simple (UX-14): el aviso genérico y las frases conocidas van en el idioma de la interfaz. */
 export function useExplicarError() {
   const t = useTranslations("trabajos");
+  const frase = useFraseServidor();
   return useCallback((error: string | null | undefined) => {
     const r = explicarError(error);
-    return r.simple === ERROR_GENERICO ? { ...r, simple: t("errorGenerico") } : r;
-  }, [t]);
+    return { ...r, simple: r.simple === ERROR_GENERICO ? t("errorGenerico") : frase(r.simple, true) };
+  }, [t, frase]);
 }
 
 /** «2.º intento (el 1.º falló a los 6 min 36 s)», como `textoIntentos` de intentos.ts. */

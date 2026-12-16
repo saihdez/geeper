@@ -54,7 +54,10 @@ describe("las pantallas usan el vocabulario", () => {
   // «palabras» son sinónimos escondidos del buscador: llevan la jerga a propósito, para encontrar la sección.
   const hojas = (o: unknown): string[] => (typeof o === "string" ? [o] : Array.isArray(o) ? o.flatMap(hojas)
     : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => (k === "palabras" ? [] : hojas(v))) : []);
-  const textosEs = hojas(es).map((t) => t.replace(/<\/?\w+>/g, ""));
+  // «servidor.frases» es el catálogo de lo que ya escribió el servidor o el worker en español (errores, etapas,
+  // recomendaciones): se reconoce tal cual está en el código y en la base, así que su jerga se corrige en el origen.
+  const { frases: _frasesDelServidor, ...servidorSinFrases } = es.servidor;
+  const textosEs = hojas({ ...es, servidor: servidorSinFrases }).map((t) => t.replace(/<\/?\w+>/g, ""));
   const archivos = [...pantallas(path.join(raiz, "src/components")), ...pantallas(path.join(raiz, "src/app"))]
     .map((a) => path.relative(raiz, a).split(path.sep).join("/"))
     .filter((a) => !PENDIENTES.has(a));
