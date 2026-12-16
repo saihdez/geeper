@@ -6,6 +6,7 @@
 import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type ModeloCambio, type MotorCharla } from "@/lib/shady/texto";
@@ -172,6 +173,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
 }) {
   const puedeEnviar = habilitado && !contextoIA.bloqueado;
   const area = useRef<HTMLTextAreaElement>(null);
+  const voz = useDictado({ valor: texto, cambiar, campo: area });
   const [mejorando, setMejorando] = useState(false);
   const [previo, setPrevio] = useState<string | null>(null);
   async function alMejorar() {
@@ -230,6 +232,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
             <button type="button" className="text-enlace" onClick={() => { cambiar(previo); setPrevio(null); }}>Volver a lo que escribí</button>
           </p>
         )}
+        <AvisoDictado aviso={voz.aviso} className="px-3.5 pb-1" />
         <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
           {izquierda}
           <span className="flex-1" />
@@ -251,6 +254,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
               )}
             </button>
           )}
+          <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
           <button type="submit" className="boton-redondo boton-enviar" disabled={!puedeEnviar || ocupado} aria-label={ocupado ? "Esperando la respuesta" : "Enviar"} title="Enviar (Enter)">
             {ocupado ? (
               <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
@@ -577,6 +581,8 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);
   const [otra, setOtra] = useState("");
+  const campoOtra = useRef<HTMLInputElement>(null);
+  const vozOtra = useDictado({ valor: otra, cambiar: setOtra, campo: campoOtra });
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const cuantos = useRef(0);
   /** Sube con cada «Seguir» para volver a mirar mientras trabaja. */
@@ -708,8 +714,10 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
           {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || "Sin cambios."}</pre>}
           <form onSubmit={(e) => void seguir(e)} className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor={`otra-${id}`}>Pídele otra vuelta</label>
-            <input id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder="Pídele otra vuelta (por ejemplo: agrega una prueba)" />
+            <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder="Pídele otra vuelta (por ejemplo: agrega una prueba)" />
+            <BotonDictar {...vozOtra.boton} />
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>Seguir</button>
+            <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
           </form>
         </>
       )}

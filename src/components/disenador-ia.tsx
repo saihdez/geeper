@@ -11,7 +11,7 @@ import { aplicarCambios, mapaPagina, mostrar } from "@/lib/webs/disenador-ia-edi
 import { esDeshacer, nombrePieza } from "@/lib/webs/disenador-ia-nombres";
 import type { Web } from "@/lib/webs/esquema";
 import { AVISO_DESPERTANDO, pedir } from "./comun";
-import { BotonDictar } from "./dictado";
+import { BotonDictar, useDictado } from "./dictado";
 
 interface Mensaje {
   quien: "tu" | "ia";
@@ -69,11 +69,11 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
   const [elegida, setElegida] = useState<Component | null>(null);
   const [soloElegida, setSoloElegida] = useState(true);
   const [abierta, setAbierta] = useState(false);
-  const [avisoVoz, setAvisoVoz] = useState<string | null>(null);
   const foto = useRef<Foto | null>(null);
   const corte = useRef<AbortController | null>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
   const charla = useRef<HTMLDivElement>(null);
+  const voz = useDictado({ valor: texto, cambiar: setTexto, campo, max: 600 });
 
   useEffect(() => {
     if (!editor) return;
@@ -126,7 +126,6 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
     const t = pedido.trim();
     if (!editor || !web || ocupado || t.length < 2) return;
     setTexto("");
-    setAvisoVoz(null);
     setAbierta(true);
     const historial = mensajes.slice(-6).map((m) => ({ quien: m.quien, texto: [m.texto, ...(m.hechos ?? [])].join(" ").slice(0, 800) }));
     agregar({ quien: "tu", texto: t });
@@ -256,20 +255,7 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
           placeholder={sobre ? "Ej.: más grande y en azul" : "Dime qué cambiar. Ej.: agrega una sección con mis horarios"}
           className="campo min-h-10 flex-1 resize-none"
         />
-        <BotonDictar
-          disabled={!editor || ocupado}
-          glosario={web?.negocio.nombre}
-          onAviso={setAvisoVoz}
-          onTexto={(dicho) => {
-            setTexto((t) => (t.trim() ? `${t.trimEnd()} ${dicho}` : dicho).slice(0, 600));
-            requestAnimationFrame(() => {
-              const c = campo.current;
-              if (!c) return;
-              c.focus();
-              c.setSelectionRange(c.value.length, c.value.length);
-            });
-          }}
-        />
+        <BotonDictar {...voz.boton} disabled={!editor || ocupado} glosario={web?.negocio.nombre} />
         {ocupado ? (
           <button type="button" className="boton" onClick={() => corte.current?.abort()}>Cancelar</button>
         ) : (
@@ -279,7 +265,7 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
       <p className="px-1 text-xs text-tenue" role="status">
         {ocupado
           ? `Pensando… ${segundos} s${segundos >= 8 ? ` · ${AVISO_DESPERTANDO}` : ""}`
-          : (avisoVoz ?? "La IA trabaja en tu computadora. Puedes deshacer cada pedido. Enter para pedir, Mayús+Enter para otra línea. También puedes dictar con el micrófono.")}
+          : (voz.aviso ?? "La IA trabaja en tu computadora. Puedes deshacer cada pedido. Enter para pedir, Mayús+Enter para otra línea. También puedes dictar con el micrófono.")}
       </p>
     </section>
   );

@@ -1,11 +1,16 @@
 "use client";
 
 /**
- * Botón de dictado por voz para cualquier chat de Geeper. Se toca, se habla y se corta solo cuando la
- * persona deja de hablar (o al tocarlo otra vez). La voz se pasa a texto en esta computadora (whisper en
- * el procesador) y el texto vuelve al campo para revisarlo antes de pedir: nada se envía solo.
+ * Dictado por voz, el mismo en todos los chats de Geeper. Se toca el micrófono, se habla y se corta solo
+ * cuando la persona deja de hablar (o al tocarlo otra vez; Esc cancela). La voz se pasa a texto en esta
+ * computadora (whisper en el procesador) y el texto se suma al campo para revisarlo: nada se envía solo.
+ *
+ * Uso estándar:
+ *   const voz = useDictado({ valor: texto, cambiar: setTexto, campo: ref });
+ *   <BotonDictar {...voz.boton} disabled={ocupado} />   // junto al botón de enviar
+ *   <AvisoDictado aviso={voz.aviso} />                  // debajo del campo
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { pedir } from "./comun";
 
 type Estado = "listo" | "pidiendo" | "escuchando" | "escribiendo";
@@ -16,6 +21,41 @@ const SILENCIO_MS = 2200;
 /** Nivel (RMS 0..1) a partir del cual se considera voz. */
 const UMBRAL_VOZ = 0.02;
 
+/** Suma lo dictado a lo que ya estaba escrito, sin pasarse del largo del campo. */
+export function sumarDictado(actual: string, dicho: string, max?: number): string {
+  const t = actual.trim() ? `${actual.trimEnd()} ${dicho}` : dicho;
+  return max ? t.slice(0, max) : t;
+}
+
+const LISTO = "Listo: revisa el texto antes de enviarlo.";
+
+/** Lo que cada chat necesita para dictar: el botón y el aviso, con la misma conducta en todos. */
+export function useDictado(o: { valor: string; cambiar: (v: string) => void; campo?: RefObject<HTMLTextAreaElement | HTMLInputElement | null>; max?: number }) {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const ultimo = useRef(o);
+  useEffect(() => {
+    ultimo.current = o;
+  });
+  const onTexto = useCallback((dicho: string) => {
+    const { valor, cambiar, campo, max } = ultimo.current;
+    cambiar(sumarDictado(valor, dicho, max));
+    requestAnimationFrame(() => {
+      const c = campo?.current;
+      if (!c) return;
+      c.focus();
+      c.setSelectionRange(c.value.length, c.value.length);
+    });
+  }, []);
+  // Al enviar (el campo queda vacío) el «revisa el texto» ya no hace falta.
+  const visible = aviso === LISTO && !o.valor.trim() ? null : aviso;
+  return { aviso: visible, boton: { onTexto, onAviso: setAviso } };
+}
+
+export function AvisoDictado({ aviso, className = "" }: { aviso: string | null; className?: string }) {
+  if (!aviso) return null;
+  return <p role="status" className={`text-xs text-tenue ${className}`}>{aviso}</p>;
+}
+
 interface Props {
   onTexto: (texto: string) => void;
   /** Lo que se le cuenta a la persona mientras dicta (o un error); null para volver al texto normal. */
@@ -24,11 +64,13 @@ interface Props {
   /** Nombres propios que ayudan a escribirlos bien (p. ej. el nombre del negocio). */
   glosario?: string;
   idioma?: string;
+  /** «redondo» para las barras con botones redondos (ShadyAI); si no, el botón normal de Geeper. */
+  forma?: "normal" | "redondo";
 }
 
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es" }: Props) {
+export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es", forma = "normal" }: Props) {
   const [estado, setEstado] = useState<Estado>("listo");
   const grabadora = useRef<MediaRecorder | null>(null);
   const cancelado = useRef(false);
@@ -72,7 +114,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
     try {
       const { texto } = await pedir<{ texto: string }>("/api/dictado", { method: "POST", body: f, signal: corte.current.signal });
       entregar.current(texto);
-      avisar.current("Revisa el texto y pulsa «Pedir».");
+      avisar.current(LISTO);
     } catch (e) {
       if ((e as Error).name !== "AbortError") avisar.current((e as Error).message);
     } finally {
@@ -181,10 +223,10 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
   return (
     <button
       type="button"
-      className={`boton relative flex h-10 w-10 shrink-0 items-center justify-center p-0! ${escuchando ? "border-red-400 text-red-300" : ""}`}
+      className={`${forma === "redondo" ? "boton-redondo" : "boton h-10 w-10 shrink-0 p-0!"} relative ${escuchando ? "text-red-400" : ""}`}
       aria-label={etiqueta}
       aria-pressed={escuchando}
-      title={escuchando ? "Toca para terminar (Esc cancela)" : "Dicta tu pedido con la voz"}
+      title={escuchando ? "Toca para terminar (Esc cancela)" : "Dictar con tu voz"}
       disabled={(disabled && !escuchando) || estado === "pidiendo" || estado === "escribiendo"}
       onClick={() => (escuchando ? grabadora.current?.stop() : void empezar())}
     >
@@ -194,7 +236,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
       ) : escuchando ? (
         <span aria-hidden className="relative h-3 w-3 rounded-sm bg-red-400" />
       ) : (
-        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden viewBox="0 0 24 24" className={forma === "redondo" ? "h-4 w-4" : "h-5 w-5"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="9" y="3" width="6" height="11" rx="3" />
           <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
         </svg>

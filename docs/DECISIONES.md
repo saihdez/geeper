@@ -1350,4 +1350,6 @@ Cambia lo que §60 excluía por licencia.
   lo escribe el whisper.cpp que ya usan los subtítulos, en el procesador (modelo `small`, o `medium` si es el
   único; sin cola ni candado de la tarjeta, un dictado a la vez). No se usa el reconocimiento de voz del
   navegador porque manda la voz a servidores de Google y en Electron no funciona. El texto vuelve al campo
-  para revisarlo: no se envía solo. El botón sirve para cualquier otro chat.
+  para revisarlo: no se envía solo. Es el mismo en todos los chats (`useDictado` + `BotonDictar` +
+  `AvisoDictado`): el asistente, ShadyAI (página, flotante y «Seguir»), programas, «Pídeselo a la IA»,
+  «Pedir un cambio» de los juegos y «Cuéntanos». Siempre va junto al botón de enviar y el aviso debajo.

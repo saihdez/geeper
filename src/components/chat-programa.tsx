@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { ruta } from "@/lib/web";
 import { dondeAbrir, enEstaComputadora, useEmpujeTamano } from "./abrir-apps";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 
 interface Estado {
   nombre: string;
@@ -33,6 +34,8 @@ function Chat({ app }: { app: string }) {
   const [fallo, setFallo] = useState<string | null>(null);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  const voz = useDictado({ valor: texto, cambiar: setTexto, campo });
   const [ocupado, setOcupado] = useState(false);
   const sesion = useRef("");
   const nueva = useRef(true);
@@ -149,18 +152,21 @@ function Chat({ app }: { app: string }) {
         }}
       >
         <input
+          ref={campo}
           className="campo min-w-0 flex-1"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="¿Qué hago en el programa?"
           aria-label="Tu pedido"
         />
+        <BotonDictar {...voz.boton} disabled={ocupado} />
         {ocupado ? (
           <button type="button" className="boton" onClick={() => corte.current?.abort()}>Detener</button>
         ) : (
           <button type="submit" className="boton boton-primario" disabled={!estado.abierto || !estado.claude || !texto.trim()}>Enviar</button>
         )}
       </form>
+      <AvisoDictado aviso={voz.aviso} />
     </div>
   );
   if (!vista) return chat;

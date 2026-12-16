@@ -15,6 +15,7 @@ import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
 import { usePasoNegocio } from "./use-paso-negocio";
 import { EVENTO_ASISTENTE } from "./cabecera";
@@ -244,6 +245,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const entrada = useRef<HTMLInputElement>(null);
   const final = useRef<HTMLDivElement>(null);
   const idTexto = useId();
+  const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: 500 });
 
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   const pagina = proyectoId ? `Editor del proyecto${informe?.proyecto.id === proyectoId ? ` «${informe.proyecto.nombre}»` : ""}` : destinoActual(ruta)?.titulo ?? "Geeper";
@@ -511,8 +513,10 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
         <label htmlFor={idTexto} className="sr-only">Escribe lo que quieres hacer</label>
         <input id={idTexto} ref={entrada} className="campo min-w-0 flex-1" value={texto} maxLength={500} autoComplete="off"
           placeholder="Escribe lo que quieres hacer…" onChange={(e) => setTexto(e.target.value)} />
+        <BotonDictar {...voz.boton} disabled={pensando} />
         <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>Enviar</button>
       </form>
+      <AvisoDictado aviso={voz.aviso} className="-mt-1 px-3 pb-2" />
     </>
   );
 }

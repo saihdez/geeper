@@ -9,6 +9,7 @@ import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { AdjuntarArchivo, AvisoOlvido, DetalleTarea, ESTADO_TAREA, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
 import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
 
@@ -84,6 +85,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   // La elegida antes (si sigue disponible) o la primera que hace cambios.
   const valor = eleccion && todas.some((o) => o.valor === eleccion) ? eleccion : (ops?.hacer[0] ?? ops?.hablar[0])?.valor ?? "";
   const hace = valor.startsWith("hacer:");
+  const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: hace ? 6000 : undefined });
   const contextoIA = useContextoShady(valor.slice(valor.indexOf(":") + 1), hace, setFallo);
 
   useEffect(() => {
@@ -245,10 +247,12 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               placeholder={hace ? "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…" : "Pregúntale algo…"}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+            <BotonDictar {...voz.boton} disabled={pensando} />
             <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
               {hace ? "Hacer" : "Enviar"}
             </button>
           </div>
+          <AvisoDictado aviso={voz.aviso} />
         </form>
       )}
     </>

@@ -17,6 +17,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ES_WEB } from "@/lib/web";
 import { pedir } from "./comun";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 
 type TipoCuadro = "error" | "idea" | "duda";
 
@@ -164,10 +165,12 @@ export function DialogoOpinion() {
   const [tipo, setTipo] = useState<TipoCuadro | null>(null);
   const [apertura, setApertura] = useState<Apertura>({});
   const [texto, setTexto] = useState("");
+  const campoTexto = useRef<HTMLTextAreaElement>(null);
   const [contacto, setContacto] = useState("");
   const [adjunto, setAdjunto] = useState<Adjunto | null>(null);
   const [avisoPegado, setAvisoPegado] = useState<string | null>(null);
   const [previa, setPrevia] = useState<Previa["opinion"] | null>(null);
+  const voz = useDictado({ valor: texto, cambiar: (v) => { setTexto(v); setPrevia(null); }, campo: campoTexto, max: 4000 });
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -291,7 +294,7 @@ export function DialogoOpinion() {
               {apertura.trabajoId && <p className="text-sm text-tenue">Ya va el detalle del fallo: no hace falta que lo copies.</p>}
               <div className="space-y-1">
                 <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? "¿Qué no quedó como querías?" : opcion?.ayuda}{apertura.trabajoId ? " (opcional)" : ""}</label>
-                <textarea id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
+                <textarea ref={campoTexto} id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
                   onChange={(e) => { setTexto(e.target.value); setPrevia(null); }}
                   onPaste={(e) => {
                     const c = e.currentTarget;
@@ -331,9 +334,11 @@ export function DialogoOpinion() {
               </div>
               {error && <p className="rounded border border-red-800 bg-red-950/50 px-3 py-2 text-sm" role="alert">{error}</p>}
               <div className="flex flex-wrap items-center gap-2">
+                <BotonDictar {...voz.boton} disabled={enviando} />
                 <button type="submit" className="boton boton-primario" disabled={enviando}>{enviando ? "Enviando…" : "Enviar"}</button>
                 <button type="button" className="text-sm text-tenue underline" aria-expanded={!!previa} onClick={() => void verPrevia()}>Ver lo que se envía</button>
               </div>
+              <AvisoDictado aviso={voz.aviso} />
               {previa && (
                 <div className="tarjeta space-y-2 p-3 text-sm">
                   <p className="text-tenue">Esto es todo lo que sale de tu computadora. Las carpetas, nombres de archivos, correos y claves se cambian por ‹…›. No van tus videos, ni tus proyectos, ni tus cuentas.</p>

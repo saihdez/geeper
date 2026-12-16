@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { MOTORES_JUEGO, resumenRevision, TIPOS_JUEGO, type MetaJuego, type MotorJuego } from "@/lib/juegos-texto";
 import { etapaSimple, explicarError } from "@/lib/textos";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, fecha, haceCuanto, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -254,6 +255,8 @@ function PedirCambio({ juego, falta, alCambiar, alArreglar }: {
   alArreglar: (() => Promise<void>) | null;
 }) {
   const [cambio, setCambio] = useState("");
+  const campoCambio = useRef<HTMLTextAreaElement>(null);
+  const voz = useDictado({ valor: cambio, cambiar: setCambio, campo: campoCambio, max: 2000 });
   const [motor, setMotor] = useState<MotorJuego>(juego.motor);
   const guarde = useGuardeAntes();
   const bloqueos = falta.map((f) => f.que);
@@ -271,8 +274,9 @@ function PedirCambio({ juego, falta, alCambiar, alArreglar }: {
       )}
       <label className="block text-sm">
         {nuevo ? "Cómo debería ser" : "¿Qué cambio quieres?"}
-        <textarea className="campo mt-1 w-full" rows={3} maxLength={2000} value={cambio} onChange={(e) => setCambio(e.target.value)} />
+        <textarea ref={campoCambio} className="campo mt-1 w-full" rows={3} maxLength={2000} value={cambio} onChange={(e) => setCambio(e.target.value)} />
       </label>
+      <AvisoDictado aviso={voz.aviso} className="-mt-2" />
       <label className="flex items-center gap-2 text-sm">
         Hacerlo con
         <select className="campo" value={motor} onChange={(e) => setMotor(e.target.value as MotorJuego)}>
@@ -281,6 +285,7 @@ function PedirCambio({ juego, falta, alCambiar, alArreglar }: {
       </label>
       <AvisoTarjeta g={guarde}>Un cambio puede dejar la tarjeta ocupada hasta una hora, según lo que pidas.</AvisoTarjeta>
       <div className="flex flex-wrap items-center gap-2">
+        <BotonDictar {...voz.boton} />
         <button type="button" className="boton boton-primario" disabled={faltanCambio.length > 0}
           aria-describedby={faltanCambio.length ? guarde.idFalta : undefined}
           onClick={() => void alCambiar(cambio, motor).then(() => setCambio(""))}>
