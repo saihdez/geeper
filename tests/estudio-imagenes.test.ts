@@ -2,7 +2,9 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 import { describirAngulo, giroDesdePunto } from "@/components/angulos";
+import es from "@/i18n/mensajes-es";
 import { momentosCada } from "@/components/fotos-de-video";
 import { lugarLibre, promptConNotas } from "@/components/tablero-ideas";
 import { guardarMedio } from "@/lib/artcraft-motor/medios";
@@ -14,10 +16,12 @@ const CLAVE = "3f1c2b8a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
 describe("ayudas de las pantallas", () => {
   it("describe el ángulo en palabras", () => {
-    expect(describirAngulo(0, 0, 0)).toMatch(/^Mueve la cámara/);
-    expect(describirAngulo(45, 0, 0)).toBe("La cámara gira 45° hacia la derecha.");
-    expect(describirAngulo(-90, -15, 10)).toBe("La cámara gira 90° hacia la izquierda, desde abajo, en primer plano.");
-    expect(describirAngulo(180, 60, 5)).toBe("Vista desde atrás, desde bien arriba, más cerca.");
+    const t = createTranslator({ locale: "es", messages: es, namespace: "media.angulos.descripcion" });
+    const describir = (g: number, a: number, c: number) => describirAngulo(g, a, c, t);
+    expect(describir(0, 0, 0)).toMatch(/^Mueve la cámara/);
+    expect(describir(45, 0, 0)).toBe("La cámara gira 45° hacia la derecha.");
+    expect(describir(-90, -15, 10)).toBe("La cámara gira 90° hacia la izquierda, desde abajo, en primer plano.");
+    expect(describir(180, 60, 5)).toBe("Vista desde atrás, desde bien arriba, más cerca.");
   });
 
   it("el dial redondea a pasos de 15° y atrás es 180", () => {

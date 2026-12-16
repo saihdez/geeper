@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cssFuentesPantalla } from "@/lib/fuentes-css";
 import { ruta } from "@/lib/web";
@@ -15,22 +16,20 @@ export interface DatosFuentes {
   favoritas: string[];
 }
 
-export const CATEGORIAS: { valor: Categoria; texto: string; respaldo: string }[] = [
-  { valor: "sans", texto: "Sin remates", respaldo: "sans-serif" },
-  { valor: "serif", texto: "Con remates", respaldo: "serif" },
-  { valor: "display", texto: "Llamativas", respaldo: "sans-serif" },
-  { valor: "mano", texto: "Escritas a mano", respaldo: "cursive" },
-  { valor: "mono", texto: "De ancho fijo", respaldo: "monospace" },
+/** El nombre de cada categoría es «media.fuentes.categorias.<valor>». */
+export const CATEGORIAS: { valor: Categoria; respaldo: string }[] = [
+  { valor: "sans", respaldo: "sans-serif" },
+  { valor: "serif", respaldo: "serif" },
+  { valor: "display", respaldo: "sans-serif" },
+  { valor: "mano", respaldo: "cursive" },
+  { valor: "mono", respaldo: "monospace" },
 ];
 const DE_CATEGORIA = Object.fromEntries(CATEGORIAS.map((c) => [c.valor, c])) as Record<Categoria, (typeof CATEGORIAS)[number]>;
 
 export type OrdenFuentes = "popular" | "tendencia" | "nuevas" | "nombre";
-export const ORDENES_FUENTES: { valor: OrdenFuentes; texto: string }[] = [
-  { valor: "popular", texto: "Las más usadas" },
-  { valor: "tendencia", texto: "En alza" },
-  { valor: "nuevas", texto: "Las más nuevas" },
-  { valor: "nombre", texto: "Nombre (A–Z)" },
-];
+/** El nombre de cada orden es «media.fuentes.ordenes.<valor>». */
+export const ORDENES_FUENTES: OrdenFuentes[] = ["popular", "tendencia", "nuevas", "nombre"];
+/** El texto de prueba que se guarda por defecto (el de la vista previa se traduce con «media.fuentes.textoPrueba»). */
 export const TEXTO_PRUEBA = "Haz tuyo cada píxel";
 const POR_TANDA = 60;
 
@@ -46,8 +45,8 @@ export interface AjustesFuentes {
 
 const sinAcentos = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Las filas que se ven con esos ajustes (función pura). */
-export function filtrarFuentes(d: DatosFuentes, a: Pick<AjustesFuentes, "sub" | "categoria" | "orden" | "soloVariables" | "variosEstilos">, buscar: string): Fila[] {
+/** Las filas que se ven con esos ajustes (función pura). `nombreCategoria` deja buscar también por el nombre de la categoría. */
+export function filtrarFuentes(d: DatosFuentes, a: Pick<AjustesFuentes, "sub" | "categoria" | "orden" | "soloVariables" | "variosEstilos">, buscar: string, nombreCategoria: (c: Categoria) => string = () => ""): Fila[] {
   const instaladas = new Set([...d.instaladas.map((f) => f.familia), ...d.enGeeper].map((f) => f.toLowerCase()));
   const favoritas = new Set(d.favoritas.map((f) => f.toLowerCase()));
   const q = sinAcentos(buscar.trim());
@@ -57,7 +56,7 @@ export function filtrarFuentes(d: DatosFuentes, a: Pick<AjustesFuentes, "sub" | 
     (a.categoria === "todas" || f[1] === a.categoria) &&
     (!a.soloVariables || f[3] === 1) &&
     (!a.variosEstilos || f[2] > 1) &&
-    (!q || sinAcentos(`${f[0]} ${DE_CATEGORIA[f[1]].texto}`).includes(q)));
+    (!q || sinAcentos(`${f[0]} ${nombreCategoria(f[1])}`).includes(q)));
   const criterio: Record<OrdenFuentes, (x: Fila, y: Fila) => number> = {
     popular: (x, y) => x[4] - y[4],
     tendencia: (x, y) => x[5] - y[5],
@@ -135,6 +134,9 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   /** Avisa a la campana (por ejemplo, «Instalaste Abel»). */
   avisar?: (texto: string, tipo: "ok" | "error") => void;
 }) {
+  const t = useTranslations("media.fuentes");
+  // El texto de prueba que viene de fábrica se ve en el idioma de la interfaz; el que escribió la persona, tal cual.
+  const textoVisible = !ajustes.texto || ajustes.texto === TEXTO_PRUEBA ? t("textoPrueba") : ajustes.texto;
   const { datos, error, recargar } = useSondeo<DatosFuentes>("/api/fuentes", Infinity, undefined, { recordar: true });
   const [hasta, setHasta] = useState(POR_TANDA);
   const [ocupadas, setOcupadas] = useState<ReadonlySet<string>>(new Set());
@@ -143,14 +145,14 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   const idTexto = useId();
   const idTamano = useId();
 
-  const filas = useMemo(() => (datos ? filtrarFuentes(datos, ajustes, buscar) : []), [datos, ajustes, buscar]);
+  const filas = useMemo(() => (datos ? filtrarFuentes(datos, ajustes, buscar, (c) => t(`categorias.${c}`)) : []), [datos, ajustes, buscar, t]);
   const visibles = filas.slice(0, hasta);
   const enGeeper = useMemo(() => new Set((datos?.enGeeper ?? []).map((f) => f.toLowerCase())), [datos]);
   const instaladas = useMemo(() => new Set((datos?.instaladas ?? []).map((f) => f.familia.toLowerCase())), [datos]);
   const favoritas = useMemo(() => new Set((datos?.favoritas ?? []).map((f) => f.toLowerCase())), [datos]);
   const locales = useMemo(() => new Set([...enGeeper, ...instaladas]), [enGeeper, instaladas]);
   useLetrasDeGeeper(datos?.enGeeper ?? []);
-  useVistaPrevia(previas ? visibles.map((f) => f[0]) : [], ajustes.texto || TEXTO_PRUEBA, locales);
+  useVistaPrevia(previas ? visibles.map((f) => f[0]) : [], textoVisible, locales);
 
   // Al cambiar el filtro se vuelve a la primera tanda.
   const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
@@ -177,12 +179,12 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
       await pedir("/api/fuentes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: que, familia }) });
       if (que === "instalar") {
         recargarCssInstaladas();
-        avisar?.(`Instalaste la letra ${familia}: ya la puedes usar en tus videos y en «Tu estilo».`, "ok");
+        avisar?.(t("instalaste", { familia }), "ok");
       }
     } catch (e) {
       const texto = e instanceof Error ? e.message : String(e);
       setMsg(texto);
-      if (que === "instalar") avisar?.(`No se pudo instalar ${familia}: ${texto}`, "error");
+      if (que === "instalar") avisar?.(t("noSePudoInstalar", { familia, error: texto }), "error");
     }
     await recargar();
     setOcupadas((s) => {
@@ -194,16 +196,16 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
 
   const totalInstaladas = datos ? new Set([...datos.instaladas.map((f) => f.familia.toLowerCase()), ...enGeeper]).size : 0;
   const SUBS: { valor: AjustesFuentes["sub"]; texto: string; n?: number }[] = [
-    { valor: "todas", texto: "Todas las fuentes" },
-    { valor: "instaladas", texto: "Instaladas", n: totalInstaladas },
-    { valor: "favoritas", texto: "Favoritas", n: datos?.favoritas.length },
+    { valor: "todas", texto: t("subs.todas") },
+    { valor: "instaladas", texto: t("subs.instaladas"), n: totalInstaladas },
+    { valor: "favoritas", texto: t("subs.favoritas"), n: datos?.favoritas.length },
   ];
   const tamano = Math.min(96, Math.max(12, ajustes.tamano || 36));
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Qué letras ver" className="segmentado min-w-0">
+        <div role="tablist" aria-label={t("queLetrasVer")} className="segmentado min-w-0">
           {SUBS.map((s) => (
             <button key={s.valor} type="button" role="tab" aria-selected={ajustes.sub === s.valor} onClick={() => cambiar({ sub: s.valor })}
               className="segmento">
@@ -211,36 +213,36 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
             </button>
           ))}
         </div>
-        <p className="ml-auto text-xs text-tenue tabular-nums tabular-nums">{filas.length.toLocaleString("es")} {filas.length === 1 ? "fuente" : "fuentes"}</p>
+        <p className="ml-auto text-xs text-tenue tabular-nums tabular-nums">{t("cuantas", { n: filas.length })}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Categorías">
-        {([{ valor: "todas", texto: "Todas" }, ...CATEGORIAS] as const).map((c) => (
-          <button key={c.valor} type="button" aria-pressed={ajustes.categoria === c.valor} onClick={() => cambiar({ categoria: c.valor })}
-            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c.valor ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
-            {c.texto}
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("categoriasEtiqueta")}>
+        {(["todas", ...CATEGORIAS.map((c) => c.valor)] as const).map((c) => (
+          <button key={c} type="button" aria-pressed={ajustes.categoria === c} onClick={() => cambiar({ categoria: c })}
+            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+            {c === "todas" ? t("todas") : t(`categorias.${c}`)}
           </button>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-borde bg-panel px-3 py-2">
-        <label htmlFor={idTexto} className="text-xs font-medium text-tenue">Vista previa</label>
-        <input id={idTexto} value={ajustes.texto} maxLength={80} onChange={(e) => cambiar({ texto: e.target.value })} placeholder={TEXTO_PRUEBA}
+        <label htmlFor={idTexto} className="text-xs font-medium text-tenue">{t("vistaPrevia")}</label>
+        <input id={idTexto} value={textoVisible} maxLength={80} onChange={(e) => cambiar({ texto: e.target.value })} placeholder={t("textoPrueba")}
           className="h-9 min-w-0 flex-1 basis-48 bg-transparent text-base outline-none sm:text-sm" />
-        <label htmlFor={idTamano} className="text-xs font-medium text-tenue">Tamaño</label>
+        <label htmlFor={idTamano} className="text-xs font-medium text-tenue">{t("tamano")}</label>
         <input id={idTamano} type="range" min={12} max={96} step={2} value={tamano} onChange={(e) => cambiar({ tamano: Number(e.target.value) })} className="w-32 accent-sky-400" />
-        <span className="w-12 text-right text-xs tabular-nums text-tenue">{tamano} pt</span>
+        <span className="w-12 text-right text-xs tabular-nums text-tenue">{t("puntos", { n: tamano })}</span>
       </div>
 
-      {error && <Aviso tipo="error">No se pudo leer el catálogo de letras: {error}</Aviso>}
+      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
       {msg && <Aviso tipo="error">{msg}</Aviso>}
-      {!datos && !error && <Cargando>Cargando las letras…</Cargando>}
+      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
       {datos && datos.catalogo.length === 0 && (
-        <Aviso tipo="alerta">No se pudo bajar el catálogo de Google Fonts. Revisa la conexión a internet y pulsa «Buscar actualizaciones».</Aviso>
+        <Aviso tipo="alerta">{t("sinCatalogo")}</Aviso>
       )}
       {datos && datos.catalogo.length > 0 && filas.length === 0 && (
         <p className="py-10 text-center text-sm text-tenue">
-          {ajustes.sub === "favoritas" && !buscar ? "Todavía no marcaste favoritas: pulsa la estrella de una letra." : "Ninguna letra coincide con lo que elegiste."}
+          {ajustes.sub === "favoritas" && !buscar ? t("sinFavoritas") : t("ningunaCoincide")}
         </p>
       )}
 
@@ -254,14 +256,14 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
           const instalada = deGeeper || instaladas.has(k);
           const ocupada = ocupadas.has(familia);
           const favorita = favoritas.has(k);
-          const meta = [DE_CATEGORIA[cat].texto, estilos === 1 ? "1 estilo" : `${estilos} estilos`, variable ? "Variable" : null, deGeeper ? "Viene con Geeper" : "Google Fonts"].filter(Boolean).join(" · ");
+          const meta = [t(`categorias.${cat}`), t("estilos", { n: estilos }), variable ? t("variable") : null, deGeeper ? t("vieneConGeeper") : t("googleFonts")].filter(Boolean).join(" · ");
           const muestra = (
             <p className="line-clamp-2 min-w-0 break-words leading-tight" style={{ fontFamily: `"${familia}", ${DE_CATEGORIA[cat].respaldo}`, fontSize: `${tamano}px` }}>
-              {ajustes.texto || TEXTO_PRUEBA}
+              {textoVisible}
             </p>
           );
           const estrella = (
-            <button type="button" aria-pressed={favorita} aria-label={favorita ? `Quitar ${familia} de favoritas` : `Marcar ${familia} como favorita`}
+            <button type="button" aria-pressed={favorita} aria-label={favorita ? t("quitarFavorita", { familia }) : t("marcarFavorita", { familia })}
               onClick={() => void accion(familia, favorita ? "no-favorita" : "favorita")}
               className={`grid size-9 shrink-0 place-items-center rounded-[10px] border border-borde transition-colors ${favorita ? "text-amber-300" : "text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
               <svg viewBox="0 0 24 24" className="size-4" fill={favorita ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
@@ -270,14 +272,14 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
             </button>
           );
           const boton = deGeeper ? (
-            <span className="text-xs text-emerald-300">Lista</span>
+            <span className="text-xs text-emerald-300">{t("lista")}</span>
           ) : instalada ? (
             <button type="button" disabled={ocupada} onClick={() => void accion(familia, "quitar")} className={`${BOTON} border-borde text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white`}>
-              {ocupada ? "Quitando…" : "Quitar"}
+              {ocupada ? t("quitando") : t("quitar")}
             </button>
           ) : (
             <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-transparent bg-[#0a84ff] text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
-              {ocupada ? "Instalando…" : "Instalar"}
+              {ocupada ? t("instalando") : t("instalar")}
             </button>
           );
           return vista === "cuadricula" ? (
@@ -310,7 +312,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
       <div ref={fin} aria-hidden="true" />
       {visibles.length < filas.length && (
         <div className="flex justify-center">
-          <button type="button" className={`${BOTON} border-borde`} onClick={() => setHasta((h) => h + POR_TANDA)}>Ver más letras</button>
+          <button type="button" className={`${BOTON} border-borde`} onClick={() => setHasta((h) => h + POR_TANDA)}>{t("verMas")}</button>
         </div>
       )}
     </div>

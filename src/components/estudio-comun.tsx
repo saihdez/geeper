@@ -5,6 +5,7 @@
  * que salió. La biblioteca es la misma de ArtCraft (src/lib/estudio-imagenes.ts).
  */
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { haceCuanto } from "@/lib/formato";
@@ -51,9 +52,10 @@ export function CabeceraEstudio({ titulo, texto, insignia }: { titulo: string; t
 
 /** Qué falta para crear imágenes con la tarjeta (Wan2GP y, la primera vez, bajar el modelo). */
 export function AvisoModelos({ listo, cual }: { listo: Listo | undefined; cual: "retoque" | "imagen" }) {
+  const t = useTranslations("media.estudioComun");
   if (!listo) return null;
-  if (!listo.wan2gp) return <Aviso tipo="alerta">Para crear imágenes falta un programa: ve a <Link className="underline" href="/sistema">Sistema</Link> y en «Wan2GP (animar escenas)» pulsa «Instalar con un clic».</Aviso>;
-  if (!listo[cual]) return <p className="text-xs text-tenue">La primera vez tarda más: antes baja el modelo de imágenes (una sola vez, varios GB).</p>;
+  if (!listo.wan2gp) return <Aviso tipo="alerta">{t.rich("faltaPrograma", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>;
+  if (!listo[cual]) return <p className="text-xs text-tenue">{t("primeraVez")}</p>;
   return null;
 }
 
@@ -64,7 +66,8 @@ export const CUADRITOS = "bg-[conic-gradient(#2a3140_25%,#1b202b_0_50%,#2a3140_0
  * Elegir una imagen: subir una nueva (con el botón o soltándola encima) o tomar una de la biblioteca.
  * `varias`: se pueden marcar varias (tablero); si no, elegir una la devuelve enseguida.
  */
-export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas = [] }: { alElegir: (img: ImagenBiblioteca) => void; titulo?: string; elegidas?: string[] }) {
+export function ElegirImagen({ alElegir, titulo, elegidas = [] }: { alElegir: (img: ImagenBiblioteca) => void; titulo?: string; elegidas?: string[] }) {
+  const t = useTranslations("media.estudioComun");
   const { datos, error, recargar } = useSondeo<{ imagenes: ImagenBiblioteca[] }>("/api/biblioteca", 30_000, undefined, { recordar: true });
   const [subiendo, setSubiendo] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -76,7 +79,7 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
   async function subir(archivos: FileList | File[]) {
     const lista = [...archivos].filter((a) => a.type.startsWith("image/"));
     if (!lista.length) {
-      setFallo("Eso no es una imagen: sube una foto PNG, JPG o WebP.");
+      setFallo(t("noEsImagen"));
       return;
     }
     setSubiendo(true);
@@ -96,7 +99,7 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
   const vistas = todas ? imagenes : imagenes.slice(0, 11);
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium">{titulo}</p>
+      <p className="text-sm font-medium">{titulo ?? t("eligeImagen")}</p>
       <ul className="rejilla-mini gap-2">
         <li>
           <label htmlFor={idEntrada}
@@ -104,7 +107,7 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
             onDrop={(e) => { e.preventDefault(); setEncima(false); void subir(e.dataTransfer.files); }}
             className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed p-2 text-center text-xs transition-colors ${encima ? "border-sky-400 bg-sky-950/40 text-white" : "border-borde text-tenue hover:border-white/40 hover:text-white"}`}>
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
-            {subiendo ? "Subiendo…" : "Subir una foto"}
+            {subiendo ? t("subiendo") : t("subirFoto")}
           </label>
           <input ref={entrada} id={idEntrada} type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only" disabled={subiendo} onChange={(e) => e.target.files && void subir(e.target.files)} />
         </li>
@@ -122,10 +125,10 @@ export function ElegirImagen({ alElegir, titulo = "Elige una imagen", elegidas =
           );
         })}
       </ul>
-      {imagenes.length > vistas.length && <button type="button" className="text-xs text-acento underline" onClick={() => setTodas(true)}>Ver las {imagenes.length} imágenes</button>}
-      {!datos && !error && <p className="text-xs text-tenue" role="status">Cargando tu biblioteca…</p>}
-      {datos && imagenes.length === 0 && <p className="text-xs text-tenue">Tu biblioteca todavía está vacía: sube una foto para empezar.</p>}
-      {error && <Aviso tipo="error">No se pudo leer tu biblioteca: {error}</Aviso>}
+      {imagenes.length > vistas.length && <button type="button" className="text-xs text-acento underline" onClick={() => setTodas(true)}>{t("verTodas", { n: imagenes.length })}</button>}
+      {!datos && !error && <p className="text-xs text-tenue" role="status">{t("cargandoBiblioteca")}</p>}
+      {datos && imagenes.length === 0 && <p className="text-xs text-tenue">{t("bibliotecaVacia")}</p>}
+      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
     </div>
   );
@@ -139,6 +142,7 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTr
   acciones?: (token: string) => React.ReactNode;
   fondoTransparente?: boolean;
 }) {
+  const tx = useTranslations("media.estudioComun");
   const [fallo, setFallo] = useState<string | null>(null);
   async function cancelar(id: string) {
     try {
@@ -151,27 +155,27 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTr
   const visibles = trabajos.filter((t) => t.estado !== "cancelado");
   return (
     <div className="space-y-3">
-      <h2 className="titulo-grupo">Lo que hiciste</h2>
+      <h2 className="titulo-grupo">{tx("loQueHiciste")}</h2>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {visibles.length === 0 && <p className="text-sm text-tenue">{vacio}</p>}
       <ul className="space-y-3">
         {visibles.map((t) => (
           <li key={t.id} className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
             <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 text-sm">{t.que || "Imagen"}</p>
+              <p className="min-w-0 text-sm">{t.que || tx("imagen")}</p>
               <span className="shrink-0 text-xs text-tenue">{haceCuanto(t.creado)}</span>
             </div>
             {enCurso(t) && (
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs text-sky-200">{t.estado === "pendiente" ? "En la fila, esperando su turno" : t.etapa}</p>
-                  <button type="button" className="text-xs text-tenue hover:text-red-200" onClick={() => void cancelar(t.id)}>Cancelar</button>
+                  <p className="text-xs text-sky-200">{t.estado === "pendiente" ? tx("enFila") : t.etapa}</p>
+                  <button type="button" className="text-xs text-tenue hover:text-red-200" onClick={() => void cancelar(t.id)}>{tx("cancelar")}</button>
                 </div>
-                <Barra valor={t.progreso} etiqueta={`Avance de «${t.que}»`} />
+                <Barra valor={t.progreso} etiqueta={tx("avanceDe", { que: t.que })} />
               </div>
             )}
             {(t.estado === "fallido" || t.estado === "interrumpido") && (
-              <p className="text-xs text-amber-300">{t.estado === "fallido" ? `No se pudo hacer: ${t.error ?? "error sin detalle"}` : "Se cortó a la mitad. Vuelve a pedirlo cuando quieras."}</p>
+              <p className="text-xs text-amber-300">{t.estado === "fallido" ? tx("noSePudoHacer", { error: t.error ?? tx("errorSinDetalle") }) : tx("seCorto")}</p>
             )}
             {t.medios.length > 0 && (
               <ul className="grid gap-3 sm:grid-cols-2">
@@ -179,11 +183,11 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTr
                   <li key={`${antes ? "a" : "d"}-${token}`} className="space-y-2">
                     <a href={urlImagen(token)} target="_blank" rel="noreferrer" className={`block overflow-hidden rounded-[10px] border border-borde ${!antes && fondoTransparente ? CUADRITOS : "bg-fondo"}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
-                      <img src={urlImagen(token, antes)} alt={antes ? "Antes" : "Resultado"} loading="lazy" className="mx-auto max-h-80 w-auto object-contain" />
+                      <img src={urlImagen(token, antes)} alt={antes ? tx("antes") : tx("resultado")} loading="lazy" className="mx-auto max-h-80 w-auto object-contain" />
                     </a>
                     <div className="flex flex-wrap items-center gap-3 text-xs">
-                      <span className="font-medium text-tenue">{antes ? "Antes" : "Resultado"}</span>
-                      {!antes && <a className="text-acento underline" href={`${urlImagen(token)}?descargar`} download>Descargar</a>}
+                      <span className="font-medium text-tenue">{antes ? tx("antes") : tx("resultado")}</span>
+                      {!antes && <a className="text-acento underline" href={`${urlImagen(token)}?descargar`} download>{tx("descargar")}</a>}
                       {!antes && acciones?.(token)}
                     </div>
                   </li>
