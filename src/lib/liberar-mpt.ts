@@ -100,7 +100,8 @@ export async function asegurarMpt(log?: (l: string) => void, { todos = false } =
  */
 export const CONTENEDORES_MPT_API = ["moneyprinterturbo-api", "moneyprinterturbo-webui"] as const;
 export async function levantarMptCaido(log?: (l: string) => void): Promise<string[]> {
-  if (!liberarMptActivo()) return [];
+  // También en Geeper en vivo (WSL), donde pasa lo mismo; en las pruebas, sólo si la prueba lo pide.
+  if (!liberarMptActivo() && process.env.VITEST) return [];
   const levantados: string[] = [];
   for (const c of CONTENEDORES_MPT_API) {
     const r = await docker(["inspect", "-f", "{{.State.Running}}", c]);
