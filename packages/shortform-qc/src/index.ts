@@ -3,7 +3,7 @@ import { measure, type Tools } from "./measure.js";
 import type { Expectations, Report } from "./types.js";
 
 export * from "./types.js";
-export { DEFAULT_TARGETS, resolveTargets } from "./targets.js";
+export { DEFAULT_TARGETS, PROFILES, PROFILE_NAMES, resolveTargets } from "./targets.js";
 export { CANVAS, PLATFORM_UI_9X16, inside, intersect, platformZone, safeZone } from "./safe-zones.js";
 export { charCount, parseSrt, reviewCues } from "./subtitles.js";
 export { commercialUse, type CommercialUse } from "./licenses.js";
