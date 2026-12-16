@@ -204,7 +204,8 @@ export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
     const estado = estadoModelos(i, MODELOS_IMAGEN);
     return [
       { id: "auto", nombre: t.nombre },
-      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe").map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo"), grupo: CATEGORIAS_IMAGEN[m.categoria] })),
+      // Los de internet sólo con la clave de NVIDIA (si no, fallarían al usarlos).
+      ...MODELOS_IMAGEN.filter((m) => estado[m.id] !== "no-existe" && (!m.nube || claveNvidia())).map((m) => ({ id: `imagen:${m.id}`, nombre: nombreOpcionImagen(m, estado[m.id] === "listo" || !!m.nube), grupo: CATEGORIAS_IMAGEN[m.categoria] })),
     ];
   }
   const nube: OpcionModelo[] =

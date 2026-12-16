@@ -43,11 +43,26 @@ export interface ModeloImagen {
   segundos: number;
   /** Lo que baja la primera vez, en GB (aproximado). */
   gb: number;
+  /** Corre por internet en la API gratis de NVIDIA (nvidia-visual.ts), no en Wan2GP ni en la tarjeta. */
+  nube?: "cosmos" | "flux3";
 }
 
 const ALTA: Record<Formato, string> = { "9:16": "896x1600", "16:9": "1600x896", "1:1": "1280x1280" };
 
 const CATALOGO: ModeloImagen[] = [
+  {
+    id: "flux3-nube",
+    categoria: "creativas",
+    nombre: "FLUX 3 Klein por internet",
+    descripcion: "La misma FLUX 3 Klein, en los servidores de NVIDIA: no usa tu tarjeta. Necesita internet y la clave de NVIDIA.",
+    modelType: "nube:flux3-klein",
+    licencia: "uso personal: FLUX Kommunity License (Black Forest Labs); generado por internet con la API de NVIDIA",
+    resoluciones: { "9:16": "768x1360", "16:9": "1360x768", "1:1": "1024x1024" },
+    extra: {},
+    segundos: 10,
+    gb: 0,
+    nube: "flux3",
+  },
   {
     id: "nitro",
     categoria: "rapidas",

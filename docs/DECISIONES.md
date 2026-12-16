@@ -1353,3 +1353,17 @@ Cambia lo que §60 excluía por licencia.
   para revisarlo: no se envía solo. Es el mismo en todos los chats (`useDictado` + `BotonDictar` +
   `AvisoDictado`): el asistente, ShadyAI (página, flotante y «Seguir»), programas, «Pídeselo a la IA»,
   «Pedir un cambio» de los juegos y «Cuéntanos». Siempre va junto al botón de enviar y el aviso debajo.
+
+## 72. Modelos de build.nvidia.com: FLUX 3 Klein por internet; Cosmos3 Nano listo pero sin API (2026-12-16)
+
+- **Revisado todo build.nvidia.com** buscando lo mejor para imagen y video. Lo que vale la pena y Geeper no tenía:
+  **Cosmos3 Nano** (el modelo de mundo de NVIDIA: texto o imagen a video a 720p) y la API de **FLUX 3 Klein**. El
+  resto ya está en Geeper por Wan2GP (FLUX 3 Klein, Qwen Image Edit, Wan 2.2 Animate) o es más viejo que lo que
+  hay (FLUX.1, SD 3.5, Qwen Image). LipSync es de acceso privado y Relighting sólo de NVIDIA AI Enterprise.
+- **FLUX 3 Klein por internet** queda entre los modelos de imagen («Creativas»), sólo si hay clave de NVIDIA. No usa
+  la tarjeta: sirve cuando está ocupada. Probado con la clave el 2026-12-16 (768×1360 en 6 s).
+- **Cosmos3 Nano no se ofrece:** su API (`/v1/cosmos/nvidia/cosmos3-nano`) responde 404 con una clave gratis. El
+  cliente (`generarCosmos`) y el camino en «Animar esta escena» (`ModeloPlano.nube`) quedan listos: sumarlo es una
+  entrada en `CATALOGO_PLANO`. Correrlo en la PC pide 21–35 GB de pesos fuera de Wan2GP: no se hizo.
+- **Licencia:** lo generado con la API de prueba de NVIDIA queda «uso personal» (sus términos son de evaluación).
+

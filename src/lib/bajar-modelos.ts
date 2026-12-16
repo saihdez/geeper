@@ -45,10 +45,10 @@ export function modelosParaBajar(): ModeloParaBajar[] {
   const lista: ModeloParaBajar[] = [
     { id: "z_image", modelType: "z_image", nombre: "Z-Image Turbo", grupo: "imagenes" },
     { id: MODELO_RETOQUE, modelType: MODELO_RETOQUE, nombre: "Qwen Image Edit", grupo: "imagenes" },
-    ...MODELOS_IMAGEN.map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "imagenes" as const, loras: loraDe(m.extra) })),
+    ...MODELOS_IMAGEN.filter((m) => !m.nube).map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "imagenes" as const, loras: loraDe(m.extra) })),
     ...Object.values(MOTORES_ESTUDIO).map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "voces" as const })),
     // Los que no caben en la memoria de este equipo (Magi 2) no se bajan: serían decenas de GB sin uso.
-    ...MODELOS_PLANO.filter((m) => cabeEnRam(m)).map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "video" as const })),
+    ...MODELOS_PLANO.filter((m) => cabeEnRam(m) && !m.nube).map((m) => ({ id: m.modelType, modelType: m.modelType, nombre: m.nombre, grupo: "video" as const })),
     { id: MODELO_PERSONA, modelType: MODELO_PERSONA, nombre: "Cambiar la persona", grupo: "video" },
     { id: MODELO_CAMARA, modelType: MODELO_CAMARA, nombre: "Mover la cámara", grupo: "video" },
     { id: MODELO_EDITAR, modelType: MODELO_EDITAR, nombre: "Cambiar con palabras (Vidu S3 Editing)", grupo: "video" },

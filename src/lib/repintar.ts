@@ -17,6 +17,7 @@ import { ajustesImagen, modeloImagen } from "./modelos-imagen";
 import type { ContextoPlano } from "./plano";
 import { correr } from "./proceso";
 import { versionDeProyecto } from "./render";
+import { dibujarNube } from "./nvidia-visual";
 import { FFMPEG } from "./rutas";
 import { generarImagenesLote, instalacionWan2gp } from "./wan2gp";
 
@@ -41,7 +42,21 @@ export async function repintarEscenas(ctx: ContextoPlano, proyectoId: string, mo
   const corrida = path.join(ctx.dir, "build", "repintar", new Date().toISOString().replace(/[:.]/g, "-"));
   ctx.log(`Imágenes con ${m.nombre}: ${pedidos.length} escenas en una sola carga del modelo.`);
   let rutas: (string | null)[];
-  try {
+  if (m.nube) {
+    // Por internet, una por una: si una falla, esa escena se queda con la de MPT.
+    await fs.mkdir(corrida, { recursive: true });
+    rutas = [];
+    for (const [i, a] of ajustes.entries()) {
+      try {
+        rutas.push(await dibujarNube(m.nube, String(a.prompt), p.formato, path.join(corrida, `nube-${i + 1}.jpg`), ctx.signal));
+      } catch (e) {
+        if (ctx.signal?.aborted) throw e;
+        ctx.log(`Escena ${pedidos[i]!.numero}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+        rutas.push(null);
+      }
+      ctx.alAvanzar?.({ fase: "generando", avance: (i + 1) / ajustes.length, paso: i + 1, pasos: ajustes.length });
+    }
+  } else try {
     rutas = await generarImagenesLote({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
   } catch (e) {
     if (ctx.signal?.aborted) throw e;
@@ -70,7 +85,7 @@ export async function repintarEscenas(ctx: ContextoPlano, proyectoId: string, mo
       tipo: "imagen",
       source: "wan",
       licencia: m.licencia,
-      regenerar: { motor: "wan2gp", modelo: m.modelType, prompt: x.prompt, ajustes: ajustes[i]!, repintada: true, de: x.asset },
+      regenerar: { motor: m.nube ? "nvidia" : "wan2gp", modelo: m.modelType, prompt: x.prompt, ajustes: ajustes[i]!, repintada: true, de: x.asset },
     });
     nuevo = reemplazarVisual(nuevo, x.escena, asset);
     hechas.push(x.numero);
