@@ -99,16 +99,23 @@ function entornoClaude(): NodeJS.ProcessEnv {
 function agregar(t: Tarea, nuevos: EventoShady[]) {
   for (const e of nuevos) {
     const ultimo = t.eventos.at(-1);
-    if ((e.tipo === "fin" || e.tipo === "error") && ultimo?.tipo === "texto" && ultimo.texto === e.texto) t.eventos[t.eventos.length - 1] = e;
+    if ((e.tipo === "fin" || e.tipo === "error") && ultimo?.tipo === "texto" && ultimo.texto.trim() === e.texto.trim()) t.eventos[t.eventos.length - 1] = e;
     else t.eventos.push(e);
   }
 }
 
-function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"]) {
+/** Lo que se le pide al agente cuando el servicio se apagó a mitad de una tarea (se cerró Geeper, se reinició la PC). */
+const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
+
+function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false) {
   const contexto = { nivel: t.nivel, imagenes };
   t.estado = "trabajando";
-  t.pedidos.push(pedido);
-  t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
+  if (seguir) {
+    t.eventos.push({ tipo: "aviso", texto: "Geeper se cerró mientras trabajaba; sigo donde quedé." });
+  } else {
+    t.pedidos.push(pedido);
+    t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
+  }
   guardar(t);
   const codex = esModeloCodex(t.modelo) ? rutaCodex() : null;
   if (esModeloCodex(t.modelo) && !codex) {
@@ -336,22 +343,43 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   return [404, { error: "No existe." }];
 }
 
-function cargarTareas() {
+function cargarTareas(): Tarea[] {
   const dir = path.join(DATOS, "tareas");
-  if (!existsSync(dir)) return;
+  const cortadas: Tarea[] = [];
+  if (!existsSync(dir)) return cortadas;
   for (const f of readdirSync(dir)) {
     try {
       const t = JSON.parse(readFileSync(path.join(dir, f), "utf8")) as Tarea;
-      // Lo que trabajaba cuando se apagó el servicio quedó a medias: se puede seguir o descartar.
-      if (t.estado === "trabajando") t.estado = "error";
+      // Lo que trabajaba cuando se apagó el servicio quedó a medias: sigue solo al volver a encenderse.
+      if (t.estado === "trabajando") cortadas.push(t);
       tareas.set(t.id, t);
     } catch {
       // Archivo roto: se ignora.
     }
   }
+  return cortadas;
 }
 
-cargarTareas();
+/** Retoma una tarea cortada en su misma conversación; si no se puede, queda en error para seguirla a mano. */
+function retomar(t: Tarea) {
+  if (!existsSync(t.worktree)) {
+    t.eventos.push({ tipo: "error", texto: "Se cerró a mitad del trabajo y ya no está su copia aparte. Descártala y pide de nuevo." });
+    t.estado = "error";
+    guardar(t);
+    return;
+  }
+  // Codex sin conversación guardada empieza una nueva con el pedido original y la nota de seguir.
+  const sinHilo = esModeloCodex(t.modelo) && !t.hilo;
+  try {
+    vuelta(t, sinHilo ? `${t.pedidos[0] ?? ""}\n\n${SEGUIR}` : SEGUIR, sinHilo, undefined, true);
+  } catch (e) {
+    t.eventos.push({ tipo: "error", texto: `No pude seguir solo: ${e instanceof Error ? e.message : String(e)}. Escríbele para que siga.` });
+    t.estado = "error";
+    guardar(t);
+  }
+}
+
+const cortadas = cargarTareas();
 http
   .createServer((req, res) => {
     const responder = (codigo: number, cuerpo: unknown) => {
@@ -367,4 +395,7 @@ http
       },
     );
   })
-  .listen(PUERTO_SHADY, "127.0.0.1", () => console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`));
+  .listen(PUERTO_SHADY, "127.0.0.1", () => {
+    console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`);
+    for (const t of cortadas) retomar(t);
+  });

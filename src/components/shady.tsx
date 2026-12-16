@@ -112,6 +112,7 @@ export function useShady() {
   const [apagado, setApagado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [encendiendo, setEncendiendo] = useState(false);
+  const intentado = useRef(false);
 
   const cargar = useCallback(
     () =>
@@ -123,13 +124,22 @@ export function useShady() {
         },
         (e: unknown) => {
           const m = e instanceof Error ? e.message : String(e);
-          if (/no está encendido/.test(m)) setApagado(true);
-          else setError(m);
+          if (/no está encendido/.test(m)) {
+            setApagado(true);
+            // Se enciende solo una vez al entrar: así lo que estaba trabajando sigue sin pulsar nada.
+            if (!intentado.current) {
+              intentado.current = true;
+              void encenderRef.current();
+            }
+          } else setError(m);
         },
       ),
     [],
   );
   useEffect(() => void cargar(), [cargar]);
+
+  const encenderRef = useRef(encender);
+  useEffect(() => { encenderRef.current = encender; });
 
   async function encender() {
     setEncendiendo(true);
@@ -272,6 +282,12 @@ const ORDEN_CLAUDE = ["auto", "sonnet", "opus"] as const satisfies readonly (typ
  * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
  * menos, como los manda ShadyAI. Si el servicio es de antes y no trae grupos, la lista de siempre.
  */
+/** El resultado final repite el último texto del agente: se muestra una sola vez. */
+function sinRepetir(eventos: Evento[], i: number): boolean {
+  const ev = eventos[i]!, siguiente = eventos[i + 1];
+  return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
+}
+
 export function gruposCharla(estado: Estado): [string, { id: string; nombre: string; apagado?: boolean }[]][] {
   const modelos = estado.modelos ?? [];
   if (modelos.some((m) => m.grupo)) {
@@ -445,8 +461,16 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}), []);
+  const [verTerminadas, setVerTerminadas] = useState(false);
+  const cargarTareas = useCallback(() => pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then((r) => {
+    setTareas(r.tareas);
+    // Al volver, se abre sola la tarea que sigue trabajando, para ver por dónde va.
+    setAbierta((a) => a ?? r.tareas.find((t) => t.estado === "trabajando")?.id ?? null);
+  }, () => {}), []);
   useEffect(() => void cargarTareas(), [cargarTareas]);
+  const enCurso = tareas.filter((t) => t.estado !== "integrada" && t.estado !== "descartada");
+  const terminadas = tareas.filter((t) => t.estado === "integrada" || t.estado === "descartada");
+  const visibles = verTerminadas ? tareas : enCurso;
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
   const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
 
@@ -472,11 +496,11 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   return (
     <>
       {sinMotor && <Aviso tipo="alerta">Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.</Aviso>}
-      {tareas.length === 0 ? (
+      {visibles.length === 0 ? (
         <Vacio titulo="¿Qué quieres que cambie?" texto="Elige el repo abajo y cuéntale el cambio. Trabaja en una copia aparte: nada cambia hasta que pulses «Integrar»." />
       ) : (
         <ul className="flex-1 space-y-2">
-          {tareas.map((t) => (
+          {visibles.map((t) => (
             <li key={t.id} className="tarjeta p-3 text-sm">
               <button type="button" className="w-full text-left" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>
                 <span className="font-medium">{t.repo}</span> · <span className="text-tenue">{ESTADO_TAREA[t.estado]}</span>
@@ -486,6 +510,11 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
             </li>
           ))}
         </ul>
+      )}
+      {terminadas.length > 0 && (
+        <button type="button" className="self-start text-xs text-tenue underline-offset-2 hover:underline" aria-expanded={verTerminadas} onClick={() => setVerTerminadas((v) => !v)}>
+          {verTerminadas ? "Ocultar las terminadas" : `Ver las terminadas (${terminadas.length})`}
+        </button>
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
@@ -590,7 +619,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   return (
     <div className="mt-2 space-y-2">
       <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
-        {eventos.map((ev, i) => (
+        {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
           <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
             {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.texto}
           </li>
