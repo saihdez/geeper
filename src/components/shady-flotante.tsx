@@ -66,7 +66,8 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
           setTareas(Object.fromEntries(deGeeper.map((t) => [t.id, t])));
           // Las de antes que siguen pendientes (trabajando o por revisar) quedan arriba; las nuevas se suman abajo.
           const pendientes = deGeeper.filter((t) => t.estado !== "integrada" && t.estado !== "descartada").slice(0, 5).reverse();
-          setItems((xs) => (xs.length ? xs : pendientes.map((t) => ({ tipo: "tarea", id: t.id }))));
+          // Las borradas desaparecen también de aquí.
+          setItems((xs) => (xs.length ? xs.filter((x) => x.tipo !== "tarea" || deGeeper.some((t) => t.id === x.id)) : pendientes.map((t) => ({ tipo: "tarea", id: t.id }))));
         },
         () => undefined,
       ),

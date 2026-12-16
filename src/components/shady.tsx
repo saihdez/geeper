@@ -471,6 +471,16 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   const enCurso = tareas.filter((t) => t.estado !== "integrada" && t.estado !== "descartada");
   const terminadas = tareas.filter((t) => t.estado === "integrada" || t.estado === "descartada");
   const visibles = verTerminadas ? tareas : enCurso;
+  /** Las integradas y descartadas ya no tienen nada que perder: se quitan de la lista de una vez. */
+  async function borrarTerminadas() {
+    setError(null);
+    try {
+      for (const t of terminadas) await postJson(`/api/shady/tareas/${t.id}/borrar`, {});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    void cargarTareas();
+  }
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
   const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
 
@@ -512,9 +522,12 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
         </ul>
       )}
       {terminadas.length > 0 && (
-        <button type="button" className="self-start text-xs text-tenue underline-offset-2 hover:underline" aria-expanded={verTerminadas} onClick={() => setVerTerminadas((v) => !v)}>
-          {verTerminadas ? "Ocultar las terminadas" : `Ver las terminadas (${terminadas.length})`}
-        </button>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-tenue">
+          <button type="button" className="underline-offset-2 hover:underline" aria-expanded={verTerminadas} onClick={() => setVerTerminadas((v) => !v)}>
+            {verTerminadas ? "Ocultar las terminadas" : `Ver las terminadas (${terminadas.length})`}
+          </button>
+          <button type="button" className="underline-offset-2 hover:underline" onClick={() => void borrarTerminadas()}>Borrar las terminadas</button>
+        </div>
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
@@ -607,6 +620,21 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
     }
   }
 
+  const [borrando, setBorrando] = useState<"preguntar" | "borrando" | null>(null);
+  const [borrada, setBorrada] = useState(false);
+  async function borrar() {
+    setBorrando("borrando");
+    try {
+      await postJson(`/api/shady/tareas/${id}/borrar`, {});
+      setBorrada(true);
+      alCambiar();
+    } catch (e) {
+      setBorrando(null);
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  const sinIntegrar = tarea?.estado === "lista" || tarea?.estado === "error" || tarea?.estado === "trabajando";
+
   const [preparando, setPreparando] = useState(false);
   async function probar(parar = false) {
     setAviso(null);
@@ -633,6 +661,16 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   }
 
   const abierta = tarea && (tarea.estado === "lista" || tarea.estado === "error");
+  if (borrada) return <p className="mt-2 text-xs text-tenue">Borrada.</p>;
+  const botonBorrar = borrando === null ? (
+    <button type="button" className="boton" onClick={() => setBorrando("preguntar")}>Borrar</button>
+  ) : (
+    <span className="flex flex-wrap items-center gap-2 text-xs">
+      <span>{sinIntegrar ? "¿La borro? Se pierden los cambios que no integraste." : "¿La borro de la lista?"}</span>
+      <button type="button" className="boton boton-peligro" disabled={borrando === "borrando"} onClick={() => void borrar()}>{borrando === "borrando" ? "Borrando…" : "Sí, borrar"}</button>
+      <button type="button" className="boton" disabled={borrando === "borrando"} onClick={() => setBorrando(null)}>No</button>
+    </span>
+  );
   return (
     <div className="mt-2 space-y-2">
       <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
@@ -657,6 +695,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             )}
             {tarea.estado === "lista" && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>Integrar</button>}
             <button type="button" className="boton" onClick={() => void accion("descartar")}>Descartar</button>
+            {botonBorrar}
           </div>
           {preparando && <p className="text-xs text-tenue">Armo Geeper con estos cambios en una ventana aparte. La primera vez tarda un par de minutos.</p>}
           {tarea.prueba && (
@@ -674,6 +713,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
           </form>
         </>
       )}
+      {tarea && !abierta && tarea.estado !== "trabajando" && <div className="flex flex-wrap gap-2">{botonBorrar}</div>}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
     </div>
   );

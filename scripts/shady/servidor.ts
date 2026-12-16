@@ -327,6 +327,13 @@ async function descartar(t: Tarea) {
   guardar(t);
 }
 
+/** Borra la tarea de la lista; si no estaba integrada, también su copia aparte y su rama. */
+async function borrar(t: Tarea) {
+  if (t.estado !== "integrada" && t.estado !== "descartada") await descartar(t);
+  tareas.delete(t.id);
+  rmSync(rutaTarea(t.id), { force: true });
+}
+
 async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string }> {
   const motor = motorElegido(d.motor, !!claveNvidia());
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
@@ -431,6 +438,10 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   }
   if (req.method === "POST" && partes[2] === "detener") {
     procesos.get(t.id)?.kill("SIGTERM");
+    return [200, { ok: true }];
+  }
+  if (req.method === "POST" && partes[2] === "borrar") {
+    await borrar(t);
     return [200, { ok: true }];
   }
   if (req.method === "POST" && partes[2] === "descartar") {

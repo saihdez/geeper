@@ -5,7 +5,7 @@ import { modelosEnGrupos } from "@/lib/shady/grupos";
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|charla|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|charla|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
 
 async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> }) {
   return manejar(async () => {
