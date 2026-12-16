@@ -1,6 +1,7 @@
 # Plan: Geeper en inglés (issue #9)
 
-Estado: **aprobado** (2026-12-16). **I0, I1 e I2a hechas**; sigue I2b (el editor del proyecto).
+Estado: **I0–I6 hechas** (2026-12-16, sin push). Toda la interfaz se puede usar en inglés; lo que sigue en español está
+en «Se queda en español» (I4) y en «Lo que queda» (al final).
 
 ## Cómo está hecho (I0)
 
@@ -129,6 +130,28 @@ siguen como issues aparte, uno por sección, para que la gente pueda ayudar (`go
   (las partes variables entre llaves); `tests/frases-servidor.test.ts` comprueba que cada frase se reconoce a sí misma.
   La prueba de vocabulario no revisa `servidor.frases`: su jerga se corrige en el código que la escribe.
 - **Se queda en español:** logs, prompts, los errores con partes que son otras frases (condicionales dentro del texto),
-  las redirecciones de OAuth (`volver(req, { error })`) y los mensajes de validación de Zod (`z.locales.es()`).
+  y las redirecciones de OAuth (`volver(req, { error })`). Los mensajes de validación de Zod siguen el idioma del pedido
+  (`idiomaPedido` en `src/lib/http.ts`); los nombres de los campos quedan como en el código.
 - **I6:** `README.en.md` se completó con lo que ya traía `README.md` (pantallas, asistente, avatares, envío de
   «Cuéntanos», cómo está hecho, limitaciones); `docs/` sigue en español.
+
+## Textos por área y frases por grupo
+
+- **Un archivo por área:** `mensajes/{es,en}/<área>.json` (editor, paneles, ajustes, anuncios, media, invitaciones,
+  escenas, shady, servidor, voces), unidos en `src/i18n/mensajes-es.ts` y `mensajes-en.ts` junto al núcleo
+  (`mensajes/{es,en}.json`). Así varias sesiones traducen a la vez sin pisarse. Se usan con
+  `useTranslations("<área>.<pantalla>")`.
+- **Frases del servidor por grupo:** `mensajes/{es,en}/frases/{anuncios,catalogos,sistema,datos}.json` (claves con el
+  prefijo del grupo) se suman a `servidor.frases`. Sirven para los textos que vienen de datos: recetas, catálogos,
+  chequeos de Sistema, estilos, música, reglas de revisión, plantillas.
+- Las recetas de Workflows muestran en inglés el título y la descripción originales de la receta.
+- En inglés, las cifras con coma decimal dentro de una frase salen con punto (`conPunto` en `frases-servidor.ts`).
+
+## Lo que queda
+
+- Lo que escribe la persona o la IA (nombres de proyectos, chats, guiones) y los ejemplos de texto de las
+  invitaciones quedan como están, a propósito.
+- Frases con partes que son otras frases (por ejemplo, la lista de motores de Wan2GP en Sistema) quedan en parte en
+  español. Algunos pasos del worker que no están en el catálogo, también.
+- El inglés de las frases del servidor lo redactó un modelo y se revisó por muestras, no línea por línea.
+- La versión web (geeper.vercel.app) es estática: sale siempre en español y no muestra el selector.
