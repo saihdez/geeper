@@ -9,7 +9,9 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { contextoCodex } from "../../src/lib/chatgpt-texto";
+import { entradaClaude, type Contexto } from "../../src/lib/shady/contexto";
+import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -67,6 +69,7 @@ interface Tarea {
   ramaBase: string;
   sesion: string;
   modelo: ModeloCambio;
+  nivel?: Contexto["nivel"];
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
   pedidos: string[];
@@ -101,7 +104,8 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
   }
 }
 
-function vuelta(t: Tarea, pedido: string, nueva: boolean) {
+function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"]) {
+  const contexto = { nivel: t.nivel, imagenes };
   t.estado = "trabajando";
   t.pedidos.push(pedido);
   t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
@@ -123,15 +127,30 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean) {
     return r.eventos;
   };
   const quien = codex ? "Codex" : "Claude Code";
-  const p = codex
-    ? spawn(codex, argsCodex({ modelo: argModeloCodex(t.modelo.slice("chatgpt:".length)), sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo }), {
+  const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
+  const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
+  const iniciar = () => codex
+    ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo }), {
       cwd: t.worktree, env: { ...entornoClaude(), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
     })
-    : spawn("claude", argsClaude({ pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, sesion: t.sesion, nueva }), {
-      cwd: t.worktree, env: entornoClaude(), stdio: ["ignore", "pipe", "pipe"],
+    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, sesion: t.sesion, nueva }), {
+      cwd: t.worktree, env: entornoClaude(), stdio: ["pipe", "pipe", "pipe"],
     });
-  if (codex) {
-    p.stdin?.on("error", () => {});
+  let p;
+  try {
+    p = iniciar();
+  } catch (err) {
+    limpiar();
+    t.estado = "error";
+    guardar(t);
+    throw err;
+  }
+  p.once("close", limpiar);
+  p.on("error", (err) => agregar(t, [{ tipo: "error", texto: err.message }]));
+  p.stdin?.on("error", () => {});
+  if (!codex) {
+    p.stdin?.end(imagenes?.length ? entradaClaude(pedido, contexto) : "");
+  } else {
     p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${pedido}` : pedido);
   }
   procesos.set(t.id, p);
@@ -165,9 +184,9 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
-  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
-  vuelta(t, d.pedido, true);
+  vuelta(t, d.pedido, true, d.imagenes);
   return t;
 }
 
@@ -215,8 +234,9 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string 
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const { sistema, prompt } = promptCharla(recortarCharla(d.mensajes).mensajes);
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
-  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false }), motor };
-  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false }), motor };
+  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, imagenes: d.imagenes }), motor };
+  if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, imagenes: d.imagenes }), motor };
+  if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
     try {
       return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
@@ -244,9 +264,10 @@ const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
   let s = "";
+  req.setEncoding("utf8");
   for await (const c of req) {
     s += c;
-    if (s.length > 200_000) throw new ErrorPedido("Pedido demasiado largo.");
+    if (s.length > 18_200_000) throw new ErrorPedido("Pedido demasiado largo.");
   }
   return s ? JSON.parse(s) : {};
 }
@@ -288,7 +309,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     if (previa) {
       if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
       if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-      vuelta(previa, d.pedido, false);
+      vuelta(previa, d.pedido, false, d.imagenes);
       return [202, resumen(previa)];
     }
     return [202, resumen(await nuevaTarea(d))];

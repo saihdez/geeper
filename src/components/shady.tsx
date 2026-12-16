@@ -3,6 +3,7 @@
  * ShadyAI (DECISIONES §39): conversar con Nemotron o con la IA local, y pedirle a Claude Code que cambie
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
+import { useContextoShady } from "./shady-contexto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { CuentasIa } from "./cuentas-ia";
@@ -152,12 +153,14 @@ type Modo = "charlar" | "cambiar";
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, mejorar, fallo }: {
+  contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
   /** Pide al modelo la instrucción mejorada a partir del borrador. */
   mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
 }) {
+  const puedeEnviar = habilitado && !contextoIA.bloqueado;
   const area = useRef<HTMLTextAreaElement>(null);
   const [mejorando, setMejorando] = useState(false);
   const [previo, setPrevio] = useState<string | null>(null);
@@ -197,6 +200,7 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
       >
         <label className="sr-only" htmlFor={id}>{etiqueta}</label>
         <textarea
+          onPaste={contextoIA.pegar}
           ref={area}
           id={id}
           rows={2}
@@ -208,6 +212,7 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
           readOnly={mejorando}
           aria-busy={mejorando}
         />
+        {contextoIA.vista}
         {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
         {previo !== null && texto !== "" && !mejorando && (
           <p className="px-3.5 pb-1 text-xs text-tenue">
@@ -219,6 +224,7 @@ function Compositor({ id, texto, cambiar, enviar, puedeEnviar, ocupado, placehol
           {izquierda}
           <span className="flex-1" />
           {derecha}
+          {contextoIA.selector}
           {mejorar && (
             <button
               type="button"
@@ -332,12 +338,15 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
   const [error, setError] = useState<string | null>(null);
   const final = useRef<HTMLDivElement>(null);
 
+  const contextoIA = useContextoShady(motor, false, setError);
+
   // Cada mensaje nuevo queda a la vista, encima de la barra.
   useEffect(() => {
     if (mensajes.length || pensando) final.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [mensajes.length, pensando]);
 
   function nueva() {
+    contextoIA.limpiar();
     setMensajes([]);
     setOlvidados(0);
     setError(null);
@@ -357,7 +366,8 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
     const paraEnviar = recortarCharla(nuevos.map(({ rol, texto }) => ({ rol, texto })));
     setOlvidados(paraEnviar.olvidados);
     try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes });
+      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+      contextoIA.limpiar();
       setMensajes([...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((Date.now() - inicio) / 1000) }]);
     } catch (err) {
       setError(errorLegible(err instanceof Error ? err.message : String(err)));
@@ -391,6 +401,7 @@ function Charla({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; cam
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div ref={final} />
       <Compositor
+        contextoIA={contextoIA}
         id="shady-texto"
         etiqueta="Tu mensaje"
         texto={texto}
@@ -439,11 +450,14 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia (con una función nueva en cada dibujo, no paraba).
   const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
 
+  const contextoIA = useContextoShady(modelo, true, setError);
+
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", repo, modelo, pedido: pedido.trim() });
+      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo, modelo, pedido: pedido.trim() });
+      contextoIA.limpiar();
       setPedido("");
       setAbierta(t.id);
       await cargarTareas();
@@ -475,6 +489,7 @@ function Cambios({ estado, modo, cambiarModo }: { estado: Estado; modo: Modo; ca
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
+        contextoIA={contextoIA}
         id="shady-pedido"
         etiqueta="Qué quieres que cambie"
         texto={pedido}

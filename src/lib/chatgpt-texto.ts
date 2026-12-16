@@ -5,7 +5,8 @@
  * `GEEPER_CHATGPT=0` lo apaga; `GEEPER_CHATGPT=<ruta>` usa otro `codex`.
  */
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import type { Contexto } from "./shady/contexto";
+import { writeFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -126,7 +127,17 @@ export function sinHerramientasCodex(o: { terminal?: boolean } = {}): string[] {
 export const argModeloCodex = (modelo: string) => (modelo !== "auto" && NOMBRE_MODELO.test(modelo) ? ["--model", modelo] : []);
 
 /** Los argumentos de `codex exec` para sólo escribir (pura). */
-export function argumentosCodex(modelo: string, archivoRespuesta: string): string[] {
+export function contextoCodex({ nivel, imagenes }: Contexto, dir: string): string[] {
+  const args = nivel ? ["-c", `model_reasoning_effort="${nivel}"`] : [];
+  imagenes?.forEach(({ tipo, datos }, i) => {
+    const archivo = path.join(dir, `imagen-${i}.${tipo.split("/")[1]}`);
+    writeFileSync(archivo, datos, { encoding: "base64", mode: 0o600 });
+    args.push("--image", archivo);
+  });
+  return args;
+}
+
+export function argumentosCodex(modelo: string, archivoRespuesta: string, contexto: string[] = []): string[] {
   return [
     "exec",
     "--ignore-user-config", "--ignore-rules", "--ephemeral",
@@ -135,6 +146,7 @@ export function argumentosCodex(modelo: string, archivoRespuesta: string): strin
     "--color", "never",
     ...sinHerramientasCodex(),
     ...argModeloCodex(modelo),
+    ...contexto,
     "--output-last-message", archivoRespuesta,
     "-",
   ];
@@ -143,7 +155,7 @@ export function argumentosCodex(modelo: string, archivoRespuesta: string): strin
 export async function preguntarChatgpt(
   prompt: string,
   modelo: string,
-  op: { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal } = {},
+  op: Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal } = {},
 ): Promise<string> {
   const cmd = rutaCodex();
   if (!cmd) throw new Error("Codex no está instalado.");
@@ -153,7 +165,7 @@ export async function preguntarChatgpt(
   const dir = mkdtempSync(path.join(os.tmpdir(), "geeper-codex-"));
   try {
     const archivo = path.join(dir, "respuesta.txt");
-    await correr(cmd, argumentosCodex(modelo, archivo), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir });
+    await correr(cmd, argumentosCodex(modelo, archivo, contextoCodex(op, dir)), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir });
     let texto = "";
     try {
       texto = readFileSync(archivo, "utf8").trim();
