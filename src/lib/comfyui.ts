@@ -104,6 +104,8 @@ export interface Workflow {
   uso: number;
   /** Título en inglés cuando `titulo` está traducido (UX-36); null si no se tradujo. */
   original?: string | null;
+  /** Descripción en inglés cuando `descripcion` está traducida. */
+  descripcionOriginal?: string;
 }
 
 /** Nombres de categoría en español (las que no están, quedan como vienen). */

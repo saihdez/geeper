@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MOTORES_JUEGO, type MotorJuego } from "@/lib/juegos-texto";
 import { libre } from "@/i18n/escenas";
-import { useEtapaSimple } from "@/i18n/textos";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { JuegosInstalados } from "./juegos-pc";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
@@ -34,6 +34,7 @@ const IDEAS = [0, 1, 2, 3] as const;
 
 export function Juegos() {
   const tr = useTranslations("escenas.juegos");
+  const fr = useFraseServidor();
   const dic = libre(tr);
   const etapaSimple = useEtapaSimple();
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
@@ -88,7 +89,7 @@ export function Juegos() {
       {datos && aMano.length > 0 && (
         <Aviso tipo="alerta">
           <p className="font-medium">{tr("faltaEsto")}</p>
-          <ul className="mt-1 list-disc pl-5">{aMano.map((f) => <li key={f.que}>{f.que}</li>)}</ul>
+          <ul className="mt-1 list-disc pl-5">{aMano.map((f) => <li key={f.que}>{fr(f.que)}</li>)}</ul>
         </Aviso>
       )}
 
@@ -158,6 +159,7 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
   faltaRapido: Falta[]; alCrear: () => Promise<void>; descripcion: string; setDescripcion: (texto: string) => void;
 }) {
   const tr = useTranslations("escenas.juegos");
+  const fr = useFraseServidor();
   const { perfil } = usePerfil();
   const ideas = perfil ? valoresPara(perfil, "juegos").plantillas : IDEAS.slice(0, 3).map((n) => tr(`ideas.${n}`));
   const [motor, setMotor] = useState<MotorJuego>("calidad");
@@ -208,7 +210,7 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
               <input type="radio" name="motor-juego" value={m} checked={motor === m} disabled={apagado} onChange={() => setMotor(m)} className="mt-1" />
               <span>
                 <strong>{tr(`motor.${m}.nombre`)}</strong>{m === "calidad" ? ` ${tr("recomendado")}` : ""}: {tr(`motor.${m}.descripcion`)}
-                {apagado && <span className="block text-xs text-amber-300">{faltaRapido[0]!.que}</span>}
+                {apagado && <span className="block text-xs text-amber-300">{fr(faltaRapido[0]!.que)}</span>}
               </span>
             </label>
           );

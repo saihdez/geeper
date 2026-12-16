@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useEtapaSimple } from "@/i18n/textos";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { Aviso, Barra, Cargando, haceCuanto, pedir, segundos, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 
@@ -27,6 +27,7 @@ const url = (id: string, ruta: string, descargar?: string) =>
 export function JuegosConsola() {
   const tr = useTranslations("escenas.consola");
   const etapaSimple = useEtapaSimple();
+  const fr = useFraseServidor();
   const { datos, error, recargar } = useSondeo<{ juegos: Meta[]; trabajos: TrabajoConsola[] }>(
     "/api/consola", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 30_000), undefined, { recordar: true });
   const [subida, setSubida] = useState<number | null>(null);
@@ -119,7 +120,7 @@ export function JuegosConsola() {
                   {j.estado === "abriendo" && t && !enMarcha(t) && t.estado !== "terminado" && (
                     <p className="text-xs text-amber-300">{tr("seDetuvo")}</p>
                   )}
-                  {j.estado === "fallido" && <p className="text-xs text-red-300">{tr("noAbrio", { error: j.error ?? tr("errorDesconocido") })}</p>}
+                  {j.estado === "fallido" && <p className="text-xs text-red-300">{tr("noAbrio", { error: j.error ? fr(j.error, true) : tr("errorDesconocido") })}</p>}
                   {j.estado !== "abriendo" || !t || !enMarcha(t) ? <Quitar id={j.id} nombre={j.nombre} alQuitar={recargar} /> : null}
                 </li>
               );
@@ -156,6 +157,7 @@ const POR_PAGINA = 48;
 
 export function JuegoConsola({ id }: { id: string }) {
   const tr = useTranslations("escenas.consola");
+  const fr = useFraseServidor();
   const { datos, error, recargar } = useSondeo<{ meta: Meta; indice: Indice | null; cambios: Record<string, string> }>(
     `/api/consola/${id}`, (d) => (d?.meta.estado === "abriendo" ? 3000 : 60_000));
   const [pestana, setPestana] = useState<"texturas" | "sonidos">("texturas");
@@ -193,7 +195,7 @@ export function JuegoConsola({ id }: { id: string }) {
         {indice && <p className="mt-1 text-sm text-tenue">{tr("textura_y_sonido", { texturas: indice.texturas.length, sonidos: indice.sonidos.length })}</p>}
       </div>
       {meta.estado === "abriendo" && <Aviso>{tr.rich("todaviaAbriendo", { a: (c) => <Link className="underline" href="/juegos/consola">{c}</Link> })}</Aviso>}
-      {meta.estado === "fallido" && <Aviso tipo="error">{tr("noAbrio", { error: meta.error ?? "" })}</Aviso>}
+      {meta.estado === "fallido" && <Aviso tipo="error">{tr("noAbrio", { error: fr(meta.error ?? "", true) })}</Aviso>}
       {indice && !indice.completo && <Aviso tipo="alerta">{tr("incompleta")}</Aviso>}
       {indice && indice.texturas.length + indice.sonidos.length === 0 && (
         <Aviso tipo="alerta">{tr("nadaLegible")}</Aviso>

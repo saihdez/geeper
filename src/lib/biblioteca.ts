@@ -32,6 +32,8 @@ export interface ElementoBiblioteca {
   clave: string;
   categoria: Categoria;
   titulo: string;
+  /** El título es el de relleno («Imagen», «Video largo»), no uno de la persona: se dice en el idioma de la interfaz. */
+  tituloGenerico?: true;
   /** ISO: cuándo se hizo o se cambió por última vez. */
   fecha: string;
   /** Imagen para la tarjeta, o null (la tarjeta muestra el ícono de la categoría). */
@@ -61,6 +63,7 @@ async function videos(): Promise<ElementoBiblioteca[]> {
       clave: `videos:${p.id}`,
       categoria: "videos",
       titulo: corto(p.nombre || p.tema || "Video"),
+      ...(p.nombre || p.tema ? {} : { tituloGenerico: true as const }),
       fecha: p.creado.toISOString(),
       miniatura: render ? `/api/miniatura?p=${encodeURIComponent(p.slug)}&ruta=${encodeURIComponent(render.ruta)}&t=1` : null,
       abrir: `/proyectos/${p.id}`,
@@ -73,12 +76,13 @@ async function videos(): Promise<ElementoBiblioteca[]> {
 async function medios(): Promise<ElementoBiblioteca[]> {
   const lista = (await listarMedios()).filter((m) => !m.interno && !m.quitado);
   const nombre = (m: Medio, defecto: string) => corto(m.nombre ?? m.prompt ?? defecto);
+  const generico = (m: Medio) => (m.nombre ?? m.prompt ? {} : { tituloGenerico: true as const });
   return lista.slice(-MAX_POR_FUENTE * 2).map((m): ElementoBiblioteca => {
     const base = { clave: `medio:${m.token}`, fecha: m.creado, abrir: medio(m.token), ...(m.motor ? { detalle: m.motor } : {}) };
-    if (m.clase === "image") return { ...base, categoria: "imagenes", titulo: nombre(m, "Imagen"), miniatura: medio(m.token, true) };
-    if (m.clase === "audio") return { ...base, categoria: "audio", titulo: nombre(m, "Audio"), miniatura: null, abrir: `/api/audio/${m.token}`, reproducir: { tipo: "audio", url: `/api/audio/${m.token}` } };
-    if (m.clase === "video") return { ...base, categoria: "imagenes", titulo: nombre(m, "Video"), miniatura: medio(m.token, true), reproducir: { tipo: "video", url: medio(m.token) } };
-    return { ...base, categoria: "3d", titulo: nombre(m, "Objeto 3D"), miniatura: medio(m.token, true), detalle: "Objeto 3D" };
+    if (m.clase === "image") return { ...base, ...generico(m), categoria: "imagenes", titulo: nombre(m, "Imagen"), miniatura: medio(m.token, true) };
+    if (m.clase === "audio") return { ...base, ...generico(m), categoria: "audio", titulo: nombre(m, "Audio"), miniatura: null, abrir: `/api/audio/${m.token}`, reproducir: { tipo: "audio", url: `/api/audio/${m.token}` } };
+    if (m.clase === "video") return { ...base, ...generico(m), categoria: "imagenes", titulo: nombre(m, "Video"), miniatura: medio(m.token, true), reproducir: { tipo: "video", url: medio(m.token) } };
+    return { ...base, ...generico(m), categoria: "3d", titulo: nombre(m, "Objeto 3D"), miniatura: medio(m.token, true), detalle: "Objeto 3D" };
   });
 }
 
@@ -114,6 +118,7 @@ async function clips(): Promise<ElementoBiblioteca[]> {
       clave: `clips:${f.id}`,
       categoria: "clips",
       titulo: corto(f.info.titulo || "Video largo"),
+      ...(f.info.titulo ? {} : { tituloGenerico: true as const }),
       fecha: f.creado ?? new Date(0).toISOString(),
       miniatura: vista ? archivo(vista.poster) : null,
       abrir: `/clips#fuente-${f.id}`,

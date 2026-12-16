@@ -61,18 +61,50 @@ const FIJAS: Readonly<Record<string, Ficha>> = {
   },
 };
 
-/** La ficha de la app `id`, en español. null si no la conoce. */
-export async function fichaApp(id: string): Promise<Ficha | null> {
+/** Las mismas dos fichas, en inglés (con la interfaz en inglés). */
+const FIJAS_EN: Readonly<Record<string, Ficha>> = {
+  artcraft: {
+    ...FIJAS.artcraft!,
+    titular: "Create images, video, music and voices with AI, on this computer.",
+    acerca: "Set up the scene on a canvas or in 3D, pick the camera and create. In Geeper it does not use ArtCraft’s cloud: the models on this PC do the work, for free, and every request waits its turn in In progress.",
+    funciones: [
+      { titulo: "Canvas and 3D scene", texto: "Place people, objects and the camera before creating, to control the framing." },
+      { titulo: "Image and video", texto: "Text to image, edit with an instruction, and image or text to video." },
+      { titulo: "Angles", texto: "Turn the camera around a photo to see it from another side." },
+      { titulo: "Music and voice", texto: "Create a song or read a text aloud with the voice you choose." },
+      { titulo: "Remove the background", texto: "Cut out the person or object in a few seconds, without using the graphics card." },
+      { titulo: "Your library", texto: "What you create also shows up in Geeper’s Library, with folders and tags." },
+    ],
+  },
+  avnac: {
+    ...FIJAS.avnac!,
+    titular: "Design covers, posters and pieces for social media.",
+    acerca: "A design editor like Canva: text, shapes, photos, layers and several pages. It exports PNG so you can use it as an image in Geeper.",
+    funciones: [
+      { titulo: "Text and shapes", texto: "Titles, figures and lines you place by hand." },
+      { titulo: "Layers", texto: "Put one thing over another and order them as you like." },
+      { titulo: "Several pages", texto: "Build a carousel or several versions in the same file." },
+      { titulo: "Export PNG", texto: "Upload it to Geeper as an image for the video cover." },
+    ],
+  },
+};
+
+/**
+ * La ficha de la app `id`. null si no la conoce. En español sale como siempre (el catálogo del Launcher, traducido);
+ * en otro idioma, el texto original del catálogo (en inglés) y las dos fichas propias en inglés.
+ */
+export async function fichaApp(id: string, idioma = "es"): Promise<Ficha | null> {
   if (!/^[a-z0-9-]+$/.test(id)) return null;
-  if (Object.hasOwn(FIJAS, id)) return FIJAS[id]!;
+  const decir = idioma === "es" ? enEspanol : (t: string) => t;
+  if (Object.hasOwn(FIJAS, id)) return idioma === "es" ? FIJAS[id]! : (FIJAS_EN[id] ?? FIJAS[id]!);
   const a = (await catalogoLauncher())?.apps.find((x) => x.id === id);
   if (!a) return null;
   return {
-    titular: enEspanol(a.ficha.titular),
-    acerca: enEspanol(a.ficha.acerca),
-    plataformas: enEspanol(a.ficha.plataformas),
-    funciones: a.ficha.funciones.map((f) => ({ titulo: enEspanol(f.titulo), texto: enEspanol(f.texto) })),
-    capturas: a.ficha.capturas.map((c) => ({ clave: c.clave, leyenda: enEspanol(c.leyenda) })),
+    titular: decir(a.ficha.titular),
+    acerca: decir(a.ficha.acerca),
+    plataformas: decir(a.ficha.plataformas),
+    funciones: a.ficha.funciones.map((f) => ({ titulo: decir(f.titulo), texto: decir(f.texto) })),
+    capturas: a.ficha.capturas.map((c) => ({ clave: c.clave, leyenda: decir(c.leyenda) })),
     sitio: a.sitio,
     repo: a.repo,
   };

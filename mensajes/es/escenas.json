@@ -1052,6 +1052,8 @@
           "etiquetaTexto": "¿Qué significa? (opcional)"
         }
       }
-    }
+    },
+    "tituloPersonaje": "{nombre} que habla",
+    "tituloObjeto": "{nombre} en 3D"
   }
 }

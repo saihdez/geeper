@@ -7,6 +7,8 @@ import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCatalogo3d } from "@/i18n/escenas";
+import { useTituloEscena3d } from "@/i18n/catalogos";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { EditarEnBlender } from "./editar-en-blender";
 import { ElegirFoto } from "./elegir-foto";
@@ -904,6 +906,8 @@ function UsarEnVideo({ corrida }: { corrida: string }) {
 
 export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]; corridas: CorridaV[]; recargar: () => void }) {
   const tr = useTranslations("escenas.escenas3d");
+  const tituloDe = useTituloEscena3d();
+  const etapaSimple = useEtapaSimple();
   if (!trabajos.length) return null;
   return (
     <ul className="space-y-2" aria-live="polite">
@@ -912,10 +916,10 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
         return (
           <li key={t.id} className="tarjeta space-y-1 p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">{c?.titulo ?? tr("escena3d")}</span>
+              <span className="font-medium">{c ? tituloDe(c) : tr("escena3d")}</span>
               <button type="button" className="boton text-xs" onClick={async () => { if (confirm(tr("confirmarCancelar"))) { await postJson(`/api/trabajos/${t.id}`, { accion: "cancelar" }).catch(() => {}); recargar(); } }}>{tr("cancelar")}</button>
             </div>
-            <p className="text-xs text-tenue">{t.estado === "pendiente" ? tr("enEspera") : t.etapa || tr("empezando")}</p>
+            <p className="text-xs text-tenue">{t.estado === "pendiente" ? tr("enEspera") : etapaSimple(t.etapa, t.estado) || tr("empezando")}</p>
             <Barra valor={t.progreso} />
           </li>
         );
@@ -927,6 +931,8 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
 function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
   const tr = useTranslations("escenas.escenas3d");
   const cat = useCatalogo3d();
+  const tituloDe = useTituloEscena3d();
+  const fr = useFraseServidor();
   const formato = useFormatter();
   const visibles = corridas.filter((c) => !ocupadas.has(c.id));
   useIrAlAncla(visibles.length > 0);
@@ -942,7 +948,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
         <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
           {c.estado === "hecha" && c.imagen ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className={`max-h-80 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={c.titulo} />
+            <img className={`max-h-80 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={tituloDe(c)} />
           ) : c.estado === "hecha" && c.video ? (
             c.transparente ? (
               <video className="fondo-cuadros max-h-80 w-full rounded" src={archivo(c.transparente)} controls loop playsInline preload="none" />
@@ -950,11 +956,11 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
               <video className="max-h-80 w-full rounded bg-black" src={archivo(c.video)} poster={c.portada ? archivo(c.portada) : undefined} controls loop playsInline preload="none" />
             )
           ) : c.estado === "fallida" ? (
-            <Aviso tipo="error">{tr("noSalio", { error: c.error ?? tr("errorDesconocido") })}</Aviso>
+            <Aviso tipo="error">{tr("noSalio", { error: c.error ? fr(c.error, true) : tr("errorDesconocido") })}</Aviso>
           ) : (
             <p className="text-xs text-tenue">{tr("aMedias")}</p>
           )}
-          <p className="font-medium">{c.titulo}</p>
+          <p className="font-medium">{tituloDe(c)}</p>
           <p className="text-xs text-tenue">{cat.formatos.find((f) => f.id === c.pedido.formato)?.titulo} · {c.imagen ? tr("imagen") : tr("segundos", { n: c.pedido.duracion })}{c.pedido.fondo_salida === "transparente" ? ` · ${tr("sinFondo")}` : ""} · {formato.dateTime(new Date(c.creada), { dateStyle: "medium", timeStyle: "short" })}</p>
           <div className="flex flex-wrap gap-2">
             {c.estado === "hecha" && (c.video || c.imagen) && <UsarEnVideo corrida={c.id} />}

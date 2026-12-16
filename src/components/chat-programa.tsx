@@ -2,6 +2,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { ruta } from "@/lib/web";
 import { dondeAbrir, enEstaComputadora, useEmpujeTamano } from "./abrir-apps";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
@@ -33,6 +34,7 @@ export function ChatPrograma() {
 
 function Chat({ app }: { app: string }) {
   const t = useTranslations("shady.chatPrograma");
+  const fr = useFraseServidor();
   const { datos: estado, error: errorLectura, recargar } = useSondeo<Estado>(url(app), 2000);
   const [fallo, setFallo] = useState<string | null>(null);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -119,12 +121,12 @@ function Chat({ app }: { app: string }) {
         <h1 className="titulo-pagina">{t("titulo", { nombre: estado.nombre })}</h1>
         <p className="text-xs text-tenue">{t("ayuda", { carpeta: estado.carpeta })}</p>
       </div>
-      {error && <Aviso tipo="error">{error}</Aviso>}
+      {error && <Aviso tipo="error">{fr(error, true)}</Aviso>}
       {!estado.claude && <Aviso tipo="error">{t("sinMotor")}</Aviso>}
       {instalando ? (
         <div className="space-y-1">
           <Barra valor={estado.instalacion!.progreso} etiqueta={t("avance", { nombre: estado.nombre })} />
-          <p className="text-xs text-tenue" role="status">{estado.instalacion!.detalle}</p>
+          <p className="text-xs text-tenue" role="status">{fr(estado.instalacion!.detalle)}</p>
         </div>
       ) : !estado.instalada ? (
         <button type="button" className="boton boton-primario self-start" onClick={() => void hacer("instalar")}>{t("instalar", { nombre: estado.nombre })}</button>
@@ -140,7 +142,7 @@ function Chat({ app }: { app: string }) {
               m.de === "tu" ? "ml-8 rounded bg-sky-950/60 px-3 py-2" : m.de === "paso" ? "text-xs text-tenue" : m.de === "error" ? "text-amber-300" : "whitespace-pre-wrap"
             }
           >
-            {m.de === "paso" ? `· ${m.texto}` : m.texto}
+            {m.de === "paso" ? `· ${m.texto}` : m.de === "error" ? fr(m.texto, true) : m.texto}
           </p>
         ))}
         {ocupado && <Cargando>{t("trabajando")}</Cargando>}

@@ -666,7 +666,122 @@
     "volverAApps": "← Apps",
     "guardaAntes": "Guarda antes de salir: lo que no descargues se pierde.",
     "noInstalada": "{nombre} todavía no está instalada.",
-    "irAApps": "Ir a Apps para instalarla"
+    "irAApps": "Ir a Apps para instalarla",
+    "catalogo": {
+      "photocraft": {
+        "accion": "Editar una foto",
+        "que": "Editor de fotos con capas, máscaras, filtros y archivos PSD.",
+        "comoA": "Photoshop",
+        "paraGeeper": "Retocar portadas y diseños .psd con capas @titulo/@imagen/@marca."
+      },
+      "lightcraft": {
+        "accion": "Mejorar el color de fotos",
+        "que": "Revelado de fotos sin dañar el original: luz, color, recortes.",
+        "comoA": "Lightroom",
+        "paraGeeper": "Ajustar el color de fotos antes de usarlas en un video."
+      },
+      "vectorcraft": {
+        "accion": "Dibujar un logo",
+        "que": "Dibujo vectorial: logos, íconos, ilustraciones; abre .ai, .pdf y .eps.",
+        "comoA": "Illustrator",
+        "paraGeeper": "Preparar logos nítidos (SVG) para superposiciones y plantillas."
+      },
+      "designcraft": {
+        "accion": "Armar un folleto o afiche",
+        "que": "Maquetación de páginas: revistas, folletos, afiches.",
+        "comoA": "InDesign"
+      },
+      "figcraft": {
+        "accion": "Diseñar pantallas",
+        "que": "Diseño de interfaces y prototipos.",
+        "comoA": "Figma"
+      },
+      "filmcraft": {
+        "accion": "Editar un video a mano",
+        "que": "Editor de video no lineal con línea de tiempo.",
+        "comoA": "Premiere o DaVinci Resolve",
+        "paraGeeper": "Terminar un video a mano: «Abrir en FilmCraft» en la página del proyecto lo abre ya cargado."
+      },
+      "effectcraft": {
+        "accion": "Animar textos y gráficos",
+        "que": "Gráficos en movimiento y composición por capas.",
+        "comoA": "After Effects",
+        "paraGeeper": "Las transiciones y efectos de Geeper salen de sus fórmulas."
+      },
+      "soundcraft": {
+        "accion": "Grabar y mezclar audio",
+        "que": "Estudio de audio multipista: grabar, cortar, mezclar.",
+        "comoA": "Audition o Reaper"
+      },
+      "anicraft": {
+        "accion": "Hacer dibujos animados",
+        "que": "Animación 2D cuadro a cuadro.",
+        "comoA": "Animate"
+      },
+      "deckcraft": {
+        "accion": "Hacer una presentación",
+        "que": "Presentaciones y diapositivas.",
+        "comoA": "PowerPoint o Keynote"
+      },
+      "pdfcraft": {
+        "accion": "Hacer o editar un PDF",
+        "que": "Leer, anotar y editar PDF.",
+        "comoA": "Acrobat"
+      },
+      "wordcraft": {
+        "accion": "Escribir un documento",
+        "que": "Procesador de textos.",
+        "comoA": "Word"
+      },
+      "gridcraft": {
+        "accion": "Hacer una hoja de cálculo",
+        "que": "Hoja de cálculo.",
+        "comoA": "Excel"
+      },
+      "mailcraft": {
+        "accion": "Leer tu correo y tu agenda",
+        "que": "Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP).",
+        "comoA": "Outlook"
+      },
+      "cadcraft": {
+        "accion": "Dibujar un plano",
+        "que": "Dibujo técnico y CAD.",
+        "comoA": "AutoCAD"
+      },
+      "solidcraft": {
+        "accion": "Diseñar una pieza en 3D",
+        "que": "CAD 3D paramétrico: bocetos y sólidos que se pueden cambiar después.",
+        "comoA": "SolidWorks o Fusion 360"
+      },
+      "materialcraft": {
+        "accion": "Crear materiales 3D",
+        "que": "Materiales 3D con nodos.",
+        "comoA": "Substance Designer"
+      },
+      "texturecraft": {
+        "accion": "Pintar un objeto 3D",
+        "que": "Pintar texturas sobre modelos 3D.",
+        "comoA": "Substance Painter"
+      },
+      "craft-anything": {
+        "accion": "Copiar la idea de una web o un juego",
+        "que": "Mira cómo está hecho un sitio web, una app o un juego y arma tu propia versión con ayuda de la IA. Para construir necesita Claude Code instalado y con tu sesión iniciada.",
+        "comoA": "un taller de sitios y apps",
+        "paraGeeper": "Arma una página para tu producto y muéstrala con «Nuevo → Desde una página web»."
+      },
+      "avnac": {
+        "accion": "Diseñar una portada o un póster",
+        "que": "Diseño de portadas, pósters y piezas para redes: textos, formas, fotos, capas y varias páginas.",
+        "comoA": "Canva",
+        "paraGeeper": "Diseñar a mano la portada o un póster del video; exporta PNG para subirlo como imagen."
+      },
+      "artcraft": {
+        "accion": "Crear imágenes y video con IA",
+        "que": "Arma la escena en un lienzo o en 3D y crea la imagen, el video, la música o una voz.",
+        "comoA": "Adobe Firefly",
+        "paraGeeper": "todo se crea en esta computadora, gratis, y espera su turno en Trabajos. Ábrela siempre desde aquí. Verás los nombres de modelos de ArtCraft, pero los que trabajan son los de esta PC."
+      }
+    }
   },
   "quitarFondo": {
     "listoPedido": "Listo el pedido: sale abajo en unos segundos.",

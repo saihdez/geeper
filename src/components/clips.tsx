@@ -15,7 +15,7 @@ import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
 import { useMemoria } from "./use-memoria";
-import { useEtapaSimple } from "@/i18n/textos";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { explicarError, ERROR_GENERICO } from "@/lib/textos";
 import { useIrAlAncla } from "./ir-al-ancla";
 
@@ -289,12 +289,13 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
 /** UX-03: por qué no se pudo, en palabras simples, con «Volver a intentar» y el detalle plegado. */
 export function FalloAnalisis({ t, reintentar, ocupado = false }: { t: Pick<TrabajoM, "estado" | "error">; reintentar: () => void; ocupado?: boolean }) {
   const tr = useTranslations("media.clips");
+  const fr = useFraseServidor();
   const { simple, detalle } = explicarError(t.error);
   const texto = t.estado === "cancelado"
     ? tr("analisisCancelado")
     : t.estado === "interrumpido"
       ? tr("analisisCortado")
-      : simple === ERROR_GENERICO ? tr("noPudeAbrir") : simple;
+      : simple === ERROR_GENERICO ? tr("noPudeAbrir") : fr(simple, true);
   return (
     <Aviso tipo="error">
       <p>{texto}</p>

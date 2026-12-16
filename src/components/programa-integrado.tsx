@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { dondeAbrir, enEstaComputadora, useEmpujeTamano, type Apertura } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 
@@ -20,6 +21,7 @@ type Estado =
  */
 export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: string; nombre: string; importar?: string; elige?: string }) {
   const t = useTranslations("shady.integrado");
+  const fr = useFraseServidor();
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>({ fase: "abriendo" });
   const empuje = useEmpujeTamano(estado.fase === "dentro" ? estado.puerto : null);
@@ -98,7 +100,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
           {estado.fase === "ventana" && (
             <>
               <p>{t("seAbrio", { nombre })}</p>
-              {estado.motivo && <p className="text-tenue">{estado.motivo}</p>}
+              {estado.motivo && <p className="text-tenue">{fr(estado.motivo)}</p>}
               <Link href="/media" className="boton inline-block">{t("volverApps")}</Link>
             </>
           )}
@@ -107,7 +109,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
           )}
           {estado.fase === "error" && (
             <>
-              <Aviso tipo="error">{estado.texto}</Aviso>
+              <Aviso tipo="error">{fr(estado.texto, true)}</Aviso>
               <Link href="/media" className="boton inline-block">{t("irApps")}</Link>
             </>
           )}

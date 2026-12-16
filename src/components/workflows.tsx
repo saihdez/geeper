@@ -2,6 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { libre, useTextoEspera } from "@/i18n/escenas";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { useModoAvanzado } from "./use-modo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflow";
@@ -55,7 +56,7 @@ function useAvisoDescarga() {
 
 /** La receta para «¿Qué imagen quieres?»: de texto a imagen, en esta PC, sin avisos, la más usada. */
 export function recetaDeFrase<T extends { id: string; titulo: string; categoria: string; local: boolean; uso: number; bloqueo?: unknown; aviso?: unknown; comunidad?: unknown }>(lista: T[]): T | null {
-  return lista.filter((w) => w.local && !w.bloqueo && !w.aviso && !w.comunidad && w.categoria === "Imágenes" && /texto a imagen/i.test(w.titulo)).sort((a, b) => b.uso - a.uso)[0] ?? null;
+  return lista.filter((w) => w.local && !w.bloqueo && !w.aviso && !w.comunidad && w.categoria === "Imágenes" && /texto a imagen|text to image/i.test(w.titulo)).sort((a, b) => b.uso - a.uso)[0] ?? null;
 }
 
 /** El video y la escena de donde se llegó (desde «Más formas de hacerlo»): ahí se pone lo que salga. */
@@ -226,6 +227,7 @@ function Ejemplo({ urls }: { urls: string[] }) {
 
 function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: () => void }) {
   const tr = useTranslations("escenas.workflows");
+  const fr = useFraseServidor();
   const [activo, setActivo] = useState(comfy.instalando);
   const { datos: e, recargar } = useSondeo<{ corriendo: boolean; falta: string | null; error: string | null; pasos: { id: string; nombre: string; estado: string }[]; registro: string[] }>("/api/sistema/comfyui", activo ? 1500 : 30_000);
   const [error, setError] = useState<string | null>(null);
@@ -267,11 +269,11 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
       )}
       {e && (e.corriendo || e.error) && (
         <ol className="space-y-0.5 text-xs" aria-live="polite">
-          {e.pasos.map((p) => <li key={p.id} className={p.estado === "listo" ? "text-emerald-300" : p.estado === "error" ? "text-red-300" : p.estado === "trabajando" ? "text-sky-300" : "text-tenue"}>{p.estado === "listo" ? "✓" : p.estado === "error" ? "✗" : p.estado === "trabajando" ? "…" : "○"} {p.nombre}</li>)}
+          {e.pasos.map((p) => <li key={p.id} className={p.estado === "listo" ? "text-emerald-300" : p.estado === "error" ? "text-red-300" : p.estado === "trabajando" ? "text-sky-300" : "text-tenue"}>{p.estado === "listo" ? "✓" : p.estado === "error" ? "✗" : p.estado === "trabajando" ? "…" : "○"} {fr(p.nombre)}</li>)}
         </ol>
       )}
       {e?.corriendo && <p className="text-xs text-tenue">{tr("puedesCerrar", { ultimo: e.registro.at(-1) ?? tr("empezando") })}</p>}
-      {e?.error && <Aviso tipo="error">{tr("noInstalo", { error: e.error })}</Aviso>}
+      {e?.error && <Aviso tipo="error">{tr("noInstalo", { error: fr(e.error, true) })}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {e && e.registro.length > 0 && (
         <details className="text-xs"><summary className="cursor-pointer text-tenue">{tr("verRegistro")}</summary>
@@ -496,6 +498,8 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
 
 function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV[]; trabajos: TrabajoV[]; cambio: () => void; editar: (c: CorridaV) => void }) {
   const tr = useTranslations("escenas.workflows");
+  const fr = useFraseServidor();
+  const etapaSimple = useEtapaSimple();
   const textoEspera = useTextoEspera();
   const motorVivo = useMotorVivo();
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
@@ -512,7 +516,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
               <p className="text-sm font-medium">{c.titulo}</p>
               {t ? (
                 <div className="space-y-1">
-                  <p className="text-xs">{t.estado === "pendiente" ? textoEspera(motorVivo) : t.etapa || tr("trabajando")}</p>
+                  <p className="text-xs">{t.estado === "pendiente" ? textoEspera(motorVivo) : etapaSimple(t.etapa, t.estado) || tr("trabajando")}</p>
                   <Barra valor={t.progreso} etiqueta={tr("avanceDe", { titulo: c.titulo })} />
                   <button className="boton text-xs" onClick={async () => { if (confirm(tr("confirmarCancelar"))) { await postJson(`/api/trabajos/${t.id}`, { accion: "cancelar" }).catch(() => {}); cambio(); } }}>{tr("cancelar")}</button>
                 </div>
@@ -521,7 +525,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
                   {c.cancelada ? (
                     <Aviso tipo="info">{tr("cancelaste")}</Aviso>
                   ) : (
-                    <Aviso tipo="error">{c.estado === "preparada" ? tr("secorto") : c.error?.split("\n")[0] ?? tr("noCreo")}</Aviso>
+                    <Aviso tipo="error">{c.estado === "preparada" ? tr("secorto") : fr(c.error?.split("\n")[0] ?? "", true) || tr("noCreo")}</Aviso>
                   )}
                   {c.trabajo && <Reintentar trabajo={c.trabajo} cambio={cambio} />}
                   <div className="flex flex-wrap gap-2">

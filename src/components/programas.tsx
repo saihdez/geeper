@@ -7,6 +7,7 @@
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import {
   DE_GEEPER, GRUPOS_PROGRAMAS, coincidePrograma, grupoPrograma, instruccionClaude, ordenEnTexto, pareceFuente, usaTarjeta,
   type GrupoPrograma, type ProgramaCatalogo, type PropuestaOrden,
@@ -252,6 +253,8 @@ function PedirAlgo({ p, alTerminar, alCerrar }: { p: Fila; alTerminar: () => Pro
 
 function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; programas: Fila[] }) {
   const t = useTranslations("shady.programas.recientes");
+  const fr = useFraseServidor();
+  const etapaSimple = useEtapaSimple();
   const nombre = (n: string | null | undefined) => {
     const p = programas.find((x) => x.name === n);
     return p ? nombreDe(p) : n ?? t("losProgramas");
@@ -270,8 +273,8 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
                 <span>{tr.tipo === "programa.instalar" ? t("instalar", { nombre: prog ? nombre(prog) : t("laPieza") }) : t("orden", { nombre: nombre(prog) })}</span>
                 <span className="ml-auto text-xs text-tenue">{haceCuanto(tr.creado)}</span>
               </div>
-              {tr.estado === "corriendo" && tr.etapa && <p className="text-xs text-tenue" role="status">{tr.etapa}</p>}
-              {tr.error && <p className="whitespace-pre-wrap text-xs text-red-300">{tr.error}</p>}
+              {tr.estado === "corriendo" && tr.etapa && <p className="text-xs text-tenue" role="status">{etapaSimple(tr.etapa, tr.estado)}</p>}
+              {tr.error && <p className="whitespace-pre-wrap text-xs text-red-300">{fr(tr.error, true)}</p>}
               {archivos.length > 0 && prog && (
                 <p className="text-xs">
                   {t("archivos")}{" "}

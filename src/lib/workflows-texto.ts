@@ -20,10 +20,16 @@ export function entradasSinArchivo<E extends { nodo: number | string; archivo: s
   return entradas.filter((e) => !subidos.some((s) => String(s) === String(e.nodo)) && !ejemplo(e));
 }
 
-/** «Falta subir tu imagen.» (o «tu imagen y tu video»). */
-export function textoFaltaArchivo(medios: string[]): string {
-  const nombres = [...new Set(medios.map(tuArchivo))];
-  return `Falta subir ${nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}` : nombres[0]}.`;
+/**
+ * «Falta subir tu imagen.» (o «tu imagen y tu video»). Con `idioma` y `decir` (los de `contextoIdioma`) los nombres
+ * y la unión van en ese idioma y la frase de alrededor la dice quien la muestra («servidor.frases»).
+ */
+export function textoFaltaArchivo(medios: string[], idioma = "es", decir: (s: string) => string = (s) => s): string {
+  const nombres = [...new Set(medios.map(tuArchivo))].map(decir);
+  const lista = idioma === "es"
+    ? (nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}` : nombres[0])
+    : new Intl.ListFormat(idioma, { type: "conjunction" }).format(nombres);
+  return `Falta subir ${lista}.`;
 }
 
 /** Los estados de un trabajo que se pueden volver a intentar (los que acepta `relanzar` de cola.ts). */

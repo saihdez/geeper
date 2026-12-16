@@ -100,9 +100,20 @@ export const RECETAS_ES: Record<string, RecetaEs> = recetasEs;
  * inglés, para mostrarlo debajo y poder buscarlo; null si no se tradujo. Una receta nueva, o una cuyo
  * título cambió desde que se tradujo, queda como viene.
  */
-export function traducirReceta<T extends { id: string; titulo: string; descripcion: string }>(w: T, tr: Record<string, RecetaEs> = RECETAS_ES): T & { original: string | null } {
+export function traducirReceta<T extends { id: string; titulo: string; descripcion: string }>(w: T, tr: Record<string, RecetaEs> = RECETAS_ES): T & { original: string | null; descripcionOriginal?: string } {
   const es = Object.hasOwn(tr, w.id) ? tr[w.id] : undefined;
   if (!es || es.en.trim() !== w.titulo.trim()) return { ...w, original: null };
   const titulo = es.titulo.trim() || w.titulo;
-  return { ...w, titulo, descripcion: es.descripcion.trim() || w.descripcion, original: titulo === w.titulo ? null : w.titulo };
+  const descripcion = es.descripcion.trim() || w.descripcion;
+  // La descripción de origen (en inglés) también queda: con la interfaz en inglés se muestra el original.
+  return { ...w, titulo, descripcion, original: titulo === w.titulo ? null : w.titulo, ...(descripcion === w.descripcion ? {} : { descripcionOriginal: w.descripcion }) };
+}
+
+/**
+ * La receta en el idioma de la interfaz (función pura): en español, tal cual (traducida); en otro idioma, el
+ * título y la descripción originales (en inglés) y sin la línea de «nombre original».
+ */
+export function recetaEnIdioma<T extends { titulo: string; descripcion: string; original?: string | null; descripcionOriginal?: string }>(w: T, idioma: string): T {
+  if (idioma === "es") return w;
+  return { ...w, titulo: w.original ?? w.titulo, descripcion: w.descripcionOriginal ?? w.descripcion, original: null };
 }

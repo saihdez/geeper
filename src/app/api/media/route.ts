@@ -2,6 +2,7 @@ import { ARTCRAFT, ARTCRAFT_INSTALABLE, COMANDO_DECODIFICADOR, faltaDecodificado
 import { AVNAC, AVNAC_INSTALABLE, estadoAvnac, instalacionAvnac, paginaAvnac } from "@/lib/avnac";
 import { ESCRITORIO_CRAFT, instalacionEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { catalogoLauncher } from "@/lib/catalogo-launcher";
+import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { APPS_CRAFT, instalacionWeb, paginaRelease, repoDe, versionesWeb, versionWeb } from "@/lib/craft-web";
 import { json, manejar } from "@/lib/http";
 import { ICONOS_FIJOS } from "@/lib/iconos-apps";
@@ -18,6 +19,18 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   return manejar(async () => {
+    const { frase, mensaje } = await contextoIdioma();
+    // Con la interfaz en inglés: lo que dice cada app (acción, qué es, a qué se parece) sale de «media.apps.catalogo».
+    const textos = <T extends { app: string; accion: string; que: string; comoA: string; paraGeeper?: string; peso?: string; sugerencia?: { texto: string; comando: string } | null; instalacion: { detalle?: string } | null }>(a: T): T => ({
+      ...a,
+      accion: mensaje("media.apps.catalogo", `${a.app}.accion`) ?? a.accion,
+      que: mensaje("media.apps.catalogo", `${a.app}.que`) ?? a.que,
+      comoA: mensaje("media.apps.catalogo", `${a.app}.comoA`) ?? a.comoA,
+      ...(a.paraGeeper ? { paraGeeper: mensaje("media.apps.catalogo", `${a.app}.paraGeeper`) ?? a.paraGeeper } : {}),
+      ...(a.peso ? { peso: frase(a.peso) } : {}),
+      ...(a.sugerencia ? { sugerencia: { ...a.sugerencia, texto: frase(a.sugerencia.texto) } } : {}),
+      instalacion: a.instalacion?.detalle ? { ...a.instalacion, detalle: frase(a.instalacion.detalle) } : a.instalacion,
+    });
     const [informe, catalogo, avnac] = await Promise.all([leerCache(), catalogoLauncher({ forzar: new URL(req.url).searchParams.get("revisar") === "1" }), estadoAvnac()]);
     const nov = new Map(informe?.novedades.map((n) => [n.id, n]) ?? []);
     const delCatalogo = (a: (typeof APPS_CRAFT)[number]) => catalogo?.apps.find((x) => x.id === a.app && x.repo.toLowerCase() === repoDe(a).toLowerCase());
@@ -101,6 +114,6 @@ export async function GET(req: Request) {
       instalacion: instalacionArtcraft(),
       escritorio: ARTCRAFT_INSTALABLE,
     };
-    return json([...craft.slice(0, 1), filaAvnac, filaArtcraft, ...craft.slice(1)]);
+    return json([...craft.slice(0, 1), filaAvnac, filaArtcraft, ...craft.slice(1)].map(textos));
   });
 }

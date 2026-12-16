@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, jsonError, manejar } from "@/lib/http";
 import { modeloElegido } from "@/lib/modelos-ia";
@@ -43,6 +44,7 @@ export async function POST(req: Request, ctx: Ctx) {
       await abrirConControl(a, d.donde);
       return json({ ok: true });
     }
+    const { frase } = await contextoIdioma();
     const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
     const flujo = new ReadableStream<Uint8Array>({
       start(c) {
@@ -62,7 +64,7 @@ export async function POST(req: Request, ctx: Ctx) {
         p.on("close", (codigo) => {
           mandar(resto ? [resto] : []);
           if (codigo !== 0 && !cerrado) {
-            const texto = errores.trim().split("\n").slice(-2).join(" ") || `${quien} no pudo responder. Revisa que tengas la sesión iniciada.`;
+            const texto = errores.trim().split("\n").slice(-2).join(" ") || frase(`${quien} no pudo responder. Revisa que tengas la sesión iniciada.`);
             c.enqueue(new TextEncoder().encode(`${JSON.stringify({ tipo: "error", texto })}\n`));
           }
           if (!cerrado) c.close();

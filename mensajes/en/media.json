@@ -666,7 +666,122 @@
     "volverAApps": "← Apps",
     "guardaAntes": "Save before leaving: whatever you don't download is lost.",
     "noInstalada": "{nombre} is not installed yet.",
-    "irAApps": "Go to Apps to install it"
+    "irAApps": "Go to Apps to install it",
+    "catalogo": {
+      "photocraft": {
+        "accion": "Edit a photo",
+        "que": "Photo editor with layers, masks, filters and PSD files.",
+        "comoA": "Photoshop",
+        "paraGeeper": "Touch up covers and .psd designs with layers named @titulo/@imagen/@marca."
+      },
+      "lightcraft": {
+        "accion": "Improve the color of photos",
+        "que": "Photo developing that keeps the original safe: light, color, crops.",
+        "comoA": "Lightroom",
+        "paraGeeper": "Adjust the color of photos before using them in a video."
+      },
+      "vectorcraft": {
+        "accion": "Draw a logo",
+        "que": "Vector drawing: logos, icons, illustrations; opens .ai, .pdf and .eps.",
+        "comoA": "Illustrator",
+        "paraGeeper": "Prepare sharp logos (SVG) for overlays and templates."
+      },
+      "designcraft": {
+        "accion": "Lay out a flyer or poster",
+        "que": "Page layout: magazines, flyers, posters.",
+        "comoA": "InDesign"
+      },
+      "figcraft": {
+        "accion": "Design screens",
+        "que": "Interface design and prototypes.",
+        "comoA": "Figma"
+      },
+      "filmcraft": {
+        "accion": "Edit a video by hand",
+        "que": "Non-linear video editor with a timeline.",
+        "comoA": "Premiere or DaVinci Resolve",
+        "paraGeeper": "Finish a video by hand: “Open in FilmCraft” on the project page opens it already loaded."
+      },
+      "effectcraft": {
+        "accion": "Animate text and graphics",
+        "que": "Motion graphics and layered compositing.",
+        "comoA": "After Effects",
+        "paraGeeper": "Geeper’s transitions and effects come from its formulas."
+      },
+      "soundcraft": {
+        "accion": "Record and mix audio",
+        "que": "Multitrack audio studio: record, cut, mix.",
+        "comoA": "Audition or Reaper"
+      },
+      "anicraft": {
+        "accion": "Make cartoons",
+        "que": "Frame-by-frame 2D animation.",
+        "comoA": "Animate"
+      },
+      "deckcraft": {
+        "accion": "Make a presentation",
+        "que": "Presentations and slides.",
+        "comoA": "PowerPoint or Keynote"
+      },
+      "pdfcraft": {
+        "accion": "Make or edit a PDF",
+        "que": "Read, annotate and edit PDFs.",
+        "comoA": "Acrobat"
+      },
+      "wordcraft": {
+        "accion": "Write a document",
+        "que": "Word processor.",
+        "comoA": "Word"
+      },
+      "gridcraft": {
+        "accion": "Make a spreadsheet",
+        "que": "Spreadsheet.",
+        "comoA": "Excel"
+      },
+      "mailcraft": {
+        "accion": "Read your email and calendar",
+        "que": "Email, calendar, contacts and tasks in one program (Microsoft 365, Outlook.com or IMAP).",
+        "comoA": "Outlook"
+      },
+      "cadcraft": {
+        "accion": "Draw a plan",
+        "que": "Technical drawing and CAD.",
+        "comoA": "AutoCAD"
+      },
+      "solidcraft": {
+        "accion": "Design a 3D part",
+        "que": "Parametric 3D CAD: sketches and solids you can change later.",
+        "comoA": "SolidWorks or Fusion 360"
+      },
+      "materialcraft": {
+        "accion": "Create 3D materials",
+        "que": "Node-based 3D materials.",
+        "comoA": "Substance Designer"
+      },
+      "texturecraft": {
+        "accion": "Paint a 3D object",
+        "que": "Paint textures on 3D models.",
+        "comoA": "Substance Painter"
+      },
+      "craft-anything": {
+        "accion": "Copy the idea of a website or a game",
+        "que": "Looks at how a website, app or game is built and makes your own version with the help of AI. To build, it needs Claude Code installed and signed in.",
+        "comoA": "a workshop for sites and apps",
+        "paraGeeper": "Builds a page for your product and shows it with “New video → A web page”."
+      },
+      "avnac": {
+        "accion": "Design a cover or a poster",
+        "que": "Design covers, posters and social media pieces: text, shapes, photos, layers and several pages.",
+        "comoA": "Canva",
+        "paraGeeper": "Design a video cover or a poster by hand; it exports PNG so you can upload it as an image."
+      },
+      "artcraft": {
+        "accion": "Create images and video with AI",
+        "que": "Set up the scene on a canvas or in 3D and create the image, the video, the music or a voice.",
+        "comoA": "Adobe Firefly",
+        "paraGeeper": "everything is made on this computer, for free, and waits its turn in In progress. Always open it from here. You will see ArtCraft’s model names, but the ones doing the work are this PC’s."
+      }
+    }
   },
   "quitarFondo": {
     "listoPedido": "Request sent: it shows up below in a few seconds.",

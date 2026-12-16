@@ -1052,6 +1052,8 @@
           "etiquetaTexto": "What does it mean? (optional)"
         }
       }
-    }
+    },
+    "tituloPersonaje": "{nombre} talking",
+    "tituloObjeto": "{nombre} in 3D"
   }
 }
