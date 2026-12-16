@@ -45,3 +45,18 @@ describe("destino de los workflows", () => {
     expect([...usadas].filter((c) => !validas.has(c))).toEqual([]);
   });
 });
+
+describe("«Poner en mi escena» al llegar desde una escena", () => {
+  it("con destino ofrece ponerlo directo; sin destino, elegir el video", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { DestinoCtx, UsarEnVideo } = await import("@/components/workflows");
+    const boton = createElement(UsarEnVideo, { corrida: "c1", archivo: "salida.png" });
+    const conDestino = renderToStaticMarkup(createElement(DestinoCtx.Provider, { value: { proyecto: "p1", escena: "e1" } }, boton));
+    expect(conDestino).toContain("Poner en mi escena");
+    expect(conDestino).toContain("En otro video");
+    const sinDestino = renderToStaticMarkup(boton);
+    expect(sinDestino).toContain("Usar en un video");
+    expect(sinDestino).not.toContain("Poner en mi escena");
+  });
+});

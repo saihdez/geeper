@@ -39,7 +39,7 @@ export function recetaDeFrase<T extends { id: string; titulo: string; categoria:
 }
 
 /** El video y la escena de donde se llegó (desde «Más formas de hacerlo»): ahí se pone lo que salga. */
-const DestinoCtx = createContext<DestinoWorkflow>({});
+export const DestinoCtx = createContext<DestinoWorkflow>({});
 
 /** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
 export function PaginaWorkflows() {
@@ -586,7 +586,7 @@ interface ProyectoV { id: string; nombre: string; versionActual: number }
 interface EscenaV { id: string; indice: number; texto: string }
 
 /** Pone un resultado como imagen o video de una escena: elige el video y la escena. */
-function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; archivo: string }) {
+export function UsarEnVideo({ corrida, archivo: nombre }: { corrida: string; archivo: string }) {
   const destino = useContext(DestinoCtx);
   const [directo, setDirecto] = useState<"" | "enviando" | "listo">("");
   const [abierto, setAbierto] = useState(false);
