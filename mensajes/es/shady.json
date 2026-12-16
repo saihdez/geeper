@@ -348,7 +348,9 @@
     "quitarImagen": "Quitar imagen {n}",
     "incompatible": "Quita las imágenes o elige Claude o ChatGPT.",
     "leyendo": "Leyendo…",
-    "pegaImagenes": "Pega imágenes con Ctrl+V",
+    "verImagen": "Ver imagen {n}",
+    "imagenPegada": "Imagen pegada",
+    "cerrarImagen": "Cerrar",
     "nivelLibre": "Esfuerzo: lo decide el modelo",
     "nivelLibreTitulo": "Este modelo no tiene niveles de esfuerzo: decide solo cuánto pensar."
   },

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
 
@@ -122,6 +122,8 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
   const rapido = useSyncExternalStore(suscribirNivel, () => puedeRapido && rapidoActivo(modelo), () => false);
   const [imagenes, setImagenes] = useState<Imagen[]>([]);
   const [leyendo, setLeyendo] = useState(false);
+  const [vista, setVista] = useState<Imagen | null>(null);
+  const ventana = useRef<HTMLDialogElement>(null);
   const incompatible = !admite && imagenes.length > 0;
 
   async function pegar(e: React.ClipboardEvent<HTMLTextAreaElement>) {
@@ -163,15 +165,30 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
       ? <SelectorNivelModelo modelo={modelo} nivel={nivel} />
       : <span className="pastilla-sutil" title={t("nivelLibreTitulo")}>{t("nivelLibre")}</span>,
     vista: (admite || incompatible) && (
-      <div className="flex flex-wrap items-center gap-2 px-2 py-1 text-xs text-tenue">
+      <div className={`flex flex-wrap items-center gap-2 text-xs text-tenue ${imagenes.length || incompatible || leyendo ? "px-2 py-1" : ""}`}>
         {imagenes.map((imagen, i) => (
-          <button type="button" key={i} aria-label={t("quitarImagen", { n: i + 1 })} onClick={() => setImagenes((xs) => xs.filter((x) => x !== imagen))}
-            className="flex items-center gap-1 rounded border border-borde pr-1">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="size-10 object-contain" alt="" src={`data:${imagen.tipo};base64,${imagen.datos}`} /> ×
-          </button>
+          <span key={i} className="flex items-center rounded border border-borde">
+            <button type="button" aria-label={t("verImagen", { n: i + 1 })} className="rounded-l"
+              onClick={() => { setVista(imagen); ventana.current?.showModal(); }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="size-10 object-contain" alt="" src={`data:${imagen.tipo};base64,${imagen.datos}`} />
+            </button>
+            <button type="button" aria-label={t("quitarImagen", { n: i + 1 })} className="grid size-10 place-items-center rounded-r hover:text-texto"
+              onClick={() => setImagenes((xs) => xs.filter((x) => x !== imagen))}>×</button>
+          </span>
         ))}
-        {incompatible ? t("incompatible") : leyendo ? t("leyendo") : !imagenes.length && t("pegaImagenes")}
+        {incompatible ? t("incompatible") : leyendo && t("leyendo")}
+        <dialog ref={ventana} onClose={() => setVista(null)} aria-label={t("imagenPegada")}
+          onClick={(e) => { if (e.target === e.currentTarget) ventana.current?.close(); }}
+          className="ventana max-h-[92vh] max-w-[96vw] p-0">
+          <form method="dialog" className="flex justify-end p-1">
+            <button className="grid size-10 place-items-center rounded text-lg" aria-label={t("cerrarImagen")}>×</button>
+          </form>
+          {vista && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="max-h-[80vh] max-w-[92vw] object-contain px-3 pb-3" alt={t("imagenPegada")} src={`data:${vista.tipo};base64,${vista.datos}`} />
+          )}
+        </dialog>
       </div>
     ),
   };

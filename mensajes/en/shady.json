@@ -348,7 +348,9 @@
     "quitarImagen": "Remove image {n}",
     "incompatible": "Remove the images or pick Claude or ChatGPT.",
     "leyendo": "Reading…",
-    "pegaImagenes": "Paste images with Ctrl+V",
+    "verImagen": "View image {n}",
+    "imagenPegada": "Pasted image",
+    "cerrarImagen": "Close",
     "nivelLibre": "Effort: the model decides",
     "nivelLibreTitulo": "This model has no effort levels: it decides how much to think."
   },
