@@ -4,7 +4,7 @@
  * rápido en una sola pastilla) y el de cómo trabaja al cambiar un repo (Manual, Editar, Plan, Automático).
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PERMISOS, type Permisos } from "@/lib/shady/texto";
 import type { useContextoShady } from "./shady-contexto";
 
@@ -79,6 +79,57 @@ function Interruptor({ activo, cambiar, etiqueta, disabled }: { activo: boolean;
 
 const Rayo = () => <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9 1 3 9h4l-1 6 6-8H8l1-6Z" /></svg>;
 
+/** Sin mayúsculas ni acentos, para buscar «qwen», «Opus» o «rapido» como sea que se escriba. */
+export function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Los grupos con sólo los modelos cuyo nombre (o su grupo) tiene todas las palabras buscadas. */
+export function filtrarModelos(grupos: [string, OpcionModelo[]][], consulta: string): [string, OpcionModelo[]][] {
+  const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
+  if (!palabras.length) return grupos;
+  return grupos
+    .map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => { const texto = normalizar(`${m.nombre} ${m.id} ${g}`); return palabras.every((p) => texto.includes(p)); })])
+    .filter(([, o]) => o.length > 0);
+}
+
+const TEXTO_BUSCAR = { es: { buscar: "Buscar un modelo", nada: "Ningún modelo se llama así." }, en: { buscar: "Search a model", nada: "No model matches that name." } };
+
+/** La lista de modelos con su buscador arriba (empieza vacío cada vez que se abre el menú). */
+function ListaModelos({ grupos, valor, elegir }: { grupos: [string, OpcionModelo[]][]; valor: string; elegir: (id: string) => void }) {
+  const tx = TEXTO_BUSCAR[useLocale().startsWith("en") ? "en" : "es"];
+  const [consulta, setConsulta] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  // Con ratón se escribe directo; en el teléfono no se abre el teclado hasta tocar el campo.
+  useEffect(() => { if (matchMedia("(pointer: fine)").matches) campo.current?.focus(); }, []);
+  const vistos = filtrarModelos(grupos, consulta);
+  const primero = vistos.flatMap(([, o]) => o).find((o) => !o.apagado);
+  return (
+    <>
+      <div className="mb-1 flex items-center gap-2 rounded-lg bg-[rgb(var(--tinta)/.06)] px-2.5">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-tenue" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input ref={campo} type="text" value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder={tx.buscar} aria-label={tx.buscar}
+          onKeyDown={(e) => { if (e.key === "Enter" && primero) { e.preventDefault(); elegir(primero.id); } }}
+          className="h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-tenue sm:text-sm" />
+      </div>
+      <div className="max-h-[min(24rem,50dvh)] overflow-y-auto overscroll-contain">
+        {vistos.length === 0 && <p className="px-2.5 py-3 text-xs text-tenue">{tx.nada}</p>}
+        {vistos.map(([grupo, opciones]) => (
+          <div key={grupo}>
+            <Titulo>{grupo}</Titulo>
+            {opciones.map((o) => (
+              <Fila key={o.id} elegido={o.id === valor} disabled={o.apagado} onClick={() => elegir(o.id)}>
+                <span className="block truncate">{nombreCorto(o.nombre)}</span>
+                {nombreCorto(o.nombre) !== o.nombre && <span className="block truncate text-xs text-tenue">{o.nombre}</span>}
+              </Fila>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** El modelo, su esfuerzo (con Ultracode si es Claude Code) y el modo rápido, en un solo menú. */
 export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiqueta }: {
   valor: string; grupos: [string, OpcionModelo[]][]; cambiar: (id: string) => void; ajustes: Ajustes; etiqueta: string;
@@ -126,19 +177,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode, etiquet
         </div>
       ) : (
         <div>
-          <div className="max-h-[min(24rem,50dvh)] overflow-y-auto">
-            {grupos.map(([grupo, opciones]) => (
-              <div key={grupo}>
-                <Titulo>{grupo}</Titulo>
-                {opciones.map((o) => (
-                  <Fila key={o.id} elegido={o.id === valor} disabled={o.apagado} onClick={() => { cambiar(o.id); cerrar(); }}>
-                    <span className="block truncate">{nombreCorto(o.nombre)}</span>
-                    {nombreCorto(o.nombre) !== o.nombre && <span className="block truncate text-xs text-tenue">{o.nombre}</span>}
-                  </Fila>
-                ))}
-              </div>
-            ))}
-          </div>
+          <ListaModelos grupos={grupos} valor={valor} elegir={(id) => { cambiar(id); cerrar(); }} />
           {(ajustes.niveles.length > 0 || ultracode) && (
             <div className="mt-1 border-t border-borde pt-1">
               <Fila onClick={() => setVista("esfuerzo")} derecha={
