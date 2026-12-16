@@ -131,6 +131,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       texto: "Inteligencia artificial",
       centro: (
         <>
+          {!ES_WEB && <IaNemotron />}
           <Caja titulo="Qué modelo usa cada cosa">
             {elegibles.map(([t]) => (
               <Fila key={t} titulo={QUE_HACE[t]!}>
@@ -138,7 +139,6 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
               </Fila>
             ))}
           </Caja>
-          {!ES_WEB && <IaNemotron />}
           {!ES_WEB && <ModelosIaBajar />}
         </>
       ),
