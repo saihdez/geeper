@@ -1367,3 +1367,22 @@ Cambia lo que §60 excluía por licencia.
   entrada en `CATALOGO_PLANO`. Correrlo en la PC pide 21–35 GB de pesos fuera de Wan2GP: no se hizo.
 - **Licencia:** lo generado con la API de prueba de NVIDIA queda «uso personal» (sus términos son de evaluación).
 
+
+## 73. craft.wiki como conocimiento de los asistentes; LoopCraft y StencilCraft en Media (2026-12-16)
+
+- **Pedido del dueño:** que el asistente y los agentes elijan el programa Craft que conviene y sepan usarlo con lo
+  que documenta https://craft.wiki (23 apps + la guía «Connect an AI assistant»).
+- **Copia en el repo, no consulta en vivo:** `pnpm craft-wiki` baja las ~300 páginas a `docs/craft-wiki/` (Markdown,
+  ~3 MB) y arma `src/lib/craft-wiki-indice.json` (~340 KB: títulos y primera frase de cada sección). Así funciona
+  sin internet y en la app de escritorio. Se actualiza a mano (la skill `/novedades` lo recuerda).
+- **Licencia:** el texto es CC BY-SA 4.0 y vive en su propia carpeta, con fuente y licencia en cada archivo; no se
+  mezcla con el código Apache-2.0. Los nombres y logos de ArtCraft no entran en esa licencia: sólo se copió texto.
+- **Quién lo usa:** el chat flotante, sin IA (`/api/asistente/programas`: si no hay botón para lo pedido, sugiere el
+  programa y lo abre); «Preguntarle a la IA» (lleva la guía corta de los programas que encajan); «Abrir X con
+  asistente» (la guía del programa abierto en sus instrucciones); y los agentes de Claude Code (CLAUDE.md,
+  `geeper-experto`).
+- **La wiki está en inglés:** la elección une el pedido en español con palabras propias por app (`PALABRAS` en
+  `craft-wiki.ts`) y los textos de Media; los títulos de la wiki pesan menos.
+- **LoopCraft y StencilCraft** sólo publican compilaciones nocturnas de escritorio: entran con `nocturna: true` y la
+  etiqueta fijada; traen un lanzador en vez de `<app>-cli`, así que no tienen «Abrir con asistente» todavía.
+  **FontCraft** no publica nada (sólo código fuente con Rust): queda fuera de Media.

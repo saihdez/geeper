@@ -306,6 +306,19 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     if (encontradas.length) {
       return decir({ de: "asistente", texto: encontradas.length === 1 ? t("encontreUna") : t("encontreVarias"), acciones: encontradas.map((a) => a.id), ofrecerIa: limpio });
     }
+    // Sin botón: quizá lo hace un programa de Media (lo elige craft.wiki, sin IA).
+    const programas = await pedir<{ programas: { nombre: string; que: string; comoA: string; instalada: boolean; href: string }[] }>(
+      `/api/asistente/programas?q=${encodeURIComponent(limpio)}`,
+    ).then((r) => r.programas, () => []);
+    const p = programas[0];
+    if (p) {
+      return decir({
+        de: "asistente",
+        texto: t("programaSirve", { nombre: p.nombre, comoA: p.comoA, que: p.que }),
+        enlaces: programas.map((x) => ({ texto: t(x.instalada ? "abrirPrograma" : "instalarPrograma", { nombre: x.nombre }), href: x.href })),
+        ofrecerIa: limpio,
+      });
+    }
     decir({ de: "asistente", texto: t("sinBoton"), ofrecerIa: limpio });
   }
 
@@ -438,7 +451,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
               {m.enlaces && (
                 <ul className="mt-2 space-y-1">
                   {m.enlaces.map((e) => (
-                    <li key={e.href}><button type="button" className="text-left text-sky-300 hover:underline" onClick={() => router.push(e.href)}>{e.texto}</button></li>
+                    <li key={`${e.href} ${e.texto}`}><button type="button" className="text-left text-sky-300 hover:underline" onClick={() => router.push(e.href)}>{e.texto}</button></li>
                   ))}
                 </ul>
               )}

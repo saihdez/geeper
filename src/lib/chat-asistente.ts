@@ -104,13 +104,21 @@ export const RespuestaChatIa = z.object({
   acciones: z.array(z.string()).default([]),
 });
 
-export function promptChat(d: PedidoChat): string {
+/**
+ * `programas`: la guía de craft.wiki de los programas de Media que encajan con el pedido (craft-wiki.ts,
+ * `guiaDe`), para que la IA diga cuál conviene y cómo se hace ahí en vez de inventarlo.
+ */
+export function promptChat(d: PedidoChat, programas?: string): string {
   return [
     "Eres el asistente de Geeper, un estudio para hacer videos cortos, pensado para alguien que no sabe de video.",
     "Responde en español neutro con tuteo, en 1 a 4 frases cortas y sin palabras técnicas (nada de render, QC, fps, LUFS, GPU).",
     "Puedes recomendar hasta 3 acciones de la lista de abajo, por su id exacto; la persona decide si las hace con un botón.",
     "Si nada de la lista sirve, explica en qué parte de Geeper se hace o di con honestidad que Geeper no lo hace. No inventes botones ni ids.",
+    programas
+      ? "Si lo pide se hace mejor en uno de los programas de Media descritos abajo (guía oficial, en inglés), di cuál conviene y por qué, y en 2 o 3 pasos cómo se hace ahí, con los nombres de menús de la guía. No inventes funciones que la guía no menciona."
+      : "",
     "",
+    programas ? `Programas de Media que podrían servir (de craft.wiki):\n${programas}\n` : "",
     `Página que está viendo: ${d.pagina || "(desconocida)"}`,
     d.recomendaciones.length ? `Lo que Geeper ya recomienda para este video: ${d.recomendaciones.map((r) => `«${r}»`).join("; ")}` : "",
     "Acciones disponibles (id: qué hace):",
