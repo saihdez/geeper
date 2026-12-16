@@ -1,5 +1,5 @@
 /**
- * Apps Craft que no tienen versión web (hoy, AniCraft): en Windows y Linux se instala su programa de
+ * Apps Craft que no tienen versión web (AniCraft, Craft Anything y las nocturnas LoopCraft y StencilCraft): en Windows y Linux se instala su programa de
  * escritorio oficial (zip portable o tarball, verificado con SHA256SUMS.txt, con el mismo instalador que
  * PhotoCraft) en <herramientas>/<app>-escritorio y Geeper lo abre en su propia ventana. En macOS sólo
  * publican un .dmg (hay que arrastrarlo a Aplicaciones): ahí queda el enlace de descarga.
@@ -21,7 +21,19 @@ export const ESCRITORIO_CRAFT = SISTEMA === "windows" || (SISTEMA === "linux" &&
 export const appEscritorio = (app: string): AppCraft | null => APPS_CRAFT.find((a) => a.app === app && a.soloEscritorio) ?? null;
 
 const dirApp = (app: string) => path.join(ESTUDIO, `${app}-escritorio`);
-const cli = (app: string) => cliCraft(dirApp(app), `${app}-cli`);
+const esNocturna = (app: string) => APPS_CRAFT.some((a) => a.app === app && a.nocturna);
+/**
+ * Las nocturnas no traen `<app>-cli`: traen el programa suelto en la raíz del archivo (en Linux, un lanzador
+ * que también responde a `--version`). Ese ocupa el lugar del CLI para verificar y abrir.
+ */
+const cli = (app: string) => (esNocturna(app) ? path.join(dirApp(app), "actual", exe(app)) : cliCraft(dirApp(app), `${app}-cli`));
+
+/** El archivo de una compilación nocturna para este sistema (macOS no llega aquí: ahí sólo se descarga). */
+export function archivoNocturna(app: string, version: string, sistema: typeof SISTEMA = SISTEMA): { archivo: string; extraer: "tar" | "zip" } {
+  return sistema === "windows"
+    ? { archivo: `${app}-${version}-windows-x86_64-nightly.zip`, extraer: "zip" }
+    : { archivo: `${app}-${version}-linux-x86_64-nightly.tar.gz`, extraer: "tar" };
+}
 /** El comando `<app>-cli` de la versión de escritorio de una app Craft (exista o no). */
 export const cliEscritorio = cli;
 /** El programa con ventana: al lado del CLI (Windows: raíz del zip; Linux: bin/). */
@@ -39,7 +51,9 @@ function instalador(a: AppCraft) {
   const m = (g.__craftEscritorio ??= new Map());
   let i = m.get(a.app);
   if (!i) {
-    i = crearInstalador({ app: a.app, version: a.version, carpeta: `${a.app}-escritorio`, verificar: () => versionEscritorio(a.app) });
+    // Las nocturnas vienen sueltas (sin carpeta de primer nivel): `raiz: ""` deja `actual` en donde se descomprimieron.
+    const nocturna = a.nocturna ? { ...archivoNocturna(a.app, a.version), raiz: "" } : {};
+    i = crearInstalador({ app: a.app, version: a.version, carpeta: `${a.app}-escritorio`, ...nocturna, verificar: () => versionEscritorio(a.app) });
     m.set(a.app, i);
   }
   return i;

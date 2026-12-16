@@ -713,6 +713,12 @@
         "que": "Multitrack audio studio: record, cut, mix.",
         "comoA": "Audition or Reaper"
       },
+      "loopcraft": {
+        "accion": "Make a beat",
+        "que": "Pattern-based music studio: beats, loops and songs with built-in instruments. Still in testing.",
+        "comoA": "FL Studio",
+        "paraGeeper": "Make your own background music and put it in the video."
+      },
       "anicraft": {
         "accion": "Make cartoons",
         "que": "Frame-by-frame 2D animation.",
@@ -747,6 +753,11 @@
         "accion": "Draw a plan",
         "que": "Technical drawing and CAD.",
         "comoA": "AutoCAD"
+      },
+      "stencilcraft": {
+        "accion": "Prepare a design for cutting",
+        "que": "Prepares designs for vinyl, stencil or laser cutting: outlines, bridges and labels. Still in testing.",
+        "comoA": "Cricut Design Space"
       },
       "solidcraft": {
         "accion": "Design a 3D part",

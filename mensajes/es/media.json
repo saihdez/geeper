@@ -713,6 +713,12 @@
         "que": "Estudio de audio multipista: grabar, cortar, mezclar.",
         "comoA": "Audition o Reaper"
       },
+      "loopcraft": {
+        "accion": "Hacer una base musical",
+        "que": "Estudio de música por patrones: ritmos, bucles y canciones con instrumentos incluidos. Todavía en pruebas.",
+        "comoA": "FL Studio",
+        "paraGeeper": "Hacer tu propia música de fondo y ponerla en el video."
+      },
       "anicraft": {
         "accion": "Hacer dibujos animados",
         "que": "Animación 2D cuadro a cuadro.",
@@ -747,6 +753,11 @@
         "accion": "Dibujar un plano",
         "que": "Dibujo técnico y CAD.",
         "comoA": "AutoCAD"
+      },
+      "stencilcraft": {
+        "accion": "Preparar un diseño para cortar",
+        "que": "Prepara diseños para cortar en vinilo, esténcil o láser: contornos, puentes y etiquetas. Todavía en pruebas.",
+        "comoA": "Cricut Design Space"
       },
       "solidcraft": {
         "accion": "Diseñar una pieza en 3D",
