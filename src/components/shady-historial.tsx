@@ -51,13 +51,20 @@ export function elementosHistorial(charlas: ResumenCharla[], tareas: TareaLista[
   return [...deCharlas, ...deTareas].sort((a, b) => b.cuando.localeCompare(a.cuando));
 }
 
+interface Publicacion {
+  repo: string; destino: string; base: string; rama: string; inicio: string;
+  commit: string; cantidad: number; url?: string;
+}
+
 export function useHistorial() {
+  const [publicaciones, setPublicaciones] = useState<Publicacion[]>([]);
   const [charlas, setCharlas] = useState<ResumenCharla[]>([]);
   const [marcas, setMarcas] = useState<Record<string, Marca>>({});
   const [tareas, setTareas] = useState<TareaLista[]>([]);
   const recargar = useCallback(async () => {
     await Promise.all([
       pedir<{ charlas: ResumenCharla[]; marcas: Record<string, Marca> }>("/api/shady/charlas").then((r) => { setCharlas(r.charlas); setMarcas(r.marcas); }, () => {}),
+      pedir<Publicacion[]>("/api/shady/repos/publicar").then(setPublicaciones, () => setPublicaciones([])),
       pedir<{ tareas: TareaLista[] }>("/api/shady/tareas").then((r) => setTareas(r.tareas), () => {}),
     ]);
   }, []);
@@ -67,7 +74,7 @@ export function useHistorial() {
     const reloj = setInterval(() => void recargar(), 10_000);
     return () => { clearTimeout(primera); clearInterval(reloj); };
   }, [recargar]);
-  return { charlas, tareas, marcas, recargar };
+  return { charlas, tareas, marcas, recargar, publicaciones };
 }
 
 function Icono({ d, className = "size-4" }: { d: string; className?: string }) {
@@ -90,6 +97,41 @@ const D = {
 
 const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
 
+function PublicarCambios({ datos, recargar }: { datos: Publicacion; recargar: () => Promise<void> }) {
+  const t = useTranslations("shady.historial");
+  const [confirmar, setConfirmar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  const [enlace, setEnlace] = useState("");
+  const url = enlace || datos.url;
+  async function subir() {
+    setOcupado(true);
+    setError("");
+    try {
+      const r = await postJson<{ url: string }>("/api/shady/repos/publicar", datos);
+      setEnlace(r.url);
+      await recargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="ml-3 flex flex-wrap items-center gap-2 px-2 py-1 text-xs [overflow-wrap:anywhere]">
+      {datos.commit && !enlace && (confirmar ? (
+        <>
+          <p>{t("confirmarPublicar", { n: datos.cantidad, rama: datos.rama, hash: datos.commit.slice(0, 8), destino: datos.destino, base: datos.base })}</p>
+          <button type="button" className="boton boton-primario text-xs" disabled={ocupado} onClick={() => void subir()}>{t(ocupado ? "publicando" : "subir")}</button>
+          {!ocupado && <button type="button" className="boton text-xs" onClick={() => { setConfirmar(false); setError(""); }}>{t("cancelarPublicacion")}</button>}
+        </>
+      ) : <button type="button" className="boton text-xs" onClick={() => setConfirmar(true)}>{t("publicar")}</button>)}
+      {error && <p role="alert">{error}</p>}
+      {url && <a className="underline" href={url} target="_blank" rel="noopener noreferrer">{t("verPr")}</a>}
+    </div>
+  );
+}
+
 export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   vista: Vista;
   ir: (v: Vista) => void;
@@ -111,7 +153,8 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   // Las de un proyecto se ven dentro de su proyecto, no repetidas por fecha.
   const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
   const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
-  const porRepo = repos.map((r) => [r, elementos.filter((e) => e.tipo === "tarea" && e.repo === r && !e.fijada)] as const).filter(([, l]) => l.length > 0);
+  const publicaciones = new Map(historial.publicaciones.map(p => [p.repo, p]));
+  const porRepo = repos.map((r) => [r, elementos.filter((e) => e.tipo === "tarea" && e.repo === r && !e.fijada)] as const).filter(([r, l]) => l.length > 0 || publicaciones.has(r));
   const grupos = new Map<ReturnType<typeof grupoFecha>, Elemento[]>();
   for (const c of charlas) { const g = grupoFecha(c.cuando); grupos.set(g, [...(grupos.get(g) ?? []), c]); }
 
@@ -199,6 +242,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                 <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
                   <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
                 </button>
+                {publicaciones.has(r) && <PublicarCambios key={JSON.stringify(publicaciones.get(r))} datos={publicaciones.get(r)!} recargar={historial.recargar} />}
                 {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
               </div>
             )))}

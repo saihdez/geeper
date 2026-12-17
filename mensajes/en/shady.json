@@ -235,6 +235,12 @@
       "mapas": "Code maps"
     },
     "nuevoProyecto": "New project",
+    "publicar": "Publish changes",
+    "publicando": "Publishing…",
+    "verPr": "View PR on GitHub",
+    "confirmarPublicar": "This will push {n} commits from {rama} through {hash}, including other people’s commits. It will create or update a PR in {destino} targeting {base}.",
+    "subir": "Publish",
+    "cancelarPublicacion": "Cancel",
     "cambiosPorRepo": "Changes by repo"
   },
   "plugins": {
