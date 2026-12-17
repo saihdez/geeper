@@ -13,7 +13,7 @@ import { memoriaDe } from "./memoria-disco";
 import { negocioActivo, type Negocio } from "./negocios";
 import type { PerfilNegocio } from "./perfil";
 import { leerNegocios } from "./perfil-disco";
-import { DatosPlantilla } from "./plantillas";
+import { DatosPlantilla } from "./plantillas-esquema";
 import { ESTILO_INICIAL, ESTILO_NEGOCIO, esEstiloDeNegocio, slugEstilo, tieneNombrePropio, valoresPara } from "./presets";
 import { KOKORO } from "./voces-kokoro";
 
