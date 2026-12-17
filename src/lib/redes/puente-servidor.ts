@@ -109,6 +109,8 @@ export interface EntornoPuente {
   GEEPER_INSTAGRAM_SECRETO?: string;
   GEEPER_FACEBOOK_ID?: string;
   GEEPER_FACEBOOK_SECRETO?: string;
+  /** «1» cuando la app de TikTok de Dimerso ya pasó la auditoría de Content Posting (publica en público). */
+  GEEPER_TIKTOK_DIRECTA?: string;
 }
 
 const CLAVES: Record<RedPuente, { id: keyof EntornoPuente; secreto: keyof EntornoPuente }> = {
@@ -222,7 +224,8 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
 
   if (accion === "apps" && req.method === "GET") {
     const apps = Object.fromEntries(REDES_PUENTE.map((r) => [r, appDe(r, env)?.id ?? null]));
-    return jsonR({ version: 1, apps, vuelta: Object.fromEntries(REDES_PUENTE.map((r) => [r, vueltaDe(base, r)])) }, 200, { "cache-control": "public, max-age=300" });
+    const opciones = { tiktok: { publicacionDirecta: env.GEEPER_TIKTOK_DIRECTA === "1" } };
+    return jsonR({ version: 1, apps, opciones, vuelta: Object.fromEntries(REDES_PUENTE.map((r) => [r, vueltaDe(base, r)])) }, 200, { "cache-control": "public, max-age=300" });
   }
   if (!esRedPuente(redCruda)) return jsonR({ error: "Red desconocida" }, 404);
   const red = redCruda;

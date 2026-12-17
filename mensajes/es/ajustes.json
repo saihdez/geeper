@@ -414,7 +414,26 @@
     "seConecto": "{n, plural, one {Se conectó 1 cuenta.} other {Se conectaron # cuentas.}}",
     "noSePudo": "No se pudo conectar: {error}",
     "cargando": "Cargando…",
-    "ajustesConexion": "Ajustes de conexión (datos de cada red y VPN)"
+    "ajustesConexion": "Ajustes de conexión (datos de cada red y VPN)",
+    "seConectoPara": "{n, plural, one {Se conectó 1 cuenta para {negocio}.} other {Se conectaron # cuentas para {negocio}.}}",
+    "negocio": {
+      "etiqueta": "Negocio",
+      "todos": "Todos los negocios",
+      "ayudaTodos": "Elige un negocio para ver sólo sus cuentas. Lo que conectes después quedará en ese negocio.",
+      "ayudaUno": "Ves las cuentas de {negocio}. Lo que conectes ahora queda en {negocio}.",
+      "sinCuentas": "{negocio} todavía no tiene cuentas en esta red.",
+      "deCuenta": "Es de",
+      "ninguno": "Ningún negocio",
+      "varios": "Varios: {lista}",
+      "cambiado": "{nombre} ahora es de {negocio}.",
+      "quitado": "{nombre} ya no es de ningún negocio."
+    },
+    "otraCuenta": {
+      "youtube": "Para otro canal, al conectar elige la cuenta de Google o el canal que quieras.",
+      "tiktok": "Para otra cuenta de TikTok, antes cierra la sesión en tiktok.com (o abre Geeper en una ventana privada): TikTok entra con la cuenta que ya tiene abierta.",
+      "instagram": "Para otra cuenta de Instagram, al conectar entra con esa cuenta: Instagram vuelve a pedir el inicio de sesión.",
+      "facebook": "Al conectar, Facebook te deja elegir varias páginas a la vez. Para páginas de otra persona, que ella cierre tu sesión de Facebook e inicie la suya."
+    }
   },
   "appsRedes": {
     "copiado": "Copiado",
@@ -538,7 +557,9 @@
     "encolando": "Encolando…",
     "publicarEn": "Publicar en {n, plural, one {1 cuenta} other {# cuentas}}",
     "arregla": "Arregla lo marcado con ✕ para poder publicar.",
-    "deEsteProyecto": "Publicaciones de este proyecto"
+    "deEsteProyecto": "Publicaciones de este proyecto",
+    "delNegocio": "Cuentas de {negocio}",
+    "otrosNegocios": "Cuentas de otros negocios ({n})"
   },
   "mensajesClientes": {
     "tipos": {
@@ -1131,7 +1152,8 @@
     "cuentas": {
       "titulo": "Sus cuentas",
       "descripcion": "Las cuentas de redes de este negocio. El piloto publica sólo en éstas.",
-      "ninguna": "No hay cuentas conectadas. <enlace>Conecta una</enlace>."
+      "ninguna": "No hay cuentas conectadas. <enlace>Conecta una para este negocio</enlace>.",
+      "conectar": "Conectar una cuenta para este negocio"
     },
     "web": {
       "titulo": "Su web",

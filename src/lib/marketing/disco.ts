@@ -52,6 +52,28 @@ export function negociosConMarketing() {
   return leerNegocios().negocios.filter((n) => ID_NEGOCIO.test(n.id)).map((n) => ({ negocio: n, marketing: leerMarketing(n.id) }));
 }
 
+/** Suma cuentas a un negocio (al conectarlas «para» él). Las que ya tenía quedan; el tope es el del esquema. */
+export function sumarCuentas(idNegocio: string, ids: string[]): void {
+  cambiarMarketing(idNegocio, (m) => ({ ...m, cuentas: [...new Set([...m.cuentas, ...ids])].slice(0, 20) }));
+}
+
+/** Deja una cuenta exactamente en estos negocios: la quita de los demás. */
+export function asignarCuenta(idCuenta: string, negocios: string[]): void {
+  const quiero = new Set(negocios);
+  for (const { negocio, marketing } of negociosConMarketing()) {
+    const tiene = marketing.cuentas.includes(idCuenta);
+    if (quiero.has(negocio.id) && !tiene) sumarCuentas(negocio.id, [idCuenta]);
+    if (!quiero.has(negocio.id) && tiene) cambiarMarketing(negocio.id, (m) => ({ ...m, cuentas: m.cuentas.filter((c) => c !== idCuenta) }));
+  }
+}
+
+/** Los negocios de cada cuenta (una cuenta puede servir a varios). */
+export function negociosPorCuenta(): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const { negocio, marketing } of negociosConMarketing()) for (const c of marketing.cuentas) out.set(c, [...(out.get(c) ?? []), negocio.id]);
+  return out;
+}
+
 /** El negocio de una cuenta de redes (la primera que la tenga). */
 export function negocioDeCuenta(): Map<string, string> {
   const out = new Map<string, string>();

@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { disponible, urlCallback } from "@/lib/redes/config";
 import { cargarAppsPuente } from "@/lib/redes/puente";
+import { negociosPorCuenta } from "@/lib/marketing/disco";
+import { leerNegocios } from "@/lib/perfil-disco";
 import { cuentaPublica } from "@/lib/redes/cuentas";
 import { obtenerRed } from "@/lib/redes/index";
 import { privadosBloquean } from "@/lib/redes/privados";
@@ -23,7 +25,11 @@ export async function GET() {
         },
       },
     });
-    const cuentas = filas.map((c) => ({ ...cuentaPublica(c), publicaciones: c.publicaciones }));
+    // Cada cuenta con sus negocios: una empresa publica en sus cuentas (Mi negocio → Marketing).
+    const deCuenta = negociosPorCuenta();
+    const cuentas = filas.map((c) => ({ ...cuentaPublica(c), publicaciones: c.publicaciones, negocios: deCuenta.get(c.id) ?? [] }));
+    const lista = leerNegocios();
+    const negocios = lista.negocios.map((n) => ({ id: n.id, nombre: n.nombre }));
     // Los id de las apps de Dimerso (puente.ts): se piden al puente como mucho cada 10 min (5 sin internet).
     await cargarAppsPuente();
     const redes = REDES_IDS.map((id) => {
@@ -35,6 +41,6 @@ export async function GET() {
     // salir a internet. Se mide en «Medir ahora» (/api/red), al conectar una cuenta y al publicar.
     const [ajustes, vpn] = await Promise.all([leerAjustes(), verificarSinMedir()]);
     // Con archivos secretos sin proteger, «configurada» da false: la UI explica el motivo real.
-    return json({ cuentas, redes, ajustes, vpn, privadosBloquean: privadosBloquean() });
+    return json({ cuentas, redes, ajustes, vpn, privadosBloquean: privadosBloquean(), negocios, negocioActivo: lista.activo });
   });
 }

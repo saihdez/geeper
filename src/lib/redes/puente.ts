@@ -32,36 +32,43 @@ export function urlPuente(env: Record<string, string | undefined> = process.env)
 
 export type AppsPuente = Partial<Record<RedPuente, string>>;
 
-let cache: { apps: AppsPuente; hasta: number } | null = null;
+let cache: { apps: AppsPuente; hasta: number; tiktokDirecta?: boolean } | null = null;
 
 /** Los id públicos de las apps de Dimerso. Sin internet o sin puente, ninguno (no es un error). */
 export async function cargarAppsPuente(ahora = Date.now()): Promise<AppsPuente> {
   if (cache && cache.hasta > ahora) return cache.apps;
   const base = urlPuente();
   let apps: AppsPuente = {};
+  let tiktokDirecta = false;
   if (base) {
     try {
       const r = await pedir(`${base}/api/oauth/apps`, { timeout: 8_000 });
       if (r.ok) {
-        const j = (await r.json()) as { apps?: Record<string, unknown> };
+        const j = (await r.json()) as { apps?: Record<string, unknown>; opciones?: { tiktok?: { publicacionDirecta?: unknown } } };
+        tiktokDirecta = j.opciones?.tiktok?.publicacionDirecta === true;
         for (const [red, id] of Object.entries(j.apps ?? {})) if (esRedPuente(red) && typeof id === "string" && id.trim()) apps[red] = id.trim();
       }
     } catch {
       apps = {};
     }
   }
-  cache = { apps, hasta: ahora + (Object.keys(apps).length ? CACHE_MS : CACHE_FALLO_MS) };
+  cache = { apps, tiktokDirecta, hasta: ahora + (Object.keys(apps).length ? CACHE_MS : CACHE_FALLO_MS) };
   return apps;
 }
 
 /** Lo último que se supo (sin salir a internet): para las funciones que no pueden esperar. */
+/** Si la app de TikTok de Dimerso ya puede publicar en público (pasó la auditoría). */
+export function tiktokDirectaPorPuente(): boolean {
+  return cache?.tiktokDirecta === true;
+}
+
 export function appsPuenteEnCache(): AppsPuente {
   return cache?.apps ?? {};
 }
 
 /** Para pruebas. */
-export function olvidarAppsPuente(apps?: AppsPuente) {
-  cache = apps ? { apps, hasta: Date.now() + CACHE_MS } : null;
+export function olvidarAppsPuente(apps?: AppsPuente, tiktokDirecta = false) {
+  cache = apps ? { apps, tiktokDirecta, hasta: Date.now() + CACHE_MS } : null;
 }
 
 export function vueltaPuente(red: IdRed): string {

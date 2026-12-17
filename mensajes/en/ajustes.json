@@ -414,7 +414,26 @@
     "seConecto": "{n, plural, one {1 account was connected.} other {# accounts were connected.}}",
     "noSePudo": "Could not connect: {error}",
     "cargando": "Loading…",
-    "ajustesConexion": "Connection settings (each network's details and VPN)"
+    "ajustesConexion": "Connection settings (each network's details and VPN)",
+    "seConectoPara": "{n, plural, one {1 account connected for {negocio}.} other {# accounts connected for {negocio}.}}",
+    "negocio": {
+      "etiqueta": "Business",
+      "todos": "All businesses",
+      "ayudaTodos": "Pick a business to see only its accounts. Whatever you connect next goes to that business.",
+      "ayudaUno": "You're seeing {negocio}'s accounts. Whatever you connect now goes to {negocio}.",
+      "sinCuentas": "{negocio} has no accounts on this network yet.",
+      "deCuenta": "Belongs to",
+      "ninguno": "No business",
+      "varios": "Several: {lista}",
+      "cambiado": "{nombre} now belongs to {negocio}.",
+      "quitado": "{nombre} no longer belongs to a business."
+    },
+    "otraCuenta": {
+      "youtube": "For another channel, pick the Google account or channel you want when connecting.",
+      "tiktok": "For another TikTok account, first sign out on tiktok.com (or open Geeper in a private window): TikTok signs in with the account it already has open.",
+      "instagram": "For another Instagram account, sign in with it when connecting: Instagram asks you to sign in again.",
+      "facebook": "When connecting, Facebook lets you pick several pages at once. For someone else's pages, they sign out of your Facebook and sign in with theirs."
+    }
   },
   "appsRedes": {
     "copiado": "Copied",
@@ -538,7 +557,9 @@
     "encolando": "Queueing…",
     "publicarEn": "Publish to {n, plural, one {1 account} other {# accounts}}",
     "arregla": "Fix what is marked with ✕ to be able to publish.",
-    "deEsteProyecto": "Posts for this project"
+    "deEsteProyecto": "Posts for this project",
+    "delNegocio": "{negocio}'s accounts",
+    "otrosNegocios": "Other businesses' accounts ({n})"
   },
   "mensajesClientes": {
     "tipos": {
@@ -1131,7 +1152,8 @@
     "cuentas": {
       "titulo": "Its accounts",
       "descripcion": "This business's social accounts. The autopilot only posts to these.",
-      "ninguna": "No accounts connected. <enlace>Connect one</enlace>."
+      "ninguna": "No accounts connected. <enlace>Connect one for this business</enlace>.",
+      "conectar": "Connect an account for this business"
     },
     "web": {
       "titulo": "Its website",

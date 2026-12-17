@@ -1,6 +1,8 @@
 import { enIdioma } from "@/lib/http";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { sumarCuentas } from "@/lib/marketing/disco";
+import { leerNegocios } from "@/lib/perfil-disco";
 import { guardarCuentas } from "@/lib/redes/cuentas";
 import { esIdRed, obtenerRed } from "@/lib/redes/index";
 import { abrir, COOKIE_OAUTH } from "@/lib/redes/oauth";
@@ -48,6 +50,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ red: string
     if (nuevas.length === 0) return volver(req, { error: `${red.nombre} no devolvió ninguna cuenta (¿la cuenta es del tipo que pide la red?)` });
     const guardadas = await guardarCuentas(idRed, nuevas);
     const params: Record<string, string> = { ok: String(guardadas.length) };
+    const negocio = estado.negocio ? leerNegocios().negocios.find((n) => n.id === estado.negocio) : undefined;
+    if (negocio) {
+      sumarCuentas(negocio.id, guardadas.map((c) => c.id));
+      params.para = negocio.nombre;
+      params.negocio = negocio.id;
+    }
     if (estado.cuentaId && !guardadas.some((c) => c.id === estado.cuentaId)) {
       const previa = await db.cuenta.findUnique({ where: { id: estado.cuentaId }, select: { usuario: true, alias: true } });
       if (previa) params.aviso = `Se conectó otra cuenta que la que querías reconectar (${previa.alias ?? previa.usuario}); esa sigue igual.`;

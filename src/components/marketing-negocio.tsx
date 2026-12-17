@@ -152,7 +152,7 @@ function MarketingDe({ id }: { id: string }) {
 
       <Catalogo m={m} cambiar={cambiar} />
       <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} />
-      <CuentasDelNegocio m={m} cambiar={cambiar} />
+      <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} />
       <WebDelNegocio negocioId={id} m={m} cambiar={cambiar} alPublicar={(web) => setM((x) => (x ? { ...x, web } : x))} />
     </div>
   );
@@ -307,13 +307,13 @@ interface CuentaLista {
   alias: string | null;
 }
 
-function CuentasDelNegocio({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar }) {
+function CuentasDelNegocio({ negocioId, m, cambiar }: { negocioId: string; m: MarketingNegocio; cambiar: Cambiar }) {
   const t = useTranslations("ajustes.marketing.cuentas");
   const { datos } = useSondeo<{ cuentas: CuentaLista[] }>("/api/cuentas", 60_000);
   const cuentas = datos?.cuentas ?? [];
   return (
     <Seccion titulo={t("titulo")} descripcion={t("descripcion")}>
-      {datos && !cuentas.length && <p className="text-sm text-tenue">{t.rich("ninguna", { enlace: (c) => <Link className="underline" href="/cuentas">{c}</Link> })}</p>}
+      {datos && !cuentas.length && <p className="text-sm text-tenue">{t.rich("ninguna", { enlace: (c) => <Link className="underline" href={`/cuentas?negocio=${encodeURIComponent(negocioId)}`}>{c}</Link> })}</p>}
       <div className="flex flex-wrap gap-2">
         {cuentas.map((c) => {
           const sel = m.cuentas.includes(c.id);
@@ -325,6 +325,7 @@ function CuentasDelNegocio({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambi
           );
         })}
       </div>
+      {cuentas.length > 0 && <Link className="boton py-1 text-sm" href={`/cuentas?negocio=${encodeURIComponent(negocioId)}`}>{t("conectar")}</Link>}
     </Seccion>
   );
 }
