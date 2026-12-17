@@ -219,6 +219,19 @@ function horaDe(v: string): string | undefined {
   return m ? `${m[1]!.padStart(2, "0")}:${m[2]}` : undefined;
 }
 
+function enlaceOpcional(valor: string | undefined, avisos: string[], aviso: string) {
+  if (!valor || /^https:\/\/\S+$/.test(valor)) return valor;
+  avisos.push(aviso);
+  return undefined;
+}
+
+function pasesDeRespuesta(pasesTxt: string | undefined, avisos: string[]) {
+  const pasesNum = pasesTxt ? Number(/\d+/.exec(pasesTxt)?.[0]) : undefined;
+  const pases = pasesNum && pasesNum >= 1 && pasesNum <= 20 ? pasesNum : undefined;
+  if (pasesTxt && !pases) avisos.push(`Los pases («${pasesTxt}») no eran un número del 1 al 20: no se muestran.`);
+  return pases;
+}
+
 /**
  * Respuesta del formulario → datos de invitación. Lo opcional que no sirve (un enlace de mapa raro, pases
  * que no son número) se deja fuera con un aviso; lo obligatorio que no sirve queda en `problemas`.
@@ -232,16 +245,9 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
   };
   const avisos: string[] = [];
   const tipo = p.tipo ?? nombreATipo.get((valor("tipo") ?? "").toLowerCase()) ?? "otro";
-  const mapa = valor("mapa");
-  const mapaOk = mapa && /^https:\/\/\S+$/.test(mapa) ? mapa : undefined;
-  if (mapa && !mapaOk) avisos.push("El enlace del mapa no era un enlace (https://…): se usa la dirección para el botón de Google Maps.");
-  const waze = valor("waze");
-  const wazeOk = waze && /^https:\/\/\S+$/.test(waze) ? waze : undefined;
-  if (waze && !wazeOk) avisos.push("El enlace de Waze no era un enlace (https://…): Waze busca el lugar por su dirección.");
-  const pasesTxt = valor("pases");
-  const pasesNum = pasesTxt ? Number(/\d+/.exec(pasesTxt)?.[0]) : undefined;
-  const pases = pasesNum && pasesNum >= 1 && pasesNum <= 20 ? pasesNum : undefined;
-  if (pasesTxt && !pases) avisos.push(`Los pases («${pasesTxt}») no eran un número del 1 al 20: no se muestran.`);
+  const mapa = enlaceOpcional(valor("mapa"), avisos, "El enlace del mapa no era un enlace (https://…): se usa la dirección para el botón de Google Maps.");
+  const waze = enlaceOpcional(valor("waze"), avisos, "El enlace de Waze no era un enlace (https://…): Waze busca el lugar por su dirección.");
+  const pases = pasesDeRespuesta(valor("pases"), avisos);
   const horaInicio = horaDe(valor("hora") ?? "") ?? "18:00";
   // El reloj de Google Forms empieza en «a. m.»: una fiesta a las 4:00 casi siempre es de la tarde.
   if (Number(horaInicio.slice(0, 2)) < 7) avisos.push(`La hora del evento quedó de madrugada (${horaInicio}). Si era de la tarde o la noche, corrígela en «Cambiar datos».`);
@@ -258,7 +264,7 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     fecha: fechaDe(valor("fecha") ?? "", p.zona),
     hora: horaInicio,
     zona: p.zona,
-    lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa: mapaOk, waze: wazeOk },
+    lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa, waze },
     whatsapp: valor("whatsapp") ?? "",
     mensaje: recorta(valor("mensaje"), 600),
     musicaEnlace: musica,

@@ -132,6 +132,24 @@ interface TokenW {
 const PUNTUACION = /^[.,!?;:'")\]}>…–—¡¿\-«»]+$/;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
+function repartirDuraciones(out: PalabraOidaP[]) {
+  // Duración cero: repartir el hueco entre la anterior y la siguiente (interpolateZeroDuration de Hyperframes).
+  for (let i = 0; i < out.length; i++) {
+    if (out[i]!.start < out[i]!.end) continue;
+    let j = i;
+    while (j < out.length && !(out[j]!.start < out[j]!.end)) j++;
+    const n = j - i;
+    const antes = i > 0 ? out[i - 1]!.end : out[i]!.start;
+    const despues = j < out.length ? out[j]!.start : antes + n * 0.3;
+    const paso = (despues - antes) / n;
+    for (let k = i; k < j; k++) {
+      out[k]!.start = r3(antes + (k - i) * paso);
+      out[k]!.end = r3(antes + (k - i + 1) * paso);
+    }
+    i = j - 1;
+  }
+}
+
 /**
  * Palabras de un `--output-json-full` de whisper.cpp. Las reglas de unión son las de Hyperframes
  * (`parseWhisperCpp`, Apache-2.0): un token sin espacio delante o de puntuación sigue la palabra anterior;
@@ -159,21 +177,7 @@ export function palabrasDeWhisperJson(datos: unknown): PalabraOidaP[] {
       out.push({ text: texto, start: r3(desde), end: r3(hasta), ps: !esPunt && typeof tok.p === "number" ? [tok.p] : [] });
     }
   }
-  // Duración cero: repartir el hueco entre la anterior y la siguiente (interpolateZeroDuration de Hyperframes).
-  for (let i = 0; i < out.length; i++) {
-    if (out[i]!.start < out[i]!.end) continue;
-    let j = i;
-    while (j < out.length && !(out[j]!.start < out[j]!.end)) j++;
-    const n = j - i;
-    const antes = i > 0 ? out[i - 1]!.end : out[i]!.start;
-    const despues = j < out.length ? out[j]!.start : antes + n * 0.3;
-    const paso = (despues - antes) / n;
-    for (let k = i; k < j; k++) {
-      out[k]!.start = r3(antes + (k - i) * paso);
-      out[k]!.end = r3(antes + (k - i + 1) * paso);
-    }
-    i = j - 1;
-  }
+  repartirDuraciones(out);
   return out.map(({ ps, ...w }) => (ps.length ? { ...w, p: Math.round(Math.min(...ps) * 1000) / 1000 } : w));
 }
 

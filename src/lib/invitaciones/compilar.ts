@@ -388,10 +388,7 @@ export interface OpcionesCompilar {
   editor?: boolean;
 }
 
-export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: OpcionesCompilar = {}): { html: string; ics: string } {
-  const e = estiloDe(inv);
-  const ed = !!op.editor;
-  const escena = htmlEscenario(e, semillaDe(inv.slug), inv.fondo ? r.fondoB64 : undefined, inv.fondo ? r.fondoBorrosoB64 : undefined);
+function seccionesEditables(inv: Invitacion, ed: boolean) {
   const bases = basesDe(inv);
   const { vigentes } = retoquesVigentes(inv);
   /** Texto con su clave: el retoque si sigue valiendo; en el editor, envuelto para poder escribirlo. */
@@ -407,6 +404,52 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
     if (oculta && !ed) return;
     secciones.push(html.replace(/^<section ([^>]*?)class="/, `<section data-sec="${clave}" $1class="${oculta ? "ed-oculta " : ""}`));
   };
+  return { t, sec, secciones };
+}
+
+type Secciones = ReturnType<typeof seccionesEditables>;
+
+function agregarDetalles(inv: Invitacion, t: Secciones["t"], sec: Secciones["sec"], ADORNO: string) {
+  const colores = inv.dressCode.colores.length ? inv.dressCode.colores : [];
+  const momentos = momentosDe(inv);
+  if (momentos.length) {
+    const filas = momentos.map((m, i) => {
+      const hora = textosFecha(instanteUTC(inv.fecha, m.hora, inv.zona), inv.zona, inv.formatoHora === "24").hora;
+      const icono = m.icono ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_MOMENTO[m.icono]}</svg>` : ICONO.reloj;
+      // Varios momentos a la misma hora: la hora se ve sólo en el primero (los lectores de pantalla la oyen en todos).
+      const repite = i > 0 && momentos[i - 1]!.hora === m.hora;
+      return `<li><time datetime="${m.hora}"${repite ? ' class="repite"' : ""}>${horaPartida(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
+    }).join("");
+    sec("cronograma", `<section class="tarjeta itinerario aparece" aria-labelledby="t-crono"><h2 id="t-crono">${t("cronograma")}</h2>${ADORNO}<ol class="crono">${filas}</ol></section>`);
+  }
+  if (colores.length || inv.dressCode.estilo || inv.dressCode.evitar) {
+    sec("dress", `<section class="tarjeta aparece" aria-labelledby="t-dress"><h2 id="t-dress">${t("dress")}</h2>${ADORNO}${inv.dressCode.estilo ? `<p class="mayus">${t("dress-estilo")}</p>` : ""}
+${colores.length ? `<div class="colores" role="list" aria-label="Colores sugeridos">${colores.map((c) => `<span role="listitem" style="background:${c}" aria-label="color ${c}"></span>`).join("")}</div>` : ""}${inv.dressCode.evitar ? `<p class="nota">${t("dress-evitar")}</p>` : ""}</section>`);
+  }
+}
+
+function portada(inv: Invitacion, r: Recursos, t: Secciones["t"]) {
+  const img = r.fotoB64 ? `<img src="data:image/webp;base64,${r.fotoB64}" alt="">` : "";
+  const carta = inv.textoFoto
+    ? `${img}<div class="rotulo${img ? " con-foto" : ""}"><p class="pre">${t("foto-pre")}</p><p class="script">${t("foto-nombres")}</p><p class="pre">${t("foto-fecha")}</p></div>`
+    : img || `<p class="mayus" style="margin:0">${t("carta")}</p><p class="script">${esc(iniciales(inv.nombres))}</p>`;
+  const cabecera = inv.textoFoto
+    ? `<h1 class="oculto">${esc(inv.nombres)}</h1>`
+    : `<p class="pre">${t("pre")}</p><h1 class="script nombres">${t("nombres")}</h1>`;
+  const botonMusica = `<button id="musica" class="musica" type="button" aria-label="Música" aria-pressed="false" hidden>${ICONO.nota}</button>`;
+  const audio = r.musicaB64 && inv.musica.tipo === "archivo"
+    ? `<audio id="audio" src="data:audio/mpeg;base64,${r.musicaB64}" loop preload="auto"></audio>${botonMusica}`
+    : inv.musica.tipo === "youtube"
+    ? `<iframe id="yt" class="yt-oculto" data-id="${esc(inv.musica.id)}" data-src="${esc(urlYoutubeOculto(inv.musica.id))}" title="Música" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>${botonMusica}`
+    : "";
+  return { carta, cabecera, audio };
+}
+
+export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: OpcionesCompilar = {}): { html: string; ics: string } {
+  const e = estiloDe(inv);
+  const ed = !!op.editor;
+  const escena = htmlEscenario(e, semillaDe(inv.slug), inv.fondo ? r.fondoB64 : undefined, inv.fondo ? r.fondoBorrosoB64 : undefined);
+  const { t, sec, secciones } = seccionesEditables(inv, ed);
   const ADORNO = divisor(e.adorno);
   const ev = armarEvento(inv);
   const { largo } = titulos(inv);
@@ -414,7 +457,6 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   const ciudad = ciudadDeZona(inv.zona);
   const og = urlOg(inv);
   const reproductor = urlReproductor(inv.musica);
-  const colores = inv.dressCode.colores.length ? inv.dressCode.colores : [];
   const datos = { inicio: ev.inicio, fin: ev.fin, zona: inv.zona, whatsapp: inv.whatsapp, evento: largo, acento: e.colores.acento, claro: e.colores.claro, tarjeta: e.colores.tarjeta, efecto: datosEfecto(inv, e, r.figurasB64) };
   // Sin pases definidos no se pregunta cuántos vienen: cada invitado confirma por sí mismo.
   const maxPersonas = inv.pases ?? 1;
@@ -433,21 +475,7 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
 <div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
   sec("lugar", `<section class="tarjeta aparece" aria-labelledby="t-lugar"><h2 id="t-lugar">${t("ubicacion")}</h2>${ADORNO}<p class="mayus">${t("lugar")}</p>${inv.lugar.direccion ? `<p>${t("direccion")}</p>` : ""}
 <div class="botones"><a class="boton" href="${esc(urlMaps(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}${t("btn-mapa")}</a><a class="boton" href="${esc(urlWaze(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}Waze</a></div></section>`);
-  const momentos = momentosDe(inv);
-  if (momentos.length) {
-    const filas = momentos.map((m, i) => {
-      const hora = textosFecha(instanteUTC(inv.fecha, m.hora, inv.zona), inv.zona, inv.formatoHora === "24").hora;
-      const icono = m.icono ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_MOMENTO[m.icono]}</svg>` : ICONO.reloj;
-      // Varios momentos a la misma hora: la hora se ve sólo en el primero (los lectores de pantalla la oyen en todos).
-      const repite = i > 0 && momentos[i - 1]!.hora === m.hora;
-      return `<li><time datetime="${m.hora}"${repite ? ' class="repite"' : ""}>${horaPartida(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
-    }).join("");
-    sec("cronograma", `<section class="tarjeta itinerario aparece" aria-labelledby="t-crono"><h2 id="t-crono">${t("cronograma")}</h2>${ADORNO}<ol class="crono">${filas}</ol></section>`);
-  }
-  if (colores.length || inv.dressCode.estilo || inv.dressCode.evitar) {
-    sec("dress", `<section class="tarjeta aparece" aria-labelledby="t-dress"><h2 id="t-dress">${t("dress")}</h2>${ADORNO}${inv.dressCode.estilo ? `<p class="mayus">${t("dress-estilo")}</p>` : ""}
-${colores.length ? `<div class="colores" role="list" aria-label="Colores sugeridos">${colores.map((c) => `<span role="listitem" style="background:${c}" aria-label="color ${c}"></span>`).join("")}</div>` : ""}${inv.dressCode.evitar ? `<p class="nota">${t("dress-evitar")}</p>` : ""}</section>`);
-  }
+  agregarDetalles(inv, t, sec, ADORNO);
   const opcionesPersonas = Array.from({ length: maxPersonas }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
   sec("rsvp", `<section class="tarjeta arco aparece" aria-labelledby="t-rsvp"><h2 id="t-rsvp">${t("rsvp")}</h2>${ADORNO}
 ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pases ? `<p class="nota">${t("rsvp-pases")}</p>` : ""}
@@ -459,19 +487,7 @@ ${maxPersonas > 1 ? `<label for="r-personas">¿Cuántas personas?</label><select
   if (inv.regalos) sec("regalos", `<section class="tarjeta aparece"><h2>${t("regalos")}</h2>${ADORNO}<p>${t("regalos-texto", true)}</p></section>`);
   if (inv.hashtag) sec("comparte", `<section class="tarjeta aparece"><h2>${t("comparte")}</h2><p class="grande">#${esc(inv.hashtag.replace(/^#/, ""))}</p></section>`);
 
-  const img = r.fotoB64 ? `<img src="data:image/webp;base64,${r.fotoB64}" alt="">` : "";
-  const carta = inv.textoFoto
-    ? `${img}<div class="rotulo${img ? " con-foto" : ""}"><p class="pre">${t("foto-pre")}</p><p class="script">${t("foto-nombres")}</p><p class="pre">${t("foto-fecha")}</p></div>`
-    : img || `<p class="mayus" style="margin:0">${t("carta")}</p><p class="script">${esc(iniciales(inv.nombres))}</p>`;
-  const cabecera = inv.textoFoto
-    ? `<h1 class="oculto">${esc(inv.nombres)}</h1>`
-    : `<p class="pre">${t("pre")}</p><h1 class="script nombres">${t("nombres")}</h1>`;
-  const botonMusica = `<button id="musica" class="musica" type="button" aria-label="Música" aria-pressed="false" hidden>${ICONO.nota}</button>`;
-  const audio = r.musicaB64 && inv.musica.tipo === "archivo"
-    ? `<audio id="audio" src="data:audio/mpeg;base64,${r.musicaB64}" loop preload="auto"></audio>${botonMusica}`
-    : inv.musica.tipo === "youtube"
-    ? `<iframe id="yt" class="yt-oculto" data-id="${esc(inv.musica.id)}" data-src="${esc(urlYoutubeOculto(inv.musica.id))}" title="Música" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>${botonMusica}`
-    : "";
+  const { carta, cabecera, audio } = portada(inv, r, t);
 
   const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="geeper-pagina" content="${VERSION_PAGINA}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

@@ -124,37 +124,45 @@ export const CATEGORIAS: Record<string, string> = {
   "Node Basics": "Básicos",
 };
 
+function miniaturasDe(t: EntradaIndice, archivos: Record<string, string> | null): string[] {
+  // Primero las imágenes (algunas miniaturas del hub son .mp4), después los videos y al final el audio.
+  // Además de las del índice, la estándar `<nombre>-1.webp`; si el catálogo sabe qué archivos hay,
+  // también `<nombre>-2.webp` y, en las de audio, `<nombre>-1.mp3` (UX-25).
+  const extra = archivos ? [`${t.name}-2.webp`, `${t.name}-1.png`, ...(t.mediaType === "audio" ? [`${t.name}-1.mp3`] : [])] : [];
+  const candidatas = [...new Set([...(t.thumbnail ?? []).map((x) => path.basename(x)), `${t.name}-1.webp`, ...extra])];
+  const orden = (x: string) => (/\.(webp|png|jpe?g|gif)$/i.test(x) ? 0 : /\.(mp4|webm)$/i.test(x) ? 1 : 2);
+  return candidatas.filter((x) => !archivos || Object.hasOwn(archivos, x)).sort((a, b) => orden(a) - orden(b));
+}
+
+function workflowDePlantilla(t: EntradaIndice, categoria: string, archivos: Record<string, string> | null): Workflow {
+  const miniaturas = miniaturasDe(t, archivos);
+  return {
+    id: t.name,
+    titulo: t.title ?? t.name,
+    descripcion: t.description ?? "",
+    categoria,
+    tipo: t.mediaType ?? "image",
+    etiquetas: t.tags ?? [],
+    modelos: (t.models ?? []).filter((m) => m && m !== "None"),
+    tamano: t.size ?? 0,
+    local: t.openSource !== false && (!t.includeOnDistributions?.length || t.includeOnDistributions.includes("local")),
+    complementos: t.requiresCustomNodes ?? [],
+    entradas: (t.io?.inputs ?? []).map((x) => ({ nodo: x.nodeId, tipo: x.nodeType, archivo: x.file ?? null, medio: x.mediaType ?? "image" })),
+    miniaturas,
+    fecha: t.date ?? null,
+    uso: t.usage ?? 0,
+  };
+}
+
 /** Índice + archivos → lista de workflows (función pura). Una plantilla en varias categorías sale una vez. */
 export function normalizarCatalogo(indice: CategoriaIndice[], archivos: Record<string, string> = {}): Workflow[] {
   const vistos = new Map<string, Workflow>();
+  const conocidos = Object.keys(archivos).length > 0 ? archivos : null;
   for (const c of indice) {
     const categoria = CATEGORIAS[c.title ?? ""] ?? c.title ?? c.category ?? "Otros";
     for (const t of c.templates ?? []) {
       if (!t.name || vistos.has(t.name)) continue;
-      // Primero las imágenes (algunas miniaturas del hub son .mp4), después los videos y al final el audio.
-      // Además de las del índice, la estándar `<nombre>-1.webp`; si el catálogo sabe qué archivos hay,
-      // también `<nombre>-2.webp` y, en las de audio, `<nombre>-1.mp3` (UX-25).
-      const conocidos = Object.keys(archivos).length > 0;
-      const extra = conocidos ? [`${t.name}-2.webp`, `${t.name}-1.png`, ...(t.mediaType === "audio" ? [`${t.name}-1.mp3`] : [])] : [];
-      const candidatas = [...new Set([...(t.thumbnail ?? []).map((x) => path.basename(x)), `${t.name}-1.webp`, ...extra])];
-      const orden = (x: string) => (/\.(webp|png|jpe?g|gif)$/i.test(x) ? 0 : /\.(mp4|webm)$/i.test(x) ? 1 : 2);
-      const miniaturas = candidatas.filter((x) => !conocidos || Object.hasOwn(archivos, x)).sort((a, b) => orden(a) - orden(b));
-      vistos.set(t.name, {
-        id: t.name,
-        titulo: t.title ?? t.name,
-        descripcion: t.description ?? "",
-        categoria,
-        tipo: t.mediaType ?? "image",
-        etiquetas: t.tags ?? [],
-        modelos: (t.models ?? []).filter((m) => m && m !== "None"),
-        tamano: t.size ?? 0,
-        local: t.openSource !== false && (!t.includeOnDistributions?.length || t.includeOnDistributions.includes("local")),
-        complementos: t.requiresCustomNodes ?? [],
-        entradas: (t.io?.inputs ?? []).map((x) => ({ nodo: x.nodeId, tipo: x.nodeType, archivo: x.file ?? null, medio: x.mediaType ?? "image" })),
-        miniaturas,
-        fecha: t.date ?? null,
-        uso: t.usage ?? 0,
-      });
+      vistos.set(t.name, workflowDePlantilla(t, categoria, conocidos));
     }
   }
   return [...vistos.values()];
@@ -356,6 +364,39 @@ const esInstruccion = (t: CampoTexto) =>
 const SEP = ":";
 
 /**
+ * El nombre del widget de cada valor, cuando el workflow lo dice: `widgets_values_named` del nodo o, en
+ * el nodo de afuera de un subgrafo, `properties.proxyWidgets` ([nodo de adentro o "-1", widget]).
+ */
+function nombreDeValor(n: NodoUi, i: number): string | null {
+  const nombrados = n.widgets_values_named && Object.keys(n.widgets_values_named);
+  if (nombrados && Array.isArray(n.widgets_values) && nombrados.length === n.widgets_values.length) return nombrados[i] ?? null;
+  const proxy = n.properties?.proxyWidgets;
+  if (Array.isArray(proxy) && Array.isArray(proxy[i])) return String((proxy[i] as unknown[])[1] ?? "") || null;
+  return (n.inputs ?? []).filter((x) => x.widget)[i]?.name ?? null;
+}
+
+/** Su texto llega por un cable desde otro nodo de adentro: lo que tiene escrito no se usa (lo lista ese otro nodo). */
+const llegaPorCable = (n: NodoUi, s?: SubgrafoUi) =>
+  (n.inputs ?? []).some((i) => i.widget && i.type === "STRING" && i.link != null && !s?.links?.some((l) => l.id === i.link && String(l.origin_id) === "-10"));
+
+/** Si el subgrafo recibe un valor desde afuera, su propio valor ya no se usa. */
+function recibeValorExterno(n: NodoUi, s: SubgrafoUi, instancias: NodoUi[]): boolean {
+  const desdeAfuera = (n.inputs ?? []).filter((i) => i.widget).map((i) => s.links?.find((l) => l.id === i.link && String(l.origin_id) === "-10")).filter((l) => !!l);
+  return desdeAfuera.some((l) => {
+    const nombre = s.inputs?.[l.origin_slot]?.name;
+    return instancias.some((x) => (Array.isArray(x.widgets_values) && x.widgets_values.length > 0) || (x.inputs ?? []).some((i) => i.name === nombre && i.link != null));
+  });
+}
+
+function ordenarCampos(out: CampoTexto[]): CampoTexto[] {
+  // Lo que se quiere primero: quien escribe en el primer campo no pide justo lo que no quiere. Las
+  // instrucciones para la IA que mejora el pedido van al final, aparte.
+  const marcados = out.map((t) => (esInstruccion(t) ? { ...t, etiqueta: INSTRUCCIONES, experto: true } : t));
+  const orden = (t: CampoTexto) => (t.experto ? 2 : t.etiqueta === NEGATIVO ? 1 : 0);
+  return marcados.map((t, i) => ({ t, i })).sort((a, b) => orden(a.t) - orden(b.t) || a.i - b.i).map((x) => x.t);
+}
+
+/**
  * Los textos que la persona puede cambiar (no las notas), también los de adentro de los subgrafos (UX-11).
  * Un subgrafo cuyo nodo de afuera no guarda valores (Z-Image-Turbo) usa los de su nodo de adentro: ése es el
  * campo. Si el de afuera sí los guarda, mandan los de afuera (así carga ComfyUI los subgrafos). La etiqueta
@@ -365,18 +406,6 @@ export function textosDeWorkflow(w: GrafoUi): CampoTexto[] {
   const out: CampoTexto[] = [];
   const subgrafos = w.definitions?.subgraphs ?? [];
   const todos = [...(w.nodes ?? []), ...subgrafos.flatMap((s) => s.nodes ?? [])];
-
-  /**
-   * El nombre del widget de cada valor, cuando el workflow lo dice: `widgets_values_named` del nodo o, en
-   * el nodo de afuera de un subgrafo, `properties.proxyWidgets` ([nodo de adentro o "-1", widget]).
-   */
-  const nombreDeValor = (n: NodoUi, i: number): string | null => {
-    const nombrados = n.widgets_values_named && Object.keys(n.widgets_values_named);
-    if (nombrados && Array.isArray(n.widgets_values) && nombrados.length === n.widgets_values.length) return nombrados[i] ?? null;
-    const proxy = n.properties?.proxyWidgets;
-    if (Array.isArray(proxy) && Array.isArray(proxy[i])) return String((proxy[i] as unknown[])[1] ?? "") || null;
-    return (n.inputs ?? []).filter((x) => x.widget)[i]?.name ?? null;
-  };
 
   const esDeTexto = (n: NodoUi) => nodoDeTexto(n) || (subgrafos.some((x) => x.id === n.type) && ES_TEXTO.test(n.type));
   /** El nodo de adentro que recibe un valor del nodo de afuera de un subgrafo (el de texto, si hay varios). */
@@ -416,10 +445,6 @@ export function textosDeWorkflow(w: GrafoUi): CampoTexto[] {
     });
   };
 
-  /** Su texto llega por un cable desde otro nodo de adentro: lo que tiene escrito no se usa (lo lista ese otro nodo). */
-  const llegaPorCable = (n: NodoUi, s?: SubgrafoUi) =>
-    (n.inputs ?? []).some((i) => i.widget && i.type === "STRING" && i.link != null && !s?.links?.some((l) => l.id === i.link && String(l.origin_id) === "-10"));
-
   for (const n of w.nodes ?? []) if (nodoDeTexto(n) && !llegaPorCable(n)) agregar(n, w.nodes ?? [], String(n.id));
   for (const s of subgrafos) {
     if (!s.id) continue;
@@ -427,21 +452,11 @@ export function textosDeWorkflow(w: GrafoUi): CampoTexto[] {
     if (!instancias.length) continue;
     for (const n of s.nodes ?? []) {
       if (!nodoDeTexto(n) || llegaPorCable(n, s)) continue;
-      // Recibe un valor desde afuera del subgrafo: sólo cuenta si afuera no hay nada que lo pise.
-      const desdeAfuera = (n.inputs ?? []).filter((i) => i.widget).map((i) => s.links?.find((l) => l.id === i.link && String(l.origin_id) === "-10")).filter((l) => !!l);
-      const pisado = desdeAfuera.some((l) => {
-        const nombre = s.inputs?.[l.origin_slot]?.name;
-        return instancias.some((x) => (Array.isArray(x.widgets_values) && x.widgets_values.length > 0) || (x.inputs ?? []).some((i) => i.name === nombre && i.link != null));
-      });
-      if (pisado) continue;
+      if (recibeValorExterno(n, s, instancias)) continue;
       agregar(n, s.nodes ?? [], `${s.id}${SEP}${n.id}`);
     }
   }
-  // Lo que se quiere primero: quien escribe en el primer campo no pide justo lo que no quiere. Las
-  // instrucciones para la IA que mejora el pedido van al final, aparte.
-  const marcados = out.map((t) => (esInstruccion(t) ? { ...t, etiqueta: INSTRUCCIONES, experto: true } : t));
-  const orden = (t: CampoTexto) => (t.experto ? 2 : t.etiqueta === NEGATIVO ? 1 : 0);
-  return marcados.map((t, i) => ({ t, i })).sort((a, b) => orden(a.t) - orden(b.t) || a.i - b.i).map((x) => x.t);
+  return ordenarCampos(out);
 }
 
 /** Notas del autor (MarkdownNote / Note), para «Cómo se usa» (vienen en inglés). */
