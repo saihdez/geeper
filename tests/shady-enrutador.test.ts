@@ -46,6 +46,10 @@ describe("el automático de ShadyAI", () => {
     expect(rutaAutomatica(clasificar(p("Analiza a fondo los datos del cliente juan@correo.com")), conMagnitude)[0]).toBe("magnitude:auto");
     expect(rutaAutomatica(clasificar(p("Resume los datos del cliente: juan@correo.com")), conMagnitude)[0]).toBe("basalt:qwen4");
     expect(rutaAutomatica(clasificar(p("Analiza la arquitectura")), conMagnitude)).not.toContain("magnitude:auto");
+    const porModelo = { ...todo, modelos: [...todo.modelos, "magnitude:deepseek-v4.1-flash-1214", "magnitude:qwen3.8-flash-next"] };
+    const privado = clasificar(p("Analiza a fondo los datos del cliente juan@correo.com"));
+    expect(rutaAutomatica(privado, porModelo)[0]).toBe("magnitude:deepseek-v4.1-flash-1214");
+    expect(rutaAutomatica(privado, porModelo, ["magnitude:deepseek-v4.1-flash-1214"])[0]).toBe("magnitude:qwen3.8-flash-next");
   });
 
   it("una charla muy larga no va a la IA local de siempre", () => {
