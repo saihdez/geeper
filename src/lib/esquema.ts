@@ -368,8 +368,7 @@ export function fusionarRecortes(recortes: { inicio: number; fin: number }[], de
   return out;
 }
 
-/** Reglas que Zod no expresa por campo: referencias, orden de escenas, rangos y recortes. */
-export function erroresDeConsistencia(p: Omit<Proyecto, never>): string[] {
+function erroresDePistas(p: Proyecto): string[] {
   const errores: string[] = [];
   const ids = p.pistas.map((x) => x.id);
   for (const requerida of ["visual", "voz"] as const) {
@@ -381,67 +380,97 @@ export function erroresDeConsistencia(p: Omit<Proyecto, never>): string[] {
     const esperado = tipos[pi.id];
     if (esperado && pi.tipo !== esperado) errores.push(`La pista «${pi.id}» debe ser de ${esperado}`);
   }
-  const visual = p.pistas.find((x) => x.id === "visual");
-  const voz = p.pistas.find((x) => x.id === "voz");
-  const clipIds = new Set<string>();
-  for (const pi of p.pistas) {
-    const libre = !(PISTAS_RESERVADAS as readonly string[]).includes(pi.id);
-    for (const c of pi.clips) {
-      if (clipIds.has(c.id)) errores.push(`Clip repetido: ${c.id}`);
-      clipIds.add(c.id);
-      if (libre && c.inicio === undefined) errores.push(`El clip ${c.id} está en la pista libre «${pi.id}» y no dice dónde empieza (inicio)`);
-      const a = p.assets[c.asset];
-      if (!a) {
-        errores.push(`El clip ${c.id} apunta a un asset que no existe: ${c.asset}`);
-        continue;
-      }
-      if (pi.tipo === "video" && a.tipo === "audio") errores.push(`El clip ${c.id} es de video pero su asset es audio`);
-      if (pi.tipo === "audio" && a.tipo !== "audio") errores.push(`El clip ${c.id} es de audio pero su asset no`);
-      if ((pi.id === "voz" || (libre && pi.tipo === "audio")) && a.duracion !== undefined && c.rango.inicio + c.rango.duracion > a.duracion + 0.05) {
-        errores.push(`El clip ${c.id} se sale del asset (${(c.rango.inicio + c.rango.duracion).toFixed(2)} s > ${a.duracion.toFixed(2)} s)`);
-      }
-    }
+  return errores;
+}
+
+/** Los errores de un clip frente a su pista y su asset (`vistos`: los ids de clip que ya salieron). */
+function erroresDeClip(p: Proyecto, pi: Pista, c: Clip, vistos: Set<string>): string[] {
+  const errores: string[] = [];
+  const libre = !(PISTAS_RESERVADAS as readonly string[]).includes(pi.id);
+  if (vistos.has(c.id)) errores.push(`Clip repetido: ${c.id}`);
+  vistos.add(c.id);
+  if (libre && c.inicio === undefined) errores.push(`El clip ${c.id} está en la pista libre «${pi.id}» y no dice dónde empieza (inicio)`);
+  const a = p.assets[c.asset];
+  if (!a) return [...errores, `El clip ${c.id} apunta a un asset que no existe: ${c.asset}`];
+  if (pi.tipo === "video" && a.tipo === "audio") errores.push(`El clip ${c.id} es de video pero su asset es audio`);
+  if (pi.tipo === "audio" && a.tipo !== "audio") errores.push(`El clip ${c.id} es de audio pero su asset no`);
+  if ((pi.id === "voz" || (libre && pi.tipo === "audio")) && a.duracion !== undefined && c.rango.inicio + c.rango.duracion > a.duracion + 0.05) {
+    errores.push(`El clip ${c.id} se sale del asset (${(c.rango.inicio + c.rango.duracion).toFixed(2)} s > ${a.duracion.toFixed(2)} s)`);
   }
-  const textoIds = new Set<string>();
+  return errores;
+}
+
+function erroresDeClips(p: Proyecto): string[] {
+  const vistos = new Set<string>();
+  return p.pistas.flatMap((pi) => pi.clips.flatMap((c) => erroresDeClip(p, pi, c, vistos)));
+}
+
+function erroresDeTextos(p: Proyecto): string[] {
+  const vistos = new Set<string>();
+  const errores: string[] = [];
   for (const t of p.textos) {
-    if (textoIds.has(t.id)) errores.push(`Texto repetido: ${t.id}`);
-    textoIds.add(t.id);
+    if (vistos.has(t.id)) errores.push(`Texto repetido: ${t.id}`);
+    vistos.add(t.id);
   }
-  if (visual && voz) {
-    const ev = visual.clips.map((c) => c.escena);
-    const ea = voz.clips.map((c) => c.escena);
-    if (JSON.stringify(ev) !== JSON.stringify(ea)) {
-      errores.push("Las pistas visual y voz deben tener un clip por escena, en el mismo orden");
+  return errores;
+}
+
+/** Recortes de la voz de cada escena: vacíos, o tantos que no queda nada que oír. */
+function erroresDeRecortes(p: Proyecto, voz: Pista): string[] {
+  const errores: string[] = [];
+  for (const c of voz.clips) {
+    const e = c.escena ? p.escenas[c.escena] : undefined;
+    if (!e || !e.recortes.length) continue;
+    const desde = c.rango.inicio;
+    const hasta = desde + c.rango.duracion;
+    for (const r of e.recortes) {
+      if (r.fin <= r.inicio) errores.push(`Recorte vacío en ${e.id}: ${r.inicio}–${r.fin}`);
     }
-    const vistas = new Set<string>();
-    for (const e of ea) {
-      if (!e || !p.escenas[e]) errores.push(`Clip de voz sin escena válida: ${String(e)}`);
-      else if (vistas.has(e)) errores.push(`Escena usada dos veces: ${e}`);
-      else vistas.add(e);
-    }
-    for (const id of Object.keys(p.escenas)) {
-      if (!vistas.has(id)) errores.push(`La escena ${id} no está en la línea de tiempo`);
-    }
-    for (const c of voz.clips) {
-      const e = c.escena ? p.escenas[c.escena] : undefined;
-      if (!e || !e.recortes.length) continue;
-      const desde = c.rango.inicio;
-      const hasta = desde + c.rango.duracion;
-      for (const r of e.recortes) {
-        if (r.fin <= r.inicio) errores.push(`Recorte vacío en ${e.id}: ${r.inicio}–${r.fin}`);
-      }
-      const quitado = fusionarRecortes(e.recortes, desde, hasta).reduce((s, r) => s + (r.fin - r.inicio), 0);
-      if (c.rango.duracion - quitado < 0.1) errores.push(`Los recortes de ${e.id} dejan la escena vacía: quita la escena en vez de recortarla entera`);
-    }
+    const quitado = fusionarRecortes(e.recortes, desde, hasta).reduce((s, r) => s + (r.fin - r.inicio), 0);
+    if (c.rango.duracion - quitado < 0.1) errores.push(`Los recortes de ${e.id} dejan la escena vacía: quita la escena en vez de recortarla entera`);
   }
+  return errores;
+}
+
+/** Las pistas visual y voz llevan las mismas escenas, en orden, una vez cada una, y todas están en la línea de tiempo. */
+function erroresDeLineaDeTiempo(p: Proyecto, visual: Pista, voz: Pista): string[] {
+  const errores: string[] = [];
+  const ev = visual.clips.map((c) => c.escena);
+  const ea = voz.clips.map((c) => c.escena);
+  if (JSON.stringify(ev) !== JSON.stringify(ea)) errores.push("Las pistas visual y voz deben tener un clip por escena, en el mismo orden");
+  const vistas = new Set<string>();
+  for (const e of ea) {
+    if (!e || !p.escenas[e]) errores.push(`Clip de voz sin escena válida: ${String(e)}`);
+    else if (vistas.has(e)) errores.push(`Escena usada dos veces: ${e}`);
+    else vistas.add(e);
+  }
+  for (const id of Object.keys(p.escenas)) {
+    if (!vistas.has(id)) errores.push(`La escena ${id} no está en la línea de tiempo`);
+  }
+  return [...errores, ...erroresDeRecortes(p, voz)];
+}
+
+function erroresDeCorrecciones(p: Proyecto): string[] {
+  const errores: string[] = [];
   for (const e of Object.values(p.escenas)) {
     for (const c of e.correcciones) {
-      if (c.hasta <= c.desde || c.hasta > e.palabras.length) {
-        errores.push(`Corrección fuera de rango en ${e.id}: [${c.desde}, ${c.hasta})`);
-      }
+      if (c.hasta <= c.desde || c.hasta > e.palabras.length) errores.push(`Corrección fuera de rango en ${e.id}: [${c.desde}, ${c.hasta})`);
     }
   }
   return errores;
+}
+
+/** Reglas que Zod no expresa por campo: referencias, orden de escenas, rangos y recortes. */
+export function erroresDeConsistencia(p: Omit<Proyecto, never>): string[] {
+  const visual = p.pistas.find((x) => x.id === "visual");
+  const voz = p.pistas.find((x) => x.id === "voz");
+  return [
+    ...erroresDePistas(p),
+    ...erroresDeClips(p),
+    ...erroresDeTextos(p),
+    ...(visual && voz ? erroresDeLineaDeTiempo(p, visual, voz) : []),
+    ...erroresDeCorrecciones(p),
+  ];
 }
 
 /** Valida un geeper.json (de cualquier versión: las anteriores se migran antes). */
