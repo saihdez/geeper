@@ -138,7 +138,7 @@ describe("compilar", () => {
     const arriba = compilar(inv(), { fuentesCss: "" }).html;
     expect(arriba).toContain('<h1 class="script nombres">');
     expect(arriba).not.toContain('class="rotulo');
-    const enFoto = compilar(inv({ textoFoto: { titulo: "Mis XV años" } }), { fuentesCss: "", fotoB64: "AAAA" }).html;
+    const enFoto = compilar(inv({ textoFoto: { titulo: "Mis XV años", nombres: undefined, fecha: undefined } }), { fuentesCss: "", fotoB64: "AAAA" }).html;
     expect(enFoto).not.toContain('<h1 class="script nombres">');
     expect(enFoto).toContain('<h1 class="oculto">');
     expect(enFoto).toMatch(/<div class="rotulo con-foto"><p class="pre"[^>]*>Mis XV años<\/p><p class="script"[^>]*>[^<]+<\/p><p class="pre"[^>]*>[^<]*20\d\d<\/p>/);
