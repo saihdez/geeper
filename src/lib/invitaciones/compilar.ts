@@ -172,6 +172,12 @@ function calendarioHtml(t: number, zona: string): string {
 }
 
 /** Script de la página. Recibe los datos por JSON (no por interpolación de texto). */
+/**
+ * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
+ * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
+ */
+export const VERSION_PAGINA = 2;
+
 function script(): string {
   return `(function(){
 var D=JSON.parse(document.getElementById('datos').textContent);
@@ -372,7 +378,7 @@ ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pase
     : "";
 
   const html = `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="es"><head><meta charset="utf-8"><meta name="geeper-pagina" content="${VERSION_PAGINA}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(largo)}</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="${e.colores.fondo}">
 <meta name="description" content="${esc(descripcionOg)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(largo)}"><meta property="og:description" content="${esc(descripcionOg)}">
 ${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:width" content="${vistaPreviaQr(inv) ? 800 : 1200}"><meta property="og:image:height" content="${vistaPreviaQr(inv) ? 800 : 630}"><meta property="og:url" content="${esc(inv.urlPublica!)}"><meta name="twitter:card" content="summary_large_image">` : ""}

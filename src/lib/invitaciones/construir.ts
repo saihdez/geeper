@@ -17,7 +17,7 @@ import { CACHE_HF, dirDatos, FFMPEG } from "../rutas";
 import { TIPOS_INFO } from "./catalogo";
 import { estiloDe } from "./estilo";
 import { asegurarContraste, Tema } from "./tema";
-import { basesDe, compilar, esc, iniciales, retoquesVigentes, titulos, vistaPreviaQr } from "./compilar";
+import { basesDe, compilar, esc, iniciales, retoquesVigentes, titulos, VERSION_PAGINA, vistaPreviaQr } from "./compilar";
 import { instanteUTC, textosFecha } from "./calendario";
 import { leerEnlaceMusica, resolverEnlaceMusica } from "./enlaces";
 import { Entrada, fechaPasada, Invitacion, normalizarUrlPublica, Retoques, Seccion, SLUG, type EstiloId, type Movimiento } from "./esquema";
@@ -597,6 +597,20 @@ export async function rutaFotoOriginal(slug: string): Promise<string | null> {
 }
 
 /** Rehace `publicar/` desde el json. Devuelve avisos para la persona (nunca falla por la portada o las letras). */
+const rehaciendo = new Map<string, Promise<void>>();
+
+/** Si la invitación se armó con una versión vieja de la página, la vuelve a armar (una sola vez a la vez). */
+export async function asegurarVigente(slug: string): Promise<void> {
+  const html = await fs.readFile(path.join(dirInvitacion(slug), "publicar", "index.html"), "utf8").catch(() => null);
+  if (html?.includes(`<meta name="geeper-pagina" content="${VERSION_PAGINA}">`)) return;
+  let tarea = rehaciendo.get(slug);
+  if (!tarea) {
+    tarea = leerInvitacion(slug).then((inv) => construir(inv)).then(() => undefined).finally(() => rehaciendo.delete(slug));
+    rehaciendo.set(slug, tarea);
+  }
+  await tarea;
+}
+
 export async function construir(inv: Invitacion, op: { portada?: boolean } = {}): Promise<string[]> {
   const dir = dirInvitacion(inv.slug);
   const pub = path.join(dir, "publicar");
