@@ -211,7 +211,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 2;
+export const VERSION_PAGINA = 3;
 
 function script(): string {
   return `(function(){
@@ -220,6 +220,9 @@ var cuenta=${partesCuentaAtras.toString()};
 var mensaje=${mensajeConfirmacion.toString()};
 var reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var b=document.body,audio=document.getElementById('audio'),btnM=document.getElementById('musica');
+// Un solo «Agregar al calendario»: en iPhone, iPad y Mac el archivo .ics abre su Calendario; en lo demás, Google Calendar.
+var ac=document.getElementById('agregar-cal');
+if(ac&&!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)){ac.href=ac.getAttribute('data-gcal');ac.removeAttribute('download');ac.target='_blank';ac.rel='noopener'}
 // La canción de YouTube suena con un reproductor oculto (API por postMessage). En la vista previa de Geeper
 // la página corre aislada (origen «null») y YouTube no carga ahí: se le pide a Geeper que la toque.
 var yt=document.getElementById('yt'),ytId=yt&&yt.getAttribute('data-id'),ytListo=false,ytPend=null,ytSuena=false;
@@ -281,7 +284,7 @@ export function basesDe(inv: Invitacion): Record<string, string> {
   const b: Record<string, string> = {
     pre: corto, nombres: inv.nombres, pista: tx.pista,
     saludo: tx.saludo, mensaje: inv.mensaje ?? TIPOS_INFO[inv.tipo].mensajes[0], firma: inv.nombres,
-    fecha: f.fecha, hora: f.hora, "btn-gcal": "Google Calendar", "btn-ics": "Agregar al calendario",
+    fecha: f.fecha, hora: f.hora, "btn-ics": "Agregar al calendario",
     faltan: tx.faltan,
     ubicacion: tx.ubicacion, lugar: inv.lugar.nombre, "btn-mapa": "Cómo llegar",
     rsvp: tx.rsvp, "btn-wa": "Enviar por WhatsApp",
@@ -388,7 +391,7 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   }
   sec("fecha", `<section class="tarjeta aparece" aria-labelledby="t-fecha"><h2 id="t-fecha" class="sr">Fecha</h2>${calendarioHtml(ev.inicio, inv.zona)}
 <p class="grande" style="margin-top:14px">${t("fecha")}</p><p>${t("hora")} <span class="nota nota-zona" hidden>(hora de ${esc(ciudad)})</span></p>
-<div class="botones"><a class="boton lleno" href="${esc(urlGoogleCalendar(ev))}" target="_blank" rel="noopener">${ICONO.cal}${t("btn-gcal")}</a><a class="boton" href="invitacion.ics" download="invitacion.ics">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
+<div class="botones"><a id="agregar-cal" class="boton lleno" href="invitacion.ics" download="invitacion.ics" data-gcal="${esc(urlGoogleCalendar(ev))}">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
   sec("cuenta", `<section class="tarjeta aparece" aria-labelledby="t-cuenta"><h2 id="t-cuenta">${t("faltan")}</h2>
 <div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
   sec("lugar", `<section class="tarjeta aparece" aria-labelledby="t-lugar"><h2 id="t-lugar">${t("ubicacion")}</h2>${ADORNO}<p class="mayus">${t("lugar")}</p>${inv.lugar.direccion ? `<p>${t("direccion")}</p>` : ""}
