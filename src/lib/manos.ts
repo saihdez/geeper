@@ -262,6 +262,27 @@ const BASICAS: Mano[] = [
     },
   },
   {
+    id: "web.desdeOtra",
+    titulo: "Crear una web parecida a otra",
+    que: "Mira otra página web como un visitante (con el replicador de Craft Anything) y crea una web de tu negocio que se le parece: colores, letras y el orden de sus partes, lista para cambiar a mano. Sus textos sólo se copian si la web es tuya.",
+    destino: "webs",
+    tarjeta: false,
+    tarda: "un minuto",
+    campos: () => [
+      { clave: "enlace", etiqueta: "Dirección de la web que te gusta", tipo: "enlace", requerido: true },
+      { clave: "nombre", etiqueta: "Nombre de tu negocio (opcional)", tipo: "texto" },
+      { clave: "propia", etiqueta: "¿Es tu web?", tipo: "opcion", opciones: [{ valor: "no", etiqueta: "No, sólo me gusta" }, { valor: "si", etiqueta: "Sí, es mía (copia sus textos)" }] },
+    ],
+    resumen: (d) => `Crear una web parecida a ${d.enlace ?? "otra"}${d.propia === "si" ? " con sus textos" : ""}`,
+    reconocer: (t, original) => {
+      const enlace = URL.exec(original)?.[0];
+      if (!/\b(web|pagina|sitio|landing)\b/.test(t) || !/\b(parecida|parecido|como|igual|copia|copiar|replica|replicar|basada|inspirada|estilo de)\b/.test(t)) return null;
+      if (!enlace && !/\b(otra|esta|esa)\b/.test(t)) return null;
+      const propia = /\b(mi web|mi pagina|mi sitio|es mia|es mio)\b/.test(t) ? "si" : undefined;
+      return { ...(enlace ? { enlace } : {}), ...(propia ? { propia } : {}) };
+    },
+  },
+  {
     id: "web.crear",
     titulo: "Crear una página web",
     que: "Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano.",

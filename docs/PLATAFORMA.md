@@ -33,7 +33,7 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | Animar textos | `/media/effectcraft` | Abre EffectCraft (como After Effects) para gráficos y textos en movimiento. | Para animaciones a medida; para algo rápido, «Añadir efecto animado» dentro del video. | no |
 | Tablero de ideas | `/tablero` | Un tablero para juntar referencias, notas e imágenes y armar la idea de un video. | Antes de crear, para ordenar ideas. | no |
 | Invitaciones | `/invitaciones/nueva` | Invitaciones interactivas para eventos (boda, cumpleaños) con confirmación y enlace para compartir. | Para un evento, no para un video. | al crear |
-| Webs | `/webs/nueva` | Crea una página web (landing, link en la bio) con IA o a mano, y la publica. | Para tener una página de tu negocio o producto; luego se puede mostrar en un video con «Nuevo → Desde una página web». | al crear |
+| Webs | `/webs/nueva` | Crea una página web (landing, link en la bio) con IA o a mano, o partiendo de otra web que te guste (la mira el replicador de Craft Anything), y la publica. | Para tener una página de tu negocio o producto; luego se puede mostrar en un video con «Nuevo → Desde una página web». | al crear |
 | Juegos | `/juegos` | Crea un juego para el navegador describiéndolo; se juega, se graba una partida y se publica. También tus juegos de consola. | Para un juego propio, un anuncio jugable o grabar gameplay. | sí (1 a 3 h por juego) |
 | Anuncios | `/anuncios` | Campañas de anuncios: ideas, guiones, variantes para comparar y un calendario con todos los videos planeados y publicados, por producto, red y campaña (Anuncios → Calendario). | Para vender algo con publicidad, o para ver qué toca publicar y cuándo. | al crear |
 | Cuentas | `/cuentas` | Conecta tus redes (YouTube, TikTok, Instagram, Facebook) para publicar desde Geeper. | Una vez, antes de publicar por primera vez. | no |
@@ -119,6 +119,7 @@ botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y 
 | Publicar el video | `video.publicar` | Cuentas | Sube la versión final aprobada del video a una red conectada (YouTube, TikTok, Instagram…), con su nombre de título. | no |
 | Sacar clips de un video largo | `clips.buscar` | Clips | Busca los mejores momentos de un video largo (enlace de YouTube, Twitch… o un archivo) para convertirlos en clips cortos. | sí |
 | Buscar ideas de videos | `ideas.video` | Nuevo video | Busca ideas de videos sobre un tema con lo que está funcionando ahora en YouTube. | no |
+| Crear una web parecida a otra | `web.desdeOtra` | Webs | Mira otra página web como un visitante (con el replicador de Craft Anything) y crea una web de tu negocio que se le parece: colores, letras y el orden de sus partes, lista para cambiar a mano. Sus textos sólo se copian si la web es tuya. | no |
 | Crear una página web | `web.crear` | Webs | Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano. | no |
 | Crear una campaña de anuncios | `campana.crear` | Anuncios | Abre una campaña de anuncios nueva con su nombre; dentro la completas con el asistente de creación. | no |
 | Crear un juego | `juego.crear` | Juegos | Crea un juego para el navegador a partir de lo que cuentes (qué haces, contra qué, cómo se gana). | sí |

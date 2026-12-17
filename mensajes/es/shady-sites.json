@@ -28,5 +28,29 @@
     "tienda": "Una página para vender mi producto, con sus beneficios, fotos y el botón de compra.",
     "servicios": "Una página para mis servicios, con lo que hago, cómo trabajo, preguntas y contacto.",
     "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento."
+  },
+  "replicar": {
+    "titulo": "¿Te gusta otra web? Parte de ella",
+    "ayuda": "Pega su dirección. Geeper copia cómo se ve (colores, letras y el orden de sus partes), le pone tus datos y te la abre en el editor para que la cambies a tu gusto.",
+    "direccion": "Dirección de la web",
+    "nombre": "Nombre de tu negocio (opcional)",
+    "propia": "Es mi web",
+    "propiaAyuda": "Marca esto sólo si la web es tuya: así también se copian sus textos.",
+    "respeto": "Sólo mira lo que ve cualquier visitante. Las fotos quedan de ejemplo para que pongas las tuyas.",
+    "mirando": "Mirando la web en computadora y en teléfono… puede tardar un minuto.",
+    "copiar": "Copiar su estilo",
+    "copiando": "Copiando…",
+    "falta": "Para partir de otra web hace falta la app Craft Anything.",
+    "instalar": "Instalarla en Apps",
+    "origenTitulo": "La web de la que partiste",
+    "original": "La original",
+    "originalAlt": "Foto de la web original",
+    "tuya": "La tuya",
+    "comparar": "¿Cuánto se parece?",
+    "comparando": "Comparando…",
+    "enComputadora": "en computadora",
+    "enTelefono": "en el teléfono",
+    "seParece": "Se parece un {pct} % {donde}",
+    "sinComparar": "No se pudo comparar: vuelve a intentarlo."
   }
 }

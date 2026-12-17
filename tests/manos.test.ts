@@ -55,6 +55,8 @@ describe("manos: reconocer pedidos sin IA", () => {
 
   it("web, campaña y juego", () => {
     expect(entenderPedido("hazme una web para mi panadería La Espiga", c, sin)[0]).toMatchObject({ mano: "web.crear", datos: { nombre: "panadería La Espiga" } });
+    expect(entenderPedido("hazme una web parecida a https://la-espiga.example", c, sin)[0]).toMatchObject({ mano: "web.desdeOtra", datos: { enlace: "https://la-espiga.example" } });
+    expect(entenderPedido("copia mi web https://mipan.example en Geeper, es mía", c, sin)[0]).toMatchObject({ mano: "web.desdeOtra", datos: { propia: "si" } });
     expect(entenderPedido("crea una campaña de anuncios para el lanzamiento de verano", c, sin)[0]).toMatchObject({ mano: "campana.crear", datos: { nombre: "lanzamiento de verano" } });
     expect(entenderPedido("haz una campaña para Verano 2027", c, sin)[0]!.datos.nombre).toBe("Verano 2027");
     const juego = entenderPedido("crea un juego de una nave que esquiva meteoritos y gana al llegar a la luna", c, sin)[0]!;

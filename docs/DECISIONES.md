@@ -1435,3 +1435,30 @@ el asistente de una app de Media.
 
 **Por qué.** El dueño pidió que el asistente pueda «hacer absolutamente todo» de forma holística. Reusar las rutas
 existentes evita duplicar lógica, y el «sí» previo cumple la regla de no usar la tarjeta ni publicar sin permiso.
+
+## 76. Webs: partir de otra web con el replicador de Craft Anything (2026-12-16)
+
+**Qué.** «¿Te gusta otra web? Parte de ella» (ShadyAI → Sites, Webs y la mano `web.desdeOtra` del asistente): se
+pega una dirección y Geeper arma una web parecida con los datos del negocio, abierta en «Diseñar a mano».
+
+- **Qué se usa de Craft Anything:** sólo sus pasos «Estudiar» y «Revisar», por su servidor MCP
+  (`craft-anything-cli --clean-room --allow-run mcp`, `src/lib/craft-replicador.ts`): `web_site_open` +
+  `web_site_capture` (fotos a 1440 y 390 px, colores, letras, espacios, bloques y piezas visibles) y
+  `web_pixels_compare` para «¿Cuánto se parece?». Va por MCP porque cada comando suelto del CLI abre y cierra su
+  propio navegador. Sin IA ni tarjeta: ~10 s por web.
+- **No se usa `rebuild`** (que un agente de código rehaga la web entera): gasta horas de IA o de tarjeta y sale
+  un proyecto aparte que Geeper no sabe editar. Para eso sigue Craft Anything en Apps.
+- **Navegador:** Craft busca Chrome/Edge/Brave en el PATH. En Linux y macOS se le presta el Chromium de
+  Playwright (o el de Hyperframes) con un enlace `google-chrome` en `<herramientas>/craft-anything-escritorio/navegador`.
+- **De captura a web (`src/lib/webs/replica.ts`, puro):** la réplica en HTML/CSS (franjas en el mismo orden, con
+  sus fondos, espacios, tamaños de letra, columnas, tarjetas y botones; letras cambiadas por las parecidas de
+  Geeper; fondo leído de la foto) va a `diseno.json` con `proyecto: {}` y el editor la abre como inicial. Además se
+  arma la web guiada parecida (estilo, color principal y secciones) por si vuelve al paso a paso.
+- **Respeto:** siempre en sala limpia (sólo lo que ve un visitante). Textos sólo si la persona marca «Es mi web»;
+  si no, sus datos y «Escribe aquí…» (la revisión pide cambiarlos). Las fotos siempre quedan de ejemplo y los
+  enlaces nunca llevan a la original. Direcciones locales o privadas se rechazan (`asegurarPublica`), también
+  tras una redirección.
+- **Esquema:** `web.json` suma `origen` opcional (url, título, propia, fecha); la captura queda en `referencia/`.
+
+**Por qué.** El dueño pidió que Sites y todo lo de webs se apoye en el replicador para poder partir de webs
+replicadas. Usar sólo la captura y la comparación da una web editable al instante, gratis y sin la tarjeta.

@@ -8,6 +8,7 @@ import { ruta } from "@/lib/web";
 import { crearSite } from "@/lib/shady/sites-cliente";
 import { IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/lib/shady/sites";
 import { Aviso, useSondeo } from "./comun";
+import { PartirDeOtraWeb } from "./partir-de-web";
 import type { Vista } from "./shady-historial";
 
 export { crearSite };
@@ -95,6 +96,8 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
           </ul>
         </div>
       </form>
+
+      <PartirDeOtraWeb />
 
       <section aria-labelledby="sites-tus" className="space-y-3">
         <h3 id="sites-tus" className="text-sm font-medium">{t("tus")}</h3>

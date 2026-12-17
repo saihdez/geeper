@@ -28,5 +28,29 @@
     "tienda": "A page to sell my product, with its benefits, photos and a buy button.",
     "servicios": "A page for my services, with what I do, how I work, questions and contact.",
     "lanzamiento": "A coming soon page with a countdown and a way to get notified of the launch."
+  },
+  "replicar": {
+    "titulo": "Like another website? Start from it",
+    "ayuda": "Paste its address. Geeper copies how it looks (colors, fonts and the order of its parts), adds your details and opens it in the editor so you can change it.",
+    "direccion": "Website address",
+    "nombre": "Your business name (optional)",
+    "propia": "It's my website",
+    "propiaAyuda": "Check this only if the website is yours: its text is copied too.",
+    "respeto": "It only looks at what any visitor sees. Photos stay as samples so you can add yours.",
+    "mirando": "Looking at the website on a computer and a phone… this can take a minute.",
+    "copiar": "Copy its style",
+    "copiando": "Copying…",
+    "falta": "Starting from another website needs the Craft Anything app.",
+    "instalar": "Install it in Apps",
+    "origenTitulo": "The website you started from",
+    "original": "The original",
+    "originalAlt": "Picture of the original website",
+    "tuya": "Yours",
+    "comparar": "How similar is it?",
+    "comparando": "Comparing…",
+    "enComputadora": "on a computer",
+    "enTelefono": "on a phone",
+    "seParece": "{pct}% similar {donde}",
+    "sinComparar": "Couldn't compare: try again."
   }
 }

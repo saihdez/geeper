@@ -27,6 +27,7 @@ import { POST as traducir } from "@/app/api/proyectos/[id]/traducir/route";
 import { POST as voz } from "@/app/api/proyectos/[id]/voz/route";
 import { POST as crearProyectos } from "@/app/api/proyectos/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
+import { POST as webDesdeOtra } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "./artcraft";
 import { opcionesDeVoz } from "./audio-estudio";
 import { SEGUNDOS_MUSICA } from "./audio-opciones";
@@ -163,6 +164,10 @@ export async function hacerMano(id: string, datosPedidos: Datos, proyecto: strin
       const r = await llamar<{ ideas: string[] }>(ideasTema, "/api/ideas-tema", { consulta: (d.tema ?? "").slice(0, 80) });
       if (!r.ideas.length) return { texto: "No encontré ideas para ese tema. Prueba con otras palabras." };
       return { texto: `Ideas para videos:\n${r.ideas.slice(0, 8).map((i) => `• ${i}`).join("\n")}\n\nPídeme «crea un video sobre…» con la que te guste.` };
+    }
+    case "web.desdeOtra": {
+      const r = await llamar<{ id: string }>(webDesdeOtra, "/api/webs/replicar", { url: d.enlace, propia: d.propia === "si", ...(d.nombre ? { nombre: d.nombre } : {}) });
+      return { texto: "Listo: armé una web parecida con tus datos. Ábrela en el editor para cambiar textos y fotos.", href: `/webs/${r.id}/disenar` };
     }
     case "web.crear": {
       const r = await llamar<{ id: string }>(crearWeb, "/api/webs", { negocio: { nombre: d.nombre, ...(d.descripcion ? { descripcion: d.descripcion } : {}) }, objetivo: d.objetivo ?? "escriban" });
