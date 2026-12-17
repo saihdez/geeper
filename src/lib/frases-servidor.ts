@@ -6,7 +6,7 @@
  * El texto en español de cada frase es el de «servidor.frases» (`mensajes/es/servidor.json` y `mensajes/es/frases/*.json`); las variables van entre
  * llaves («{nombre}») y se reconocen dentro del texto. Sin dependencias de React: sirve en los dos lados.
  */
-import es from "../i18n/mensajes-es";
+import { FRASES_ES } from "./frases-es";
 
 type Traductor = (clave: string, valores?: Record<string, string>) => string;
 
@@ -18,7 +18,7 @@ let indice: Indice | null = null;
 const escapar = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
 
 function construir(): Indice {
-  const frases: Record<string, string> = es.servidor.frases;
+  const frases: Record<string, string> = FRASES_ES;
   const exactas = new Map<string, string>();
   const plantillas: Plantilla[] = [];
   for (const [clave, texto] of Object.entries(frases)) {
