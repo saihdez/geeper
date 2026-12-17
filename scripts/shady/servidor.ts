@@ -40,10 +40,10 @@ import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
 import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
-import { preguntarClaude } from "../../src/lib/claude-texto";
+import { preguntarClaude, sesionClaude } from "../../src/lib/claude-texto";
 import { cuentaConMargen } from "../../src/lib/cuentas-elegir";
-import { entornoDeCuenta, TERMINAL } from "../../src/lib/cuentas-lista";
-import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
+import { entornoDeCuenta, esSinUso, leerLista, otrasCuentas, TERMINAL } from "../../src/lib/cuentas-lista";
+import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sesionChatgpt, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
@@ -305,8 +305,25 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     guardarPronto(t);
   });
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
-  p.on("close", (codigo) => {
+  p.on("close", async (codigo) => {
     procesos.delete(t.id);
+    // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
+    if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
+      const otra = esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`) ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+      if (otra) {
+        if (resto) agregar(t, leer(resto));
+        t.ayudantes = [];
+        t.inicio = undefined;
+        t.cuenta = otra;
+        // La conversación quedó en la otra cuenta: se empieza una nueva que retoma lo hecho en la carpeta.
+        t.hilo = undefined;
+        t.sesion = randomUUID();
+        t.eventos.push({ tipo: "aviso", texto: "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó." });
+        guardar(t);
+        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+      }
+    }
+    probadasPorTarea.delete(t.id);
     t.ayudantes = [];
     const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
     t.inicio = undefined;
@@ -328,6 +345,27 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
       );
     }
   });
+}
+
+/** Las cuentas que ya se quedaron sin uso en la vuelta actual de cada tarea. */
+const probadasPorTarea = new Map<string, Set<string>>();
+
+/** La siguiente cuenta con sesión para una tarea cuya cuenta se quedó sin uso (null si no hay otra). */
+async function otraCuentaConSesion(t: Tarea, tipo: "claude" | "chatgpt"): Promise<string | null> {
+  const probadas = probadasPorTarea.get(t.id) ?? new Set<string>();
+  probadas.add(t.cuenta ?? TERMINAL);
+  probadasPorTarea.set(t.id, probadas);
+  for (const id of otrasCuentas(leerLista()[tipo], probadas)) {
+    probadas.add(id);
+    if (await (tipo === "claude" ? sesionClaude(id) : sesionChatgpt(id))) return id;
+  }
+  return null;
+}
+
+/** El pedido para retomar con otra cuenta: lo que se pidió y que mire lo que ya está hecho en la carpeta. */
+function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
+  const original = t.pedidos.length > 1 && pedido !== t.pedidos[0] ? `Pedido inicial de la tarea: ${t.pedidos[0]}\n\nÚltimo pedido: ${pedido}` : `Pedido: ${pedido}`;
+  return `Retoma una tarea que empezó otra sesión y se cortó a la mitad. Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
 }
 
 /** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
