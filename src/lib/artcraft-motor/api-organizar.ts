@@ -97,163 +97,213 @@ export function crearOrganizar(d: Dependencias, comoArchivo: ComoArchivo) {
     return hay.filter((t): t is string => t !== null);
   }
 
-  async function carpetas(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
-    let m: RegExpExecArray | null;
-    if (metodo === "POST" && ruta === "/v1/folders/create") {
-      const b = cuerpo(p);
-      const c = await d.organizar.cambiar((o) => crearCarpeta(o, { nombre: b.name, padre: b.maybe_parent_folder_token, color: b.maybe_color_code }));
-      return ok({ folder: comoCarpeta(c, await visibles(), p.base) });
-    }
-    if (metodo === "GET" && ruta === "/v1/folders/list_all") {
-      const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
-      const todas = Object.values(o.carpetas).sort((a, b) => Number(b.estrella) - Number(a.estrella) || a.nombre.localeCompare(b.nombre, "es"));
-      const { items, maybe_cursor } = pagina(todas, p);
-      return ok({ folders: items.map((c) => comoCarpeta(c, medios, p.base)), maybe_cursor });
-    }
-    if ((m = /^\/v1\/folders\/folder\/([^/]+)$/.exec(ruta))) {
-      const token = m[1]!;
-      if (metodo === "DELETE") {
-        await d.organizar.cambiar((o) => borrarCarpeta(o, token));
-        return ok({});
-      }
-      if (metodo !== "GET") return null;
-      const o = await d.organizar.leer();
-      const c = o.carpetas[token];
-      return c ? ok({ folder: comoCarpeta(c, await visibles(), p.base) }) : mal("Esa carpeta ya no está.", 404);
-    }
-    if (metodo === "PUT" && (m = /^\/v1\/folders\/folder\/([^/]+)\/(rename|color_code|star|cover_image)$/.exec(ruta))) {
-      const [, token, que] = m as unknown as [string, string, string];
-      const b = cuerpo(p);
-      if (que === "cover_image") {
-        const portada = typeof b.maybe_media_file_token === "string" && ES_TOKEN.test(b.maybe_media_file_token) ? b.maybe_media_file_token : null;
-        const c = await d.organizar.cambiar((o) => cambiarCarpeta(o, token, { portada }));
-        return ok({ maybe_resolved_cover_media_file_token: c.portada ?? null });
-      }
-      const cambio = que === "rename" ? { nombre: b.new_name } : que === "color_code" ? { color: b.maybe_color_code } : { estrella: b.has_star };
-      await d.organizar.cambiar((o) => cambiarCarpeta(o, token, cambio));
-      return ok({});
-    }
-    if ((m = /^\/v1\/folders\/subfolders\/([^/]+)(?:\/(bulk_add|bulk_remove))?$/.exec(ruta))) {
-      const [, token, que] = m;
-      const hijas = cuerpo(p).subfolder_tokens;
-      if (metodo === "POST" && que === "bulk_add") return ok({ accepted_subfolder_tokens: await d.organizar.cambiar((o) => meterSubcarpetas(o, token!, hijas)) });
-      if (metodo === "POST" && que === "bulk_remove") return ok({ removed_count: await d.organizar.cambiar((o) => sacarSubcarpetas(o, token!, hijas)) });
-      if (metodo !== "GET" || que) return null;
-      const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
-      if (!o.carpetas[token!]) return mal("Esa carpeta ya no está.", 404);
-      const hijasDe = Object.values(o.carpetas).filter((c) => c.padre === token).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-      const { items, maybe_cursor } = pagina(hijasDe, p);
-      return ok({ subfolders: items.map((c) => comoCarpeta(c, medios, p.base)), maybe_cursor });
-    }
-    if ((m = /^\/v1\/folders\/media_files\/([^/]+)(?:\/(bulk_add|bulk_move|bulk_remove))?$/.exec(ruta))) {
-      const [, token, que] = m;
-      if (metodo === "POST" && que === "bulk_add") {
-        const medios = await mediosDelPedido(p);
-        return ok({ accepted_media_file_tokens: await d.organizar.cambiar((o) => meterMedios(o, token!, medios)) });
-      }
-      if (metodo === "POST" && que === "bulk_move") {
-        const medios = await mediosDelPedido(p);
-        const origen = cuerpo(p).source_folder;
-        if (typeof origen !== "string") return mal("Falta la carpeta de donde salen.");
-        const r = await d.organizar.cambiar((o) => moverMedios(o, token!, origen, medios));
-        return ok({ accepted_media_file_tokens: r.aceptados, added_to_destination_count: r.agregados, removed_from_source_count: r.quitados });
-      }
-      if (metodo === "POST" && que === "bulk_remove") {
-        const medios = tokens(cuerpo(p).media_file_tokens, ES_TOKEN);
-        return ok({ removed_count: await d.organizar.cambiar((o) => sacarMedios(o, token!, medios)) });
-      }
-      if (metodo !== "GET" || que) return null;
-      const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
-      const c = o.carpetas[token!];
-      if (!c) return mal("Esa carpeta ya no está.", 404);
-      const dentro = Object.entries(c.medios)
-        .filter(([t]) => medios.has(t))
-        .sort((a, b) => b[1].localeCompare(a[1]));
-      const { items, maybe_cursor } = pagina(dentro, p);
-      return ok({ media_files: items.map(([t, entro]) => comoItem(medios.get(t)!, p.base, entro)), maybe_cursor });
-    }
-    if (metodo === "GET" && ruta === "/v1/folders/media_files_without_folder") {
-      const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
-      const clase = p.consulta.get("filter_media_class");
-      const sueltos = [...medios.values()].filter((x) => x.origen !== "biblioteca" && (!clase || x.clase === clase) && !enAlgunaCarpeta(o, x.token));
-      const { items, maybe_cursor } = pagina(sueltos, p);
-      return ok({ media_files: items.map((x) => comoItem(x, p.base)), maybe_cursor });
+  type Manejo = (p: Pedido, ruta: string, metodo: string) => Promise<Respuesta | null>;
+  /** El primero que reconoce la ruta responde (o dice que el método no va, con null). */
+  const enOrden = (manejos: Manejo[]): Manejo => async (p, ruta, metodo) => {
+    for (const m of manejos) {
+      const r = await m(p, ruta, metodo);
+      if (r) return r;
     }
     return null;
+  };
+
+  async function crearCarpetaRuta(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    if (metodo !== "POST" || ruta !== "/v1/folders/create") return null;
+    const b = cuerpo(p);
+    const c = await d.organizar.cambiar((o) => crearCarpeta(o, { nombre: b.name, padre: b.maybe_parent_folder_token, color: b.maybe_color_code }));
+    return ok({ folder: comoCarpeta(c, await visibles(), p.base) });
   }
 
-  async function etiquetas(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
-    let m: RegExpExecArray | null;
-    if (metodo === "GET" && ruta === "/v1/tags/list") {
-      const o = await d.organizar.leer();
-      const todas = Object.values(o.etiquetas)
-        .map((e) => comoEtiqueta(o, e))
-        .sort((a, b) => b.use_count - a.use_count || a.tag_value.localeCompare(b.tag_value, "es"));
-      const { items, maybe_cursor } = pagina(todas, p);
-      return ok({ tags: items, maybe_cursor });
-    }
-    if (metodo === "PUT" && (m = /^\/v1\/tags\/rename\/([^/]+)$/.exec(ruta))) {
-      const token = m[1]!;
-      const valor = cuerpo(p).new_tag_value;
-      const r = await d.organizar.cambiar((o) => comoEtiqueta(o, renombrarEtiqueta(o, token, valor)));
-      return ok({ tag: r });
-    }
-    if (metodo === "DELETE" && (m = /^\/v1\/tags\/(tag_[^/]+)$/.exec(ruta))) {
-      const token = m[1]!;
-      return ok({ removed_link_count: await d.organizar.cambiar((o) => borrarEtiqueta(o, token)) });
-    }
-    if (metodo === "POST" && (ruta === "/v1/tags/bulk_add" || ruta === "/v1/tags/bulk_set")) {
-      const medios = await mediosDelPedido(p);
-      const valores = valoresDeEtiqueta(cuerpo(p).maybe_tags_list);
-      const fijar = ruta.endsWith("bulk_set");
-      const r = await d.organizar.cambiar((o) => {
-        let quitadas = 0;
-        for (const t of medios) {
-          if (fijar) quitadas += fijarEtiquetas(o, t, valores).quitadas;
-          else ponerEtiquetas(o, t, valores);
-        }
-        const usadas = valores.map((v) => Object.values(o.etiquetas).find((e) => e.valor.toLowerCase() === v.toLowerCase())).filter((e): e is Etiqueta => !!e);
-        return { tags: usadas.map((e) => comoEtiqueta(o, e)), quitadas };
-      });
-      return ok({ accepted_media_file_tokens: medios, tags: r.tags, ...(fijar ? { removed_count: r.quitadas } : {}) });
-    }
-    if ((m = /^\/v1\/tags\/media_file\/(list|add|set|clear)\/(m_[a-f0-9]{32})$/.exec(ruta))) {
-      const [, que, medio] = m as unknown as [string, string, string];
-      if (que === "list" && metodo === "GET") {
-        const o = await d.organizar.leer();
-        return ok({ tags: etiquetasDe(o, medio).map((e) => comoEtiqueta(o, e)) });
-      }
-      if (metodo !== "POST") return null;
-      if (!(await d.medios.leer(medio))) return mal("Ese archivo no está en esta PC.", 404);
-      const valores = valoresDeEtiqueta(cuerpo(p).maybe_tags_list);
-      if (que === "add") return ok({ tags: await d.organizar.cambiar((o) => ponerEtiquetas(o, medio, valores).map((e) => comoEtiqueta(o, e))) });
-      if (que === "set") {
-        const r = await d.organizar.cambiar((o) => {
-          const f = fijarEtiquetas(o, medio, valores);
-          return { tags: f.etiquetas.map((e) => comoEtiqueta(o, e)), removed_count: f.quitadas };
-        });
-        return ok(r);
-      }
-      return ok({ removed_count: await d.organizar.cambiar((o) => vaciarEtiquetas(o, medio)) });
-    }
-    if (metodo === "POST" && ruta === "/v1/tags/media_files/bulk_list_tags") {
-      const o = await d.organizar.leer();
-      const pedidos = tokens(cuerpo(p).media_file_tokens, ES_TOKEN);
-      return ok({ media_files: pedidos.map((t) => ({ media_file_token: t, tags: etiquetasDe(o, t).map((e) => comoEtiqueta(o, e)) })) });
-    }
-    if (metodo === "GET" && (m = /^\/v1\/tags\/media_files\/(list_tagged|list_untagged|with_tag\/(tag_[^/]+))$/.exec(ruta))) {
-      const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
-      const conTag = m[2];
-      const elegidos = [...medios.values()].filter((x) => {
-        if (x.origen === "biblioteca") return false;
-        const suyas = o.enMedio[x.token] ?? [];
-        return conTag ? suyas.includes(conTag) : m![1] === "list_tagged" ? suyas.length > 0 : suyas.length === 0;
-      });
-      const { items, maybe_cursor } = pagina(elegidos, p);
-      return ok({ media_files: items.map((x) => comoItem(x, p.base)), maybe_cursor });
-    }
-    return null;
+  async function listarCarpetas(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    if (metodo !== "GET" || ruta !== "/v1/folders/list_all") return null;
+    const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
+    const todas = Object.values(o.carpetas).sort((a, b) => Number(b.estrella) - Number(a.estrella) || a.nombre.localeCompare(b.nombre, "es"));
+    const { items, maybe_cursor } = pagina(todas, p);
+    return ok({ folders: items.map((c) => comoCarpeta(c, medios, p.base)), maybe_cursor });
   }
+
+  async function unaCarpeta(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = /^\/v1\/folders\/folder\/([^/]+)$/.exec(ruta);
+    if (!m) return null;
+    const token = m[1]!;
+    if (metodo === "DELETE") {
+      await d.organizar.cambiar((o) => borrarCarpeta(o, token));
+      return ok({});
+    }
+    if (metodo !== "GET") return null;
+    const o = await d.organizar.leer();
+    const c = o.carpetas[token];
+    return c ? ok({ folder: comoCarpeta(c, await visibles(), p.base) }) : mal("Esa carpeta ya no está.", 404);
+  }
+
+  async function cambiarCarpetaRuta(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = metodo === "PUT" ? /^\/v1\/folders\/folder\/([^/]+)\/(rename|color_code|star|cover_image)$/.exec(ruta) : null;
+    if (!m) return null;
+    const [, token, que] = m as unknown as [string, string, string];
+    const b = cuerpo(p);
+    if (que === "cover_image") {
+      const portada = typeof b.maybe_media_file_token === "string" && ES_TOKEN.test(b.maybe_media_file_token) ? b.maybe_media_file_token : null;
+      const c = await d.organizar.cambiar((o) => cambiarCarpeta(o, token, { portada }));
+      return ok({ maybe_resolved_cover_media_file_token: c.portada ?? null });
+    }
+    const cambio = que === "rename" ? { nombre: b.new_name } : que === "color_code" ? { color: b.maybe_color_code } : { estrella: b.has_star };
+    await d.organizar.cambiar((o) => cambiarCarpeta(o, token, cambio));
+    return ok({});
+  }
+
+  async function subcarpetas(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = /^\/v1\/folders\/subfolders\/([^/]+)(?:\/(bulk_add|bulk_remove))?$/.exec(ruta);
+    if (!m) return null;
+    const [, token, que] = m;
+    const hijas = cuerpo(p).subfolder_tokens;
+    if (metodo === "POST" && que === "bulk_add") return ok({ accepted_subfolder_tokens: await d.organizar.cambiar((o) => meterSubcarpetas(o, token!, hijas)) });
+    if (metodo === "POST" && que === "bulk_remove") return ok({ removed_count: await d.organizar.cambiar((o) => sacarSubcarpetas(o, token!, hijas)) });
+    if (metodo !== "GET" || que) return null;
+    const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
+    if (!o.carpetas[token!]) return mal("Esa carpeta ya no está.", 404);
+    const hijasDe = Object.values(o.carpetas).filter((c) => c.padre === token).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    const { items, maybe_cursor } = pagina(hijasDe, p);
+    return ok({ subfolders: items.map((c) => comoCarpeta(c, medios, p.base)), maybe_cursor });
+  }
+
+  async function moverMediosRuta(p: Pedido, token: string): Promise<Respuesta> {
+    const medios = await mediosDelPedido(p);
+    const origen = cuerpo(p).source_folder;
+    if (typeof origen !== "string") return mal("Falta la carpeta de donde salen.");
+    const r = await d.organizar.cambiar((o) => moverMedios(o, token, origen, medios));
+    return ok({ accepted_media_file_tokens: r.aceptados, added_to_destination_count: r.agregados, removed_from_source_count: r.quitados });
+  }
+
+  async function mediosDeCarpeta(p: Pedido, token: string): Promise<Respuesta> {
+    const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
+    const c = o.carpetas[token];
+    if (!c) return mal("Esa carpeta ya no está.", 404);
+    const dentro = Object.entries(c.medios)
+      .filter(([t]) => medios.has(t))
+      .sort((a, b) => b[1].localeCompare(a[1]));
+    const { items, maybe_cursor } = pagina(dentro, p);
+    return ok({ media_files: items.map(([t, entro]) => comoItem(medios.get(t)!, p.base, entro)), maybe_cursor });
+  }
+
+  async function mediosEnCarpeta(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = /^\/v1\/folders\/media_files\/([^/]+)(?:\/(bulk_add|bulk_move|bulk_remove))?$/.exec(ruta);
+    if (!m) return null;
+    const [, token, que] = m as unknown as [string, string, string | undefined];
+    if (metodo === "POST" && que === "bulk_add") {
+      const medios = await mediosDelPedido(p);
+      return ok({ accepted_media_file_tokens: await d.organizar.cambiar((o) => meterMedios(o, token, medios)) });
+    }
+    if (metodo === "POST" && que === "bulk_move") return moverMediosRuta(p, token);
+    if (metodo === "POST" && que === "bulk_remove") {
+      const medios = tokens(cuerpo(p).media_file_tokens, ES_TOKEN);
+      return ok({ removed_count: await d.organizar.cambiar((o) => sacarMedios(o, token, medios)) });
+    }
+    if (metodo !== "GET" || que) return null;
+    return mediosDeCarpeta(p, token);
+  }
+
+  async function sueltos(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    if (metodo !== "GET" || ruta !== "/v1/folders/media_files_without_folder") return null;
+    const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
+    const clase = p.consulta.get("filter_media_class");
+    const lista = [...medios.values()].filter((x) => x.origen !== "biblioteca" && (!clase || x.clase === clase) && !enAlgunaCarpeta(o, x.token));
+    const { items, maybe_cursor } = pagina(lista, p);
+    return ok({ media_files: items.map((x) => comoItem(x, p.base)), maybe_cursor });
+  }
+
+  const carpetas = enOrden([crearCarpetaRuta, listarCarpetas, unaCarpeta, cambiarCarpetaRuta, subcarpetas, mediosEnCarpeta, sueltos]);
+
+  async function listarEtiquetas(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    if (metodo !== "GET" || ruta !== "/v1/tags/list") return null;
+    const o = await d.organizar.leer();
+    const todas = Object.values(o.etiquetas)
+      .map((e) => comoEtiqueta(o, e))
+      .sort((a, b) => b.use_count - a.use_count || a.tag_value.localeCompare(b.tag_value, "es"));
+    const { items, maybe_cursor } = pagina(todas, p);
+    return ok({ tags: items, maybe_cursor });
+  }
+
+  async function renombrarEtiquetaRuta(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = metodo === "PUT" ? /^\/v1\/tags\/rename\/([^/]+)$/.exec(ruta) : null;
+    if (!m) return null;
+    const token = m[1]!;
+    const valor = cuerpo(p).new_tag_value;
+    const r = await d.organizar.cambiar((o) => comoEtiqueta(o, renombrarEtiqueta(o, token, valor)));
+    return ok({ tag: r });
+  }
+
+  async function borrarEtiquetaRuta(_p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = metodo === "DELETE" ? /^\/v1\/tags\/(tag_[^/]+)$/.exec(ruta) : null;
+    if (!m) return null;
+    const token = m[1]!;
+    return ok({ removed_link_count: await d.organizar.cambiar((o) => borrarEtiqueta(o, token)) });
+  }
+
+  async function etiquetarEnBloque(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    if (metodo !== "POST" || (ruta !== "/v1/tags/bulk_add" && ruta !== "/v1/tags/bulk_set")) return null;
+    const medios = await mediosDelPedido(p);
+    const valores = valoresDeEtiqueta(cuerpo(p).maybe_tags_list);
+    const fijar = ruta.endsWith("bulk_set");
+    const r = await d.organizar.cambiar((o) => {
+      let quitadas = 0;
+      for (const t of medios) {
+        if (fijar) quitadas += fijarEtiquetas(o, t, valores).quitadas;
+        else ponerEtiquetas(o, t, valores);
+      }
+      const usadas = valores.map((v) => Object.values(o.etiquetas).find((e) => e.valor.toLowerCase() === v.toLowerCase())).filter((e): e is Etiqueta => !!e);
+      return { tags: usadas.map((e) => comoEtiqueta(o, e)), quitadas };
+    });
+    return ok({ accepted_media_file_tokens: medios, tags: r.tags, ...(fijar ? { removed_count: r.quitadas } : {}) });
+  }
+
+  async function cambiarEtiquetasDeMedio(p: Pedido, que: string, medio: string): Promise<Respuesta> {
+    const valores = valoresDeEtiqueta(cuerpo(p).maybe_tags_list);
+    if (que === "add") return ok({ tags: await d.organizar.cambiar((o) => ponerEtiquetas(o, medio, valores).map((e) => comoEtiqueta(o, e))) });
+    if (que === "set") {
+      const r = await d.organizar.cambiar((o) => {
+        const f = fijarEtiquetas(o, medio, valores);
+        return { tags: f.etiquetas.map((e) => comoEtiqueta(o, e)), removed_count: f.quitadas };
+      });
+      return ok(r);
+    }
+    return ok({ removed_count: await d.organizar.cambiar((o) => vaciarEtiquetas(o, medio)) });
+  }
+
+  async function etiquetasDeUnMedio(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = /^\/v1\/tags\/media_file\/(list|add|set|clear)\/(m_[a-f0-9]{32})$/.exec(ruta);
+    if (!m) return null;
+    const [, que, medio] = m as unknown as [string, string, string];
+    if (que === "list" && metodo === "GET") {
+      const o = await d.organizar.leer();
+      return ok({ tags: etiquetasDe(o, medio).map((e) => comoEtiqueta(o, e)) });
+    }
+    if (metodo !== "POST") return null;
+    if (!(await d.medios.leer(medio))) return mal("Ese archivo no está en esta PC.", 404);
+    return cambiarEtiquetasDeMedio(p, que, medio);
+  }
+
+  async function etiquetasEnBloque(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    if (metodo !== "POST" || ruta !== "/v1/tags/media_files/bulk_list_tags") return null;
+    const o = await d.organizar.leer();
+    const pedidos = tokens(cuerpo(p).media_file_tokens, ES_TOKEN);
+    return ok({ media_files: pedidos.map((t) => ({ media_file_token: t, tags: etiquetasDe(o, t).map((e) => comoEtiqueta(o, e)) })) });
+  }
+
+  async function mediosPorEtiqueta(p: Pedido, ruta: string, metodo: string): Promise<Respuesta | null> {
+    const m = metodo === "GET" ? /^\/v1\/tags\/media_files\/(list_tagged|list_untagged|with_tag\/(tag_[^/]+))$/.exec(ruta) : null;
+    if (!m) return null;
+    const [o, medios] = await Promise.all([d.organizar.leer(), visibles()]);
+    const conTag = m[2];
+    const elegidos = [...medios.values()].filter((x) => {
+      if (x.origen === "biblioteca") return false;
+      const suyas = o.enMedio[x.token] ?? [];
+      return conTag ? suyas.includes(conTag) : m[1] === "list_tagged" ? suyas.length > 0 : suyas.length === 0;
+    });
+    const { items, maybe_cursor } = pagina(elegidos, p);
+    return ok({ media_files: items.map((x) => comoItem(x, p.base)), maybe_cursor });
+  }
+
+  const etiquetas = enOrden([listarEtiquetas, renombrarEtiquetaRuta, borrarEtiquetaRuta, etiquetarEnBloque, etiquetasDeUnMedio, etiquetasEnBloque, mediosPorEtiqueta]);
 
   return async function atender(p: Pedido): Promise<Respuesta | null> {
     const { metodo, ruta } = p;
