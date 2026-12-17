@@ -20,19 +20,40 @@ const IDS_POR_PEDIDO = 20;
 
 type Entorno = Record<string, string | undefined>;
 
+const NOMBRE_CON_IP = /(?:^|[.-])\d{1,3}[.-]\d{1,3}[.-]\d{1,3}[.-]\d{1,3}(?:[.-]|$)/;
+const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+const TERMINACIONES_LOCALES = [".localhost", ".local", ".internal", ".lan"];
+
+/** Nombres que sólo existen en esta red: localhost, .local, .lan…, o sin punto («intranet»). */
+function esNombreLocal(h: string): boolean {
+  return h === "localhost" || TERMINACIONES_LOCALES.some((t) => h.endsWith(t)) || (!h.includes(".") && !h.includes(":"));
+}
+
+function esIpv6Local(h: string): boolean {
+  return h === "::1" || h === "::" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
+}
+
+/** Rangos IPv4 privados, de esta PC, reservados o de multidifusión. */
+function esIpv4Reservada(a: number, b: number): boolean {
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+  if (a === 100) return b >= 64 && b <= 127;
+  if (a === 172) return b >= 16 && b <= 31;
+  if (a === 198) return b === 18 || b === 19;
+  return (a === 169 && b === 254) || (a === 192 && b === 168);
+}
+
 /** ¿Es una dirección de esta red o de esta PC? (No se le manda nada, salvo a 127.0.0.1 para probar.) */
 function esDeLaRedLocal(host: string): boolean {
   // Sin el punto final («localhost.»). Ninguna dirección IPv6 escrita a mano: hay demasiadas formas de
   // apuntar a esta PC (NAT64, mapeadas). Tampoco nombres con una IP dentro (127.0.0.1.nip.io).
   const h = host.toLowerCase().replace(/\.+$/, "");
   if (h.startsWith("[")) return true;
-  if (/(?:^|[.-])\d{1,3}[.-]\d{1,3}[.-]\d{1,3}[.-]\d{1,3}(?:[.-]|$)/.test(h) && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) return true;
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".lan") || !h.includes(".") && !h.includes(":")) return true;
-  if (h.includes(":")) return h === "::1" || h === "::" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
+  if (NOMBRE_CON_IP.test(h) && !IPV4.test(h)) return true;
+  if (esNombreLocal(h)) return true;
+  if (h.includes(":")) return esIpv6Local(h);
   const n = h.split(".").map(Number);
   if (n.length !== 4 || n.some((x) => !Number.isInteger(x) || x < 0 || x > 255)) return /^[\d.]+$/.test(h); // números raros («127.1»): fuera
-  const [a, b] = n as [number, number, number, number];
-  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  return esIpv4Reservada(n[0]!, n[1]!);
 }
 
 /** La dirección del relevo, o null si el envío está apagado. Una dirección que no se acepta vuelve a la de siempre. */
@@ -277,36 +298,48 @@ export interface FuentesMensaje extends FuentesContexto {
   ocultar?: readonly string[];
 }
 
+/** Lo mínimo que tiene que traer cada tipo; lanza con el texto para la persona. */
+function exigirLoMinimo(entrada: Entrada, texto: string, hayTrabajo: boolean): void {
+  if (entrada.tipo === "voto" && entrada.ref === undefined) throw new Error("Falta decir a qué idea te sumas.");
+  if (entrada.tipo === "gusto" && !entrada.valoracion) throw new Error("Falta decir si quedó como querías.");
+  const traeArchivo = !!entrada.adjunto?.texto.trim();
+  if ((entrada.tipo === "idea" || entrada.tipo === "duda") && !texto && !traeArchivo) throw new Error("Escribe tu mensaje antes de enviarlo.");
+  if (entrada.tipo === "error" && !texto && !hayTrabajo && !traeArchivo) throw new Error("Cuéntanos qué pasó antes de enviarlo.");
+}
+
+/** El adjunto limpio, sólo en errores, ideas y dudas. */
+function adjuntoDe(entrada: Entrada, corta: (s: string, max: number) => string): Opinion["adjunto"] | undefined {
+  const conAdjunto = entrada.tipo === "error" || entrada.tipo === "idea" || entrada.tipo === "duda";
+  const texto = entrada.adjunto && conAdjunto ? corta(entrada.adjunto.texto, MAX_ADJUNTO) : "";
+  return texto && entrada.adjunto ? { formato: entrada.adjunto.formato, texto } : undefined;
+}
+
 /**
  * Arma el mensaje tal como saldría de la PC: texto limpio, pantalla como patrón, y del trabajo sólo su
  * tipo, motor, etapa y error ya limpios. Lanza con un texto para la persona si falta lo mínimo.
  */
 export async function armarOpinion(entrada: Entrada, cola: Pick<Cola, "instalacion">, f: FuentesMensaje = {}): Promise<Opinion> {
   const ocultar = f.ocultar ?? palabrasDeEstaPc();
-  const texto = entrada.tipo === "voto" ? "" : limpiarYCortar(entrada.texto, MAX_TEXTO, ocultar);
+  const esVoto = entrada.tipo === "voto";
+  const texto = esVoto ? "" : limpiarYCortar(entrada.texto, MAX_TEXTO, ocultar);
   const contacto = entrada.contacto?.trim().slice(0, MAX_CONTACTO);
   const crudo = entrada.trabajoId && f.trabajo ? await f.trabajo(entrada.trabajoId) : null;
-  if (entrada.tipo === "voto" && entrada.ref === undefined) throw new Error("Falta decir a qué idea te sumas.");
-  if (entrada.tipo === "gusto" && !entrada.valoracion) throw new Error("Falta decir si quedó como querías.");
-  const traeArchivo = !!entrada.adjunto?.texto.trim();
-  if ((entrada.tipo === "idea" || entrada.tipo === "duda") && !texto && !traeArchivo) throw new Error("Escribe tu mensaje antes de enviarlo.");
-  if (entrada.tipo === "error" && !texto && !crudo && !traeArchivo) throw new Error("Cuéntanos qué pasó antes de enviarlo.");
+  exigirLoMinimo(entrada, texto, !!crudo);
   const corta = (s: string, max: number) => limpiarYCortar(s, max, ocultar);
-  const conAdjunto = entrada.tipo === "error" || entrada.tipo === "idea" || entrada.tipo === "duda";
-  const adjunto = entrada.adjunto && conAdjunto ? corta(entrada.adjunto.texto, MAX_ADJUNTO) : "";
+  const adjunto = adjuntoDe(entrada, corta);
   return Opinion.parse({
     v: 1,
     tipo: entrada.tipo,
     texto,
-    ...(contacto && entrada.tipo !== "voto" ? { contacto } : {}),
+    ...(contacto && !esVoto ? { contacto } : {}),
     instalacion: cola.instalacion,
-    ...(entrada.tipo === "voto" ? { ref: entrada.ref } : {}),
-    ...(adjunto && entrada.adjunto ? { adjunto: { formato: entrada.adjunto.formato, texto: adjunto } } : {}),
+    ...(esVoto ? { ref: entrada.ref } : {}),
+    ...(adjunto ? { adjunto } : {}),
     contexto: {
       ...(await contextoBase({ ...f, web: entrada.web ?? f.web })),
       ...(entrada.pantalla ? { pantalla: patronDeRuta(entrada.pantalla) } : {}),
       ...(crudo ? { trabajo: { tipo: corta(crudo.tipo, 80), motor: corta(crudo.motor, 80), etapa: corta(crudo.etapa, 200), error: corta(crudo.error ?? "", MAX_ERROR) } } : {}),
-      ...(entrada.valoracion && entrada.tipo !== "voto" ? { valoracion: entrada.valoracion } : {}),
+      ...(entrada.valoracion && !esVoto ? { valoracion: entrada.valoracion } : {}),
     },
   });
 }
