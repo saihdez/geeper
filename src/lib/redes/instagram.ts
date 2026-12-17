@@ -11,11 +11,12 @@
  *   comments, shares; scope instagram_business_manage_insights; `plays` quedó obsoleta en abril de 2025)
  */
 import { cifra } from "../estadisticas/cifras";
-import { credenciales, urlCallback } from "./config";
+import { appDe, credenciales, urlCallback } from "./config";
+import { pedirPuente } from "./puente";
 import { errorDe, formulario, pedir, pedirJson } from "./http";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, subirTramoRupload, textoSesion, uriSubida } from "./meta";
 import { registrarSecreto } from "./secretos";
-import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type Red, type Sesion, type Tokens } from "./tipos";
+import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type PermisoPuente, type Red, type Sesion, type Tokens } from "./tipos";
 
 const GRAPH = `https://graph.instagram.com/${GRAPH_VERSION}`;
 /** manage_insights: vistas y compartidos de cada Reel (PUBLICAR.md §14). */
@@ -93,6 +94,52 @@ export async function estadisticasInstagram(c: CuentaDescifrada, ids: string[]):
   return out;
 }
 
+type Permisos = string | string[];
+interface Corto {
+  user_id?: string | number | null;
+  permissions?: Permisos | null;
+}
+interface Largo {
+  access_token: string;
+  expires_in?: number | null;
+}
+
+/** Canje con la app propia (redes.json): el token corto y el largo (60 días) piden la clave secreta. */
+async function canjeDirecto(code: string): Promise<{ d: Corto; largo: Largo }> {
+  const { appId, appSecret } = credenciales("instagram");
+  const limpio = code.replace(/#_$/, ""); // Instagram agrega "#_" al redirect; no es parte del código.
+  const corto = await pedirJson<{ access_token?: string; user_id?: string | number; permissions?: Permisos; data?: { access_token?: string; user_id?: string | number; permissions?: Permisos }[] }>(
+    "https://api.instagram.com/oauth/access_token",
+    {
+      method: "POST",
+      body: formulario({ client_id: appId, client_secret: appSecret, grant_type: "authorization_code", redirect_uri: urlCallback("instagram"), code: limpio }),
+    },
+    "Canje de código de Instagram",
+    clasificarErrorInstagram("Canje de código de Instagram"),
+  );
+  // La doc muestra `{ data: [ {...} ] }`; en la práctica suele llegar plano. Se aceptan los dos.
+  const d = corto.data?.[0] ?? corto;
+  if (!d.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
+  registrarSecreto(d.access_token);
+
+  // Token largo (60 días). La API exige el token y el secreto en la query; los errores pasan por tapar.
+  const u = new URL("https://graph.instagram.com/access_token");
+  u.searchParams.set("grant_type", "ig_exchange_token");
+  u.searchParams.set("client_secret", appSecret);
+  u.searchParams.set("access_token", d.access_token);
+  const largo = await pedirJson<Largo>(u.toString(), {}, "Token largo de Instagram", clasificarErrorInstagram("Token largo de Instagram"));
+  registrarSecreto(largo.access_token);
+  return { d, largo };
+}
+
+/** Por el puente: él hace los dos canjes con la clave secreta de la app de Dimerso (puente-servidor.ts). */
+async function canjePorPuente(puente: PermisoPuente): Promise<{ d: Corto; largo: Largo }> {
+  const r = await pedirPuente<{ corto?: Corto; largo?: Largo }>("canje", "instagram", { ...puente }, "Canje de código de Instagram", clasificarErrorInstagram("Canje de código de Instagram"));
+  if (!r.largo?.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
+  registrarSecreto(r.largo.access_token);
+  return { d: r.corto ?? {}, largo: r.largo };
+}
+
 export const instagram: Red = {
   id: "instagram",
   nombre: "Instagram",
@@ -103,10 +150,10 @@ export const instagram: Red = {
   margenRefresco: 7 * DIA_MS, // los tokens largos duran 60 días
 
   urlConexion(state) {
-    const { appId } = credenciales("instagram");
+    const app = appDe("instagram");
     const u = new URL("https://www.instagram.com/oauth/authorize");
-    u.searchParams.set("client_id", appId);
-    u.searchParams.set("redirect_uri", urlCallback("instagram"));
+    u.searchParams.set("client_id", app.id);
+    u.searchParams.set("redirect_uri", app.redirect);
     u.searchParams.set("response_type", "code");
     u.searchParams.set("scope", SCOPES.join(","));
     u.searchParams.set("state", state);
@@ -115,31 +162,8 @@ export const instagram: Red = {
     return u.toString();
   },
 
-  async canjear(code) {
-    const { appId, appSecret } = credenciales("instagram");
-    const limpio = code.replace(/#_$/, ""); // Instagram agrega "#_" al redirect; no es parte del código.
-    const corto = await pedirJson<{ access_token?: string; user_id?: string | number; permissions?: string | string[]; data?: { access_token?: string; user_id?: string | number; permissions?: string | string[] }[] }>(
-      "https://api.instagram.com/oauth/access_token",
-      {
-        method: "POST",
-        body: formulario({ client_id: appId, client_secret: appSecret, grant_type: "authorization_code", redirect_uri: urlCallback("instagram"), code: limpio }),
-      },
-      "Canje de código de Instagram",
-      clasificarErrorInstagram("Canje de código de Instagram"),
-    );
-    // La doc muestra `{ data: [ {...} ] }`; en la práctica suele llegar plano. Se aceptan los dos.
-    const d = corto.data?.[0] ?? corto;
-    if (!d.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
-    registrarSecreto(d.access_token);
-
-    // Token largo (60 días). La API exige el token y el secreto en la query; los errores pasan por tapar.
-    const u = new URL("https://graph.instagram.com/access_token");
-    u.searchParams.set("grant_type", "ig_exchange_token");
-    u.searchParams.set("client_secret", appSecret);
-    u.searchParams.set("access_token", d.access_token);
-    const largo = await pedirJson<{ access_token: string; expires_in?: number }>(u.toString(), {}, "Token largo de Instagram", clasificarErrorInstagram("Token largo de Instagram"));
-    registrarSecreto(largo.access_token);
-
+  async canjear(code, _verificador, puente) {
+    const { d, largo } = puente ? await canjePorPuente(puente) : await canjeDirecto(code);
     const yo = await graph<{ id?: string; user_id?: string | number; username?: string; profile_picture_url?: string }>(
       { acceso: largo.access_token },
       "/me?fields=user_id,username,profile_picture_url",
@@ -158,6 +182,7 @@ export const instagram: Red = {
         refresco: null,
         expira: new Date(Date.now() + (largo.expires_in ?? 60 * 24 * 3600) * 1000),
         scopes: permisos.map((p) => p.trim()).filter(Boolean).join(" "),
+        via: puente ? "puente" : "propia",
       },
     };
     return [cuenta];

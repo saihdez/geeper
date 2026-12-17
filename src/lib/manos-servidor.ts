@@ -40,7 +40,8 @@ import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Res
 import { ESTILO_INICIAL } from "./presets";
 import { interpretarDescripcion, Pedido3d } from "./escenas3d";
 import { obtenerRed } from "./redes";
-import { configurada } from "./redes/config";
+import { disponible } from "./redes/config";
+import { cargarAppsPuente } from "./redes/puente";
 import { REDES_IDS } from "./redes/tipos";
 import { listarGuardadas, vozInstalada } from "./voces";
 
@@ -69,7 +70,8 @@ async function opcionesDelServidor(): Promise<NonNullable<Catalogo["opciones"]>>
     .then((g) => opcionesDeVoz(g, { voxcpm: vozInstalada() }))
     .catch(() => []);
   const idioma = (i: string) => (i === "es" ? "" : ` (${i})`);
-  const redes = REDES_IDS.filter((r) => { try { return configurada(r); } catch { return false; } });
+  await cargarAppsPuente();
+  const redes = REDES_IDS.filter((r) => { try { return disponible(r) !== null; } catch { return false; } });
   return {
     "avatar.estilo": Object.entries(ESTILOS_AVATAR).map(([valor, e]) => ({ valor, etiqueta: e.nombre })),
     "avatar.fondo": Object.entries(FONDOS_AVATAR).map(([valor, f]) => ({ valor, etiqueta: f.nombre })),

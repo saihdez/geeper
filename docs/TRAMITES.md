@@ -9,6 +9,17 @@ cada red por separado. Al final de cada red hay una **prueba** para confirmar qu
 > donde dice aquí, busca la palabra clave entre comillas. Las cifras (cuotas y límites) son las
 > publicadas a noviembre de 2026; confírmalas en la documentación oficial enlazada.
 
+> **Con el puente (PUBLICAR.md §7b) esto lo hace Dimerso una sola vez**, no cada persona: se registra
+> una app por red y sus secretos van al proyecto `geeper` de Vercel. Quien use su propia app sigue estos
+> pasos con los redirects de `localhost` de cada sección.
+>
+> **§0b. Redirects de las apps de Dimerso** (en vez de los de `localhost`):
+> `https://geeper.vercel.app/api/oauth/vuelta/youtube` (Google, cliente **web**),
+> `…/vuelta/tiktok` (TikTok, Login Kit **web**), `…/vuelta/instagram` (Instagram Login) y
+> `…/vuelta/facebook` (Facebook Login). Para que entren personas fuera de la lista de probadores hacen
+> falta las revisiones de la tabla de abajo (columna de la derecha): verificación de Google para
+> `youtube.upload`, auditoría de TikTok y App Review + verificación del negocio en Meta.
+
 **Resumen de lo que exige cada red para uso interno** (solo cuentas tuyas o que administras):
 
 | Red | ¿Revisión obligatoria para empezar? | Qué te limita sin revisión | Revisión opcional, para quitar el límite |

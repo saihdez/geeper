@@ -147,9 +147,10 @@ cuenta, la persona tiene que borrar o marcar `cancelada` la publicación anterio
 
 ## 6. Secretos y tokens
 
-- **Credenciales de cada app de OAuth** (client id y client secret de Google, TikTok y Meta): van en
-  `~/.config/geeper/redes.json`, fuera del repo, con permisos `600`. Se cargan desde `src/lib/redes/config.ts`.
-  `doctor` avisa si falta alguna, sin mostrar su contenido.
+- **Credenciales de cada app de OAuth**: por defecto, las apps son las de Dimerso y sus secretos viven
+  sólo en Vercel, en el puente (§7b); la PC no los tiene. Quien quiera su propia app la carga en
+  `~/.config/geeper/redes.json` (fuera del repo, permisos `600`, `src/lib/redes/config.ts`), y esa manda.
+  `doctor` dice con cuál se conecta cada red, sin mostrar nada secreto.
 - **Clave de cifrado de tokens**: está en `~/.config/geeper/clave` (32 bytes aleatorios, se crea en el
   primer `pnpm run setup`; ojo: `pnpm setup` a secas corre el comando propio de pnpm, no el script). Los tokens se cifran con AES-256-GCM y un nonce por campo. Sin la clave, la
   base no sirve para tomar las cuentas.
@@ -171,8 +172,38 @@ cuenta, la persona tiene que borrar o marcar `cancelada` la publicación anterio
 | Instagram | `http://localhost:3300/api/cuentas/callback/instagram` en modo desarrollo | Para la revisión de Meta puede pedir HTTPS (verificar al iniciarla) |
 | Facebook | `http://localhost:3300/api/cuentas/callback/facebook` en modo desarrollo | Ídem |
 
-No hace falta ningún reenviador ni dominio propio para los callbacks. El dominio de Dimerso sólo se
-necesita para la política de privacidad que pide la revisión de Meta.
+Estos redirects son los de una **app propia**. Con las apps de Dimerso, el redirect es el del puente (§7b).
+
+### 7b. Puente de OAuth: conectar con un clic, sin apps propias (2026-12-16)
+
+Para que la persona sólo pulse «Conectar» y entre con el login oficial de cada red, sin registrar apps
+de desarrollador, Geeper usa las apps de Dimerso a través de un puente sin estado en geeper.vercel.app
+(`api/oauth.ts` → `src/lib/redes/puente-servidor.ts`; lado de la PC en `src/lib/redes/puente.ts`).
+
+1. `conectar/<red>` crea una `llave` aleatoria (queda en la cookie firmada) y manda a la red con el
+   redirect `https://geeper.vercel.app/api/oauth/vuelta/<red>` y un `state` con el puerto de la PC y
+   `sha256(llave)`.
+2. `vuelta/<red>` sella el `code` en un sobre cifrado (AES-256-GCM, 10 min, atado a ese `sha256(llave)`)
+   y rebota **sólo** a `http://127.0.0.1|localhost:<puerto>/api/cuentas/callback/<red>`. El code no
+   viaja a la vista.
+3. La PC manda a `canje/<red>` el sobre y la llave; el puente comprueba la llave, canjea con el secreto
+   y devuelve la respuesta de la red tal cual. Un sobre robado no sirve sin la llave de esa PC.
+4. Refrescar (YouTube, TikTok) y revocar (TikTok) también pasan por el puente; Meta da tokens largos
+   que se renuevan solos.
+
+El puente no guarda ni registra nada. Que una cuenta se conectó por el puente se anota dentro del
+refresh token cifrado (prefijo `geeper-puente:`), sin cambiar la base. La PC baja la lista de apps
+(`GET /api/oauth/apps`, sólo los id públicos) cada 10 min. `GEEPER_PUENTE=0` lo apaga;
+`GEEPER_PUENTE_URL` apunta a otro puente (sólo https o localhost). TikTok va como app **web** de Login
+Kit (sin el PKCE de escritorio): lo protegen el secreto y la llave.
+
+**Variables en el proyecto `geeper` de Vercel** (el dueño; nunca en git): `PUENTE_SECRETO` (≥ 32
+caracteres aleatorios), `PUENTE_URL=https://geeper.vercel.app` y `GEEPER_<RED>_ID` /
+`GEEPER_<RED>_SECRETO` para `YOUTUBE`, `TIKTOK`, `INSTAGRAM` y `FACEBOOK`. Una red sin sus dos
+variables queda sin puente. Los redirects que se registran en cada consola están en `TRAMITES.md` §0b.
+
+No hace falta dominio propio: el dominio de Dimerso sólo se necesita para la política de privacidad que
+pide la revisión de Meta.
 
 ## 8. VPN integrado
 

@@ -36,12 +36,15 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ red: string
       return volver(req, { error: `${red.nombre} no dio el permiso: ${errorRed}${desc ? ` (${desc})` : ""}` });
     }
     const estado = abrir(req.cookies.get(COOKIE_OAUTH)?.value, idRed, q.get("state"));
+    // Por el puente llega el código sellado (`sobre`) y se canjea con la llave de la cookie (puente.ts).
+    const sobre = q.get("sobre");
     const code = q.get("code");
-    if (!code) return volver(req, { error: `${red.nombre} volvió sin código de autorización` });
+    if (!code && !sobre) return volver(req, { error: `${red.nombre} volvió sin código de autorización` });
+    if (sobre && !estado.llave) return volver(req, { error: "La conexión no empezó por el puente de Geeper: vuelve a conectar" });
     const vpn = await verificarSalida();
     if (!vpn.ok) return volver(req, { error: await enIdioma(`No se canjea el permiso con el VPN en este estado: ${await enIdioma(vpn.detalle)}`) });
 
-    const nuevas = await red.canjear(code, estado.verifier);
+    const nuevas = sobre ? await red.canjear("", estado.verifier, { sobre, llave: estado.llave! }) : await red.canjear(code!, estado.verifier);
     if (nuevas.length === 0) return volver(req, { error: `${red.nombre} no devolvió ninguna cuenta (¿la cuenta es del tipo que pide la red?)` });
     const guardadas = await guardarCuentas(idRed, nuevas);
     const params: Record<string, string> = { ok: String(guardadas.length) };

@@ -27,6 +27,8 @@ export interface EstadoOauth {
   verifier: string;
   /** Si se reconecta una cuenta concreta. */
   cuentaId?: string;
+  /** Por el puente: la llave cuyo SHA-256 viaja en el state (puente-servidor.ts). Nunca sale de la PC hasta el canje. */
+  llave?: string;
   exp: number;
 }
 

@@ -11,7 +11,8 @@
  *
  * Sólo Reels (9:16, 3 a 90 s). Los videos 16:9 de página (`/{page_id}/videos`) quedan fuera por ahora.
  */
-import { credenciales, urlCallback } from "./config";
+import { appDe, credenciales, urlCallback } from "./config";
+import { pedirPuente } from "./puente";
 import { cifra } from "../estadisticas/cifras";
 import { formulario, pedirJson } from "./http";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, HORA_MS, subirTramoRupload, textoSesion, uriSubida } from "./meta";
@@ -94,6 +95,29 @@ export async function estadisticasFacebook(c: CuentaDescifrada, ids: string[]): 
   return out;
 }
 
+/** Canje con la app propia (redes.json): el token corto y enseguida el largo (los dos piden la clave secreta). */
+async function tokenLargoDirecto(code: string): Promise<{ access_token: string }> {
+  const { appId, appSecret } = credenciales("facebook");
+  const ctx = "Canje de código de Facebook";
+  // El endpoint de canje sólo admite los datos en la query; los errores pasan por tapar.
+  const u = new URL(`${GRAPH}/oauth/access_token`);
+  u.searchParams.set("client_id", appId);
+  u.searchParams.set("client_secret", appSecret);
+  u.searchParams.set("redirect_uri", urlCallback("facebook"));
+  u.searchParams.set("code", code);
+  const corto = await pedirJson<{ access_token: string }>(u.toString(), {}, ctx, clasificarErrorFacebook(ctx));
+  registrarSecreto(corto.access_token);
+
+  // Token de usuario largo: los tokens de página que se obtienen con él no vencen.
+  const ctxL = "Token largo de Facebook";
+  const l = new URL(`${GRAPH}/oauth/access_token`);
+  l.searchParams.set("grant_type", "fb_exchange_token");
+  l.searchParams.set("client_id", appId);
+  l.searchParams.set("client_secret", appSecret);
+  l.searchParams.set("fb_exchange_token", corto.access_token);
+  return pedirJson<{ access_token: string }>(l.toString(), {}, ctxL, clasificarErrorFacebook(ctxL));
+}
+
 export const facebook: Red = {
   id: "facebook",
   nombre: "Facebook",
@@ -103,10 +127,10 @@ export const facebook: Red = {
   pkce: false,
 
   urlConexion(state) {
-    const { appId } = credenciales("facebook");
+    const app = appDe("facebook");
     const u = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
-    u.searchParams.set("client_id", appId);
-    u.searchParams.set("redirect_uri", urlCallback("facebook"));
+    u.searchParams.set("client_id", app.id);
+    u.searchParams.set("redirect_uri", app.redirect);
     u.searchParams.set("state", state);
     u.searchParams.set("response_type", "code");
     u.searchParams.set("scope", SCOPES.join(","));
@@ -116,26 +140,10 @@ export const facebook: Red = {
     return u.toString();
   },
 
-  async canjear(code) {
-    const { appId, appSecret } = credenciales("facebook");
-    const ctx = "Canje de código de Facebook";
-    // El endpoint de canje sólo admite los datos en la query; los errores pasan por tapar.
-    const u = new URL(`${GRAPH}/oauth/access_token`);
-    u.searchParams.set("client_id", appId);
-    u.searchParams.set("client_secret", appSecret);
-    u.searchParams.set("redirect_uri", urlCallback("facebook"));
-    u.searchParams.set("code", code);
-    const corto = await pedirJson<{ access_token: string }>(u.toString(), {}, ctx, clasificarErrorFacebook(ctx));
-    registrarSecreto(corto.access_token);
-
-    // Token de usuario largo: los tokens de página que se obtienen con él no vencen.
-    const ctxL = "Token largo de Facebook";
-    const l = new URL(`${GRAPH}/oauth/access_token`);
-    l.searchParams.set("grant_type", "fb_exchange_token");
-    l.searchParams.set("client_id", appId);
-    l.searchParams.set("client_secret", appSecret);
-    l.searchParams.set("fb_exchange_token", corto.access_token);
-    const largo = await pedirJson<{ access_token: string }>(l.toString(), {}, ctxL, clasificarErrorFacebook(ctxL));
+  async canjear(code, _verificador, puente) {
+    const largo = puente
+      ? await pedirPuente<{ access_token: string }>("canje", "facebook", { ...puente }, "Canje de código de Facebook", clasificarErrorFacebook("Canje de código de Facebook"))
+      : await tokenLargoDirecto(code);
     registrarSecreto(largo.access_token);
 
     const cuentas: CuentaNueva[] = [];

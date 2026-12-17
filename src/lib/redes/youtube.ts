@@ -8,7 +8,8 @@
  *   hasta 50 ids, 1 unidad de cuota) y https://developers.google.com/youtube/v3/docs/videos#statistics
  */
 import { cifra } from "../estadisticas/cifras";
-import { credenciales, urlCallback } from "./config";
+import { appDe, credenciales, urlCallback } from "./config";
+import { pedirPuente } from "./puente";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir, pedirJson } from "./http";
 import { registrarSecreto } from "./secretos";
 import {
@@ -171,6 +172,20 @@ export function bytesDeRange(range: string | null): number {
   return m ? Number(m[1]) + 1 : 0;
 }
 
+/** Canje con la app propia (redes.json): la clave secreta está en esta PC. */
+function canjeDirecto(code: string, codeVerifier: string): Promise<RespToken> {
+  const { clientId, clientSecret } = credenciales("youtube");
+  return pedirJson<RespToken>(
+    TOKEN,
+    {
+      method: "POST",
+      body: formulario({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: urlCallback("youtube"), grant_type: "authorization_code", code_verifier: codeVerifier }),
+    },
+    "Google: canje del código",
+    clasificarYoutube,
+  );
+}
+
 function tokensDe(t: RespToken, refresco: string | null | undefined): Tokens {
   return {
     acceso: t.access_token,
@@ -203,10 +218,10 @@ export const youtube: Red = {
   formatoChallenge: "S256",
 
   urlConexion(state, codeChallenge) {
-    const { clientId } = credenciales("youtube");
+    const app = appDe("youtube");
     const q = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: urlCallback("youtube"),
+      client_id: app.id,
+      redirect_uri: app.redirect,
       response_type: "code",
       scope: SCOPES.join(" "),
       access_type: "offline",
@@ -220,24 +235,10 @@ export const youtube: Red = {
     return `${AUTH}?${q}`;
   },
 
-  async canjear(code, codeVerifier) {
-    const { clientId, clientSecret } = credenciales("youtube");
-    const t = await pedirJson<RespToken>(
-      TOKEN,
-      {
-        method: "POST",
-        body: formulario({
-          code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: urlCallback("youtube"),
-          grant_type: "authorization_code",
-          code_verifier: codeVerifier,
-        }),
-      },
-      "Google: canje del código",
-      clasificarYoutube,
-    );
+  async canjear(code, codeVerifier, puente) {
+    const t = puente
+      ? await pedirPuente<RespToken>("canje", "youtube", { ...puente, verifier: codeVerifier }, "Google: canje del código", clasificarYoutube)
+      : await canjeDirecto(code, codeVerifier);
     registrarSecreto(t.access_token);
     registrarSecreto(t.refresh_token);
     if (!t.refresh_token) {
@@ -253,7 +254,7 @@ export const youtube: Red = {
     );
     const canales = r.items ?? [];
     if (canales.length === 0) throw new Error("Esa cuenta de Google no tiene un canal de YouTube. Crea el canal o elige otra cuenta al conectar.");
-    const tokens = tokensDe(t, t.refresh_token);
+    const tokens: Tokens = { ...tokensDe(t, t.refresh_token), via: puente ? "puente" : "propia" };
     return canales.map<CuentaNueva>((ch) => {
       const th = ch.snippet?.thumbnails;
       return {
@@ -267,17 +268,22 @@ export const youtube: Red = {
 
   async refrescar(c) {
     if (!c.refresco) throw new ErrorRed("auth", "La cuenta de YouTube no tiene refresh token: reconecta la cuenta");
-    const { clientId, clientSecret } = credenciales("youtube");
-    const t = await pedirJson<RespToken>(
-      TOKEN,
-      { method: "POST", body: formulario({ client_id: clientId, client_secret: clientSecret, grant_type: "refresh_token", refresh_token: c.refresco }) },
-      "Google: refresco del token",
-      clasificarYoutube,
-    );
+    let t: RespToken;
+    if (c.via === "puente") {
+      t = await pedirPuente<RespToken>("refrescar", "youtube", { refresh_token: c.refresco }, "Google: refresco del token", clasificarYoutube);
+    } else {
+      const { clientId, clientSecret } = credenciales("youtube");
+      t = await pedirJson<RespToken>(
+        TOKEN,
+        { method: "POST", body: formulario({ client_id: clientId, client_secret: clientSecret, grant_type: "refresh_token", refresh_token: c.refresco }) },
+        "Google: refresco del token",
+        clasificarYoutube,
+      );
+    }
     registrarSecreto(t.access_token);
     registrarSecreto(t.refresh_token);
     // Google casi nunca rota el refresh token: undefined = conservar el que ya está guardado.
-    return tokensDe(t, t.refresh_token ?? undefined);
+    return { ...tokensDe(t, t.refresh_token ?? undefined), via: c.via ?? "propia" };
   },
 
   async revocar(c) {

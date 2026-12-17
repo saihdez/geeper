@@ -19,6 +19,7 @@ import { existeClave, rutaClave } from "./redes/cifrado";
 import { ErrorArchivoPrivado } from "./redes/archivo-privado";
 import { leerConfig, rutaRedes, type ConfigRedes } from "./redes/config";
 import { revisarPrivados } from "./redes/privados";
+import { cargarAppsPuente } from "./redes/puente";
 import { obtenerRed } from "./redes/index";
 import { juzgar, leerAjustes, salidaActual, verificarSalida } from "./redes/salida";
 import { REDES_IDS } from "./redes/tipos";
@@ -313,6 +314,8 @@ async function diagnosticarRedes(): Promise<Chequeo[]> {
   }
   const privados = revisarPrivados();
   const bloquean = privados.some((a) => a.problema);
+  // Sin app propia, la red se conecta con la de Geeper por el puente (redes/puente.ts).
+  const delPuente = await cargarAppsPuente();
   for (const id of REDES_IDS) {
     let nombre: string = id;
     try {
@@ -322,10 +325,11 @@ async function diagnosticarRedes(): Promise<Chequeo[]> {
     }
     const presente = !!config[id];
     if (bloquean) continue; // no es que falten: están sin proteger (ver abajo)
+    const puente = !presente && !!delPuente[id];
     c.push({
-      nombre: `Credenciales de ${nombre}`, ok: presente, aviso: !presente,
-      detalle: presente ? `presentes en ${ruta}` : "faltan: no se pueden conectar cuentas de esta red",
-      arreglo: presente ? undefined : "Cuentas → «Apps de las redes»: cárgala ahí (o importa el archivo del equipo).",
+      nombre: `Conexión con ${nombre}`, ok: presente || puente, aviso: !presente && !puente,
+      detalle: presente ? `con tu app (${ruta})` : puente ? "con la app de Geeper (puente)" : "todavía no se puede: el puente no tiene esa app y no hay una propia",
+      arreglo: presente || puente ? undefined : "Espera a que la app de Geeper esté lista, o carga una propia en Cuentas → «Apps de las redes».",
     });
   }
   for (const a of privados.filter((x) => x.problema)) {
