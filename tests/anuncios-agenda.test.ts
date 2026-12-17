@@ -9,9 +9,9 @@ function campana(id: string, extra: { producto?: "farol" | "booka" | "delfin" | 
   const c = d.conceptos[0]!;
   if (extra.proyecto) c.proyectoId = extra.proyecto;
   d.calendario = [
-    { id: "e1", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-10", hora: "18:30", nota: "privada", hecho: false },
-    { id: "e2", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-12-11", hora: "09:00", nota: "", hecho: true },
-    { id: "e3", conceptoId: c.id, ubicacion: "instagram-reels", fecha: "2027-01-05", hora: "12:00", nota: "", hecho: false },
+    { id: "e1", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-10", hora: "18:30", nota: "privada", hecho: false, aprobada: null, publicacionId: null, error: "" },
+    { id: "e2", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-12-11", hora: "09:00", nota: "", hecho: true, aprobada: null, publicacionId: null, error: "" },
+    { id: "e3", conceptoId: c.id, ubicacion: "instagram-reels", fecha: "2027-01-05", hora: "12:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
   ];
   return { id, nombre: `Campaña ${id}`, estado: extra.estado ?? "activa", datos: d, actualizado: new Date("2026-12-01T10:00:00") };
 }
@@ -32,7 +32,7 @@ describe("armarAgenda", () => {
     expect(plan[1]).toMatchObject({ hecho: true });
     expect(JSON.stringify(a)).not.toContain("privada");
     expect(a.items.find((i) => i.id === "pub:p1")).toMatchObject({ tipo: "publicacion", producto: null, campanaId: null, cuenta: "@canal" });
-    expect(a.campanas).toEqual([{ id: "c1", nombre: "Campaña c1", producto: "booka" }]);
+    expect(a.campanas).toEqual([{ id: "c1", nombre: "Campaña c1", producto: "booka", negocio: null }]);
   });
 
   it("una publicación real del mismo video, red y día tapa la fecha del plan y hereda la campaña", () => {

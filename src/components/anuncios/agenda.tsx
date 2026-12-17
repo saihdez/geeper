@@ -3,7 +3,7 @@
  * «Anuncios → Calendario» (`/anuncios/calendario`): lo planeado en cada campaña y las publicaciones reales,
  * por mes o por semana, con filtros de producto, red y campaña. En el teléfono es una agenda con sólo los días
  * que tienen algo. Datos: GET /api/anuncios/agenda (src/lib/anuncios/agenda.ts). Lo que se ve queda en la
- * dirección (?vista=&fecha=&producto=&red=&campana=), así se puede volver o compartir la misma vista.
+ * dirección (?vista=&fecha=&negocio=&producto=&red=&campana=), así se puede volver o compartir la misma vista.
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/anuncios/agenda-vista";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
 import { Aviso, Cargando, pedir, useSondeo } from "../comun";
+import { useNegociosMarketing } from "./elegir-negocio";
 
 const PRODUCTOS = ["farol", "booka", "delfin"] as const;
 /** En el mes, cuántos videos caben por día; los demás quedan en «+N más», que abre esa semana. */
@@ -66,6 +67,7 @@ function useFiltros() {
     producto: producto === NINGUNO || (PRODUCTOS as readonly string[]).includes(producto ?? "") ? (producto as FiltrosAgenda["producto"]) : null,
     red: (REDES_AGENDA as readonly string[]).includes(red ?? "") ? (red as RedAgenda) : null,
     campana: q.get("campana") || null,
+    negocio: q.get("negocio") || null,
   };
   return { vista, fecha: esDia(fecha) ? fecha : null, filtros, q };
 }
@@ -108,10 +110,14 @@ function Calendario({ hoy }: { hoy: string }) {
   const visibles = semanas.flat().filter(delMes).flatMap((d) => porDia.get(d) ?? []);
   const planeados = visibles.filter((x) => x.item.tipo === "plan").length;
   const publicados = visibles.filter((x) => x.item.tipo === "publicacion" && x.item.estado === "publicada").length;
-  const conFiltros = filtros.producto !== null || filtros.red !== null || filtros.campana !== null;
+  const conFiltros = filtros.producto !== null || filtros.red !== null || filtros.campana !== null || !!filtros.negocio;
+  const { datos: negocios } = useNegociosMarketing();
   const campanas = useMemo(
-    () => (datos?.campanas ?? []).filter((c) => filtros.producto === null || (filtros.producto === NINGUNO ? c.producto === null : c.producto === filtros.producto)),
-    [datos, filtros.producto],
+    () =>
+      (datos?.campanas ?? []).filter(
+        (c) => (filtros.producto === null || (filtros.producto === NINGUNO ? c.producto === null : c.producto === filtros.producto)) && (!filtros.negocio || c.negocio === filtros.negocio),
+      ),
+    [datos, filtros.producto, filtros.negocio],
   );
   const nombreCampana = useMemo(() => new Map((datos?.campanas ?? []).map((c) => [c.id, c.nombre])), [datos]);
 
@@ -152,13 +158,17 @@ function Calendario({ hoy }: { hoy: string }) {
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
+        {(negocios?.negocios.length ?? 0) > 1 && (
+          <Filtro etiqueta={t("filtros.negocio")} valor={filtros.negocio ?? ""} cambiar={(v) => ir({ negocio: v || null, campana: null })}
+            opciones={[{ v: "", n: t("filtros.todos") }, ...(negocios?.negocios ?? []).map((x) => ({ v: x.negocio.id, n: x.negocio.nombre }))]} />
+        )}
         <Filtro etiqueta={t("filtros.producto")} valor={filtros.producto ?? ""} cambiar={(v) => ir({ producto: v || null, campana: null })}
           opciones={[{ v: "", n: t("filtros.todos") }, ...PRODUCTOS.map((p) => ({ v: p, n: t(`productos.${p}`) })), { v: NINGUNO, n: t("filtros.sinProducto") }]} />
         <Filtro etiqueta={t("filtros.red")} valor={filtros.red ?? ""} cambiar={(v) => ir({ red: v || null })}
           opciones={[{ v: "", n: t("filtros.todas") }, ...REDES_AGENDA.map((r) => ({ v: r, n: t(`redes.${r}`) }))]} />
         <Filtro etiqueta={t("filtros.campana")} valor={filtros.campana ?? ""} cambiar={(v) => ir({ campana: v || null })}
           opciones={[{ v: "", n: t("filtros.todas") }, ...campanas.map((c) => ({ v: c.id, n: c.nombre || t("sinTitulo") })), { v: NINGUNO, n: t("filtros.sinCampana") }]} />
-        {conFiltros && <button type="button" className="boton" onClick={() => ir({ producto: null, red: null, campana: null })}>{t("filtros.quitar")}</button>}
+        {conFiltros && <button type="button" className="boton" onClick={() => ir({ producto: null, red: null, campana: null, negocio: null })}>{t("filtros.quitar")}</button>}
       </div>
 
       {error && <Aviso tipo="error">{t("error")}</Aviso>}

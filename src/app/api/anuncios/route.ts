@@ -18,7 +18,7 @@ export async function GET() {
       const r = await revisionDe(datos);
       return {
         id: f.id, nombre: f.nombre, estado: f.estado, actualizado: f.actualizado,
-        marca: datos.brief.marca, objetivo: datos.brief.objetivo, ubicaciones: datos.brief.ubicaciones,
+        marca: datos.brief.marca, negocioId: datos.brief.negocioId, objetivo: datos.brief.objetivo, ubicaciones: datos.brief.ubicaciones,
         conceptos: datos.conceptos.length, conVideo: datos.conceptos.filter((c) => c.proyectoId).length,
         resumen: r.resumen, invalida: !d.success, siguiente: siguientePaso(datos, r, f.estado),
       };

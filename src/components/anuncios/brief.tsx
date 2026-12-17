@@ -12,6 +12,7 @@ import { useObjetivoSimple, useQue } from "./textos";
 import { Campo, Chip, Seccion, nuevoId } from "./ui";
 import { ES_WEB } from "@/lib/web";
 import { datosDeCampana } from "../usar-datos";
+import { ElegirNegocio } from "./elegir-negocio";
 
 const REDES: { id: (typeof UBICACIONES)[number]["red"]; nombre: string }[] = [
   { id: "youtube", nombre: "YouTube" },
@@ -54,7 +55,8 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {!b.productoDimerso && !ES_WEB && (
+      <ElegirNegocio ctx={ctx} />
+      {!b.productoDimerso && !b.negocioId && !ES_WEB && (
         <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
           <button type="button" className="boton" onClick={() => void traer()}>{t("traerDatos")}</button>
           {aviso && <p className="text-sm text-tenue" role="status">{aviso}</p>}

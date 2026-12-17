@@ -309,7 +309,7 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
 «Anuncios → Calendario» (`/anuncios/calendario`) junta en un solo lugar lo planeado en la pestaña «Calendario» de
 cada campaña y las publicaciones reales, por mes o por semana (en el teléfono, una agenda con los días que tienen
 algo). Filtros de producto (Farol, Booka, Delfín o sin producto), red y campaña; todo queda en la dirección
-(`?vista=semana&fecha=&producto=&red=&campana=`).
+(`?vista=semana&fecha=&negocio=&producto=&red=&campana=`). El filtro de negocio aparece si hay más de uno.
 
 - **Datos:** `GET /api/anuncios/agenda?desde=&hasta=` (como mucho 62 días) arma `src/lib/anuncios/agenda.ts`; las
   cuentas de días y los filtros son puros, en `agenda-vista.ts`. Sólo lee; sin tablas nuevas.
@@ -322,6 +322,45 @@ algo). Filtros de producto (Farol, Booka, Delfín o sin producto), red y campañ
   pestaña Calendario (`?pestana=calendario`, sirve para cualquier pestaña).
 - **Colores:** violeta planeado, azul programada o subiendo, verde publicada o hecha, rojo falló; un punto de
   color por producto (ámbar Farol, rosa Booka, cian Delfín).
+
+## 14. Marketing por negocio y piloto (2026-12-16)
+
+Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?negocio=<id>`), guardado aparte en
+`<datos>/marketing/<id>.json` (esquema `src/lib/marketing/esquema.ts`; `negocios.json` no cambia):
+
+- **Quién:** propio o de un cliente (contacto, espacio en Farol, estado, servicios) y si es Farol, Booka o Delfín
+  (`productoDimerso`: así sus campañas viajan a la consola con su slug).
+- **Catálogo:** cada producto con qué es, para quién, precio, enlace y lo que se puede decir con su fuente. Las
+  campañas sólo usan esto; las afirmaciones entran **sin aprobar** a la revisión.
+- **Plan y metas:** videos por semana, redes, hora, temas y metas del mes (`METRICAS_META`). Las vistas se cuentan
+  solas; lo demás se anota.
+- **Cuentas** del negocio (el piloto las pone primero) y **su web** (`/api/negocios/web` la publica en Netlify si
+  hay `GEEPER_NETLIFY_TOKEN`; si no, «Descargar» y Netlify Drop).
+
+En el brief, «¿De qué negocio es?» rellena marca, producto, destino, redes y afirmaciones (`marketing/campana.ts`;
+lo ya escrito queda). `brief.negocioId` y `productoNegocio` son campos nuevos que sólo suman.
+
+**Piloto** (`src/lib/marketing/piloto.ts`), siempre con un «sí»:
+
+1. **Crear la campaña del mes** (`POST /api/negocios/plan`, `marketing/plan.ts`): 4 semanas desde el lunes que
+   viene. Para Farol, Booka o Delfín usa su plantilla de campaña. Para los demás, una idea por producto activo
+   (o por tema) con guion armado sólo de sus datos. Si falta el enlace, las redes o el catálogo, lo dice y no arma nada.
+2. **Hazla toda** (en Ideas, o en el piloto del negocio): pone en fila el video de cada idea que falta, con el estilo
+   del negocio y prioridad según su primera fecha (`Trabajo.prioridad`, 1–100).
+3. **Aprueba la semana** (`/anuncios/semana`): cada fecha con su estado (sin video, falta revisar, lista,
+   aprobada, publicada, falló). Al aprobar se fijan el render aprobado, la cuenta, el título y el texto
+   (`EntradaCalendario.aprobada`).
+4. **El worker publica** lo aprobado cuando llega su hora (`publicarLoQueToca`, cada minuto). Hay 6 h de margen:
+   pasado eso no publica y deja el error en la fecha. Es idempotente por render y cuenta, y usa el mismo
+   `publicarRender` que «Publicar en redes».
+
+**Medición:** los enlaces de cada publicación llevan `utm_source=<red>`, `utm_medium=social`,
+`utm_campaign=<campaña>` y `utm_content=<idea>` (`marketing/utm.ts`; WhatsApp queda igual). **Cómo le va**
+(`/negocios/reporte?negocio=&mes=`, `marketing/reporte.ts`) muestra lo publicado del mes, sus cifras, los cinco
+videos con más vistas, cada campaña (con las conversiones y el gasto de «Comparar») y el avance de las metas.
+
+**Para el cliente:** «Exportar → Para el cliente (.html)» descarga una página de un archivo con las ideas y qué se
+publica cada día, sin nada interno, para que el cliente la apruebe sin entrar a Geeper.
 
 ## 8. Pendiente
 

@@ -21,6 +21,8 @@ interface Base {
   titulo: string;
   red: RedAgenda;
   producto: ProductoDimerso | null;
+  /** El negocio de «Mis negocios» de su campaña (brief.negocioId), si tiene. */
+  negocio: string | null;
   campanaId: string | null;
   proyectoId: string | null;
 }
@@ -52,6 +54,7 @@ export interface CampanaAgenda {
   id: string;
   nombre: string;
   producto: ProductoDimerso | null;
+  negocio: string | null;
 }
 
 export interface Agenda {
@@ -105,6 +108,13 @@ export function armarAgenda(campanas: FilaCampanaAgenda[], publicaciones: FilaPu
   const items: ItemAgenda[] = [];
   /** proyecto|red|día de cada publicación real: tapa la fecha del plan de ese video. */
   const reales = new Set<string>();
+  const productoDe = new Map<string, ProductoDimerso | null>();
+  const negocioDe = new Map<string, string | null>();
+  for (const f of campanas) {
+    const d = DatosCampana.safeParse(f.datos);
+    productoDe.set(f.id, d.success ? d.data.brief.productoDimerso : null);
+    negocioDe.set(f.id, d.success ? d.data.brief.negocioId : null);
+  }
 
   for (const p of publicaciones) {
     if (!esRed(p.cuenta.red)) continue;
@@ -121,6 +131,7 @@ export function armarAgenda(campanas: FilaCampanaAgenda[], publicaciones: FilaPu
       titulo: p.titulo.trim() || "",
       red: p.cuenta.red,
       producto: productoValido(p.productoDimerso) ?? v?.producto ?? null,
+      negocio: v?.campana ? (negocioDe.get(v.campana) ?? null) : null,
       campanaId: v?.campana ?? null,
       proyectoId: p.proyectoId,
       estado: p.estado,
@@ -150,6 +161,7 @@ export function armarAgenda(campanas: FilaCampanaAgenda[], publicaciones: FilaPu
         titulo: c?.nombre.trim() || "",
         red,
         producto: d.brief.productoDimerso,
+        negocio: d.brief.negocioId,
         campanaId: f.id,
         proyectoId: c?.proyectoId ?? null,
         entradaId: e.id,
@@ -162,15 +174,10 @@ export function armarAgenda(campanas: FilaCampanaAgenda[], publicaciones: FilaPu
     }
   }
 
-  const productoDe = new Map<string, ProductoDimerso | null>();
-  for (const f of campanas) {
-    const d = DatosCampana.safeParse(f.datos);
-    productoDe.set(f.id, d.success ? d.data.brief.productoDimerso : null);
-  }
   const lista = [...campanas]
     .filter((f) => conAlgo.has(f.id))
     .sort((a, b) => b.actualizado.getTime() - a.actualizado.getTime())
-    .map((f) => ({ id: f.id, nombre: nombres.get(f.id)?.trim() || "", producto: productoDe.get(f.id) ?? null }));
+    .map((f) => ({ id: f.id, nombre: nombres.get(f.id)?.trim() || "", producto: productoDe.get(f.id) ?? null, negocio: negocioDe.get(f.id) ?? null }));
   return { items, campanas: lista };
 }
 

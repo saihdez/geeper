@@ -56,6 +56,10 @@ export const Brief = z.object({
   marca: Texto(120),
   /** De qué producto de Dimerso es la campaña; null = de otro negocio. Lo ve la consola. */
   productoDimerso: ProductoDimerso.nullable().default(null),
+  /** De qué negocio de «Mis negocios» es (src/lib/marketing): de ahí salen estilo, cuentas, web y metas. */
+  negocioId: z.string().max(60).nullable().default(null),
+  /** Qué producto del catálogo de ese negocio vende; null = el negocio en general. */
+  productoNegocio: z.string().max(40).nullable().default(null),
   producto: Texto(200),
   objetivo: z.enum(claves(OBJETIVOS)).default("trafico"),
   audiencia: Texto(1000),
@@ -152,6 +156,18 @@ export const EntradaCalendario = z.object({
   /** El texto para publicar (descripción y etiquetas) o lo que hay que hacer ese día. */
   nota: Texto(600),
   hecho: z.boolean().default(false),
+  /**
+   * «Aprueba la semana» (piloto, src/lib/marketing/piloto.ts): en qué cuenta y con qué render se publica. El
+   * worker lo publica cuando llega la hora; null = sin aprobar.
+   */
+  aprobada: z
+    .object({ cuentaId: z.string().min(1).max(60), renderId: z.string().min(1).max(60), titulo: z.string().max(100), descripcion: z.string().max(5000), en: z.string() })
+    .nullable()
+    .default(null),
+  /** La publicación que salió de esta fecha; null = todavía no. */
+  publicacionId: z.string().max(60).nullable().default(null),
+  /** Si el piloto no pudo publicarla, por qué (en palabras simples). */
+  error: Texto(300),
 });
 export type EntradaCalendario = z.infer<typeof EntradaCalendario>;
 

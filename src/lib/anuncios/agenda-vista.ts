@@ -19,6 +19,8 @@ export interface FiltrosAgenda {
   producto: ProductoDimerso | typeof NINGUNO | null;
   red: RedAgenda | null;
   campana: string | null;
+  /** Id de «Mis negocios»; sin valor, todos. */
+  negocio?: string | null;
 }
 
 const DIA = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -83,6 +85,7 @@ export function filtrarAgenda(items: readonly ItemAgenda[], f: FiltrosAgenda): I
     (i) =>
       (f.producto === null || (f.producto === NINGUNO ? i.producto === null : i.producto === f.producto)) &&
       (f.red === null || i.red === f.red) &&
+      (!f.negocio || i.negocio === f.negocio) &&
       (f.campana === null || (f.campana === NINGUNO ? i.campanaId === null : i.campanaId === f.campana)),
   );
 }

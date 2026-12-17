@@ -11,6 +11,7 @@ import {
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/lib/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/lib/estadisticas/refrescar";
+import { publicarLoQueToca } from "@/lib/marketing/piloto";
 import { guardarFotoSiToca } from "@/lib/reporte-disco";
 import { enTrabajo } from "@/lib/proceso";
 import { cerrarHuerfanos } from "@/lib/procesos-largos";
@@ -55,6 +56,24 @@ async function respaldoSiToca() {
     avisar(`No se pudo hacer la copia de seguridad: ${mensaje(e)} (se vuelve a probar en una hora)`);
   } finally {
     respaldando = false;
+  }
+}
+
+/** Cada cuánto se mira si el piloto tiene algo aprobado cuya hora llegó (src/lib/marketing/piloto.ts). */
+const REVISAR_PILOTO_MS = 60 * 1000;
+let publicandoPiloto = false;
+
+/** Publica lo aprobado en «Aprueba la semana» cuando llega su hora. Sólo red: no toma la tarjeta. */
+async function pilotoSiToca() {
+  if (publicandoPiloto || apagando) return;
+  publicandoPiloto = true;
+  try {
+    const n = await publicarLoQueToca();
+    if (n) avisar(`Piloto: ${n} publicación(es) aprobada(s) a la fila`);
+  } catch (e) {
+    avisar(`El piloto no pudo revisar las publicaciones aprobadas: ${tapar(mensaje(e) ?? "")} (se vuelve a probar en 1 min)`);
+  } finally {
+    publicandoPiloto = false;
   }
 }
 
@@ -229,6 +248,7 @@ async function main() {
   const vigiaRespaldo = setInterval(() => void respaldoSiToca(), REVISAR_RESPALDO_MS);
   void estadisticasSiToca();
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
+  const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
   const latidoSistema = setInterval(() => {
@@ -265,6 +285,7 @@ async function main() {
     clearInterval(vigiaCancelados);
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
+    clearInterval(vigiaPiloto);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).
     const vacio = await esperarVacio(enCurso);

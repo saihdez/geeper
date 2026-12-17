@@ -1462,3 +1462,21 @@ pega una dirección y Geeper arma una web parecida con los datos del negocio, ab
 
 **Por qué.** El dueño pidió que Sites y todo lo de webs se apoye en el replicador para poder partir de webs
 replicadas. Usar sólo la captura y la comparación da una web editable al instante, gratis y sin la tarjeta.
+
+## 77. Geeper como equipo de marketing: el negocio es el eje y el piloto publica sólo lo aprobado (2026-12-16)
+
+- **El marketing de cada negocio va en su propio archivo** (`<datos>/marketing/<id>.json`), no en `negocios.json`
+  ni en la base: así «Mis negocios» y su esquema no cambian, y un archivo roto se aparta (`.roto-<fecha>`) sin
+  tocar los demás. Las campañas sólo suman `brief.negocioId`/`productoNegocio`; `productoDimerso` sigue siendo
+  el slug que viaja a la consola.
+- **El piloto publica él mismo y no la red**, porque sólo YouTube acepta programar: lo aprobado queda en la
+  fecha del calendario y el worker lo sube a su hora. Nada se publica sin aprobar en «Aprueba la semana», y
+  nada se genera sin «Hazla toda» o «Crear la campaña del mes».
+- **No se inventan metas ni datos:** las campañas del mes salen sólo del catálogo del negocio. Farol, Booka y
+  Delfín se configuraron desde `paquetes/catalogo.ts` (lo que dicen sus README), con las metas vacías para
+  que las ponga el dueño.
+- **Web en un botón sólo con Netlify** (plan gratis, llave del dueño en `GEEPER_NETLIFY_TOKEN`). No se suma
+  Vercel ni Cloudflare para no tener dos caminos.
+- **Pendiente, del dueño:** `results/v1` (que Farol, Booka y Delfín devuelvan ventas o reservas por
+  `utm_campaign`/`utm_content`), `requests/v1` (pedidos de clientes desde Farol por la consola) y la pauta pagada.
+

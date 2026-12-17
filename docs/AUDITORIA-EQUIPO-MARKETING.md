@@ -8,6 +8,24 @@
 > decisiones de §1 se mantienen: no se buscan clientes con scraping, Geeper no envía correos y no se publica en X
 > ni en LinkedIn por API. Reglas del repo: `CLAUDE.md` (US$0, la GPU sólo por la cola, la IA sólo al pulsar).
 
+## Estado (2026-12-16, misma fecha)
+
+Hechas las fases M1 a M5 y la parte de M6 que depende sólo de Geeper (detalle en `docs/ANUNCIOS.md` §14):
+
+| | Qué quedó |
+|---|---|
+| M1 | Marketing por negocio (catálogo, cuentas, web, quién); «¿De qué negocio es?» en el brief; filtro de negocio en el calendario |
+| M2 | «Hazla toda» con prioridad por fecha; «Aprueba la semana»; el worker publica lo aprobado a su hora |
+| M3 | UTM en cada publicación; reporte «Cómo le va» por negocio y mes |
+| M4 | Plan (por semana, redes, hora, temas) y metas; «Crear la campaña del mes» |
+| M5 | La web del negocio como destino; publicar en Netlify con un botón (con `GEEPER_NETLIFY_TOKEN`) |
+| M6 | Datos de cliente (contacto, espacio en Farol, estado, servicios); página «Para el cliente» para aprobar sin entrar a Geeper |
+
+Farol, Booka y Delfín quedaron creados en «Mis negocios» con su catálogo, sus temas y sus redes. Les faltan
+cuentas conectadas y metas, y a Delfín su enlace. **Sigue pendiente**, porque necesita tocar otros repos o
+decisiones del dueño (§5): `results/v1`, `requests/v1` (C2), cobro y alcance del servicio (C6), cuentas de
+clientes con apps aprobadas (C5) y pauta pagada (N10).
+
 ## 0. Veredicto
 
 Geeper ya hace bien el trabajo de **producir**: ideas, guiones, videos, revisión, publicar y programar en

@@ -259,11 +259,11 @@ describe("plan del calendario de cada campaña", () => {
     d.brief.productoDimerso = "booka";
     const c = d.conceptos[0]!;
     d.calendario = [
-      { id: "e-futura", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-10", hora: "18:30", nota: "texto privado", hecho: false },
-      { id: "e-hecha", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-11", hora: "12:00", nota: "", hecho: true },
-      { id: "e-linkedin", conceptoId: c.id, ubicacion: "linkedin-video", fecha: "2026-12-12", hora: "12:00", nota: "", hecho: false },
-      { id: "e-vieja", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-08-01", hora: "12:00", nota: "", hecho: false },
-      { id: "e-subida", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-12-05", hora: "09:00", nota: "", hecho: false },
+      { id: "e-futura", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-10", hora: "18:30", nota: "texto privado", hecho: false, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-hecha", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-11", hora: "12:00", nota: "", hecho: true, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-linkedin", conceptoId: c.id, ubicacion: "linkedin-video", fecha: "2026-12-12", hora: "12:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-vieja", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-08-01", hora: "12:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-subida", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-12-05", hora: "09:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
     ];
     return { d, nombre: c.nombre };
   };

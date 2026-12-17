@@ -63,6 +63,7 @@ export function ListaCampanas() {
           <Link href="/anuncios/plantillas" className="boton boton-primario px-4">{t("crear")}</Link>
           <Link href="/anuncios/nueva" className="boton">{t("enBlanco")}</Link>
           <Link href="/anuncios/calendario" className="boton">{tc("verCalendario")}</Link>
+          <Link href="/anuncios/semana" className="boton">{tc("verSemana")}</Link>
         </div>
       </div>
       {(error || fallo) && <Aviso tipo="error">{fallo ?? error}</Aviso>}
