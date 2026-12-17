@@ -239,7 +239,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 7;
+export const VERSION_PAGINA = 8;
 
 function script(): string {
   return `(function(){
@@ -477,7 +477,7 @@ ${maxPersonas > 1 ? `<label for="r-personas">¿Cuántas personas?</label><select
 <html lang="es"><head><meta charset="utf-8"><meta name="geeper-pagina" content="${VERSION_PAGINA}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(largo)}</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="${e.colores.fondo}">
 <meta name="description" content="${esc(descripcionOg)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(largo)}"><meta property="og:description" content="${esc(descripcionOg)}">
-${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:width" content="${vistaPreviaQr(inv) ? 800 : 1200}"><meta property="og:image:height" content="${vistaPreviaQr(inv) ? 800 : 630}"><meta property="og:url" content="${esc(inv.urlPublica!)}"><meta name="twitter:card" content="summary_large_image">` : ""}
+${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:width" content="800"><meta property="og:image:height" content="800"><meta property="og:url" content="${esc(inv.urlPublica!)}"><meta name="twitter:card" content="summary_large_image">` : ""}
 <style>${r.fuentesCss}${css(e, inv.colorBoton)}${cssEscenario(e)}${ed ? CSS_EDITOR : ""}</style><noscript><style>.cerrado .resto{display:block}.aparece{opacity:1;transform:none}.sello,.pista{display:none}</style></noscript></head>
 <body class="cerrado">${escena.fondo}<main class="pagina">
 <section class="portada">${esquinas(e.adorno)}${cabecera}

@@ -4,7 +4,7 @@ import path from "node:path";
 import { unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha, utcCompacto } from "@/lib/invitaciones/calendario";
-import { compilar, iniciales, urlOg } from "@/lib/invitaciones/compilar";
+import { compilar, iniciales, urlOg, vistaPreviaQr } from "@/lib/invitaciones/compilar";
 import { bloquesLatinos, guardarInvitacion, leerInvitacion, listarInvitaciones, ponerUrlPublica, vistaPrevia } from "@/lib/invitaciones/construir";
 import { ics, leerEnlaceMusica, mensajeConfirmacion, plegarIcs, urlGoogleCalendar, urlMaps, urlWaze, urlWhatsApp } from "@/lib/invitaciones/enlaces";
 import { Entrada, fechaPasada, Invitacion, PLANTILLAS, TIPOS } from "@/lib/invitaciones/esquema";
@@ -185,12 +185,11 @@ describe("compilar", () => {
     const i = inv({ urlPublica: "https://ana-luis.netlify.app/index.html" });
     expect(urlOg(i)).toMatch(/^https:\/\/ana-luis\.netlify\.app\/portada-og\.jpg\?v=\d+$/);
     expect(compilar(i, { fuentesCss: "" }).html).toContain('og:image" content="https://ana-luis.netlify.app/portada-og.jpg?v=');
-    expect(compilar(i, { fuentesCss: "" }).html).toContain('og:image:width" content="1200"');
-    // Con el QR con dibujo como imagen del enlace: cuadrada.
+    // Cuadrada siempre (WhatsApp la muestra grande), con portada, sobre o QR con dibujo.
+    expect(compilar(i, { fuentesCss: "" }).html).toContain('og:image:width" content="800"');
     const conQr = { ...i, vistaPrevia: "qr" as const, qrArte: { archivo: "qr-arte.png" as const, url: i.urlPublica! } };
     expect(compilar(conQr, { fuentesCss: "" }).html).toContain('og:image:width" content="800"');
-    // Si el QR lleva otra dirección, vuelve a la portada.
-    expect(compilar({ ...conQr, qrArte: { archivo: "qr-arte.png", url: "https://otra.netlify.app/" } }, { fuentesCss: "" }).html).toContain('og:image:width" content="1200"');
+    expect(vistaPreviaQr({ ...conQr, qrArte: { archivo: "qr-arte.png", url: "https://otra.netlify.app/" } })).toBe(false);
   });
   it("compila todas las plantillas con todos los tipos", () => {
     for (const plantilla of PLANTILLAS) for (const tipo of TIPOS) expect(compilar(inv({ plantilla, tipo }), { fuentesCss: "" }).html.length).toBeGreaterThan(5000);
