@@ -89,6 +89,67 @@ function valor(crudo: string): unknown {
   return null;
 }
 
+type ArchivoLauncher = { name?: string; sha256?: string };
+type FuncionLauncher = FichaLauncher["funciones"][number];
+type CapturaLauncher = FichaLauncher["capturas"][number];
+
+function guardarWeb(actual: AppLauncher | null, archivo: ArchivoLauncher | null) {
+  if (actual && archivo?.name && archivo.sha256 && /^[a-f0-9]{64}$/.test(archivo.sha256) && /-web-[\d.]+\.(zip|tar\.gz)$/.test(archivo.name)) {
+    actual.web ??= { archivo: archivo.name, sha256: archivo.sha256 };
+  }
+}
+
+function leerCampoApp(actual: AppLauncher, clave: string, v: unknown) {
+  if (clave === "kind") actual.comunidad = v === "community";
+  if (clave === "color" && Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+    actual.color = v as [number, number, number];
+  }
+  if (typeof v !== "string") return;
+  if (clave === "id") actual.id = v;
+  else if (clave === "name") actual.nombre = v;
+  else if (clave === "publisher") actual.editor = v;
+  else if (clave === "repo") actual.repo = v;
+  else if (clave === "tagline") actual.lema = v;
+  else if (clave === "website" && /^https:\/\/[^\s"<>]+$/.test(v)) actual.sitio = v;
+  else if (clave === "icon_url" && /^https:\/\/getartcraft\.com\/launcher-app-icons\/[a-z0-9-]+\.png$/.test(v)) actual.icono = { url: v, sha256: actual.icono?.sha256 ?? "" };
+  else if (clave === "icon_sha256" && /^[a-f0-9]{64}$/i.test(v)) actual.icono = { url: actual.icono?.url ?? "", sha256: v.toLowerCase() };
+}
+
+function leerCampoFicha(ficha: FichaLauncher, seccion: string, clave: string, v: string, funcion: FuncionLauncher | null, captura: CapturaLauncher | null) {
+  if (seccion === "apps.details") {
+    if (clave === "headline") ficha.titular = v;
+    else if (clave === "about") ficha.acerca = v;
+    else if (clave === "platforms") ficha.plataformas = v;
+  } else if (seccion === "apps.details.features" && funcion) {
+    if (clave === "title") funcion.titulo = v;
+    else if (clave === "text") funcion.texto = v;
+  } else if (seccion === "apps.details.shots" && captura) {
+    if (clave === "key" && /^[a-z0-9_-]+$/.test(v)) captura.clave = v;
+    else if (clave === "url" && URL_CAPTURA.test(v)) captura.url = v;
+    else if (clave === "caption") captura.leyenda = v;
+  }
+}
+
+function leerCampoVersion(actual: AppLauncher, clave: string, v: string) {
+  if (clave === "version" && /^\d+\.\d+\.\d+$/.test(v)) actual.version = v;
+  else if (clave === "published_at" && !Number.isNaN(Date.parse(v))) actual.fecha = v;
+  else if (clave === "html_url" && v.startsWith("https://github.com/")) actual.url = v;
+}
+
+function leerCampoArchivo(archivo: ArchivoLauncher, clave: string, v: string) {
+  if (clave === "name") archivo.name = v;
+  else if (clave === "sha256") archivo.sha256 = v.toLowerCase();
+}
+
+function depurarApps(apps: AppLauncher[]): AppLauncher[] {
+  for (const a of apps) {
+    if (a.icono && (!a.icono.url || !a.icono.sha256)) a.icono = null;
+    a.ficha.funciones = a.ficha.funciones.filter((f) => f.titulo && f.texto);
+    a.ficha.capturas = a.ficha.capturas.filter((c, i, todas) => c.clave && c.url && todas.findIndex((o) => o.clave === c.clave) === i);
+  }
+  return apps.filter((a) => /^[a-z0-9-]+$/.test(a.id) && a.nombre && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(a.repo));
+}
+
 /**
  * Lee del catálogo lo que usa Geeper (función pura). No es un lector de TOML completo: entiende las
  * secciones y las claves de una línea del catálogo del Launcher, e ignora el resto.
@@ -97,16 +158,10 @@ export function leerCatalogo(texto: string): AppLauncher[] {
   const apps: AppLauncher[] = [];
   let actual: AppLauncher | null = null;
   let seccion = "";
-  let archivo: { name?: string; sha256?: string } | null = null;
+  let archivo: ArchivoLauncher | null = null;
   let multilinea = false;
-  let funcion: { titulo: string; texto: string } | null = null;
-  let captura: { clave: string; url: string; leyenda: string } | null = null;
-  const cerrarArchivo = () => {
-    if (actual && archivo?.name && archivo.sha256 && /^[a-f0-9]{64}$/.test(archivo.sha256) && /-web-[\d.]+\.(zip|tar\.gz)$/.test(archivo.name)) {
-      actual.web ??= { archivo: archivo.name, sha256: archivo.sha256 };
-    }
-    archivo = null;
-  };
+  let funcion: FuncionLauncher | null = null;
+  let captura: CapturaLauncher | null = null;
   for (const linea of texto.split(/\r?\n/)) {
     if (multilinea) {
       if (linea.includes('"""')) multilinea = false;
@@ -114,67 +169,43 @@ export function leerCatalogo(texto: string): AppLauncher[] {
     }
     const encabezado = /^\s*(\[\[?)([A-Za-z0-9_.]+)\]\]?\s*$/.exec(linea);
     if (encabezado) {
-      cerrarArchivo();
+      guardarWeb(actual, archivo);
+      archivo = null;
       seccion = encabezado[2]!;
-      if (encabezado[1] === "[[" && seccion === "apps") {
+      if (encabezado[1] !== "[[") continue;
+      if (seccion === "apps") {
         actual = { id: "", nombre: "", editor: "ArtCraft", repo: "", lema: "", comunidad: false, color: null, version: null, fecha: null, url: null, web: null, icono: null,
           sitio: null, ficha: { titular: "", acerca: "", plataformas: "", funciones: [], capturas: [] } };
         apps.push(actual);
-      } else if (encabezado[1] === "[[" && seccion === "apps.details.features" && actual) {
+      } else if (seccion === "apps.details.features" && actual) {
         funcion = { titulo: "", texto: "" };
         actual.ficha.funciones.push(funcion);
-      } else if (encabezado[1] === "[[" && seccion === "apps.details.shots" && actual) {
+      } else if (seccion === "apps.details.shots" && actual) {
         captura = { clave: "", url: "", leyenda: "" };
         actual.ficha.capturas.push(captura);
-      } else if (encabezado[1] === "[[" && seccion === "apps.releases.stable.assets") archivo = {};
+      } else if (seccion === "apps.releases.stable.assets") archivo = {};
       continue;
     }
     const par = /^\s*([A-Za-z0-9_-]+)\s*=\s*(.*)$/.exec(linea);
     if (!par || !actual) continue;
-    const [, clave, crudo] = par as unknown as [string, string, string];
+    const clave = par[1]!;
+    const crudo = par[2]!;
     if (crudo.trim().startsWith('"""') && !crudo.trim().slice(3).includes('"""')) {
       multilinea = true;
       continue;
     }
     const v = valor(crudo);
     if (seccion === "apps") {
-      if (clave === "id" && typeof v === "string") actual.id = v;
-      else if (clave === "name" && typeof v === "string") actual.nombre = v;
-      else if (clave === "publisher" && typeof v === "string") actual.editor = v;
-      else if (clave === "repo" && typeof v === "string") actual.repo = v;
-      else if (clave === "tagline" && typeof v === "string") actual.lema = v;
-      else if (clave === "kind") actual.comunidad = v === "community";
-      else if (clave === "website" && typeof v === "string" && /^https:\/\/[^\s"<>]+$/.test(v)) actual.sitio = v;
-      else if (clave === "icon_url" && typeof v === "string" && /^https:\/\/getartcraft\.com\/launcher-app-icons\/[a-z0-9-]+\.png$/.test(v)) actual.icono = { url: v, sha256: actual.icono?.sha256 ?? "" };
-      else if (clave === "icon_sha256" && typeof v === "string" && /^[a-f0-9]{64}$/i.test(v)) actual.icono = { url: actual.icono?.url ?? "", sha256: v.toLowerCase() };
-      else if (clave === "color" && Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) actual.color = v as [number, number, number];
-    } else if (seccion === "apps.details" && typeof v === "string") {
-      if (clave === "headline") actual.ficha.titular = v;
-      else if (clave === "about") actual.ficha.acerca = v;
-      else if (clave === "platforms") actual.ficha.plataformas = v;
-    } else if (seccion === "apps.details.features" && funcion && typeof v === "string") {
-      if (clave === "title") funcion.titulo = v;
-      else if (clave === "text") funcion.texto = v;
-    } else if (seccion === "apps.details.shots" && captura && typeof v === "string") {
-      if (clave === "key" && /^[a-z0-9_-]+$/.test(v)) captura.clave = v;
-      else if (clave === "url" && URL_CAPTURA.test(v)) captura.url = v;
-      else if (clave === "caption") captura.leyenda = v;
-    } else if (seccion === "apps.releases.stable") {
-      if (clave === "version" && typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)) actual.version = v;
-      else if (clave === "published_at" && typeof v === "string" && !Number.isNaN(Date.parse(v))) actual.fecha = v;
-      else if (clave === "html_url" && typeof v === "string" && v.startsWith("https://github.com/")) actual.url = v;
-    } else if (seccion === "apps.releases.stable.assets" && archivo) {
-      if (clave === "name" && typeof v === "string") archivo.name = v;
-      else if (clave === "sha256" && typeof v === "string") archivo.sha256 = v.toLowerCase();
+      leerCampoApp(actual, clave, v);
+    } else if (typeof v === "string") {
+      if (seccion === "apps.releases.stable") leerCampoVersion(actual, clave, v);
+      else if (seccion === "apps.releases.stable.assets" && archivo) {
+        leerCampoArchivo(archivo, clave, v);
+      } else leerCampoFicha(actual.ficha, seccion, clave, v, funcion, captura);
     }
   }
-  cerrarArchivo();
-  for (const a of apps) {
-    if (a.icono && (!a.icono.url || !a.icono.sha256)) a.icono = null;
-    a.ficha.funciones = a.ficha.funciones.filter((f) => f.titulo && f.texto);
-    a.ficha.capturas = a.ficha.capturas.filter((c, i, todas) => c.clave && c.url && todas.findIndex((o) => o.clave === c.clave) === i);
-  }
-  return apps.filter((a) => /^[a-z0-9-]+$/.test(a.id) && a.nombre && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(a.repo));
+  guardarWeb(actual, archivo);
+  return depurarApps(apps);
 }
 
 export interface Catalogo {
