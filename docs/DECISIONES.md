@@ -1417,7 +1417,7 @@ una web, una campaña o un juego, e instalar o abrir una app de Media (`src/lib/
 botón se le pasa ya escrito a quien sí puede: ShadyAI (cambiar Geeper), Programas (una orden en un programa instalado) o
 el asistente de una app de Media.
 
-- **Mismas rutas que los botones.** `src/lib/manos-servidor.ts` llama por dentro a las rutas de la API de cada sección
+- **Mismas rutas que los botones.** `src/app/api/asistente/manos-servidor.ts` llama por dentro a las rutas de la API de cada sección
   (misma validación, misma cola, mismos errores). No hay funciones propias del chat que se puedan separar de la app.
 - **Siempre con el «sí».** El chat muestra los pasos en palabras, pide lo que falte (con opciones cerradas cuando las
   hay) y sólo empieza con «Hacer todo». Publicar pide un segundo «sí» que dice dónde y quién lo verá.

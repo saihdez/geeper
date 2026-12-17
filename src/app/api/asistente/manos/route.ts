@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
 import { armarPaso, entenderPedido, manoPorId, PedidoManos } from "@/lib/manos";
-import { catalogoManos, hacerMano } from "@/lib/manos-servidor";
+import { catalogoManos, hacerMano } from "../manos-servidor";
 
 export const dynamic = "force-dynamic";
 

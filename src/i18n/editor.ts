@@ -3,8 +3,12 @@
  * Los datos (qué regla falló, qué escenas) los dan `src/lib/qc-explicado.ts` y `src/lib/ediciones.ts`, que
  * siguen en español porque también los usa el servidor; aquí sólo se arma la frase.
  */
-import { enLista, type TraductorEditor } from "@/components/editor-estado";
+import type { useTranslations } from "next-intl";
+import { enLista } from "@/lib/formato";
 import { frasesQc, LIMITES_SUBTITULOS, resumirQc, type FraseQc, type SubtitulosRapidos } from "@/lib/qc-explicado";
+
+/** El traductor de la página del proyecto (mensajes «editor.editorProyecto»); estas funciones dicen lo que deciden en el idioma de la interfaz. */
+export type TraductorEditor = ReturnType<typeof useTranslations<"editor.editorProyecto">>;
 
 const REGLAS = ["sonoridad", "pico", "color", "resolucion", "fps", "duracion", "fotogramas", "ampliacion", "duplicados", "subtitulos", "subtitulos-ritmo", "zonas-seguras", "hyperframes-check", "licencias", "alineacion", "ritmo", "clip"] as const;
 type IdRegla = (typeof REGLAS)[number];
