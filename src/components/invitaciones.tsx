@@ -8,6 +8,7 @@ import { nombresEnlace, normalizarUrlPublica, type Invitacion } from "@/lib/invi
 import { Aviso, pedir, useSondeo } from "./comun";
 import { FormInvitacion } from "./form-invitacion";
 import { PanelFormularios } from "./invitacion-formularios";
+import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { PanelAvnac } from "./invitacion-avnac";
 import { PanelEfecto, PanelFondo, PanelFoto, PanelQr } from "./invitacion-imagenes";
 
@@ -115,6 +116,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
             sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" />
         </div>
         <p className="mt-2 text-center text-xs text-tenue">{t("asiSeVe")}</p>
+        <MusicaVistaPrevia />
       </div>
 
       <div className="space-y-5">

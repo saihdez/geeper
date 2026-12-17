@@ -7,7 +7,7 @@
  */
 import { ciudadDeZona, TIPOS_INFO } from "./catalogo";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha } from "./calendario";
-import { ics, mensajeConfirmacion, urlGoogleCalendar, urlMaps, urlReproductor, urlWaze, type Evento } from "./enlaces";
+import { ics, mensajeConfirmacion, urlGoogleCalendar, urlMaps, urlReproductor, urlWaze, urlYoutubeOculto, type Evento } from "./enlaces";
 import type { Invitacion, Retoques } from "./esquema";
 import { divisor, esquinas, estiloDe, pilaLetra, scriptParticulas, texturaFondo, type Estilo } from "./estilo";
 import { datosEfecto, scriptEfectoSobre } from "./efecto-sobre";
@@ -147,9 +147,7 @@ fieldset{border:0;padding:0;margin:12px 0 0}legend{font-size:.9rem;margin-bottom
 .opciones{display:flex;gap:10px}.opciones label{flex:1;margin:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--tinta) 35%,transparent);cursor:pointer}
 form .boton{width:100%;margin-top:18px}
 .reproductor{width:100%;border:0;border-radius:12px;margin-top:12px}
-.reproductor-portada{display:block;position:relative;margin-top:12px;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#000}
-.reproductor-portada img{display:block;width:100%;height:100%;object-fit:cover}
-.reproductor-portada span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;background:var(--acento);color:var(--fondo);font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.yt-oculto{position:fixed;left:-10px;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .nota{font-size:.85rem;opacity:.85}
 .pie{text-align:center;padding:30px 0 10px}.pie .script{font-size:2.6rem}
 .musica{position:fixed;right:16px;bottom:16px;z-index:10;width:52px;height:52px;border-radius:50%;border:0;background:var(--acento);color:var(--fondo);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -181,11 +179,18 @@ var cuenta=${partesCuentaAtras.toString()};
 var mensaje=${mensajeConfirmacion.toString()};
 var reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var b=document.body,audio=document.getElementById('audio'),btnM=document.getElementById('musica');
-// En la vista previa de Geeper la página corre aislada (origen «null») y ahí YouTube no carga: se muestra la
-// portada del video con un botón que lo abre aparte. Publicada, el reproductor va normal.
-if(self.origin==='null')document.querySelectorAll('iframe.reproductor[src*="youtube"]').forEach(function(f){var m=/embed[/]([A-Za-z0-9_-]{11})/.exec(f.src);if(!m)return;
- var a=document.createElement('a');a.className='reproductor-portada';a.href='https://www.youtube.com/watch?v='+m[1];a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Escuchar la canción en YouTube');
- var i=new Image();i.alt='';i.src='https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg';var t=document.createElement('span');t.textContent='▶ Escuchar';a.append(i,t);f.replaceWith(a)});
+// La canción de YouTube suena con un reproductor oculto (API por postMessage). En la vista previa de Geeper
+// la página corre aislada (origen «null») y YouTube no carga ahí: se le pide a Geeper que la toque.
+var yt=document.getElementById('yt'),ytId=yt&&yt.getAttribute('data-id'),ytListo=false,ytPend=null,ytSuena=false;
+function ytCmd(f){if(self.origin==='null'){parent.postMessage({geeperMusica:f==='playVideo'?'play':'pause',yt:ytId},'*');return}
+ if(!ytListo){ytPend=f;return}yt.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:[]}),'*')}
+if(yt&&self.origin!=='null'){yt.src=yt.getAttribute('data-src');yt.addEventListener('load',function(){yt.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*')});
+ addEventListener('message',function(e){if(e.source!==yt.contentWindow)return;var d;try{d=JSON.parse(e.data)}catch(x){return}
+  if(!ytListo&&(d.event==='onReady'||d.event==='initialDelivery'||d.event==='infoDelivery')){ytListo=true;if(ytPend){var f=ytPend;ytPend=null;ytCmd(f)}}
+  if(d.info&&typeof d.info.playerState==='number'&&btnM){ytSuena=d.info.playerState===1||d.info.playerState===3;if(d.info.playerState===1||d.info.playerState===2)btnM.setAttribute('aria-pressed',String(ytSuena))}})}
+if(yt&&self.origin==='null')parent.postMessage({geeperMusica:'cargar',yt:ytId},'*');
+var pista=audio?{play:function(){return audio.play()},pause:function(){audio.pause()},suena:function(){return !audio.paused}}
+ :ytId?{play:function(){ytSuena=true;ytCmd('playVideo');return Promise.resolve()},pause:function(){ytSuena=false;ytCmd('pauseVideo')},suena:function(){return ytSuena}}:null;
 // Títulos que siempre caben: si una palabra no entra con la letra final, se achica ese título (hasta 55 %).
 function ajustar(){document.querySelectorAll('.tarjeta h2,.nombres,.pie .script,.carta .script,.mes caption,.pre').forEach(function(e){if(!e.clientWidth)return;e.style.fontSize='';
  var t=0,base=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&t++<14){e.style.fontSize=(base*Math.pow(.95,t))+'px'}})}
@@ -198,10 +203,10 @@ function bajarA(el){var mano=false,fin=function(){mano=true};['touchstart','whee
 function abrir(){if(b.classList.contains('abierto'))return;b.classList.add('abierto');b.classList.remove('cerrado');ajustar();
  setTimeout(function(){if(window.efectoSobre)window.efectoSobre()},650);
  if(!b.classList.contains('editor'))bajarA(document.querySelector('.resto>.tarjeta,.resto>section,.resto>footer'));
- if(audio){audio.play().then(function(){btnM.hidden=false;btnM.setAttribute('aria-pressed','true')}).catch(function(){btnM.hidden=false;btnM.setAttribute('aria-pressed','false')});}
+ if(pista){pista.play().then(function(){btnM.hidden=false;btnM.setAttribute('aria-pressed','true')}).catch(function(){btnM.hidden=false;btnM.setAttribute('aria-pressed','false')});}
  }
 document.getElementById('sello').addEventListener('click',abrir);
-if(btnM&&audio)btnM.addEventListener('click',function(){if(audio.paused){audio.play();btnM.setAttribute('aria-pressed','true')}else{audio.pause();btnM.setAttribute('aria-pressed','false')}});
+if(btnM&&pista)btnM.addEventListener('click',function(){if(pista.suena()){pista.pause();btnM.setAttribute('aria-pressed','false')}else{pista.play();btnM.setAttribute('aria-pressed','true')}});
 var els=document.querySelectorAll('.aparece');
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}})},{threshold:.15});els.forEach(function(e){io.observe(e)})}else els.forEach(function(e){e.classList.add('visible')});
 try{var zl=Intl.DateTimeFormat().resolvedOptions().timeZone;if(zl&&zl!==D.zona){document.querySelectorAll('.nota-zona').forEach(function(e){e.hidden=false})}}catch(e){}
@@ -243,7 +248,7 @@ export function basesDe(inv: Invitacion): Record<string, string> {
   };
   // Sólo los textos que están en la página (sin foto en el sobre, con canción, con código de vestimenta…).
   if (!inv.foto) b.carta = corto;
-  if (urlReproductor(inv.musica)) Object.assign(b, { cancion: tx.cancion, "cancion-nota": "Toca ▶ para escucharla" });
+  if (inv.musica.tipo === "spotify") Object.assign(b, { cancion: tx.cancion, "cancion-nota": "Toca ▶ para escucharla" });
   if (inv.dressCode.colores.length || inv.dressCode.estilo || inv.dressCode.evitar) b.dress = tx.dress;
   if (inv.regalos) b.regalos = tx.regalos;
   if (inv.hashtag) b.comparte = "Comparte";
@@ -329,8 +334,9 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   const descripcionOg = `${f.fecha} · ${inv.lugar.nombre}`;
 
   sec("mensaje", `<section id="mensaje" class="tarjeta arco aparece"><h2>${t("saludo")}</h2>${ADORNO}<p>${t("mensaje", true)}</p><p class="script" style="font-size:2rem;margin-top:14px">${t("firma")}</p></section>`);
-  if (reproductor) {
-    const alto = inv.musica.tipo === "spotify" ? 152 : 200;
+  // YouTube suena al abrir el sobre con un reproductor oculto; Spotify no deja tocarlo desde la página: va su tarjeta.
+  if (reproductor && inv.musica.tipo === "spotify") {
+    const alto = 152;
     sec("cancion", `<section class="tarjeta aparece"><h2>${t("cancion")}</h2>${ADORNO}<p class="nota">${t("cancion-nota")}</p><iframe class="reproductor" title="Canción de la invitación" src="${esc(reproductor)}" height="${alto}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>`);
   }
   sec("fecha", `<section class="tarjeta aparece" aria-labelledby="t-fecha"><h2 id="t-fecha" class="sr">Fecha</h2>${calendarioHtml(ev.inicio, inv.zona)}
@@ -358,8 +364,11 @@ ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pase
   const carta = r.fotoB64
     ? `<img src="data:image/webp;base64,${r.fotoB64}" alt="">`
     : `<p class="mayus" style="margin:0">${t("carta")}</p><p class="script">${esc(iniciales(inv.nombres))}</p>`;
+  const botonMusica = `<button id="musica" class="musica" type="button" aria-label="Música" aria-pressed="false" hidden>${ICONO.nota}</button>`;
   const audio = r.musicaB64 && inv.musica.tipo === "archivo"
-    ? `<audio id="audio" src="data:audio/mpeg;base64,${r.musicaB64}" loop preload="auto"></audio><button id="musica" class="musica" type="button" aria-label="Música" aria-pressed="false" hidden>${ICONO.nota}</button>`
+    ? `<audio id="audio" src="data:audio/mpeg;base64,${r.musicaB64}" loop preload="auto"></audio>${botonMusica}`
+    : inv.musica.tipo === "youtube"
+    ? `<iframe id="yt" class="yt-oculto" data-id="${esc(inv.musica.id)}" data-src="${esc(urlYoutubeOculto(inv.musica.id))}" title="Música" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>${botonMusica}`
     : "";
 
   const html = `<!doctype html>

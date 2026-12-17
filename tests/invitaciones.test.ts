@@ -131,6 +131,15 @@ describe("compilar", () => {
     const con = compilar(inv({ musica: { tipo: "spotify", clase: "track", id: "2LlOeW5rVcvl3QcPNPcDus" } }), { fuentesCss: "" }).html;
     expect(con).toContain('src="https://open.spotify.com/embed/track/2LlOeW5rVcvl3QcPNPcDus');
   });
+  it("con YouTube no hay tarjeta de canción: suena oculta al abrir y queda el botón de silenciar", () => {
+    const { html } = compilar(inv({ musica: { tipo: "youtube", id: "dQw4w9WgXcQ" } }), { fuentesCss: "" });
+    expect(html).not.toContain('class="reproductor"');
+    expect(html).toContain('id="yt"');
+    expect(html).toContain('data-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1');
+    expect(html).toContain('id="musica"');
+    // Ni en la vista previa aislada se carga YouTube desde la página: lo pide a Geeper.
+    expect(html).not.toMatch(/<iframe[^>]+ src="https:\/\/www\.youtube/);
+  });
   it("lleva los bloques: sello, calendario, cuenta atrás, mapas, confirmación y noindex", () => {
     const { html } = compilar(inv({ dressCode: { colores: ["#4a0d1a"], estilo: "Formal", evitar: "Evitar el blanco" }, pases: 2, confirmarAntes: "2030-11-30" }), { fuentesCss: "" });
     for (const s of ['id="sello"', 'class="mes"', 'aria-current="date"', 'id="c-dias"', "google.com/maps/search", "waze.com/ul", 'id="rsvp"', 'href="invitacion.ics"', "noindex", "Dress code", "Pases para 2 personas", "calendar.google.com"]) {

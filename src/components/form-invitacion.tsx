@@ -11,6 +11,7 @@ import { type Tema } from "@/lib/invitaciones/tema";
 import { Aviso, postJson, LineaFalta } from "./comun";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
+import { MusicaVistaPrevia } from "./musica-vista-previa";
 
 const zonaLocal = () => {
   try {
@@ -471,6 +472,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
           </div>
           <div className="mx-auto max-w-full rounded-[2.2rem] border-[8px] border-neutral-800 bg-black" style={{ width: 406, height: 760 }}>
             <iframe title={t("vistaPrevia")} srcDoc={previa} className="h-full w-full rounded-[1.7rem] bg-white" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />
+            <MusicaVistaPrevia />
           </div>
           <p className="text-center text-xs text-tenue">{t("vistaAyuda")}</p>
         </section>

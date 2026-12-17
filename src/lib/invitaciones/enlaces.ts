@@ -112,6 +112,11 @@ export async function resolverEnlaceMusica(enlace: string, op: { signal?: AbortS
   }
 }
 
+/** Reproductor oculto de YouTube que la invitación maneja por postMessage (enablejsapi) y repite la canción. */
+export function urlYoutubeOculto(id: string): string {
+  return `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&loop=1&playlist=${id}&playsinline=1&rel=0`;
+}
+
 export function urlReproductor(m: Musica): string | null {
   if (m.tipo === "spotify") return `https://open.spotify.com/embed/${m.clase}/${m.id}?utm_source=generator&theme=0`;
   if (m.tipo === "youtube") return `https://www.youtube-nocookie.com/embed/${m.id}?rel=0`;
