@@ -98,11 +98,15 @@ describe("automatización del buzón", () => {
     };
     const leer = () => leerMensaje(privado.leer()[0]!);
     const t = { plan: propuesta(leer(), datos), abierto };
-    const ejecutar = vi.fn<Parameters<typeof procesar>[4] & object>(async (_n, _p, verificar, registrar) => {
+    const ejecutar = vi.fn<Parameters<typeof procesar>[4] & object>(async (_n, _p, verificar, registrar, avanzar) => {
+      avanzar?.("implementar");
+      avanzar?.("test");
+      avanzar?.("integrar");
       await verificar();
       registrar(sha);
     });
-    const vuelta = () => procesar(gh, leer(), t, () => {}, ejecutar);
+    const notificar = vi.fn();
+    const vuelta = (cola = false) => procesar(gh, leer(), t, () => {}, ejecutar, notificar, cola);
     await vuelta();
     await vuelta();
     expect(avisosPrivados).toHaveLength(2);
@@ -123,12 +127,18 @@ describe("automatización del buzón", () => {
       expect(ejecutar).not.toHaveBeenCalled();
       idea.body = cuerpo;
     }
+    await vuelta(true);
+    expect(notificar).toHaveBeenLastCalledWith(1, datos.titulo, { fase: "cola" });
+    expect(ejecutar).not.toHaveBeenCalled();
+    notificar.mockClear();
     await vuelta();
+    expect(notificar.mock.calls.map(c => c[2].fase)).toEqual(["desarrollo", "desarrollo", "pruebas", "publicacion", "publicacion"]);
     expect(publico.leer()).toHaveLength(1);
     expect(JSON.stringify(publico.leer())).not.toContain("persona@example.com");
     await vuelta();
     expect(ejecutar).toHaveBeenCalledTimes(1);
     expect(publico.leer()[0]!.state).toBe("closed");
+    expect(notificar).toHaveBeenLastCalledWith(1, datos.titulo, { fase: "cerrada", version: "0.1.123", sha });
     expect(leer().etiquetas).toContain("estado:hecha");
     expect(leer().etiquetas).toContain("version:0.1.123");
   });

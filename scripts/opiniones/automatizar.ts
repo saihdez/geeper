@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { abrirTablero, type Notificar } from "./tablero";
 import { ghReal } from "./gh";
 import { cerrarVersion } from "./cerrar-version";
 import { implementar, versionPublicada } from "./entrega";
@@ -60,7 +61,7 @@ async function paginas<T>(gh: Gh, ruta: string) {
   }
 }
 
-export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => void, ejecutar = implementar) {
+export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => void, ejecutar = implementar, notificar?: Notificar, soloCola = false) {
   const p = t.plan;
   const codigo = clave(m.numero, p);
   const ruta = privado + "/" + m.numero;
@@ -85,13 +86,15 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     if (!m.etiquetas.includes("publico:" + t.numero)) await enlazar(opciones, t.numero, [m.numero]);
   };
   if (t.sha) {
+    notificar?.(t.numero!, p.titulo, { fase: "publicacion", paso: "confirmar", sha: t.sha });
     const version = await versionPublicada(gh, t.sha);
     if (!version) {
       if (Date.now() - (t.inicio ?? 0) > 6 * 3600000) throw Error("Falta confirmación de publicación");
       return;
     }
     await gh.pedir("POST", general + "/" + t.numero + "/labels", { labels: ["lista-para-version"] });
-    await cerrarVersion({ ...opciones, numeros: [t.numero!], version });
+    const acciones = await cerrarVersion({ ...opciones, numeros: [t.numero!], version });
+    if (acciones.some(a => a.repo === "publico")) notificar?.(t.numero!, p.titulo, { fase: "cerrada", version, sha: t.sha });
     return;
   }
   if (t.abierto && (!t.numero || !m.etiquetas.includes("publico:" + t.numero))) await publicar();
@@ -161,11 +164,13 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     await gh.pedir("PATCH", ruta, { labels: etiquetasCon(actual.etiquetas, ["plan-listo", "area:" + p.area]) });
     return;
   }
+  let etiquetada = false;
   const autorizado = async () => {
     const original = (await gh.pedir("GET", ruta)) as Issue;
     if (original.state !== "open" || original.pull_request) return false;
     if (t.numero) {
       const i = (await gh.pedir("GET", general + "/" + t.numero)) as Issue;
+      etiquetada = leerMensaje(i).etiquetas.includes("aprobada");
       const contenido = i.body?.split("\n\n**Lo pidieron ")[0];
       if (i.state !== "open" || i.user.id !== dueno || i.pull_request || i.title !== p.titulo || contenido !== cuerpo)
         return false;
@@ -177,18 +182,29 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     }
     return aprobado(hilos);
   };
-  if (!(await autorizado())) return;
+  if (!(await autorizado())) {
+    if (t.numero) notificar?.(t.numero, p.titulo, null);
+    return;
+  }
   if (!t.abierto) await publicar();
   const comprobar = async () => {
     if (!(await autorizado())) throw Error("Aprobación retirada");
   };
-  await comprobar();
-  await gh.pedir("POST", general + "/" + t.numero + "/labels", { labels: ["aprobada"] });
+  if (!t.abierto) await comprobar();
+  if (!etiquetada) await gh.pedir("POST", general + "/" + t.numero + "/labels", { labels: ["aprobada"] });
+  if (soloCola) {
+    notificar?.(t.numero!, p.titulo, { fase: "cola" });
+    return true;
+  }
+  notificar?.(t.numero!, p.titulo, { fase: "desarrollo", paso: "preparar" });
   await ejecutar(t.numero!, p.titulo + "\n" + p.cuerpo, comprobar, (sha) => {
     t.sha = sha;
     t.inicio = Date.now();
     guardar();
-  });
+  }, (paso) => notificar?.(t.numero!, p.titulo, {
+    fase: paso === "implementar" || paso === "preparar" ? "desarrollo" : paso === "integrar" ? "publicacion" : "pruebas", paso,
+  }));
+  notificar?.(t.numero!, p.titulo, { fase: "publicacion", paso: "confirmar", sha: t.sha });
 }
 
 async function main() {
@@ -198,22 +214,25 @@ async function main() {
     throw Error("Verifica el buzón y la sesión de GitHub");
   console.log("Sesión y buzón privado verificados.");
   const abiertos = () => paginas<Issue>(gh, privado + "?state=open&direction=asc");
-  let lista = await abiertos();
-  if (!lista.length) return;
   const dir = join(homedir(), ".local/share/geeper/opiniones");
+  let lista = await abiertos();
+  const notificar = await abrirTablero(dir, gh, lista.map(i => leerMensaje(i)));
+  if (!lista.length) return;
   if (lista.some((i) => leerMensaje(i).etiquetas.includes("nuevo") || leerMensaje(i).etiquetas.includes("estado:en-lista"))) {
     await triar({ gh, buzon, publico, ensayo: false, kev: null, exigirVersion: true });
     lista = await abiertos();
   }
   // Un solo envío por vuelta. Mientras se arma una versión, seguir preparando planes.
   let generados = 0;
-  let entregaEnCurso = lista.some((i) => {
+  const entregaEnCurso = lista.some((i) => {
     const ruta = join(dir, "plan-" + i.number + ".json");
     return (
       existsSync(ruta) && !leerMensaje(i).etiquetas.includes("automatizacion-error") && JSON.parse(readFileSync(ruta, "utf8")).sha
     );
   });
-  for (const i of lista) {
+  // Validar primero toda la cola para que los demás planes se vean mientras se trabaja.
+  let siguiente: Issue | undefined;
+  async function atender(i: Issue, soloCola: boolean) {
     const m = leerMensaje(i);
     if (
       i.pull_request ||
@@ -221,26 +240,27 @@ async function main() {
       !["idea", "error", "duda"].includes(m.tipo) ||
       m.etiquetas.includes("automatizacion-error")
     )
-      continue;
+      return;
     const archivo = join(dir, "plan-" + i.number + ".json");
     if (
       !existsSync(archivo) &&
       (!m.etiquetas.some((e) => ["nuevo", "para-revisar", "revisar-a-mano"].includes(e)) || generados++ >= 3)
     )
-      continue;
+      return;
+    let t: Trabajo | undefined;
     try {
-      const t: Trabajo = existsSync(archivo)
-        ? JSON.parse(readFileSync(archivo, "utf8"))
+      t = existsSync(archivo)
+        ? (JSON.parse(readFileSync(archivo, "utf8")) as Trabajo)
         : { plan: planLocal(m), abierto: process.env.GEEPER_PLAN_PUBLICO === "1" };
       const guardar = () => {
         writeFileSync(archivo + ".tmp", JSON.stringify(t), { mode: 0o600 });
         renameSync(archivo + ".tmp", archivo);
       };
       guardar();
-      if (entregaEnCurso && t.aviso && !t.sha) continue;
-      await procesar(gh, m, t, guardar);
-      if (t.sha) entregaEnCurso = true;
+      const enCola = await procesar(gh, m, t, guardar, implementar, notificar, soloCola);
+      if (enCola && !entregaEnCurso && !siguiente) siguiente = i;
     } catch (error) {
+      if (t?.numero) notificar(t.numero, "", { fase: "bloqueada", sha: t.sha });
       const fallo = error as { code?: string; status?: number; name?: string };
       console.error(
         "Mensaje privado",
@@ -256,6 +276,8 @@ async function main() {
       process.exitCode = 1;
     }
   }
+  for (const i of lista) await atender(i, true);
+  if (siguiente) await atender(siguiente, false);
 }
 
 if (process.argv[1]?.endsWith("/automatizar.ts"))

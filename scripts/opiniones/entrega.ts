@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import type { Paso } from "../../src/lib/shady/entregas";
 import type { Gh } from "./triaje";
 
 export const rama = "integracion/sesiones-2026-11-19";
@@ -25,6 +26,7 @@ export async function implementar(
   plan: string,
   comprobar: () => Promise<void>,
   registrar: (sha: string) => void,
+  avanzar?: (paso: Paso) => void,
 ) {
   const temp = mkdtempSync(join(tmpdir(), "geeper-entrega-"));
   const cwd = join(temp, "geeper");
@@ -36,6 +38,7 @@ export async function implementar(
     execFileSync("git", ["clone", "--single-branch", "--branch", rama, remoto, cwd], { timeout: 300000 });
     const base = git("rev-parse", "HEAD");
     pnpm("install", "--frozen-lockfile");
+    avanzar?.("implementar");
     execFileSync("codex", ["exec", "--sandbox", "workspace-write", "--ephemeral", "-"], {
       cwd,
       env,
@@ -49,6 +52,7 @@ export async function implementar(
         plan,
       ].join("\n"),
     });
+    avanzar?.("validar");
     if (git("rev-parse", "HEAD") !== base) throw Error("Cambió la base");
     git("add", "-A");
     const archivos = git("diff", "--cached", "--name-only", "-z").split("\0").filter(Boolean);
@@ -56,7 +60,11 @@ export async function implementar(
     if (git("diff", "--cached", "--summary").includes("120000")) throw Error("Enlace simbólico");
     git("diff", "--cached", "--check");
     const arbol = git("write-tree");
-    for (const paso of ["typecheck", "lint", "test", "build"]) pnpm("run", paso);
+    for (const paso of ["typecheck", "lint", "test", "build"] as const) {
+      avanzar?.(paso);
+      pnpm("run", paso);
+    }
+    avanzar?.("integrar");
     if (git("write-tree") !== arbol || git("status", "--porcelain").includes("??")) throw Error("Cambios durante las pruebas");
     git("diff", "--exit-code");
     git("commit", "-m", "feat: mejora aprobada de Geeper", "-m", "Refs #" + numero);

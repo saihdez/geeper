@@ -1,4 +1,46 @@
 {
+  "entregas": {
+    "titulo": "Issue board",
+    "ayuda": "Approved Geeper plans. This board refreshes every 10 seconds.",
+    "actualizar": "Refresh",
+    "error": "Could not read the board.",
+    "cargando": "Loading…",
+    "sinAgente": "This computer has not synced the inbox yet.",
+    "ultima": "Last GitHub check · {fecha}",
+    "atrasado": "Data may be out of date.",
+    "buscar": "Search by number or title",
+    "estado": "Status",
+    "todas": "All statuses",
+    "sinResultados": "No matching issues.",
+    "vacio": "No plans approved yet.",
+    "sinTickets": "No issues",
+    "verificar": "View checks on GitHub",
+    "cola": "Queued",
+    "desarrollo": "In development",
+    "pruebas": "Testing",
+    "publicacion": "Publishing",
+    "bloqueada": "Blocked",
+    "cerrada": "Closed",
+    "detalle": {
+      "cola": "Waiting for its turn",
+      "desarrollo": "Preparing changes",
+      "pruebas": "Checking changes",
+      "publicacion": "Waiting for release",
+      "bloqueada": "Automation stopped. Check the local log.",
+      "cerrada": "Closed on GitHub"
+    },
+    "pasos": {
+      "preparar": "Preparing workspace",
+      "implementar": "Implementation with Codex",
+      "validar": "File review",
+      "typecheck": "Type check",
+      "lint": "Lint checks",
+      "test": "Automated tests",
+      "build": "Build",
+      "integrar": "Code integration",
+      "confirmar": "Release confirmation"
+    }
+  },
   "espera": {
     "lector": "Thinking…",
     "segundos": "Thinking… {n} s",
@@ -232,6 +274,7 @@
       "sites": "Sites",
       "programadas": "Scheduled tasks",
       "proyectos": "Projects",
+      "entregas": "Issue board",
       "mapas": "Code maps"
     },
     "nuevoProyecto": "New project",

@@ -87,6 +87,9 @@ beforeEach(() => {
   h.estado.proyecto = { nombre: "Mi video" };
   h.estado.renderOk = { id: "r1" };
   h.estado.cuenta = { id: "cu1" };
+  // Las capturas de invitaciones usan una zona fija, independientemente de la PC del agente.
+  const opciones = new Intl.DateTimeFormat().resolvedOptions();
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ ...opciones, timeZone: "America/Costa_Rica" });
   let n = 0;
   vi.spyOn(crypto, "randomUUID").mockImplementation(() => `uuid-${++n}` as `${string}-${string}-${string}-${string}-${string}`);
 });

@@ -3,6 +3,20 @@
 Quien usa Geeper avisa de un fallo o pide algo sin salir de la app y sin cuenta de GitHub. Eso se ordena solo,
 el dueño decide qué se hace, un agente lo implementa y la persona se entera cuando sale.
 
+## Seguir una entrega en ShadyAI
+
+En la PC del automatizador, abre **ShadyAI → Más → Tablero de mejoras**. Busca por número
+o título y abre la tarjeta para ir al issue público. El tablero lee cada diez segundos la copia local
+de `~/.local/share/geeper/opiniones/tablero.json`. El temporizador consulta GitHub cada quince minutos
+y actualiza esa copia también cuando cambia el paso de una entrega. Si la última consulta supera
+los treinta minutos, comprueba si hay una entrega larga en curso o si se detuvo el temporizador.
+
+La etiqueta pública `aprobada` permite listar el ticket. Para ejecutarlo, el agente vuelve a validar
+el plan y el comentario del dueño. Pasa por cola, desarrollo, pruebas y publicación. El cierre en
+GitHub aparece en Cerrados y la versión se muestra cuando existe. Un fallo en el buzón lo mueve
+a Bloqueados con el último paso conocido. Consulta el registro local antes de reintentar para evitar
+duplicar una publicación. El tablero no ejecuta comandos ni expone mensajes privados.
+
 ## Activar el flujo automático en la PC del dueño
 
 El proyecto independiente de Vercel `saihdezs-projects/geeper-buzon` ya tiene el repositorio

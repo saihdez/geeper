@@ -17,7 +17,7 @@ export interface ResumenCharla { id: string; titulo: string; creada: string; act
 export interface Marca { fijada?: boolean; titulo?: string }
 export interface TareaLista { tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
-export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas"] as const;
+export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "entregas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
 export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: Seccion; id?: string };
 
@@ -92,6 +92,7 @@ const D = {
   sites: "M3 5h18v14H3ZM3 9h18M7 7h.01M10 7h.01",
   programadas: "M5 5h14v15H5ZM5 9h14M9 3v4M15 3v4M9 14l2 2 4-4",
   proyectos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 11v5M9.5 13.5h5",
+  entregas: "M3 4h18v16H3ZM9 4v16M15 4v16M5 8h2M11 11h2M17 15h2",
   mapas: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14",
 };
 

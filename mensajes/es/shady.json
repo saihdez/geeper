@@ -1,4 +1,46 @@
 {
+  "entregas": {
+    "titulo": "Tablero de mejoras",
+    "ayuda": "Planes aprobados de Geeper. El tablero se actualiza cada 10 segundos.",
+    "actualizar": "Actualizar",
+    "error": "No se pudo leer el tablero.",
+    "cargando": "Cargando…",
+    "sinAgente": "Esta computadora aún no ha sincronizado el buzón.",
+    "ultima": "Última consulta a GitHub · {fecha}",
+    "atrasado": "Los datos podrían estar desactualizados.",
+    "buscar": "Buscar por número o título",
+    "estado": "Estado",
+    "todas": "Todos los estados",
+    "sinResultados": "Ningún ticket coincide con tu búsqueda.",
+    "vacio": "Aún no hay planes aprobados.",
+    "sinTickets": "Sin tickets",
+    "verificar": "Ver comprobaciones en GitHub",
+    "cola": "En cola",
+    "desarrollo": "En desarrollo",
+    "pruebas": "En pruebas",
+    "publicacion": "En publicación",
+    "bloqueada": "Bloqueados",
+    "cerrada": "Cerrados",
+    "detalle": {
+      "cola": "Espera su turno",
+      "desarrollo": "Preparando cambios",
+      "pruebas": "Revisando cambios",
+      "publicacion": "Esperando la versión",
+      "bloqueada": "La automatización se detuvo. Revisa el registro local.",
+      "cerrada": "Cerrado en GitHub"
+    },
+    "pasos": {
+      "preparar": "Preparación del entorno",
+      "implementar": "Implementación con Codex",
+      "validar": "Revisión de archivos",
+      "typecheck": "Comprobación de tipos",
+      "lint": "Calidad del código",
+      "test": "Pruebas automáticas",
+      "build": "Compilación",
+      "integrar": "Integración del código",
+      "confirmar": "Confirmación de la versión"
+    }
+  },
   "espera": {
     "lector": "Pensando…",
     "segundos": "Pensando… {n} s",
@@ -232,6 +274,7 @@
       "sites": "Sites",
       "programadas": "Tareas programadas",
       "proyectos": "Proyectos",
+      "entregas": "Tablero de mejoras",
       "mapas": "Mapas de código"
     },
     "nuevoProyecto": "Proyecto nuevo",
