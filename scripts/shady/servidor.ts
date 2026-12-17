@@ -43,6 +43,7 @@ import { preguntarClaude } from "../../src/lib/claude-texto";
 import { cuentaConMargen } from "../../src/lib/cuentas-elegir";
 import { entornoDeCuenta, TERMINAL } from "../../src/lib/cuentas-lista";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
+import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_CLAVE = path.join(dirConfig(), "shady.token");
@@ -97,7 +98,9 @@ function encontrados(conExternos: boolean): Record<string, string> {
 /** Repos que ShadyAI puede cambiar: Geeper, los productos y ~/dev, más los que agregues; menos los que quites. */
 function repos(): Record<string, string> {
   const c = leerConfigRepos();
-  const base: Record<string, string> = { geeper: path.resolve(__dirname, "..", ".."), ...encontrados(false), ...(c.repos ?? {}) };
+  // En la app instalada el servicio va empaquetado (sin __dirname) y la carpeta de la app no es un repo.
+  const propio: Record<string, string> = process.env.GEEPER_ESCRITORIO === "1" ? {} : { geeper: path.resolve(__dirname, "..", "..") };
+  const base: Record<string, string> = { ...propio, ...encontrados(false), ...(c.repos ?? {}) };
   for (const q of c.quitados ?? []) delete base[q];
   return Object.fromEntries(Object.entries(base).filter(([, r]) => esRepo(r)));
 }
@@ -258,13 +261,14 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   const quien = codex ? "Codex" : "Claude Code";
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
   const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
+  // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
+  const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
+    spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   const iniciar = () => codex
-    ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }), {
-      cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
-    })
-    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }), {
-      cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }, stdio: ["pipe", "pipe", "pipe"],
-    });
+    ? abrir(comoAbrir(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+      { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
+    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+      { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
   let p;
   try {
     p = iniciar();

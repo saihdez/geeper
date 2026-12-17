@@ -1,5 +1,5 @@
 import { json, jsonError, manejar } from "@/lib/http";
-import { encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
+import { avisoNoEnciende, encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
 import { VERSION_SHADY } from "@/lib/shady/texto";
 import { modelosEnGrupos } from "@/lib/shady/grupos";
 
@@ -15,7 +15,7 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
   return manejar(async () => {
     const ruta = (await ctx.params).ruta.join("/");
     if (req.method === "POST" && ruta === "encender") {
-      return (await encenderShady()) ? json({ ok: true }) : await jsonError("No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.", 503);
+      return (await encenderShady()) ? json({ ok: true }) : await jsonError(avisoNoEnciende(), 503);
     }
     if (req.method === "GET" && PAGINAS.test(ruta)) {
       try {

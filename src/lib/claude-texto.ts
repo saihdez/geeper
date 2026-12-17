@@ -7,6 +7,7 @@
 import { entradaClaude, opcionesClaude, type Contexto } from "./shady/contexto";
 import { execFile } from "node:child_process";
 import { conCuentas, entornoDeCuenta, leerLista, visibles } from "./cuentas-lista";
+import { comoAbrir, programaClaude } from "./programa-windows";
 import os from "node:os";
 
 export const MODELOS_CLAUDE_TEXTO = [
@@ -25,7 +26,7 @@ function programa(): string | null {
   const fijado = process.env.GEEPER_CLAUDE;
   if (fijado === "0") return null;
   // En las pruebas nunca se llama al Claude real (gastaría la suscripción).
-  return fijado || (process.env.VITEST ? null : "claude");
+  return fijado || (process.env.VITEST ? null : programaClaude());
 }
 
 /** Sin claves de API: así nunca cobra por uso, sólo cuenta contra la suscripción. */
@@ -39,7 +40,8 @@ function entorno(cuenta: Record<string, string> = {}): NodeJS.ProcessEnv {
 function correr(cmd: string, args: string[], op: { timeout: number; signal?: AbortSignal; entrada?: string; cuenta?: Record<string, string> }): Promise<string> {
   return new Promise((ok, mal) => {
     // Desde la carpeta temporal: que no lea las instrucciones de ningún proyecto.
-    const hijo = execFile(cmd, args, { cwd: os.tmpdir(), env: entorno(op.cuenta), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
+    const a = comoAbrir(cmd, args, entorno(op.cuenta));
+    const hijo = execFile(a.cmd, a.args, { cwd: os.tmpdir(), env: a.env, timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
       e ? mal(new Error((salida || err || e.message).trim().slice(0, 300))) : ok(salida),
     );
     hijo.stdin?.on("error", () => {});

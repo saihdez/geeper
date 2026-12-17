@@ -567,6 +567,7 @@
   "paraUsarEsteWorkflowMarcaLa": "To use this workflow, check the box to allow installing community code.",
   "estaRecetaNoTraeUnEjemplo": "{medio} This recipe doesn't include an example and needs one to get started.",
   "noPudeEncenderShadyaiEnLinux": "Couldn't start ShadyAI on Linux. Check ~/.local/share/shady/servicio.log.",
+  "noPudeEncenderShadyaiEnEsta": "I couldn't start ShadyAI on this computer. Close Geeper, open it again and try once more.",
   "noExiste2": "It doesn't exist.",
   "escribeAlMenosUnaPalabra": "Type at least one word.",
   "sinMiniatura": "No thumbnail.",

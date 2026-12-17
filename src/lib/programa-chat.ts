@@ -23,6 +23,7 @@ import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, ins
 import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
+import { buscarPrograma } from "./programa-windows";
 import { type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
 
 /**
@@ -40,6 +41,7 @@ export function rutaClaude(env = process.env, home = os.homedir()): string | nul
   const nvm = path.join(home, ".nvm", "versions", "node");
   const candidatos = [
     env.GEEPER_CLAUDE,
+    buscarPrograma("claude", env, home),
     path.join(home, ".local", "bin", "claude"),
     ...(existsSync(nvm) ? readdirSync(nvm).sort().reverse().map((v) => path.join(nvm, v, "bin", "claude")) : []),
     ...(env.PATH ?? "").split(path.delimiter).map((d) => path.join(d, "claude")),

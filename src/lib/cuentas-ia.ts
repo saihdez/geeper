@@ -11,6 +11,7 @@ import { cambiarNombre, crearCuenta, elegir, entornoDeCuenta, leerLista, quitarC
 
 export { cambiarNombre, elegir, volverTerminal };
 import { correr } from "./proceso";
+import { comoAbrir, programaClaude } from "./programa-windows";
 import { usoChatgpt } from "./uso-cuentas";
 
 export type Cuenta = TipoCuenta;
@@ -49,13 +50,13 @@ function comando(cuenta: Cuenta, id = TERMINAL, args?: string[]): { cmd: string;
   const de = entornoDeCuenta(cuenta, id);
   if (cuenta === "chatgpt") {
     const cmd = rutaCodex();
-    return cmd ? { cmd, args: args ?? ["login"], env: { ...entornoCodex(cmd, de), BROWSER: "true" } } : null;
+    return cmd ? comoAbrir(cmd, args ?? ["login"], { ...entornoCodex(cmd, de), BROWSER: "true" }) : null;
   }
   if (process.env.GEEPER_CLAUDE === "0" || process.env.VITEST) return null;
   const env: NodeJS.ProcessEnv = { ...process.env, ...de, BROWSER: "true" };
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
-  return { cmd: process.env.GEEPER_CLAUDE || "claude", args: args ?? ["auth", "login", "--claudeai"], env };
+  return comoAbrir(programaClaude(), args ?? ["auth", "login", "--claudeai"], env);
 }
 
 async function instalado(cuenta: Cuenta): Promise<boolean> {

@@ -10,6 +10,7 @@ import path from "node:path";
 import { entornoCodex, rutaCodex } from "./chatgpt-texto";
 import { entornoDeCuenta, TERMINAL } from "./cuentas-lista";
 import { correr } from "./proceso";
+import { comoAbrir, programaClaude } from "./programa-windows";
 
 export interface Limite {
   /** «Sesión (5 h)», «Semana», «Semana (Opus)»… */
@@ -53,8 +54,8 @@ export function usoClaude(id = TERMINAL): Promise<UsoCuenta> {
     const dir = path.join(os.tmpdir(), "geeper-uso-claude");
     fs.mkdirSync(dir, { recursive: true });
     const env: Record<string, string> = entornoDeCuenta("claude", id);
-    const r = await correr(process.env.GEEPER_CLAUDE || "claude", ["-p", "/usage", "--output-format", "json"],
-      { cwd: dir, env, permitirFallo: true, timeout: 60_000, signal: null });
+    const a = comoAbrir(programaClaude(), ["-p", "/usage", "--output-format", "json"], env);
+    const r = await correr(a.cmd, a.args, { cwd: dir, env: a.env, permitirFallo: true, timeout: 60_000, signal: null });
     let texto = "";
     try { texto = String((JSON.parse(r.stdout) as { result?: unknown }).result ?? ""); } catch { texto = r.stdout; }
     const limites = limitesDeClaude(texto);
@@ -83,7 +84,8 @@ export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
   return guardado(`chatgpt:${id}`, () => new Promise<UsoCuenta>((ok, mal) => {
     const cmd = rutaCodex();
     if (!cmd || process.env.VITEST) return ok({ plan: null, limites: [], error: "Codex no está instalado." });
-    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd, entornoDeCuenta("chatgpt", id)), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    const a = comoAbrir(cmd, ["app-server"], entornoCodex(cmd, entornoDeCuenta("chatgpt", id)));
+    const hijo = spawn(a.cmd, a.args, { env: a.env, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let resto = "";
     let limites: UsoCuenta | null = null;
     let correo: string | null | undefined;

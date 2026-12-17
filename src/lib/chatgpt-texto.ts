@@ -10,6 +10,7 @@ import { conCuentas, entornoDeCuenta, leerLista, ordenDeUso, visibles } from "./
 import { writeFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { comoAbrir } from "./programa-windows";
 
 export interface ModeloChatgpt {
   slug: string;
@@ -55,7 +56,8 @@ function correr(
   op: { timeout: number; cwd: string; signal?: AbortSignal; entrada?: string; cuenta?: Record<string, string> },
 ): Promise<{ salida: string; err: string }> {
   return new Promise((ok, mal) => {
-    const hijo = execFile(cmd, args, { cwd: op.cwd, env: entornoCodex(cmd, op.cuenta), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
+    const a = comoAbrir(cmd, args, entornoCodex(cmd, op.cuenta));
+    const hijo = execFile(a.cmd, a.args, { cwd: op.cwd, env: a.env, timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
       e ? mal(new Error(motivo(err || salida || e.message))) : ok({ salida, err }),
     );
     hijo.stdin?.on("error", () => {});
