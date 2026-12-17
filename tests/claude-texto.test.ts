@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { argsPregunta } from "@/lib/claude-texto";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "claude-"));
 const registro = path.join(dir, "args.json");
@@ -48,5 +49,22 @@ describe.skipIf(process.platform === "win32")("Claude con la suscripción", () =
     const base = { nube: "rapido" as const, ollama: "x" };
     expect(rutaDe("claude:opus", base)).toEqual({ claude: "opus", ollama: "x" });
     expect(rutaDe("claude:otro", base)).toEqual(base);
+  });
+});
+
+describe("preguntas a Claude con carpetas para leer", () => {
+  it("sin carpetas no tiene herramientas", () => {
+    const a = argsPregunta("sonnet", {}, "s");
+    expect(a.slice(a.indexOf("--tools"), a.indexOf("--tools") + 2)).toEqual(["--tools", ""]);
+    expect(a).not.toContain("--add-dir");
+  });
+
+  it("con carpetas sólo busca y lee, nunca secretos", () => {
+    const a = argsPregunta("sonnet", { leer: ["/r/uno", "/r/dos"] }, "s");
+    expect(a[a.indexOf("--tools") + 1]).toBe("Read,Grep,Glob");
+    expect(a).toEqual(expect.arrayContaining(["--add-dir", "/r/uno", "/r/dos", "Read(**/.env*)", "Read(~/.ssh/**)", "--safe-mode", "--strict-mcp-config"]));
+    expect(a.join(" ")).not.toMatch(/Bash|Edit|Write/);
+    // Las carpetas no se tragan las opciones de después.
+    expect(a.indexOf("--add-dir")).toBeLessThan(a.indexOf("--safe-mode"));
   });
 });

@@ -81,10 +81,27 @@ export async function haySuscripcionClaude(): Promise<boolean> {
   return hay.some(Boolean);
 }
 
+/** Lo que nunca lee Claude, aunque tenga carpetas para leer (también vale para Grep y Glob). */
+const SECRETOS_CLAUDE = ["Read(**/.env*)", "Read(**/*.key)", "Read(**/*.pem)", "Read(**/secrets*)", "Read(~/.ssh/**)", "Read(~/.config/**)", "Read(**/.vercel/**)"];
+
+type OpcionesPregunta = Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal; leer?: string[] };
+
+/**
+ * Los argumentos de `claude -p` para una pregunta. Sin herramientas, conectores, configuración ni memoria de la
+ * persona; con `leer`, además puede buscar y leer (sólo leer) en esas carpetas, nunca secretos.
+ */
+export function argsPregunta(modelo: string, op: OpcionesPregunta, sistema: string): string[] {
+  const leer = op.leer?.length
+    ? ["--tools", "Read,Grep,Glob", "--allowedTools", "Read", "Grep", "Glob", "--disallowedTools", ...SECRETOS_CLAUDE, "--add-dir", ...op.leer]
+    : ["--tools", ""];
+  return ["-p", "--model", modelo, ...opcionesClaude(op), "--output-format", ...(op.imagenes?.length ? ["stream-json", "--verbose"] : ["json"]), ...leer,
+    "--safe-mode", "--strict-mcp-config", "--no-session-persistence", ...(sistema ? ["--system-prompt", sistema] : [])];
+}
+
 export async function preguntarClaude(
   prompt: string,
   modelo: string,
-  op: Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal } = {},
+  op: OpcionesPregunta = {},
 ): Promise<string> {
   const cmd = programa();
   if (!cmd) throw new Error("Claude Code no está disponible.");
@@ -92,9 +109,7 @@ export async function preguntarClaude(
   // Con la cuenta elegida; si se queda sin uso, con la siguiente (src/lib/cuentas-lista.ts).
   const salida = await conCuentas("claude", (cuenta) => correr(
     cmd,
-    // Sólo escribe: sin herramientas, sin conectores y sin la configuración ni la memoria de la persona.
-    ["-p", "--model", modelo, ...opcionesClaude(op), "--output-format", ...(op.imagenes?.length ? ["stream-json", "--verbose"] : ["json"]), "--tools", "", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
-      ...(sistema ? ["--system-prompt", sistema] : [])],
+    argsPregunta(modelo, op, sistema),
     { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: entradaClaude(prompt, op), cuenta },
   ).then((texto) => {
     // Un límite alcanzado a veces llega como respuesta con is_error, no como fallo del programa.

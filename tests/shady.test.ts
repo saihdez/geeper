@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contextoCodex } from "@/lib/chatgpt-texto";
-import { argsClaude, argsCodex, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
+import { argsClaude, argsCodex, mcpParaTareas, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
 
 describe("ShadyAI", () => {
   it("cada modo de trabajo llega a Claude Code y a Codex", () => {
@@ -30,6 +30,21 @@ describe("ShadyAI", () => {
     expect(ayudantesEnLinea(empieza)).toEqual({ empiezan: ["a1"], terminan: [] });
     expect(ayudantesEnLinea(termina)).toEqual({ empiezan: [], terminan: ["a1"] });
     expect(ayudantesEnLinea("no es json")).toEqual({ empiezan: [], terminan: [] });
+  });
+
+  it("el comienzo de una tarea es igual en todas (se reusa del caché)", () => {
+    const a = argsClaude({ pedido: "x", rama: "shady/aaa", modelo: "auto", sesion: "s", nueva: true });
+    const b = argsClaude({ pedido: "x", rama: "shady/bbb", modelo: "auto", sesion: "s", nueva: true });
+    expect(a).toContain("--exclude-dynamic-system-prompt-sections");
+    expect(a).toEqual(b);
+  });
+
+  it("las tareas dejan fuera los conectores que no sirven para código", () => {
+    const c = mcpParaTareas({ rea: {}, nemotron: { a: 1 }, blender: {} }, undefined, { propio: {}, sculta: {} });
+    expect(Object.keys(c.mcpServers).sort()).toEqual(["nemotron", "propio"]);
+    const a = argsClaude({ pedido: "x", rama: "r", modelo: "auto", nueva: true, mcp: "/m.json" });
+    expect(a.join(" ")).toContain("--strict-mcp-config --mcp-config /m.json --permission-mode");
+    expect(argsClaude({ pedido: "x", rama: "r", modelo: "auto", nueva: true })).not.toContain("--strict-mcp-config");
   });
 
   it("Claude Code nunca sube, no reescribe historia ni lee secretos", () => {

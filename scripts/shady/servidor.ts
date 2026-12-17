@@ -26,7 +26,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, Pedido, PedidoCambio, PedidoCharla,
+  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { leerSkill } from "../../src/lib/shady/complementos";
@@ -145,6 +145,8 @@ interface Tarea {
   repo: string;
   rama: string;
   worktree: string;
+  /** Instalando las dependencias de la copia: el agente todavía no empezó (si se corta, empieza de cero). */
+  preparando?: boolean;
   base: string;
   ramaBase: string;
   sesion: string;
@@ -212,10 +214,13 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 /** Lo que se le pide al agente cuando el servicio se apagó a mitad de una tarea (se cerró Geeper, se reinició la PC). */
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
-function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false) {
+function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false) {
   const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   t.estado = "trabajando";
-  if (seguir) {
+  t.preparando = undefined;
+  if (anotado) {
+    // El pedido ya quedó anotado al crear la tarea (mientras se instalaban las dependencias).
+  } else if (seguir) {
     t.eventos.push({ tipo: "aviso", texto: "Geeper se cerró mientras trabajaba; sigo donde quedé." });
   } else {
     t.pedidos.push(pedido);
@@ -254,7 +259,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }), {
       cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
     })
-    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva }), {
+    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t) }), {
       cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }, stdio: ["pipe", "pipe", "pipe"],
     });
   let p;
@@ -325,9 +330,65 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
   const cuenta = await cuentaConMargen(d.modelo.startsWith("chatgpt:") ? "chatgpt" : "claude");
   const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  t.pedidos.push(d.pedido);
+  t.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
+  t.preparando = true;
   tareas.set(id, t);
-  vuelta(t, d.pedido, true, d.imagenes);
+  guardar(t);
+  // Primero las dependencias, sin modelo (no gasta tokens); después el agente. La respuesta no espera la instalación.
+  void prepararCopia(t).finally(() => arrancar(t, d.imagenes));
   return t;
+}
+
+function arrancar(t: Tarea, imagenes?: Contexto["imagenes"]) {
+  try {
+    vuelta(t, t.pedidos[0] ?? "", true, imagenes, false, true);
+  } catch (e) {
+    t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    t.estado = "error";
+    guardar(t);
+  }
+}
+
+/** Lee un JSON; null si no está o no se entiende. */
+function leerJson(ruta: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(readFileSync(ruta, "utf8")) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+const RUTA_MCP = (id: string) => path.join(DATOS, "mcp", `${id}.json`);
+
+/**
+ * Los conectores de la tarea en un archivo privado (pueden llevar claves): los de la persona, los del repo y los de
+ * su carpeta, menos los que no sirven para código. Si no se pueden leer, la tarea usa los de siempre.
+ */
+function archivoMcp(t: Tarea): string | undefined {
+  const usuario = leerJson(path.join(os.homedir(), ".claude.json"));
+  if (!usuario) return undefined;
+  const raiz = repos()[t.repo];
+  const proyectos = (usuario.projects ?? {}) as Record<string, { mcpServers?: Record<string, unknown> }>;
+  const delRepo = leerJson(path.join(t.worktree, ".mcp.json"))?.mcpServers as Record<string, unknown> | undefined;
+  const config = mcpParaTareas(usuario.mcpServers as Record<string, unknown> | undefined, raiz ? proyectos[raiz]?.mcpServers : undefined, delRepo);
+  try {
+    mkdirSync(path.dirname(RUTA_MCP(t.id)), { recursive: true, mode: 0o700 });
+    writeFileSync(RUTA_MCP(t.id), JSON.stringify(config), { mode: 0o600 });
+    return RUTA_MCP(t.id);
+  } catch (e) {
+    console.warn("[shady] no pude escribir los conectores de la tarea", e instanceof Error ? e.message : e);
+    return undefined;
+  }
+}
+
+/** Instala las dependencias de la copia aparte con pnpm (reusa lo ya bajado). Si falla, el agente lo intenta. */
+async function prepararCopia(t: Tarea) {
+  if (!existsSync(path.join(t.worktree, "pnpm-lock.yaml")) || existsSync(path.join(t.worktree, "node_modules"))) return;
+  t.eventos.push({ tipo: "aviso", texto: "Preparando la copia aparte…" });
+  guardar(t);
+  await correr("pnpm", ["install", "--frozen-lockfile", "--prefer-offline", "--reporter=silent"], { cwd: t.worktree, permitirFallo: true, timeout: 600_000, signal: null })
+    .catch((e: unknown) => console.warn("[shady] no pude instalar las dependencias de la copia", e instanceof Error ? e.message : e));
 }
 
 async function diff(t: Tarea): Promise<string> {
@@ -447,12 +508,25 @@ async function borrar(t: Tarea) {
   if (t.estado !== "integrada" && t.estado !== "descartada") await descartar(t);
   tareas.delete(t.id);
   rmSync(rutaTarea(t.id), { force: true });
+  rmSync(RUTA_MCP(t.id), { force: true });
+}
+
+/** Lo que sabe la charla con Claude de los repos que puede leer. */
+function sistemaRepos(leer: Record<string, string>): string {
+  const lista = Object.entries(leer).map(([n, r]) => `${n}: ${r}`).join("\n");
+  return "Puedes leer (sólo leer) estos repos del dueño con Grep, Glob y Read. Si la pregunta es sobre su código, búscalo antes de responder " +
+    "y cita archivo y línea; no adivines. Para ahorrar, busca primero con Grep/Glob y lee sólo las partes que necesitas. " +
+    "Para cambiar algo, sugiere el modo «Cambiar un repo».\n" + lista;
 }
 
 /** Una respuesta con un modelo concreto (no «auto»). */
 async function responderCon(motor: string, d: PedidoCharla, sistema: string, prompt: string): Promise<{ texto: string; motor: string }> {
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
-  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
+  if (claude) {
+    // Claude puede buscar y leer (sólo leer) en los repos: responde con el código real, no de memoria.
+    const leer = repos();
+    return { texto: await preguntarClaude(prompt, claude, { sistema: `${sistema}\n\n${sistemaRepos(leer)}`, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes, leer: Object.values(leer) }), motor };
+  }
   if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
   if (motor.startsWith("nvidia:")) {
@@ -710,6 +784,8 @@ function retomar(t: Tarea) {
     guardar(t);
     return;
   }
+  // Se cortó instalando: el agente nunca empezó, así que empieza ahora con el pedido original.
+  if (t.preparando) return void prepararCopia(t).finally(() => arrancar(t));
   // Codex sin conversación guardada empieza una nueva con el pedido original y la nota de seguir.
   const sinHilo = esModeloCodex(t.modelo) && !t.hilo;
   try {
