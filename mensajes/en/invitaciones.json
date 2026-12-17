@@ -233,7 +233,7 @@
     "evitarEjemplo": "Avoid white and bright red",
     "confirmarAntes": "RSVP before",
     "pases": "Passes per invitation",
-    "sinLimite": "No limit",
+    "sinLimite": "No passes (guests aren't asked how many are coming)",
     "duracion": "Length (hours)",
     "regalos": "Gifts (optional)",
     "regalosEjemplo": "Gift registry, cash envelopes…",
@@ -265,7 +265,11 @@
     "textoFoto_titulo": "Title (empty: the event's, e.g. My Sweet 15)",
     "textoFoto_nombres": "Names (empty: the invitation's)",
     "textoFoto_fecha": "Date (empty: the event's)",
-    "textoFotoAyuda": "Only type what you want to change; empty ones use the usual text."
+    "textoFotoAyuda": "Only type what you want to change; empty ones use the usual text.",
+    "mejorarTextos": "✨ Improve these texts with AI",
+    "mejorandoTextos": "Improving…",
+    "deshacerTextos": "Undo",
+    "mejorarTextosAyuda": "Polishes the dress code, colors to avoid and gifts (spelling and tone), and suggests a hashtag if there is none. Review before saving."
   },
   "aMano": {
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",

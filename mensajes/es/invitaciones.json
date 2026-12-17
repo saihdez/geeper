@@ -233,7 +233,7 @@
     "evitarEjemplo": "Evitar el blanco y el rojo intenso",
     "confirmarAntes": "Confirmar antes del",
     "pases": "Pases por invitación",
-    "sinLimite": "Sin límite",
+    "sinLimite": "Sin pases (no se pregunta cuántos vienen)",
     "duracion": "Duración (horas)",
     "regalos": "Regalos (opcional)",
     "regalosEjemplo": "Mesa de regalos, lluvia de sobres…",
@@ -265,7 +265,11 @@
     "textoFoto_titulo": "Título (si lo dejas vacío: el del evento, ej. Mis XV años)",
     "textoFoto_nombres": "Nombres (vacío: los de la invitación)",
     "textoFoto_fecha": "Fecha (vacío: la del evento)",
-    "textoFotoAyuda": "Escribe sólo lo que quieras cambiar; lo vacío usa el texto de siempre."
+    "textoFotoAyuda": "Escribe sólo lo que quieras cambiar; lo vacío usa el texto de siempre.",
+    "mejorarTextos": "✨ Mejorar estos textos con IA",
+    "mejorandoTextos": "Mejorando…",
+    "deshacerTextos": "Deshacer",
+    "mejorarTextosAyuda": "Pule la vestimenta, los colores a evitar y los regalos (ortografía y tono), y sugiere un hashtag si no hay. Revisa antes de guardar."
   },
   "aMano": {
     "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",

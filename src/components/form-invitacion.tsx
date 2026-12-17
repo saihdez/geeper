@@ -101,6 +101,9 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [pases, setPases] = useState(ini?.pases ? String(ini.pases) : "");
   const [regalos, setRegalos] = useState(ini?.regalos ?? "");
   const [hashtag, setHashtag] = useState(ini?.hashtag ?? "");
+  const [mejorandoTextos, setMejorandoTextos] = useState(false);
+  const [textosAntes, setTextosAntes] = useState<{ dressEstilo: string; evitar: string; regalos: string; hashtag: string } | null>(null);
+  const [notaTextos, setNotaTextos] = useState<{ texto: string; aviso: boolean } | null>(null);
   const [efectoSobre, setEfectoSobre] = useState<EfectoSobre>(ini?.efectoSobre ?? "auto");
   const [duracion, setDuracion] = useState(String(ini?.duracionHoras ?? 5));
   const [enviando, setEnviando] = useState(false);
@@ -115,6 +118,39 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const tieneAudioPropio = inicial?.musica.tipo === "archivo";
   const digitos = whatsapp.replace(/\D/g, "");
   const listo = nombres.trim() && fecha && hora && lugarNombre.trim() && digitos.length >= 8 && (musicaModo !== "archivo" || !audio || permiso);
+
+  async function mejorarTextos() {
+    setMejorandoTextos(true);
+    setNotaTextos(null);
+    const antes = { dressEstilo, evitar, regalos, hashtag };
+    try {
+      const r = await postJson<{ textos: typeof antes; nota?: string; aviso?: string }>("/api/invitaciones/textos", {
+        tipo, nombres: nombres.trim(), fecha, idea: (estilo === "tema" && tema ? tema.idea || tema.nombre : idea).trim() || undefined, textos: antes,
+      });
+      setTextosAntes(antes);
+      setDressEstilo(r.textos.dressEstilo);
+      setEvitar(r.textos.evitar);
+      setRegalos(r.textos.regalos);
+      setHashtag(r.textos.hashtag);
+      setPrevia(null);
+      if (r.aviso || r.nota) setNotaTextos({ texto: (r.aviso ?? r.nota)!, aviso: !!r.aviso });
+    } catch (e) {
+      setNotaTextos({ texto: e instanceof Error ? e.message : String(e), aviso: true });
+    } finally {
+      setMejorandoTextos(false);
+    }
+  }
+
+  function deshacerTextos() {
+    if (!textosAntes) return;
+    setDressEstilo(textosAntes.dressEstilo);
+    setEvitar(textosAntes.evitar);
+    setRegalos(textosAntes.regalos);
+    setHashtag(textosAntes.hashtag);
+    setTextosAntes(null);
+    setNotaTextos(null);
+    setPrevia(null);
+  }
 
   async function ideasConIa() {
     setPensando(true);
@@ -515,6 +551,16 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
               <label className="etiqueta" htmlFor="inv-hashtag">{t("hashtag")}</label>
               <input id="inv-hashtag" className="campo" maxLength={40} value={hashtag} onChange={(e) => setHashtag(e.target.value)} placeholder="#AnaYLuis2026" />
             </div>
+          </div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="boton" disabled={mejorandoTextos} onClick={() => void mejorarTextos()}>
+                {mejorandoTextos ? t("mejorandoTextos") : t("mejorarTextos")}
+              </button>
+              {textosAntes && !mejorandoTextos && <button type="button" className="boton" onClick={deshacerTextos}>{t("deshacerTextos")}</button>}
+            </div>
+            <p className="text-xs text-tenue">{t("mejorarTextosAyuda")}</p>
+            {notaTextos && <Aviso tipo={notaTextos.aviso ? "alerta" : "info"}>{notaTextos.texto}</Aviso>}
           </div>
         </div>
       </details>
