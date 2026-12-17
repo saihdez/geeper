@@ -7,6 +7,7 @@
   "actualizar": "Update map",
   "actualizando": "Reading the code…",
   "verMapa": "Open the interactive map",
+  "verMapaCorto": "View map",
   "sinMapa": "No map yet.",
   "hecho": "Map made {fecha}",
   "paraArreglar": "{n, plural, one {# to fix} other {# to fix}}",

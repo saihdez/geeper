@@ -81,6 +81,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir:
               <Conteos r={r} />
               <div className="mt-auto flex flex-wrap gap-2">
                 <button type="button" className="boton boton-primario" onClick={() => ir({ tipo: "mapas", id: r.repo })}>{t("abrir")}</button>
+                {r.pagina && <a className="boton" href={ruta(`${URL}/${encodeURIComponent(r.repo)}/pagina`)} target="_blank" rel="noopener">{t("verMapaCorto")}</a>}
                 <button type="button" className="boton" disabled={r.trabajando || !datos.instalado} onClick={() => void actualizar(r.repo)}>
                   {r.trabajando ? t("actualizando") : t("actualizar")}
                 </button>
