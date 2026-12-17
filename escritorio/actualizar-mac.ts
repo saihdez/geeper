@@ -103,7 +103,7 @@ export class ActualizadorMac extends EventEmitter {
     await pipeline(Readable.fromWeb(r.body as import("node:stream/web").ReadableStream), contar, fs.createWriteStream(zip));
     if (huella.digest("base64") !== info.sha512) throw new Error("La versión nueva llegó incompleta o dañada: se vuelve a intentar más tarde.");
     const destino = path.join(dir, "nueva");
-    await new Promise<void>((ok, mal) => execFile("ditto", ["-x", "-k", zip, destino], (e) => (e ? mal(e) : ok())));
+    await new Promise<void>((ok, mal) => execFile("ditto", ["-x", "-k", zip, destino], { windowsHide: true }, (e) => (e ? mal(e) : ok())));
     fs.rmSync(zip, { force: true });
     const app = fs.readdirSync(destino).find((n) => n.endsWith(".app"));
     if (!app) throw new Error("El .zip de la versión nueva no trae la app.");
@@ -117,6 +117,7 @@ export class ActualizadorMac extends EventEmitter {
     const p = spawn("/bin/sh", ["-c", SCRIPT_CAMBIAR, "geeper-actualizar", String(process.pid), this.op.app, this.lista, relanzar ? "1" : "0"], {
       detached: true,
       stdio: "ignore",
+      windowsHide: true,
     });
     p.on("error", (e) => this.op.anotar(e));
     p.unref();
