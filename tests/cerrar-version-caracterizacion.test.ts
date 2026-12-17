@@ -18,7 +18,7 @@ const git = (...a: string[]) => execFileSync("git", a, { cwd: repo, encoding: "u
 function correr(args: string[], env: Record<string, string | undefined> = {}) {
   const r = spawnSync(TSX, [SCRIPT, ...args], {
     cwd: repo, encoding: "utf8", timeout: 60_000,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, GEEPER_DATA: datos, GEEPER_BUZON_REPO: undefined, GEEPER_REPO_PUBLICO: undefined, ...env },
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, GEEPER_DATA: datos, GEEPER_BUZON_REPO: undefined, GEEPER_REPO_PUBLICO: undefined, ...env } as unknown as NodeJS.ProcessEnv,
   });
   return { codigo: r.status, salida: r.stdout, error: r.stderr };
 }
