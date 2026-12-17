@@ -5,7 +5,8 @@
  * Todo texto de la persona pasa por `esc` (o va en el JSON de datos con `<` escapado) y los enlaces se
  * arman aquí con valores ya validados por el esquema: nada del usuario entra como HTML.
  */
-import { ciudadDeZona, TIPOS_INFO } from "./catalogo";
+import { TIPOS_INFO } from "./catalogo";
+import { nombreDeZona } from "./zonas";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha } from "./calendario";
 import { ics, mensajeConfirmacion, urlGoogleCalendar, urlMaps, urlReproductor, urlWaze, urlYoutubeOculto, type Evento } from "./enlaces";
 import type { IconoMomento, Invitacion, Retoques } from "./esquema";
@@ -239,7 +240,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 8;
+export const VERSION_PAGINA = 9;
 
 function script(): string {
   return `(function(){
@@ -286,7 +287,8 @@ document.getElementById('sello').addEventListener('click',abrir);
 if(btnM&&pista)btnM.addEventListener('click',function(){if(pista.suena()){pista.pause();btnM.setAttribute('aria-pressed','false')}else{pista.play();btnM.setAttribute('aria-pressed','true')}});
 var els=document.querySelectorAll('.aparece');
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}})},{threshold:.15});els.forEach(function(e){io.observe(e)})}else els.forEach(function(e){e.classList.add('visible')});
-try{var zl=Intl.DateTimeFormat().resolvedOptions().timeZone;if(zl&&zl!==D.zona){document.querySelectorAll('.nota-zona').forEach(function(e){e.hidden=false})}}catch(e){}
+// Sólo si el reloj del invitado marca otra hora ese día (Costa Rica y Guatemala, por ejemplo, van iguales).
+try{var hz=function(z){return new Intl.DateTimeFormat('en-US',{timeZone:z,dateStyle:'short',timeStyle:'short'}).format(new Date(D.inicio))};if(hz(undefined)!==hz(D.zona)){document.querySelectorAll('.nota-zona').forEach(function(e){e.hidden=false})}}catch(e){}
 var nums={dias:document.getElementById('c-dias'),horas:document.getElementById('c-horas'),minutos:document.getElementById('c-min'),segundos:document.getElementById('c-seg')};
 var estado=document.getElementById('c-estado'),antes=null;
 function tic(){var ahora=Date.now(),p=cuenta(D.inicio,ahora);nums.dias.textContent=p.dias;nums.horas.textContent=p.horas;nums.minutos.textContent=p.minutos;nums.segundos.textContent=p.segundos;
@@ -411,7 +413,6 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   const ev = armarEvento(inv);
   const { largo } = titulos(inv);
   const f = textosFecha(ev.inicio, inv.zona, inv.formatoHora === "24");
-  const ciudad = ciudadDeZona(inv.zona);
   const og = urlOg(inv);
   const reproductor = urlReproductor(inv.musica);
   const colores = inv.dressCode.colores.length ? inv.dressCode.colores : [];
@@ -427,7 +428,7 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
     sec("cancion", `<section class="tarjeta aparece"><h2>${t("cancion")}</h2>${ADORNO}<p class="nota">${t("cancion-nota")}</p><iframe class="reproductor" title="Canción de la invitación" src="${esc(reproductor)}" height="${alto}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>`);
   }
   sec("fecha", `<section class="tarjeta aparece" aria-labelledby="t-fecha"><h2 id="t-fecha" class="sr">Fecha</h2>${calendarioHtml(ev.inicio, inv.zona)}
-<p class="grande" style="margin-top:14px">${t("fecha")}</p><p>${t("hora")} <span class="nota nota-zona" hidden>(hora de ${esc(ciudad)})</span></p>
+<p class="grande" style="margin-top:14px">${t("fecha")}</p><p>${t("hora")} <span class="nota nota-zona" hidden>(hora de ${esc(nombreDeZona(inv.zona))})</span></p>
 <div class="botones"><a id="agregar-cal" class="boton" href="invitacion.ics" download="invitacion.ics" data-gcal="${esc(urlGoogleCalendar(ev))}">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
   sec("cuenta", `<section class="tarjeta aparece" aria-labelledby="t-cuenta"><h2 id="t-cuenta">${t("faltan")}</h2>
 <div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
