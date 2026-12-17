@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { armarPedidoArreglo, limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/lib/shady/mapas";
 import es from "../mensajes/es/shady-mapas.json";
 import en from "../mensajes/en/shady-mapas.json";
@@ -155,6 +155,24 @@ describe("servicio de Linux", () => {
       expect(r![0]).toBe(200);
       const { pendientes } = r![1] as { pendientes: { id: string }[] };
       expect(pendientes.map((h) => h.id)).toEqual(["M1", "K1", "R1", "H1", "L1", "C3", "C2"]);
+    } finally {
+      process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
+      delete process.env.ARCHIFY_CLI;
+    }
+  });
+
+  it("muestra el último fallo y lo olvida cuando ya salió un mapa", async () => {
+    writeFileSync(path.join(dir, "archify-mapa"), "#!/bin/sh\necho 'aviso: algo' >&2\necho 'No se pudo hacer el mapa: prueba' >&2\nexit 1\n", { mode: 0o755 });
+    chmodSync(path.join(dir, "archify-mapa"), 0o755);
+    process.env.ARCHIFY_MAPA = path.join(dir, "archify-mapa");
+    process.env.ARCHIFY_CLI = path.join(dir, "archify-mapa");
+    try {
+      const error = () => mapas.estadoMapas(repos).repos.find((r) => r.repo === "geeper")!.error;
+      await mapas.atenderMapas("POST", ["mapas", "geeper"], repos, async () => ({}));
+      await vi.waitFor(() => expect(error()).toBe("No se pudo hacer el mapa: prueba"));
+      const luego = new Date(Date.now() + 5000);
+      utimesSync(path.join(dir, "geeper", "ultimo", "analysis", "findings.json"), luego, luego);
+      expect(error()).toBeUndefined();
     } finally {
       process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
       delete process.env.ARCHIFY_CLI;
