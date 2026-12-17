@@ -113,12 +113,13 @@ function escenaDeVista(c: ContextoEscenas, e: EscenaEnLinea) {
 type SubtitulosRapidos = { limite: number; bloquea: boolean; escenas: { id: string; indice: number; cps: number }[] };
 
 /** Escenas, duración total y ritmo de subtítulos de un proyecto que ya tiene versión. */
-async function escenasDeVista(p: Proyecto) {
+async function escenasDeVista(proyecto: Proyecto) {
+  const p = proyecto;
   const plantilla = await obtenerPlantilla(p.plantilla).catch(() => null);
   const { W, H } = metricas(p.formato, opcionesDe(p));
   const es = escenasEnLinea(p);
   // UX-12: con qué voz suena cada escena, con la misma cuenta que ediciones.ts (null si es voz real).
-  const vozDe = new Map(vocesDeEscenas(p).map((x) => [x.escena, x.voz]));
+  const vozDe = new Map(vocesDeEscenas(proyecto).map((x) => [x.escena, x.voz]));
   const todos = todosLosGrupos(p);
   const finSubs = duracionEscenas(p);
   // Mismas funciones puras que la regla «subtitulos» del QC (finSubs = inicio de la tarjeta final).
