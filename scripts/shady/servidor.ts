@@ -39,6 +39,8 @@ import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
 import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
+import { cuentaConMargen } from "../../src/lib/cuentas-elegir";
+import { entornoDeCuenta, TERMINAL } from "../../src/lib/cuentas-lista";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
@@ -161,6 +163,8 @@ interface Tarea {
   duraciones?: number[];
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
+  /** La cuenta de Claude o ChatGPT con la que empezó (src/lib/cuentas-lista.ts): la conversación sólo sigue en ella. */
+  cuenta?: string;
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -248,10 +252,10 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
   const iniciar = () => codex
     ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }), {
-      cwd: t.worktree, env: { ...entornoClaude(), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
+      cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
     })
     : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva }), {
-      cwd: t.worktree, env: entornoClaude(), stdio: ["pipe", "pipe", "pipe"],
+      cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }, stdio: ["pipe", "pipe", "pipe"],
     });
   let p;
   try {
@@ -318,7 +322,9 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
-  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
+  const cuenta = await cuentaConMargen(d.modelo.startsWith("chatgpt:") ? "chatgpt" : "claude");
+  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
   vuelta(t, d.pedido, true, d.imagenes);
   return t;

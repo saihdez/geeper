@@ -6,6 +6,7 @@
  */
 import { entradaClaude, opcionesClaude, type Contexto } from "./shady/contexto";
 import { execFile } from "node:child_process";
+import { conCuentas, entornoDeCuenta, leerLista, visibles } from "./cuentas-lista";
 import os from "node:os";
 
 export const MODELOS_CLAUDE_TEXTO = [
@@ -28,17 +29,17 @@ function programa(): string | null {
 }
 
 /** Sin claves de API: así nunca cobra por uso, sólo cuenta contra la suscripción. */
-function entorno(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+function entorno(cuenta: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env = { ...process.env, ...cuenta };
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
   return env;
 }
 
-function correr(cmd: string, args: string[], op: { timeout: number; signal?: AbortSignal; entrada?: string }): Promise<string> {
+function correr(cmd: string, args: string[], op: { timeout: number; signal?: AbortSignal; entrada?: string; cuenta?: Record<string, string> }): Promise<string> {
   return new Promise((ok, mal) => {
     // Desde la carpeta temporal: que no lea las instrucciones de ningún proyecto.
-    const hijo = execFile(cmd, args, { cwd: os.tmpdir(), env: entorno(), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
+    const hijo = execFile(cmd, args, { cwd: os.tmpdir(), env: entorno(op.cuenta), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
       e ? mal(new Error((salida || err || e.message).trim().slice(0, 300))) : ok(salida),
     );
     hijo.stdin?.on("error", () => {});
@@ -46,25 +47,38 @@ function correr(cmd: string, args: string[], op: { timeout: number; signal?: Abo
   });
 }
 
-let sesion: { hasta: number; hay: boolean } | null = null;
-/** Tras iniciar sesión: que la próxima consulta vuelva a mirar. */
+const sesiones = new Map<string, { hasta: number; info: Promise<{ hay: boolean; correo: string | null }> }>();
+/** Tras iniciar o cerrar sesión: que la próxima consulta vuelva a mirar. */
 export function olvidarSesionClaude(): void {
-  sesion = null;
+  sesiones.clear();
 }
 
-/** ¿Hay un Claude Code con la sesión de una suscripción iniciada? */
-export async function haySuscripcionClaude(): Promise<boolean> {
+/** ¿Esa cuenta de Geeper (o la de la terminal) tiene iniciada la sesión de una suscripción? */
+export function sesionClaude(id: string): Promise<boolean> {
+  return infoClaude(id).then((i) => i.hay);
+}
+
+/** La sesión de esa cuenta y su correo (para distinguirla de las demás). */
+export function infoClaude(id: string): Promise<{ hay: boolean; correo: string | null }> {
   const cmd = programa();
-  if (!cmd) return false;
-  if (sesion && sesion.hasta > Date.now()) return sesion.hay;
-  const hay = await correr(cmd, ["auth", "status"], { timeout: 15_000 }).then(
+  if (!cmd) return Promise.resolve({ hay: false, correo: null });
+  const c = sesiones.get(id);
+  if (c && c.hasta > Date.now()) return c.info;
+  const info = correr(cmd, ["auth", "status"], { timeout: 15_000, cuenta: entornoDeCuenta("claude", id) }).then(
     (s) => {
-      const d = JSON.parse(s) as { loggedIn?: boolean; authMethod?: string };
-      return d.loggedIn === true && d.authMethod === "claude.ai";
+      const d = JSON.parse(s) as { loggedIn?: boolean; authMethod?: string; email?: string };
+      const hay = d.loggedIn === true && d.authMethod === "claude.ai";
+      return { hay, correo: hay && typeof d.email === "string" ? d.email : null };
     },
-  ).catch(() => false);
-  sesion = { hasta: Date.now() + 60_000, hay };
-  return hay;
+  ).catch(() => ({ hay: false, correo: null }));
+  sesiones.set(id, { hasta: Date.now() + 60_000, info });
+  return info;
+}
+
+/** ¿Hay alguna cuenta de Claude con la sesión de una suscripción iniciada? */
+export async function haySuscripcionClaude(): Promise<boolean> {
+  const hay = await Promise.all(visibles(leerLista().claude).map((c) => sesionClaude(c.id)));
+  return hay.some(Boolean);
 }
 
 export async function preguntarClaude(
@@ -75,13 +89,25 @@ export async function preguntarClaude(
   const cmd = programa();
   if (!cmd) throw new Error("Claude Code no está disponible.");
   const sistema = [op.sistema, op.json === false ? "" : "Responde sólo con el JSON pedido, sin texto alrededor."].filter(Boolean).join("\n\n");
-  const salida = await correr(
+  // Con la cuenta elegida; si se queda sin uso, con la siguiente (src/lib/cuentas-lista.ts).
+  const salida = await conCuentas("claude", (cuenta) => correr(
     cmd,
     // Sólo escribe: sin herramientas, sin conectores y sin la configuración ni la memoria de la persona.
     ["-p", "--model", modelo, ...opcionesClaude(op), "--output-format", ...(op.imagenes?.length ? ["stream-json", "--verbose"] : ["json"]), "--tools", "", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
       ...(sistema ? ["--system-prompt", sistema] : [])],
-    { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: entradaClaude(prompt, op) },
-  );
+    { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: entradaClaude(prompt, op), cuenta },
+  ).then((texto) => {
+    // Un límite alcanzado a veces llega como respuesta con is_error, no como fallo del programa.
+    const ultima = op.imagenes?.length ? texto.trim().split("\n").at(-1)! : texto;
+    try {
+      const d = JSON.parse(ultima) as { result?: string; is_error?: boolean };
+      if (d.is_error) throw new Error((d.result || "respuesta vacía").slice(0, 300));
+    } catch (e) {
+      if (e instanceof SyntaxError) return texto;
+      throw e;
+    }
+    return texto;
+  }));
   // Con imágenes, Claude emite un evento por línea y cierra con el resultado.
   const resultado = op.imagenes?.length ? salida.trim().split("\n").at(-1)! : salida;
   const d = JSON.parse(resultado) as { result?: string; is_error?: boolean };

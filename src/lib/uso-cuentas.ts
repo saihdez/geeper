@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { entornoCodex, rutaCodex } from "./chatgpt-texto";
+import { entornoDeCuenta, TERMINAL } from "./cuentas-lista";
 import { correr } from "./proceso";
 
 export interface Limite {
@@ -44,13 +45,14 @@ export function limitesDeClaude(texto: string): Limite[] {
   return limites;
 }
 
-export function usoClaude(): Promise<UsoCuenta> {
-  return guardado("claude", async () => {
+/** El uso de una cuenta de Claude (la de la terminal si no se dice cuál). */
+export function usoClaude(id = TERMINAL): Promise<UsoCuenta> {
+  return guardado(`claude:${id}`, async () => {
     if (process.env.GEEPER_CLAUDE === "0" || process.env.VITEST) return { plan: null, limites: [], error: "Claude Code no está disponible." };
     // En una carpeta propia, para que la consulta no quede entre las sesiones de los proyectos.
     const dir = path.join(os.tmpdir(), "geeper-uso-claude");
     fs.mkdirSync(dir, { recursive: true });
-    const env: Record<string, string> = {};
+    const env: Record<string, string> = entornoDeCuenta("claude", id);
     const r = await correr(process.env.GEEPER_CLAUDE || "claude", ["-p", "/usage", "--output-format", "json"],
       { cwd: dir, env, permitirFallo: true, timeout: 60_000, signal: null });
     let texto = "";
@@ -76,11 +78,12 @@ export function limitesDeCodex(r: { primary?: VentanaCodex | null; secondary?: V
   return { plan, limites };
 }
 
-export function usoChatgpt(): Promise<UsoCuenta> {
-  return guardado("chatgpt", () => new Promise<UsoCuenta>((ok, mal) => {
+/** El uso de una cuenta de ChatGPT (la de la terminal si no se dice cuál). */
+export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
+  return guardado(`chatgpt:${id}`, () => new Promise<UsoCuenta>((ok, mal) => {
     const cmd = rutaCodex();
     if (!cmd || process.env.VITEST) return ok({ plan: null, limites: [], error: "Codex no está instalado." });
-    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd, entornoDeCuenta("chatgpt", id)), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let resto = "";
     const fin = (f: () => void) => { clearTimeout(reloj); hijo.kill(); f(); };
     const reloj = setTimeout(() => fin(() => mal(new Error("ChatGPT tardó demasiado en responder."))), 30_000);

@@ -341,7 +341,25 @@
       "claveDe": "NVIDIA key",
       "guardar": "Save",
       "cancelar": "Cancel"
-    }
+    },
+    "deTerminal": "From the terminal",
+    "cuentaN": "Account {n}",
+    "agregar": "+ Add another account",
+    "agregando": "Opening…",
+    "desconectar": "Disconnect",
+    "quitarDeGeeper": "Remove from Geeper",
+    "usarEsta": "Use this account first",
+    "enUso": "Used first",
+    "saltar": "If one runs out, continue with another",
+    "volverTerminal": "Use the terminal's session again",
+    "renombrar": "Rename",
+    "nombreDe": "Account name",
+    "guardarNombre": "Save",
+    "confirmarDesconectar": "Disconnect this account from Geeper? Its session ends and you'll need to sign in again to use it.",
+    "confirmarTerminal": "Stop using the terminal's session in Geeper? The terminal keeps its session; only Geeper stops using it.",
+    "sinSesion": "Signed out",
+    "entrarDeNuevo": "Sign in again",
+    "ningunaConectada": "No account connected."
   },
   "cuentas": {
     "vpn": {

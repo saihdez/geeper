@@ -10,7 +10,11 @@ import { idiomaFormato } from "@/lib/formato";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./ia-nemotron";
 
-interface EstadoCuenta { instalado: boolean; sesion: boolean; entrando?: { url: string | null; pideCodigo: boolean; error?: string } }
+interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesion: boolean; correo: string | null }
+interface EstadoCuenta {
+  instalado: boolean; sesion: boolean; cuentas: UnaCuenta[]; usar: string; saltar: boolean; sinTerminal: boolean;
+  entrando?: { url: string | null; pideCodigo: boolean; error?: string };
+}
 type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
 const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
 
@@ -57,11 +61,11 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
     return () => clearInterval(reloj);
   }, [enCurso, alConectar]);
 
-  async function entrar(c: "claude" | "chatgpt") {
+  async function entrar(c: "claude" | "chatgpt", id?: string) {
     setError(null);
     setEsperando(c);
     try {
-      const r = await postJson<{ url: string | null }>("/api/cuentas-ia", { accion: "entrar", cuenta: c });
+      const r = await postJson<{ url: string | null }>("/api/cuentas-ia", { accion: "entrar", cuenta: c, ...(id ? { id } : {}) });
       if (!r.url) setError(t("sinPagina", { nombre: NOMBRE[c] }));
       await cargar();
     } catch (e) {
@@ -96,19 +100,20 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
               <div key={c} className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{NOMBRE[c]}</span>
-                  {e.sesion ? (
-                    <span className="text-xs text-verde">{t("conectada")}</span>
-                  ) : !e.instalado ? (
+                  {!e.instalado ? (
                     <span className="text-xs text-tenue">{c === "claude" ? t("faltaClaude") : t("faltaCodex")}</span>
                   ) : e.entrando && !e.entrando.error ? (
                     <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>{t("cancelar")}</button>
-                  ) : (
+                  ) : !e.cuentas.length ? (
                     <button type="button" className="boton boton-primario px-3 py-1 text-xs" disabled={esperando !== null} onClick={() => void entrar(c)}>
                       {esperando === c ? t("abriendo") : t("conectar")}
                     </button>
-                  )}
+                  ) : null}
                 </div>
-                {e.sesion && hayUso && <BarrasUso uso={uso?.[c]} />}
+                {e.instalado && (
+                  <ListaCuentas tipo={c} e={e} uso={hayUso ? uso?.[c] : undefined} ocupado={esperando !== null || (!!e.entrando && !e.entrando.error)}
+                    entrar={(id) => void entrar(c, id)} cambio={() => void cargar().then(() => alConectar?.())} fallo={setError} />
+                )}
                 {e.entrando?.error && <p className="text-xs text-naranja">{fr(e.entrando.error, true)}</p>}
                 {e.entrando && !e.entrando.error && (
                   <div className="space-y-2">
@@ -139,7 +144,85 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
 
 interface Limite { nombre: string; usado: number; reinicia: string | null }
 interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
-type Uso = Record<"claude" | "chatgpt", UsoCuenta>;
+/** El uso de cada cuenta, por id. */
+type Uso = Record<"claude" | "chatgpt", Record<string, UsoCuenta>>;
+
+/**
+ * Las cuentas de un servicio: cada una con su uso; elegir cuál se usa primero, agregar otra, quitar y si
+ * se salta a otra cuando una se queda sin uso.
+ */
+function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
+  tipo: "claude" | "chatgpt"; e: EstadoCuenta; uso?: Record<string, UsoCuenta>; ocupado: boolean;
+  entrar: (id?: string) => void; cambio: () => void; fallo: (m: string | null) => void;
+}) {
+  const t = useTranslations("ajustes.cuentasIa");
+  const [editando, setEditando] = useState<string | null>(null);
+  const [nombre, setNombre] = useState("");
+  const enviar = async (cuerpo: Record<string, unknown>) => {
+    fallo(null);
+    try {
+      await postJson("/api/cuentas-ia", { cuenta: tipo, ...cuerpo });
+      cambio();
+    } catch (err) {
+      fallo(err instanceof Error ? err.message : String(err));
+    }
+  };
+  const varias = e.cuentas.length > 1;
+  const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
+  let n = 1;
+  const nombreDe = (c: UnaCuenta) => (c.terminal ? t("deTerminal") : c.nombre || c.correo || t("cuentaN", { n: ++n }));
+  return (
+    <div className="space-y-2">
+      {e.cuentas.map((c) => {
+        const titulo = nombreDe(c);
+        return (
+          <div key={c.id} className={`space-y-1.5 rounded-lg p-2 ${varias && c.id === usada ? "ring-1 ring-acento/50" : ""}`}>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              {editando === c.id ? (
+                <form className="flex min-w-0 flex-1 gap-1" onSubmit={(ev) => { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>
+                  <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
+                  <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)} />
+                  <button type="submit" className="boton px-2 text-xs">{t("guardarNombre")}</button>
+                </form>
+              ) : (
+                <span className="min-w-0 truncate text-xs font-medium" title={c.correo ?? undefined}>
+                  {titulo}
+                  {c.terminal && c.correo && <span className="font-normal text-tenue"> · {c.correo}</span>}
+                </span>
+              )}
+              {c.sesion ? <span className="text-xs text-verde">{t("conectada")}</span> : (
+                <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
+              )}
+            </div>
+            {c.sesion && uso && <BarrasUso uso={uso[c.id]} />}
+            {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {varias && (c.id === usada
+                ? <span className="text-tenue">{t("enUso")}</span>
+                : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
+              {!c.terminal && editando !== c.id && (
+                <button type="button" className="text-enlace" onClick={() => { setEditando(c.id); setNombre(c.nombre ?? ""); }}>{t("renombrar")}</button>
+              )}
+              <button type="button" className="text-enlace" onClick={() => {
+                if (window.confirm(c.terminal ? t("confirmarTerminal") : t("confirmarDesconectar"))) void enviar({ accion: "desconectar", id: c.id });
+              }}>{c.terminal ? t("quitarDeGeeper") : t("desconectar")}</button>
+            </div>
+          </div>
+        );
+      })}
+      {varias && (
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={e.saltar} onChange={(ev) => void enviar({ accion: "elegir", saltar: ev.target.checked })} />
+          {t("saltar")}
+        </label>
+      )}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {e.cuentas.length > 0 && <button type="button" className="text-enlace" disabled={ocupado} onClick={() => entrar()}>{t("agregar")}</button>}
+        {e.sinTerminal && <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "volverTerminal" })}>{t("volverTerminal")}</button>}
+      </div>
+    </div>
+  );
+}
 
 /** Pide el uso al abrir y cada 2 minutos mientras se ve. */
 function useUso(activo: boolean): Uso | null {

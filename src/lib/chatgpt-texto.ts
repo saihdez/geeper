@@ -6,6 +6,7 @@
  */
 import { execFile } from "node:child_process";
 import type { Contexto } from "./shady/contexto";
+import { conCuentas, entornoDeCuenta, leerLista, ordenDeUso, visibles } from "./cuentas-lista";
 import { writeFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,8 +37,8 @@ export function rutaCodex(env = process.env, home = os.homedir()): string | null
 }
 
 /** Sin claves de API: así nunca cobra por uso, sólo cuenta contra la suscripción. */
-export function entornoCodex(cmd: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
+export function entornoCodex(cmd: string, cuenta: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...cuenta };
   for (const k of ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL", "ELECTRON_RUN_AS_NODE"]) delete env[k];
   // `codex` es un script de node: que encuentre el node que lo instaló.
   if (path.isAbsolute(cmd)) env.PATH = `${path.dirname(cmd)}${path.delimiter}${env.PATH ?? ""}`;
@@ -51,10 +52,10 @@ const motivo = (t: string) =>
 function correr(
   cmd: string,
   args: string[],
-  op: { timeout: number; cwd: string; signal?: AbortSignal; entrada?: string },
+  op: { timeout: number; cwd: string; signal?: AbortSignal; entrada?: string; cuenta?: Record<string, string> },
 ): Promise<{ salida: string; err: string }> {
   return new Promise((ok, mal) => {
-    const hijo = execFile(cmd, args, { cwd: op.cwd, env: entornoCodex(cmd), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
+    const hijo = execFile(cmd, args, { cwd: op.cwd, env: entornoCodex(cmd, op.cuenta), timeout: op.timeout, signal: op.signal, maxBuffer: 16 * 1024 * 1024, windowsHide: true }, (e, salida, err) =>
       e ? mal(new Error(motivo(err || salida || e.message))) : ok({ salida, err }),
     );
     hijo.stdin?.on("error", () => {});
@@ -62,18 +63,25 @@ function correr(
   });
 }
 
-let sesion: { hasta: number; hay: boolean } | null = null;
+const sesiones = new Map<string, { hasta: number; hay: Promise<boolean> }>();
 
-/** ¿Hay un Codex con la sesión de ChatGPT iniciada (no con una clave de API)? */
-export async function haySuscripcionChatgpt(): Promise<boolean> {
+/** ¿Esa cuenta de Geeper (o la de la terminal) tiene la sesión de ChatGPT iniciada (no una clave de API)? */
+export function sesionChatgpt(id: string): Promise<boolean> {
   const cmd = rutaCodex();
-  if (!cmd) return false;
-  if (sesion && sesion.hasta > Date.now()) return sesion.hay;
-  const hay = await correr(cmd, ["login", "status"], { timeout: 15_000, cwd: os.tmpdir() }).then(
+  if (!cmd) return Promise.resolve(false);
+  const c = sesiones.get(id);
+  if (c && c.hasta > Date.now()) return c.hay;
+  const hay = correr(cmd, ["login", "status"], { timeout: 15_000, cwd: os.tmpdir(), cuenta: entornoDeCuenta("chatgpt", id) }).then(
     ({ salida, err }) => /logged in using chatgpt/i.test(`${salida}\n${err}`),
   ).catch(() => false);
-  sesion = { hasta: Date.now() + 60_000, hay };
+  sesiones.set(id, { hasta: Date.now() + 60_000, hay });
   return hay;
+}
+
+/** ¿Hay alguna cuenta de ChatGPT con la sesión iniciada? */
+export async function haySuscripcionChatgpt(): Promise<boolean> {
+  const hay = await Promise.all(visibles(leerLista().chatgpt).map((c) => sesionChatgpt(c.id)));
+  return hay.some(Boolean);
 }
 
 /** Lo que imprime `codex debug models`, en la lista que se ofrece (pura). */
@@ -97,7 +105,7 @@ export function leerCatalogo(json: string): ModeloChatgpt[] {
 let catalogo: { hasta: number; modelos: ModeloChatgpt[] } | null = null;
 /** Tras iniciar sesión: que la próxima consulta vuelva a mirar la sesión y el catálogo. */
 export function olvidarSesionChatgpt(): void {
-  sesion = null;
+  sesiones.clear();
   catalogo = null;
 }
 
@@ -106,7 +114,7 @@ export async function modelosDeChatgpt(): Promise<ModeloChatgpt[]> {
   const cmd = rutaCodex();
   if (!cmd || !(await haySuscripcionChatgpt())) return [];
   if (catalogo && catalogo.hasta > Date.now()) return catalogo.modelos;
-  const modelos = await correr(cmd, ["debug", "models"], { timeout: 20_000, cwd: os.tmpdir() })
+  const modelos = await correr(cmd, ["debug", "models"], { timeout: 20_000, cwd: os.tmpdir(), cuenta: entornoDeCuenta("chatgpt", ordenDeUso(leerLista().chatgpt)[0] ?? "terminal") })
     .then(({ salida }) => leerCatalogo(salida))
     .catch(() => []);
   catalogo = { hasta: Date.now() + 10 * 60_000, modelos };
@@ -167,7 +175,8 @@ export async function preguntarChatgpt(
   const dir = mkdtempSync(path.join(os.tmpdir(), "geeper-codex-"));
   try {
     const archivo = path.join(dir, "respuesta.txt");
-    await correr(cmd, argumentosCodex(modelo, archivo, contextoCodex(op, dir)), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir });
+    // Con la cuenta elegida; si se queda sin uso, con la siguiente (src/lib/cuentas-lista.ts).
+    await conCuentas("chatgpt", (cuenta) => correr(cmd, argumentosCodex(modelo, archivo, contextoCodex(op, dir)), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir, cuenta }));
     let texto = "";
     try {
       texto = readFileSync(archivo, "utf8").trim();
