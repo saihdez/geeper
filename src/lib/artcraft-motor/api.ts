@@ -445,71 +445,101 @@ export function crearApi(d: Dependencias) {
     return comoJob(t, t.medios[0] ? await d.medios.leer(t.medios[0]) : null, base);
   }
 
-  return async function atender(p: Pedido): Promise<Respuesta> {
-    const { metodo, ruta } = p;
-    const es = (m: string, r: string) => metodo === m && ruta === r;
-    let partes: RegExpExecArray | null;
+  type Manejador = (p: Pedido) => Respuesta | null | Promise<Respuesta | null>;
+  const esRuta = (p: Pedido, m: string, r: string) => p.metodo === m && p.ruta === r;
+  const getCon = (p: Pedido, re: RegExp) => (p.metodo === "GET" ? re.exec(p.ruta) : null);
+  const postCon = (p: Pedido, re: RegExp) => (p.metodo === "POST" ? re.exec(p.ruta) : null);
 
-    if (es("GET", "/v1/session")) return ok(SESION);
-    if (es("GET", "/v1/credits/namespace/artcraft")) return ok(CREDITOS);
-    if (metodo === "GET" && /^\/v1\/subscriptions\/namespace\/[a-z_]+$/.test(ruta)) return ok({ active_subscription: PLAN });
-    if (es("GET", "/v1/billing/active_subscriptions")) return ok({ active_subscriptions: [{ namespace: PLAN.namespace, product_slug: PLAN.product_slug }], maybe_loyalty_program: null });
+  /** Sesión, créditos y plan: todo de sobra, porque aquí no se paga nada. */
+  const cuenta: Manejador = (p) => {
+    if (esRuta(p, "GET", "/v1/session")) return ok(SESION);
+    if (esRuta(p, "GET", "/v1/credits/namespace/artcraft")) return ok(CREDITOS);
+    if (getCon(p, /^\/v1\/subscriptions\/namespace\/[a-z_]+$/)) return ok({ active_subscription: PLAN });
+    if (esRuta(p, "GET", "/v1/billing/active_subscriptions")) return ok({ active_subscriptions: [{ namespace: PLAN.namespace, product_slug: PLAN.product_slug }], maybe_loyalty_program: null });
+    return null;
+  };
 
-    if (es("GET", "/v1/omni_gen/models/image")) return { estado: 200, cuerpo: listaImagen(d.disponibles()) };
-    if (es("GET", "/v1/omni_gen/models/video")) return { estado: 200, cuerpo: listaVideo(d.disponibles()) };
-    if (es("GET", "/v1/omni_gen/models/audio")) return { estado: 200, cuerpo: listaAudio(d.disponibles()) };
-    if (metodo === "GET" && /^\/v1\/omni_gen\/models\/[a-z_]+$/.test(ruta)) return ok({ models: [], providers: [] });
-    if (metodo === "POST" && /^\/v1\/omni_gen\/cost\/[a-z_]+$/.test(ruta)) return { estado: 200, cuerpo: COSTO_GRATIS };
-    if (metodo === "POST" && (partes = /^\/v1\/omni_gen\/generate\/([a-z_]+)$/.exec(ruta))) return generar(partes[1]!, p);
+  /** Los modelos que ofrece cada pantalla y su costo (cero). */
+  const modelos: Manejador = (p) => {
+    if (esRuta(p, "GET", "/v1/omni_gen/models/image")) return { estado: 200, cuerpo: listaImagen(d.disponibles()) };
+    if (esRuta(p, "GET", "/v1/omni_gen/models/video")) return { estado: 200, cuerpo: listaVideo(d.disponibles()) };
+    if (esRuta(p, "GET", "/v1/omni_gen/models/audio")) return { estado: 200, cuerpo: listaAudio(d.disponibles()) };
+    if (getCon(p, /^\/v1\/omni_gen\/models\/[a-z_]+$/)) return ok({ models: [], providers: [] });
+    if (postCon(p, /^\/v1\/omni_gen\/cost\/[a-z_]+$/)) return { estado: 200, cuerpo: COSTO_GRATIS };
+    return null;
+  };
+
+  /** La voz por la ruta vieja (texto a voz con una voz de su nube): aquí la lee Kokoro. */
+  async function vozVieja(p: Pedido): Promise<Respuesta> {
+    const texto = (p.json as { inference_text?: unknown } | undefined)?.inference_text;
+    const idem = (p.json as { uuid_idempotency_token?: unknown } | undefined)?.uuid_idempotency_token;
+    const r = await generar("audio", { ...p, json: { model: "seed_audio_1p0", prompt: typeof texto === "string" ? texto : "", idempotency_token: idem } });
+    const id = (r.cuerpo as { inference_job_token?: string }).inference_job_token;
+    // Su cliente de voz lee el error de «BadInput».
+    return id ? ok({ inference_job_token: id, inference_job_token_type: "generic" }) : { estado: r.estado, cuerpo: { ...(r.cuerpo as object), BadInput: (r.cuerpo as { error_message?: string }).error_message } };
+  }
+
+  /** Pedir que se cree algo (imagen, video, audio) y las rutas viejas de su nube. */
+  const creaciones: Manejador = (p) => {
+    const partes = postCon(p, /^\/v1\/omni_gen\/generate\/([a-z_]+)$/);
+    if (partes) return generar(partes[1]!, p);
     // Las rutas viejas, una por modelo de su nube (quitar el fondo, pintar una zona, objetos y mundos 3D…).
-    if (es("POST", "/v1/generate/image/remove_background")) return quitarFondo(p);
-    if (metodo === "POST" && ruta.startsWith("/v1/generate/")) return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen, video, música y voz.");
-    // La voz por la ruta vieja (texto a voz con una voz de su nube): aquí la lee Kokoro.
-    if (es("POST", "/v1/tts/inference")) {
-      const texto = (p.json as { inference_text?: unknown } | undefined)?.inference_text;
-      const idem = (p.json as { uuid_idempotency_token?: unknown } | undefined)?.uuid_idempotency_token;
-      const r = await generar("audio", { ...p, json: { model: "seed_audio_1p0", prompt: typeof texto === "string" ? texto : "", idempotency_token: idem } });
-      const id = (r.cuerpo as { inference_job_token?: string }).inference_job_token;
-      // Su cliente de voz lee el error de «BadInput».
-      return id ? ok({ inference_job_token: id, inference_job_token_type: "generic" }) : { estado: r.estado, cuerpo: { ...(r.cuerpo as object), BadInput: (r.cuerpo as { error_message?: string }).error_message } };
-    }
+    if (esRuta(p, "POST", "/v1/generate/image/remove_background")) return quitarFondo(p);
+    if (p.metodo === "POST" && p.ruta.startsWith("/v1/generate/")) return error(400, "Eso todavía no se puede crear en esta PC: aquí hay imagen, video, música y voz.");
+    if (esRuta(p, "POST", "/v1/tts/inference")) return vozVieja(p);
+    return null;
+  };
 
-    if (es("GET", "/v1/jobs/session") || es("GET", "/v1/jobs/batch")) {
-      const trabajos = await d.trabajos.listar();
-      const jobs = await Promise.all(trabajos.map(async (t) => comoJob(t, t.medios[0] ? await d.medios.leer(t.medios[0]) : null, p.base)));
+  /** Los trabajos de la cola: la lista, uno solo y cancelar. */
+  const trabajos: Manejador = async (p) => {
+    const { metodo, ruta } = p;
+    if (esRuta(p, "GET", "/v1/jobs/session") || esRuta(p, "GET", "/v1/jobs/batch")) {
+      const lista = await d.trabajos.listar();
+      const jobs = await Promise.all(lista.map(async (t) => comoJob(t, t.medios[0] ? await d.medios.leer(t.medios[0]) : null, p.base)));
       return ok(ruta.endsWith("batch") ? { job_states: jobs } : { jobs });
     }
-    if ((partes = /^\/v1\/jobs\/job\/([A-Za-z0-9_-]{1,80})$/.exec(ruta))) {
-      if (metodo === "DELETE") {
-        await d.trabajos.cancelar(partes[1]!).catch(() => {});
-        return ok({});
-      }
-      const state = metodo === "GET" ? await job(partes[1]!, p.base) : null;
-      return state ? ok({ state }) : error(404, "Ese trabajo no está en esta PC.");
+    const partes = /^\/v1\/jobs\/job\/([A-Za-z0-9_-]{1,80})$/.exec(ruta);
+    if (!partes) return null;
+    if (metodo === "DELETE") {
+      await d.trabajos.cancelar(partes[1]!).catch(() => {});
+      return ok({});
     }
+    const state = metodo === "GET" ? await job(partes[1]!, p.base) : null;
+    return state ? ok({ state }) : error(404, "Ese trabajo no está en esta PC.");
+  };
 
+  /** Subir, renombrar y cambiar quién ve un archivo. */
+  const subidas: Manejador = async (p) => {
     // Guardar la escena 3D: ArtCraft la vuelve a abrir desde su nube (la dirección va fija en el programa), así
     // que aquí no se podría abrir después. Mejor avisarlo al guardar que perderla al abrir.
-    if (metodo === "POST" && /^\/v1\/media_files\/upload\/(new_scene|saved_scene\/m_[a-f0-9]{32}|project\/.+)$/.test(ruta))
+    if (postCon(p, /^\/v1\/media_files\/upload\/(new_scene|saved_scene\/m_[a-f0-9]{32}|project\/.+)$/))
       return error(400, "Guardar la escena todavía no se puede en esta PC. Para conservarla, saca la foto de la escena y guárdala.");
-    if (es("POST", "/v1/media_files/upload/spz") || es("POST", "/v1/media_files/upload/pmx"))
+    if (esRuta(p, "POST", "/v1/media_files/upload/spz") || esRuta(p, "POST", "/v1/media_files/upload/pmx"))
       return error(400, "Ese tipo de modelo todavía no se puede usar en esta PC. Sube el modelo en formato GLB.");
-    if (metodo === "POST" && /^\/v1\/media_files\/upload\/[a-z_]+$/.test(ruta)) return subir(p);
-    if (es("POST", "/v1/image_studio/scene_snapshot")) return subir(p, true);
-    if (metodo === "POST" && (partes = /^\/v1\/media_files\/rename\/(m_[a-f0-9]{32})$/.exec(ruta))) {
+    if (postCon(p, /^\/v1\/media_files\/upload\/[a-z_]+$/)) return subir(p);
+    if (esRuta(p, "POST", "/v1/image_studio/scene_snapshot")) return subir(p, true);
+    const renombre = postCon(p, /^\/v1\/media_files\/rename\/(m_[a-f0-9]{32})$/);
+    if (renombre) {
       const nombre = (p.json as { name?: unknown } | undefined)?.name;
       if (typeof nombre !== "string") return error(400, "Falta el nombre.");
-      return (await d.medios.renombrar(partes[1]!, nombre)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
+      return (await d.medios.renombrar(renombre[1]!, nombre)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
     }
     // Aquí todo es privado: no hay a quién mostrárselo, así que «cambiar quién lo ve» no cambia nada.
-    if (metodo === "POST" && /^\/v1\/media_files\/(visibility|cover_image)\/m_[a-f0-9]{32}$/.test(ruta)) return ok({});
-    if ((partes = /^\/v1\/media_files\/file\/(m_[a-f0-9]{32})$/.exec(ruta))) {
-      if (metodo === "DELETE") return (await d.medios.quitar(partes[1]!)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
-      let m = metodo === "GET" ? await d.medios.leer(partes[1]!) : null;
+    if (postCon(p, /^\/v1\/media_files\/(visibility|cover_image)\/m_[a-f0-9]{32}$/)) return ok({});
+    return null;
+  };
+
+  /** Un archivo (verlo, bajarlo de «Destacados» o quitarlo) y varios por token o por tanda. */
+  const archivos: Manejador = async (p) => {
+    const { metodo } = p;
+    const uno = /^\/v1\/media_files\/file\/(m_[a-f0-9]{32})$/.exec(p.ruta);
+    if (uno) {
+      if (metodo === "DELETE") return (await d.medios.quitar(uno[1]!)) ? ok({}) : error(404, "Ese archivo no está en esta PC.");
+      let m = metodo === "GET" ? await d.medios.leer(uno[1]!) : null;
       // Un modelo de «Destacados» se baja (o se arma) la primera vez que se pone en la escena.
       if (!m && metodo === "GET") {
         try {
-          m = await d.biblioteca3d.traer(partes[1]!);
+          m = await d.biblioteca3d.traer(uno[1]!);
         } catch (e) {
           anotar(`No se pudo traer un modelo de la biblioteca 3D: ${e instanceof Error ? e.message : String(e)}`);
           return error(502, "No pude bajar ese modelo. Revisa que haya internet y vuelve a ponerlo en la escena.");
@@ -517,47 +547,72 @@ export function crearApi(d: Dependencias) {
       }
       return m ? ok({ media_file: comoArchivo(m, p.base) }) : error(404, "Ese archivo no está en esta PC.");
     }
-    if (es("GET", "/v1/media_files/batch")) {
+    if (esRuta(p, "GET", "/v1/media_files/batch")) {
       const pedidos = p.consulta.getAll("tokens").flatMap((t) => t.split(",")).filter((t) => ES_TOKEN.test(t)).slice(0, 200);
       const medios = (await Promise.all(pedidos.map((t) => d.medios.leer(t)))).filter((m): m is Medio => m !== null);
       return ok({ media_files: medios.map((m) => comoArchivo(m, p.base)) });
     }
     // Las imágenes de una tanda. Su cliente pide `batch_gen_redux` al terminar un trabajo (sin eso no avisa
     // a la pantalla que lo pidió) y su interfaz, `batch`.
-    if (metodo === "GET" && (partes = /^\/v1\/media_files\/batch(?:_gen_redux)?\/([A-Za-z0-9_-]{1,80})$/.exec(ruta))) {
-      const lote = partes[1]!;
+    const tanda = getCon(p, /^\/v1\/media_files\/batch(?:_gen_redux)?\/([A-Za-z0-9_-]{1,80})$/);
+    if (tanda) {
+      const lote = tanda[1]!;
       const medios = (await d.medios.listar()).filter((m) => m.lote === lote && !m.quitado).reverse().map((m) => comoArchivo(m, p.base));
       return ok({ results: medios, media_files: medios });
     }
-    if (metodo === "GET" && (ruta === "/v1/media_files/list" || ruta === "/v1/media_files/search_session" || /^\/v1\/media_files\/list\/user\/[^/]+$/.test(ruta))) return lista(p);
-    if (es("GET", "/v1/media_files/mesh/list")) return lista(p, ["mesh"]);
-    if (es("GET", "/v1/media_files/list_featured") || es("GET", "/v1/media_files/search_featured")) return destacados(p);
-    // Mundos 3D (splats) y proyectos guardados: aquí no hay.
-    if (metodo === "GET" && /^\/v1\/media_files\/(splat\/list|project\/list)$/.test(ruta)) return VACIA;
+    return null;
+  };
 
-    if (metodo === "GET" && (partes = /^\/v1\/prompts\/(prompt_[A-Za-z0-9_-]{1,90})$/.exec(ruta))) {
-      const prompt = await pedidoDe(partes[1]!);
+  /** Las listas de la biblioteca. */
+  const listados: Manejador = (p) => {
+    const { metodo, ruta } = p;
+    if (metodo === "GET" && (ruta === "/v1/media_files/list" || ruta === "/v1/media_files/search_session" || /^\/v1\/media_files\/list\/user\/[^/]+$/.test(ruta))) return lista(p);
+    if (esRuta(p, "GET", "/v1/media_files/mesh/list")) return lista(p, ["mesh"]);
+    if (esRuta(p, "GET", "/v1/media_files/list_featured") || esRuta(p, "GET", "/v1/media_files/search_featured")) return destacados(p);
+    // Mundos 3D (splats) y proyectos guardados: aquí no hay.
+    if (getCon(p, /^\/v1\/media_files\/(splat\/list|project\/list)$/)) return VACIA;
+    return null;
+  };
+
+  /** Lo que se pidió con la que se hizo un archivo o un trabajo. */
+  const prompts: Manejador = async (p) => {
+    const uno = getCon(p, /^\/v1\/prompts\/(prompt_[A-Za-z0-9_-]{1,90})$/);
+    if (uno) {
+      const prompt = await pedidoDe(uno[1]!);
       return prompt ? ok({ prompt }) : error(404, "Ese pedido no está en esta PC.");
     }
-    if (es("GET", "/v1/prompt/batch") || es("GET", "/v1/prompts/batch")) {
+    if (esRuta(p, "GET", "/v1/prompt/batch") || esRuta(p, "GET", "/v1/prompts/batch")) {
       const tokens = p.consulta.getAll("tokens").flatMap((t) => t.split(",")).slice(0, 200);
-      const prompts = (await Promise.all(tokens.map(pedidoDe))).filter((x) => x !== null);
-      return ok({ prompts });
+      const lote = (await Promise.all(tokens.map(pedidoDe))).filter((x) => x !== null);
+      return ok({ prompts: lote });
     }
+    return null;
+  };
 
+  /** Los personajes guardados. */
+  const varios: Manejador = (p) => {
     // Los personajes guardados son de la nube de ArtCraft (para Seedance): aquí la lista va vacía.
-    if (es("GET", "/v1/characters/session")) return ok({ characters: [], next_cursor: null });
-    if (ruta.startsWith("/v1/character/")) return error(400, "Los personajes guardados son de la nube de ArtCraft. Aquí, usa una imagen de inicio.");
+    if (esRuta(p, "GET", "/v1/characters/session")) return ok({ characters: [], next_cursor: null });
+    if (p.ruta.startsWith("/v1/character/")) return error(400, "Los personajes guardados son de la nube de ArtCraft. Aquí, usa una imagen de inicio.");
+    return null;
+  };
 
-    // Carpetas y etiquetas de la biblioteca, guardadas en esta PC (api-organizar.ts).
-    const organizado = await organizar(p);
-    if (organizado) return organizado;
+  /** Avisos de uso (que no insista: una vez por hora) y cerrar sesión: no hay nada que hacer. */
+  const avisos: Manejador = (p) => {
+    if (esRuta(p, "POST", "/v1/analytics/active_user_v2")) return ok({ wait_for_retry_millis: 3_600_000 });
+    if (esRuta(p, "POST", "/v1/logout") || esRuta(p, "GET", "/v1/test")) return ok({});
+    return null;
+  };
 
-    // Avisos de uso (que no insista: una vez por hora) y cerrar sesión: no hay nada que hacer.
-    if (es("POST", "/v1/analytics/active_user_v2")) return ok({ wait_for_retry_millis: 3_600_000 });
-    if (es("POST", "/v1/logout") || es("GET", "/v1/test")) return ok({});
+  // El orden importa: la primera que reconoce la ruta responde.
+  const manejadores: Manejador[] = [cuenta, modelos, creaciones, trabajos, subidas, archivos, listados, prompts, varios, organizar, avisos];
 
-    const clave = `${metodo} ${ruta.replace(/[A-Za-z0-9_-]{20,}/g, "…")}`;
+  return async function atender(p: Pedido): Promise<Respuesta> {
+    for (const manejar of manejadores) {
+      const r = await manejar(p);
+      if (r) return r;
+    }
+    const clave = `${p.metodo} ${p.ruta.replace(/[A-Za-z0-9_-]{20,}/g, "…")}`;
     if (!vistos.has(clave) && vistos.size < 200) {
       vistos.add(clave);
       anotar(`ArtCraft pidió algo que Geeper no atiende: ${clave}`);

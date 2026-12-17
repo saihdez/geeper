@@ -27,6 +27,14 @@ describe("Pedido3d", () => {
 });
 
 describe("faltaEnPedido", () => {
+  it("muestra primero el problema de la plantilla, después la voz y por último el fondo", () => {
+    const base = { plantilla: "datos", archivo_voz: "voz.txt", fondo_salida: "foto" } as const;
+    expect(faltaEnPedido(pedido({ ...base, archivo: "imagen.gif" }))).toBe("La foto tiene que ser PNG, JPG o WebP.");
+    expect(faltaEnPedido(pedido(base))).toBe("Escribe al menos un número.");
+    const completo = { ...base, datos: [{ etiqueta: "A", valor: 1 }] };
+    expect(faltaEnPedido(pedido(completo))).toMatch(/grabación/);
+    expect(faltaEnPedido(pedido({ ...completo, archivo_voz: "voz.WEBM" }))).toMatch(/foto de fondo/);
+  });
   it("pide lo obligatorio de cada plantilla", () => {
     expect(faltaEnPedido(pedido({ texto: "  " }))).toMatch(/texto/);
     expect(faltaEnPedido(pedido({ plantilla: "producto" }))).toMatch(/foto/);
@@ -180,6 +188,17 @@ describe("tu pantalla en un aparato", () => {
 });
 
 describe("adivinarEscena: pantalla y pilas", () => {
+  it.each([
+    ["dominó en capas en una pantalla", "domino"],
+    ["capas de la pantalla con datos", "capas"],
+    ["mi app muestra un gráfico con el logo", "pantalla"],
+    ["gráfico con el logo de la marca", "datos"],
+    ["logo en una caja con una taza", "logo"],
+    ["caja con una taza", "caja"],
+    ["botella con precio 20 y 30", "producto"],
+  ])("elige la primera plantilla aplicable en «%s»", (descripcion, plantilla) => {
+    expect(adivinarEscena(descripcion).plantilla).toBe(plantilla);
+  });
   it("reconoce el aparato y las pilas", () => {
     expect(adivinarEscena("muestra mi app en un teléfono")).toMatchObject({ plantilla: "pantalla", aparato: "telefono" });
     expect(adivinarEscena("mi página web en una computadora")).toMatchObject({ plantilla: "pantalla", aparato: "portatil" });

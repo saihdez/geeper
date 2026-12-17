@@ -767,122 +767,152 @@ function autorizado(req: http.IncomingMessage): boolean {
   return dada.length === buena.length && timingSafeEqual(dada, buena);
 }
 
-async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
-  const url = new URL(req.url ?? "/", "http://x");
-  const partes = url.pathname.split("/").filter(Boolean);
-  if (req.method === "GET" && url.pathname === "/estado") {
-    const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
-    return [200, {
-      version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
-      repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
-      modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
-      nuevosModelos: nuevosCatalogo(),
-      claude: await hayClaudeCode(),
-      codex: conCodex,
-      rendimiento: resumenRendimiento(rendimiento),
-    }];
+type Respuesta = [number, unknown];
+/** Lo que se sabe de un pedido ya leído: lo atiende la primera ruta que lo reconoce y, si ninguna, responde `null`. */
+interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Promise<unknown> }
+
+async function atenderEstado(): Promise<Respuesta> {
+  const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
+  return [200, {
+    version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
+    repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
+    modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
+    nuevosModelos: nuevosCatalogo(),
+    claude: await hayClaudeCode(),
+    codex: conCodex,
+    rendimiento: resumenRendimiento(rendimiento),
+  }];
+}
+
+async function atenderVoto(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
+  const v = z.object({ rid: z.string().uuid(), voto: z.union([z.literal(1), z.literal(-1), z.literal(0)]) }).parse(await cuerpo());
+  if (!votar(rendimiento, v.rid, v.voto)) return [404, { error: "Esa respuesta ya no se puede votar." }];
+  guardarRendimiento();
+  return [200, { ok: true }];
+}
+
+async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
+  const pedido = PedidoCharla.parse(await cuerpo());
+  try {
+    return [200, await charlar(pedido)];
+  } catch (e) {
+    // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
+    if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
+    throw e;
   }
-  if (req.method === "POST" && url.pathname === "/charla/voto") {
-    const v = z.object({ rid: z.string().uuid(), voto: z.union([z.literal(1), z.literal(-1), z.literal(0)]) }).parse(await leerCuerpo(req));
-    if (!votar(rendimiento, v.rid, v.voto)) return [404, { error: "Esa respuesta ya no se puede votar." }];
-    guardarRendimiento();
-    return [200, { ok: true }];
-  }
-  if (req.method === "POST" && url.pathname === "/charla") {
-    const pedido = PedidoCharla.parse(await leerCuerpo(req));
-    try {
-      return [200, await charlar(pedido)];
-    } catch (e) {
-      // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
-      if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
-      throw e;
-    }
-  }
-  if (url.pathname.startsWith("/catalogo")) {
-    const r = await atenderCatalogo(req.method ?? "GET", url.pathname, () => leerCuerpo(req));
-    if (r) return r;
-  }
-  if (req.method === "GET" && url.pathname === "/repos") return [200, listaRepos()];
-  if (req.method === "POST" && url.pathname === "/repos") {
-    agregarRepo(await leerCuerpo(req));
+}
+
+/** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
+async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
+  const ruta = url.pathname;
+  if (metodo === "GET" && ruta === "/estado") return atenderEstado();
+  if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
+  if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
+  if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
+  if (metodo === "GET" && ruta === "/repos") return [200, listaRepos()];
+  if (metodo === "POST" && ruta === "/repos") {
+    agregarRepo(await cuerpo());
     return [200, listaRepos()];
   }
-  if (req.method === "POST" && url.pathname === "/repos/quitar") {
-    quitarRepo(await leerCuerpo(req));
+  if (metodo === "POST" && ruta === "/repos/quitar") {
+    quitarRepo(await cuerpo());
     return [200, listaRepos()];
   }
-  const mapas = await atenderMapas(req.method ?? "GET", partes, repos(), () => leerCuerpo(req));
-  if (mapas) return mapas;
-  const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
-  if (programadas) return programadas;
-  // «Esta PC» llega sólo por /pc/tareas (la ruta de Geeper que exige estar en la PC); por /tareas se rechaza.
-  const enPc = partes[0] === "pc" && partes[1] === "tareas" && partes.length === 2;
-  if (partes[0] !== "tareas" && !enPc) return [404, { error: "No existe." }];
-  if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
-  if (req.method === "POST" && (partes.length === 1 || enPc)) {
-    const d = Pedido.parse(await leerCuerpo(req));
-    if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
-    const previa = d.tarea ? tareas.get(d.tarea) : undefined;
-    const pc = previa ? !!previa.pc : d.repo === REPO_PC;
-    if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
-    if (previa) {
-      if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
-      if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-      if (d.permisos && !previa.pc) previa.permisos = d.permisos;
-      if (d.rapido !== undefined) previa.rapido = d.rapido;
-      if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
-      if (d.nivel) previa.nivel = d.nivel;
-      if (d.cambiarModelo && d.modelo !== previa.modelo) {
-        if (previa.pc && esModeloCodex(d.modelo)) return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
-        const deOtroLado = esModeloCodex(d.modelo) !== esModeloCodex(previa.modelo);
-        previa.modelo = d.modelo;
-        if (deOtroLado) {
-          // De Claude a ChatGPT o al revés: conversación nueva, con la cuenta que tenga margen, que retoma lo hecho.
-          previa.cuenta = await cuentaConMargen(esModeloCodex(d.modelo) ? "chatgpt" : "claude");
-          previa.hilo = undefined;
-          previa.sesion = randomUUID();
-          previa.pedidos.push(d.pedido);
-          previa.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
-          vuelta(previa, pedidoParaOtraCuenta(previa, d.pedido), true, d.imagenes, false, true);
-          return [202, resumen(previa)];
-        }
-      }
-      vuelta(previa, d.pedido, false, d.imagenes);
+  return null;
+}
+
+/** Empezar una tarea nueva o seguir una que ya tiene (otra vuelta con el agente). */
+async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promise<Respuesta> {
+  const d = Pedido.parse(await cuerpo());
+  if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
+  const previa = d.tarea ? tareas.get(d.tarea) : undefined;
+  const pc = previa ? !!previa.pc : d.repo === REPO_PC;
+  if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
+  if (!previa) return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
+  if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
+  if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
+  if (d.permisos && !previa.pc) previa.permisos = d.permisos;
+  if (d.rapido !== undefined) previa.rapido = d.rapido;
+  if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
+  if (d.nivel) previa.nivel = d.nivel;
+  if (d.cambiarModelo && d.modelo !== previa.modelo) {
+    if (previa.pc && esModeloCodex(d.modelo)) return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
+    const deOtroLado = esModeloCodex(d.modelo) !== esModeloCodex(previa.modelo);
+    previa.modelo = d.modelo;
+    if (deOtroLado) {
+      // De Claude a ChatGPT o al revés: conversación nueva, con la cuenta que tenga margen, que retoma lo hecho.
+      previa.cuenta = await cuentaConMargen(esModeloCodex(d.modelo) ? "chatgpt" : "claude");
+      previa.hilo = undefined;
+      previa.sesion = randomUUID();
+      previa.pedidos.push(d.pedido);
+      previa.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
+      vuelta(previa, pedidoParaOtraCuenta(previa, d.pedido), true, d.imagenes, false, true);
       return [202, resumen(previa)];
     }
-    return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
   }
-  const t = tareas.get(partes[1] ?? "");
-  if (!t) return [404, { error: "No existe esa tarea." }];
-  if (req.method === "GET" && partes.length === 2) {
-    const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
-    return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
-  }
-  if (t.pc && ["diff", "integrar", "probar"].includes(partes[2] ?? "")) return [409, { error: "Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar." }];
-  if (req.method === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
-  if (req.method === "POST" && partes[2] === "integrar") {
+  vuelta(previa, d.pedido, false, d.imagenes);
+  return [202, resumen(previa)];
+}
+
+/** Lo que se hace con una tarea que ya existe: `POST /tareas/<id>/<accion>`. */
+async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Respuesta | null> {
+  if (accion === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
     const mensaje = await integrar(t);
     return [200, { mensaje, estado: t.estado }];
   }
-  if (req.method === "POST" && partes[2] === "probar") return [200, { url: await probar(t) }];
-  if (req.method === "POST" && partes[2] === "parar-prueba") {
+  if (accion === "probar") return [200, { url: await probar(t) }];
+  if (accion === "parar-prueba") {
     pararPrueba(t.id);
     return [200, { ok: true }];
   }
-  if (req.method === "POST" && partes[2] === "detener") {
+  if (accion === "detener") {
     procesos.get(t.id)?.kill("SIGTERM");
     return [200, { ok: true }];
   }
-  if (req.method === "POST" && partes[2] === "borrar") {
+  if (accion === "borrar") {
     await borrar(t);
     return [200, { ok: true }];
   }
-  if (req.method === "POST" && partes[2] === "descartar") {
+  if (accion === "descartar") {
     await descartar(t);
     return [200, { ok: true }];
   }
+  return null;
+}
+
+async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<Respuesta> {
+  // «Esta PC» llega sólo por /pc/tareas (la ruta de Geeper que exige estar en la PC); por /tareas se rechaza.
+  const enPc = partes[0] === "pc" && partes[1] === "tareas" && partes.length === 2;
+  if (partes[0] !== "tareas" && !enPc) return [404, { error: "No existe." }];
+  if (metodo === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
+  if (metodo === "POST" && (partes.length === 1 || enPc)) return pedirCambio(cuerpo, enPc);
+  const t = tareas.get(partes[1] ?? "");
+  if (!t) return [404, { error: "No existe esa tarea." }];
+  if (metodo === "GET" && partes.length === 2) {
+    const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
+    return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
+  }
+  if (t.pc && ["diff", "integrar", "probar"].includes(partes[2] ?? "")) return [409, { error: "Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar." }];
+  if (metodo === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
+  if (metodo === "POST") {
+    const r = await accionDeTarea(t, partes[2]);
+    if (r) return r;
+  }
   return [404, { error: "No existe." }];
+}
+
+async function atender(req: http.IncomingMessage): Promise<Respuesta> {
+  const url = new URL(req.url ?? "/", "http://x");
+  const metodo = req.method ?? "GET";
+  const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req) };
+  const general = await atenderGeneral(pedido);
+  if (general) return general;
+  const mapas = await atenderMapas(metodo, pedido.partes, repos(), pedido.cuerpo);
+  if (mapas) return mapas;
+  const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
+  if (programadas) return programadas;
+  return atenderTareas(pedido);
 }
 
 function cargarTareas(): Tarea[] {

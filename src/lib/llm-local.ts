@@ -183,6 +183,103 @@ function validarLlama<T>(crudo: string, esquema: z.ZodType<T>): T | null {
   }
 }
 
+type RespuestaOllama = { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number; done_reason?: string };
+
+/** Un servicio que no usa la tarjeta (Nemotron, Claude, ChatGPT): null si falla o su JSON no sirve, y se sigue con la IA local. */
+async function intentarRemoto<T>(servicio: string, nombreModelo: string, preguntar: () => Promise<string>, esquema: z.ZodType<T>, op: OpcionesLlm): Promise<RespuestaLlm<T> | null> {
+  const inicio = Date.now();
+  try {
+    const crudo = await preguntar();
+    const datos = validarLlama(crudo, esquema);
+    if (datos !== null) return { datos, crudo, modelo: nombreModelo, duracionMs: Date.now() - inicio };
+    op.avisar?.(`La respuesta de ${servicio} no tenía la forma pedida; sigo con la IA local.`);
+  } catch (e) {
+    if (op.signal?.aborted) throw e;
+    op.avisar?.(`${servicio} no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
+  }
+  return null;
+}
+
+/** Nemotron, Claude y ChatGPT, en ese orden, sin imágenes ni ejecutor propio. null = seguir con la IA local. */
+async function intentarServicios<T>(prompt: string, esquema: z.ZodType<T>, ruta: Ruta, op: OpcionesLlm): Promise<RespuestaLlm<T> | null> {
+  if (op.ejecutar || op.imagenes?.length) return null;
+  if (ruta.nube && claveNvidia()) {
+    const nube = ruta.nube;
+    const r = await intentarRemoto("Nemotron", MODELOS_NEMOTRON[nube].nombre, () => preguntarNemotron(prompt, nube, { sistema: op.sistema, temperatura: op.temperatura, json: true, signal: op.signal }), esquema, op);
+    if (r) return r;
+  }
+  // Claude y ChatGPT, sólo si la persona los eligió; no usan la tarjeta.
+  const claude = ruta.claude;
+  if (claude) {
+    const r = await intentarRemoto("Claude", `Claude (${claude})`, () => preguntarClaude(prompt, claude, { sistema: op.sistema, signal: op.signal }), esquema, op);
+    if (r) return r;
+  }
+  const chatgpt = ruta.chatgpt;
+  if (chatgpt) return intentarRemoto("ChatGPT", `ChatGPT (${chatgpt})`, () => preguntarChatgpt(prompt, chatgpt, { sistema: op.sistema, signal: op.signal }), esquema, op);
+  return null;
+}
+
+/** llama.cpp primero (con la tarjeta ya tomada). null = no está, falló o su JSON no pasó el esquema. */
+async function intentarLlama<T>(prompt: string, esquema: z.ZodType<T>, ruta: Ruta, op: OpcionesLlm, timeoutMs: number, inicio: number): Promise<RespuestaLlm<T> | null> {
+  if (ruta.gguf === null || op.ejecutar || op.imagenes?.length || !llamaDisponible()) return null;
+  const texto = op.sistema ? `${op.sistema}\n\n${prompt}` : prompt;
+  const crudo = await preguntarLlama(texto, { timeout: timeoutMs, signal: op.signal, log: op.avisar, modelo: ruta.gguf });
+  if (crudo === null) return null;
+  const datos = validarLlama(crudo, esquema);
+  if (datos !== null) return { datos, crudo, modelo: nombreMotorLlama(ruta.gguf), duracionMs: Date.now() - inicio };
+  op.avisar?.("La respuesta de llama.cpp no tenía la forma pedida; sigo con Ollama.");
+  return null;
+}
+
+/** Con la tarjeta en la mano: si un corte dejó apagado a Ollama, se enciende (GPU-02). */
+async function asegurarOllama(op: OpcionesLlm) {
+  const ia = await (op.encender ?? (() => encenderIaMpt({ contenedores: [OLLAMA_MPT], log: op.avisar })))().catch(() => null);
+  if (ia?.sinDocker) throw new ErrorLlm("docker-apagado");
+  if (ia?.faltan.includes(OLLAMA_MPT)) throw new ErrorLlm("mpt-apagado");
+}
+
+function cuerpoOllama(modelo: string, prompt: string, esquema: z.ZodType, op: OpcionesLlm) {
+  return {
+    model: modelo,
+    stream: false,
+    format: op.formato === "json" ? "json" : esquemaParaOllama(esquema),
+    keep_alive: 0,
+    think: op.pensar ?? false,
+    options: op.temperatura === undefined ? {} : { temperature: op.temperatura },
+    messages: [
+      ...(op.sistema ? [{ role: "system", content: op.sistema }] : []),
+      { role: "user", content: prompt, ...(op.imagenes?.length ? { images: op.imagenes } : {}) },
+    ],
+  };
+}
+
+function leerRespuestaOllama(r: ResultadoEjecutor, modelo: string): RespuestaOllama {
+  if (r.codigo !== 0) {
+    const causa = causaDeFallo(r);
+    const detalle = r.stderr.trim().split("\n").pop()?.slice(0, 200) ?? "";
+    throw new ErrorLlm(causa, detalle, causa === "modelo-falta" ? `Falta el modelo ${modelo} en la IA local.` : undefined);
+  }
+  try {
+    return JSON.parse(r.stdout);
+  } catch {
+    throw new ErrorLlm("ollama-no-responde", r.stdout.slice(0, 200));
+  }
+}
+
+function validarRespuestaOllama<T>(respuesta: RespuestaOllama, esquema: z.ZodType<T>): { crudo: string; datos: T } {
+  const crudo = respuesta.message?.content ?? "";
+  if (respuesta.done_reason === "length") throw new ErrorLlm("respuesta-invalida", `respuesta cortada: se acabó el contexto (${respuesta.eval_count ?? "?"} tokens de salida)`);
+  let json: unknown;
+  try {
+    json = JSON.parse(sinCercas(crudo));
+  } catch {
+    throw new ErrorLlm("respuesta-invalida", crudo.slice(0, 200));
+  }
+  const v = esquema.safeParse(json);
+  if (!v.success) throw new ErrorLlm("respuesta-invalida", v.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 300));
+  return { crudo, datos: v.data };
+}
+
 /**
  * Pide JSON al modelo local y lo valida con `esquema`. Con la tarjeta en la mano prueba primero llama.cpp
  * (`llama-local.ts`, más rápido, sin Docker); si no está, falla o su JSON no pasa el esquema, sigue con Ollama.
@@ -191,105 +288,22 @@ function validarLlama<T>(crudo: string, esquema: z.ZodType<T>): T | null {
 export async function pedirJson<T>(modelo: string, prompt: string, esquema: z.ZodType<T>, op: OpcionesLlm): Promise<RespuestaLlm<T>> {
   const ruta: Ruta = op.eleccion ? rutaDe(await modeloElegido(op.eleccion), { nube: op.nube, ollama: modelo }) : { nube: op.nube, ollama: modelo };
   modelo = ruta.ollama;
-  // Nemotron primero (no usa la tarjeta). Sin imágenes ni cuando la prueba trae su propio ejecutor.
-  if (ruta.nube && !op.ejecutar && !op.imagenes?.length && claveNvidia()) {
-    const inicio = Date.now();
-    try {
-      const crudo = await preguntarNemotron(prompt, ruta.nube, { sistema: op.sistema, temperatura: op.temperatura, json: true, signal: op.signal });
-      const datos = validarLlama(crudo, esquema);
-      if (datos !== null) return { datos, crudo, modelo: MODELOS_NEMOTRON[ruta.nube].nombre, duracionMs: Date.now() - inicio };
-      op.avisar?.("La respuesta de Nemotron no tenía la forma pedida; sigo con la IA local.");
-    } catch (e) {
-      if (op.signal?.aborted) throw e;
-      op.avisar?.(`Nemotron no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
-    }
-  }
-  // Claude, sólo si la persona lo eligió; no usa la tarjeta. Si falla, sigue la IA local.
-  if (ruta.claude && !op.ejecutar && !op.imagenes?.length) {
-    const inicio = Date.now();
-    try {
-      const crudo = await preguntarClaude(prompt, ruta.claude, { sistema: op.sistema, signal: op.signal });
-      const datos = validarLlama(crudo, esquema);
-      if (datos !== null) return { datos, crudo, modelo: `Claude (${ruta.claude})`, duracionMs: Date.now() - inicio };
-      op.avisar?.("La respuesta de Claude no tenía la forma pedida; sigo con la IA local.");
-    } catch (e) {
-      if (op.signal?.aborted) throw e;
-      op.avisar?.(`Claude no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
-    }
-  }
-  // ChatGPT, igual que Claude: sólo si la persona lo eligió; si falla, sigue la IA local.
-  if (ruta.chatgpt && !op.ejecutar && !op.imagenes?.length) {
-    const inicio = Date.now();
-    try {
-      const crudo = await preguntarChatgpt(prompt, ruta.chatgpt, { sistema: op.sistema, signal: op.signal });
-      const datos = validarLlama(crudo, esquema);
-      if (datos !== null) return { datos, crudo, modelo: `ChatGPT (${ruta.chatgpt})`, duracionMs: Date.now() - inicio };
-      op.avisar?.("La respuesta de ChatGPT no tenía la forma pedida; sigo con la IA local.");
-    } catch (e) {
-      if (op.signal?.aborted) throw e;
-      op.avisar?.(`ChatGPT no respondió (${e instanceof Error ? e.message : String(e)}); sigo con la IA local.`);
-    }
-  }
+  const remoto = await intentarServicios(prompt, esquema, ruta, op);
+  if (remoto) return remoto;
   const tomar = op.candado ?? ((t: string, esperar: boolean, alEsperar?: (quien: string) => void) => tomarGpu(t, { esperar, signal: op.signal, alEsperar }));
   const candado = await tomar(op.tarea, op.esperarGpu ?? false, (quien) => op.avisar?.(`La tarjeta de video está ocupada (${quien.slice(0, 80)}); la IA espera su turno y sigue sola.`));
   if (!candado) throw new ErrorLlm("gpu-ocupada");
   const timeoutMs = op.timeoutMs ?? TOPE_LLM_MS;
   const inicio = Date.now();
   try {
-    if (ruta.gguf !== null && !op.ejecutar && !op.imagenes?.length && llamaDisponible()) {
-      const texto = op.sistema ? `${op.sistema}\n\n${prompt}` : prompt;
-      const crudo = await preguntarLlama(texto, { timeout: timeoutMs, signal: op.signal, log: op.avisar, modelo: ruta.gguf });
-      const datos = crudo === null ? null : validarLlama(crudo, esquema);
-      if (crudo !== null && datos !== null) return { datos, crudo, modelo: nombreMotorLlama(ruta.gguf), duracionMs: Date.now() - inicio };
-      if (crudo !== null) op.avisar?.("La respuesta de llama.cpp no tenía la forma pedida; sigo con Ollama.");
-    }
-    // Con la tarjeta en la mano: si un corte dejó apagado a Ollama, se enciende (GPU-02).
-    const ia = await (op.encender ?? (() => encenderIaMpt({ contenedores: [OLLAMA_MPT], log: op.avisar })))().catch(() => null);
-    if (ia?.sinDocker) throw new ErrorLlm("docker-apagado");
-    if (ia?.faltan.includes(OLLAMA_MPT)) throw new ErrorLlm("mpt-apagado");
+    const conLlama = await intentarLlama(prompt, esquema, ruta, op, timeoutMs, inicio);
+    if (conLlama) return conLlama;
+    await asegurarOllama(op);
     op.avisar?.(AVISO_DESPERTANDO);
-    const cuerpo = {
-      model: modelo,
-      stream: false,
-      format: op.formato === "json" ? "json" : esquemaParaOllama(esquema),
-      keep_alive: 0,
-      think: op.pensar ?? false,
-      options: op.temperatura === undefined ? {} : { temperature: op.temperatura },
-      messages: [
-        ...(op.sistema ? [{ role: "system", content: op.sistema }] : []),
-        { role: "user", content: prompt, ...(op.imagenes?.length ? { images: op.imagenes } : {}) },
-      ],
-    };
-    const r = await (op.ejecutar ?? ejecutorDocker)(JSON.stringify(cuerpo), timeoutMs, op.signal);
-    if (r.codigo !== 0) {
-      const causa = causaDeFallo(r);
-      const detalle = r.stderr.trim().split("\n").pop()?.slice(0, 200) ?? "";
-      throw new ErrorLlm(causa, detalle, causa === "modelo-falta" ? `Falta el modelo ${modelo} en la IA local.` : undefined);
-    }
-    let respuesta: { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number; done_reason?: string };
-    try {
-      respuesta = JSON.parse(r.stdout);
-    } catch {
-      throw new ErrorLlm("ollama-no-responde", r.stdout.slice(0, 200));
-    }
-    const crudo = respuesta.message?.content ?? "";
-    if (respuesta.done_reason === "length") throw new ErrorLlm("respuesta-invalida", `respuesta cortada: se acabó el contexto (${respuesta.eval_count ?? "?"} tokens de salida)`);
-    let json: unknown;
-    try {
-      json = JSON.parse(sinCercas(crudo));
-    } catch {
-      throw new ErrorLlm("respuesta-invalida", crudo.slice(0, 200));
-    }
-    const v = esquema.safeParse(json);
-    if (!v.success) throw new ErrorLlm("respuesta-invalida", v.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 300));
-    return {
-      datos: v.data,
-      crudo,
-      modelo,
-      duracionMs: Date.now() - inicio,
-      tokensEntrada: respuesta.prompt_eval_count,
-      tokensSalida: respuesta.eval_count,
-    };
+    const r = await (op.ejecutar ?? ejecutorDocker)(JSON.stringify(cuerpoOllama(modelo, prompt, esquema, op)), timeoutMs, op.signal);
+    const respuesta = leerRespuestaOllama(r, modelo);
+    const { crudo, datos } = validarRespuestaOllama(respuesta, esquema);
+    return { datos, crudo, modelo, duracionMs: Date.now() - inicio, tokensEntrada: respuesta.prompt_eval_count, tokensSalida: respuesta.eval_count };
   } finally {
     candado.liberar();
   }

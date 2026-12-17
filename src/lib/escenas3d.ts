@@ -155,6 +155,34 @@ export function tituloDe(p: Pedido3d): string {
   return t ? `${nombre}: «${t.length > 40 ? `${t.slice(0, 39)}…` : t}»` : nombre;
 }
 
+function errorDeArchivo3d(p: Pedido3d): string | null {
+  if (!p.archivo) return null;
+  if (p.plantilla === "pantalla" && !/\.(png|jpe?g|webp|mp4|webm|mov)$/i.test(p.archivo)) return "Sube una imagen (PNG, JPG o WebP) o un video (MP4, WebM o MOV).";
+  if (p.plantilla !== "logo" && p.plantilla !== "pantalla" && !/\.(png|jpe?g|webp)$/i.test(p.archivo)) return "La foto tiene que ser PNG, JPG o WebP.";
+  if (p.plantilla === "logo" && !/\.(svg|png)$/i.test(p.archivo)) return "El logo tiene que ser SVG o PNG.";
+  return null;
+}
+
+function errorDeDatos3d(p: Pedido3d): string | null {
+  const n = p.datos.length;
+  if (!n) return "Escribe al menos un número.";
+  if (p.tipo_datos === "pastel" && n < 2) return "Para el anillo hacen falta al menos dos partes.";
+  if (p.tipo_datos === "pastel" && p.datos.some((d) => d.valor < 0)) return "En el anillo los números no pueden ser negativos.";
+  if (p.tipo_datos === "barras" && p.datos.every((d) => d.valor <= 0)) return "Para las barras hace falta al menos un número mayor que cero.";
+  if (p.tipo_datos === "pilas" && p.datos.some((d) => d.valor < 0)) return "En las pilas los números no pueden ser negativos.";
+  if (p.tipo_datos === "pilas" && p.datos.every((d) => d.valor <= 0)) return "Para las pilas hace falta al menos un número mayor que cero.";
+  return null;
+}
+
+function errorDeVozOFondo(p: Pedido3d): string | null {
+  if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
+  if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
+  if (p.fondo_salida === "foto" && !p.archivo_fondo && !p.foto_lugar) return "Sube la foto de fondo o elige una de un lugar real (o elige otro fondo).";
+  if (p.fondo_salida === "lugar" && !p.lugar) return "Elige el lugar (o elige otro fondo).";
+  if (p.archivo_fondo && !/\.(png|jpe?g|webp)$/i.test(p.archivo_fondo)) return "La foto de fondo tiene que ser PNG, JPG o WebP.";
+  return null;
+}
+
 /** Qué falta para poder crearla (función pura; null si está todo). */
 export function faltaEnPedido(p: Pedido3d): string | null {
   const info = INFO_PLANTILLAS[p.plantilla];
@@ -162,25 +190,14 @@ export function faltaEnPedido(p: Pedido3d): string | null {
   if (info.obligatorios.includes("imagen") && !p.archivo) return "Sube la foto de tu producto.";
   if (info.obligatorios.includes("logo") && !p.archivo) return "Sube tu logo (SVG o PNG).";
   if (info.obligatorios.includes("pantalla") && !p.archivo) return "Sube la captura o el video que se verá en la pantalla.";
-  if (p.archivo && p.plantilla === "pantalla" && !/\.(png|jpe?g|webp|mp4|webm|mov)$/i.test(p.archivo)) return "Sube una imagen (PNG, JPG o WebP) o un video (MP4, WebM o MOV).";
-  if (p.archivo && p.plantilla !== "logo" && p.plantilla !== "pantalla" && !/\.(png|jpe?g|webp)$/i.test(p.archivo)) return "La foto tiene que ser PNG, JPG o WebP.";
-  if (p.archivo && p.plantilla === "logo" && !/\.(svg|png)$/i.test(p.archivo)) return "El logo tiene que ser SVG o PNG.";
+  const errorArchivo = errorDeArchivo3d(p);
+  if (errorArchivo) return errorArchivo;
   if (info.obligatorios.includes("datos")) {
-    const n = p.datos.length;
-    if (!n) return "Escribe al menos un número.";
-    if (p.tipo_datos === "pastel" && n < 2) return "Para el anillo hacen falta al menos dos partes.";
-    if (p.tipo_datos === "pastel" && p.datos.some((d) => d.valor < 0)) return "En el anillo los números no pueden ser negativos.";
-    if (p.tipo_datos === "barras" && p.datos.every((d) => d.valor <= 0)) return "Para las barras hace falta al menos un número mayor que cero.";
-    if (p.tipo_datos === "pilas" && p.datos.some((d) => d.valor < 0)) return "En las pilas los números no pueden ser negativos.";
-    if (p.tipo_datos === "pilas" && p.datos.every((d) => d.valor <= 0)) return "Para las pilas hace falta al menos un número mayor que cero.";
+    const errorDatos = errorDeDatos3d(p);
+    if (errorDatos) return errorDatos;
   }
   if (info.obligatorios.includes("capas") && p.capas.filter((c) => c.nombre.trim()).length < 2) return "Escribe al menos dos capas.";
-  if (p.plantilla === "personaje" && !p.dialogo.trim() && !p.archivo_voz) return "Escribe lo que dice el personaje (o sube tu grabación).";
-  if (p.archivo_voz && !/\.(mp3|wav|m4a|ogg|webm)$/i.test(p.archivo_voz)) return "La grabación tiene que ser MP3, WAV, M4A u OGG.";
-  if (p.fondo_salida === "foto" && !p.archivo_fondo && !p.foto_lugar) return "Sube la foto de fondo o elige una de un lugar real (o elige otro fondo).";
-  if (p.fondo_salida === "lugar" && !p.lugar) return "Elige el lugar (o elige otro fondo).";
-  if (p.archivo_fondo && !/\.(png|jpe?g|webp)$/i.test(p.archivo_fondo)) return "La foto de fondo tiene que ser PNG, JPG o WebP.";
-  return null;
+  return errorDeVozOFondo(p);
 }
 
 export async function escribirCorrida3d(c: Corrida3d) {
@@ -712,6 +729,58 @@ export function objetoNombrado(d: string): Objeto3d | null {
   return null;
 }
 
+type TienePalabra = (...palabras: string[]) => boolean;
+
+// Varias plantillas pueden coincidir. El orden determina cuál se propone.
+function plantillaPorPalabras(tiene: TienePalabra, pistas: {
+  pantalla: boolean; pilas: boolean; cifras: number; objeto: Objeto3d | null;
+}): Plantilla3d {
+  if (tiene("domino")) return "domino";
+  if (tiene("torre", "derrumb")) return "torre";
+  if (tiene("frasco", "jarra", "bolitas")) return "frasco";
+  if (tiene("por dentro", "capas")) return "capas";
+  if (pistas.pantalla) return "pantalla";
+  if (pistas.pilas && pistas.cifras > 0) return "datos";
+  if (tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo")) return "datos";
+  if (pistas.cifras >= 2 && !tiene("precio")) return "datos";
+  if (tiene("logo", "marca", "isotipo")) return "logo";
+  if (tiene("caja", "regalo", "sorpresa", "revel", "unboxing", "abre")) return "caja";
+  if (pistas.objeto && !tiene("producto", "pedestal", "precio", "foto")) return "objeto";
+  if (tiene("producto", "pedestal", "precio", "foto de", "botella", "zapat", "perfume", "articulo")) return "producto";
+  if (tiene("fondo", "burbuja", "particula", "abstracto", "loop", "bucle", "lava")) return "fondo";
+  return "texto";
+}
+
+function tipoDeDatosPorPalabras(tiene: TienePalabra, pilas: boolean, cifras: number): Pedido3d["tipo_datos"] {
+  if (pilas) return "pilas";
+  if (tiene("pastel", "dona", "anillo", "reparte", "partes")) return "pastel";
+  if (cifras === 1 || tiene("numero grande", "un dato")) return "numero";
+  return "barras";
+}
+
+function paletaPorPalabras(tiene: TienePalabra) {
+  if (tiene("neon", "gamer", "cyber")) return "neon";
+  if (tiene("pastel", "suave", "tierno")) return "pastel";
+  if (tiene("fuego", "intenso", "picante")) return "fuego";
+  if (tiene("limpio", "minimal", "blanco y negro")) return "limpio";
+  if (tiene("fresco", "natural", "verde")) return "fresco";
+  return "noche";
+}
+
+function coloresPorPalabras(d: string, tiene: TienePalabra): Colores3d {
+  const paleta = paletaPorPalabras(tiene);
+  const base = PALETAS_3D.find((p) => p.id === paleta)!.colores;
+  const colores = { ...base };
+  const nombres = [...d.matchAll(/\b(fondo\s+)?([a-z]+)\b/g)].filter((m) => COLORES_NOMBRE[m[2]!]);
+  for (const m of nombres) {
+    if (m[1]) colores.fondo = COLORES_NOMBRE[m[2]!]!;
+    else if (colores.principal === base.principal) colores.principal = COLORES_NOMBRE[m[2]!]!;
+    else colores.acento = COLORES_NOMBRE[m[2]!]!;
+  }
+  if (nombres.some((m) => m[1])) colores.fondo2 = null;
+  return colores;
+}
+
 /**
  * Elige plantilla y ajustes por palabras clave (función pura). Es lo que se usa sin el modelo local y la
  * base que el modelo puede mejorar.
@@ -724,37 +793,16 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const pantalla = tiene("pantalla", "mi app", "la app", "captura") || /\b(en|dentro de) (un|una|el|la|mi) (telefono|celular|movil|reloj|portatil|computadora|laptop)\b/.test(d);
   const pilas = tiene("billete", "fajo", "pilas", "monedas");
   const aparato: Pedido3d["aparato"] = tiene("reloj") ? "reloj" : tiene("portatil", "computadora", "laptop", "pagina web", "sitio") ? "portatil" : "telefono";
-  const fisica: Plantilla3d | null = tiene("domino") ? "domino" : tiene("torre", "derrumb") ? "torre" : tiene("frasco", "jarra", "bolitas") ? "frasco" : null;
   const dicho = /(\d{1,3})\s*(%|por ?ciento)/.exec(d)?.[1];
-  const plantilla: Plantilla3d = fisica ? fisica : tiene("por dentro", "capas") ? "capas" : pantalla ? "pantalla" : (pilas && cifras.datos.length) || tiene("grafic", "barras", "estadistic", "porcentaje", "datos", "cifras", "dona", "pastel", "anillo") || (cifras.datos.length >= 2 && !tiene("precio"))
-    ? "datos"
-    : tiene("logo", "marca", "isotipo")
-    ? "logo"
-    : tiene("caja", "regalo", "sorpresa", "revel", "unboxing", "abre")
-      ? "caja"
-      : objeto && !tiene("producto", "pedestal", "precio", "foto")
-        ? "objeto"
-      : tiene("producto", "pedestal", "precio", "foto de", "botella", "zapat", "perfume", "articulo")
-        ? "producto"
-        : tiene("fondo", "burbuja", "particula", "abstracto", "loop", "bucle", "lava")
-          ? "fondo"
-          : "texto";
-  const paleta = tiene("neon", "gamer", "cyber") ? "neon" : tiene("pastel", "suave", "tierno") ? "pastel" : tiene("fuego", "intenso", "picante") ? "fuego" : tiene("limpio", "minimal", "blanco y negro") ? "limpio" : tiene("fresco", "natural", "verde") ? "fresco" : "noche";
-  const colores = { ...PALETAS_3D.find((p) => p.id === paleta)!.colores };
-  const nombres = [...d.matchAll(/\b(fondo\s+)?([a-z]+)\b/g)].filter((m) => COLORES_NOMBRE[m[2]!]);
-  for (const m of nombres) {
-    if (m[1]) colores.fondo = COLORES_NOMBRE[m[2]!]!;
-    else if (colores.principal === PALETAS_3D.find((p) => p.id === paleta)!.colores.principal) colores.principal = COLORES_NOMBRE[m[2]!]!;
-    else colores.acento = COLORES_NOMBRE[m[2]!]!;
-  }
-  if (nombres.some((m) => m[1])) colores.fondo2 = null;
+  const plantilla = plantillaPorPalabras(tiene, { pantalla, pilas, cifras: cifras.datos.length, objeto });
+  const colores = coloresPorPalabras(d, tiene);
   const estilo = tiene("metal", "cromad", "dorad", "platead", "oro") ? "metal" : tiene("mate", "suave") ? "mate" : "brillante";
   const movimiento = tiene("rebot", "cae", "salta") ? "rebota" : tiene("balance", "suave", "tranquil", "flota") ? "gira" : "entra";
   const estilo_fondo = tiene("atardecer", "retrowave", "synthwave", "ochent") ? "atardecer" : tiene("particula", "luces", "brillo", "estrella", "polvo") ? "particulas" : "burbujas";
   const texto = textoCitado(descripcion);
   const nombre = plantilla === "objeto" && objeto ? `${OBJETOS_3D.find((o) => o.id === objeto)!.titulo} en 3D` : INFO_PLANTILLAS[plantilla].nombre;
   const material = ESTILOS_3D.find((x) => x.id === estilo)!.titulo.toLowerCase();
-  const tipo_datos: Pedido3d["tipo_datos"] = pilas ? "pilas" : tiene("pastel", "dona", "anillo", "reparte", "partes") ? "pastel" : cifras.datos.length === 1 || tiene("numero grande", "un dato") ? "numero" : "barras";
+  const tipo_datos = tipoDeDatosPorPalabras(tiene, pilas, cifras.datos.length);
   return {
     plantilla, texto, estilo, movimiento, estilo_fondo, colores, origen: "palabras", objeto: objeto ?? "taza",
     tipo_datos, datos: plantilla === "datos" ? cifras.datos : [], unidad: plantilla === "datos" ? cifras.unidad : "",
