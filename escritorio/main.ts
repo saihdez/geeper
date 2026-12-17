@@ -21,7 +21,7 @@ import net from "node:net";
 import path from "node:path";
 import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
 import { autoUpdater } from "electron-updater";
-import { appDeMac, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable } from "./actualizar";
+import { appDeMac, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable, paginaActualizando, guionPaso, type PasoActualizando } from "./actualizar";
 import { ActualizadorMac } from "./actualizar-mac";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
@@ -423,6 +423,36 @@ function prepararActualizaciones(): void {
   setInterval(mirar, CADA_CUANTO_MS);
 }
 
+let aviso: BrowserWindow | null = null;
+
+/** Ventanita con la barra de «Reiniciar y actualizar» (paginaActualizando); avanza con avanzarAviso. */
+function mostrarActualizando(): void {
+  try {
+    aviso = new BrowserWindow({
+      width: 460, height: 170, resizable: false, minimizable: false, maximizable: false, frame: false,
+      alwaysOnTop: true, backgroundColor: "#141414", show: false,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+    });
+    aviso.once("ready-to-show", () => aviso?.show());
+    void aviso.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(paginaActualizando(versionLista))}`);
+    ventana?.hide();
+  } catch (e) {
+    console.error(e);
+    aviso = null;
+  }
+}
+
+/** Pasa la barra a la etapa siguiente y espera a que se vea antes de seguir. */
+async function avanzarAviso(paso: PasoActualizando, esperaMs = 600): Promise<void> {
+  if (!aviso || aviso.isDestroyed()) return;
+  try {
+    await aviso.webContents.executeJavaScript(guionPaso(paso));
+    await new Promise((r) => setTimeout(r, esperaMs));
+  } catch {
+    /* la barra es sólo para mirar: si falla, la actualización sigue */
+  }
+}
+
 /** La versión nueva ya está bajada: se instala al cerrar, o ya si la persona lo pide. */
 async function avisarLista(version: string): Promise<void> {
   versionLista = version;
@@ -579,13 +609,18 @@ if (!app.requestSingleInstanceLock()) {
     if (cerrando) return;
     cerrando = true;
     saliendo = true;
-    void detenerHijos().finally(() => {
+    if (instalarAlSalir?.relanzar) mostrarActualizando();
+    void detenerHijos().finally(async () => {
       cerrado = true;
       if (instalarAlSalir) {
-        // El instalador corre en silencio con Geeper ya cerrado; con «Reiniciar y actualizar», vuelve a abrirlo.
-        // Si no llegara a cerrar la app, se cierra igual a los 10 s (la versión nueva queda para la próxima).
+        if (instalarAlSalir.relanzar) await avanzarAviso(process.platform === "win32" ? "instalandoWindows" : "instalando");
+        // Con «Reiniciar y actualizar» el instalador de Windows muestra su barra de progreso y vuelve a abrir
+        // Geeper; al cerrar sin más, corre en silencio. Si no llegara a cerrar la app, se cierra igual a los 10 s.
         try {
-          actualizador.quitAndInstall(true, instalarAlSalir.relanzar);
+          actualizador.quitAndInstall(!instalarAlSalir.relanzar, instalarAlSalir.relanzar);
+          // En Linux el cambio ya se hizo (AppImage); en Mac lo termina un script en un segundo; en Windows sigue
+          // la barra del instalador.
+          if (instalarAlSalir.relanzar && process.platform !== "win32") await avanzarAviso("abriendo", 900);
           // En macOS el cambio lo hace un script que espera a que la app termine: se cierra ya.
           if (process.platform === "darwin") app.exit(0);
         } catch (e) {

@@ -105,3 +105,44 @@ export function appDeMac(execPath: string): string | null {
 export function macReemplazable(app: string | null): boolean {
   return !!app && !app.includes("/AppTranslocation/") && !app.startsWith("/Volumes/");
 }
+
+/** Las etapas de «Reiniciar y actualizar», con cuánto lleva la barra en cada una. */
+export const PASOS_ACTUALIZANDO = {
+  cerrando: { pct: 15, texto: "Guardando tu trabajo y cerrando el estudio…" },
+  instalando: { pct: 70, texto: "Instalando la versión nueva…" },
+  instalandoWindows: { pct: 70, texto: "Instalando la versión nueva: sigue en la barra del instalador…" },
+  abriendo: { pct: 95, texto: "Listo. Abriendo Geeper otra vez…" },
+} as const;
+export type PasoActualizando = keyof typeof PASOS_ACTUALIZANDO;
+
+/** Lo que el proceso principal le manda a la ventanita para avanzar la barra. */
+export function guionPaso(paso: PasoActualizando): string {
+  const { pct, texto } = PASOS_ACTUALIZANDO[paso];
+  return `paso(${pct}, ${JSON.stringify(texto)})`;
+}
+
+/**
+ * La ventanita de «Reiniciar y actualizar» (Windows, Linux y Mac): a qué versión va, en qué etapa está y una
+ * barra que avanza con cada una (guionPaso). Entre etapas la barra sigue avanzando despacio, sin pasar la
+ * siguiente, para que no parezca colgada.
+ */
+export function paginaActualizando(version: string | null): string {
+  const escapar = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const titulo = version ? `Actualizando Geeper a la versión ${escapar(version)}` : "Actualizando Geeper";
+  const inicio = PASOS_ACTUALIZANDO.cerrando;
+  return `<!doctype html><html lang="es"><meta charset="utf-8"><title>${titulo}</title><style>
+body{margin:0;font:14px system-ui,sans-serif;background:#141414;color:#eee;padding:22px 24px;user-select:none;-webkit-app-region:drag}
+h1{font-size:16px;margin:0 0 6px}p{margin:0 0 14px;color:#aaa;line-height:1.4;min-height:2.8em}
+.fila{display:flex;align-items:center;gap:12px}.barra{flex:1;height:6px;border-radius:3px;background:#2a2a2a;overflow:hidden}
+.barra i{display:block;height:100%;width:0;border-radius:3px;background:#1a73e8;transition:width .4s cubic-bezier(.23,1,.32,1)}
+b{font-weight:500;font-variant-numeric:tabular-nums;color:#ccc;min-width:3ch;text-align:right}
+</style><h1>${titulo}</h1><p id="t">${inicio.texto}</p>
+<div class="fila"><div class="barra" role="progressbar" aria-label="${titulo}" aria-valuemin="0" aria-valuemax="100"><i id="b"></i></div><b id="n"></b></div>
+<script>
+let actual=0,tope=0;const b=document.getElementById("b"),n=document.getElementById("n"),t=document.getElementById("t"),r=document.querySelector(".barra");
+function pintar(){b.style.width=actual+"%";n.textContent=Math.round(actual)+" %";r.setAttribute("aria-valuenow",Math.round(actual));}
+function paso(pct,texto){actual=Math.max(actual,pct);tope=pct>=95?100:pct+(pct>=70?24:50);t.textContent=texto;pintar();}
+setInterval(()=>{if(actual<tope-1){actual+=(tope-actual)*0.04;pintar();}},250);
+paso(${inicio.pct},${JSON.stringify(inicio.texto)});
+</script></html>`;
+}
