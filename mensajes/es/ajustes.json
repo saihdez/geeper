@@ -312,7 +312,7 @@
   },
   "cuentasIa": {
     "cuentas": "Cuentas",
-    "cuentasDe": "Cuentas · {n} de 3",
+    "cuentasDe": "Cuentas · {n} de {total}",
     "sinPagina": "{nombre} no dio la página para entrar. Prueba otra vez.",
     "intro": "Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.",
     "conectada": "✓ Conectada",
@@ -369,7 +369,8 @@
     "instalarCodex": "Para usar tu cuenta de ChatGPT, Geeper instala Codex (unos 150 MB). Después tocas «Conectar».",
     "usoPorCuenta": "Uso por cuenta",
     "pestanaTodas": "Todas",
-    "cuentasConectadas": "Cuentas conectadas: {n} de {total}"
+    "cuentasConectadas": "Cuentas conectadas: {n} de {total}",
+    "servicios": "Servicios"
   },
   "cuentas": {
     "vpn": {
