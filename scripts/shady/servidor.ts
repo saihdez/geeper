@@ -307,9 +307,16 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
   p.on("close", async (codigo) => {
     procesos.delete(t.id);
+    let avisoSinUso: string | null = null;
     // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
     if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
-      const otra = esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`) ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+      const sinUso = esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
+      const otra = sinUso ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+      if (sinUso && !otra) {
+        avisoSinUso = codex
+          ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
+          : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
+      }
       if (otra) {
         if (resto) agregar(t, leer(resto));
         t.ayudantes = [];
@@ -331,6 +338,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
     if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
+    if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
     if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
     registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
