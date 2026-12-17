@@ -198,7 +198,7 @@ export async function atenderMapas(metodo: string, partes: string[], repos: Reco
   try {
     if (metodo === "GET" && partes.length === 1) return [200, estadoMapas(repos)];
     const repo = partes[1] ?? "";
-    const raiz = NOMBRE_REPO.test(repo) ? repos[repo] : undefined;
+    const raiz = NOMBRE_REPO.test(repo) && Object.hasOwn(repos, repo) ? repos[repo] : undefined;
     if (!raiz) return [404, { error: "No conozco ese repo." }];
     if (!archifyInstalado()) return [409, { error: "Falta Archify en Linux: corre «skills-archify» una vez." }];
     if (metodo === "POST" && partes.length === 2) { rehacerMapa(repo, raiz); return [202, estadoMapas(repos)]; }
@@ -218,7 +218,7 @@ export function servirPaginaMapa(req: http.IncomingMessage, res: http.ServerResp
   if (partes[0] !== "mapas" || partes.at(-1) !== "pagina") return false;
   const repo = partes[1] ?? "";
   let archivo: string | null = null;
-  if (NOMBRE_REPO.test(repo) && repos[repo]) {
+  if (NOMBRE_REPO.test(repo) && Object.hasOwn(repos, repo)) {
     if (partes.length === 3) archivo = paginaMapa(repo);
     else if (partes.length === 5 && partes[2] === "diagramas" && ID_DIAGRAMA.test(partes[3] ?? "")) archivo = path.join(carpetaDiagramas(repo), partes[3]!, "diagrama.html");
   }

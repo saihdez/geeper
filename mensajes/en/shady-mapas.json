@@ -1,6 +1,7 @@
 {
   "titulo": "Code maps",
   "pronto": "See how each repo is put together: which parts depend on which, where they call each other in circles and what is worth simplifying. They update on their own every night.",
+  "seleccion": "Only your selected repos and Geeper appear when you can save changes. Choose your repos in “Manage repos” and make sure Git has your name and email.",
   "falta": "Archify is missing in Linux. Open a Linux terminal and run «skills-archify» once.",
   "volver": "All repos",
   "abrir": "See details",

@@ -37,6 +37,7 @@ import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
 import { integrarEncima } from "./integrar";
+import { elegidoParaMapas, impedimentoGit, reposParaMapas } from "./repos";
 import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
@@ -99,11 +100,15 @@ function encontrados(conExternos: boolean): Record<string, string> {
   return out;
 }
 
+function rutaGeeper() {
+  return process.env.GEEPER_ESCRITORIO === "1" ? undefined : path.resolve(__dirname, "..", "..");
+}
+
 /** Repos que ShadyAI puede cambiar: Geeper, los productos y ~/dev, más los que agregues; menos los que quites. */
-function repos(): Record<string, string> {
-  const c = leerConfigRepos();
+function repos(c = leerConfigRepos()): Record<string, string> {
   // En la app instalada el servicio va empaquetado (sin __dirname) y la carpeta de la app no es un repo.
-  const propio: Record<string, string> = process.env.GEEPER_ESCRITORIO === "1" ? {} : { geeper: path.resolve(__dirname, "..", "..") };
+  const geeper = rutaGeeper();
+  const propio: Record<string, string> = geeper ? { geeper } : {};
   const base: Record<string, string> = { ...propio, ...encontrados(false), ...(c.repos ?? {}) };
   for (const q of c.quitados ?? []) delete base[q];
   return Object.fromEntries(Object.entries(base).filter(([, r]) => esRepo(r)));
@@ -111,10 +116,11 @@ function repos(): Record<string, string> {
 
 /** Los repos activos y los que se pueden sumar (también los clonados en ~/dev/externos). */
 function listaRepos() {
-  const activos = repos();
+  const c = leerConfigRepos();
+  const activos = repos(c);
   const sugeridos = Object.entries(encontrados(true)).filter(([n, r]) => !(n in activos) && !Object.values(activos).includes(r));
   return {
-    activos: Object.entries(activos).map(([nombre, ruta]) => ({ nombre, ruta })),
+    activos: Object.entries(activos).map(([nombre, ruta]) => ({ nombre, ruta, elegido: elegidoParaMapas(nombre, ruta, c.repos ?? {}, rutaGeeper()) })),
     sugeridos: sugeridos.map(([nombre, ruta]) => ({ nombre, ruta })),
   };
 }
@@ -505,9 +511,15 @@ async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
   return t;
 }
 
+async function comprobarGit(raiz: string) {
+  const problema = await impedimentoGit(raiz);
+  if (problema) throw new ErrorPedido(problema);
+}
+
 async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   const raiz = repos()[d.repo];
   if (!raiz) throw new ErrorPedido(`No conozco el repo «${d.repo}».`);
+  await comprobarGit(raiz);
   const id = randomBytes(5).toString("hex");
   const rama = `shady/${id}`;
   const worktree = path.join(DATOS, "worktrees", `${d.repo}-${id}`);
@@ -601,11 +613,17 @@ const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros 
  * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
  */
 async function integrar(t: Tarea): Promise<string> {
-  const raiz = repos()[t.repo]!;
+  const raiz = repos()[t.repo];
+  if (!raiz) throw new ErrorPedido("El repo ya no está disponible.");
+  await comprobarGit(raiz);
   const sucio = await git(t.worktree, ["status", "--porcelain"]);
+  if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
   if (sucio.stdout.trim()) {
-    await git(t.worktree, ["add", "-A"]);
-    await git(t.worktree, ["commit", "-m", `chore(shady): ${t.pedidos[0]?.slice(0, 60) ?? "cambios"}`]);
+    await comprobarGit(t.worktree);
+    const agregar = await git(t.worktree, ["add", "-A"]);
+    if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
+    const guardar = await git(t.worktree, ["commit", "-m", `chore(shady): ${t.pedidos[0]?.slice(0, 60) ?? "cambios"}`]);
+    if (guardar.codigo !== 0) throw new ErrorPedido("Git no pudo guardar los cambios. Siguen en la copia de la tarea.");
   }
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
   if (rama !== t.ramaBase) throw new ErrorPedido(`El repo ahora está en la rama ${rama}, no en ${t.ramaBase}. Vuelve a ${t.ramaBase} para integrar; los cambios siguen en ${t.rama}.`);
@@ -1022,14 +1040,18 @@ async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<
   return [404, { error: "No existe." }];
 }
 
-async function atender(req: http.IncomingMessage): Promise<Respuesta> {
+async function atender(req: http.IncomingMessage, res: http.ServerResponse): Promise<Respuesta | null> {
   const url = new URL(req.url ?? "/", "http://x");
   const metodo = req.method ?? "GET";
   const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req) };
   const general = await atenderGeneral(pedido);
   if (general) return general;
-  const mapas = await atenderMapas(metodo, pedido.partes, repos(), pedido.cuerpo);
-  if (mapas) return mapas;
+  if (pedido.partes[0] === "mapas") {
+    const c = leerConfigRepos();
+    const elegidos = await reposParaMapas(repos(c), c.repos ?? {}, rutaGeeper());
+    if (servirPaginaMapa(req, res, elegidos)) return null;
+    return atenderMapas(metodo, pedido.partes, elegidos, pedido.cuerpo);
+  }
   const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
   if (programadas) return programadas;
   return atenderTareas(pedido);
@@ -1088,9 +1110,8 @@ const servidor = http
       res.end(JSON.stringify(cuerpo));
     };
     if (!autorizado(req)) return responder(401, { error: "Sin permiso." });
-    if (servirPaginaMapa(req, res, repos())) return;
-    atender(req).then(
-      ([c, b]) => responder(c, b),
+    atender(req, res).then(
+      (respuesta) => { if (respuesta) responder(...respuesta); },
       (e: unknown) => {
         const esPedido = e instanceof ErrorPedido || (e as { name?: string })?.name === "ZodError";
         responder(esPedido ? 400 : 500, { error: e instanceof Error ? e.message : String(e) });

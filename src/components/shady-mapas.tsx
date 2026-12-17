@@ -70,6 +70,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir:
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {datos && !datos.instalado && <Aviso tipo="alerta">{t("falta")}</Aviso>}
       {!datos && !error && <Cargando>{t("actualizando")}</Cargando>}
+      {datos && !repo && <p className="text-sm text-tenue">{t("seleccion")}</p>}
       {datos && !id && (
         <ul className="grid gap-3 sm:grid-cols-2">
           {datos.repos.map((r) => (
