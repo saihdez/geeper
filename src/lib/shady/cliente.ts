@@ -7,7 +7,7 @@ import path from "node:path";
 import { correr } from "../proceso";
 import { leerPrivado } from "../redes/archivo-privado";
 import { dirConfig } from "../redes/config";
-import { PUERTO_SHADY } from "./texto";
+import { PUERTO_SHADY, VERSION_SHADY } from "./texto";
 
 const URL_SHADY = process.env.GEEPER_SHADY_URL ?? `http://127.0.0.1:${PUERTO_SHADY}`;
 /** Dónde está el repo de Geeper dentro de Linux (para encender el servicio desde Windows). */
@@ -57,14 +57,15 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
 }
 
 /**
- * Detiene el servicio viejo y lo vuelve a encender con el código de ahora. Sólo una vez por arranque de
- * Geeper, para no entrar en una vuelta si algo falla. Quien llama comprueba antes que nada esté trabajando
+ * Detiene el servicio viejo y lo vuelve a encender con el código de ahora. Una vez por versión del servicio
+ * (VERSION_SHADY) en cada arranque de Geeper, para no entrar en una vuelta si algo falla. Quien llama comprueba antes que nada esté trabajando
  * (lo que trabajara igual seguiría solo al volver: servidor.ts retoma las tareas cortadas).
  */
-let reiniciado = false;
+let reiniciadoPara = 0;
 export async function reiniciarShady(): Promise<boolean> {
-  if (reiniciado) return false;
-  reiniciado = true;
+  if (reiniciadoPara >= VERSION_SHADY) return false;
+  reiniciadoPara = VERSION_SHADY;
+  console.log(`ShadyAI: reinicio el servicio para ponerlo en la versión ${VERSION_SHADY}.`);
   const orden = "pkill -f 'scripts/shady/servidor.ts' || true";
   if (process.platform === "win32") await correr("wsl.exe", ["-e", "bash", "-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
   else await correr("bash", ["-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });

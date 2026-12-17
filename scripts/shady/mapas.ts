@@ -87,7 +87,20 @@ function diagramasDe(repo: string): DiagramaMapa[] {
   return ids.map((id) => leerDiagrama(repo, id)).filter((d): d is DiagramaMapa => !!d).sort((a, b) => b.creado.localeCompare(a.creado)).slice(0, 20);
 }
 
+/** Los repos de ShadyAI para la corrida nocturna de `skills-archify` («nombre<TAB>ruta» por línea). */
+const LISTA_REPOS = () => process.env.ARCHIFY_MAPAS_LISTA ?? path.join(CASA, ".config", "archify-mapas", "repos-shady.txt");
+
+function publicarRepos(repos: Record<string, string>) {
+  const texto = Object.entries(repos).filter(([n]) => NOMBRE_REPO.test(n)).map(([n, r]) => `${n}\t${r}`).sort().join("\n") + "\n";
+  try {
+    if (existsSync(LISTA_REPOS()) && readFileSync(LISTA_REPOS(), "utf8") === texto) return;
+    mkdirSync(path.dirname(LISTA_REPOS()), { recursive: true });
+    writeFileSync(LISTA_REPOS(), texto);
+  } catch { /* sin la lista sólo se rehacen de noche los de repos.txt */ }
+}
+
 export function estadoMapas(repos: Record<string, string>): EstadoMapas {
+  publicarRepos(repos);
   const lista: RepoMapa[] = Object.keys(repos).filter((r) => NOMBRE_REPO.test(r)).map((repo) => ({
     repo,
     mapa: resumenDe(repo),

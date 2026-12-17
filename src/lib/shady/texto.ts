@@ -11,7 +11,7 @@ import { z } from "zod";
 export const PUERTO_SHADY = 3322;
 /**
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
- * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
+ * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código).
  */
 export const VERSION_SHADY = 15;
 

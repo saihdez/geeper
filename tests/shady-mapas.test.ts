@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -92,6 +92,7 @@ describe("servicio de Linux", () => {
     dir = mkdtempSync(path.join(os.tmpdir(), "mapas-"));
     process.env.ARCHIFY_MAPAS_DIR = dir;
     process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
+    process.env.ARCHIFY_MAPAS_LISTA = path.join(dir, "repos-shady.txt");
     mapas = await import("../scripts/shady/mapas");
     const analisis = path.join(dir, "geeper", "ultimo", "analysis");
     mkdirSync(analisis, { recursive: true });
@@ -105,6 +106,7 @@ describe("servicio de Linux", () => {
     rmSync(dir, { recursive: true, force: true });
     delete process.env.ARCHIFY_MAPAS_DIR;
     delete process.env.ARCHIFY_MAPA;
+    delete process.env.ARCHIFY_MAPAS_LISTA;
   });
 
   it("lista los repos con su resumen; un diagrama cortado queda en error", async () => {
@@ -114,6 +116,7 @@ describe("servicio de Linux", () => {
     expect(estado.repos[0]).toMatchObject({ repo: "geeper", pagina: true, trabajando: false });
     expect(estado.repos[0]!.mapa!.conteos.error).toBe(1);
     expect(estado.repos[0]!.diagramas[0]).toMatchObject({ estado: "error" });
+    expect(readFileSync(path.join(dir, "repos-shady.txt"), "utf8")).toBe("geeper\t/no/importa\n");
   });
 
   it("no hace nada con un repo desconocido ni sin Archify", async () => {

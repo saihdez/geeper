@@ -127,6 +127,12 @@ function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio }: {
   r: RepoMapa; instalado: boolean; actualizar: () => void; recargar: () => void; pedirCambio: (repo: string, pedido: string) => void;
 }) {
   const t = useTranslations("shadyMapas");
+  // Un repo que todavía no tiene mapa se mapea solo al abrirlo (una vez).
+  const pedido = useRef(false);
+  const sinMapa = instalado && !r.mapa && !r.trabajando && !r.error;
+  useEffect(() => {
+    if (sinMapa && !pedido.current) { pedido.current = true; actualizar(); }
+  }, [sinMapa, actualizar]);
   return (
     <div className="space-y-6">
       <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-3">

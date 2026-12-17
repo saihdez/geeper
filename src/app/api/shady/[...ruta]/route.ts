@@ -48,12 +48,24 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
         }
         return json({ ...d, modelos: modelosEnGrupos(!!d.nube, d.modelos ?? []) });
       }
+      // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
+      if (r.status === 404 && ruta.startsWith("mapas") && (await ponerAlDia())) r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     } catch (e) {
       if (e instanceof ShadyApagado) return json({ error: e.message, apagado: true }, 503);
       throw e;
     }
   });
+}
+
+/** Reinicia el servicio si es de una versión anterior y no trabaja en nada. true si quedó al día. */
+async function ponerAlDia(): Promise<boolean> {
+  const r = await pedirAShady("/estado", { method: "GET" });
+  if (!r.ok) return false;
+  const d = (await r.json()) as { version?: number; trabajando?: boolean };
+  if ((d.version ?? 1) >= VERSION_SHADY) return false;
+  if (d.trabajando ?? (await algoTrabaja())) return false;
+  return reiniciarShady();
 }
 
 async function algoTrabaja(): Promise<boolean> {
