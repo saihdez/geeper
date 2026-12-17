@@ -15,7 +15,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 29;
+export const VERSION_SHADY = 30;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -83,7 +83,9 @@ export const PedidoCambio = z.object({
   modo: z.literal("cambiar"),
   repo: NombreRepo,
   modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`), z.string().regex(MODELO_LIBRE).transform((m) => m as ModeloLibre)]).default("auto"),
-  pedido: z.string().trim().min(3).max(8000),
+  // Con un archivo adjunto, el pedido lo lleva adentro; `visible` es lo que escribió la persona.
+  pedido: z.string().trim().min(3).max(20_000),
+  visible: z.string().trim().max(8000).optional(),
   permisos: z.enum(PERMISOS).optional(),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
@@ -220,8 +222,27 @@ export function leerEventoClaude(linea: string): EventoShady[] {
     }
     return out;
   }
+  if (e.type === "system" && e.subtype === "compact_boundary") return [{ tipo: "aviso", texto: "Conversación resumida aquí" }];
   if (e.type === "result") return [{ tipo: e.is_error ? "error" : "fin", texto: (e.result ?? "").trim() || (e.is_error ? "Claude Code no pudo terminar." : "Terminado.") }];
   return [];
+}
+
+/** Cuánto ocupa la conversación de Claude Code y cuánto cabe, si la línea lo dice (los ayudantes tienen la suya). */
+export function contextoEnLinea(linea: string): { usado?: number; tope?: number } {
+  let e: { type?: string; subtype?: string; compact_metadata?: { post_tokens?: number }; parent_tool_use_id?: string | null; message?: { usage?: Record<string, unknown> }; modelUsage?: Record<string, { contextWindow?: number }> };
+  try {
+    e = JSON.parse(linea);
+  } catch {
+    return {};
+  }
+  if (e?.type === "result" && e.modelUsage) {
+    const tope = Math.max(0, ...Object.values(e.modelUsage).map((m) => m.contextWindow ?? 0));
+    return tope ? { tope } : {};
+  }
+  if (e?.subtype === "compact_boundary") return e.compact_metadata?.post_tokens ? { usado: e.compact_metadata.post_tokens } : {};
+  const u = e?.type === "assistant" && !e.parent_tool_use_id ? e.message?.usage : undefined;
+  const usado = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens"].reduce((n, k) => n + (Number(u?.[k]) || 0), 0);
+  return usado ? { usado } : {};
 }
 
 function resumenHerramienta(nombre: string, input: Record<string, unknown>): string {

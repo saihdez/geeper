@@ -5,7 +5,7 @@
  */
 import { sesionChatgpt } from "./chatgpt-texto";
 import { sesionClaude } from "./claude-texto";
-import { entornoDeCuenta, leerLista, ordenDeUso, TERMINAL, type TipoCuenta } from "./cuentas-lista";
+import { entornoDeCuenta, leerLista, ordenDeUso, TERMINAL, visibles, type TipoCuenta } from "./cuentas-lista";
 import { usoChatgpt, usoClaude, type UsoCuenta } from "./uso-cuentas";
 
 /** ¿Le queda uso? Sin datos de uso, se da por bueno (pura). */
@@ -22,6 +22,19 @@ export async function cuentaConMargen(tipo: TipoCuenta): Promise<string> {
     if (orden.length === 1 || tieneMargen(await uso(id))) return id;
   }
   return conSesion ?? orden[0] ?? TERMINAL;
+}
+
+/**
+ * La cuenta para seguir un trabajo que empezó con `actual`: la misma si sigue en Geeper, con sesión y con uso; si no,
+ * la que tenga margen (si todas están sin uso, la misma mientras tenga sesión: su error dice cuándo se reinicia).
+ */
+export async function cuentaParaSeguir(tipo: TipoCuenta, actual: string): Promise<string> {
+  const d = leerLista()[tipo];
+  const sirve = visibles(d).some((c) => c.id === actual) && (await (tipo === "claude" ? sesionClaude : sesionChatgpt)(actual));
+  if (sirve && (!d.saltar || tieneMargen(await (tipo === "claude" ? usoClaude : usoChatgpt)(actual)))) return actual;
+  const otra = await cuentaConMargen(tipo);
+  const mejora = !sirve || tieneMargen(await (tipo === "claude" ? usoClaude : usoChatgpt)(otra));
+  return mejora ? otra : actual;
 }
 
 /** El entorno para correr el programa con la cuenta que tenga margen. */

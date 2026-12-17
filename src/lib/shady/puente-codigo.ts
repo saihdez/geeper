@@ -146,8 +146,8 @@ async function paso(motor: MotorCodigo, pedido: PedidoResponses, signal: AbortSi
 
 export interface Puente { url: string; clave: string; contexto: number; cerrar(): Promise<void> }
 
-/** Abre el puente para una vuelta, con el modelo ya listo. */
-export async function abrirPuente(motor: MotorCodigo): Promise<Puente> {
+/** Abre el puente para una vuelta, con el modelo ya listo. `alUsar`: cuántos tokens ocupa la conversación tras cada paso. */
+export async function abrirPuente(motor: MotorCodigo, alUsar?: (tokens: number) => void): Promise<Puente> {
   const clave = randomBytes(24).toString("hex");
   const esperado = Buffer.from(`Bearer ${clave}`);
   const fin = new AbortController();
@@ -170,7 +170,7 @@ export async function abrirPuente(motor: MotorCodigo): Promise<Puente> {
       Promise.resolve()
         .then(() => paso(motor, JSON.parse(Buffer.concat(partes).toString("utf8")) as PedidoResponses, signal))
         .then(
-          (r) => aEventos(r, id).forEach(mandar),
+          (r) => { alUsar?.(r.entrada + r.salida); aEventos(r, id).forEach(mandar); },
           (e: unknown) => mandar({ type: "response.failed", ...{ response: { id: `resp_${id}`, error: { code: e instanceof ErrorModelo ? e.codigo : "invalid_prompt", message: e instanceof Error ? e.message : String(e) } } } }),
         )
         .finally(() => { clearInterval(latido); res.end(); });

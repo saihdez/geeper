@@ -51,6 +51,8 @@ export interface Tarea {
   rapido?: boolean; ultracode?: boolean;
   /** Trabajó directo en la PC (modo «Esta PC»): no hay cambios que ver ni integrar. */
   pc?: boolean;
+  /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens). */
+  contexto?: { usado: number; tope: number };
 }
 
 /** Segundos que pasan desde que se monta (o desde `desde`, una fecha ISO), contados cada segundo. */
@@ -268,7 +270,7 @@ export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resum
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor }: {
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener }: {
   contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
@@ -280,6 +282,8 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   acciones?: AccionBarra[];
   /** El medidor de contexto, junto a «mejorar». */
   medidor?: React.ReactNode;
+  /** Mientras trabaja, el botón de enviar detiene. */
+  detener?: () => void;
 }) {
   const t = useTranslations("shady.compositor");
   const { errorLegible } = useTextosCharla();
@@ -383,7 +387,8 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
           )}
           <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
           {conversarPorVoz}
-          <button type="submit" className="boton-redondo boton-enviar" disabled={!puedeEnviar || ocupado} aria-label={ocupado ? t("esperando") : t("enviar")} title={t("enviarTitulo")}>
+          <button type={ocupado && detener ? "button" : "submit"} className="boton-redondo boton-enviar" disabled={ocupado ? !detener : !puedeEnviar} onClick={ocupado ? detener : undefined}
+            aria-label={ocupado ? (detener ? t("detener") : t("esperando")) : t("enviar")} title={ocupado && detener ? t("detener") : t("enviarTitulo")}>
             {ocupado ? (
               <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
             ) : (
@@ -647,21 +652,12 @@ export function Shady() {
         {vista.tipo === "mapas" && <VistaMapas key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
           arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} /> : undefined} />}
         {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
-        {estado && vista.tipo === "tarea" && <VistaTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} />}
+        {estado && vista.tipo === "tarea" && <DetalleTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} cuentas={<CuentasIa sutil alConectar={alConectar} />} />}
         {estado && vista.tipo === "nueva" && (modo === "charlar"
           ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
           : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />)}
       </div>
     </section>
-  );
-}
-
-/** Un cambio pedido: su repo, su estado y todo lo que hizo, con integrar, probar o descartar. */
-function VistaTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
-  return (
-    <div className="mx-auto w-full max-w-4xl flex-1">
-      <DetalleTarea id={id} alCambiar={alCambiar} />
-    </div>
   );
 }
 
@@ -1001,7 +997,7 @@ function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "gr
  * Modelo, permisos y Ultracode para cambiar un repo (este navegador recuerda permisos y Ultracode), con sus menús.
  * Lo usan «Cambiar un repo» y «Arreglar todo» de Mapas de código.
  */
-function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo = false) {
+function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo = false, adjuntar?: (a: AdjuntoCharla) => void) {
   const t = useTranslations("shady.cambios");
   const nombreMotor = useNombreMotor();
   const idioma = useLocale() === "en" ? "en" : "es";
@@ -1012,7 +1008,7 @@ function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo
   const [modelo, setModelo] = useState<ModeloCambio>(() => estado.claude ? "auto" : estado.codex ? "chatgpt:auto" : (gratisCambio(estado)[0]?.id as ModeloCambio | undefined) ?? "chatgpt:auto");
   // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
   const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
-  const contextoIA = useContextoShady(modelo, true, fallo);
+  const contextoIA = useContextoShady(modelo, true, fallo, adjuntar);
   const esCodex = ladoDe(modelo) !== "claude";
   const sinMotor = !estado.claude && !deChatgpt.length && !gratisCambio(estado).length;
   const menus = (
@@ -1045,14 +1041,16 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const [pedido, setPedido] = useState(preparado?.pedido ?? "");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError);
+  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
+  const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, false, setAdjunto);
 
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>(enPc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, pedido: pedido.trim() });
+      const t = await postJson<Tarea>(enPc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, ...pedidoConArchivo(pedido, adjunto) });
       contextoIA.limpiar();
+      setAdjunto(null);
       setPedido("");
       alEmpezar(t.id);
     } catch (err) {
@@ -1075,13 +1073,14 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
         texto={pedido}
         cambiar={setPedido}
         enviar={() => void empezar()}
-        puedeEnviar={!sinMotor && pedido.trim().length >= 3 && !!repoValido}
+        puedeEnviar={!sinMotor && (pedido.trim().length >= 3 || !!adjunto) && !!repoValido}
         ocupado={enviando}
         placeholder={t("placeholder")}
         fallo={setError}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", repoValido) }] })).texto}
         izquierda={
           <>
+            <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
             <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
               {enEstaPc && <option value={REPO_PC}>{t("estaPc")}</option>}
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -1149,7 +1148,18 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
   );
 }
 
-export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => void }) {
+/** Lo que va en el pedido de un cambio: con un archivo, su contenido va a la IA y en pantalla queda lo escrito. */
+const pedidoConArchivo = (texto: string, a: AdjuntoCharla | null) => (a ? { pedido: mensajeConAdjunto(texto, a), visible: texto.trim() } : { pedido: texto.trim() });
+
+/** ¿La página está casi al final? (para seguir bajando sola con lo nuevo sin mover a quien está leyendo arriba) */
+const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
+
+/**
+ * Un cambio pedido: su estado, todo lo que hizo, integrar, probar o descartar, y la misma barra del chat para pedirle
+ * más. `cuentas`: en la página de ShadyAI ocupa todo el alto, como una conversación; sin él, va dentro del panel flotante.
+ */
+export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
+  const enPagina = cuentas !== undefined;
   const t = useTranslations("shady.detalle");
   const fr = useFraseServidor();
   const [eventos, setEventos] = useState<Evento[]>([]);
@@ -1166,10 +1176,17 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   useEffect(() => void pedir<Estado>("/api/shady/estado").then(setEstadoMotor, () => {}), []);
   const tCambios = useTranslations("shady.cambios");
   const idiomaTarea = useLocale() === "en" ? "en" : "es";
-  const contextoOtra = useContextoShady(modeloOtra ?? tarea?.modelo ?? "auto", true, () => {});
-  const campoOtra = useRef<HTMLInputElement>(null);
-  const vozOtra = useDictado({ valor: otra, cambiar: setOtra, campo: campoOtra });
+  const [ultracodeOtra, setUltracodeOtra] = useState<boolean | null>(null);
+  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const fallo = (m: string | null) => setAviso(m ? { tipo: "error", texto: m } : null);
+  const modelo = modeloOtra ?? tarea?.modelo ?? "auto";
+  const contextoOtra = useContextoShady(modelo, true, fallo, setAdjunto);
+  const tAcc = useTranslations("shady.compositor.acciones");
+  const [enviando, setEnviando] = useState(false);
+  /** Quien conversa por voz espera aquí a que termine la vuelta para oír la respuesta. */
+  const alTerminarVuelta = useRef<((texto: string | null) => void) | null>(null);
+  const seguirAbajo = useRef(true);
   const cuantos = useRef(0);
   /** Sube con cada «Seguir» para volver a mirar mientras trabaja. */
   const [vuelta, setVuelta] = useState(0);
@@ -1181,8 +1198,13 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       try {
         const r = await pedir<Tarea & { nuevos: Evento[] }>(`/api/shady/tareas/${id}?desde=${cuantos.current}`);
         if (!vivo) return;
+        seguirAbajo.current = cuantos.current === 0 || cercaDelFinal();
         cuantos.current += r.nuevos.length;
         if (r.nuevos.length) setEventos((e) => [...e, ...r.nuevos]);
+        if (r.estado !== "trabajando") {
+          alTerminarVuelta.current?.(r.estado === "lista" ? r.nuevos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto ?? null : null);
+          alTerminarVuelta.current = null;
+        }
         setTarea(r);
         if (r.estado === "trabajando") espera = setTimeout(() => void traer(), 2000);
         else alCambiar();
@@ -1196,6 +1218,9 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       clearTimeout(espera);
     };
   }, [id, alCambiar, vuelta]);
+
+  // Como en el chat: al abrirla y con lo nuevo, se ve el final.
+  useEffect(() => { if (enPagina && eventos.length && seguirAbajo.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [enPagina, eventos.length]);
 
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
@@ -1241,20 +1266,45 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
     }
   }
 
-  async function seguir(e: React.FormEvent) {
-    e.preventDefault();
+  async function seguir(que: { pedido: string; visible?: string }): Promise<boolean> {
+    setAviso(null);
+    setEnviando(true);
     try {
-      await postJson(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}),
-        ...(modeloOtra && modeloOtra !== tarea?.modelo ? { modelo: modeloOtra, cambiarModelo: true } : {}) });
+      setTarea(await postJson<Tarea>(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", {
+        modo: "cambiar", ...contextoOtra.datos, repo: tarea?.repo ?? "geeper", ...que, tarea: id,
+        ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}),
+        ...(ultracodeOtra !== null ? { ultracode: ultracodeOtra } : {}),
+        ...(modeloOtra && modeloOtra !== tarea?.modelo ? { modelo: modeloOtra, cambiarModelo: true } : {}),
+      }));
       setModeloOtra(null);
-      setOtra("");
+      setUltracodeOtra(null);
+      contextoOtra.limpiar();
       setVuelta((v) => v + 1);
+      return true;
     } catch (err) {
-      setAviso({ tipo: "error", texto: err instanceof Error ? err.message : String(err) });
+      fallo(err instanceof Error ? err.message : String(err));
+      return false;
+    } finally {
+      setEnviando(false);
     }
+  }
+  async function enviarEscrito() {
+    if (!(await seguir(pedidoConArchivo(otra, adjunto)))) return;
+    setOtra("");
+    setAdjunto(null);
+  }
+  /** Conversar por voz: manda lo dicho y, cuando termina, devuelve lo último que contó (para leerlo). */
+  async function decir(dicho: string): Promise<string | null> {
+    if (dicho.trim().length < 3) return null;
+    const respuesta = new Promise<string | null>((ok) => { alTerminarVuelta.current = ok; });
+    return (await seguir({ pedido: dicho.trim() })) ? respuesta : null;
   }
 
   const abierta = tarea && (tarea.estado === "lista" || tarea.estado === "error");
+  const trabaja = tarea?.estado === "trabajando";
+  const uso = tarea?.contexto ? Math.min(1, tarea.contexto.usado / tarea.contexto.tope) : 0;
+  // Claude Code resume al pedírselo; Codex (ChatGPT y los gratis) lo hace solo cuando se llena.
+  const puedeResumir = !!tarea?.contexto && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
   if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
   const botonBorrar = borrando === null ? (
     <button type="button" className="boton" onClick={() => setBorrando("preguntar")}>{t("borrar")}</button>
@@ -1269,10 +1319,9 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
     : (MODELOS_CLAUDE as readonly string[]).includes(tarea.modelo) ? nombreMotor(`claude-${tarea.modelo as (typeof MODELOS_CLAUDE)[number]}`)
     : presentar(estadoMotor?.modelos?.find((m) => m.id === tarea.modelo) ?? { id: tarea.modelo, nombre: tarea.modelo }, idiomaTarea).nombre;
   return (
-    <div className="mt-2 space-y-2">
+    <div className={enPagina ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
       {tarea && (
         <div className="flex flex-wrap items-center gap-1 text-xs">
-          <PastillaAgentes n={tarea.estado === "trabajando" ? 1 + (tarea.ayudantes ?? 0) : 0} />
           {nombreModelo && <span className="pastilla-sutil">{nombreModelo}</span>}
           <span className="pastilla-sutil" title={tEstado(`permisosAyuda.${tarea.permisos ?? "edits"}`)}>{tEstado(`permisos.${tarea.permisos ?? "edits"}`)}</span>
           <span className="pastilla-sutil">{tEstado("esfuerzo", { nivel: tarea.nivel && ["low", "medium", "high", "xhigh", "max"].includes(tarea.nivel) ? tNivel(`niveles.${tarea.nivel as "low"}`) : tNivel("nivelAuto") })}</span>
@@ -1281,7 +1330,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
           {!!tarea.ayudantesTotal && <span className="pastilla-sutil">{tEstado("ayudantesTotal", { n: tarea.ayudantesTotal })}</span>}
         </div>
       )}
-      <ol className="max-h-96 space-y-1 overflow-y-auto text-xs">
+      <ol className={`space-y-1 ${enPagina ? "flex-1 text-sm" : "max-h-96 overflow-y-auto text-xs"}`}>
         {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
           <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
             {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.tipo === "texto" ? ev.texto : fr(ev.texto)}
@@ -1292,7 +1341,6 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
         <div className="flex flex-wrap items-center gap-2">
           <Cargando>{t("trabajando")}</Cargando>
           <RelojTarea key={tarea.inicio} inicio={tarea.inicio} estimado={tarea.estimado} />
-          <button type="button" className="boton" onClick={() => void accion("detener")}>{t("detener")}</button>
         </div>
       )}
       {abierta && (
@@ -1316,22 +1364,49 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             </div>
           )}
           {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || t("sinCambios")}</pre>}
-          <form onSubmit={(e) => void seguir(e)} className="flex flex-wrap gap-2">
-            <label className="sr-only" htmlFor={`otra-${id}`}>{t("otraVuelta")}</label>
-            <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder={t("otraPlaceholder")} />
-            <BotonDictar {...vozOtra.boton} />
-            {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
-            {estadoMotor && (
-              <MenuModelo etiqueta={tCambios("modelo")} valor={modeloOtra ?? tarea.modelo ?? "auto"} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo
-                grupos={tarea.pc ? gruposCambio({ ...estadoMotor, codex: false, codigo: [] }, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea) : gruposCambio(estadoMotor, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea)} />
-            )}
-            <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
-            <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
-          </form>
         </>
       )}
       {tarea && !abierta && tarea.estado !== "trabajando" && <div className="flex flex-wrap gap-2">{botonBorrar}</div>}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+      {tarea && (abierta || trabaja) && (
+        <Compositor
+          contextoIA={contextoOtra}
+          id={`otra-${id}`}
+          etiqueta={t("otraVuelta")}
+          texto={otra}
+          cambiar={setOtra}
+          enviar={() => void enviarEscrito()}
+          detener={trabaja ? () => void accion("detener") : undefined}
+          puedeEnviar={otra.trim().length >= 3 || !!adjunto}
+          ocupado={trabaja || enviando}
+          placeholder={t("otraPlaceholder")}
+          fallo={fallo}
+          mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", tarea.repo) }] })).texto}
+          voz={enPagina && <ConversarPorVoz disabled={trabaja || enviando} decir={decir} />}
+          acciones={[
+            { comando: "adjuntar", grupo: "contexto", titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() },
+            ...(puedeResumir ? [{ comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }] : []),
+          ]}
+          izquierda={
+            <>
+              <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
+              {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
+              <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />
+              <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />
+            </>
+          }
+          derecha={
+            <>
+              {cuentas}
+              {estadoMotor && (
+                <MenuModelo etiqueta={tCambios("modelo")} valor={modelo} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo
+                  ultracode={ladoDe(modelo) === "claude" ? { activo: ultracodeOtra ?? !!tarea.ultracode, cambiar: setUltracodeOtra } : undefined}
+                  grupos={gruposCambio(tarea.pc ? { ...estadoMotor, codex: false, codigo: [] } : estadoMotor, modelo, tCambios, nombreMotor, idiomaTarea)} />
+              )}
+            </>
+          }
+        />
+      )}
     </div>
   );
 }
