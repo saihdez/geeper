@@ -1500,3 +1500,15 @@ canje necesita un servidor; una función de Vercel Hobby cuesta US$0 y ya existe
 
 **Descartado.** Cifrar los tokens de punta a punta (el puente ya los ve al canjear; no protege nada más)
 y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cubren el secreto y la llave).
+
+## 79. ShadyAI dentro de la app instalada y la Mac se actualiza sola, sin firma de pago (2026-12-17)
+
+- **ShadyAI en cualquier PC:** la app instalada trae el servicio empaquetado (`shady.mjs`) y lo enciende con
+  su propio Node. Antes lo encendía por WSL desde la carpeta del repo, que sólo existe en la PC de trabajo, y en
+  otra PC fallaba siempre. Desde el repo (Geeper en vivo) sigue igual. En Windows, un `.cmd` de npm (Codex,
+  Claude Code) se corre leyendo qué `.js` abre (`src/lib/programa-windows.ts`): pasar el pedido de la persona
+  por `cmd.exe` no es seguro.
+- **Mac:** `escritorio/actualizar-mac.ts` hace lo de Squirrel.Mac a mano (bajar el `.zip`, comprobar sha512,
+  cambiar la app al cerrar). La alternativa era pagar el Developer ID (US$99 al año), y no se paga.
+- Las tres plataformas leen la misma release `integracion`, que se rehace con cada versión publicada (la que
+  después se mezcla a `main`).
