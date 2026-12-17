@@ -20,3 +20,15 @@ describe("instalar Claude Code y Codex desde Geeper", () => {
     expect(programaInstalado("claude", dir, "linux", existe, listar)).toBeNull();
   });
 });
+
+describe("cuentas repetidas", () => {
+  it("entrar con la misma cuenta que la terminal no la duplica", async () => {
+    const { cuentasRepetidas } = await import("@/lib/cuentas-ia");
+    const c = (id: string, correo: string | null, terminal = false, sesion = true) => ({ id, terminal, sesion, correo });
+    expect(cuentasRepetidas([c("terminal", "admin@x.com", true), c("ab12", "Admin@x.com"), c("cd34", "otra@x.com")])).toEqual(["ab12"]);
+    // La terminal se queda aunque aparezca después.
+    expect(cuentasRepetidas([c("ab12", "a@x.com"), c("terminal", "a@x.com", true)])).toEqual(["ab12"]);
+    // Sin correo o sin sesión no se junta nada.
+    expect(cuentasRepetidas([c("terminal", null, true), c("ab12", null), c("cd34", "a@x.com", false, false), c("ef56", "a@x.com")])).toEqual([]);
+  });
+});
