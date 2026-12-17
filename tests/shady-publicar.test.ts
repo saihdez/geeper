@@ -16,19 +16,23 @@ const repos = { demo: "/demo" };
 let abierta = false;
 let fallo = "";
 let remoto = inicio;
+let local = inicio;
+let cantidadActual = "3";
 const llamadas = () => vi.mocked(correr).mock.calls.map(([cmd, args]) => [cmd, ...args].join(" "));
 
 beforeEach(() => {
   abierta = false;
   fallo = "";
-  remoto = inicio;
+  remoto = local = inicio;
+  cantidadActual = "3";
   vi.mocked(correr).mockReset().mockImplementation(async (cmd, args) => {
     const op = args[0]!;
+    if (op === "fetch" && fallo !== "fetch") local = remoto;
     const respuestas: Record<string, string> = {
       remote: "git@github.com:equipo/demo.git", branch: "trabajo",
-      "for-each-ref": `refs/remotes/origin/HEAD ${inicio} refs/remotes/origin/main\nrefs/remotes/origin/main ${inicio} \nrefs/heads/shady/abc padre \nrefs/heads/shady/def otro `,
+      "for-each-ref": `refs/remotes/origin/HEAD ${local} refs/remotes/origin/main\nrefs/remotes/origin/main ${local} \nrefs/heads/shady/abc padre \nrefs/heads/shady/def otro `,
       log: `posterior x ajeno\n${commit} anterior padre\nanterior base otro`,
-      "rev-list": "3", "ls-remote": `ref: refs/heads/main\tHEAD\n${remoto}\tHEAD`,
+      fetch: "", "merge-base": "", "rev-list": local === inicio ? "3" : cantidadActual, "ls-remote": `ref: refs/heads/main\tHEAD\n${remoto}\tHEAD`,
       push: "", api: args.includes("GET") && !abierta ? "" : url,
     };
     if (cmd === "gh" && !args.includes("GET") && fallo !== "crear") abierta = true;
@@ -49,6 +53,7 @@ it("sube hasta la última integración, guarda el enlace y no vuelve a publicar"
   const guardar = vi.fn();
   expect(await publicar("/demo", cambios, pedido, guardar)).toEqual({ url });
   expect(guardar).toHaveBeenCalledTimes(2);
+  expect(llamadas().some(l => l.startsWith("git fetch"))).toBe(false);
   expect(cambios[1]).toMatchObject({ publicacion: { commit: "anterior", destino, url } });
   expect(llamadas().filter(l => l.startsWith("git push"))).toEqual([expect.stringContaining(commit + ":refs/heads/shady/publicar-")]);
   expect(llamadas().filter(l => l.includes("title="))).toHaveLength(1);
@@ -74,9 +79,38 @@ it("rechaza una confirmación vieja y permite reintentar si Git falló", async (
   expect(await publicaciones(repos, [tarea])).toEqual([pedido]);
 });
 
-it("no sube si GitHub ya avanzó", async () => {
+it("actualiza la base si GitHub avanzó y publica los mismos commits confirmados", async () => {
   remoto = "c".repeat(40);
-  await expect(publicar("/demo", [tarea], pedido, vi.fn())).rejects.toThrow(/Actualiza/);
+  await expect(publicar("/demo", [{ ...tarea }], pedido, vi.fn())).resolves.toEqual({ url });
+  expect(llamadas().filter(l => l.startsWith("git fetch"))).toEqual([
+    expect.stringContaining("refs/heads/main:refs/remotes/origin/main"),
+  ]);
+  expect(llamadas().filter(l => l.startsWith("git push"))).toHaveLength(1);
+});
+
+it("si falla la actualización conserva el pendiente y permite reintentar", async () => {
+  remoto = "c".repeat(40);
+  fallo = "fetch";
+  const cambios = [{ ...tarea }];
+  await expect(publicar("/demo", cambios, pedido, vi.fn())).rejects.toThrow(/No pude actualizar/);
+  expect(llamadas().some(l => l.startsWith("git push"))).toBe(false);
+  expect(await publicaciones(repos, cambios)).toEqual([pedido]);
+  fallo = "";
+  await expect(publicar("/demo", cambios, pedido, vi.fn())).resolves.toEqual({ url });
+});
+
+it("no sube si GitHub reescribió la base", async () => {
+  remoto = "c".repeat(40);
+  fallo = "merge-base";
+  await expect(publicar("/demo", [tarea], pedido, vi.fn())).rejects.toThrow();
+  expect(llamadas().some(l => l.startsWith("git push"))).toBe(false);
+});
+
+it("pide otra confirmación si GitHub ya incluye parte de los commits", async () => {
+  cantidadActual = "2";
+  remoto = "c".repeat(40);
+  await expect(publicar("/demo", [tarea], pedido, vi.fn())).rejects.toThrow(/Cambió/);
+  expect(await publicaciones(repos, [tarea])).toEqual([{ ...pedido, inicio: remoto, cantidad: 2 }]);
   expect(llamadas().some(l => l.startsWith("git push"))).toBe(false);
 });
 

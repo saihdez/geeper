@@ -77,7 +77,7 @@ export async function publicaciones(repos: Record<string, string>, tareas: Cambi
   return lista.filter(Boolean);
 }
 
-const revisar = "Cambió el repositorio. Actualiza las referencias de Git y vuelve a intentarlo.";
+const revisar = "Cambió el repositorio. Revisa los cambios y vuelve a confirmar la publicación.";
 const acceso = "Comprueba que GitHub CLI (gh) esté instalado y que hayas iniciado sesión con acceso al repo.";
 
 export async function publicar<T extends Cambio>(raiz: string, tareas: T[], pedido: {
@@ -86,7 +86,8 @@ export async function publicar<T extends Cambio>(raiz: string, tareas: T[], pedi
   if (ocupados.has(raiz)) throw new Error("Ya se está publicando este repo.");
   ocupados.add(raiz);
   try {
-    const plan = await preparar(raiz, integraciones(tareas, pedido.repo));
+    const cambios = integraciones(tareas, pedido.repo);
+    let plan = await preparar(raiz, cambios);
     if (!plan) throw new Error(revisar);
     const { destino, base, rama, commit, inicio } = plan.vista;
     if (!commit || commit !== pedido.commit || destino !== pedido.destino || base !== pedido.base ||
@@ -95,8 +96,21 @@ export async function publicar<T extends Cambio>(raiz: string, tareas: T[], pedi
     // Una rama por línea de trabajo. Nunca se empuja la rama principal ni se fuerza una actualización.
     const head = "shady/publicar-" + createHash("sha256").update(rama).digest("hex").slice(0, 16);
     const actual = (await git(raiz, "ls-remote", "--symref", plan.remoto, "HEAD")).split("\n");
-    if (base === head || !actual.includes("ref: refs/heads/" + base + "\tHEAD") ||
-        !actual.includes(inicio + "\tHEAD")) throw new Error(revisar);
+    if (base === head || !actual.includes("ref: refs/heads/" + base + "\tHEAD"))
+      throw new Error("La rama predeterminada de GitHub no coincide con la base local. Revisa origin/HEAD.");
+    if (!actual.includes(inicio + "\tHEAD")) {
+      await ejecutar(raiz, "git", ["fetch", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head",
+        plan.remoto, "refs/heads/" + base + ":refs/remotes/origin/" + base],
+        "No pude actualizar la referencia de GitHub. Revisa la conexión y los permisos del repositorio.");
+      const nuevo = await preparar(raiz, cambios);
+      if (!nuevo || nuevo.remoto !== plan.remoto || nuevo.vista.base !== base || nuevo.vista.rama !== rama ||
+          nuevo.vista.commit !== commit || !actual.includes(nuevo.vista.inicio + "\tHEAD") ||
+          nuevo.vista.cantidad !== plan.vista.cantidad) throw new Error(revisar);
+      // Si la base sólo avanzó, el conjunto pendiente sólo puede reducirse.
+      // Con el mismo tamaño y el mismo commit final, sigue siendo el confirmado.
+      await ejecutar(raiz, "git", ["merge-base", "--is-ancestor", inicio, nuevo.vista.inicio], revisar);
+      plan = nuevo;
+    }
     const api = (...args: string[]) => ejecutar(raiz, "gh", ["api", "--hostname", "github.com", "repos/" + destino + "/pulls", ...args], acceso);
     const buscar = () => api("-X", "GET", "-f", "state=open", "-f", "head=" + destino.split("/")[0] + ":" + head,
       "-f", "base=" + base, "--jq", ".[0].html_url // empty");
