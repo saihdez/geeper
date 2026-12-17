@@ -26,6 +26,8 @@ export interface CuentaInfo {
   estado: string;
   expira: string | null;
   error: string | null;
+  /** Ids de los negocios que publican en esta cuenta. */
+  negocios?: string[];
   publicaciones: { id: string; estado: string; titulo: string; urlExterna: string | null; creado: string }[];
 }
 export interface Ajustes { vpn: "apagado" | "requerido"; ipEsperada: string; paisEsperado: string }
@@ -35,7 +37,11 @@ export interface Vpn {
   detalle: string;
   salida: { ip: string | null; pais: string | null; fuente: string | null; medido: string } | null;
 }
-export interface DatosCuentas { cuentas: CuentaInfo[]; redes: RedInfo[]; ajustes: Ajustes; vpn: Vpn; privadosBloquean?: boolean }
+export interface NegocioInfo { id: string; nombre: string }
+export interface DatosCuentas {
+  cuentas: CuentaInfo[]; redes: RedInfo[]; ajustes: Ajustes; vpn: Vpn; privadosBloquean?: boolean;
+  negocios?: NegocioInfo[]; negocioActivo?: string | null;
+}
 
 /** El color de cada estado del VPN; su nombre es «ajustes.cuentas.vpn.<estado>». */
 const COLOR_VPN: Record<Vpn["estado"], string> = {
@@ -147,11 +153,13 @@ function BarraVpn({ ajustes, vpn, alCambiar }: { ajustes: Ajustes; vpn: Vpn; alC
   );
 }
 
-function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
+function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar, negocios }: {
   c: CuentaInfo; red: RedInfo; puedeConectar: boolean; alCambiar: () => void;
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
+  negocios: NegocioInfo[];
 }) {
   const t = useTranslations("ajustes.cuentas.tarjeta");
+  const tn = useTranslations("ajustes.cuentas.negocio");
   const fr = useFraseServidor();
   const [editando, setEditando] = useState(false);
   const [alias, setAlias] = useState(c.alias ?? "");
@@ -177,6 +185,13 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
     const hecho = await hacer(() => pedir(`/api/cuentas/${c.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ alias }) }),
       alias.trim() ? t("ahoraSeLlama", { alias: alias.trim() }) : t("aliasQuitado"));
     if (hecho) setEditando(false);
+  };
+  const deCuenta = c.negocios ?? [];
+  const nombreDe = (id: string) => negocios.find((n) => n.id === id)?.nombre ?? id;
+  const cambiarNegocio = (valor: string) => {
+    if (valor === "varios") return;
+    void hacer(() => pedir(`/api/cuentas/${c.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ negocios: valor ? [valor] : [] }) }),
+      valor ? tn("cambiado", { nombre, negocio: nombreDe(valor) }) : tn("quitado", { nombre }));
   };
   const desconectarla = () => {
     if (!confirm(t("confirmar", { nombre, red: red.nombre }))) return;
@@ -206,6 +221,16 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
             <button type="button" className="boton py-1" onClick={() => { setAlias(c.alias ?? ""); setEditando(false); }}>{t("cancelar")}</button>
           </form>
         )}
+        {negocios.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-tenue">{tn("deCuenta")}</span>
+            <select className="campo w-auto max-w-[16rem] py-0.5 text-xs" disabled={ocupado} value={deCuenta.length > 1 ? "varios" : (deCuenta[0] ?? "")} onChange={(e) => cambiarNegocio(e.target.value)}>
+              <option value="">{tn("ninguno")}</option>
+              {deCuenta.length > 1 && <option value="varios" disabled>{tn("varios", { lista: deCuenta.map(nombreDe).join(", ") })}</option>}
+              {negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+            </select>
+          </label>
+        )}
         <p className="text-xs text-tenue">
           {c.estado === "desconectada" ? t("sinPermiso") : c.expira ? t("vence", { fecha: fecha(c.expira) }) : t("noVence")}
         </p>
@@ -233,14 +258,20 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar }: {
   );
 }
 
-function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPreparar }: {
+function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPreparar, negocios, para }: {
   alPreparar: (red: string) => void;
+  negocios: NegocioInfo[];
+  /** El negocio elegido arriba: filtra la lista y recibe lo que se conecte. */
+  para: NegocioInfo | null;
   red: RedInfo; cuentas: CuentaInfo[]; vpn: Vpn; bloqueada: boolean; alCambiar: () => void;
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
 }) {
   const t = useTranslations("ajustes.cuentas");
   const fr = useFraseServidor();
+  const tn = useTranslations("ajustes.cuentas.negocio");
+  const tOtra = useTranslations("ajustes.cuentas.otraCuenta");
   const puedeConectar = red.configurada && vpn.ok;
+  const conectar = enPc(`/api/cuentas/conectar/${red.id}${para ? `?negocio=${encodeURIComponent(para.id)}` : ""}`);
   return (
     <section className="space-y-3" aria-labelledby={`red-${red.id}`}>
       <div className="flex flex-wrap items-center gap-3">
@@ -248,7 +279,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
         <span className="text-xs text-tenue">{red.formatos.join(" · ")}</span>
         {red.configurada && (
           puedeConectar
-            ? <a className="boton boton-primario ml-auto" href={enPc(`/api/cuentas/conectar/${red.id}`)}>{t("red.conectar", { red: red.nombre })}</a>
+            ? <a className="boton boton-primario ml-auto" href={conectar}>{t("red.conectar", { red: red.nombre })}</a>
             : <button type="button" className="boton boton-primario ml-auto" disabled title={fr(vpn.detalle)}>{t("red.conectar", { red: red.nombre })}</button>
         )}
       </div>
@@ -272,21 +303,47 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
         </p>
       )}
       {red.configurada && !vpn.ok && <p className="text-xs text-amber-300">{t("red.noSePuede", { detalle: fr(vpn.detalle) })}</p>}
+      {red.configurada && cuentas.length > 0 && esRedConAyuda(red.id) && <p className="text-xs text-tenue">{tOtra(red.id)}</p>}
       {cuentas.length > 0 ? (
         <ul className="grid gap-3 md:grid-cols-2">
-          {cuentas.map((c) => <TarjetaCuenta key={c.id} c={c} red={red} puedeConectar={puedeConectar} alCambiar={alCambiar} avisar={avisar} />)}
+          {cuentas.map((c) => <TarjetaCuenta key={c.id} c={c} red={red} puedeConectar={puedeConectar} alCambiar={alCambiar} avisar={avisar} negocios={negocios} />)}
         </ul>
-      ) : red.configurada && <p className="text-sm text-tenue">{t("red.sinCuentas")}</p>}
+      ) : red.configurada && <p className="text-sm text-tenue">{para ? tn("sinCuentas", { negocio: para.nombre }) : t("red.sinCuentas")}</p>}
     </section>
   );
 }
 
-export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string | null; aviso: string | null }) {
+const REDES_CON_AYUDA = ["youtube", "tiktok", "instagram", "facebook"] as const;
+function esRedConAyuda(id: string): id is (typeof REDES_CON_AYUDA)[number] {
+  return (REDES_CON_AYUDA as readonly string[]).includes(id);
+}
+
+/** Elegir el negocio: filtra las cuentas y lo que se conecte queda en él. */
+function ElegirNegocio({ negocios, valor, cambiar }: { negocios: NegocioInfo[]; valor: string; cambiar: (v: string) => void }) {
+  const t = useTranslations("ajustes.cuentas.negocio");
+  const elegido = negocios.find((n) => n.id === valor);
+  return (
+    <div className="space-y-1">
+      <label className="flex flex-wrap items-center gap-2">
+        <span className="etiqueta">{t("etiqueta")}</span>
+        <select className="campo max-w-xs" value={valor} onChange={(e) => cambiar(e.target.value)}>
+          <option value="">{t("todos")}</option>
+          {negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+        </select>
+      </label>
+      <p className="text-xs text-tenue">{elegido ? t("ayudaUno", { negocio: elegido.nombre }) : t("ayudaTodos")}</p>
+    </div>
+  );
+}
+
+export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: string | null; aviso: string | null; para?: string | null }) {
   const t = useTranslations("ajustes.cuentas");
   const fr = useFraseServidor();
   const { datos, error: errorCarga, recargar } = useSondeo<DatosCuentas>("/api/cuentas", 30_000, undefined, { recordar: true });
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
-  const [vuelta] = useState(() => ({ ok, error, aviso }));
+  const [vuelta] = useState(() => ({ ok, error, aviso, para }));
+  // «?negocio=<id>» (desde Mi negocio → Marketing) abre Cuentas ya en ese negocio.
+  const [negocioElegido, setNegocioElegido] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("negocio") ?? ""));
   const [conexion, setConexion] = useState<{ abierto: boolean; red: string | null }>({ abierto: false, red: null });
   const preparar = (red: string) => {
     setConexion({ abierto: true, red });
@@ -295,10 +352,12 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
 
   // El resultado del OAuth llega en la URL: se muestra una vez y se limpia para que no quede al recargar.
   useEffect(() => {
-    if (ok || error || aviso) window.history.replaceState(null, "", "/cuentas");
-  }, [ok, error, aviso]);
+    if (ok || error || aviso || para) window.history.replaceState(null, "", "/cuentas");
+  }, [ok, error, aviso, para]);
 
   const n = Number(vuelta.ok);
+  const negocios = datos?.negocios ?? [];
+  const para0 = negocios.find((x) => x.id === negocioElegido) ?? null;
   return (
     <div className="space-y-6">
       <header>
@@ -307,7 +366,7 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
           {t("intro")}
         </p>
       </header>
-      {vuelta.ok && <Aviso tipo="ok">{t("seConecto", { n })}</Aviso>}
+      {vuelta.ok && <Aviso tipo="ok">{vuelta.para ? t("seConectoPara", { n, negocio: vuelta.para }) : t("seConecto", { n })}</Aviso>}
       {vuelta.aviso && <Aviso tipo="alerta">{fr(vuelta.aviso, true)}</Aviso>}
       {vuelta.error && <Aviso tipo="error">{t("noSePudo", { error: fr(vuelta.error, true) })}</Aviso>}
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
@@ -318,8 +377,9 @@ export function Cuentas({ ok, error, aviso }: { ok: string | null; error: string
           <AvisoPrivados alCambiar={() => void recargar()} />
           {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
           {!datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
+          {negocios.length > 0 && <ElegirNegocio negocios={negocios} valor={para0?.id ?? ""} cambiar={setNegocioElegido} />}
           {datos.redes.map((r) => (
-            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id)} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} />
+            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id && (!para0 || (c.negocios ?? []).includes(para0.id)))} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} negocios={negocios} para={para0} />
           ))}
           <details id="ajustes-conexion" className="rounded-lg border border-borde p-3" open={conexion.abierto}
             onToggle={(e) => { const abierto = e.currentTarget.open; setConexion((c) => ({ ...c, abierto })); }}>

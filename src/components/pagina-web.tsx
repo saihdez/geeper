@@ -51,7 +51,7 @@ export function PaginaWeb({ tipo }: { tipo: PaginaConValor }) {
 export function CuentasWeb() {
   const q = useParametros();
   if (!q) return null;
-  return <Cuentas ok={q.get("ok")} error={q.get("error")} aviso={q.get("aviso")} />;
+  return <Cuentas ok={q.get("ok")} error={q.get("error")} aviso={q.get("aviso")} para={q.get("para")} />;
 }
 
 /** Una app Craft: nombre y versión instalada vienen del motor (en la PC los lee la página en el servidor). */

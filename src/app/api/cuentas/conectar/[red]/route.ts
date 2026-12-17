@@ -2,6 +2,7 @@ import { enIdioma } from "@/lib/http";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { appDe } from "@/lib/redes/config";
+import { leerNegocios } from "@/lib/perfil-disco";
 import { cargarAppsPuente } from "@/lib/redes/puente";
 import { componerState, desafioDe } from "@/lib/redes/puente-servidor";
 import { esIdRed, obtenerRed } from "@/lib/redes/index";
@@ -51,7 +52,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ red: string
       if (!c || c.red !== idRed) return volver("La cuenta a reconectar no existe o es de otra red");
     }
 
+    // «Conectar para <negocio>»: las cuentas nuevas quedan en ese negocio (al reconectar no se toca).
+    const negocio = req.nextUrl.searchParams.get("negocio") || undefined;
+    if (negocio && !leerNegocios().negocios.some((n) => n.id === negocio)) return volver("Ese negocio ya no existe: elige otro en Cuentas.");
+
     const estado = nuevoEstado(idRed, cuentaId);
+    if (negocio && !cuentaId) estado.negocio = negocio;
     if (app.modo === "puente") {
       // La red vuelve al puente y el puente rebota aquí: al mismo host y puerto por los que se entró (la cookie vive ahí).
       const local = hostLocal(req.headers.get("host"));

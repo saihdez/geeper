@@ -13,7 +13,7 @@
  */
 import { cifra } from "../estadisticas/cifras";
 import { credenciales, leerConfig, urlCallback, appDe } from "./config";
-import { pedirPuente } from "./puente";
+import { pedirPuente, tiktokDirectaPorPuente } from "./puente";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir } from "./http";
 import { registrarSecreto } from "./secretos";
 import {
@@ -178,8 +178,10 @@ function tokensDe(t: RespToken): Tokens {
   };
 }
 
+/** Con la app propia lo dice redes.json; con la de Dimerso, el puente (GEEPER_TIKTOK_DIRECTA). */
 function publicacionDirecta(): boolean {
   try {
+    if (appDe("tiktok").modo === "puente") return tiktokDirectaPorPuente();
     return !!leerConfig().tiktok?.publicacionDirecta;
   } catch {
     return false;
@@ -299,9 +301,9 @@ export const tiktok: Red = {
       q.set("code_challenge", codeChallenge);
       q.set("code_challenge_method", "S256");
     }
-    // VERIFICAR: Login Kit no documenta ningún parámetro para forzar elegir cuenta (como prompt=select_account
-    // de Google). Para conectar otra cuenta hay que cerrar la sesión de TikTok en el navegador o usar una
-    // ventana privada (PUBLICAR.md §3).
+    // Siempre la pantalla de permiso, aunque haya una sesión abierta (parámetro de Login Kit). No hay uno para
+    // elegir otra cuenta: para eso hay que cerrar la sesión de TikTok en el navegador (PUBLICAR.md §3).
+    q.set("disable_auto_auth", "1");
     return `${AUTH}?${q}`;
   },
 

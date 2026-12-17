@@ -245,3 +245,67 @@ describe("la PC con el puente", () => {
     await expect(pedirPuente("canje", "facebook", { sobre: "S", llave: "L" }, "Canje de Facebook")).rejects.toThrow(/no está configurada en el puente/);
   });
 });
+
+describe("opciones del puente y TikTok", () => {
+  it("el puente dice si la app de TikTok ya publica en público", async () => {
+    const leer = async (e: EntornoPuente) => ((await (await manejarPuente(pedido("/a"), "apps", "", e)).json()) as { opciones: { tiktok: { publicacionDirecta: boolean } } }).opciones.tiktok.publicacionDirecta;
+    expect(await leer(env)).toBe(false);
+    expect(await leer({ ...env, GEEPER_TIKTOK_DIRECTA: "1" })).toBe(true);
+  });
+
+  it("TikTok siempre muestra la pantalla de permiso y pide publicar en público si el puente lo permite", async () => {
+    const antes = { url: process.env.GEEPER_PUENTE_URL, config: process.env.GEEPER_CONFIG };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-puente-tt-"));
+    process.env.GEEPER_CONFIG = dir;
+    process.env.GEEPER_PUENTE_URL = "https://puente.example";
+    try {
+      const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
+      const { tiktok } = await import("../src/lib/redes/tiktok");
+      olvidarAppsPuente({ tiktok: "tt" });
+      let q = new URL(tiktok.urlConexion("st", "ch")).searchParams;
+      expect(q.get("disable_auto_auth")).toBe("1");
+      expect(q.get("scope")).not.toContain("video.publish");
+      olvidarAppsPuente({ tiktok: "tt" }, true);
+      q = new URL(tiktok.urlConexion("st", "ch")).searchParams;
+      expect(q.get("scope")).toContain("video.publish");
+    } finally {
+      for (const [k, v] of [["GEEPER_PUENTE_URL", antes.url], ["GEEPER_CONFIG", antes.config]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("cuentas por negocio", () => {
+  const previo = process.env.GEEPER_DATA;
+  let dir = "";
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-negocios-cuentas-"));
+    process.env.GEEPER_DATA = dir;
+  });
+  afterAll(() => {
+    if (previo === undefined) delete process.env.GEEPER_DATA;
+    else process.env.GEEPER_DATA = previo;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("conectar para un negocio suma la cuenta; asignarla la deja sólo en el elegido", async () => {
+    const { cambiarNegocios, leerNegocios } = await import("../src/lib/perfil-disco");
+    const { asignarCuenta, leerMarketing, negociosPorCuenta, sumarCuentas } = await import("../src/lib/marketing/disco");
+    cambiarNegocios({ accion: "guardar", datos: { nombre: "Sol", preset: "tienda", enlace: "sol.com" } });
+    cambiarNegocios({ accion: "guardar", datos: { nombre: "Luna", preset: "belleza", enlace: "luna.com" } });
+    const [sol, luna] = leerNegocios().negocios;
+    sumarCuentas(sol!.id, ["c1", "c2"]);
+    sumarCuentas(sol!.id, ["c2"]);
+    sumarCuentas(luna!.id, ["c2"]);
+    expect(leerMarketing(sol!.id).cuentas).toEqual(["c1", "c2"]);
+    expect(negociosPorCuenta().get("c2")).toEqual([sol!.id, luna!.id]);
+    asignarCuenta("c2", [luna!.id]);
+    expect(leerMarketing(sol!.id).cuentas).toEqual(["c1"]);
+    expect(negociosPorCuenta().get("c2")).toEqual([luna!.id]);
+    asignarCuenta("c1", []);
+    expect(negociosPorCuenta().has("c1")).toBe(false);
+  });
+});

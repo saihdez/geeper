@@ -10,7 +10,9 @@ cada red por separado. Al final de cada red hay una **prueba** para confirmar qu
 > publicadas a noviembre de 2026; confírmalas en la documentación oficial enlazada.
 
 > **Con el puente (PUBLICAR.md §7b) esto lo hace Dimerso una sola vez**, no cada persona: se registra
-> una app por red y sus secretos van al proyecto `geeper` de Vercel. Quien use su propia app sigue estos
+> una app por red y sus secretos van al proyecto `geeper` de Vercel. **Lo guía un comando**, consola por
+> consola y con lo que hay que pegar en cada campo: `bash scripts/redes/preparar-apps-dimerso.sh` (guarda
+> las claves en Vercel sin mostrarlas; `--verificar` comprueba lo publicado). Quien use su propia app sigue estos
 > pasos con los redirects de `localhost` de cada sección.
 >
 > **§0b. Redirects de las apps de Dimerso** (en vez de los de `localhost`):
@@ -43,15 +45,18 @@ Crea (o usa) un correo de la empresa para ser **dueño** de las apps de desarrol
 Las tres redes piden una URL pública con la **política de privacidad**. TikTok y Meta piden
 además **términos de servicio**, y la revisión de Meta pide una **página para borrar datos**.
 
-**Ya están escritas y publicadas.** El código está en `sitio/` y el proyecto de Vercel se llama
-`geeper-sitio`. Contacto: `privacidad@dimerso.com`.
+**Ya están escritas.** El texto está en `sitio/` y se publican con Geeper en la web, en el mismo dominio que
+el puente de OAuth (`scripts/web/armar.ts` las copia). Contacto: `privacidad@dimerso.com`.
 
-| Página | URL para las consolas |
+| Página | URL para las consolas (apps de Dimerso) |
 |---|---|
-| Inicio | `https://geeper.dimerso.com` |
-| Privacidad | `https://geeper.dimerso.com/privacidad` |
-| Términos | `https://geeper.dimerso.com/terminos` |
-| Borrar datos | `https://geeper.dimerso.com/borrar-datos` |
+| Inicio | `https://geeper.vercel.app` |
+| Privacidad | `https://geeper.vercel.app/privacidad` |
+| Términos | `https://geeper.vercel.app/terminos` |
+| Borrar datos | `https://geeper.vercel.app/borrar-datos` |
+
+Lo que sigue (dominio `geeper.dimerso.com`, proyecto `geeper-sitio`) sólo hace falta si algún día se
+quieren en un dominio propio; hoy ese proyecto no está publicado.
 
 1. **Lo único que falta (una vez):** en Cloudflare → dimerso.com → DNS → «Add record»:
    - Tipo `CNAME`, nombre `geeper`, destino `cname.vercel-dns.com`;

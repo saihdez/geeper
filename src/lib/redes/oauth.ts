@@ -29,6 +29,8 @@ export interface EstadoOauth {
   cuentaId?: string;
   /** Por el puente: la llave cuyo SHA-256 viaja en el state (puente-servidor.ts). Nunca sale de la PC hasta el canje. */
   llave?: string;
+  /** El negocio al que quedan asignadas las cuentas que se conecten (marketing/disco.ts). */
+  negocio?: string;
   exp: number;
 }
 

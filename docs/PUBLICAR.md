@@ -202,8 +202,21 @@ caracteres aleatorios), `PUENTE_URL=https://geeper.vercel.app` y `GEEPER_<RED>_I
 `GEEPER_<RED>_SECRETO` para `YOUTUBE`, `TIKTOK`, `INSTAGRAM` y `FACEBOOK`. Una red sin sus dos
 variables queda sin puente. Los redirects que se registran en cada consola están en `TRAMITES.md` §0b.
 
-No hace falta dominio propio: el dominio de Dimerso sólo se necesita para la política de privacidad que
-pide la revisión de Meta.
+Las páginas de privacidad, términos y borrar datos que piden las tres consolas se publican en el mismo
+dominio (`/privacidad`, `/terminos`, `/borrar-datos`, copiadas de `sitio/` al armar la web). Para dar de
+alta las apps: `bash scripts/redes/preparar-apps-dimerso.sh` (TRAMITES.md §0b). Cuando TikTok apruebe la
+auditoría de Content Posting, `GEEPER_TIKTOK_DIRECTA=1` en Vercel hace que todas las PCs pidan publicar en
+público sin tocar nada en ellas.
+
+### 7c. Cuentas por negocio
+
+Cada negocio («Mi negocio») tiene sus cuentas: en **Cuentas** se elige el negocio arriba, se ven sólo las
+suyas y lo que se conecte queda en él (`?negocio=` viaja en la cookie de OAuth y el callback lo suma a
+`<datos>/marketing/<negocio>.json`). Cada tarjeta dice de qué negocio es y se puede cambiar. Al publicar,
+salen primero las cuentas del negocio del video (el de su campaña o el activo) y las de otros negocios
+quedan plegadas aparte. Varias cuentas de una misma red: Google deja elegir el canal; Instagram vuelve a
+pedir el inicio de sesión; Facebook deja elegir varias páginas; TikTok entra con la sesión abierta del
+navegador (`disable_auto_auth=1` muestra siempre el permiso, pero para otra cuenta hay que cerrar sesión).
 
 ## 8. VPN integrado
 

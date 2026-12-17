@@ -4,7 +4,9 @@
  *   pnpm web:armar            (GEEPER_WEB_BASE=/otra para publicarla bajo una ruta)
  *
  * Pasos: next build con GEEPER_WEB=1 → service worker con la lista de archivos (para usarla sin internet) →
- * manifiesto (instalarla como app) → 404.html que lleva las direcciones profundas a la app → .nojekyll.
+ * manifiesto (instalarla como app) → 404.html que lleva las direcciones profundas a la app → .nojekyll → las
+ * páginas legales de sitio/ (privacidad, términos y borrar datos), que piden Google, TikTok y Meta para las apps
+ * de Dimerso, en el mismo dominio que el puente de OAuth (docs/PUBLICAR.md §7b).
  */
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -23,6 +25,20 @@ function archivos(dir: string, rel = ""): string[] {
   });
 }
 
+/** sitio/<página>/index.html → .next-web/<página>/index.html, con su hoja de estilo como /legal.css. */
+function copiarLegales() {
+  const SITIO = path.join(REPO, "sitio");
+  fs.copyFileSync(path.join(SITIO, "estilo.css"), path.join(SALIDA, "legal.css"));
+  for (const pagina of ["privacidad", "terminos", "borrar-datos"]) {
+    if (fs.existsSync(path.join(SALIDA, pagina))) throw new Error(`La app ya tiene /${pagina}: no se pisa con la página legal.`);
+    const html = fs.readFileSync(path.join(SITIO, pagina, "index.html"), "utf8")
+      .replaceAll('href="/estilo.css"', `href="${BASE}/legal.css"`)
+      .replace(/href="\/(privacidad|terminos|borrar-datos)?"/g, (_m, p: string | undefined) => `href="${BASE}/${p ?? ""}"`);
+    fs.mkdirSync(path.join(SALIDA, pagina), { recursive: true });
+    fs.writeFileSync(path.join(SALIDA, pagina, "index.html"), html);
+  }
+}
+
 function main() {
   fs.rmSync(SALIDA, { recursive: true, force: true });
   execFileSync("pnpm", ["exec", "next", "build"], { cwd: REPO, stdio: "inherit", env: { ...process.env, GEEPER_WEB: "1", GEEPER_WEB_BASE: BASE, NEXT_TELEMETRY_DISABLED: "1" } });
@@ -33,6 +49,7 @@ function main() {
   fs.writeFileSync(path.join(SALIDA, "manifest.webmanifest"), JSON.stringify(manifiesto(BASE), null, 2));
   fs.writeFileSync(path.join(SALIDA, "404.html"), pagina404(BASE));
   fs.writeFileSync(path.join(SALIDA, ".nojekyll"), "");
+  copiarLegales();
 
   // La caché del service worker: todo menos él mismo. La versión cambia sólo si cambia algún archivo.
   const lista = archivos(SALIDA).filter((a) => a !== "/sw.js" && a !== "/.nojekyll").sort();

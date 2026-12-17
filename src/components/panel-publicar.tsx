@@ -290,16 +290,23 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   // De qué producto de Dimerso es: viene elegido si el video es de una campaña; la persona lo puede cambiar.
-  const [propuesto, setPropuesto] = useState<{ producto: ProductoDimerso | null; deCampana: boolean } | null>(null);
+  const [propuesto, setPropuesto] = useState<{ producto: ProductoDimerso | null; deCampana: boolean; negocioId?: string | null } | null>(null);
   const [producto, setProducto] = useState<ProductoDimerso | null | undefined>(undefined);
   useEffect(() => {
-    pedir<{ producto: ProductoDimerso | null; deCampana: boolean }>(`/api/proyectos/${proyectoId}/producto-dimerso`).then(setPropuesto, () => setPropuesto({ producto: null, deCampana: false }));
+    pedir<{ producto: ProductoDimerso | null; deCampana: boolean; negocioId?: string | null }>(`/api/proyectos/${proyectoId}/producto-dimerso`).then(setPropuesto, () => setPropuesto({ producto: null, deCampana: false }));
   }, [proyectoId]);
   const productoElegido = producto !== undefined ? producto : (propuesto?.producto ?? null);
 
   const redes = new Map((datos?.redes ?? []).map((r) => [r.id, r]));
   const compatibles = (datos?.cuentas ?? []).filter((c) => redes.get(c.red)?.formatos.includes(render.perfil));
+  // Cada empresa publica en sus cuentas: las del negocio del video (el de su campaña, o el activo) van
+  // primero, y las de otros negocios quedan aparte para no publicar en la empresa equivocada.
+  const idNegocio = propuesto?.negocioId ?? datos?.negocioActivo ?? null;
+  const negocioVideo = (datos?.negocios ?? []).find((n) => n.id === idNegocio) ?? null;
+  const deOtro = (c: CuentaInfo) => !!negocioVideo && (c.negocios ?? []).length > 0 && !(c.negocios ?? []).includes(negocioVideo.id);
   const conectadas = compatibles.filter((c) => c.estado === "conectada");
+  const propias = conectadas.filter((c) => !deOtro(c)).sort((a, b) => Number((b.negocios ?? []).includes(idNegocio ?? "")) - Number((a.negocios ?? []).includes(idNegocio ?? "")));
+  const ajenas = conectadas.filter(deOtro);
   const sinPermiso = compatibles.filter((c) => c.estado === "reconectar");
   const ya = new Set(publicaciones.filter((p) => p.renderId === render.id && !["cancelada", "fallida"].includes(p.estado)).map((p) => p.cuenta.id));
   const elegidas = conectadas.filter((c) => marcadas[c.id]);
@@ -328,8 +335,24 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     });
   }
 
-  const porMarcar = conectadas.filter((c) => !ya.has(c.id) && !marcadas[c.id]);
+  const porMarcar = propias.filter((c) => !ya.has(c.id) && !marcadas[c.id]);
   const marcarTodas = () => setMarcadas((m) => ({ ...Object.fromEntries(porMarcar.map((c) => [c.id, inicial(c)])), ...m }));
+  const fila = (c: CuentaInfo) => {
+    const red = redes.get(c.red)!;
+    const publicada = ya.has(c.id);
+    return (
+      <div key={c.id} className="space-y-2">
+        <label className="flex flex-wrap items-center gap-x-2 text-sm">
+          <input type="checkbox" className="shrink-0" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
+          <span className="font-medium">{red.nombre}</span>
+          <span className="min-w-0">{c.alias ?? c.usuario}</span>
+          {c.alias && <span className="min-w-0 text-tenue">{c.usuario}</span>}
+          {publicada && <span className="text-xs text-tenue">{t("yaEnCuenta")}</span>}
+        </label>
+        {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}
+      </div>
+  );
+  };
 
   function usarEnDemas(origen: CuentaInfo) {
     setMarcadas((m) => {
@@ -393,22 +416,14 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
           <fieldset className="space-y-3">
             <legend className="etiqueta">{t("cuentasQueAdmiten", { forma: nombreForma(render.perfil) })}</legend>
             {porMarcar.length > 1 && <button type="button" className="boton py-0.5 text-xs" onClick={marcarTodas}>{t("marcarTodas")}</button>}
-            {conectadas.map((c) => {
-              const red = redes.get(c.red)!;
-              const publicada = ya.has(c.id);
-              return (
-                <div key={c.id} className="space-y-2">
-                  <label className="flex flex-wrap items-center gap-x-2 text-sm">
-                    <input type="checkbox" className="shrink-0" checked={!!marcadas[c.id]} disabled={publicada} onChange={() => alternar(c)} />
-                    <span className="font-medium">{red.nombre}</span>
-                    <span className="min-w-0">{c.alias ?? c.usuario}</span>
-                    {c.alias && <span className="min-w-0 text-tenue">{c.usuario}</span>}
-                    {publicada && <span className="text-xs text-tenue">{t("yaEnCuenta")}</span>}
-                  </label>
-                  {marcadas[c.id] && <CamposDestino proyectoId={proyectoId} c={c} red={red} v={marcadas[c.id]!} cambiar={(v) => setMarcadas((m) => ({ ...m, [c.id]: v }))} portada={portada} perfil={render.perfil} texto={textos.get(c.id)!} problemas={problemas.get(c.id) ?? []} alUsarEnDemas={elegidas.length > 1 ? () => usarEnDemas(c) : undefined} />}
-                </div>
-              );
-            })}
+            {negocioVideo && propias.some((c) => (c.negocios ?? []).includes(negocioVideo.id)) && <p className="text-xs text-tenue">{t("delNegocio", { negocio: negocioVideo.nombre })}</p>}
+            {propias.map(fila)}
+            {ajenas.length > 0 && (
+              <details className="space-y-3">
+                <summary className="cursor-pointer text-xs text-tenue">{t("otrosNegocios", { n: ajenas.length })}</summary>
+                <div className="mt-2 space-y-3">{ajenas.map(fila)}</div>
+              </details>
+            )}
           </fieldset>
         )}
         {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">{t("enlaceAgrega", { redes: REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(` ${tComun("y")} `) })}</p>}
