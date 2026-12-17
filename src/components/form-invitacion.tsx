@@ -470,7 +470,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
             <button type="button" className="boton" onClick={() => setPrevia(null)}>{t("cerrarVista")}</button>
           </div>
           <div className="mx-auto max-w-full rounded-[2.2rem] border-[8px] border-neutral-800 bg-black" style={{ width: 406, height: 760 }}>
-            <iframe title={t("vistaPrevia")} srcDoc={previa} className="h-full w-full rounded-[1.7rem] bg-white" sandbox="allow-scripts" />
+            <iframe title={t("vistaPrevia")} srcDoc={previa} className="h-full w-full rounded-[1.7rem] bg-white" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />
           </div>
           <p className="text-center text-xs text-tenue">{t("vistaAyuda")}</p>
         </section>

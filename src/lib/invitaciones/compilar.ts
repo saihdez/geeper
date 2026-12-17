@@ -147,6 +147,9 @@ fieldset{border:0;padding:0;margin:12px 0 0}legend{font-size:.9rem;margin-bottom
 .opciones{display:flex;gap:10px}.opciones label{flex:1;margin:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--tinta) 35%,transparent);cursor:pointer}
 form .boton{width:100%;margin-top:18px}
 .reproductor{width:100%;border:0;border-radius:12px;margin-top:12px}
+.reproductor-portada{display:block;position:relative;margin-top:12px;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#000}
+.reproductor-portada img{display:block;width:100%;height:100%;object-fit:cover}
+.reproductor-portada span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;background:var(--acento);color:var(--fondo);font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .nota{font-size:.85rem;opacity:.85}
 .pie{text-align:center;padding:30px 0 10px}.pie .script{font-size:2.6rem}
 .musica{position:fixed;right:16px;bottom:16px;z-index:10;width:52px;height:52px;border-radius:50%;border:0;background:var(--acento);color:var(--fondo);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -178,6 +181,11 @@ var cuenta=${partesCuentaAtras.toString()};
 var mensaje=${mensajeConfirmacion.toString()};
 var reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var b=document.body,audio=document.getElementById('audio'),btnM=document.getElementById('musica');
+// En la vista previa de Geeper la página corre aislada (origen «null») y ahí YouTube no carga: se muestra la
+// portada del video con un botón que lo abre aparte. Publicada, el reproductor va normal.
+if(self.origin==='null')document.querySelectorAll('iframe.reproductor[src*="youtube"]').forEach(function(f){var m=/embed[/]([A-Za-z0-9_-]{11})/.exec(f.src);if(!m)return;
+ var a=document.createElement('a');a.className='reproductor-portada';a.href='https://www.youtube.com/watch?v='+m[1];a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Escuchar la canción en YouTube');
+ var i=new Image();i.alt='';i.src='https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg';var t=document.createElement('span');t.textContent='▶ Escuchar';a.append(i,t);f.replaceWith(a)});
 // Títulos que siempre caben: si una palabra no entra con la letra final, se achica ese título (hasta 55 %).
 function ajustar(){document.querySelectorAll('.tarjeta h2,.nombres,.pie .script,.carta .script,.mes caption,.pre').forEach(function(e){if(!e.clientWidth)return;e.style.fontSize='';
  var t=0,base=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&t++<14){e.style.fontSize=(base*Math.pow(.95,t))+'px'}})}
