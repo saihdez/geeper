@@ -552,6 +552,12 @@
   "estado": {
     "agentes": "{n, plural, =0 {No agents} one {# agent} other {# agents}}",
     "agentesTitulo": "Agents working on your changes right now: each change in progress and the helpers it started.",
+    "tokensTotal": "{n, number} tokens",
+    "tokensParciales": "{n, number} tokens recorded (partial)",
+    "tokensDetalle": "Input {entrada, number} (includes {cache, number} cached) · Output {salida, number}",
+    "tokensNota": "The total reflects model reports. Helper usage may be missing. Cached tokens can count less towards your quota.",
+    "tokensPendientes": "Tokens pending",
+    "tokensSinDatos": "Usage unavailable",
     "ayudantesTotal": "{n, plural, one {started # helper} other {started # helpers}}",
     "ocultarPanel": "Hide conversations",
     "mostrarPanel": "Show conversations",

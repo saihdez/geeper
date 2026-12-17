@@ -44,6 +44,7 @@ export interface Estado { repos: string[]; nube: boolean; local: boolean; claude
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
+  tokens?: import("@/lib/shady/tokens").Tokens;
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
   /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
@@ -1325,6 +1326,15 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
           {nombreModelo && <span className="pastilla-sutil">{nombreModelo}</span>}
           <span className="pastilla-sutil" title={tEstado(`permisosAyuda.${tarea.permisos ?? "edits"}`)}>{tEstado(`permisos.${tarea.permisos ?? "edits"}`)}</span>
           <span className="pastilla-sutil">{tEstado("esfuerzo", { nivel: tarea.nivel && ["low", "medium", "high", "xhigh", "max"].includes(tarea.nivel) ? tNivel(`niveles.${tarea.nivel as "low"}`) : tNivel("nivelAuto") })}</span>
+          {tarea.tokens ? (
+            <details className="min-w-0 text-xs">
+              <summary className="pastilla-sutil cursor-pointer tabular-nums">
+                {tEstado(tarea.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: tarea.tokens.entrada + tarea.tokens.salida })}
+              </summary>
+              <p className="mt-1 text-tenue">{tEstado("tokensDetalle", { entrada: tarea.tokens.entrada, cache: tarea.tokens.cache, salida: tarea.tokens.salida })}</p>
+              <p className="text-tenue">{tEstado("tokensNota")}</p>
+            </details>
+          ) : <span className="text-tenue">{tEstado(trabaja ? "tokensPendientes" : "tokensSinDatos")}</span>}
           {tarea.rapido && <span className="pastilla-sutil">{tEstado("rapido")}</span>}
           {tarea.ultracode && <span className="pastilla-sutil">Ultracode</span>}
           {!!tarea.ayudantesTotal && <span className="pastilla-sutil">{tEstado("ayudantesTotal", { n: tarea.ayudantesTotal })}</span>}

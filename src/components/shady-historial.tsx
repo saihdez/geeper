@@ -8,19 +8,20 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl";
 import { CATEGORIAS } from "@/lib/shady/categorias";
 import { pedir, postJson } from "./comun";
+import type { Tokens } from "@/lib/shady/tokens";
 import type { ResumenProyecto } from "./shady-proyectos";
 
 const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
 
 export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number }
 export interface Marca { fijada?: boolean; titulo?: string }
-export interface TareaLista { id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
+export interface TareaLista { tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
 export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
 export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: Seccion; id?: string };
 
-interface Elemento { tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
+interface Elemento { tokens?: Tokens; tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
 
 const PUNTO: Record<TareaLista["estado"], string> = {
   trabajando: "bg-sky-400 animate-pulse motion-reduce:animate-none",
@@ -45,7 +46,7 @@ export function elementosHistorial(charlas: ResumenCharla[], tareas: TareaLista[
   const deCharlas = charlas.map((c): Elemento => ({ tipo: "charla", id: c.id, titulo: c.titulo, cuando: c.actualizada, fijada: c.fijada }));
   const deTareas = tareas.map((t): Elemento => ({
     tipo: "tarea", id: t.id, titulo: marcas[t.id]?.titulo ?? (t.pedido.replace(/\s+/g, " ").trim().slice(0, 60) || sinNombre),
-    cuando: t.creada ?? "", fijada: !!marcas[t.id]?.fijada, repo: t.repo, estado: t.estado,
+    cuando: t.creada ?? "", fijada: !!marcas[t.id]?.fijada, repo: t.repo, estado: t.estado, ...(t.tokens ? { tokens: t.tokens } : {}),
   }));
   return [...deCharlas, ...deTareas].sort((a, b) => b.cuando.localeCompare(a.cuando));
 }
@@ -215,6 +216,7 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
   e: Elemento; actual: boolean; abrir: () => void; fijar: () => void; renombrar: (t: string) => void; borrar: () => void;
 }) {
   const t = useTranslations("shady.historial");
+  const consumo = useTranslations("shady.estado");
   const [menu, setMenu] = useState(false);
   const [editando, setEditando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
@@ -245,7 +247,10 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
       <button type="button" className={`${FILA} pr-8`} aria-current={actual} onClick={abrir}
         title={e.estado ? `${e.titulo} · ${t(`estado.${e.estado}`)}` : e.titulo}>
         {e.estado && <span className={`size-1.5 shrink-0 rounded-full ${PUNTO[e.estado]}`} aria-label={t(`estado.${e.estado}`)} />}
-        <span className={`truncate ${e.estado && !vivo ? "text-tenue" : ""}`}>{e.titulo}</span>
+        <span className="min-w-0">
+          <span className={`block truncate ${e.estado && !vivo ? "text-tenue" : ""}`}>{e.titulo}</span>
+          {e.tokens && <span className="block text-[11px] tabular-nums text-tenue">{consumo(e.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: e.tokens.entrada + e.tokens.salida })}</span>}
+        </span>
       </button>
       <button type="button" aria-label={t("opciones", { titulo: e.titulo })} aria-expanded={menu} aria-controls={id}
         className={`absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-tenue hover:bg-white/10 hover:text-white ${menu || actual ? "opacity-100" : "opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100"}`}

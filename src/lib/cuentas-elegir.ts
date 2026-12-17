@@ -9,7 +9,7 @@ import { entornoDeCuenta, leerLista, ordenDeUso, TERMINAL, visibles, type TipoCu
 import { usoChatgpt, usoClaude, type UsoCuenta } from "./uso-cuentas";
 
 /** ¿Le queda uso? Sin datos de uso, se da por bueno (pura). */
-export const tieneMargen = (u: UsoCuenta) => !u.limites.some((l) => l.usado >= 100);
+export const tieneMargen = (u: UsoCuenta) => !u.requiereEntrada && !u.limites.some((l) => l.usado >= 100);
 
 export async function cuentaConMargen(tipo: TipoCuenta): Promise<string> {
   const orden = ordenDeUso(leerLista()[tipo]);

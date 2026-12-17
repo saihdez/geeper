@@ -96,6 +96,9 @@ describe.skipIf(process.platform === "win32")("ChatGPT con la suscripción", () 
     expect(a).not.toContain("shell_tool");
     expect(a).toContain("plugins");
     expect(a.slice(-2)).toEqual(["h1", "-"]);
+    const imagen = { modelo: ["--image", "foto.png"], sinHerramientas: [] };
+    expect(argsCodex(imagen).slice(-3)).toEqual(["foto.png", "--", "-"]);
+    expect(argsCodex({ ...imagen, hilo: "h1" }).slice(-4)).toEqual(["foto.png", "--", "h1", "-"]);
   });
 
   it("asistente de programas: sólo las herramientas del programa, sin terminal", () => {
