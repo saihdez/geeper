@@ -204,6 +204,12 @@ async function git(cwd: string, args: string[]) {
   return correr("git", args, { cwd, permitirFallo: true, timeout: 120_000, signal: null });
 }
 
+/** ¿Está Claude Code en esta computadora? Si no está (otra PC), ShadyAI sigue con lo demás. */
+async function hayClaudeCode(): Promise<boolean> {
+  const a = comoAbrir(programaClaude(), ["--version"], {} as Record<string, string>);
+  return correr(a.cmd, a.args, { env: a.env, permitirFallo: true, timeout: 20_000, signal: null }).then((r) => r.codigo === 0, () => false);
+}
+
 /** El entorno de Claude Code y de Codex sin claves de otros servicios (sus sesiones están en ~/.claude y ~/.codex). */
 function entornoClaude(): NodeJS.ProcessEnv {
   return <NodeJS.ProcessEnv>Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i.test(k) || k === "PATH"));
@@ -710,7 +716,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
       modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
       nuevosModelos: nuevosCatalogo(),
-      claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
+      claude: await hayClaudeCode(),
       codex: conCodex,
       rendimiento: resumenRendimiento(rendimiento),
     }];

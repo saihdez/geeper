@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
 import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
+import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const CASA = os.homedir();
 export const DIR_MAPAS = () => process.env.ARCHIFY_MAPAS_DIR ?? path.join(CASA, ".cache", "archify-mapas");
@@ -151,7 +152,8 @@ function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMap
     "--allowedTools", "Read", "Glob", "Grep", "Skill", `Write(/${carpeta}/**)`, `Edit(/${carpeta}/**)`, `Bash(node ${cli}:*)`, "Bash(ls:*)",
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
   ];
-  const p = spawn("claude", args, { cwd: raiz, env: entorno(), stdio: ["ignore", "pipe", "pipe"] });
+  const abrir = comoAbrir(programaClaude(), args, entorno());
+  const p = spawn(abrir.cmd, abrir.args, { cwd: raiz, env: abrir.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
   diagramaEnMarcha = { repo, id, proceso: p };
   let salida = "";
   let err = "";
@@ -175,7 +177,7 @@ function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMap
     });
   };
   p.on("close", (codigo) => terminar(codigo === 0 ? undefined : `Claude Code terminó con código ${codigo}.`));
-  p.on("error", (e) => terminar(e.message.includes("ENOENT") ? "No encuentro Claude Code en Linux." : e.message));
+  p.on("error", (e) => terminar(e.message.includes("ENOENT") ? "No encuentro Claude Code en esta computadora." : e.message));
   return d;
 }
 

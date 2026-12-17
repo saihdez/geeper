@@ -12,24 +12,28 @@ import path from "node:path";
 import { correr } from "../proceso";
 import { leerPrivado } from "../redes/archivo-privado";
 import { dirConfig } from "../redes/config";
-import { PUERTO_SHADY, VERSION_SHADY } from "./texto";
+import { PUERTO_SHADY, PUERTO_SHADY_APP, VERSION_SHADY } from "./texto";
 
-const URL_SHADY = process.env.GEEPER_SHADY_URL ?? `http://127.0.0.1:${PUERTO_SHADY}`;
 /** Dónde está el repo de Geeper dentro de Linux (para encender el servicio desde Windows). */
 const REPO_LINUX = process.env.GEEPER_SHADY_REPO ?? "~/dev/dimerso/products/geeper";
 
 let claveGuardada: string | null = null;
 
 /** El servicio empaquetado dentro de la app instalada, si es la app instalada y lo trae. */
+let propio: string | null | undefined;
 function servicioPropio(): string | null {
-  if (process.env.GEEPER_ESCRITORIO !== "1" || !process.env.GEEPER_REPO) return null;
-  const ruta = path.join(process.env.GEEPER_REPO, "shady.mjs");
-  return existsSync(ruta) ? ruta : null;
+  if (propio !== undefined) return propio;
+  const ruta = process.env.GEEPER_ESCRITORIO === "1" && process.env.GEEPER_REPO ? path.join(process.env.GEEPER_REPO, "shady.mjs") : null;
+  propio = ruta && existsSync(ruta) ? ruta : null;
+  return propio;
 }
 
 /** Donde el servicio guarda lo suyo (igual que servidor.ts): su registro y, en la app, el número de proceso. */
 const DIR_SERVICIO = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_PID = path.join(DIR_SERVICIO, "servicio.pid");
+
+/** Dónde escucha el servicio: el de la app instalada usa su propio puerto (PUERTO_SHADY_APP). */
+const urlShady = () => process.env.GEEPER_SHADY_URL ?? `http://127.0.0.1:${servicioPropio() ? PUERTO_SHADY_APP : PUERTO_SHADY}`;
 
 async function claveShady(): Promise<string | null> {
   if (claveGuardada) return claveGuardada;
@@ -57,7 +61,7 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
   const clave = await claveShady();
   if (!clave) throw new ShadyApagado();
   try {
-    const r = await fetch(`${URL_SHADY}${ruta}`, {
+    const r = await fetch(`${urlShady()}${ruta}`, {
       method: init.method,
       body: init.body,
       headers: { "content-type": "application/json", "x-shady-token": clave },
@@ -112,7 +116,7 @@ function lanzar(): () => boolean {
     // Con el Node de la app (Electron con ELECTRON_RUN_AS_NODE), separado: sigue si se cierra la ventana.
     mkdirSync(DIR_SERVICIO, { recursive: true });
     const log = openSync(path.join(DIR_SERVICIO, "servicio.log"), "w");
-    const p = spawn(process.execPath, [propio], { cwd: DIR_SERVICIO, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, detached: true, stdio: ["ignore", log, log], windowsHide: true });
+    const p = spawn(process.execPath, [propio], { cwd: DIR_SERVICIO, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", SHADY_PUERTO: String(PUERTO_SHADY_APP) }, detached: true, stdio: ["ignore", log, log], windowsHide: true });
     closeSync(log);
     let termino = false;
     p.on("exit", () => { termino = true; });
