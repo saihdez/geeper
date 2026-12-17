@@ -417,6 +417,66 @@ export function EditorProyecto({ id }: { id: string }) {
   return <ProveedorVentanas><EditorVentanas id={id} /></ProveedorVentanas>;
 }
 
+type CarasAviso = { fase: "buscando" } | { fase: "listo"; escenas: { id: string; numero: number }[] } | null;
+
+/** Lo que las partes de la página del editor comparten (todo sale de EditorVentanas; las partes no guardan estado). */
+interface CtxEditor {
+  id: string;
+  te: TraductorEditor;
+  tf: ReturnType<typeof useTranslations<"formas">>;
+  idioma: string;
+  fr: ReturnType<typeof useFraseServidor>;
+  frd: ReturnType<typeof useFraseDatos>;
+  explicarError: ReturnType<typeof useExplicarError>;
+  v: Vista;
+  pl: { plantillas: { slug: string; nombre: string }[] } | null;
+  ocupado: boolean;
+  caras: CarasAviso;
+  setCaras: (c: CarasAviso) => void;
+  dejarComoEstaba: (escenas: string[]) => Promise<void>;
+  mostrarTxt: string | null;
+  setMostrarTxt: (t: string | null) => void;
+  setPestana: (p: "vivo" | "render") => void;
+  pasoActivo: string;
+  irPaso: (id: string) => void;
+  paso: ReturnType<typeof siguientePaso>;
+  modo: "vivo" | "render";
+  irA: IrA | undefined;
+  fila: Vista["fila"];
+  p: Vista["p"];
+  escenas: EscenaV[];
+  render: Render | undefined;
+  renderAlDia: boolean;
+  enCurso: TrabajoV | null;
+  fallo: TrabajoV | null;
+  otroActivo: TrabajoV | null;
+  activos: TrabajoV[];
+  deshacer: ReturnType<typeof versionParaDeshacer>;
+  notaActual: string;
+  volverA: (numero: number, pregunta: string) => void;
+  qc: ReturnType<typeof resumirQcT> | null;
+  avisoRapidos: ReturnType<typeof avisoSubtitulosRapidosT>;
+  otraVoz: number[];
+  textoMostrar: string;
+  asistente: ReturnType<typeof useAsistente>;
+  recargar: () => Promise<unknown>;
+  hacer: (fn: () => Promise<unknown>, ok: string | Omit<MensajeEditor, "tipo">) => Promise<void>;
+  editar: (ed: object) => Promise<void>;
+  editarOk: (ed: object, ok?: string | Omit<MensajeEditor, "tipo">) => Promise<boolean>;
+  editarVarias: (eds: object[]) => Promise<void>;
+  renderizar: () => Promise<void>;
+  usarVoz: (motor: MotorVoz, voz: string, nombre: string) => Promise<void>;
+  regenerarVoz: (escena: string | null) => Promise<void>;
+  rehacerVoces: (ids: string[], numeros: number[]) => Promise<void>;
+  alinearMusica: () => Promise<void>;
+  vectorizarImagen: (asset: string, donde: string) => Promise<void>;
+  subirLibre: (f: File, pista: string, inicio: number, licencia: string) => Promise<void>;
+  subirClip: (escena: string, f: File) => Promise<void>;
+  reencuadrar: (escena: string, layout: string) => Promise<void>;
+  animar: (escena: string, opciones: OpcionesAnimar) => Promise<void>;
+  alDia: (numero: number) => boolean;
+}
+
 function EditorVentanas({ id }: { id: string }) {
   const te = useTranslations("editor.editorProyecto");
   const tf = useTranslations("formas");
@@ -595,6 +655,13 @@ function EditorVentanas({ id }: { id: string }) {
   };
   const paso = siguientePaso(te, { creando: !!enCurso, fallo: !!fallo, hayVideo: !!render, alDia: renderAlDia, qc: qc?.estado ?? null, aprobado: render?.estado === "aprobado" });
 
+  const c: CtxEditor = {
+    id, te, tf, idioma, fr, frd, explicarError, v, pl, ocupado, caras, setCaras, dejarComoEstaba, mostrarTxt, setMostrarTxt, setPestana,
+    pasoActivo, irPaso, paso, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, fallo, otroActivo, activos, deshacer, notaActual,
+    volverA, qc, avisoRapidos, otraVoz, textoMostrar, asistente, recargar, hacer, editar, editarOk, editarVarias, renderizar, usarVoz,
+    regenerarVoz, rehacerVoces, alinearMusica, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
+  };
+
   return (
     <div className={`space-y-6 ${msg ? "pb-24" : ""}`}>
       <FranjaAviso msg={msg} cerrar={cerrarMsg} />
@@ -603,6 +670,24 @@ function EditorVentanas({ id }: { id: string }) {
         {escenas.length > 0 && <a href="#escenas" className={SALTO}>{te("irEscenas")}</a>}
         <a href="#historial" className={SALTO}>{te("irHistorial")}</a>
       </nav>
+      <EncabezadoEditor c={c} />
+      <EstadoRender c={c} />
+      <AvisoSubtitulosRapidos c={c} />
+      <AvisoCaras c={c} />
+      <AvisoOtroTrabajo c={c} />
+      <AvisoCreacion c={c} />
+      <NavPasos c={c} />
+      <PasoVistaPrevia c={c} />
+      <PasoEscenas c={c} />
+      <PasoAjustes c={c} />
+      <PasoFinal c={c} />
+    </div>
+  );
+}
+
+function EncabezadoEditor({ c }: { c: CtxEditor }) {
+  const { te, v, ocupado, fila, p, escenas, render, renderAlDia, enCurso, activos, deshacer, notaActual, volverA, renderizar } = c;
+  return (
       <header id="arriba" className="flex scroll-mt-4 flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="titulo-pagina">{fila.nombre}</h1>
@@ -631,7 +716,13 @@ function EditorVentanas({ id }: { id: string }) {
           <button type="button" className="boton boton-primario" disabled={ocupado || !p || !!enCurso} onClick={() => void renderizar()}>{enCurso ? te("creandoBtn") : te("crearBtnLargo")}</button>
         </div>
       </header>
-      {/* UX-10: el avance y el resultado del render, junto al botón (antes, la barra quedaba al final de la página). */}
+  );
+}
+
+function EstadoRender({ c }: { c: CtxEditor }) {
+  const { te, explicarError, ocupado, fila, render, renderAlDia, enCurso, fallo, qc, hacer } = c;
+  return (
+    <>
       {enCurso ? (
         <div className="tarjeta space-y-2 p-3 text-sm" role="status">
           <div className="flex flex-wrap items-center gap-2">
@@ -664,6 +755,14 @@ function EditorVentanas({ id }: { id: string }) {
           )}
         </div>
       ) : null}
+    </>
+  );
+}
+
+function AvisoSubtitulosRapidos({ c }: { c: CtxEditor }) {
+  const { te, v, avisoRapidos } = c;
+  return (
+    <>
       {avisoRapidos && (
         <Aviso tipo={v.subtitulosRapidos?.bloquea ? "alerta" : "info"}>
           <p>{avisoRapidos.texto}</p>
@@ -674,6 +773,14 @@ function EditorVentanas({ id }: { id: string }) {
           </p>
         </Aviso>
       )}
+    </>
+  );
+}
+
+function AvisoCaras({ c }: { c: CtxEditor }) {
+  const { te, idioma, ocupado, caras, setCaras, dejarComoEstaba } = c;
+  return (
+    <>
       {caras?.fase === "buscando" && <p className="text-sm text-tenue" role="status">{te("buscandoCaras")}</p>}
       {caras?.fase === "listo" && (
         <Aviso tipo="ok">
@@ -685,9 +792,25 @@ function EditorVentanas({ id }: { id: string }) {
           </div>
         </Aviso>
       )}
+    </>
+  );
+}
+
+function AvisoOtroTrabajo({ c }: { c: CtxEditor }) {
+  const { te, p, otroActivo } = c;
+  return (
+    <>
       {p && otroActivo && (
         <Aviso tipo="info">{te("trabajandoAqui", { etapa: otroActivo.etapa ? te("etapaAhora", { etapa: otroActivo.etapa }) : "" })}</Aviso>
       )}
+    </>
+  );
+}
+
+function AvisoCreacion({ c }: { c: CtxEditor }) {
+  const { te, ocupado, fila, p, activos, hacer } = c;
+  return (
+    <>
       {!p && (() => {
         // UX-29: sin jerga, con cuánto tarda, y si falló no se dice que «se está generando».
         const c = estadoCreacion(fila.trabajos);
@@ -708,8 +831,14 @@ function EditorVentanas({ id }: { id: string }) {
           </Aviso>
         );
       })()}
+    </>
+  );
+}
 
-      {/* UX-08: índice fijo con los 4 pasos y el siguiente paso, para no perderse en una página larga. */}
+function NavPasos({ c }: { c: CtxEditor }) {
+  const { te, pasoActivo, irPaso, paso, p } = c;
+  return (
+    <>
       {p && (
         <nav aria-label={te("pasosVideo")} className="sticky top-0 z-30 -mx-4 space-y-1.5 border-b border-borde bg-fondo/85 px-4 py-2 backdrop-blur-xl">
           <div className="segmentado max-w-full flex-nowrap! overflow-x-auto" role="tablist" aria-label={te("pasosVideo")}>
@@ -730,7 +859,14 @@ function EditorVentanas({ id }: { id: string }) {
           <p className="text-xs" role="status"><span className="text-tenue">{te("siguientePaso")}</span> <a className="text-acento underline" href={paso.ir}>{paso.texto}</a></p>
         </nav>
       )}
+    </>
+  );
+}
 
+function PasoVistaPrevia({ c }: { c: CtxEditor }) {
+  const { id, te, tf, v, ocupado, setPestana, pasoActivo, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, asistente, recargar, hacer, editarVarias, renderizar, alinearMusica, vectorizarImagen } = c;
+  return (
+    <>
       {p && (
         <section id="paso-1" role="tabpanel" aria-labelledby="titulo-paso-1" data-ventana="paso:paso-1" hidden={pasoActivo !== "paso-1"} className="scroll-mt-28 space-y-3">
           <h2 id="titulo-paso-1" className="text-lg font-semibold">{te("p1")}</h2>
@@ -798,7 +934,14 @@ function EditorVentanas({ id }: { id: string }) {
           {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}
         </section>
       )}
+    </>
+  );
+}
 
+function PasoEscenas({ c }: { c: CtxEditor }) {
+  const { id, te, v, ocupado, pasoActivo, fila, p, escenas, editar, editarOk, regenerarVoz, subirClip, reencuadrar, animar } = c;
+  return (
+    <>
       {escenas.length > 0 && (
         <section id="paso-2" role="tabpanel" aria-labelledby="titulo-paso-2" data-ventana="paso:paso-2" hidden={pasoActivo !== "paso-2"} className="scroll-mt-28">
           <h2 id="titulo-paso-2" className="mb-1 text-lg font-semibold">{te("p2")}</h2>
@@ -821,7 +964,14 @@ function EditorVentanas({ id }: { id: string }) {
           </div>
         </section>
       )}
+    </>
+  );
+}
 
+function PasoAjustes({ c }: { c: CtxEditor }) {
+  const { id, te, tf, idioma, fr, v, pl, ocupado, mostrarTxt, setMostrarTxt, pasoActivo, fila, p, escenas, otroActivo, otraVoz, textoMostrar, recargar, editar, editarOk, editarVarias, usarVoz, regenerarVoz, rehacerVoces, alinearMusica, subirLibre } = c;
+  return (
+    <>
       {p && (
         <section id="paso-3" role="tabpanel" aria-labelledby="titulo-paso-3" data-ventana="paso:paso-3" hidden={pasoActivo !== "paso-3"} className="scroll-mt-28 space-y-4">
           <h2 id="titulo-paso-3" className="text-lg font-semibold">{te("p3")}</h2>
@@ -923,7 +1073,13 @@ function EditorVentanas({ id }: { id: string }) {
           ]} />
         </section>
       )}
+    </>
+  );
+}
 
+function PasoFinal({ c }: { c: CtxEditor }) {
+  const { id, te, tf, frd, v, ocupado, pasoActivo, fila, p, render, renderAlDia, enCurso, activos, volverA, recargar, renderizar, alDia } = c;
+  return (
       <section id="paso-4" role="tabpanel" aria-labelledby="titulo-paso-4" data-ventana="paso:paso-4" hidden={pasoActivo !== "paso-4"} className="scroll-mt-28 space-y-4">
         <h2 id="titulo-paso-4" className="text-lg font-semibold">{te("p4")}</h2>
         <GrupoVentanas grupo="final" etiqueta={te("qHacer")} porDefecto={p ? "crear" : "trabajos"} items={[
@@ -992,7 +1148,6 @@ function EditorVentanas({ id }: { id: string }) {
           ) },
         ]} />
       </section>
-    </div>
   );
 }
 

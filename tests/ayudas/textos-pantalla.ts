@@ -7,6 +7,8 @@ const esClases = (s: string) => s.trim().split(/\s+/).every((t) => CLASES.test(t
 
 export function textosDePantalla(fuente: string): string[] {
   const sinComentarios = fuente
+    // En una interfaz, dos genéricos consecutivos no delimitan texto JSX.
+    .replace(/^(?:export )?interface \w+[^\n{]*\{[ \t]*\n[\s\S]*?^\}/gm, "")
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");

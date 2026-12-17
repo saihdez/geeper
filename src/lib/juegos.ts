@@ -504,6 +504,46 @@ export interface PiezasJuego {
   tarjeta?: (descripcion: string, a: Ayudas) => Promise<{ soltar(): void }>;
 }
 
+/** Tramo de la barra de avance que le toca a cada vuelta del agente. */
+export function rangoDeVuelta(vuelta: number): [number, number] {
+  return vuelta === 0 ? [0.04, 0.86] : [0.86 + (vuelta - 1) * 0.05, 0.9 + (vuelta - 1) * 0.05];
+}
+
+/** Estado en que queda el juego tras la última revisión. */
+export function estadoFinalJuego(ok: boolean, jugable: boolean): MetaJuego["estado"] {
+  return ok ? "listo" : jugable ? "con-problemas" : "fallido";
+}
+
+/** Lo primero que se le pide al agente: arreglar, cambiar lo que ya hay o hacer el juego entero. */
+export function promptInicialJuego(meta: Pick<MetaJuego, "descripcion" | "estado">, cambio: string | undefined, problemas: string[]): string {
+  // Un juego que nunca quedó jugable se vuelve a pedir entero (con lo nuevo que se agregó), no como cambio.
+  const hayJuego = meta.estado === "listo" || meta.estado === "con-problemas";
+  if (problemas.length) return promptAgente({ descripcion: meta.descripcion, problemas });
+  if (hayJuego) return promptAgente({ descripcion: meta.descripcion, cambio });
+  return promptAgente({ descripcion: cambio ? `${meta.descripcion}\n\n${cambio}` : meta.descripcion });
+}
+
+/** Cómo se dibuja una imagen del juego: Z-Image con Wan2GP, a PNG. */
+function dibujarConZImage(id: string, a: Ayudas): Dibujar {
+  return async (prompt, ancho, alto, signal) => {
+    const corrida = path.join(dirJuego(id), "dibujos", `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+    try {
+      const [img] = await generarImagenes({
+        instalacion: instalacionWan2gp(),
+        ajustes: { model_type: "z_image", image_mode: 1, prompt, resolution: `${ancho}x${alto}`, batch_size: 1, seed: Math.floor(Math.random() * 2_147_483_647) },
+        dirCorrida: corrida, signal, log: a.log, candadoTomado: true,
+      });
+      if (!img) throw new Error("Z-Image no devolvió imagen");
+      if (path.extname(img).toLowerCase() === ".png") return await fs.readFile(img);
+      const png = path.join(corrida, "dibujo.png");
+      await correr(FFMPEG, ["-y", "-v", "error", "-i", img, "-frames:v", "1", png]);
+      return await fs.readFile(png);
+    } finally {
+      await fs.rm(corrida, { recursive: true, force: true });
+    }
+  };
+}
+
 export async function trabajarJuego(id: string, pedido: PedidoTrabajoJuego, a: Ayudas, piezas: PiezasJuego = {}): Promise<{ estado: MetaJuego["estado"]; rondas: number; dibujos: number; textos: number }> {
   let meta = await leerJuego(id);
   const motor = pedido.motor ?? meta.motor;
@@ -527,38 +567,16 @@ export async function trabajarJuego(id: string, pedido: PedidoTrabajoJuego, a: A
   const tarjeta = await (piezas.tarjeta ?? tomarTarjeta)(`juego ${id}`, a);
   const modelo = MOTORES_JUEGO[motor].modelo;
   const motorTexto = piezas.motor ?? motorLlama({ servidor: SERVIDOR_JUEGO, gguf: GGUF_JUEGO[motor], contexto: CONTEXTO, pensar: process.env.GEEPER_JUEGOS_PENSAR === "1", log: a.log });
-  const dibujar: Dibujar = piezas.dibujar ?? (async (prompt, ancho, alto, signal) => {
-    const corrida = path.join(dirJuego(id), "dibujos", `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
-    try {
-      const [img] = await generarImagenes({
-        instalacion: instalacionWan2gp(),
-        ajustes: { model_type: "z_image", image_mode: 1, prompt, resolution: `${ancho}x${alto}`, batch_size: 1, seed: Math.floor(Math.random() * 2_147_483_647) },
-        dirCorrida: corrida, signal, log: a.log, candadoTomado: true,
-      });
-      if (!img) throw new Error("Z-Image no devolvió imagen");
-      if (path.extname(img).toLowerCase() === ".png") return await fs.readFile(img);
-      const png = path.join(corrida, "dibujo.png");
-      await correr(FFMPEG, ["-y", "-v", "error", "-i", img, "-frames:v", "1", png]);
-      return await fs.readFile(png);
-    } finally {
-      await fs.rm(corrida, { recursive: true, force: true });
-    }
-  });
+  const dibujar: Dibujar = piezas.dibujar ?? dibujarConZImage(id, a);
   const puente = await abrirPuente({ motor: motorTexto, dibujar, modelo, log: a.log, signal: a.signal });
   let rondas = 0;
   try {
     const { sistema, casa } = await prepararCarpeta(id);
-    // Un juego que nunca quedó jugable se vuelve a pedir entero (con lo nuevo que se agregó), no como cambio.
-    const hayJuego = meta.estado === "listo" || meta.estado === "con-problemas";
-    let prompt = problemas.length
-      ? promptAgente({ descripcion: meta.descripcion, problemas })
-      : hayJuego
-        ? promptAgente({ descripcion: meta.descripcion, cambio: pedido.cambio })
-        : promptAgente({ descripcion: pedido.cambio ? `${meta.descripcion}\n\n${pedido.cambio}` : meta.descripcion });
+    let prompt = promptInicialJuego(meta, pedido.cambio, problemas);
     let revision: RevisionNavegador | null = null;
     for (let vuelta = 0; vuelta <= MAX_ARREGLOS; vuelta++) {
       rondas++;
-      const [desde, hasta] = vuelta === 0 ? [0.04, 0.86] : [0.86 + (vuelta - 1) * 0.05, 0.9 + (vuelta - 1) * 0.05];
+      const [desde, hasta] = rangoDeVuelta(vuelta);
       if (vuelta > 0) await a.etapa(`Arreglando lo que falló (vuelta ${vuelta} de ${MAX_ARREGLOS})`, desde);
       const r = await correrAgente(id, prompt, { url: puente.url, modelo, sistema, casa, a, desde, hasta });
       if (r.tipo) meta = { ...meta, tipo: r.tipo };
@@ -574,7 +592,7 @@ export async function trabajarJuego(id: string, pedido: PedidoTrabajoJuego, a: A
     meta = {
       ...meta,
       motor,
-      estado: ok ? "listo" : jugable ? "con-problemas" : "fallido",
+      estado: estadoFinalJuego(ok, jugable),
       revision: revision ? { ok, errores: revision.construyo ? revision.errores : [`No se pudo armar: ${(revision.errorConstruir ?? "").slice(0, 300)}`], vacio: revision.vacio, cuando: ahoraIso() } : null,
       cambios: pedido.cambio ? [...meta.cambios, { texto: pedido.cambio, cuando: ahoraIso() }] : meta.cambios,
       actualizado: ahoraIso(),
