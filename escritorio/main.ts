@@ -388,6 +388,9 @@ function prepararActualizaciones(): void {
   actualizador.logger = { info: anotar, warn: anotar, error: anotar };
   actualizador.setFeedURL({ provider: "generic", url: canal });
   actualizador.autoDownload = true;
+  // Bajar sólo los pedazos que cambiaron pide varios rangos en un pedido, y GitHub responde 501: se baja entero.
+  actualizador.disableDifferentialDownload = true;
+  actualizador.disableWebInstaller = true;
   // Se instala en before-quit, después de apagar el servidor y el worker en orden (no con el «quit» de Electron).
   actualizador.autoInstallOnAppQuit = false;
   actualizador.on("error", (e) => {

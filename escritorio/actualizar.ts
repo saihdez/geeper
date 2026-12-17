@@ -4,7 +4,7 @@
  *
  * Cómo funciona: cada build de GitHub lleva escrita la dirección de su canal (la release `integracion`
  * o la última versión publicada). Geeper mira ahí al abrir y cada pocas horas; si hay una versión mayor,
- * la baja en segundo plano (sólo los pedazos que cambiaron cuando puede) y pregunta si reiniciar ya o al
+ * la baja en segundo plano (entera: GitHub no da varios pedazos en un pedido) y pregunta si reiniciar ya o al
  * cerrar. Instalar no toca los datos ni las herramientas. Windows y Linux (AppImage) con electron-updater;
  * macOS con escritorio/actualizar-mac.ts (el de electron-updater pide una firma de Apple de pago): baja el
  * .zip de la release y, al cerrar, cambia la app por la nueva. El .deb lo actualiza el gestor de paquetes.
