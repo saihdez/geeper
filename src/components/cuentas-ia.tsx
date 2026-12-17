@@ -15,6 +15,7 @@ interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesi
 interface EstadoCuenta {
   instalado: boolean; sesion: boolean; cuentas: UnaCuenta[]; usar: string; saltar: boolean; sinTerminal: boolean;
   entrando?: { url: string | null; pideCodigo: boolean; error?: string };
+  instalando?: { pct: number; error?: string };
 }
 type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
 const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
@@ -48,7 +49,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
 
   const cargar = useCallback(() => pedir<Cuentas>("/api/cuentas-ia").then(setCuentas, () => {}), []);
   useEffect(() => void cargar(), [cargar]);
-  const enCurso = cuentas && (["claude", "chatgpt"] as const).find((c) => cuentas[c].entrando && !cuentas[c].entrando?.error);
+  const enCurso = cuentas && (["claude", "chatgpt"] as const).find((c) => (cuentas[c].entrando && !cuentas[c].entrando?.error) || (cuentas[c].instalando && !cuentas[c].instalando?.error));
 
   // Mientras se inicia sesión, mira cada 2 s si ya entró.
   useEffect(() => {
@@ -73,6 +74,15 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setEsperando(null);
+    }
+  }
+  async function instalar(c: "claude" | "chatgpt") {
+    setError(null);
+    try {
+      await postJson("/api/cuentas-ia", { accion: "instalar", cuenta: c });
+      await cargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     }
   }
   async function accion(c: "claude" | "chatgpt", a: "codigo" | "cancelar") {
@@ -103,8 +113,13 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
               <div key={c} className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{NOMBRE[c]}</span>
-                  {!e.instalado ? (
-                    <span className="text-xs text-tenue">{c === "claude" ? t("faltaClaude") : t("faltaCodex")}</span>
+                  {!e.instalado && e.instalando && !e.instalando.error ? (
+                    <span className="text-xs tabular-nums text-tenue">{t("instalando", { pct: e.instalando.pct })}</span>
+                  ) : !e.instalado ? (
+                    <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => void instalar(c)}
+                      title={c === "claude" ? t("faltaClaude") : t("faltaCodex")}>
+                      {e.instalando?.error ? t("reintentarInstalar") : t("instalar")}
+                    </button>
                   ) : e.entrando && !e.entrando.error ? (
                     <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>{t("cancelar")}</button>
                   ) : !e.cuentas.length ? (
@@ -117,6 +132,13 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
                   <ListaCuentas tipo={c} e={e} uso={hayUso ? uso?.[c] : undefined} ocupado={esperando !== null || (!!e.entrando && !e.entrando.error)}
                     entrar={(id) => void entrar(c, id)} cambio={() => void cargar().then(() => alConectar?.())} fallo={setError} />
                 )}
+                {!e.instalado && e.instalando && !e.instalando.error && (
+                  <div className="h-1.5 overflow-hidden rounded bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-valuenow={e.instalando.pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded bg-acento transition-[width] duration-300" style={{ width: `${e.instalando.pct}%` }} />
+                  </div>
+                )}
+                {!e.instalado && !e.instalando && <p className="text-xs text-tenue">{c === "claude" ? t("instalarClaude") : t("instalarCodex")}</p>}
+                {e.instalando?.error && <p className="text-xs text-naranja">{fr(e.instalando.error, true)}</p>}
                 {e.entrando?.error && <p className="text-xs text-naranja">{fr(e.entrando.error, true)}</p>}
                 {e.entrando && !e.entrando.error && (
                   <div className="space-y-2">

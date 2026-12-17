@@ -10,6 +10,7 @@ import { conCuentas, entornoDeCuenta, leerLista, ordenDeUso, visibles } from "./
 import { writeFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { programaInstalado } from "./instalar-programa";
 import { comoAbrir } from "./programa-windows";
 
 export interface ModeloChatgpt {
@@ -33,6 +34,8 @@ export function rutaCodex(env = process.env, home = os.homedir()): string | null
     path.join(home, ".local", "bin", "codex"),
     ...(existsSync(nvm) ? readdirSync(nvm).sort().reverse().map((v) => path.join(nvm, v, "bin", "codex")) : []),
     ...(env.PATH ?? "").split(path.delimiter).map((d) => path.join(d, process.platform === "win32" ? "codex.cmd" : "codex")),
+    // El que instaló Geeper (src/lib/instalar-programa.ts), si la persona no tiene uno propio.
+    programaInstalado("codex") ?? "",
   ];
   return candidatos.find((c) => existsSync(c)) ?? null;
 }

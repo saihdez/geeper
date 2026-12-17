@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { programaInstalado } from "./instalar-programa";
 
 /** Variables de entorno (más laxo que NodeJS.ProcessEnv, que en Next pide NODE_ENV). */
 type Entorno = Record<string, string | undefined>;
@@ -35,9 +36,19 @@ export function buscarPrograma(
   return null;
 }
 
-/** El Claude Code de la persona: el fijado con GEEPER_CLAUDE, el que se encuentre en Windows o «claude». */
+/** ¿Hay un programa con ese nombre en el PATH? (fuera de Windows) */
+function enPath(nombre: string, env: Entorno, existe: (ruta: string) => boolean = existsSync): boolean {
+  return (env.PATH ?? "").split(path.delimiter).some((d) => d && existe(path.join(d, nombre)));
+}
+
+/**
+ * El Claude Code de la persona: el fijado con GEEPER_CLAUDE, el suyo (en Windows se busca; fuera, en el PATH),
+ * el que instaló Geeper (src/lib/instalar-programa.ts) o «claude».
+ */
 export function programaClaude(env: Entorno = process.env): string {
-  return env.GEEPER_CLAUDE || buscarPrograma("claude", env) || "claude";
+  if (env.GEEPER_CLAUDE) return env.GEEPER_CLAUDE;
+  const propio = process.platform === "win32" ? buscarPrograma("claude", env) : enPath("claude", env) ? "claude" : null;
+  return propio || programaInstalado("claude") || "claude";
 }
 
 /** Cómo abrir `cmd` con `args` sin pasar por la consola (sólo cambia algo con un `.cmd` en Windows). */

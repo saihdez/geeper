@@ -363,7 +363,12 @@
     "confirmarTerminal": "¿Dejar de usar en Geeper la sesión de la terminal? La terminal sigue con su sesión; sólo Geeper deja de usarla.",
     "sinSesion": "Sin sesión",
     "entrarDeNuevo": "Entrar de nuevo",
-    "ningunaConectada": "Ninguna cuenta conectada."
+    "ningunaConectada": "Ninguna cuenta conectada.",
+    "instalar": "Instalar",
+    "reintentarInstalar": "Volver a intentar",
+    "instalando": "Instalando… {pct} %",
+    "instalarClaude": "Para usar tu cuenta de Claude, Geeper instala Claude Code (unos 120 MB). Después tocas «Conectar».",
+    "instalarCodex": "Para usar tu cuenta de ChatGPT, Geeper instala Codex (unos 150 MB). Después tocas «Conectar»."
   },
   "cuentas": {
     "vpn": {

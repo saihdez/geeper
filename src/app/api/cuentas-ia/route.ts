@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cambiarNombre, cancelar, CUENTAS, desconectar, elegir, entrar, estadoCuenta, mandarCodigo, volverTerminal } from "@/lib/cuentas-ia";
+import { cambiarNombre, cancelar, CUENTAS, desconectar, elegir, entrar, estadoCuenta, instalar, mandarCodigo, volverTerminal } from "@/lib/cuentas-ia";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,8 @@ const Pedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("elegir"), cuenta: Tipo, usar: Id.optional(), saltar: z.boolean().optional() }),
   z.object({ accion: z.literal("nombre"), cuenta: Tipo, id: Id, nombre: z.string().trim().max(60) }),
   z.object({ accion: z.literal("volverTerminal"), cuenta: Tipo }),
+  // Baja e instala Claude Code o Codex (para quien no los tiene).
+  z.object({ accion: z.literal("instalar"), cuenta: Tipo }),
 ]);
 
 export async function POST(req: Request) {
@@ -34,6 +36,7 @@ export async function POST(req: Request) {
     else if (p.accion === "desconectar") await desconectar(p.cuenta, p.id);
     else if (p.accion === "elegir") elegir(p.cuenta, { usar: p.usar, saltar: p.saltar });
     else if (p.accion === "nombre") cambiarNombre(p.cuenta, p.id, p.nombre);
+    else if (p.accion === "instalar") instalar(p.cuenta);
     else volverTerminal(p.cuenta);
     return json({ ok: true });
   });

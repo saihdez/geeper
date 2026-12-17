@@ -363,7 +363,12 @@
     "confirmarTerminal": "Stop using the terminal's session in Geeper? The terminal keeps its session; only Geeper stops using it.",
     "sinSesion": "Signed out",
     "entrarDeNuevo": "Sign in again",
-    "ningunaConectada": "No account connected."
+    "ningunaConectada": "No account connected.",
+    "instalar": "Install",
+    "reintentarInstalar": "Try again",
+    "instalando": "Installing… {pct}%",
+    "instalarClaude": "To use your Claude account, Geeper installs Claude Code (about 120 MB). Then tap «Connect».",
+    "instalarCodex": "To use your ChatGPT account, Geeper installs Codex (about 150 MB). Then tap «Connect»."
   },
   "cuentas": {
     "vpn": {

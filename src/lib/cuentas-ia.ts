@@ -11,6 +11,7 @@ import { cambiarNombre, crearCuenta, elegir, entornoDeCuenta, leerLista, quitarC
 
 export { cambiarNombre, elegir, volverTerminal };
 import { correr } from "./proceso";
+import { estadoInstalacion, instalarPrograma } from "./instalar-programa";
 import { comoAbrir, programaClaude } from "./programa-windows";
 import { usoChatgpt } from "./uso-cuentas";
 
@@ -29,6 +30,8 @@ export interface EstadoCuenta {
   saltar: boolean;
   /** «De la terminal» está quitada de Geeper (se puede volver a mostrar). */
   sinTerminal: boolean;
+  /** Mientras Geeper instala el programa (Claude Code o Codex): cuánto lleva, o por qué falló. */
+  instalando?: { pct: number; error?: string };
   /** Mientras se inicia sesión: la página para entrar y si el programa espera que se pegue un código. */
   entrando?: { url: string | null; pideCodigo: boolean; error?: string };
 }
@@ -73,6 +76,13 @@ function olvidar(cuenta: Cuenta) {
 
 const sesionDe = (cuenta: Cuenta, id: string) => (cuenta === "claude" ? sesionClaude(id) : sesionChatgpt(id));
 
+const programaDe = (cuenta: Cuenta) => (cuenta === "claude" ? "claude" : "codex");
+
+/** Instala Claude Code o Codex en esta computadora (para quien no los tiene), en segundo plano. */
+export function instalar(cuenta: Cuenta): void {
+  instalarPrograma(programaDe(cuenta));
+}
+
 export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
   const e = entradas.get(cuenta);
   let error: string | undefined;
@@ -94,7 +104,8 @@ export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
   const [hay, datos] = await Promise.all([instalado(cuenta), Promise.all(lista.map((c) => info(c.id)))]);
   const sesiones = datos.map((x) => x.hay);
   const cuentas = lista.map((c, i) => ({ ...c, sesion: datos[i]!.hay, correo: datos[i]!.correo }));
-  const base = { instalado: hay, sesion: sesiones.some(Boolean), cuentas, usar: d.usar, saltar: d.saltar, sinTerminal: d.sinTerminal };
+  const instalando = estadoInstalacion(programaDe(cuenta)) ?? undefined;
+  const base = { instalado: hay, sesion: sesiones.some(Boolean), cuentas, usar: d.usar, saltar: d.saltar, sinTerminal: d.sinTerminal, ...(instalando ? { instalando } : {}) };
   if (error) return { ...base, entrando: { url: null, pideCodigo: false, error } };
   if (!e || e.termino) return base;
   return { ...base, entrando: { url: e.url, pideCodigo: pideCodigo(e.salida) } };
