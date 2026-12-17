@@ -194,32 +194,47 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
     }
   };
   const varias = e.cuentas.length > 1;
-  // El total, abierto al empezar; el de cada cuenta, cerrado (con una sola cuenta, el suyo se ve siempre).
-  const [verTotal, setVerTotal] = useVerUso(`geeper.cuentas.usoTotal.${tipo}`, true);
-  // El uso de cada cuenta se abre en esa cuenta («Ver uso»); empieza cerrado.
-  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(() => new Set());
-  const alternarUso = (id: string) => setAbiertas((a) => { const n = new Set(a); if (!n.delete(id)) n.add(id); return n; });
+  // El uso va en pestañas: «Todas» (el total, al empezar) y una por cuenta, con su correo.
+  const [pestana, setPestana] = useState("total");
   const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
   const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
   let n = 1;
-  const nombreDe = (c: UnaCuenta) => (c.terminal ? t("deTerminal") : c.nombre || c.correo || t("cuentaN", { n: ++n }));
+  const nombres = new Map(e.cuentas.map((c) => [c.id, c.terminal ? t("deTerminal") : c.nombre || c.correo || t("cuentaN", { n: ++n })]));
+  const nombreDe = (c: UnaCuenta) => nombres.get(c.id)!;
+  // En la pestaña, el dueño: el correo (o el nombre que le puso la persona).
+  const duenoDe = (c: UnaCuenta) => c.nombre || c.correo || nombreDe(c);
+  const conSesion = e.cuentas.filter((c) => c.sesion);
+  const pestanas = conSesion.length > 1 ? ["total", ...conSesion.map((c) => c.id)] : [];
+  const elegida = pestanas.includes(pestana) ? pestana : "total";
+  const delaPestana = conSesion.find((c) => c.id === elegida);
   return (
     <div className="space-y-2">
-      {uso && e.cuentas.some((c) => c.sesion) && (
-        <div className="space-y-1.5 px-2">
-          {total.cuentas > 1 && (
-            <>
-              <button type="button" className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium" aria-expanded={verTotal}
-                onClick={() => setVerTotal(!verTotal)}>
-                {t("usoTotal", { n: total.cuentas })}
-                <span className="text-enlace">{verTotal ? t("ocultarTotal") : t("verTotal")}</span>
-              </button>
-              {verTotal && <BarrasUso uso={{ plan: null, limites: total.limites }} />}
-            </>
-          )}
+      {uso && conSesion.length === 1 && <div className="px-2"><BarrasUso uso={uso[conSesion[0]!.id]} /></div>}
+      {uso && pestanas.length > 0 && (
+        <div className="space-y-2 px-2">
+          <div role="tablist" aria-label={t("usoPorCuenta")} className="flex gap-1 overflow-x-auto pb-0.5">
+            {pestanas.map((id) => {
+              const c = conSesion.find((x) => x.id === id);
+              return (
+                <button key={id} type="button" role="tab" aria-selected={elegida === id} onClick={() => setPestana(id)} title={c?.correo ?? undefined}
+                  className={`max-w-44 shrink-0 truncate rounded-full px-2.5 py-1 text-xs ${elegida === id ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
+                  {c ? duenoDe(c) : t("pestanaTodas")}
+                </button>
+              );
+            })}
+          </div>
+          <div role="tabpanel">
+            {delaPestana ? <BarrasUso uso={uso[delaPestana.id]} /> : (
+              <>
+                <p className="mb-1.5 text-[11px] text-tenue">{t("usoTotal", { n: total.cuentas })}</p>
+                <BarrasUso uso={{ plan: null, limites: total.limites }} />
+              </>
+            )}
+          </div>
         </div>
       )}
+      {varias && <p className="px-2 pt-1 text-xs font-medium">{t("cuentasConectadas", { n: conSesion.length, total: e.cuentas.length })}</p>}
       {e.cuentas.map((c) => {
         const titulo = nombreDe(c);
         return (
@@ -242,14 +257,8 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
                 <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
               )}
             </div>
-            {c.sesion && uso && (abiertas.has(c.id) || !varias) && <BarrasUso uso={uso[c.id]} />}
             {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {varias && c.sesion && uso?.[c.id] && (
-                <button type="button" className="text-enlace" aria-expanded={abiertas.has(c.id)} onClick={() => alternarUso(c.id)}>
-                  {abiertas.has(c.id) ? t("ocultarUsoCuenta") : t("verUsoCuenta")}
-                </button>
-              )}
               {varias && (c.id === usada
                 ? <span className="text-tenue">{t("enUso")}</span>
                 : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
@@ -275,24 +284,6 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
       </div>
     </div>
   );
-}
-
-/** Si una parte del uso se ve o no (se recuerda en este navegador; `porDefecto` hasta que la persona elija). */
-function useVerUso(clave: string, porDefecto: boolean): [boolean, (v: boolean) => void] {
-  // La lista sólo se dibuja en el navegador (después de pedir las cuentas), así que se puede leer al empezar.
-  const [ver, setVer] = useState(() => {
-    try {
-      const v = typeof localStorage === "undefined" ? null : localStorage.getItem(clave);
-      return v === null ? porDefecto : v === "si";
-    } catch {
-      return porDefecto;
-    }
-  });
-  const cambiar = (v: boolean) => {
-    setVer(v);
-    try { localStorage.setItem(clave, v ? "si" : "no"); } catch { /* sin almacenamiento */ }
-  };
-  return [ver, cambiar];
 }
 
 /** Pide el uso al abrir, cuando cambian las cuentas y cada 2 minutos mientras se ve. */
