@@ -53,7 +53,11 @@ journalctl --user -u geeper-opiniones.service -n 60 --no-pager
 systemctl --user disable --now geeper-opiniones.timer
 ```
 
-La última línea detiene futuras vueltas. Para reactivar sin renovar el token, ejecuta
+La última línea detiene el temporizador de systemd. Si no hay sesión de systemd de usuario,
+el instalador usa cron y guarda el resultado en `~/.local/share/geeper/opiniones/ultimo-cron.log`.
+Comprueba el respaldo con `crontab -l | grep geeper-opiniones`. Si el temporizador está activo,
+cron omite la vuelta. Para detener ambos, elimina también la línea que termina en
+`# geeper-opiniones` con `crontab -e`. Para reactivar sin renovar el token, ejecuta
 `bash scripts/opiniones/instalar.sh --publico` (omite el argumento para planes privados).
 Los registros locales de planes y commits quedan en `~/.local/share/geeper/opiniones/plan-N.json`.
 Si hay un error, revisa GitHub Actions y el registro. Con un commit ya enviado, reintenta la corrida

@@ -14,11 +14,30 @@ pnpm exec tsc -p buzon/tsconfig.json --noEmit
 test "$(gh api user --jq .id)" = 106780190
 test "$(gh api repos/saihdez/geeper-buzon --jq .private)" = true
 v project inspect geeper-buzon --scope saihdezs-projects >/dev/null
-read -rsp 'Token de GitHub solo para Issues de geeper-buzon (entrada oculta): ' token
-echo
-[[ "$token" == github_pat_* ]] || { echo 'Usa un token fine-grained.'; exit 1; }
-GH_TOKEN="$token" gh api "repos/saihdez/geeper-buzon/issues?per_page=1" --silent
-printf %s "$token" | v env add BUZON_GITHUB_TOKEN --scope saihdezs-projects -p geeper-buzon -e production --sensitive --force --yes
+echo 'Pega el token de GitHub con clic derecho y pulsa Enter. No verás los caracteres.'
+while true; do
+  if ! IFS= read -rsp 'Token para geeper-buzon: ' token </dev/tty; then
+    echo 'No se pudo leer la entrada. Abre una terminal interactiva de WSL.'
+    exit 1
+  fi
+  echo
+  token="${token//$'\r'/}"
+  token="${token#"${token%%[![:space:]]*}"}"
+  token="${token%"${token##*[![:space:]]}"}"
+  if [[ ! "$token" =~ ^github_pat_[a-zA-Z0-9_]+$ ]]; then
+    echo 'Se esperaba un token fine-grained que comience por github_pat_. Vuelve a pegarlo o pulsa Ctrl+C para salir.'
+    continue
+  fi
+  if GH_TOKEN="$token" gh api "repos/saihdez/geeper-buzon/issues?per_page=1" --silent; then
+    echo 'GitHub confirmó acceso de lectura. Guardando el permiso en Vercel…'
+    break
+  fi
+  echo 'No se pudo consultar el buzón privado. Revisa la conexión, la vigencia y el acceso a Issues. Pulsa Ctrl+C para salir.'
+done
+if ! printf %s "$token" | v env add BUZON_GITHUB_TOKEN --scope saihdezs-projects -p geeper-buzon -e production --sensitive --force --yes; then
+  echo 'No se pudo guardar BUZON_GITHUB_TOKEN en Vercel. Revisa el error de la CLI.'
+  exit 1
+fi
 unset token
 carpeta=$(mktemp -d)
 trap 'rm -rf -- "$carpeta"' EXIT
