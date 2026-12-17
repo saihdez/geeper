@@ -69,6 +69,9 @@ describe("puerta del motor", () => {
     expect(decidir(pedido({ origen: undefined, autorizacion: auth }), con)).toMatchObject({ status: 403 });
     expect(decidir(pedido({ host: "geeper.atacante.com:3301", autorizacion: auth }), con)).toMatchObject({ status: 403 });
     expect(decidir(pedido({ autorizacion: auth, ruta: "/api/web" }), con)).toMatchObject({ status: 403 });
+    // ShadyAI «Esta PC» trabaja en toda la computadora: nunca desde la web.
+    for (const r of ["/api/shady/pc/tareas", "/API/Shady/PC/tareas"]) expect(decidir(pedido({ autorizacion: auth, metodo: "POST", ruta: r }), con)).toMatchObject({ status: 403 });
+    expect(decidir(pedido({ autorizacion: auth, metodo: "POST", ruta: "/api/shady/tareas" }), con).tipo).toBe("pasar");
     expect(decidir(pedido({ autorizacion: auth, ruta: "/sistema" }), con)).toMatchObject({ status: 404 });
     for (const r of ["/api/../sistema", "/craft/%2e%2e/x", "/api//x", "/api/a%2Fb", "/craft/..\\x"]) expect(decidir(pedido({ autorizacion: auth, ruta: r }), con)).toMatchObject({ status: 400 });
     // El preflight no lleva la clave; sí el origen exacto.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contextoCodex } from "@/lib/chatgpt-texto";
+import { instruccionesPc, pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { argsClaude, argsCodex, mcpParaTareas, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
 
 describe("ShadyAI", () => {
@@ -45,6 +46,21 @@ describe("ShadyAI", () => {
     const a = argsClaude({ pedido: "x", rama: "r", modelo: "auto", nueva: true, mcp: "/m.json" });
     expect(a.join(" ")).toContain("--strict-mcp-config --mcp-config /m.json --permission-mode");
     expect(argsClaude({ pedido: "x", rama: "r", modelo: "auto", nueva: true })).not.toContain("--strict-mcp-config");
+  });
+
+  it("una tarea en la PC lleva sus propias instrucciones", () => {
+    const a = argsClaude({ pedido: "x", rama: "", modelo: "auto", nueva: true, instrucciones: instruccionesPc() });
+    expect(a[a.indexOf("--append-system-prompt") + 1]).toContain("directamente en la PC");
+    expect(a[a.indexOf("--append-system-prompt") + 1]).toContain("Sin sudo");
+  });
+
+  it("«Hazlo» arma el pedido con lo último que pediste y lo que respondió ShadyAI", () => {
+    const p = pedidoDesdeCharla([{ rol: "persona", texto: "hola" }, { rol: "ia", texto: "hola" }, { rol: "persona", texto: "instala Free My TV" }, { rol: "ia", texto: "<think>a ver</think>1. Bajar el repo" }]);
+    expect(p).toMatch(/^instala Free My TV/);
+    expect(p).toContain("1. Bajar el repo");
+    expect(p).not.toContain("a ver");
+    expect(pedidoDesdeCharla([{ rol: "persona", texto: "x".repeat(9000) }]).length).toBe(8000);
+    expect(REPO_PC).toMatch(/^[a-z][a-z0-9-]{0,40}$/);
   });
 
   it("Claude Code nunca sube, no reescribe historia ni lee secretos", () => {

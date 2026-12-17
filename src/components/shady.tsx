@@ -30,6 +30,7 @@ import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_R
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
+import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
@@ -46,6 +47,8 @@ export interface Tarea {
   /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
   inicio?: string; estimado?: number;
   rapido?: boolean; ultracode?: boolean;
+  /** Trabajó directo en la PC (modo «Esta PC»): no hay cambios que ver ni integrar. */
+  pc?: boolean;
 }
 
 /** Segundos que pasan desde que se monta (o desde `desde`, una fecha ISO), contados cada segundo. */
@@ -672,6 +675,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
 
 function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
+  const enEstaPc = useEnEstaPc();
   const tR = useTranslations("shady.rendimiento");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
@@ -898,6 +902,12 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
               {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : (estado.modelos?.find((x) => x.id === m.motor) ? presentar(estado.modelos.find((x) => x.id === m.motor)!, idioma, undefined, estado.modelos).nombre : m.motor ?? "") })}{m.razon && <span title={m.razon}> · {t("porAuto", { razon: m.razon })}</span>}</p>}
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
               {m.rol === "ia" && m.rid && <Votar voto={m.voto} cambiar={(voto) => votarRespuesta(i, voto)} />}
+              {m.rol === "ia" && i === mensajes.length - 1 && !pensando && (
+                <button type="button" className="boton mt-2 text-xs" title={t("hazloAyuda")}
+                  onClick={() => { prepararCambio(enEstaPc ? REPO_PC : estado.repos[0] ?? "", pedidoDesdeCharla(desdeUltimoResumen(mensajes))); cambiarModo("cambiar"); }}>
+                  {t("hazlo")}
+                </button>
+              )}
               {m.imagen && <div className="mt-2"><ImagenDeTrabajo trabajoId={m.imagen} alPedirDeNuevo={(p) => { setHerramienta("imagen"); setTexto(p); }} /></div>}
             </li>
           ))}
@@ -1013,7 +1023,10 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const [repo, setRepo] = useState(preparado && estado.repos.includes(preparado.repo) ? preparado.repo : estado.repos[0] ?? "");
   const [administrando, setAdministrando] = useState(false);
   // Si quitaste el repo elegido, pasa al primero que quede.
-  const repoValido = estado.repos.includes(repo) ? repo : estado.repos[0] ?? "";
+  // «Esta PC» sólo aparece sentado en la PC (en la web no se puede pedir).
+  const enEstaPc = useEnEstaPc();
+  const repoValido = estado.repos.includes(repo) || (repo === REPO_PC && enEstaPc) ? repo : estado.repos[0] ?? "";
+  const enPc = repoValido === REPO_PC;
   const [pedido, setPedido] = useState(preparado?.pedido ?? "");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -1023,7 +1036,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, pedido: pedido.trim() });
+      const t = await postJson<Tarea>(enPc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, pedido: pedido.trim() });
       contextoIA.limpiar();
       setPedido("");
       alEmpezar(t.id);
@@ -1055,6 +1068,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
         izquierda={
           <>
             <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
+              {enEstaPc && <option value={REPO_PC}>{t("estaPc")}</option>}
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
               <option value="__administrar">{tRepos("administrar")}</option>
             </select>
@@ -1062,10 +1076,15 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
           </>
         }
         derecha={sinMotor ? cuentas : <>{cuentas}{menus}</>}
-        nota={t("nota")}
+        nota={enPc ? t("notaPc") : t("nota")}
       />
     </>
   );
+}
+
+/** ¿La página se abrió en esta misma PC? (no en Geeper en la web ni desde otro equipo) */
+function useEnEstaPc(): boolean {
+  return useSyncExternalStore(() => () => {}, () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), () => false);
 }
 
 /** Mapas de código → «Arreglar todo»: elegir con qué modelo y empezar una sola tarea con todo lo pendiente. */
@@ -1203,7 +1222,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   async function seguir(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await postJson("/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra ? { permisos: permisosOtra } : {}) });
+      await postJson(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}) });
       setOtra("");
       setVuelta((v) => v + 1);
     } catch (err) {
@@ -1253,13 +1272,14 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       )}
       {abierta && (
         <>
+          {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>
+            {!tarea.pc && <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>}
             {tarea.repo === "geeper" && !tarea.prueba && (
               <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? t("preparando") : t("probar")}</button>
             )}
-            {tarea.estado === "lista" && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
-            <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>
+            {tarea.estado === "lista" && !tarea.pc && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
+            {!tarea.pc && <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>}
             {botonBorrar}
           </div>
           {preparando && <p className="text-xs text-tenue">{t("armando")}</p>}
@@ -1275,7 +1295,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             <label className="sr-only" htmlFor={`otra-${id}`}>{t("otraVuelta")}</label>
             <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder={t("otraPlaceholder")} />
             <BotonDictar {...vozOtra.boton} />
-            <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />
+            {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
             <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
           </form>

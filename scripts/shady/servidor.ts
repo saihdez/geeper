@@ -32,6 +32,7 @@ import {
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
+import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
 import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
@@ -145,6 +146,8 @@ interface Tarea {
   repo: string;
   rama: string;
   worktree: string;
+  /** Trabaja directo en la PC (modo «Esta PC»): sin copia, rama ni cambios que integrar. */
+  pc?: boolean;
   /** Instalando las dependencias de la copia: el agente todavía no empezó (si se corta, empieza de cero). */
   preparando?: boolean;
   base: string;
@@ -259,7 +262,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }), {
       cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
     })
-    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t) }), {
+    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }), {
       cwd: t.worktree, env: { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }, stdio: ["pipe", "pipe", "pipe"],
     });
   let p;
@@ -314,6 +317,17 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
       );
     }
   });
+}
+
+/** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
+async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
+  if (esModeloCodex(d.modelo)) throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
+  const id = randomBytes(5).toString("hex");
+  const cuenta = await cuentaConMargen("claude");
+  const t: Tarea = { id, repo: REPO_PC, rama: "", worktree: os.homedir(), base: "", ramaBase: "", pc: true, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: "auto", pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  tareas.set(id, t);
+  vuelta(t, d.pedido, true, d.imagenes);
+  return t;
 }
 
 async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
@@ -492,7 +506,8 @@ async function probar(t: Tarea): Promise<string> {
 async function descartar(t: Tarea) {
   procesos.get(t.id)?.kill("SIGTERM");
   pararPrueba(t.id);
-  const raiz = repos()[t.repo];
+  // Una tarea en la PC no tiene copia ni rama: nunca se borra su carpeta (es la de la persona).
+  const raiz = t.pc ? undefined : repos()[t.repo];
   if (raiz) {
     await git(raiz, ["worktree", "remove", "--force", t.worktree]);
     await git(raiz, ["branch", "-D", t.rama]);
@@ -641,7 +656,7 @@ function estimado(modelo: string): number | undefined {
   return mediana(de((t) => t.modelo === modelo)) ?? mediana(de(() => true));
 }
 
-const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
+const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
@@ -709,23 +724,27 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
   if (mapas) return mapas;
   const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
   if (programadas) return programadas;
-  if (partes[0] !== "tareas") return [404, { error: "No existe." }];
+  // «Esta PC» llega sólo por /pc/tareas (la ruta de Geeper que exige estar en la PC); por /tareas se rechaza.
+  const enPc = partes[0] === "pc" && partes[1] === "tareas" && partes.length === 2;
+  if (partes[0] !== "tareas" && !enPc) return [404, { error: "No existe." }];
   if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
-  if (req.method === "POST" && partes.length === 1) {
+  if (req.method === "POST" && (partes.length === 1 || enPc)) {
     const d = Pedido.parse(await leerCuerpo(req));
     if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
     const previa = d.tarea ? tareas.get(d.tarea) : undefined;
+    const pc = previa ? !!previa.pc : d.repo === REPO_PC;
+    if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
     if (previa) {
       if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
       if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-      if (d.permisos) previa.permisos = d.permisos;
+      if (d.permisos && !previa.pc) previa.permisos = d.permisos;
       if (d.rapido !== undefined) previa.rapido = d.rapido;
       if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
       if (d.nivel) previa.nivel = d.nivel;
       vuelta(previa, d.pedido, false, d.imagenes);
       return [202, resumen(previa)];
     }
-    return [202, resumen(await nuevaTarea(d))];
+    return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
   }
   const t = tareas.get(partes[1] ?? "");
   if (!t) return [404, { error: "No existe esa tarea." }];
@@ -733,6 +752,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
     return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
   }
+  if (t.pc && ["diff", "integrar", "probar"].includes(partes[2] ?? "")) return [409, { error: "Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar." }];
   if (req.method === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
   if (req.method === "POST" && partes[2] === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];

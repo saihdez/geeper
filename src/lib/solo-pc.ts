@@ -2,7 +2,7 @@
  * Rutas que sólo se usan sentado en la PC: ni desde Geeper en la web (puerta-web.ts las rechaza) ni desde
  * otro equipo que entre por GEEPER_URL (docs/VPN.md).
  */
-export const SOLO_PC = ["/api/web", "/api/carpetas", "/api/brag", "/api/actualizar-geeper", "/api/shady/complementos/limpiar"];
+export const SOLO_PC = ["/api/web", "/api/carpetas", "/api/brag", "/api/actualizar-geeper", "/api/shady/complementos/limpiar", "/api/shady/pc"];
 
 export function pedidoDeEstaPc(req: Request): boolean {
   return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.get("host") ?? "");
