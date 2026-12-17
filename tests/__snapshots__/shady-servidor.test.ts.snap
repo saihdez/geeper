@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`el servicio de ShadyAI: el enrutador de pedidos > reparte cada ruta a lo suyo (huella de estados y cuerpos) 1`] = `
+[
+  "GET /estado 200 ",
+  "POST /charla/voto 400 {"error":"[\\n  {\\n    \\"origin\\": \\"string\\",\\n    \\"code\\": \\"invalid_format\\",\\n    \\"format\\": \\"uuid\\",\\n    \\"pattern\\": \\"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}",
+  "POST /charla/voto 404 {"error":"Esa respuesta ya no se puede votar."}",
+  "POST /charla 400 {"error":"[\\n  {\\n    \\"code\\": \\"invalid_value\\",\\n    \\"values\\": [\\n      \\"charlar\\"\\n    ],\\n    \\"path\\": [\\n      \\"modo\\"\\n    ],\\n    \\"message\\": \\"In",
+  "POST /repos/quitar 400 {"error":"No conozco ese repo."}",
+  "GET /mapas/nada/no-existe 404 {"error":"No conozco ese repo."}",
+  "GET /otra-cosa 404 {"error":"No existe."}",
+  "GET /tareas 200 {"tareas":[{"id":"tareapc","repo":"esta-pc","pc":true,"rama":"r","estado":"lista","pedido":"haz algo","creada":"2026-12-17T00:00:00.000Z","eventos":2,"modelo":"",
+  "GET /tareas/no-hay 404 {"error":"No existe esa tarea."}",
+  "GET /tareas/tareaa 200 {"id":"tareaa","repo":"geeper","pc":false,"rama":"r","estado":"lista","pedido":"haz algo","creada":"2026-12-17T00:00:00.000Z","eventos":2,"modelo":"claude:sonne",
+  "GET /tareas/tareaa?desde=1 200 {"id":"tareaa","repo":"geeper","pc":false,"rama":"r","estado":"lista","pedido":"haz algo","creada":"2026-12-17T00:00:00.000Z","eventos":2,"modelo":"claude:sonne",
+  "GET /tareas/tareaa/diff-no 404 {"error":"No existe."}",
+  "GET /tareas/tareapc/diff 409 {"error":"Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar."}",
+  "POST /tareas/tareapc/integrar 409 {"error":"Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar."}",
+  "POST /tareas/tareapc/probar 409 {"error":"Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar."}",
+  "POST /tareas/tareaa/integrar 400 {"error":"El repo ya no está disponible."}",
+  "POST /tareas/tareaa/detener 200 {"ok":true}",
+  "POST /tareas/tareaa/parar-prueba 200 {"ok":true}",
+  "POST /tareas 400 {"error":"[\\n  {\\n    \\"code\\": \\"invalid_union\\",\\n    \\"errors\\": [],\\n    \\"note\\": \\"No matching discriminator\\",\\n    \\"discriminator\\": \\"modo\\",\\n    \\"o",
+  "POST /tareas 400 {"error":"[\\n  {\\n    \\"code\\": \\"invalid_union\\",\\n    \\"errors\\": [],\\n    \\"note\\": \\"No matching discriminator\\",\\n    \\"discriminator\\": \\"modo\\",\\n    \\"o",
+  "POST /tareas 403 {"error":"Lo que trabaja en toda la PC sólo se pide desde la PC."}",
+  "POST /pc/tareas 403 {"error":"Esa ruta es sólo para «Esta PC»."}",
+  "POST /tareas 403 {"error":"Lo que trabaja en toda la PC sólo se pide desde la PC."}",
+  "POST /pc/tareas 403 {"error":"Esa ruta es sólo para «Esta PC»."}",
+  "DELETE /tareas/tareaa 404 {"error":"No existe."}",
+]
+`;

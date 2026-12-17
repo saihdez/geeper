@@ -1,18 +1,13 @@
-# Triaje diario de «Cuéntanos» (docs/OPINIONES.md). Lo instala scripts/opiniones/preparar.sh;
-# NO lo actives a mano sin haber creado el buzón y su token.
 [Unit]
-Description=Geeper: ordenar los mensajes de «Cuéntanos»
+Description=Geeper · planes privados y publicación de mejoras aprobadas
 After=network-online.target
 
 [Service]
 Type=oneshot
 WorkingDirectory=%h/dev/dimerso/products/geeper
-Environment=GEEPER_BUZON_REPO=saihdez/geeper-buzon
-Environment=GEEPER_REPO_PUBLICO=saihdez/geeper
-# Prioridad baja: no le quita CPU ni disco a lo que estés haciendo. El script no corre si Geeper tiene un
-# trabajo en marcha (kev ocupa ~17 GB de RAM).
-Nice=19
+EnvironmentFile=-%h/.config/geeper/opiniones.env
+Nice=15
 IOSchedulingClass=idle
-CPUSchedulingPolicy=idle
-ExecStart=/bin/bash -lc 'exec pnpm tsx scripts/opiniones/triar.ts'
-TimeoutStartSec=45min
+UMask=0077
+ExecStart=/bin/bash -lc 'if [ -s "$HOME/.nvm/nvm.sh" ]; then source "$HOME/.nvm/nvm.sh"; nvm use 24 >/dev/null; fi; exec bash scripts/opiniones/vuelta.sh'
+TimeoutStartSec=3h

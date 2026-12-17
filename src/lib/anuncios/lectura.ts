@@ -52,6 +52,20 @@ function valido(c: Conteo | undefined): c is { unidades: number; conversiones: n
   return Boolean(c && c.unidades != null && c.conversiones != null && c.unidades > 0 && c.conversiones >= 0);
 }
 
+function decidirPrueba(comparaciones: Comparacion[], guardarrailes: ResultadoChequeo, nombre: (id: string) => string): string {
+  if (comparaciones.some((x) => x.veredicto === "falta" || x.veredicto === "invalido")) return "Completa o corrige los números antes de decidir.";
+  if (comparaciones.some((x) => x.veredicto === "temprano")) return "Déjala seguir: todavía no la vio suficiente gente. No la cortes por lo que se ve hoy.";
+  const ganan = comparaciones.filter((x) => x.veredicto === "gana").sort((a, b) => b.diferencia - a.diferencia);
+  if (ganan.length) {
+    const g = nombre(ganan[0]!.tratamiento);
+    return guardarrailes === "fail" ? `«${g}» consiguió más resultados, pero empeoró lo que no podía empeorar: no le pongas más dinero hasta entender por qué.`
+      : guardarrailes === "pass" ? `Ganó «${g}»: ponle más presupuesto. Consiguió más resultados y no empeoró lo que cuidabas.`
+      : `«${g}» consiguió más resultados. Antes de ponerle más dinero, confirma abajo que no empeoró lo que cuidabas.`;
+  }
+  if (comparaciones.every((x) => x.veredicto === "pierde")) return "Quédate con la idea base: ninguna la superó.";
+  return "No hubo un ganador claro: sigue con la idea base (o la más barata) y prueba otra idea más distinta.";
+}
+
 export function leerPrueba(e: {
   control: string | null;
   tratamientos: string[];
@@ -100,17 +114,6 @@ export function leerPrueba(e: {
     return { ...r, veredicto: "sin-diferencia", texto: `No hay diferencia clara: puede ser suerte. ${resumen}.` };
   });
 
-  let decision: string;
-  const ganan = comparaciones.filter((x) => x.veredicto === "gana").sort((a, b) => b.diferencia - a.diferencia);
-  if (comparaciones.some((x) => x.veredicto === "falta" || x.veredicto === "invalido")) decision = "Completa o corrige los números antes de decidir.";
-  else if (comparaciones.some((x) => x.veredicto === "temprano")) decision = "Déjala seguir: todavía no la vio suficiente gente. No la cortes por lo que se ve hoy.";
-  else if (ganan.length) {
-    const g = nombre(ganan[0]!.tratamiento);
-    decision =
-      e.guardarrailes === "fail" ? `«${g}» consiguió más resultados, pero empeoró lo que no podía empeorar: no le pongas más dinero hasta entender por qué.`
-      : e.guardarrailes === "pass" ? `Ganó «${g}»: ponle más presupuesto. Consiguió más resultados y no empeoró lo que cuidabas.`
-      : `«${g}» consiguió más resultados. Antes de ponerle más dinero, confirma abajo que no empeoró lo que cuidabas.`;
-  } else if (comparaciones.every((x) => x.veredicto === "pierde")) decision = "Quédate con la idea base: ninguna la superó.";
-  else decision = "No hubo un ganador claro: sigue con la idea base (o la más barata) y prueba otra idea más distinta.";
+  const decision = decidirPrueba(comparaciones, e.guardarrailes, nombre);
   return { ok: true, alfaCorregido, avisos, comparaciones, decision };
 }

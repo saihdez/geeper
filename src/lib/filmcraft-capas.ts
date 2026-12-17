@@ -292,19 +292,8 @@ export interface CapasFilmcraft {
   graficos: number;
 }
 
-/**
- * El .otio de `aOtio` con todo como piezas sueltas de FilmCraft. `zonas`: las caras de las escenas, para
- * resolver la esquina «auto» del presentador igual que el render. Devuelve una copia.
- */
-export function capasFilmcraft(otioOriginal: J, original: Proyecto, plantilla: DatosPlantilla, zonas: Zona[] = []): CapasFilmcraft {
-  const otio = structuredClone(otioOriginal);
-  const p = aplicarEstilo(original);
-  const m = metricas(p.formato, opcionesDe(p));
-  const rate = p.fps;
-  const avisos: string[] = [];
-  const pilas = (otio.tracks as J).children as J[];
-
-  // ---- Encuadre de cada clip de video (escenas y pistas libres).
+/** Aplica el encuadre a escenas y pistas libres de la copia OTIO. Devuelve cuántos clips no tenían tamaño. */
+function encuadrarClips(pilas: J[], p: Proyecto, m: Metricas, zonas: Zona[]): number {
   const visualDe = new Map(escenasEnLinea(p).map((e) => [e.escena.id, e.visual]));
   const libres = new Map(pistasLibres(p).flatMap((pi) => pi.clips.map((c) => [c.id, c] as const)));
   let sinTamano = 0;
@@ -332,6 +321,22 @@ export function capasFilmcraft(otioOriginal: J, original: Proyecto, plantilla: D
       meta.filmcraft = fc;
     }
   }
+  return sinTamano;
+}
+
+/**
+ * El .otio de `aOtio` con todo como piezas sueltas de FilmCraft. `zonas`: las caras de las escenas, para
+ * resolver la esquina «auto» del presentador igual que el render. Devuelve una copia.
+ */
+export function capasFilmcraft(otioOriginal: J, original: Proyecto, plantilla: DatosPlantilla, zonas: Zona[] = []): CapasFilmcraft {
+  const otio = structuredClone(otioOriginal);
+  const p = aplicarEstilo(original);
+  const m = metricas(p.formato, opcionesDe(p));
+  const rate = p.fps;
+  const avisos: string[] = [];
+  const pilas = (otio.tracks as J).children as J[];
+
+  const sinTamano = encuadrarClips(pilas, p, m, zonas);
   if (sinTamano) avisos.push(`${sinTamano} clip${sinTamano === 1 ? "" : "s"} sin tamaño conocido: se ajusta${sinTamano === 1 ? "" : "n"} al cuadro.`);
 
   // ---- Gráficos.

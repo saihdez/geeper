@@ -80,6 +80,27 @@ interface Cuenta {
   estado: string;
 }
 
+function estadoDeFecha(
+  op: Parameters<typeof armarSemana>[0],
+  e: EntradaCalendario,
+  concepto: DatosCampana["conceptos"][number] | undefined,
+  proyectoId: string | null,
+  renderId: string | null,
+): EstadoFecha {
+  const pub = e.publicacionId ? op.publicaciones.get(e.publicacionId) : undefined;
+  if (pub) {
+    if (pub.estado === "fallida") return "fallo";
+    return pub.estado === "publicada" || pub.estado === "procesando" ? "publicada" : "aprobada";
+  }
+  if (e.error) return "fallo";
+  if (e.aprobada) return "aprobada";
+  if (e.hecho) return "publicada";
+  if (momento(e).getTime() < op.ahora.getTime()) return "pasada";
+  if (!proyectoId) return concepto && concepto.seccion !== "nuevo-video" ? "otra-seccion" : "sin-video";
+  if (renderId) return "listo";
+  return op.ocupados.has(proyectoId) ? "haciendose" : "revisar";
+}
+
 /** Lo que el piloto ve entre dos días (AAAA-MM-DD). Puro sobre lo que ya se leyó de la base. */
 export function armarSemana(op: {
   campanas: { id: string; nombre: string; estado: string; datos: unknown }[];
@@ -114,17 +135,7 @@ export function armarSemana(op: {
         .filter((x) => x.red === red && x.estado === "conectada")
         .map((x) => ({ id: x.id, nombre: x.alias?.trim() || x.usuario, delNegocio: delNegocio.has(x.id) }))
         .sort((a, b) => Number(b.delNegocio) - Number(a.delNegocio));
-      const pub = e.publicacionId ? op.publicaciones.get(e.publicacionId) : undefined;
-      let estado: EstadoFecha;
-      if (pub) estado = pub.estado === "fallida" ? "fallo" : pub.estado === "publicada" || pub.estado === "procesando" ? "publicada" : "aprobada";
-      else if (e.error) estado = "fallo";
-      else if (e.aprobada) estado = "aprobada";
-      else if (e.hecho) estado = "publicada";
-      else if (momento(e).getTime() < op.ahora.getTime()) estado = "pasada";
-      else if (c && c.seccion !== "nuevo-video" && !proyectoId) estado = "otra-seccion";
-      else if (!proyectoId) estado = "sin-video";
-      else if (renderId) estado = "listo";
-      else estado = op.ocupados.has(proyectoId) ? "haciendose" : "revisar";
+      const estado = estadoDeFecha(op, e, c, proyectoId, renderId);
       const texto = e.aprobada ? { titulo: e.aprobada.titulo, descripcion: e.aprobada.descripcion } : textoDePublicacion(d, e, f.id, red);
       out.push({
         campanaId: f.id,

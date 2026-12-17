@@ -88,6 +88,36 @@ export function mesLocal(d: Date): string {
 /** Las métricas que Geeper puede contar sola, sin que la persona anote nada. */
 const SOLAS: Partial<Record<MetricaMeta, (c: Cifras) => number>> = { vistas: (c) => c.vistas };
 
+function resumenDeCampanas(
+  delNegocio: Map<string, { fila: FilaCampanaReporte; d: DatosCampana }>,
+  publicadas: FilaPublicacionReporte[], campanaDe: Map<string, string>, mes: string,
+) {
+  const campanas: CampanaDelReporte[] = [];
+  let pendientes = 0;
+  for (const [id, { fila, d }] of delNegocio) {
+    const suyas = publicadas.filter((p) => campanaDe.get(p.proyectoId) === id);
+    const c = vacias();
+    for (const p of suyas) sumar(c, p);
+    const planeadas = d.calendario.filter((e) => e.fecha.startsWith(mes) && ubicacion(e.ubicacion));
+    if (fila.estado !== "archivada") pendientes += planeadas.filter((e) => !e.hecho && !e.publicacionId).length;
+    const lecturas = Object.values(d.prueba.resultados).map((r) => r.conversiones).filter((x): x is number => x !== null);
+    campanas.push({
+      id,
+      nombre: fila.nombre,
+      estado: fila.estado,
+      ideas: d.conceptos.length,
+      conVideo: d.conceptos.filter((x) => x.proyectoId).length,
+      planeadas: planeadas.length,
+      publicadas: suyas.length,
+      cifras: c,
+      conversiones: lecturas.length ? lecturas.reduce((a, b) => a + b, 0) : null,
+      gasto: d.prueba.gasto !== null ? { monto: d.prueba.gasto, moneda: d.prueba.moneda } : null,
+    });
+  }
+  campanas.sort((a, b) => b.publicadas - a.publicadas || b.cifras.vistas - a.cifras.vistas || a.nombre.localeCompare(b.nombre));
+  return { campanas, pendientes };
+}
+
 export function armarReporte(op: {
   negocioId: string;
   marketing: MarketingNegocio;
@@ -123,30 +153,7 @@ export function armarReporte(op: {
     porRed.set(p.red, r);
   }
 
-  const campanas: CampanaDelReporte[] = [];
-  let pendientes = 0;
-  for (const [id, { fila, d }] of delNegocio) {
-    const suyas = publicadas.filter((p) => campanaDe.get(p.proyectoId) === id);
-    const c = vacias();
-    for (const p of suyas) sumar(c, p);
-    const planeadas = d.calendario.filter((e) => e.fecha.startsWith(mes) && ubicacion(e.ubicacion));
-    if (fila.estado !== "archivada") pendientes += planeadas.filter((e) => !e.hecho && !e.publicacionId).length;
-    const lecturas = Object.values(d.prueba.resultados).map((r) => r.conversiones).filter((x): x is number => x !== null);
-    campanas.push({
-      id,
-      nombre: fila.nombre,
-      estado: fila.estado,
-      ideas: d.conceptos.length,
-      conVideo: d.conceptos.filter((x) => x.proyectoId).length,
-      planeadas: planeadas.length,
-      publicadas: suyas.length,
-      cifras: c,
-      conversiones: lecturas.length ? lecturas.reduce((a, b) => a + b, 0) : null,
-      gasto: d.prueba.gasto !== null ? { monto: d.prueba.gasto, moneda: d.prueba.moneda } : null,
-    });
-  }
-  campanas.sort((a, b) => b.publicadas - a.publicadas || b.cifras.vistas - a.cifras.vistas || a.nombre.localeCompare(b.nombre));
-
+  const { campanas, pendientes } = resumenDeCampanas(delNegocio, publicadas, campanaDe, mes);
   const mejores = publicadas
     .filter((p) => p.vistas !== null)
     .sort((a, b) => (b.vistas ?? 0) - (a.vistas ?? 0) || (b.meGusta ?? 0) - (a.meGusta ?? 0))

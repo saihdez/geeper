@@ -4,7 +4,7 @@ import { MODELO_GANCHOS } from "@/lib/ganchos";
 import { json, manejar } from "@/lib/http";
 import { pedirJson } from "@/lib/llm-local";
 import { pasosDeIa, textoManos } from "@/lib/manos";
-import { catalogoManos } from "@/lib/manos-servidor";
+import { catalogoManos } from "../manos-servidor";
 
 export const dynamic = "force-dynamic";
 

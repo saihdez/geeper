@@ -5,7 +5,8 @@
  * Todo texto de la persona pasa por `esc` (o va en el JSON de datos con `<` escapado) y los enlaces se
  * arman aquí con valores ya validados por el esquema: nada del usuario entra como HTML.
  */
-import { ciudadDeZona, TIPOS_INFO } from "./catalogo";
+import { TIPOS_INFO } from "./catalogo";
+import { nombreDeZona } from "./zonas";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha } from "./calendario";
 import { ics, mensajeConfirmacion, urlGoogleCalendar, urlMaps, urlReproductor, urlWaze, urlYoutubeOculto, type Evento } from "./enlaces";
 import type { IconoMomento, Invitacion, Retoques } from "./esquema";
@@ -239,7 +240,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 8;
+export const VERSION_PAGINA = 9;
 
 function script(): string {
   return `(function(){
@@ -286,7 +287,8 @@ document.getElementById('sello').addEventListener('click',abrir);
 if(btnM&&pista)btnM.addEventListener('click',function(){if(pista.suena()){pista.pause();btnM.setAttribute('aria-pressed','false')}else{pista.play();btnM.setAttribute('aria-pressed','true')}});
 var els=document.querySelectorAll('.aparece');
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}})},{threshold:.15});els.forEach(function(e){io.observe(e)})}else els.forEach(function(e){e.classList.add('visible')});
-try{var zl=Intl.DateTimeFormat().resolvedOptions().timeZone;if(zl&&zl!==D.zona){document.querySelectorAll('.nota-zona').forEach(function(e){e.hidden=false})}}catch(e){}
+// Sólo si el reloj del invitado marca otra hora ese día (Costa Rica y Guatemala, por ejemplo, van iguales).
+try{var hz=function(z){return new Intl.DateTimeFormat('en-US',{timeZone:z,dateStyle:'short',timeStyle:'short'}).format(new Date(D.inicio))};if(hz(undefined)!==hz(D.zona)){document.querySelectorAll('.nota-zona').forEach(function(e){e.hidden=false})}}catch(e){}
 var nums={dias:document.getElementById('c-dias'),horas:document.getElementById('c-horas'),minutos:document.getElementById('c-min'),segundos:document.getElementById('c-seg')};
 var estado=document.getElementById('c-estado'),antes=null;
 function tic(){var ahora=Date.now(),p=cuenta(D.inicio,ahora);nums.dias.textContent=p.dias;nums.horas.textContent=p.horas;nums.minutos.textContent=p.minutos;nums.segundos.textContent=p.segundos;
@@ -388,10 +390,7 @@ export interface OpcionesCompilar {
   editor?: boolean;
 }
 
-export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: OpcionesCompilar = {}): { html: string; ics: string } {
-  const e = estiloDe(inv);
-  const ed = !!op.editor;
-  const escena = htmlEscenario(e, semillaDe(inv.slug), inv.fondo ? r.fondoB64 : undefined, inv.fondo ? r.fondoBorrosoB64 : undefined);
+function seccionesEditables(inv: Invitacion, ed: boolean) {
   const bases = basesDe(inv);
   const { vigentes } = retoquesVigentes(inv);
   /** Texto con su clave: el retoque si sigue valiendo; en el editor, envuelto para poder escribirlo. */
@@ -407,32 +406,13 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
     if (oculta && !ed) return;
     secciones.push(html.replace(/^<section ([^>]*?)class="/, `<section data-sec="${clave}" $1class="${oculta ? "ed-oculta " : ""}`));
   };
-  const ADORNO = divisor(e.adorno);
-  const ev = armarEvento(inv);
-  const { largo } = titulos(inv);
-  const f = textosFecha(ev.inicio, inv.zona, inv.formatoHora === "24");
-  const ciudad = ciudadDeZona(inv.zona);
-  const og = urlOg(inv);
-  const reproductor = urlReproductor(inv.musica);
-  const colores = inv.dressCode.colores.length ? inv.dressCode.colores : [];
-  const datos = { inicio: ev.inicio, fin: ev.fin, zona: inv.zona, whatsapp: inv.whatsapp, evento: largo, acento: e.colores.acento, claro: e.colores.claro, tarjeta: e.colores.tarjeta, efecto: datosEfecto(inv, e, r.figurasB64) };
-  // Sin pases definidos no se pregunta cuántos vienen: cada invitado confirma por sí mismo.
-  const maxPersonas = inv.pases ?? 1;
-  const descripcionOg = `${f.fecha} · ${inv.lugar.nombre}`;
+  return { t, sec, secciones };
+}
 
-  sec("mensaje", `<section id="mensaje" class="tarjeta arco aparece"><h2>${t("saludo")}</h2>${ADORNO}<p>${t("mensaje", true)}</p><p class="script" style="font-size:2rem;margin-top:14px">${t("firma")}</p></section>`);
-  // YouTube suena al abrir el sobre con un reproductor oculto; Spotify no deja tocarlo desde la página: va su tarjeta.
-  if (reproductor && inv.musica.tipo === "spotify") {
-    const alto = 152;
-    sec("cancion", `<section class="tarjeta aparece"><h2>${t("cancion")}</h2>${ADORNO}<p class="nota">${t("cancion-nota")}</p><iframe class="reproductor" title="Canción de la invitación" src="${esc(reproductor)}" height="${alto}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>`);
-  }
-  sec("fecha", `<section class="tarjeta aparece" aria-labelledby="t-fecha"><h2 id="t-fecha" class="sr">Fecha</h2>${calendarioHtml(ev.inicio, inv.zona)}
-<p class="grande" style="margin-top:14px">${t("fecha")}</p><p>${t("hora")} <span class="nota nota-zona" hidden>(hora de ${esc(ciudad)})</span></p>
-<div class="botones"><a id="agregar-cal" class="boton" href="invitacion.ics" download="invitacion.ics" data-gcal="${esc(urlGoogleCalendar(ev))}">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
-  sec("cuenta", `<section class="tarjeta aparece" aria-labelledby="t-cuenta"><h2 id="t-cuenta">${t("faltan")}</h2>
-<div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
-  sec("lugar", `<section class="tarjeta aparece" aria-labelledby="t-lugar"><h2 id="t-lugar">${t("ubicacion")}</h2>${ADORNO}<p class="mayus">${t("lugar")}</p>${inv.lugar.direccion ? `<p>${t("direccion")}</p>` : ""}
-<div class="botones"><a class="boton" href="${esc(urlMaps(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}${t("btn-mapa")}</a><a class="boton" href="${esc(urlWaze(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}Waze</a></div></section>`);
+type Secciones = ReturnType<typeof seccionesEditables>;
+
+function agregarDetalles(inv: Invitacion, t: Secciones["t"], sec: Secciones["sec"], ADORNO: string) {
+  const colores = inv.dressCode.colores.length ? inv.dressCode.colores : [];
   const momentos = momentosDe(inv);
   if (momentos.length) {
     const filas = momentos.map((m, i) => {
@@ -448,17 +428,9 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
     sec("dress", `<section class="tarjeta aparece" aria-labelledby="t-dress"><h2 id="t-dress">${t("dress")}</h2>${ADORNO}${inv.dressCode.estilo ? `<p class="mayus">${t("dress-estilo")}</p>` : ""}
 ${colores.length ? `<div class="colores" role="list" aria-label="Colores sugeridos">${colores.map((c) => `<span role="listitem" style="background:${c}" aria-label="color ${c}"></span>`).join("")}</div>` : ""}${inv.dressCode.evitar ? `<p class="nota">${t("dress-evitar")}</p>` : ""}</section>`);
   }
-  const opcionesPersonas = Array.from({ length: maxPersonas }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
-  sec("rsvp", `<section class="tarjeta arco aparece" aria-labelledby="t-rsvp"><h2 id="t-rsvp">${t("rsvp")}</h2>${ADORNO}
-${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pases ? `<p class="nota">${t("rsvp-pases")}</p>` : ""}
-<form id="rsvp"><label for="r-nombre">Tu nombre</label><input id="r-nombre" name="nombre" type="text" autocomplete="name" required maxlength="80">
-<fieldset><legend>¿Asistirás?</legend><div class="opciones"><label><input type="radio" name="asiste" value="si" checked> Sí, ahí estaré</label><label><input type="radio" name="asiste" value="no"> No podré</label></div></fieldset>
-${maxPersonas > 1 ? `<label for="r-personas">¿Cuántas personas?</label><select id="r-personas" name="personas">${opcionesPersonas}</select>
-` : ""}<label for="r-nota">Mensaje (opcional)</label><textarea id="r-nota" name="nota" rows="2" maxlength="300"></textarea>
-<button class="boton" type="submit">${ICONO.wa}${t("btn-wa")}</button></form></section>`);
-  if (inv.regalos) sec("regalos", `<section class="tarjeta aparece"><h2>${t("regalos")}</h2>${ADORNO}<p>${t("regalos-texto", true)}</p></section>`);
-  if (inv.hashtag) sec("comparte", `<section class="tarjeta aparece"><h2>${t("comparte")}</h2><p class="grande">#${esc(inv.hashtag.replace(/^#/, ""))}</p></section>`);
+}
 
+function portada(inv: Invitacion, r: Recursos, t: Secciones["t"]) {
   const img = r.fotoB64 ? `<img src="data:image/webp;base64,${r.fotoB64}" alt="">` : "";
   const carta = inv.textoFoto
     ? `${img}<div class="rotulo${img ? " con-foto" : ""}"><p class="pre">${t("foto-pre")}</p><p class="script">${t("foto-nombres")}</p><p class="pre">${t("foto-fecha")}</p></div>`
@@ -472,6 +444,51 @@ ${maxPersonas > 1 ? `<label for="r-personas">¿Cuántas personas?</label><select
     : inv.musica.tipo === "youtube"
     ? `<iframe id="yt" class="yt-oculto" data-id="${esc(inv.musica.id)}" data-src="${esc(urlYoutubeOculto(inv.musica.id))}" title="Música" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>${botonMusica}`
     : "";
+  return { carta, cabecera, audio };
+}
+
+export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: OpcionesCompilar = {}): { html: string; ics: string } {
+  const e = estiloDe(inv);
+  const ed = !!op.editor;
+  const escena = htmlEscenario(e, semillaDe(inv.slug), inv.fondo ? r.fondoB64 : undefined, inv.fondo ? r.fondoBorrosoB64 : undefined);
+  const { t, sec, secciones } = seccionesEditables(inv, ed);
+  const ADORNO = divisor(e.adorno);
+  const ev = armarEvento(inv);
+  const { largo } = titulos(inv);
+  const f = textosFecha(ev.inicio, inv.zona, inv.formatoHora === "24");
+  const og = urlOg(inv);
+  const reproductor = urlReproductor(inv.musica);
+  const datos = { inicio: ev.inicio, fin: ev.fin, zona: inv.zona, whatsapp: inv.whatsapp, evento: largo, acento: e.colores.acento, claro: e.colores.claro, tarjeta: e.colores.tarjeta, efecto: datosEfecto(inv, e, r.figurasB64) };
+  // Sin pases definidos no se pregunta cuántos vienen: cada invitado confirma por sí mismo.
+  const maxPersonas = inv.pases ?? 1;
+  const descripcionOg = `${f.fecha} · ${inv.lugar.nombre}`;
+
+  sec("mensaje", `<section id="mensaje" class="tarjeta arco aparece"><h2>${t("saludo")}</h2>${ADORNO}<p>${t("mensaje", true)}</p><p class="script" style="font-size:2rem;margin-top:14px">${t("firma")}</p></section>`);
+  // YouTube suena al abrir el sobre con un reproductor oculto; Spotify no deja tocarlo desde la página: va su tarjeta.
+  if (reproductor && inv.musica.tipo === "spotify") {
+    const alto = 152;
+    sec("cancion", `<section class="tarjeta aparece"><h2>${t("cancion")}</h2>${ADORNO}<p class="nota">${t("cancion-nota")}</p><iframe class="reproductor" title="Canción de la invitación" src="${esc(reproductor)}" height="${alto}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>`);
+  }
+  sec("fecha", `<section class="tarjeta aparece" aria-labelledby="t-fecha"><h2 id="t-fecha" class="sr">Fecha</h2>${calendarioHtml(ev.inicio, inv.zona)}
+<p class="grande" style="margin-top:14px">${t("fecha")}</p><p>${t("hora")} <span class="nota nota-zona" hidden>(hora de ${esc(nombreDeZona(inv.zona))})</span></p>
+<div class="botones"><a id="agregar-cal" class="boton" href="invitacion.ics" download="invitacion.ics" data-gcal="${esc(urlGoogleCalendar(ev))}">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
+  sec("cuenta", `<section class="tarjeta aparece" aria-labelledby="t-cuenta"><h2 id="t-cuenta">${t("faltan")}</h2>
+<div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
+  sec("lugar", `<section class="tarjeta aparece" aria-labelledby="t-lugar"><h2 id="t-lugar">${t("ubicacion")}</h2>${ADORNO}<p class="mayus">${t("lugar")}</p>${inv.lugar.direccion ? `<p>${t("direccion")}</p>` : ""}
+<div class="botones"><a class="boton" href="${esc(urlMaps(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}${t("btn-mapa")}</a><a class="boton" href="${esc(urlWaze(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}Waze</a></div></section>`);
+  agregarDetalles(inv, t, sec, ADORNO);
+  const opcionesPersonas = Array.from({ length: maxPersonas }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  sec("rsvp", `<section class="tarjeta arco aparece" aria-labelledby="t-rsvp"><h2 id="t-rsvp">${t("rsvp")}</h2>${ADORNO}
+${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pases ? `<p class="nota">${t("rsvp-pases")}</p>` : ""}
+<form id="rsvp"><label for="r-nombre">Tu nombre</label><input id="r-nombre" name="nombre" type="text" autocomplete="name" required maxlength="80">
+<fieldset><legend>¿Asistirás?</legend><div class="opciones"><label><input type="radio" name="asiste" value="si" checked> Sí, ahí estaré</label><label><input type="radio" name="asiste" value="no"> No podré</label></div></fieldset>
+${maxPersonas > 1 ? `<label for="r-personas">¿Cuántas personas?</label><select id="r-personas" name="personas">${opcionesPersonas}</select>
+` : ""}<label for="r-nota">Mensaje (opcional)</label><textarea id="r-nota" name="nota" rows="2" maxlength="300"></textarea>
+<button class="boton" type="submit">${ICONO.wa}${t("btn-wa")}</button></form></section>`);
+  if (inv.regalos) sec("regalos", `<section class="tarjeta aparece"><h2>${t("regalos")}</h2>${ADORNO}<p>${t("regalos-texto", true)}</p></section>`);
+  if (inv.hashtag) sec("comparte", `<section class="tarjeta aparece"><h2>${t("comparte")}</h2><p class="grande">#${esc(inv.hashtag.replace(/^#/, ""))}</p></section>`);
+
+  const { carta, cabecera, audio } = portada(inv, r, t);
 
   const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="geeper-pagina" content="${VERSION_PAGINA}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

@@ -174,96 +174,136 @@ const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
 /** El estilo de toda la web cambia sólo si el pedido habla de eso (un modelo chico lo usa para «el fondo de la portada»). */
 const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|letras y colores/i;
 
+function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string) {
+  // Si el pedido no nombra una pantalla, lo que cambia vale en todas (el modelo a veces copia la que se ve).
+  const pantallaValida = (p: Pantalla | undefined): Pantalla | undefined => (texto === undefined || !p || p === "todas" || NOMBRA[p].test(texto) ? p : "todas");
+  const tipo = tipoDe(crudo.tipo);
+  const pantallaPedida = SINONIMOS_PANTALLA[sinTildes(crudo.pantalla)];
+  return {
+    ...crudo,
+    tipo,
+    pantalla: pantallaValida(pantallaPedida),
+    donde: SINONIMOS_DONDE[sinTildes(crudo.donde)],
+    tema: SINONIMOS_TEMA[sinTildes(crudo.tema)],
+    movimiento: (["suave", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
+  };
+}
+
+type Propuesta = ReturnType<typeof normalizarCambio>;
+interface Arbol {
+  existe: (id: string | undefined) => id is string;
+  raiz: string | undefined;
+  porId: Map<string, Nodo>;
+}
+
+function revisarMovimiento(c: Propuesta, { existe, raiz, porId }: Arbol): Cambio | null {
+  if (existe(c.id) && existe(c.destino) && c.id !== c.destino && c.id !== raiz && !esDentroDe(c.destino, c.id, porId)) {
+    const pieza = nombrePieza(porId.get(c.id));
+    const donde = c.donde ?? "despues";
+    if (donde !== "dentro" && c.destino === raiz) return null;
+    return { tipo: "mover", id: c.id, destino: c.destino, donde, descripcion: `Moví ${pieza} ${donde === "antes" ? "antes de" : donde === "despues" ? "después de" : "dentro de"} ${nombrePieza(porId.get(c.destino))}.` };
+  }
+  return null;
+}
+
+function revisarAgregado(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
+  const bloque = c.bloque ? rec.bloques.find((b) => b.id === c.bloque) : undefined;
+  const html = !bloque && c.html ? limpiarHtmlIa(c.html, rec) : "";
+  if (!bloque && !html) return null;
+  const destino = existe(c.destino) ? c.destino : undefined;
+  const donde = destino ? (c.donde ?? "despues") : "dentro";
+  if (destino === raiz && donde !== "dentro") return null;
+  return { tipo: "agregar", ...(bloque ? { bloque: bloque.id } : { html }), destino, donde, descripcion: `Agregué ${bloque ? `«${bloque.nombre}»` : "una pieza nueva"}${destino ? ` ${donde === "antes" ? "antes de" : donde === "despues" ? "después de" : "dentro de"} ${nombrePieza(porId.get(destino))}` : ""}.` };
+}
+
+function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | null {
+  switch (c.tipo) {
+    case "pagina": {
+      const p = rec.paginas.find((x) => x.id === c.pagina);
+      if (p) return { tipo: "pagina", pagina: p.id, descripcion: `Cambié toda la página por «${p.nombre}».` };
+      break;
+    }
+    case "estiloWeb":
+      if (c.tema && texto !== undefined && !PIDE_ESTILO_WEB.test(texto)) break;
+      if (c.tema || c.movimiento) {
+        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
+      }
+      break;
+  }
+  return null;
+}
+
+/** Sólo las propiedades permitidas y con valores seguros; null si no queda ninguna. */
+function revisarEstilo(c: Propuesta, rec: Recursos, pieza: string): Cambio | null {
+  const estilos: Record<string, string> = {};
+  for (const e of (c.estilos ?? []).slice(0, 20)) {
+    const prop = e.propiedad.trim().toLowerCase();
+    const v = PROPIEDADES.has(prop) ? valorSeguro(prop, e.valor, rec) : null;
+    if (v) estilos[prop] = v;
+  }
+  if (!Object.keys(estilos).length) return null;
+  const pantalla = c.pantalla ?? "todas";
+  return { tipo: "estilo", id: c.id!, estilos, pantalla, descripcion: `Cambié cómo se ve ${pieza}${PANTALLA_TEXTO[pantalla]}.` };
+}
+
+function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
+  if (!existe(c.id)) return null;
+  const nodo = porId.get(c.id);
+  const pieza = nombrePieza(nodo);
+  switch (c.tipo) {
+    case "texto":
+      if (c.texto?.trim() && nodo?.tipo !== "image") {
+        return { tipo: "texto", id: c.id, texto: c.texto.trim(), descripcion: `Cambié ${pieza} por «${corto(c.texto, 48)}».` };
+      }
+      break;
+    case "estilo":
+      return revisarEstilo(c, rec, pieza);
+    case "quitar":
+      if (c.id !== raiz) return { tipo: "quitar", id: c.id, descripcion: `Quité ${pieza}.` };
+      break;
+    case "duplicar":
+      if (c.id !== raiz) return { tipo: "duplicar", id: c.id, descripcion: `Hice una copia de ${pieza}.` };
+      break;
+    case "reemplazar": {
+      const html = c.id !== raiz && c.html ? limpiarHtmlIa(c.html, rec) : "";
+      if (html) return { tipo: "reemplazar", id: c.id, html, descripcion: `Rehice ${pieza}.` };
+      break;
+    }
+    case "enlace": {
+      const href = c.href?.trim() ?? "";
+      if (HREF_SEGURO.test(href)) return { tipo: "enlace", id: c.id, href, descripcion: `${pieza.charAt(0).toUpperCase()}${pieza.slice(1)} ahora lleva a ${corto(href.replace(/^mailto:|^tel:/, ""), 40)}.` };
+      break;
+    }
+    case "imagen":
+      if (c.src && rec.medios.includes(c.src)) return { tipo: "imagen", id: c.id, src: c.src, descripcion: `Puse otra foto en ${pieza}.` };
+      break;
+  }
+  return null;
+}
+
 export function revisarCambios(r: RespuestaIa, pedido: Pick<PedidoIa, "nodos" | "pantalla"> & { pedido?: string }, rec: Recursos): { cambios: Cambio[]; descartados: number } {
   const porId = new Map(pedido.nodos.map((n) => [n.id, n]));
   const raiz = pedido.nodos.find((n) => n.padre === null)?.id;
   const existe = (id: string | undefined): id is string => !!id && porId.has(id);
+  const arbol = { porId, raiz, existe };
   const cambios: Cambio[] = [];
   let descartados = 0;
-  // Si el pedido no nombra una pantalla, lo que cambia vale en todas (el modelo a veces copia la que se ve).
-  const texto = pedido.pedido;
-  const pantallaValida = (p: Pantalla | undefined): Pantalla | undefined => (texto === undefined || !p || p === "todas" || NOMBRA[p].test(texto) ? p : "todas");
   for (const crudo of r.cambios.slice(0, 20)) {
-    const tipo = tipoDe(crudo.tipo);
-    const pantallaPedida = SINONIMOS_PANTALLA[sinTildes(crudo.pantalla)];
-    const c = {
-      ...crudo,
-      tipo,
-      pantalla: pantallaValida(pantallaPedida),
-      donde: SINONIMOS_DONDE[sinTildes(crudo.donde)],
-      tema: SINONIMOS_TEMA[sinTildes(crudo.tema)],
-      movimiento: (["suave", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
-    };
-    const nodo = c.id ? porId.get(c.id) : undefined;
-    const pieza = nombrePieza(nodo);
-    let hecho: Cambio | null = null;
+    const c = normalizarCambio(crudo, pedido.pedido);
+    let hecho: Cambio | null;
     switch (c.tipo) {
-      case "texto":
-        if (existe(c.id) && c.texto?.trim() && nodo?.tipo !== "image") {
-          hecho = { tipo: "texto", id: c.id, texto: c.texto.trim(), descripcion: `Cambié ${pieza} por «${corto(c.texto, 48)}».` };
-        }
-        break;
-      case "estilo": {
-        if (!existe(c.id)) break;
-        const estilos: Record<string, string> = {};
-        for (const e of (c.estilos ?? []).slice(0, 20)) {
-          const prop = e.propiedad.trim().toLowerCase();
-          const v = PROPIEDADES.has(prop) ? valorSeguro(prop, e.valor, rec) : null;
-          if (v) estilos[prop] = v;
-        }
-        if (Object.keys(estilos).length) {
-          const pantalla = c.pantalla ?? "todas";
-          hecho = { tipo: "estilo", id: c.id, estilos, pantalla, descripcion: `Cambié cómo se ve ${pieza}${PANTALLA_TEXTO[pantalla]}.` };
-        }
-        break;
-      }
-      case "quitar":
-        if (existe(c.id) && c.id !== raiz) hecho = { tipo: "quitar", id: c.id, descripcion: `Quité ${pieza}.` };
-        break;
-      case "duplicar":
-        if (existe(c.id) && c.id !== raiz) hecho = { tipo: "duplicar", id: c.id, descripcion: `Hice una copia de ${pieza}.` };
-        break;
       case "mover":
-        if (existe(c.id) && existe(c.destino) && c.id !== c.destino && c.id !== raiz && !esDentroDe(c.destino, c.id, porId)) {
-          const donde = c.donde ?? "despues";
-          if (donde !== "dentro" && c.destino === raiz) break;
-          hecho = { tipo: "mover", id: c.id, destino: c.destino, donde, descripcion: `Moví ${pieza} ${donde === "antes" ? "antes de" : donde === "despues" ? "después de" : "dentro de"} ${nombrePieza(porId.get(c.destino))}.` };
-        }
+        hecho = revisarMovimiento(c, arbol);
         break;
-      case "agregar": {
-        const bloque = c.bloque ? rec.bloques.find((b) => b.id === c.bloque) : undefined;
-        const html = !bloque && c.html ? limpiarHtmlIa(c.html, rec) : "";
-        if (!bloque && !html) break;
-        const destino = existe(c.destino) ? c.destino : undefined;
-        const donde = destino ? (c.donde ?? "despues") : "dentro";
-        if (destino === raiz && donde !== "dentro") break;
-        hecho = { tipo: "agregar", ...(bloque ? { bloque: bloque.id } : { html }), destino, donde, descripcion: `Agregué ${bloque ? `«${bloque.nombre}»` : "una pieza nueva"}${destino ? ` ${donde === "antes" ? "antes de" : donde === "despues" ? "después de" : "dentro de"} ${nombrePieza(porId.get(destino))}` : ""}.` };
+      case "agregar":
+        hecho = revisarAgregado(c, rec, arbol);
         break;
-      }
-      case "reemplazar": {
-        const html = existe(c.id) && c.id !== raiz && c.html ? limpiarHtmlIa(c.html, rec) : "";
-        if (html && c.id) hecho = { tipo: "reemplazar", id: c.id, html, descripcion: `Rehice ${pieza}.` };
-        break;
-      }
-      case "enlace": {
-        const href = c.href?.trim() ?? "";
-        if (existe(c.id) && HREF_SEGURO.test(href)) hecho = { tipo: "enlace", id: c.id, href, descripcion: `${pieza.charAt(0).toUpperCase()}${pieza.slice(1)} ahora lleva a ${corto(href.replace(/^mailto:|^tel:/, ""), 40)}.` };
-        break;
-      }
-      case "imagen":
-        if (existe(c.id) && c.src && rec.medios.includes(c.src)) hecho = { tipo: "imagen", id: c.id, src: c.src, descripcion: `Puse otra foto en ${pieza}.` };
-        break;
-      case "pagina": {
-        const p = rec.paginas.find((x) => x.id === c.pagina);
-        if (p) hecho = { tipo: "pagina", pagina: p.id, descripcion: `Cambié toda la página por «${p.nombre}».` };
-        break;
-      }
+      case "pagina":
       case "estiloWeb":
-        if (c.tema && texto !== undefined && !PIDE_ESTILO_WEB.test(texto)) break;
-        if (c.tema || c.movimiento) {
-          hecho = { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
-        }
+        hecho = revisarPagina(c, rec, pedido.pedido);
         break;
+      default:
+        hecho = revisarContenido(c, rec, arbol);
     }
     if (hecho) cambios.push(hecho);
     else descartados++;

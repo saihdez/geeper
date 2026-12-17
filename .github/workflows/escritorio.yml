@@ -140,7 +140,6 @@ jobs:
             dist-escritorio/*.AppImage
             dist-escritorio/*.deb
             dist-escritorio/*.blockmap
-            dist-escritorio/latest*.yml
       # Cada build tiene otro nombre (lleva su versión): se borran los instaladores viejos (~300 MB cada uno).
       # Los .blockmap viejos (unos KB) se quedan: con ellos la app baja sólo lo que cambió.
       - name: Borrar los instaladores viejos de la release
@@ -167,6 +166,12 @@ jobs:
           [ -e Geeper-instalar-linux-x64.AppImage ] && cp scripts/escritorio/instalar-linux.sh instalar-linux.sh && fijos+=(instalar-linux.sh)
           [ ${#fijos[@]} -gt 0 ] || { echo "No se armó ningún instalador"; exit 1; }
           gh release upload integracion "${fijos[@]}" --clobber -R "${{ github.repository }}"
+      # El aviso de versión nueva (latest*.yml) va al final, cuando los instaladores ya están en la release: si
+      # fuera con ellos, una app que mira justo en ese momento ve la versión nueva y su instalador da 404.
+      - name: Anunciar la versión nueva
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload integracion dist-escritorio/latest*.yml --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
         if: always()
         env:

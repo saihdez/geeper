@@ -1,0 +1,119 @@
+/**
+ * Traducción entre lo que habla Codex (API «Responses») y lo que hablan Nemotron y los modelos de esta PC
+ * (chat/completions). Funciones puras; el servidor que las usa está en puente-codigo.ts.
+ */
+
+interface Parte { type?: string; text?: string }
+interface Item {
+  type?: string; role?: string; content?: string | Parte[]; name?: string; arguments?: string; call_id?: string;
+  output?: string | Parte[];
+}
+export interface PedidoResponses { instructions?: string; input?: string | Item[]; tools?: { type?: string; name?: string; description?: string; parameters?: unknown }[] }
+
+interface LlamadaChat { id: string; type: "function"; function: { name: string; arguments: string } }
+export interface MensajeChat { role: "system" | "user" | "assistant" | "tool"; content: string; tool_calls?: LlamadaChat[]; tool_call_id?: string }
+
+/** Las herramientas de Codex que sirven para código: la terminal (con ella también edita). Las demás sólo gastan contexto. */
+const HERRAMIENTAS = new Set(["exec_command", "write_stdin", "shell", "shell_command", "apply_patch"]);
+
+const texto = (c: string | Parte[] | undefined): string =>
+  typeof c === "string" ? c : (c ?? []).map((p) => p.text ?? (p.type === "input_image" ? "[imagen: este modelo no la ve]" : "")).filter(Boolean).join("\n");
+
+/** Los mensajes de chat de un pedido de Codex: las instrucciones van juntas al principio y el razonamiento no se reenvía. */
+export function aMensajes(p: PedidoResponses): MensajeChat[] {
+  const sistema: string[] = p.instructions ? [p.instructions] : [];
+  const salida: MensajeChat[] = [];
+  const items: Item[] = typeof p.input === "string" ? [{ type: "message", role: "user", content: p.input }] : p.input ?? [];
+  for (const it of items) {
+    if (it.type === "function_call") {
+      const llamada: LlamadaChat = { id: it.call_id ?? "", type: "function", function: { name: it.name ?? "", arguments: argumentosValidos(it.arguments) } };
+      const ultimo = salida.at(-1);
+      if (ultimo?.role === "assistant") ultimo.tool_calls = [...(ultimo.tool_calls ?? []), llamada];
+      else salida.push({ role: "assistant", content: "", tool_calls: [llamada] });
+    } else if (it.type === "function_call_output") {
+      salida.push({ role: "tool", tool_call_id: it.call_id ?? "", content: texto(it.output) || "(sin salida)" });
+    } else if (it.type === "message" || (!it.type && it.role)) {
+      const t = texto(it.content);
+      if (!t) continue;
+      if (it.role === "assistant") salida.push({ role: "assistant", content: t });
+      // Muchos modelos sólo aceptan instrucciones de sistema al principio.
+      else if (it.role !== "user" && !salida.length) sistema.push(t);
+      else salida.push({ role: "user", content: t });
+    }
+  }
+  return [...(sistema.length ? [{ role: "system" as const, content: sistema.join("\n\n") }] : []), ...salida];
+}
+
+/** Unos argumentos cortados o mal escritos hacen que el servidor rechace toda la charla: se mandan vacíos. */
+function argumentosValidos(a: string | undefined): string {
+  try {
+    const v: unknown = JSON.parse(a ?? "");
+    return v && typeof v === "object" ? a! : "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+export function aHerramientas(p: PedidoResponses) {
+  return (p.tools ?? [])
+    .filter((h) => h.type === "function" && h.name && HERRAMIENTAS.has(h.name))
+    .map((h) => ({ type: "function" as const, function: { name: h.name!, description: h.description ?? "", parameters: h.parameters ?? { type: "object", properties: {} } } }));
+}
+
+export interface RespuestaChat {
+  texto: string;
+  llamadas: { id: string; nombre: string; argumentos: string }[];
+  entrada: number;
+  salida: number;
+  cortada: boolean;
+}
+
+interface Trozo { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] }
+interface Datos { choices?: { delta?: Trozo; message?: Trozo; finish_reason?: string | null }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } | null; error?: { message?: string } | string }
+
+/** Lee la respuesta completa, venga de una vez (JSON) o en pedazos (SSE). Lanza si trae un error. */
+export function leerRespuestaChat(cuerpo: string): RespuestaChat {
+  const datos: Datos[] = /^\s*\{/.test(cuerpo)
+    ? [JSON.parse(cuerpo) as Datos]
+    : cuerpo.split("\n").filter((l) => l.startsWith("data:") && !l.includes("[DONE]")).map((l) => JSON.parse(l.slice(5)) as Datos);
+  const r: RespuestaChat = { texto: "", llamadas: [], entrada: 0, salida: 0, cortada: false };
+  const porIndice = new Map<number, RespuestaChat["llamadas"][number]>();
+  for (const d of datos) {
+    if (d.error) throw new Error(typeof d.error === "string" ? d.error : d.error.message ?? "error del modelo");
+    if (d.usage) {
+      r.entrada = d.usage.prompt_tokens ?? r.entrada;
+      r.salida = d.usage.completion_tokens ?? r.salida;
+    }
+    const e = d.choices?.[0];
+    if (e?.finish_reason === "length") r.cortada = true;
+    const trozo = e?.delta ?? e?.message;
+    r.texto += trozo?.content ?? "";
+    trozo?.tool_calls?.forEach((c, i) => {
+      const k = c.index ?? i;
+      const previa = porIndice.get(k) ?? { id: "", nombre: "", argumentos: "" };
+      previa.id ||= c.id ?? "";
+      previa.nombre ||= c.function?.name ?? "";
+      previa.argumentos += c.function?.arguments ?? "";
+      porIndice.set(k, previa);
+    });
+  }
+  r.llamadas = [...porIndice.entries()].sort(([a], [b]) => a - b).map(([, c]) => c).filter((c) => c.nombre);
+  // Algunos modelos dejan su razonamiento dentro del texto.
+  r.texto = r.texto.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  return r;
+}
+
+/** Los eventos de «Responses» con los que Codex entiende esa respuesta. */
+export function aEventos(r: RespuestaChat, id: string): { type: string; [k: string]: unknown }[] {
+  const items: Record<string, unknown>[] = [
+    ...(r.texto ? [{ type: "message", role: "assistant", id: `msg_${id}`, content: [{ type: "output_text", text: r.texto }] }] : []),
+    ...r.llamadas.map((c, i) => ({ type: "function_call", id: `fc_${id}_${i}`, call_id: c.id || `call_${id}_${i}`, name: c.nombre, arguments: c.argumentos || "{}" })),
+  ];
+  return [
+    ...items.map((item, i) => ({ type: "response.output_item.done", output_index: i, item })),
+    { type: "response.completed", response: { id: `resp_${id}`, usage: { input_tokens: r.entrada, input_tokens_details: null, output_tokens: r.salida, output_tokens_details: null, total_tokens: r.entrada + r.salida } } },
+  ];
+}
+
+/** ¿El modelo dice que la charla ya no le cabe? Codex entonces la resume y sigue. */
+export const noCabe = (t: string) => /context (length|window|size)|maximum context|exceeds? the (available )?context|too many tokens|prompt is too long/i.test(t);

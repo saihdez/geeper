@@ -119,3 +119,23 @@ releaseDate: '2026-12-17T08:00:00.000Z'
     expect(macReemplazable(null)).toBe(false);
   });
 });
+
+describe("aviso mientras se actualiza", () => {
+  it("dice a qué versión va, en qué etapa está y tiene una barra con porcentaje", async () => {
+    const { paginaActualizando, guionPaso, PASOS_ACTUALIZANDO } = await import("../escritorio/actualizar");
+    const w = paginaActualizando("0.1.93");
+    expect(w).toContain("Actualizando Geeper a la versión 0.1.93");
+    expect(w).toContain(PASOS_ACTUALIZANDO.cerrando.texto);
+    expect(w).toContain('role="progressbar"');
+    expect(paginaActualizando("<b>")).not.toContain("<b>");
+    expect(guionPaso("instalando")).toBe(`paso(70, ${JSON.stringify(PASOS_ACTUALIZANDO.instalando.texto)})`);
+    expect(PASOS_ACTUALIZANDO.cerrando.pct).toBeLessThan(PASOS_ACTUALIZANDO.instalando.pct);
+    expect(PASOS_ACTUALIZANDO.abriendo.pct).toBeGreaterThan(PASOS_ACTUALIZANDO.instalando.pct);
+  });
+  it("con «Reiniciar y actualizar» se ve en los tres sistemas y el instalador de Windows no va en silencio", () => {
+    const main = fs.readFileSync(path.join(__dirname, "..", "escritorio", "main.ts"), "utf8");
+    expect(main).toContain("quitAndInstall(!instalarAlSalir.relanzar, instalarAlSalir.relanzar)");
+    expect(main).toContain("if (instalarAlSalir?.relanzar) mostrarActualizando();");
+    expect(main).toContain('avanzarAviso(process.platform === "win32" ? "instalandoWindows" : "instalando")');
+  });
+});

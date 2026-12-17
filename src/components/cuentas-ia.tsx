@@ -15,6 +15,7 @@ interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesi
 interface EstadoCuenta {
   instalado: boolean; sesion: boolean; cuentas: UnaCuenta[]; usar: string; saltar: boolean; sinTerminal: boolean;
   entrando?: { url: string | null; pideCodigo: boolean; error?: string };
+  instalando?: { pct: number; error?: string };
 }
 type Cuentas = Record<"claude" | "chatgpt", EstadoCuenta>;
 const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
@@ -24,11 +25,11 @@ const NOMBRE = { claude: "Claude", chatgpt: "ChatGPT" } as const;
 export function CuentasIa({ alConectar, sutil }: { alConectar?: () => void; sutil?: boolean }) {
   const t = useTranslations("ajustes.cuentasIa");
   const [abierta, setAbierta] = useState(false);
-  const [conectadas, setConectadas] = useState<number | null>(null);
+  const [conectadas, setConectadas] = useState<{ n: number; total: number } | null>(null);
   return (
     <div className="relative">
       <button type="button" data-accion="cuentas" className={sutil ? "pastilla-sutil" : "boton px-3 py-1.5 text-sm"} aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-        {conectadas !== null ? t("cuentasDe", { n: conectadas }) : t("cuentas")}
+        {conectadas !== null ? t("cuentasDe", conectadas) : t("cuentas")}
       </button>
       <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 ${sutil ? "bottom-full mb-2" : "top-full mt-2"} z-30 w-[min(24rem,calc(100vw-2rem))] p-3 text-sm shadow-xl`}>
         <PanelCuentas alConectar={alConectar} alContar={setConectadas} conUso={abierta} />
@@ -38,17 +39,18 @@ export function CuentasIa({ alConectar, sutil }: { alConectar?: () => void; suti
 }
 
 /** Claude, ChatGPT y Nemotron: conectar, y cuánto queda de cada plan. */
-export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConectar?: () => void; alContar?: (n: number) => void; conUso?: boolean }) {
+export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConectar?: () => void; alContar?: (c: { n: number; total: number }) => void; conUso?: boolean }) {
   const t = useTranslations("ajustes.cuentasIa");
   const fr = useFraseServidor();
   const [cuentas, setCuentas] = useState<Cuentas | null>(null);
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [esperando, setEsperando] = useState<"claude" | "chatgpt" | null>(null);
+  const [servicio, setServicio] = useState<"claude" | "chatgpt" | "nemotron">("claude");
 
   const cargar = useCallback(() => pedir<Cuentas>("/api/cuentas-ia").then(setCuentas, () => {}), []);
   useEffect(() => void cargar(), [cargar]);
-  const enCurso = cuentas && (["claude", "chatgpt"] as const).find((c) => cuentas[c].entrando && !cuentas[c].entrando?.error);
+  const enCurso = cuentas && (["claude", "chatgpt"] as const).find((c) => (cuentas[c].entrando && !cuentas[c].entrando?.error) || (cuentas[c].instalando && !cuentas[c].instalando?.error));
 
   // Mientras se inicia sesión, mira cada 2 s si ya entró.
   useEffect(() => {
@@ -75,6 +77,15 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
       setEsperando(null);
     }
   }
+  async function instalar(c: "claude" | "chatgpt") {
+    setError(null);
+    try {
+      await postJson("/api/cuentas-ia", { accion: "instalar", cuenta: c });
+      await cargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
   async function accion(c: "claude" | "chatgpt", a: "codigo" | "cancelar") {
     setError(null);
     try {
@@ -87,24 +98,46 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
   }
 
   const nemotron = useClaveNemotron(alConectar);
-  const conectadas = (cuentas ? (["claude", "chatgpt"] as const).filter((c) => cuentas[c].sesion).length : 0) + (nemotron.estado?.configurada ? 1 : 0);
-  useEffect(() => { if (cuentas) alContar?.(conectadas); }, [cuentas, conectadas, alContar]);
   const hayUso = conUso && !!cuentas && (cuentas.claude.sesion || cuentas.chatgpt.sesion);
   // Al agregar o quitar una cuenta se vuelve a pedir el uso, para que la nueva no se quede «viendo».
   const claveUso = cuentas ? (["claude", "chatgpt"] as const).map((c) => cuentas[c].cuentas.filter((x) => x.sesion).map((x) => x.id).join(",")).join("|") : "";
-  const uso = useUso(hayUso, claveUso);
+  const uso = useUso(hayUso && !enCurso, claveUso);
+  // Cada conexión cuenta: cada cuenta de Claude y de ChatGPT, y Nemotron.
+  const deServicio = (c: "claude" | "chatgpt") => (cuentas?.[c].cuentas ?? []).map((x) =>
+    conUso && uso?.[c]?.[x.id]?.requiereEntrada ? { ...x, sesion: false } : x);
+  const conectadas = deServicio("claude").filter((x) => x.sesion).length + deServicio("chatgpt").filter((x) => x.sesion).length + (nemotron.estado?.configurada ? 1 : 0);
+  const posibles = deServicio("claude").length + deServicio("chatgpt").length + 1;
+  useEffect(() => { if (cuentas) alContar?.({ n: conectadas, total: posibles }); }, [cuentas, conectadas, posibles, alContar]);
   if (!cuentas) return null;
   return (
         <div className="space-y-3 text-sm">
           <p className="text-xs text-tenue">{t("intro")}</p>
-          {(["claude", "chatgpt"] as const).map((c) => {
-            const e = cuentas[c];
+          {/* Una pestaña por servicio, con cuántas cuentas tiene conectadas. */}
+          <div role="tablist" aria-label={t("servicios")} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--tinta)/.05)] p-1">
+            {(["claude", "chatgpt", "nemotron"] as const).map((s) => {
+              const n = s === "nemotron" ? (nemotron.estado?.configurada ? 1 : 0) : deServicio(s).filter((x) => x.sesion).length;
+              return (
+                <button key={s} type="button" role="tab" id={`servicio-${s}`} aria-selected={servicio === s} aria-controls="panel-servicio" onClick={() => setServicio(s)}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs ${servicio === s ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
+                  {s === "nemotron" ? t("nemotron.nombre") : NOMBRE[s]}
+                  {n > 0 && <span className="tabular-nums text-verde">{n}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <div id="panel-servicio" role="tabpanel" aria-labelledby={`servicio-${servicio}`}>
+          {servicio === "nemotron" ? <FilaNemotron n={nemotron} /> : (["claude", "chatgpt"] as const).filter((c) => c === servicio).map((c) => {
+            const e = { ...cuentas[c], cuentas: deServicio(c) };
             return (
-              <div key={c} className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">{NOMBRE[c]}</span>
-                  {!e.instalado ? (
-                    <span className="text-xs text-tenue">{c === "claude" ? t("faltaClaude") : t("faltaCodex")}</span>
+              <div key={c} className="space-y-2">
+                <div className="flex items-center justify-between gap-2 empty:hidden">
+                  {!e.instalado && e.instalando && !e.instalando.error ? (
+                    <span className="text-xs tabular-nums text-tenue">{t("instalando", { pct: e.instalando.pct })}</span>
+                  ) : !e.instalado ? (
+                    <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => void instalar(c)}
+                      title={c === "claude" ? t("faltaClaude") : t("faltaCodex")}>
+                      {e.instalando?.error ? t("reintentarInstalar") : t("instalar")}
+                    </button>
                   ) : e.entrando && !e.entrando.error ? (
                     <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>{t("cancelar")}</button>
                   ) : !e.cuentas.length ? (
@@ -113,10 +146,18 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
                     </button>
                   ) : null}
                 </div>
+                {e.instalado && !e.cuentas.length && !e.entrando && <p className="text-xs text-tenue">{t("ningunaConectada")}</p>}
                 {e.instalado && (
                   <ListaCuentas tipo={c} e={e} uso={hayUso ? uso?.[c] : undefined} ocupado={esperando !== null || (!!e.entrando && !e.entrando.error)}
                     entrar={(id) => void entrar(c, id)} cambio={() => void cargar().then(() => alConectar?.())} fallo={setError} />
                 )}
+                {!e.instalado && e.instalando && !e.instalando.error && (
+                  <div className="h-1.5 overflow-hidden rounded bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-valuenow={e.instalando.pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded bg-acento transition-[width] duration-300" style={{ width: `${e.instalando.pct}%` }} />
+                  </div>
+                )}
+                {!e.instalado && !e.instalando && <p className="text-xs text-tenue">{c === "claude" ? t("instalarClaude") : t("instalarCodex")}</p>}
+                {e.instalando?.error && <p className="text-xs text-naranja">{fr(e.instalando.error, true)}</p>}
                 {e.entrando?.error && <p className="text-xs text-naranja">{fr(e.entrando.error, true)}</p>}
                 {e.entrando && !e.entrando.error && (
                   <div className="space-y-2">
@@ -139,7 +180,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
               </div>
             );
           })}
-          <FilaNemotron n={nemotron} />
+          </div>
           {error && <p className="text-xs text-naranja">{error}</p>}
           <p className="text-xs text-tenue">{t("tardan")}</p>
         </div>
@@ -147,7 +188,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
 }
 
 interface Limite { nombre: string; usado: number; reinicia: string | null }
-interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
+interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; requiereEntrada?: boolean }
 /** El uso de cada cuenta, por id. */
 type Uso = Record<"claude" | "chatgpt", Record<string, UsoCuenta>>;
 
@@ -172,65 +213,80 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
     }
   };
   const varias = e.cuentas.length > 1;
-  const [verUso, setVerUso] = useVerUso(tipo);
+  // Fichas: «Todas» (el total, al empezar) y una por cuenta; debajo, lo de la elegida.
+  const [ficha, setFicha] = useState("todas");
   const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
   const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
   let n = 1;
-  const nombreDe = (c: UnaCuenta) => (c.terminal ? t("deTerminal") : c.nombre || c.correo || t("cuentaN", { n: ++n }));
-  return (
+  const nombres = new Map(e.cuentas.map((c) => [c.id, c.nombre || c.correo || (c.terminal ? t("deTerminal") : t("cuentaN", { n: ++n }))]));
+  const elegida = varias ? e.cuentas.find((c) => c.id === ficha) : e.cuentas[0];
+  const conSesion = e.cuentas.filter((c) => c.sesion).length;
+
+  const detalle = (c: UnaCuenta) => (
     <div className="space-y-2">
-      {uso && e.cuentas.some((c) => c.sesion) && (
-        <div className="space-y-1.5 px-2">
-          {total.cuentas > 1 && (
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        {editando === c.id ? (
+          <div className="flex min-w-0 flex-1 gap-1">
+            <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
+            <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}
+              onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
+            <button type="button" className="boton px-2 text-xs" onClick={() => { setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>{t("guardarNombre")}</button>
+          </div>
+        ) : (
+          <span className="min-w-0 break-all text-xs font-medium">
+            {nombres.get(c.id)}
+            {c.terminal && <span className="font-normal text-tenue"> · {t("deTerminal")}</span>}
+          </span>
+        )}
+        {c.sesion ? <span className="text-xs text-verde">{t("conectada")}</span> : (
+          <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
+        )}
+      </div>
+      {!c.sesion && <p className="text-[11px] text-tenue">{uso?.[c.id]?.requiereEntrada ? t("sesionVencida") : t("sinSesion")}</p>}
+      {c.sesion && uso && <BarrasUso uso={uso[c.id]} />}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {varias && (c.id === usada
+          ? <span className="text-tenue">{t("enUso")}</span>
+          : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
+        {!c.terminal && editando !== c.id && (
+          <button type="button" className="text-enlace" onClick={() => { setEditando(c.id); setNombre(c.nombre ?? ""); }}>{t("renombrar")}</button>
+        )}
+        <button type="button" className="text-enlace" onClick={() => {
+          if (window.confirm(c.terminal ? t("confirmarTerminal") : t("confirmarDesconectar"))) void enviar({ accion: "desconectar", id: c.id });
+        }}>{c.terminal ? t("quitarDeGeeper") : t("desconectar")}</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      {varias && (
+        <div role="tablist" aria-label={t("usoPorCuenta")} className="flex flex-wrap gap-1">
+          {["todas", ...e.cuentas.map((c) => c.id)].map((id) => {
+            const c = e.cuentas.find((x) => x.id === id);
+            const activa = (elegida?.id ?? "todas") === id;
+            return (
+              <button key={id} type="button" role="tab" aria-selected={activa} onClick={() => setFicha(id)} title={c?.correo ?? undefined}
+                className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${activa ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "bg-[rgb(var(--tinta)/.05)] text-tenue"}`}>
+                {c && <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${c.sesion ? "bg-verde" : "bg-naranja"}`} />}
+                <span className="truncate">{c ? nombres.get(c.id) : t("pestanaTodas")}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {elegida ? detalle(elegida) : (
+        <div className="space-y-2">
+          <p className="text-xs text-tenue">{t("cuentasConectadas", { n: conSesion, total: e.cuentas.length })}</p>
+          {uso && total.cuentas > 0 && (
             <>
-              <p className="text-xs font-medium">{t("usoTotal", { n: total.cuentas })}</p>
+              {total.cuentas > 1 && <p className="text-[11px] text-tenue">{t("usoTotal", { n: total.cuentas })}</p>}
               <BarrasUso uso={{ plan: null, limites: total.limites }} />
             </>
           )}
-          <button type="button" className="text-xs text-enlace" aria-expanded={verUso} onClick={() => setVerUso(!verUso)}>
-            {verUso ? t("ocultarUso") : t("verUso")}
-          </button>
         </div>
       )}
-      {e.cuentas.map((c) => {
-        const titulo = nombreDe(c);
-        return (
-          <div key={c.id} className={`space-y-1.5 rounded-lg p-2 ${varias && c.id === usada ? "ring-1 ring-acento/50" : ""}`}>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              {editando === c.id ? (
-                <div className="flex min-w-0 flex-1 gap-1">
-                  <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
-                  <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}
-                    onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
-                  <button type="button" className="boton px-2 text-xs" onClick={() => { setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>{t("guardarNombre")}</button>
-                </div>
-              ) : (
-                <span className="min-w-0 truncate text-xs font-medium" title={c.correo ?? undefined}>
-                  {titulo}
-                  {c.terminal && c.correo && <span className="font-normal text-tenue"> · {c.correo}</span>}
-                </span>
-              )}
-              {c.sesion ? <span className="text-xs text-verde">{t("conectada")}</span> : (
-                <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
-              )}
-            </div>
-            {c.sesion && uso && verUso && <BarrasUso uso={uso[c.id]} />}
-            {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {varias && (c.id === usada
-                ? <span className="text-tenue">{t("enUso")}</span>
-                : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
-              {!c.terminal && editando !== c.id && (
-                <button type="button" className="text-enlace" onClick={() => { setEditando(c.id); setNombre(c.nombre ?? ""); }}>{t("renombrar")}</button>
-              )}
-              <button type="button" className="text-enlace" onClick={() => {
-                if (window.confirm(c.terminal ? t("confirmarTerminal") : t("confirmarDesconectar"))) void enviar({ accion: "desconectar", id: c.id });
-              }}>{c.terminal ? t("quitarDeGeeper") : t("desconectar")}</button>
-            </div>
-          </div>
-        );
-      })}
       {varias && (
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" checked={e.saltar} onChange={(ev) => void enviar({ accion: "elegir", saltar: ev.target.checked })} />
@@ -245,21 +301,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   );
 }
 
-/** Si se ve el uso de cada cuenta de ese servicio (se recuerda en este navegador). */
-function useVerUso(tipo: "claude" | "chatgpt"): [boolean, (v: boolean) => void] {
-  const clave = `geeper.cuentas.verUso.${tipo}`;
-  // La lista sólo se dibuja en el navegador (después de pedir las cuentas), así que se puede leer al empezar.
-  const [ver, setVer] = useState(() => {
-    try { return typeof localStorage === "undefined" || localStorage.getItem(clave) !== "no"; } catch { return true; }
-  });
-  const cambiar = (v: boolean) => {
-    setVer(v);
-    try { localStorage.setItem(clave, v ? "si" : "no"); } catch { /* sin almacenamiento */ }
-  };
-  return [ver, cambiar];
-}
-
-/** Pide el uso al abrir, cuando cambian las cuentas y cada 2 minutos mientras se ve. */
+/** Pide el uso al abrir, cuando cambian las cuentas y cada minuto mientras se ve. */
 function useUso(activo: boolean, clave: string): Uso | null {
   const [uso, setUso] = useState<Uso | null>(null);
   useEffect(() => {
@@ -267,7 +309,7 @@ function useUso(activo: boolean, clave: string): Uso | null {
     let vivo = true;
     const traer = () => void pedir<Uso>("/api/cuentas-ia/uso").then((u) => { if (vivo) setUso(u); }, () => {});
     traer();
-    const reloj = setInterval(traer, 120_000);
+    const reloj = setInterval(traer, 60_000);
     return () => { vivo = false; clearInterval(reloj); };
   }, [activo, clave]);
   return uso;
@@ -323,9 +365,9 @@ function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
   if (!estado) return null;
   const pedirClave = !estado.configurada || cambiando;
   return (
-    <div className="space-y-2 rounded-xl bg-[rgb(var(--tinta)/.05)] p-2.5">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">{t("nemotron.nombre")} <span className="text-xs font-normal text-tenue">{t("nemotron.detalle")}</span></span>
+        <span className="text-xs text-tenue">{t("nemotron.detalle")}</span>
         {estado.configurada && !cambiando ? (
           <span className="text-xs text-verde">{t("conectada")}</span>
         ) : !cambiando ? (

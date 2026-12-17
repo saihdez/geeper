@@ -77,6 +77,26 @@ repo = "x/y"
 `;
 
 describe("El catálogo del ArtCraft Launcher", () => {
+  it("conserva el primer archivo web válido y cierra el último al final del texto", () => {
+    const app = (id: string) => `[[apps]]
+id = "${id}"
+name = "App"
+repo = "a/b"
+color = [256, 0, 0]
+icon_sha256 = "${"D".repeat(64)}"
+icon_url = "https://getartcraft.com/launcher-app-icons/app.png"`;
+    const archivo = (version: number, hash: string) => `[[apps.releases.stable.assets]]
+name = "app-web-${version}.0.0.zip"
+sha256 = "${hash}"`;
+    const hash = "a".repeat(64);
+    const apps = leerCatalogo([
+      app("uno"), archivo(1, "incompleto"), archivo(2, hash), archivo(3, hash),
+      app("dos"), archivo(4, hash),
+    ].join("\r\n"));
+    expect(apps.map((a) => a.web?.archivo)).toEqual(["app-web-2.0.0.zip", "app-web-4.0.0.zip"]);
+    expect(apps[0]).toMatchObject({ color: null, icono: { sha256: "d".repeat(64) } });
+  });
+
   it("lee cada app con su última versión estable y su archivo web", () => {
     const apps = leerCatalogo(CATALOGO);
     expect(apps.map((a) => a.id)).toEqual(["photocraft", "mailcraft", "notecraft"]);

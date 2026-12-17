@@ -2,11 +2,10 @@
  * Lo que la página del proyecto decide a partir de la vista, sin React (puro, para poder probarlo):
  * qué mostrar, qué avisar y qué ofrecer como paso siguiente.
  */
-import type { useTranslations } from "next-intl";
-import { numero } from "@/lib/formato";
+import { enLista, numero } from "@/lib/formato";
+import type { TraductorEditor } from "@/i18n/editor";
 
-/** El traductor de la página del proyecto (mensajes «editor.editorProyecto»); estas funciones dicen lo que deciden en el idioma de la interfaz. */
-export type TraductorEditor = ReturnType<typeof useTranslations<"editor.editorProyecto">>;
+export type { TraductorEditor };
 
 /** UX-02: un subtítulo vacío deja una palabra que se oye y no se ve, sin un campo para recuperarla. */
 export function errorSubtitulo(t: TraductorEditor, texto: string): string | null {
@@ -131,10 +130,7 @@ export function falloReciente(trabajos: TrabajoV[], ahora: number = Date.now()):
   return !!cuando && ahora - new Date(cuando).getTime() < MINUTOS_FALLO_VISIBLE * 60_000;
 }
 
-/** «2», «2 y 5», «2, 4 y 5» (en inglés, «2, 4, and 5»). */
-export function enLista(n: number[], idioma = "es"): string {
-  return n.length <= 1 ? String(n[0] ?? "") : new Intl.ListFormat(idioma, { style: "long", type: "conjunction" }).format(n.map(String));
-}
+export { enLista };
 
 interface EscenaVoz { id: string; indice: number; voz: { voz?: string | null } }
 export interface VocesV { elegida: string | null; nombres: Record<string, string> }

@@ -18,7 +18,7 @@ import { Escuchar } from "./elegir-voz";
 import {
   APARATOS_3D, PILAS_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, MAX_CAPAS_3D, DURACION_3D, ESTILOS_3D, FONDOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PLANTILLAS_3D, minutosEstimados,
-  type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
+  type Acabado3d, type Ambiente3d, type Calidad3d, type Colores3d, type Corte3d, type Escenario3d, type FondoSalida3d, type Formato3d, type InfoPlantilla3d, type Objeto3d, type Personaje3d, type Plantilla3d, type Salida3d, type TipoDatos3d,
 } from "@/lib/escenas3d-catalogo";
 import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
@@ -459,10 +459,385 @@ function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) 
   );
 }
 
-/** El asistente completo: plantilla → ajustes → formato y calidad → crear. */
 /** Formas que se ven al llegar; el resto, con «Ver más formas». */
 const GALERIA_3D = 6;
 
+interface Ajustes3d {
+  e: Estado3d;
+  poner: (x: Partial<Estado3d>) => void;
+  cat: ReturnType<typeof useCatalogo3d>;
+}
+
+interface Archivos3d {
+  archivoSubido: File | null;
+  fondoSubido: File | null;
+  vozSubida: File | null;
+}
+
+type Cifra = { etiqueta: string; valor: number };
+type Traducir = ReturnType<typeof useTranslations<"escenas.escenas3d">>;
+
+function usaArchivo(campos: InfoPlantilla3d["campos"]) {
+  return campos.includes("imagen") || campos.includes("logo") || campos.includes("pantalla");
+}
+
+function faltaContenido(tr: Traducir, info: InfoPlantilla3d, e: Estado3d, archivoSubido: File | null, cifras: Cifra[], filaMala: number) {
+  if (info.obligatorios.includes("texto") && !e.texto.trim()) return tr("falta.texto");
+  if (info.obligatorios.includes("imagen") && !archivoSubido) return tr("falta.foto");
+  if (info.obligatorios.includes("logo") && !archivoSubido) return tr("falta.logo");
+  if (info.obligatorios.includes("pantalla") && !archivoSubido) return tr("falta.pantalla");
+  if (info.obligatorios.includes("datos")) {
+    if (filaMala >= 0) return tr("falta.fila", { n: filaMala + 1 });
+    if (!cifras.length) return tr("falta.numero");
+    if (e.tipo_datos === "pastel" && cifras.length < 2) return tr("falta.anillo");
+  }
+  return null;
+}
+
+function faltaFondoCapasOVoz(tr: Traducir, info: InfoPlantilla3d, e: Estado3d, { fondoSubido, vozSubida }: Archivos3d) {
+  if (e.fondo_salida === "foto" && e.modoFoto === "subir" && !fondoSubido) return tr("falta.fondoFoto");
+  if (e.fondo_salida === "foto" && e.modoFoto === "lugar" && !e.foto_lugar) return tr("falta.fotoLugar");
+  if (e.fondo_salida === "lugar" && !e.lugar) return tr("falta.lugar");
+  if (info.obligatorios.includes("capas") && e.capas.filter((c) => c.nombre.trim()).length < 2) return tr("falta.capas");
+  if (e.plantilla === "personaje" && e.modoVoz === "escribir" && !e.dialogo.trim()) return tr("falta.dialogo");
+  if (e.plantilla === "personaje" && e.modoVoz === "subir" && !vozSubida) return tr("falta.grabacion");
+  return null;
+}
+
+function prepararPedido(e: Estado3d, info: InfoPlantilla3d, cifras: Cifra[], { archivoSubido, fondoSubido, vozSubida }: Archivos3d, destino?: Destino3d) {
+  const fd = new FormData();
+  const { paleta: _p, modoVoz, modoFoto, ...pedido } = e;
+  const conVozSubida = e.plantilla === "personaje" && modoVoz === "subir" && vozSubida;
+  fd.set("pedido", JSON.stringify({
+    ...pedido, plantilla: e.plantilla, texto: usaTexto(e, info.campos) ? e.texto : "", datos: info.campos.includes("datos") ? cifras : [],
+    dialogo: e.plantilla === "personaje" && !conVozSubida ? e.dialogo : "",
+    // Un personaje es un video con voz: sin «imagen».
+    salida: e.plantilla === "personaje" ? "video" : e.salida,
+    lugar: e.fondo_salida === "lugar" ? e.lugar : null,
+    foto_lugar: e.fondo_salida === "foto" && modoFoto === "lugar" ? e.foto_lugar : null,
+    puntos: e.plantilla === "personaje" ? e.puntos.map((x) => x.trim()).filter(Boolean) : [],
+    capas: e.plantilla === "capas" ? e.capas.filter((c) => c.nombre.trim()) : [],
+    superficie: info.campos.includes("superficie") ? e.superficie : "color",
+    adornos: info.campos.includes("adornos") ? e.adornos : "ninguno",
+  }));
+  if (conVozSubida) fd.set("voz", vozSubida);
+  if (archivoSubido && usaArchivo(info.campos)) fd.set("archivo", archivoSubido);
+  if (fondoSubido && e.fondo_salida === "foto" && modoFoto === "subir") fd.set("fondo", fondoSubido);
+  if (destino) {
+    fd.set("proyecto", destino.proyecto);
+    fd.set("escena", destino.escena);
+  }
+  return fd;
+}
+
+function useArchivoConVista() {
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [vista, setVista] = useState<string | null>(null);
+  function elegirArchivo(f: File | null) {
+    setArchivo(f);
+    setVista((antes) => {
+      if (antes) URL.revokeObjectURL(antes);
+      return f ? URL.createObjectURL(f) : null;
+    });
+  }
+  return { archivo, vista, elegirArchivo };
+}
+
+function Galeria({ e, poner, cat, todas, setTodas, entendido, setEntendido, conIa }: Ajustes3d & {
+  todas: boolean; setTodas: (todas: boolean) => void; entendido: string | null; setEntendido: (texto: string | null) => void; conIa: boolean;
+}) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <Paso n={1} titulo={tr("paso1")}>
+      <div className="rejilla-tarjetas gap-3">
+        {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
+          const p = cat.plantilla(id);
+          const sel = e.plantilla === id;
+          return (
+            <button key={id} type="button" aria-pressed={sel} onClick={() => { poner({ plantilla: id }); setEntendido(null); }}
+              className={`overflow-hidden rounded-xl border text-left transition-colors ${sel ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
+              <video className="aspect-video w-full bg-black object-cover" src={`/api/escenas-3d/previa/${id}`} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+              <span className="block p-2">
+                <span className="block text-sm font-medium">{p.nombre}</span>
+                <span className="block text-xs text-tenue">{p.para}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {!todas && PLANTILLAS_3D.length > GALERIA_3D && (
+        <button type="button" className="boton" onClick={() => setTodas(true)}>{tr("verMasFormas", { n: PLANTILLAS_3D.length - GALERIA_3D })}</button>
+      )}
+      <Describir conIa={conIa} aplicar={(s) => {
+        const { explicacion, ...resto } = s;
+        poner(resto);
+        setEntendido(explicacion);
+      }} />
+      {entendido && <Aviso tipo="info">{entendido} {tr("revisaPasos")}</Aviso>}
+    </Paso>
+  );
+}
+
+function ArchivoEscena({ e, info, archivoSubido, vista, elegirArchivo }: {
+  e: Estado3d; info: InfoPlantilla3d; archivoSubido: File | null; vista: string | null; elegirArchivo: (archivo: File | null) => void;
+}) {
+  const tr = useTranslations("escenas.escenas3d");
+  const aceptaArchivo = e.plantilla === "logo" ? ".svg,.png" : e.plantilla === "pantalla" ? ".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov" : ".png,.jpg,.jpeg,.webp";
+  const subidoEsVideo = !!archivoSubido && /\.(mp4|webm|mov)$/i.test(archivoSubido.name);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        {vista && subidoEsVideo && <video src={vista} aria-label={tr("tuVideo")} className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" muted autoPlay loop playsInline />}
+        {vista && !subidoEsVideo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={vista} alt={tr("tuImagen")} className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" />
+        )}
+        <label className="boton cursor-pointer">
+          {archivoSubido ? tr("cambiar") : info.campos.includes("logo") ? tr("subirLogo") : info.campos.includes("pantalla") ? tr("subirCaptura") : e.plantilla === "producto" ? tr("subirProducto") : tr("subirFoto")}
+          <input type="file" className="sr-only" accept={aceptaArchivo} onChange={(ev) => elegirArchivo(ev.target.files?.[0] ?? null)} />
+        </label>
+        {archivoSubido && !usaArchivo(info.obligatorios) && <button type="button" className="boton" onClick={() => elegirArchivo(null)}>{tr("quitar")}</button>}
+      </div>
+      <p className="text-xs text-tenue">
+        {info.campos.includes("pantalla")
+          ? tr("ayudaPantalla")
+          : info.campos.includes("logo")
+          ? tr("ayudaLogo")
+          : tr("ayudaProducto")}
+      </p>
+    </div>
+  );
+}
+
+function ContenidoEscena({ e, poner, cat, info, vozSubida, setVozSubida }: Ajustes3d & {
+  info: InfoPlantilla3d; vozSubida: File | null; setVozSubida: (voz: File | null) => void;
+}) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <>
+      {info.campos.includes("porcentaje") && (
+        <label className="block space-y-1">
+          <span className="text-sm">{tr.rich("quePorcentaje", { n: e.porcentaje, b: (c) => <strong>{c}</strong> })}</span>
+          <input type="range" className="w-full" min={0} max={100} step={1} value={e.porcentaje} onChange={(ev) => poner({ porcentaje: Number(ev.target.value) })} />
+          <span className="block text-xs text-tenue">{tr("caenBolitas", { n: e.porcentaje })}</span>
+        </label>
+      )}
+      {info.campos.includes("aparato") && (<div className="space-y-1"><p className="text-sm">{tr("enQueAparato")}</p><Opciones valor={e.aparato} opciones={cat.aparatos} cambiar={(v) => poner({ aparato: v })} /></div>)}
+      {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}
+      {usaTexto(e, info.campos) && (
+        <label className="block space-y-1">
+          <span className="text-sm">{info.etiquetaTexto ?? tr("texto")}</span>
+          <input className="campo w-full" maxLength={80} value={e.texto} onChange={(ev) => poner({ texto: ev.target.value })} placeholder={info.ejemploTexto ? tr("ejemploTexto", { texto: info.ejemploTexto }) : ""} />
+          <span className="block text-xs text-tenue">{tr("cortoMejor")}</span>
+        </label>
+      )}
+      {info.campos.includes("personaje") && <EditarPersonaje e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />}
+      {info.campos.includes("capas") && <EditarCapas e={e} poner={poner} />}
+    </>
+  );
+}
+
+function EditarDatos({ e, poner, cat, filaMala }: Ajustes3d & { filaMala: number }) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1"><p className="text-sm">{tr("datos.tipo")}</p><Opciones valor={e.tipo_datos} opciones={cat.tiposDatos} cambiar={(v) => poner({ tipo_datos: v })} /></div>
+      {e.tipo_datos === "pilas" && (<div className="space-y-1"><p className="text-sm">{tr("datos.pilasDe")}</p><Opciones valor={e.pila} opciones={cat.pilas} cambiar={(v) => poner({ pila: v })} columnas={2} /></div>)}
+      <div className="space-y-2">
+        <p className="text-sm">{e.tipo_datos === "numero" ? tr("datos.tuNumero") : tr("datos.tusDatos")}</p>
+        <ul className="space-y-2">
+          {(e.tipo_datos === "numero" ? e.datos.slice(0, 1) : e.datos).map((d, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="w-5 shrink-0 text-right text-xs text-tenue" aria-hidden>{i + 1}.</span>
+              <input className="campo min-w-0 flex-1" maxLength={18} value={d.etiqueta} aria-label={tr("datos.nombre", { n: i + 1 })}
+                placeholder={e.tipo_datos === "numero" ? tr("datos.ejemploNumero") : i < 3 ? tr(`datos.ejemploMes.m${i as 0 | 1 | 2}`) : tr("datos.nombreCorto")}
+                onChange={(ev) => poner({ datos: e.datos.map((x, j) => (j === i ? { ...x, etiqueta: ev.target.value } : x)) })} />
+              <input className={`campo w-24! shrink-0 sm:w-28! ${filaMala === i ? "border-red-400" : ""}`} inputMode="decimal" maxLength={16} value={d.valor} aria-label={tr("datos.numero", { n: i + 1 })}
+                placeholder={e.tipo_datos === "numero" ? "87" : ["120", "340", "510"][i] ?? "0"}
+                onChange={(ev) => poner({ datos: e.datos.map((x, j) => (j === i ? { ...x, valor: ev.target.value } : x)) })} />
+              {e.tipo_datos !== "numero" && e.datos.length > 1 && (
+                <button type="button" className="boton shrink-0 px-2 text-xs" aria-label={tr("datos.quitarFila", { n: i + 1 })} onClick={() => poner({ datos: e.datos.filter((_, j) => j !== i) })}>✕</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {e.tipo_datos !== "numero" && e.datos.length < MAX_DATOS_3D && (
+          <button type="button" className="boton text-xs" onClick={() => poner({ datos: [...e.datos, { etiqueta: "", valor: "" }] })}>{tr("datos.agregarFila")}</button>
+        )}
+        <p className="text-xs text-tenue">{e.tipo_datos === "pastel" ? tr("datos.pastelAyuda") : tr("datos.filasAyuda", { max: MAX_DATOS_3D })}</p>
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm">{tr("datos.unidad")}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {UNIDADES.map((u) => (
+            <button key={u.id || "nada"} type="button" aria-pressed={e.unidad === u.id} onClick={() => poner({ unidad: u.id })}
+              className={`rounded-full border px-3 py-1 text-xs ${e.unidad === u.id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>{u.id === "" ? tr("datos.ninguna") : u.titulo}</button>
+          ))}
+          <input className="campo w-32 text-xs" maxLength={12} value={UNIDADES.some((u) => u.id === e.unidad) ? "" : e.unidad} onChange={(ev) => poner({ unidad: ev.target.value })} placeholder={tr("datos.otra")} aria-label={tr("datos.otraEtiqueta")} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EstiloEscena({ e, poner, cat, info, archivoSubido }: Ajustes3d & { info: InfoPlantilla3d; archivoSubido: File | null }) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <>
+      {CON_AMBIENTE_3D.includes(info.id) && (
+        <div className="space-y-1">
+          <p className="text-sm">{tr("ambiente")}</p>
+          <Opciones valor={e.ambiente} opciones={cat.ambientes} cambiar={(v) => poner({ ambiente: v })} />
+        </div>
+      )}
+      {info.campos.includes("movimiento") && (<div className="space-y-1"><p className="text-sm">{tr("comoSeMueve")}</p><Opciones valor={e.movimiento} opciones={cat.movimientos} cambiar={(v) => poner({ movimiento: v })} /></div>)}
+      {info.campos.includes("estilo_fondo") && (<div className="space-y-1"><p className="text-sm">{tr("queFlota")}</p><Opciones valor={e.estilo_fondo} opciones={cat.fondos} cambiar={(v) => poner({ estilo_fondo: v })} columnas={2} /></div>)}
+      {info.campos.includes("estilo") && (<div className="space-y-1"><p className="text-sm">{tr("deQueMaterial")}</p><Opciones valor={e.estilo} opciones={cat.estilos} cambiar={(v) => poner({ estilo: v })} /></div>)}
+      {info.campos.includes("superficie") && (
+        <div className="space-y-1">
+          <p className="text-sm">{tr("pedestal")}</p>
+          <Muestras valor={e.superficie} opciones={cat.superficies.map((x) => ({ id: x.id, titulo: x.titulo, texto: x.texto, miniatura: x.ph ? miniaturaCuadrada(x.ph) : null, color: e.colores.principal }))} cambiar={(v) => poner({ superficie: v })} />
+        </div>
+      )}
+      {info.campos.includes("adornos") && (
+        <div className="space-y-1">
+          <p className="text-sm">{tr("lados")}</p>
+          <Muestras valor={e.adornos} opciones={cat.adornos.map((x) => ({ id: x.id, titulo: x.titulo, texto: x.texto, miniatura: x.modelos[0] ? miniaturaCuadrada(x.modelos[0].ph) : null }))} cambiar={(v) => poner({ adornos: v })} ancho="lg:grid-cols-5" />
+          <p className="text-xs text-tenue">{tr("adornosCredito")}</p>
+        </div>
+      )}
+      {info.campos.includes("colores_logo") && archivoSubido?.name.toLowerCase().endsWith(".svg") && (
+        <div className="space-y-1"><p className="text-sm">{tr("coloresLogo")}</p><Opciones valor={e.colores_logo} opciones={cat.coloresLogo} cambiar={(v) => poner({ colores_logo: v })} columnas={2} /></div>
+      )}
+    </>
+  );
+}
+
+function ColoresEscena({ e, poner, cat, info, propios, setPropios }: Ajustes3d & {
+  info: InfoPlantilla3d; propios: boolean; setPropios: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">{tr("colores")}</p>
+      <div className="flex flex-wrap gap-2">
+        {cat.paletas.map((p) => (
+          <button key={p.id} type="button" aria-pressed={e.paleta === p.id} onClick={() => { poner({ paleta: p.id, colores: { ...p.colores } }); setPropios(false); }}
+            className={`flex items-center gap-2 rounded-full border px-2 py-1 text-xs ${e.paleta === p.id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
+            <Puntos c={p.colores} /> {p.nombre}
+          </button>
+        ))}
+        <button type="button" aria-pressed={propios} onClick={() => setPropios((x) => !x)} className={`rounded-full border px-3 py-1 text-xs ${propios || !e.paleta ? "border-acento bg-acento/10" : "border-borde"}`}>
+          {e.paleta ? tr("elegirMisColores") : tr("misColores")}
+        </button>
+      </div>
+      {(propios || !e.paleta) && (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {([["fondo", tr("fondo")], ["principal", info.colores.principal], ...(info.colores.acento ? [["acento", info.colores.acento]] : [])] as [keyof Colores3d, string][]).map(([k, etiqueta]) => (
+            <label key={k} className="flex items-center gap-2 text-sm">
+              <input type="color" className="h-9 w-12 cursor-pointer rounded border border-borde bg-transparent" value={e.colores[k] ?? "#000000"}
+                onChange={(ev) => poner({ paleta: null, colores: { ...e.colores, [k]: ev.target.value } })} />
+              {etiqueta}
+            </label>
+          ))}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!e.colores.fondo2} onChange={(ev) => poner({ paleta: null, colores: { ...e.colores, fondo2: ev.target.checked ? "#000000" : null } })} />
+            {tr("degradado")}
+            {e.colores.fondo2 && <input type="color" aria-label={tr("degradadoColor")} className="h-7 w-10 cursor-pointer rounded border border-borde bg-transparent" value={e.colores.fondo2} onChange={(ev) => poner({ colores: { ...e.colores, fondo2: ev.target.value } })} />}
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FondoEscena({ e, poner, cat, fondoSubido, vistaFondo, elegirFondo }: Ajustes3d & {
+  fondoSubido: File | null; vistaFondo: string | null; elegirFondo: (archivo: File | null) => void;
+}) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">{tr("queDetras")}</p>
+      <Opciones valor={e.fondo_salida} opciones={cat.fondosSalida} cambiar={(v) => poner({ fondo_salida: v })} columnas={2} />
+      {e.fondo_salida === "lugar" && <ElegirLugar valor={e.lugar} cambiar={(id) => poner({ lugar: id })} />}
+      {e.fondo_salida === "foto" && (
+        <div className="flex flex-wrap gap-1" role="group" aria-label={tr("deDondeFoto")}>
+          {([["subir", tr("fotoTuya")], ["lugar", tr("fotoLugar")]] as const).map(([id, titulo]) => (
+            <button key={id} type="button" aria-pressed={e.modoFoto === id} onClick={() => poner({ modoFoto: id })}
+              className={`rounded-full border px-3 py-1 text-xs ${e.modoFoto === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
+              {titulo}
+            </button>
+          ))}
+        </div>
+      )}
+      {e.fondo_salida === "foto" && e.modoFoto === "lugar" && <ElegirFoto valor={e.foto_lugar} cambiar={(id) => poner({ foto_lugar: id })} vertical={e.formato === "9:16"} />}
+      {e.fondo_salida === "foto" && e.modoFoto === "subir" && (
+        <div className="flex flex-wrap items-center gap-3">
+          {vistaFondo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={vistaFondo} alt={tr("tuFotoFondo")} className="h-20 w-20 rounded border border-borde object-cover" />
+          )}
+          <label className="boton cursor-pointer">
+            {fondoSubido ? tr("cambiarFondo") : tr("subirFondo")}
+            <input type="file" className="sr-only" accept=".png,.jpg,.jpeg,.webp" onChange={(ev) => elegirFondo(ev.target.files?.[0] ?? null)} />
+          </label>
+          <p className="w-full text-xs text-tenue">{tr("fondoAyuda")}</p>
+        </div>
+      )}
+      {e.fondo_salida === "transparente" && <p className="text-xs text-tenue">{tr("transparenteAyuda")}</p>}
+    </div>
+  );
+}
+
+function SalidaEscena({ e, poner, cat, info, destino }: Ajustes3d & { info: InfoPlantilla3d; destino?: Destino3d }) {
+  const tr = useTranslations("escenas.escenas3d");
+  const ambiente = CON_AMBIENTE_3D.includes(info.id) ? e.ambiente : "ninguno";
+  return (
+    <Paso n={3} titulo={e.salida === "imagen" ? tr("paso3Imagen") : tr("paso3Video")}>
+      {!destino && e.plantilla !== "personaje" && (
+        <div className="space-y-1"><p className="text-sm">{tr("videoOImagen")}</p><Opciones valor={e.salida} opciones={cat.salidas} cambiar={(v) => poner({ salida: v })} columnas={2} /></div>
+      )}
+      {!destino && <Opciones valor={e.formato} opciones={cat.formatos} cambiar={(v) => poner({ formato: v })} />}
+      {destino && <p className="text-xs text-tenue">{tr("mismaForma")}</p>}
+      {e.plantilla === "personaje" && <p className="text-xs text-tenue">{tr("duraVoz", { conSeg: e.modoVoz === "escribir" && e.dialogo.trim() ? "si" : "no", seg: segundosDe(e.dialogo) })}</p>}
+      {e.salida === "video" && e.plantilla !== "personaje" && (
+        <label className="block space-y-1">
+          <span className="text-sm">{tr.rich("duracion", { n: e.duracion, b: (c) => <strong>{c}</strong> })}</span>
+          <input type="range" className="w-full max-w-sm" min={DURACION_3D.min} max={DURACION_3D.max} step={1} value={e.duracion} onChange={(ev) => poner({ duracion: Number(ev.target.value) })} />
+        </label>
+      )}
+      <div className="space-y-1">
+        <p className="text-sm">{tr("aspecto")}</p>
+        <Muestras valor={e.acabado} ancho="lg:grid-cols-5" cambiar={(v) => poner({ acabado: v })} opciones={cat.acabados.map((a) => ({ ...a, miniatura: `/api/escenas-3d/previa/aspecto-${a.id}` }))} />
+      </div>
+      <Opciones valor={e.calidad} cambiar={(v) => poner({ calidad: v })} opciones={cat.calidades.map((c) => ({
+        ...c,
+        texto: `${c.texto} ${tr("unosMin", { n: e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1, true, "video", ambiente) : minutosEstimados(c.id, e.duracion, true, e.salida, ambiente) })}`,
+      }))} />
+    </Paso>
+  );
+}
+
+function AccionCrear({ e, destino, falta, enviando, guarde, crear, error }: {
+  e: Estado3d; destino?: Destino3d; falta: string | null; enviando: boolean;
+  guarde: ReturnType<typeof useGuardeAntes>; crear: () => Promise<void>; error: string | null;
+}) {
+  const tr = useTranslations("escenas.escenas3d");
+  return (
+    <div className="space-y-2">
+      <AvisoTarjeta g={guarde}>{tr("avisoTarjeta")}</AvisoTarjeta>
+      <SelectorModelo tarea="escenas" />
+      <button type="button" className="boton boton-primario" disabled={!!falta || enviando || !guarde.guardado}
+        aria-describedby={falta || !guarde.guardado ? guarde.idFalta : undefined} onClick={() => void crear()}>
+        {enviando ? tr("enviando") : destino ? tr("crearYPoner", { n: destino.numero }) : e.salida === "imagen" ? tr("crearImagen") : tr("crearEscena")}
+      </button>
+      <LineaFalta id={guarde.idFalta} faltan={faltanConGuardar(guarde, falta ? [falta] : [])} />
+      {error && <Aviso tipo="error">{error}</Aviso>}
+    </div>
+  );
+}
+
+/** El asistente completo: plantilla → ajustes → formato y calidad → crear. */
 export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Destino3d; alCrear?: () => void; plantilla?: Plantilla3d }) {
   const tr = useTranslations("escenas.escenas3d");
   const cat = useCatalogo3d();
@@ -476,11 +851,9 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
     const v = valoresPara(perfil, "escenas-3d");
     setE((x) => ({ ...x, texto: x.texto || (v.texto === "Mi negocio" ? "" : v.texto), ...(perfil.colores ? { paleta: null, colores: { ...x.colores, principal: v.color } } : {}) }));
   }
-  const [archivoSubido, setArchivo] = useState<File | null>(null);
-  const [vista, setVista] = useState<string | null>(null);
-  const [fondoSubido, setFondo] = useState<File | null>(null);
+  const { archivo: archivoSubido, vista, elegirArchivo } = useArchivoConVista();
+  const { archivo: fondoSubido, vista: vistaFondo, elegirArchivo: elegirFondo } = useArchivoConVista();
   const [vozSubida, setVozSubida] = useState<File | null>(null);
-  const [vistaFondo, setVistaFondo] = useState<string | null>(null);
   const [propios, setPropios] = useState(false);
   const [entendido, setEntendido] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -489,24 +862,7 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   const guarde = useGuardeAntes();
   const { datos } = useEscenas3d(30_000);
   const info = e.plantilla ? cat.plantilla(e.plantilla) : null;
-  const ambiente = info && CON_AMBIENTE_3D.includes(info.id) ? e.ambiente : "ninguno";
   const poner = (x: Partial<Estado3d>) => setE((v) => ({ ...v, ...x }));
-
-  function elegirArchivo(f: File | null) {
-    setArchivo(f);
-    setVista((antes) => {
-      if (antes) URL.revokeObjectURL(antes);
-      return f ? URL.createObjectURL(f) : null;
-    });
-  }
-
-  function elegirFondo(f: File | null) {
-    setFondo(f);
-    setVistaFondo((antes) => {
-      if (antes) URL.revokeObjectURL(antes);
-      return f ? URL.createObjectURL(f) : null;
-    });
-  }
 
   /** Las filas con número (las vacías no cuentan). */
   const cifras = useMemo(() => e.datos.flatMap((d) => {
@@ -515,53 +871,17 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   }), [e.datos]);
   const filaMala = e.datos.findIndex((d) => d.valor.trim() && numeroEscrito(d.valor) === null);
 
-  const falta = useMemo(() => {
-    if (!info) return tr("falta.empieza");
-    if (info.obligatorios.includes("texto") && !e.texto.trim()) return tr("falta.texto");
-    if (info.obligatorios.includes("imagen") && !archivoSubido) return tr("falta.foto");
-    if (info.obligatorios.includes("logo") && !archivoSubido) return tr("falta.logo");
-    if (info.obligatorios.includes("pantalla") && !archivoSubido) return tr("falta.pantalla");
-    if (info.obligatorios.includes("datos")) {
-      if (filaMala >= 0) return tr("falta.fila", { n: filaMala + 1 });
-      if (!cifras.length) return tr("falta.numero");
-      if (e.tipo_datos === "pastel" && cifras.length < 2) return tr("falta.anillo");
-    }
-    if (e.fondo_salida === "foto" && e.modoFoto === "subir" && !fondoSubido) return tr("falta.fondoFoto");
-    if (e.fondo_salida === "foto" && e.modoFoto === "lugar" && !e.foto_lugar) return tr("falta.fotoLugar");
-    if (e.fondo_salida === "lugar" && !e.lugar) return tr("falta.lugar");
-    if (info.obligatorios.includes("capas") && e.capas.filter((c) => c.nombre.trim()).length < 2) return tr("falta.capas");
-    if (e.plantilla === "personaje" && e.modoVoz === "escribir" && !e.dialogo.trim()) return tr("falta.dialogo");
-    if (e.plantilla === "personaje" && e.modoVoz === "subir" && !vozSubida) return tr("falta.grabacion");
-    return null;
-  }, [tr, info, e.texto, e.tipo_datos, e.fondo_salida, e.lugar, e.modoFoto, e.foto_lugar, e.plantilla, e.modoVoz, e.dialogo, archivoSubido, fondoSubido, vozSubida, e.capas, cifras, filaMala]);
+  const archivos = { archivoSubido, fondoSubido, vozSubida };
+  const falta = info
+    ? faltaContenido(tr, info, e, archivoSubido, cifras, filaMala) ?? faltaFondoCapasOVoz(tr, info, e, archivos)
+    : tr("falta.empieza");
 
   async function crear() {
-    if (!e.plantilla) return;
+    if (!info) return;
     setError(null);
     setEnviando(true);
     try {
-      const fd = new FormData();
-      const { paleta: _p, modoVoz, modoFoto, ...pedido } = e;
-      const conVozSubida = e.plantilla === "personaje" && modoVoz === "subir" && vozSubida;
-      fd.set("pedido", JSON.stringify({
-        ...pedido, plantilla: e.plantilla, texto: usaTexto(e, info!.campos) ? e.texto : "", datos: info!.campos.includes("datos") ? cifras : [],
-        dialogo: e.plantilla === "personaje" && !conVozSubida ? e.dialogo : "",
-        // Un personaje es un video con voz: sin «imagen».
-        salida: e.plantilla === "personaje" ? "video" : e.salida,
-        lugar: e.fondo_salida === "lugar" ? e.lugar : null,
-        foto_lugar: e.fondo_salida === "foto" && modoFoto === "lugar" ? e.foto_lugar : null,
-        puntos: e.plantilla === "personaje" ? e.puntos.map((x) => x.trim()).filter(Boolean) : [],
-        capas: e.plantilla === "capas" ? e.capas.filter((c) => c.nombre.trim()) : [],
-        superficie: info!.campos.includes("superficie") ? e.superficie : "color",
-        adornos: info!.campos.includes("adornos") ? e.adornos : "ninguno",
-      }));
-      if (conVozSubida) fd.set("voz", vozSubida);
-      if (archivoSubido && (info!.campos.includes("imagen") || info!.campos.includes("logo") || info!.campos.includes("pantalla"))) fd.set("archivo", archivoSubido);
-      if (fondoSubido && e.fondo_salida === "foto" && modoFoto === "subir") fd.set("fondo", fondoSubido);
-      if (destino) {
-        fd.set("proyecto", destino.proyecto);
-        fd.set("escena", destino.escena);
-      }
+      const fd = prepararPedido(e, info, cifras, archivos, destino);
       await pedir("/api/escenas-3d", { method: "POST", body: fd });
       setListo(true);
       alCrear?.();
@@ -584,244 +904,23 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
     );
   }
 
-  const aceptaArchivo = e.plantilla === "logo" ? ".svg,.png" : e.plantilla === "pantalla" ? ".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov" : ".png,.jpg,.jpeg,.webp";
-  const subidoEsVideo = !!archivoSubido && /\.(mp4|webm|mov)$/i.test(archivoSubido.name);
+  const ajustes = { e, poner, cat };
   return (
     <div className="space-y-6">
-      <Paso n={1} titulo={tr("paso1")}>
-        <div className="rejilla-tarjetas gap-3">
-          {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
-            const p = cat.plantilla(id);
-            const sel = e.plantilla === id;
-            return (
-              <button key={id} type="button" aria-pressed={sel} onClick={() => { poner({ plantilla: id }); setEntendido(null); }}
-                className={`overflow-hidden rounded-xl border text-left transition-colors ${sel ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
-                <video className="aspect-video w-full bg-black object-cover" src={`/api/escenas-3d/previa/${id}`} autoPlay muted loop playsInline preload="metadata" aria-hidden />
-                <span className="block p-2">
-                  <span className="block text-sm font-medium">{p.nombre}</span>
-                  <span className="block text-xs text-tenue">{p.para}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {!todas && PLANTILLAS_3D.length > GALERIA_3D && (
-          <button type="button" className="boton" onClick={() => setTodas(true)}>{tr("verMasFormas", { n: PLANTILLAS_3D.length - GALERIA_3D })}</button>
-        )}
-        <Describir conIa={!!datos?.describirConIa} aplicar={(s) => {
-          const { explicacion, ...resto } = s;
-          poner(resto);
-          setEntendido(explicacion);
-        }} />
-        {entendido && <Aviso tipo="info">{entendido} {tr("revisaPasos")}</Aviso>}
-      </Paso>
-
+      <Galeria {...ajustes} todas={todas} setTodas={setTodas} entendido={entendido} setEntendido={setEntendido} conIa={!!datos?.describirConIa} />
       {info && (
-        <Paso n={2} titulo={tr("paso2")}>
-          {(info.campos.includes("imagen") || info.campos.includes("logo") || info.campos.includes("pantalla")) && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-3">
-                {vista && subidoEsVideo && <video src={vista} aria-label={tr("tuVideo")} className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" muted autoPlay loop playsInline />}
-                {vista && !subidoEsVideo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={vista} alt={tr("tuImagen")} className="h-20 w-20 rounded border border-borde bg-white/5 object-contain" />
-                )}
-                <label className="boton cursor-pointer">
-                  {archivoSubido ? tr("cambiar") : info.campos.includes("logo") ? tr("subirLogo") : info.campos.includes("pantalla") ? tr("subirCaptura") : e.plantilla === "producto" ? tr("subirProducto") : tr("subirFoto")}
-                  <input type="file" className="sr-only" accept={aceptaArchivo} onChange={(ev) => elegirArchivo(ev.target.files?.[0] ?? null)} />
-                </label>
-                {archivoSubido && !info.obligatorios.includes("imagen") && !info.obligatorios.includes("logo") && !info.obligatorios.includes("pantalla") && <button type="button" className="boton" onClick={() => elegirArchivo(null)}>{tr("quitar")}</button>}
-              </div>
-              <p className="text-xs text-tenue">
-                {info.campos.includes("pantalla")
-                  ? tr("ayudaPantalla")
-                  : info.campos.includes("logo")
-                  ? tr("ayudaLogo")
-                  : tr("ayudaProducto")}
-              </p>
-            </div>
-          )}
-          {info.campos.includes("porcentaje") && (
-            <label className="block space-y-1">
-              <span className="text-sm">{tr.rich("quePorcentaje", { n: e.porcentaje, b: (c) => <strong>{c}</strong> })}</span>
-              <input type="range" className="w-full" min={0} max={100} step={1} value={e.porcentaje} onChange={(ev) => poner({ porcentaje: Number(ev.target.value) })} />
-              <span className="block text-xs text-tenue">{tr("caenBolitas", { n: e.porcentaje })}</span>
-            </label>
-          )}
-          {info.campos.includes("aparato") && (<div className="space-y-1"><p className="text-sm">{tr("enQueAparato")}</p><Opciones valor={e.aparato} opciones={cat.aparatos} cambiar={(v) => poner({ aparato: v })} /></div>)}
-          {info.campos.includes("objeto") && <ElegirObjeto e={e} poner={poner} />}
-          {usaTexto(e, info.campos) && (
-            <label className="block space-y-1">
-              <span className="text-sm">{info.etiquetaTexto ?? tr("texto")}</span>
-              <input className="campo w-full" maxLength={80} value={e.texto} onChange={(ev) => poner({ texto: ev.target.value })} placeholder={info.ejemploTexto ? tr("ejemploTexto", { texto: info.ejemploTexto }) : ""} />
-              <span className="block text-xs text-tenue">{tr("cortoMejor")}</span>
-            </label>
-          )}
-          {info.campos.includes("personaje") && <EditarPersonaje e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />}
-          {info.campos.includes("capas") && <EditarCapas e={e} poner={poner} />}
-          {info.campos.includes("datos") && (
-            <div className="space-y-3">
-              <div className="space-y-1"><p className="text-sm">{tr("datos.tipo")}</p><Opciones valor={e.tipo_datos} opciones={cat.tiposDatos} cambiar={(v) => poner({ tipo_datos: v })} /></div>
-              {e.tipo_datos === "pilas" && (<div className="space-y-1"><p className="text-sm">{tr("datos.pilasDe")}</p><Opciones valor={e.pila} opciones={cat.pilas} cambiar={(v) => poner({ pila: v })} columnas={2} /></div>)}
-              <div className="space-y-2">
-                <p className="text-sm">{e.tipo_datos === "numero" ? tr("datos.tuNumero") : tr("datos.tusDatos")}</p>
-                <ul className="space-y-2">
-                  {(e.tipo_datos === "numero" ? e.datos.slice(0, 1) : e.datos).map((d, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                      <span className="w-5 shrink-0 text-right text-xs text-tenue" aria-hidden>{i + 1}.</span>
-                      <input className="campo min-w-0 flex-1" maxLength={18} value={d.etiqueta} aria-label={tr("datos.nombre", { n: i + 1 })}
-                        placeholder={e.tipo_datos === "numero" ? tr("datos.ejemploNumero") : i < 3 ? tr(`datos.ejemploMes.m${i as 0 | 1 | 2}`) : tr("datos.nombreCorto")}
-                        onChange={(ev) => poner({ datos: e.datos.map((x, j) => (j === i ? { ...x, etiqueta: ev.target.value } : x)) })} />
-                      <input className={`campo w-24! shrink-0 sm:w-28! ${filaMala === i ? "border-red-400" : ""}`} inputMode="decimal" maxLength={16} value={d.valor} aria-label={tr("datos.numero", { n: i + 1 })}
-                        placeholder={e.tipo_datos === "numero" ? "87" : ["120", "340", "510"][i] ?? "0"}
-                        onChange={(ev) => poner({ datos: e.datos.map((x, j) => (j === i ? { ...x, valor: ev.target.value } : x)) })} />
-                      {e.tipo_datos !== "numero" && e.datos.length > 1 && (
-                        <button type="button" className="boton shrink-0 px-2 text-xs" aria-label={tr("datos.quitarFila", { n: i + 1 })} onClick={() => poner({ datos: e.datos.filter((_, j) => j !== i) })}>✕</button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {e.tipo_datos !== "numero" && e.datos.length < MAX_DATOS_3D && (
-                  <button type="button" className="boton text-xs" onClick={() => poner({ datos: [...e.datos, { etiqueta: "", valor: "" }] })}>{tr("datos.agregarFila")}</button>
-                )}
-                <p className="text-xs text-tenue">{e.tipo_datos === "pastel" ? tr("datos.pastelAyuda") : tr("datos.filasAyuda", { max: MAX_DATOS_3D })}</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm">{tr("datos.unidad")}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {UNIDADES.map((u) => (
-                    <button key={u.id || "nada"} type="button" aria-pressed={e.unidad === u.id} onClick={() => poner({ unidad: u.id })}
-                      className={`rounded-full border px-3 py-1 text-xs ${e.unidad === u.id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>{u.id === "" ? tr("datos.ninguna") : u.titulo}</button>
-                  ))}
-                  <input className="campo w-32 text-xs" maxLength={12} value={UNIDADES.some((u) => u.id === e.unidad) ? "" : e.unidad} onChange={(ev) => poner({ unidad: ev.target.value })} placeholder={tr("datos.otra")} aria-label={tr("datos.otraEtiqueta")} />
-                </div>
-              </div>
-            </div>
-          )}
-          {CON_AMBIENTE_3D.includes(info.id) && (
-            <div className="space-y-1">
-              <p className="text-sm">{tr("ambiente")}</p>
-              <Opciones valor={e.ambiente} opciones={cat.ambientes} cambiar={(v) => poner({ ambiente: v })} />
-            </div>
-          )}
-          {info.campos.includes("movimiento") && (<div className="space-y-1"><p className="text-sm">{tr("comoSeMueve")}</p><Opciones valor={e.movimiento} opciones={cat.movimientos} cambiar={(v) => poner({ movimiento: v })} /></div>)}
-          {info.campos.includes("estilo_fondo") && (<div className="space-y-1"><p className="text-sm">{tr("queFlota")}</p><Opciones valor={e.estilo_fondo} opciones={cat.fondos} cambiar={(v) => poner({ estilo_fondo: v })} columnas={2} /></div>)}
-          {info.campos.includes("estilo") && (<div className="space-y-1"><p className="text-sm">{tr("deQueMaterial")}</p><Opciones valor={e.estilo} opciones={cat.estilos} cambiar={(v) => poner({ estilo: v })} /></div>)}
-          {info.campos.includes("superficie") && (
-            <div className="space-y-1">
-              <p className="text-sm">{tr("pedestal")}</p>
-              <Muestras valor={e.superficie} opciones={cat.superficies.map((x) => ({ id: x.id, titulo: x.titulo, texto: x.texto, miniatura: x.ph ? miniaturaCuadrada(x.ph) : null, color: e.colores.principal }))} cambiar={(v) => poner({ superficie: v })} />
-            </div>
-          )}
-          {info.campos.includes("adornos") && (
-            <div className="space-y-1">
-              <p className="text-sm">{tr("lados")}</p>
-              <Muestras valor={e.adornos} opciones={cat.adornos.map((x) => ({ id: x.id, titulo: x.titulo, texto: x.texto, miniatura: x.modelos[0] ? miniaturaCuadrada(x.modelos[0].ph) : null }))} cambiar={(v) => poner({ adornos: v })} ancho="lg:grid-cols-5" />
-              <p className="text-xs text-tenue">{tr("adornosCredito")}</p>
-            </div>
-          )}
-          {info.campos.includes("colores_logo") && archivoSubido?.name.toLowerCase().endsWith(".svg") && (
-            <div className="space-y-1"><p className="text-sm">{tr("coloresLogo")}</p><Opciones valor={e.colores_logo} opciones={cat.coloresLogo} cambiar={(v) => poner({ colores_logo: v })} columnas={2} /></div>
-          )}
-          <div className="space-y-2">
-            <p className="text-sm">{tr("colores")}</p>
-            <div className="flex flex-wrap gap-2">
-              {cat.paletas.map((p) => (
-                <button key={p.id} type="button" aria-pressed={e.paleta === p.id} onClick={() => { poner({ paleta: p.id, colores: { ...p.colores } }); setPropios(false); }}
-                  className={`flex items-center gap-2 rounded-full border px-2 py-1 text-xs ${e.paleta === p.id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
-                  <Puntos c={p.colores} /> {p.nombre}
-                </button>
-              ))}
-              <button type="button" aria-pressed={propios} onClick={() => setPropios((x) => !x)} className={`rounded-full border px-3 py-1 text-xs ${propios || !e.paleta ? "border-acento bg-acento/10" : "border-borde"}`}>
-                {e.paleta ? tr("elegirMisColores") : tr("misColores")}
-              </button>
-            </div>
-            {(propios || !e.paleta) && (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {([["fondo", tr("fondo")], ["principal", info.colores.principal], ...(info.colores.acento ? [["acento", info.colores.acento]] : [])] as [keyof Colores3d, string][]).map(([k, etiqueta]) => (
-                  <label key={k} className="flex items-center gap-2 text-sm">
-                    <input type="color" className="h-9 w-12 cursor-pointer rounded border border-borde bg-transparent" value={e.colores[k] ?? "#000000"}
-                      onChange={(ev) => poner({ paleta: null, colores: { ...e.colores, [k]: ev.target.value } })} />
-                    {etiqueta}
-                  </label>
-                ))}
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={!!e.colores.fondo2} onChange={(ev) => poner({ paleta: null, colores: { ...e.colores, fondo2: ev.target.checked ? "#000000" : null } })} />
-                  {tr("degradado")}
-                  {e.colores.fondo2 && <input type="color" aria-label={tr("degradadoColor")} className="h-7 w-10 cursor-pointer rounded border border-borde bg-transparent" value={e.colores.fondo2} onChange={(ev) => poner({ colores: { ...e.colores, fondo2: ev.target.value } })} />}
-                </label>
-              </div>
-            )}
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm">{tr("queDetras")}</p>
-            <Opciones valor={e.fondo_salida} opciones={cat.fondosSalida} cambiar={(v) => poner({ fondo_salida: v })} columnas={2} />
-            {e.fondo_salida === "lugar" && <ElegirLugar valor={e.lugar} cambiar={(id) => poner({ lugar: id })} />}
-            {e.fondo_salida === "foto" && (
-              <div className="flex flex-wrap gap-1" role="group" aria-label={tr("deDondeFoto")}>
-                {([["subir", tr("fotoTuya")], ["lugar", tr("fotoLugar")]] as const).map(([id, titulo]) => (
-                  <button key={id} type="button" aria-pressed={e.modoFoto === id} onClick={() => poner({ modoFoto: id })}
-                    className={`rounded-full border px-3 py-1 text-xs ${e.modoFoto === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
-                    {titulo}
-                  </button>
-                ))}
-              </div>
-            )}
-            {e.fondo_salida === "foto" && e.modoFoto === "lugar" && <ElegirFoto valor={e.foto_lugar} cambiar={(id) => poner({ foto_lugar: id })} vertical={e.formato === "9:16"} />}
-            {e.fondo_salida === "foto" && e.modoFoto === "subir" && (
-              <div className="flex flex-wrap items-center gap-3">
-                {vistaFondo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={vistaFondo} alt={tr("tuFotoFondo")} className="h-20 w-20 rounded border border-borde object-cover" />
-                )}
-                <label className="boton cursor-pointer">
-                  {fondoSubido ? tr("cambiarFondo") : tr("subirFondo")}
-                  <input type="file" className="sr-only" accept=".png,.jpg,.jpeg,.webp" onChange={(ev) => elegirFondo(ev.target.files?.[0] ?? null)} />
-                </label>
-                <p className="w-full text-xs text-tenue">{tr("fondoAyuda")}</p>
-              </div>
-            )}
-            {e.fondo_salida === "transparente" && <p className="text-xs text-tenue">{tr("transparenteAyuda")}</p>}
-          </div>
-        </Paso>
-      )}
-
-      {info && (
-        <Paso n={3} titulo={e.salida === "imagen" ? tr("paso3Imagen") : tr("paso3Video")}>
-          {!destino && e.plantilla !== "personaje" && (
-            <div className="space-y-1"><p className="text-sm">{tr("videoOImagen")}</p><Opciones valor={e.salida} opciones={cat.salidas} cambiar={(v) => poner({ salida: v })} columnas={2} /></div>
-          )}
-          {!destino && <Opciones valor={e.formato} opciones={cat.formatos} cambiar={(v) => poner({ formato: v })} />}
-          {destino && <p className="text-xs text-tenue">{tr("mismaForma")}</p>}
-          {e.plantilla === "personaje" && <p className="text-xs text-tenue">{tr("duraVoz", { conSeg: e.modoVoz === "escribir" && e.dialogo.trim() ? "si" : "no", seg: segundosDe(e.dialogo) })}</p>}
-          {e.salida === "video" && e.plantilla !== "personaje" && (
-            <label className="block space-y-1">
-              <span className="text-sm">{tr.rich("duracion", { n: e.duracion, b: (c) => <strong>{c}</strong> })}</span>
-              <input type="range" className="w-full max-w-sm" min={DURACION_3D.min} max={DURACION_3D.max} step={1} value={e.duracion} onChange={(ev) => poner({ duracion: Number(ev.target.value) })} />
-            </label>
-          )}
-          <div className="space-y-1">
-            <p className="text-sm">{tr("aspecto")}</p>
-            <Muestras valor={e.acabado} ancho="lg:grid-cols-5" cambiar={(v) => poner({ acabado: v })} opciones={cat.acabados.map((a) => ({ ...a, miniatura: `/api/escenas-3d/previa/aspecto-${a.id}` }))} />
-          </div>
-          <Opciones valor={e.calidad} cambiar={(v) => poner({ calidad: v })} opciones={cat.calidades.map((c) => ({
-            ...c,
-            texto: `${c.texto} ${tr("unosMin", { n: e.plantilla === "personaje" ? minutosEstimados(c.id, segundosDe(e.dialogo) + 1, true, "video", ambiente) : minutosEstimados(c.id, e.duracion, true, e.salida, ambiente) })}`,
-          }))} />
-        </Paso>
-      )}
-
-      {info && (
-        <div className="space-y-2">
-          <AvisoTarjeta g={guarde}>{tr("avisoTarjeta")}</AvisoTarjeta>
-          <SelectorModelo tarea="escenas" />
-          <button type="button" className="boton boton-primario" disabled={!!falta || enviando || !guarde.guardado}
-            aria-describedby={falta || !guarde.guardado ? guarde.idFalta : undefined} onClick={() => void crear()}>
-            {enviando ? tr("enviando") : destino ? tr("crearYPoner", { n: destino.numero }) : e.salida === "imagen" ? tr("crearImagen") : tr("crearEscena")}
-          </button>
-          <LineaFalta id={guarde.idFalta} faltan={faltanConGuardar(guarde, falta ? [falta] : [])} />
-          {error && <Aviso tipo="error">{error}</Aviso>}
-        </div>
+        <>
+          <Paso n={2} titulo={tr("paso2")}>
+            {usaArchivo(info.campos) && <ArchivoEscena e={e} info={info} archivoSubido={archivoSubido} vista={vista} elegirArchivo={elegirArchivo} />}
+            <ContenidoEscena {...ajustes} info={info} vozSubida={vozSubida} setVozSubida={setVozSubida} />
+            {info.campos.includes("datos") && <EditarDatos {...ajustes} filaMala={filaMala} />}
+            <EstiloEscena {...ajustes} info={info} archivoSubido={archivoSubido} />
+            <ColoresEscena {...ajustes} info={info} propios={propios} setPropios={setPropios} />
+            <FondoEscena {...ajustes} fondoSubido={fondoSubido} vistaFondo={vistaFondo} elegirFondo={elegirFondo} />
+          </Paso>
+          <SalidaEscena {...ajustes} info={info} destino={destino} />
+          <AccionCrear e={e} destino={destino} falta={falta} enviando={enviando} guarde={guarde} crear={crear} error={error} />
+        </>
       )}
     </div>
   );

@@ -98,6 +98,71 @@ function urlHttps(u: string | null): string | null {
   }
 }
 
+/** La publicación real como item del calendario, o null si no entra (otra red o fuera del tramo). */
+function itemDePublicacion(
+  p: FilaPublicacionAgenda,
+  desde: string,
+  hasta: string,
+  reales: Set<string>,
+  vinculos: ReturnType<typeof vinculosDeProyectos>,
+  negocioDe: Map<string, string | null>,
+): PublicacionReal | null {
+  if (!esRed(p.cuenta.red)) return null;
+  const momento = p.publicadaEn ?? p.programada ?? (p.estado === "publicada" ? p.actualizado : null);
+  if (momento) {
+    const dia = diaLocal(momento);
+    reales.add(`${p.proyectoId}|${p.cuenta.red}|${dia}`);
+    if (dia < desde || dia > hasta) return null;
+  } else if (p.estado !== "pendiente" && p.estado !== "borrador") return null;
+  const v = vinculos.get(p.proyectoId);
+  return {
+    tipo: "publicacion",
+    id: `pub:${p.id}`,
+    titulo: p.titulo.trim() || "",
+    red: p.cuenta.red,
+    producto: productoValido(p.productoDimerso) ?? v?.producto ?? null,
+    negocio: v?.campana ? (negocioDe.get(v.campana) ?? null) : null,
+    campanaId: v?.campana ?? null,
+    proyectoId: p.proyectoId,
+    estado: p.estado,
+    cuenta: p.cuenta.alias?.trim() || p.cuenta.usuario,
+    momento: momento?.toISOString() ?? null,
+    url: urlHttps(p.urlExterna),
+  };
+}
+
+type DatosLeidos = Extract<ReturnType<typeof DatosCampana.safeParse>, { success: true }>["data"];
+
+/** Las fechas del plan de una campaña que caen en el tramo y no están tapadas por una publicación real. */
+function fechasDelPlan(campanaId: string, d: DatosLeidos, desde: string, hasta: string, reales: Set<string>): FechaDelPlan[] {
+  const salida: FechaDelPlan[] = [];
+  const conceptos = new Map(d.conceptos.map((c) => [c.id, c]));
+  for (const e of d.calendario) {
+    if (!DIA.test(e.fecha) || e.fecha < desde || e.fecha > hasta) continue;
+    const red = ubicacion(e.ubicacion)?.red;
+    if (!red || !esRed(red)) continue;
+    const c = conceptos.get(e.conceptoId);
+    if (c?.proyectoId && reales.has(`${c.proyectoId}|${red}|${e.fecha}`)) continue;
+    salida.push({
+      tipo: "plan",
+      id: `plan:${campanaId}:${e.id}`,
+      titulo: c?.nombre.trim() || "",
+      red,
+      producto: d.brief.productoDimerso,
+      negocio: d.brief.negocioId,
+      campanaId,
+      proyectoId: c?.proyectoId ?? null,
+      entradaId: e.id,
+      ubicacion: e.ubicacion,
+      seccion: c?.seccion ?? null,
+      dia: e.fecha,
+      hora: e.hora,
+      hecho: e.hecho,
+    });
+  }
+  return salida;
+}
+
 /**
  * Arma el calendario entre `desde` y `hasta` (AAAA-MM-DD, ambos incluidos). Las campañas archivadas no
  * aportan su plan, pero sus publicaciones reales sí se ven. Las pendientes sin hora van siempre (sin día).
@@ -117,28 +182,8 @@ export function armarAgenda(campanas: FilaCampanaAgenda[], publicaciones: FilaPu
   }
 
   for (const p of publicaciones) {
-    if (!esRed(p.cuenta.red)) continue;
-    const momento = p.publicadaEn ?? p.programada ?? (p.estado === "publicada" ? p.actualizado : null);
-    if (momento) {
-      const dia = diaLocal(momento);
-      reales.add(`${p.proyectoId}|${p.cuenta.red}|${dia}`);
-      if (dia < desde || dia > hasta) continue;
-    } else if (p.estado !== "pendiente" && p.estado !== "borrador") continue;
-    const v = vinculos.get(p.proyectoId);
-    items.push({
-      tipo: "publicacion",
-      id: `pub:${p.id}`,
-      titulo: p.titulo.trim() || "",
-      red: p.cuenta.red,
-      producto: productoValido(p.productoDimerso) ?? v?.producto ?? null,
-      negocio: v?.campana ? (negocioDe.get(v.campana) ?? null) : null,
-      campanaId: v?.campana ?? null,
-      proyectoId: p.proyectoId,
-      estado: p.estado,
-      cuenta: p.cuenta.alias?.trim() || p.cuenta.usuario,
-      momento: momento?.toISOString() ?? null,
-      url: urlHttps(p.urlExterna),
-    });
+    const item = itemDePublicacion(p, desde, hasta, reales, vinculos, negocioDe);
+    if (item) items.push(item);
   }
 
   const conAlgo = new Set(items.flatMap((i) => (i.campanaId ? [i.campanaId] : [])));
@@ -146,32 +191,8 @@ export function armarAgenda(campanas: FilaCampanaAgenda[], publicaciones: FilaPu
     if (f.estado === "archivada") continue;
     const leidos = DatosCampana.safeParse(f.datos);
     if (!leidos.success) continue;
-    const d = leidos.data;
-    if (d.calendario.length) conAlgo.add(f.id);
-    const conceptos = new Map(d.conceptos.map((c) => [c.id, c]));
-    for (const e of d.calendario) {
-      if (!DIA.test(e.fecha) || e.fecha < desde || e.fecha > hasta) continue;
-      const red = ubicacion(e.ubicacion)?.red;
-      if (!red || !esRed(red)) continue;
-      const c = conceptos.get(e.conceptoId);
-      if (c?.proyectoId && reales.has(`${c.proyectoId}|${red}|${e.fecha}`)) continue;
-      items.push({
-        tipo: "plan",
-        id: `plan:${f.id}:${e.id}`,
-        titulo: c?.nombre.trim() || "",
-        red,
-        producto: d.brief.productoDimerso,
-        negocio: d.brief.negocioId,
-        campanaId: f.id,
-        proyectoId: c?.proyectoId ?? null,
-        entradaId: e.id,
-        ubicacion: e.ubicacion,
-        seccion: c?.seccion ?? null,
-        dia: e.fecha,
-        hora: e.hora,
-        hecho: e.hecho,
-      });
-    }
+    if (leidos.data.calendario.length) conAlgo.add(f.id);
+    items.push(...fechasDelPlan(f.id, leidos.data, desde, hasta, reales));
   }
 
   const lista = [...campanas]

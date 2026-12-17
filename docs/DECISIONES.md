@@ -1417,7 +1417,7 @@ una web, una campaña o un juego, e instalar o abrir una app de Media (`src/lib/
 botón se le pasa ya escrito a quien sí puede: ShadyAI (cambiar Geeper), Programas (una orden en un programa instalado) o
 el asistente de una app de Media.
 
-- **Mismas rutas que los botones.** `src/lib/manos-servidor.ts` llama por dentro a las rutas de la API de cada sección
+- **Mismas rutas que los botones.** `src/app/api/asistente/manos-servidor.ts` llama por dentro a las rutas de la API de cada sección
   (misma validación, misma cola, mismos errores). No hay funciones propias del chat que se puedan separar de la app.
 - **Siempre con el «sí».** El chat muestra los pasos en palabras, pide lo que falte (con opciones cerradas cuando las
   hay) y sólo empieza con «Hacer todo». Publicar pide un segundo «sí» que dice dónde y quién lo verá.
@@ -1512,3 +1512,15 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
   cambiar la app al cerrar). La alternativa era pagar el Developer ID (US$99 al año), y no se paga.
 - Las tres plataformas leen la misma release `integracion`, que se rehace con cada versión publicada (la que
   después se mezcla a `main`).
+
+## 80. Cambiar código con Nemotron o con un modelo de esta PC (2026-12-17)
+
+- **Codex hace de agente** también para los modelos gratis: lee, edita y corre pruebas dentro de la copia, sin red. No
+  hace falta sesión de ChatGPT: usa una carpeta propia sin cuentas (`codex-libre`), así nunca gasta una suscripción.
+- Codex sólo habla la API «Responses»; Nemotron, LM Studio, basalt y Magnitude hablan chat/completions. Un **puente** en
+  127.0.0.1 traduce (`src/lib/shady/puente-codigo.ts`), con una clave nueva por vuelta. Se descartó escribir un agente
+  propio: habría que rehacer el aislamiento de los comandos.
+- Un modelo de esta PC **retiene el candado de la tarjeta toda la vuelta** (cargarlo en cada paso tardaría más que el
+  paso). Si el servicio se apaga en medio, la tarea queda interrumpida y la relanza la persona.
+- Sólo se ofrecen los capaces (`sirveParaCodigo`): Qwen4, gpt-oss, los de Magnitude; no los muy chicos ni los sin censura.
+- Con Nemotron el código sale a NVIDIA: el grupo lo dice en el menú y sólo se usa si la persona lo elige.

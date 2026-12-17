@@ -9,6 +9,8 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { recuperarTokensClaude, recuperarTokensCodex } from "./tokens";
+import { sumarTokens, tokensDeResultado, type Tokens } from "../../src/lib/shady/tokens";
 import { contextoCodex } from "../../src/lib/chatgpt-texto";
 import { entradaClaude, type Contexto } from "../../src/lib/shady/contexto";
 import { z } from "zod";
@@ -17,6 +19,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { tomarGpu } from "../../src/lib/gpu";
+import { abrirMotorCodigo, abrirPuente, argsPuente, type Puente } from "../../src/lib/shady/puente-codigo";
 import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
 import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/lib/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
@@ -26,24 +29,26 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
+  argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
+import { publicar, publicaciones } from "./publicar";
 import { integrarEncima } from "./integrar";
+import { elegidoParaMapas, impedimentoGit, reposParaMapas } from "./repos";
 import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
 import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
-import { preguntarClaude } from "../../src/lib/claude-texto";
-import { cuentaConMargen } from "../../src/lib/cuentas-elegir";
-import { entornoDeCuenta, TERMINAL } from "../../src/lib/cuentas-lista";
-import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
+import { preguntarClaude, sesionClaude } from "../../src/lib/claude-texto";
+import { cuentaConMargen, cuentaParaSeguir } from "../../src/lib/cuentas-elegir";
+import { entornoDeCuenta, esSinUso, leerLista, otrasCuentas, TERMINAL } from "../../src/lib/cuentas-lista";
+import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sesionChatgpt, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
@@ -96,11 +101,15 @@ function encontrados(conExternos: boolean): Record<string, string> {
   return out;
 }
 
+function rutaGeeper() {
+  return process.env.GEEPER_ESCRITORIO === "1" ? undefined : path.resolve(__dirname, "..", "..");
+}
+
 /** Repos que ShadyAI puede cambiar: Geeper, los productos y ~/dev, más los que agregues; menos los que quites. */
-function repos(): Record<string, string> {
-  const c = leerConfigRepos();
+function repos(c = leerConfigRepos()): Record<string, string> {
   // En la app instalada el servicio va empaquetado (sin __dirname) y la carpeta de la app no es un repo.
-  const propio: Record<string, string> = process.env.GEEPER_ESCRITORIO === "1" ? {} : { geeper: path.resolve(__dirname, "..", "..") };
+  const geeper = rutaGeeper();
+  const propio: Record<string, string> = geeper ? { geeper } : {};
   const base: Record<string, string> = { ...propio, ...encontrados(false), ...(c.repos ?? {}) };
   for (const q of c.quitados ?? []) delete base[q];
   return Object.fromEntries(Object.entries(base).filter(([, r]) => esRepo(r)));
@@ -108,10 +117,11 @@ function repos(): Record<string, string> {
 
 /** Los repos activos y los que se pueden sumar (también los clonados en ~/dev/externos). */
 function listaRepos() {
-  const activos = repos();
+  const c = leerConfigRepos();
+  const activos = repos(c);
   const sugeridos = Object.entries(encontrados(true)).filter(([n, r]) => !(n in activos) && !Object.values(activos).includes(r));
   return {
-    activos: Object.entries(activos).map(([nombre, ruta]) => ({ nombre, ruta })),
+    activos: Object.entries(activos).map(([nombre, ruta]) => ({ nombre, ruta, elegido: elegidoParaMapas(nombre, ruta, c.repos ?? {}, rutaGeeper()) })),
     sugeridos: sugeridos.map(([nombre, ruta]) => ({ nombre, ruta })),
   };
 }
@@ -146,6 +156,7 @@ function quitarRepo(d: unknown) {
 }
 
 interface Tarea {
+  publicacion?: { destino: string; commit: string; url: string };
   id: string;
   repo: string;
   rama: string;
@@ -174,6 +185,11 @@ interface Tarea {
   hilo?: string;
   /** La cuenta de Claude o ChatGPT con la que empezó (src/lib/cuentas-lista.ts): la conversación sólo sigue en ella. */
   cuenta?: string;
+  /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens), si se sabe. */
+  contexto?: { usado: number; tope: number };
+  tokens?: Tokens;
+  /** Total anterior al hilo actual, por si se cambia de modelo o cuenta. */
+  tokensAnteriores?: Tokens;
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -183,6 +199,31 @@ interface Tarea {
 }
 const tareas = new Map<string, Tarea>();
 const procesos = new Map<string, ChildProcess>();
+/** Tareas que esperan su modelo (Nemotron o uno de esta PC) antes de empezar: para poder detenerlas. */
+const preparandoModelo = new Map<string, AbortController>();
+const puentes = new Set<Puente>();
+/** La carpeta de Codex para las tareas con Nemotron o modelos de esta PC: sin ninguna cuenta, así nunca gasta una. */
+const CASA_LIBRE = path.join(DATOS, "codex-libre");
+
+async function consumoHilo(t: Tarea) {
+  if (ladoDe(t.modelo) === "claude") {
+    const casa = entornoDeCuenta("claude", t.cuenta ?? TERMINAL).CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude");
+    return recuperarTokensClaude(casa, t.sesion, t.worktree);
+  }
+  if (!t.hilo || ladoDe(t.modelo) !== "chatgpt") return;
+  const casa = entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL).CODEX_HOME ?? process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex");
+  return recuperarTokensCodex(casa, t.hilo, t.worktree);
+}
+
+// Sólo al abrir una tarea antigua. No recorre las sesiones al refrescar la barra lateral.
+async function recuperarConsumo(t: Tarea) {
+  if (t.tokens || t.estado === "trabajando") return;
+  const sesion = t.sesion;
+  const uso = await consumoHilo(t);
+  if (uso && !t.tokens && t.sesion === sesion && !procesos.has(t.id)) {
+    t.tokens = { ...uso, parcial: true };
+  }
+}
 
 const rutaTarea = (id: string) => path.join(DATOS, "tareas", `${id}.json`);
 function guardar(t: Tarea) {
@@ -219,6 +260,8 @@ function entornoClaude(): NodeJS.ProcessEnv {
 function agregar(t: Tarea, nuevos: EventoShady[]) {
   for (const e of nuevos) {
     const ultimo = t.eventos.at(-1);
+    // Codex avisa el mismo fallo dos veces (al pasar y al cerrar la vuelta).
+    if (e.tipo === "error" && ultimo?.tipo === "error" && ultimo.texto === e.texto) continue;
     if ((e.tipo === "fin" || e.tipo === "error") && ultimo?.tipo === "texto" && ultimo.texto.trim() === e.texto.trim()) t.eventos[t.eventos.length - 1] = e;
     else t.eventos.push(e);
   }
@@ -228,7 +271,6 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
 function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false) {
-  const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   t.estado = "trabajando";
   t.preparando = undefined;
   if (anotado) {
@@ -240,8 +282,40 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
   }
   guardar(t);
-  const codex = esModeloCodex(t.modelo) ? rutaCodex() : null;
-  if (esModeloCodex(t.modelo) && !codex) {
+  if (!esModeloLibre(t.modelo)) return correrAgente(t, pedido, nueva, imagenes);
+  const corte = new AbortController();
+  preparandoModelo.set(t.id, corte);
+  const aviso = (texto: string) => { t.eventos.push({ tipo: "aviso", texto }); guardar(t); };
+  prepararPuente(t, imagenes, corte.signal, aviso)
+    .then((puente) => correrAgente(t, pedido, nueva, undefined, puente))
+    .catch((e: unknown) => {
+      t.eventos.push({ tipo: "error", texto: corte.signal.aborted ? "Detenida." : e instanceof Error ? e.message : String(e) });
+      t.estado = "error";
+      guardar(t);
+    })
+    .finally(() => preparandoModelo.delete(t.id));
+}
+
+/** Deja listo el modelo elegido (Nemotron o uno de esta PC) y el puente por el que Codex le habla. */
+async function prepararPuente(t: Tarea, imagenes: Contexto["imagenes"], signal: AbortSignal, aviso: (t: string) => void): Promise<Puente> {
+  if (imagenes?.length) throw new Error("Este modelo no ve imágenes: elige Claude o ChatGPT abajo para usarlas.");
+  if (!rutaCodex()) throw new Error("Para cambiar código con este modelo falta Codex: instálalo en «Cuentas» → ChatGPT (no hace falta iniciar sesión).");
+  const motor = await abrirMotorCodigo(t.modelo, signal, aviso);
+  if (signal.aborted) {
+    await motor.cerrar();
+    throw new Error("cancelado");
+  }
+  const puente = await abrirPuente(motor, (usado) => { t.contexto = { usado, tope: motor.contexto }; });
+  puentes.add(puente);
+  return puente;
+}
+
+/** Corre una vuelta con Claude Code o con Codex; `puente`, cuando Codex habla con Nemotron o un modelo de esta PC. */
+function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], puente?: Puente) {
+  const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
+  const usaCodex = ladoDe(t.modelo) !== "claude";
+  const codex = usaCodex ? rutaCodex() : null;
+  if (usaCodex && !codex) {
     t.eventos.push({ tipo: "error", texto: "No encontré Codex en esta computadora." });
     t.estado = "error";
     guardar(t);
@@ -249,8 +323,19 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   }
   t.ayudantes = [];
   t.inicio = new Date().toISOString();
+  const anterior = t.tokens;
+  let informado = false;
   const leer = (l: string): EventoShady[] => {
+    const uso = tokensDeResultado(l, !codex);
+    if (uso) {
+      informado = true;
+      t.tokens = sumarTokens(anterior, uso);
+    }
     if (!codex) {
+      const c = contextoEnLinea(l);
+      const usado = c.usado ?? t.contexto?.usado;
+      // Cuánto cabe lo dice Claude Code al terminar la vuelta; hasta entonces, el millón de los modelos de hoy.
+      if (usado) t.contexto = { usado, tope: c.tope ?? t.contexto?.tope ?? 1_000_000 };
       const a = ayudantesEnLinea(l);
       if (a.empiezan.length || a.terminan.length) {
         t.ayudantes = [...(t.ayudantes ?? []).filter((id) => !a.terminan.includes(id)), ...a.empiezan];
@@ -267,17 +352,21 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   };
   const quien = codex ? "Codex" : "Claude Code";
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
-  const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
+  const limpiar = () => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (puente) void puente.cerrar().catch((e: unknown) => console.warn("[shady] no pude cerrar el modelo", e)).finally(() => puentes.delete(puente));
+  };
   // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
   const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
     spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   const iniciar = () => codex
-    ? abrir(comoAbrir(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
-      { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
-    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+    ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+      { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
+    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
       { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
   let p;
   try {
+    if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
     p = iniciar();
   } catch (err) {
     limpiar();
@@ -305,15 +394,65 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     guardarPronto(t);
   });
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
-  p.on("close", (codigo) => {
+  p.on("close", async (codigo) => {
+    if (resto) agregar(t, leer(resto));
+    // En una reanudación el registro acumulado evita sumar dos veces los turnos previos.
+    // También permite recuperar pasos facturados antes de un error sin turn.completed.
+    if (!informado || (codex && !nueva)) {
+      const acumulado = await consumoHilo(t);
+      if (acumulado) {
+        t.tokens = sumarTokens(t.tokensAnteriores, acumulado);
+        if (anterior?.parcial || !informado) t.tokens.parcial = true;
+        informado = true;
+      }
+    }
+    if (!informado && t.tokens) t.tokens = { ...t.tokens, parcial: true };
     procesos.delete(t.id);
+    let avisoSinUso: string | null = null;
+    // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
+    if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
+      const sinUso = !puente && esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
+      const sinSesion = !puente && !sinUso && SIN_SESION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
+      const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+      if (sinUso && !otra) {
+        avisoSinUso = codex
+          ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
+          : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
+      }
+      if (sinSesion && !otra) avisoSinUso = "Esa cuenta ya no tiene la sesión iniciada. Entra otra vez en «Cuentas» o elige otro modelo abajo, y pídele que continúe.";
+      // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
+      // retoma lo hecho en la carpeta, una sola vez por vuelta.
+      if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
+        t.ayudantes = [];
+        t.inicio = undefined;
+        t.tokensAnteriores = t.tokens;
+        t.hilo = undefined;
+        t.sesion = randomUUID();
+        t.eventos.push({ tipo: "aviso", texto: "No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea." });
+        guardar(t);
+        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+      }
+      if (otra) {
+        t.ayudantes = [];
+        t.inicio = undefined;
+        t.cuenta = otra;
+        // La conversación quedó en la otra cuenta: se empieza una nueva que retoma lo hecho en la carpeta.
+        t.tokensAnteriores = t.tokens;
+        t.hilo = undefined;
+        t.sesion = randomUUID();
+        t.eventos.push({ tipo: "aviso", texto: sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó." });
+        guardar(t);
+        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+      }
+    }
+    probadasPorTarea.delete(t.id);
     t.ayudantes = [];
     const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
     t.inicio = undefined;
-    if (resto) agregar(t, leer(resto));
     const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
     if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
+    if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
     if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
     registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
@@ -330,9 +469,42 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   });
 }
 
+/** La cuenta de la tarea perdió la sesión (la desconectaron o venció). */
+const SIN_SESION = /not logged in|please run \/login|invalid authentication|token (has )?(expired|been revoked)|401 unauthorized/i;
+
+/** Claude Code o Codex no encuentran la conversación que se les pidió retomar. */
+const SIN_CONVERSACION = /no conversation found|(session|thread|conversation)[^.\n]{0,40}not found/i;
+
+/** Las cuentas que ya se quedaron sin uso en la vuelta actual de cada tarea. */
+const probadasPorTarea = new Map<string, Set<string>>();
+
+/** La siguiente cuenta con sesión para una tarea cuya cuenta se quedó sin uso (null si no hay otra). */
+async function otraCuentaConSesion(t: Tarea, tipo: "claude" | "chatgpt"): Promise<string | null> {
+  const probadas = probadasPorTarea.get(t.id) ?? new Set<string>();
+  probadas.add(t.cuenta ?? TERMINAL);
+  probadasPorTarea.set(t.id, probadas);
+  for (const id of otrasCuentas(leerLista()[tipo], probadas)) {
+    probadas.add(id);
+    if (await (tipo === "claude" ? sesionClaude(id) : sesionChatgpt(id))) return id;
+  }
+  return null;
+}
+
+/** El pedido para retomar con otra cuenta: lo que se pidió y que mire lo que ya está hecho en la carpeta. */
+function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
+  const original = t.pedidos.length > 1 && pedido !== t.pedidos[0] ? `Pedido inicial de la tarea: ${t.pedidos[0]}\n\nÚltimo pedido: ${pedido}` : `Pedido: ${pedido}`;
+  return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
+}
+
+/** La cuenta con margen para ese modelo; Nemotron y los de esta PC no usan ninguna. */
+async function cuentaPara(modelo: string): Promise<string | undefined> {
+  const lado = ladoDe(modelo);
+  return lado === "libre" ? undefined : cuentaConMargen(lado);
+}
+
 /** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
 async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
-  if (esModeloCodex(d.modelo)) throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
+  if (ladoDe(d.modelo) !== "claude") throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
   const id = randomBytes(5).toString("hex");
   const cuenta = await cuentaConMargen("claude");
   const t: Tarea = { id, repo: REPO_PC, rama: "", worktree: os.homedir(), base: "", ramaBase: "", pc: true, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: "auto", pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
@@ -341,9 +513,15 @@ async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
   return t;
 }
 
+async function comprobarGit(raiz: string) {
+  const problema = await impedimentoGit(raiz);
+  if (problema) throw new ErrorPedido(problema);
+}
+
 async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   const raiz = repos()[d.repo];
   if (!raiz) throw new ErrorPedido(`No conozco el repo «${d.repo}».`);
+  await comprobarGit(raiz);
   const id = randomBytes(5).toString("hex");
   const rama = `shady/${id}`;
   const worktree = path.join(DATOS, "worktrees", `${d.repo}-${id}`);
@@ -353,10 +531,10 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
   // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
-  const cuenta = await cuentaConMargen(d.modelo.startsWith("chatgpt:") ? "chatgpt" : "claude");
+  const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   t.pedidos.push(d.pedido);
-  t.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
+  t.eventos.push({ tipo: "aviso", texto: `Tú: ${textoVisible(d)}` });
   t.preparando = true;
   tareas.set(id, t);
   guardar(t);
@@ -437,11 +615,17 @@ const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros 
  * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
  */
 async function integrar(t: Tarea): Promise<string> {
-  const raiz = repos()[t.repo]!;
+  const raiz = repos()[t.repo];
+  if (!raiz) throw new ErrorPedido("El repo ya no está disponible.");
+  await comprobarGit(raiz);
   const sucio = await git(t.worktree, ["status", "--porcelain"]);
+  if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
   if (sucio.stdout.trim()) {
-    await git(t.worktree, ["add", "-A"]);
-    await git(t.worktree, ["commit", "-m", `chore(shady): ${t.pedidos[0]?.slice(0, 60) ?? "cambios"}`]);
+    await comprobarGit(t.worktree);
+    const agregar = await git(t.worktree, ["add", "-A"]);
+    if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
+    const guardar = await git(t.worktree, ["commit", "-m", `chore(shady): ${t.pedidos[0]?.slice(0, 60) ?? "cambios"}`]);
+    if (guardar.codigo !== 0) throw new ErrorPedido("Git no pudo guardar los cambios. Siguen en la copia de la tarea.");
   }
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
   if (rama !== t.ramaBase) throw new ErrorPedido(`El repo ahora está en la rama ${rama}, no en ${t.ramaBase}. Vuelve a ${t.ramaBase} para integrar; los cambios siguen en ${t.rama}.`);
@@ -533,8 +717,13 @@ async function probar(t: Tarea): Promise<string> {
   throw new ErrorPedido("La prueba tardó demasiado en arrancar.");
 }
 
-async function descartar(t: Tarea) {
+function pararAgente(t: Tarea) {
+  preparandoModelo.get(t.id)?.abort();
   procesos.get(t.id)?.kill("SIGTERM");
+}
+
+async function descartar(t: Tarea) {
+  pararAgente(t);
   pararPrueba(t.id);
   // Una tarea en la PC no tiene copia ni rama: nunca se borra su carpeta (es la de la persona).
   const raiz = t.pc ? undefined : repos()[t.repo];
@@ -687,7 +876,9 @@ function estimado(modelo: string): number | undefined {
 }
 
 const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
-  ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined });
+  ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
+  ...(t.tokens ? { tokens: t.tokens } : {}),
+  ...(t.contexto ? { contexto: t.contexto } : {}) });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
   let s = "";
@@ -706,107 +897,180 @@ function autorizado(req: http.IncomingMessage): boolean {
   return dada.length === buena.length && timingSafeEqual(dada, buena);
 }
 
-async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
-  const url = new URL(req.url ?? "/", "http://x");
-  const partes = url.pathname.split("/").filter(Boolean);
-  if (req.method === "GET" && url.pathname === "/estado") {
-    const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
-    return [200, {
-      version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
-      repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
-      modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
-      nuevosModelos: nuevosCatalogo(),
-      claude: await hayClaudeCode(),
-      codex: conCodex,
-      rendimiento: resumenRendimiento(rendimiento),
-    }];
+type Respuesta = [number, unknown];
+/** Lo que se sabe de un pedido ya leído: lo atiende la primera ruta que lo reconoce y, si ninguna, responde `null`. */
+interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Promise<unknown> }
+
+async function atenderEstado(): Promise<Respuesta> {
+  const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
+  return [200, {
+    version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
+    repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
+    modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
+    nuevosModelos: nuevosCatalogo(),
+    claude: await hayClaudeCode(),
+    codex: conCodex,
+    codigo: rutaCodex() ? [...(claveNvidia() ? ["nemotron-ultra", "nemotron-lightning"] : []), ...locales.map((m) => m.id).filter(sirveParaCodigo)] : [],
+    rendimiento: resumenRendimiento(rendimiento),
+  }];
+}
+
+async function atenderVoto(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
+  const v = z.object({ rid: z.string().uuid(), voto: z.union([z.literal(1), z.literal(-1), z.literal(0)]) }).parse(await cuerpo());
+  if (!votar(rendimiento, v.rid, v.voto)) return [404, { error: "Esa respuesta ya no se puede votar." }];
+  guardarRendimiento();
+  return [200, { ok: true }];
+}
+
+async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
+  const pedido = PedidoCharla.parse(await cuerpo());
+  try {
+    return [200, await charlar(pedido)];
+  } catch (e) {
+    // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
+    if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
+    throw e;
   }
-  if (req.method === "POST" && url.pathname === "/charla/voto") {
-    const v = z.object({ rid: z.string().uuid(), voto: z.union([z.literal(1), z.literal(-1), z.literal(0)]) }).parse(await leerCuerpo(req));
-    if (!votar(rendimiento, v.rid, v.voto)) return [404, { error: "Esa respuesta ya no se puede votar." }];
-    guardarRendimiento();
-    return [200, { ok: true }];
-  }
-  if (req.method === "POST" && url.pathname === "/charla") {
-    const pedido = PedidoCharla.parse(await leerCuerpo(req));
-    try {
-      return [200, await charlar(pedido)];
-    } catch (e) {
-      // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
-      if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
-      throw e;
+}
+
+/** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
+async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
+  const ruta = url.pathname;
+  if (metodo === "GET" && ruta === "/estado") return atenderEstado();
+  if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
+  if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
+  if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
+  if (metodo === "GET" && ruta === "/repos") return [200, listaRepos()];
+  if (ruta === "/repos/publicar") {
+    if (metodo === "GET") return [200, await publicaciones(repos(), [...tareas.values()])];
+    if (metodo === "POST") {
+      const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
+      const d = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() }).parse(await cuerpo());
+      const activos = repos();
+      if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
+      try {
+        return [200, await publicar(activos[d.repo]!, [...tareas.values()], d, guardar)];
+      } catch (e) {
+        return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
+      }
     }
   }
-  if (url.pathname.startsWith("/catalogo")) {
-    const r = await atenderCatalogo(req.method ?? "GET", url.pathname, () => leerCuerpo(req));
-    if (r) return r;
-  }
-  if (req.method === "GET" && url.pathname === "/repos") return [200, listaRepos()];
-  if (req.method === "POST" && url.pathname === "/repos") {
-    agregarRepo(await leerCuerpo(req));
+  if (metodo === "POST" && ruta === "/repos") {
+    agregarRepo(await cuerpo());
     return [200, listaRepos()];
   }
-  if (req.method === "POST" && url.pathname === "/repos/quitar") {
-    quitarRepo(await leerCuerpo(req));
+  if (metodo === "POST" && ruta === "/repos/quitar") {
+    quitarRepo(await cuerpo());
     return [200, listaRepos()];
   }
-  const mapas = await atenderMapas(req.method ?? "GET", partes, repos(), () => leerCuerpo(req));
-  if (mapas) return mapas;
-  const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
-  if (programadas) return programadas;
-  // «Esta PC» llega sólo por /pc/tareas (la ruta de Geeper que exige estar en la PC); por /tareas se rechaza.
-  const enPc = partes[0] === "pc" && partes[1] === "tareas" && partes.length === 2;
-  if (partes[0] !== "tareas" && !enPc) return [404, { error: "No existe." }];
-  if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
-  if (req.method === "POST" && (partes.length === 1 || enPc)) {
-    const d = Pedido.parse(await leerCuerpo(req));
-    if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
-    const previa = d.tarea ? tareas.get(d.tarea) : undefined;
-    const pc = previa ? !!previa.pc : d.repo === REPO_PC;
-    if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
-    if (previa) {
-      if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
-      if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-      if (d.permisos && !previa.pc) previa.permisos = d.permisos;
-      if (d.rapido !== undefined) previa.rapido = d.rapido;
-      if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
-      if (d.nivel) previa.nivel = d.nivel;
-      vuelta(previa, d.pedido, false, d.imagenes);
-      return [202, resumen(previa)];
-    }
-    return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
+  return null;
+}
+
+/** Lo que se muestra de un pedido: lo que escribió la persona, sin el contenido del archivo que adjuntó. */
+const textoVisible = (d: PedidoCambio) => (d.visible === undefined ? d.pedido : `${d.visible || "(archivo adjunto)"} 📎`);
+
+/** Empezar una tarea nueva o seguir una que ya tiene (otra vuelta con el agente). */
+async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promise<Respuesta> {
+  const d = Pedido.parse(await cuerpo());
+  if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
+  const previa = d.tarea ? tareas.get(d.tarea) : undefined;
+  const pc = previa ? !!previa.pc : d.repo === REPO_PC;
+  if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
+  if (!previa) return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
+  if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
+  if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
+  await recuperarConsumo(previa);
+  if (d.permisos && !previa.pc) previa.permisos = d.permisos;
+  previa.rapido = d.rapido;
+  if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
+  previa.nivel = d.nivel;
+  const ladoAntes = ladoDe(previa.modelo);
+  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
+  if (d.cambiarModelo) previa.modelo = d.modelo;
+  const lado = ladoDe(previa.modelo);
+  const cuenta = lado === "libre" ? undefined : lado !== ladoAntes ? await cuentaConMargen(lado) : await cuentaParaSeguir(lado, previa.cuenta ?? TERMINAL);
+  // Mientras se miraba la cuenta pudo empezar otra vuelta.
+  if ((previa.estado as Tarea["estado"]) === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
+  previa.pedidos.push(d.pedido);
+  previa.eventos.push({ tipo: "aviso", texto: `Tú: ${textoVisible(d)}` });
+  // Otro servicio (Claude, ChatGPT o los gratis) u otra cuenta: la conversación no está ahí. Empieza una que retoma lo hecho.
+  const nueva = lado !== ladoAntes || (lado !== "libre" && cuenta !== (previa.cuenta ?? TERMINAL));
+  if (nueva) {
+    if (lado === ladoAntes) previa.eventos.push({ tipo: "aviso", texto: "La cuenta de antes ya no está disponible: sigo con otra." });
+    previa.cuenta = cuenta;
+    previa.tokensAnteriores = previa.tokens;
+    previa.hilo = undefined;
+    previa.contexto = undefined;
+    previa.sesion = randomUUID();
   }
-  const t = tareas.get(partes[1] ?? "");
-  if (!t) return [404, { error: "No existe esa tarea." }];
-  if (req.method === "GET" && partes.length === 2) {
-    const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
-    return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
-  }
-  if (t.pc && ["diff", "integrar", "probar"].includes(partes[2] ?? "")) return [409, { error: "Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar." }];
-  if (req.method === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
-  if (req.method === "POST" && partes[2] === "integrar") {
+  vuelta(previa, nueva ? pedidoParaOtraCuenta(previa, d.pedido) : d.pedido, nueva, d.imagenes, false, true);
+  return [202, resumen(previa)];
+}
+
+/** Lo que se hace con una tarea que ya existe: `POST /tareas/<id>/<accion>`. */
+async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Respuesta | null> {
+  if (accion === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
     const mensaje = await integrar(t);
     return [200, { mensaje, estado: t.estado }];
   }
-  if (req.method === "POST" && partes[2] === "probar") return [200, { url: await probar(t) }];
-  if (req.method === "POST" && partes[2] === "parar-prueba") {
+  if (accion === "probar") return [200, { url: await probar(t) }];
+  if (accion === "parar-prueba") {
     pararPrueba(t.id);
     return [200, { ok: true }];
   }
-  if (req.method === "POST" && partes[2] === "detener") {
-    procesos.get(t.id)?.kill("SIGTERM");
+  if (accion === "detener") {
+    pararAgente(t);
     return [200, { ok: true }];
   }
-  if (req.method === "POST" && partes[2] === "borrar") {
+  if (accion === "borrar") {
     await borrar(t);
     return [200, { ok: true }];
   }
-  if (req.method === "POST" && partes[2] === "descartar") {
+  if (accion === "descartar") {
     await descartar(t);
     return [200, { ok: true }];
   }
+  return null;
+}
+
+async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<Respuesta> {
+  // «Esta PC» llega sólo por /pc/tareas (la ruta de Geeper que exige estar en la PC); por /tareas se rechaza.
+  const enPc = partes[0] === "pc" && partes[1] === "tareas" && partes.length === 2;
+  if (partes[0] !== "tareas" && !enPc) return [404, { error: "No existe." }];
+  if (metodo === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
+  if (metodo === "POST" && (partes.length === 1 || enPc)) return pedirCambio(cuerpo, enPc);
+  const t = tareas.get(partes[1] ?? "");
+  if (!t) return [404, { error: "No existe esa tarea." }];
+  if (metodo === "GET" && partes.length === 2) {
+    await recuperarConsumo(t);
+    const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
+    return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
+  }
+  if (t.pc && ["diff", "integrar", "probar"].includes(partes[2] ?? "")) return [409, { error: "Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar." }];
+  if (metodo === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
+  if (metodo === "POST") {
+    const r = await accionDeTarea(t, partes[2]);
+    if (r) return r;
+  }
   return [404, { error: "No existe." }];
+}
+
+async function atender(req: http.IncomingMessage, res: http.ServerResponse): Promise<Respuesta | null> {
+  const url = new URL(req.url ?? "/", "http://x");
+  const metodo = req.method ?? "GET";
+  const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req) };
+  const general = await atenderGeneral(pedido);
+  if (general) return general;
+  if (pedido.partes[0] === "mapas") {
+    const c = leerConfigRepos();
+    const elegidos = await reposParaMapas(repos(c), c.repos ?? {}, rutaGeeper());
+    if (servirPaginaMapa(req, res, elegidos)) return null;
+    return atenderMapas(metodo, pedido.partes, elegidos, pedido.cuerpo);
+  }
+  const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
+  if (programadas) return programadas;
+  return atenderTareas(pedido);
 }
 
 function cargarTareas(): Tarea[] {
@@ -837,7 +1101,14 @@ function retomar(t: Tarea) {
   // Se cortó instalando: el agente nunca empezó, así que empieza ahora con el pedido original.
   if (t.preparando) return void prepararCopia(t).finally(() => arrancar(t));
   // Codex sin conversación guardada empieza una nueva con el pedido original y la nota de seguir.
-  const sinHilo = esModeloCodex(t.modelo) && !t.hilo;
+  const sinHilo = ladoDe(t.modelo) !== "claude" && !t.hilo;
+  // Lo que usaba la tarjeta cuando se apagó no se relanza solo: lo decide la persona (docs/DECISIONES.md §7).
+  if (esModeloDeEstaPc(t.modelo)) {
+    t.eventos.push({ tipo: "error", texto: "Se interrumpió mientras trabajaba con un modelo de esta PC. Pídele que continúe cuando quieras." });
+    t.estado = "error";
+    guardar(t);
+    return;
+  }
   try {
     vuelta(t, sinHilo ? `${t.pedidos[0] ?? ""}\n\n${SEGUIR}` : SEGUIR, sinHilo, undefined, true);
   } catch (e) {
@@ -848,16 +1119,15 @@ function retomar(t: Tarea) {
 }
 
 const cortadas = cargarTareas();
-http
+const servidor = http
   .createServer((req, res) => {
     const responder = (codigo: number, cuerpo: unknown) => {
       res.writeHead(codigo, { "content-type": "application/json" });
       res.end(JSON.stringify(cuerpo));
     };
     if (!autorizado(req)) return responder(401, { error: "Sin permiso." });
-    if (servirPaginaMapa(req, res, repos())) return;
-    atender(req).then(
-      ([c, b]) => responder(c, b),
+    atender(req, res).then(
+      (respuesta) => { if (respuesta) responder(...respuesta); },
       (e: unknown) => {
         const esPedido = e instanceof ErrorPedido || (e as { name?: string })?.name === "ZodError";
         responder(esPedido ? 400 : 500, { error: e instanceof Error ? e.message : String(e) });
@@ -870,4 +1140,12 @@ http
     for (const t of cortadas) retomar(t);
     iniciarProgramadas(charlar);
   });
-for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => { pararPrueba(); process.exit(0); });
+for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => {
+  pararPrueba();
+  servidor.close();
+  for (const c of preparandoModelo.values()) c.abort();
+  // Un modelo cargado en la tarjeta se descarga antes de salir (hasta 30 s).
+  const salir = () => process.exit(0);
+  setTimeout(salir, 30_000);
+  void Promise.allSettled([...puentes].map((p) => p.cerrar())).then(salir);
+});

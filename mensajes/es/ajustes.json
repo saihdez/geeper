@@ -1,5 +1,6 @@
 {
   "layout": {
+    "enVivo": "En vivo",
     "titulo": "Inicio · Geeper",
     "descripcion": "Estudio de video local de Dimerso"
   },
@@ -311,7 +312,7 @@
   },
   "cuentasIa": {
     "cuentas": "Cuentas",
-    "cuentasDe": "Cuentas · {n} de 3",
+    "cuentasDe": "Cuentas · {n} de {total}",
     "sinPagina": "{nombre} no dio la página para entrar. Prueba otra vez.",
     "intro": "Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.",
     "conectada": "✓ Conectada",
@@ -328,8 +329,6 @@
     "listo": "Listo",
     "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
     "viendo": "Viendo cuánto queda…",
-    "verUso": "Ver el uso de cada cuenta",
-    "ocultarUso": "Ocultar el uso de cada cuenta",
     "usoTotal": "Entre las {n} cuentas (aprox.)",
     "usado": "{pct} % usado",
     "reinicia": "Se reinicia el {cuando}",
@@ -360,9 +359,19 @@
     "guardarNombre": "Guardar",
     "confirmarDesconectar": "¿Desconectar esta cuenta de Geeper? Su sesión se cierra y tendrás que volver a entrar para usarla.",
     "confirmarTerminal": "¿Dejar de usar en Geeper la sesión de la terminal? La terminal sigue con su sesión; sólo Geeper deja de usarla.",
+    "sesionVencida": "Tu sesión venció. Entra de nuevo para ver tu plan y uso.",
     "sinSesion": "Sin sesión",
     "entrarDeNuevo": "Entrar de nuevo",
-    "ningunaConectada": "Ninguna cuenta conectada."
+    "ningunaConectada": "Ninguna cuenta conectada.",
+    "instalar": "Instalar",
+    "reintentarInstalar": "Volver a intentar",
+    "instalando": "Instalando… {pct} %",
+    "instalarClaude": "Para usar tu cuenta de Claude, Geeper instala Claude Code (unos 120 MB). Después tocas «Conectar».",
+    "instalarCodex": "Para usar tu cuenta de ChatGPT, Geeper instala Codex (unos 150 MB). Después tocas «Conectar».",
+    "usoPorCuenta": "Uso por cuenta",
+    "pestanaTodas": "Todas",
+    "cuentasConectadas": "Cuentas conectadas: {n} de {total}",
+    "servicios": "Servicios"
   },
   "cuentas": {
     "vpn": {

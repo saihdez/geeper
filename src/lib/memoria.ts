@@ -215,43 +215,55 @@ function hastaElTope(lista: string[]): string[] {
   return lista.filter((t) => (total += t.length) <= MAX_LETRAS_PEDIDO);
 }
 
+type Bloque = { datos: Record<string, unknown>; reglas: string[] };
+
+function sumarDatos(b: Bloque, m: Memoria, hoy: string): void {
+  const valen = vigentes(m.datos, hoy);
+  const si = hastaElTope(valen.filter((d) => d.tipo !== "noHago").map((d) => `${TIPOS_DATO[d.tipo]}: ${d.texto}`));
+  const no = hastaElTope(valen.filter((d) => d.tipo === "noHago").map((d) => d.texto));
+  if (si.length) b.datos.datos_del_negocio = si;
+  if (no.length) b.datos.el_negocio_no_hace = no;
+  if (si.length || no.length) b.reglas.push("Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí.");
+}
+
+function sumarVoz(b: Bloque, voz: Voz | undefined): void {
+  if (!voz) return;
+  if (voz.suena.length) b.datos.como_suena = voz.suena;
+  if (voz.usa.length) b.datos.palabras_que_usa = voz.usa;
+  if (voz.nunca.length) b.datos.nunca_diria = voz.nunca;
+  if (voz.suena.length || voz.usa.length || voz.nunca.length) b.reglas.push("Escribe como suena el negocio y nunca uses lo que está en «nunca_diria».");
+}
+
+function sumarDiferencia(b: Bloque, d: Diferencia): void {
+  const campos = {
+    a_quien_ayuda: d.aQuien, lo_que_quiere: d.que, le_cuesta: d.cuesta, lo_que_hace: d.hago, para_que_consiga: d.consiga,
+    a_diferencia_de: d.otros, el_negocio: d.yo, pruebas_reales: d.pruebas, en_una_frase: fraseDiferencia(d),
+  };
+  const llenos = Object.fromEntries(Object.entries(campos).filter(([, v]) => v));
+  if (!Object.keys(llenos).length) return;
+  b.datos.lo_que_dice_el_dueno = llenos;
+  b.reglas.push("«lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.");
+}
+
+function sumarPublico(b: Bloque, d: Diferencia): void {
+  if (!d.aQuien && !d.cuesta) return;
+  if (d.aQuien) b.datos.a_quien_ayuda = d.aQuien;
+  if (d.cuesta) b.datos.le_cuesta = d.cuesta;
+  b.reglas.push("Los temas deben interesarle a esa gente.");
+}
+
 /** El bloque del negocio para un pedido; null si no hay nada que sumar (el pedido queda como siempre). */
 export function contextoDeMemoria(m: Memoria, nombre: string, hoy: string, para: ParaQue): ContextoNegocio | null {
   const parte = PARTES[para];
-  const datos: Record<string, unknown> = {};
-  const reglas: string[] = [];
-  if (parte.datos) {
-    const valen = vigentes(m.datos, hoy);
-    const si = hastaElTope(valen.filter((d) => d.tipo !== "noHago").map((d) => `${TIPOS_DATO[d.tipo]}: ${d.texto}`));
-    const no = hastaElTope(valen.filter((d) => d.tipo === "noHago").map((d) => d.texto));
-    if (si.length) datos.datos_del_negocio = si;
-    if (no.length) datos.el_negocio_no_hace = no;
-    if (si.length || no.length) reglas.push("Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí.");
-  }
+  const b: Bloque = { datos: {}, reglas: [] };
+  if (parte.datos) sumarDatos(b, m, hoy);
   const voz = parte.voz ? m.voz : undefined;
-  if (voz?.suena.length) datos.como_suena = voz.suena;
-  if (voz?.usa.length) datos.palabras_que_usa = voz.usa;
-  if (voz?.nunca.length) datos.nunca_diria = voz.nunca;
-  if (voz && (voz.suena.length || voz.usa.length || voz.nunca.length)) reglas.push("Escribe como suena el negocio y nunca uses lo que está en «nunca_diria».");
+  sumarVoz(b, voz);
   const d = m.diferencia;
-  if (parte.diferencia && d) {
-    const campos = {
-      a_quien_ayuda: d.aQuien, lo_que_quiere: d.que, le_cuesta: d.cuesta, lo_que_hace: d.hago, para_que_consiga: d.consiga,
-      a_diferencia_de: d.otros, el_negocio: d.yo, pruebas_reales: d.pruebas, en_una_frase: fraseDiferencia(d),
-    };
-    const llenos = Object.fromEntries(Object.entries(campos).filter(([, v]) => v));
-    if (Object.keys(llenos).length) {
-      datos.lo_que_dice_el_dueno = llenos;
-      reglas.push("«lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.");
-    }
-  }
-  if (parte.publico && d && (d.aQuien || d.cuesta)) {
-    if (d.aQuien) datos.a_quien_ayuda = d.aQuien;
-    if (d.cuesta) datos.le_cuesta = d.cuesta;
-    reglas.push("Los temas deben interesarle a esa gente.");
-  }
-  if (!Object.keys(datos).length) return null;
-  return { nombre, datos, regla: reglas.join(" "), nunca: voz?.nunca ?? [] };
+  if (parte.diferencia && d) sumarDiferencia(b, d);
+  if (parte.publico && d) sumarPublico(b, d);
+  if (!Object.keys(b.datos).length) return null;
+  return { nombre, datos: b.datos, regla: b.reglas.join(" "), nunca: voz?.nunca ?? [] };
 }
 
 /** Las líneas que se suman a un pedido; sin contexto, ninguna. */

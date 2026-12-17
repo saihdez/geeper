@@ -77,109 +77,157 @@ const pistaOtio = (nombre: string, kind: "Video" | "Audio", children: J[]): J =>
   OTIO_SCHEMA: "Track.1", name: nombre, kind, source_range: null, children, effects: [], markers: [], enabled: true, metadata: {},
 });
 
+type Linea = ReturnType<typeof escenasEnLinea>[number];
+/** Lo que comparten los pasos de la exportación. */
+interface Ctx {
+  p: Proyecto;
+  rate: number;
+  dir: string;
+  sustitutos: Record<string, string>;
+  activo(id: string): Asset;
+}
+
+/** Fundido de entrada: transición OTIO entre la escena anterior y ésta. */
+function transicionDeEntrada(e: Linea, rate: number): J | null {
+  const t = e.visual.transicion;
+  if (e.indice === 0 || t?.tipo !== "fundido") return null;
+  const d = Math.min(t.duracion, e.duracion);
+  return {
+    // «Cross Dissolve»: el nombre que FilmCraft reconoce sin aviso (Resolve y Premiere usan el tipo).
+    OTIO_SCHEMA: "Transition.1", name: "Cross Dissolve", transition_type: "SMPTE_Dissolve",
+    in_offset: rt(0, rate), out_offset: rt(d, rate), metadata: { geeper: { transicion: t } },
+  };
+}
+
+/**
+ * Los clips de una escena. Igual que el compilador: la primera escena cubre la ENTRADA y, si el clip se
+ * acaba antes que la escena, vuelve a empezar desde 0 (un tramo por vuelta). Con velocidad, el clip consume
+ * `velocidad` segundos de material por segundo de línea.
+ */
+function clipsDeEscena(c: Ctx, e: Linea): J[] {
+  const n = `Escena ${e.indice + 1}`;
+  const nota = e.escena.texto.length > 120 ? `${e.escena.texto.slice(0, 117)}…` : e.escena.texto;
+  const a = c.activo(e.visual.asset);
+  const v = e.visual;
+  const velocidad = v.velocidad ?? 1;
+  const meta = {
+    geeper: {
+      escena: e.escena.id, ajuste: v.ajuste ?? null, ancla: v.ancla ?? null,
+      movimiento: v.movimiento ?? null, color: v.color ?? null, transicion: v.transicion ?? null, efectos: v.efectos ?? null,
+    },
+  };
+  const largo = e.duracion + (e.indice === 0 ? ENTRADA : 0);
+  const clips: J[] = [];
+  let t = 0;
+  let desde = v.rango.inicio;
+  for (let k = 0; t < largo - 1e-3 && k < 50; k++) {
+    const disponible = a.tipo === "imagen" || !a.duracion ? largo - t : (a.duracion - desde) / velocidad;
+    if (disponible < 0.05) {
+      desde = 0;
+      continue;
+    }
+    const dur = Math.min(largo - t, disponible);
+    const clipEscena = clip(k === 0 ? n : `${n} (vuelta ${k + 1})`, a, c.dir, desde, a.tipo === "imagen" ? dur : dur * velocidad, c.rate, {
+      sustituto: c.sustitutos[a.id],
+      markers: k === 0 ? [{
+        OTIO_SCHEMA: "Marker.2", name: nota, color: "CYAN", comment: e.escena.texto,
+        marked_range: tr(desde, 0, c.rate), metadata: { geeper: { escena: e.escena.id } },
+      }] : [],
+      metadata: meta,
+    });
+    if (velocidad !== 1 && a.tipo !== "imagen") clipEscena.effects = [{ OTIO_SCHEMA: "LinearTimeWarp.1", name: "Velocidad", effect_name: "LinearTimeWarp", time_scalar: velocidad, metadata: {} }];
+    clips.push(clipEscena);
+    t += dur;
+    desde = 0;
+  }
+  return clips;
+}
+
+/** Voz: un clip por tramo (lo que queda tras los recortes de la edición por texto). */
+function clipsDeVoz(c: Ctx, e: Linea): J[] {
+  return e.tramos.map((x, j) =>
+    clip(e.tramos.length > 1 ? `Voz ${e.indice + 1}.${j + 1}` : `Voz ${e.indice + 1}`, c.activo(e.voz.asset), c.dir, x.inicio, x.fin - x.inicio, c.rate, {
+      metadata: { geeper: { escena: e.escena.id, tramo: j } },
+    }));
+}
+
+function pistaMusica(c: Ctx, total: number): J | null {
+  const m = c.p.pistas.find((x) => x.id === "musica")?.clips[0];
+  if (!m) return null;
+  const a = c.activo(m.asset);
+  const dur = Math.min(total, a.duracion ? a.duracion - m.rango.inicio : total);
+  return pistaOtio("Música", "Audio", [
+    clip("Música", a, c.dir, m.rango.inicio, dur, c.rate, {
+      metadata: { geeper: { volumen: m.volumen ?? 0.15, ducking: true }, filmcraft: { gain_db: aDb(m.volumen ?? 0.15) } },
+    }),
+  ]);
+}
+
+/** Pista libre (superposición de video o efectos de sonido), con huecos hasta cada clip. */
+function pistaLibre(c: Ctx, pi: ReturnType<typeof pistasLibres>[number]): J {
+  const hijos: J[] = [];
+  let cursor = 0;
+  for (const x of [...pi.clips].sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0))) {
+    const ini = x.inicio ?? 0;
+    if (ini > cursor + 1e-3) hijos.push(hueco(ini - cursor, c.rate));
+    const a = c.activo(x.asset);
+    const enLinea = x.rango.duracion / (x.velocidad ?? 1);
+    hijos.push(clip(x.id, a, c.dir, x.rango.inicio, x.rango.duracion, c.rate, {
+      sustituto: c.sustitutos[a.id],
+      metadata: {
+        geeper: {
+          volumen: x.volumen ?? null, opacidad: x.opacidad ?? null, transicion: x.transicion ?? null, movimiento: x.movimiento ?? null,
+          efectos: x.efectos ?? null, fusion: x.fusion ?? null,
+        },
+        ...(pi.tipo === "audio" && x.volumen !== undefined ? { filmcraft: { gain_db: aDb(x.volumen) } } : {}),
+      },
+    }));
+    cursor = Math.max(cursor, ini + enLinea);
+  }
+  return pistaOtio(pi.tipo === "video" ? `Superposición ${pi.id}` : `Efectos ${pi.id}`, pi.tipo === "video" ? "Video" : "Audio", hijos);
+}
+
+const colorDeMarcador = (tipo: string) => (tipo === "corte" ? "RED" : tipo === "pulso" ? "GREEN" : "YELLOW");
+
+function marcadoresDeLinea(p: Proyecto, rate: number): J[] {
+  return [
+    ...p.marcadores.map((mk) => ({
+      OTIO_SCHEMA: "Marker.2", name: mk.nombre, color: colorDeMarcador(mk.tipo), comment: "",
+      marked_range: tr(mk.tiempo, 0, rate), metadata: { geeper: { tipo: mk.tipo } },
+    })),
+    // Textos superpuestos: como marcadores con su duración (el editor los vuelve a poner a mano).
+    ...p.textos.map((tx) => ({
+      OTIO_SCHEMA: "Marker.2", name: tx.texto, color: "MAGENTA", comment: `${tx.estilo}, ${tx.posicion}`,
+      marked_range: tr(tx.inicio, tx.duracion, rate), metadata: { geeper: { texto: tx } },
+    })),
+  ];
+}
+
 /** `sustitutos`: id de asset → archivo que lo reemplaza en el .otio (los SVG, que FilmCraft no lee, como PNG). */
 export function aOtio(original: Proyecto, dirProyecto: string, sustitutos: Record<string, string> = {}): J {
   const p = aplicarEstilo(original);
   const rate = p.fps;
-  const activo = (id: string): Asset => {
-    const a = p.assets[id];
-    if (!a) throw new Error(`Falta el asset ${id}`);
-    return a;
+  const c: Ctx = {
+    p, rate, dir: dirProyecto, sustitutos,
+    activo: (id) => {
+      const a = p.assets[id];
+      if (!a) throw new Error(`Falta el asset ${id}`);
+      return a;
+    },
   };
-  const escenas = escenasEnLinea(p);
   const total = duracionEscenas(p);
 
   const visual: J[] = [];
   const voz: J[] = [hueco(ENTRADA, rate)];
-  for (const e of escenas) {
-    const n = `Escena ${e.indice + 1}`;
-    const nota = e.escena.texto.length > 120 ? `${e.escena.texto.slice(0, 117)}…` : e.escena.texto;
-    const a = activo(e.visual.asset);
-    const v = e.visual;
-    const velocidad = v.velocidad ?? 1;
-    const meta = {
-      geeper: {
-        escena: e.escena.id, ajuste: v.ajuste ?? null, ancla: v.ancla ?? null,
-        movimiento: v.movimiento ?? null, color: v.color ?? null, transicion: v.transicion ?? null, efectos: v.efectos ?? null,
-      },
-    };
-    // Fundido de entrada: transición OTIO entre la escena anterior y ésta.
-    if (e.indice > 0 && v.transicion?.tipo === "fundido") {
-      const d = Math.min(v.transicion.duracion, e.duracion);
-      visual.push({
-        // «Cross Dissolve»: el nombre que FilmCraft reconoce sin aviso (Resolve y Premiere usan el tipo).
-        OTIO_SCHEMA: "Transition.1", name: "Cross Dissolve", transition_type: "SMPTE_Dissolve",
-        in_offset: rt(0, rate), out_offset: rt(d, rate), metadata: { geeper: { transicion: v.transicion } },
-      });
-    }
-    // Igual que el compilador: la primera escena cubre la ENTRADA y, si el clip se acaba antes que la
-    // escena, vuelve a empezar desde 0 (un tramo por vuelta). Con velocidad, el clip consume
-    // `velocidad` segundos de material por segundo de línea.
-    const largo = e.duracion + (e.indice === 0 ? ENTRADA : 0);
-    let t = 0;
-    let desde = v.rango.inicio;
-    for (let k = 0; t < largo - 1e-3 && k < 50; k++) {
-      const disponible = a.tipo === "imagen" || !a.duracion ? largo - t : (a.duracion - desde) / velocidad;
-      if (disponible < 0.05) {
-        desde = 0;
-        continue;
-      }
-      const dur = Math.min(largo - t, disponible);
-      const c = clip(k === 0 ? n : `${n} (vuelta ${k + 1})`, a, dirProyecto, desde, a.tipo === "imagen" ? dur : dur * velocidad, rate, {
-        sustituto: sustitutos[a.id],
-        markers: k === 0 ? [{
-          OTIO_SCHEMA: "Marker.2", name: nota, color: "CYAN", comment: e.escena.texto,
-          marked_range: tr(desde, 0, rate), metadata: { geeper: { escena: e.escena.id } },
-        }] : [],
-        metadata: meta,
-      });
-      if (velocidad !== 1 && a.tipo !== "imagen") c.effects = [{ OTIO_SCHEMA: "LinearTimeWarp.1", name: "Velocidad", effect_name: "LinearTimeWarp", time_scalar: velocidad, metadata: {} }];
-      visual.push(c);
-      t += dur;
-      desde = 0;
-    }
-    // Voz: un clip por tramo (lo que queda tras los recortes de la edición por texto).
-    e.tramos.forEach((x, j) => {
-      voz.push(clip(e.tramos.length > 1 ? `Voz ${e.indice + 1}.${j + 1}` : `Voz ${e.indice + 1}`, activo(e.voz.asset), dirProyecto, x.inicio, x.fin - x.inicio, rate, {
-        metadata: { geeper: { escena: e.escena.id, tramo: j } },
-      }));
-    });
+  for (const e of escenasEnLinea(p)) {
+    const transicion = transicionDeEntrada(e, rate);
+    if (transicion) visual.push(transicion);
+    visual.push(...clipsDeEscena(c, e));
+    voz.push(...clipsDeVoz(c, e));
   }
 
-  const pistas: J[] = [pistaOtio("Visual", "Video", visual), pistaOtio("Voz", "Audio", voz)];
-  const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
-  if (m) {
-    const a = activo(m.asset);
-    const dur = Math.min(total, a.duracion ? a.duracion - m.rango.inicio : total);
-    pistas.push(pistaOtio("Música", "Audio", [
-      clip("Música", a, dirProyecto, m.rango.inicio, dur, rate, {
-        metadata: { geeper: { volumen: m.volumen ?? 0.15, ducking: true }, filmcraft: { gain_db: aDb(m.volumen ?? 0.15) } },
-      }),
-    ]));
-  }
-  // Pistas libres: superposiciones de video y efectos de sonido, con huecos hasta cada clip.
-  for (const pi of pistasLibres(p)) {
-    const hijos: J[] = [];
-    let cursor = 0;
-    for (const c of [...pi.clips].sort((x, y) => (x.inicio ?? 0) - (y.inicio ?? 0))) {
-      const ini = c.inicio ?? 0;
-      if (ini > cursor + 1e-3) hijos.push(hueco(ini - cursor, rate));
-      const a = activo(c.asset);
-      const enLinea = c.rango.duracion / (c.velocidad ?? 1);
-      hijos.push(clip(c.id, a, dirProyecto, c.rango.inicio, c.rango.duracion, rate, {
-        sustituto: sustitutos[a.id],
-        metadata: {
-          geeper: {
-            volumen: c.volumen ?? null, opacidad: c.opacidad ?? null, transicion: c.transicion ?? null, movimiento: c.movimiento ?? null,
-            efectos: c.efectos ?? null, fusion: c.fusion ?? null,
-          },
-          ...(pi.tipo === "audio" && c.volumen !== undefined ? { filmcraft: { gain_db: aDb(c.volumen) } } : {}),
-        },
-      }));
-      cursor = Math.max(cursor, ini + enLinea);
-    }
-    pistas.push(pistaOtio(pi.tipo === "video" ? `Superposición ${pi.id}` : `Efectos ${pi.id}`, pi.tipo === "video" ? "Video" : "Audio", hijos));
-  }
+  const musica = pistaMusica(c, total);
+  const pistas: J[] = [pistaOtio("Visual", "Video", visual), pistaOtio("Voz", "Audio", voz), ...(musica ? [musica] : []), ...pistasLibres(p).map((pi) => pistaLibre(c, pi))];
 
   return {
     OTIO_SCHEMA: "Timeline.1",
@@ -187,17 +235,7 @@ export function aOtio(original: Proyecto, dirProyecto: string, sustitutos: Recor
     global_start_time: null,
     tracks: {
       OTIO_SCHEMA: "Stack.1", name: "tracks", source_range: null, children: pistas, effects: [], enabled: true,
-      markers: [
-        ...p.marcadores.map((mk) => ({
-          OTIO_SCHEMA: "Marker.2", name: mk.nombre, color: mk.tipo === "corte" ? "RED" : mk.tipo === "pulso" ? "GREEN" : "YELLOW", comment: "",
-          marked_range: tr(mk.tiempo, 0, rate), metadata: { geeper: { tipo: mk.tipo } },
-        })),
-        // Textos superpuestos: como marcadores con su duración (el editor los vuelve a poner a mano).
-        ...p.textos.map((tx) => ({
-          OTIO_SCHEMA: "Marker.2", name: tx.texto, color: "MAGENTA", comment: `${tx.estilo}, ${tx.posicion}`,
-          marked_range: tr(tx.inicio, tx.duracion, rate), metadata: { geeper: { texto: tx } },
-        })),
-      ],
+      markers: marcadoresDeLinea(p, rate),
       metadata: {},
     },
     metadata: {

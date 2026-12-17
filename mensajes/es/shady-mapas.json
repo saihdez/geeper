@@ -1,12 +1,14 @@
 {
   "titulo": "Mapas de código",
   "pronto": "Mira cómo está armado cada repo: qué partes dependen de cuáles, dónde se llaman en círculo y qué conviene simplificar. Se actualizan solos cada noche.",
+  "seleccion": "Solo se muestran los repos que elegiste y Geeper si puedes guardar cambios. En «Administrar repos» elige los tuyos y comprueba que Git tenga tu nombre y correo.",
   "falta": "Falta Archify en Linux. Abre una terminal de Linux y corre «skills-archify» una vez.",
   "volver": "Todos los repos",
   "abrir": "Ver detalle",
   "actualizar": "Actualizar mapa",
   "actualizando": "Mirando el código…",
   "verMapa": "Ver el mapa interactivo",
+  "verMapaCorto": "Ver mapa",
   "sinMapa": "Todavía no tiene mapa.",
   "hecho": "Mapa hecho {fecha}",
   "paraArreglar": "{n, plural, one {# para arreglar} other {# para arreglar}}",
@@ -77,11 +79,11 @@
   "desde": "Empezó {hora}",
   "arreglarTodo": "Arreglar todo",
   "arreglarTitulo": "Arreglar todo lo pendiente",
-  "arreglarExplica": "Elige con qué modelo. ShadyAI abre una sola tarea en una copia aparte del repo, arregla todo lo que pueda sin cambiar lo que hace la app (con pruebas y un commit por arreglo) y comprueba al final cuánto bajó. Cuando termine, revisas los cambios y los integras con un toque.",
+  "arreglarExplica": "Elige con qué modelo. ShadyAI abre una sola tarea en una copia aparte del repo, arregla todo lo que pueda sin cambiar lo que hace la app (con pruebas por arreglo) y comprueba al final cuánto bajó. Cuando termine, revisas los cambios y los integras con un toque.",
   "arreglarSinRepo": "ShadyAI no tiene este repo entre los que puede cambiar. Súmalo en «Cambiar un repo» → Administrar repos.",
   "arreglarEmpezar": "Empezar a arreglar",
   "arreglarEmpezando": "Preparando la tarea…",
   "cancelar": "Cancelar",
-  "arreglarPedido": "Arregla lo que encontró el mapa de código (Archify) en el repo «{repo}»: {total} cosas, {errores} para arreglar y {avisos} para revisar.\n\nCómo:\n- No cambies lo que hace la app ni sus exportaciones públicas.\n- En orden: primero los archivos y carpetas que se llaman en círculo, después las carpetas de las que depende casi todo, los archivos muy largos y por último las funciones difíciles de seguir (de la más compleja a la menos).\n- Antes de tocar algo que no tiene pruebas, suma las que fijen lo que hace hoy.\n- Un commit por arreglo, con typecheck, lint y las pruebas de lo que tocaste en verde.\n- Si un arreglo es arriesgado, enorme o necesita que el dueño decida algo, sáltalo y anótalo.\n- Usa ayudantes en paralelo para partes que no se toquen entre sí.\n- La lista completa y al día: `archify-mapa . --check --nombre {repo}` (desde la carpeta del repo). Córrelo también al terminar para comprobar cuánto bajó.\n\nAl final, resume qué arreglaste, qué dejaste y por qué, y cuánto bajó el mapa.\n\nLa lista, lo más importante primero:",
+  "arreglarPedido": "Arregla lo que encontró el mapa de código (Archify) en el repo «{repo}»: {total} cosas, {errores} para arreglar y {avisos} para revisar.\n\nCómo:\n- No cambies lo que hace la app ni sus exportaciones públicas.\n- En orden: primero los archivos y carpetas que se llaman en círculo, después las carpetas de las que depende casi todo, los archivos muy largos y por último las funciones difíciles de seguir (de la más compleja a la menos).\n- Antes de tocar algo que no tiene pruebas, suma las que fijen lo que hace hoy.\n- Prueba cada arreglo. Agrupa typecheck y lint al final salvo que el repo pida otra cosa. Si puedes hacer commits, uno por arreglo.\n- Si un arreglo es arriesgado, enorme o necesita que el dueño decida algo, sáltalo y anótalo.\n- Trabaja sin ayudantes. Filtra las salidas largas y evita releer archivos completos.\n- La lista completa y al día: `archify-mapa . --check --nombre {repo}` (desde la carpeta del repo). Córrelo también al terminar para comprobar cuánto bajó.\n\nAl final, resume qué arreglaste, qué dejaste y por qué, y cuánto bajó el mapa.\n\nLa lista, lo más importante primero:",
   "arreglarResto": "…y {n} más: míralos con `archify-mapa . --check --nombre {repo}`."
 }

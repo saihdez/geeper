@@ -74,24 +74,11 @@ export function recetaDeFrase<T extends { id: string; titulo: string; categoria:
 /** El video y la escena de donde se llegó (desde «Más formas de hacerlo»): ahí se pone lo que salga. */
 export const DestinoCtx = createContext<DestinoWorkflow>({});
 
-/** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
-export function PaginaWorkflows() {
-  const tr = useTranslations("escenas.workflows");
-  const nombreCategoria = useNombreCategoria();
-  const { datos, error, recargar } = useSondeo<Datos>("/api/workflows", 4000);
+function useFiltros(datos: Datos | null, destino: DestinoWorkflow) {
   const [buscar, setBuscar] = useState("");
-  // Llegar desde una escena o una sección: el tipo ya filtrado (entre todos los de la PC, para que esté).
-  const params = useSearchParams();
-  const destino = useMemo<DestinoWorkflow>(() => leerDestinoWorkflow(params.toString()), [params]);
   const [categoria, setCategoria] = useState(destino.categoria ?? "Todas");
   const [filtro, setFiltro] = useState<Filtro>(destino.categoria ? "local" : "ligeras");
   const [cuantos, setCuantos] = useState(48);
-  /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
-  const [avanzado] = useModoAvanzado();
-  const [abierto, setAbierto] = useState<{ id: string; desde?: string; frase?: string } | null>(null);
-  const [frase, setFrase] = useState("");
-  const detalleRef = useRef<HTMLDivElement>(null);
-
   const lista = useMemo(() => {
     return (datos?.workflows ?? [])
       .filter((w) => enFiltro(w, filtro))
@@ -105,6 +92,97 @@ export function PaginaWorkflows() {
     for (const w of datos?.workflows ?? []) if (enFiltro(w, filtro)) c.set(w.categoria, (c.get(w.categoria) ?? 0) + 1);
     return [...c.entries()].sort((a, b) => b[1] - a[1]);
   }, [datos, filtro]);
+  return { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, cuantos, setCuantos, lista, categorias };
+}
+
+interface Seleccion { id: string; desde?: string; frase?: string }
+
+function Galeria({ datos, destino, filtros, avanzado, abierto, setAbierto, conReceta }: {
+  datos: Datos; destino: DestinoWorkflow; filtros: ReturnType<typeof useFiltros>; avanzado: boolean;
+  abierto: Seleccion | null; setAbierto: (receta: Seleccion) => void; conReceta: boolean;
+}) {
+  const tr = useTranslations("escenas.workflows");
+  const nombreCategoria = useNombreCategoria();
+  const { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, cuantos, setCuantos, lista, categorias } = filtros;
+  const total = datos.workflows.length;
+  const locales = datos.workflows.filter((w) => w.local).length;
+  const ligeras = datos.workflows.filter(esLigera).length;
+  return (
+    <details className="space-y-3" open={!conReceta || (destino.categoria && destino.categoria !== "Imágenes") || undefined}>
+      <summary className="cursor-pointer font-medium">{destino.categoria && destino.categoria !== "Imágenes" ? tr("workflowsDe", { categoria: nombreCategoria(destino.categoria).toLocaleLowerCase() }) : tr("masTipos")}</summary>
+      <div className="flex flex-wrap items-center gap-2">
+        <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label={tr("buscarEtiqueta")} />
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("queTipos")}>
+          {([["ligeras", tr("filtroLigeras", { n: ligeras })], ["local", tr("filtroLocal", { n: locales })], ...(avanzado ? ([["todos", tr("filtroTodos", { n: total })], ["pago", tr("filtroPago", { n: total - locales })]] as const) : [])] as const).map(([id, n]) => (
+            <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); setCuantos(48); }}>{n}</button>
+          ))}
+        </div>
+      </div>
+      {filtro === "ligeras" && <p className="text-xs text-tenue">{tr("ligerasExplica")}</p>}
+      {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">{tr("pagoExplica")}</p>}
+      <div className="flex flex-wrap gap-1">
+        {[["Todas", lista.length] as const, ...categorias].map(([c, n]) => (
+          <button key={c} type="button" aria-pressed={categoria === c} className="opcion rounded-full text-xs" onClick={() => { setCategoria(c); setCuantos(48); }}>
+            {c === "Todas" ? tr("todas") : `${nombreCategoria(c)} · ${n}`}
+          </button>
+        ))}
+      </div>
+      {lista.length === 0 ? (
+        <p className="text-sm text-tenue">{tr("nadaBusqueda")}</p>
+      ) : (
+        <div className="rejilla-miniaturas gap-3">
+          {lista.slice(0, cuantos).map((w) => (
+            <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
+              <FichaReceta w={w} />
+            </button>
+          ))}
+        </div>
+      )}
+      {lista.length > cuantos && <button className="boton" onClick={() => setCuantos((n) => n + 48)}>{tr("verMas", { n: lista.length - cuantos })}</button>}
+      <Editor />
+    </details>
+  );
+}
+
+function FichaReceta({ w }: { w: WfV }) {
+  const tr = useTranslations("escenas.workflows");
+  const nombreCategoria = useNombreCategoria();
+  function descripcion() {
+    if (!w.local) return tr("nubePago");
+    if (w.bloqueo) return tr("codigoNoDisponible");
+    if (w.aviso) return tr("experimental");
+    if (w.comunidad) return tr("usaCodigo", { categoria: nombreCategoria(w.categoria) });
+    return `${nombreCategoria(w.categoria)}${w.tamano ? ` · ${tr("baja", { gb: gb(w.tamano) })}` : ""}`;
+  }
+
+  return (
+    <>
+      <div className="relative aspect-video bg-slate-800">
+        <Miniatura key={w.id} urls={w.miniaturas} tipo={w.tipo} apagada={!!w.bloqueo} />
+        {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">{tr("dePago")}</span>}
+      </div>
+      <div className="space-y-1 p-2">
+        <p className="line-clamp-2 text-sm font-medium">{w.titulo}</p>
+        {w.original && <p className="line-clamp-1 text-xs text-tenue" lang="en">{w.original}</p>}
+        <p className="text-xs text-tenue">{descripcion()}</p>
+      </div>
+    </>
+  );
+}
+
+/** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
+export function PaginaWorkflows() {
+  const tr = useTranslations("escenas.workflows");
+  const { datos, error, recargar } = useSondeo<Datos>("/api/workflows", 4000);
+  // Llegar desde una escena o una sección: el tipo ya filtrado (entre todos los de la PC, para que esté).
+  const params = useSearchParams();
+  const destino = useMemo<DestinoWorkflow>(() => leerDestinoWorkflow(params.toString()), [params]);
+  const filtros = useFiltros(datos, destino);
+  /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
+  const [avanzado] = useModoAvanzado();
+  const [abierto, setAbierto] = useState<Seleccion | null>(null);
+  const [frase, setFrase] = useState("");
+  const detalleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (abierto) detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -112,10 +190,7 @@ export function PaginaWorkflows() {
 
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-tenue">{tr("cargando")}</p>;
-  const total = datos.workflows.length;
   const receta = recetaDeFrase(datos.workflows);
-  const locales = datos.workflows.filter((w) => w.local).length;
-  const ligeras = datos.workflows.filter(esLigera).length;
   return (
     <DestinoCtx.Provider value={destino}>
     <div className="space-y-6">
@@ -147,49 +222,7 @@ export function PaginaWorkflows() {
               <button type="submit" className="boton boton-primario" disabled={frase.trim().length < 3}>{tr("prepararImagen")}</button>
             </form>
           )}
-          <details className="space-y-3" open={!receta || (destino.categoria && destino.categoria !== "Imágenes") || undefined}>
-            <summary className="cursor-pointer font-medium">{destino.categoria && destino.categoria !== "Imágenes" ? tr("workflowsDe", { categoria: nombreCategoria(destino.categoria).toLocaleLowerCase() }) : tr("masTipos")}</summary>
-            <div className="flex flex-wrap items-center gap-2">
-              <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label={tr("buscarEtiqueta")} />
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("queTipos")}>
-                {([["ligeras", tr("filtroLigeras", { n: ligeras })], ["local", tr("filtroLocal", { n: locales })], ...(avanzado ? ([["todos", tr("filtroTodos", { n: total })], ["pago", tr("filtroPago", { n: total - locales })]] as const) : [])] as const).map(([id, n]) => (
-                  <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); setCuantos(48); }}>{n}</button>
-                ))}
-              </div>
-            </div>
-            {filtro === "ligeras" && <p className="text-xs text-tenue">{tr("ligerasExplica")}</p>}
-            {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">{tr("pagoExplica")}</p>}
-            <div className="flex flex-wrap gap-1">
-              {[["Todas", lista.length] as const, ...categorias].map(([c, n]) => (
-                <button key={c} type="button" aria-pressed={categoria === c} className="opcion rounded-full text-xs" onClick={() => { setCategoria(c); setCuantos(48); }}>
-                  {c === "Todas" ? tr("todas") : `${nombreCategoria(c)} · ${n}`}
-                </button>
-              ))}
-            </div>
-            {lista.length === 0 ? (
-              <p className="text-sm text-tenue">{tr("nadaBusqueda")}</p>
-            ) : (
-              <div className="rejilla-miniaturas gap-3">
-                {lista.slice(0, cuantos).map((w) => (
-                  <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
-                    <div className="relative aspect-video bg-slate-800">
-                      <Miniatura key={w.id} urls={w.miniaturas} tipo={w.tipo} apagada={!!w.bloqueo} />
-                      {!w.local && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">{tr("dePago")}</span>}
-                    </div>
-                    <div className="space-y-1 p-2">
-                      <p className="line-clamp-2 text-sm font-medium">{w.titulo}</p>
-                      {w.original && <p className="line-clamp-1 text-xs text-tenue" lang="en">{w.original}</p>}
-                      <p className="text-xs text-tenue">
-                        {w.local ? (w.bloqueo ? tr("codigoNoDisponible") : w.aviso ? tr("experimental") : w.comunidad ? tr("usaCodigo", { categoria: nombreCategoria(w.categoria) }) : `${nombreCategoria(w.categoria)}${w.tamano ? ` · ${tr("baja", { gb: gb(w.tamano) })}` : ""}`) : tr("nubePago")}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-            {lista.length > cuantos && <button className="boton" onClick={() => setCuantos((n) => n + 48)}>{tr("verMas", { n: lista.length - cuantos })}</button>}
-            <Editor />
-          </details>
+          <Galeria datos={datos} destino={destino} filtros={filtros} avanzado={avanzado} abierto={abierto} setAbierto={setAbierto} conReceta={!!receta} />
         </>
       )}
     </div>
@@ -237,11 +270,37 @@ function Ejemplo({ urls }: { urls: string[] }) {
   );
 }
 
-function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: () => void }) {
+interface Instalacion {
+  corriendo: boolean; falta: string | null; error: string | null;
+  pasos: { id: string; nombre: string; estado: string }[]; registro: string[];
+}
+
+function AvanceInstalacion({ e, error }: { e: Instalacion | null; error: string | null }) {
   const tr = useTranslations("escenas.workflows");
   const fr = useFraseServidor();
+  return (
+    <>
+      {e && (e.corriendo || e.error) && (
+        <ol className="space-y-0.5 text-xs" aria-live="polite">
+          {e.pasos.map((p) => <li key={p.id} className={p.estado === "listo" ? "text-emerald-300" : p.estado === "error" ? "text-red-300" : p.estado === "trabajando" ? "text-sky-300" : "text-tenue"}>{p.estado === "listo" ? "✓" : p.estado === "error" ? "✗" : p.estado === "trabajando" ? "…" : "○"} {fr(p.nombre)}</li>)}
+        </ol>
+      )}
+      {e?.corriendo && <p className="text-xs text-tenue">{tr("puedesCerrar", { ultimo: e.registro.at(-1) ?? tr("empezando") })}</p>}
+      {e?.error && <Aviso tipo="error">{tr("noInstalo", { error: fr(e.error, true) })}</Aviso>}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {e && e.registro.length > 0 && (
+        <details className="text-xs"><summary className="cursor-pointer text-tenue">{tr("verRegistro")}</summary>
+          <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-black/40 p-2 font-mono">{e.registro.slice(-80).join("\n")}</pre>
+        </details>
+      )}
+    </>
+  );
+}
+
+function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: () => void }) {
+  const tr = useTranslations("escenas.workflows");
   const [activo, setActivo] = useState(comfy.instalando);
-  const { datos: e, recargar } = useSondeo<{ corriendo: boolean; falta: string | null; error: string | null; pasos: { id: string; nombre: string; estado: string }[]; registro: string[] }>("/api/sistema/comfyui", activo ? 1500 : 30_000);
+  const { datos: e, recargar } = useSondeo<Instalacion>("/api/sistema/comfyui", activo ? 1500 : 30_000);
   const [error, setError] = useState<string | null>(null);
   const listo = e && !e.falta && !e.corriendo;
   const avisado = useRef(false);
@@ -255,15 +314,7 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
   return (
     <section className="tarjeta space-y-3 p-4">
       <h2 className="font-semibold">{comfy.aMedias ? tr("terminarInstalar") : tr("instalarUnaVez")}</h2>
-      {comfy.aMedias ? (
-        <p className="text-sm text-tenue">
-          {tr("aMedias")}
-        </p>
-      ) : (
-        <p className="text-sm text-tenue">
-          {tr("comfyExplica")}
-        </p>
-      )}
+      <p className="text-sm text-tenue">{comfy.aMedias ? tr("aMedias") : tr("comfyExplica")}</p>
       {comfy.detalle && !e?.corriendo && !e?.error && (
         <details className="text-xs"><summary className="cursor-pointer text-tenue">{tr("quePaso")}</summary><p className="mt-1 font-mono">{comfy.detalle}</p></details>
       )}
@@ -279,32 +330,15 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
           }
         }}>{e?.error ? tr("volverIntentar") : comfy.aMedias ? tr("repararBoton") : tr("instalarClic")}</button>
       )}
-      {e && (e.corriendo || e.error) && (
-        <ol className="space-y-0.5 text-xs" aria-live="polite">
-          {e.pasos.map((p) => <li key={p.id} className={p.estado === "listo" ? "text-emerald-300" : p.estado === "error" ? "text-red-300" : p.estado === "trabajando" ? "text-sky-300" : "text-tenue"}>{p.estado === "listo" ? "✓" : p.estado === "error" ? "✗" : p.estado === "trabajando" ? "…" : "○"} {fr(p.nombre)}</li>)}
-        </ol>
-      )}
-      {e?.corriendo && <p className="text-xs text-tenue">{tr("puedesCerrar", { ultimo: e.registro.at(-1) ?? tr("empezando") })}</p>}
-      {e?.error && <Aviso tipo="error">{tr("noInstalo", { error: fr(e.error, true) })}</Aviso>}
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {e && e.registro.length > 0 && (
-        <details className="text-xs"><summary className="cursor-pointer text-tenue">{tr("verRegistro")}</summary>
-          <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-black/40 p-2 font-mono">{e.registro.slice(-80).join("\n")}</pre>
-        </details>
-      )}
+      <AvanceInstalacion e={e} error={error} />
     </section>
   );
 }
 
 interface PedidoAnterior { textos: { nodo: string; indice: number; valor: string }[]; archivos: { nodo: number; nombre: string }[] }
 
-function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: string; frase?: string; cerrar: () => void; creado: () => void }) {
-  const tr = useTranslations("escenas.workflows");
-  const formato = useFormatter();
+function usePedido({ id, desde, frase }: Seleccion, creado: () => void) {
   const avisoDescarga = useAvisoDescarga();
-  const nombreCategoria = useNombreCategoria();
-  const dic = libre(tr);
-  const tuArchivo = (medio: string) => (MEDIOS.includes(medio) ? dic(`tuArchivo.${medio}`) : tr("tuArchivo.otro"));
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [textos, setTextos] = useState<Record<string, string>>({});
@@ -315,7 +349,6 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
   const [listo, setListo] = useState(false);
   const [preguntado, setPreguntado] = useState(false);
   const [permiso, setPermiso] = useState(false);
-  const guarde = useGuardeAntes();
 
   useEffect(() => {
     let vivo = true;
@@ -371,13 +404,179 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
     }
   }
 
-  if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
-  if (!d) return <p className="text-sm text-tenue">{tr("cargandoReceta")}</p>;
-  const w = d.workflow;
   const previo = (nodo: number) => (desde ? previos.find((p) => p.nodo === nodo) : undefined);
+  return { d, error, textos, setTextos, archivos, setArchivos, previo, enviando, listo, permiso, setPermiso, crear, avisoDescarga };
+}
+
+type Pedido = ReturnType<typeof usePedido>;
+
+function VistaEntrada({ entrada: e, elegido, antes, desde }: {
+  entrada: Detalle["entradas"][number]; elegido: File | null | undefined;
+  antes: PedidoAnterior["archivos"][number] | undefined; desde?: string;
+}) {
+  const tr = useTranslations("escenas.workflows");
+  if (elegido && (e.medio === "image" || e.medio === "video")) return <VistaArchivo archivo={elegido} />;
+  if (e.medio !== "image") return null;
+  if (antes && !elegido) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={archivo(`workflows/${desde}/entradas/${antes.nombre}`)} alt={tr("archivoAnterior")} className="h-16 w-16 rounded object-cover" />;
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return e.ejemplo && <img src={e.ejemplo} alt={tr("ejemplo")} className="h-16 w-16 rounded object-cover" />;
+}
+
+function ArchivosReceta({ d, pedido, desde, tuArchivo }: {
+  d: Detalle; pedido: Pedido; desde?: string; tuArchivo: (medio: string) => string;
+}) {
+  const { previo, archivos, setArchivos } = pedido;
+  const tr = useTranslations("escenas.workflows");
+  const dic = libre(tr);
+  return (
+    <fieldset className="space-y-3">
+      <legend className="font-medium">
+        {tr("tusArchivos")}{" "}
+        {d.entradas.every((e) => e.ejemplo) && <span className="text-xs font-normal text-tenue">{tr("usaEjemplo")}</span>}
+      </legend>
+      {d.entradas.map((e, i) => {
+        const antes = previo(e.nodo);
+        return (
+          <div key={e.nodo} className="flex flex-wrap items-center gap-3">
+            <VistaEntrada entrada={e} elegido={archivos[e.nodo]} antes={antes} desde={desde} />
+            <label className="boton cursor-pointer">
+              {archivos[e.nodo] || antes ? tr("cambiar") : `${dic(`subir.${MEDIOS.includes(e.medio) ? e.medio : "otro"}`)}${d.entradas.length > 1 ? ` (${i + 1})` : ""}`}
+              <input type="file" className="sr-only" accept={ACEPTA[e.medio] ?? ""} onChange={(ev) => setArchivos((x) => ({ ...x, [e.nodo]: ev.target.files?.[0] ?? null }))} />
+            </label>
+            {MEDIOS.includes(e.medio) && (
+              <ElegirDeGeeper tipo={e.medio as TipoEntrada} elegir={(f) => setArchivos((x) => ({ ...x, [e.nodo]: f }))} />
+            )}
+            <span className={`text-xs ${!archivos[e.nodo] && !e.ejemplo && !antes ? "text-amber-300" : "text-tenue"}`}>
+              {archivos[e.nodo]?.name ?? (antes ? tr("mismoAnterior") : e.ejemplo ? tr("ejemploReceta") : tr("subeTu", { archivo: tuArchivo(e.medio) }))}
+            </span>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function TextosReceta({ d, pedido }: { d: Detalle; pedido: Pedido }) {
+  const tr = useTranslations("escenas.workflows");
+  const { textos, setTextos } = pedido;
+  return (
+    <>
+      {d.textos.some((t) => !t.experto) && (
+        <fieldset className="space-y-3">
+          <legend className="font-medium">{tr(d.entradas.length ? "loQueQuieres2" : "loQueQuieres1")} <span className="text-xs font-normal text-tenue">{tr("enIngles")}</span></legend>
+          {d.textos.filter((t) => !t.experto).map((t) => (
+            <label key={`${t.nodo}/${t.indice}`} className="block space-y-1">
+              <span className="text-xs text-tenue">{t.etiqueta}</span>
+              <textarea className="campo min-h-20" maxLength={5000} value={textos[`${t.nodo}/${t.indice}`] ?? ""} onChange={(ev) => setTextos((x) => ({ ...x, [`${t.nodo}/${t.indice}`]: ev.target.value }))} />
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {d.textos.some((t) => t.experto) && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-tenue">{tr("expertosInstrucciones")}</summary>
+          <div className="mt-2 space-y-3">
+            {d.textos.filter((t) => t.experto).map((t) => (
+              <textarea key={`${t.nodo}/${t.indice}`} aria-label={t.etiqueta} className="campo min-h-20 text-xs" maxLength={5000} value={textos[`${t.nodo}/${t.indice}`] ?? ""} onChange={(ev) => setTextos((x) => ({ ...x, [`${t.nodo}/${t.indice}`]: ev.target.value }))} />
+            ))}
+          </div>
+        </details>
+      )}
+      {!d.textos.some((t) => !t.experto) && d.entradas.length === 0 && (
+        <Aviso tipo="info">{tr("noDejaEscribir")}</Aviso>
+      )}
+    </>
+  );
+}
+
+function RequisitosReceta({ d, pedido }: { d: Detalle; pedido: Pedido }) {
+  const tr = useTranslations("escenas.workflows");
+  const { permiso, setPermiso } = pedido;
+  return (
+    <>
+      <div className="space-y-1 text-xs text-tenue">
+        <p>
+          {d.faltan
+            ? tr("primeraVez", { n: d.faltan, hayBajar: d.porBajar ? "si" : "no", bajar: gb(d.porBajar), hayLibre: d.libre != null ? "si" : "no", libre: d.libre != null ? gb(d.libre) : "" })
+            : tr("modelosListos")}
+        </p>
+        {d.notas.length > 0 && (
+          <details><summary className="cursor-pointer">{tr("notasAutor")}</summary>
+            <div className="mt-1 max-h-48 space-y-2 overflow-auto whitespace-pre-wrap rounded bg-black/30 p-2">{d.notas.map((n, i) => <p key={i}>{n}</p>)}</div>
+          </details>
+        )}
+      </div>
+      {d.nodos.length > 0 && (
+        <fieldset className="space-y-2 rounded border border-amber-400/30 p-3 text-sm">
+          <legend className="px-1 font-medium">{tr("codigoComunidad")}</legend>
+          <p className="text-xs text-tenue">
+            {tr("codigoExplica")}
+          </p>
+          <ul className="space-y-1 text-xs">
+            {d.nodos.map((n) => (
+              <li key={n.id}>
+                <span className="font-medium">{n.nombre}</span> {n.version && <span className="text-tenue">{tr("version", { v: n.version })}</span>}
+                {n.autor && <span className="text-tenue"> · {tr("de", { autor: n.autor })}</span>}
+                {n.repo && <> · <a href={n.repo} target="_blank" rel="noreferrer" className="text-acento hover:underline">{tr("verCodigo")}</a></>}
+                <span className="text-tenue"> · {n.instalado ? tr("yaInstalado") : tr("bajaMb", { n: n.megas })}</span>
+              </li>
+            ))}
+          </ul>
+          {d.nodos.every((n) => n.permitido) ? (
+            <p className="text-xs text-emerald-300">{tr("yaPermitiste")}</p>
+          ) : (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={permiso} onChange={(e) => setPermiso(e.target.checked)} />
+              <span>{tr("permito")}</span>
+            </label>
+          )}
+        </fieldset>
+      )}
+    </>
+  );
+}
+
+function CrearReceta({ d, pedido, guarde, tuArchivo }: {
+  d: Detalle; pedido: Pedido; guarde: ReturnType<typeof useGuardeAntes>; tuArchivo: (medio: string) => string;
+}) {
+  const tr = useTranslations("escenas.workflows");
+  const { archivos, previo, avisoDescarga, error, listo, enviando, permiso, crear } = pedido;
+  const formato = useFormatter();
   const sinArchivo = entradasSinArchivo(d.entradas, Object.keys(archivos).filter((n) => archivos[Number(n)]), (e) => !!e.ejemplo || !!previo(e.nodo));
   const descarga = avisoDescarga(d.porBajar, d.libre);
   const faltaGuardar = faltanConGuardar(guarde);
+  return (
+    <>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {listo && (
+        <Aviso tipo="ok">{tr("listoCamino")}</Aviso>
+      )}
+      <AvisoTarjeta g={guarde}>{tr("avisoTarjeta")}</AvisoTarjeta>
+      <div className="space-y-1">
+        {descarga.bloqueo && <Aviso tipo="alerta">{descarga.bloqueo}</Aviso>}
+        <button className="boton boton-primario" disabled={enviando || !!descarga.bloqueo || sinArchivo.length > 0 || (d.nodos.some((n) => !n.permitido) && !permiso) || faltaGuardar.length > 0}
+          aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void crear()}>{enviando ? tr("enviando") : listo ? tr("crearOtra") : tr("crear")}</button>
+        {sinArchivo.length > 0 && <p className="text-xs text-amber-300">{tr("faltaSubir", { lista: formato.list([...new Set(sinArchivo.map((e) => tuArchivo(e.medio)))], { type: "conjunction" }) })}</p>}
+        <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+      </div>
+    </>
+  );
+}
+
+function Detalle({ id, desde, frase, cerrar, creado }: Seleccion & { cerrar: () => void; creado: () => void }) {
+  const tr = useTranslations("escenas.workflows");
+  const nombreCategoria = useNombreCategoria();
+  const dic = libre(tr);
+  const tuArchivo = (medio: string) => (MEDIOS.includes(medio) ? dic(`tuArchivo.${medio}`) : tr("tuArchivo.otro"));
+  const pedido = usePedido({ id, desde, frase }, creado);
+  const { d, error } = pedido;
+  const guarde = useGuardeAntes();
+  if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
+  if (!d) return <p className="text-sm text-tenue">{tr("cargandoReceta")}</p>;
+  const w = d.workflow;
   return (
     <section className="tarjeta space-y-4 p-4" aria-label={tr("receta", { titulo: w.titulo })}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -399,114 +598,10 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
         <Aviso tipo="info">{w.bloqueo}</Aviso>
       ) : (
         <>
-          {d.entradas.length > 0 && (
-            <fieldset className="space-y-3">
-              <legend className="font-medium">
-                {tr("tusArchivos")}{" "}
-                {d.entradas.every((e) => e.ejemplo) && <span className="text-xs font-normal text-tenue">{tr("usaEjemplo")}</span>}
-              </legend>
-              {d.entradas.map((e, i) => {
-                const antes = previo(e.nodo);
-                return (
-                <div key={e.nodo} className="flex flex-wrap items-center gap-3">
-                  {archivos[e.nodo] && (e.medio === "image" || e.medio === "video") ? (
-                    <VistaArchivo archivo={archivos[e.nodo]!} />
-                  ) : antes && !archivos[e.nodo] && e.medio === "image" ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={archivo(`workflows/${desde}/entradas/${antes.nombre}`)} alt={tr("archivoAnterior")} className="h-16 w-16 rounded object-cover" />
-                  ) : e.ejemplo && e.medio === "image" && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={e.ejemplo} alt={tr("ejemplo")} className="h-16 w-16 rounded object-cover" />
-                  )}
-                  <label className="boton cursor-pointer">
-                    {archivos[e.nodo] || antes ? tr("cambiar") : `${dic(`subir.${MEDIOS.includes(e.medio) ? e.medio : "otro"}`)}${d.entradas.length > 1 ? ` (${i + 1})` : ""}`}
-                    <input type="file" className="sr-only" accept={ACEPTA[e.medio] ?? ""} onChange={(ev) => setArchivos((x) => ({ ...x, [e.nodo]: ev.target.files?.[0] ?? null }))} />
-                  </label>
-                  {MEDIOS.includes(e.medio) && (
-                    <ElegirDeGeeper tipo={e.medio as TipoEntrada} elegir={(f) => setArchivos((x) => ({ ...x, [e.nodo]: f }))} />
-                  )}
-                  <span className={`text-xs ${!archivos[e.nodo] && !e.ejemplo && !antes ? "text-amber-300" : "text-tenue"}`}>
-                    {archivos[e.nodo]?.name ?? (antes ? tr("mismoAnterior") : e.ejemplo ? tr("ejemploReceta") : tr("subeTu", { archivo: tuArchivo(e.medio) }))}
-                  </span>
-                </div>
-                );
-              })}
-            </fieldset>
-          )}
-          {d.textos.some((t) => !t.experto) && (
-            <fieldset className="space-y-3">
-              <legend className="font-medium">{tr(d.entradas.length ? "loQueQuieres2" : "loQueQuieres1")} <span className="text-xs font-normal text-tenue">{tr("enIngles")}</span></legend>
-              {d.textos.filter((t) => !t.experto).map((t) => (
-                <label key={`${t.nodo}/${t.indice}`} className="block space-y-1">
-                  <span className="text-xs text-tenue">{t.etiqueta}</span>
-                  <textarea className="campo min-h-20" maxLength={5000} value={textos[`${t.nodo}/${t.indice}`] ?? ""} onChange={(ev) => setTextos((x) => ({ ...x, [`${t.nodo}/${t.indice}`]: ev.target.value }))} />
-                </label>
-              ))}
-            </fieldset>
-          )}
-          {d.textos.some((t) => t.experto) && (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-tenue">{tr("expertosInstrucciones")}</summary>
-              <div className="mt-2 space-y-3">
-                {d.textos.filter((t) => t.experto).map((t) => (
-                  <textarea key={`${t.nodo}/${t.indice}`} aria-label={t.etiqueta} className="campo min-h-20 text-xs" maxLength={5000} value={textos[`${t.nodo}/${t.indice}`] ?? ""} onChange={(ev) => setTextos((x) => ({ ...x, [`${t.nodo}/${t.indice}`]: ev.target.value }))} />
-                ))}
-              </div>
-            </details>
-          )}
-          {!d.textos.some((t) => !t.experto) && d.entradas.length === 0 && (
-            <Aviso tipo="info">{tr("noDejaEscribir")}</Aviso>
-          )}
-          <div className="space-y-1 text-xs text-tenue">
-            <p>
-              {d.faltan
-                ? tr("primeraVez", { n: d.faltan, hayBajar: d.porBajar ? "si" : "no", bajar: gb(d.porBajar), hayLibre: d.libre != null ? "si" : "no", libre: d.libre != null ? gb(d.libre) : "" })
-                : tr("modelosListos")}
-            </p>
-            {d.notas.length > 0 && (
-              <details><summary className="cursor-pointer">{tr("notasAutor")}</summary>
-                <div className="mt-1 max-h-48 space-y-2 overflow-auto whitespace-pre-wrap rounded bg-black/30 p-2">{d.notas.map((n, i) => <p key={i}>{n}</p>)}</div>
-              </details>
-            )}
-          </div>
-          {d.nodos.length > 0 && (
-            <fieldset className="space-y-2 rounded border border-amber-400/30 p-3 text-sm">
-              <legend className="px-1 font-medium">{tr("codigoComunidad")}</legend>
-              <p className="text-xs text-tenue">
-                {tr("codigoExplica")}
-              </p>
-              <ul className="space-y-1 text-xs">
-                {d.nodos.map((n) => (
-                  <li key={n.id}>
-                    <span className="font-medium">{n.nombre}</span> {n.version && <span className="text-tenue">{tr("version", { v: n.version })}</span>}
-                    {n.autor && <span className="text-tenue"> · {tr("de", { autor: n.autor })}</span>}
-                    {n.repo && <> · <a href={n.repo} target="_blank" rel="noreferrer" className="text-acento hover:underline">{tr("verCodigo")}</a></>}
-                    <span className="text-tenue"> · {n.instalado ? tr("yaInstalado") : tr("bajaMb", { n: n.megas })}</span>
-                  </li>
-                ))}
-              </ul>
-              {d.nodos.every((n) => n.permitido) ? (
-                <p className="text-xs text-emerald-300">{tr("yaPermitiste")}</p>
-              ) : (
-                <label className="flex items-start gap-2">
-                  <input type="checkbox" className="mt-1" checked={permiso} onChange={(e) => setPermiso(e.target.checked)} />
-                  <span>{tr("permito")}</span>
-                </label>
-              )}
-            </fieldset>
-          )}
-          {error && <Aviso tipo="error">{error}</Aviso>}
-          {listo && (
-            <Aviso tipo="ok">{tr("listoCamino")}</Aviso>
-          )}
-          <AvisoTarjeta g={guarde}>{tr("avisoTarjeta")}</AvisoTarjeta>
-          <div className="space-y-1">
-            {descarga.bloqueo && <Aviso tipo="alerta">{descarga.bloqueo}</Aviso>}
-            <button className="boton boton-primario" disabled={enviando || !!descarga.bloqueo || sinArchivo.length > 0 || (d.nodos.some((n) => !n.permitido) && !permiso) || faltaGuardar.length > 0}
-              aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void crear()}>{enviando ? tr("enviando") : listo ? tr("crearOtra") : tr("crear")}</button>
-            {sinArchivo.length > 0 && <p className="text-xs text-amber-300">{tr("faltaSubir", { lista: formato.list([...new Set(sinArchivo.map((e) => tuArchivo(e.medio)))], { type: "conjunction" }) })}</p>}
-            <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
-          </div>
+          {d.entradas.length > 0 && <ArchivosReceta d={d} pedido={pedido} desde={desde} tuArchivo={tuArchivo} />}
+          <TextosReceta d={d} pedido={pedido} />
+          <RequisitosReceta d={d} pedido={pedido} />
+          <CrearReceta d={d} pedido={pedido} guarde={guarde} tuArchivo={tuArchivo} />
         </>
       )}
     </section>

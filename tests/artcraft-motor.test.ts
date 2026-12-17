@@ -248,6 +248,68 @@ describe("ArtCraft con Geeper de motor: la API", () => {
     expect((await api(pedido("POST", "/v1/analytics/active_user_v2", { json: {} }))).cuerpo).toMatchObject({ wait_for_retry_millis: expect.any(Number) });
   });
 
+  it("el enrutador reparte cada ruta a lo suyo (huella de estados y cuerpos)", async () => {
+    const api = crearApi(falsas().deps);
+    const rutas: [string, string, Partial<Pedido>?][] = [
+      ["GET", "/v1/subscriptions/namespace/artcraft"],
+      ["GET", "/v1/billing/active_subscriptions"],
+      ["GET", "/v1/omni_gen/models/image"],
+      ["GET", "/v1/omni_gen/models/video"],
+      ["GET", "/v1/omni_gen/models/audio"],
+      ["GET", "/v1/omni_gen/models/otra"],
+      ["POST", "/v1/omni_gen/cost/image"],
+      ["POST", "/v1/generate/image/inpaint"],
+      ["POST", "/v1/tts/inference", { json: { inference_text: "hola", uuid_idempotency_token: "u1" } }],
+      ["POST", "/v1/tts/inference", { json: {} }],
+      ["GET", "/v1/jobs/session"],
+      ["GET", "/v1/jobs/batch"],
+      ["GET", "/v1/jobs/job/nada"],
+      ["DELETE", "/v1/jobs/job/nada"],
+      ["PUT", "/v1/jobs/job/nada"],
+      ["POST", "/v1/media_files/upload/new_scene"],
+      ["POST", "/v1/media_files/upload/spz"],
+      ["POST", "/v1/media_files/upload/pmx"],
+      ["POST", "/v1/media_files/upload/image", {}],
+      ["POST", "/v1/image_studio/scene_snapshot", {}],
+      ["POST", `/v1/media_files/rename/${T1}`, { json: { name: 3 } }],
+      ["POST", `/v1/media_files/rename/${T1}`, { json: { name: "x" } }],
+      ["POST", `/v1/media_files/visibility/${T1}`],
+      ["POST", `/v1/media_files/cover_image/${T1}`],
+      ["GET", `/v1/media_files/file/${T1}`],
+      ["DELETE", `/v1/media_files/file/${T1}`],
+      ["POST", `/v1/media_files/file/${T1}`],
+      ["GET", "/v1/media_files/batch"],
+      ["GET", "/v1/media_files/batch/lote_1"],
+      ["GET", "/v1/media_files/batch_gen_redux/lote_1"],
+      ["GET", "/v1/media_files/list"],
+      ["GET", "/v1/media_files/search_session"],
+      ["GET", "/v1/media_files/list/user/yo"],
+      ["GET", "/v1/media_files/mesh/list"],
+      ["GET", "/v1/media_files/list_featured"],
+      ["GET", "/v1/media_files/search_featured"],
+      ["GET", "/v1/media_files/splat/list"],
+      ["GET", "/v1/media_files/project/list"],
+      ["GET", `/v1/prompts/prompt_${"a".repeat(32)}`],
+      ["GET", "/v1/prompts/prompt_job_nada"],
+      ["GET", "/v1/prompt/batch"],
+      ["GET", "/v1/prompts/batch"],
+      ["GET", "/v1/characters/session"],
+      ["POST", "/v1/character/crear"],
+      ["GET", "/v1/folders/list_all"],
+      ["POST", "/v1/analytics/active_user_v2"],
+      ["POST", "/v1/logout"],
+      ["GET", "/v1/test"],
+      ["GET", "/v1/no/existe"],
+      ["POST", "/v1/session"],
+    ];
+    const huella: string[] = [];
+    for (const [m, r, extra] of rutas) {
+      const res = await api(pedido(m, r, extra));
+      huella.push(`${m} ${r} ${res.estado} ${JSON.stringify(res.cuerpo).slice(0, 90)}`);
+    }
+    expect(huella).toMatchSnapshot();
+  });
+
   it("traduce los estados de la cola", () => {
     expect(estadoParaArtcraft({ estado: "corriendo", error: null, etapa: "Generando" }, false)).toEqual({ status: "started", mensaje: "Generando" });
     expect(estadoParaArtcraft({ estado: "hecho", error: null, etapa: "" }, false).status).toBe("complete_failure");

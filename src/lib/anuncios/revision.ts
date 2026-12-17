@@ -156,35 +156,8 @@ function conManual(datos: DatosCampana, c: Chequeo): Chequeo {
   return { ...c, estado: m.estado, evidencia, fecha: m.fecha || undefined };
 }
 
-function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto | null): Chequeo[] {
+function chequeosDeAfirmaciones(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto | null): Chequeo[] {
   const out: Chequeo[] = [];
-  const otros = datos.conceptos.filter((o) => o.id !== c.id);
-
-  // 1. Materialmente distinto: redimensionar o reescribir lo mismo no es un concepto nuevo.
-  const g = normalizar(c.gancho);
-  const mismoGancho = g ? otros.filter((o) => normalizar(o.gancho) === g) : [];
-  const mismoVideo = c.proyectoId ? otros.filter((o) => o.proyectoId === c.proyectoId) : [];
-  if (!g) out.push({ id: "distinto", nombre: "Idea distinta de las demás", estado: "unknown", evidencia: "Falta cómo empieza.", accion: "Escribe cómo empieza el video (el gancho)." });
-  else if (mismoGancho.length || mismoVideo.length) {
-    const quienes = [...new Set([...mismoGancho, ...mismoVideo].map((o) => `«${o.nombre}»`))].join(", ");
-    out.push({
-      id: "distinto", nombre: "Concepto distinto de los demás", estado: "fail",
-      evidencia: `${mismoGancho.length ? "Mismo gancho" : "Mismo video"} que ${quienes}.`,
-      accion: "Cambia la idea de verdad (otro comienzo, otro mensaje), no sólo unas palabras o la forma del video.",
-    });
-  } else out.push({ id: "distinto", nombre: "Concepto distinto de los demás", estado: "pass", evidencia: "Tiene su propio comienzo y su propio video." });
-
-  // 2. CTA: el que se dice y el botón de la red.
-  const cta = normalizar(c.cta);
-  const boton = `Botón del anuncio: «${datos.brief.botonCta}».`;
-  if (!cta) out.push({ id: "cta", nombre: "Pide algo al final", estado: "fail", evidencia: boton, accion: "Escribe qué le pides a la persona al final (ej.: «pide tu bolsa»)." });
-  else if (!c.guion.trim()) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `Pide: «${c.cta}». Aún no hay guion. ${boton}` });
-  else if (normalizar(c.guion).includes(cta)) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "pass", evidencia: `El guion dice «${c.cta}». ${boton}` });
-  else {
-    const tarjeta = proyecto?.ctaPlantilla ? ` El cartel final del video dice «${proyecto.ctaPlantilla}».` : "";
-    out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `El guion no dice «${c.cta}».${tarjeta} ${boton}`, accion: "Agrega esa frase al final del guion, o confirma que el cartel final del video basta." });
-  }
-
   // 3. Afirmaciones: toda cifra, garantía o urgencia necesita una prueba aprobada.
   const aprobadas = datos.brief.afirmaciones.filter((a) => a.aprobada).map((a) => a.texto);
   const texto = [c.gancho, c.promesa, c.guion, c.cta, ...(proyecto?.textosEnPantalla ?? [])].join("\n");
@@ -227,6 +200,39 @@ function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto |
     });
   else out.push({ id: "pruebas", nombre: "Pruebas citadas aprobadas", estado: "pass", evidencia: `${c.pruebas.length} dato(s) aprobado(s).` });
   return out;
+}
+
+function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto | null): Chequeo[] {
+  const out: Chequeo[] = [];
+  const otros = datos.conceptos.filter((o) => o.id !== c.id);
+
+  // 1. Materialmente distinto: redimensionar o reescribir lo mismo no es un concepto nuevo.
+  const g = normalizar(c.gancho);
+  const mismoGancho = g ? otros.filter((o) => normalizar(o.gancho) === g) : [];
+  const mismoVideo = c.proyectoId ? otros.filter((o) => o.proyectoId === c.proyectoId) : [];
+  if (!g) out.push({ id: "distinto", nombre: "Idea distinta de las demás", estado: "unknown", evidencia: "Falta cómo empieza.", accion: "Escribe cómo empieza el video (el gancho)." });
+  else if (mismoGancho.length || mismoVideo.length) {
+    const quienes = [...new Set([...mismoGancho, ...mismoVideo].map((o) => `«${o.nombre}»`))].join(", ");
+    out.push({
+      id: "distinto", nombre: "Concepto distinto de los demás", estado: "fail",
+      evidencia: `${mismoGancho.length ? "Mismo gancho" : "Mismo video"} que ${quienes}.`,
+      accion: "Cambia la idea de verdad (otro comienzo, otro mensaje), no sólo unas palabras o la forma del video.",
+    });
+  } else out.push({ id: "distinto", nombre: "Concepto distinto de los demás", estado: "pass", evidencia: "Tiene su propio comienzo y su propio video." });
+
+  // 2. CTA: el que se dice y el botón de la red.
+  const cta = normalizar(c.cta);
+  const boton = `Botón del anuncio: «${datos.brief.botonCta}».`;
+  if (!cta) out.push({ id: "cta", nombre: "Pide algo al final", estado: "fail", evidencia: boton, accion: "Escribe qué le pides a la persona al final (ej.: «pide tu bolsa»)." });
+  else if (!c.guion.trim()) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `Pide: «${c.cta}». Aún no hay guion. ${boton}` });
+  else if (normalizar(c.guion).includes(cta)) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "pass", evidencia: `El guion dice «${c.cta}». ${boton}` });
+  else {
+    const tarjeta = proyecto?.ctaPlantilla ? ` El cartel final del video dice «${proyecto.ctaPlantilla}».` : "";
+    out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `El guion no dice «${c.cta}».${tarjeta} ${boton}`, accion: "Agrega esa frase al final del guion, o confirma que el cartel final del video basta." });
+  }
+
+  return [...out, ...chequeosDeAfirmaciones(datos, c, proyecto)];
+
 }
 
 function chequeosVideo(datos: DatosCampana, c: Concepto, p: InfoProyecto | null): Chequeo[] {

@@ -11,13 +11,17 @@ import { SCRIPT_MOTOR, SCRIPT_PANEL } from "@/lib/panel";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
+import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
+  // Con varios Geeper en la misma PC, el título (y la barra de tareas) dice cuál es: «Clips · Geeper · Windows».
+  const donde = dondeCorre();
+  const sufijo = donde ? ` · ${nombreDondeCorre(donde, t("ajustes.layout.enVivo"))}` : "";
   return {
     // Cada sección pone el suyo («Clips · Geeper»); así se distinguen las pestañas y el historial.
-    title: { default: t("ajustes.layout.titulo"), template: "%s · Geeper" },
+    title: { default: `${t("ajustes.layout.titulo")}${sufijo}`, template: `%s · Geeper${sufijo}` },
     description: t("ajustes.layout.descripcion"),
     // En la web se puede instalar como app (docs/WEB.md).
     ...(ES_WEB ? { manifest: `${BASE_WEB}/manifest.webmanifest` } : {}),
@@ -35,6 +39,7 @@ export const viewport: Viewport = {
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const idioma = await getLocale();
+  const donde = await etiquetaDonde();
   return (
     // data-panel y data-motor los ponen SCRIPT_PANEL y SCRIPT_MOTOR antes de pintar (panel de la izquierda cerrado o abierto).
     <html lang={idioma} suppressHydrationWarning>
@@ -49,17 +54,23 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {/* Pasa a los componentes de cliente el idioma y sus textos (src/i18n/request.ts). */}
         <NextIntlClientProvider>
           <IdiomaFormato />
-          {ES_WEB ? <MotorWeb>{interfaz(children)}</MotorWeb> : interfaz(children)}
+          {ES_WEB ? <MotorWeb>{interfaz(children, donde)}</MotorWeb> : interfaz(children, donde)}
         </NextIntlClientProvider>
       </body>
     </html>
   );
 }
 
-function interfaz(children: React.ReactNode) {
+/** «Windows», «Linux», «Mac» o «En vivo» junto al nombre; en la web, nada. */
+async function etiquetaDonde(): Promise<string | null> {
+  const donde = dondeCorre();
+  return donde ? nombreDondeCorre(donde, (await getTranslations())("ajustes.layout.enVivo")) : null;
+}
+
+function interfaz(children: React.ReactNode, donde: string | null) {
   return (
     <>
-      <Barra />
+      <Barra donde={donde} />
       <CabeceraGlobal />
       <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-6 outline-none sm:px-6 2xl:px-10">{children}</main>
       <TrabajosFlotantes />

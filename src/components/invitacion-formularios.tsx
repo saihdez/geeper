@@ -7,6 +7,7 @@ import { useCatalogoInvitaciones } from "@/i18n/invitaciones";
 import type { Pedido } from "@/lib/invitaciones/formularios";
 import type { EstadoGoogle } from "@/lib/invitaciones/google";
 import { TIPOS, type Tipo } from "@/lib/invitaciones/esquema";
+import { zonaLocal, zonaRecordada } from "@/lib/invitaciones/zonas";
 import { Aviso, pedir, postJson, useSondeo } from "./comun";
 import { enPc } from "@/lib/web";
 
@@ -14,14 +15,6 @@ interface Datos {
   google: EstadoGoogle;
   pedidos: Pedido[];
 }
-
-const zonaLocal = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City";
-  } catch {
-    return "America/Mexico_City";
-  }
-};
 
 const URL_CONECTAR = "/api/cuentas/conectar/formularios";
 
@@ -88,7 +81,7 @@ function Nuevo({ alCrear }: { alCrear: () => void }) {
     setOcupado(true);
     setFalla(null);
     try {
-      await postJson("/api/invitaciones/formularios", { referencia, tipo: tipo || undefined, zona: zonaLocal() });
+      await postJson("/api/invitaciones/formularios", { referencia, tipo: tipo || undefined, zona: zonaRecordada() ?? zonaLocal() });
       setReferencia("");
       alCrear();
     } catch (e) {

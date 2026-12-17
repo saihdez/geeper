@@ -1,5 +1,6 @@
 {
   "layout": {
+    "enVivo": "Live",
     "titulo": "Home · Geeper",
     "descripcion": "Dimerso's local video studio"
   },
@@ -311,7 +312,7 @@
   },
   "cuentasIa": {
     "cuentas": "Accounts",
-    "cuentasDe": "Accounts · {n} of 3",
+    "cuentasDe": "Accounts · {n} of {total}",
     "sinPagina": "{nombre} did not give a sign-in page. Try again.",
     "intro": "Connect your accounts to use their models here. Geeper doesn't see your password or show your keys.",
     "conectada": "✓ Connected",
@@ -328,8 +329,6 @@
     "listo": "Done",
     "tardan": "New models can take up to a minute to appear in the list.",
     "viendo": "Checking how much is left…",
-    "verUso": "See each account's usage",
-    "ocultarUso": "Hide each account's usage",
     "usoTotal": "Across the {n} accounts (approx.)",
     "usado": "{pct}% used",
     "reinicia": "Resets on {cuando}",
@@ -360,9 +359,19 @@
     "guardarNombre": "Save",
     "confirmarDesconectar": "Disconnect this account from Geeper? Its session ends and you'll need to sign in again to use it.",
     "confirmarTerminal": "Stop using the terminal's session in Geeper? The terminal keeps its session; only Geeper stops using it.",
+    "sesionVencida": "Your session expired. Sign in again to see your plan and usage.",
     "sinSesion": "Signed out",
     "entrarDeNuevo": "Sign in again",
-    "ningunaConectada": "No account connected."
+    "ningunaConectada": "No account connected.",
+    "instalar": "Install",
+    "reintentarInstalar": "Try again",
+    "instalando": "Installing… {pct}%",
+    "instalarClaude": "To use your Claude account, Geeper installs Claude Code (about 120 MB). Then tap «Connect».",
+    "instalarCodex": "To use your ChatGPT account, Geeper installs Codex (about 150 MB). Then tap «Connect».",
+    "usoPorCuenta": "Usage by account",
+    "pestanaTodas": "All",
+    "cuentasConectadas": "Connected accounts: {n} of {total}",
+    "servicios": "Services"
   },
   "cuentas": {
     "vpn": {

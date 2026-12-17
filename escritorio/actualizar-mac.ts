@@ -37,6 +37,8 @@ export class ActualizadorMac extends EventEmitter {
   logger: unknown = null;
   autoDownload = true;
   autoInstallOnAppQuit = false;
+  disableDifferentialDownload = true;
+  disableWebInstaller = true;
   private canal = "";
   private bajando: Promise<void> | null = null;
   private lista: string | null = null;

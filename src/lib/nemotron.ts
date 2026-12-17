@@ -19,7 +19,7 @@ export const MODELOS_NEMOTRON: Record<NivelNube, { id: string; nombre: string; t
   rapido: { id: "nvidia/nemotron-3.5-lightning-30b-a3b", nombre: "Nemotron Lightning", timeoutMs: 90_000, maxTokens: 8192, razonar: false },
 };
 
-const URL_NIM = "https://integrate.api.nvidia.com/v1/chat/completions";
+export const URL_NIM = "https://integrate.api.nvidia.com/v1/chat/completions";
 
 /** Donde Geeper guarda la clave que pega la persona (fuera del repo, permisos 600). */
 export const rutaClaveNvidia = () => path.join(dirConfig(), "nvidia.key");

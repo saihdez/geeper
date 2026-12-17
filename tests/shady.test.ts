@@ -48,6 +48,11 @@ describe("ShadyAI", () => {
     expect(argsClaude({ pedido: "x", rama: "r", modelo: "auto", nueva: true })).not.toContain("--strict-mcp-config");
   });
 
+  it("la charla acepta los modelos de Magnitude", () => {
+    for (const motor of ["magnitude:auto", "magnitude:qwen3.8-flash-next"]) expect(Pedido.parse({ modo: "charlar", motor, mensajes: [{ rol: "persona", texto: "hola" }] }).modo).toBe("charlar");
+    expect(() => Pedido.parse({ modo: "charlar", motor: "magnitude:", mensajes: [{ rol: "persona", texto: "hola" }] })).toThrow();
+  });
+
   it("una tarea en la PC lleva sus propias instrucciones", () => {
     const a = argsClaude({ pedido: "x", rama: "", modelo: "auto", nueva: true, instrucciones: instruccionesPc() });
     expect(a[a.indexOf("--append-system-prompt") + 1]).toContain("directamente en la PC");

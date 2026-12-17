@@ -3,7 +3,7 @@
  * Los menús de la barra de ShadyAI, como los de Claude: el del modelo (modelo, esfuerzo, Ultracode y modo
  * rápido en una sola pastilla) y el de cómo trabaja al cambiar un repo (Manual, Editar, Plan, Automático).
  */
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { pedir, postJson } from "./comun";
 import { PERMISOS, type Permisos } from "@/lib/shady/texto";
@@ -18,10 +18,37 @@ export function nombreCorto(nombre: string): string {
   return nombre.replace(/\s*\([^)]*\)\s*$/, "").replace(/^Claude Code (con|with) /, "").replace(/^(Automático|Automatic): /, "") || nombre;
 }
 
-/** Un botón-pastilla que abre un menú hacia arriba; se cierra con Escape, al tocar fuera o al elegir. */
-function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion, abajo = false }: {
-  etiqueta: string; boton: React.ReactNode; ancho?: string;
-  /** Abre hacia abajo (cuando el botón queda arriba en la página, p. ej. «Arreglar todo» en Mapas de código). */
+const MARGEN = 8;
+const ANCHO_MENU = 320;
+
+/** En la app de escritorio, lo que ocupan arriba los botones de la ventana (minimizar, cerrar…). */
+function techoVentana(): number {
+  const wco = (navigator as Navigator & { windowControlsOverlay?: { visible: boolean; getTitlebarAreaRect(): DOMRect } }).windowControlsOverlay;
+  return wco?.visible ? wco.getTitlebarAreaRect().height : 0;
+}
+
+/**
+ * Dónde va el menú para que entre siempre entero en la ventana (pura): del lado preferido si ahí cabe, si no del
+ * que tenga más lugar, y con su alto limitado a ese lugar.
+ */
+export function ubicarMenu(boton: { top: number; bottom: number; right: number }, ventana: { ancho: number; alto: number; techo?: number }, alto: number, abajo: boolean) {
+  const arribaLibre = boton.top - (ventana.techo ?? 0) - 2 * MARGEN, abajoLibre = ventana.alto - boton.bottom - 2 * MARGEN;
+  const preferido = abajo ? abajoLibre : arribaLibre, otro = abajo ? arribaLibre : abajoLibre;
+  const haciaAbajo = alto <= preferido || preferido >= otro ? abajo : !abajo;
+  const ancho = Math.min(ANCHO_MENU, ventana.ancho - 2 * MARGEN);
+  return {
+    haciaAbajo, ancho,
+    maxAlto: Math.max(0, haciaAbajo ? abajoLibre : arribaLibre),
+    izquierda: Math.min(Math.max(MARGEN, boton.right - ancho), ventana.ancho - ancho - MARGEN),
+    arriba: haciaAbajo ? boton.bottom + MARGEN : null,
+    abajo: haciaAbajo ? null : ventana.alto - boton.top + MARGEN,
+  };
+}
+
+/** Un botón-pastilla que abre un menú; se cierra con Escape, al tocar fuera o al elegir. Nunca se corta: ver ubicarMenu. */
+function Desplegable({ etiqueta, boton, children, accion, abajo = false }: {
+  etiqueta: string; boton: React.ReactNode;
+  /** Prefiere abrir hacia abajo (cuando el botón queda arriba en la página, p. ej. «Arreglar todo» en Mapas de código). */
   abajo?: boolean;
   /** Para abrirlo desde el menú de «/» (data-accion). */
   accion?: string;
@@ -29,7 +56,32 @@ function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion, abajo 
 }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const id = useId();
+  useLayoutEffect(() => {
+    const m = menu.current;
+    if (!abierto || !m || !caja.current) return;
+    // Por encima de todo (como un diálogo): ningún contenedor de la página lo recorta.
+    m.showPopover?.();
+    const ubicar = () => {
+      // Su alto natural, sin el límite de la vez anterior.
+      m.style.maxHeight = "none";
+      const p = ubicarMenu(caja.current!.getBoundingClientRect(), { ancho: document.documentElement.clientWidth, alto: window.innerHeight, techo: techoVentana() }, m.offsetHeight, abajo);
+      Object.assign(m.style, {
+        width: `${p.ancho}px`, left: `${p.izquierda}px`, maxHeight: `${p.maxAlto}px`,
+        top: p.arriba === null ? "auto" : `${p.arriba}px`, bottom: p.abajo === null ? "auto" : `${p.abajo}px`,
+        transformOrigin: p.haciaAbajo ? "top right" : "bottom right",
+      });
+    };
+    const alDesplazar = (e: Event) => { if (!m.contains(e.target as Node)) ubicar(); };
+    ubicar();
+    // Cambia de vista (Esfuerzo, Elegir modelos…), carga algo o la ventana cambia de tamaño: se acomoda otra vez.
+    const cambios = new MutationObserver(ubicar);
+    cambios.observe(m, { childList: true, subtree: true });
+    window.addEventListener("resize", ubicar);
+    window.addEventListener("scroll", alDesplazar, true);
+    return () => { cambios.disconnect(); window.removeEventListener("resize", ubicar); window.removeEventListener("scroll", alDesplazar, true); };
+  }, [abierto, abajo]);
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
@@ -45,14 +97,18 @@ function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion, abajo 
         {boton}
       </button>
       {abierto && (
-        <div id={id} role="group" aria-label={etiqueta}
-          className={`tarjeta absolute ${abajo ? "top-full mt-2 origin-top-right" : "bottom-full mb-2 origin-bottom-right"} right-0 z-30 ${ancho} max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-28 max-sm:top-auto max-sm:mb-0 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none p-1.5 text-sm shadow-xl motion-safe:animate-[menu-entra_150ms_var(--ease-out)]`}>
+        <div ref={menu} id={id} role="group" aria-label={etiqueta} popover="manual"
+          className="tarjeta fixed inset-auto z-30 m-0 flex-col overflow-y-auto overscroll-contain p-1.5 text-sm text-texto shadow-xl [-webkit-app-region:no-drag] open:flex motion-safe:animate-[menu-entra_150ms_var(--ease-out)]">
           {children(() => setAbierto(false))}
         </div>
       )}
     </div>
   );
 }
+
+/** Una vista del menú: si no hay lugar para todo, se achica la lista de modelos y lo demás queda a la vista. */
+const VISTA = "flex min-h-0 flex-col *:shrink-0";
+const LISTA = "min-h-36 shrink! overflow-y-auto overscroll-contain";
 
 function Titulo({ children }: { children: React.ReactNode }) {
   return <p className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-tenue">{children}</p>;
@@ -308,7 +364,7 @@ function ModelosNuevos({ volver }: { volver: () => void }) {
   const peso = (f: (typeof fuentes)[number]) => cuantosNuevos(f) * 100 + f.modelos.filter((m) => m.accion !== "ya").length;
   const vistas = filtro === "todos" ? [...fuentes].sort((a, b) => peso(b) - peso(a)) : fuentes.filter((f) => f.id === filtro);
   return (
-    <div>
+    <div className={VISTA}>
       <Volver texto={tx.descubrir} volver={volver} />
       <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.descubrirAyuda}</p>
       <div role="tablist" aria-label={tx.descubrir} className="flex flex-wrap gap-1 px-2 pb-1.5">
@@ -324,7 +380,7 @@ function ModelosNuevos({ volver }: { volver: () => void }) {
           );
         })}
       </div>
-      <div className="max-h-[min(22rem,48dvh)] overflow-y-auto overscroll-contain">
+      <div className={LISTA}>
         {error && <p role="alert" className="px-2.5 py-1 text-xs text-red-400">{tx.nvidiaError}</p>}
         {!cat && !error && <p className="px-2.5 py-2 text-xs text-tenue" role="status">{tx.cargando}</p>}
         {vistas.map((f) => (
@@ -377,13 +433,13 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
   }
   const extra = propios.extra.filter((m) => cuentas.some((c) => m.id.startsWith(`${c}:`)));
   return (
-    <div>
+    <div className={VISTA}>
       <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={volver}>
         <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
         {tx.volver}
       </button>
       <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.elegirAyuda}</p>
-      <div className="max-h-[min(20rem,42dvh)] overflow-y-auto overscroll-contain">
+      <div className={LISTA}>
         {grupos.map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => m.id !== "auto")]).filter(([, o]) => o.length > 0).map(([grupo, opciones]) => (
           <div key={grupo}>
             <Titulo>{grupo}</Titulo>
@@ -452,7 +508,7 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
           onKeyDown={(e) => { if (e.key === "Enter" && primero) { e.preventDefault(); elegir(primero.id); } }}
           className="h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-tenue sm:text-sm" />
       </div>
-      <div className="max-h-[min(24rem,50dvh)] overflow-y-auto overscroll-contain">
+      <div className={LISTA}>
         {vistos.length === 0 && <p className="px-2.5 py-3 text-xs text-tenue">{tx.nada}</p>}
         {vistos.map(([grupo, opciones]) => (
           <div key={grupo}>
@@ -493,7 +549,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
   const nuevos = useNuevosModelos() * (conPropios ? 1 : 0);
   return (
-    <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" abajo={abajo} boton={
+    <Desplegable etiqueta={etiqueta} accion="modelo" abajo={abajo} boton={
       <>
         {nuevos > 0 && <span className="size-1.5 shrink-0 rounded-full bg-[var(--color-acento)]" role="img" aria-label={tx.nuevos(nuevos)} title={tx.nuevos(nuevos)} />}
         {ajustes.rapido && <span className="text-[var(--color-acento)]"><Rayo /></span>}
@@ -522,7 +578,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
           ))}
         </div>
       ) : (
-        <div>
+        <div className={VISTA}>
           <ListaModelos grupos={grupos} valor={valor} propios={conPropios} elegir={(id) => { cambiar(id); cerrar(); }} />
           <div className="mt-1 border-t border-borde pt-1">
             <Fila onClick={() => setVista("elegir")} derecha={
@@ -587,7 +643,7 @@ export function MenuPermisos({ valor, cambiar, abajo = false }: { valor: Permiso
   const t = useTranslations("shady.estado");
   const icono = (p: Permisos) => <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">{ICONO_PERMISO[p]}</svg>;
   return (
-    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" accion="permisos" abajo={abajo} boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
+    <Desplegable etiqueta={t("permisosEtiqueta")} accion="permisos" abajo={abajo} boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
       {(cerrar) => (
         <div>
           <Titulo>{t("permisosEtiqueta")}</Titulo>

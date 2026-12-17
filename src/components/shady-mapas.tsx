@@ -70,6 +70,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir:
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {datos && !datos.instalado && <Aviso tipo="alerta">{t("falta")}</Aviso>}
       {!datos && !error && <Cargando>{t("actualizando")}</Cargando>}
+      {datos && !repo && <p className="text-sm text-tenue">{t("seleccion")}</p>}
       {datos && !id && (
         <ul className="grid gap-3 sm:grid-cols-2">
           {datos.repos.map((r) => (
@@ -81,6 +82,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir:
               <Conteos r={r} />
               <div className="mt-auto flex flex-wrap gap-2">
                 <button type="button" className="boton boton-primario" onClick={() => ir({ tipo: "mapas", id: r.repo })}>{t("abrir")}</button>
+                {r.pagina && <a className="boton" href={ruta(`${URL}/${encodeURIComponent(r.repo)}/pagina`)} target="_blank" rel="noopener">{t("verMapaCorto")}</a>}
                 <button type="button" className="boton" disabled={r.trabajando || !datos.instalado} onClick={() => void actualizar(r.repo)}>
                   {r.trabajando ? t("actualizando") : t("actualizar")}
                 </button>
@@ -99,7 +101,7 @@ function Estado({ r }: { r: RepoMapa }) {
   const f = useFormatter();
   const ahora = useAhora();
   if (r.trabajando) return <p className="text-xs text-tenue" aria-live="polite">{t("actualizando")}</p>;
-  if (r.error) return <p className="text-xs text-red-300">{r.error}</p>;
+  if (r.error) return <p className="break-words text-xs text-red-300">{r.error}</p>;
   if (!r.mapa) return <p className="text-xs text-tenue">{t("sinMapa")}</p>;
   return <p className="text-xs text-tenue">{t("hecho", { fecha: f.relativeTime(new Date(r.mapa.fecha), ahora) })}</p>;
 }

@@ -79,21 +79,22 @@ async function cerrar(hijo: ChildProcess): Promise<void> {
   clearTimeout(forzar);
 }
 
-export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promise<string | null> {
-  const timeout = op.elegido ? Math.max(op.timeout, TOPE_MINIMO_MS) : op.timeout;
-  if (op.elegido ? !basaltInstalado() : !usarBasalt(prompt, timeout)) return null;
+export interface MotorAbierto {
+  /** Dirección de chat/completions, compatible con OpenAI. */
+  url: string;
+  modelo: string;
+  cerrar(): Promise<void>;
+}
+
+/** Abre el motor y espera a que el modelo esté cargado, con el candado de GPU ya tomado. Lanza si no se puede. */
+export async function abrirBasalt(signal: AbortSignal, log?: (linea: string) => void): Promise<MotorAbierto> {
   const base = `http://127.0.0.1:${PUERTO()}`;
-  if (await fetch(`${base}/v1/status`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false)) return null;
+  if (await fetch(`${base}/v1/status`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false)) throw new Error("otro programa lo está usando");
   const falta = await faltaMemoria();
-  if (falta) {
-    op.log?.(`Sin basalt (${falta}); sigo con llama.cpp.`);
-    return null;
-  }
-  const limite = AbortSignal.timeout(timeout);
-  const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
+  if (falta) throw new Error(falta);
   const python = path.join(ESTUDIO, "venvs", "basalt", "bin", "python");
   const librerias = [path.join(ESTUDIO, "cuda", "13.0", "lib64"), "/usr/lib/wsl/lib", process.env.LD_LIBRARY_PATH].filter(Boolean).join(":");
-  op.log?.("Cargando Qwen4 (basalt)…");
+  log?.("Cargando Qwen4 (basalt)…");
   const hijo = spawn(MOTOR(), ["serve", "--config", CONFIG(), "--python", python], {
     detached: true,
     stdio: "ignore",
@@ -112,11 +113,26 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
       if (listo) break;
       await new Promise((ok) => setTimeout(ok, 500));
     }
-    const r = await fetch(`${base}/v1/chat/completions`, {
+  } catch (e) {
+    await cerrar(hijo);
+    throw e;
+  }
+  return { url: `${base}/v1/chat/completions`, modelo: "qwen4", cerrar: () => cerrar(hijo) };
+}
+
+export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promise<string | null> {
+  const timeout = op.elegido ? Math.max(op.timeout, TOPE_MINIMO_MS) : op.timeout;
+  if (op.elegido ? !basaltInstalado() : !usarBasalt(prompt, timeout)) return null;
+  const limite = AbortSignal.timeout(timeout);
+  const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
+  let motor: MotorAbierto | null = null;
+  try {
+    motor = await abrirBasalt(signal, op.log);
+    const r = await fetch(motor.url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "qwen4",
+        model: motor.modelo,
         messages: [{ role: "user", content: prompt }],
         ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
         reasoning_effort: "none",
@@ -135,6 +151,6 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
     op.log?.(`basalt: ${limite.aborted ? "no respondió a tiempo" : (e as Error).message}; sigo con llama.cpp.`);
     return null;
   } finally {
-    await cerrar(hijo);
+    await motor?.cerrar();
   }
 }

@@ -4,6 +4,7 @@
  * herramientas MCP de esa app abierta.
  * No tiene acceso a la computadora: ni terminal ni archivos fuera de la carpeta de programas.
  */
+import { programaInstalado } from "./instalar-programa";
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -45,6 +46,7 @@ export function rutaClaude(env = process.env, home = os.homedir()): string | nul
     path.join(home, ".local", "bin", "claude"),
     ...(existsSync(nvm) ? readdirSync(nvm).sort().reverse().map((v) => path.join(nvm, v, "bin", "claude")) : []),
     ...(env.PATH ?? "").split(path.delimiter).map((d) => path.join(d, "claude")),
+    programaInstalado("claude"),
   ];
   return candidatos.find((c): c is string => !!c && existsSync(c)) ?? null;
 }

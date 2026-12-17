@@ -139,6 +139,16 @@ export function elegir(tipo: TipoCuenta, cambios: { usar?: string; saltar?: bool
   guardarLista(lista);
 }
 
+/**
+ * Las cuentas a las que puede pasar una tarea cuya cuenta se quedó sin uso, en orden de uso, sin las ya
+ * probadas. Vacío si la persona apagó «Si una se queda sin uso, seguir con otra». (pura)
+ */
+export function otrasCuentas(d: CuentasDeTipo, probadas: Iterable<string>): string[] {
+  if (!d.saltar) return [];
+  const ya = new Set(probadas);
+  return ordenDeUso(d).filter((id) => !ya.has(id));
+}
+
 /** ¿Este error dice que la cuenta se quedó sin uso (límite de la sesión o de la semana)? (pura) */
 export function esSinUso(mensaje: string): boolean {
   return /usage limit|rate.?limit|limit reached|hit your (usage )?limit|you've hit|out of (usage|credits)|quota|too many requests|\b429\b|limit (will )?reset|resets? (at|in)|weekly limit|session limit/i.test(mensaje);

@@ -385,11 +385,8 @@ export function instruccionDeAngulo(o: { horizontal?: number | null; vertical?: 
 /** Tamaño de las imágenes de referencia, para elegir el formato cuando ArtCraft pide «auto». */
 export type Medidas = (token: string) => { ancho?: number; alto?: number } | null;
 
-export function planDeImagen(pedido: PedidoImagen, d: Disponibles, medidas: Medidas): Plan {
-  if (pedido.inpainting_mask_image_media_token) throw new PedidoInvalido("En esta PC todavía no se puede pintar la zona a cambiar. Describe el cambio con palabras.");
-  const referencias = (pedido.image_media_tokens ?? []).slice(0, MAX_REFERENCIAS);
-  const giro = instruccionDeAngulo({ horizontal: pedido.adjust_horizontal_angle, vertical: pedido.adjust_vertical_angle, zoom: pedido.adjust_zoom });
-  const esAngulo = (IDS_ANGULOS as readonly string[]).includes(pedido.model) || !!giro;
+/** El texto del pedido; con cambio de ángulo, la instrucción del giro va primero. Lanza si falta. */
+function promptDeImagen(pedido: PedidoImagen, referencias: string[], giro: string, esAngulo: boolean): string {
   let prompt = pedido.prompt?.trim() ?? "";
   if (esAngulo) {
     if (!referencias.length) throw new PedidoInvalido("Para cambiar el ángulo hace falta una imagen.");
@@ -397,14 +394,31 @@ export function planDeImagen(pedido: PedidoImagen, d: Disponibles, medidas: Medi
     if (!prompt) throw new PedidoInvalido("Mueve el ángulo antes de generar.");
   }
   if (!prompt) throw new PedidoInvalido(referencias.length ? "Escribe qué quieres cambiarle a la imagen." : "Escribe qué imagen quieres.");
-  if (referencias.length && !d.retoque) throw new PedidoInvalido("El modelo que cambia imágenes todavía no está en esta PC. Prueba sin imagen de referencia.");
-  if (!referencias.length && !d.imagen) throw new PedidoInvalido("El modelo que crea imágenes todavía no está en esta PC. Ábrelo una vez desde Geeper para que se descargue.");
+  return prompt;
+}
+
+function exigirModeloDeImagen(conReferencias: boolean, d: Disponibles): void {
+  if (conReferencias && !d.retoque) throw new PedidoInvalido("El modelo que cambia imágenes todavía no está en esta PC. Prueba sin imagen de referencia.");
+  if (!conReferencias && !d.imagen) throw new PedidoInvalido("El modelo que crea imágenes todavía no está en esta PC. Ábrelo una vez desde Geeper para que se descargue.");
+}
+
+function resolucionDeImagen(pedido: PedidoImagen, referencias: string[], medidas: Medidas): string {
   const formato = pedido.aspect_ratio ?? formatoInicial(pedido.model);
   const m = referencias.length ? medidas(referencias[0]!) : null;
   const comoLaImagen = m?.ancho && m.alto ? tamanoParecido(m.ancho, m.alto) : null;
   // Con «wide» o «tall» y una imagen que ya es apaisada o vertical (el lienzo, la escena 3D), manda su forma.
   const sigueALaImagen = comoLaImagen && ((formato === "wide" && proporcion(comoLaImagen) > 1) || (formato === "tall" && proporcion(comoLaImagen) < 1));
-  const resolucion = (sigueALaImagen ? comoLaImagen : TAMANOS_IMAGEN[FORMATO_PARECIDO[formato] ?? formato]) ?? comoLaImagen ?? TAMANOS_IMAGEN.square!;
+  return (sigueALaImagen ? comoLaImagen : TAMANOS_IMAGEN[FORMATO_PARECIDO[formato] ?? formato]) ?? comoLaImagen ?? TAMANOS_IMAGEN.square!;
+}
+
+export function planDeImagen(pedido: PedidoImagen, d: Disponibles, medidas: Medidas): Plan {
+  if (pedido.inpainting_mask_image_media_token) throw new PedidoInvalido("En esta PC todavía no se puede pintar la zona a cambiar. Describe el cambio con palabras.");
+  const referencias = (pedido.image_media_tokens ?? []).slice(0, MAX_REFERENCIAS);
+  const giro = instruccionDeAngulo({ horizontal: pedido.adjust_horizontal_angle, vertical: pedido.adjust_vertical_angle, zoom: pedido.adjust_zoom });
+  const esAngulo = (IDS_ANGULOS as readonly string[]).includes(pedido.model) || !!giro;
+  const prompt = promptDeImagen(pedido, referencias, giro, esAngulo);
+  exigirModeloDeImagen(referencias.length > 0, d);
+  const resolucion = resolucionDeImagen(pedido, referencias, medidas);
   return { clase: "image", modelo: pedido.model, prompt, referencias: esAngulo ? referencias.slice(0, 1) : referencias, resolucion, cantidad: esAngulo ? 1 : (pedido.image_batch_count ?? 1) };
 }
 

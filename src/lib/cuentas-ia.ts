@@ -11,8 +11,9 @@ import { cambiarNombre, crearCuenta, elegir, entornoDeCuenta, leerLista, quitarC
 
 export { cambiarNombre, elegir, volverTerminal };
 import { correr } from "./proceso";
+import { estadoInstalacion, instalarPrograma } from "./instalar-programa";
 import { comoAbrir, programaClaude } from "./programa-windows";
-import { usoChatgpt } from "./uso-cuentas";
+import { olvidarUso, usoChatgpt } from "./uso-cuentas";
 
 export type Cuenta = TipoCuenta;
 export const CUENTAS: readonly Cuenta[] = ["claude", "chatgpt"];
@@ -29,6 +30,8 @@ export interface EstadoCuenta {
   saltar: boolean;
   /** «De la terminal» está quitada de Geeper (se puede volver a mostrar). */
   sinTerminal: boolean;
+  /** Mientras Geeper instala el programa (Claude Code o Codex): cuánto lleva, o por qué falló. */
+  instalando?: { pct: number; error?: string };
   /** Mientras se inicia sesión: la página para entrar y si el programa espera que se pegue un código. */
   entrando?: { url: string | null; pideCodigo: boolean; error?: string };
 }
@@ -73,6 +76,29 @@ function olvidar(cuenta: Cuenta) {
 
 const sesionDe = (cuenta: Cuenta, id: string) => (cuenta === "claude" ? sesionClaude(id) : sesionChatgpt(id));
 
+/**
+ * Las cuentas que repiten una ya conectada (mismo correo; por ejemplo, entrar desde Geeper con la misma cuenta
+ * que la terminal): se queda la primera, con «De la terminal» antes que las agregadas, y se quitan las demás (pura).
+ */
+export function cuentasRepetidas(cuentas: { id: string; terminal: boolean; sesion: boolean; correo: string | null }[]): string[] {
+  const vistos = new Set<string>();
+  const repetidas: string[] = [];
+  for (const c of [...cuentas].sort((a, b) => Number(b.terminal) - Number(a.terminal))) {
+    const correo = c.sesion ? c.correo?.trim().toLowerCase() : null;
+    if (!correo) continue;
+    if (vistos.has(correo) && !c.terminal) repetidas.push(c.id);
+    vistos.add(correo);
+  }
+  return repetidas;
+}
+
+const programaDe = (cuenta: Cuenta) => (cuenta === "claude" ? "claude" : "codex");
+
+/** Instala Claude Code o Codex en esta computadora (para quien no los tiene), en segundo plano. */
+export function instalar(cuenta: Cuenta): void {
+  instalarPrograma(programaDe(cuenta));
+}
+
 export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
   const e = entradas.get(cuenta);
   let error: string | undefined;
@@ -92,9 +118,13 @@ export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
   // Codex da el correo en el mismo pedido que el uso (se guarda un minuto).
   const info = (id: string) => (cuenta === "claude" ? infoClaude(id) : sesionChatgpt(id).then(async (hay) => ({ hay, correo: hay ? ((await usoChatgpt(id)).correo ?? null) : null })));
   const [hay, datos] = await Promise.all([instalado(cuenta), Promise.all(lista.map((c) => info(c.id)))]);
-  const sesiones = datos.map((x) => x.hay);
-  const cuentas = lista.map((c, i) => ({ ...c, sesion: datos[i]!.hay, correo: datos[i]!.correo }));
-  const base = { instalado: hay, sesion: sesiones.some(Boolean), cuentas, usar: d.usar, saltar: d.saltar, sinTerminal: d.sinTerminal };
+  const todas = lista.map((c, i) => ({ ...c, sesion: datos[i]!.hay, correo: datos[i]!.correo }));
+  // Entrar otra vez con una cuenta que ya estaba no la duplica: se junta con la que ya había.
+  const repetidas = cuentasRepetidas(todas);
+  for (const id of repetidas) quitarCuenta(cuenta, id);
+  const cuentas = todas.filter((c) => !repetidas.includes(c.id));
+  const instalando = estadoInstalacion(programaDe(cuenta)) ?? undefined;
+  const base = { instalado: hay, sesion: cuentas.some((c) => c.sesion), cuentas, usar: repetidas.length ? leerLista()[cuenta].usar : d.usar, saltar: d.saltar, sinTerminal: d.sinTerminal, ...(instalando ? { instalando } : {}) };
   if (error) return { ...base, entrando: { url: null, pideCodigo: false, error } };
   if (!e || e.termino) return base;
   return { ...base, entrando: { url: e.url, pideCodigo: pideCodigo(e.salida) } };
@@ -127,6 +157,7 @@ export async function entrar(cuenta: Cuenta, id?: string): Promise<{ url: string
     clearTimeout(e.reloj);
     e.termino = true;
     e.codigoSalida = codigo;
+    olvidarUso(cuenta, usar);
     olvidar(cuenta);
   });
   for (let i = 0; i < 40 && !e.url && !e.termino; i++) await new Promise((r) => setTimeout(r, 500));

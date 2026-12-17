@@ -82,6 +82,7 @@
     "mejorado": "✨ Lo dejé mejorado; revísalo antes de enviar.",
     "volver": "Volver a lo que escribí",
     "esperando": "Esperando la respuesta",
+    "detener": "Detener",
     "enviar": "Enviar",
     "enviarTitulo": "Enviar (Enter)",
     "skillsEtiqueta": "Skills",
@@ -158,6 +159,8 @@
     "modelo": "Modelo",
     "grupoClaude": "Claude Code (tu suscripción)",
     "grupoCodex": "ChatGPT con Codex (tu suscripción)",
+    "grupoNemotron": "Nemotron (NVIDIA recibe el código)",
+    "grupoPc": "En esta PC (gratis, usa la tarjeta de video)",
     "nota": "Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar».",
     "estaPc": "Esta PC (programas y ajustes)",
     "notaPc": "Trabaja directo en tu PC, en automático: instala y configura de verdad (no en una copia). Sólo se pide desde esta computadora."
@@ -232,6 +235,12 @@
       "mapas": "Mapas de código"
     },
     "nuevoProyecto": "Proyecto nuevo",
+    "publicar": "Publicar cambios",
+    "publicando": "Publicando…",
+    "verPr": "Ver PR en GitHub",
+    "confirmarPublicar": "Se subirán {n} commits de {rama} hasta {hash}, incluidos los de otras personas. Se creará o actualizará un PR en {destino} para {base}.",
+    "subir": "Publicar",
+    "cancelarPublicacion": "Cancelar",
     "cambiosPorRepo": "Cambios por repo"
   },
   "plugins": {
@@ -549,6 +558,12 @@
   "estado": {
     "agentes": "{n, plural, =0 {Sin agentes} one {# agente} other {# agentes}}",
     "agentesTitulo": "Agentes trabajando ahora en tus cambios: cada cambio en curso y los ayudantes que lanzó.",
+    "tokensTotal": "{n, number} tokens",
+    "tokensParciales": "{n, number} tokens registrados (parcial)",
+    "tokensDetalle": "Entrada {entrada, number} (incluye {cache, number} de caché) · Salida {salida, number}",
+    "tokensNota": "El total refleja lo informado por el modelo. Puede faltar el consumo de ayudantes. Los tokens de caché pueden gastar menos cuota.",
+    "tokensPendientes": "Tokens pendientes",
+    "tokensSinDatos": "Consumo no disponible",
     "ayudantesTotal": "{n, plural, one {lanzó # ayudante} other {lanzó # ayudantes}}",
     "ocultarPanel": "Ocultar conversaciones",
     "mostrarPanel": "Mostrar conversaciones",
@@ -574,6 +589,7 @@
     "ayuda": "Los que ShadyAI puede cambiar. Quitar uno sólo lo saca de esta lista: la carpeta no se toca.",
     "quitar": "Quitar",
     "agregar": "Agregar",
+    "incluirMapas": "Incluir en mapas",
     "sugeridos": "Encontrados en tu computadora",
     "otraCarpeta": "Carpeta de otro repo",
     "rutaPlaceholder": "Carpeta de otro repo, por ejemplo ~/dev/mi-proyecto",

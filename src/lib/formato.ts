@@ -86,3 +86,8 @@ export function haceCuanto(d: Date | string | number, ahora: number = Date.now()
   if (s < 2 * 86_400) return en ? `yesterday, ${hora(x)}` : `ayer, ${hora(x)}`;
   return fecha(x);
 }
+
+/** «2», «2 y 5», «2, 4 y 5» (en inglés, «2, 4, and 5»). */
+export function enLista(n: number[], idioma = "es"): string {
+  return n.length <= 1 ? String(n[0] ?? "") : new Intl.ListFormat(idioma, { style: "long", type: "conjunction" }).format(n.map(String));
+}

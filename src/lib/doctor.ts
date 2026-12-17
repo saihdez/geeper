@@ -57,9 +57,28 @@ async function intento(cmd: string, args: string[], timeout = 20_000) {
 }
 
 export async function diagnosticar(): Promise<Chequeo[]> {
-  const c: Chequeo[] = [];
+  const c: Chequeo[] = [
+    ...await diagnosticarDocker(),
+    await chequearHyperframes(),
+    ...await diagnosticarHerramientasGraficas(),
+    await chequearWan(),
+    ...await diagnosticarTextoYSubtitulos(),
+    await chequearClips(),
+    await chequearFfmpeg(),
+    ...await diagnosticarPython(),
+    await chequearGpu(),
+    await chequearCandado(),
+    ...await diagnosticarDatos(),
+    await chequearAlineacion(),
+    ...await diagnosticarRedes(),
+  ];
+  // En la app de escritorio, lo que se arregla con «Preparar el estudio» también entra en «Arreglar todo».
+  for (const x of c) if (!x.reparo && x.arreglo === PREPARAR && (!x.ok || x.aviso)) x.reparo = "estudio";
+  return c;
+}
 
-  // Docker.
+async function diagnosticarDocker(): Promise<Chequeo[]> {
+  const c: Chequeo[] = [];
   const docker = await intento("docker", ["ps", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"]);
   if (docker.codigo !== 0 && ESCRITORIO) {
     // Decidido el 2026-11-20: MPT y la IA local viven en el PC del estudio; aquí es opcional.
@@ -67,7 +86,9 @@ export async function diagnosticar(): Promise<Chequeo[]> {
       nombre: "Docker (opcional)", ok: false, aviso: true, detalle: "no hay Docker en este equipo",
       arreglo: "MoneyPrinterTurbo y la IA local (títulos, ganchos, ideas) se usan en el PC del estudio. Todo lo demás funciona aquí.",
     });
-  } else if (docker.codigo !== 0) {
+    return c;
+  }
+  if (docker.codigo !== 0) {
     const npipe = /dockerDesktopLinuxEngine|npipe/.test(docker.stderr);
     c.push({
       nombre: "Docker", ok: false, detalle: docker.stderr.trim().split("\n")[0] ?? "docker no responde",
@@ -82,10 +103,11 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     }));
     for (const n of CONTENEDORES_MPT) {
       const f = filas.get(n);
+      const activo = f?.estado === "running";
       c.push({
-        nombre: `Contenedor ${n}`, ok: f?.estado === "running", aviso: ESCRITORIO && f?.estado !== "running", detalle: f ? `${f.estado} (${f.status})` : "no existe o está detenido",
-        arreglo: f?.estado === "running" ? undefined : "cd ~/dev/MoneyPrinterTurbo && docker compose up -d   (nunca `down -v` ni `prune`)",
-        reparo: f?.estado === "running" ? undefined : "contenedores-mpt",
+        nombre: `Contenedor ${n}`, ok: activo, aviso: ESCRITORIO && !activo, detalle: f ? `${f.estado} (${f.status})` : "no existe o está detenido",
+        arreglo: activo ? undefined : "cd ~/dev/MoneyPrinterTurbo && docker compose up -d   (nunca `down -v` ni `prune`)",
+        reparo: activo ? undefined : "contenedores-mpt",
       });
     }
     const farol = [...filas.keys()].filter((n) => n.startsWith("supabase_") || n === "farol-dev-redis");
@@ -93,57 +115,74 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   }
 
   // API de MPT.
-  const api = docker.codigo === 0 || !ESCRITORIO ? await apiViva() : false;
-  if (docker.codigo === 0 || !ESCRITORIO) c.push({
+  const api = await apiViva();
+  c.push({
     nombre: `API de MPT (${MPT_API})`, ok: api, aviso: ESCRITORIO && !api, detalle: api ? "responde" : "no responde",
     arreglo: api ? undefined : "docker restart moneyprinterturbo-api   y revisa `docker logs --tail 50 moneyprinterturbo-api`",
     reparo: api ? undefined : "api-mpt",
   });
+  return c;
+}
 
-  // Hyperframes.
+async function chequearHyperframes(): Promise<Chequeo> {
   const hf = await correrHf(["--version"], { permitirFallo: true, timeout: 120_000 }).catch((e: unknown) => ({ codigo: -1, stdout: "", stderr: e instanceof Error ? e.message : String(e) }));
   const vhf = hf.stdout.trim().split("\n").pop() ?? "";
-  c.push({
+  return {
     nombre: `Hyperframes ${HYPERFRAMES_VERSION}`, ok: hf.codigo === 0 && vhf.includes(HYPERFRAMES_VERSION), detalle: vhf || hf.stderr.slice(0, 200),
     arreglo: hf.codigo === 0 ? undefined : ESCRITORIO ? "Vuelve a instalar Geeper (Hyperframes viene dentro)." : `npx --yes hyperframes@${HYPERFRAMES_VERSION} browser ensure   (necesita internet la primera vez)`,
     reparo: hf.codigo === 0 && vhf.includes(HYPERFRAMES_VERSION) || ESCRITORIO ? undefined : "hyperframes",
-  });
+  };
+}
+
+async function diagnosticarHerramientasGraficas(): Promise<Chequeo[]> {
+  const c: Chequeo[] = [];
   // PhotoCraft (portadas): opcional, sólo avisa.
   const pc = await versionPhotocraft();
+  const pcOk = !!pc?.includes(PHOTOCRAFT_VERSION);
   c.push({
-    nombre: `PhotoCraft ${PHOTOCRAFT_VERSION} (portadas)`, ok: !!pc?.includes(PHOTOCRAFT_VERSION), aviso: !pc?.includes(PHOTOCRAFT_VERSION),
+    nombre: `PhotoCraft ${PHOTOCRAFT_VERSION} (portadas)`, ok: pcOk, aviso: !pcOk,
     detalle: pc ?? `no está ${PHOTOCRAFT_CLI}`,
-    arreglo: pc?.includes(PHOTOCRAFT_VERSION) ? undefined : "Botón «Instalar con un clic» aquí abajo (o a mano: docs/PHOTOCRAFT.md §3). Sin ella no hay portadas ni looks de color.",
-    reparo: pc?.includes(PHOTOCRAFT_VERSION) ? undefined : "photocraft",
+    arreglo: pcOk ? undefined : "Botón «Instalar con un clic» aquí abajo (o a mano: docs/PHOTOCRAFT.md §3). Sin ella no hay portadas ni looks de color.",
+    reparo: pcOk ? undefined : "photocraft",
   });
   // VectorCraft (logos .ai/.pdf/.eps → SVG, vectorizar): opcional, sólo avisa.
   const vc = await versionVectorcraft();
+  const vcOk = !!vc?.includes(VECTORCRAFT_VERSION);
   c.push({
-    nombre: `VectorCraft ${VECTORCRAFT_VERSION} (logos vectoriales)`, ok: !!vc?.includes(VECTORCRAFT_VERSION), aviso: !vc?.includes(VECTORCRAFT_VERSION),
+    nombre: `VectorCraft ${VECTORCRAFT_VERSION} (logos vectoriales)`, ok: vcOk, aviso: !vcOk,
     detalle: vc ?? `no está ${VECTORCRAFT_CLI}`,
-    arreglo: vc?.includes(VECTORCRAFT_VERSION) ? undefined : "Botón «Instalar con un clic» aquí abajo. Sin ella, los logos se suben como SVG o PNG (no .ai, .pdf ni .eps).",
-    reparo: vc?.includes(VECTORCRAFT_VERSION) ? undefined : "vectorcraft",
+    arreglo: vcOk ? undefined : "Botón «Instalar con un clic» aquí abajo. Sin ella, los logos se suben como SVG o PNG (no .ai, .pdf ni .eps).",
+    reparo: vcOk ? undefined : "vectorcraft",
   });
   // Blender (escenas 3D, opcional): se instala con un clic (instalar-blender.ts).
   const bl = await versionBlender();
+  const blOk = !!bl?.includes(BLENDER_VERSION);
   c.push({
-    nombre: `Blender ${BLENDER_VERSION} (escenas 3D, opcional)`, ok: !!bl?.includes(BLENDER_VERSION), aviso: !bl?.includes(BLENDER_VERSION),
+    nombre: `Blender ${BLENDER_VERSION} (escenas 3D, opcional)`, ok: blOk, aviso: !blOk,
     detalle: bl ? `${bl}${existsSync(rutaHdri()) ? " · luz de estudio lista" : ""}` : `no está ${binBlender()}`,
-    arreglo: bl?.includes(BLENDER_VERSION) ? undefined : "Sólo si quieres escenas 3D: botón «Instalar con un clic» aquí abajo (o en la página Escenas 3D).",
+    arreglo: blOk ? undefined : "Sólo si quieres escenas 3D: botón «Instalar con un clic» aquí abajo (o en la página Escenas 3D).",
   });
+  return c;
+}
+
+async function chequearWan(): Promise<Chequeo> {
   // Wan2GP (planos generativos, opcional): lo instala la persona; Geeper sólo lo llama (wan2gp.ts).
   const wan = instalacionWan2gp();
   const faltaWan = faltaEnInstalacion(wan);
   const modelosWan = faltaWan ? null : estadoModelos(wan);
   const viejoWan = !faltaWan && (await wan2gpDesactualizado(wan.dir));
-  c.push({
+  return {
     nombre: "Wan2GP (animar escenas, opcional)", ok: !faltaWan && !viejoWan, aviso: true,
     detalle: faltaWan ?? (() => {
       const bajados = MODELOS_PLANO.filter((m) => modelosWan![m.id] === "listo").map((m) => m.nombre);
       return `${viejoWan ? "versión vieja · " : ""}instalado en ${wan.dir} · ${bajados.length ? `motores descargados: ${bajados.join(", ")}` : "ningún motor descargado todavía (se baja al animar la primera vez)"}`;
     })(),
     arreglo: viejoWan ? "Hay una versión nueva del motor de animación: botón «Actualizar» aquí abajo." : faltaWan ? (ESCRITORIO ? "Sólo si quieres animar escenas: botón «Instalar con un clic» aquí abajo." : "Sólo si quieres animar escenas: botón «Instalar con un clic» aquí abajo (o pnpm tsx scripts/instalar-wan2gp.ts).") : undefined,
-  });
+  };
+}
+
+async function diagnosticarTextoYSubtitulos(): Promise<Chequeo[]> {
+  const c: Chequeo[] = [];
   // Texto local (títulos, ganchos, traducción): llama.cpp si está; si no, el Ollama de MPT (llama-local.ts).
   if (!ESCRITORIO) {
     const llama = llamaDisponible();
@@ -167,14 +206,17 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     detalle: vad ? `${VAD_SILERO.id} verificado` : "falta: se transcribe sin él (puede inventar palabras sobre música o silencio)",
     arreglo: vad ? undefined : ESCRITORIO ? PREPARAR : "Se descarga solo (885 KB, SHA-256 fijado) la próxima vez que Geeper transcriba con internet.",
   });
+  return c;
+}
 
+async function chequearClips(): Promise<Chequeo> {
   // Clips de material largo (opcional): venv con OpenCV + yt-dlp y el modelo YuNet verificado.
   const ping = await intento(PYTHON_CLIPS, ["-I", "-c", "import cv2, numpy, yt_dlp; print(yt_dlp.version.__version__)"]);
   const yuNet = ping.codigo === 0
     ? await correr(PYTHON_CLIPS, ["-I", path.join(RAIZ_REPO, "py", "reencuadre.py")], { entrada: '{"op":"ping"}', env: envModelos(), permitirFallo: true }).catch(() => null)
     : null;
   const yuOk = Boolean(yuNet && /"ok": true/.test(yuNet.stdout));
-  c.push({
+  return {
     nombre: "Clips: OpenCV, yt-dlp y YuNet", ok: ping.codigo === 0 && yuOk, aviso: true,
     detalle: ping.codigo !== 0 ? `falta el venv ${PYTHON_CLIPS}` : yuOk ? `yt-dlp ${ping.stdout.trim()} (actualízalo cada semana), modelo YuNet verificado` : (yuNet?.stdout || "falta el modelo YuNet").slice(0, 200),
     arreglo: ESCRITORIO && (ping.codigo !== 0 || !yuOk) ? PREPARAR
@@ -182,8 +224,10 @@ export async function diagnosticar(): Promise<Chequeo[]> {
       ? 'uv venv ~/dev/video-tools/venvs/geeper-clips && uv pip install --python ~/dev/video-tools/venvs/geeper-clips/bin/python "numpy>=1.26,<3" "opencv-python-headless>=4.9,<5" "yt-dlp[default]>=2026.10" curl_cffi instaloader'
       : yuOk ? undefined
       : "Se descarga solo (227 KB, SHA-256 fijado) la próxima vez que Geeper reencuadre o analice caras con internet.",
-  });
+  };
+}
 
+async function chequearFfmpeg(): Promise<Chequeo> {
   // ffmpeg con NVENC.
   const ff = await intento(FFMPEG, ["-hide_banner", "-encoders"]);
   const nvenc = /h264_nvenc/.test(ff.stdout);
@@ -191,16 +235,20 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     // Viene en el instalador. NVENC sólo sirve con NVIDIA; en macOS, VideoToolbox.
     const vt = /h264_videotoolbox/.test(ff.stdout);
     const acelerado = SISTEMA === "mac" ? vt : nvenc;
-    c.push({
+    return {
       nombre: "ffmpeg (incluido)", ok: ff.codigo === 0, aviso: ff.codigo === 0 && !acelerado,
       detalle: ff.codigo !== 0 ? `no se pudo ejecutar ${FFMPEG}` : acelerado ? (SISTEMA === "mac" ? "con VideoToolbox" : "con h264_nvenc") : "sin codificador por hardware: todo por CPU",
       arreglo: ff.codigo !== 0 ? "Vuelve a instalar Geeper (ffmpeg viene dentro)." : undefined,
-    });
-  } else c.push({
+    };
+  }
+  return {
     nombre: `ffmpeg (${FFMPEG})`, ok: ff.codigo === 0 && nvenc, detalle: ff.codigo !== 0 ? "no se pudo ejecutar" : nvenc ? "con h264_nvenc" : "sin h264_nvenc",
     arreglo: ff.codigo === 0 && nvenc ? undefined : "Ver «Instalación» en ~/dev/video-tools/ESTUDIO.md (ffmpeg de Ubuntu extraído en ~/.local).",
-  });
+  };
+}
 
+async function diagnosticarPython(): Promise<Chequeo[]> {
+  const c: Chequeo[] = [];
   // venv del estudio.
   const venv = PYTHON_VOZ;
   // Sólo lo que usa la voz: importar torch y preguntar torch.cuda cargaba PyTorch y encendía CUDA en la
@@ -219,27 +267,32 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     detalle: cv.codigo === 0 ? `opencv ${cv.stdout.trim()} (${PYTHON_CARAS})` : `no responde: los clips se encuadran como antes (${PYTHON_CARAS})`,
     arreglo: cv.codigo === 0 ? undefined : ESCRITORIO ? PREPARAR : "uv pip install --python ~/dev/video-tools/venvs/geeper-clips/bin/python opencv-python-headless  (o GEEPER_CARAS_PYTHON=<python con cv2>)",
   });
+  return c;
+}
 
+async function chequearGpu(): Promise<Chequeo> {
   // GPU y VRAM. Con un trabajo pesado en la GPU no se pregunta a nvidia-smi: en WSL, consultarlo seguido
   // mientras Wan2GP genera hizo fallar InfiniteTalk con «CUDA error: unknown error» (medido 2026-11-21).
   const ocupada = SISTEMA === "mac" ? null : await db.trabajo.findFirst({ where: { usaGpu: true, estado: "corriendo" }, select: { tipo: true } }).catch(() => null);
   const smi = SISTEMA === "mac" || ocupada ? null : await intento("nvidia-smi", ["--query-gpu=name,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"]);
   if (ocupada) {
-    c.push({ nombre: "GPU", ok: true, detalle: "Ocupada por un trabajo: se revisa cuando termine" });
+    return { nombre: "GPU", ok: true, detalle: "Ocupada por un trabajo: se revisa cuando termine" };
   } else if (!smi) {
-    c.push({ nombre: "GPU", ok: true, detalle: "Mac: render por CPU; voz y transcripción con CPU y Metal" });
+    return { nombre: "GPU", ok: true, detalle: "Mac: render por CPU; voz y transcripción con CPU y Metal" };
   } else if (smi.codigo === 0) {
     const [nombre, usada, total, temp] = smi.stdout.trim().split(",").map((s) => s.trim());
     const libre = Number(total) - Number(usada);
-    c.push({
+    return {
       nombre: "GPU", ok: true, aviso: libre < 6000, detalle: `${nombre}: ${libre} MiB libres de ${total} (${temp} °C)`,
       arreglo: libre < 6000 ? "Poca VRAM libre: cierra apps con aceleración por hardware en Windows (ver ESTUDIO.md)." : undefined,
-    });
+    };
   } else if (ESCRITORIO) {
-    c.push({ nombre: "GPU", ok: false, aviso: true, detalle: "sin GPU NVIDIA (o sin su driver): el render va por CPU, más lento", arreglo: "Si el equipo tiene una NVIDIA, instala o actualiza su driver desde nvidia.com." });
-  } else c.push({ nombre: "GPU", ok: false, detalle: "nvidia-smi no responde", arreglo: "Revisa el driver de NVIDIA en Windows (WSL usa el de Windows)." });
+    return { nombre: "GPU", ok: false, aviso: true, detalle: "sin GPU NVIDIA (o sin su driver): el render va por CPU, más lento", arreglo: "Si el equipo tiene una NVIDIA, instala o actualiza su driver desde nvidia.com." };
+  }
+  return { nombre: "GPU", ok: false, detalle: "nvidia-smi no responde", arreglo: "Revisa el driver de NVIDIA en Windows (WSL usa el de Windows)." };
+}
 
-  // gpu-lock.
+async function chequearCandado(): Promise<Chequeo> {
   const bin = await existe(GPU_LOCK_BIN);
   let dueno = "";
   try {
@@ -249,13 +302,16 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   }
   if (ESCRITORIO && !bin) {
     // Fuera del estudio de Linux, gpu.ts usa su propio candado (archivo con PID y latido).
-    c.push({ nombre: "Candado de GPU", ok: true, detalle: "el propio de Geeper" });
-  } else c.push({
+    return { nombre: "Candado de GPU", ok: true, detalle: "el propio de Geeper" };
+  }
+  return {
     nombre: "gpu-lock", ok: bin, detalle: !bin ? `falta ${GPU_LOCK_BIN}` : dueno ? `ocupado: ${dueno}` : "libre",
     arreglo: bin ? undefined : "Restaura ~/dev/video-tools/bin/gpu-lock (ver ESTUDIO.md).",
-  });
+  };
+}
 
-  // Datos.
+async function diagnosticarDatos(): Promise<Chequeo[]> {
+  const c: Chequeo[] = [];
   const datos = dirDatos();
   try {
     await fs.access(datos, fs.constants.W_OK);
@@ -265,21 +321,20 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   }
   // Espacio en disco (DSC-05, DSC-06): en WSL cuenta lo libre en C:, donde vive el disco de Linux.
   c.push(...(await chequeosDisco([datos, ESTUDIO])));
+  return c;
+}
+
+async function chequearAlineacion(): Promise<Chequeo> {
   // Alineación guion ↔ whisper (py/alineacion.py): en la app, con el Python de la voz.
   const pyAlinear = ESCRITORIO ? PYTHON_VOZ : PYTHON_SISTEMA;
   const al = await correr(pyAlinear, [path.join(RAIZ_REPO, "py", "geeper_py.py"), "alinear"], { entrada: '{"guion":"hola","palabras":[{"text":"hola","start":0,"end":0.3}]}', permitirFallo: true }).catch(
     (e: unknown) => ({ codigo: -1, stdout: "", stderr: e instanceof Error ? e.message : String(e) }),
   );
   const alOk = al.codigo === 0 && al.stdout.includes('"hola"');
-  c.push({
+  return {
     nombre: "Alineación de subtítulos", ok: alOk, detalle: alOk ? "py/alineacion.py responde" : (al.stderr || al.stdout).trim().slice(0, 200) || "no responde",
     arreglo: alOk ? undefined : ESCRITORIO ? PREPARAR : "Revisa que python3 funcione (py/geeper_py.py, sólo biblioteca estándar).",
-  });
-
-  c.push(...(await diagnosticarRedes()));
-  // En la app de escritorio, lo que se arregla con «Preparar el estudio» también entra en «Arreglar todo».
-  for (const x of c) if (!x.reparo && x.arreglo === PREPARAR && (!x.ok || x.aviso)) x.reparo = "estudio";
-  return c;
+  };
 }
 
 /**

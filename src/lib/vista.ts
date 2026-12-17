@@ -34,6 +34,141 @@ export function nombreDeVoz(id: string, guardadas: { id: string; nombre: string 
  */
 export const TOPES_VISTA = { versiones: 200, renders: 30, publicaciones: 50 } as const;
 
+/** La versión actual del proyecto, o null si todavía no tiene. */
+async function proyectoActual(id: string, versionActual: number): Promise<Proyecto | null> {
+  if (versionActual <= 0) return null;
+  const v = await db.version.findUniqueOrThrow({ where: { proyectoId_numero: { proyectoId: id, numero: versionActual } } });
+  return validarProyecto(JSON.parse(v.json));
+}
+
+type Grupos = ReturnType<typeof todosLosGrupos>;
+type EscenaEnLinea = ReturnType<typeof escenasEnLinea>[number];
+
+/** Lo que se calcula una vez por proyecto y usan todas las escenas de la vista. */
+interface ContextoEscenas {
+  p: Proyecto;
+  cpl: number;
+  W: number;
+  H: number;
+  vozDe: Map<string, string | null>;
+  todos: Grupos;
+  cpsDe: Map<Grupos[number], number>;
+}
+
+/** Para la edición por texto: cada palabra con su confianza y si está recortada (y por qué). */
+function detalleDePalabras(e: EscenaEnLinea) {
+  return e.escena.palabras.map((w) => {
+    const medio = (w.inicio + w.fin) / 2;
+    const r = e.escena.recortes.find((x) => medio >= x.inicio && medio <= x.fin);
+    return { texto: w.texto, inicio: w.inicio, fin: w.fin, confianza: w.confianza ?? null, dudosa: w.confianza !== undefined && w.confianza < UMBRAL_DUDOSA, recorte: r?.motivo ?? null };
+  });
+}
+
+function gruposDeVista(c: ContextoEscenas, e: EscenaEnLinea) {
+  return gruposDeEscena(c.p, e, c.todos).map((g) => {
+    // Si el grupo cruza al corte siguiente, aquí se edita la parte de esta escena.
+    const propias = g.fichas.filter((f) => f.escena === e.escena.id);
+    const desde = Math.min(...propias.map((f) => f.origen[0]));
+    const hasta = Math.max(...propias.map((f) => f.origen[1]));
+    return {
+      texto: g.texto,
+      inicio: g.inicio,
+      fin: g.fin,
+      desde,
+      hasta,
+      oido: e.escena.palabras.slice(desde, hasta).map((w) => w.texto).join(" "),
+      lineas: lineas(g.texto, c.cpl).length,
+      cruza: propias.length < g.fichas.length,
+      mostradoPropio: propias.map((f) => f.texto).join(" "),
+      cps: Number((c.cpsDe.get(g) ?? 0).toFixed(1)),
+    };
+  });
+}
+
+function escenaDeVista(c: ContextoEscenas, e: EscenaEnLinea) {
+  const a = c.p.assets[e.visual.asset]!;
+  const vozA = c.p.assets[e.voz.asset]!;
+  const v = e.visual;
+  return {
+    id: e.escena.id,
+    indice: e.indice,
+    inicio: e.inicio,
+    duracion: e.duracion,
+    /** Duración sin los recortes de la edición por texto. */
+    duracionOriginal: e.voz.rango.duracion,
+    texto: e.escena.texto,
+    palabras: e.escena.palabras.map((w) => w.texto),
+    detalle: detalleDePalabras(e),
+    recortes: e.escena.recortes,
+    correcciones: e.escena.correcciones,
+    efectos: { transicion: v.transicion ?? null, movimiento: v.movimiento ?? null, velocidad: v.velocidad ?? 1, color: v.color ?? null, efectos: v.efectos ?? null },
+    visual: { asset: a.id, ruta: a.ruta, source: a.source, licencia: a.licencia, tipo: a.tipo, inicio: e.visual.rango.inicio, ajuste: e.visual.ajuste ?? "auto", ancla: e.visual.ancla ?? "centro", prompt: a.regenerar.prompt ?? null, encuadre: encuadreDe(e.visual, a, c.W, c.H), aspecto: a.ancho && a.alto ? a.ancho / a.alto : null },
+    // UX-12: con qué voz suena hoy la escena (null en clips o audios propios), para avisar de mezclas.
+    voz: { asset: vozA.id, source: vozA.source, ruta: vozA.ruta, inicio: e.voz.rango.inicio, voz: c.vozDe.get(e.escena.id) ?? null },
+    grupos: gruposDeVista(c, e),
+  };
+}
+
+/** REN-04: escenas con subtítulos de más de 17 car./s, sabido antes de renderizar. */
+type SubtitulosRapidos = { limite: number; bloquea: boolean; escenas: { id: string; indice: number; cps: number }[] };
+
+/** Escenas, duración total y ritmo de subtítulos de un proyecto que ya tiene versión. */
+async function escenasDeVista(proyecto: Proyecto) {
+  const p = proyecto;
+  const plantilla = await obtenerPlantilla(p.plantilla).catch(() => null);
+  const { W, H } = metricas(p.formato, opcionesDe(p));
+  const es = escenasEnLinea(p);
+  // UX-12: con qué voz suena cada escena, con la misma cuenta que ediciones.ts (null si es voz real).
+  const vozDe = new Map(vocesDeEscenas(proyecto).map((x) => [x.escena, x.voz]));
+  const todos = todosLosGrupos(p);
+  const finSubs = duracionEscenas(p);
+  // Mismas funciones puras que la regla «subtitulos» del QC (finSubs = inicio de la tarjeta final).
+  const ritmo = cpsDeGrupos(todos, finSubs);
+  const c: ContextoEscenas = { p, cpl: caracteresPorLinea(p.formato, opcionesDe(p)), W, H, vozDe, todos, cpsDe: new Map(todos.map((g, i) => [g, ritmo[i]!])) };
+  const subtitulosRapidos: SubtitulosRapidos = {
+    limite: OBJETIVO.maxCps,
+    // En clips de material ajeno el ritmo sólo avisa (la voz original no se puede frenar).
+    bloquea: origenClip(p) === null,
+    escenas: escenasConSubtitulosRapidos(todos, finSubs).map((r) => ({ id: r.escena, indice: es.find((e) => e.escena.id === r.escena)?.indice ?? -1, cps: r.cps })),
+  };
+  return { escenas: es.map((e) => escenaDeVista(c, e)), total: finSubs + (plantilla?.datos.tarjetaFinal.duracion ?? 0), subtitulosRapidos };
+}
+
+function librePistas(p: Proyecto) {
+  return pistasLibres(p).map((pi) => ({
+    id: pi.id,
+    tipo: pi.tipo,
+    clips: pi.clips.map((c) => ({
+      id: c.id, asset: c.asset, ruta: p.assets[c.asset]?.ruta ?? "", inicio: c.inicio ?? 0, duracion: c.rango.duracion / (c.velocidad ?? 1),
+      desde: c.rango.inicio, tipoAsset: p.assets[c.asset]?.tipo ?? "video",
+      fusion: c.fusion ?? null, efectos: c.efectos ?? null, transicion: c.transicion ?? null, opacidad: c.opacidad ?? 1,
+    })),
+  }));
+}
+
+function extrasDeVista(p: Proyecto) {
+  const o = origenClip(p);
+  const musica = p.pistas.find((x) => x.id === "musica");
+  return {
+    estilo: { efectos: p.estilo?.efectos ?? null, transicion: p.estilo?.transicion ?? null, curva: p.estilo?.curva ?? null },
+    destino: { comercial: p.comercial, plataformas: p.plataformas, master: p.entrega.master, marca: p.marca },
+    textos: p.textos,
+    libres: librePistas(p),
+    musica: musica ? { inicio: musica.clips[0]?.rango.inicio ?? 0, pulsos: p.marcadores.filter((m) => m.tipo === "pulso").length } : null,
+    confianza: resumirConfianza(Object.values(p.escenas).map((e) => ({ id: e.id, palabras: e.palabras }))),
+    clip: o ? { ...o, descripcion: descripcionClip(o) } : null,
+  };
+}
+
+/** UX-12: nombres de la voz elegida y de las que suenan (las diseñadas sólo se leen si hacen falta). */
+async function vocesDeVista(p: Proyecto, escenas: { voz: { voz: string | null } }[]) {
+  const elegida = typeof p.voz.voz === "string" && p.voz.voz.trim() ? claveVoz(p.voz.voz) : null;
+  const ids = [...new Set([elegida, ...escenas.map((e) => e.voz.voz)].filter((x): x is string => !!x))];
+  let guardadas: { id: string; nombre: string }[] = [];
+  if (ids.some((x) => !nombreDeVoz(x))) guardadas = await listarGuardadas().catch(() => []);
+  return { elegida, nombres: Object.fromEntries(ids.map((x) => [x, nombreDeVoz(x, guardadas) ?? x])) as Record<string, string> };
+}
+
 export async function vistaProyecto(id: string) {
   const fila = await db.proyecto.findUnique({
     where: { id },
@@ -51,114 +186,10 @@ export async function vistaProyecto(id: string) {
     },
   });
   if (!fila) return null;
-  let p: Proyecto | null = null;
-  if (fila.versionActual > 0) {
-    const v = await db.version.findUniqueOrThrow({ where: { proyectoId_numero: { proyectoId: id, numero: fila.versionActual } } });
-    p = validarProyecto(JSON.parse(v.json));
-  }
-  let escenas: unknown[] = [];
-  let total = 0;
-  /** REN-04: escenas con subtítulos de más de 17 car./s, sabido antes de renderizar. */
-  let subtitulosRapidos: { limite: number; bloquea: boolean; escenas: { id: string; indice: number; cps: number }[] } | null = null;
-  if (p) {
-    const proyecto = p;
-    const plantilla = await obtenerPlantilla(proyecto.plantilla).catch(() => null);
-    const cpl = caracteresPorLinea(proyecto.formato, opcionesDe(proyecto));
-    const { W, H } = metricas(proyecto.formato, opcionesDe(proyecto));
-    const es = escenasEnLinea(proyecto);
-    // UX-12: con qué voz suena cada escena, con la misma cuenta que ediciones.ts (null si es voz real).
-    const vozDe = new Map(vocesDeEscenas(proyecto).map((x) => [x.escena, x.voz]));
-    const todos = todosLosGrupos(proyecto);
-    const finSubs = duracionEscenas(proyecto);
-    total = finSubs + (plantilla?.datos.tarjetaFinal.duracion ?? 0);
-    // Mismas funciones puras que la regla «subtitulos» del QC (finSubs = inicio de la tarjeta final).
-    const ritmo = cpsDeGrupos(todos, finSubs);
-    const cpsDe = new Map(todos.map((g, i) => [g, ritmo[i]!]));
-    const rapidas = escenasConSubtitulosRapidos(todos, finSubs);
-    subtitulosRapidos = {
-      limite: OBJETIVO.maxCps,
-      // En clips de material ajeno el ritmo sólo avisa (la voz original no se puede frenar).
-      bloquea: origenClip(proyecto) === null,
-      escenas: rapidas.map((r) => ({ id: r.escena, indice: es.find((e) => e.escena.id === r.escena)?.indice ?? -1, cps: r.cps })),
-    };
-    escenas = es.map((e) => {
-      const a = proyecto.assets[e.visual.asset]!;
-      const vozA = proyecto.assets[e.voz.asset]!;
-      const v = e.visual;
-      return {
-        id: e.escena.id,
-        indice: e.indice,
-        inicio: e.inicio,
-        duracion: e.duracion,
-        /** Duración sin los recortes de la edición por texto. */
-        duracionOriginal: e.voz.rango.duracion,
-        texto: e.escena.texto,
-        palabras: e.escena.palabras.map((w) => w.texto),
-        // Para la edición por texto: cada palabra con su confianza y si está recortada (y por qué).
-        detalle: e.escena.palabras.map((w) => {
-          const medio = (w.inicio + w.fin) / 2;
-          const r = e.escena.recortes.find((x) => medio >= x.inicio && medio <= x.fin);
-          return { texto: w.texto, inicio: w.inicio, fin: w.fin, confianza: w.confianza ?? null, dudosa: w.confianza !== undefined && w.confianza < UMBRAL_DUDOSA, recorte: r?.motivo ?? null };
-        }),
-        recortes: e.escena.recortes,
-        correcciones: e.escena.correcciones,
-        efectos: { transicion: v.transicion ?? null, movimiento: v.movimiento ?? null, velocidad: v.velocidad ?? 1, color: v.color ?? null, efectos: v.efectos ?? null },
-        visual: { asset: a.id, ruta: a.ruta, source: a.source, licencia: a.licencia, tipo: a.tipo, inicio: e.visual.rango.inicio, ajuste: e.visual.ajuste ?? "auto", ancla: e.visual.ancla ?? "centro", prompt: a.regenerar.prompt ?? null, encuadre: encuadreDe(e.visual, a, W, H), aspecto: a.ancho && a.alto ? a.ancho / a.alto : null },
-        // UX-12: con qué voz suena hoy la escena (null en clips o audios propios), para avisar de mezclas.
-        voz: { asset: vozA.id, source: vozA.source, ruta: vozA.ruta, inicio: e.voz.rango.inicio, voz: vozDe.get(e.escena.id) ?? null },
-        grupos: gruposDeEscena(proyecto, e, todos).map((g) => {
-          // Si el grupo cruza al corte siguiente, aquí se edita la parte de esta escena.
-          const propias = g.fichas.filter((f) => f.escena === e.escena.id);
-          const desde = Math.min(...propias.map((f) => f.origen[0]));
-          const hasta = Math.max(...propias.map((f) => f.origen[1]));
-          return {
-            texto: g.texto,
-            inicio: g.inicio,
-            fin: g.fin,
-            desde,
-            hasta,
-            oido: e.escena.palabras.slice(desde, hasta).map((w) => w.texto).join(" "),
-            lineas: lineas(g.texto, cpl).length,
-            cruza: propias.length < g.fichas.length,
-            mostradoPropio: propias.map((f) => f.texto).join(" "),
-            cps: Number((cpsDe.get(g) ?? 0).toFixed(1)),
-          };
-        }),
-      };
-    });
-  }
-  const extras = p
-    ? {
-        estilo: { efectos: p.estilo?.efectos ?? null, transicion: p.estilo?.transicion ?? null, curva: p.estilo?.curva ?? null },
-        destino: { comercial: p.comercial, plataformas: p.plataformas, master: p.entrega.master, marca: p.marca },
-        textos: p.textos,
-        libres: pistasLibres(p).map((pi) => ({
-          id: pi.id,
-          tipo: pi.tipo,
-          clips: pi.clips.map((c) => ({
-            id: c.id, asset: c.asset, ruta: p.assets[c.asset]?.ruta ?? "", inicio: c.inicio ?? 0, duracion: c.rango.duracion / (c.velocidad ?? 1),
-            desde: c.rango.inicio, tipoAsset: p.assets[c.asset]?.tipo ?? "video",
-            fusion: c.fusion ?? null, efectos: c.efectos ?? null, transicion: c.transicion ?? null, opacidad: c.opacidad ?? 1,
-          })),
-        })),
-        musica: p.pistas.some((x) => x.id === "musica")
-          ? { inicio: p.pistas.find((x) => x.id === "musica")!.clips[0]?.rango.inicio ?? 0, pulsos: p.marcadores.filter((m) => m.tipo === "pulso").length }
-          : null,
-        confianza: resumirConfianza(Object.values(p.escenas).map((e) => ({ id: e.id, palabras: e.palabras }))),
-        clip: (() => {
-          const o = origenClip(p);
-          return o ? { ...o, descripcion: descripcionClip(o) } : null;
-        })(),
-      }
-    : null;
-  // UX-12: nombres de la voz elegida y de las que suenan (las diseñadas sólo se leen si hacen falta).
-  const voces = p ? await (async () => {
-    const elegida = typeof p.voz.voz === "string" && p.voz.voz.trim() ? claveVoz(p.voz.voz) : null;
-    const ids = [...new Set([elegida, ...(escenas as { voz: { voz: string | null } }[]).map((e) => e.voz.voz)].filter((x): x is string => !!x))];
-    let guardadas: { id: string; nombre: string }[] = [];
-    if (ids.some((x) => !nombreDeVoz(x))) guardadas = await listarGuardadas().catch(() => []);
-    return { elegida, nombres: Object.fromEntries(ids.map((x) => [x, nombreDeVoz(x, guardadas) ?? x])) as Record<string, string> };
-  })() : null;
+  const p = await proyectoActual(id, fila.versionActual);
+  const { escenas, total, subtitulosRapidos } = p ? await escenasDeVista(p) : { escenas: [], total: 0, subtitulosRapidos: null };
+  const extras = p ? extrasDeVista(p) : null;
+  const voces = p ? await vocesDeVista(p, escenas) : null;
   // Proyectos importados antes del reencuadre por cara: la UI pide analizarlos una vez al abrir.
   const carasPendientes = p ? await faltaAuto(dirProyecto(fila.slug)) : false;
   // La vista viaja cada pocos segundos: el informe de QC sólo del último render (el que se muestra) y

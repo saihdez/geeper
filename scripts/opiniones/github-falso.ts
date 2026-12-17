@@ -56,6 +56,67 @@ export interface GithubFalso {
   pedidos: { metodo: string; ruta: string; cuerpo: unknown; cabeceras: Record<string, string> }[];
 }
 
+interface Pedido {
+  url: URL;
+  metodo: string;
+  ruta: string;
+  cuerpo: unknown;
+  issues: IssueFalso[];
+  almacen: Almacen;
+  ahora: () => number;
+}
+
+const noEncontrado = () => json({ message: "Not Found" }, 404);
+
+function crearIssue({ cuerpo, issues, almacen, ahora }: Pedido): Response {
+  const c = cuerpo as { title: string; body: string; labels?: string[] };
+  const nuevo: IssueFalso = { number: Math.max(0, ...issues.map((i) => i.number)) + 1, title: c.title, body: c.body, labels: c.labels ?? [], state: "open", created_at: new Date(ahora()).toISOString() };
+  almacen.guardar([...issues, nuevo]);
+  return json(comoGitHub(nuevo), 201);
+}
+
+function listarIssues({ url, issues }: Pedido): Response {
+  const porPagina = Number(url.searchParams.get("per_page") ?? "30");
+  const pagina = Number(url.searchParams.get("page") ?? "1");
+  const etiquetas = (url.searchParams.get("labels") ?? "").split(",").filter(Boolean);
+  const estado = url.searchParams.get("state") ?? "open";
+  const lista = issues
+    .filter((i) => (estado === "all" || i.state === estado) && etiquetas.every((e) => i.labels.includes(e)))
+    .sort((a, b) => b.number - a.number);
+  return json(lista.slice((pagina - 1) * porPagina, pagina * porPagina).map(comoGitHub));
+}
+
+function comentarIssue({ cuerpo, issues, almacen }: Pedido, numero: number): Response {
+  const issue = issues.find((i) => i.number === numero);
+  if (!issue) return noEncontrado();
+  issue.comentarios = [...(issue.comentarios ?? []), (cuerpo as { body: string }).body];
+  almacen.guardar(issues);
+  return json({ id: issue.comentarios.length }, 201);
+}
+
+function atenderIssue({ metodo, cuerpo, issues, almacen }: Pedido, numero: number): Response {
+  const issue = issues.find((i) => i.number === numero);
+  if (!issue) return noEncontrado();
+  if (metodo === "GET") return json(comoGitHub(issue));
+  if (metodo === "PATCH") {
+    const c = cuerpo as Partial<Pick<IssueFalso, "title" | "body" | "labels" | "state">>;
+    Object.assign(issue, c);
+    almacen.guardar(issues);
+    return json(comoGitHub(issue));
+  }
+  return noEncontrado();
+}
+
+function responder(p: Pedido): Response {
+  if (p.ruta === "/issues" && p.metodo === "POST") return crearIssue(p);
+  if (p.ruta === "/issues" && p.metodo === "GET") return listarIssues(p);
+  const comentario = /^\/issues\/(\d+)\/comments$/.exec(p.ruta);
+  if (comentario && p.metodo === "POST") return comentarIssue(p, Number(comentario[1]));
+  const uno = /^\/issues\/(\d+)$/.exec(p.ruta);
+  if (uno) return atenderIssue(p, Number(uno[1]));
+  return noEncontrado();
+}
+
 /** `fetch` que responde como api.github.com para un solo repo. Cualquier otra dirección da un error de red. */
 export function githubFalso(almacen: Almacen, ahora: () => number = Date.now): GithubFalso {
   const pedidos: GithubFalso["pedidos"] = [];
@@ -66,45 +127,7 @@ export function githubFalso(almacen: Almacen, ahora: () => number = Date.now): G
     const ruta = url.pathname.replace(/^\/repos\/[^/]+\/[^/]+/, "");
     const cuerpo: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     pedidos.push({ metodo, ruta: `${ruta}${url.search}`, cuerpo, cabeceras: Object.fromEntries(new Headers(init?.headers).entries()) });
-    const issues = almacen.leer();
-
-    if (ruta === "/issues" && metodo === "POST") {
-      const c = cuerpo as { title: string; body: string; labels?: string[] };
-      const nuevo: IssueFalso = { number: Math.max(0, ...issues.map((i) => i.number)) + 1, title: c.title, body: c.body, labels: c.labels ?? [], state: "open", created_at: new Date(ahora()).toISOString() };
-      almacen.guardar([...issues, nuevo]);
-      return json(comoGitHub(nuevo), 201);
-    }
-    if (ruta === "/issues" && metodo === "GET") {
-      const porPagina = Number(url.searchParams.get("per_page") ?? "30");
-      const pagina = Number(url.searchParams.get("page") ?? "1");
-      const etiquetas = (url.searchParams.get("labels") ?? "").split(",").filter(Boolean);
-      const estado = url.searchParams.get("state") ?? "open";
-      const lista = issues
-        .filter((i) => (estado === "all" || i.state === estado) && etiquetas.every((e) => i.labels.includes(e)))
-        .sort((a, b) => b.number - a.number);
-      return json(lista.slice((pagina - 1) * porPagina, pagina * porPagina).map(comoGitHub));
-    }
-    const comentario = /^\/issues\/(\d+)\/comments$/.exec(ruta);
-    if (comentario && metodo === "POST") {
-      const issue = issues.find((i) => i.number === Number(comentario[1]));
-      if (!issue) return json({ message: "Not Found" }, 404);
-      issue.comentarios = [...(issue.comentarios ?? []), (cuerpo as { body: string }).body];
-      almacen.guardar(issues);
-      return json({ id: issue.comentarios.length }, 201);
-    }
-    const uno = /^\/issues\/(\d+)$/.exec(ruta);
-    if (uno) {
-      const issue = issues.find((i) => i.number === Number(uno[1]));
-      if (!issue) return json({ message: "Not Found" }, 404);
-      if (metodo === "GET") return json(comoGitHub(issue));
-      if (metodo === "PATCH") {
-        const c = cuerpo as Partial<Pick<IssueFalso, "title" | "body" | "labels" | "state">>;
-        Object.assign(issue, c);
-        almacen.guardar(issues);
-        return json(comoGitHub(issue));
-      }
-    }
-    return json({ message: "Not Found" }, 404);
+    return responder({ url, metodo, ruta, cuerpo, issues: almacen.leer(), almacen, ahora });
   };
   return { fetch: hacer as typeof fetch, pedidos };
 }

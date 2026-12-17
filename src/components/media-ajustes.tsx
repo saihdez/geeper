@@ -1,5 +1,6 @@
 "use client";
 import { ActualizarApp } from "./actualizar-app";
+import { BOTON, Caja, Dato, Fila, Interruptor, Lateral } from "./media-piezas";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { Aviso, pedir } from "./comun";
@@ -9,6 +10,8 @@ import Link from "next/link";
 import { numero } from "@/lib/formato";
 import type { DatosFuentes } from "./media-fuentes";
 import { CATEGORIAS, ORDENES_FUENTES, type AjustesFuentes } from "./media-fuentes";
+
+export { BOTON, Caja, Dato, Fila, Interruptor, Lateral };
 
 /** Lo que se ajusta en Media → Configuración (se guarda en esta computadora). */
 export interface AjustesMedia {
@@ -39,8 +42,6 @@ type Seccion = "apps" | "actualizaciones" | "apariencia" | "almacenamiento" | "f
 /** El nombre de cada sección es «media.ajustes.secciones.<valor>». */
 const SECCIONES: Seccion[] = ["apps", "actualizaciones", "apariencia", "almacenamiento", "fuentes", "avanzado"];
 
-export const BOTON = "boton shrink-0";
-
 export const formatoBytes = (b: number, idioma = "es") => {
   if (b < 1024) return `${b} B`;
   const u = ["KB", "MB", "GB", "TB"];
@@ -49,15 +50,6 @@ export const formatoBytes = (b: number, idioma = "es") => {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return `${v.toLocaleString(idioma, { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
 };
-
-export function Interruptor({ activo, cambiar, etiqueta }: { activo: boolean; cambiar: (v: boolean) => void; etiqueta: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} onClick={() => cambiar(!activo)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${activo ? "bg-[#30d158]" : "bg-[#78788052]"}`}>
-      <span className={`absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/.15),0_3px_1px_rgb(0_0_0/.06)] transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none ${activo ? "translate-x-5" : "translate-x-0"}`} />
-    </button>
-  );
-}
 
 function Opciones<T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { valor: T; texto: string }[]; cambiar: (v: T) => void; etiqueta: string }) {
   return (
@@ -71,35 +63,6 @@ function Opciones<T extends string>({ valor, opciones, cambiar, etiqueta }: { va
     </div>
   );
 }
-
-export function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 [&+&]:border-t [&+&]:border-white/[.08]">
-      <div className="min-w-0 flex-1 basis-56">
-        <p className="font-medium">{titulo}</p>
-        {ayuda && <p className="mt-0.5 text-sm text-tenue">{ayuda}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-export const Caja = ({ titulo, children }: { titulo?: string; children: React.ReactNode }) => (
-  <section className="space-y-2">
-    {titulo && <h2 className="titulo-grupo px-4">{titulo}</h2>}
-    <div className="rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel">{children}</div>
-  </section>
-);
-
-export const Lateral = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
-  <aside className="space-y-3 self-start rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-5">
-    <h2 className="text-[15px] font-semibold">{titulo}</h2>
-    {children}
-  </aside>
-);
-export const Dato = ({ k, v }: { k: string; v: React.ReactNode }) => (
-  <div className="flex items-baseline justify-between gap-3 text-sm"><span className="text-tenue">{k}</span><span className="text-right">{v}</span></div>
-);
 
 interface AppResumen {
   app: string; nombre: string; editor?: string; instalada: string | null; icono?: string | null;
