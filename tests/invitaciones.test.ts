@@ -13,7 +13,8 @@ import { estiloDe } from "@/lib/invitaciones/estilo";
 import { ADORNOS, asegurarContraste, contraste, normalizarTema, PARTICULAS, promptTema, TemaIa, temaPorPalabras } from "@/lib/invitaciones/tema";
 import { esquemaParaOllama } from "@/lib/llm-local";
 import { ajustesFoto, arteDe, grafoQrArte, lecturasQr, leerPropuestas, NOMBRE_PROPUESTA, pngQrBase, repararHastaQueSeLea, rondasQr } from "@/lib/invitaciones/imagenes";
-import { normalizarUrlPublica } from "@/lib/invitaciones/esquema";
+import { normalizarUrlPublica, zonaValida } from "@/lib/invitaciones/esquema";
+import { nombreDeZona, opcionesDeZona, ZONAS } from "@/lib/invitaciones/zonas";
 import { usarPropuesta } from "@/lib/invitaciones/construir";
 import { FFMPEG } from "@/lib/rutas";
 import { execFileSync } from "node:child_process";
@@ -125,6 +126,16 @@ describe("compilar", () => {
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     // Sólo dos <script>: los datos y el de la página.
     expect(html.match(/<script/g)).toHaveLength(2);
+  });
+  it("la hora es la del país elegido y la invitación lo nombra", () => {
+    const cr = compilar(inv({ zona: "America/Costa_Rica" }), { fuentesCss: "" }).html;
+    expect(cr).toContain("(hora de Costa Rica)");
+    expect(nombreDeZona("America/Cancun")).toBe("México (Cancún)");
+    expect(nombreDeZona("Asia/Ho_Chi_Minh")).toBe("Ho Chi Minh");
+    for (const z of ZONAS) expect(zonaValida(z.zona), z.zona).toBe(true);
+    const o = opcionesDeZona("Asia/Tokyo");
+    expect(o).toHaveLength(ZONAS.length + 1);
+    expect(new Set(o.map((x) => x.nombre)).size).toBe(o.length);
   });
   it("«¿Cuántas personas?» sólo sale si la invitación tiene pases para más de uno", () => {
     expect(compilar(inv(), { fuentesCss: "" }).html).not.toContain("¿Cuántas personas?");

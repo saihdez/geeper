@@ -203,19 +203,20 @@ export function usarMagnitude(prompt: string, timeout: number): boolean {
   return timeout >= TOPE_MINIMO_MS && prompt.length >= LARGO_PARA_MAGNITUDE && !apagado();
 }
 
-export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude): Promise<string | null> {
-  const elegido = op.modelo !== undefined;
-  if (!elegido && !usarMagnitude(prompt, op.timeout)) return null;
+export interface MagnitudeAbierto { url: string; modelo: string; cerrar(): Promise<void> }
+
+/**
+ * Deja Magnitude listo con un modelo (abre el servicio si no estaba), con el candado de GPU ya tomado; `cerrar`
+ * sólo apaga el servicio si lo abrió Geeper. null = no está instalado. Lanza si no se puede.
+ */
+export async function abrirMagnitude(pedido: string | undefined, signal: AbortSignal, log?: (linea: string) => void): Promise<MagnitudeAbierto | null> {
   if (apagado()) return null;
-  const timeout = elegido ? Math.max(op.timeout, TOPE_ELEGIDO_MS) : op.timeout;
-  const limite = AbortSignal.timeout(timeout);
-  const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
   let hijo: ChildProcess | null = null;
   try {
     if (!(await magnitudeVivo())) {
       const bin = binario();
       if (!bin) return null;
-      op.log?.("Abriendo Magnitude…");
+      log?.("Abriendo Magnitude…");
       hijo = spawn(bin, ["serve"], { detached: process.platform !== "win32", stdio: "ignore", windowsHide: true });
       let salio = false;
       hijo.once("error", () => (salio = true));
@@ -231,15 +232,35 @@ export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude):
     // La lista sólo trae los modelos que entran, y eso se sabe cuando Magnitude termina de medir la tarjeta:
     // recién abierto puede tardar un par de minutos en mostrarlos.
     const hasta = Date.now() + (hijo ? ESPERA_MODELOS_MS : 0);
-    let modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), op.modelo);
+    let modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), pedido);
     while (!modelo && Date.now() < hasta) {
       if (signal.aborted) throw signal.reason;
       await new Promise((ok) => setTimeout(ok, 3000));
-      modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), op.modelo);
+      modelo = elegirModeloMagnitude(ordenarMagnitude(await listar(signal)), pedido);
     }
-    if (!modelo) throw new Error(op.modelo && op.modelo !== "auto" ? `no tiene «${op.modelo}»` : "no tiene modelos descargados");
+    if (!modelo) throw new Error(pedido && pedido !== "auto" ? `no tiene «${pedido}»` : "no tiene modelos descargados");
+    const abierto = hijo;
+    return { url: `${base()}/inference/v1/chat/completions`, modelo, cerrar: async () => { if (abierto) await cerrar(abierto); } };
+  } catch (e) {
+    if (hijo) await cerrar(hijo);
+    throw e;
+  }
+}
+
+export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude): Promise<string | null> {
+  const elegido = op.modelo !== undefined;
+  if (!elegido && !usarMagnitude(prompt, op.timeout)) return null;
+  if (apagado()) return null;
+  const timeout = elegido ? Math.max(op.timeout, TOPE_ELEGIDO_MS) : op.timeout;
+  const limite = AbortSignal.timeout(timeout);
+  const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
+  let motor: MagnitudeAbierto | null = null;
+  try {
+    motor = await abrirMagnitude(op.modelo, signal, op.log);
+    if (!motor) return null;
+    const { modelo } = motor;
     op.log?.(`Pidiendo a ${nombreMagnitude(modelo)} (Magnitude)…`);
-    const r = await fetch(`${base()}/inference/v1/chat/completions`, {
+    const r = await fetch(motor.url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -261,6 +282,6 @@ export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude):
     op.log?.(`Magnitude: ${limite.aborted ? "no respondió a tiempo" : (e as Error).message}; sigo con lo de siempre.`);
     return null;
   } finally {
-    if (hijo) await cerrar(hijo);
+    await motor?.cerrar();
   }
 }

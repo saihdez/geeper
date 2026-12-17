@@ -1512,3 +1512,15 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
   cambiar la app al cerrar). La alternativa era pagar el Developer ID (US$99 al año), y no se paga.
 - Las tres plataformas leen la misma release `integracion`, que se rehace con cada versión publicada (la que
   después se mezcla a `main`).
+
+## 80. Cambiar código con Nemotron o con un modelo de esta PC (2026-12-17)
+
+- **Codex hace de agente** también para los modelos gratis: lee, edita y corre pruebas dentro de la copia, sin red. No
+  hace falta sesión de ChatGPT: usa una carpeta propia sin cuentas (`codex-libre`), así nunca gasta una suscripción.
+- Codex sólo habla la API «Responses»; Nemotron, LM Studio, basalt y Magnitude hablan chat/completions. Un **puente** en
+  127.0.0.1 traduce (`src/lib/shady/puente-codigo.ts`), con una clave nueva por vuelta. Se descartó escribir un agente
+  propio: habría que rehacer el aislamiento de los comandos.
+- Un modelo de esta PC **retiene el candado de la tarjeta toda la vuelta** (cargarlo en cada paso tardaría más que el
+  paso). Si el servicio se apaga en medio, la tarea queda interrumpida y la relanza la persona.
+- Sólo se ofrecen los capaces (`sirveParaCodigo`): Qwen4, gpt-oss, los de Magnitude; no los muy chicos ni los sin censura.
+- Con Nemotron el código sale a NVIDIA: el grupo lo dice en el menú y sólo se usa si la persona lo elige.

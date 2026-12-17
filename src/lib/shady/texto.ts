@@ -15,7 +15,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 26;
+export const VERSION_SHADY = 32;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -28,8 +28,18 @@ export type ModeloClaude = (typeof MODELOS_CLAUDE)[number];
 /** Codex con la suscripción de ChatGPT: `chatgpt:auto` o `chatgpt:<modelo>` (los de `modelosChatgpt`). */
 const MODELO_CODEX = /^chatgpt:[a-z0-9][\w.-]{0,60}$/i;
 export const esModeloCodex = (m: string) => MODELO_CODEX.test(m);
-/** Quién cambia el repo: un modelo de Claude Code o uno de ChatGPT por Codex. */
-export type ModeloCambio = ModeloClaude | `chatgpt:${string}`;
+/** Nemotron o un modelo de esta PC: Codex hace de agente y habla con ellos por un puente (puente-codigo.ts). */
+const MODELO_LIBRE = /^(nemotron-(ultra|lightning)|basalt:qwen4|lms:[\w.@/][\w.@/-]{0,120}|magnitude:[\w.@/][\w.@/:-]{0,120})$/;
+export type ModeloLibre = `nemotron-${string}` | `basalt:${string}` | `lms:${string}` | `magnitude:${string}`;
+export const esModeloLibre = (m: string): m is ModeloLibre => MODELO_LIBRE.test(m);
+/** Usa la tarjeta de video de esta computadora (y nada sale de ella). */
+export const esModeloDeEstaPc = (m: string) => /^(basalt|lms|magnitude):/.test(m);
+/** ¿Sirve para cambiar código solo? Quedan fuera los muy chicos y los sin censura (pierden precisión). */
+export const sirveParaCodigo = (id: string) => esModeloLibre(id) && (!id.startsWith("lms:") || (/qwen4|qwen3\.8|gpt-oss|coder|devstral|deepseek|glm/i.test(id) && !/abliterated|uncensored|heretic/i.test(id)));
+/** De quién es la conversación de una tarea: al pasar de uno a otro empieza una nueva. */
+export const ladoDe = (m: string): "claude" | "chatgpt" | "libre" => (esModeloCodex(m) ? "chatgpt" : esModeloLibre(m) ? "libre" : "claude");
+/** Quién cambia el repo: un modelo de Claude Code, uno de ChatGPT por Codex, Nemotron o uno de esta PC. */
+export type ModeloCambio = ModeloClaude | `chatgpt:${string}` | ModeloLibre;
 
 export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string> = {
   auto: "Automático",
@@ -72,8 +82,10 @@ export const PedidoCambio = z.object({
   ...Contexto.shape,
   modo: z.literal("cambiar"),
   repo: NombreRepo,
-  modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
-  pedido: z.string().trim().min(3).max(8000),
+  modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`), z.string().regex(MODELO_LIBRE).transform((m) => m as ModeloLibre)]).default("auto"),
+  // Con un archivo adjunto, el pedido lo lleva adentro; `visible` es lo que escribió la persona.
+  pedido: z.string().trim().min(3).max(20_000),
+  visible: z.string().trim().max(8000).optional(),
   permisos: z.enum(PERMISOS).optional(),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
@@ -128,6 +140,8 @@ export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo
     "-c", `sandbox_mode="${o.soloLeer ? "read-only" : "workspace-write"}"`, "-c", 'approval_policy="never"',
     ...o.sinHerramientas,
     ...o.modelo,
+    // --image admite varias rutas y puede consumir el hilo o el guion de la entrada.
+    ...(o.modelo.includes("--image") ? ["--"] : []),
     ...(o.hilo ? [o.hilo] : []),
     "-",
   ];
@@ -135,8 +149,8 @@ export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo
 
 export function instruccionesCodex(rama: string): string {
   return [
-    `Trabajas desde ShadyAI, en una copia aparte del repo (rama ${rama}). La persona revisa tus cambios y decide si se integran.`,
-    "Sigue el AGENTS.md/CLAUDE.md del repo. No tienes red: no instales nada que la pida.",
+    `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
+    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran. Limita las lecturas y salidas a lo relevante.",
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
     "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
@@ -210,8 +224,27 @@ export function leerEventoClaude(linea: string): EventoShady[] {
     }
     return out;
   }
+  if (e.type === "system" && e.subtype === "compact_boundary") return [{ tipo: "aviso", texto: "Conversación resumida aquí" }];
   if (e.type === "result") return [{ tipo: e.is_error ? "error" : "fin", texto: (e.result ?? "").trim() || (e.is_error ? "Claude Code no pudo terminar." : "Terminado.") }];
   return [];
+}
+
+/** Cuánto ocupa la conversación de Claude Code y cuánto cabe, si la línea lo dice (los ayudantes tienen la suya). */
+export function contextoEnLinea(linea: string): { usado?: number; tope?: number } {
+  let e: { type?: string; subtype?: string; compact_metadata?: { post_tokens?: number }; parent_tool_use_id?: string | null; message?: { usage?: Record<string, unknown> }; modelUsage?: Record<string, { contextWindow?: number }> };
+  try {
+    e = JSON.parse(linea);
+  } catch {
+    return {};
+  }
+  if (e?.type === "result" && e.modelUsage) {
+    const tope = Math.max(0, ...Object.values(e.modelUsage).map((m) => m.contextWindow ?? 0));
+    return tope ? { tope } : {};
+  }
+  if (e?.subtype === "compact_boundary") return e.compact_metadata?.post_tokens ? { usado: e.compact_metadata.post_tokens } : {};
+  const u = e?.type === "assistant" && !e.parent_tool_use_id ? e.message?.usage : undefined;
+  const usado = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens"].reduce((n, k) => n + (Number(u?.[k]) || 0), 0);
+  return usado ? { usado } : {};
 }
 
 function resumenHerramienta(nombre: string, input: Record<string, unknown>): string {
@@ -234,12 +267,12 @@ const MAPA_GEEPER = textoMapa(Object.fromEntries(DESTINOS.map((d) => [d.id, d.ru
 
 /** La conversación como un solo texto para un modelo de chat. */
 export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[]): { sistema: string; prompt: string } {
-  const sistema =
-    "Eres ShadyAI, un asistente de uso general: conversas de cualquier tema que te pregunten, no sólo de Geeper o de programación. " +
-    "Responde en español, con tuteo, claro y concreto, en texto plano (sin Markdown: nada de asteriscos ni #). " +
-    "Si te piden cambiar código de un repo del dueño, o instalar o configurar algo en su PC, explica el plan en pasos cortos: debajo de tu respuesta tiene el botón «Hazlo», que lo pasa a una tarea que lo hace de verdad. " +
-    "Si te preguntan cómo hacer algo en Geeper, piensa en toda la plataforma con este mapa: di en qué sección o parte del video se hace, por qué conviene y si usa la tarjeta de video; no inventes secciones.\n\n" +
-    MAPA_GEEPER;
+  // Incluye las preguntas anteriores para conservar el mapa en las repreguntas.
+  const sobreGeeper = mensajes.some((m) => m.rol === "persona" && /\b(geeper|shadyai|[a-z]+craft|editor de v[ií]deo|subt[ií]tulos|editar (un |el |mi )?v[ií]deo)\b/i.test(m.texto));
+  const base = "Eres ShadyAI, asistente general. Responde en español, de tú, con claridad y brevedad, en texto plano sin Markdown. Si piden cambiar código o configurar o instalar algo en su PC, explica los pasos y ofrece el botón «Hazlo» para ejecutar la tarea.";
+  const sistema = sobreGeeper
+    ? base + " Para Geeper, indica dónde hacerlo, por qué y si usa la tarjeta de video. No inventes secciones.\n\n" + MAPA_GEEPER
+    : base;
   const prompt = mensajes.map((m) => `${m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.texto}`).join("\n\n") + "\n\nShadyAI:";
   return { sistema, prompt };
 }

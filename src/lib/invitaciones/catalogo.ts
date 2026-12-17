@@ -133,8 +133,3 @@ export const PLANTILLAS_INFO: Record<PlantillaId, InfoPlantilla> = {
     dress: ["#111111", "#ffffff", "#e0b04a", "#7a7a7a"],
   },
 };
-
-/** Ciudad de una zona IANA («America/Mexico_City» → «Mexico City»). */
-export function ciudadDeZona(zona: string): string {
-  return (zona.split("/").pop() ?? zona).replace(/_/g, " ");
-}

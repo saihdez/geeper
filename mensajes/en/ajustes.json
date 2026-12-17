@@ -359,6 +359,7 @@
     "guardarNombre": "Save",
     "confirmarDesconectar": "Disconnect this account from Geeper? Its session ends and you'll need to sign in again to use it.",
     "confirmarTerminal": "Stop using the terminal's session in Geeper? The terminal keeps its session; only Geeper stops using it.",
+    "sesionVencida": "Your session expired. Sign in again to see your plan and usage.",
     "sinSesion": "Signed out",
     "entrarDeNuevo": "Sign in again",
     "ningunaConectada": "No account connected.",

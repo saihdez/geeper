@@ -1,8 +1,8 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useCatalogoInvitaciones } from "@/i18n/invitaciones";
 import { ruta } from "@/lib/web";
 import { PLANTILLAS_INFO, MUSICA_INVITACION, TIPOS_INFO } from "@/lib/invitaciones/catalogo";
@@ -12,15 +12,10 @@ import { Aviso, postJson, LineaFalta } from "./comun";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { MusicaVistaPrevia } from "./musica-vista-previa";
+import { opcionesDeZona, recordarZona, zonaLocal, zonaRecordada } from "@/lib/invitaciones/zonas";
 import { EditorCronograma, filasDe, momentosDe, type FilaMomento } from "./invitacion-cronograma";
 
-const zonaLocal = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City";
-  } catch {
-    return "America/Mexico_City";
-  }
-};
+const SIN_CAMBIOS = () => () => {};
 
 const IDEAS = ["bosque", "mar", "estrellas", "princesas", "gala", "jardin"] as const;
 
@@ -49,7 +44,10 @@ function useEvento(ini: DatosIniciales) {
   const [nombres, setNombres] = useState(ini?.nombres ?? "");
   const [fecha, setFecha] = useState(ini?.fecha ?? "");
   const [hora, setHora] = useState(ini?.hora ?? "18:00");
-  const [zona] = useState(ini?.zona ?? zonaLocal());
+  // Al crear: la última que eligió aquí; si nunca eligió, la del equipo.
+  const recordada = useSyncExternalStore(SIN_CAMBIOS, zonaRecordada, () => null);
+  const [zonaElegida, setZona] = useState<string | null>(null);
+  const zona = zonaElegida ?? ini?.zona ?? recordada ?? zonaLocal();
   const [lugarNombre, setLugarNombre] = useState(ini?.lugar?.nombre ?? "");
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
@@ -73,7 +71,7 @@ function useEvento(ini: DatosIniciales) {
   const [duracion, setDuracion] = useState(String(ini?.duracionHoras ?? 5));
   const digitos = whatsapp.replace(/\D/g, "");
   return {
-    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona,
+    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona, setZona,
     lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze,
     cronograma, setCronograma, formatoHora, setFormatoHora, duracion, setDuracion,
     whatsapp, setWhatsapp, digitos, perfil, mensaje, setMensaje, ideasIa, setIdeasIa, pensando, setPensando,
@@ -152,9 +150,10 @@ type VistaPrevia = { setPrevia: (html: string | null) => void };
 
 function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Evento; inicial?: Invitacion }) {
   const t = useTranslations("invitaciones.form");
+  const idioma = useLocale();
   const cat = useCatalogoInvitaciones();
   const {
-    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona,
+    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona, setZona,
     lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze,
     cronograma, setCronograma, formatoHora, setFormatoHora, duracion,
     whatsapp, setWhatsapp, digitos, setIdeasIa,
@@ -193,7 +192,11 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
             <input id="inv-hora" type="time" className="campo" value={hora} onChange={(e) => setHora(e.target.value)} required />
           </div>
         </div>
-        <p className="mt-1 text-xs text-tenue">{t("horaDe", { ciudad: zona.split("/").pop()?.replace(/_/g, " ") ?? "" })}</p>
+        <label className="etiqueta mt-3" htmlFor="inv-zona">{t("zona")}</label>
+        <select id="inv-zona" className="campo" value={zona} onChange={(e) => { setZona(e.target.value); recordarZona(e.target.value); setPrevia(null); }}>
+          {opcionesDeZona(zona, idioma).map((z) => <option key={z.zona} value={z.zona}>{z.nombre}</option>)}
+        </select>
+        <p className="mt-1 text-xs text-tenue">{t("zonaAyuda")}</p>
       </section>
 
       <section>

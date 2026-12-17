@@ -359,6 +359,7 @@
     "guardarNombre": "Guardar",
     "confirmarDesconectar": "¿Desconectar esta cuenta de Geeper? Su sesión se cierra y tendrás que volver a entrar para usarla.",
     "confirmarTerminal": "¿Dejar de usar en Geeper la sesión de la terminal? La terminal sigue con su sesión; sólo Geeper deja de usarla.",
+    "sesionVencida": "Tu sesión venció. Entra de nuevo para ver tu plan y uso.",
     "sinSesion": "Sin sesión",
     "entrarDeNuevo": "Entrar de nuevo",
     "ningunaConectada": "Ninguna cuenta conectada.",

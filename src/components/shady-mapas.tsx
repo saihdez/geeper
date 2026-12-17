@@ -100,7 +100,7 @@ function Estado({ r }: { r: RepoMapa }) {
   const f = useFormatter();
   const ahora = useAhora();
   if (r.trabajando) return <p className="text-xs text-tenue" aria-live="polite">{t("actualizando")}</p>;
-  if (r.error) return <p className="text-xs text-red-300">{r.error}</p>;
+  if (r.error) return <p className="break-words text-xs text-red-300">{r.error}</p>;
   if (!r.mapa) return <p className="text-xs text-tenue">{t("sinMapa")}</p>;
   return <p className="text-xs text-tenue">{t("hecho", { fecha: f.relativeTime(new Date(r.mapa.fecha), ahora) })}</p>;
 }

@@ -30,7 +30,7 @@ const LIMITE_DIAGRAMA = 20 * 60_000;
 class ErrorMapa extends Error {}
 
 const mapasEnMarcha = new Map<string, ChildProcess>();
-const erroresMapa = new Map<string, string>();
+const erroresMapa = new Map<string, { texto: string; cuando: number }>();
 let diagramaEnMarcha: { repo: string; id: string; proceso: ChildProcess } | null = null;
 const resumenes = new Map<string, { mtime: number; resumen: ResumenMapa }>();
 
@@ -107,16 +107,27 @@ function publicarRepos(repos: Record<string, string>) {
   } catch { /* sin la lista sólo se rehacen de noche los de repos.txt */ }
 }
 
+/** El último fallo, salvo que después haya salido un mapa (p. ej. en la corrida nocturna o desde la terminal). */
+function errorDe(repo: string, mapa: ResumenMapa | null): string | undefined {
+  const e = erroresMapa.get(repo);
+  if (e && mapa && Date.parse(mapa.fecha) > e.cuando) erroresMapa.delete(repo);
+  return erroresMapa.get(repo)?.texto;
+}
+
 export function estadoMapas(repos: Record<string, string>): EstadoMapas {
   publicarRepos(repos);
-  const lista: RepoMapa[] = Object.keys(repos).filter((r) => NOMBRE_REPO.test(r)).map((repo) => ({
-    repo,
-    mapa: resumenDe(repo),
-    pagina: existsSync(paginaMapa(repo)),
-    trabajando: mapasEnMarcha.has(repo),
-    ...(erroresMapa.has(repo) ? { error: erroresMapa.get(repo) } : {}),
-    diagramas: diagramasDe(repo),
-  }));
+  const lista: RepoMapa[] = Object.keys(repos).filter((r) => NOMBRE_REPO.test(r)).map((repo) => {
+    const mapa = resumenDe(repo);
+    const error = errorDe(repo, mapa);
+    return {
+      repo,
+      mapa,
+      pagina: existsSync(paginaMapa(repo)),
+      trabajando: mapasEnMarcha.has(repo),
+      ...(error ? { error } : {}),
+      diagramas: diagramasDe(repo),
+    };
+  });
   return { instalado: archifyInstalado(), repos: lista };
 }
 
@@ -132,9 +143,9 @@ function rehacerMapa(repo: string, raiz: string) {
   p.on("close", (codigo) => {
     clearTimeout(reloj);
     mapasEnMarcha.delete(repo);
-    if (codigo !== 0) erroresMapa.set(repo, err.trim().split("\n").slice(-3).join(" ") || "No se pudo hacer el mapa.");
+    if (codigo !== 0) erroresMapa.set(repo, { texto: err.trim().split("\n").at(-1) || "No se pudo hacer el mapa.", cuando: Date.now() });
   });
-  p.on("error", (e) => { mapasEnMarcha.delete(repo); erroresMapa.set(repo, e.message); });
+  p.on("error", (e) => { mapasEnMarcha.delete(repo); erroresMapa.set(repo, { texto: e.message, cuando: Date.now() }); });
 }
 
 function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMapa {

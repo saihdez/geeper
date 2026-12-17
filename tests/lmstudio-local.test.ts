@@ -17,7 +17,7 @@ process.env.GEEPER_LMS_CURL = programa(
   "curl",
   `if (a.includes("@-")) { const c = fs.readFileSync(0, "utf8"); ${anota.replace('a.join(" ")', "c")} console.log(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] })); }`,
 );
-const { preguntarLmStudio } = await import("@/lib/lmstudio-local");
+const { abrirLmStudio, preguntarLmStudio } = await import("@/lib/lmstudio-local");
 const { nombreGguf, nombreLms, ordenar, rutaDe, soloDeLms } = await import("@/lib/modelos-ia");
 const ordenes = () => fs.readFileSync(registro, "utf8");
 
@@ -33,6 +33,21 @@ describe.skipIf(process.platform === "win32")("modelos de LM Studio", () => {
   it("si no carga, devuelve null y deja la tarjeta libre", async () => {
     fs.rmSync(registro, { force: true });
     expect(await preguntarLmStudio("falla", "hola", { timeout: 1000 })).toBeNull();
+    expect(ordenes().trim().split("\n").at(-1)).toBe("unload --all");
+  });
+
+  it("para una tarea larga queda cargado hasta cerrarlo, y si no carga deja la tarjeta libre", async () => {
+    fs.rmSync(registro, { force: true });
+    const signal = new AbortController().signal;
+    const m = await abrirLmStudio("modelo-x", 64_000, signal);
+    const r = await m.pedir({ messages: [] }, signal, 5000);
+    expect(JSON.parse(r.texto).choices).toHaveLength(1);
+    expect(ordenes()).toContain("load modelo-x --identifier modelo-x --context-length 64000");
+    expect(ordenes().trim().split("\n").at(-1)).not.toBe("unload --all");
+    await m.cerrar();
+    expect(ordenes().trim().split("\n").at(-1)).toBe("unload --all");
+    fs.rmSync(registro, { force: true });
+    await expect(abrirLmStudio("falla", 64_000, signal)).rejects.toThrow("sin memoria");
     expect(ordenes().trim().split("\n").at(-1)).toBe("unload --all");
   });
 

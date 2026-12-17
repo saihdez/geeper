@@ -13,7 +13,7 @@ export { cambiarNombre, elegir, volverTerminal };
 import { correr } from "./proceso";
 import { estadoInstalacion, instalarPrograma } from "./instalar-programa";
 import { comoAbrir, programaClaude } from "./programa-windows";
-import { usoChatgpt } from "./uso-cuentas";
+import { olvidarUso, usoChatgpt } from "./uso-cuentas";
 
 export type Cuenta = TipoCuenta;
 export const CUENTAS: readonly Cuenta[] = ["claude", "chatgpt"];
@@ -157,6 +157,7 @@ export async function entrar(cuenta: Cuenta, id?: string): Promise<{ url: string
     clearTimeout(e.reloj);
     e.termino = true;
     e.codigoSalida = codigo;
+    olvidarUso(cuenta, usar);
     olvidar(cuenta);
   });
   for (let i = 0; i < 40 && !e.url && !e.termino; i++) await new Promise((r) => setTimeout(r, 500));
