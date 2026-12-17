@@ -552,6 +552,12 @@
   "estado": {
     "agentes": "{n, plural, =0 {Sin agentes} one {# agente} other {# agentes}}",
     "agentesTitulo": "Agentes trabajando ahora en tus cambios: cada cambio en curso y los ayudantes que lanzó.",
+    "tokensTotal": "{n, number} tokens",
+    "tokensParciales": "{n, number} tokens registrados (parcial)",
+    "tokensDetalle": "Entrada {entrada, number} (incluye {cache, number} de caché) · Salida {salida, number}",
+    "tokensNota": "El total refleja lo informado por el modelo. Puede faltar el consumo de ayudantes. Los tokens de caché pueden gastar menos cuota.",
+    "tokensPendientes": "Tokens pendientes",
+    "tokensSinDatos": "Consumo no disponible",
     "ayudantesTotal": "{n, plural, one {lanzó # ayudante} other {lanzó # ayudantes}}",
     "ocultarPanel": "Ocultar conversaciones",
     "mostrarPanel": "Mostrar conversaciones",

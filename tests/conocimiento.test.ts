@@ -77,7 +77,8 @@ describe("las IAs que hablan con la persona reciben el mapa", () => {
   });
 
   it("ShadyAI, «Abrir con asistente» y Programas", () => {
-    expect(promptCharla([{ rol: "persona", texto: "hola" }]).sistema).toContain(textoMapa(Object.fromEntries(DESTINOS.map((d) => [d.id, d.ruta]))));
+    expect(promptCharla([{ rol: "persona", texto: "hola" }]).sistema.length).toBeLessThan(500);
+    expect(promptCharla([{ rol: "persona", texto: "¿Cómo uso Geeper?" }, { rol: "persona", texto: "¿Y después?" }]).sistema).toContain(textoMapa(Object.fromEntries(DESTINOS.map((d) => [d.id, d.ruta]))));
     expect(instrucciones("FilmCraft", "/x", null, "- Clips (sección /clips): …")).toContain("Otras partes de Geeper que encajan");
     const p = promptOrden({ programa: "GIMP", comando: "cli-anything-gimp", ayuda: "", pedido: "x", carpeta: "/x", alternativas: "- Quitar el fondo (sección /fondo)" });
     expect(p).toContain("en «imposible» di dónde hacerlo");

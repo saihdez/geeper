@@ -19,7 +19,7 @@ export interface Limite {
   /** Cuándo se reinicia, como lo da el programa («Dec 20, 7:59pm») o en ISO. */
   reinicia: string | null;
 }
-export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; /** El correo de la cuenta, si el programa lo dice (Codex sí; Claude lo da `auth status`). */ correo?: string | null }
+export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; requiereEntrada?: boolean; /** El correo de la cuenta, si el programa lo dice (Codex sí; Claude lo da `auth status`). */ correo?: string | null }
 
 const CACHE_MS = 60_000;
 const almacen = globalThis as typeof globalThis & { __geeperUsoCuentas?: Map<string, { cuando: number; uso: Promise<UsoCuenta> }> };
@@ -79,6 +79,45 @@ export function limitesDeCodex(r: { primary?: VentanaCodex | null; secondary?: V
   return { plan, limites };
 }
 
+export function olvidarUso(cuenta: "claude" | "chatgpt", id: string) {
+  cache.delete(`${cuenta}:${id}`);
+}
+
+interface RespuestaCodex {
+  id?: number;
+  result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0]; account?: { email?: unknown } | null };
+  error?: { message?: string };
+}
+
+/** Sólo Codex gestiona la sesión. Ante un 401, espera la renovación antes de repetir la consulta una vez. */
+export function consultaUsoCodex(enviar: (peticion: object) => void) {
+  const cuenta = (refreshToken: boolean) => enviar({ jsonrpc: "2.0", id: refreshToken ? 4 : 3, method: "account/read", params: { refreshToken } });
+  const uso = (id: number) => enviar({ jsonrpc: "2.0", id, method: "account/rateLimits/read", params: null });
+  const vencida = { plan: null, limites: [], requiereEntrada: true, error: "La sesión de ChatGPT venció. Entra de nuevo para ver tu uso." };
+  let renovando = false;
+  let correo: string | null | undefined;
+  let limites: UsoCuenta | undefined;
+  uso(2);
+  cuenta(false);
+  return (m: RespuestaCodex): UsoCuenta | undefined => {
+    if (m.id === (renovando ? 4 : 3)) {
+      if (renovando && (m.error || !m.result?.account)) return vencida;
+      correo = typeof m.result?.account?.email === "string" ? m.result.account.email : null;
+      if (renovando) uso(5);
+    } else if (m.id === (renovando ? 5 : 2)) {
+      if (/\b401\b|token_expired|authentication token has expired/i.test(m.error?.message ?? "")) {
+        if (renovando) return vencida;
+        renovando = true;
+        cuenta(true);
+        return;
+      }
+      if (m.error || !m.result?.rateLimits) return { plan: null, limites: [], error: "No se pudo consultar el uso de ChatGPT. Inténtalo más tarde." };
+      limites = limitesDeCodex(m.result.rateLimits);
+    } else return;
+    return limites && { ...limites, correo };
+  };
+}
+
 /** El uso de una cuenta de ChatGPT (la de la terminal si no se dice cuál). */
 export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
   return guardado(`chatgpt:${id}`, () => new Promise<UsoCuenta>((ok, mal) => {
@@ -87,34 +126,32 @@ export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
     const a = comoAbrir(cmd, ["app-server"], entornoCodex(cmd, entornoDeCuenta("chatgpt", id)));
     const hijo = spawn(a.cmd, a.args, { env: a.env, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let resto = "";
-    let limites: UsoCuenta | null = null;
-    let correo: string | null | undefined;
+    let terminado = false;
     let esperaCorreo: NodeJS.Timeout | null = null;
-    const fin = (f: () => void) => { clearTimeout(reloj); if (esperaCorreo) clearTimeout(esperaCorreo); hijo.kill(); f(); };
+    const fin = (f: () => void) => { if (terminado) return; terminado = true; clearTimeout(reloj); if (esperaCorreo) clearTimeout(esperaCorreo); hijo.kill(); f(); };
     const reloj = setTimeout(() => fin(() => mal(new Error("ChatGPT tardó demasiado en responder."))), 30_000);
-    hijo.on("error", (e) => fin(() => mal(e)));
+    const fallo = () => fin(() => mal(new Error("No se pudo consultar el uso de ChatGPT.")));
+    hijo.on("error", fallo);
+    hijo.stdin.on("error", fallo);
+    hijo.on("close", fallo);
+    const enviar = (o: object) => hijo.stdin.write(`${JSON.stringify(o)}\n`);
+    enviar({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "geeper", version: "1" } } });
+    enviar({ jsonrpc: "2.0", method: "initialized", params: {} });
+    const recibir = consultaUsoCodex(enviar);
     hijo.stdout.on("data", (d: Buffer) => {
       resto += d.toString("utf8");
       let i: number;
       while ((i = resto.indexOf("\n")) >= 0) {
         const linea = resto.slice(0, i);
         resto = resto.slice(i + 1);
-        let m: { id?: number; result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0]; account?: { email?: unknown } | null }; error?: { message?: string } };
+        let m: RespuestaCodex;
         try { m = JSON.parse(linea); } catch { continue; }
-        if (m.id === 3) correo = typeof m.result?.account?.email === "string" ? m.result.account.email : null;
-        else if (m.id === 2) {
-          if (m.error || !m.result?.rateLimits) return fin(() => mal(new Error(m.error?.message ?? "ChatGPT no dio su uso. ¿Está conectada la cuenta?")));
-          limites = limitesDeCodex(m.result.rateLimits);
-        } else continue;
-        // Se espera también el correo (account/read), que llega casi junto; si no viene, el uso basta.
-        if (limites && correo !== undefined) { const u = limites; return fin(() => ok({ ...u, correo })); }
-        if (limites && !esperaCorreo) esperaCorreo = setTimeout(() => { const u = limites!; fin(() => ok({ ...u, correo: null })); }, 3_000);
+        const u = recibir(m);
+        if (!u) continue;
+        if (u.error || u.correo !== undefined) return fin(() => ok(u));
+        // Si falta sólo el correo, el uso basta.
+        esperaCorreo ??= setTimeout(() => fin(() => ok({ ...u, correo: null })), 3_000);
       }
     });
-    const enviar = (o: unknown) => hijo.stdin.write(`${JSON.stringify(o)}\n`);
-    enviar({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "geeper", version: "1" } } });
-    enviar({ jsonrpc: "2.0", method: "initialized", params: {} });
-    enviar({ jsonrpc: "2.0", id: 2, method: "account/rateLimits/read", params: null });
-    enviar({ jsonrpc: "2.0", id: 3, method: "account/read", params: { refreshToken: false } });
   }));
 }

@@ -98,15 +98,16 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
   }
 
   const nemotron = useClaveNemotron(alConectar);
-  // Cada conexión cuenta: cada cuenta de Claude y de ChatGPT, y Nemotron.
-  const deServicio = (c: "claude" | "chatgpt") => cuentas?.[c].cuentas ?? [];
-  const conectadas = deServicio("claude").filter((x) => x.sesion).length + deServicio("chatgpt").filter((x) => x.sesion).length + (nemotron.estado?.configurada ? 1 : 0);
-  const posibles = deServicio("claude").length + deServicio("chatgpt").length + 1;
-  useEffect(() => { if (cuentas) alContar?.({ n: conectadas, total: posibles }); }, [cuentas, conectadas, posibles, alContar]);
   const hayUso = conUso && !!cuentas && (cuentas.claude.sesion || cuentas.chatgpt.sesion);
   // Al agregar o quitar una cuenta se vuelve a pedir el uso, para que la nueva no se quede «viendo».
   const claveUso = cuentas ? (["claude", "chatgpt"] as const).map((c) => cuentas[c].cuentas.filter((x) => x.sesion).map((x) => x.id).join(",")).join("|") : "";
-  const uso = useUso(hayUso, claveUso);
+  const uso = useUso(hayUso && !enCurso, claveUso);
+  // Cada conexión cuenta: cada cuenta de Claude y de ChatGPT, y Nemotron.
+  const deServicio = (c: "claude" | "chatgpt") => (cuentas?.[c].cuentas ?? []).map((x) =>
+    conUso && uso?.[c]?.[x.id]?.requiereEntrada ? { ...x, sesion: false } : x);
+  const conectadas = deServicio("claude").filter((x) => x.sesion).length + deServicio("chatgpt").filter((x) => x.sesion).length + (nemotron.estado?.configurada ? 1 : 0);
+  const posibles = deServicio("claude").length + deServicio("chatgpt").length + 1;
+  useEffect(() => { if (cuentas) alContar?.({ n: conectadas, total: posibles }); }, [cuentas, conectadas, posibles, alContar]);
   if (!cuentas) return null;
   return (
         <div className="space-y-3 text-sm">
@@ -126,7 +127,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
           </div>
           <div id="panel-servicio" role="tabpanel" aria-labelledby={`servicio-${servicio}`}>
           {servicio === "nemotron" ? <FilaNemotron n={nemotron} /> : (["claude", "chatgpt"] as const).filter((c) => c === servicio).map((c) => {
-            const e = cuentas[c];
+            const e = { ...cuentas[c], cuentas: deServicio(c) };
             return (
               <div key={c} className="space-y-2">
                 <div className="flex items-center justify-between gap-2 empty:hidden">
@@ -187,7 +188,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
 }
 
 interface Limite { nombre: string; usado: number; reinicia: string | null }
-interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
+interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; requiereEntrada?: boolean }
 /** El uso de cada cuenta, por id. */
 type Uso = Record<"claude" | "chatgpt", Record<string, UsoCuenta>>;
 
@@ -242,7 +243,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
           <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
         )}
       </div>
-      {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
+      {!c.sesion && <p className="text-[11px] text-tenue">{uso?.[c.id]?.requiereEntrada ? t("sesionVencida") : t("sinSesion")}</p>}
       {c.sesion && uso && <BarrasUso uso={uso[c.id]} />}
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
         {varias && (c.id === usada
@@ -300,7 +301,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   );
 }
 
-/** Pide el uso al abrir, cuando cambian las cuentas y cada 2 minutos mientras se ve. */
+/** Pide el uso al abrir, cuando cambian las cuentas y cada minuto mientras se ve. */
 function useUso(activo: boolean, clave: string): Uso | null {
   const [uso, setUso] = useState<Uso | null>(null);
   useEffect(() => {
@@ -308,7 +309,7 @@ function useUso(activo: boolean, clave: string): Uso | null {
     let vivo = true;
     const traer = () => void pedir<Uso>("/api/cuentas-ia/uso").then((u) => { if (vivo) setUso(u); }, () => {});
     traer();
-    const reloj = setInterval(traer, 120_000);
+    const reloj = setInterval(traer, 60_000);
     return () => { vivo = false; clearInterval(reloj); };
   }, [activo, clave]);
   return uso;

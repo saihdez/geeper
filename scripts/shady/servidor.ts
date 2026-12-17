@@ -9,6 +9,8 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { recuperarTokensClaude, recuperarTokensCodex } from "./tokens";
+import { sumarTokens, tokensDeResultado, type Tokens } from "../../src/lib/shady/tokens";
 import { contextoCodex } from "../../src/lib/chatgpt-texto";
 import { entradaClaude, type Contexto } from "../../src/lib/shady/contexto";
 import { z } from "zod";
@@ -177,6 +179,9 @@ interface Tarea {
   cuenta?: string;
   /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens), si se sabe. */
   contexto?: { usado: number; tope: number };
+  tokens?: Tokens;
+  /** Total anterior al hilo actual, por si se cambia de modelo o cuenta. */
+  tokensAnteriores?: Tokens;
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -191,6 +196,26 @@ const preparandoModelo = new Map<string, AbortController>();
 const puentes = new Set<Puente>();
 /** La carpeta de Codex para las tareas con Nemotron o modelos de esta PC: sin ninguna cuenta, así nunca gasta una. */
 const CASA_LIBRE = path.join(DATOS, "codex-libre");
+
+async function consumoHilo(t: Tarea) {
+  if (ladoDe(t.modelo) === "claude") {
+    const casa = entornoDeCuenta("claude", t.cuenta ?? TERMINAL).CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude");
+    return recuperarTokensClaude(casa, t.sesion, t.worktree);
+  }
+  if (!t.hilo || ladoDe(t.modelo) !== "chatgpt") return;
+  const casa = entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL).CODEX_HOME ?? process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex");
+  return recuperarTokensCodex(casa, t.hilo, t.worktree);
+}
+
+// Sólo al abrir una tarea antigua. No recorre las sesiones al refrescar la barra lateral.
+async function recuperarConsumo(t: Tarea) {
+  if (t.tokens || t.estado === "trabajando") return;
+  const sesion = t.sesion;
+  const uso = await consumoHilo(t);
+  if (uso && !t.tokens && t.sesion === sesion && !procesos.has(t.id)) {
+    t.tokens = { ...uso, parcial: true };
+  }
+}
 
 const rutaTarea = (id: string) => path.join(DATOS, "tareas", `${id}.json`);
 function guardar(t: Tarea) {
@@ -290,7 +315,14 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   }
   t.ayudantes = [];
   t.inicio = new Date().toISOString();
+  const anterior = t.tokens;
+  let informado = false;
   const leer = (l: string): EventoShady[] => {
+    const uso = tokensDeResultado(l, !codex);
+    if (uso) {
+      informado = true;
+      t.tokens = sumarTokens(anterior, uso);
+    }
     if (!codex) {
       const c = contextoEnLinea(l);
       const usado = c.usado ?? t.contexto?.usado;
@@ -355,6 +387,18 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   });
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
   p.on("close", async (codigo) => {
+    if (resto) agregar(t, leer(resto));
+    // En una reanudación el registro acumulado evita sumar dos veces los turnos previos.
+    // También permite recuperar pasos facturados antes de un error sin turn.completed.
+    if (!informado || (codex && !nueva)) {
+      const acumulado = await consumoHilo(t);
+      if (acumulado) {
+        t.tokens = sumarTokens(t.tokensAnteriores, acumulado);
+        if (anterior?.parcial || !informado) t.tokens.parcial = true;
+        informado = true;
+      }
+    }
+    if (!informado && t.tokens) t.tokens = { ...t.tokens, parcial: true };
     procesos.delete(t.id);
     let avisoSinUso: string | null = null;
     // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
@@ -371,9 +415,9 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
       // retoma lo hecho en la carpeta, una sola vez por vuelta.
       if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
-        if (resto) agregar(t, leer(resto));
         t.ayudantes = [];
         t.inicio = undefined;
+        t.tokensAnteriores = t.tokens;
         t.hilo = undefined;
         t.sesion = randomUUID();
         t.eventos.push({ tipo: "aviso", texto: "No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea." });
@@ -381,11 +425,11 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
         return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
       }
       if (otra) {
-        if (resto) agregar(t, leer(resto));
         t.ayudantes = [];
         t.inicio = undefined;
         t.cuenta = otra;
         // La conversación quedó en la otra cuenta: se empieza una nueva que retoma lo hecho en la carpeta.
+        t.tokensAnteriores = t.tokens;
         t.hilo = undefined;
         t.sesion = randomUUID();
         t.eventos.push({ tipo: "aviso", texto: sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó." });
@@ -397,7 +441,6 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     t.ayudantes = [];
     const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
     t.inicio = undefined;
-    if (resto) agregar(t, leer(resto));
     const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
     if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
@@ -814,6 +857,7 @@ function estimado(modelo: string): number | undefined {
 
 const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
+  ...(t.tokens ? { tokens: t.tokens } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
@@ -901,6 +945,7 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   if (!previa) return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
   if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
   if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
+  await recuperarConsumo(previa);
   if (d.permisos && !previa.pc) previa.permisos = d.permisos;
   previa.rapido = d.rapido;
   if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
@@ -919,6 +964,7 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   if (nueva) {
     if (lado === ladoAntes) previa.eventos.push({ tipo: "aviso", texto: "La cuenta de antes ya no está disponible: sigo con otra." });
     previa.cuenta = cuenta;
+    previa.tokensAnteriores = previa.tokens;
     previa.hilo = undefined;
     previa.contexto = undefined;
     previa.sesion = randomUUID();
@@ -963,6 +1009,7 @@ async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<
   const t = tareas.get(partes[1] ?? "");
   if (!t) return [404, { error: "No existe esa tarea." }];
   if (metodo === "GET" && partes.length === 2) {
+    await recuperarConsumo(t);
     const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
     return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
   }
