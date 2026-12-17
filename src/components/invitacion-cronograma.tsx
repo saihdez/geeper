@@ -33,7 +33,15 @@ interface Contexto {
 }
 
 /** «Itinerario del evento»: qué pasa a cada hora, con IA que lo propone o lo pule. */
-export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora }: { filas: FilaMomento[]; cambiar: (f: FilaMomento[]) => void; contexto: Contexto; alCambiarHora?: (hora: string) => void }) {
+export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, formato, alCambiarFormato }: {
+  filas: FilaMomento[];
+  cambiar: (f: FilaMomento[]) => void;
+  contexto: Contexto;
+  alCambiarHora?: (hora: string) => void;
+  /** Cómo ven las horas los invitados: «12» → 4:00 p.m., «24» → 16:00. */
+  formato: "12" | "24";
+  alCambiarFormato: (f: "12" | "24") => void;
+}) {
   const t = useTranslations("invitaciones.cronograma");
   const [pensando, setPensando] = useState<"sugerir" | "mejorar" | "texto" | "texto-sin-ia" | null>(null);
   const [pegando, setPegando] = useState(false);
@@ -91,6 +99,16 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora }: { 
   return (
     <div className="space-y-3">
       <p className="text-sm text-tenue">{t("explica")}</p>
+      <fieldset className="flex flex-wrap items-center gap-2 text-sm">
+        <legend className="sr-only">{t("formato")}</legend>
+        <span className="text-tenue" aria-hidden>{t("formato")}</span>
+        {(["12", "24"] as const).map((f) => (
+          <label key={f} className={`cursor-pointer rounded-full border px-3 py-1 ${formato === f ? "border-cyan-600 bg-cyan-950/50" : "border-borde text-tenue"}`}>
+            <input type="radio" name="crono-formato" className="sr-only" checked={formato === f} onChange={() => alCambiarFormato(f)} />
+            {t(f === "12" ? "formato12" : "formato24")}
+          </label>
+        ))}
+      </fieldset>
       {lejos && primera && (
         <Aviso tipo="alerta">
           {t("horaLejos", { evento: contexto.hora, primera })}{" "}

@@ -26,9 +26,10 @@ export function utcCompacto(t: number): string {
 }
 
 /** «sábado, 15 de diciembre de 2026» y «3:30 p. m.» en la zona del evento. */
-export function textosFecha(t: number, zona: string): { fecha: string; hora: string; mes: string; anio: number; dia: number } {
+/** `h24`: la hora como «16:00»; si no, «4:00 p.m.». */
+export function textosFecha(t: number, zona: string, h24 = false): { fecha: string; hora: string; mes: string; anio: number; dia: number } {
   const fecha = new Intl.DateTimeFormat("es-MX", { timeZone: zona, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(t);
-  const hora = new Intl.DateTimeFormat("es-MX", { timeZone: zona, hour: "numeric", minute: "2-digit" }).format(t);
+  const hora = new Intl.DateTimeFormat("es-MX", { timeZone: zona, hour: h24 ? "2-digit" : "numeric", minute: "2-digit", hourCycle: h24 ? "h23" : "h12" }).format(t);
   const mes = new Intl.DateTimeFormat("es-MX", { timeZone: zona, month: "long" }).format(t);
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zona, year: "numeric", day: "numeric" }).formatToParts(t).map((x) => [x.type, x.value]));
   return { fecha, hora, mes: mes.charAt(0).toUpperCase() + mes.slice(1), anio: +p.year!, dia: +p.day! };

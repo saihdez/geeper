@@ -148,6 +148,18 @@ describe("cronograma", () => {
     expect(mezclarConInvitacion(previa, sin.entrada, sin.contestados).cronograma).toEqual([{ hora: "20:00", titulo: "Cena" }]);
   });
 
+  it("las horas en 12 o 24 horas, en el itinerario y en la fecha", () => {
+    const i = inv({ hora: "16:00", cronograma: cr([{ hora: "16:00", titulo: "Llegada" }, { hora: "00:30", titulo: "Pastel" }]) });
+    const doce = compilar(i, { fuentesCss: "" }).html;
+    expect(doce).toContain(">4:00 p.m.</time>");
+    expect(doce).toContain(">12:30 a.m.</time>");
+    const veinticuatro = compilar({ ...i, formatoHora: "24" }, { fuentesCss: "" }).html;
+    expect(veinticuatro).toContain(">16:00</time>");
+    expect(veinticuatro).toContain(">00:30</time>");
+    expect(veinticuatro).not.toContain("p.m.");
+    expect(basesDe({ ...i, formatoHora: "24" }).hora).toBe("16:00");
+  });
+
   it("en la página: línea de tiempo en orden, con íconos, textos corregibles y que se puede ocultar", () => {
     const i = inv({ cronograma: cr([
       { hora: "01:00", titulo: "Tornafiesta", icono: "despedida" },

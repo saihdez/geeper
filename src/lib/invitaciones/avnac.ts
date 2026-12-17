@@ -218,7 +218,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
   // 3. Fecha: el mes con cada día suelto y el del evento marcado, fecha y hora.
   if (!ocultas.has("fecha")) pagina("Fecha", "fecha", true, (p) => {
     const inicio = instanteUTC(inv.fecha, inv.hora, inv.zona);
-    const f = textosFecha(inicio, inv.zona);
+    const f = textosFecha(inicio, inv.zona, inv.formatoHora === "24");
     const mesNum = +new Intl.DateTimeFormat("en-US", { timeZone: inv.zona, month: "numeric" }).format(inicio);
     p.texto("Mes", f.mes, { tamano: 100, letra: letraT, interlineado: 1.1, margen: 30 });
     const celda = 118;

@@ -1084,6 +1084,9 @@
     "cancelar": "Cancelar",
     "pegarExplica": "Con IA queda listo para los invitados: corrige la ortografía, deja el menú y los shows, y quita las notas internas (indicaciones al personal, listas de canciones pendientes). Las horas son siempre las de tu texto.",
     "horaLejos": "El itinerario empieza a las {primera}, pero el evento dice {evento}.",
-    "usarHora": "Poner {primera} como hora del evento"
+    "usarHora": "Poner {primera} como hora del evento",
+    "formato": "Las horas se ven como:",
+    "formato12": "4:00 p.m. (12 horas)",
+    "formato24": "16:00 (24 horas)"
   }
 }

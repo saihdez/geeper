@@ -113,6 +113,8 @@ export const Entrada = z.object({
   efectoSobre: EfectoSobre.optional(),
   /** Itinerario del evento, en orden de hora (vacío o ausente: la sección no sale). */
   cronograma: z.array(Momento).max(16, "el cronograma admite hasta 16 momentos").optional(),
+  /** Cómo se escriben las horas en la invitación: «12» → 4:00 p.m. (por defecto), «24» → 16:00. */
+  formatoHora: z.enum(["12", "24"]).optional(),
 });
 export type Entrada = z.input<typeof Entrada>;
 

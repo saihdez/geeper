@@ -276,7 +276,7 @@ if(f)f.addEventListener('submit',function(e){e.preventDefault();var fd=new FormD
 export function basesDe(inv: Invitacion): Record<string, string> {
   const tx = estiloDe(inv).textos;
   const ev = armarEvento(inv);
-  const f = textosFecha(ev.inicio, inv.zona);
+  const f = textosFecha(ev.inicio, inv.zona, inv.formatoHora === "24");
   const { corto } = titulos(inv);
   const b: Record<string, string> = {
     pre: corto, nombres: inv.nombres, pista: tx.pista,
@@ -371,7 +371,7 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   const ADORNO = divisor(e.adorno);
   const ev = armarEvento(inv);
   const { largo } = titulos(inv);
-  const f = textosFecha(ev.inicio, inv.zona);
+  const f = textosFecha(ev.inicio, inv.zona, inv.formatoHora === "24");
   const ciudad = ciudadDeZona(inv.zona);
   const og = urlOg(inv);
   const reproductor = urlReproductor(inv.musica);
@@ -396,7 +396,7 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   const momentos = momentosDe(inv);
   if (momentos.length) {
     const filas = momentos.map((m, i) => {
-      const hora = textosFecha(instanteUTC(inv.fecha, m.hora, inv.zona), inv.zona).hora;
+      const hora = textosFecha(instanteUTC(inv.fecha, m.hora, inv.zona), inv.zona, inv.formatoHora === "24").hora;
       const icono = m.icono ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_MOMENTO[m.icono]}</svg>` : ICONO.reloj;
       // Varios momentos a la misma hora: la hora se ve sólo en el primero (los lectores de pantalla la oyen en todos).
       const repite = i > 0 && momentos[i - 1]!.hora === m.hora;

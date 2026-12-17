@@ -57,6 +57,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
   const [waze, setWaze] = useState(ini?.lugar?.waze ?? "");
   const [cronograma, setCronograma] = useState<FilaMomento[]>(() => filasDe(ini?.cronograma));
+  const [formatoHora, setFormatoHora] = useState<"12" | "24">(ini?.formatoHora ?? "12");
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
   const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
@@ -128,13 +129,15 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
 
   function datosFormulario() {
     return {
-      tipo, nombres, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
+      // El título no tiene campo aquí (llega de Google Forms o del tema): se conserva.
+      tipo, nombres, titulo: ini?.titulo, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
       lugar: { nombre: lugarNombre, direccion, mapa, waze },
       whatsapp, plantilla: estilo, tema: estilo === "tema" && tema ? tema : undefined, mensaje,
       musicaEnlace: musicaModo === "enlace" ? musicaEnlace : "",
       dressCode: { estilo: dressEstilo, colores: coloresDress, evitar },
       confirmarAntes, pases: pases ? Number(pases) : undefined, regalos, hashtag, efectoSobre,
       cronograma: momentosDe(cronograma),
+      formatoHora: formatoHora === "24" ? "24" : undefined,
     };
   }
 
@@ -196,6 +199,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     const fd = new FormData();
     fd.set("datos", JSON.stringify(datos));
     if (desde && !inicial) fd.set("formulario", desde.formulario);
+    if (inicial) fd.set("base", inicial.actualizada);
     if (foto) fd.set("foto", foto);
     if (quitarFoto) fd.set("quitarFoto", "1");
     if (musicaModo === "archivo" && audio) {
@@ -275,7 +279,8 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <div className="mt-3">
           <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
             contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }}
-            alCambiarHora={(h) => { setHora(h); setPrevia(null); }} />
+            alCambiarHora={(h) => { setHora(h); setPrevia(null); }}
+            formato={formatoHora} alCambiarFormato={(f) => { setFormatoHora(f); setPrevia(null); }} />
         </div>
       </details>
 

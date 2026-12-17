@@ -305,6 +305,7 @@ export function mezclarConInvitacion(previa: Invitacion, entrada: Record<string,
     hashtag: previa.hashtag,
     efectoSobre: previa.efectoSobre,
     cronograma: previa.cronograma,
+    formatoHora: previa.formatoHora,
   };
   for (const [k, v] of Object.entries(entrada)) {
     if (k === "plantilla" || k === "tema" || k === "zona") continue;

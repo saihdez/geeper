@@ -1084,6 +1084,9 @@
     "cancelar": "Cancel",
     "pegarExplica": "With AI it's ready for guests: it fixes spelling, keeps the menu and shows, and removes internal notes (staff instructions, pending song lists). The times are always the ones in your text.",
     "horaLejos": "The schedule starts at {primera}, but the event says {evento}.",
-    "usarHora": "Set {primera} as the event time"
+    "usarHora": "Set {primera} as the event time",
+    "formato": "Times show as:",
+    "formato12": "4:00 p.m. (12-hour)",
+    "formato24": "16:00 (24-hour)"
   }
 }

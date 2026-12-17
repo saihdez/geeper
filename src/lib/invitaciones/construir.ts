@@ -684,7 +684,7 @@ function chrome(): string | undefined {
 export function htmlPortada(inv: Invitacion, fuentesCss: string, fotoB64?: string): string {
   const p = estiloDe(inv);
   const c = p.colores;
-  const f = textosFecha(instanteUTC(inv.fecha, inv.hora, inv.zona), inv.zona);
+  const f = textosFecha(instanteUTC(inv.fecha, inv.hora, inv.zona), inv.zona, inv.formatoHora === "24");
   const { corto } = titulos(inv);
   const foto = fotoB64
     ? `<div class="foto" style="background-image:url(data:image/webp;base64,${fotoB64})"></div>`
