@@ -17,6 +17,7 @@ import { TIPOS_INFO } from "./catalogo";
 import { guardarInvitacion, leerInvitacion } from "./construir";
 import { Entrada, TIPOS, Tipo, zonaValida, type Invitacion } from "./esquema";
 import { forms } from "./google";
+import { cronogramaDeTexto } from "./cronograma";
 import { temaPorPalabras } from "./tema";
 
 export const dirFormularios = () => path.join(dirDatos(), "invitaciones-formularios");
@@ -40,9 +41,11 @@ export const PREGUNTAS: Pregunta[] = [
   { campo: "lugar", titulo: "Nombre del lugar", ayuda: "Por ejemplo: Hacienda Los Olivos.", clase: "corta", obligatoria: true },
   { campo: "direccion", titulo: "Dirección del lugar", ayuda: "Calle, número, colonia y ciudad.", clase: "corta" },
   { campo: "mapa", titulo: "Enlace de Google Maps del lugar (opcional)", ayuda: "En Google Maps: busca el lugar → Compartir → Copiar vínculo.", clase: "corta" },
+  { campo: "waze", titulo: "Enlace de Waze del lugar (opcional)", ayuda: "En Waze: busca el lugar → Compartir → Copiar.", clase: "corta" },
   { campo: "whatsapp", titulo: "WhatsApp donde quieres recibir las confirmaciones", ayuda: "Con el código del país, por ejemplo 52 55 1234 5678 (México) o 1 305 123 4567 (EE. UU.).", clase: "corta", obligatoria: true },
   { campo: "titulo", titulo: "Título de la invitación (opcional)", ayuda: "Por ejemplo: «Nuestra boda» o «Mis XV años». Si lo dejas vacío, ponemos uno.", clase: "corta" },
   { campo: "mensaje", titulo: "Mensaje para tus invitados (opcional)", ayuda: "Unas líneas para invitar. Si lo dejas vacío, escribimos uno bonito.", clase: "larga" },
+  { campo: "cronograma", titulo: "Itinerario del evento (opcional)", ayuda: "Una línea por momento, con su hora. Por ejemplo:\n19:00 Ceremonia\n20:30 Cena\n22:00 Vals", clase: "larga" },
   { campo: "idea", titulo: "¿Cómo te la imaginas? (opcional)", ayuda: "Temática, colores o estilo. Por ejemplo: bosque encantado, dorado y verde, elegante.", clase: "larga" },
   { campo: "musica", titulo: "Canción (opcional)", ayuda: "Pega el enlace de Spotify (Compartir → Copiar enlace) o de YouTube.", clase: "corta" },
   { campo: "dressEstilo", titulo: "Código de vestimenta (opcional)", ayuda: "Por ejemplo: formal, casual elegante, de blanco.", clase: "corta" },
@@ -220,7 +223,7 @@ function horaDe(v: string): string | undefined {
  * Respuesta del formulario → datos de invitación. Lo opcional que no sirve (un enlace de mapa raro, pases
  * que no son número) se deja fuera con un aviso; lo obligatorio que no sirve queda en `problemas`.
  */
-export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo">, r: Respuesta): { entrada: Record<string, unknown>; avisos: string[]; idea?: string } {
+export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo">, r: Respuesta): { entrada: Record<string, unknown>; avisos: string[]; idea?: string; contestados: Set<string> } {
   const valor = (campo: string) => {
     const q = p.preguntas[campo];
     const a = q ? r.answers?.[q]?.textAnswers?.answers : undefined;
@@ -231,11 +234,20 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
   const tipo = p.tipo ?? nombreATipo.get((valor("tipo") ?? "").toLowerCase()) ?? "otro";
   const mapa = valor("mapa");
   const mapaOk = mapa && /^https:\/\/\S+$/.test(mapa) ? mapa : undefined;
-  if (mapa && !mapaOk) avisos.push("El enlace del mapa no era un enlace (https://…): se usa la dirección para «Cómo llegar».");
+  if (mapa && !mapaOk) avisos.push("El enlace del mapa no era un enlace (https://…): se usa la dirección para el botón de Google Maps.");
+  const waze = valor("waze");
+  const wazeOk = waze && /^https:\/\/\S+$/.test(waze) ? waze : undefined;
+  if (waze && !wazeOk) avisos.push("El enlace de Waze no era un enlace (https://…): Waze busca el lugar por su dirección.");
   const pasesTxt = valor("pases");
   const pasesNum = pasesTxt ? Number(/\d+/.exec(pasesTxt)?.[0]) : undefined;
   const pases = pasesNum && pasesNum >= 1 && pasesNum <= 20 ? pasesNum : undefined;
   if (pasesTxt && !pases) avisos.push(`Los pases («${pasesTxt}») no eran un número del 1 al 20: no se muestran.`);
+  const horaInicio = horaDe(valor("hora") ?? "") ?? "18:00";
+  // El reloj de Google Forms empieza en «a. m.»: una fiesta a las 4:00 casi siempre es de la tarde.
+  if (Number(horaInicio.slice(0, 2)) < 7) avisos.push(`La hora del evento quedó de madrugada (${horaInicio}). Si era de la tarde o la noche, corrígela en «Cambiar datos».`);
+  const textoCronograma = valor("cronograma");
+  const cronograma = textoCronograma ? cronogramaDeTexto(textoCronograma, horaInicio) : [];
+  if (textoCronograma && !cronograma.length) avisos.push("No entendí el itinerario (cada línea necesita su hora, por ejemplo «20:30 Cena»): agrégalo en «Cambiar datos».");
   const musica = valor("musica");
   const recorta = (v: string | undefined, max: number) => (v && v.length > max ? `${v.slice(0, max - 1).trimEnd()}…` : v);
   const idea = recorta(valor("idea"), 300);
@@ -244,9 +256,9 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     nombres: recorta(valor("nombres"), 80),
     titulo: recorta(valor("titulo"), 60),
     fecha: fechaDe(valor("fecha") ?? "", p.zona),
-    hora: horaDe(valor("hora") ?? "") ?? "18:00",
+    hora: horaInicio,
     zona: p.zona,
-    lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa: mapaOk },
+    lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa: mapaOk, waze: wazeOk },
     whatsapp: valor("whatsapp") ?? "",
     mensaje: recorta(valor("mensaje"), 600),
     musicaEnlace: musica,
@@ -255,12 +267,59 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     pases,
     regalos: recorta(valor("regalos"), 300),
     hashtag: recorta(valor("hashtag")?.replace(/\s+/g, ""), 40),
+    cronograma: cronograma.length ? cronograma : undefined,
   };
   if (idea) {
     entrada.plantilla = "tema";
     entrada.tema = { ...temaPorPalabras(idea, tipo), idea };
   }
-  return { entrada, avisos, idea };
+  const contestados = new Set(Object.keys(p.preguntas).filter((c) => valor(c) !== undefined));
+  return { entrada, avisos, idea, contestados };
+}
+
+const vacio = (v: unknown) => v === undefined || v === null || v === "";
+
+/**
+ * Las respuestas encima de una invitación que ya existe: sólo cambia lo que el cliente contestó. El
+ * diseño (estilo y tema), la foto, el fondo, la música subida y los textos corregidos a mano siguen.
+ */
+export function mezclarConInvitacion(previa: Invitacion, entrada: Record<string, unknown>, contestados: Set<string>, tipoFijo?: Tipo): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    tipo: previa.tipo,
+    nombres: previa.nombres,
+    titulo: previa.titulo,
+    fecha: previa.fecha,
+    hora: previa.hora,
+    duracionHoras: previa.duracionHoras,
+    zona: previa.zona,
+    lugar: { ...previa.lugar },
+    whatsapp: previa.whatsapp,
+    plantilla: previa.plantilla,
+    tema: previa.tema,
+    mensaje: previa.mensaje,
+    musicaEnlace: previa.musicaEnlace,
+    dressCode: { ...previa.dressCode },
+    confirmarAntes: previa.confirmarAntes,
+    pases: previa.pases,
+    regalos: previa.regalos,
+    hashtag: previa.hashtag,
+    efectoSobre: previa.efectoSobre,
+    cronograma: previa.cronograma,
+    formatoHora: previa.formatoHora,
+    colorBoton: previa.colorBoton,
+    textoFoto: previa.textoFoto,
+  };
+  for (const [k, v] of Object.entries(entrada)) {
+    if (k === "plantilla" || k === "tema" || k === "zona") continue;
+    if (k === "hora" && !contestados.has("hora")) continue;
+    if (k === "tipo" && !tipoFijo && !contestados.has("tipo")) continue;
+    if (k === "lugar" || k === "dressCode") {
+      const sub = { ...(base[k] as Record<string, unknown>) };
+      for (const [kk, vv] of Object.entries(v as Record<string, unknown>)) if (!vacio(vv) && !(Array.isArray(vv) && !vv.length)) sub[kk] = vv;
+      base[k] = sub;
+    } else if (!vacio(v)) base[k] = v;
+  }
+  return base;
 }
 
 /** Errores de la validación → frases para la persona. */
@@ -278,11 +337,52 @@ export interface Revision {
   nueva: boolean;
 }
 
+async function ultimaRespuesta(p: Pedido): Promise<Respuesta | undefined> {
+  const lista = await forms<{ responses?: Respuesta[] }>(`/forms/${encodeURIComponent(p.formId)}/responses`);
+  return (lista.responses ?? []).sort((a, b) => (b.lastSubmittedTime ?? b.createTime ?? "").localeCompare(a.lastSubmittedTime ?? a.createTime ?? ""))[0];
+}
+
+/** Guarda la invitación; una canción que no se reconoce no la frena: sale sin música y con aviso. */
+function guardarConMusica(datos: Record<string, unknown>, slug: string | undefined, formulario: string, avisos: string[]) {
+  const guardar = (e: Record<string, unknown>) => guardarInvitacion(e, {}, slug, { formulario });
+  return guardar(datos).catch((e: unknown) => {
+    if (!datos.musicaEnlace || !/enlace de música/.test(String(e))) throw e;
+    avisos.push(`No reconocí el enlace de la canción («${String(datos.musicaEnlace).slice(0, 80)}»): la invitación quedó sin música. Agrégala en «Cambiar datos».`);
+    return guardar({ ...datos, musicaEnlace: undefined });
+  });
+}
+
+/**
+ * «Pasar las respuestas a otra invitación»: la última respuesta del cliente actualiza una invitación que
+ * ya tenía avance (diseño, foto, publicada…). Desde ahí, si el cliente cambia su respuesta, se actualiza esa.
+ */
+export async function pasarAInvitacion(id: string, slug: string): Promise<Pedido> {
+  const p = await leerPedido(id);
+  const previa = await leerInvitacion(slug);
+  const ultima = await ultimaRespuesta(p);
+  if (!ultima) throw new Error("El cliente todavía no ha respondido el formulario.");
+  const { entrada, avisos, contestados } = entradaDeRespuesta(p, ultima);
+  const datos = mezclarConInvitacion(previa, entrada, contestados, p.tipo);
+  const valida = Entrada.safeParse(datos);
+  if (!valida.success) throw new Error(`No se pudo usar la respuesta: ${problemasDe(valida.error).join("; ")}`);
+  const { inv, avisos: deConstruir } = await guardarConMusica(datos, previa.slug, p.id, avisos);
+  const siguiente = Pedido.parse({
+    ...p,
+    revisado: new Date().toISOString(),
+    respuesta: { id: ultima.responseId, enviada: ultima.lastSubmittedTime ?? ultima.createTime ?? "" },
+    slug: inv.slug,
+    problemas: [],
+    avisos: [...avisos, ...deConstruir],
+    borrador: undefined,
+  });
+  await guardarPedido(siguiente);
+  return siguiente;
+}
+
 /** Lee la última respuesta del formulario y, si es nueva, arma la invitación. */
 export async function revisarPedido(id: string): Promise<Revision> {
   const p = await leerPedido(id);
-  const lista = await forms<{ responses?: Respuesta[] }>(`/forms/${encodeURIComponent(p.formId)}/responses`);
-  const ultima = (lista.responses ?? []).sort((a, b) => (b.lastSubmittedTime ?? b.createTime ?? "").localeCompare(a.lastSubmittedTime ?? a.createTime ?? ""))[0];
+  const ultima = await ultimaRespuesta(p);
   const revisado = new Date().toISOString();
   const enviada = ultima ? (ultima.lastSubmittedTime ?? ultima.createTime ?? "") : "";
   if (!ultima || (p.respuesta?.id === ultima.responseId && p.respuesta.enviada === enviada)) {
@@ -290,23 +390,18 @@ export async function revisarPedido(id: string): Promise<Revision> {
     await guardarPedido(sigue);
     return { pedido: sigue, nueva: false };
   }
-  const { entrada, avisos } = entradaDeRespuesta(p, ultima);
+  const { entrada, avisos, contestados } = entradaDeRespuesta(p, ultima);
   const respuesta = { id: ultima.responseId, enviada };
   const valida = Entrada.safeParse(entrada);
   let siguiente: Pedido;
   if (!valida.success) {
     siguiente = Pedido.parse({ ...p, revisado, respuesta, problemas: problemasDe(valida.error), avisos, borrador: entrada });
   } else {
-    // Si la invitación ya existía (el cliente corrigió su respuesta), se actualiza la misma.
-    const existe = p.slug ? await leerInvitacion(p.slug).then(() => true, () => false) : false;
+    // Si la invitación ya existía (el cliente corrigió su respuesta), se actualiza la misma sin perder su diseño.
+    const previa = p.slug ? await leerInvitacion(p.slug).catch(() => null) : null;
     try {
-      const guardar = (e: Record<string, unknown>) => guardarInvitacion(e, {}, existe ? p.slug : undefined, { formulario: p.id });
-      const { inv, avisos: deConstruir } = await guardar(entrada).catch((e: unknown) => {
-        // Una canción que no se reconoce no frena la invitación: sale sin música y con aviso.
-        if (!entrada.musicaEnlace || !/enlace de música/.test(String(e))) throw e;
-        avisos.push(`No reconocí el enlace de la canción («${String(entrada.musicaEnlace).slice(0, 80)}»): la invitación quedó sin música. Agrégala en «Cambiar datos».`);
-        return guardar({ ...entrada, musicaEnlace: undefined });
-      });
+      const datos = previa ? mezclarConInvitacion(previa, entrada, contestados, p.tipo) : entrada;
+      const { inv, avisos: deConstruir } = await guardarConMusica(datos, previa?.slug, p.id, avisos);
       siguiente = Pedido.parse({ ...p, revisado, respuesta, slug: inv.slug, problemas: [], avisos: [...avisos, ...deConstruir], borrador: undefined });
     } catch (e) {
       siguiente = Pedido.parse({ ...p, revisado, respuesta, problemas: [e instanceof Error ? e.message : String(e)], avisos, borrador: entrada });

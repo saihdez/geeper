@@ -89,16 +89,28 @@ function gguf(dir: string, hondo = 0): string[] {
   }
 }
 
-let grande: { cuando: number; nombre: string | null } | null = null;
+/**
+ * «DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf» → «deepseek-v4.1-flash-1214» (pura). Sirve de id
+ * estable: el servicio le pone a cada modelo un id que empieza así («local:deepseek-v4.1-flash-1214-q8_0:…»).
+ */
+export function claveMagnitude(archivo: string): string {
+  return path.basename(archivo).replace(/(-\d{5}-of-\d{5})?\.gguf$/i, "").replace(/-(UD-)?I?Q\d.*$/i, "").toLowerCase();
+}
 
-/** El nombre del modelo más capaz que Magnitude tiene en el disco (sin abrir el servicio); null si ninguno. */
+let enDisco: { cuando: number; modelos: { clave: string; nombre: string }[] } | null = null;
+
+/** Los modelos completos que Magnitude tiene en el disco, del más capaz al menos (sin abrir el servicio). */
+export function modelosEnDisco(): { clave: string; nombre: string }[] {
+  if (apagado()) return [];
+  if (enDisco && Date.now() - enDisco.cuando < 60_000) return enDisco.modelos;
+  const completos = ordenarMagnitude(modelosCompletos(carpetasModelos().flatMap((d) => gguf(d))).map((f) => path.basename(f)));
+  enDisco = { cuando: Date.now(), modelos: completos.map((f) => ({ clave: claveMagnitude(f), nombre: nombreMagnitude(f) })) };
+  return enDisco.modelos;
+}
+
+/** El nombre del modelo más capaz que Magnitude tiene en el disco; null si ninguno. */
 export function modeloGrandeEnDisco(): string | null {
-  if (apagado()) return null;
-  if (grande && Date.now() - grande.cuando < 60_000) return grande.nombre;
-  const completos = modelosCompletos(carpetasModelos().flatMap((d) => gguf(d)));
-  const mejor = ordenarMagnitude(completos.map((f) => path.basename(f)))[0];
-  grande = { cuando: Date.now(), nombre: mejor ? nombreMagnitude(mejor) : null };
-  return grande.nombre;
+  return modelosEnDisco()[0]?.nombre ?? null;
 }
 
 /** ¿Está instalado el CLI? (sin mirar si hay servicio). */

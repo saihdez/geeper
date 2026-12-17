@@ -70,7 +70,7 @@
     "nueva": "Conversación nueva",
     "cerrar": "Cerrar",
     "historial": "Historial",
-    "apagado": "ShadyAI corre en Linux y ahora está apagado.",
+    "apagado": "ShadyAI está apagado.",
     "encender": "Encender ShadyAI",
     "encendiendo": "Encendiendo…",
     "buscando": "Buscando a ShadyAI…"
@@ -144,7 +144,9 @@
     "resumidaAqui": "Conversación resumida aquí",
     "verResumen": "Ver el resumen",
     "nadaQueResumir": "Todavía no hay nada que resumir.",
-    "archivo": "conversacion-shadyai"
+    "archivo": "conversacion-shadyai",
+    "hazlo": "Hazlo",
+    "hazloAyuda": "Pásalo a una tarea que lo haga de verdad, en tu PC o en un repo. Lo revisas antes de enviarlo."
   },
   "cambios": {
     "sinMotor": "Para cambiar repos hace falta Claude Code (el comando <code>claude</code>) o Codex (el comando <code>codex</code>) en Linux, con tu sesión iniciada.",
@@ -156,7 +158,9 @@
     "modelo": "Modelo",
     "grupoClaude": "Claude Code (tu suscripción)",
     "grupoCodex": "ChatGPT con Codex (tu suscripción)",
-    "nota": "Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar»."
+    "nota": "Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar».",
+    "estaPc": "Esta PC (programas y ajustes)",
+    "notaPc": "Trabaja directo en tu PC, en automático: instala y configura de verdad (no en una copia). Sólo se pide desde esta computadora."
   },
   "detalle": {
     "trabajando": "La IA está trabajando…",
@@ -182,7 +186,8 @@
     "borrada": "Borrada.",
     "otraVuelta": "Pídele otra vuelta",
     "otraPlaceholder": "Pídele otra vuelta (por ejemplo: agrega una prueba)",
-    "seguir": "Seguir"
+    "seguir": "Seguir",
+    "enPc": "Trabajó directo en tu PC: lo que hizo ya quedó hecho."
   },
   "historial": {
     "nav": "Historial de ShadyAI",
@@ -223,7 +228,8 @@
       "imagenes": "Imágenes",
       "sites": "Sites",
       "programadas": "Tareas programadas",
-      "proyectos": "Proyectos"
+      "proyectos": "Proyectos",
+      "mapas": "Mapas de código"
     },
     "nuevoProyecto": "Proyecto nuevo",
     "cambiosPorRepo": "Cambios por repo"

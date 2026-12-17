@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 import { borrarInvitacion, guardarInvitacion, leerInvitacion, ponerUrlPublica, ponerVistaPrevia } from "@/lib/invitaciones/construir";
 import { leerFormulario } from "@/lib/invitaciones/formulario";
 
@@ -14,7 +14,11 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function PUT(req: Request, ctx: Ctx) {
   return manejar(async () => {
     const { slug } = await ctx.params;
-    const { datos, subidas } = await leerFormulario(req);
+    const { datos, subidas, base } = await leerFormulario(req);
+    // El formulario se abrió con otra versión: guardar pisaría lo que cambió después (otra pestaña, Google Forms, el asistente).
+    if (base && (await leerInvitacion(slug)).actualizada !== base) {
+      return jsonError("La invitación cambió mientras la editabas (en otra pestaña, por Google Forms o por el asistente). Recarga la página para ver lo último y vuelve a hacer tu cambio: así no se pierde nada.", 409);
+    }
     const { avisos } = await guardarInvitacion(datos, subidas, slug);
     return json({ slug, avisos });
   });

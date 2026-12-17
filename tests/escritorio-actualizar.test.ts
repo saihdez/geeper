@@ -2,19 +2,20 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha } from "../escritorio/actualizar";
+import { appDeMac, canalDe, cuadroListo, cuadroSinNovedad, esMayor, hayTareasEnMarcha, leerVersionMac, macReemplazable } from "../escritorio/actualizar";
 import { plantillaMenu } from "../escritorio/reglas";
 
 const flujo = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "escritorio.yml"), "utf8");
 const pkg = (actualizaciones: unknown) => ({ name: "geeper", geeper: { actualizaciones } });
 
 describe("canal de actualizaciones", () => {
-  it("sólo releases de GitHub por https, y sólo en Windows", () => {
+  it("sólo releases de GitHub por https, en Windows, macOS y el AppImage de Linux", () => {
     const integ = "https://github.com/saihdez/geeper/releases/download/integracion";
     const ultima = "https://github.com/saihdez/geeper/releases/latest/download";
     expect(canalDe(pkg(integ), "win32")).toBe(integ);
     expect(canalDe(pkg(ultima), "win32")).toBe(ultima);
-    expect(canalDe(pkg(integ), "darwin")).toBeNull();
+    expect(canalDe(pkg(integ), "darwin")).toBe(integ); // con escritorio/actualizar-mac.ts
+    expect(canalDe(pkg(integ), "freebsd")).toBeNull();
     expect(canalDe(pkg(integ), "linux")).toBeNull(); // el .deb no se actualiza solo
     expect(canalDe(pkg(integ), "linux", true)).toBe(integ); // el AppImage sí
     for (const malo of ["http://github.com/a/b/releases/download/x", "https://evil.com/a/b/releases/download/x", "https://github.com/a/b/releases/download/x/../../y", "https://github.com.evil.com/a/b/releases/latest/download", 42, null]) {
@@ -59,15 +60,62 @@ describe("menú y CI", () => {
   it("cada build de integración sube de versión y lleva el canal de su release", () => {
     expect(flujo).toMatch(/GEEPER_VERSION=0\.1\.\$GITHUB_RUN_NUMBER/);
     expect(flujo).toMatch(/canal="https:\/\/github\.com\/\$GITHUB_REPOSITORY\/releases\/download\/integracion"/);
-    expect(flujo).toMatch(/RUNNER_OS" != macOS[^\n]*GEEPER_ACTUALIZACIONES=\$canal/);
+    // Todos los sistemas, también macOS, llevan el canal.
+    expect(flujo).toMatch(/if \[\[ -n "\$canal" \]\]; then echo "GEEPER_ACTUALIZACIONES=\$canal"/);
+    expect(flujo).not.toMatch(/RUNNER_OS" != macOS/);
   });
   it("la release lleva lo que la app necesita para actualizarse (latest.yml y .blockmap) y borra los instaladores viejos", () => {
     const integ = flujo.slice(flujo.indexOf("  integracion:"), flujo.indexOf("  release:"));
     expect(integ).toMatch(/dist-escritorio\/\*\.blockmap/);
     expect(integ).toMatch(/dist-escritorio\/latest\*\.yml/);
     expect(integ).toMatch(/gh release delete-asset integracion/);
+    // El .zip de macOS es lo que baja la app de Mac para actualizarse.
+    expect(integ).toMatch(/dist-escritorio\/\*\.zip/);
+    expect(integ).toMatch(/for ext in [^\n]*\bzip\b/);
+    expect(fs.readFileSync(path.join(__dirname, "..", "escritorio", "electron-builder.yml"), "utf8")).toMatch(/- target: zip/);
     const rel = flujo.slice(flujo.indexOf("  release:"));
     expect(rel).toMatch(/dist-escritorio\/latest\*\.yml/);
     expect(rel).toMatch(/dist-escritorio\/\*\.blockmap/);
+  });
+});
+
+describe("actualizar en macOS", () => {
+  const yml = `version: 0.1.91
+files:
+  - url: Geeper-0.1.91-arm64-mac.zip
+    sha512: QUJDRA==
+    size: 312345678
+  - url: Geeper-0.1.91-arm64.dmg
+    sha512: RUZHSA==
+    size: 320000000
+path: Geeper-0.1.91-arm64-mac.zip
+sha512: QUJDRA==
+releaseDate: '2026-12-17T08:00:00.000Z'
+`;
+  it("lee la versión y el .zip de esta Mac, con su huella", () => {
+    expect(leerVersionMac(yml, "arm64")).toEqual({ version: "0.1.91", archivo: "Geeper-0.1.91-arm64-mac.zip", sha512: "QUJDRA==", tamano: 312345678 });
+    expect(leerVersionMac(yml.replace("version: 0.1.91", "version: '0.1.91'"), "arm64")?.version).toBe("0.1.91");
+  });
+  it("no acepta rutas ni otra dirección, ni un archivo que no sea .zip", () => {
+    expect(leerVersionMac(yml.replace("Geeper-0.1.91-arm64-mac.zip\n", "../../Geeper.zip\n"), "arm64")).toBeNull();
+    expect(leerVersionMac(yml.replace("Geeper-0.1.91-arm64-mac.zip\n", "https://evil.com/Geeper.zip\n"), "arm64")).toBeNull();
+    expect(leerVersionMac("files: []", "arm64")).toBeNull();
+    // Sin .zip de esta arquitectura no se elige el de otra.
+    expect(leerVersionMac(yml, "x64")).toBeNull();
+  });
+  it("compara versiones por números", () => {
+    expect(esMayor("0.1.100", "0.1.99")).toBe(true);
+    expect(esMayor("0.1.91", "0.1.91")).toBe(false);
+    expect(esMayor("0.1.90", "0.1.91")).toBe(false);
+    expect(esMayor("1.0.0", "0.9.999")).toBe(true);
+    expect(esMayor("v0.2.0", "0.1.5")).toBe(true);
+  });
+  it("sólo se cambia sola una app instalada (no traslocada ni abierta desde el .dmg)", () => {
+    expect(appDeMac("/Applications/Geeper.app/Contents/MacOS/Geeper")).toBe("/Applications/Geeper.app");
+    expect(appDeMac("/usr/bin/node")).toBeNull();
+    expect(macReemplazable("/Applications/Geeper.app")).toBe(true);
+    expect(macReemplazable("/private/var/folders/x/AppTranslocation/ABC/d/Geeper.app")).toBe(false);
+    expect(macReemplazable("/Volumes/Geeper 0.1.91/Geeper.app")).toBe(false);
+    expect(macReemplazable(null)).toBe(false);
   });
 });

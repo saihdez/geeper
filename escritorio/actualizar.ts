@@ -5,8 +5,9 @@
  * Cómo funciona: cada build de GitHub lleva escrita la dirección de su canal (la release `integracion`
  * o la última versión publicada). Geeper mira ahí al abrir y cada pocas horas; si hay una versión mayor,
  * la baja en segundo plano (sólo los pedazos que cambiaron cuando puede) y pregunta si reiniciar ya o al
- * cerrar. Instalar no toca los datos ni las herramientas. Windows y Linux (AppImage): en macOS hace falta una
- * firma de pago para que una app se reemplace sola, y el .deb lo actualiza el gestor de paquetes.
+ * cerrar. Instalar no toca los datos ni las herramientas. Windows y Linux (AppImage) con electron-updater;
+ * macOS con escritorio/actualizar-mac.ts (el de electron-updater pide una firma de Apple de pago): baja el
+ * .zip de la release y, al cerrar, cambia la app por la nueva. El .deb lo actualiza el gestor de paquetes.
  */
 
 /** Cada cuánto vuelve a mirar si hay versión nueva con la app abierta. */
@@ -17,11 +18,11 @@ const CANAL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/(?:latest\/do
 
 /**
  * Dirección del canal de actualizaciones de esta instalación, o null si no se actualiza sola: builds
- * locales o a mano (no traen canal), macOS y Linux, o una dirección que no es de releases de GitHub. En Linux sólo el AppImage se reemplaza solo
- * (`esAppImage`, que la carcasa saca de APPIMAGE): el .deb no.
+ * locales o a mano (no traen canal), otro sistema, o una dirección que no es de releases de GitHub. En Linux
+ * sólo el AppImage se reemplaza solo (`esAppImage`, que la carcasa saca de APPIMAGE): el .deb no.
  */
 export function canalDe(pkg: unknown, plataforma: NodeJS.Platform, esAppImage = false): string | null {
-  if (plataforma === "linux" ? !esAppImage : plataforma !== "win32") return null;
+  if (plataforma === "linux" ? !esAppImage : plataforma !== "win32" && plataforma !== "darwin") return null;
   const url = (pkg as { geeper?: { actualizaciones?: unknown } } | null)?.geeper?.actualizaciones;
   return typeof url === "string" && CANAL.test(url) ? url : null;
 }
@@ -57,4 +58,50 @@ export function cuadroSinNovedad(como: "al-dia" | "sin-canal" | "fallo", version
     fallo: "No se pudo mirar si hay una versión nueva. Revisa la conexión a internet y vuelve a intentarlo más tarde.",
   }[como];
   return { type: "info" as const, title: "Actualizaciones", message: como === "al-dia" ? "Geeper está al día." : "Actualizaciones", detail: detalle, buttons: ["Entendido"], noLink: true };
+}
+
+/** ¿`nueva` es mayor que `actual`? Por números («0.1.100» > «0.1.99»); lo que va tras un «-» no cuenta. */
+export function esMayor(nueva: string, actual: string): boolean {
+  const partes = (v: string) => v.trim().replace(/^v/, "").split("-")[0]!.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const a = partes(nueva);
+  const b = partes(actual);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  }
+  return false;
+}
+
+export interface VersionMac { version: string; archivo: string; sha512: string; tamano: number | null }
+
+/**
+ * La versión nueva para macOS, de `latest-mac.yml` (lo escribe electron-builder junto al .zip): su número y el
+ * .zip de esta arquitectura, con su huella. Sin YAML completo: sólo las líneas que se usan. Sólo se acepta un
+ * nombre de archivo simple (nada de rutas ni otra dirección): el archivo se baja del mismo canal.
+ */
+export function leerVersionMac(yml: string, arch: string): VersionMac | null {
+  const version = yml.match(/^version:\s*['"]?([\w.-]+)['"]?\s*$/m)?.[1];
+  if (!version) return null;
+  const archivos: { archivo: string; sha512: string; tamano: number | null }[] = [];
+  for (const bloque of yml.split(/^\s*-\s+url:\s*/m).slice(1)) {
+    const archivo = bloque.match(/^['"]?([^\s'"]+)['"]?/)?.[1] ?? "";
+    const sha512 = bloque.match(/^\s*sha512:\s*['"]?([A-Za-z0-9+/=]+)['"]?\s*$/m)?.[1];
+    const tamano = Number(bloque.match(/^\s*size:\s*(\d+)\s*$/m)?.[1]) || null;
+    if (/^[\w.-]+\.zip$/.test(archivo) && sha512) archivos.push({ archivo, sha512, tamano });
+  }
+  const elegido = archivos.find((a) => a.archivo.includes(`-${arch}`)) ?? archivos.find((a) => !/-(arm64|x64|universal)/.test(a.archivo));
+  return elegido ? { version, ...elegido } : null;
+}
+
+/** La carpeta .app de la que corre la carcasa en macOS (…/Geeper.app/Contents/MacOS/Geeper), o null. */
+export function appDeMac(execPath: string): string | null {
+  const m = execPath.match(/^(.*?\.app)\/Contents\/MacOS\/[^/]+$/);
+  return m ? m[1]! : null;
+}
+
+/**
+ * ¿Esta app de macOS se puede cambiar sola? No si corre «traslocada» (abierta desde la descarga o desde el
+ * .dmg: macOS la copia a una carpeta temporal de sólo lectura) ni desde el propio .dmg.
+ */
+export function macReemplazable(app: string | null): boolean {
+  return !!app && !app.includes("/AppTranslocation/") && !app.startsWith("/Volumes/");
 }

@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { configurada, urlCallback } from "@/lib/redes/config";
+import { disponible, urlCallback } from "@/lib/redes/config";
+import { cargarAppsPuente } from "@/lib/redes/puente";
 import { cuentaPublica } from "@/lib/redes/cuentas";
 import { obtenerRed } from "@/lib/redes/index";
 import { privadosBloquean } from "@/lib/redes/privados";
@@ -23,9 +24,12 @@ export async function GET() {
       },
     });
     const cuentas = filas.map((c) => ({ ...cuentaPublica(c), publicaciones: c.publicaciones }));
+    // Los id de las apps de Dimerso (puente.ts): se piden al puente como mucho cada 10 min (5 sin internet).
+    await cargarAppsPuente();
     const redes = REDES_IDS.map((id) => {
       const r = obtenerRed(id);
-      return { id, nombre: r.nombre, configurada: configurada(id), formatos: r.formatos, privacidades: r.privacidades, programar: r.programar, callback: urlCallback(id) };
+      const modo = disponible(id);
+      return { id, nombre: r.nombre, configurada: modo !== null, modo, formatos: r.formatos, privacidades: r.privacidades, programar: r.programar, callback: urlCallback(id) };
     });
     // WEB-09: Cuentas y el panel de publicar piden esto cada 30–60 s; se pinta la última medida, sin
     // salir a internet. Se mide en «Medir ahora» (/api/red), al conectar una cuenta y al publicar.

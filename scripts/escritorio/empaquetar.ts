@@ -141,7 +141,8 @@ async function bundles() {
   await build({ ...comun, entryPoints: [path.join(REPO, "escritorio", "main.ts")], outfile: path.join(APP, "main.cjs"), format: "cjs", external: ["electron"] });
   // ESM: el cliente de Prisma generado usa import.meta. `require` para las dependencias CJS empaquetadas.
   const banner = { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" };
-  for (const [entrada, salida] of [["worker/index.ts", "worker.mjs"], ["escritorio/preparar-db.ts", "preparar-db.mjs"], ["scripts/puerta-web.ts", "puerta-web.mjs"]] as const) {
+  // shady.mjs: el servicio de ShadyAI, que la app enciende con su propio Node (src/lib/shady/cliente.ts).
+  for (const [entrada, salida] of [["worker/index.ts", "worker.mjs"], ["escritorio/preparar-db.ts", "preparar-db.mjs"], ["scripts/puerta-web.ts", "puerta-web.mjs"], ["scripts/shady/servidor.ts", "shady.mjs"]] as const) {
     // playwright-core (comfyui.ts pasa los workflows al formato de la API con Chrome) busca su package.json
     // junto a su código: empaquetado dentro de worker.mjs fallaba con «Cannot find module
     // resources\package.json». Va aparte, en node_modules (abajo).

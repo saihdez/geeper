@@ -36,6 +36,9 @@ mac:
   target:
     - target: dmg
       arch: [arm64]
+    # El .zip (y su latest-mac.yml) es lo que baja la app para actualizarse sola (escritorio/actualizar-mac.ts).
+    - target: zip
+      arch: [arm64]
   category: public.app-category.video
   # Firma ad hoc (gratis): evita el «está dañado» de Gatekeeper; sigue pidiendo clic derecho → Abrir.
   identity: "-"

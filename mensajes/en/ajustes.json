@@ -328,6 +328,9 @@
     "listo": "Done",
     "tardan": "New models can take up to a minute to appear in the list.",
     "viendo": "Checking how much is left…",
+    "verUso": "See each account's usage",
+    "ocultarUso": "Hide each account's usage",
+    "usoTotal": "Across the {n} accounts (approx.)",
     "usado": "{pct}% used",
     "reinicia": "Resets on {cuando}",
     "nemotron": {
@@ -341,7 +344,25 @@
       "claveDe": "NVIDIA key",
       "guardar": "Save",
       "cancelar": "Cancel"
-    }
+    },
+    "deTerminal": "From the terminal",
+    "cuentaN": "Account {n}",
+    "agregar": "+ Add another account",
+    "agregando": "Opening…",
+    "desconectar": "Disconnect",
+    "quitarDeGeeper": "Remove from Geeper",
+    "usarEsta": "Use this account first",
+    "enUso": "Used first",
+    "saltar": "If one runs out, continue with another",
+    "volverTerminal": "Use the terminal's session again",
+    "renombrar": "Rename",
+    "nombreDe": "Account name",
+    "guardarNombre": "Save",
+    "confirmarDesconectar": "Disconnect this account from Geeper? Its session ends and you'll need to sign in again to use it.",
+    "confirmarTerminal": "Stop using the terminal's session in Geeper? The terminal keeps its session; only Geeper stops using it.",
+    "sinSesion": "Signed out",
+    "entrarDeNuevo": "Sign in again",
+    "ningunaConectada": "No account connected."
   },
   "cuentas": {
     "vpn": {
@@ -383,7 +404,7 @@
     "red": {
       "conectar": "Connect {red}",
       "protegerPrimero": "Not available until you protect your access data (notice above).",
-      "primeraVez": "The first time, you need to load this network's details.",
+      "primeraVez": "This network can't be connected with one click yet. If you have your own developer app, load it here.",
       "youtube": "Geeper uses the YouTube API Services. By connecting a channel you accept the <terminos>YouTube Terms of Service</terminos> and the <privacidad>Google Privacy Policy</privacidad>. You can revoke access at any time with «Disconnect» or from the <seguridad>Google security settings</seguridad>.",
       "noSePuede": "It can't be connected right now: {detalle}",
       "sinCuentas": "No connected accounts."
@@ -424,7 +445,7 @@
     "confirmarQuitar": "Remove the credentials of {nombre}'s app from this computer? Connected accounts aren't disconnected, but you won't be able to connect new ones until you load them again.",
     "quitadas": "The credentials for {nombre} were removed.",
     "titulo": "Network apps",
-    "intro": "Each network asks for a «developer app» so that Geeper can publish. It's registered just once (or you import the team's file); after that, each person only clicks «Connect» and signs in with their account.",
+    "intro": "Not needed to connect: Geeper has its own connection to each network, and you just press “Connect” and sign in. Here you can load your own developer app if you'd rather use it (for example, to post publicly on TikTok with your approved app). If you load one, that network uses yours.",
     "faltan": " {n} missing.",
     "cargada": "loaded (ID {id})",
     "faltaApp": "app missing",

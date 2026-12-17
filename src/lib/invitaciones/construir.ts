@@ -17,7 +17,7 @@ import { CACHE_HF, dirDatos, FFMPEG } from "../rutas";
 import { TIPOS_INFO } from "./catalogo";
 import { estiloDe } from "./estilo";
 import { asegurarContraste, Tema } from "./tema";
-import { basesDe, compilar, esc, iniciales, retoquesVigentes, titulos, vistaPreviaQr } from "./compilar";
+import { basesDe, compilar, esc, iniciales, retoquesVigentes, titulos, VERSION_PAGINA, vistaPreviaQr } from "./compilar";
 import { instanteUTC, textosFecha } from "./calendario";
 import { leerEnlaceMusica, resolverEnlaceMusica } from "./enlaces";
 import { Entrada, fechaPasada, Invitacion, normalizarUrlPublica, Retoques, Seccion, SLUG, type EstiloId, type Movimiento } from "./esquema";
@@ -255,6 +255,7 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
     fondo: previa?.fondo,
     efectoPropio: previa?.efectoPropio,
     urlPublica: previa?.urlPublica,
+    netlify: previa?.netlify,
     qrArte: previa?.qrArte,
     vistaPrevia: previa?.vistaPrevia,
     retoques: previa?.retoques,
@@ -283,7 +284,7 @@ function borradorConDefectos(entrada: unknown): Record<string, unknown> {
     fecha: lleno(d.fecha) ? d.fecha : dentroDe30,
     hora: lleno(d.hora) ? d.hora : "18:00",
     zona: lleno(d.zona) ? d.zona : "America/Mexico_City",
-    lugar: { ...lugar, nombre: lleno(lugar.nombre) ? lugar.nombre : "Tu lugar", mapa: lleno(lugar.mapa) ? lugar.mapa : undefined },
+    lugar: { ...lugar, nombre: lleno(lugar.nombre) ? lugar.nombre : "Tu lugar", mapa: lleno(lugar.mapa) ? lugar.mapa : undefined, waze: lleno(lugar.waze) ? lugar.waze : undefined },
     whatsapp: typeof d.whatsapp === "string" && d.whatsapp.replace(/\D/g, "").length >= 8 ? d.whatsapp : "520000000000",
   };
 }
@@ -316,7 +317,10 @@ export async function ponerUrlPublica(slug: string, url: string | null): Promise
     await fs.rm(path.join(dirInvitacion(slug), "qr-arte.png"), { force: true });
     avisos.push("Cambió la dirección: el QR con dibujo llevaba la anterior. Crea uno nuevo.");
   }
-  const inv = Invitacion.parse({ ...previa, urlPublica: limpia, qrArte, actualizada: new Date().toISOString() });
+  // Otra dirección puede ser otro sitio: el sitio de Netlify guardado sólo sigue si la dirección no cambió
+  // (publicarInvitacionNetlify lo vuelve a poner cuando es él quien la cambia).
+  const netlify = limpia === previa.urlPublica ? previa.netlify : undefined;
+  const inv = Invitacion.parse({ ...previa, urlPublica: limpia, netlify, qrArte, actualizada: new Date().toISOString() });
   await escribirAtomico(path.join(dirInvitacion(slug), "invitacion.json"), JSON.stringify(inv, null, 2));
   return { inv, avisos: [...avisos, ...(await construir(inv))] };
 }
@@ -597,6 +601,20 @@ export async function rutaFotoOriginal(slug: string): Promise<string | null> {
 }
 
 /** Rehace `publicar/` desde el json. Devuelve avisos para la persona (nunca falla por la portada o las letras). */
+const rehaciendo = new Map<string, Promise<void>>();
+
+/** Si la invitación se armó con una versión vieja de la página, la vuelve a armar (una sola vez a la vez). */
+export async function asegurarVigente(slug: string): Promise<void> {
+  const html = await fs.readFile(path.join(dirInvitacion(slug), "publicar", "index.html"), "utf8").catch(() => null);
+  if (html?.includes(`<meta name="geeper-pagina" content="${VERSION_PAGINA}">`)) return;
+  let tarea = rehaciendo.get(slug);
+  if (!tarea) {
+    tarea = leerInvitacion(slug).then((inv) => construir(inv)).then(() => undefined).finally(() => rehaciendo.delete(slug));
+    rehaciendo.set(slug, tarea);
+  }
+  await tarea;
+}
+
 export async function construir(inv: Invitacion, op: { portada?: boolean } = {}): Promise<string[]> {
   const dir = dirInvitacion(inv.slug);
   const pub = path.join(dir, "publicar");
@@ -627,7 +645,7 @@ export async function construir(inv: Invitacion, op: { portada?: boolean } = {})
 
   if (op.portada ?? !process.env.VITEST) {
     try {
-      await hacerPortada(inv, fuentes.css, fotoB64, path.join(pub, "portada-og.jpg"), html);
+      await hacerPortada(inv, fuentes.css, fotoB64, path.join(pub, "portada-og.jpg"));
     } catch {
       avisos.push("No se pudo hacer la imagen de vista previa para WhatsApp (falta el navegador interno). La invitación funciona igual.");
     }
@@ -646,7 +664,7 @@ export async function armarZip(pub: string): Promise<void> {
   await escribirAtomico(path.join(pub, "invitacion.zip"), Buffer.from(zipSync(archivos, { level: 6 })));
 }
 
-// ── Portada 1200×630 para la vista previa de WhatsApp ────────────────────────────────────────────
+// ── Portada 800×800 para la vista previa de WhatsApp ────────────────────────────────────────────
 
 /** El Chrome headless que baja Hyperframes (el mismo que usa marca-web.ts); si no, el de Playwright. */
 function chrome(): string | undefined {
@@ -667,52 +685,56 @@ function chrome(): string | undefined {
   return undefined;
 }
 
-export function htmlPortada(inv: Invitacion, fuentesCss: string, fotoB64?: string): string {
+/**
+ * Imagen cuadrada 800×800 del enlace en WhatsApp (cuadrada, WhatsApp la muestra grande, como la del QR):
+ * título arriba, nombres, el sobre cerrado con su sello («sobre») o la foto en círculo («portada»), y la
+ * fecha y el lugar abajo. Con fondo realista, ocupa toda la imagen.
+ */
+export function htmlPortada(inv: Invitacion, fuentesCss: string, fotoB64?: string, op: { sobre?: boolean; fondoB64?: string } = {}): string {
   const p = estiloDe(inv);
   const c = p.colores;
-  const f = textosFecha(instanteUTC(inv.fecha, inv.hora, inv.zona), inv.zona);
+  const f = textosFecha(instanteUTC(inv.fecha, inv.hora, inv.zona), inv.zona, inv.formatoHora === "24");
   const { corto } = titulos(inv);
-  const foto = fotoB64
-    ? `<div class="foto" style="background-image:url(data:image/webp;base64,${fotoB64})"></div>`
-    : `<div class="foto sello"><span>${esc(iniciales(inv.nombres))}</span></div>`;
+  const foto = op.sobre
+    ? `<div class="sobre"><div class="frente"></div><div class="solapa"></div><div class="sello-sobre">${esc(iniciales(inv.nombres))}</div></div>`
+    : fotoB64
+      ? `<div class="foto" style="background-image:url(data:image/webp;base64,${fotoB64})"></div>`
+      : `<div class="foto sello"><span>${esc(iniciales(inv.nombres))}</span></div>`;
+  const fondo = op.fondoB64
+    ? `radial-gradient(ellipse at center,rgba(0,0,0,.3),rgba(0,0,0,.6)),url(data:image/webp;base64,${op.fondoB64}) center/cover`
+    : `radial-gradient(120% 120% at 50% 20%,${c.fondo2},${c.fondo})`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fuentesCss}
-*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;display:flex;align-items:center;gap:60px;padding:0 80px;background:radial-gradient(120% 120% at 30% 20%,${c.fondo2},${c.fondo});color:${c.claro};font-family:'${p.letras.texto}',Georgia,serif}
-.foto{flex:0 0 400px;height:400px;border-radius:50%;background:center/cover;border:10px solid ${c.tarjeta};box-shadow:0 20px 50px rgba(0,0,0,.35)}
-.sello{display:flex;align-items:center;justify-content:center;background:${c.sello};font-family:'${p.letras.titulos}',cursive;font-size:120px;color:${c.tarjeta}}
-.pre{letter-spacing:.3em;text-transform:uppercase;font-size:26px;opacity:.9}h1{font-family:'${p.letras.titulos}',cursive;font-weight:400;font-size:96px;line-height:1.05;margin:18px 0}
-.fecha{font-size:32px}.linea{width:120px;height:3px;background:${c.acento};margin:22px 0}</style></head>
-<body>${foto}<div><p class="pre">${esc(corto)}</p><h1>${esc(inv.nombres)}</h1><div class="linea"></div><p class="fecha">${esc(f.fecha)}</p><p class="fecha">${esc(inv.lugar.nombre)}</p></div></body></html>`;
+*{margin:0;box-sizing:border-box}body{width:800px;height:800px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:44px 50px;text-align:center;background:${fondo};color:${c.claro};font-family:'${p.letras.texto}',Georgia,serif;text-shadow:${op.fondoB64 ? "0 2px 12px rgba(0,0,0,.65)" : "none"}}
+.sobre{position:relative;flex:0 0 auto;width:400px;height:266px;border-radius:12px;background:color-mix(in srgb,${c.sobre} 80%,#000);box-shadow:0 26px 54px rgba(0,0,0,.5);overflow:hidden}
+.sobre .frente{position:absolute;inset:0;background:${c.sobre};clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+.sobre .solapa{position:absolute;left:0;right:0;top:0;height:62%;background:color-mix(in srgb,${c.sobre} 88%,#fff);clip-path:polygon(0 0,100% 0,50% 100%)}
+.sello-sobre{position:absolute;left:50%;top:62%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'${p.letras.titulos}',cursive;font-size:44px;text-shadow:none;color:color-mix(in srgb,${c.sello} 35%,#000);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,${c.sello} 55%,#fff),${c.sello} 55%,color-mix(in srgb,${c.sello} 70%,#000));box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 0 0 7px color-mix(in srgb,${c.sello} 85%,#000)}
+.foto{flex:0 0 auto;width:280px;height:280px;border-radius:50%;background:center/cover;border:9px solid ${c.tarjeta};box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.sello{display:flex;align-items:center;justify-content:center;background:${c.sello};font-family:'${p.letras.titulos}',cursive;font-size:110px;color:${c.tarjeta}}
+.pre{letter-spacing:.3em;text-transform:uppercase;font-size:28px;opacity:.95}h1{font-family:'${p.letras.titulos}',cursive;font-weight:400;font-size:84px;line-height:1.02;max-width:100%}
+.fecha{font-size:32px;line-height:1.3}.fecha+.fecha{font-size:26px;opacity:.9}</style></head>
+<body><p class="pre">${esc(corto)}</p><h1>${esc(inv.nombres)}</h1>${foto}<div><p class="fecha">${esc(f.fecha)}</p><p class="fecha">${esc(inv.lugar.nombre)}</p></div></body></html>`;
 }
 
-/**
- * El sobre cerrado, grande y al centro sobre el fondo de la invitación (con su escenario y partículas):
- * lo importante cabe en el cuadrado del medio, que es lo que WhatsApp muestra en la miniatura.
- */
-const CSS_FOTO_SOBRE = `html,body{overflow:hidden!important}
-.portada>*:not(.sobre){display:none!important}
-.portada{min-height:100vh!important;min-height:100svh!important;padding:0!important;margin:0!important;display:flex!important;align-items:center;justify-content:center}
-.resto,.musica,.pista,.desliza{display:none!important}
-.sobre{margin:0!important;transform-origin:50% 50%}`;
+async function fondoB64(inv: Invitacion): Promise<string | undefined> {
+  if (!inv.fondo) return undefined;
+  return fs.readFile(path.join(dirInvitacion(inv.slug), inv.fondo)).then((b) => b.toString("base64"), () => undefined);
+}
 
-async function hacerPortada(inv: Invitacion, fuentesCss: string, fotoB64: string | undefined, destino: string, paginaHtml?: string): Promise<void> {
+async function hacerPortada(inv: Invitacion, fuentesCss: string, fotoB64: string | undefined, destino: string): Promise<void> {
   const pw = await import("playwright-core");
   const nav = await pw.chromium.launch({ executablePath: chrome() });
   try {
     const qr = vistaPreviaQr(inv) ? path.join(dirInvitacion(inv.slug), "qr-arte.png") : null;
     const conQr = qr && existsSync(qr) ? (await fs.readFile(qr)).toString("base64") : null;
-    const page = await nav.newPage({ viewport: conQr ? { width: 800, height: 800 } : { width: 1200, height: 630 } });
+    const page = await nav.newPage({ viewport: { width: 800, height: 800 } });
     const html = conQr
       ? `<!doctype html><style>html,body{margin:0}img{display:block;width:800px;height:800px}</style><img src="data:image/png;base64,${conQr}">`
-      : htmlPortada(inv, fuentesCss, fotoB64);
-    const sobre = !conQr && (inv.vistaPrevia ?? "sobre") === "sobre" && paginaHtml;
-    await page.setContent(sobre ? paginaHtml : html, { waitUntil: "load", timeout: 30_000 });
+      : htmlPortada(inv, fuentesCss, fotoB64, { sobre: (inv.vistaPrevia ?? "sobre") === "sobre", fondoB64: await fondoB64(inv) });
+    await page.setContent(html, { waitUntil: "load", timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
-    if (sobre) {
-      await page.addStyleTag({ content: CSS_FOTO_SOBRE });
-      // Que el sobre ocupe ~560×400 px del centro, sea cual sea su tamaño en la página.
-      await page.evaluate(`(() => { const s = document.querySelector('.sobre'); const r = s.getBoundingClientRect(); s.style.transform = 'scale(' + Math.min(560 / r.width, 400 / r.height) + ')'; })()`);
-      await page.waitForTimeout(700);
-    }
+    // Nombres largos: se achican hasta que todo quepa en el cuadrado.
+    await page.evaluate(`(() => { const h = document.querySelector('h1'); if (!h) return; let t = 84; while (document.body.scrollHeight > 800 && t > 40) { t -= 4; h.style.fontSize = t + 'px'; } })()`);
     const jpg = await page.screenshot({ type: "jpeg", quality: 86 });
     await escribirAtomico(destino, jpg);
   } finally {

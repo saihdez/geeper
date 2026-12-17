@@ -269,6 +269,7 @@
   "sistemaUsoChatgptSinDato": "ChatGPT did not report its usage. Is the account connected?",
   "sistemaUsoDias": "{n} days",
   "sistemaCuentaIaSinInicio": "The sign-in was not completed. Try again.",
+  "sistemaCuentaIaCodigoNoSirvio": "That code didn't work: it may be incomplete or from an earlier attempt. Tap «Add another account», open the page again and paste the whole code.",
   "sistemaVpnApagado": "VPN not required (connection: {texto})",
   "sistemaVpnSinConfig": "VPN required but no expected IP or country set: set them in Accounts",
   "sistemaVpnSinDato": "Could not measure the outgoing IP (no service answered)",

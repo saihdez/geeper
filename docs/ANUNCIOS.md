@@ -335,7 +335,7 @@ Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?ne
 - **Plan y metas:** videos por semana, redes, hora, temas y metas del mes (`METRICAS_META`). Las vistas se cuentan
   solas; lo demás se anota.
 - **Cuentas** del negocio (el piloto las pone primero) y **su web** (`/api/negocios/web` la publica en Netlify si
-  hay `GEEPER_NETLIFY_TOKEN`; si no, «Descargar» y Netlify Drop).
+  hay cuenta de Netlify conectada —desde Invitaciones → Compártela, o `GEEPER_NETLIFY_TOKEN`—; si no, «Descargar» y Netlify Drop).
 
 En el brief, «¿De qué negocio es?» rellena marca, producto, destino, redes y afirmaciones (`marketing/campana.ts`;
 lo ya escrito queda). `brief.negocioId` y `productoNegocio` son campos nuevos que sólo suman.

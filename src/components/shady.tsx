@@ -14,7 +14,7 @@ import { mediana, segundosDesde, sumarTiempo } from "@/lib/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
-import { avisarNuevosNvidia, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
+import { avisarNuevosModelos, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
 import type { ResumenModelo } from "@/lib/shady/rendimiento";
 import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
@@ -24,16 +24,18 @@ import { useRouter } from "next/navigation";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
+import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
 import { useMenuBarra, type AccionBarra } from "./shady-skills";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
+import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
-  /** Modelos gratis de NVIDIA que aparecieron y la persona todavía no vio. */
-  nuevosNvidia?: number;
+  /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
+  nuevosModelos?: number;
   /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
@@ -45,6 +47,8 @@ export interface Tarea {
   /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
   inicio?: string; estimado?: number;
   rapido?: boolean; ultracode?: boolean;
+  /** Trabajó directo en la PC (modo «Esta PC»): no hay cambios que ver ni integrar. */
+  pc?: boolean;
 }
 
 /** Segundos que pasan desde que se monta (o desde `desde`, una fecha ISO), contados cada segundo. */
@@ -189,7 +193,7 @@ export function useShady() {
       pedir<Estado>("/api/shady/estado").then(
         (d) => {
           setEstado({ ...d, modelos: d.modelos?.map((m) => ({ ...m, nombre: frd(m.nombre), ...(m.grupo ? { grupo: frd(m.grupo) } : {}) })) });
-          avisarNuevosNvidia(d.nuevosNvidia ?? 0);
+          avisarNuevosModelos(d.nuevosModelos ?? 0);
           setApagado(false);
           setError(null);
         },
@@ -638,6 +642,8 @@ export function Shady() {
         {vista.tipo === "sites" && <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />}
         {vista.tipo === "programadas" && <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />}
         {vista.tipo === "proyectos" && <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />}
+        {vista.tipo === "mapas" && <VistaMapas key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
+          arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} /> : undefined} />}
         {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
         {estado && vista.tipo === "tarea" && <VistaTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} />}
         {estado && vista.tipo === "nueva" && (modo === "charlar"
@@ -669,6 +675,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
 
 function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
+  const enEstaPc = useEnEstaPc();
   const tR = useTranslations("shady.rendimiento");
   const tGrupos = useTranslations("shady.grupos");
   const nombreMotor = useNombreMotor();
@@ -895,6 +902,12 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
               {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{t("respondeIa", { motor: m.motor && m.motor in NOMBRE_MOTOR ? nombreMotor(m.motor as MotorCharla) : (estado.modelos?.find((x) => x.id === m.motor) ? presentar(estado.modelos.find((x) => x.id === m.motor)!, idioma, undefined, estado.modelos).nombre : m.motor ?? "") })}{m.razon && <span title={m.razon}> · {t("porAuto", { razon: m.razon })}</span>}</p>}
               {m.rol === "ia" ? <RespuestaIa texto={m.texto} segundos={m.segundos} /> : <MensajePersona m={m} />}
               {m.rol === "ia" && m.rid && <Votar voto={m.voto} cambiar={(voto) => votarRespuesta(i, voto)} />}
+              {m.rol === "ia" && i === mensajes.length - 1 && !pensando && (
+                <button type="button" className="boton mt-2 text-xs" title={t("hazloAyuda")}
+                  onClick={() => { prepararCambio(enEstaPc ? REPO_PC : estado.repos[0] ?? "", pedidoDesdeCharla(desdeUltimoResumen(mensajes))); cambiarModo("cambiar"); }}>
+                  {t("hazlo")}
+                </button>
+              )}
               {m.imagen && <div className="mt-2"><ImagenDeTrabajo trabajoId={m.imagen} alPedirDeNuevo={(p) => { setHerramienta("imagen"); setTexto(p); }} /></div>}
             </li>
           ))}
@@ -966,36 +979,64 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   );
 }
 
+/**
+ * Modelo, permisos y Ultracode para cambiar un repo (este navegador recuerda permisos y Ultracode), con sus menús.
+ * Lo usan «Cambiar un repo» y «Arreglar todo» de Mapas de código.
+ */
+function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo = false) {
+  const t = useTranslations("shady.cambios");
+  const nombreMotor = useNombreMotor();
+  const idioma = useLocale() === "en" ? "en" : "es";
+  const [permisos, setPermisos] = usePermisos();
+  const [ultracodeGuardado, guardarUltracode] = usePreferencia(CLAVE_ULTRACODE, "0");
+  const ultracode = ultracodeGuardado === "1";
+  const setUltracode = (v: boolean) => guardarUltracode(v ? "1" : "0");
+  const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
+  // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
+  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
+  const contextoIA = useContextoShady(modelo, true, fallo);
+  const esCodex = modelo.startsWith("chatgpt:");
+  const sinMotor = !estado.claude && !deChatgpt.length;
+  const menus = (
+    <>
+      <MenuPermisos valor={permisos} cambiar={setPermisos} abajo={abajo} />
+      <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
+        repo abajo={abajo} ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
+        grupos={[
+          ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
+          ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
+        ]} />
+    </>
+  );
+  /** Lo que va en el pedido de la tarea además del repo y el pedido. */
+  const datos = () => ({ ...contextoIA.datos, ...(ultracode && !esCodex ? { ultracode: true } : {}), modelo, permisos });
+  return { contextoIA, sinMotor, menus, datos };
+}
+
 function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   estado: Estado; agentes: number; cuentas: React.ReactNode; recargarEstado: () => void; alEmpezar: (id: string) => void;
 }) {
   const t = useTranslations("shady.cambios");
   const tRepos = useTranslations("shady.repos");
-  const nombreMotor = useNombreMotor();
-  const idioma = useLocale() === "en" ? "en" : "es";
-  const [repo, setRepo] = useState(estado.repos[0] ?? "");
+  // Un pedido que dejó listo otra sección (p. ej. «Pídeselo a ShadyAI» en Mapas de código).
+  const preparado = useCambioPreparado();
+  const [repo, setRepo] = useState(preparado && estado.repos.includes(preparado.repo) ? preparado.repo : estado.repos[0] ?? "");
   const [administrando, setAdministrando] = useState(false);
-  const [permisos, setPermisos] = usePermisos();
-  const [ultracodeGuardado, guardarUltracode] = usePreferencia(CLAVE_ULTRACODE, "0");
-  const ultracode = ultracodeGuardado === "1";
-  const setUltracode = (v: boolean) => guardarUltracode(v ? "1" : "0");
   // Si quitaste el repo elegido, pasa al primero que quede.
-  const repoValido = estado.repos.includes(repo) ? repo : estado.repos[0] ?? "";
-  const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
-  // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
-  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
-  const [pedido, setPedido] = useState("");
+  // «Esta PC» sólo aparece sentado en la PC (en la web no se puede pedir).
+  const enEstaPc = useEnEstaPc();
+  const repoValido = estado.repos.includes(repo) || (repo === REPO_PC && enEstaPc) ? repo : estado.repos[0] ?? "";
+  const enPc = repoValido === REPO_PC;
+  const [pedido, setPedido] = useState(preparado?.pedido ?? "");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-
-  const contextoIA = useContextoShady(modelo, true, setError);
-  const esCodex = modelo.startsWith("chatgpt:");
+  const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError);
 
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, ...(ultracode && !esCodex ? { ultracode: true } : {}), repo: repoValido, modelo, permisos, pedido: pedido.trim() });
+      const t = await postJson<Tarea>(enPc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, pedido: pedido.trim() });
       contextoIA.limpiar();
       setPedido("");
       alEmpezar(t.id);
@@ -1006,7 +1047,6 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
     }
   }
 
-  const sinMotor = !estado.claude && !deChatgpt.length;
   return (
     <>
       {sinMotor && <Aviso tipo="alerta">{t.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
@@ -1028,29 +1068,69 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
         izquierda={
           <>
             <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
+              {enEstaPc && <option value={REPO_PC}>{t("estaPc")}</option>}
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
               <option value="__administrar">{tRepos("administrar")}</option>
             </select>
             <PastillaAgentes n={agentes} />
           </>
         }
-        derecha={
-          sinMotor ? cuentas : (
-            <>
-            {cuentas}
-            <MenuPermisos valor={permisos} cambiar={setPermisos} />
-            <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
-              repo ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
-              grupos={[
-                ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
-                ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
-              ]} />
-            </>
-          )
-        }
-        nota={t("nota")}
+        derecha={sinMotor ? cuentas : <>{cuentas}{menus}</>}
+        nota={enPc ? t("notaPc") : t("nota")}
       />
     </>
+  );
+}
+
+/** ¿La página se abrió en esta misma PC? (no en Geeper en la web ni desde otro equipo) */
+function useEnEstaPc(): boolean {
+  return useSyncExternalStore(() => () => {}, () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), () => false);
+}
+
+/** Mapas de código → «Arreglar todo»: elegir con qué modelo y empezar una sola tarea con todo lo pendiente. */
+function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
+  estado: Estado; repo: string; armarPedido: () => Promise<string>; cerrar: () => void; alEmpezar: (id: string) => void;
+}) {
+  const t = useTranslations("shadyMapas");
+  const tCambios = useTranslations("shady.cambios");
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, true);
+  const conocido = estado.repos.includes(repo);
+
+  async function empezar() {
+    setError(null);
+    setEnviando(true);
+    try {
+      const pedido = await armarPedido();
+      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido });
+      contextoIA.limpiar();
+      alEmpezar(tarea.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="tarjeta space-y-3 p-3 sm:p-4">
+      <div className="space-y-1">
+        <h3 className="text-sm font-medium">{t("arreglarTitulo")}</h3>
+        <p className="text-xs text-tenue">{t("arreglarExplica")}</p>
+      </div>
+      {sinMotor && <Aviso tipo="alerta">{tCambios.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
+      {!conocido && <Aviso tipo="alerta">{t("arreglarSinRepo")}</Aviso>}
+      <div className="flex flex-wrap items-center gap-2">
+        {!sinMotor && menus}
+        <span className="ml-auto flex gap-2">
+          <button type="button" className="boton" disabled={enviando} onClick={cerrar}>{t("cancelar")}</button>
+          <button type="button" className="boton boton-primario" disabled={enviando || sinMotor || !conocido} onClick={() => void empezar()}>
+            {enviando ? t("arreglarEmpezando") : t("arreglarEmpezar")}
+          </button>
+        </span>
+      </div>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+    </div>
   );
 }
 
@@ -1142,7 +1222,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   async function seguir(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await postJson("/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra ? { permisos: permisosOtra } : {}) });
+      await postJson(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}) });
       setOtra("");
       setVuelta((v) => v + 1);
     } catch (err) {
@@ -1192,13 +1272,14 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
       )}
       {abierta && (
         <>
+          {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>
+            {!tarea.pc && <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>}
             {tarea.repo === "geeper" && !tarea.prueba && (
               <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? t("preparando") : t("probar")}</button>
             )}
-            {tarea.estado === "lista" && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
-            <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>
+            {tarea.estado === "lista" && !tarea.pc && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
+            {!tarea.pc && <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>}
             {botonBorrar}
           </div>
           {preparando && <p className="text-xs text-tenue">{t("armando")}</p>}
@@ -1214,7 +1295,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             <label className="sr-only" htmlFor={`otra-${id}`}>{t("otraVuelta")}</label>
             <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder={t("otraPlaceholder")} />
             <BotonDictar {...vozOtra.boton} />
-            <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />
+            {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
             <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
           </form>

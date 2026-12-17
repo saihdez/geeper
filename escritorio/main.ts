@@ -21,7 +21,8 @@ import net from "node:net";
 import path from "node:path";
 import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
 import { autoUpdater } from "electron-updater";
-import { CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha } from "./actualizar";
+import { appDeMac, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable } from "./actualizar";
+import { ActualizadorMac } from "./actualizar-mac";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
   abrirFuera,
@@ -68,6 +69,11 @@ let listo = false;
 let canal: string | null = null;
 /** Versión nueva ya bajada. */
 let versionLista: string | null = null;
+/**
+ * Quien baja e instala la versión nueva: electron-updater en Windows y Linux; en macOS, ActualizadorMac (misma
+ * forma), porque el de electron-updater pide una firma de pago.
+ */
+let actualizador: typeof autoUpdater = autoUpdater;
 /** Instalar la versión bajada al salir; `relanzar`: volver a abrir Geeper después. */
 let instalarAlSalir: { relanzar: boolean } | null = null;
 /** Lo que pasa con la versión nueva, para Configuración → Actualizaciones (por el control local). */
@@ -125,7 +131,7 @@ function abrirControl(): Promise<void> {
     if (req.method === "POST" && ruta === "/actualizacion/buscar") {
       if (canal && !versionLista && fase !== "buscando" && fase !== "bajando") {
         fase = "buscando";
-        autoUpdater.checkForUpdates().catch(() => (fase = "fallo"));
+        actualizador.checkForUpdates().catch(() => (fase = "fallo"));
       }
       return responder(200, estadoActualizacion());
     }
@@ -359,8 +365,8 @@ function cuadro(opciones: MessageBoxOptions) {
 
 /**
  * Actualizaciones sin reinstalar (escritorio/actualizar.ts): mira el canal al abrir y cada pocas horas, baja
- * la versión nueva en segundo plano y pregunta si reiniciar ya o instalarla al cerrar. Sólo los builds de
- * GitHub para Windows y el AppImage de Linux traen canal.
+ * la versión nueva en segundo plano y pregunta si reiniciar ya o instalarla al cerrar. Los builds de GitHub
+ * para Windows, macOS y el AppImage de Linux traen canal.
  */
 function prepararActualizaciones(): void {
   if (!app.isPackaged) return;
@@ -369,37 +375,44 @@ function prepararActualizaciones(): void {
   } catch {
     canal = null;
   }
+  // En macOS la app tiene que poder cambiarse: no si se abrió desde la descarga o desde el .dmg.
+  const appMac = process.platform === "darwin" ? appDeMac(process.execPath) : null;
+  if (process.platform === "darwin" && !macReemplazable(appMac)) canal = null;
   if (!canal) return;
   const registro = log("actualizaciones");
   const anotar = (m: unknown) => registro.write(`${new Date().toISOString()} ${m instanceof Error ? m.message : String(m)}\n`);
-  autoUpdater.logger = { info: anotar, warn: anotar, error: anotar };
-  autoUpdater.setFeedURL({ provider: "generic", url: canal });
-  autoUpdater.autoDownload = true;
+  if (process.platform === "darwin" && appMac) {
+    // Misma forma que electron-updater (escritorio/actualizar-mac.ts): el resto de este archivo no cambia.
+    actualizador = new ActualizadorMac({ version: app.getVersion(), app: appMac, temporal: app.getPath("temp"), arch: process.arch, anotar }) as unknown as typeof autoUpdater;
+  }
+  actualizador.logger = { info: anotar, warn: anotar, error: anotar };
+  actualizador.setFeedURL({ provider: "generic", url: canal });
+  actualizador.autoDownload = true;
   // Se instala en before-quit, después de apagar el servidor y el worker en orden (no con el «quit» de Electron).
-  autoUpdater.autoInstallOnAppQuit = false;
-  autoUpdater.on("error", (e) => {
+  actualizador.autoInstallOnAppQuit = false;
+  actualizador.on("error", (e) => {
     anotar(e);
     if (fase === "buscando" || fase === "bajando") fase = "fallo";
   });
-  autoUpdater.on("checking-for-update", () => (fase = "buscando"));
-  autoUpdater.on("update-available", (info) => {
+  actualizador.on("checking-for-update", () => (fase = "buscando"));
+  actualizador.on("update-available", (info) => {
     fase = "bajando";
     versionNueva = info.version;
     progreso = 0;
   });
-  autoUpdater.on("update-not-available", () => {
+  actualizador.on("update-not-available", () => {
     fase = "al-dia";
     revisado = new Date().toISOString();
   });
-  autoUpdater.on("download-progress", (p) => (progreso = Math.round(p.percent)));
-  autoUpdater.on("update-downloaded", (info) => {
+  actualizador.on("download-progress", (p) => (progreso = Math.round(p.percent)));
+  actualizador.on("update-downloaded", (info) => {
     fase = "lista";
     progreso = 100;
     revisado = new Date().toISOString();
     void avisarLista(info.version);
   });
   const mirar = () => {
-    if (!versionLista) autoUpdater.checkForUpdates().catch(anotar);
+    if (!versionLista) actualizador.checkForUpdates().catch(anotar);
   };
   mirar();
   setInterval(mirar, CADA_CUANTO_MS);
@@ -428,7 +441,7 @@ async function buscarActualizaciones(): Promise<void> {
   if (!canal) return void cuadro(cuadroSinNovedad("sin-canal", app.getVersion()));
   if (versionLista) return avisarLista(versionLista);
   try {
-    const r = await autoUpdater.checkForUpdates();
+    const r = await actualizador.checkForUpdates();
     // Si hay una, ya se está bajando: al terminar, «update-downloaded» muestra el cuadro de siempre.
     if (r?.isUpdateAvailable) {
       void cuadro({ type: "info", title: "Actualizaciones", message: `Bajando la versión nueva (${r.updateInfo.version}).`, detail: "Te aviso cuando esté lista. Puedes seguir trabajando.", buttons: ["Entendido"], noLink: true });
@@ -445,7 +458,7 @@ function menu(): void {
         abrirProyectos: () => void shell.openPath(path.join(app.getPath("documents"), "Geeper")),
         abrirRegistros: () => void shell.openPath(dirLogs()),
         herramientasDesarrollo: () => ventana?.webContents.toggleDevTools(),
-        buscarActualizaciones: process.platform === "win32" || process.env.APPIMAGE ? () => void buscarActualizaciones() : undefined,
+        buscarActualizaciones: process.platform === "win32" || process.platform === "darwin" || process.env.APPIMAGE ? () => void buscarActualizaciones() : undefined,
       }),
     ),
   );
@@ -567,7 +580,9 @@ if (!app.requestSingleInstanceLock()) {
         // El instalador corre en silencio con Geeper ya cerrado; con «Reiniciar y actualizar», vuelve a abrirlo.
         // Si no llegara a cerrar la app, se cierra igual a los 10 s (la versión nueva queda para la próxima).
         try {
-          autoUpdater.quitAndInstall(true, instalarAlSalir.relanzar);
+          actualizador.quitAndInstall(true, instalarAlSalir.relanzar);
+          // En macOS el cambio lo hace un script que espera a que la app termine: se cierra ya.
+          if (process.platform === "darwin") app.exit(0);
         } catch (e) {
           console.error(e);
         }

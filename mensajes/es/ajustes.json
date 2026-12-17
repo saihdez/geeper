@@ -328,6 +328,9 @@
     "listo": "Listo",
     "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
     "viendo": "Viendo cuánto queda…",
+    "verUso": "Ver el uso de cada cuenta",
+    "ocultarUso": "Ocultar el uso de cada cuenta",
+    "usoTotal": "Entre las {n} cuentas (aprox.)",
     "usado": "{pct} % usado",
     "reinicia": "Se reinicia el {cuando}",
     "nemotron": {
@@ -341,7 +344,25 @@
       "claveDe": "Clave de NVIDIA",
       "guardar": "Guardar",
       "cancelar": "Cancelar"
-    }
+    },
+    "deTerminal": "De la terminal",
+    "cuentaN": "Cuenta {n}",
+    "agregar": "+ Agregar otra cuenta",
+    "agregando": "Abriendo…",
+    "desconectar": "Desconectar",
+    "quitarDeGeeper": "Quitar de Geeper",
+    "usarEsta": "Usar primero esta cuenta",
+    "enUso": "Se usa primero",
+    "saltar": "Si una se queda sin uso, seguir con otra",
+    "volverTerminal": "Volver a usar la sesión de la terminal",
+    "renombrar": "Cambiar el nombre",
+    "nombreDe": "Nombre de la cuenta",
+    "guardarNombre": "Guardar",
+    "confirmarDesconectar": "¿Desconectar esta cuenta de Geeper? Su sesión se cierra y tendrás que volver a entrar para usarla.",
+    "confirmarTerminal": "¿Dejar de usar en Geeper la sesión de la terminal? La terminal sigue con su sesión; sólo Geeper deja de usarla.",
+    "sinSesion": "Sin sesión",
+    "entrarDeNuevo": "Entrar de nuevo",
+    "ningunaConectada": "Ninguna cuenta conectada."
   },
   "cuentas": {
     "vpn": {
@@ -383,7 +404,7 @@
     "red": {
       "conectar": "Conectar {red}",
       "protegerPrimero": "No disponible hasta que protejas tus datos de acceso (aviso de arriba).",
-      "primeraVez": "La primera vez hay que cargar los datos de esta red.",
+      "primeraVez": "Esta red todavía no se puede conectar con un clic. Si tienes tu propia app de desarrollador, cárgala aquí.",
       "youtube": "Geeper usa los Servicios de API de YouTube. Al conectar un canal aceptas los <terminos>Términos del Servicio de YouTube</terminos> y la <privacidad>Política de Privacidad de Google</privacidad>. Puedes revocar el acceso cuando quieras con «Desconectar» o desde la <seguridad>configuración de seguridad de Google</seguridad>.",
       "noSePuede": "No se puede conectar ahora: {detalle}",
       "sinCuentas": "Sin cuentas conectadas."
@@ -424,7 +445,7 @@
     "confirmarQuitar": "¿Quitar las credenciales de la app de {nombre} de este equipo? Las cuentas conectadas no se desconectan, pero no se podrán conectar nuevas hasta cargarlas otra vez.",
     "quitadas": "Se quitaron las credenciales de {nombre}.",
     "titulo": "Apps de las redes",
-    "intro": "Cada red pide una «app de desarrollador» para dejar que Geeper publique. Se registra una sola vez (o se importa el archivo del equipo); después cada persona sólo pulsa «Conectar» e inicia sesión con su cuenta.",
+    "intro": "No hace falta para conectar: Geeper trae su propia conexión con cada red y tú sólo pulsas «Conectar» e inicias sesión. Aquí puedes cargar una app de desarrollador propia si prefieres usarla (por ejemplo, para publicar en abierto en TikTok con tu app aprobada). Si cargas una, esa red usa la tuya.",
     "faltan": " Faltan {n}.",
     "cargada": "cargada (ID {id})",
     "faltaApp": "falta la app",

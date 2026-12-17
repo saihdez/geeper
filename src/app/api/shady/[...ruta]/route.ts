@@ -1,18 +1,35 @@
 import { json, jsonError, manejar } from "@/lib/http";
-import { encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
+import { avisoNoEnciende, encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
 import { VERSION_SHADY } from "@/lib/shady/texto";
 import { modelosEnGrupos } from "@/lib/shady/grupos";
 
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|catalogo(\/(visto|agregar|quitar))?|charla|charla\/voto|repos|repos\/quitar|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/quitar|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+
+/** Las páginas de Archify (mapa de un repo o un diagrama): HTML grande, se pasa tal cual. */
+const PAGINAS = /^mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas\/[a-z0-9]{8,20})?\/pagina$/;
 
 async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> }) {
   return manejar(async () => {
     const ruta = (await ctx.params).ruta.join("/");
     if (req.method === "POST" && ruta === "encender") {
-      return (await encenderShady()) ? json({ ok: true }) : await jsonError("No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.", 503);
+      return (await encenderShady()) ? json({ ok: true }) : await jsonError(avisoNoEnciende(), 503);
+    }
+    if (req.method === "GET" && PAGINAS.test(ruta)) {
+      try {
+        const r = await pedirAShady(`/${ruta}`, { method: "GET" });
+        if (!r.ok || !r.body) return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+        // Su propio JavaScript corre aislado (origen opaco): no puede usar la sesión ni las API de Geeper.
+        return new Response(r.body, { headers: {
+          "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox allow-scripts allow-popups allow-downloads allow-modals",
+        } });
+      } catch (e) {
+        if (e instanceof ShadyApagado) return json({ error: e.message, apagado: true }, 503);
+        throw e;
+      }
     }
     if (!PERMITIDAS.test(ruta)) return await jsonError("No existe.", 404);
     const consulta = new URL(req.url).search;
@@ -31,12 +48,24 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
         }
         return json({ ...d, modelos: modelosEnGrupos(!!d.nube, d.modelos ?? []) });
       }
+      // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
+      if (r.status === 404 && ruta.startsWith("mapas") && (await ponerAlDia())) r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     } catch (e) {
       if (e instanceof ShadyApagado) return json({ error: e.message, apagado: true }, 503);
       throw e;
     }
   });
+}
+
+/** Reinicia el servicio si es de una versión anterior y no trabaja en nada. true si quedó al día. */
+async function ponerAlDia(): Promise<boolean> {
+  const r = await pedirAShady("/estado", { method: "GET" });
+  if (!r.ok) return false;
+  const d = (await r.json()) as { version?: number; trabajando?: boolean };
+  if ((d.version ?? 1) >= VERSION_SHADY) return false;
+  if (d.trabajando ?? (await algoTrabaja())) return false;
+  return reiniciarShady();
 }
 
 async function algoTrabaja(): Promise<boolean> {

@@ -189,8 +189,11 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
       p.agregar({ ...base("Adorno de esquina", ANCHO - 320, ALTO - 360, 300, 300, { opacity: 0.6, rotation: 180 }), type: "image", src: racimo });
     }
     p.espacio(60);
-    p.texto("Título", t("pre"), { clave: "pre", tamano: 40, mayus: true, margen: 40 });
-    p.texto("Nombres", t("nombres"), { clave: "nombres", tamano: 150, letra: letraT, interlineado: 1.05, margen: 80 });
+    // Con el texto sobre la foto, en la invitación va dentro del sobre; aquí se deja arriba para poder moverlo.
+    const enFoto = "foto-pre" in bases;
+    p.texto("Título", t(enFoto ? "foto-pre" : "pre"), { clave: enFoto ? "foto-pre" : "pre", tamano: 40, mayus: true, margen: 40 });
+    p.texto("Nombres", t(enFoto ? "foto-nombres" : "nombres"), { clave: enFoto ? "foto-nombres" : "nombres", tamano: 150, letra: letraT, interlineado: 1.05, margen: enFoto ? 30 : 80 });
+    if (enFoto) p.texto("Fecha de la foto", t("foto-fecha"), { clave: "foto-fecha", tamano: 36, mayus: true, margen: 50 });
     const w = 820;
     const h = Math.round(w * 2 / 3);
     const x = (ANCHO - w) / 2;
@@ -218,7 +221,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
   // 3. Fecha: el mes con cada día suelto y el del evento marcado, fecha y hora.
   if (!ocultas.has("fecha")) pagina("Fecha", "fecha", true, (p) => {
     const inicio = instanteUTC(inv.fecha, inv.hora, inv.zona);
-    const f = textosFecha(inicio, inv.zona);
+    const f = textosFecha(inicio, inv.zona, inv.formatoHora === "24");
     const mesNum = +new Intl.DateTimeFormat("en-US", { timeZone: inv.zona, month: "numeric" }).format(inicio);
     p.texto("Mes", f.mes, { tamano: 100, letra: letraT, interlineado: 1.1, margen: 30 });
     const celda = 118;
@@ -252,7 +255,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     divisor(p);
     p.texto("Lugar", t("lugar"), { clave: "lugar", tamano: 50, mayus: true, margen: 20 });
     if (bases.direccion) p.texto("Dirección", t("direccion"), { clave: "direccion", tamano: 44, interlineado: 1.4, margen: 60 });
-    boton(p, "Cómo llegar", t("btn-mapa"), "btn-mapa");
+    boton(p, "Google Maps", t("btn-mapa"), "btn-mapa");
   });
 
   // 6. Código de vestimenta.
@@ -298,6 +301,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
 
   // 9. Cierre.
   pagina("Cierre", "cierre", false, (p) => {
+    p.texto("Título al final", t("pie-pre"), { clave: "pie-pre", tamano: 32, mayus: true });
     p.texto("Nombres al final", t("pie-nombres"), { clave: "pie-nombres", tamano: 140, letra: letraT, interlineado: 1.05, margen: 40 });
     p.texto("Fecha al final", t("pie-fecha"), { clave: "pie-fecha", tamano: 44, mayus: true });
   });
@@ -403,11 +407,11 @@ const PARTES = ["mensaje", "fecha", "cuenta", "lugar", "dress", "rsvp", "regalos
 
 /** Nombre de la pieza → clave del texto, por si Avnac cambió los id (se reconoce por el nombre de la capa). */
 const CLAVE_POR_NOMBRE: Record<string, string> = {
-  "Título": "pre", Nombres: "nombres", Pista: "pista", "Texto del sobre": "carta", Saludo: "saludo", Mensaje: "mensaje", Firma: "firma",
+  "Título": "pre", Nombres: "nombres", "Fecha de la foto": "foto-fecha", Pista: "pista", "Texto del sobre": "carta", Saludo: "saludo", Mensaje: "mensaje", Firma: "firma",
   Fecha: "fecha", Hora: "hora", Faltan: "faltan", "Título de ubicación": "ubicacion", Lugar: "lugar", "Dirección": "direccion",
-  "Texto del botón Cómo llegar": "btn-mapa", "Título de vestimenta": "dress", Estilo: "dress-estilo", Evitar: "dress-evitar",
+  "Texto del botón Google Maps": "btn-mapa", "Título de vestimenta": "dress", Estilo: "dress-estilo", Evitar: "dress-evitar",
   "Título de confirmación": "rsvp", "Fecha límite": "rsvp-limite", Pases: "rsvp-pases", "Texto del botón WhatsApp": "btn-wa",
-  "Título de regalos": "regalos", Regalos: "regalos-texto", Comparte: "comparte", "Nombres al final": "pie-nombres", "Fecha al final": "pie-fecha",
+  "Título de regalos": "regalos", Regalos: "regalos-texto", Comparte: "comparte", "Título al final": "pie-pre", "Nombres al final": "pie-nombres", "Fecha al final": "pie-fecha",
 };
 
 export interface CambiosAvnac {

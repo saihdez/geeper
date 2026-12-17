@@ -11,6 +11,8 @@ import { type Tema } from "@/lib/invitaciones/tema";
 import { Aviso, postJson, LineaFalta } from "./comun";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
+import { MusicaVistaPrevia } from "./musica-vista-previa";
+import { EditorCronograma, filasDe, momentosDe, type FilaMomento } from "./invitacion-cronograma";
 
 const zonaLocal = () => {
   try {
@@ -53,6 +55,11 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [lugarNombre, setLugarNombre] = useState(ini?.lugar?.nombre ?? "");
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
+  const [waze, setWaze] = useState(ini?.lugar?.waze ?? "");
+  const [cronograma, setCronograma] = useState<FilaMomento[]>(() => filasDe(ini?.cronograma));
+  const [formatoHora, setFormatoHora] = useState<"12" | "24">(ini?.formatoHora ?? "12");
+  const [colorBoton, setColorBoton] = useState<string | undefined>(ini?.colorBoton);
+  const [textoFoto, setTextoFoto] = useState<{ titulo?: string; nombres?: string; fecha?: string } | undefined>(ini?.textoFoto);
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
   const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
@@ -94,6 +101,9 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [pases, setPases] = useState(ini?.pases ? String(ini.pases) : "");
   const [regalos, setRegalos] = useState(ini?.regalos ?? "");
   const [hashtag, setHashtag] = useState(ini?.hashtag ?? "");
+  const [mejorandoTextos, setMejorandoTextos] = useState(false);
+  const [textosAntes, setTextosAntes] = useState<{ dressEstilo: string; evitar: string; regalos: string; hashtag: string } | null>(null);
+  const [notaTextos, setNotaTextos] = useState<{ texto: string; aviso: boolean } | null>(null);
   const [efectoSobre, setEfectoSobre] = useState<EfectoSobre>(ini?.efectoSobre ?? "auto");
   const [duracion, setDuracion] = useState(String(ini?.duracionHoras ?? 5));
   const [enviando, setEnviando] = useState(false);
@@ -108,6 +118,39 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const tieneAudioPropio = inicial?.musica.tipo === "archivo";
   const digitos = whatsapp.replace(/\D/g, "");
   const listo = nombres.trim() && fecha && hora && lugarNombre.trim() && digitos.length >= 8 && (musicaModo !== "archivo" || !audio || permiso);
+
+  async function mejorarTextos() {
+    setMejorandoTextos(true);
+    setNotaTextos(null);
+    const antes = { dressEstilo, evitar, regalos, hashtag };
+    try {
+      const r = await postJson<{ textos: typeof antes; nota?: string; aviso?: string }>("/api/invitaciones/textos", {
+        tipo, nombres: nombres.trim(), fecha, idea: (estilo === "tema" && tema ? tema.idea || tema.nombre : idea).trim() || undefined, textos: antes,
+      });
+      setTextosAntes(antes);
+      setDressEstilo(r.textos.dressEstilo);
+      setEvitar(r.textos.evitar);
+      setRegalos(r.textos.regalos);
+      setHashtag(r.textos.hashtag);
+      setPrevia(null);
+      if (r.aviso || r.nota) setNotaTextos({ texto: (r.aviso ?? r.nota)!, aviso: !!r.aviso });
+    } catch (e) {
+      setNotaTextos({ texto: e instanceof Error ? e.message : String(e), aviso: true });
+    } finally {
+      setMejorandoTextos(false);
+    }
+  }
+
+  function deshacerTextos() {
+    if (!textosAntes) return;
+    setDressEstilo(textosAntes.dressEstilo);
+    setEvitar(textosAntes.evitar);
+    setRegalos(textosAntes.regalos);
+    setHashtag(textosAntes.hashtag);
+    setTextosAntes(null);
+    setNotaTextos(null);
+    setPrevia(null);
+  }
 
   async function ideasConIa() {
     setPensando(true);
@@ -124,12 +167,17 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
 
   function datosFormulario() {
     return {
-      tipo, nombres, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
-      lugar: { nombre: lugarNombre, direccion, mapa },
+      // El título no tiene campo aquí (llega de Google Forms o del tema): se conserva.
+      tipo, nombres, titulo: ini?.titulo, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
+      lugar: { nombre: lugarNombre, direccion, mapa, waze },
       whatsapp, plantilla: estilo, tema: estilo === "tema" && tema ? tema : undefined, mensaje,
       musicaEnlace: musicaModo === "enlace" ? musicaEnlace : "",
       dressCode: { estilo: dressEstilo, colores: coloresDress, evitar },
       confirmarAntes, pases: pases ? Number(pases) : undefined, regalos, hashtag, efectoSobre,
+      cronograma: momentosDe(cronograma),
+      formatoHora: formatoHora === "24" ? "24" : undefined,
+      colorBoton,
+      textoFoto: textoFoto ? { titulo: textoFoto.titulo?.trim() || undefined, nombres: textoFoto.nombres?.trim() || undefined, fecha: textoFoto.fecha?.trim() || undefined } : undefined,
     };
   }
 
@@ -191,6 +239,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     const fd = new FormData();
     fd.set("datos", JSON.stringify(datos));
     if (desde && !inicial) fd.set("formulario", desde.formulario);
+    if (inicial) fd.set("base", inicial.actualizada);
     if (foto) fd.set("foto", foto);
     if (quitarFoto) fd.set("quitarFoto", "1");
     if (musicaModo === "archivo" && audio) {
@@ -260,7 +309,20 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <label className="etiqueta mt-3" htmlFor="inv-mapa">{t("mapa")}</label>
         <input id="inv-mapa" className="campo" inputMode="url" value={mapa} onChange={(e) => setMapa(e.target.value)} placeholder="https://maps.app.goo.gl/…" />
         <p className="mt-1 text-xs text-tenue">{t("mapaAyuda")}</p>
+        <label className="etiqueta mt-3" htmlFor="inv-waze">{t("waze")}</label>
+        <input id="inv-waze" className="campo" inputMode="url" value={waze} onChange={(e) => setWaze(e.target.value)} placeholder="https://waze.com/ul/…" />
+        <p className="mt-1 text-xs text-tenue">{t("wazeAyuda")}</p>
       </section>
+
+      <details className="tarjeta p-4" open={cronograma.length > 0}>
+        <summary className="cursor-pointer font-medium">{t("cronograma")}</summary>
+        <div className="mt-3">
+          <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
+            contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }}
+            alCambiarHora={(h) => { setHora(h); setPrevia(null); }}
+            formato={formatoHora} alCambiarFormato={(f) => { setFormatoHora(f); setPrevia(null); }} />
+        </div>
+      </details>
 
       <section>
         <h2 className="mb-2 font-medium">{t("p5")}</h2>
@@ -335,6 +397,22 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
           </fieldset>
 
           <div>
+            <p className="etiqueta">{t("colorBoton")}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={!!colorBoton}
+                  onChange={(e) => { setColorBoton(e.target.checked ? ((estilo === "tema" && tema ? tema.colores : PLANTILLAS_INFO[estilo as keyof typeof PLANTILLAS_INFO]?.colores)?.tinta ?? "#333333") : undefined); setPrevia(null); }} />
+                {t("colorBotonAuto")}
+              </label>
+              {colorBoton && (
+                <input type="color" aria-label={t("colorBoton")} value={colorBoton} className="h-9 w-12 cursor-pointer rounded"
+                  onChange={(e) => { setColorBoton(e.target.value); setPrevia(null); }} />
+              )}
+            </div>
+            <p className="mt-1 text-xs text-tenue">{t("colorBotonAyuda")}</p>
+          </div>
+
+          <div>
             <label className="etiqueta" htmlFor="inv-efecto">{t("efecto")}</label>
             <select id="inv-efecto" className="campo" value={efectoSobre} onChange={(e) => setEfectoSobre(e.target.value as EfectoSobre)}>
               {EFECTOS_SOBRE.filter((k) => k !== "propio" || inicial?.efectoPropio).map((k) => <option key={k} value={k}>{cat.efecto(k)}</option>)}
@@ -349,6 +427,20 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
               <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={quitarFoto} onChange={(e) => setQuitarFoto(e.target.checked)} />{t("quitarFoto")}</label>
             )}
             <p className="mt-1 text-xs text-tenue">{t("fotoAyuda")}</p>
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!textoFoto} onChange={(e) => { setTextoFoto(e.target.checked ? {} : undefined); setPrevia(null); }} />
+              {t("textoFoto")}
+            </label>
+            {textoFoto && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {(["titulo", "nombres", "fecha"] as const).map((k) => (
+                  <input key={k} className="campo" aria-label={t(`textoFoto_${k}`)} maxLength={k === "titulo" ? 60 : 80}
+                    placeholder={t(`textoFoto_${k}`)} value={textoFoto[k] ?? ""}
+                    onChange={(e) => setTextoFoto({ ...textoFoto, [k]: e.target.value })} />
+                ))}
+              </div>
+            )}
+            {textoFoto && <p className="mt-1 text-xs text-tenue">{t("textoFotoAyuda")}</p>}
             {!foto && (
               <>
                 <label className="etiqueta mt-3" htmlFor="inv-foto-ia">{t("fotoIa")}</label>
@@ -460,6 +552,16 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
               <input id="inv-hashtag" className="campo" maxLength={40} value={hashtag} onChange={(e) => setHashtag(e.target.value)} placeholder="#AnaYLuis2026" />
             </div>
           </div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="boton" disabled={mejorandoTextos} onClick={() => void mejorarTextos()}>
+                {mejorandoTextos ? t("mejorandoTextos") : t("mejorarTextos")}
+              </button>
+              {textosAntes && !mejorandoTextos && <button type="button" className="boton" onClick={deshacerTextos}>{t("deshacerTextos")}</button>}
+            </div>
+            <p className="text-xs text-tenue">{t("mejorarTextosAyuda")}</p>
+            {notaTextos && <Aviso tipo={notaTextos.aviso ? "alerta" : "info"}>{notaTextos.texto}</Aviso>}
+          </div>
         </div>
       </details>
 
@@ -470,7 +572,8 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
             <button type="button" className="boton" onClick={() => setPrevia(null)}>{t("cerrarVista")}</button>
           </div>
           <div className="mx-auto max-w-full rounded-[2.2rem] border-[8px] border-neutral-800 bg-black" style={{ width: 406, height: 760 }}>
-            <iframe title={t("vistaPrevia")} srcDoc={previa} className="h-full w-full rounded-[1.7rem] bg-white" sandbox="allow-scripts" />
+            <iframe title={t("vistaPrevia")} srcDoc={previa} className="h-full w-full rounded-[1.7rem] bg-white" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />
+            <MusicaVistaPrevia />
           </div>
           <p className="text-center text-xs text-tenue">{t("vistaAyuda")}</p>
         </section>

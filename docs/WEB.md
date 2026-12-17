@@ -44,6 +44,7 @@ clave nueva, y la anterior deja de valer.
 | La web espera al motor (emparejar, permiso de red local, motor apagado) | `src/components/motor-web.tsx` |
 | Puerta del motor | `src/lib/puerta-web.ts`, `scripts/puerta-web.ts`; la lanzan `dev:up` y la app de escritorio |
 | Emparejar y desconectar (sólo desde la PC) | `/sistema/web`, `/api/web` |
+| Puente de OAuth: conectar redes con las apps de Dimerso (`/api/oauth/*` → función de Vercel; el service worker no lo toca) | `api/oauth.ts`, `src/lib/redes/puente-servidor.ts`, rewrites en `vercel.json`; ver `PUBLICAR.md` §7b |
 | Publicar | Vercel (proyecto `geeper`, `vercel.json`): arma y publica cada push a `main`; las demás ramas no |
 | Instalador | La pantalla de inicio pone primero «Descargar e instalar Geeper», con el botón del sistema de la persona (Windows o Mac, `sistemaDelNavegador`) y el otro como enlace; también sale si la web no encuentra la PC. `INSTALADOR_WINDOWS` e `INSTALADOR_MAC` en `src/lib/web.ts` apuntan a copias con nombre fijo que sube cada build de integración a la release `integracion` |
 

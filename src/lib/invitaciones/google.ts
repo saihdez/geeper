@@ -99,7 +99,8 @@ export function urlConexionGoogle(state: string, challenge: string): string {
     response_type: "code",
     scope: SCOPES.join(" "),
     access_type: "offline",
-    prompt: "consent",
+    // select_account: al reconectar se puede elegir otra cuenta; consent: Google siempre da un permiso duradero.
+    prompt: "select_account consent",
     include_granted_scopes: "true",
     state,
     code_challenge: challenge,
@@ -162,6 +163,13 @@ export async function canjearGoogle(code: string, verifier: string): Promise<str
   return correo;
 }
 
+/** Quita la app de Google de los formularios (para cargar otra) y su permiso. La de YouTube no se toca. */
+export async function quitarAppGoogle(): Promise<void> {
+  await desconectarGoogle();
+  const { formularios: _, ...resto } = leerConfig();
+  escribirPrivado(rutaRedes(), `${JSON.stringify(resto, null, 2)}\n`);
+}
+
 export async function desconectarGoogle(): Promise<void> {
   const t = (() => {
     try {
@@ -181,7 +189,14 @@ async function accesoVigente(): Promise<string> {
   if (t.vence - 60_000 > Date.now()) return t.acceso;
   const app = appGoogle();
   if (!app) throw new Error("Falta la app de Google");
-  const j = await pedirToken({ grant_type: "refresh_token", refresh_token: t.refresh, client_id: app.clientId, client_secret: app.clientSecret });
+  let j: RespToken;
+  try {
+    j = await pedirToken({ grant_type: "refresh_token", refresh_token: t.refresh, client_id: app.clientId, client_secret: app.clientSecret });
+  } catch (e) {
+    // Permiso vencido o quitado: se borra para que la pantalla vuelva a ofrecer «Conectar con Google».
+    if (e instanceof ErrorPermisoGoogle) await (await import("node:fs/promises")).rm(rutaToken(), { force: true });
+    throw e;
+  }
   guardarToken({ ...t, acceso: j.access_token, refresh: j.refresh_token ?? t.refresh, vence: Date.now() + (j.expires_in ?? 3600) * 1000 });
   return j.access_token;
 }

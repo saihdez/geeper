@@ -1480,3 +1480,35 @@ replicadas. Usar sólo la captura y la comparación da una web editable al insta
 - **Pendiente, del dueño:** `results/v1` (que Farol, Booka y Delfín devuelvan ventas o reservas por
   `utm_campaign`/`utm_content`), `requests/v1` (pedidos de clientes desde Farol por la consola) y la pauta pagada.
 
+
+## 78. Redes con el login oficial y un clic: puente de OAuth sin estado en Vercel (2026-12-16)
+
+**Decisión.** Las cuatro redes se conectan, por defecto, con las apps de Dimerso a través de un puente en
+geeper.vercel.app (`PUBLICAR.md` §7b). La app propia en «Apps de las redes» sigue siendo posible y manda.
+
+**Por qué.** Pedirle a cada persona que registre apps en Google Cloud, TikTok y Meta era la barrera más
+alta para publicar. Los secretos no pueden ir dentro de la app de escritorio (se extraen), así que el
+canje necesita un servidor; una función de Vercel Hobby cuesta US$0 y ya existe el proyecto.
+
+**Cómo, y lo que cuesta revertir.**
+- El puente no guarda nada: el code va sellado en un sobre cifrado y atado a una llave que sólo tiene la
+  cookie de la PC; rebota sólo a `localhost`/`127.0.0.1`.
+- La marca «conectada por el puente» va dentro del refresh token cifrado (`geeper-puente:`), sin cambio
+  de esquema. Si se apaga el puente, esas cuentas no pueden refrescar: hay que reconectarlas.
+- Cambiar el dominio del puente obliga a cambiar los redirects en las cuatro consolas.
+- Google Forms (invitaciones) sigue con su propia app: no es una red de publicar.
+
+**Descartado.** Cifrar los tokens de punta a punta (el puente ya los ve al canjear; no protege nada más)
+y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cubren el secreto y la llave).
+
+## 79. ShadyAI dentro de la app instalada y la Mac se actualiza sola, sin firma de pago (2026-12-17)
+
+- **ShadyAI en cualquier PC:** la app instalada trae el servicio empaquetado (`shady.mjs`) y lo enciende con
+  su propio Node. Antes lo encendía por WSL desde la carpeta del repo, que sólo existe en la PC de trabajo, y en
+  otra PC fallaba siempre. Desde el repo (Geeper en vivo) sigue igual. En Windows, un `.cmd` de npm (Codex,
+  Claude Code) se corre leyendo qué `.js` abre (`src/lib/programa-windows.ts`): pasar el pedido de la persona
+  por `cmd.exe` no es seguro.
+- **Mac:** `escritorio/actualizar-mac.ts` hace lo de Squirrel.Mac a mano (bajar el `.zip`, comprobar sha512,
+  cambiar la app al cerrar). La alternativa era pagar el Developer ID (US$99 al año), y no se paga.
+- Las tres plataformas leen la misma release `integracion`, que se rehace con cada versión publicada (la que
+  después se mezcla a `main`).

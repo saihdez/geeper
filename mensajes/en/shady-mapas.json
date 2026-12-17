@@ -1,0 +1,87 @@
+{
+  "titulo": "Code maps",
+  "pronto": "See how each repo is put together: which parts depend on which, where they call each other in circles and what is worth simplifying. They update on their own every night.",
+  "falta": "Archify is missing in Linux. Open a Linux terminal and run «skills-archify» once.",
+  "volver": "All repos",
+  "abrir": "See details",
+  "actualizar": "Update map",
+  "actualizando": "Reading the code…",
+  "verMapa": "Open the interactive map",
+  "sinMapa": "No map yet.",
+  "hecho": "Map made {fecha}",
+  "paraArreglar": "{n, plural, one {# to fix} other {# to fix}}",
+  "paraRevisar": "{n, plural, one {# to review} other {# to review}}",
+  "todoBien": "Nothing important to fix",
+  "principales": "Most important",
+  "sinHallazgos": "It found nothing to fix or review.",
+  "nivel": {
+    "error": "To fix",
+    "warning": "To review",
+    "info": "Detail"
+  },
+  "tipo": {
+    "ciclo-archivos": "Files that call each other in a circle",
+    "ciclo-modulos": "Folders that depend on each other in a circle",
+    "funcion-compleja": "Function that is hard to follow",
+    "archivo-grande": "Very long file",
+    "centro": "Folder almost everything depends on",
+    "interno-expuesto": "Other parts use its internal files",
+    "otro": "Other finding"
+  },
+  "detalle": {
+    "ciclo-archivos": "{ruta}",
+    "ciclo-modulos": "{ruta}",
+    "funcion-compleja": "{funcion}: {complejidad} different paths in {lineas} lines",
+    "archivo-grande": "{lineas} lines",
+    "centro": "{modulo}: {dependientes} depend on it and it depends on {dependencias}",
+    "interno-expuesto": "{modulo}",
+    "otro": "{texto}"
+  },
+  "original": "What Archify said",
+  "pedirlo": "Ask ShadyAI to fix it",
+  "pedido": {
+    "ciclo-archivos": "Break the import cycle between these files: {ruta}. Move what they share into a separate file (or invert the dependency) without changing what the app does. Then run the typecheck, lint and the tests for what you touch.",
+    "ciclo-modulos": "These folders depend on each other in a circle: {ruta}. Find the imports that close the circle and propose the smallest change that breaks it, without changing what the app does. Apply it only if it is safe; run the typecheck, lint and tests.",
+    "funcion-compleja": "Simplify the function {funcion} in {archivo} (line {linea}): it has {complejidad} different paths in {lineas} lines. Split it into clearly named functions and flatten the nesting without changing what it does. If it has no tests, add tests for today's behaviour first.",
+    "archivo-grande": "{archivo} has {lineas} lines. Split it by responsibility into smaller files without changing what it does or its public exports. Run the typecheck, lint and tests.",
+    "centro": "Almost everything depends on the folder {modulo} ({dependientes} parts depend on it and it depends on {dependencias}). Check whether what is truly shared should be separated from what is not, and propose the change. Don't apply it yet: explain the plan first.",
+    "interno-expuesto": "Other parts import internal files of {modulo}. Give it an entry file that exports what they use and change those imports to go through it, without changing what it does. Run the typecheck, lint and tests.",
+    "otro": "Review this code map finding and propose how to resolve it: {texto}"
+  },
+  "diagramaTitulo": "Ask with a diagram",
+  "diagramaPronto": "Write what you want to understand about this repo and Claude Code answers with a diagram that cites the code. It only reads the repo; it takes a few minutes.",
+  "diagramaEtiqueta": "What do you want to understand?",
+  "diagramaEjemplo": "For example: what happens from when someone uploads a video until it is ready?",
+  "diagramaHacer": "Make the diagram",
+  "diagramaPidiendo": "Asking…",
+  "ideas": "Ideas",
+  "idea": {
+    "partes": "Draw the main parts of the repo and how they connect.",
+    "pedido": "What happens, step by step, when a request reaches the API?",
+    "base": "Draw the database tables and how they relate.",
+    "estados": "What states does a job go through, from start to finish?"
+  },
+  "ideaNombre": {
+    "partes": "Main parts",
+    "pedido": "A request step by step",
+    "base": "The database",
+    "estados": "States of a job"
+  },
+  "tusDiagramas": "Your diagrams",
+  "estadoDiagrama": {
+    "trabajando": "Making it…",
+    "listo": "Ready",
+    "error": "Didn't work"
+  },
+  "verDiagrama": "Open diagram",
+  "desde": "Started {hora}",
+  "arreglarTodo": "Fix everything",
+  "arreglarTitulo": "Fix everything pending",
+  "arreglarExplica": "Choose which model. ShadyAI opens a single task in a separate copy of the repo, fixes everything it can without changing what the app does (with tests and one commit per fix) and checks at the end how much it went down. When it finishes, you review the changes and integrate them with one tap.",
+  "arreglarSinRepo": "ShadyAI doesn't have this repo among the ones it can change. Add it in «Change a repo» → Manage repos.",
+  "arreglarEmpezar": "Start fixing",
+  "arreglarEmpezando": "Preparing the task…",
+  "cancelar": "Cancel",
+  "arreglarPedido": "Fix what the code map (Archify) found in the repo «{repo}»: {total} items, {errores} to fix and {avisos} to review.\n\nHow:\n- Don't change what the app does or its public exports.\n- In order: first files and folders that call each other in a circle, then folders almost everything depends on, very long files and finally functions that are hard to follow (most complex first).\n- Before touching something without tests, add tests that pin down what it does today.\n- One commit per fix, with typecheck, lint and the tests for what you touched passing.\n- If a fix is risky, huge or needs the owner to decide something, skip it and note it.\n- Use helpers in parallel for parts that don't touch each other.\n- The full, up-to-date list: `archify-mapa . --check --nombre {repo}` (from the repo folder). Run it again at the end to check how much it went down.\n\nAt the end, summarise what you fixed, what you left and why, and how much the map went down.\n\nThe list, most important first:",
+  "arreglarResto": "…and {n} more: see them with `archify-mapa . --check --nombre {repo}`."
+}

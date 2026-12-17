@@ -11,9 +11,9 @@ import { z } from "zod";
 export const PUERTO_SHADY = 3322;
 /**
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
- * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
+ * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 14;
+export const VERSION_SHADY = 21;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -96,12 +96,16 @@ export const PERMITIDO_CLAUDE = [
   "Bash(pnpm:*)", "Bash(npm test:*)", "Bash(npx tsc:*)", "Bash(npx vitest:*)", "Bash(npx eslint:*)",
   "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git add:*)", "Bash(git commit:*)",
   "Bash(ls:*)", "Bash(wc:*)", "Bash(node:*)", "Bash(python3:*)", "Bash(uv run:*)",
+  // El mapa de código (Archify): sólo lee el repo; «Arreglar todo» lo usa para ver la lista y comprobar al final.
+  "Bash(archify-mapa:*)",
 ];
 
-export function instruccionesClaude(rama: string): string {
+export function instruccionesClaude(): string {
   return [
-    `Trabajas desde ShadyAI, en una copia aparte del repo (rama ${rama}). La persona revisa tus cambios y decide si se integran.`,
-    "Sigue el CLAUDE.md/AGENTS.md del repo. Si vas a correr pruebas y falta node_modules, primero `pnpm install --frozen-lockfile --prefer-offline`.",
+    // Igual en todas las tareas (sin la rama ni la carpeta): así el comienzo de la conversación se reusa del caché.
+    "Trabajas desde ShadyAI, en una copia aparte del repo, en su propia rama. La persona revisa tus cambios y decide si se integran.",
+    "Sigue el CLAUDE.md/AGENTS.md del repo. Las dependencias ya están instaladas; si aun así falta node_modules, `pnpm install --frozen-lockfile --prefer-offline --reporter=silent`.",
+    "Ahorra contexto: busca con Grep/Glob, lee sólo las partes que necesitas y filtra las salidas largas de los comandos (| tail -40).",
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
     "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
@@ -134,15 +138,31 @@ export function instruccionesCodex(rama: string): string {
   ].join(" ");
 }
 
-/** Los argumentos de `claude -p` para una vuelta de una tarea. */
-export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; permisos?: Permisos; sesion?: string; nueva: boolean }): string[] {
+/**
+ * Conectores que no sirven para cambiar código: sus cientos de herramientas e instrucciones se pagarían en cada
+ * paso de la tarea (~8.000 tokens por paso medidos el 2026-12-16).
+ */
+export const MCP_FUERA_DE_TAREAS = ["rea", "blender", "sculta"];
+
+/** Los conectores de una tarea: los de la persona, los del repo y los del proyecto, sin los que no sirven para código. */
+export function mcpParaTareas(...fuentes: (Record<string, unknown> | undefined)[]): { mcpServers: Record<string, unknown> } {
+  const todos = Object.assign({}, ...fuentes.map((f) => f ?? {})) as Record<string, unknown>;
+  return { mcpServers: Object.fromEntries(Object.entries(todos).filter(([n]) => !MCP_FUERA_DE_TAREAS.includes(n))) };
+}
+
+/** Los argumentos de `claude -p` para una vuelta de una tarea. `mcp`: archivo con sus conectores (si no, los de siempre). */
+export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; permisos?: Permisos; sesion?: string; nueva: boolean; mcp?: string; instrucciones?: string }): string[] {
   return [
     "-p", ...(o.imagenes?.length ? [] : [o.pedido]), ...opcionesClaude(o),
     "--output-format", "stream-json", "--verbose",
+    // La carpeta, la rama y el estado de git van en el primer mensaje: el resto del comienzo es igual en todas las
+    // tareas y se reusa del caché (más barato que en una sesión nueva de VS Code).
+    "--exclude-dynamic-system-prompt-sections",
+    ...(o.mcp ? ["--strict-mcp-config", "--mcp-config", o.mcp] : []),
     "--permission-mode", MODO_CLAUDE[o.permisos ?? "edits"],
     "--allowedTools", ...PERMITIDO_CLAUDE,
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
-    "--append-system-prompt", instruccionesClaude(o.rama),
+    "--append-system-prompt", o.instrucciones ?? instruccionesClaude(),
     ...(o.modelo === "auto" ? [] : ["--model", o.modelo]),
     ...(o.sesion ? (o.nueva ? ["--session-id", o.sesion] : ["--resume", o.sesion]) : []),
   ];
@@ -213,7 +233,7 @@ export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[
   const sistema =
     "Eres ShadyAI, un asistente de uso general: conversas de cualquier tema que te pregunten, no sólo de Geeper o de programación. " +
     "Responde en español, con tuteo, claro y concreto, en texto plano (sin Markdown: nada de asteriscos ni #). " +
-    "Si te piden cambiar código de uno de los repos del dueño (Geeper y sus otros sistemas), explica el plan y sugiere usar el modo «Cambiar un repo». " +
+    "Si te piden cambiar código de un repo del dueño, o instalar o configurar algo en su PC, explica el plan en pasos cortos: debajo de tu respuesta tiene el botón «Hazlo», que lo pasa a una tarea que lo hace de verdad. " +
     "Si te preguntan cómo hacer algo en Geeper, piensa en toda la plataforma con este mapa: di en qué sección o parte del video se hace, por qué conviene y si usa la tarjeta de video; no inventes secciones.\n\n" +
     MAPA_GEEPER;
   const prompt = mensajes.map((m) => `${m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.texto}`).join("\n\n") + "\n\nShadyAI:";

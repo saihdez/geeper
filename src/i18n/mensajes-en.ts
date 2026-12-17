@@ -15,6 +15,7 @@ import shadyImagenes from "../../mensajes/en/shady-imagenes.json";
 import shadySites from "../../mensajes/en/shady-sites.json";
 import shadyProgramadas from "../../mensajes/en/shady-programadas.json";
 import shadyProyectos from "../../mensajes/en/shady-proyectos.json";
+import shadyMapas from "../../mensajes/en/shady-mapas.json";
 import servidor from "../../mensajes/en/servidor.json";
 import voces from "../../mensajes/en/voces.json";
 import frases_anuncios from "../../mensajes/en/frases/anuncios.json";
@@ -25,5 +26,5 @@ import frases_datos from "../../mensajes/en/frases/datos.json";
 /** Frases del servidor y de los datos (src/lib/frases-servidor.ts): las de servidor.json y las de mensajes/en/frases/. */
 const frases = { ...servidor.frases, ...frases_anuncios, ...frases_catalogos, ...frases_sistema, ...frases_datos };
 
-const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, servidor: { ...servidor, frases }, voces };
+const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, servidor: { ...servidor, frases }, voces };
 export default mensajes;

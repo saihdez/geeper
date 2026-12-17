@@ -1,0 +1,87 @@
+{
+  "titulo": "Mapas de código",
+  "pronto": "Mira cómo está armado cada repo: qué partes dependen de cuáles, dónde se llaman en círculo y qué conviene simplificar. Se actualizan solos cada noche.",
+  "falta": "Falta Archify en Linux. Abre una terminal de Linux y corre «skills-archify» una vez.",
+  "volver": "Todos los repos",
+  "abrir": "Ver detalle",
+  "actualizar": "Actualizar mapa",
+  "actualizando": "Mirando el código…",
+  "verMapa": "Ver el mapa interactivo",
+  "sinMapa": "Todavía no tiene mapa.",
+  "hecho": "Mapa hecho {fecha}",
+  "paraArreglar": "{n, plural, one {# para arreglar} other {# para arreglar}}",
+  "paraRevisar": "{n, plural, one {# para revisar} other {# para revisar}}",
+  "todoBien": "Nada importante que arreglar",
+  "principales": "Lo más importante",
+  "sinHallazgos": "No encontró nada que arreglar ni revisar.",
+  "nivel": {
+    "error": "Para arreglar",
+    "warning": "Para revisar",
+    "info": "Detalle"
+  },
+  "tipo": {
+    "ciclo-archivos": "Archivos que se llaman en círculo",
+    "ciclo-modulos": "Carpetas que dependen entre sí en círculo",
+    "funcion-compleja": "Función difícil de seguir",
+    "archivo-grande": "Archivo muy largo",
+    "centro": "Carpeta de la que depende casi todo",
+    "interno-expuesto": "Otras partes usan sus archivos internos",
+    "otro": "Otro hallazgo"
+  },
+  "detalle": {
+    "ciclo-archivos": "{ruta}",
+    "ciclo-modulos": "{ruta}",
+    "funcion-compleja": "{funcion}: {complejidad} caminos distintos en {lineas} líneas",
+    "archivo-grande": "{lineas} líneas",
+    "centro": "{modulo}: dependen de ella {dependientes} y ella depende de {dependencias}",
+    "interno-expuesto": "{modulo}",
+    "otro": "{texto}"
+  },
+  "original": "Lo que dijo Archify",
+  "pedirlo": "Pídeselo a ShadyAI",
+  "pedido": {
+    "ciclo-archivos": "Rompe el ciclo de imports entre estos archivos: {ruta}. Mueve lo que comparten a un archivo aparte (o invierte la dependencia) sin cambiar lo que hace la app. Después corre el typecheck, el lint y las pruebas de lo que toques.",
+    "ciclo-modulos": "Estas carpetas dependen entre sí en círculo: {ruta}. Busca los imports que cierran el círculo y propón el cambio más chico que lo corte, sin cambiar lo que hace la app. Aplícalo sólo si es seguro; corre el typecheck, el lint y las pruebas.",
+    "funcion-compleja": "Simplifica la función {funcion} de {archivo} (línea {linea}): tiene {complejidad} caminos distintos en {lineas} líneas. Sepárala en funciones con nombre claro y vuelve plano lo anidado, sin cambiar lo que hace. Si no tiene pruebas, súmale antes las que cubran lo que hace hoy.",
+    "archivo-grande": "{archivo} tiene {lineas} líneas. Divídelo por responsabilidades en archivos más chicos, sin cambiar lo que hace ni sus exportaciones públicas. Corre el typecheck, el lint y las pruebas.",
+    "centro": "Casi todo depende de la carpeta {modulo} ({dependientes} partes dependen de ella y ella de {dependencias}). Revisa si conviene separar lo que es compartido de verdad de lo que no, y propón el cambio. No lo apliques todavía: primero explícame el plan.",
+    "interno-expuesto": "Otras partes importan archivos internos de {modulo}. Dale un archivo de entrada que exporte lo que usan y cambia esos imports para que pasen por él, sin cambiar lo que hace. Corre el typecheck, el lint y las pruebas.",
+    "otro": "Revisa este hallazgo del mapa de código y propón cómo resolverlo: {texto}"
+  },
+  "diagramaTitulo": "Pregúntale con un diagrama",
+  "diagramaPronto": "Escribe lo que quieres entender de este repo y Claude Code lo responde con un diagrama que cita el código. Sólo lee el repo; tarda unos minutos.",
+  "diagramaEtiqueta": "¿Qué quieres entender?",
+  "diagramaEjemplo": "Por ejemplo: ¿qué pasa desde que alguien sube un video hasta que queda listo?",
+  "diagramaHacer": "Hacer el diagrama",
+  "diagramaPidiendo": "Pidiendo…",
+  "ideas": "Ideas",
+  "idea": {
+    "partes": "Dibuja las partes principales del repo y cómo se conectan.",
+    "pedido": "¿Qué pasa, paso a paso, cuando llega un pedido a la API?",
+    "base": "Dibuja las tablas de la base y cómo se relacionan.",
+    "estados": "¿Por qué estados pasa un trabajo, de que empieza a que termina?"
+  },
+  "ideaNombre": {
+    "partes": "Partes principales",
+    "pedido": "Un pedido paso a paso",
+    "base": "La base de datos",
+    "estados": "Estados de un trabajo"
+  },
+  "tusDiagramas": "Tus diagramas",
+  "estadoDiagrama": {
+    "trabajando": "Haciéndolo…",
+    "listo": "Listo",
+    "error": "No salió"
+  },
+  "verDiagrama": "Ver diagrama",
+  "desde": "Empezó {hora}",
+  "arreglarTodo": "Arreglar todo",
+  "arreglarTitulo": "Arreglar todo lo pendiente",
+  "arreglarExplica": "Elige con qué modelo. ShadyAI abre una sola tarea en una copia aparte del repo, arregla todo lo que pueda sin cambiar lo que hace la app (con pruebas y un commit por arreglo) y comprueba al final cuánto bajó. Cuando termine, revisas los cambios y los integras con un toque.",
+  "arreglarSinRepo": "ShadyAI no tiene este repo entre los que puede cambiar. Súmalo en «Cambiar un repo» → Administrar repos.",
+  "arreglarEmpezar": "Empezar a arreglar",
+  "arreglarEmpezando": "Preparando la tarea…",
+  "cancelar": "Cancelar",
+  "arreglarPedido": "Arregla lo que encontró el mapa de código (Archify) en el repo «{repo}»: {total} cosas, {errores} para arreglar y {avisos} para revisar.\n\nCómo:\n- No cambies lo que hace la app ni sus exportaciones públicas.\n- En orden: primero los archivos y carpetas que se llaman en círculo, después las carpetas de las que depende casi todo, los archivos muy largos y por último las funciones difíciles de seguir (de la más compleja a la menos).\n- Antes de tocar algo que no tiene pruebas, suma las que fijen lo que hace hoy.\n- Un commit por arreglo, con typecheck, lint y las pruebas de lo que tocaste en verde.\n- Si un arreglo es arriesgado, enorme o necesita que el dueño decida algo, sáltalo y anótalo.\n- Usa ayudantes en paralelo para partes que no se toquen entre sí.\n- La lista completa y al día: `archify-mapa . --check --nombre {repo}` (desde la carpeta del repo). Córrelo también al terminar para comprobar cuánto bajó.\n\nAl final, resume qué arreglaste, qué dejaste y por qué, y cuánto bajó el mapa.\n\nLa lista, lo más importante primero:",
+  "arreglarResto": "…y {n} más: míralos con `archify-mapa . --check --nombre {repo}`."
+}

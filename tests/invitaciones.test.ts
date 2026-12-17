@@ -4,9 +4,9 @@ import path from "node:path";
 import { unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha, utcCompacto } from "@/lib/invitaciones/calendario";
-import { compilar, iniciales, urlOg } from "@/lib/invitaciones/compilar";
+import { compilar, iniciales, urlOg, vistaPreviaQr } from "@/lib/invitaciones/compilar";
 import { bloquesLatinos, guardarInvitacion, leerInvitacion, listarInvitaciones, ponerUrlPublica, vistaPrevia } from "@/lib/invitaciones/construir";
-import { ics, leerEnlaceMusica, mensajeConfirmacion, plegarIcs, urlGoogleCalendar, urlMaps, urlWhatsApp } from "@/lib/invitaciones/enlaces";
+import { ics, leerEnlaceMusica, mensajeConfirmacion, plegarIcs, urlGoogleCalendar, urlMaps, urlWaze, urlWhatsApp } from "@/lib/invitaciones/enlaces";
 import { Entrada, fechaPasada, Invitacion, PLANTILLAS, TIPOS } from "@/lib/invitaciones/esquema";
 import { leerMensajes } from "@/lib/invitaciones/mensaje";
 import { estiloDe } from "@/lib/invitaciones/estilo";
@@ -103,6 +103,8 @@ describe("enlaces", () => {
     expect(decodeURIComponent(u.split("text=")[1]!)).toBe(m);
     expect(urlMaps({ nombre: "Hacienda", direccion: "Cabudare" })).toBe("https://www.google.com/maps/search/?api=1&query=Hacienda%2C%20Cabudare");
     expect(urlMaps({ nombre: "x", mapa: "https://maps.app.goo.gl/abc" })).toBe("https://maps.app.goo.gl/abc");
+    expect(urlWaze({ nombre: "Hacienda", direccion: "Cabudare" })).toBe("https://waze.com/ul?q=Hacienda%2C%20Cabudare&navigate=yes");
+    expect(urlWaze({ nombre: "x", waze: "https://waze.com/ul/h9g3qrkx" })).toBe("https://waze.com/ul/h9g3qrkx");
   });
   it("reconoce enlaces de Spotify y YouTube", () => {
     expect(leerEnlaceMusica("https://open.spotify.com/intl-es/track/2LlOeW5rVcvl3QcPNPcDus?si=abc")).toEqual({ tipo: "spotify", clase: "track", id: "2LlOeW5rVcvl3QcPNPcDus" });
@@ -124,12 +126,47 @@ describe("compilar", () => {
     // Sólo dos <script>: los datos y el de la página.
     expect(html.match(/<script/g)).toHaveLength(2);
   });
+  it("«¿Cuántas personas?» sólo sale si la invitación tiene pases para más de uno", () => {
+    expect(compilar(inv(), { fuentesCss: "" }).html).not.toContain("¿Cuántas personas?");
+    expect(compilar(inv({ pases: 1 }), { fuentesCss: "" }).html).not.toContain("¿Cuántas personas?");
+    const tres = compilar(inv({ pases: 3 }), { fuentesCss: "" }).html;
+    expect(tres).toContain("¿Cuántas personas?");
+    expect(tres).toContain('<option value="3">3</option>');
+    expect(tres).not.toContain('<option value="4">');
+  });
+  it("el título, los nombres y la fecha pueden ir sobre la foto del sobre en vez de arriba", () => {
+    const arriba = compilar(inv(), { fuentesCss: "" }).html;
+    expect(arriba).toContain('<h1 class="script nombres">');
+    expect(arriba).not.toContain('class="rotulo');
+    const enFoto = compilar(inv({ textoFoto: { titulo: "Mis XV años", nombres: undefined, fecha: undefined } }), { fuentesCss: "", fotoB64: "AAAA" }).html;
+    expect(enFoto).not.toContain('<h1 class="script nombres">');
+    expect(enFoto).toContain('<h1 class="oculto">');
+    expect(enFoto).toMatch(/<div class="rotulo con-foto"><p class="pre"[^>]*>Mis XV años<\/p><p class="script"[^>]*>[^<]+<\/p><p class="pre"[^>]*>[^<]*20\d\d<\/p>/);
+  });
+  it("todos los botones van del mismo color, el elegido, con el texto que mejor se lee", () => {
+    const auto = compilar(inv(), { fuentesCss: "" }).html;
+    expect(auto).toContain(">Google Maps<");
+    expect(auto).not.toContain("boton lleno");
+    expect(auto).toMatch(/--boton:#[0-9a-f]{6};--boton-texto:#[0-9a-f]{6}/i);
+    expect(compilar(inv({ colorBoton: "#c9a24a" }), { fuentesCss: "" }).html).toContain("--boton:#c9a24a;--boton-texto:#1b1b1b;");
+    expect(compilar(inv({ colorBoton: "#1d4ed8" }), { fuentesCss: "" }).html).toContain("--boton:#1d4ed8;--boton-texto:#ffffff;");
+    expect(() => Entrada.parse({ ...base, colorBoton: "rojo" })).toThrow();
+  });
   it("no carga nada de afuera salvo el reproductor elegido", () => {
     const sin = compilar(inv(), { fuentesCss: "" }).html;
     expect(sin).not.toMatch(/<(iframe|link|img)[^>]+(src|href)="https?:/);
     expect(sin).not.toMatch(/url\(https?:/);
     const con = compilar(inv({ musica: { tipo: "spotify", clase: "track", id: "2LlOeW5rVcvl3QcPNPcDus" } }), { fuentesCss: "" }).html;
     expect(con).toContain('src="https://open.spotify.com/embed/track/2LlOeW5rVcvl3QcPNPcDus');
+  });
+  it("con YouTube no hay tarjeta de canción: suena oculta al abrir y queda el botón de silenciar", () => {
+    const { html } = compilar(inv({ musica: { tipo: "youtube", id: "dQw4w9WgXcQ" } }), { fuentesCss: "" });
+    expect(html).not.toContain('class="reproductor"');
+    expect(html).toContain('id="yt"');
+    expect(html).toContain('data-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1');
+    expect(html).toContain('id="musica"');
+    // Ni en la vista previa aislada se carga YouTube desde la página: lo pide a Geeper.
+    expect(html).not.toMatch(/<iframe[^>]+ src="https:\/\/www\.youtube/);
   });
   it("lleva los bloques: sello, calendario, cuenta atrás, mapas, confirmación y noindex", () => {
     const { html } = compilar(inv({ dressCode: { colores: ["#4a0d1a"], estilo: "Formal", evitar: "Evitar el blanco" }, pases: 2, confirmarAntes: "2030-11-30" }), { fuentesCss: "" });
@@ -148,12 +185,11 @@ describe("compilar", () => {
     const i = inv({ urlPublica: "https://ana-luis.netlify.app/index.html" });
     expect(urlOg(i)).toMatch(/^https:\/\/ana-luis\.netlify\.app\/portada-og\.jpg\?v=\d+$/);
     expect(compilar(i, { fuentesCss: "" }).html).toContain('og:image" content="https://ana-luis.netlify.app/portada-og.jpg?v=');
-    expect(compilar(i, { fuentesCss: "" }).html).toContain('og:image:width" content="1200"');
-    // Con el QR con dibujo como imagen del enlace: cuadrada.
+    // Cuadrada siempre (WhatsApp la muestra grande), con portada, sobre o QR con dibujo.
+    expect(compilar(i, { fuentesCss: "" }).html).toContain('og:image:width" content="800"');
     const conQr = { ...i, vistaPrevia: "qr" as const, qrArte: { archivo: "qr-arte.png" as const, url: i.urlPublica! } };
     expect(compilar(conQr, { fuentesCss: "" }).html).toContain('og:image:width" content="800"');
-    // Si el QR lleva otra dirección, vuelve a la portada.
-    expect(compilar({ ...conQr, qrArte: { archivo: "qr-arte.png", url: "https://otra.netlify.app/" } }, { fuentesCss: "" }).html).toContain('og:image:width" content="1200"');
+    expect(vistaPreviaQr({ ...conQr, qrArte: { archivo: "qr-arte.png", url: "https://otra.netlify.app/" } })).toBe(false);
   });
   it("compila todas las plantillas con todos los tipos", () => {
     for (const plantilla of PLANTILLAS) for (const tipo of TIPOS) expect(compilar(inv({ plantilla, tipo }), { fuentesCss: "" }).html.length).toBeGreaterThan(5000);

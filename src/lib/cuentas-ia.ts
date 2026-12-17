@@ -1,21 +1,34 @@
 /**
  * Iniciar sesión en Claude (Claude Code) o en ChatGPT (Codex) desde Geeper, para usar los modelos de la
- * suscripción. Geeper sólo arranca el inicio de sesión del propio programa y muestra su página; la cuenta
- * y sus claves se quedan en ~/.claude y ~/.codex, donde las guarda cada programa.
+ * suscripción. Geeper sólo arranca el inicio de sesión del propio programa y muestra su página; la sesión
+ * la guarda cada programa en la carpeta de esa cuenta (src/lib/cuentas-lista.ts). Se pueden tener varias.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import os from "node:os";
-import { entornoCodex, haySuscripcionChatgpt, olvidarSesionChatgpt, rutaCodex } from "./chatgpt-texto";
-import { haySuscripcionClaude, olvidarSesionClaude } from "./claude-texto";
-import { correr } from "./proceso";
+import { entornoCodex, olvidarSesionChatgpt, rutaCodex, sesionChatgpt } from "./chatgpt-texto";
+import { infoClaude, olvidarSesionClaude, sesionClaude } from "./claude-texto";
+import { cambiarNombre, crearCuenta, elegir, entornoDeCuenta, leerLista, quitarCuenta, TERMINAL, visibles, volverTerminal, type TipoCuenta } from "./cuentas-lista";
 
-export type Cuenta = "claude" | "chatgpt";
+export { cambiarNombre, elegir, volverTerminal };
+import { correr } from "./proceso";
+import { comoAbrir, programaClaude } from "./programa-windows";
+import { usoChatgpt } from "./uso-cuentas";
+
+export type Cuenta = TipoCuenta;
 export const CUENTAS: readonly Cuenta[] = ["claude", "chatgpt"];
 
-interface Entrada { hijo: ChildProcess; salida: string; url: string | null; termino: boolean; codigoSalida: number | null; reloj: NodeJS.Timeout }
+interface Entrada { id: string; nueva: boolean; hijo: ChildProcess; salida: string; url: string | null; termino: boolean; codigoSalida: number | null; reloj: NodeJS.Timeout }
+export interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesion: boolean; correo: string | null }
 export interface EstadoCuenta {
   instalado: boolean;
+  /** Hay al menos una cuenta con la sesión iniciada. */
   sesion: boolean;
+  cuentas: UnaCuenta[];
+  /** La que se usa primero, y si salta a otra cuando se queda sin uso. */
+  usar: string;
+  saltar: boolean;
+  /** «De la terminal» está quitada de Geeper (se puede volver a mostrar). */
+  sinTerminal: boolean;
   /** Mientras se inicia sesión: la página para entrar y si el programa espera que se pegue un código. */
   entrando?: { url: string | null; pideCodigo: boolean; error?: string };
 }
@@ -33,16 +46,17 @@ export function urlDeSalida(texto: string): string | null {
 /** ¿El programa pide pegar un código de la página? (pura) */
 export const pideCodigo = (texto: string) => /paste|pega|enter (the )?code|authorization code/i.test(texto);
 
-function comando(cuenta: Cuenta): { cmd: string; args: string[]; env: NodeJS.ProcessEnv } | null {
+function comando(cuenta: Cuenta, id = TERMINAL, args?: string[]): { cmd: string; args: string[]; env: NodeJS.ProcessEnv } | null {
+  const de = entornoDeCuenta(cuenta, id);
   if (cuenta === "chatgpt") {
     const cmd = rutaCodex();
-    return cmd ? { cmd, args: ["login"], env: { ...entornoCodex(cmd), BROWSER: "true" } } : null;
+    return cmd ? comoAbrir(cmd, args ?? ["login"], { ...entornoCodex(cmd, de), BROWSER: "true" }) : null;
   }
   if (process.env.GEEPER_CLAUDE === "0" || process.env.VITEST) return null;
-  const env: NodeJS.ProcessEnv = { ...process.env, BROWSER: "true" };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...de, BROWSER: "true" };
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
-  return { cmd: process.env.GEEPER_CLAUDE || "claude", args: ["auth", "login", "--claudeai"], env };
+  return comoAbrir(programaClaude(), args ?? ["auth", "login", "--claudeai"], env);
 }
 
 async function instalado(cuenta: Cuenta): Promise<boolean> {
@@ -57,26 +71,49 @@ function olvidar(cuenta: Cuenta) {
   else olvidarSesionChatgpt();
 }
 
+const sesionDe = (cuenta: Cuenta, id: string) => (cuenta === "claude" ? sesionClaude(id) : sesionChatgpt(id));
+
 export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
   const e = entradas.get(cuenta);
-  const [hay, sesion] = await Promise.all([instalado(cuenta), cuenta === "claude" ? haySuscripcionClaude() : haySuscripcionChatgpt()]);
-  if (!e) return { instalado: hay, sesion };
-  if (e.termino) {
+  let error: string | undefined;
+  if (e?.termino) {
     entradas.delete(cuenta);
-    if (e.codigoSalida !== 0 && !sesion) return { instalado: hay, sesion, entrando: { url: null, pideCodigo: false, error: "No se completó el inicio de sesión. Prueba otra vez." } };
-    return { instalado: hay, sesion };
+    // Una cuenta nueva que no llegó a entrar no queda en la lista.
+    if (!(await sesionDe(cuenta, e.id))) {
+      if (e.nueva) quitarCuenta(cuenta, e.id);
+      // Claude Code termina «bien» (código 0) aunque rechace el código pegado: se mira lo que dijo.
+      error = /wasn't accepted|invalid.*code|expired|Couldn't log in/i.test(e.salida)
+        ? "Ese código no sirvió: puede estar incompleto o ser de un intento anterior. Toca «Agregar otra cuenta», abre la página otra vez y pega el código completo."
+        : "No se completó el inicio de sesión. Prueba otra vez.";
+    }
   }
-  return { instalado: hay, sesion, entrando: { url: e.url, pideCodigo: pideCodigo(e.salida) } };
+  const d = leerLista()[cuenta];
+  const lista = visibles(d).filter((c) => !(e && !e.termino && e.nueva && c.id === e.id));
+  // Codex da el correo en el mismo pedido que el uso (se guarda un minuto).
+  const info = (id: string) => (cuenta === "claude" ? infoClaude(id) : sesionChatgpt(id).then(async (hay) => ({ hay, correo: hay ? ((await usoChatgpt(id)).correo ?? null) : null })));
+  const [hay, datos] = await Promise.all([instalado(cuenta), Promise.all(lista.map((c) => info(c.id)))]);
+  const sesiones = datos.map((x) => x.hay);
+  const cuentas = lista.map((c, i) => ({ ...c, sesion: datos[i]!.hay, correo: datos[i]!.correo }));
+  const base = { instalado: hay, sesion: sesiones.some(Boolean), cuentas, usar: d.usar, saltar: d.saltar, sinTerminal: d.sinTerminal };
+  if (error) return { ...base, entrando: { url: null, pideCodigo: false, error } };
+  if (!e || e.termino) return base;
+  return { ...base, entrando: { url: e.url, pideCodigo: pideCodigo(e.salida) } };
 }
 
-/** Arranca el inicio de sesión y espera (hasta 20 s) a que el programa dé la página para entrar. */
-export async function entrar(cuenta: Cuenta): Promise<{ url: string | null }> {
+/**
+ * Arranca el inicio de sesión y espera (hasta 20 s) a que el programa dé la página para entrar. Sin `id`,
+ * en una cuenta nueva de Geeper; con `id`, vuelve a entrar en esa (por ejemplo, si se le venció la sesión).
+ */
+export async function entrar(cuenta: Cuenta, id?: string): Promise<{ url: string | null }> {
   const previa = entradas.get(cuenta);
   if (previa && !previa.termino) return { url: previa.url };
-  const c = comando(cuenta);
-  if (!c) throw new Error(cuenta === "claude" ? "Falta Claude Code en esta computadora." : "Falta Codex en esta computadora.");
+  const c0 = comando(cuenta);
+  if (!c0) throw new Error(cuenta === "claude" ? "Falta Claude Code en esta computadora." : "Falta Codex en esta computadora.");
+  const nueva = !id;
+  const usar = id ?? crearCuenta(cuenta);
+  const c = comando(cuenta, usar)!;
   const hijo = spawn(c.cmd, c.args, { cwd: os.tmpdir(), env: c.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
-  const e: Entrada = { hijo, salida: "", url: null, termino: false, codigoSalida: null, reloj: setTimeout(() => hijo.kill(), MAXIMO) };
+  const e: Entrada = { id: usar, nueva, hijo, salida: "", url: null, termino: false, codigoSalida: null, reloj: setTimeout(() => hijo.kill(), MAXIMO) };
   entradas.set(cuenta, e);
   const leer = (b: Buffer) => {
     e.salida = (e.salida + b.toString("utf8")).slice(-8000);
@@ -106,5 +143,19 @@ export function mandarCodigo(cuenta: Cuenta, codigo: string): void {
 export function cancelar(cuenta: Cuenta): void {
   const e = entradas.get(cuenta);
   if (e && !e.termino) e.hijo.kill();
+  if (e?.nueva) quitarCuenta(cuenta, e.id);
   entradas.delete(cuenta);
+}
+
+/**
+ * Quita una cuenta de Geeper. La de la terminal sólo deja de usarse aquí (la terminal sigue con su sesión);
+ * las de Geeper cierran su sesión y se borran.
+ */
+export async function desconectar(cuenta: Cuenta, id: string): Promise<void> {
+  if (id !== TERMINAL) {
+    const c = comando(cuenta, id, cuenta === "claude" ? ["auth", "logout"] : ["logout"]);
+    if (c) await correr(c.cmd, c.args, { env: c.env as Record<string, string>, permitirFallo: true, timeout: 30_000, signal: null }).catch(() => null);
+  }
+  quitarCuenta(cuenta, id);
+  olvidar(cuenta);
 }

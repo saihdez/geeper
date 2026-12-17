@@ -19,8 +19,10 @@ export function nombreCorto(nombre: string): string {
 }
 
 /** Un botón-pastilla que abre un menú hacia arriba; se cierra con Escape, al tocar fuera o al elegir. */
-function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion }: {
+function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion, abajo = false }: {
   etiqueta: string; boton: React.ReactNode; ancho?: string;
+  /** Abre hacia abajo (cuando el botón queda arriba en la página, p. ej. «Arreglar todo» en Mapas de código). */
+  abajo?: boolean;
   /** Para abrirlo desde el menú de «/» (data-accion). */
   accion?: string;
   children: (cerrar: () => void) => React.ReactNode;
@@ -44,7 +46,7 @@ function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion }: {
       </button>
       {abierto && (
         <div id={id} role="group" aria-label={etiqueta}
-          className={`tarjeta absolute bottom-full right-0 z-30 mb-2 ${ancho} max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-28 max-sm:mb-0 max-sm:w-auto max-sm:max-w-none origin-bottom-right p-1.5 text-sm shadow-xl motion-safe:animate-[menu-entra_150ms_var(--ease-out)]`}>
+          className={`tarjeta absolute ${abajo ? "top-full mt-2 origin-top-right" : "bottom-full mb-2 origin-bottom-right"} right-0 z-30 ${ancho} max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-28 max-sm:top-auto max-sm:mb-0 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none p-1.5 text-sm shadow-xl motion-safe:animate-[menu-entra_150ms_var(--ease-out)]`}>
           {children(() => setAbierto(false))}
         </div>
       )}
@@ -105,9 +107,13 @@ const TEXTO_BUSCAR = {
     malClaude: "Escribe un nombre de Claude: fable, opus, sonnet, haiku o uno que empiece con «claude-».",
     malChatgpt: "Escribe el nombre del modelo de ChatGPT, por ejemplo gpt-5.5.", yaEsta: "Ese modelo ya está en la lista.",
     sinCuentas: "Conecta Claude o ChatGPT en «Cuentas» para agregar sus modelos.",
-    nvidiaTitulo: "Gratis de NVIDIA, los más nuevos primero", nvidiaAyuda: "Funcionan por internet con tu clave de NVIDIA, sin pagar.",
-    nuevo: "Nuevo", cargando: "Buscando modelos…", nvidiaSin: "Pon tu clave de NVIDIA en Configuración para ver sus modelos gratis.",
-    nvidiaError: "No pude ver la lista de NVIDIA. Prueba de nuevo en un rato.", nuevos: (n: number) => (n === 1 ? "1 nuevo" : `${n} nuevos`),
+    descubrir: "Modelos nuevos", descubrirAyuda: "De cada lugar, los más nuevos primero. Agrega el que quieras.", todos: "Todos",
+    fuentes: { claude: "Claude", chatgpt: "ChatGPT", nvidia: "NVIDIA", huggingface: "Hugging Face" },
+    fuenteAyuda: { claude: "Con tu suscripción de Claude.", chatgpt: "Con tu suscripción de ChatGPT: Codex los suma solo a la lista.", nvidia: "Gratis, por internet, con tu clave de NVIDIA.", huggingface: "Se bajan a esta PC y funcionan sin internet (la descarga no usa la tarjeta)." },
+    fuenteSin: { claude: "Inicia sesión en Claude Code (en «Cuentas») para verlos.", chatgpt: "Inicia sesión en Codex (en «Cuentas») para verlos.", nvidia: "Pon tu clave de NVIDIA en Configuración para verlos.", huggingface: "No pude ver la lista de Hugging Face. ¿Hay internet?" },
+    enLista: "En la lista", enPc: "En tu PC", noCabe: "No cabe", bajar: (gb?: number) => (gb ? `Bajar · ${gb} GB` : "Bajar"), cancelar: "Cancelar",
+    revisarAhora: "Buscar novedades ahora", revisando: "Buscando…", verTodos: (n: number) => `Ver los ${n}`,
+    nuevo: "Nuevo", cargando: "Buscando modelos…", nvidiaError: "No pude ver la lista. Prueba de nuevo en un rato.", nuevos: (n: number) => (n === 1 ? "1 nuevo" : `${n} nuevos`),
     desde: (f: string) => `desde el ${new Date(f).toLocaleDateString("es", { day: "numeric", month: "short" })}`,
   },
   en: {
@@ -118,9 +124,13 @@ const TEXTO_BUSCAR = {
     malClaude: "Type a Claude name: fable, opus, sonnet, haiku or one starting with “claude-”.",
     malChatgpt: "Type the ChatGPT model name, for example gpt-5.5.", yaEsta: "That model is already in the list.",
     sinCuentas: "Connect Claude or ChatGPT in “Accounts” to add their models.",
-    nvidiaTitulo: "Free from NVIDIA, newest first", nvidiaAyuda: "They run online with your NVIDIA key, at no cost.",
-    nuevo: "New", cargando: "Looking for models…", nvidiaSin: "Add your NVIDIA key in Settings to see its free models.",
-    nvidiaError: "I couldn't get NVIDIA's list. Try again in a while.", nuevos: (n: number) => `${n} new`,
+    descubrir: "New models", descubrirAyuda: "From each source, newest first. Add the one you want.", todos: "All",
+    fuentes: { claude: "Claude", chatgpt: "ChatGPT", nvidia: "NVIDIA", huggingface: "Hugging Face" },
+    fuenteAyuda: { claude: "With your Claude subscription.", chatgpt: "With your ChatGPT subscription: Codex adds them to the list on its own.", nvidia: "Free, online, with your NVIDIA key.", huggingface: "They download to this PC and work offline (the download doesn't use the graphics card)." },
+    fuenteSin: { claude: "Sign in to Claude Code (in “Accounts”) to see them.", chatgpt: "Sign in to Codex (in “Accounts”) to see them.", nvidia: "Add your NVIDIA key in Settings to see them.", huggingface: "I couldn't get Hugging Face's list. Is there internet?" },
+    enLista: "In the list", enPc: "On your PC", noCabe: "Too big", bajar: (gb?: number) => (gb ? `Download · ${gb} GB` : "Download"), cancelar: "Cancel",
+    revisarAhora: "Check for new ones now", revisando: "Checking…", verTodos: (n: number) => `See all ${n}`,
+    nuevo: "New", cargando: "Looking for models…", nvidiaError: "I couldn't get the list. Try again in a while.", nuevos: (n: number) => `${n} new`,
     desde: (f: string) => `since ${new Date(f).toLocaleDateString("en", { day: "numeric", month: "short" })}`,
   },
 };
@@ -179,78 +189,169 @@ export function gruposVisibles(grupos: [string, OpcionModelo[]][], propios: Mode
 }
 
 /** Mostrar u ocultar cada modelo, y agregar uno de una cuenta conectada por su nombre. */
-// ---- Modelos gratis de NVIDIA: aviso de los nuevos y lista para agregarlos (src/lib/shady/catalogo-nvidia.ts) ----
+// ---- Modelos nuevos de Claude, ChatGPT, NVIDIA y Hugging Face (scripts/shady/catalogo.ts) ----
 
-interface ModeloNvidia { id: string; nombre: string; desde: string; nuevo: boolean; agregado: boolean }
-let nuevosNvidia = 0;
-const avisosNvidia = new Set<() => void>();
-/** Cuántos modelos nuevos hay sin ver (lo pone el estado de ShadyAI al cargar). */
-export function avisarNuevosNvidia(n: number) {
-  if (n === nuevosNvidia) return;
-  nuevosNvidia = n;
-  avisosNvidia.forEach((a) => a());
+type FuenteModelos = "claude" | "chatgpt" | "nvidia" | "huggingface";
+interface ModeloNuevo {
+  id: string; nombre: string; desde: string; fechaReal: boolean; nuevo: boolean;
+  accion: "agregar" | "quitar" | "ya" | "bajar" | "bajando" | "en-pc" | "no-cabe"; gb?: number; avance?: number; error?: string;
 }
-const useNuevosNvidia = () => useSyncExternalStore((a) => { avisosNvidia.add(a); return () => void avisosNvidia.delete(a); }, () => nuevosNvidia, () => 0);
+interface Catalogo { fuentes: { id: FuenteModelos; disponible: boolean; nuevos: number; modelos: ModeloNuevo[] }[]; nuevos: number }
+
+let nuevosModelos = 0;
+const avisosModelos = new Set<() => void>();
+/** Cuántos modelos nuevos hay sin ver (lo pone el estado de ShadyAI al cargar). */
+export function avisarNuevosModelos(n: number) {
+  if (n === nuevosModelos) return;
+  nuevosModelos = n;
+  avisosModelos.forEach((a) => a());
+}
+const useNuevosModelos = () => useSyncExternalStore((a) => { avisosModelos.add(a); return () => void avisosModelos.delete(a); }, () => nuevosModelos, () => 0);
 /** Pide que ShadyAI vuelva a leer su estado (la lista «Modelo» cambia al agregar o quitar uno). */
 const recargarModelos = () => window.dispatchEvent(new Event("shady:modelos"));
 
-function NuevosNvidia() {
+function Volver({ texto, volver }: { texto: string; volver: () => void }) {
+  return (
+    <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={volver}>
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+      {texto}
+    </button>
+  );
+}
+
+const PASTILLA_NUEVO = "shrink-0 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]";
+
+function FilaNuevo({ m, ocupado, hacer, tx, idioma }: { m: ModeloNuevo; ocupado: boolean; hacer: (accion: string) => void; tx: TextoMenu; idioma: string }) {
+  const fecha = new Date(m.desde).toLocaleDateString(idioma, { day: "numeric", month: "short" });
+  const detalle = [m.fechaReal ? fecha : null, m.gb ? `${m.gb} GB` : null].filter(Boolean).join(" · ");
+  const boton = "shrink-0 rounded-md px-2 py-0.5 text-xs disabled:opacity-40";
+  return (
+    <div className="rounded-lg px-2.5 py-1.5">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate" title={m.id}>{m.nombre}</span>
+          {detalle && <span className="block text-[11px] text-tenue tabular-nums">{detalle}</span>}
+        </span>
+        {m.nuevo && <span className={PASTILLA_NUEVO}>{tx.nuevo}</span>}
+        {m.accion === "agregar" && <button type="button" disabled={ocupado} onClick={() => hacer("agregar")} className={`${boton} bg-[var(--color-acento)] font-medium text-white`}>{tx.agregar}</button>}
+        {m.accion === "bajar" && <button type="button" disabled={ocupado} onClick={() => hacer("bajar")} className={`${boton} bg-[var(--color-acento)] font-medium text-white`}>{tx.bajar(m.gb)}</button>}
+        {m.accion === "quitar" && <button type="button" disabled={ocupado} onClick={() => hacer("quitar")} className={`${boton} text-tenue hover:bg-[rgb(var(--tinta)/.08)] hover:text-[var(--color-texto)]`}>{tx.quitar}</button>}
+        {m.accion === "bajando" && <button type="button" disabled={ocupado} onClick={() => hacer("cancelar")} className={`${boton} text-tenue hover:bg-[rgb(var(--tinta)/.08)]`}>{tx.cancelar}</button>}
+        {(m.accion === "ya" || m.accion === "en-pc" || m.accion === "no-cabe") && (
+          <span className="shrink-0 text-xs text-tenue">{m.accion === "ya" ? tx.enLista : m.accion === "en-pc" ? tx.enPc : tx.noCabe}</span>
+        )}
+      </div>
+      {m.accion === "bajando" && (
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={m.nombre} aria-valuenow={Math.round((m.avance ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full bg-[var(--color-acento)] transition-[width] duration-500" style={{ width: `${Math.round((m.avance ?? 0) * 100)}%` }} />
+        </div>
+      )}
+      {m.error && <p role="alert" className="mt-1 text-xs text-red-400">{m.error}</p>}
+    </div>
+  );
+}
+
+/** «Modelos nuevos»: por categoría (Claude, ChatGPT, NVIDIA, Hugging Face), de lo más nuevo a lo más viejo. */
+function ModelosNuevos({ volver }: { volver: () => void }) {
   const tx = useTexto();
-  const [lista, setLista] = useState<ModeloNvidia[] | null>(null);
-  const [base, setBase] = useState<string | null>(null);
-  const [sinClave, setSinClave] = useState(false);
+  const idioma = useLocale();
+  const [cat, setCat] = useState<Catalogo | null>(null);
   const [error, setError] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [revisando, setRevisando] = useState(false);
+  // Se fija al abrir: así los marcados «Nuevo» siguen marcados aunque el aviso ya se apagó.
+  const [nuevosAlAbrir, setNuevosAlAbrir] = useState<Set<string> | null>(null);
+  const [filtro, setFiltro] = useState<FuenteModelos | "todos">("todos");
+  const bajando = cat?.fuentes.some((f) => f.modelos.some((m) => m.accion === "bajando")) ?? false;
+
   useEffect(() => {
     let vivo = true;
-    pedir<{ nube: boolean; modelos: ModeloNvidia[]; base: string | null }>("/api/shady/catalogo").then((d) => {
+    pedir<Catalogo>("/api/shady/catalogo").then((d) => {
       if (!vivo) return;
-      setBase(d.base);
-      setSinClave(!d.nube);
-      setLista(d.modelos);
-      // Ya los vio: el aviso se apaga (la marca «Nuevo» queda mientras esté abierta la lista).
-      if (d.modelos.some((m) => m.nuevo)) void postJson("/api/shady/catalogo/visto", {}).then(() => avisarNuevosNvidia(0), () => {});
+      setCat(d);
+      const nuevos = new Set(d.fuentes.flatMap((f) => f.modelos.filter((m) => m.nuevo).map((m) => `${f.id}:${m.id}`)));
+      setNuevosAlAbrir(nuevos);
+      // Con una sola categoría con novedades, se abre directo en ella.
+      const conNuevos = d.fuentes.filter((f) => f.nuevos > 0);
+      if (conNuevos.length === 1) setFiltro(conNuevos[0]!.id);
+      if (d.nuevos > 0) void postJson("/api/shady/catalogo/visto", {}).then(() => avisarNuevosModelos(0), () => {});
     }, () => vivo && setError(true));
     return () => { vivo = false; };
   }, []);
-  async function cambiar(m: ModeloNvidia) {
+  // Mientras baja un modelo, el avance se actualiza solo.
+  useEffect(() => {
+    if (!bajando) return;
+    const t = setInterval(() => void pedir<Catalogo>("/api/shady/catalogo").then(setCat, () => {}), 3000);
+    return () => clearInterval(t);
+  }, [bajando]);
+
+  async function hacer(fuente: FuenteModelos, m: ModeloNuevo, accion: string) {
     setOcupado(m.id);
     try {
-      const d = await postJson<{ modelos: ModeloNvidia[] }>(`/api/shady/catalogo/${m.agregado ? "quitar" : "agregar"}`, { id: m.id });
-      setLista((antes) => d.modelos.map((x) => ({ ...x, nuevo: antes?.find((y) => y.id === x.id)?.nuevo ?? false })));
-      recargarModelos();
+      setCat(await postJson<Catalogo>(`/api/shady/catalogo/${accion}`, { fuente, id: m.id }));
+      if (accion === "agregar" || accion === "quitar") recargarModelos();
     } catch {
       setError(true);
     } finally {
       setOcupado(null);
     }
   }
+  async function revisarAhora() {
+    setRevisando(true);
+    try { setCat(await postJson<Catalogo>("/api/shady/catalogo/revisar", {})); } catch { setError(true); } finally { setRevisando(false); }
+  }
+
+  const fuentes = (cat?.fuentes ?? []).map((f) => ({ ...f, modelos: f.modelos.map((m) => ({ ...m, nuevo: m.nuevo || !!nuevosAlAbrir?.has(`${f.id}:${m.id}`) })) }));
+  const cuantosNuevos = (f: (typeof fuentes)[number]) => f.modelos.filter((m) => m.nuevo).length;
+  // En «Todos», primero las categorías con novedades; después, lo que se puede sumar (NVIDIA, Hugging Face)
+  // antes que lo que ya está en la lista (Claude y ChatGPT entran solos con la suscripción).
+  const peso = (f: (typeof fuentes)[number]) => cuantosNuevos(f) * 100 + f.modelos.filter((m) => m.accion !== "ya").length;
+  const vistas = filtro === "todos" ? [...fuentes].sort((a, b) => peso(b) - peso(a)) : fuentes.filter((f) => f.id === filtro);
   return (
     <div>
-      <Titulo>{tx.nvidiaTitulo}</Titulo>
-      {sinClave ? <p className="px-2.5 py-1 text-xs text-tenue">{tx.nvidiaSin}</p>
-        : error ? <p role="alert" className="px-2.5 py-1 text-xs text-red-400">{tx.nvidiaError}</p>
-        : !lista ? <p className="px-2.5 py-1 text-xs text-tenue" role="status">{tx.cargando}</p>
-        : (
-          <>
-            <p className="px-2.5 pb-1 text-xs text-tenue">{tx.nvidiaAyuda}</p>
-            {lista.map((m) => (
-              <div key={m.id} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate" title={m.id}>{m.nombre}</span>
-                  {/* Los que ya estaban la primera vez no tienen una fecha que diga algo. */}
-                  {m.desde !== base && <span className="block text-[11px] text-tenue">{tx.desde(m.desde)}</span>}
-                </span>
-                {m.nuevo && <span className="rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]">{tx.nuevo}</span>}
-                <button type="button" disabled={ocupado === m.id} onClick={() => void cambiar(m)}
-                  className={m.agregado ? "rounded-md px-2 py-0.5 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)] hover:text-[var(--color-texto)] disabled:opacity-40"
-                    : "rounded-md bg-[var(--color-acento)] px-2 py-0.5 text-xs font-medium text-white disabled:opacity-40"}>
-                  {m.agregado ? tx.quitar : tx.agregar}
-                </button>
-              </div>
+      <Volver texto={tx.descubrir} volver={volver} />
+      <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.descubrirAyuda}</p>
+      <div role="tablist" aria-label={tx.descubrir} className="flex flex-wrap gap-1 px-2 pb-1.5">
+        {(["todos", "claude", "chatgpt", "nvidia", "huggingface"] as const).map((id) => {
+          const f = fuentes.find((x) => x.id === id);
+          const n = id === "todos" ? fuentes.reduce((a, x) => a + cuantosNuevos(x), 0) : f ? cuantosNuevos(f) : 0;
+          return (
+            <button key={id} type="button" role="tab" aria-selected={filtro === id} onClick={() => setFiltro(id)}
+              className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs ${filtro === id ? "bg-[rgb(var(--tinta)/.14)] text-[var(--color-texto)]" : "text-tenue hover:bg-[rgb(var(--tinta)/.08)]"}`}>
+              {id === "todos" ? tx.todos : tx.fuentes[id]}
+              {n > 0 && <span className="size-1.5 rounded-full bg-[var(--color-acento)]" role="img" aria-label={tx.nuevos(n)} />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="max-h-[min(22rem,48dvh)] overflow-y-auto overscroll-contain">
+        {error && <p role="alert" className="px-2.5 py-1 text-xs text-red-400">{tx.nvidiaError}</p>}
+        {!cat && !error && <p className="px-2.5 py-2 text-xs text-tenue" role="status">{tx.cargando}</p>}
+        {vistas.map((f) => (
+          <section key={f.id} aria-label={tx.fuentes[f.id]}>
+            {filtro === "todos" && (
+              <Titulo>
+                <span className="flex items-center gap-1.5">{tx.fuentes[f.id]}{cuantosNuevos(f) > 0 && <span className={PASTILLA_NUEVO}>{tx.nuevos(cuantosNuevos(f))}</span>}</span>
+              </Titulo>
+            )}
+            <p className="px-2.5 pb-1 text-[11px] text-tenue">{f.disponible ? tx.fuenteAyuda[f.id] : tx.fuenteSin[f.id]}</p>
+            {/* En «Todos», cada categoría muestra sus 4 más nuevos; la pestaña de la categoría, todos. */}
+            {(filtro === "todos" ? f.modelos.slice(0, 4) : f.modelos).map((m) => (
+              <FilaNuevo key={m.id} m={m} tx={tx} idioma={idioma} ocupado={ocupado === m.id} hacer={(a) => void hacer(f.id, m, a)} />
             ))}
-          </>
-        )}
+            {filtro === "todos" && f.modelos.length > 4 && (
+              <button type="button" className="w-full rounded-lg px-2.5 py-1 text-left text-xs text-[var(--color-acento)] hover:bg-[rgb(var(--tinta)/.06)]" onClick={() => setFiltro(f.id)}>
+                {tx.verTodos(f.modelos.length)}
+              </button>
+            )}
+          </section>
+        ))}
+      </div>
+      <div className="mt-1 border-t border-borde pt-1">
+        <button type="button" disabled={revisando} onClick={() => void revisarAhora()} className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)] disabled:opacity-60">
+          {revisando ? tx.revisando : tx.revisarAhora}
+        </button>
+      </div>
     </div>
   );
 }
@@ -275,9 +376,6 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
     setError(null);
   }
   const extra = propios.extra.filter((m) => cuentas.some((c) => m.id.startsWith(`${c}:`)));
-  // Con modelos nuevos de NVIDIA, su lista va arriba (se fija al abrir: verla apaga el aviso y no debe saltar).
-  const nuevosAlAbrir = useNuevosNvidia();
-  const [nvidiaArriba] = useState(() => nuevosAlAbrir > 0);
   return (
     <div>
       <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={volver}>
@@ -286,7 +384,6 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
       </button>
       <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.elegirAyuda}</p>
       <div className="max-h-[min(20rem,42dvh)] overflow-y-auto overscroll-contain">
-        {puedeAgregar && nvidiaArriba && <NuevosNvidia />}
         {grupos.map(([g, o]): [string, OpcionModelo[]] => [g, o.filter((m) => m.id !== "auto")]).filter(([, o]) => o.length > 0).map(([grupo, opciones]) => (
           <div key={grupo}>
             <Titulo>{grupo}</Titulo>
@@ -310,7 +407,6 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
             ))}
           </div>
         )}
-        {puedeAgregar && !nvidiaArriba && <NuevosNvidia />}
       </div>
       {puedeAgregar && <div className="mt-1 border-t border-borde px-2.5 pb-1 pt-2">
         {cuentas.length === 0 ? <p className="text-xs text-tenue">{tx.sinCuentas}</p> : (
@@ -376,27 +472,28 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
 }
 
 /** El modelo, su esfuerzo (con Ultracode si es Claude Code) y el modo rápido, en un solo menú. */
-export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, etiqueta, repo = false }: {
+export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, etiqueta, repo = false, abajo = false }: {
   valor: string; grupos: [string, OpcionModelo[]][]; cambiar: (id: string) => void; ajustes: Ajustes; etiqueta: string;
   /** Al cambiar un repo con Claude Code, el interruptor; al conversar con Claude, «soloRepo» lo muestra apagado. */
   ultracode?: { activo: boolean; cambiar: (v: boolean) => void } | "soloRepo";
   /** El menú de «Cambiar un repo» (ahí no van los modelos agregados a mano). */
   repo?: boolean;
+  abajo?: boolean;
 }) {
   const ultracode = typeof uc === "object" ? uc : undefined;
   const t = useTranslations("shady.menu");
   const tNivel = useTranslations("shady.contexto");
   const tx = useTexto();
-  const [vista, setVista] = useState<"modelos" | "esfuerzo" | "elegir">("modelos");
+  const [vista, setVista] = useState<"modelos" | "esfuerzo" | "elegir" | "nuevos">("modelos");
   // Los agregados a mano sólo sirven para conversar (ahí van «claude:…» y «chatgpt:…»); al cambiar un repo, no.
   const conPropios = !repo;
   const propios = useModelosPropios();
   const todos = [...grupos.flatMap(([, o]) => o), ...(conPropios ? propios.extra : [])];
   const actual = todos.find((o) => o.id === valor);
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
-  const nuevos = useNuevosNvidia() * (conPropios ? 1 : 0);
+  const nuevos = useNuevosModelos() * (conPropios ? 1 : 0);
   return (
-    <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" boton={
+    <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" abajo={abajo} boton={
       <>
         {nuevos > 0 && <span className="size-1.5 shrink-0 rounded-full bg-[var(--color-acento)]" role="img" aria-label={tx.nuevos(nuevos)} title={tx.nuevos(nuevos)} />}
         {ajustes.rapido && <span className="text-[var(--color-acento)]"><Rayo /></span>}
@@ -404,7 +501,9 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
         {(ajustes.niveles.length > 0 || ultracode?.activo) && <span className="text-tenue">{ultracode?.activo ? "Ultracode" : nombreNivel(ajustes.nivel)}</span>}
       </>
     }>
-      {(cerrar) => vista === "elegir" ? (
+      {(cerrar) => vista === "nuevos" ? (
+        <ModelosNuevos volver={() => setVista("modelos")} />
+      ) : vista === "elegir" ? (
         <ElegirModelos grupos={grupos} agregar={conPropios} volver={() => setVista("modelos")} />
       ) : vista === "esfuerzo" ? (
         <div>
@@ -429,8 +528,16 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
             <Fila onClick={() => setVista("elegir")} derecha={
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-tenue" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>}>
               {tx.elegir}
-              {nuevos > 0 && <span className="ml-2 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]">{tx.nuevos(nuevos)}</span>}
             </Fila>
+            {conPropios && (
+              <Fila onClick={() => setVista("nuevos")} derecha={
+                <span className="flex items-center gap-1.5">
+                  {nuevos > 0 && <span className={PASTILLA_NUEVO}>{tx.nuevos(nuevos)}</span>}
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-tenue" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+                </span>}>
+                {tx.descubrir}
+              </Fila>
+            )}
           </div>
           {(ajustes.niveles.length > 0 || ultracode) && (
             <div className="mt-1 border-t border-borde pt-1">
@@ -476,11 +583,11 @@ const ICONO_PERMISO: Record<Permisos, React.ReactNode> = {
 const ORDEN_PERMISOS: Permisos[] = ["manual", "edits", "plan", "auto"];
 
 /** Cómo trabaja el agente al cambiar un repo, con su ícono y qué hace cada modo. */
-export function MenuPermisos({ valor, cambiar }: { valor: Permisos; cambiar: (p: Permisos) => void }) {
+export function MenuPermisos({ valor, cambiar, abajo = false }: { valor: Permisos; cambiar: (p: Permisos) => void; abajo?: boolean }) {
   const t = useTranslations("shady.estado");
   const icono = (p: Permisos) => <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">{ICONO_PERMISO[p]}</svg>;
   return (
-    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" accion="permisos" boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
+    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" accion="permisos" abajo={abajo} boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
       {(cerrar) => (
         <div>
           <Titulo>{t("permisosEtiqueta")}</Titulo>

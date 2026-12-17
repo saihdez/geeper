@@ -18,8 +18,8 @@ export function useClaveNemotron(alCambiar?: () => void) {
   const cargar = useCallback(() => pedir<Estado>("/api/sistema/nemotron").then(setEstado, () => setEstado(null)), []);
   useEffect(() => void cargar(), [cargar]);
 
-  async function guardar(e: React.FormEvent) {
-    e.preventDefault();
+  async function guardar(e?: { preventDefault(): void }) {
+    e?.preventDefault();
     setOcupado("guardar");
     setAviso(null);
     try {

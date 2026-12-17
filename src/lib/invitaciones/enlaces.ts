@@ -61,7 +61,8 @@ export function urlMaps(lugar: { nombre: string; direccion?: string; mapa?: stri
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
-export function urlWaze(lugar: { nombre: string; direccion?: string }): string {
+export function urlWaze(lugar: { nombre: string; direccion?: string; waze?: string }): string {
+  if (lugar.waze) return lugar.waze;
   const q = [lugar.nombre, lugar.direccion].filter(Boolean).join(", ");
   return `https://waze.com/ul?q=${encodeURIComponent(q)}&navigate=yes`;
 }
@@ -110,6 +111,11 @@ export async function resolverEnlaceMusica(enlace: string, op: { signal?: AbortS
   } catch {
     return null;
   }
+}
+
+/** Reproductor oculto de YouTube que la invitación maneja por postMessage (enablejsapi) y repite la canción. */
+export function urlYoutubeOculto(id: string): string {
+  return `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&loop=1&playlist=${id}&playsinline=1&rel=0`;
 }
 
 export function urlReproductor(m: Musica): string | null {

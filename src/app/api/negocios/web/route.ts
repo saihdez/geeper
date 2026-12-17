@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { cambiarMarketing, leerMarketing } from "@/lib/marketing/disco";
-import { llaveNetlify, nombreDeSitio, publicarEnNetlify } from "@/lib/marketing/netlify";
+import { llaveNetlifyActual, nombreDeSitio, publicarEnNetlify } from "@/lib/marketing/netlify";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { dirWeb, leerWeb } from "@/lib/webs/disco";
 
@@ -12,15 +12,15 @@ export const dynamic = "force-dynamic";
 
 /** Si se puede publicar con un botón (hay llave de Netlify). No dice la llave. */
 export async function GET() {
-  return manejar(async () => json({ netlify: llaveNetlify() !== null }));
+  return manejar(async () => json({ netlify: llaveNetlifyActual() !== null }));
 }
 
 /** Publica (o vuelve a publicar) la web principal del negocio y guarda su dirección como destino. */
 export async function POST(req: Request) {
   return manejar(async () => {
     const { negocio: id } = z.object({ negocio: z.string().min(1) }).parse(await req.json());
-    const llave = llaveNetlify();
-    if (!llave) throw new Error("Para publicar con un botón falta GEEPER_NETLIFY_TOKEN. Mientras, usa «Descargar» y Netlify Drop.");
+    const llave = llaveNetlifyActual();
+    if (!llave) throw new Error("Para publicar con un botón conecta Netlify (en Invitaciones → Compártela). Mientras, usa «Descargar» y Netlify Drop.");
     const negocio = leerNegocios().negocios.find((n) => n.id === id);
     if (!negocio) throw new Error("Ese negocio ya no existe. Recarga la página.");
     const m = leerMarketing(id);

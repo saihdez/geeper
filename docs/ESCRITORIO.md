@@ -99,7 +99,10 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
     solos; instalar uno encima saca a esa PC de las actualizaciones hasta que se instale un build de
     GitHub.
   - La primera vez hay que instalar a mano un build que ya traiga el actualizador. Desde ahí, ya no.
-  - macOS: instalar el nuevo encima, porque reemplazarse sola necesita la firma de pago de Apple.
+  - macOS (desde 2026-12-17): `escritorio/actualizar-mac.ts` baja el `.zip` de la release (con su
+    `latest-mac.yml`), comprueba la huella y, al cerrar, cambia la app por la nueva. El actualizador de
+    electron-updater no sirve ahí sin la firma de pago de Apple. No se actualiza si se abrió desde el `.dmg`
+    o desde la descarga sin pasarla a Aplicaciones (macOS la «traslada» a una carpeta de sólo lectura).
 
 ## Fases
 
@@ -132,8 +135,8 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   funciona para editar, renderizar, voz, clips, portadas, Media y anuncios.
 - **Transcripción en Windows** va por CPU (whisper `medium`, el binario oficial sin CUDA): más lenta que
   en el estudio, pero sin depender del driver.
-- **Actualización automática:** Windows y AppImage de Linux (ver «Instalar»). En macOS no funciona sin firma y
-  el `.deb` no se actualiza solo: ahí se instala la versión nueva encima.
+- **Actualización automática:** Windows, macOS y AppImage de Linux (ver «Instalar»). El `.deb` no se
+  actualiza solo: ahí se instala la versión nueva encima.
 - **ffmpeg de Linux** viene de las compilaciones de BtbN, que borra las viejas: si la descarga da 404, hay que
   fijar otra en `escritorio/recursos.json` (url, carpeta y sha256). Linux por ahora sólo x64 (no arm64) y las
   pruebas reales (arranque en una distribución limpia, NVENC) las hace el dueño.

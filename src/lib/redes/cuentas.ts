@@ -3,6 +3,7 @@ import type { Cuenta } from "@/generated/prisma/client";
 import { db } from "../db";
 import { cifrar, descifrar, ErrorClave } from "./cifrado";
 import { obtenerRed } from "./index";
+import { leerRefresco, marcarRefresco } from "./puente";
 import { registrarSecreto, tapar } from "./secretos";
 import { ErrorRed, type CuentaDescifrada, type CuentaNueva, type IdRed, type Tokens } from "./tipos";
 
@@ -29,7 +30,8 @@ export type CuentaPublica = ReturnType<typeof cuentaPublica>;
 function datosTokens(t: Tokens) {
   return {
     accesoCifrado: cifrar(t.acceso),
-    ...(t.refresco !== undefined ? { refrescoCifrado: t.refresco ? cifrar(t.refresco) : null } : {}),
+    // Por el puente, la marca va dentro del refresh token cifrado: así se sabe por dónde refrescar (puente.ts).
+    ...(t.refresco !== undefined ? { refrescoCifrado: t.refresco ? cifrar(marcarRefresco(t.refresco, t.via ?? "propia")) : null } : {}),
     expira: t.expira ?? null,
     ...(t.scopes !== undefined ? { scopes: t.scopes } : {}),
   };
@@ -54,10 +56,11 @@ export async function guardarCuentas(red: IdRed, nuevas: CuentaNueva[]): Promise
 export function descifrarCuenta(c: Cuenta): CuentaDescifrada {
   if (!c.accesoCifrado) throw new ErrorRed("auth", "La cuenta no tiene tokens: reconéctala");
   const acceso = descifrar(c.accesoCifrado);
-  const refresco = c.refrescoCifrado ? descifrar(c.refrescoCifrado) : null;
+  const guardado = c.refrescoCifrado ? descifrar(c.refrescoCifrado) : null;
   registrarSecreto(acceso);
-  registrarSecreto(refresco);
-  return { id: c.id, red: c.red as IdRed, externoId: c.externoId, usuario: c.usuario, acceso, refresco, expira: c.expira, scopes: c.scopes };
+  registrarSecreto(guardado);
+  const { refresco, via } = leerRefresco(guardado);
+  return { id: c.id, red: c.red as IdRed, externoId: c.externoId, usuario: c.usuario, acceso, refresco, expira: c.expira, scopes: c.scopes, via };
 }
 
 export async function marcarReconectar(id: string, motivo: string) {

@@ -26,19 +26,24 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, Pedido, PedidoCambio, PedidoCharla,
+  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
+import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
+import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
-import { actualizarCatalogo, cambiarAgregado, EstadoCatalogo, listaCatalogo, opcionesAgregadas, PREFIJO_NVIDIA, tocaRevisar } from "../../src/lib/shady/catalogo-nvidia";
+import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
 import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
+import { cuentaConMargen } from "../../src/lib/cuentas-elegir";
+import { entornoDeCuenta, TERMINAL } from "../../src/lib/cuentas-lista";
 import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
+import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_CLAVE = path.join(dirConfig(), "shady.token");
@@ -93,7 +98,9 @@ function encontrados(conExternos: boolean): Record<string, string> {
 /** Repos que ShadyAI puede cambiar: Geeper, los productos y ~/dev, más los que agregues; menos los que quites. */
 function repos(): Record<string, string> {
   const c = leerConfigRepos();
-  const base: Record<string, string> = { geeper: path.resolve(__dirname, "..", ".."), ...encontrados(false), ...(c.repos ?? {}) };
+  // En la app instalada el servicio va empaquetado (sin __dirname) y la carpeta de la app no es un repo.
+  const propio: Record<string, string> = process.env.GEEPER_ESCRITORIO === "1" ? {} : { geeper: path.resolve(__dirname, "..", "..") };
+  const base: Record<string, string> = { ...propio, ...encontrados(false), ...(c.repos ?? {}) };
   for (const q of c.quitados ?? []) delete base[q];
   return Object.fromEntries(Object.entries(base).filter(([, r]) => esRepo(r)));
 }
@@ -142,6 +149,10 @@ interface Tarea {
   repo: string;
   rama: string;
   worktree: string;
+  /** Trabaja directo en la PC (modo «Esta PC»): sin copia, rama ni cambios que integrar. */
+  pc?: boolean;
+  /** Instalando las dependencias de la copia: el agente todavía no empezó (si se corta, empieza de cero). */
+  preparando?: boolean;
   base: string;
   ramaBase: string;
   sesion: string;
@@ -160,6 +171,8 @@ interface Tarea {
   duraciones?: number[];
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
+  /** La cuenta de Claude o ChatGPT con la que empezó (src/lib/cuentas-lista.ts): la conversación sólo sigue en ella. */
+  cuenta?: string;
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -207,10 +220,13 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 /** Lo que se le pide al agente cuando el servicio se apagó a mitad de una tarea (se cerró Geeper, se reinició la PC). */
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
-function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false) {
+function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false) {
   const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   t.estado = "trabajando";
-  if (seguir) {
+  t.preparando = undefined;
+  if (anotado) {
+    // El pedido ya quedó anotado al crear la tarea (mientras se instalaban las dependencias).
+  } else if (seguir) {
     t.eventos.push({ tipo: "aviso", texto: "Geeper se cerró mientras trabajaba; sigo donde quedé." });
   } else {
     t.pedidos.push(pedido);
@@ -245,13 +261,14 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   const quien = codex ? "Codex" : "Claude Code";
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
   const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
+  // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
+  const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
+    spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   const iniciar = () => codex
-    ? spawn(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }), {
-      cwd: t.worktree, env: { ...entornoClaude(), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }, stdio: ["pipe", "pipe", "pipe"],
-    })
-    : spawn("claude", argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva }), {
-      cwd: t.worktree, env: entornoClaude(), stdio: ["pipe", "pipe", "pipe"],
-    });
+    ? abrir(comoAbrir(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+      { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
+    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+      { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
   let p;
   try {
     p = iniciar();
@@ -306,6 +323,17 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   });
 }
 
+/** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
+async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
+  if (esModeloCodex(d.modelo)) throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
+  const id = randomBytes(5).toString("hex");
+  const cuenta = await cuentaConMargen("claude");
+  const t: Tarea = { id, repo: REPO_PC, rama: "", worktree: os.homedir(), base: "", ramaBase: "", pc: true, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: "auto", pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  tareas.set(id, t);
+  vuelta(t, d.pedido, true, d.imagenes);
+  return t;
+}
+
 async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   const raiz = repos()[d.repo];
   if (!raiz) throw new ErrorPedido(`No conozco el repo «${d.repo}».`);
@@ -317,10 +345,68 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
-  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
+  const cuenta = await cuentaConMargen(d.modelo.startsWith("chatgpt:") ? "chatgpt" : "claude");
+  const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  t.pedidos.push(d.pedido);
+  t.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
+  t.preparando = true;
   tareas.set(id, t);
-  vuelta(t, d.pedido, true, d.imagenes);
+  guardar(t);
+  // Primero las dependencias, sin modelo (no gasta tokens); después el agente. La respuesta no espera la instalación.
+  void prepararCopia(t).finally(() => arrancar(t, d.imagenes));
   return t;
+}
+
+function arrancar(t: Tarea, imagenes?: Contexto["imagenes"]) {
+  try {
+    vuelta(t, t.pedidos[0] ?? "", true, imagenes, false, true);
+  } catch (e) {
+    t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    t.estado = "error";
+    guardar(t);
+  }
+}
+
+/** Lee un JSON; null si no está o no se entiende. */
+function leerJson(ruta: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(readFileSync(ruta, "utf8")) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+const RUTA_MCP = (id: string) => path.join(DATOS, "mcp", `${id}.json`);
+
+/**
+ * Los conectores de la tarea en un archivo privado (pueden llevar claves): los de la persona, los del repo y los de
+ * su carpeta, menos los que no sirven para código. Si no se pueden leer, la tarea usa los de siempre.
+ */
+function archivoMcp(t: Tarea): string | undefined {
+  const usuario = leerJson(path.join(os.homedir(), ".claude.json"));
+  if (!usuario) return undefined;
+  const raiz = repos()[t.repo];
+  const proyectos = (usuario.projects ?? {}) as Record<string, { mcpServers?: Record<string, unknown> }>;
+  const delRepo = leerJson(path.join(t.worktree, ".mcp.json"))?.mcpServers as Record<string, unknown> | undefined;
+  const config = mcpParaTareas(usuario.mcpServers as Record<string, unknown> | undefined, raiz ? proyectos[raiz]?.mcpServers : undefined, delRepo);
+  try {
+    mkdirSync(path.dirname(RUTA_MCP(t.id)), { recursive: true, mode: 0o700 });
+    writeFileSync(RUTA_MCP(t.id), JSON.stringify(config), { mode: 0o600 });
+    return RUTA_MCP(t.id);
+  } catch (e) {
+    console.warn("[shady] no pude escribir los conectores de la tarea", e instanceof Error ? e.message : e);
+    return undefined;
+  }
+}
+
+/** Instala las dependencias de la copia aparte con pnpm (reusa lo ya bajado). Si falla, el agente lo intenta. */
+async function prepararCopia(t: Tarea) {
+  if (!existsSync(path.join(t.worktree, "pnpm-lock.yaml")) || existsSync(path.join(t.worktree, "node_modules"))) return;
+  t.eventos.push({ tipo: "aviso", texto: "Preparando la copia aparte…" });
+  guardar(t);
+  await correr("pnpm", ["install", "--frozen-lockfile", "--prefer-offline", "--reporter=silent"], { cwd: t.worktree, permitirFallo: true, timeout: 600_000, signal: null })
+    .catch((e: unknown) => console.warn("[shady] no pude instalar las dependencias de la copia", e instanceof Error ? e.message : e));
 }
 
 async function diff(t: Tarea): Promise<string> {
@@ -424,7 +510,8 @@ async function probar(t: Tarea): Promise<string> {
 async function descartar(t: Tarea) {
   procesos.get(t.id)?.kill("SIGTERM");
   pararPrueba(t.id);
-  const raiz = repos()[t.repo];
+  // Una tarea en la PC no tiene copia ni rama: nunca se borra su carpeta (es la de la persona).
+  const raiz = t.pc ? undefined : repos()[t.repo];
   if (raiz) {
     await git(raiz, ["worktree", "remove", "--force", t.worktree]);
     await git(raiz, ["branch", "-D", t.rama]);
@@ -440,16 +527,29 @@ async function borrar(t: Tarea) {
   if (t.estado !== "integrada" && t.estado !== "descartada") await descartar(t);
   tareas.delete(t.id);
   rmSync(rutaTarea(t.id), { force: true });
+  rmSync(RUTA_MCP(t.id), { force: true });
+}
+
+/** Lo que sabe la charla con Claude de los repos que puede leer. */
+function sistemaRepos(leer: Record<string, string>): string {
+  const lista = Object.entries(leer).map(([n, r]) => `${n}: ${r}`).join("\n");
+  return "Puedes leer (sólo leer) estos repos del dueño con Grep, Glob y Read. Si la pregunta es sobre su código, búscalo antes de responder " +
+    "y cita archivo y línea; no adivines. Para ahorrar, busca primero con Grep/Glob y lee sólo las partes que necesitas. " +
+    "Para cambiar algo, sugiere el modo «Cambiar un repo».\n" + lista;
 }
 
 /** Una respuesta con un modelo concreto (no «auto»). */
 async function responderCon(motor: string, d: PedidoCharla, sistema: string, prompt: string): Promise<{ texto: string; motor: string }> {
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
-  if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
+  if (claude) {
+    // Claude puede buscar y leer (sólo leer) en los repos: responde con el código real, no de memoria.
+    const leer = repos();
+    return { texto: await preguntarClaude(prompt, claude, { sistema: `${sistema}\n\n${sistemaRepos(leer)}`, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes, leer: Object.values(leer) }), motor };
+  }
   if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
-  if (motor.startsWith(PREFIJO_NVIDIA)) {
-    return { texto: await preguntarNemotron(prompt, "pensar", { sistema, modelo: motor.slice(PREFIJO_NVIDIA.length) }), motor };
+  if (motor.startsWith("nvidia:")) {
+    return { texto: await preguntarNemotron(prompt, "pensar", { sistema, modelo: motor.slice("nvidia:".length) }), motor };
   }
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
     return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
@@ -484,55 +584,6 @@ function guardarRendimiento() {
   } catch (e) {
     console.warn("[shady] no pude guardar el rendimiento", e);
   }
-}
-
-// ---- Modelos nuevos del catálogo gratis de NVIDIA (catalogo-nvidia.ts) ----
-
-const RUTA_CATALOGO = path.join(DATOS, "catalogo-nvidia.json");
-let catalogo: EstadoCatalogo | null = (() => {
-  try {
-    return existsSync(RUTA_CATALOGO) ? EstadoCatalogo.parse(JSON.parse(readFileSync(RUTA_CATALOGO, "utf8"))) : null;
-  } catch {
-    return null;
-  }
-})();
-let idsCatalogo: string[] = [];
-function guardarCatalogo() {
-  try {
-    mkdirSync(DATOS, { recursive: true });
-    writeFileSync(RUTA_CATALOGO, JSON.stringify(catalogo));
-  } catch (e) {
-    console.warn("[shady] no pude guardar el catálogo de NVIDIA", e);
-  }
-}
-
-/** Pregunta a NVIDIA qué modelos hay (cada 6 horas, o al pedirlo). Sin clave o sin conexión, queda lo de antes. */
-async function revisarCatalogo(forzar = false): Promise<void> {
-  const k = claveNvidia()?.clave;
-  if (!k || (!forzar && idsCatalogo.length && !tocaRevisar(catalogo, new Date()))) return;
-  try {
-    const r = await fetch("https://integrate.api.nvidia.com/v1/models", { headers: { Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(20_000) });
-    if (!r.ok) return;
-    const { data } = (await r.json()) as { data?: { id?: unknown }[] };
-    idsCatalogo = (data ?? []).map((m) => String(m.id ?? "")).filter((id) => id.includes("/"));
-    catalogo = actualizarCatalogo(catalogo, idsCatalogo, new Date().toISOString());
-    guardarCatalogo();
-  } catch {
-    /* sin conexión: se reintenta en la próxima consulta */
-  }
-}
-
-/** Cuántos modelos nuevos hay sin ver; de paso, revisa el catálogo en segundo plano si toca. */
-function nuevosCatalogo(): number {
-  if (!claveNvidia()) return 0;
-  void revisarCatalogo();
-  return catalogo ? listaCatalogo(catalogo, idsCatalogo.length ? idsCatalogo : Object.keys(catalogo.vistos)).filter((m) => m.nuevo).length : 0;
-}
-
-async function vistaCatalogo() {
-  await revisarCatalogo();
-  const lista = catalogo ? listaCatalogo(catalogo, idsCatalogo.length ? idsCatalogo : Object.keys(catalogo.vistos)) : [];
-  return { nube: !!claveNvidia(), modelos: lista, nuevos: lista.filter((m) => m.nuevo).length, base: catalogo?.base ?? null };
 }
 
 /** Responde con un modelo y anota cómo le fue (tiempo, fallo o negativa). */
@@ -609,7 +660,7 @@ function estimado(modelo: string): number | undefined {
   return mediana(de((t) => t.modelo === modelo)) ?? mediana(de(() => true));
 }
 
-const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
+const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
@@ -637,8 +688,8 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     return [200, {
       version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
       repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
-      modelos: [...claude, ...chatgpt, ...locales, ...(claveNvidia() ? opcionesAgregadas(catalogo) : [])],
-      nuevosNvidia: nuevosCatalogo(),
+      modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
+      nuevosModelos: nuevosCatalogo(),
       claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
       codex: conCodex,
       rendimiento: resumenRendimiento(rendimiento),
@@ -660,17 +711,9 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       throw e;
     }
   }
-  if (req.method === "GET" && url.pathname === "/catalogo") return [200, await vistaCatalogo()];
-  if (req.method === "POST" && url.pathname === "/catalogo/visto") {
-    if (catalogo) { catalogo = { ...catalogo, avisado: new Date().toISOString() }; guardarCatalogo(); }
-    return [200, { ok: true }];
-  }
-  if (req.method === "POST" && (url.pathname === "/catalogo/agregar" || url.pathname === "/catalogo/quitar")) {
-    const { id } = z.object({ id: z.string().regex(/^[\w.-]+\/[\w.-]+$/) }).parse(await leerCuerpo(req));
-    if (!catalogo?.vistos[id]) return [404, { error: "Ese modelo no está en el catálogo de NVIDIA." }];
-    catalogo = cambiarAgregado(catalogo, id, url.pathname.endsWith("agregar"));
-    guardarCatalogo();
-    return [200, await vistaCatalogo()];
+  if (url.pathname.startsWith("/catalogo")) {
+    const r = await atenderCatalogo(req.method ?? "GET", url.pathname, () => leerCuerpo(req));
+    if (r) return r;
   }
   if (req.method === "GET" && url.pathname === "/repos") return [200, listaRepos()];
   if (req.method === "POST" && url.pathname === "/repos") {
@@ -681,25 +724,31 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     quitarRepo(await leerCuerpo(req));
     return [200, listaRepos()];
   }
+  const mapas = await atenderMapas(req.method ?? "GET", partes, repos(), () => leerCuerpo(req));
+  if (mapas) return mapas;
   const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
   if (programadas) return programadas;
-  if (partes[0] !== "tareas") return [404, { error: "No existe." }];
+  // «Esta PC» llega sólo por /pc/tareas (la ruta de Geeper que exige estar en la PC); por /tareas se rechaza.
+  const enPc = partes[0] === "pc" && partes[1] === "tareas" && partes.length === 2;
+  if (partes[0] !== "tareas" && !enPc) return [404, { error: "No existe." }];
   if (req.method === "GET" && partes.length === 1) return [200, { tareas: [...tareas.values()].reverse().map(resumen) }];
-  if (req.method === "POST" && partes.length === 1) {
+  if (req.method === "POST" && (partes.length === 1 || enPc)) {
     const d = Pedido.parse(await leerCuerpo(req));
     if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
     const previa = d.tarea ? tareas.get(d.tarea) : undefined;
+    const pc = previa ? !!previa.pc : d.repo === REPO_PC;
+    if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
     if (previa) {
       if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
       if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-      if (d.permisos) previa.permisos = d.permisos;
+      if (d.permisos && !previa.pc) previa.permisos = d.permisos;
       if (d.rapido !== undefined) previa.rapido = d.rapido;
       if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
       if (d.nivel) previa.nivel = d.nivel;
       vuelta(previa, d.pedido, false, d.imagenes);
       return [202, resumen(previa)];
     }
-    return [202, resumen(await nuevaTarea(d))];
+    return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
   }
   const t = tareas.get(partes[1] ?? "");
   if (!t) return [404, { error: "No existe esa tarea." }];
@@ -707,6 +756,7 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     const desde = Math.max(0, Number(url.searchParams.get("desde") ?? 0) || 0);
     return [200, { ...resumen(t), nuevos: t.eventos.slice(desde) }];
   }
+  if (t.pc && ["diff", "integrar", "probar"].includes(partes[2] ?? "")) return [409, { error: "Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar." }];
   if (req.method === "GET" && partes[2] === "diff") return [200, { diff: await diff(t) }];
   if (req.method === "POST" && partes[2] === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
@@ -758,6 +808,8 @@ function retomar(t: Tarea) {
     guardar(t);
     return;
   }
+  // Se cortó instalando: el agente nunca empezó, así que empieza ahora con el pedido original.
+  if (t.preparando) return void prepararCopia(t).finally(() => arrancar(t));
   // Codex sin conversación guardada empieza una nueva con el pedido original y la nota de seguir.
   const sinHilo = esModeloCodex(t.modelo) && !t.hilo;
   try {
@@ -777,6 +829,7 @@ http
       res.end(JSON.stringify(cuerpo));
     };
     if (!autorizado(req)) return responder(401, { error: "Sin permiso." });
+    if (servirPaginaMapa(req, res, repos())) return;
     atender(req).then(
       ([c, b]) => responder(c, b),
       (e: unknown) => {
@@ -785,8 +838,9 @@ http
       },
     );
   })
-  .listen(PUERTO_SHADY, "127.0.0.1", () => {
-    console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`);
+  // SHADY_PUERTO: otra copia para probar (con GEEPER_SHADY_URL en el Geeper de prueba), sin tocar la de uso.
+  .listen(Number(process.env.SHADY_PUERTO) || PUERTO_SHADY, "127.0.0.1", () => {
+    console.log(`ShadyAI escuchando en 127.0.0.1:${Number(process.env.SHADY_PUERTO) || PUERTO_SHADY}`);
     for (const t of cortadas) retomar(t);
     iniciarProgramadas(charlar);
   });

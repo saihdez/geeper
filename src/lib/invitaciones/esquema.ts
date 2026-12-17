@@ -17,7 +17,7 @@ export type Tipo = z.infer<typeof Tipo>;
 export type PlantillaId = z.infer<typeof PlantillaId>;
 
 /** Partes de la página que se pueden ocultar en «Corregir a mano». */
-export const SECCIONES = ["mensaje", "cancion", "fecha", "cuenta", "lugar", "dress", "rsvp", "regalos", "comparte"] as const;
+export const SECCIONES = ["mensaje", "cancion", "fecha", "cuenta", "lugar", "cronograma", "dress", "rsvp", "regalos", "comparte"] as const;
 export const Seccion = z.enum(SECCIONES);
 
 /**
@@ -66,6 +66,20 @@ export const MOVIMIENTOS = ["aletea", "cae", "flota", "estalla"] as const;
 export const Movimiento = z.enum(MOVIMIENTOS);
 export type Movimiento = z.infer<typeof Movimiento>;
 
+/** Íconos de los momentos del cronograma (dibujados en compilar.ts). */
+export const ICONOS_MOMENTO = ["llegada", "ceremonia", "iglesia", "civil", "coctel", "fotos", "entrada", "vals", "brindis", "cena", "baile", "pastel", "sorpresa", "despedida"] as const;
+export const IconoMomento = z.enum(ICONOS_MOMENTO);
+export type IconoMomento = z.infer<typeof IconoMomento>;
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Un momento del cronograma del evento: «20:30 · Cena». */
+export const Momento = z.object({
+  hora: z.string().regex(HORA, "hora inválida en el cronograma"),
+  titulo: texto(60).min(1, "cada momento del cronograma necesita un título"),
+  detalle: opcional(240),
+  icono: IconoMomento.optional(),
+});
+export type Momento = z.input<typeof Momento>;
+
 /** Lo que manda el formulario (la música llega como enlace y el servidor la convierte en `Musica`). */
 export const Entrada = z.object({
   tipo: Tipo,
@@ -79,6 +93,8 @@ export const Entrada = z.object({
     nombre: texto(100).min(1, "escribe el nombre del lugar"),
     direccion: opcional(200),
     mapa: httpsUrl.optional().or(z.literal("").transform(() => undefined)),
+    /** Enlace de Waze del lugar (Compartir en Waze); si falta, Waze busca por nombre y dirección. */
+    waze: httpsUrl.optional().or(z.literal("").transform(() => undefined)),
   }),
   whatsapp: z.string().transform((v) => v.replace(/[\s()+.-]/g, "")).pipe(z.string().regex(/^\d{8,15}$/, "el WhatsApp debe tener sólo números, con el código de país (8 a 15 dígitos)")),
   plantilla: EstiloId.optional(),
@@ -95,6 +111,14 @@ export const Entrada = z.object({
   regalos: opcional(300),
   hashtag: opcional(40),
   efectoSobre: EfectoSobre.optional(),
+  /** Itinerario del evento, en orden de hora (vacío o ausente: la sección no sale). */
+  cronograma: z.array(Momento).max(16, "el cronograma admite hasta 16 momentos").optional(),
+  /** Cómo se escriben las horas en la invitación: «12» → 4:00 p.m. (por defecto), «24» → 16:00. */
+  formatoHora: z.enum(["12", "24"]).optional(),
+  /** Color de relleno de todos los botones (#rrggbb); sin él, el color del texto del estilo. */
+  /** Título, nombres y fecha sobre la foto del sobre (se ven al abrirlo) en vez de arriba. Vacíos: los de siempre. */
+  textoFoto: z.object({ titulo: opcional(60), nombres: opcional(80), fecha: opcional(80) }).optional(),
+  colorBoton: z.string().regex(/^#[0-9a-f]{6}$/i, "color no válido").optional(),
 });
 export type Entrada = z.input<typeof Entrada>;
 
@@ -113,6 +137,8 @@ export const Invitacion = Entrada.omit({ musicaEnlace: true, plantilla: true }).
   /** Fondo realista de toda la página, dibujado con IA (imagenes.ts): reemplaza las siluetas. */
   fondo: z.literal("fondo.webp").optional(),
   urlPublica: httpsUrl.optional(),
+  /** Sitio de Netlify donde se publica con un botón, y cuándo se subió la última versión. */
+  netlify: z.object({ sitio: z.string().max(80), publicada: z.string() }).optional(),
   /** QR con dibujo elegido (imagenes.ts) y la dirección que lleva: si la dirección cambia, ya no sirve. */
   qrArte: z.object({ archivo: z.literal("qr-arte.png"), url: z.string() }).optional(),
   /** Efecto propio para el sobre: figuras recortadas (efecto-N.webp) dibujadas con IA desde una descripción. */

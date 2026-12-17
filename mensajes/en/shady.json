@@ -70,7 +70,7 @@
     "nueva": "New chat",
     "cerrar": "Close",
     "historial": "History",
-    "apagado": "ShadyAI runs on Linux and is switched off right now.",
+    "apagado": "ShadyAI is switched off.",
     "encender": "Turn on ShadyAI",
     "encendiendo": "Turning on…",
     "buscando": "Looking for ShadyAI…"
@@ -144,7 +144,9 @@
     "resumidaAqui": "Conversation summarized here",
     "verResumen": "See the summary",
     "nadaQueResumir": "There is nothing to summarize yet.",
-    "archivo": "shadyai-conversation"
+    "archivo": "shadyai-conversation",
+    "hazlo": "Do it",
+    "hazloAyuda": "Turn it into a task that actually does it, on your PC or in a repo. You review it before sending."
   },
   "cambios": {
     "sinMotor": "To change repos you need Claude Code (the <code>claude</code> command) or Codex (the <code>codex</code> command) on Linux, signed in.",
@@ -156,7 +158,9 @@
     "modelo": "Model",
     "grupoClaude": "Claude Code (your subscription)",
     "grupoCodex": "ChatGPT with Codex (your subscription)",
-    "nota": "It works on a separate copy. Nothing changes until you press “Merge”."
+    "nota": "It works on a separate copy. Nothing changes until you press “Merge”.",
+    "estaPc": "This PC (apps and settings)",
+    "notaPc": "Works right on your PC, automatically: it really installs and configures things (not in a copy). Only available from this computer."
   },
   "detalle": {
     "trabajando": "The AI is working…",
@@ -182,7 +186,8 @@
     "borrada": "Deleted.",
     "otraVuelta": "Ask for another round",
     "otraPlaceholder": "Ask for another round (for example: add a test)",
-    "seguir": "Continue"
+    "seguir": "Continue",
+    "enPc": "It worked right on your PC: what it did is already done."
   },
   "historial": {
     "nav": "ShadyAI history",
@@ -223,7 +228,8 @@
       "imagenes": "Images",
       "sites": "Sites",
       "programadas": "Scheduled tasks",
-      "proyectos": "Projects"
+      "proyectos": "Projects",
+      "mapas": "Code maps"
     },
     "nuevoProyecto": "New project",
     "cambiosPorRepo": "Changes by repo"

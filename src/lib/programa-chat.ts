@@ -15,10 +15,15 @@ import { otrasOpciones } from "./conocimiento";
 import { guiaDe } from "./craft-wiki";
 import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "./craft-escritorio";
 import { argModeloCodex, entornoCodex, leerEventoCodex, rutaCodex, sinHerramientasCodex } from "./chatgpt-texto";
+import { entornoDeCuenta, leerLista, ordenDeUso, TERMINAL, type TipoCuenta } from "./cuentas-lista";
+
+/** La cuenta que se usa primero (src/lib/cuentas-lista.ts): la conversación sigue en ella. */
+const cuentaPrimera = (tipo: TipoCuenta) => entornoDeCuenta(tipo, ordenDeUso(leerLista()[tipo])[0] ?? TERMINAL);
 import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, instrucciones, mcpCodex } from "./programa-chat-texto";
 import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
+import { buscarPrograma } from "./programa-windows";
 import { type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar } from "./ventana-integrada";
 
 /**
@@ -36,6 +41,7 @@ export function rutaClaude(env = process.env, home = os.homedir()): string | nul
   const nvm = path.join(home, ".nvm", "versions", "node");
   const candidatos = [
     env.GEEPER_CLAUDE,
+    buscarPrograma("claude", env, home),
     path.join(home, ".local", "bin", "claude"),
     ...(existsSync(nvm) ? readdirSync(nvm).sort().reverse().map((v) => path.join(nvm, v, "bin", "claude")) : []),
     ...(env.PATH ?? "").split(path.delimiter).map((d) => path.join(d, "claude")),
@@ -154,6 +160,7 @@ export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nue
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
+  Object.assign(env, cuentaPrimera("claude"));
   const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app) }), {
     cwd: path.dirname(abierto.config),
     env,
@@ -171,7 +178,7 @@ function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: st
   const proceso = spawn(
     codex,
     argsChatCodex({ mcp: mcpCodex("programa", abierto.mcp.comando, abierto.mcp.args), sinHerramientas: sinHerramientasCodex(), modelo: argModeloCodex(modelo), hilo }),
-    { cwd: path.dirname(abierto.config), env: entornoCodex(codex), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
+    { cwd: path.dirname(abierto.config), env: entornoCodex(codex, cuentaPrimera("chatgpt")), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
   );
   proceso.stdin?.on("error", () => {});
   proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app))}\n\nPedido de la persona: ${pedido}`);

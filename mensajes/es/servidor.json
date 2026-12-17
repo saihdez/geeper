@@ -567,6 +567,7 @@
   "paraUsarEsteWorkflowMarcaLa": "Para usar este workflow, marca la casilla que permite instalar su código de la comunidad.",
   "estaRecetaNoTraeUnEjemplo": "{medio} Esta receta no trae un ejemplo y lo necesita para empezar.",
   "noPudeEncenderShadyaiEnLinux": "No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.",
+  "noPudeEncenderShadyaiEnEsta": "No pude encender ShadyAI en esta computadora. Cierra Geeper, ábrelo otra vez y vuelve a probar.",
   "noExiste2": "No existe.",
   "escribeAlMenosUnaPalabra": "Escribe al menos una palabra",
   "sinMiniatura": "Sin miniatura",

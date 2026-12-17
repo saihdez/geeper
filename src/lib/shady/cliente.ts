@@ -1,13 +1,18 @@
 /**
- * Cómo habla Geeper (en Windows o en Linux) con el servicio de ShadyAI, que corre en Linux
- * (scripts/shady/servidor.ts). En Windows la clave se lee de WSL con `wsl.exe` una vez y se guarda.
+ * Cómo habla Geeper con el servicio de ShadyAI (scripts/shady/servidor.ts).
+ * - En la app instalada (Windows, macOS o Linux) el servicio va dentro de la app como `shady.mjs` y corre con
+ *   el Node de la app: no hacen falta WSL ni el repo.
+ * - Desde el repo (Geeper en vivo) corre en Linux con `pnpm run shady`; desde Windows, por WSL, y la clave
+ *   se lee de WSL con `wsl.exe` una vez y se guarda.
  */
 import { spawn } from "node:child_process";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { correr } from "../proceso";
 import { leerPrivado } from "../redes/archivo-privado";
 import { dirConfig } from "../redes/config";
-import { PUERTO_SHADY } from "./texto";
+import { PUERTO_SHADY, VERSION_SHADY } from "./texto";
 
 const URL_SHADY = process.env.GEEPER_SHADY_URL ?? `http://127.0.0.1:${PUERTO_SHADY}`;
 /** Dónde está el repo de Geeper dentro de Linux (para encender el servicio desde Windows). */
@@ -15,9 +20,20 @@ const REPO_LINUX = process.env.GEEPER_SHADY_REPO ?? "~/dev/dimerso/products/geep
 
 let claveGuardada: string | null = null;
 
+/** El servicio empaquetado dentro de la app instalada, si es la app instalada y lo trae. */
+function servicioPropio(): string | null {
+  if (process.env.GEEPER_ESCRITORIO !== "1" || !process.env.GEEPER_REPO) return null;
+  const ruta = path.join(process.env.GEEPER_REPO, "shady.mjs");
+  return existsSync(ruta) ? ruta : null;
+}
+
+/** Donde el servicio guarda lo suyo (igual que servidor.ts): su registro y, en la app, el número de proceso. */
+const DIR_SERVICIO = path.join(os.homedir(), ".local", "share", "shady");
+const RUTA_PID = path.join(DIR_SERVICIO, "servicio.pid");
+
 async function claveShady(): Promise<string | null> {
   if (claveGuardada) return claveGuardada;
-  if (process.platform === "win32") {
+  if (process.platform === "win32" && !servicioPropio()) {
     const r = await correr("wsl.exe", ["-e", "sh", "-c", 'cat "$HOME/.config/geeper/shady.token"'], { permitirFallo: true, timeout: 30_000, signal: null });
     claveGuardada = r.codigo === 0 ? r.stdout.trim() || null : null;
   } else {
@@ -32,7 +48,7 @@ async function claveShady(): Promise<string | null> {
 
 export class ShadyApagado extends Error {
   constructor() {
-    super("ShadyAI no está encendido en Linux.");
+    super("ShadyAI no está encendido.");
   }
 }
 
@@ -57,17 +73,21 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
 }
 
 /**
- * Detiene el servicio viejo y lo vuelve a encender con el código de ahora. Sólo una vez por arranque de
- * Geeper, para no entrar en una vuelta si algo falla. Quien llama comprueba antes que nada esté trabajando
+ * Detiene el servicio viejo y lo vuelve a encender con el código de ahora. Una vez por versión del servicio
+ * (VERSION_SHADY) en cada arranque de Geeper, para no entrar en una vuelta si algo falla. Quien llama comprueba antes que nada esté trabajando
  * (lo que trabajara igual seguiría solo al volver: servidor.ts retoma las tareas cortadas).
  */
-let reiniciado = false;
+let reiniciadoPara = 0;
 export async function reiniciarShady(): Promise<boolean> {
-  if (reiniciado) return false;
-  reiniciado = true;
-  const orden = "pkill -f 'scripts/shady/servidor.ts' || true";
-  if (process.platform === "win32") await correr("wsl.exe", ["-e", "bash", "-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
-  else await correr("bash", ["-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
+  if (reiniciadoPara >= VERSION_SHADY) return false;
+  reiniciadoPara = VERSION_SHADY;
+  console.log(`ShadyAI: reinicio el servicio para ponerlo en la versión ${VERSION_SHADY}.`);
+  if (servicioPropio()) await apagarPropio();
+  else {
+    const orden = "pkill -f 'scripts/shady/servidor.ts' || true";
+    if (process.platform === "win32") await correr("wsl.exe", ["-e", "bash", "-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
+    else await correr("bash", ["-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
+  }
   // Espera a que suelte el puerto antes de encender el nuevo.
   for (let i = 0; i < 15; i++) {
     try { await pedirAShady("/estado", { method: "GET" }); } catch { break; }
@@ -76,23 +96,75 @@ export async function reiniciarShady(): Promise<boolean> {
   return encenderShady();
 }
 
-/** Enciende el servicio en Linux (en segundo plano) y espera hasta 30 s a que conteste. */
-export async function encenderShady(): Promise<boolean> {
+/** Apaga el servicio que encendió la app (por su número de proceso, que se anotó al encenderlo). */
+async function apagarPropio(): Promise<void> {
+  let pid = 0;
+  try { pid = Number(readFileSync(RUTA_PID, "utf8").trim()); } catch { return; }
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  if (process.platform === "win32") await correr("taskkill", ["/pid", String(pid), "/T", "/F"], { permitirFallo: true, timeout: 15_000, signal: null });
+  else try { process.kill(pid); } catch { /* ya no estaba */ }
+}
+
+/** Arranca el servicio en segundo plano. Devuelve si el proceso ya terminó (si se cayó al arrancar). */
+function lanzar(): () => boolean {
+  const propio = servicioPropio();
+  if (propio) {
+    // Con el Node de la app (Electron con ELECTRON_RUN_AS_NODE), separado: sigue si se cierra la ventana.
+    mkdirSync(DIR_SERVICIO, { recursive: true });
+    const log = openSync(path.join(DIR_SERVICIO, "servicio.log"), "w");
+    const p = spawn(process.execPath, [propio], { cwd: DIR_SERVICIO, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, detached: true, stdio: ["ignore", log, log], windowsHide: true });
+    closeSync(log);
+    let termino = false;
+    p.on("exit", () => { termino = true; });
+    p.on("error", () => { termino = true; });
+    if (p.pid) writeFileSync(RUTA_PID, String(p.pid));
+    p.unref();
+    return () => termino;
+  }
   const orden = `cd ${REPO_LINUX} && nohup pnpm run shady > ~/.local/share/shady/servicio.log 2>&1 &`;
   const previo = "mkdir -p ~/.local/share/shady && ";
   const p = process.platform === "win32"
     ? spawn("wsl.exe", ["-e", "bash", "-lc", previo + orden], { detached: true, stdio: "ignore", windowsHide: true })
     : spawn("bash", ["-lc", previo + orden], { detached: true, stdio: "ignore", windowsHide: true });
   p.unref();
-  for (let i = 0; i < 30; i++) {
-    await new Promise((r) => setTimeout(r, 1000));
-    claveGuardada = null;
+  // El servicio queda en Linux, lejos de este proceso: sólo se sabe si contesta.
+  return () => false;
+}
+
+/** El aviso cuando no enciende, según dónde corre. */
+export function avisoNoEnciende(): string {
+  return servicioPropio()
+    ? "No pude encender ShadyAI en esta computadora. Cierra Geeper, ábrelo otra vez y vuelve a probar."
+    : "No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.";
+}
+
+/** Al primer arranque puede tardar (WSL que despierta, la PC ocupada): se espera hasta 90 s. */
+const ESPERA_MAXIMA_S = 90;
+let encendiendo: Promise<boolean> | null = null;
+
+/**
+ * Enciende el servicio en segundo plano y espera a que conteste. Si ya se está encendiendo (dos pestañas,
+ * dos toques), espera al mismo arranque en vez de lanzar otro.
+ */
+export function encenderShady(): Promise<boolean> {
+  encendiendo ??= (async () => {
     try {
-      const r = await pedirAShady("/estado", { method: "GET" });
-      if (r.ok) return true;
-    } catch {
-      // Todavía arrancando.
+      const termino = lanzar();
+      for (let i = 0; i < ESPERA_MAXIMA_S; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        claveGuardada = null;
+        try {
+          const r = await pedirAShady("/estado", { method: "GET" });
+          if (r.ok) return true;
+        } catch {
+          // Todavía arrancando.
+        }
+        if (termino()) return false;
+      }
+      return false;
+    } finally {
+      encendiendo = null;
     }
-  }
-  return false;
+  })();
+  return encendiendo;
 }

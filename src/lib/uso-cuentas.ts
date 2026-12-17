@@ -8,7 +8,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { entornoCodex, rutaCodex } from "./chatgpt-texto";
+import { entornoDeCuenta, TERMINAL } from "./cuentas-lista";
 import { correr } from "./proceso";
+import { comoAbrir, programaClaude } from "./programa-windows";
 
 export interface Limite {
   /** «Sesión (5 h)», «Semana», «Semana (Opus)»… */
@@ -17,7 +19,7 @@ export interface Limite {
   /** Cuándo se reinicia, como lo da el programa («Dec 20, 7:59pm») o en ISO. */
   reinicia: string | null;
 }
-export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
+export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; /** El correo de la cuenta, si el programa lo dice (Codex sí; Claude lo da `auth status`). */ correo?: string | null }
 
 const CACHE_MS = 60_000;
 const almacen = globalThis as typeof globalThis & { __geeperUsoCuentas?: Map<string, { cuando: number; uso: Promise<UsoCuenta> }> };
@@ -44,15 +46,16 @@ export function limitesDeClaude(texto: string): Limite[] {
   return limites;
 }
 
-export function usoClaude(): Promise<UsoCuenta> {
-  return guardado("claude", async () => {
+/** El uso de una cuenta de Claude (la de la terminal si no se dice cuál). */
+export function usoClaude(id = TERMINAL): Promise<UsoCuenta> {
+  return guardado(`claude:${id}`, async () => {
     if (process.env.GEEPER_CLAUDE === "0" || process.env.VITEST) return { plan: null, limites: [], error: "Claude Code no está disponible." };
     // En una carpeta propia, para que la consulta no quede entre las sesiones de los proyectos.
     const dir = path.join(os.tmpdir(), "geeper-uso-claude");
     fs.mkdirSync(dir, { recursive: true });
-    const env: Record<string, string> = {};
-    const r = await correr(process.env.GEEPER_CLAUDE || "claude", ["-p", "/usage", "--output-format", "json"],
-      { cwd: dir, env, permitirFallo: true, timeout: 60_000, signal: null });
+    const env: Record<string, string> = entornoDeCuenta("claude", id);
+    const a = comoAbrir(programaClaude(), ["-p", "/usage", "--output-format", "json"], env);
+    const r = await correr(a.cmd, a.args, { cwd: dir, env: a.env, permitirFallo: true, timeout: 60_000, signal: null });
     let texto = "";
     try { texto = String((JSON.parse(r.stdout) as { result?: unknown }).result ?? ""); } catch { texto = r.stdout; }
     const limites = limitesDeClaude(texto);
@@ -76,13 +79,18 @@ export function limitesDeCodex(r: { primary?: VentanaCodex | null; secondary?: V
   return { plan, limites };
 }
 
-export function usoChatgpt(): Promise<UsoCuenta> {
-  return guardado("chatgpt", () => new Promise<UsoCuenta>((ok, mal) => {
+/** El uso de una cuenta de ChatGPT (la de la terminal si no se dice cuál). */
+export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
+  return guardado(`chatgpt:${id}`, () => new Promise<UsoCuenta>((ok, mal) => {
     const cmd = rutaCodex();
     if (!cmd || process.env.VITEST) return ok({ plan: null, limites: [], error: "Codex no está instalado." });
-    const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    const a = comoAbrir(cmd, ["app-server"], entornoCodex(cmd, entornoDeCuenta("chatgpt", id)));
+    const hijo = spawn(a.cmd, a.args, { env: a.env, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let resto = "";
-    const fin = (f: () => void) => { clearTimeout(reloj); hijo.kill(); f(); };
+    let limites: UsoCuenta | null = null;
+    let correo: string | null | undefined;
+    let esperaCorreo: NodeJS.Timeout | null = null;
+    const fin = (f: () => void) => { clearTimeout(reloj); if (esperaCorreo) clearTimeout(esperaCorreo); hijo.kill(); f(); };
     const reloj = setTimeout(() => fin(() => mal(new Error("ChatGPT tardó demasiado en responder."))), 30_000);
     hijo.on("error", (e) => fin(() => mal(e)));
     hijo.stdout.on("data", (d: Buffer) => {
@@ -91,17 +99,22 @@ export function usoChatgpt(): Promise<UsoCuenta> {
       while ((i = resto.indexOf("\n")) >= 0) {
         const linea = resto.slice(0, i);
         resto = resto.slice(i + 1);
-        let m: { id?: number; result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0] }; error?: { message?: string } };
+        let m: { id?: number; result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0]; account?: { email?: unknown } | null }; error?: { message?: string } };
         try { m = JSON.parse(linea); } catch { continue; }
-        if (m.id !== 2) continue;
-        if (m.error || !m.result?.rateLimits) return fin(() => mal(new Error(m.error?.message ?? "ChatGPT no dio su uso. ¿Está conectada la cuenta?")));
-        const rl = m.result.rateLimits;
-        return fin(() => ok(limitesDeCodex(rl)));
+        if (m.id === 3) correo = typeof m.result?.account?.email === "string" ? m.result.account.email : null;
+        else if (m.id === 2) {
+          if (m.error || !m.result?.rateLimits) return fin(() => mal(new Error(m.error?.message ?? "ChatGPT no dio su uso. ¿Está conectada la cuenta?")));
+          limites = limitesDeCodex(m.result.rateLimits);
+        } else continue;
+        // Se espera también el correo (account/read), que llega casi junto; si no viene, el uso basta.
+        if (limites && correo !== undefined) { const u = limites; return fin(() => ok({ ...u, correo })); }
+        if (limites && !esperaCorreo) esperaCorreo = setTimeout(() => { const u = limites!; fin(() => ok({ ...u, correo: null })); }, 3_000);
       }
     });
     const enviar = (o: unknown) => hijo.stdin.write(`${JSON.stringify(o)}\n`);
     enviar({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "geeper", version: "1" } } });
     enviar({ jsonrpc: "2.0", method: "initialized", params: {} });
     enviar({ jsonrpc: "2.0", id: 2, method: "account/rateLimits/read", params: null });
+    enviar({ jsonrpc: "2.0", id: 3, method: "account/read", params: { refreshToken: false } });
   }));
 }

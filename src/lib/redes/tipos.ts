@@ -16,6 +16,8 @@ export interface Tokens {
   expira?: Date | null;
   /** Scopes concedidos, separados por espacio. */
   scopes?: string;
+  /** Si se conectó con la app de Dimerso por el puente (puente.ts): así se refresca después. */
+  via?: "propia" | "puente";
 }
 
 /** Lo que devuelve `canjear`: una cuenta lista para guardarse (cifrada) en la base. */
@@ -36,6 +38,8 @@ export interface CuentaDescifrada {
   refresco: string | null;
   expira: Date | null;
   scopes: string;
+  /** Por dónde se canjeó el permiso: con la app propia (redes.json) o con la de Dimerso por el puente. */
+  via?: "propia" | "puente";
 }
 
 export interface ArchivoVideo {
@@ -98,8 +102,11 @@ export interface Red {
 
   /** URL de la pantalla oficial de la red. Siempre fuerza elegir cuenta (no reusar la sesión anterior). */
   urlConexion(state: string, codeChallenge: string): string;
-  /** Canjea el código. Un login puede traer varias cuentas (canales, páginas). */
-  canjear(code: string, codeVerifier: string): Promise<CuentaNueva[]>;
+  /**
+   * Canjea el código. Un login puede traer varias cuentas (canales, páginas). Con `puente`, el código viene
+   * sellado y se canjea por el puente de Geeper con la app de Dimerso (puente.ts).
+   */
+  canjear(code: string, codeVerifier: string, puente?: PermisoPuente): Promise<CuentaNueva[]>;
   /** Refresca el access token. Lanza `ErrorRed("auth")` si ya no se puede. */
   refrescar(c: CuentaDescifrada): Promise<Tokens>;
   /** Cuánto antes de `expira` hay que refrescar (ms). Por defecto 5 min. */
@@ -164,6 +171,12 @@ export const tieneScope = (scopes: string, s: string) => scopes.split(/[\s,]+/).
  * - cuota: 429 o cuota diaria agotada. El trabajo espera hasta `hasta` sin gastar intentos.
  * - red: cualquier otro error. El mensaje no debe llevar tokens.
  */
+/** El sobre y la llave de una conexión por el puente (puente.ts). */
+export interface PermisoPuente {
+  sobre: string;
+  llave: string;
+}
+
 export class ErrorRed extends Error {
   constructor(
     public tipo: "auth" | "cuota" | "red",

@@ -12,7 +12,8 @@
  *   video.list, hasta 20 ids por llamada) y https://developers.tiktok.com/doc/tiktok-api-scopes
  */
 import { cifra } from "../estadisticas/cifras";
-import { credenciales, leerConfig, urlCallback } from "./config";
+import { credenciales, leerConfig, urlCallback, appDe } from "./config";
+import { pedirPuente } from "./puente";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir } from "./http";
 import { registrarSecreto } from "./secretos";
 import {
@@ -158,6 +159,15 @@ async function token(datos: Record<string, string | undefined>, contexto: string
   return j;
 }
 
+/** Canje o refresco por el puente: la respuesta es la de TikTok, con su mismo control de errores. */
+async function tokenPorPuente(accion: "canje" | "refrescar", cuerpo: Record<string, string>, contexto: string): Promise<RespToken> {
+  const j = await pedirPuente<RespToken>(accion, "tiktok", cuerpo, contexto, clasificarTiktok);
+  if (!j.access_token) throw await errorDe(new Response(JSON.stringify(j), { status: 400 }), contexto, clasificarTiktok);
+  registrarSecreto(j.access_token);
+  registrarSecreto(j.refresh_token);
+  return j;
+}
+
 function tokensDe(t: RespToken): Tokens {
   return {
     acceso: t.access_token!,
@@ -273,36 +283,39 @@ export const tiktok: Red = {
   formatoChallenge: "S256-hex",
 
   urlConexion(state, codeChallenge) {
-    const { clientKey, publicacionDirecta: directa } = credenciales("tiktok");
+    const app = appDe("tiktok");
+    const directa = publicacionDirecta();
     const q = new URLSearchParams({
-      client_key: clientKey,
+      client_key: app.id,
       response_type: "code",
       // video.list: leer las vistas, me gusta, comentarios y compartidos de los videos publicados.
       scope: directa ? "user.info.basic,video.upload,video.publish,video.list" : "user.info.basic,video.upload,video.list",
-      redirect_uri: urlCallback("tiktok"),
+      redirect_uri: app.redirect,
       state,
-      code_challenge: codeChallenge,
-      code_challenge_method: "S256",
     });
+    // Con la app propia es Login Kit para escritorio (PKCE con el desafío en hexadecimal). Por el puente es
+    // Login Kit web: lo protege la clave secreta del puente y la llave de esta PC (puente-servidor.ts).
+    if (app.modo === "propia") {
+      q.set("code_challenge", codeChallenge);
+      q.set("code_challenge_method", "S256");
+    }
     // VERIFICAR: Login Kit no documenta ningún parámetro para forzar elegir cuenta (como prompt=select_account
     // de Google). Para conectar otra cuenta hay que cerrar la sesión de TikTok en el navegador o usar una
     // ventana privada (PUBLICAR.md §3).
     return `${AUTH}?${q}`;
   },
 
-  async canjear(code, codeVerifier) {
-    const { clientKey, clientSecret } = credenciales("tiktok");
-    const t = await token(
-      {
-        client_key: clientKey,
-        client_secret: clientSecret,
-        code,
-        grant_type: "authorization_code",
-        redirect_uri: urlCallback("tiktok"),
-        code_verifier: codeVerifier,
-      },
-      "TikTok: canje del código",
-    );
+  async canjear(code, codeVerifier, puente) {
+    let t: RespToken;
+    if (puente) {
+      t = await tokenPorPuente("canje", { ...puente }, "TikTok: canje del código");
+    } else {
+      const { clientKey, clientSecret } = credenciales("tiktok");
+      t = await token(
+        { client_key: clientKey, client_secret: clientSecret, code, grant_type: "authorization_code", redirect_uri: urlCallback("tiktok"), code_verifier: codeVerifier },
+        "TikTok: canje del código",
+      );
+    }
     const r = await pedir(`${API}/user/info/?fields=open_id,display_name,avatar_url`, { headers: { Authorization: `Bearer ${t.access_token}` } });
     const texto = await r.text().catch(() => "");
     type Usuario = Envoltura<{ user?: { open_id?: string; display_name?: string; avatar_url?: string } }>;
@@ -318,20 +331,25 @@ export const tiktok: Red = {
     const u = j?.data?.user;
     const externoId = u?.open_id ?? t.open_id;
     if (!externoId) throw new ErrorRed("red", "TikTok no devolvió el open_id de la cuenta");
-    return [{ externoId, usuario: u?.display_name || externoId, avatarUrl: u?.avatar_url ?? null, tokens: tokensDe(t) }];
+    return [{ externoId, usuario: u?.display_name || externoId, avatarUrl: u?.avatar_url ?? null, tokens: { ...tokensDe(t), via: puente ? "puente" : "propia" } }];
   },
 
   async refrescar(c) {
     if (!c.refresco) throw new ErrorRed("auth", "La cuenta de TikTok no tiene refresh token: reconecta la cuenta");
-    const { clientKey, clientSecret } = credenciales("tiktok");
     // TikTok rota el refresh token en cada refresco: hay que guardar el nuevo (el anterior deja de servir).
     // VERIFICAR: la doc de refresco no lista el código de error de un refresh token vencido o reemplazado;
     // se asume `invalid_grant` (estándar OAuth). Otro código queda como error "red".
+    if (c.via === "puente") return { ...tokensDe(await tokenPorPuente("refrescar", { refresh_token: c.refresco }, "TikTok: refresco del token")), via: "puente" };
+    const { clientKey, clientSecret } = credenciales("tiktok");
     const t = await token({ client_key: clientKey, client_secret: clientSecret, grant_type: "refresh_token", refresh_token: c.refresco }, "TikTok: refresco del token");
-    return tokensDe(t);
+    return { ...tokensDe(t), via: "propia" };
   },
 
   async revocar(c) {
+    if (c.via === "puente") {
+      await pedirPuente("revocar", "tiktok", { token: c.acceso }, "TikTok: revocar permiso", clasificarTiktok);
+      return;
+    }
     const { clientKey, clientSecret } = credenciales("tiktok");
     const r = await pedir(`${API}/oauth/revoke/`, { method: "POST", body: formulario({ client_key: clientKey, client_secret: clientSecret, token: c.acceso }) });
     if (!r.ok) throw await errorDe(r, "TikTok: revocar permiso", clasificarTiktok);
