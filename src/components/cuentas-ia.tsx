@@ -124,11 +124,12 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
                     )}
                     <p className="text-xs text-tenue">{t("entraConTuCuenta")}</p>
                     {e.entrando.pideCodigo && (
-                      <form className="flex gap-1.5" onSubmit={(ev) => { ev.preventDefault(); void accion(c, "codigo"); }}>
+                      <div className="flex gap-1.5">
                         <label className="sr-only" htmlFor={`codigo-${c}`}>{t("codigoDe")}</label>
-                        <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder={t("pegaCodigo")} />
-                        <button type="submit" className="boton px-2 text-xs" disabled={codigo.trim().length < 4}>{t("listo")}</button>
-                      </form>
+                        <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder={t("pegaCodigo")}
+                          onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); if (codigo.trim().length >= 4) void accion(c, "codigo"); } }} />
+                        <button type="button" className="boton px-2 text-xs" disabled={codigo.trim().length < 4} onClick={() => void accion(c, "codigo")}>{t("listo")}</button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -179,11 +180,12 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
           <div key={c.id} className={`space-y-1.5 rounded-lg p-2 ${varias && c.id === usada ? "ring-1 ring-acento/50" : ""}`}>
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               {editando === c.id ? (
-                <form className="flex min-w-0 flex-1 gap-1" onSubmit={(ev) => { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>
+                <div className="flex min-w-0 flex-1 gap-1">
                   <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
-                  <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)} />
-                  <button type="submit" className="boton px-2 text-xs">{t("guardarNombre")}</button>
-                </form>
+                  <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}
+                    onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
+                  <button type="button" className="boton px-2 text-xs" onClick={() => { setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>{t("guardarNombre")}</button>
+                </div>
               ) : (
                 <span className="min-w-0 truncate text-xs font-medium" title={c.correo ?? undefined}>
                   {titulo}
@@ -309,12 +311,13 @@ function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
       {pedirClave && cambiando && (
         <div className="space-y-2 text-xs">
           <PasosClaveNvidia />
-          <form className="flex gap-1.5" onSubmit={(e) => void guardar(e)}>
+          <div className="flex gap-1.5">
             <label className="sr-only" htmlFor="clave-nvidia-cuentas">{t("nemotron.claveDe")}</label>
             <input id="clave-nvidia-cuentas" type="password" autoComplete="off" spellCheck={false} className="campo min-w-0 flex-1 text-base sm:text-xs"
-              placeholder="nvapi-…" value={clave} onChange={(e) => setClave(e.target.value)} />
-            <button type="submit" className="boton boton-primario px-2 text-xs" disabled={!!ocupado || !clave.trim()}>{ocupado === "guardar" ? t("nemotron.probando") : t("nemotron.guardar")}</button>
-          </form>
+              placeholder="nvapi-…" value={clave} onChange={(e) => setClave(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!ocupado && clave.trim()) void guardar(); } }} />
+            <button type="button" className="boton boton-primario px-2 text-xs" disabled={!!ocupado || !clave.trim()} onClick={() => void guardar()}>{ocupado === "guardar" ? t("nemotron.probando") : t("nemotron.guardar")}</button>
+          </div>
           <button type="button" className="text-enlace" onClick={() => { setCambiando(false); setClave(""); }}>{t("nemotron.cancelar")}</button>
         </div>
       )}

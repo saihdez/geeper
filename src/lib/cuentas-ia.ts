@@ -79,7 +79,10 @@ export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
     // Una cuenta nueva que no llegó a entrar no queda en la lista.
     if (!(await sesionDe(cuenta, e.id))) {
       if (e.nueva) quitarCuenta(cuenta, e.id);
-      if (e.codigoSalida !== 0) error = "No se completó el inicio de sesión. Prueba otra vez.";
+      // Claude Code termina «bien» (código 0) aunque rechace el código pegado: se mira lo que dijo.
+      error = /wasn't accepted|invalid.*code|expired|Couldn't log in/i.test(e.salida)
+        ? "Ese código no sirvió: puede estar incompleto o ser de un intento anterior. Toca «Agregar otra cuenta», abre la página otra vez y pega el código completo."
+        : "No se completó el inicio de sesión. Prueba otra vez.";
     }
   }
   const d = leerLista()[cuenta];

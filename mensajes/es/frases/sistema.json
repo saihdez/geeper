@@ -269,6 +269,7 @@
   "sistemaUsoChatgptSinDato": "ChatGPT no dio su uso. ¿Está conectada la cuenta?",
   "sistemaUsoDias": "{n} días",
   "sistemaCuentaIaSinInicio": "No se completó el inicio de sesión. Prueba otra vez.",
+  "sistemaCuentaIaCodigoNoSirvio": "Ese código no sirvió: puede estar incompleto o ser de un intento anterior. Toca «Agregar otra cuenta», abre la página otra vez y pega el código completo.",
   "sistemaVpnApagado": "VPN no requerido (salida: {texto})",
   "sistemaVpnSinConfig": "VPN requerido pero sin IP ni país esperados: configúralos en Cuentas",
   "sistemaVpnSinDato": "No se pudo medir la IP de salida (ningún servicio respondió)",
