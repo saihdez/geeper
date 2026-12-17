@@ -274,7 +274,8 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <summary className="cursor-pointer font-medium">{t("cronograma")}</summary>
         <div className="mt-3">
           <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
-            contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }} />
+            contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }}
+            alCambiarHora={(h) => { setHora(h); setPrevia(null); }} />
         </div>
       </details>
 

@@ -75,7 +75,7 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const Momento = z.object({
   hora: z.string().regex(HORA, "hora inválida en el cronograma"),
   titulo: texto(60).min(1, "cada momento del cronograma necesita un título"),
-  detalle: opcional(140),
+  detalle: opcional(240),
   icono: IconoMomento.optional(),
 });
 export type Momento = z.input<typeof Momento>;
@@ -112,7 +112,7 @@ export const Entrada = z.object({
   hashtag: opcional(40),
   efectoSobre: EfectoSobre.optional(),
   /** Itinerario del evento, en orden de hora (vacío o ausente: la sección no sale). */
-  cronograma: z.array(Momento).max(12, "el cronograma admite hasta 12 momentos").optional(),
+  cronograma: z.array(Momento).max(16, "el cronograma admite hasta 16 momentos").optional(),
 });
 export type Entrada = z.input<typeof Entrada>;
 

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { TIPOS_INFO } from "./catalogo";
 import { ICONOS_MOMENTO, IconoMomento, type Momento, type Tipo } from "./esquema";
 
-export const MAX_MOMENTOS = 12;
+export const MAX_MOMENTOS = 16;
 
 /** Nombre de cada ícono para la persona (selector del formulario) y para la IA. */
 export const NOMBRE_ICONO: Record<IconoMomento, string> = {
@@ -35,15 +35,15 @@ const PALABRAS: [RegExp, IconoMomento][] = [
   [/\b(ceremonia|votos|anillos|boda)\b/i, "ceremonia"],
   [/\b(c[oó]ctel|coctel|bocadillos|aperitivo|canap[eé]s)\b/i, "coctel"],
   [/\b(fotos?|sesi[oó]n|photo)\b/i, "fotos"],
-  [/\b(entrada|presentaci[oó]n|llegada de (la|los|el))\b/i, "entrada"],
+  [/\b(entrada|presentaci[oó]n|desfile|llegada de (la|los|el))\b/i, "entrada"],
   [/\b(vals|primer baile)\b/i, "vals"],
   [/\b(brindis|champ[aá]n|toast)\b/i, "brindis"],
-  [/\b(cena|comida|banquete|almuerzo|desayuno|buffet|taquiza)\b/i, "cena"],
+  [/\b(cena|comida|banquete|almuerzo|desayuno|buffet|taquiza|sopa|tacos|antojitos|salida caliente|men[uú])\b/i, "cena"],
   [/\b(pastel|torta|tarta|pastel[ií]n|cake)\b/i, "pastel"],
-  [/\b(sorpresa|show|mariachi|hora loca|espect[aá]culo|pi[ñn]ata|juegos)\b/i, "sorpresa"],
-  [/\b(baile|fiesta|pista|dj|m[uú]sica)\b/i, "baile"],
-  [/\b(recepci[oó]n|bienvenida|llegada|registro|puertas)\b/i, "llegada"],
-  [/\b(despedida|cierre|fin|salida|tornafiesta)\b/i, "despedida"],
+  [/\b(sorpresa|show|mariachi|hora loca|espect[aá]culo|pi[ñn]ata|juegos|comparsa|batucada|personajes|coreograf[ií]a)\b/i, "sorpresa"],
+  [/\b(baile|bailar|fiesta|pista|dj|m[uú]sica)\b/i, "baile"],
+  [/\b(recepci[oó]n|bienvenida|llegada|registro|puertas|ingreso|sal[oó]n|pasamos)\b/i, "llegada"],
+  [/\b(despedida|cierre|fin|tornafiesta)\b/i, "despedida"],
 ];
 
 export function iconoPorPalabras(texto: string): IconoMomento | undefined {
@@ -71,7 +71,7 @@ export function ordenarMomentos<T extends { hora: string }>(momentos: T[], inici
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Limpia un cronograma: sin vacíos ni repetidos, en orden de hora, con íconos y a lo más 12 momentos. */
+/** Limpia un cronograma: sin vacíos ni repetidos, en orden de hora, con íconos y a lo más 16 momentos. */
 export function normalizarCronograma(momentos: Partial<Momento>[], inicio: string): Momento[] {
   const vistos = new Set<string>();
   const limpios: Momento[] = [];
@@ -82,8 +82,9 @@ export function normalizarCronograma(momentos: Partial<Momento>[], inicio: strin
     const clave = `${hora}|${titulo.toLowerCase()}`;
     if (vistos.has(clave)) continue;
     vistos.add(clave);
-    const detalle = m.detalle?.replace(/\s+/g, " ").trim().slice(0, 140) || undefined;
-    const icono = m.icono && (ICONOS_MOMENTO as readonly string[]).includes(m.icono) ? m.icono : iconoPorPalabras(`${titulo} ${detalle ?? ""}`);
+    const d = m.detalle?.replace(/\s+/g, " ").trim();
+    const detalle = d ? (d.length > MAX_DETALLE ? `${d.slice(0, MAX_DETALLE - 1).trimEnd()}…` : d) : undefined;
+    const icono = m.icono && (ICONOS_MOMENTO as readonly string[]).includes(m.icono) ? m.icono : (iconoPorPalabras(titulo) ?? iconoPorPalabras(detalle ?? ""));
     limpios.push({ hora, titulo, detalle, icono });
   }
   return ordenarMomentos(limpios, inicio).slice(0, MAX_MOMENTOS);
@@ -102,20 +103,65 @@ export function horaDeTexto(v: string): string | undefined {
   return aHora(h * 60 + min);
 }
 
+export const MAX_DETALLE = 240;
+
+const HORA_INICIO = /^\s*[-•*·]?\s*(\d{1,2}(?:[:.h]\d{2})?\s*(?:h(?:rs?)?\.?(?![a-záéíóúñ]))?\s*(?:[ap]\.?\s*m\.?(?![a-záéíóúñ]))?)\s*[-–—:·|/]?\s*(.*)$/i;
+const UNIDADES = /^(a[ñn]os?|personajes?|personas?|invitados?|mesas?|pases?|platillos?|tiempos|horas|minutos|ni[ñn][oa]s|adultos|piezas|botellas|shots?|meseros|d[ií]as|semanas|meses|lugares|sillas)\b/i;
+const ES_FECHA = /\b(19|20)\d{2}\b|\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i;
+
+/** «INICIO COCTEL DE BIENVENIDA» → «Inicio coctel de bienvenida»: las palabras en mayúsculas pasan a minúsculas. */
+function sinGritos(t: string): string {
+  const letras = t.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, "");
+  const mayus = letras.replace(/[^A-ZÁÉÍÓÚÑÜ]/g, "").length;
+  // Casi todo en mayúsculas: todo a minúsculas. Mezclado: sólo las palabras que vienen en mayúsculas.
+  const limpio = letras.length && mayus / letras.length > 0.6 ? t.toLowerCase() : t.replace(/(?<![\p{L}])[A-ZÁÉÍÓÚÑÜ]{2,}(?![\p{L}])/gu, (w) => w.toLowerCase());
+  return capital(limpio.replace(/\s+/g, " ").trim());
+}
+
+/** Título corto y el resto al detalle: corta en «(», « / », « - » o «:», y a lo más 6 palabras. */
+function partirTitulo(texto: string): { titulo: string; detalle: string[] } {
+  const t = texto.replace(/^[\s\-–—:·|/]+/, "");
+  const corte = /\s*(\(|\s\/\s|\s[-–—]\s|:\s)/.exec(t);
+  let titulo = corte ? t.slice(0, corte.index) : t;
+  let resto = corte ? t.slice(corte.index) : "";
+  const palabras = titulo.split(/\s+/);
+  if (palabras.length > 6) {
+    titulo = palabras.slice(0, 6).join(" ");
+    resto = `${palabras.slice(6).join(" ")} ${resto}`;
+  }
+  const detalle = resto.replace(/[()]/g, " ").replace(/^[\s\-–—:·|/]+/, "").replace(/\s+/g, " ").trim();
+  return { titulo: sinGritos(titulo), detalle: detalle ? [sinGritos(detalle)] : [] };
+}
+
 /**
- * Texto libre (la respuesta de Google Forms), una línea por momento: «19:00 Ceremonia», «8:30 pm - Cena:
- * en el jardín». Lo que va después de « - », « : » o « — » tras el título es el detalle.
+ * Texto libre a momentos: la respuesta de Google Forms o un cronograma pegado tal como lo manda el
+ * organizador. Cada línea con hora abre un momento («19:00 Ceremonia», «__4:30p.m. INICIO COCTEL (…)»,
+ * «8:30 pm - Cena: en el jardín»); las líneas sin hora que siguen (viñetas, notas) van a su detalle, y las
+ * de antes de la primera hora (nombres, fecha, lugar) se ignoran. Las notas internas no se pueden distinguir
+ * aquí: para eso está «Pasarlo con IA».
  */
 export function cronogramaDeTexto(texto: string, inicio: string): Momento[] {
-  const momentos: Partial<Momento>[] = [];
-  // Una línea por momento; también «19:00 Ceremonia, 20:30 Cena» en una sola línea.
-  for (const linea of texto.split(/\r?\n|;|[,/]\s*(?=\d{1,2}(?:[:.]\d{2}|\s*[ap]\.?\s*m))/i)) {
-    const m = /^\s*[-•*·]?\s*(\d{1,2}(?:[:.h]\d{2})?\s*(?:h(?:rs?)?\.?(?![a-záéíóúñ]))?\s*(?:[ap]\.?\s*m\.?(?![a-záéíóúñ]))?)\s*[-–—:·|]?\s*(.+)$/i.exec(linea);
-    if (!m) continue;
-    const [titulo, ...resto] = m[2]!.split(/\s+[-–—]\s+|:\s+/);
-    momentos.push({ hora: horaDelEvento(m[1]!, inicio), titulo: titulo?.trim(), detalle: resto.join(" — ").trim() || undefined });
+  const momentos: { hora?: string; titulo: string; detalle: string[] }[] = [];
+  for (const cruda of texto.split(/\r?\n/)) {
+    const linea = cruda.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+    if (!linea) continue;
+    // También «19:00 Ceremonia, 20:30 Cena» en una sola línea.
+    for (const parte of linea.split(/;|[,/]\s*(?=\d{1,2}(?:[:.]\d{2}|\s*[ap]\.?\s*m))/i)) {
+      const m = HORA_INICIO.exec(parte);
+      // Un número solo («21 Hora loca», «9 Vals») es hora, salvo que cuente algo: «15 años», «2 personajes».
+      const token = m?.[1]?.trim() ?? "";
+      const conFormato = /[:.h]\d{2}|[ap]\.?\s*m|\dh/i.test(token);
+      const cuenta = UNIDADES.test(m?.[2] ?? "");
+      const hora = token && (conFormato || !cuenta) ? horaDelEvento(token, inicio) : undefined;
+      if (hora && m![2]!.trim() && !ES_FECHA.test(m![2]!)) {
+        momentos.push({ hora, ...partirTitulo(m![2]!) });
+      } else if (momentos.length && !hora) {
+        const nota = sinGritos(parte.replace(/^[-•*·]\s*/, ""));
+        if (nota) momentos[momentos.length - 1]!.detalle.push(nota);
+      }
+    }
   }
-  return normalizarCronograma(momentos, inicio);
+  return normalizarCronograma(momentos.map((m) => ({ hora: m.hora, titulo: m.titulo, detalle: m.detalle.join(" · ") || undefined })), inicio);
 }
 
 /** «8:30» sin «am/pm» en una fiesta de noche es 20:30: se toma la de la tarde si sólo ésa cae en el evento. */
@@ -157,14 +203,17 @@ export function cronogramaSugerido(tipo: Tipo, inicio: string, duracionHoras = 5
 // ── IA ──────────────────────────────────────────────────────────────────────────────────────────
 
 export const CronogramaIa = z.object({
-  momentos: z.array(z.object({ hora: z.string(), titulo: z.string(), detalle: z.string().optional(), icono: z.string().optional() })).max(16),
+  momentos: z.array(z.object({ hora: z.string(), titulo: z.string(), detalle: z.string().optional(), icono: z.string().optional() })).max(24),
   /** Una o dos frases para la persona: qué cambió o qué conviene revisar. */
   nota: z.string().optional(),
 });
 export type CronogramaIa = z.infer<typeof CronogramaIa>;
 
 export interface PedidoCronograma {
-  modo: "sugerir" | "mejorar";
+  /** sugerir: uno típico · mejorar: pulir el que hay · texto: pasar un cronograma pegado a lo que ve el invitado. */
+  modo: "sugerir" | "mejorar" | "texto";
+  /** El cronograma pegado (modo «texto»); `momentos` trae lo que se leyó de él sin IA. */
+  texto?: string;
   tipo: Tipo;
   hora: string;
   duracionHoras: number;
@@ -180,7 +229,7 @@ export function promptCronograma(d: PedidoCronograma): string {
     "Formato de respuesta: JSON { \"momentos\": [{ \"hora\": \"HH:MM\" (24 h), \"titulo\", \"detalle\" (opcional), \"icono\" }], \"nota\" }.",
     `- icono: uno de ${iconos}.`,
     "- titulo: claro y cálido, de 1 a 4 palabras, en español de México, sin emojis ni horas dentro.",
-    "- detalle: opcional, máximo 12 palabras, sólo si ayuda al invitado (dónde es, qué llevar, qué esperar). No repitas el título.",
+    "- detalle: opcional, máximo 30 palabras, sólo si ayuda al invitado (qué se come o se bebe, qué show hay, dónde es). No repitas el título.",
     "- En orden de hora; lo que pasa después de medianoche va al final.",
     "- nota: una o dos frases para quien organiza, qué cambiaste o qué conviene revisar.",
   ];
@@ -191,6 +240,21 @@ export function promptCronograma(d: PedidoCronograma): string {
       d.momentos.length ? `Ya hay estos momentos; respétalos (horas y títulos) y completa alrededor: ${JSON.stringify(d.momentos)}` : "",
       ...comun,
     ].filter(Boolean).join("\n");
+  }
+  if (d.modo === "texto") {
+    return [
+      `Este es el cronograma que mandó quien organiza: ${evento}. Conviértelo en el itinerario que verán los INVITADOS en la invitación digital.`,
+      `Texto original:\n"""\n${(d.texto ?? "").slice(0, 6000)}\n"""`,
+      `Horas que se leyeron del texto (úsalas tal cual, no inventes otras): ${[...new Set(d.momentos.map((m) => m.hora))].join(", ")}.`,
+      "Reglas:",
+      "- Deja sólo lo que le sirve o le emociona al invitado: qué pasa a cada hora, el menú y las bebidas (con sus platillos), shows, personajes, canciones especiales, cabina de fotos.",
+      "- Quita las notas internas de la organización: instrucciones al personal, al fotógrafo o al DJ, logística («dar espacio para cambiarse», «sin pasar al buffet»), listas de canciones pendientes o prohibidas, «música explícita».",
+      "- Los subpuntos sin hora van en el detalle de su momento, o como momento propio a la MISMA hora si son importantes (desfile, brindis, vals).",
+      "- Corrige ortografía, acentos y nombres de platillos (por ejemplo «daikiri» → «daiquiri», «busqueta» → «bruschetta»). Escribe los nombres de personas con mayúscula inicial.",
+      "- No uses mayúsculas sostenidas.",
+      "- nota: di en una o dos frases qué notas internas dejaste fuera.",
+      ...comun,
+    ].join("\n");
   }
   return [
     `Mejora cómo se presenta el cronograma (itinerario) de la invitación digital para: ${evento}.`,
@@ -205,6 +269,7 @@ export function promptCronograma(d: PedidoCronograma): string {
 export function cronogramaDeIa(ia: CronogramaIa, d: PedidoCronograma): Momento[] {
   const propuestos = normalizarCronograma(ia.momentos as Partial<Momento>[], d.hora);
   if (d.modo === "sugerir") return propuestos;
+  // «mejorar» y «texto»: las horas son las de la persona; lo que la IA mueva de hora se descarta.
   const horas = new Set(d.momentos.map((m) => m.hora));
   const respetados = propuestos.filter((m) => horas.has(m.hora));
   // Cada hora original sigue: si la IA la quitó, se queda el momento como estaba (pulido con las reglas).

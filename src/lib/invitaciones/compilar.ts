@@ -180,6 +180,7 @@ form .boton{width:100%;margin-top:18px}
 .crono .ico{width:40px;height:40px;border-radius:50%;border:2px solid var(--acento);display:flex;align-items:center;justify-content:center}
 .crono .ico svg{width:20px;height:20px;fill:none;stroke:var(--acento);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crono b{display:block;padding-top:8px;line-height:1.25}
+.crono time.repite{color:transparent}
 .crono small{display:block;margin-top:2px;font-size:.9rem;line-height:1.35;opacity:.8}
 .yt-oculto{position:fixed;left:-10px;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .nota{font-size:.85rem;opacity:.85}
@@ -397,7 +398,9 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
     const filas = momentos.map((m, i) => {
       const hora = textosFecha(instanteUTC(inv.fecha, m.hora, inv.zona), inv.zona).hora;
       const icono = m.icono ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_MOMENTO[m.icono]}</svg>` : ICONO.reloj;
-      return `<li><time datetime="${m.hora}">${esc(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
+      // Varios momentos a la misma hora: la hora se ve sólo en el primero (los lectores de pantalla la oyen en todos).
+      const repite = i > 0 && momentos[i - 1]!.hora === m.hora;
+      return `<li><time datetime="${m.hora}"${repite ? ' class="repite"' : ""}>${esc(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
     }).join("");
     sec("cronograma", `<section class="tarjeta aparece" aria-labelledby="t-crono"><h2 id="t-crono">${t("cronograma")}</h2>${ADORNO}<ol class="crono">${filas}</ol></section>`);
   }

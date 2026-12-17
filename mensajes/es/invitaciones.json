@@ -1075,6 +1075,15 @@
     "mejorar": "✨ Mejorar con IA",
     "pensando": "Pensando…",
     "deshacer": "Deshacer",
-    "iaExplica": "«Sugerir» arma uno típico de tu evento con tu hora y duración. «Mejorar» ordena, pule los textos y elige los íconos sin cambiar tus horas."
+    "iaExplica": "«Sugerir» arma uno típico de tu evento con tu hora y duración. «Mejorar» ordena, pule los textos y elige los íconos sin cambiar tus horas. Si ya tienes el cronograma escrito, pégalo.",
+    "pegar": "📋 Pegar un cronograma",
+    "pegarTexto": "Cronograma pegado",
+    "pegarEjemplo": "Pega aquí el cronograma tal como te lo mandaron (WhatsApp, Word…). Cada momento con su hora, por ejemplo:\n4:00 p.m. Llegada de invitados\n4:30 p.m. Cóctel de bienvenida (daiquiri de fresa…)",
+    "pasarConIa": "✨ Pasarlo con IA",
+    "pasarSinIa": "Pasarlo tal cual",
+    "cancelar": "Cancelar",
+    "pegarExplica": "Con IA queda listo para los invitados: corrige la ortografía, deja el menú y los shows, y quita las notas internas (indicaciones al personal, listas de canciones pendientes). Las horas son siempre las de tu texto.",
+    "horaLejos": "El itinerario empieza a las {primera}, pero el evento dice {evento}.",
+    "usarHora": "Poner {primera} como hora del evento"
   }
 }

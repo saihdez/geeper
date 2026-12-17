@@ -41,12 +41,46 @@ describe("cronograma", () => {
     const c = cronogramaDeTexto("19:00 Ceremonia\n8:30 Cena - en el jardín\n12:30 Pastel, 1:00 Tornafiesta\nsin hora", "19:00");
     expect(c).toEqual([
       { hora: "19:00", titulo: "Ceremonia", detalle: undefined, icono: "ceremonia" },
-      { hora: "20:30", titulo: "Cena", detalle: "en el jardín", icono: "cena" },
+      { hora: "20:30", titulo: "Cena", detalle: "En el jardín", icono: "cena" },
       { hora: "00:30", titulo: "Pastel", detalle: undefined, icono: "pastel" },
-      { hora: "01:00", titulo: "Tornafiesta", detalle: undefined, icono: "despedida" },
+      // Una línea sin hora es detalle del momento anterior.
+      { hora: "01:00", titulo: "Tornafiesta", detalle: "Sin hora", icono: "despedida" },
     ]);
     // «7:00 Ambiente» no es de la mañana ni «21 Hora loca» es «21 h».
     expect(cronogramaDeTexto("7:00 Ambiente\n21 Hora loca", "19:00").map((m) => `${m.hora} ${m.titulo}`)).toEqual(["19:00 Ambiente", "21:00 Hora loca"]);
+  });
+
+  it("lee un cronograma pegado de organizador: rayas, viñetas, encabezados sin hora y mayúsculas", () => {
+    const texto = [
+      "15 AÑOS", "Mariangel Campos (CUMPLEAÑEROS)", "RECEPCIÓN", "Plaza Bella", "4:00p.m. / 20 de Febrero 2027", "",
+      "__4:00p.m__ LLEGADA INVITADOS",
+      "__4:30p.m. INICIO COCTEL DE BIENVENIDA ( DAIKIRI DE FRESA Y MARACUYA) Y SHOT DE CEVICHE",
+      "• TELEFONO PARA MENSAJES", "2 PERSONAJES DE FANTASIA (SILBAWAK)",
+      "__ 5:50p.m.__  CENA (FOTOS POR MESA)  MUSICA CON SAX",
+      "__ 9:00p.m___ Salida caliente / Tipo estación (autoservicio) SOPA AZTECA",
+      "__9:30p.m___ Comparsa (SILBAWAK)", "__ 10:30p.m___ Cierre",
+    ].join("\n");
+    const c = cronogramaDeTexto(texto, "16:00");
+    expect(c.map((m) => `${m.hora} ${m.titulo} ${m.icono}`)).toEqual([
+      "16:00 Llegada invitados llegada", "16:30 Inicio coctel de bienvenida coctel", "17:50 Cena cena",
+      "21:00 Salida caliente cena", "21:30 Comparsa sorpresa", "22:30 Cierre despedida",
+    ]);
+    expect(c[1]!.detalle).toBe("Daikiri de fresa y maracuya y shot de ceviche · Telefono para mensajes · 2 personajes de fantasia (silbawak)");
+    expect(c[3]!.detalle).toBe("Tipo estación autoservicio sopa azteca");
+  });
+
+  it("al pasar un texto con IA, el prompt pide quitar notas internas y sólo usa sus horas", () => {
+    const momentos = cronogramaDeTexto("4:00 p.m. Llegada\n5:30 p.m. Bienvenida\n• dar espacio para cambiarse", "16:00");
+    const pedido: PedidoCronograma = { modo: "texto", texto: "4:00 p.m. Llegada…", tipo: "xv", hora: "16:00", duracionHoras: 6, nombres: "Mariangel", momentos };
+    expect(promptCronograma(pedido)).toMatch(/notas internas/);
+    expect(promptCronograma(pedido)).toMatch(/16:00, 17:30/);
+    const c = cronogramaDeIa({ momentos: [
+      { hora: "16:00", titulo: "Llegada de invitados", icono: "llegada" },
+      { hora: "17:30", titulo: "Desfile de Mariangel", icono: "entrada" },
+      { hora: "17:30", titulo: "Vals con papá", icono: "vals" },
+      { hora: "17:40", titulo: "Hora inventada" },
+    ] }, pedido);
+    expect(c.map((m) => `${m.hora} ${m.titulo}`)).toEqual(["16:00 Llegada de invitados", "17:30 Desfile de Mariangel", "17:30 Vals con papá"]);
   });
 
   it("sugiere uno típico de cada tipo que cabe en la duración", () => {

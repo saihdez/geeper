@@ -1075,6 +1075,15 @@
     "mejorar": "✨ Improve with AI",
     "pensando": "Thinking…",
     "deshacer": "Undo",
-    "iaExplica": "«Suggest» builds a typical one for your event with your time and length. «Improve» sorts it, polishes the wording and picks the icons without changing your times."
+    "iaExplica": "«Suggest» builds a typical one for your event with your time and length. «Improve» sorts it, polishes the wording and picks the icons without changing your times. If you already have it written, paste it.",
+    "pegar": "📋 Paste a schedule",
+    "pegarTexto": "Pasted schedule",
+    "pegarEjemplo": "Paste the schedule here as you got it (WhatsApp, Word…). Each moment with its time, for example:\n4:00 p.m. Guests arrive\n4:30 p.m. Welcome cocktails (strawberry daiquiri…)",
+    "pasarConIa": "✨ Convert with AI",
+    "pasarSinIa": "Use it as is",
+    "cancelar": "Cancel",
+    "pegarExplica": "With AI it's ready for guests: it fixes spelling, keeps the menu and shows, and removes internal notes (staff instructions, pending song lists). The times are always the ones in your text.",
+    "horaLejos": "The schedule starts at {primera}, but the event says {evento}.",
+    "usarHora": "Set {primera} as the event time"
   }
 }

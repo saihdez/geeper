@@ -11,7 +11,7 @@ export interface FilaMomento {
   icono: IconoMomento | "";
 }
 
-const MAX = 12;
+const MAX = 16;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const filasDe = (m?: Momento[]): FilaMomento[] => (m ?? []).map((x) => ({ hora: x.hora, titulo: x.titulo, detalle: x.detalle ?? "", icono: x.icono ?? "" }));
@@ -33,9 +33,11 @@ interface Contexto {
 }
 
 /** «Itinerario del evento»: qué pasa a cada hora, con IA que lo propone o lo pule. */
-export function EditorCronograma({ filas, cambiar, contexto }: { filas: FilaMomento[]; cambiar: (f: FilaMomento[]) => void; contexto: Contexto }) {
+export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora }: { filas: FilaMomento[]; cambiar: (f: FilaMomento[]) => void; contexto: Contexto; alCambiarHora?: (hora: string) => void }) {
   const t = useTranslations("invitaciones.cronograma");
-  const [pensando, setPensando] = useState<"sugerir" | "mejorar" | null>(null);
+  const [pensando, setPensando] = useState<"sugerir" | "mejorar" | "texto" | "texto-sin-ia" | null>(null);
+  const [pegando, setPegando] = useState(false);
+  const [texto, setTexto] = useState("");
   const [nota, setNota] = useState<{ tipo: "info" | "alerta"; texto: string } | null>(null);
   const [antes, setAntes] = useState<FilaMomento[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,16 +58,22 @@ export function EditorCronograma({ filas, cambiar, contexto }: { filas: FilaMome
     cambiar([...filas, { hora: `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`, titulo: "", detalle: "", icono: "" }]);
   };
 
-  async function conIa(modo: "sugerir" | "mejorar") {
-    setPensando(modo);
+  async function conIa(modo: "sugerir" | "mejorar" | "texto", sinIa = false) {
+    setPensando(sinIa ? "texto-sin-ia" : modo);
     setError(null);
     setNota(null);
     try {
       const r = await postJson<{ cronograma: Momento[]; conIa: boolean; nota?: string; aviso?: string }>("/api/invitaciones/cronograma", {
         modo, ...contexto, lugar: contexto.lugar.trim() || undefined, momentos: momentosDe(filas) ?? [],
+        texto: modo === "texto" ? texto : undefined, sinIa,
       });
       setAntes(filas);
       cambiar(filasDe(r.cronograma));
+      if (modo === "texto") {
+        setPegando(false);
+        setTexto("");
+      }
+      if (sinIa) return;
       if (r.aviso) setNota({ tipo: "alerta", texto: r.aviso });
       else if (r.nota) setNota({ tipo: "info", texto: r.nota });
     } catch (e) {
@@ -76,9 +84,30 @@ export function EditorCronograma({ filas, cambiar, contexto }: { filas: FilaMome
   }
 
   const completas = momentosDe(filas)?.length ?? 0;
+  // El itinerario empieza lejos de la hora del evento (p. ej. la invitación dice 4:00 a. m. y el primer momento es 4:00 p. m.).
+  const primera = momentosDe(filas)?.[0]?.hora;
+  const aMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const lejos = primera && HORA.test(contexto.hora) ? Math.min(Math.abs(aMin(primera) - aMin(contexto.hora)), 1440 - Math.abs(aMin(primera) - aMin(contexto.hora))) >= 180 : false;
   return (
     <div className="space-y-3">
       <p className="text-sm text-tenue">{t("explica")}</p>
+      {lejos && primera && (
+        <Aviso tipo="alerta">
+          {t("horaLejos", { evento: contexto.hora, primera })}{" "}
+          {alCambiarHora && <button type="button" className="underline" onClick={() => alCambiarHora(primera)}>{t("usarHora", { primera })}</button>}
+        </Aviso>
+      )}
+      {pegando && (
+        <div className="space-y-2">
+          <textarea aria-label={t("pegarTexto")} className="campo min-h-48 font-mono text-xs" maxLength={6000} value={texto} placeholder={t("pegarEjemplo")} onChange={(e) => setTexto(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="boton boton-primario" disabled={!!pensando || texto.trim().length < 6} onClick={() => conIa("texto")}>{pensando === "texto" ? t("pensando") : t("pasarConIa")}</button>
+            <button type="button" className="boton" disabled={!!pensando || texto.trim().length < 6} onClick={() => conIa("texto", true)}>{pensando === "texto-sin-ia" ? t("pensando") : t("pasarSinIa")}</button>
+            <button type="button" className="boton" disabled={!!pensando} onClick={() => setPegando(false)}>{t("cancelar")}</button>
+          </div>
+          <p className="text-xs text-tenue">{t("pegarExplica")}</p>
+        </div>
+      )}
       {filas.length > 0 && (
         <ol className="space-y-2">
           {filas.map((f, i) => (
@@ -92,7 +121,7 @@ export function EditorCronograma({ filas, cambiar, contexto }: { filas: FilaMome
                   <option value="">{t("iconoSolo")}</option>
                   {ICONOS_MOMENTO.map((k) => <option key={k} value={k}>{t(`iconos.${k}`)}</option>)}
                 </select>
-                <input aria-label={t("detalle")} className="campo order-last col-span-2 sm:order-none sm:col-span-1" maxLength={140} value={f.detalle} placeholder={t("detalleEjemplo")} onChange={(e) => poner(i, { detalle: e.target.value })} />
+                <textarea aria-label={t("detalle")} className="campo order-last col-span-2 resize-y sm:order-none sm:col-span-1" rows={f.detalle.length > 70 ? 3 : 1} maxLength={240} value={f.detalle} placeholder={t("detalleEjemplo")} onChange={(e) => poner(i, { detalle: e.target.value })} />
                 <div className="flex gap-1">
                   <button type="button" className="boton px-3" aria-label={t("subir")} disabled={i === 0} onClick={() => mover(i, -1)}>↑</button>
                   <button type="button" className="boton px-3" aria-label={t("bajar")} disabled={i === filas.length - 1} onClick={() => mover(i, 1)}>↓</button>
@@ -105,6 +134,7 @@ export function EditorCronograma({ filas, cambiar, contexto }: { filas: FilaMome
       )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton" disabled={filas.length >= MAX} onClick={agregar}>{t("agregar")}</button>
+        {!pegando && <button type="button" className="boton" onClick={() => setPegando(true)}>{t("pegar")}</button>}
         <button type="button" className="boton boton-primario" disabled={!!pensando || filas.length >= MAX} onClick={() => conIa("sugerir")}>
           {pensando === "sugerir" ? t("pensando") : completas ? t("completar") : t("sugerir")}
         </button>
