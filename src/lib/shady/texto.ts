@@ -77,6 +77,8 @@ export const PedidoCambio = z.object({
   permisos: z.enum(PERMISOS).optional(),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
   tarea: z.string().regex(/^[a-z0-9]{6,20}$/).optional(),
+  /** Con `tarea`: seguir con `modelo` (otro modelo o de Claude a ChatGPT); sin esto, sigue con el de la tarea. */
+  cambiarModelo: z.boolean().optional(),
 });
 
 export type PedidoCharla = z.infer<typeof PedidoCharla>;

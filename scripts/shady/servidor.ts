@@ -365,7 +365,7 @@ async function otraCuentaConSesion(t: Tarea, tipo: "claude" | "chatgpt"): Promis
 /** El pedido para retomar con otra cuenta: lo que se pidió y que mire lo que ya está hecho en la carpeta. */
 function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
   const original = t.pedidos.length > 1 && pedido !== t.pedidos[0] ? `Pedido inicial de la tarea: ${t.pedidos[0]}\n\nÚltimo pedido: ${pedido}` : `Pedido: ${pedido}`;
-  return `Retoma una tarea que empezó otra sesión y se cortó a la mitad. Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
+  return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
 }
 
 /** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
@@ -809,6 +809,21 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       if (d.rapido !== undefined) previa.rapido = d.rapido;
       if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
       if (d.nivel) previa.nivel = d.nivel;
+      if (d.cambiarModelo && d.modelo !== previa.modelo) {
+        if (previa.pc && esModeloCodex(d.modelo)) return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
+        const deOtroLado = esModeloCodex(d.modelo) !== esModeloCodex(previa.modelo);
+        previa.modelo = d.modelo;
+        if (deOtroLado) {
+          // De Claude a ChatGPT o al revés: conversación nueva, con la cuenta que tenga margen, que retoma lo hecho.
+          previa.cuenta = await cuentaConMargen(esModeloCodex(d.modelo) ? "chatgpt" : "claude");
+          previa.hilo = undefined;
+          previa.sesion = randomUUID();
+          previa.pedidos.push(d.pedido);
+          previa.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
+          vuelta(previa, pedidoParaOtraCuenta(previa, d.pedido), true, d.imagenes, false, true);
+          return [202, resumen(previa)];
+        }
+      }
       vuelta(previa, d.pedido, false, d.imagenes);
       return [202, resumen(previa)];
     }

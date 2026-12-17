@@ -979,6 +979,15 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   );
 }
 
+/** Los modelos para cambiar un repo: Claude Code y, si está, Codex con los modelos de ChatGPT. */
+function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "grupoCodex") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
+  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
+  return [
+    ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
+    ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
+  ];
+}
+
 /**
  * Modelo, permisos y Ultracode para cambiar un repo (este navegador recuerda permisos y Ultracode), con sus menús.
  * Lo usan «Cambiar un repo» y «Arreglar todo» de Mapas de código.
@@ -1002,10 +1011,7 @@ function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo
       <MenuPermisos valor={permisos} cambiar={setPermisos} abajo={abajo} />
       <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
         repo abajo={abajo} ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
-        grupos={[
-          ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
-          ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
-        ]} />
+        grupos={gruposCambio(estado, modelo, t, nombreMotor, idioma)} />
     </>
   );
   /** Lo que va en el pedido de la tarea además del repo y el pedido. */
@@ -1145,6 +1151,13 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   const tNivel = useTranslations("shady.contexto");
   const nombreMotor = useNombreMotor();
   const [permisosOtra, setPermisosOtra] = useState<Permisos | null>(null);
+  // Para terminar la tarea con otro modelo (Claude o ChatGPT): la vuelta siguiente retoma lo hecho.
+  const [modeloOtra, setModeloOtra] = useState<string | null>(null);
+  const [estadoMotor, setEstadoMotor] = useState<Estado | null>(null);
+  useEffect(() => void pedir<Estado>("/api/shady/estado").then(setEstadoMotor, () => {}), []);
+  const tCambios = useTranslations("shady.cambios");
+  const idiomaTarea = useLocale() === "en" ? "en" : "es";
+  const contextoOtra = useContextoShady(modeloOtra ?? tarea?.modelo ?? "auto", true, () => {});
   const campoOtra = useRef<HTMLInputElement>(null);
   const vozOtra = useDictado({ valor: otra, cambiar: setOtra, campo: campoOtra });
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
@@ -1222,7 +1235,9 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
   async function seguir(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await postJson(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}) });
+      await postJson(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", repo: tarea?.repo ?? "geeper", pedido: otra.trim(), tarea: id, ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}),
+        ...(modeloOtra && modeloOtra !== tarea?.modelo ? { modelo: modeloOtra, cambiarModelo: true } : {}) });
+      setModeloOtra(null);
       setOtra("");
       setVuelta((v) => v + 1);
     } catch (err) {
@@ -1296,6 +1311,10 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             <input ref={campoOtra} id={`otra-${id}`} className="campo min-w-0 flex-1 text-base sm:text-sm" value={otra} onChange={(e) => setOtra(e.target.value)} placeholder={t("otraPlaceholder")} />
             <BotonDictar {...vozOtra.boton} />
             {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
+            {estadoMotor && (
+              <MenuModelo etiqueta={tCambios("modelo")} valor={modeloOtra ?? tarea.modelo ?? "auto"} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo
+                grupos={tarea.pc ? gruposCambio({ ...estadoMotor, codex: false }, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea) : gruposCambio(estadoMotor, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea)} />
+            )}
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
             <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />
           </form>
