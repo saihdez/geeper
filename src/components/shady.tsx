@@ -493,7 +493,7 @@ function usePermisos(): [Permisos, (p: Permisos) => void] {
 /** Los repos que ShadyAI puede cambiar: quitar los que no quieras y sumar otros. Quitar no borra la carpeta. */
 function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar: () => void }) {
   const t = useTranslations("shady.repos");
-  type Repo = { nombre: string; ruta: string };
+  type Repo = { nombre: string; ruta: string; elegido?: boolean };
   const [lista, setLista] = useState<{ activos: Repo[]; sugeridos: Repo[] } | null>(null);
   const [ruta, setRuta] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -531,6 +531,7 @@ function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar
             {lista.activos.map((r) => (
               <li key={r.nombre} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
+                {r.elegido === false && <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado} onClick={() => void hacer("/api/shady/repos", { nombre: r.nombre, ruta: r.ruta })}>{t("incluirMapas")}</button>}
                 <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado || lista.activos.length < 2} onClick={() => void hacer("/api/shady/repos/quitar", { nombre: r.nombre })}>{t("quitar")}</button>
               </li>
             ))}

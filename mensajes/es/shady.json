@@ -589,6 +589,7 @@
     "ayuda": "Los que ShadyAI puede cambiar. Quitar uno sólo lo saca de esta lista: la carpeta no se toca.",
     "quitar": "Quitar",
     "agregar": "Agregar",
+    "incluirMapas": "Incluir en mapas",
     "sugeridos": "Encontrados en tu computadora",
     "otraCarpeta": "Carpeta de otro repo",
     "rutaPlaceholder": "Carpeta de otro repo, por ejemplo ~/dev/mi-proyecto",

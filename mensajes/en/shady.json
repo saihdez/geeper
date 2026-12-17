@@ -589,6 +589,7 @@
     "ayuda": "The ones ShadyAI can change. Removing one only takes it off this list: the folder is not touched.",
     "quitar": "Remove",
     "agregar": "Add",
+    "incluirMapas": "Include in maps",
     "sugeridos": "Found on your computer",
     "otraCarpeta": "Another repo's folder",
     "rutaPlaceholder": "Another repo's folder, for example ~/dev/my-project",

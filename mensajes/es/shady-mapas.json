@@ -1,6 +1,7 @@
 {
   "titulo": "Mapas de código",
   "pronto": "Mira cómo está armado cada repo: qué partes dependen de cuáles, dónde se llaman en círculo y qué conviene simplificar. Se actualizan solos cada noche.",
+  "seleccion": "Solo se muestran los repos que elegiste y Geeper si puedes guardar cambios. En «Administrar repos» elige los tuyos y comprueba que Git tenga tu nombre y correo.",
   "falta": "Falta Archify en Linux. Abre una terminal de Linux y corre «skills-archify» una vez.",
   "volver": "Todos los repos",
   "abrir": "Ver detalle",
