@@ -85,6 +85,14 @@ describe("armarPedidoArreglo", () => {
   it("aguanta una lista vacía", () => {
     expect(armarPedidoArreglo("Arregla:", [], resto)).toBe("Arregla:");
   });
+  it("cuenta en el aviso los que no llegaron en la lista", () => {
+    expect(armarPedidoArreglo("Arregla:", ["- a"], resto, undefined, 10)).toBe("Arregla:\n- a\n…y 10 más");
+    const lineas = Array.from({ length: 50 }, (_, i) => `- hallazgo número ${i} con algo de texto`);
+    const p = armarPedidoArreglo("Arregla:", lineas, resto, 300, 100);
+    expect(p.length).toBeLessThanOrEqual(300);
+    const puestas = p.split("\n").filter((l) => l.startsWith("- ")).length;
+    expect(p.endsWith(`…y ${150 - puestas} más`)).toBe(true);
+  });
 });
 
 describe("limpiarResumen", () => {

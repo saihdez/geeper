@@ -173,16 +173,17 @@ export const MAX_PEDIDO = 8000;
 
 /**
  * El pedido de «Arreglar todo»: la cabecera y tantas líneas de la lista como quepan en `max`; si no entran
- * todas, `resto(n)` dice cuántas faltan (el agente las ve con archify-mapa).
+ * todas, `resto(n)` dice cuántas faltan (el agente las ve con archify-mapa). `ausentes`: los que ni siquiera
+ * llegaron en `lineas` (sólo se tenía lo más importante); se suman a ese aviso.
  */
-export function armarPedidoArreglo(cabecera: string, lineas: string[], resto: (n: number) => string, max = MAX_PEDIDO): string {
+export function armarPedidoArreglo(cabecera: string, lineas: string[], resto: (n: number) => string, max = MAX_PEDIDO, ausentes = 0): string {
   let texto = cabecera;
   for (let i = 0; i < lineas.length; i++) {
-    const quedan = lineas.length - i - 1;
+    const quedan = lineas.length - i - 1 + ausentes;
     // Si después de esta línea faltan otras, tiene que quedar lugar para decir cuántas.
     const aviso = quedan ? resto(quedan).length + 1 : 0;
-    if (texto.length + 1 + lineas[i]!.length + aviso > max) return `${texto}\n${resto(lineas.length - i)}`.slice(0, max);
+    if (texto.length + 1 + lineas[i]!.length + aviso > max) return `${texto}\n${resto(lineas.length - i + ausentes)}`.slice(0, max);
     texto += `\n${lineas[i]}`;
   }
-  return texto.slice(0, max);
+  return (ausentes ? `${texto}\n${resto(ausentes)}` : texto).slice(0, max);
 }

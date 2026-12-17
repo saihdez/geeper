@@ -135,14 +135,21 @@ function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio, arreglar
 
   /** Todo lo pendiente (pedido al servicio, no sólo lo que se ve) en un pedido para una sola tarea. */
   async function armarPedido(): Promise<string> {
-    const { pendientes: lista } = await pedir<{ pendientes: Hallazgo[] }>(`${URL}/${encodeURIComponent(r.repo)}/pendientes`);
-    const errores = lista.filter((h) => h.nivel === "error").length;
+    // Si el servidor aún no conoce la lista completa (corre código de antes), basta con lo más importante:
+    // el pedido le dice al agente cómo sacar el resto con archify-mapa.
+    const lista = await pedir<{ pendientes: Hallazgo[] }>(`${URL}/${encodeURIComponent(r.repo)}/pendientes`)
+      .then((d) => d.pendientes)
+      .catch(() => (r.mapa?.principales ?? []).filter((h) => h.nivel !== "info"));
+    const total = r.mapa ? r.mapa.conteos.error + r.mapa.conteos.warning : lista.length;
+    const errores = r.mapa?.conteos.error ?? lista.filter((h) => h.nivel === "error").length;
     const lineas = lista.map((h) => {
       const detalle = t(`detalle.${h.tipo}`, valores(h));
       const donde = h.archivo && !detalle.includes(h.archivo) ? ` (${h.archivo}${h.linea ? `:${h.linea}` : ""})` : "";
       return `- [${t(`nivel.${h.nivel}`)}] ${t(`tipo.${h.tipo}`)}${detalle ? `: ${detalle}` : ""}${donde}`;
     });
-    return armarPedidoArreglo(t("arreglarPedido", { repo: r.repo, total: lista.length, errores, avisos: lista.length - errores }), lineas, (n) => t("arreglarResto", { n, repo: r.repo }));
+    // Los que no vinieron (sólo llegó lo más importante) se suman al aviso del final.
+    return armarPedidoArreglo(t("arreglarPedido", { repo: r.repo, total, errores, avisos: total - errores }), lineas,
+      (n) => t("arreglarResto", { n, repo: r.repo }), undefined, Math.max(0, total - lineas.length));
   }
 
   // Un repo que todavía no tiene mapa se mapea solo al abrirlo (una vez).
