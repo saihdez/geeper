@@ -32,3 +32,14 @@ describe("cuentas repetidas", () => {
     expect(cuentasRepetidas([c("terminal", null, true), c("ab12", null), c("cd34", "a@x.com", false, false), c("ef56", "a@x.com")])).toEqual([]);
   });
 });
+
+describe("tarea sin uso a mitad de camino", () => {
+  it("sigue con la siguiente cuenta, salvo que la persona lo haya apagado", async () => {
+    const { esSinUso, otrasCuentas } = await import("@/lib/cuentas-lista");
+    expect(esSinUso("You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro) or try again at 5:41 AM.")).toBe(true);
+    const d = { usar: "terminal", saltar: true, sinTerminal: false, cuentas: [{ id: "ab12", nombre: "" }] };
+    expect(otrasCuentas(d, ["terminal"])).toEqual(["ab12"]);
+    expect(otrasCuentas(d, ["terminal", "ab12"])).toEqual([]);
+    expect(otrasCuentas({ ...d, saltar: false }, ["terminal"])).toEqual([]);
+  });
+});

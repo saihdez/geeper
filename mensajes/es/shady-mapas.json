@@ -7,6 +7,7 @@
   "actualizar": "Actualizar mapa",
   "actualizando": "Mirando el código…",
   "verMapa": "Ver el mapa interactivo",
+  "verMapaCorto": "Ver mapa",
   "sinMapa": "Todavía no tiene mapa.",
   "hecho": "Mapa hecho {fecha}",
   "paraArreglar": "{n, plural, one {# para arreglar} other {# para arreglar}}",

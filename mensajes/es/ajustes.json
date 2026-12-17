@@ -312,7 +312,7 @@
   },
   "cuentasIa": {
     "cuentas": "Cuentas",
-    "cuentasDe": "Cuentas · {n} de 3",
+    "cuentasDe": "Cuentas · {n} de {total}",
     "sinPagina": "{nombre} no dio la página para entrar. Prueba otra vez.",
     "intro": "Conecta tus cuentas para usar sus modelos aquí. Geeper no ve tu contraseña ni muestra tus claves.",
     "conectada": "✓ Conectada",
@@ -329,8 +329,6 @@
     "listo": "Listo",
     "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
     "viendo": "Viendo cuánto queda…",
-    "verUso": "Ver el uso de cada cuenta",
-    "ocultarUso": "Ocultar el uso de cada cuenta",
     "usoTotal": "Entre las {n} cuentas (aprox.)",
     "usado": "{pct} % usado",
     "reinicia": "Se reinicia el {cuando}",
@@ -369,8 +367,10 @@
     "instalando": "Instalando… {pct} %",
     "instalarClaude": "Para usar tu cuenta de Claude, Geeper instala Claude Code (unos 120 MB). Después tocas «Conectar».",
     "instalarCodex": "Para usar tu cuenta de ChatGPT, Geeper instala Codex (unos 150 MB). Después tocas «Conectar».",
-    "verTotal": "Ver",
-    "ocultarTotal": "Ocultar"
+    "usoPorCuenta": "Uso por cuenta",
+    "pestanaTodas": "Todas",
+    "cuentasConectadas": "Cuentas conectadas: {n} de {total}",
+    "servicios": "Servicios"
   },
   "cuentas": {
     "vpn": {
