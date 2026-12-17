@@ -42,7 +42,7 @@ function plegar(cerrar: boolean) {
   window.dispatchEvent(new Event(AL_PLEGAR));
 }
 
-export function Barra() {
+export function Barra({ donde = null }: { donde?: string | null }) {
   const ruta = usePathname() ?? "/";
   const t = useTranslations("barra");
   const tGrupo = useTranslations("grupos");
@@ -81,7 +81,11 @@ export function Barra() {
             aria-label={menuAbierto ? t("cerrarMenu") : t("abrirMenu")} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
             <IconoMenu abierto={menuAbierto} />
           </button>
-          <Link href="/" className="panel-marca">Geeper</Link>
+          <Link href="/" className="panel-marca">
+            Geeper
+            {/* Cuál Geeper es (Windows, Linux, Mac o En vivo): con varios en la misma PC se distinguen. */}
+            {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
+          </Link>
           {/* En pantallas anchas el buscador va en el encabezado (cabecera.tsx), salvo en una app a pantalla completa. */}
           {(!ancha || ruta.startsWith("/media/")) && <Paleta claseBoton="panel-lupa" />}
           {/* En el teléfono, el asistente, los avisos, el modo y la configuración van aquí (cabecera.tsx). */}
