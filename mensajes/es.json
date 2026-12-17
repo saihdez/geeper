@@ -22,7 +22,8 @@
     "motorApagado": "El motor de Geeper está apagado, así que nada avanza.",
     "motorEscritorio": "Cierra Geeper y ábrelo otra vez.",
     "motorDev": "Cierra Geeper y ábrelo otra vez con <code>pnpm run dev:up</code> (enciende la web y el motor juntos).",
-    "verEjemplo": "Ver un ejemplo"
+    "verEjemplo": "Ver un ejemplo",
+    "cerrar": "Cerrar"
   },
   "grupos": {
     "inicio": "Inicio",
@@ -1105,5 +1106,42 @@
     "pausa": "<b>Geeper está en pausa: nada avanza.</b> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.",
     "detalle": "Detalle técnico",
     "detalleTexto": "El motor que hace los trabajos (worker) no da señales desde hace más de un minuto. Si abriste Geeper desde una terminal: <code>pnpm run up</code> (o sólo el motor: <code>pnpm run worker</code>)."
+  },
+  "elegirDeGeeper": {
+    "boton": {
+      "image": "Elegir de Geeper",
+      "video": "Elegir de Geeper",
+      "audio": "Elegir de Geeper"
+    },
+    "titulo": {
+      "image": "Elige una imagen que hiciste en Geeper",
+      "video": "Elige un video que hiciste en Geeper",
+      "audio": "Elige un audio que hiciste en Geeper"
+    },
+    "nada": {
+      "image": "Todavía no hay imágenes hechas en Geeper. Crea una en Workflows, en Avatares o en ArtCraft y aparecerá aquí.",
+      "video": "Todavía no hay videos hechos en Geeper. Termina un video, una escena 3D o una receta de video y aparecerá aquí.",
+      "audio": "Todavía no hay audios hechos en Geeper. Crea música o una voz en «Música y voz» y aparecerá aquí."
+    },
+    "origen": {
+      "todo": "Todo",
+      "biblioteca": "Biblioteca",
+      "recetas": "Workflows",
+      "avatares": "Avatares",
+      "videos": "Tus videos",
+      "escenas3d": "Escenas 3D",
+      "voces": "Tus voces"
+    },
+    "deDonde": "De dónde",
+    "buscar": "Buscar por nombre",
+    "cargando": "Buscando lo que hiciste…",
+    "sinCoincidencias": "Nada coincide con eso.",
+    "algunasNo": "Algunas partes de Geeper no se pudieron leer ahora; lo demás está aquí.",
+    "usar": "Usar",
+    "usarNombre": "Usar «{nombre}»",
+    "escuchar": "Escuchar {nombre}",
+    "preparando": "Preparando…",
+    "noSeLeyo": "No se pudo leer ese archivo: puede que se haya borrado.",
+    "muyGrande": "Ese archivo pasa de 500 MB: elige otro más corto."
   }
 }

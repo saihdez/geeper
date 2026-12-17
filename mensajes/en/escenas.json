@@ -365,7 +365,7 @@
     "cerrar": "Close",
     "editando": "You're editing a result: what you asked for last time is already filled in. Change what you like and press \"Create\". The previous result isn't deleted.",
     "tusArchivos": "1. Your files",
-    "usaEjemplo": "(if you upload nothing, it uses the example)",
+    "usaEjemplo": "(upload them or pick something you already made in Geeper; otherwise it uses the example)",
     "archivoAnterior": "Your file from last time",
     "ejemplo": "Example",
     "cambiar": "Change",

@@ -22,7 +22,8 @@
     "motorApagado": "Geeper's engine is off, so nothing moves forward.",
     "motorEscritorio": "Close Geeper and open it again.",
     "motorDev": "Close Geeper and open it again with <code>pnpm run dev:up</code> (starts the web and the engine together).",
-    "verEjemplo": "See an example"
+    "verEjemplo": "See an example",
+    "cerrar": "Close"
   },
   "grupos": {
     "inicio": "Home",
@@ -1105,5 +1106,42 @@
     "pausa": "<b>Geeper is paused: nothing moves forward.</b> Close it and open it again. What you had in line is still saved.",
     "detalle": "Technical details",
     "detalleTexto": "The engine that runs the jobs (worker) hasn't responded for more than a minute. If you opened Geeper from a terminal: <code>pnpm run up</code> (or just the engine: <code>pnpm run worker</code>)."
+  },
+  "elegirDeGeeper": {
+    "boton": {
+      "image": "Pick from Geeper",
+      "video": "Pick from Geeper",
+      "audio": "Pick from Geeper"
+    },
+    "titulo": {
+      "image": "Pick an image you made in Geeper",
+      "video": "Pick a video you made in Geeper",
+      "audio": "Pick an audio you made in Geeper"
+    },
+    "nada": {
+      "image": "There are no images made in Geeper yet. Make one in Workflows, Avatars or ArtCraft and it will show up here.",
+      "video": "There are no videos made in Geeper yet. Finish a video, a 3D scene or a video recipe and it will show up here.",
+      "audio": "There is no audio made in Geeper yet. Make music or a voice in “Music and voice” and it will show up here."
+    },
+    "origen": {
+      "todo": "All",
+      "biblioteca": "Library",
+      "recetas": "Workflows",
+      "avatares": "Avatars",
+      "videos": "Your videos",
+      "escenas3d": "3D scenes",
+      "voces": "Your voices"
+    },
+    "deDonde": "From where",
+    "buscar": "Search by name",
+    "cargando": "Looking for what you made…",
+    "sinCoincidencias": "Nothing matches that.",
+    "algunasNo": "Some parts of Geeper couldn't be read right now; the rest is here.",
+    "usar": "Use",
+    "usarNombre": "Use “{nombre}”",
+    "escuchar": "Listen to {nombre}",
+    "preparando": "Preparing…",
+    "noSeLeyo": "That file couldn't be read: it may have been deleted.",
+    "muyGrande": "That file is over 500 MB: pick a shorter one."
   }
 }
