@@ -298,6 +298,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
 
   // 9. Cierre.
   pagina("Cierre", "cierre", false, (p) => {
+    p.texto("Título al final", t("pie-pre"), { clave: "pie-pre", tamano: 32, mayus: true });
     p.texto("Nombres al final", t("pie-nombres"), { clave: "pie-nombres", tamano: 140, letra: letraT, interlineado: 1.05, margen: 40 });
     p.texto("Fecha al final", t("pie-fecha"), { clave: "pie-fecha", tamano: 44, mayus: true });
   });
@@ -407,7 +408,7 @@ const CLAVE_POR_NOMBRE: Record<string, string> = {
   Fecha: "fecha", Hora: "hora", Faltan: "faltan", "Título de ubicación": "ubicacion", Lugar: "lugar", "Dirección": "direccion",
   "Texto del botón Google Maps": "btn-mapa", "Título de vestimenta": "dress", Estilo: "dress-estilo", Evitar: "dress-evitar",
   "Título de confirmación": "rsvp", "Fecha límite": "rsvp-limite", Pases: "rsvp-pases", "Texto del botón WhatsApp": "btn-wa",
-  "Título de regalos": "regalos", Regalos: "regalos-texto", Comparte: "comparte", "Nombres al final": "pie-nombres", "Fecha al final": "pie-fecha",
+  "Título de regalos": "regalos", Regalos: "regalos-texto", Comparte: "comparte", "Título al final": "pie-pre", "Nombres al final": "pie-nombres", "Fecha al final": "pie-fecha",
 };
 
 export interface CambiosAvnac {

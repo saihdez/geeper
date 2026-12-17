@@ -208,7 +208,7 @@ form .boton{width:100%;margin-top:18px}
 .crono li.mas b::after{content:" ›";opacity:.5;font-weight:400}.crono li.abierto b::after{content:""}
 .yt-oculto{position:fixed;left:-10px;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .nota{font-size:.85rem;opacity:.85}
-.pie{text-align:center;padding:30px 0 10px}.pie .script{font-size:2.6rem}
+.pie{text-align:center;padding:30px 0 10px}.pie .pre{margin-bottom:6px}.pie .script{font-size:2.6rem}
 .musica{position:fixed;right:16px;bottom:16px;z-index:10;width:52px;height:52px;border-radius:50%;border:0;background:var(--boton);color:var(--boton-texto);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .musica[hidden]{display:none}
 .musica svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -235,7 +235,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 5;
+export const VERSION_PAGINA = 6;
 
 function script(): string {
   return `(function(){
@@ -317,7 +317,7 @@ export function basesDe(inv: Invitacion): Record<string, string> {
     faltan: tx.faltan,
     ubicacion: tx.ubicacion, lugar: inv.lugar.nombre, "btn-mapa": "Google Maps",
     rsvp: tx.rsvp, "btn-wa": "Enviar por WhatsApp",
-    "pie-nombres": inv.nombres, "pie-fecha": f.fecha,
+    "pie-pre": corto, "pie-nombres": inv.nombres, "pie-fecha": f.fecha,
   };
   // Sólo los textos que están en la página (sin foto en el sobre, con canción, con código de vestimenta…).
   if (!inv.foto) b.carta = corto;
@@ -473,7 +473,7 @@ ${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:
 <button id="sello" class="sello" type="button" aria-label="Abrir la invitación">${esc(iniciales(inv.nombres))}</button></div>
 <p class="pista">${t("pista")}</p><p class="desliza" aria-hidden="true">Desliza para ver más <span>↓</span></p></section>
 <div class="resto">${escena.camino}${secciones.join("\n")}
-<footer class="pie aparece"><p class="script">${t("pie-nombres")}</p><p class="mayus">${t("pie-fecha")}</p></footer></div>
+<footer class="pie aparece"><p class="pre">${t("pie-pre")}</p><p class="script">${t("pie-nombres")}</p><p class="mayus">${t("pie-fecha")}</p></footer></div>
 </main>${escena.frente}${audio}
 <script type="application/json" id="datos">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>
 <script>${script()}${scriptEfectoSobre()}${scriptParticulas(e)}${scriptEscenario(e)}${ed ? scriptEditor() : ""}</script></body></html>`;
