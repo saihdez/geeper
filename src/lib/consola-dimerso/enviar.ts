@@ -148,7 +148,7 @@ export function enviarAhora(env?: Entorno): Promise<EstadoEnvio | null> {
   }
   const tarea = estadoProceso.cola.then(async () => {
     if (!configuracionConsola(env)) return null;
-    const { resumenDesdeLaBase } = await import("./resumen");
+    const { resumenDesdeLaBase } = await import("./resumen-base");
     let resumen: ResumenCampanas;
     try {
       resumen = await resumenDesdeLaBase();

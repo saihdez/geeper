@@ -42,7 +42,7 @@ export interface FilaCampana {
   actualizado: Date;
 }
 
-const MAX_CAMPANAS = 500;
+export const MAX_CAMPANAS = 500;
 const MAX_VARIANTES = 10;
 const MAX_CONTEO = 1_000_000_000;
 
@@ -293,24 +293,3 @@ export const COLUMNAS_RESUMEN = {
   id: true, proyectoId: true, titulo: true, estado: true, programada: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true,
   publicadaEn: true, vistas: true, meGusta: true, comentarios: true, compartidos: true, estadisticasFuente: true, estadisticasMedidas: true,
 } as const;
-
-/** Lee todas las campañas y las publicaciones del calendario de la base y arma el resumen. */
-export async function resumenDesdeLaBase(ahora = new Date()): Promise<ResumenCampanas> {
-  const [{ db }, { revisionDe }, { vinculosDeProyectos }] = await Promise.all([import("../db"), import("../anuncios/servicio"), import("./producto")]);
-  const filas = await db.campana.findMany({ orderBy: [{ actualizado: "desc" }] });
-  const campanas: CampanaResumida[] = [];
-  for (const f of filas.slice(0, MAX_CAMPANAS)) {
-    const d = DatosCampana.safeParse(f.datos);
-    const revision = await revisionDe(d.success ? d.data : datosVacios());
-    campanas.push(resumirCampana(f, revision));
-  }
-  const desde = new Date(ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000);
-  // `actualizado` ≥ `creado` y ≥ la fecha de publicada: con eso y `programada` alcanza para la ventana.
-  const pubs = await db.publicacion.findMany({
-    where: { OR: [{ actualizado: { gte: desde } }, { programada: { gte: desde } }] },
-    select: { ...COLUMNAS_RESUMEN, cuenta: { select: { red: true, usuario: true, alias: true } } },
-  });
-  const reales = publicacionesDelCalendario(pubs, vinculosDeProyectos(filas), ahora);
-  // Las reales primero: si no caben todas, se recortan antes las fechas del plan.
-  return armarResumen(campanas, [...reales, ...planDelCalendario(filas, reales, ahora)], ahora);
-}
