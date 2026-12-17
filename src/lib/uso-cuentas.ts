@@ -18,7 +18,7 @@ export interface Limite {
   /** Cuándo se reinicia, como lo da el programa («Dec 20, 7:59pm») o en ISO. */
   reinicia: string | null;
 }
-export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string }
+export interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; /** El correo de la cuenta, si el programa lo dice (Codex sí; Claude lo da `auth status`). */ correo?: string | null }
 
 const CACHE_MS = 60_000;
 const almacen = globalThis as typeof globalThis & { __geeperUsoCuentas?: Map<string, { cuando: number; uso: Promise<UsoCuenta> }> };
@@ -85,7 +85,10 @@ export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
     if (!cmd || process.env.VITEST) return ok({ plan: null, limites: [], error: "Codex no está instalado." });
     const hijo = spawn(cmd, ["app-server"], { env: entornoCodex(cmd, entornoDeCuenta("chatgpt", id)), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let resto = "";
-    const fin = (f: () => void) => { clearTimeout(reloj); hijo.kill(); f(); };
+    let limites: UsoCuenta | null = null;
+    let correo: string | null | undefined;
+    let esperaCorreo: NodeJS.Timeout | null = null;
+    const fin = (f: () => void) => { clearTimeout(reloj); if (esperaCorreo) clearTimeout(esperaCorreo); hijo.kill(); f(); };
     const reloj = setTimeout(() => fin(() => mal(new Error("ChatGPT tardó demasiado en responder."))), 30_000);
     hijo.on("error", (e) => fin(() => mal(e)));
     hijo.stdout.on("data", (d: Buffer) => {
@@ -94,17 +97,22 @@ export function usoChatgpt(id = TERMINAL): Promise<UsoCuenta> {
       while ((i = resto.indexOf("\n")) >= 0) {
         const linea = resto.slice(0, i);
         resto = resto.slice(i + 1);
-        let m: { id?: number; result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0] }; error?: { message?: string } };
+        let m: { id?: number; result?: { rateLimits?: Parameters<typeof limitesDeCodex>[0]; account?: { email?: unknown } | null }; error?: { message?: string } };
         try { m = JSON.parse(linea); } catch { continue; }
-        if (m.id !== 2) continue;
-        if (m.error || !m.result?.rateLimits) return fin(() => mal(new Error(m.error?.message ?? "ChatGPT no dio su uso. ¿Está conectada la cuenta?")));
-        const rl = m.result.rateLimits;
-        return fin(() => ok(limitesDeCodex(rl)));
+        if (m.id === 3) correo = typeof m.result?.account?.email === "string" ? m.result.account.email : null;
+        else if (m.id === 2) {
+          if (m.error || !m.result?.rateLimits) return fin(() => mal(new Error(m.error?.message ?? "ChatGPT no dio su uso. ¿Está conectada la cuenta?")));
+          limites = limitesDeCodex(m.result.rateLimits);
+        } else continue;
+        // Se espera también el correo (account/read), que llega casi junto; si no viene, el uso basta.
+        if (limites && correo !== undefined) { const u = limites; return fin(() => ok({ ...u, correo })); }
+        if (limites && !esperaCorreo) esperaCorreo = setTimeout(() => { const u = limites!; fin(() => ok({ ...u, correo: null })); }, 3_000);
       }
     });
     const enviar = (o: unknown) => hijo.stdin.write(`${JSON.stringify(o)}\n`);
     enviar({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "geeper", version: "1" } } });
     enviar({ jsonrpc: "2.0", method: "initialized", params: {} });
     enviar({ jsonrpc: "2.0", id: 2, method: "account/rateLimits/read", params: null });
+    enviar({ jsonrpc: "2.0", id: 3, method: "account/read", params: { refreshToken: false } });
   }));
 }

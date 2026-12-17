@@ -328,6 +328,9 @@
     "listo": "Listo",
     "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
     "viendo": "Viendo cuánto queda…",
+    "verUso": "Ver el uso de cada cuenta",
+    "ocultarUso": "Ocultar el uso de cada cuenta",
+    "usoTotal": "Entre las {n} cuentas (aprox.)",
     "usado": "{pct} % usado",
     "reinicia": "Se reinicia el {cuando}",
     "nemotron": {

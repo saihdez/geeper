@@ -11,6 +11,7 @@ import { cambiarNombre, crearCuenta, elegir, entornoDeCuenta, leerLista, quitarC
 
 export { cambiarNombre, elegir, volverTerminal };
 import { correr } from "./proceso";
+import { usoChatgpt } from "./uso-cuentas";
 
 export type Cuenta = TipoCuenta;
 export const CUENTAS: readonly Cuenta[] = ["claude", "chatgpt"];
@@ -87,7 +88,8 @@ export async function estadoCuenta(cuenta: Cuenta): Promise<EstadoCuenta> {
   }
   const d = leerLista()[cuenta];
   const lista = visibles(d).filter((c) => !(e && !e.termino && e.nueva && c.id === e.id));
-  const info = (id: string) => (cuenta === "claude" ? infoClaude(id) : sesionChatgpt(id).then((hay) => ({ hay, correo: null })));
+  // Codex da el correo en el mismo pedido que el uso (se guarda un minuto).
+  const info = (id: string) => (cuenta === "claude" ? infoClaude(id) : sesionChatgpt(id).then(async (hay) => ({ hay, correo: hay ? ((await usoChatgpt(id)).correo ?? null) : null })));
   const [hay, datos] = await Promise.all([instalado(cuenta), Promise.all(lista.map((c) => info(c.id)))]);
   const sesiones = datos.map((x) => x.hay);
   const cuentas = lista.map((c, i) => ({ ...c, sesion: datos[i]!.hay, correo: datos[i]!.correo }));

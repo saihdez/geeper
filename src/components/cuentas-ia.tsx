@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useCallback, useEffect, useState } from "react";
 import { idiomaFormato } from "@/lib/formato";
+import { usoTotal } from "@/lib/uso-total";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./ia-nemotron";
 
@@ -89,7 +90,9 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
   const conectadas = (cuentas ? (["claude", "chatgpt"] as const).filter((c) => cuentas[c].sesion).length : 0) + (nemotron.estado?.configurada ? 1 : 0);
   useEffect(() => { if (cuentas) alContar?.(conectadas); }, [cuentas, conectadas, alContar]);
   const hayUso = conUso && !!cuentas && (cuentas.claude.sesion || cuentas.chatgpt.sesion);
-  const uso = useUso(hayUso);
+  // Al agregar o quitar una cuenta se vuelve a pedir el uso, para que la nueva no se quede «viendo».
+  const claveUso = cuentas ? (["claude", "chatgpt"] as const).map((c) => cuentas[c].cuentas.filter((x) => x.sesion).map((x) => x.id).join(",")).join("|") : "";
+  const uso = useUso(hayUso, claveUso);
   if (!cuentas) return null;
   return (
         <div className="space-y-3 text-sm">
@@ -169,11 +172,27 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
     }
   };
   const varias = e.cuentas.length > 1;
+  const [verUso, setVerUso] = useVerUso(tipo);
+  const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
+  const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
   let n = 1;
   const nombreDe = (c: UnaCuenta) => (c.terminal ? t("deTerminal") : c.nombre || c.correo || t("cuentaN", { n: ++n }));
   return (
     <div className="space-y-2">
+      {uso && e.cuentas.some((c) => c.sesion) && (
+        <div className="space-y-1.5 px-2">
+          {total.cuentas > 1 && (
+            <>
+              <p className="text-xs font-medium">{t("usoTotal", { n: total.cuentas })}</p>
+              <BarrasUso uso={{ plan: null, limites: total.limites }} />
+            </>
+          )}
+          <button type="button" className="text-xs text-enlace" aria-expanded={verUso} onClick={() => setVerUso(!verUso)}>
+            {verUso ? t("ocultarUso") : t("verUso")}
+          </button>
+        </div>
+      )}
       {e.cuentas.map((c) => {
         const titulo = nombreDe(c);
         return (
@@ -196,7 +215,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
                 <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
               )}
             </div>
-            {c.sesion && uso && <BarrasUso uso={uso[c.id]} />}
+            {c.sesion && uso && verUso && <BarrasUso uso={uso[c.id]} />}
             {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {varias && (c.id === usada
@@ -226,8 +245,22 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   );
 }
 
-/** Pide el uso al abrir y cada 2 minutos mientras se ve. */
-function useUso(activo: boolean): Uso | null {
+/** Si se ve el uso de cada cuenta de ese servicio (se recuerda en este navegador). */
+function useVerUso(tipo: "claude" | "chatgpt"): [boolean, (v: boolean) => void] {
+  const clave = `geeper.cuentas.verUso.${tipo}`;
+  // La lista sólo se dibuja en el navegador (después de pedir las cuentas), así que se puede leer al empezar.
+  const [ver, setVer] = useState(() => {
+    try { return typeof localStorage === "undefined" || localStorage.getItem(clave) !== "no"; } catch { return true; }
+  });
+  const cambiar = (v: boolean) => {
+    setVer(v);
+    try { localStorage.setItem(clave, v ? "si" : "no"); } catch { /* sin almacenamiento */ }
+  };
+  return [ver, cambiar];
+}
+
+/** Pide el uso al abrir, cuando cambian las cuentas y cada 2 minutos mientras se ve. */
+function useUso(activo: boolean, clave: string): Uso | null {
   const [uso, setUso] = useState<Uso | null>(null);
   useEffect(() => {
     if (!activo) return;
@@ -236,7 +269,7 @@ function useUso(activo: boolean): Uso | null {
     traer();
     const reloj = setInterval(traer, 120_000);
     return () => { vivo = false; clearInterval(reloj); };
-  }, [activo]);
+  }, [activo, clave]);
   return uso;
 }
 
