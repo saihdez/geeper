@@ -393,6 +393,8 @@ function prepararActualizaciones(): void {
   actualizador.on("error", (e) => {
     anotar(e);
     if (fase === "buscando" || fase === "bajando") fase = "fallo";
+    // Puede ser que la versión nueva se esté publicando justo ahora: se vuelve a mirar en 10 minutos.
+    setTimeout(() => mirar(), 10 * 60_000).unref?.();
   });
   actualizador.on("checking-for-update", () => (fase = "buscando"));
   actualizador.on("update-available", (info) => {
