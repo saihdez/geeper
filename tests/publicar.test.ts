@@ -183,3 +183,172 @@ describe("publicar.subir", () => {
     }
   });
 });
+
+describe("publicar.subir: otros caminos", () => {
+  const ref0 = () => ({ p: { publicacionId: "pub1" } as Record<string, unknown> });
+  /** Un error de red sin código se espera y se reintenta (y subir un tramo borra la cuenta de cortes); con el tope gastado y la subida hecha, falla de verdad. */
+  const sinCortes = () => ({ p: { publicacionId: "pub1", cortes: publicar.MAX_CORTES, sesion: { url: "s" }, subido: true } as Record<string, unknown> });
+  const pub = () => db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } });
+  /** Cambia partes de la red falsa durante una prueba y las deja como estaban. */
+  async function con(cambios: Partial<Red>, fn: () => Promise<void>) {
+    const orig: Record<string, unknown> = {};
+    for (const k of Object.keys(cambios)) orig[k] = (falsa as unknown as Record<string, unknown>)[k];
+    Object.assign(falsa, cambios);
+    try {
+      await fn();
+    } finally {
+      for (const k of Object.keys(cambios)) {
+        if (orig[k] === undefined) delete (falsa as unknown as Record<string, unknown>)[k];
+        else (falsa as unknown as Record<string, unknown>)[k] = orig[k];
+      }
+    }
+  }
+
+  it("una publicación ya cerrada no se vuelve a subir", async () => {
+    await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "publicada", idExterno: "x1", urlExterna: "u1" } });
+    const r = ref0();
+    expect(await publicar.publicarSubir("t1", r.p, ctx(r))).toEqual({ publicacionId: "pub1", idExterno: "x1", url: "u1", retomada: true });
+    expect(llamadas).toEqual([]);
+  });
+
+  it("una publicación cancelada o un payload sin publicacionId fallan antes de tocar la red", async () => {
+    await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "cancelada" } });
+    const r = ref0();
+    await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("La publicación fue cancelada");
+    await expect(publicar.publicarSubir("t1", {}, ctx(r))).rejects.toThrow("Falta publicacionId en el payload");
+    expect(llamadas).toEqual([]);
+  });
+
+  it("un render no aprobado o un formato que la red no admite no se publican", async () => {
+    await db.render.update({ where: { id: "r1" }, data: { estado: "pendiente" } });
+    try {
+      const r = ref0();
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("Sólo se publica un render aprobado por el QC");
+      expect((await pub()).estado).toBe("fallida");
+    } finally {
+      await db.render.update({ where: { id: "r1" }, data: { estado: "aprobado" } });
+    }
+    await db.render.update({ where: { id: "r1" }, data: { perfil: "youtube-16x9" } });
+    try {
+      const r = ref0();
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("Falsa no admite el formato youtube-16x9");
+    } finally {
+      await db.render.update({ where: { id: "r1" }, data: { perfil: "shorts-9x16" } });
+    }
+  });
+
+  it("con una sesión anterior que ya no sirve, abre otra y sube desde cero", async () => {
+    await con({ bytesRecibidos: async () => { llamadas.push("consultar-bytes"); return null; } }, async () => {
+      const r = { p: { publicacionId: "pub1", sesion: { url: "vieja" }, bytesConfirmados: 8 } as Record<string, unknown> };
+      await publicar.publicarSubir("t1", r.p, ctx(r));
+      expect(llamadas).toEqual(["consultar-bytes", "iniciar", "tramo:0-8", "tramo:8-16", "tramo:16-20"]);
+    });
+  });
+
+  it("si la red ya tiene todo el archivo al retomar, no sube más", async () => {
+    await con({ bytesRecibidos: async () => ({ bytes: TAM, idExterno: "vid-7", url: "https://ejemplo/vid-7" }) }, async () => {
+      const r = { p: { publicacionId: "pub1", sesion: { url: "s" } } as Record<string, unknown> };
+      expect(await publicar.publicarSubir("t1", r.p, ctx(r))).toMatchObject({ idExterno: "vid-7", url: "https://ejemplo/vid-7", borrador: false });
+      expect(llamadas).toEqual([]);
+    });
+  });
+
+  it("cierra la subida una sola vez y publica si la red tiene `publicar`", async () => {
+    const cerrar: string[] = [];
+    await con({
+      cerrarSubida: async () => { cerrar.push("cerrar"); },
+      publicar: async (_c, s) => { cerrar.push(`publicar:${String(s.publicando).length > 10}`); return { idExterno: "pub-9", url: "https://ejemplo/pub-9" }; },
+    }, async () => {
+      const r = ref0();
+      expect(await publicar.publicarSubir("t1", r.p, ctx(r))).toMatchObject({ idExterno: "pub-9", borrador: false });
+      expect(cerrar).toEqual(["cerrar", "publicar:true"]);
+      expect(r.p).toMatchObject({ cerrada: true, subido: true });
+      expect(typeof r.p.publicando).toBe("string");
+      expect(await pub()).toMatchObject({ estado: "publicada", idExterno: "pub-9" });
+      expect((await pub()).publicadaEn).toBeInstanceOf(Date);
+    });
+  });
+
+  it("un video que la red rechaza al procesar falla con su motivo", async () => {
+    await con({ consultar: async () => ({ listo: true, error: "formato raro" }) }, async () => {
+      const r = sinCortes();
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("Falsa rechazó el video: formato raro");
+      expect(await pub()).toMatchObject({ estado: "fallida" });
+    });
+    await con({ consultar: async () => ({ listo: false, error: "no sirve" }) }, async () => {
+      const r = sinCortes();
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("Falsa rechazó el video: no sirve");
+    });
+  });
+
+  it("sin `publicar`, un video listo sin id falla y uno privado como borrador queda en borrador", async () => {
+    await con({ consultar: async () => ({ listo: true }), subirTramo: async (_c, _s, _a, _d, hasta) => ({ bytes: hasta }) }, async () => {
+      const r = { p: { publicacionId: "pub1", sesion: { url: "s" }, subido: true, cortes: publicar.MAX_CORTES } as Record<string, unknown> };
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("Falsa terminó sin devolver el id del video");
+    });
+    await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "pendiente", privacidad: "borrador" } });
+    const r = ref0();
+    expect(await publicar.publicarSubir("t1", r.p, ctx(r))).toMatchObject({ idExterno: "vid-1", borrador: true });
+    expect(await pub()).toMatchObject({ estado: "borrador", idExterno: "vid-1" });
+    expect((await pub()).publicadaEn).toBeNull();
+  });
+
+  it("la miniatura: se pone una vez; si falla, el video queda publicado con aviso", async () => {
+    const jpg = path.join(dir, "portada.jpg");
+    fs.writeFileSync(jpg, "jpeg");
+    const puestas: string[] = [];
+    await con({ miniatura: async (_c, id, buf) => { puestas.push(`${id}:${buf.length}`); } }, async () => {
+      const r = { p: { publicacionId: "pub1", miniatura: jpg } as Record<string, unknown> };
+      await publicar.publicarSubir("t1", r.p, ctx(r));
+      expect(puestas).toEqual(["vid-1:4"]);
+      expect(r.p.miniaturaHecha).toBe(true);
+      expect((await pub()).error).toBeNull();
+    });
+    await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "pendiente" } });
+    await con({ miniatura: async () => { throw new Error("no se pudo"); } }, async () => {
+      const r = { p: { publicacionId: "pub1", miniatura: jpg } as Record<string, unknown> };
+      await publicar.publicarSubir("t1", r.p, ctx(r));
+      expect(r.p.miniaturaError).toBe("Publicado, pero sin la portada: no se pudo");
+      expect(await pub()).toMatchObject({ estado: "publicada", error: "Publicado, pero sin la portada: no se pudo" });
+    });
+  });
+
+  it("una cuota agotada espera hasta la hora que dice la red, también en la miniatura", async () => {
+    const hasta = new Date(Date.now() + 3600_000);
+    await con({ iniciarSubida: async () => { throw new ErrorRed("cuota", "cuota diaria", hasta); } }, async () => {
+      const r = ref0();
+      const e = await publicar.publicarSubir("t1", r.p, ctx(r)).catch((x) => x);
+      expect(e).toMatchObject({ name: "Espera", etapa: expect.stringMatching(/^Cuota de Falsa agotada: reintenta a las \d\d:\d\d$/) });
+      expect((e as { hasta: Date }).hasta.getTime()).toBe(hasta.getTime());
+      expect((await pub()).error).toMatch(/Cuota de Falsa agotada/);
+    });
+    const jpg = path.join(dir, "portada.jpg");
+    await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "pendiente" } });
+    await con({ miniatura: async () => { throw new ErrorRed("cuota", "sin cuota"); } }, async () => {
+      const r = { p: { publicacionId: "pub1", miniatura: jpg } as Record<string, unknown> };
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toMatchObject({ name: "Espera" });
+      expect(r.p.miniaturaHecha).toBeUndefined();
+    });
+  });
+
+  it("los cortes de red tienen tope; un 4xx no se reintenta; cancelar deja la publicación cancelada", async () => {
+    await con({ iniciarSubida: async () => { throw new ErrorRed("red", "HTTP 400", undefined, 400); } }, async () => {
+      const r = ref0();
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("HTTP 400");
+      expect((await pub()).estado).toBe("fallida");
+    });
+    await con({ iniciarSubida: async () => { throw new ErrorRed("red", "se cayó"); } }, async () => {
+      const r = { p: { publicacionId: "pub1", cortes: publicar.MAX_CORTES } as Record<string, unknown> };
+      await expect(publicar.publicarSubir("t1", r.p, ctx(r))).rejects.toThrow("se cayó");
+      expect((await pub()).estado).toBe("fallida");
+      const r2 = { p: { publicacionId: "pub1", cortes: 2 } as Record<string, unknown> };
+      await expect(publicar.publicarSubir("t1", r2.p, ctx(r2))).rejects.toMatchObject({ name: "Espera", etapa: "Corte con Falsa (3/6): reintento en 2 min" });
+    });
+    const ac = new AbortController();
+    await con({ iniciarSubida: async () => { ac.abort(); throw new ErrorRed("red", "cortado"); } }, async () => {
+      const r = ref0();
+      await expect(publicar.publicarSubir("t1", r.p, { ...ctx(r), signal: ac.signal })).rejects.toThrow("cortado");
+      expect(await pub()).toMatchObject({ estado: "cancelada", error: "Cancelado por la persona" });
+    });
+  });
+});
