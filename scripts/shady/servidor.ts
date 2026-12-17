@@ -32,6 +32,7 @@ import {
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
+import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { actualizarCatalogo, cambiarAgregado, EstadoCatalogo, listaCatalogo, opcionesAgregadas, PREFIJO_NVIDIA, tocaRevisar } from "../../src/lib/shady/catalogo-nvidia";
@@ -681,6 +682,8 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     quitarRepo(await leerCuerpo(req));
     return [200, listaRepos()];
   }
+  const mapas = await atenderMapas(req.method ?? "GET", partes, repos(), () => leerCuerpo(req));
+  if (mapas) return mapas;
   const programadas = await atenderProgramadas(req.method ?? "GET", partes, () => leerCuerpo(req));
   if (programadas) return programadas;
   if (partes[0] !== "tareas") return [404, { error: "No existe." }];
@@ -777,6 +780,7 @@ http
       res.end(JSON.stringify(cuerpo));
     };
     if (!autorizado(req)) return responder(401, { error: "Sin permiso." });
+    if (servirPaginaMapa(req, res, repos())) return;
     atender(req).then(
       ([c, b]) => responder(c, b),
       (e: unknown) => {
@@ -785,8 +789,9 @@ http
       },
     );
   })
-  .listen(PUERTO_SHADY, "127.0.0.1", () => {
-    console.log(`ShadyAI escuchando en 127.0.0.1:${PUERTO_SHADY}`);
+  // SHADY_PUERTO: otra copia para probar (con GEEPER_SHADY_URL en el Geeper de prueba), sin tocar la de uso.
+  .listen(Number(process.env.SHADY_PUERTO) || PUERTO_SHADY, "127.0.0.1", () => {
+    console.log(`ShadyAI escuchando en 127.0.0.1:${Number(process.env.SHADY_PUERTO) || PUERTO_SHADY}`);
     for (const t of cortadas) retomar(t);
     iniciarProgramadas(charlar);
   });

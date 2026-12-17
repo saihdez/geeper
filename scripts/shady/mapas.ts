@@ -1,0 +1,199 @@
+/**
+ * ShadyAI → Mapas de código, en el servicio de Linux. Usa Archify (github.com/tt-a1i/archify, Apache-2.0),
+ * que instala y actualiza `skills-archify` (timer diario, que también rehace los mapas de
+ * ~/.config/archify-mapas/repos.txt):
+ *   - el mapa de un repo: `~/.local/bin/archify-mapa <ruta> --nombre <repo>` → ~/.cache/archify-mapas/<repo>/ultimo/
+ *   - un diagrama que responde una pregunta: Claude Code con la skill `archify`, sólo lectura del repo, escribe en
+ *     ~/.cache/archify-mapas/<repo>/diagramas/<id>/diagrama.html
+ * No usa la GPU. Rutas: GET /mapas, POST /mapas/<repo>, POST /mapas/<repo>/diagramas; las páginas HTML las sirve
+ * `servirPaginaMapa` (no son JSON).
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import type http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
+import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
+
+const CASA = os.homedir();
+export const DIR_MAPAS = () => process.env.ARCHIFY_MAPAS_DIR ?? path.join(CASA, ".cache", "archify-mapas");
+const MAPA_CLI = () => process.env.ARCHIFY_MAPA ?? path.join(CASA, ".local", "bin", "archify-mapa");
+/** El enlace global de la skill: Claude Code la encuentra ahí y el CLI de Archify está adentro. */
+const CLI_ARCHIFY = () => process.env.ARCHIFY_CLI ?? path.join(CASA, ".claude", "skills", "archify", "bin", "archify.mjs");
+const CHROME = path.join(CASA, ".local", "bin", "archify-chrome");
+const LIMITE_MAPA = 15 * 60_000;
+const LIMITE_DIAGRAMA = 20 * 60_000;
+
+class ErrorMapa extends Error {}
+
+const mapasEnMarcha = new Map<string, ChildProcess>();
+const erroresMapa = new Map<string, string>();
+let diagramaEnMarcha: { repo: string; id: string; proceso: ChildProcess } | null = null;
+const resumenes = new Map<string, { mtime: number; resumen: ResumenMapa }>();
+
+/** node, archify-mapa y Chromium aunque el servicio haya arrancado con un PATH corto. */
+function entorno(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    PATH: [path.dirname(process.execPath), path.join(CASA, ".local", "bin"), process.env.PATH ?? ""].join(path.delimiter),
+    ARCHIFY_UPDATE_CHECK_DISABLED: "1",
+    ...(existsSync(CHROME) && !process.env.ARCHIFY_CHROME ? { ARCHIFY_CHROME: CHROME } : {}),
+  };
+}
+
+export const archifyInstalado = () => existsSync(MAPA_CLI()) && existsSync(CLI_ARCHIFY());
+
+const carpetaRepo = (repo: string) => path.join(DIR_MAPAS(), repo);
+const paginaMapa = (repo: string) => path.join(carpetaRepo(repo), "ultimo", "analysis", "repo.analysis.html");
+const carpetaDiagramas = (repo: string) => path.join(carpetaRepo(repo), "diagramas");
+
+function resumenDe(repo: string): ResumenMapa | null {
+  const archivo = path.join(carpetaRepo(repo), "ultimo", "analysis", "findings.json");
+  let mtime: number;
+  try { mtime = statSync(archivo).mtimeMs; } catch { return null; }
+  const guardado = resumenes.get(repo);
+  if (guardado?.mtime === mtime) return guardado.resumen;
+  try {
+    const resumen = resumirHallazgos(JSON.parse(readFileSync(archivo, "utf8")), new Date(mtime).toISOString());
+    resumenes.set(repo, { mtime, resumen });
+    return resumen;
+  } catch {
+    return null;
+  }
+}
+
+function leerDiagrama(repo: string, id: string): DiagramaMapa | null {
+  try {
+    const d = JSON.parse(readFileSync(path.join(carpetaDiagramas(repo), id, "meta.json"), "utf8")) as DiagramaMapa;
+    // Lo que trabajaba cuando se apagó el servicio ya no va a terminar.
+    if (d.estado === "trabajando" && diagramaEnMarcha?.id !== id) return { ...d, estado: "error", error: "Se cortó a mitad (se apagó ShadyAI). Pídelo de nuevo." };
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+function guardarDiagrama(repo: string, d: DiagramaMapa) {
+  const dir = path.join(carpetaDiagramas(repo), d.id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "meta.json"), JSON.stringify(d, null, 1));
+}
+
+function diagramasDe(repo: string): DiagramaMapa[] {
+  let ids: string[] = [];
+  try { ids = readdirSync(carpetaDiagramas(repo)).filter((x) => ID_DIAGRAMA.test(x)); } catch { /* todavía no hay */ }
+  return ids.map((id) => leerDiagrama(repo, id)).filter((d): d is DiagramaMapa => !!d).sort((a, b) => b.creado.localeCompare(a.creado)).slice(0, 20);
+}
+
+export function estadoMapas(repos: Record<string, string>): EstadoMapas {
+  const lista: RepoMapa[] = Object.keys(repos).filter((r) => NOMBRE_REPO.test(r)).map((repo) => ({
+    repo,
+    mapa: resumenDe(repo),
+    pagina: existsSync(paginaMapa(repo)),
+    trabajando: mapasEnMarcha.has(repo),
+    ...(erroresMapa.has(repo) ? { error: erroresMapa.get(repo) } : {}),
+    diagramas: diagramasDe(repo),
+  }));
+  return { instalado: archifyInstalado(), repos: lista };
+}
+
+function rehacerMapa(repo: string, raiz: string) {
+  if (mapasEnMarcha.has(repo)) return;
+  if (mapasEnMarcha.size) throw new ErrorMapa("Ya hay otro mapa en marcha; espera a que termine.");
+  erroresMapa.delete(repo);
+  const p = spawn(MAPA_CLI(), [raiz, "--nombre", repo], { env: entorno(), stdio: ["ignore", "ignore", "pipe"] });
+  let err = "";
+  p.stderr?.on("data", (c: Buffer) => { err = (err + c.toString()).slice(-1500); });
+  const reloj = setTimeout(() => p.kill("SIGTERM"), LIMITE_MAPA);
+  mapasEnMarcha.set(repo, p);
+  p.on("close", (codigo) => {
+    clearTimeout(reloj);
+    mapasEnMarcha.delete(repo);
+    if (codigo !== 0) erroresMapa.set(repo, err.trim().split("\n").slice(-3).join(" ") || "No se pudo hacer el mapa.");
+  });
+  p.on("error", (e) => { mapasEnMarcha.delete(repo); erroresMapa.set(repo, e.message); });
+}
+
+function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMapa {
+  if (diagramaEnMarcha) throw new ErrorMapa("Ya se está haciendo otro diagrama; espera a que termine.");
+  const { pregunta, idioma } = PedidoDiagrama.parse(cuerpo);
+  const id = randomBytes(6).toString("hex");
+  const carpeta = path.join(carpetaDiagramas(repo), id);
+  const d: DiagramaMapa = { id, pregunta, estado: "trabajando", creado: new Date().toISOString() };
+  guardarDiagrama(repo, d);
+  const cli = CLI_ARCHIFY();
+  const args = [
+    "-p", pedidoDiagrama({ pregunta, idioma, repo, raiz, carpeta, cli }),
+    "--output-format", "json", "--model", "sonnet", "--permission-mode", "default", "--add-dir", carpeta,
+    // Sólo lectura del repo; escribir, únicamente en su carpeta (`//` = ruta absoluta en las reglas de Claude Code).
+    "--allowedTools", "Read", "Glob", "Grep", "Skill", `Write(/${carpeta}/**)`, `Edit(/${carpeta}/**)`, `Bash(node ${cli}:*)`, "Bash(ls:*)",
+    "--disallowedTools", ...PROHIBIDO_CLAUDE,
+  ];
+  const p = spawn("claude", args, { cwd: raiz, env: entorno(), stdio: ["ignore", "pipe", "pipe"] });
+  diagramaEnMarcha = { repo, id, proceso: p };
+  let salida = "";
+  let err = "";
+  p.stdout?.on("data", (c: Buffer) => { salida = (salida + c.toString()).slice(-200_000); });
+  p.stderr?.on("data", (c: Buffer) => { err = (err + c.toString()).slice(-1500); });
+  const reloj = setTimeout(() => p.kill("SIGTERM"), LIMITE_DIAGRAMA);
+  const terminar = (fallo?: string) => {
+    clearTimeout(reloj);
+    diagramaEnMarcha = null;
+    let resumen: string | undefined;
+    try {
+      const r = JSON.parse(salida) as { result?: string; is_error?: boolean };
+      resumen = r.result ? limpiarResumen(r.result) : undefined;
+      if (r.is_error && !fallo) fallo = resumen || "Claude Code no pudo terminar.";
+    } catch { /* sin JSON: se mira si quedó la página */ }
+    const hay = existsSync(path.join(carpeta, "diagrama.html"));
+    guardarDiagrama(repo, {
+      ...d, terminado: new Date().toISOString(), estado: hay && !fallo ? "listo" : "error",
+      ...(resumen ? { resumen } : {}),
+      ...(!hay || fallo ? { error: fallo ?? (err.trim().split("\n").slice(-2).join(" ") || "No quedó el diagrama.") } : {}),
+    });
+  };
+  p.on("close", (codigo) => terminar(codigo === 0 ? undefined : `Claude Code terminó con código ${codigo}.`));
+  p.on("error", (e) => terminar(e.message.includes("ENOENT") ? "No encuentro Claude Code en Linux." : e.message));
+  return d;
+}
+
+/** Atiende /mapas…; devuelve null si la ruta no es de aquí. */
+export async function atenderMapas(metodo: string, partes: string[], repos: Record<string, string>, leerCuerpo: () => Promise<unknown>): Promise<[number, unknown] | null> {
+  if (partes[0] !== "mapas") return null;
+  try {
+    if (metodo === "GET" && partes.length === 1) return [200, estadoMapas(repos)];
+    const repo = partes[1] ?? "";
+    const raiz = NOMBRE_REPO.test(repo) ? repos[repo] : undefined;
+    if (!raiz) return [404, { error: "No conozco ese repo." }];
+    if (!archifyInstalado()) return [409, { error: "Falta Archify en Linux: corre «skills-archify» una vez." }];
+    if (metodo === "POST" && partes.length === 2) { rehacerMapa(repo, raiz); return [202, estadoMapas(repos)]; }
+    if (metodo === "POST" && partes.length === 3 && partes[2] === "diagramas") return [202, pedirDiagrama(repo, raiz, await leerCuerpo())];
+    return [404, { error: "No existe." }];
+  } catch (e) {
+    if (e instanceof ErrorMapa) return [409, { error: e.message }];
+    throw e;
+  }
+}
+
+/** GET /mapas/<repo>/pagina y /mapas/<repo>/diagramas/<id>/pagina: el HTML tal cual. true si la ruta era de aquí. */
+export function servirPaginaMapa(req: http.IncomingMessage, res: http.ServerResponse, repos: Record<string, string>): boolean {
+  if (req.method !== "GET") return false;
+  const partes = new URL(req.url ?? "/", "http://x").pathname.split("/").filter(Boolean);
+  if (partes[0] !== "mapas" || partes.at(-1) !== "pagina") return false;
+  const repo = partes[1] ?? "";
+  let archivo: string | null = null;
+  if (NOMBRE_REPO.test(repo) && repos[repo]) {
+    if (partes.length === 3) archivo = paginaMapa(repo);
+    else if (partes.length === 5 && partes[2] === "diagramas" && ID_DIAGRAMA.test(partes[3] ?? "")) archivo = path.join(carpetaDiagramas(repo), partes[3]!, "diagrama.html");
+  }
+  if (!archivo || !existsSync(archivo)) {
+    res.writeHead(404, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "Todavía no hay esa página." }));
+    return true;
+  }
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": statSync(archivo).size, "cache-control": "no-store" });
+  createReadStream(archivo).pipe(res);
+  return true;
+}

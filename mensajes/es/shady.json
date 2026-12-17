@@ -223,7 +223,8 @@
       "imagenes": "Imágenes",
       "sites": "Sites",
       "programadas": "Tareas programadas",
-      "proyectos": "Proyectos"
+      "proyectos": "Proyectos",
+      "mapas": "Mapas de código"
     },
     "nuevoProyecto": "Proyecto nuevo",
     "cambiosPorRepo": "Cambios por repo"

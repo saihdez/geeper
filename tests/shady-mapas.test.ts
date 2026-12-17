@@ -1,0 +1,146 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/lib/shady/mapas";
+import es from "../mensajes/es/shady-mapas.json";
+import en from "../mensajes/en/shady-mapas.json";
+
+const FINDINGS = {
+  repository: { language: "ts" },
+  diagnostics: [
+    { id: "C1", code: "complexity/function", severity: "info", message: "small", subject: { file: "a.ts", function: "f", line: 3 }, evidence: { complexity: 16, length: 20 } },
+    { id: "C2", code: "complexity/function", severity: "warning", message: "big", subject: { file: "b.ts", function: "g", line: 10 }, evidence: { complexity: 40, length: 120 } },
+    { id: "C3", code: "complexity/function", severity: "warning", message: "bigger", subject: { file: "c.ts", function: "h", line: 1 }, evidence: { complexity: 70, length: 200 } },
+    { id: "K1", code: "coupling/import-cycle", severity: "warning", message: "cycle", subject: { files: ["x.ts", "y.ts"] }, evidence: { path: ["x.ts", "y.ts"] } },
+    { id: "M1", code: "coupling/cycle", severity: "error", message: "modules", subject: { modules: ["src-app", "src-lib"] }, evidence: {} },
+    { id: "H1", code: "coupling/hub", severity: "warning", message: "hub", subject: { module: "src-components" }, evidence: { fanIn: 8, fanOut: 12 } },
+    { id: "L1", code: "coupling/concentration", severity: "warning", message: "long", subject: { file: "z.ts" }, evidence: { reasons: ["file"], loc: 3000 } },
+    { id: "R1", code: "coupling/concentration", severity: "warning", message: "reach", subject: { module: "src-lib" }, evidence: { reasons: ["reach"], reach: { dependents: 12, dependencies: 3 } } },
+  ],
+};
+
+describe("resumirHallazgos", () => {
+  const r = resumirHallazgos(FINDINGS, "2026-12-16T00:00:00.000Z");
+
+  it("cuenta por nivel y por tipo", () => {
+    expect(r.conteos).toEqual({ error: 1, warning: 6, info: 1 });
+    expect(r.porTipo).toMatchObject({ "funcion-compleja": 3, "ciclo-archivos": 1, "ciclo-modulos": 1, centro: 2, "archivo-grande": 1 });
+    expect(r.lenguaje).toBe("ts");
+  });
+
+  it("ordena: errores, luego ciclos y centros, y las funciones más complejas primero; sin los informativos", () => {
+    expect(r.principales.map((h) => h.id)).toEqual(["M1", "K1", "R1", "H1", "L1", "C3", "C2"]);
+  });
+
+  it("traduce los campos de Archify a los de la pantalla", () => {
+    const [m, k] = r.principales;
+    const h = r.principales.find((x) => x.id === "H1");
+    expect(m!.ruta).toEqual(["src/app", "src/lib"]);
+    expect(k!.ruta).toEqual(["x.ts", "y.ts"]);
+    expect(h).toMatchObject({ modulo: "src/components", dependientes: 8, dependencias: 12 });
+    expect(r.principales.find((x) => x.id === "C3")).toMatchObject({ archivo: "c.ts", linea: 1, funcion: "h", complejidad: 70, lineas: 200 });
+    expect(r.principales.find((x) => x.id === "L1")).toMatchObject({ tipo: "archivo-grande", archivo: "z.ts", lineas: 3000 });
+    expect(r.principales.find((x) => x.id === "R1")).toMatchObject({ tipo: "centro", modulo: "src/lib", dependientes: 12, dependencias: 3 });
+  });
+
+  it("no pasa del máximo y aguanta un archivo vacío o raro", () => {
+    const muchos = { diagnostics: Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, code: "complexity/function", severity: "warning", evidence: { complexity: i } })) };
+    expect(resumirHallazgos(muchos, "f").principales).toHaveLength(MAX_HALLAZGOS);
+    expect(resumirHallazgos(null, "f")).toMatchObject({ conteos: { error: 0, warning: 0, info: 0 }, principales: [] });
+    expect(resumirHallazgos({ diagnostics: [{ code: "nueva/regla", severity: "rara" }] }, "f").porTipo).toEqual({ otro: 1 });
+  });
+});
+
+describe("pedido de un diagrama", () => {
+  it("valida la pregunta", () => {
+    expect(PedidoDiagrama.parse({ pregunta: "  ¿cómo va la cola?  " })).toEqual({ pregunta: "¿cómo va la cola?", idioma: "es" });
+    expect(() => PedidoDiagrama.parse({ pregunta: "a" })).toThrow();
+    expect(() => PedidoDiagrama.parse({ pregunta: "x".repeat(601) })).toThrow();
+  });
+
+  it("deja claro que sólo lee el repo y dónde va la página", () => {
+    const p = pedidoDiagrama({ pregunta: "¿Cómo va la cola?", idioma: "es", repo: "geeper", raiz: "/r/geeper", carpeta: "/c/d1", cli: "/s/archify.mjs" });
+    expect(p).toContain("¿Cómo va la cola?");
+    expect(p).toContain("/c/d1/diagrama.html");
+    expect(p).toContain("--repo-root /r/geeper");
+    expect(p).toMatch(/Sólo lee el repo/);
+  });
+});
+
+describe("limpiarResumen", () => {
+  it("quita el enlace al archivo y deja el resumen", () => {
+    expect(limpiarResumen("Listo: [diagrama.html](/home/x/diagrama.html). Tres personas usan Rumbo.\n\nTodo va a una base.")).toBe("Tres personas usan Rumbo.\n\nTodo va a una base.");
+    expect(limpiarResumen("Mira [la API](http://x) primero.")).toBe("Mira la API primero.");
+  });
+});
+
+describe("textos", () => {
+  const claves = (o: object, pre = ""): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? claves(v as object, `${pre}${k}.`) : [`${pre}${k}`]));
+  it("español e inglés tienen las mismas claves", () => {
+    expect(claves(en).sort()).toEqual(claves(es).sort());
+  });
+});
+
+describe("servicio de Linux", () => {
+  let dir: string;
+  let mapas: typeof import("../scripts/shady/mapas");
+  const repos = { geeper: "/no/importa" };
+
+  beforeAll(async () => {
+    dir = mkdtempSync(path.join(os.tmpdir(), "mapas-"));
+    process.env.ARCHIFY_MAPAS_DIR = dir;
+    process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
+    mapas = await import("../scripts/shady/mapas");
+    const analisis = path.join(dir, "geeper", "ultimo", "analysis");
+    mkdirSync(analisis, { recursive: true });
+    writeFileSync(path.join(analisis, "findings.json"), JSON.stringify(FINDINGS));
+    writeFileSync(path.join(analisis, "repo.analysis.html"), "<!doctype html><p>mapa</p>");
+    const d = path.join(dir, "geeper", "diagramas", "abc123def456");
+    mkdirSync(d, { recursive: true });
+    writeFileSync(path.join(d, "meta.json"), JSON.stringify({ id: "abc123def456", pregunta: "¿Qué?", estado: "trabajando", creado: "2026-12-16T00:00:00.000Z" }));
+  });
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+    delete process.env.ARCHIFY_MAPAS_DIR;
+    delete process.env.ARCHIFY_MAPA;
+  });
+
+  it("lista los repos con su resumen; un diagrama cortado queda en error", async () => {
+    const r = await mapas.atenderMapas("GET", ["mapas"], repos, async () => ({}));
+    const estado = r![1] as import("@/lib/shady/mapas").EstadoMapas;
+    expect(estado.instalado).toBe(false);
+    expect(estado.repos[0]).toMatchObject({ repo: "geeper", pagina: true, trabajando: false });
+    expect(estado.repos[0]!.mapa!.conteos.error).toBe(1);
+    expect(estado.repos[0]!.diagramas[0]).toMatchObject({ estado: "error" });
+  });
+
+  it("no hace nada con un repo desconocido ni sin Archify", async () => {
+    expect((await mapas.atenderMapas("POST", ["mapas", "otro"], repos, async () => ({})))![0]).toBe(404);
+    expect((await mapas.atenderMapas("POST", ["mapas", "geeper"], repos, async () => ({})))![0]).toBe(409);
+    expect(await mapas.atenderMapas("GET", ["tareas"], repos, async () => ({}))).toBeNull();
+  });
+
+  function pedirPagina(url: string): Promise<{ codigo: number; tipo: string; cuerpo: string } | null> {
+    return new Promise((resolve) => {
+      const res = new PassThrough() as PassThrough & { writeHead: (c: number, h: Record<string, unknown>) => void };
+      let codigo = 0;
+      let tipo = "";
+      let cuerpo = "";
+      res.writeHead = (c, h) => { codigo = c; tipo = String(h["content-type"]); };
+      res.on("data", (c: Buffer) => { cuerpo += c.toString(); });
+      res.on("end", () => resolve({ codigo, tipo, cuerpo }));
+      const atendida = mapas.servirPaginaMapa({ method: "GET", url } as never, res as never, repos);
+      if (!atendida) resolve(null);
+    });
+  }
+
+  it("sirve la página del mapa y rechaza rutas raras", async () => {
+    expect(await pedirPagina("/mapas/geeper/pagina")).toMatchObject({ codigo: 200, tipo: "text/html; charset=utf-8", cuerpo: "<!doctype html><p>mapa</p>" });
+    expect((await pedirPagina("/mapas/geeper/diagramas/abc123def456/pagina"))!.codigo).toBe(404);
+    expect((await pedirPagina("/mapas/..%2F..%2Fetc/pagina"))!.codigo).toBe(404);
+    expect((await pedirPagina("/mapas/geeper/diagramas/../../pagina"))!.codigo).toBe(404);
+    expect(await pedirPagina("/tareas")).toBeNull();
+  });
+});

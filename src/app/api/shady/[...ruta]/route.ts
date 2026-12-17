@@ -6,13 +6,30 @@ import { modelosEnGrupos } from "@/lib/shady/grupos";
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|catalogo(\/(visto|agregar|quitar))?|charla|charla\/voto|repos|repos\/quitar|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas)?|catalogo(\/(visto|agregar|quitar))?|charla|charla\/voto|repos|repos\/quitar|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+
+/** Las páginas de Archify (mapa de un repo o un diagrama): HTML grande, se pasa tal cual. */
+const PAGINAS = /^mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas\/[a-z0-9]{8,20})?\/pagina$/;
 
 async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> }) {
   return manejar(async () => {
     const ruta = (await ctx.params).ruta.join("/");
     if (req.method === "POST" && ruta === "encender") {
       return (await encenderShady()) ? json({ ok: true }) : await jsonError("No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.", 503);
+    }
+    if (req.method === "GET" && PAGINAS.test(ruta)) {
+      try {
+        const r = await pedirAShady(`/${ruta}`, { method: "GET" });
+        if (!r.ok || !r.body) return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+        // Su propio JavaScript corre aislado (origen opaco): no puede usar la sesión ni las API de Geeper.
+        return new Response(r.body, { headers: {
+          "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox allow-scripts allow-popups allow-downloads allow-modals",
+        } });
+      } catch (e) {
+        if (e instanceof ShadyApagado) return json({ error: e.message, apagado: true }, 503);
+        throw e;
+      }
     }
     if (!PERMITIDAS.test(ruta)) return await jsonError("No existe.", 404);
     const consulta = new URL(req.url).search;
