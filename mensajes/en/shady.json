@@ -158,6 +158,8 @@
     "modelo": "Model",
     "grupoClaude": "Claude Code (your subscription)",
     "grupoCodex": "ChatGPT with Codex (your subscription)",
+    "grupoNemotron": "Nemotron (NVIDIA receives the code)",
+    "grupoPc": "On this PC (free, uses the graphics card)",
     "nota": "It works on a separate copy. Nothing changes until you press “Merge”.",
     "estaPc": "This PC (apps and settings)",
     "notaPc": "Works right on your PC, automatically: it really installs and configures things (not in a copy). Only available from this computer."

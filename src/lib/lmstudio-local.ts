@@ -72,6 +72,47 @@ export interface OpcionesLms {
   json?: boolean;
 }
 
+export interface LmsAbierto {
+  /** Manda un pedido a chat/completions y devuelve el estado HTTP y la respuesta tal cual. */
+  pedir(cuerpo: unknown, signal: AbortSignal, timeoutMs: number): Promise<{ estado: number; texto: string }>;
+  cerrar(): Promise<void>;
+}
+
+/** Carga un modelo de LM Studio y lo deja listo, con el candado de GPU ya tomado. Lanza si no se puede. */
+export async function abrirLmStudio(clave: string, contexto: number, signal: AbortSignal, log?: (linea: string) => void): Promise<LmsAbierto> {
+  const lms = rutaLms();
+  if (!lms) throw new Error("LM Studio no está en esta computadora");
+  const base = `http://127.0.0.1:${PUERTO()}`;
+  const descargar = async () => void (await correr(lms, ["unload", "--all"], { timeout: 60_000 }).catch(() => ""));
+  await correr(CURL(), ["-sS", "-f", "--max-time", "5", `${base}/v1/models`], { timeout: 10_000, signal }).catch(() =>
+    correr(lms, ["server", "start"], { timeout: 60_000, signal }),
+  );
+  log?.(`Cargando ${clave} (LM Studio)…`);
+  // En la tarjeta sólo cabe un modelo: se descarga el que hubiera.
+  await descargar();
+  try {
+    await correr(lms, ["load", clave, "--identifier", clave, "--context-length", String(contexto), "--parallel", "1", "--ttl", "3600", "-y"], {
+      timeout: TOPE_MINIMO_MS,
+      signal,
+    });
+  } catch (e) {
+    await descargar();
+    throw e;
+  }
+  return {
+    cerrar: descargar,
+    async pedir(cuerpo, s, timeoutMs) {
+      const salida = await correr(
+        CURL(),
+        ["-sS", "--max-time", String(Math.round(timeoutMs / 1000)), "-w", "\n%{http_code}", `${base}/v1/chat/completions`, "-H", "Content-Type: application/json", "--data-binary", "@-"],
+        { timeout: timeoutMs + 5000, signal: s, entrada: JSON.stringify(cuerpo) },
+      );
+      const corte = salida.lastIndexOf("\n");
+      return { estado: Number(salida.slice(corte + 1)) || 0, texto: salida.slice(0, corte) };
+    },
+  };
+}
+
 export async function preguntarLmStudio(clave: string, prompt: string, op: OpcionesLms): Promise<string | null> {
   const lms = rutaLms();
   if (!lms) return null;

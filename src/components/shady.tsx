@@ -29,11 +29,13 @@ import { useMenuBarra, type AccionBarra } from "./shady-skills";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
-import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
+import { esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
 export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
+  /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
+  codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
   nuevosModelos?: number;
   /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
@@ -979,12 +981,19 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   );
 }
 
-/** Los modelos para cambiar un repo: Claude Code y, si está, Codex con los modelos de ChatGPT. */
-function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "grupoCodex") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
+/** Nemotron y los modelos de esta PC que cambian código. */
+const gratisCambio = (estado: Estado, dejar?: string) => sinRedundancias((estado.modelos ?? []).filter((m) => estado.codigo?.includes(m.id)), dejar);
+
+/** Los modelos para cambiar un repo: Claude Code, Codex con los modelos de ChatGPT, Nemotron y los de esta PC. */
+function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "grupoCodex" | "grupoNemotron" | "grupoPc") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
   const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
+  const gratis = porCapacidad(gratisCambio(estado, modelo)).map((m) => presentar(m, idioma));
+  const grupo = (titulo: string, lista: typeof gratis): [string, { id: string; nombre: string }[]][] => (lista.length ? [[titulo, lista]] : []);
   return [
     ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
     ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
+    ...grupo(t("grupoNemotron"), gratis.filter((m) => !esModeloDeEstaPc(m.id))),
+    ...grupo(t("grupoPc"), gratis.filter((m) => esModeloDeEstaPc(m.id))),
   ];
 }
 
@@ -1000,12 +1009,12 @@ function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo
   const [ultracodeGuardado, guardarUltracode] = usePreferencia(CLAVE_ULTRACODE, "0");
   const ultracode = ultracodeGuardado === "1";
   const setUltracode = (v: boolean) => guardarUltracode(v ? "1" : "0");
-  const [modelo, setModelo] = useState<ModeloCambio>(estado.claude ? "auto" : "chatgpt:auto");
+  const [modelo, setModelo] = useState<ModeloCambio>(() => estado.claude ? "auto" : estado.codex ? "chatgpt:auto" : (gratisCambio(estado)[0]?.id as ModeloCambio | undefined) ?? "chatgpt:auto");
   // Codex cambia repos con los mismos modelos de ChatGPT que ofrece la charla.
   const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
   const contextoIA = useContextoShady(modelo, true, fallo);
-  const esCodex = modelo.startsWith("chatgpt:");
-  const sinMotor = !estado.claude && !deChatgpt.length;
+  const esCodex = ladoDe(modelo) !== "claude";
+  const sinMotor = !estado.claude && !deChatgpt.length && !gratisCambio(estado).length;
   const menus = (
     <>
       <MenuPermisos valor={permisos} cambiar={setPermisos} abajo={abajo} />
@@ -1257,7 +1266,8 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
     </span>
   );
   const nombreModelo = !tarea?.modelo ? null : tarea.modelo.startsWith("chatgpt:") ? tarea.modelo.slice(8)
-    : (MODELOS_CLAUDE as readonly string[]).includes(tarea.modelo) ? nombreMotor(`claude-${tarea.modelo as (typeof MODELOS_CLAUDE)[number]}`) : tarea.modelo;
+    : (MODELOS_CLAUDE as readonly string[]).includes(tarea.modelo) ? nombreMotor(`claude-${tarea.modelo as (typeof MODELOS_CLAUDE)[number]}`)
+    : presentar(estadoMotor?.modelos?.find((m) => m.id === tarea.modelo) ?? { id: tarea.modelo, nombre: tarea.modelo }, idiomaTarea).nombre;
   return (
     <div className="mt-2 space-y-2">
       {tarea && (
@@ -1313,7 +1323,7 @@ export function DetalleTarea({ id, alCambiar }: { id: string; alCambiar: () => v
             {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
             {estadoMotor && (
               <MenuModelo etiqueta={tCambios("modelo")} valor={modeloOtra ?? tarea.modelo ?? "auto"} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo
-                grupos={tarea.pc ? gruposCambio({ ...estadoMotor, codex: false }, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea) : gruposCambio(estadoMotor, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea)} />
+                grupos={tarea.pc ? gruposCambio({ ...estadoMotor, codex: false, codigo: [] }, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea) : gruposCambio(estadoMotor, modeloOtra ?? tarea.modelo ?? "auto", tCambios, nombreMotor, idiomaTarea)} />
             )}
             <button type="submit" className="boton boton-primario" disabled={otra.trim().length < 3}>{t("seguir")}</button>
             <AvisoDictado aviso={vozOtra.aviso} className="basis-full" />

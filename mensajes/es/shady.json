@@ -158,6 +158,8 @@
     "modelo": "Modelo",
     "grupoClaude": "Claude Code (tu suscripción)",
     "grupoCodex": "ChatGPT con Codex (tu suscripción)",
+    "grupoNemotron": "Nemotron (NVIDIA recibe el código)",
+    "grupoPc": "En esta PC (gratis, usa la tarjeta de video)",
     "nota": "Trabaja en una copia aparte. Nada cambia hasta que pulses «Integrar».",
     "estaPc": "Esta PC (programas y ajustes)",
     "notaPc": "Trabaja directo en tu PC, en automático: instala y configura de verdad (no en una copia). Sólo se pide desde esta computadora."

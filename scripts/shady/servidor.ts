@@ -17,6 +17,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { tomarGpu } from "../../src/lib/gpu";
+import { abrirMotorCodigo, abrirPuente, argsPuente, type Puente } from "../../src/lib/shady/puente-codigo";
 import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
 import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/lib/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
@@ -26,7 +27,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
 import { dirConfig } from "../../src/lib/redes/config";
 import {
-  argsClaude, argsCodex, ayudantesEnLinea, esModeloCodex, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
+  argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
 import { leerSkill } from "../../src/lib/shady/complementos";
@@ -183,6 +184,11 @@ interface Tarea {
 }
 const tareas = new Map<string, Tarea>();
 const procesos = new Map<string, ChildProcess>();
+/** Tareas que esperan su modelo (Nemotron o uno de esta PC) antes de empezar: para poder detenerlas. */
+const preparandoModelo = new Map<string, AbortController>();
+const puentes = new Set<Puente>();
+/** La carpeta de Codex para las tareas con Nemotron o modelos de esta PC: sin ninguna cuenta, así nunca gasta una. */
+const CASA_LIBRE = path.join(DATOS, "codex-libre");
 
 const rutaTarea = (id: string) => path.join(DATOS, "tareas", `${id}.json`);
 function guardar(t: Tarea) {
@@ -219,6 +225,8 @@ function entornoClaude(): NodeJS.ProcessEnv {
 function agregar(t: Tarea, nuevos: EventoShady[]) {
   for (const e of nuevos) {
     const ultimo = t.eventos.at(-1);
+    // Codex avisa el mismo fallo dos veces (al pasar y al cerrar la vuelta).
+    if (e.tipo === "error" && ultimo?.tipo === "error" && ultimo.texto === e.texto) continue;
     if ((e.tipo === "fin" || e.tipo === "error") && ultimo?.tipo === "texto" && ultimo.texto.trim() === e.texto.trim()) t.eventos[t.eventos.length - 1] = e;
     else t.eventos.push(e);
   }
@@ -228,7 +236,6 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
 function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false) {
-  const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   t.estado = "trabajando";
   t.preparando = undefined;
   if (anotado) {
@@ -240,8 +247,40 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
   }
   guardar(t);
-  const codex = esModeloCodex(t.modelo) ? rutaCodex() : null;
-  if (esModeloCodex(t.modelo) && !codex) {
+  if (!esModeloLibre(t.modelo)) return correrAgente(t, pedido, nueva, imagenes);
+  const corte = new AbortController();
+  preparandoModelo.set(t.id, corte);
+  const aviso = (texto: string) => { t.eventos.push({ tipo: "aviso", texto }); guardar(t); };
+  prepararPuente(t.modelo, imagenes, corte.signal, aviso)
+    .then((puente) => correrAgente(t, pedido, nueva, undefined, puente))
+    .catch((e: unknown) => {
+      t.eventos.push({ tipo: "error", texto: corte.signal.aborted ? "Detenida." : e instanceof Error ? e.message : String(e) });
+      t.estado = "error";
+      guardar(t);
+    })
+    .finally(() => preparandoModelo.delete(t.id));
+}
+
+/** Deja listo el modelo elegido (Nemotron o uno de esta PC) y el puente por el que Codex le habla. */
+async function prepararPuente(modelo: string, imagenes: Contexto["imagenes"], signal: AbortSignal, aviso: (t: string) => void): Promise<Puente> {
+  if (imagenes?.length) throw new Error("Este modelo no ve imágenes: elige Claude o ChatGPT abajo para usarlas.");
+  if (!rutaCodex()) throw new Error("Para cambiar código con este modelo falta Codex: instálalo en «Cuentas» → ChatGPT (no hace falta iniciar sesión).");
+  const motor = await abrirMotorCodigo(modelo, signal, aviso);
+  if (signal.aborted) {
+    await motor.cerrar();
+    throw new Error("cancelado");
+  }
+  const puente = await abrirPuente(motor);
+  puentes.add(puente);
+  return puente;
+}
+
+/** Corre una vuelta con Claude Code o con Codex; `puente`, cuando Codex habla con Nemotron o un modelo de esta PC. */
+function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], puente?: Puente) {
+  const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
+  const usaCodex = ladoDe(t.modelo) !== "claude";
+  const codex = usaCodex ? rutaCodex() : null;
+  if (usaCodex && !codex) {
     t.eventos.push({ tipo: "error", texto: "No encontré Codex en esta computadora." });
     t.estado = "error";
     guardar(t);
@@ -267,17 +306,21 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
   };
   const quien = codex ? "Codex" : "Claude Code";
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
-  const limpiar = () => { if (dir) rmSync(dir, { recursive: true, force: true }); };
+  const limpiar = () => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (puente) void puente.cerrar().catch((e: unknown) => console.warn("[shady] no pude cerrar el modelo", e)).finally(() => puentes.delete(puente));
+  };
   // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
   const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
     spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   const iniciar = () => codex
-    ? abrir(comoAbrir(codex, argsCodex({ modelo: [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
-      { ...entornoClaude(), ...entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
-    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as Exclude<ModeloCambio, `chatgpt:${string}`>, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+    ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+      { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
+    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
       { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
   let p;
   try {
+    if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
     p = iniciar();
   } catch (err) {
     limpiar();
@@ -310,7 +353,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     let avisoSinUso: string | null = null;
     // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
     if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
-      const sinUso = esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
+      const sinUso = !puente && esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
       const otra = sinUso ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
       if (sinUso && !otra) {
         avisoSinUso = codex
@@ -391,9 +434,15 @@ function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
   return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
 }
 
+/** La cuenta con margen para ese modelo; Nemotron y los de esta PC no usan ninguna. */
+async function cuentaPara(modelo: string): Promise<string | undefined> {
+  const lado = ladoDe(modelo);
+  return lado === "libre" ? undefined : cuentaConMargen(lado);
+}
+
 /** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
 async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
-  if (esModeloCodex(d.modelo)) throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
+  if (ladoDe(d.modelo) !== "claude") throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
   const id = randomBytes(5).toString("hex");
   const cuenta = await cuentaConMargen("claude");
   const t: Tarea = { id, repo: REPO_PC, rama: "", worktree: os.homedir(), base: "", ramaBase: "", pc: true, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: "auto", pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
@@ -414,7 +463,7 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
   // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
-  const cuenta = await cuentaConMargen(d.modelo.startsWith("chatgpt:") ? "chatgpt" : "claude");
+  const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   t.pedidos.push(d.pedido);
   t.eventos.push({ tipo: "aviso", texto: `Tú: ${d.pedido}` });
@@ -594,8 +643,13 @@ async function probar(t: Tarea): Promise<string> {
   throw new ErrorPedido("La prueba tardó demasiado en arrancar.");
 }
 
-async function descartar(t: Tarea) {
+function pararAgente(t: Tarea) {
+  preparandoModelo.get(t.id)?.abort();
   procesos.get(t.id)?.kill("SIGTERM");
+}
+
+async function descartar(t: Tarea) {
+  pararAgente(t);
   pararPrueba(t.id);
   // Una tarea en la PC no tiene copia ni rama: nunca se borra su carpeta (es la de la persona).
   const raiz = t.pc ? undefined : repos()[t.repo];
@@ -780,6 +834,7 @@ async function atenderEstado(): Promise<Respuesta> {
     nuevosModelos: nuevosCatalogo(),
     claude: await hayClaudeCode(),
     codex: conCodex,
+    codigo: rutaCodex() ? [...(claveNvidia() ? ["nemotron-ultra", "nemotron-lightning"] : []), ...locales.map((m) => m.id).filter(sirveParaCodigo)] : [],
     rendimiento: resumenRendimiento(rendimiento),
   }];
 }
@@ -836,12 +891,12 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
   if (d.nivel) previa.nivel = d.nivel;
   if (d.cambiarModelo && d.modelo !== previa.modelo) {
-    if (previa.pc && esModeloCodex(d.modelo)) return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
-    const deOtroLado = esModeloCodex(d.modelo) !== esModeloCodex(previa.modelo);
+    if (previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
+    const deOtroLado = ladoDe(d.modelo) !== ladoDe(previa.modelo);
     previa.modelo = d.modelo;
     if (deOtroLado) {
-      // De Claude a ChatGPT o al revés: conversación nueva, con la cuenta que tenga margen, que retoma lo hecho.
-      previa.cuenta = await cuentaConMargen(esModeloCodex(d.modelo) ? "chatgpt" : "claude");
+      // Entre Claude, ChatGPT y los gratis (Nemotron y los de esta PC): conversación nueva, con la cuenta que tenga margen, que retoma lo hecho.
+      previa.cuenta = await cuentaPara(d.modelo);
       previa.hilo = undefined;
       previa.sesion = randomUUID();
       previa.pedidos.push(d.pedido);
@@ -867,7 +922,7 @@ async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Resp
     return [200, { ok: true }];
   }
   if (accion === "detener") {
-    procesos.get(t.id)?.kill("SIGTERM");
+    pararAgente(t);
     return [200, { ok: true }];
   }
   if (accion === "borrar") {
@@ -943,7 +998,14 @@ function retomar(t: Tarea) {
   // Se cortó instalando: el agente nunca empezó, así que empieza ahora con el pedido original.
   if (t.preparando) return void prepararCopia(t).finally(() => arrancar(t));
   // Codex sin conversación guardada empieza una nueva con el pedido original y la nota de seguir.
-  const sinHilo = esModeloCodex(t.modelo) && !t.hilo;
+  const sinHilo = ladoDe(t.modelo) !== "claude" && !t.hilo;
+  // Lo que usaba la tarjeta cuando se apagó no se relanza solo: lo decide la persona (docs/DECISIONES.md §7).
+  if (esModeloDeEstaPc(t.modelo)) {
+    t.eventos.push({ tipo: "error", texto: "Se interrumpió mientras trabajaba con un modelo de esta PC. Pídele que continúe cuando quieras." });
+    t.estado = "error";
+    guardar(t);
+    return;
+  }
   try {
     vuelta(t, sinHilo ? `${t.pedidos[0] ?? ""}\n\n${SEGUIR}` : SEGUIR, sinHilo, undefined, true);
   } catch (e) {
@@ -954,7 +1016,7 @@ function retomar(t: Tarea) {
 }
 
 const cortadas = cargarTareas();
-http
+const servidor = http
   .createServer((req, res) => {
     const responder = (codigo: number, cuerpo: unknown) => {
       res.writeHead(codigo, { "content-type": "application/json" });
@@ -976,4 +1038,12 @@ http
     for (const t of cortadas) retomar(t);
     iniciarProgramadas(charlar);
   });
-for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => { pararPrueba(); process.exit(0); });
+for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => {
+  pararPrueba();
+  servidor.close();
+  for (const c of preparandoModelo.values()) c.abort();
+  // Un modelo cargado en la tarjeta se descarga antes de salir (hasta 30 s).
+  const salir = () => process.exit(0);
+  setTimeout(salir, 30_000);
+  void Promise.allSettled([...puentes].map((p) => p.cerrar())).then(salir);
+});

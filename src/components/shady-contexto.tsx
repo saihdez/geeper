@@ -1,4 +1,5 @@
 "use client";
+import { esModeloLibre } from "@/lib/shady/texto";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
@@ -129,7 +130,8 @@ export function tipoPegado(archivo: Pick<File, "type" | "name">): "imagen" | "te
 export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void, adjuntar?: (a: AdjuntoCharla) => void) {
   const t = useTranslations("shady.contexto");
   const codex = modelo.startsWith("chatgpt:");
-  const admite = cambia || codex || modelo.startsWith("claude:");
+  // Nemotron y los de esta PC deciden solos cuánto pensar y no ven imágenes.
+  const admite = cambia ? !esModeloLibre(modelo) : codex || modelo.startsWith("claude:");
   const ven = admite || modelo === "auto";
   const nivel = useSyncExternalStore(suscribirNivel, () => nivelActivo(modelo), () => undefined);
   const puedeRapido = admiteRapido(modelo, cambia);

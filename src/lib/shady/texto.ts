@@ -15,7 +15,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 27;
+export const VERSION_SHADY = 29;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -28,8 +28,18 @@ export type ModeloClaude = (typeof MODELOS_CLAUDE)[number];
 /** Codex con la suscripción de ChatGPT: `chatgpt:auto` o `chatgpt:<modelo>` (los de `modelosChatgpt`). */
 const MODELO_CODEX = /^chatgpt:[a-z0-9][\w.-]{0,60}$/i;
 export const esModeloCodex = (m: string) => MODELO_CODEX.test(m);
-/** Quién cambia el repo: un modelo de Claude Code o uno de ChatGPT por Codex. */
-export type ModeloCambio = ModeloClaude | `chatgpt:${string}`;
+/** Nemotron o un modelo de esta PC: Codex hace de agente y habla con ellos por un puente (puente-codigo.ts). */
+const MODELO_LIBRE = /^(nemotron-(ultra|lightning)|basalt:qwen4|lms:[\w.@/][\w.@/-]{0,120}|magnitude:[\w.@/][\w.@/:-]{0,120})$/;
+export type ModeloLibre = `nemotron-${string}` | `basalt:${string}` | `lms:${string}` | `magnitude:${string}`;
+export const esModeloLibre = (m: string): m is ModeloLibre => MODELO_LIBRE.test(m);
+/** Usa la tarjeta de video de esta computadora (y nada sale de ella). */
+export const esModeloDeEstaPc = (m: string) => /^(basalt|lms|magnitude):/.test(m);
+/** ¿Sirve para cambiar código solo? Quedan fuera los muy chicos y los sin censura (pierden precisión). */
+export const sirveParaCodigo = (id: string) => esModeloLibre(id) && (!id.startsWith("lms:") || (/qwen4|qwen3\.8|gpt-oss|coder|devstral|deepseek|glm/i.test(id) && !/abliterated|uncensored|heretic/i.test(id)));
+/** De quién es la conversación de una tarea: al pasar de uno a otro empieza una nueva. */
+export const ladoDe = (m: string): "claude" | "chatgpt" | "libre" => (esModeloCodex(m) ? "chatgpt" : esModeloLibre(m) ? "libre" : "claude");
+/** Quién cambia el repo: un modelo de Claude Code, uno de ChatGPT por Codex, Nemotron o uno de esta PC. */
+export type ModeloCambio = ModeloClaude | `chatgpt:${string}` | ModeloLibre;
 
 export const NOMBRE_MOTOR: Record<MotorCharla | `claude-${ModeloClaude}`, string> = {
   auto: "Automático",
@@ -72,7 +82,7 @@ export const PedidoCambio = z.object({
   ...Contexto.shape,
   modo: z.literal("cambiar"),
   repo: NombreRepo,
-  modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`)]).default("auto"),
+  modelo: z.union([z.enum(MODELOS_CLAUDE), z.string().regex(MODELO_CODEX).transform((m) => m as `chatgpt:${string}`), z.string().regex(MODELO_LIBRE).transform((m) => m as ModeloLibre)]).default("auto"),
   pedido: z.string().trim().min(3).max(8000),
   permisos: z.enum(PERMISOS).optional(),
   /** Para seguir en la misma tarea (otra vuelta con Claude Code). */
