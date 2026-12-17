@@ -8,6 +8,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflow";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { useMotorVivo } from "./motor";
+import { ElegirDeGeeper } from "./elegir-de-geeper";
+import type { TipoEntrada } from "@/lib/medios-geeper";
 import { coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, MARGEN_DISCO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
 import { ruta } from "@/lib/web";
 
@@ -29,6 +31,16 @@ interface Detalle {
 }
 
 const gb = textoGb;
+
+/** La miniatura del archivo elegido (subido o de Geeper), para ver qué va a usar la receta. */
+function VistaArchivo({ archivo: f }: { archivo: File }) {
+  const url = useMemo(() => URL.createObjectURL(f), [f]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return f.type.startsWith("video/")
+    ? <video src={url} muted preload="metadata" className="h-16 w-16 rounded bg-black/30 object-cover" />
+    // eslint-disable-next-line @next/next/no-img-element
+    : <img src={url} alt={f.name} className="h-16 w-16 rounded object-cover" />;
+}
 /** Lo que hay que subir, por tipo de entrada; el texto es «workflows.medio.<tipo>» y «workflows.tuArchivo.<tipo>». */
 const MEDIOS = ["image", "video", "audio"];
 const ACEPTA: Record<string, string> = { image: ".png,.jpg,.jpeg,.webp", video: ".mp4,.mov,.webm", audio: ".wav,.mp3,.flac,.m4a,.ogg" };
@@ -397,7 +409,9 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
                 const antes = previo(e.nodo);
                 return (
                 <div key={e.nodo} className="flex flex-wrap items-center gap-3">
-                  {antes && !archivos[e.nodo] && e.medio === "image" ? (
+                  {archivos[e.nodo] && (e.medio === "image" || e.medio === "video") ? (
+                    <VistaArchivo archivo={archivos[e.nodo]!} />
+                  ) : antes && !archivos[e.nodo] && e.medio === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={archivo(`workflows/${desde}/entradas/${antes.nombre}`)} alt={tr("archivoAnterior")} className="h-16 w-16 rounded object-cover" />
                   ) : e.ejemplo && e.medio === "image" && (
@@ -408,6 +422,9 @@ function Detalle({ id, desde, frase, cerrar, creado }: { id: string; desde?: str
                     {archivos[e.nodo] || antes ? tr("cambiar") : `${dic(`subir.${MEDIOS.includes(e.medio) ? e.medio : "otro"}`)}${d.entradas.length > 1 ? ` (${i + 1})` : ""}`}
                     <input type="file" className="sr-only" accept={ACEPTA[e.medio] ?? ""} onChange={(ev) => setArchivos((x) => ({ ...x, [e.nodo]: ev.target.files?.[0] ?? null }))} />
                   </label>
+                  {MEDIOS.includes(e.medio) && (
+                    <ElegirDeGeeper tipo={e.medio as TipoEntrada} elegir={(f) => setArchivos((x) => ({ ...x, [e.nodo]: f }))} />
+                  )}
                   <span className={`text-xs ${!archivos[e.nodo] && !e.ejemplo && !antes ? "text-amber-300" : "text-tenue"}`}>
                     {archivos[e.nodo]?.name ?? (antes ? tr("mismoAnterior") : e.ejemplo ? tr("ejemploReceta") : tr("subeTu", { archivo: tuArchivo(e.medio) }))}
                   </span>

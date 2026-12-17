@@ -11,6 +11,7 @@ import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
+import { TusVoces } from "./tus-voces";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
 interface DatosAudio {
@@ -30,6 +31,8 @@ const VELOCIDADES = [
   { valor: 1, id: "normal" },
   { valor: 1.15, id: "rapido" },
 ] as const;
+
+const VOZ_POR_DEFECTO = "kokoro:ef_dora";
 
 const largo = (ms: number | null) => (ms ? `${Math.floor(ms / 60_000)}:${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}` : null);
 
@@ -57,19 +60,22 @@ export function CrearAudio() {
   const [conLetra, setConLetra] = useState(false);
   const [letra, setLetra] = useState("");
   const [segundos, setSegundos] = useState<number>(SEGUNDOS_MUSICA.porDefecto);
-  const [voz, setVoz] = useState("kokoro:ef_dora");
+  const [voz, setVoz] = useState(VOZ_POR_DEFECTO);
   const [velocidad, setVelocidad] = useState(1);
   const [ajustes, setAjustes] = useState(false);
+  const [tusVoces, setTusVoces] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const idTexto = useId();
   const idAjustes = useId();
+  const idTusVoces = useId();
   const duracion = (s: number) => (s < 60 ? t("duracionSegundos", { n: s }) : s % 60 === 0 ? t("duracionMinutos", { n: s / 60 }) : t("duracionMixta", { m: Math.floor(s / 60), s: s % 60 }));
   const tituloGrupo = (g: ReturnType<typeof gruposDeVoces>[number]) =>
     g.clave === "tuyas" ? t("grupoTuyas") : t(g.clave === "rapidas" ? "grupoRapidas" : "grupoEstudio", { idioma: nombreIdioma(g.idioma ?? "") });
   const nombreIdioma = (i: string) => (t.has(`idiomas.${i}` as "idiomas.es") ? t(`idiomas.${i}` as "idiomas.es") : i);
 
-  const vozElegida = datos?.voces.find((v) => v.id === voz);
+  // Si la voz elegida se quitó (o es de las tuyas y no están instaladas), vuelve a la de siempre.
+  const vozElegida = datos?.voces.find((v) => v.id === voz) ?? datos?.voces.find((v) => v.id === VOZ_POR_DEFECTO);
   const puedeMusica = datos?.musica.lista ?? true;
   const vacio = modo === "voz" ? !texto.trim() : !texto.trim() && !(conLetra && letra.trim()) && !animo;
   const bloqueado = modo === "musica" ? !puedeMusica : !!vozElegida && vozElegida.motor === "kokoro" && datos?.vozRapida === false;
@@ -81,7 +87,7 @@ export function CrearAudio() {
     setAviso(null);
     const clave = crypto.randomUUID();
     const cuerpo = modo === "voz"
-      ? { modo, texto, voz, velocidad, clave }
+      ? { modo, texto, voz: vozElegida?.id ?? voz, velocidad, clave }
       : { modo, descripcion: texto, animo, letra: conLetra ? letra : "", segundos, clave };
     try {
       await pedir("/api/audio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
@@ -185,9 +191,9 @@ export function CrearAudio() {
 
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
           {modo === "voz" ? (
-            <label className="min-w-0 flex-1 sm:flex-none">
+            <label className="w-full sm:w-auto sm:flex-none">
               <span className="sr-only">{t("queVoz")}</span>
-              <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={voz} onChange={(e) => setVoz(e.target.value)}>
+              <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={vozElegida?.id ?? voz} onChange={(e) => setVoz(e.target.value)}>
                 {gruposDeVoces(datos?.voces ?? []).map((g) => (
                   <optgroup key={`${g.clave}:${g.idioma ?? ""}`} label={tituloGrupo(g)}>
                     {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
@@ -198,6 +204,12 @@ export function CrearAudio() {
           ) : (
             <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
           )}
+          {modo === "voz" && (
+            <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={tusVoces} aria-controls={idTusVoces} onClick={() => setTusVoces((x) => !x)}>
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+              {t("tusVoces")}
+            </button>
+          )}
           <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
             {t("ajustes")}
@@ -207,6 +219,14 @@ export function CrearAudio() {
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
           </button>
         </div>
+
+        {modo === "voz" && tusVoces && (
+          <div id={idTusVoces} className="space-y-2 border-t border-borde pt-4">
+            <p className="text-sm text-tenue">{t("tusVocesAyuda")}</p>
+            <TusVoces elegida={voz.startsWith("voxcpm:") ? voz.slice("voxcpm:".length) : null} alCambiar={() => void recargar()}
+              elegir={(v) => setVoz(`voxcpm:${v.id}`)} />
+          </div>
+        )}
 
         {modo === "musica" && datos && !datos.musica.lista && (
           <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>

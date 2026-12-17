@@ -577,7 +577,11 @@
     "nuevoGancho": "Nuevo gancho",
     "creando": "Creando…",
     "crearCopia": "Crear la copia",
-    "cancelar": "Cancelar"
+    "cancelar": "Cancelar",
+    "hazlaToda": "{n, plural, one {Hazla toda: # video} other {Hazla toda: # videos}}",
+    "hazlaTodaEncolando": "Poniendo en fila…",
+    "hazlaTodaConfirmar": "{n, plural, one {¿Hacer el video que falta?} other {¿Hacer los # videos que faltan?}} Se ponen en fila, con el estilo del negocio, y usan la tarjeta uno por uno.",
+    "hazlaTodaListo": "{n, plural, =0 {No se puso nada en fila.} one {Se puso # video en fila.} other {Se pusieron # videos en fila.}}"
   },
   "espia": {
     "titulo": "Mira qué le funciona a otros",
@@ -821,7 +825,9 @@
     "copiar": "Copiar el resumen",
     "descargarMd": "Descargar resumen (.md)",
     "descargarCsv": "Descargar lista (.csv)",
-    "armando": "Armando…"
+    "armando": "Armando…",
+    "descargarCliente": "Para el cliente (.html)",
+    "notaCliente": "La página para el cliente (.html) se abre en cualquier navegador: muestra las ideas y qué se publica cada día, sin nada interno, para que lo apruebe."
   },
   "envio": {
     "enviado": "Enviado a la consola {cuando}",
@@ -1022,5 +1028,154 @@
     "paraRevisar": "Para revisar tú en la plataforma de anuncios",
     "noVeCuenta": "Geeper no puede ver tu cuenta. Cuando subas los videos, revisa esto y márcalo en el detalle de cada idea.",
     "pendientes": "{n, plural, one {# pendiente} other {# pendientes}}"
+  },
+  "agenda": {
+    "titulo": "Calendario",
+    "intro": "Todo lo que planeaste en tus campañas y lo que ya está programado o publicado, en un solo lugar.",
+    "volver": "Anuncios",
+    "verCalendario": "Calendario",
+    "vista": {
+      "mes": "Mes",
+      "semana": "Semana",
+      "elegir": "Ver por"
+    },
+    "hoy": "Hoy",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente",
+    "semanaDe": "Semana del {fecha}",
+    "filtros": {
+      "producto": "Producto",
+      "red": "Red",
+      "campana": "Campaña",
+      "todos": "Todos",
+      "todas": "Todas",
+      "sinProducto": "Sin producto",
+      "sinCampana": "Sin campaña",
+      "quitar": "Quitar filtros",
+      "negocio": "Negocio"
+    },
+    "productos": {
+      "farol": "Farol",
+      "booka": "Booka",
+      "delfin": "Delfín"
+    },
+    "redes": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "linkedin": "LinkedIn"
+    },
+    "estados": {
+      "plan": "Planeado",
+      "hecho": "Hecho",
+      "programada": "Programada",
+      "pendiente": "Esperando hora",
+      "subiendo": "Subiendo",
+      "procesando": "La red lo está procesando",
+      "publicada": "Publicada",
+      "fallida": "No se pudo",
+      "cancelada": "Cancelada",
+      "borrador": "Borrador"
+    },
+    "resumen": "{planeados, plural, =0 {Nada planeado} one {# planeado} other {# planeados}} · {publicados, plural, =0 {nada publicado} one {# publicado} other {# publicados}}",
+    "sinFecha": "Sin fecha todavía",
+    "mas": "+{n} más",
+    "masAria": "Ver la semana del {fecha}",
+    "nada": "Nada en estas fechas.",
+    "nadaConFiltros": "Nada en estas fechas con estos filtros.",
+    "vacio": "Todavía no hay nada planeado. Crea una campaña <modelo>desde un modelo</modelo> y su calendario aparece aquí.",
+    "error": "No se pudo cargar el calendario.",
+    "cargando": "Cargando…",
+    "sinTitulo": "Sin título",
+    "detalle": {
+      "planeado": "Planeado para el {fecha} a las {hora}",
+      "programada": "Programada para el {fecha} a las {hora}",
+      "publicada": "Publicada el {fecha} a las {hora}",
+      "sinHora": "Todavía no tiene día ni hora.",
+      "donde": "Dónde",
+      "cuenta": "Cuenta",
+      "campana": "Campaña",
+      "seHaceEn": "Se hace en <seccion>{nombre}</seccion>",
+      "abrirCampana": "Abrir la campaña",
+      "abrirVideo": "Abrir el video",
+      "sinVideo": "Todavía no tiene video.",
+      "verEnRed": "Verlo en {red}",
+      "marcarHecho": "Ya lo hice",
+      "desmarcar": "Todavía no lo hice",
+      "noSeGuardo": "No se pudo guardar. Inténtalo de nuevo.",
+      "cerrar": "Cerrar"
+    },
+    "verSemana": "Aprueba la semana"
+  },
+  "negocio": {
+    "cual": "¿De qué negocio es?",
+    "ninguno": "De ninguno (lo lleno a mano)",
+    "queVende": "¿Qué vende esta campaña?",
+    "todo": "Todo lo que vende",
+    "sinCatalogo": "Este negocio no tiene catálogo. <enlace>Agrega lo que vende</enlace> para no escribirlo cada vez.",
+    "sinNegocios": "Si creas tus negocios en <enlace>Mis negocios</enlace>, cada campaña toma de ahí su marca, sus productos y su web."
+  },
+  "semana": {
+    "titulo": "Aprueba la semana",
+    "intro": "Lo que tus campañas van a publicar esta semana. Revisa el video y el texto, aprueba lo que esté listo y Geeper lo publica solo a su hora. Sin tu «sí» no sale nada.",
+    "volver": "Anuncios",
+    "cargando": "Cargando la semana…",
+    "anterior": "Semana anterior",
+    "siguiente": "Semana siguiente",
+    "estaSemana": "Esta semana",
+    "rango": "Del {desde} al {hasta}",
+    "negocio": "Negocio",
+    "todos": "Todos los negocios",
+    "verCalendario": "Ver en el calendario",
+    "resumen": {
+      "listas": "{n, plural, =0 {Nada listo para aprobar} one {# lista para aprobar} other {# listas para aprobar}}",
+      "aprobadas": "{n, plural, =0 {ninguna aprobada} one {# aprobada} other {# aprobadas}}",
+      "faltan": "{n, plural, =0 {no falta ningún video} one {falta # video} other {faltan # videos}}"
+    },
+    "elegirTodas": "Elegir todas las listas",
+    "ningunaElegida": "No elegir ninguna",
+    "aprobarElegidas": "{n, plural, =0 {Aprobar} one {Aprobar # publicación} other {Aprobar # publicaciones}}",
+    "aprobando": "Aprobando…",
+    "aprobadas": "{n, plural, one {Aprobada. Se publica sola a su hora.} other {# aprobadas. Se publican solas a su hora.}}",
+    "quitada": "Ya no se publica sola.",
+    "vacia": "Esta semana no hay nada planeado. Crea la campaña del mes desde el marketing de tu negocio.",
+    "irANegocios": "Ir a Mis negocios",
+    "elegir": "Elegir «{idea}»",
+    "sinNombre": "Idea sin nombre",
+    "cuenta": "Cuenta",
+    "sinCuenta": "No hay cuenta de esta red",
+    "delNegocio": "de este negocio",
+    "tituloPub": "Título",
+    "texto": "Texto de la publicación",
+    "aprobar": "Aprobar",
+    "conectarCuenta": "Conecta una cuenta",
+    "revisarTexto": "Revisar el texto",
+    "verTexto": "Ver el texto",
+    "cerrar": "Cerrar",
+    "seVaSola": "Se publica sola a su hora.",
+    "quitar": "Quitar la aprobación",
+    "hacerVideo": "Hacer el video",
+    "abrirCampana": "Abrir la campaña",
+    "abrirVideo": "Abrir el video",
+    "verQuePaso": "Ver qué pasó",
+    "estados": {
+      "sin-video": "Sin video",
+      "otra-seccion": "Se hace aparte",
+      "haciendose": "Haciéndose",
+      "revisar": "Falta revisar",
+      "listo": "Lista",
+      "aprobada": "Aprobada",
+      "publicada": "Publicada",
+      "fallo": "Falló",
+      "pasada": "Ya pasó"
+    },
+    "redes": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "linkedin": "LinkedIn"
+    }
   }
 }

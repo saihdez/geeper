@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useTextoNegocio } from "@/i18n/ajustes";
@@ -66,6 +67,12 @@ export function Negocios() {
       {(error ?? aviso) && <Aviso tipo="error">{error ?? aviso}</Aviso>}
       {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
       {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">{t("ninguno")}</p>}
+      {enUso && (
+        <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="min-w-0 text-sm text-tenue">{t("marketingIntro", { nombre: enUso.nombre })}</p>
+          <Link className="boton boton-primario" href={`/negocios/marketing?negocio=${enUso.id}`}>{t("marketing")}</Link>
+        </div>
+      )}
       {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
       {otros.length > 0 && <h2 className="pt-2 font-semibold">{t("otros")}</h2>}
       <ul className="rejilla-tarjetas gap-3">
@@ -78,6 +85,7 @@ export function Negocios() {
             <p className="break-words text-sm text-tenue">{texto.preset(n.preset)}{n.enlace !== "-" ? ` · ${n.enlace}` : ""}</p>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="boton boton-primario" onClick={() => void correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>
+              <Link className="boton" href={`/negocios/marketing?negocio=${n.id}`}>{t("marketing")}</Link>
               <button type="button" className="boton" onClick={() => setEditando(n)}>{t("editarBoton")}</button>
               <button type="button" className="boton" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) void correr({ accion: "borrar", id: n.id }); }}>{t("borrar")}</button>
             </div>

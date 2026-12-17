@@ -45,11 +45,19 @@ export interface Ctx {
   setConceptoActivo: (id: string | null) => void;
 }
 
+function pestanaDeLaDireccion(): Pestana {
+  if (typeof window === "undefined") return "brief";
+  const p = new URLSearchParams(window.location.search).get("pestana");
+  return p && PASOS_CAMPANA.some((x) => (x.pestanas as string[]).includes(p)) ? (p as Pestana) : "brief";
+}
+
 export function Campana({ id }: { id: string }) {
   const t = useTranslations("anuncios.campana");
   const [vista, setVista] = useState<Vista | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<Pestana>("brief");
+  // `?pestana=` abre directo una pestaña (p. ej. desde el calendario de Anuncios). En el servidor no hay
+  // dirección, pero hasta que llega la campaña sólo se pinta «Cargando», así que no hay diferencia al hidratar.
+  const [pestana, setPestana] = useState<Pestana>(pestanaDeLaDireccion);
   const [guardado, setGuardado] = useState<Guardado>("guardado");
   const [conceptoActivo, setConceptoActivo] = useState<string | null>(null);
   /** Guardados que salieron bien: el aviso de la consola vuelve a mirar tras cada uno. */

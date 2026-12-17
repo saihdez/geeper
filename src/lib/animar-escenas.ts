@@ -27,7 +27,7 @@ import type { Proyecto } from "./esquema";
 import { escenasEnLinea } from "./linea";
 import { faltaCamara3d, generarCamara3dEscena } from "./camara3d";
 import { dirigir3d } from "./director3d";
-import { escenaParaMejorar, generarPlanoEscena, planearPlano, type ContextoPlano } from "./plano";
+import { escenaParaMejorar, escenaParaMejorarViendo, generarPlanoEscena, planearPlano, type ContextoPlano } from "./plano";
 import { mejorarPromptsVideo } from "./prompt-video";
 import { esModeloImagen } from "./modelos-imagen";
 import { repintarEscenas } from "./repintar";
@@ -86,7 +86,8 @@ async function describirEscenas(ctx: ContextoPlano, p: Proyecto, lista: { escena
   const mejoradas = new Map<string, string>();
   try {
     const planes = lista.map((x) => planearPlano(p, x.escena, { modelo }));
-    const r = await mejorarPromptsVideo(planes.map((plan) => escenaParaMejorar(p, plan, camara)), ctx);
+    const vistas = await Promise.all(planes.map((plan) => escenaParaMejorarViendo(ctx, p, plan, camara)));
+    const r = await mejorarPromptsVideo(vistas, ctx);
     for (const [i, x] of lista.entries()) mejoradas.set(x.escena, r[i]?.mejorado ? r[i].prompt : planes[i]!.promptBase);
   } catch (e) {
     if (ctx.signal?.aborted) throw e;

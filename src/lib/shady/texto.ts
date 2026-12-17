@@ -13,7 +13,7 @@ export const PUERTO_SHADY = 3322;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando.
  */
-export const VERSION_SHADY = 13;
+export const VERSION_SHADY = 14;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -55,7 +55,7 @@ const MODO_CLAUDE: Record<Permisos, string> = { edits: "acceptEdits", auto: "aut
 export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
 
 /** Un modelo concreto: los de `modelosLocales`, `modelosClaude` y `modelosChatgpt` (modelos-ia.ts). */
-const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf)$/;
+const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf|nvidia:[\w.-]+\/[\w.-]+)$/;
 
 export const PedidoCharla = z.object({
   ...Contexto.shape,

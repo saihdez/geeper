@@ -6,6 +6,7 @@
  *
  * Sólo en el servidor: el índice pesa ~340 KB. El texto completo está en docs/craft-wiki/ para los agentes.
  */
+import { textoTutorialesArtcraft } from "./artcraft-tutoriales";
 import indice from "./craft-wiki-indice.json";
 import { normalizar, tokens } from "./chat-asistente";
 import { APPS_CRAFT } from "./craft-web";
@@ -123,9 +124,12 @@ export function programasPara(mensaje: string, max = 2): ProgramaSugerido[] {
 export function guiaDe(slugOId: string, o: { pedido?: string; max?: number } = {}): string | null {
   const a = WIKI.apps.find((x) => x.slug === slugOId || idGeeper(x.slug) === slugOId);
   if (!a) return null;
-  const max = o.max ?? 6000;
   const pedidas = new Set(tokens(o.pedido ?? "").map(raiz));
   const relevancia = (t: string) => tokens(t).map(raiz).filter((p) => pedidas.has(p)).length;
+  // ArtCraft Studio suma sus tutoriales oficiales (artcraft-tutoriales.ts): hasta la mitad del espacio.
+  const total = o.max ?? 6000;
+  const tutoriales = a.slug === "artcraft-studio" ? textoTutorialesArtcraft(relevancia).slice(0, Math.floor(total / 2)) : "";
+  const max = total - (tutoriales ? tutoriales.length + 2 : 0);
   const ov = a.paginas.find((p) => p.archivo === "overview.md");
   const lineas = [`${a.nombre} (${a.lema || a.categoria}). ${ov?.resumen ?? ""}`.trim()];
   if (ov?.secciones.length) lineas.push(...ov.secciones.map((s) => `- ${s.titulo}: ${s.resumen}`));
@@ -144,5 +148,6 @@ export function guiaDe(slugOId: string, o: { pedido?: string; max?: number } = {
     }
     lineas.push(...bloque);
   }
-  return lineas.join("\n").slice(0, max);
+  const guia = lineas.join("\n").slice(0, max);
+  return tutoriales ? `${guia}\n\n${tutoriales}` : guia;
 }

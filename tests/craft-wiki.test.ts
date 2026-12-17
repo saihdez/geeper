@@ -155,3 +155,21 @@ describe("apps que se compilan (FontCraft)", () => {
     expect(entornoCompilar("/h", () => false, { PATH: "/usr/bin" }).PKG_CONFIG_PATH).toBeUndefined();
   });
 });
+
+describe("tutoriales de ArtCraft", () => {
+  it("la guía de ArtCraft los suma, con el más relevante primero, sin pasarse del espacio", async () => {
+    const { guiaDe } = await import("@/lib/craft-wiki");
+    const g = guiaDe("artcraft", { pedido: "convertir una imagen en objeto 3D", max: 6000 })!;
+    expect(g).toContain("Tutoriales oficiales");
+    expect(g.indexOf("De imagen 2D a objeto 3D")).toBeLessThan(g.indexOf("Editor 2D: armar"));
+    expect(g.length).toBeLessThanOrEqual(6000);
+    expect(guiaDe("vectorcraft")).not.toContain("Tutoriales oficiales");
+  });
+
+  it("docs/artcraft-tutoriales.md está al día (pnpm plataforma:mapa)", async () => {
+    const fs = await import("node:fs");
+    const { documentoTutorialesArtcraft, TUTORIALES_ARTCRAFT } = await import("@/lib/artcraft-tutoriales");
+    expect(fs.readFileSync("docs/artcraft-tutoriales.md", "utf8")).toBe(documentoTutorialesArtcraft());
+    for (const t of TUTORIALES_ARTCRAFT) expect(t.video).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { base64DeRespuesta, CUADROS_COSMOS, cuadrosCosmos, cuerpoCosmos, cuerpoFlux3, errorNube, TAMANO_FLUX3 } from "@/lib/nvidia-visual";
+import { base64DeRespuesta, cuerpoVer, leerVisto, MODELO_OMNI, verImagenNube, CUADROS_COSMOS, cuadrosCosmos, cuerpoCosmos, cuerpoFlux3, errorNube, TAMANO_FLUX3 } from "@/lib/nvidia-visual";
 import { modelosParaBajar } from "@/lib/bajar-modelos";
 import { MODELOS_IMAGEN } from "@/lib/modelos-imagen";
 import { MODELOS_PLANO } from "@/lib/wan2gp";
@@ -46,5 +46,32 @@ describe("imágenes y video por internet con NVIDIA", () => {
     expect(nube).toEqual(["flux3-nube"]);
     const tipos = modelosParaBajar().map((m) => m.modelType);
     expect(tipos.some((t) => t.startsWith("nube:"))).toBe(false);
+  });
+});
+
+describe("la IA mira la imagen de la escena (Nemotron Omni)", () => {
+  it("manda la imagen como data URI, sin razonamiento y con pocas palabras", () => {
+    const c = cuerpoVer("QUJD", "image/png") as { model: string; chat_template_kwargs: { enable_thinking: boolean }; messages: { content: { type: string; image_url?: { url: string } }[] }[] };
+    expect(c.model).toBe(MODELO_OMNI);
+    expect(c.chat_template_kwargs.enable_thinking).toBe(false);
+    expect(c.messages[0]!.content.find((x) => x.type === "image_url")?.image_url?.url).toBe("data:image/png;base64,QUJD");
+  });
+
+  it("limpia la respuesta y descarta lo vacío o desbordado", () => {
+    expect(leerVisto("The image shows a red car parked on a wet street at night.")).toBe("a red car parked on a wet street at night.");
+    expect(leerVisto("<think>hmm</think> A woman reads a book by the window, soft morning light.")).toBe("A woman reads a book by the window, soft morning light.");
+    expect(leerVisto("Car.")).toBeNull();
+    expect(leerVisto(Array(200).fill("word").join(" "))).toBeNull();
+    expect(leerVisto(undefined)).toBeNull();
+  });
+
+  it("apagado con GEEPER_VER_IMAGEN=0 no sale a internet", async () => {
+    const antes = process.env.GEEPER_VER_IMAGEN;
+    process.env.GEEPER_VER_IMAGEN = "0";
+    try {
+      expect(await verImagenNube("/no/existe.png")).toBeNull();
+    } finally {
+      if (antes === undefined) delete process.env.GEEPER_VER_IMAGEN; else process.env.GEEPER_VER_IMAGEN = antes;
+    }
   });
 });

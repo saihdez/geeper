@@ -577,7 +577,11 @@
     "nuevoGancho": "New hook",
     "creando": "Creating…",
     "crearCopia": "Create the copy",
-    "cancelar": "Cancel"
+    "cancelar": "Cancel",
+    "hazlaToda": "{n, plural, one {Do it all: # video} other {Do it all: # videos}}",
+    "hazlaTodaEncolando": "Queuing…",
+    "hazlaTodaConfirmar": "{n, plural, one {Make the missing video?} other {Make the # missing videos?}} They're queued in the business's style and use the graphics card one at a time.",
+    "hazlaTodaListo": "{n, plural, =0 {Nothing was queued.} one {# video queued.} other {# videos queued.}}"
   },
   "espia": {
     "titulo": "See what works for others",
@@ -821,7 +825,9 @@
     "copiar": "Copy the summary",
     "descargarMd": "Download summary (.md)",
     "descargarCsv": "Download list (.csv)",
-    "armando": "Putting it together…"
+    "armando": "Putting it together…",
+    "descargarCliente": "For the client (.html)",
+    "notaCliente": "The client page (.html) opens in any browser: it shows the ideas and what's posted each day, with nothing internal, for them to approve."
   },
   "envio": {
     "enviado": "Sent to the console {cuando}",
@@ -1022,5 +1028,154 @@
     "paraRevisar": "For you to check on the ad platform",
     "noVeCuenta": "Geeper can't see your account. When you upload the videos, check this and mark it in the detail of each idea.",
     "pendientes": "{n, plural, one {# pending} other {# pending}}"
+  },
+  "agenda": {
+    "titulo": "Calendar",
+    "intro": "Everything you planned in your campaigns and what's already scheduled or posted, in one place.",
+    "volver": "Ads",
+    "verCalendario": "Calendar",
+    "vista": {
+      "mes": "Month",
+      "semana": "Week",
+      "elegir": "View by"
+    },
+    "hoy": "Today",
+    "anterior": "Previous",
+    "siguiente": "Next",
+    "semanaDe": "Week of {fecha}",
+    "filtros": {
+      "producto": "Product",
+      "red": "Network",
+      "campana": "Campaign",
+      "todos": "All",
+      "todas": "All",
+      "sinProducto": "No product",
+      "sinCampana": "No campaign",
+      "quitar": "Clear filters",
+      "negocio": "Business"
+    },
+    "productos": {
+      "farol": "Farol",
+      "booka": "Booka",
+      "delfin": "Delfín"
+    },
+    "redes": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "linkedin": "LinkedIn"
+    },
+    "estados": {
+      "plan": "Planned",
+      "hecho": "Done",
+      "programada": "Scheduled",
+      "pendiente": "Waiting for a time",
+      "subiendo": "Uploading",
+      "procesando": "The network is processing it",
+      "publicada": "Posted",
+      "fallida": "Couldn't post",
+      "cancelada": "Canceled",
+      "borrador": "Draft"
+    },
+    "resumen": "{planeados, plural, =0 {Nothing planned} one {# planned} other {# planned}} · {publicados, plural, =0 {nothing posted} one {# posted} other {# posted}}",
+    "sinFecha": "No date yet",
+    "mas": "+{n} more",
+    "masAria": "See the week of {fecha}",
+    "nada": "Nothing on these dates.",
+    "nadaConFiltros": "Nothing on these dates with these filters.",
+    "vacio": "Nothing planned yet. Create a campaign <modelo>from a template</modelo> and its calendar shows up here.",
+    "error": "Couldn't load the calendar.",
+    "cargando": "Loading…",
+    "sinTitulo": "Untitled",
+    "detalle": {
+      "planeado": "Planned for {fecha} at {hora}",
+      "programada": "Scheduled for {fecha} at {hora}",
+      "publicada": "Posted on {fecha} at {hora}",
+      "sinHora": "It doesn't have a day or time yet.",
+      "donde": "Where",
+      "cuenta": "Account",
+      "campana": "Campaign",
+      "seHaceEn": "Made in <seccion>{nombre}</seccion>",
+      "abrirCampana": "Open the campaign",
+      "abrirVideo": "Open the video",
+      "sinVideo": "No video yet.",
+      "verEnRed": "See it on {red}",
+      "marcarHecho": "I did it",
+      "desmarcar": "Not done yet",
+      "noSeGuardo": "Couldn't save. Try again.",
+      "cerrar": "Close"
+    },
+    "verSemana": "Approve the week"
+  },
+  "negocio": {
+    "cual": "Which business is it for?",
+    "ninguno": "None (I'll fill it in)",
+    "queVende": "What does this campaign sell?",
+    "todo": "Everything it sells",
+    "sinCatalogo": "This business has no catalog. <enlace>Add what it sells</enlace> so you don't type it every time.",
+    "sinNegocios": "If you create your businesses in <enlace>My businesses</enlace>, each campaign takes its brand, products and website from there."
+  },
+  "semana": {
+    "titulo": "Approve the week",
+    "intro": "What your campaigns will post this week. Check the video and text, approve what's ready and Geeper posts it on time. Nothing goes out without your “yes”.",
+    "volver": "Ads",
+    "cargando": "Loading the week…",
+    "anterior": "Previous week",
+    "siguiente": "Next week",
+    "estaSemana": "This week",
+    "rango": "{desde} to {hasta}",
+    "negocio": "Business",
+    "todos": "All businesses",
+    "verCalendario": "See in the calendar",
+    "resumen": {
+      "listas": "{n, plural, =0 {Nothing ready to approve} one {# ready to approve} other {# ready to approve}}",
+      "aprobadas": "{n, plural, =0 {none approved} one {# approved} other {# approved}}",
+      "faltan": "{n, plural, =0 {no videos missing} one {# video missing} other {# videos missing}}"
+    },
+    "elegirTodas": "Select all ready",
+    "ningunaElegida": "Select none",
+    "aprobarElegidas": "{n, plural, =0 {Approve} one {Approve # post} other {Approve # posts}}",
+    "aprobando": "Approving…",
+    "aprobadas": "{n, plural, one {Approved. It posts itself on time.} other {# approved. They post themselves on time.}}",
+    "quitada": "It won't post itself anymore.",
+    "vacia": "Nothing planned this week. Create this month's campaign from your business's marketing.",
+    "irANegocios": "Go to My businesses",
+    "elegir": "Select “{idea}”",
+    "sinNombre": "Untitled idea",
+    "cuenta": "Account",
+    "sinCuenta": "No account for this network",
+    "delNegocio": "this business's",
+    "tituloPub": "Title",
+    "texto": "Post text",
+    "aprobar": "Approve",
+    "conectarCuenta": "Connect an account",
+    "revisarTexto": "Review the text",
+    "verTexto": "See the text",
+    "cerrar": "Close",
+    "seVaSola": "It posts itself on time.",
+    "quitar": "Remove approval",
+    "hacerVideo": "Make the video",
+    "abrirCampana": "Open the campaign",
+    "abrirVideo": "Open the video",
+    "verQuePaso": "See what happened",
+    "estados": {
+      "sin-video": "No video",
+      "otra-seccion": "Made separately",
+      "haciendose": "In progress",
+      "revisar": "Needs review",
+      "listo": "Ready",
+      "aprobada": "Approved",
+      "publicada": "Posted",
+      "fallo": "Failed",
+      "pasada": "Past"
+    },
+    "redes": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "linkedin": "LinkedIn"
+    }
   }
 }

@@ -1,4 +1,5 @@
 /** Operaciones de la sección Anuncios sobre la base y los proyectos de Geeper. */
+import { leerNegocios } from "../perfil-disco";
 import { conReintentos, leerProyecto, guardarProyecto } from "../almacen";
 import { db } from "../db";
 import { aplicarEdicion } from "../ediciones";
@@ -289,7 +290,8 @@ export async function proponerIdeas(campanaId: string, usarDatos = true) {
   // Lo real del producto de Dimerso (si ya se trajo): el modelo sólo puede afirmar eso.
   const ficha = await leerFichaEnCache(datos.brief.productoDimerso);
   // Manda el negocio que se llama como la marca; con un producto de Dimerso, sólo su ficha.
-  const contexto = usarDatos && !ficha && !datos.brief.productoDimerso ? contextoNegocio(negocioDeMarca(datos.brief.marca), "anuncios") : null;
+  const negocio = (datos.brief.negocioId ? leerNegocios().negocios.find((n) => n.id === datos.brief.negocioId) : null) ?? negocioDeMarca(datos.brief.marca);
+  const contexto = usarDatos && !ficha && !datos.brief.productoDimerso ? contextoNegocio(negocio, "anuncios") : null;
   const ganchos = plantillasParaIdeas(espia?.estado === "listo" ? espia : null);
   const { resultado: crudo } = await sinLoQueNoDice(contexto?.nunca ?? [], () => pedirIdeas(datos, {}, ganchos, aprendizaje, ficha, contexto), (t) => t);
   const propuesta = ideasAPropuesta(datos, crudo);

@@ -108,6 +108,29 @@ export async function leerVoz(id: string): Promise<VozGuardada & { referencia: s
   }
 }
 
+/** Cambia el nombre o la descripción de una voz de la biblioteca (el sonido no cambia). */
+export async function editarVoz(id: string, cambios: { nombre?: string; descripcion?: string }): Promise<VozGuardada> {
+  const { referencia: _r, ...v } = await leerVoz(id);
+  const nuevo = VozGuardada.parse({
+    ...v,
+    ...(cambios.nombre !== undefined ? { nombre: cambios.nombre.trim() } : {}),
+    ...(cambios.descripcion !== undefined ? { descripcion: cambios.descripcion.trim() } : {}),
+  });
+  await fs.writeFile(path.join(dirVoces(), id, "voz.json"), JSON.stringify(nuevo, null, 2));
+  return nuevo;
+}
+
+/**
+ * Quita una voz de la biblioteca. No se borra: pasa a `voces/_papelera/` (la lista no la ve), por si se
+ * quitó sin querer. Los videos que ya la dijeron no cambian.
+ */
+export async function borrarVoz(id: string): Promise<void> {
+  await leerVoz(id);
+  const papelera = path.join(dirVoces(), "_papelera");
+  await fs.mkdir(papelera, { recursive: true });
+  await fs.rename(path.join(dirVoces(), id), path.join(papelera, `${id}-${Date.now()}`));
+}
+
 /** Muestra de una voz de Kokoro (se genera una vez, en CPU). Devuelve la ruta absoluta. */
 export async function muestraKokoro(voz: string): Promise<string> {
   const idioma = IDIOMA_DE_LETRA[voz.charAt(0)] ?? "";

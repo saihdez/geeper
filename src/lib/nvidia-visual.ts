@@ -135,3 +135,61 @@ export async function generarFlux3Nube(prompt: string, formato: Formato, destino
 export async function dibujarNube(modelo: "cosmos" | "flux3", prompt: string, formato: Formato, destino: string, signal?: AbortSignal): Promise<string> {
   return modelo === "cosmos" ? generarCosmos({ modo: "text2image", prompt, formato }, destino, signal) : generarFlux3Nube(prompt, formato, destino, signal);
 }
+
+// ---- Ver la imagen de la escena (Nemotron 3 Nano Omni, por internet) ----
+
+export const MODELO_OMNI = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+const URL_CHAT_NVIDIA = "https://integrate.api.nvidia.com/v1/chat/completions";
+
+/** Lo que se le pide: un inventario de lo que se ve, en inglés (así lo usa el paso que escribe el prompt de video). */
+export const PEDIDO_VER = [
+  "Describe this image for a video generation prompt, in English, in at most 60 words.",
+  "Say only what is visible: the main subject and what it is doing, other people or objects and where they are,",
+  "the setting, the light and the overall style (photo, illustration, 3D render).",
+  "No camera movement, no guesses about what happens next, no intro like 'The image shows'. One paragraph.",
+].join(" ");
+
+/** El cuerpo del pedido a Omni con la imagen en base64 (función pura). */
+export function cuerpoVer(base64: string, mime: string): Record<string, unknown> {
+  return {
+    model: MODELO_OMNI,
+    max_tokens: 200,
+    temperature: 0.3,
+    chat_template_kwargs: { enable_thinking: false },
+    messages: [{ role: "user", content: [{ type: "text", text: PEDIDO_VER }, { type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } }] }],
+  };
+}
+
+/** La descripción que sirve, o null si vino vacía o cortada (función pura). */
+export function leerVisto(texto: unknown): string | null {
+  if (typeof texto !== "string") return null;
+  const t = texto.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/\s+/g, " ").trim().replace(/^(the image shows|this image shows)\s*/i, "");
+  const palabras = t.split(" ").filter(Boolean).length;
+  return palabras >= 5 && palabras <= 120 ? t : null;
+}
+
+/**
+ * Qué se ve en una imagen, según Nemotron 3 Nano Omni por internet (no usa la tarjeta; tarda ~1 s).
+ * Devuelve null sin clave de NVIDIA, con `GEEPER_VER_IMAGEN=0` o si falla: quien lo usa sigue sin esto.
+ */
+export async function verImagenNube(ruta: string, signal?: AbortSignal): Promise<string | null> {
+  if (process.env.GEEPER_VER_IMAGEN === "0") return null;
+  const k = claveNvidia()?.clave;
+  const mime = MIME[ruta.slice(ruta.lastIndexOf(".")).toLowerCase()];
+  if (!k || !mime) return null;
+  try {
+    const base64 = (await fs.readFile(ruta)).toString("base64");
+    const r = await fetch(URL_CHAT_NVIDIA, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${k}`, "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpoVer(base64, mime)),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45_000)]) : AbortSignal.timeout(45_000),
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { choices?: { message?: { content?: unknown } }[] };
+    return leerVisto(j.choices?.[0]?.message?.content);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return null;
+  }
+}

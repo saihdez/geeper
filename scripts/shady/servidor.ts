@@ -34,6 +34,7 @@ import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
+import { actualizarCatalogo, cambiarAgregado, EstadoCatalogo, listaCatalogo, opcionesAgregadas, PREFIJO_NVIDIA, tocaRevisar } from "../../src/lib/shady/catalogo-nvidia";
 import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
 import { preguntarClaude } from "../../src/lib/claude-texto";
@@ -447,6 +448,9 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   if (claude) return { texto: await preguntarClaude(prompt, claude, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
+  if (motor.startsWith(PREFIJO_NVIDIA)) {
+    return { texto: await preguntarNemotron(prompt, "pensar", { sistema, modelo: motor.slice(PREFIJO_NVIDIA.length) }), motor };
+  }
   if (motor === "nemotron-ultra" || motor === "nemotron-lightning") {
     return { texto: await preguntarNemotron(prompt, motor === "nemotron-ultra" ? "pensar" : "rapido", { sistema }), motor };
   }
@@ -480,6 +484,55 @@ function guardarRendimiento() {
   } catch (e) {
     console.warn("[shady] no pude guardar el rendimiento", e);
   }
+}
+
+// ---- Modelos nuevos del catálogo gratis de NVIDIA (catalogo-nvidia.ts) ----
+
+const RUTA_CATALOGO = path.join(DATOS, "catalogo-nvidia.json");
+let catalogo: EstadoCatalogo | null = (() => {
+  try {
+    return existsSync(RUTA_CATALOGO) ? EstadoCatalogo.parse(JSON.parse(readFileSync(RUTA_CATALOGO, "utf8"))) : null;
+  } catch {
+    return null;
+  }
+})();
+let idsCatalogo: string[] = [];
+function guardarCatalogo() {
+  try {
+    mkdirSync(DATOS, { recursive: true });
+    writeFileSync(RUTA_CATALOGO, JSON.stringify(catalogo));
+  } catch (e) {
+    console.warn("[shady] no pude guardar el catálogo de NVIDIA", e);
+  }
+}
+
+/** Pregunta a NVIDIA qué modelos hay (cada 6 horas, o al pedirlo). Sin clave o sin conexión, queda lo de antes. */
+async function revisarCatalogo(forzar = false): Promise<void> {
+  const k = claveNvidia()?.clave;
+  if (!k || (!forzar && idsCatalogo.length && !tocaRevisar(catalogo, new Date()))) return;
+  try {
+    const r = await fetch("https://integrate.api.nvidia.com/v1/models", { headers: { Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) return;
+    const { data } = (await r.json()) as { data?: { id?: unknown }[] };
+    idsCatalogo = (data ?? []).map((m) => String(m.id ?? "")).filter((id) => id.includes("/"));
+    catalogo = actualizarCatalogo(catalogo, idsCatalogo, new Date().toISOString());
+    guardarCatalogo();
+  } catch {
+    /* sin conexión: se reintenta en la próxima consulta */
+  }
+}
+
+/** Cuántos modelos nuevos hay sin ver; de paso, revisa el catálogo en segundo plano si toca. */
+function nuevosCatalogo(): number {
+  if (!claveNvidia()) return 0;
+  void revisarCatalogo();
+  return catalogo ? listaCatalogo(catalogo, idsCatalogo.length ? idsCatalogo : Object.keys(catalogo.vistos)).filter((m) => m.nuevo).length : 0;
+}
+
+async function vistaCatalogo() {
+  await revisarCatalogo();
+  const lista = catalogo ? listaCatalogo(catalogo, idsCatalogo.length ? idsCatalogo : Object.keys(catalogo.vistos)) : [];
+  return { nube: !!claveNvidia(), modelos: lista, nuevos: lista.filter((m) => m.nuevo).length, base: catalogo?.base ?? null };
 }
 
 /** Responde con un modelo y anota cómo le fue (tiempo, fallo o negativa). */
@@ -583,7 +636,9 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
     const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
     return [200, {
       version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
-      repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(), modelos: [...claude, ...chatgpt, ...locales],
+      repos: Object.keys(repos()), nube: !!claveNvidia(), local: llamaDisponible(),
+      modelos: [...claude, ...chatgpt, ...locales, ...(claveNvidia() ? opcionesAgregadas(catalogo) : [])],
+      nuevosNvidia: nuevosCatalogo(),
       claude: (await correr("claude", ["--version"], { permitirFallo: true, timeout: 20_000, signal: null })).codigo === 0,
       codex: conCodex,
       rendimiento: resumenRendimiento(rendimiento),
@@ -604,6 +659,18 @@ async function atender(req: http.IncomingMessage): Promise<[number, unknown]> {
       if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
       throw e;
     }
+  }
+  if (req.method === "GET" && url.pathname === "/catalogo") return [200, await vistaCatalogo()];
+  if (req.method === "POST" && url.pathname === "/catalogo/visto") {
+    if (catalogo) { catalogo = { ...catalogo, avisado: new Date().toISOString() }; guardarCatalogo(); }
+    return [200, { ok: true }];
+  }
+  if (req.method === "POST" && (url.pathname === "/catalogo/agregar" || url.pathname === "/catalogo/quitar")) {
+    const { id } = z.object({ id: z.string().regex(/^[\w.-]+\/[\w.-]+$/) }).parse(await leerCuerpo(req));
+    if (!catalogo?.vistos[id]) return [404, { error: "Ese modelo no está en el catálogo de NVIDIA." }];
+    catalogo = cambiarAgregado(catalogo, id, url.pathname.endsWith("agregar"));
+    guardarCatalogo();
+    return [200, await vistaCatalogo()];
   }
   if (req.method === "GET" && url.pathname === "/repos") return [200, listaRepos()];
   if (req.method === "POST" && url.pathname === "/repos") {

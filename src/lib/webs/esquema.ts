@@ -76,6 +76,11 @@ export const Web = z.object({
   elegido: z.boolean().optional(),
   /** Se diseña a mano en el editor visual: el sitio sale de `diseno.json` (diseno.ts). */
   libre: z.boolean().optional(),
+  /**
+   * Salió de otra web, capturada con el replicador de Craft Anything (webs/replica.ts). Sus fotos quedan
+   * en `referencia/`. `propia`: la persona dijo que esa web es suya y se copiaron sus textos.
+   */
+  origen: z.object({ url: z.string().max(2000), titulo: z.string().max(200).default(""), propia: z.boolean().default(false), fecha: z.string() }).optional(),
   actualizada: z.string(),
 });
 export type Web = z.infer<typeof Web>;

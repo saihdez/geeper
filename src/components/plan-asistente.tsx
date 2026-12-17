@@ -107,6 +107,27 @@ async function estadoVideo(proyecto: string, desde: number): Promise<{ ocupado: 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Los archivos que eligió en la tarjeta (una foto, una grabación). Viven sólo en memoria: no caben en
+ * localStorage, así que tras recargar la página hay que elegirlos otra vez (el servidor lo avisa).
+ */
+const archivosPlan = new Map<string, File>();
+const claveArchivo = (plan: string, paso: number, campo: string) => `${plan}:${paso}:${campo}`;
+
+/** Pide un paso: en JSON, o como formulario si lleva archivos. */
+function pedirPaso(plan: string, i: number, paso: PasoPlan, proyecto: string | null): Promise<ResultadoMano> {
+  const cuerpo = { accion: "hacer", mano: paso.mano, datos: paso.datos, proyecto };
+  const conArchivo = paso.campos.filter((c) => c.tipo === "archivo" && paso.datos[c.clave]);
+  if (!conArchivo.length) return postJson<ResultadoMano>("/api/asistente/manos", cuerpo);
+  const fd = new FormData();
+  fd.set("pedido", JSON.stringify(cuerpo));
+  for (const c of conArchivo) {
+    const f = archivosPlan.get(claveArchivo(plan, i, c.clave));
+    if (f) fd.set(`archivo:${c.clave}`, f);
+  }
+  return pedir<ResultadoMano>("/api/asistente/manos", { method: "POST", body: fd });
+}
+
+/**
  * Hace avanzar el plan aprobado, un paso a la vez. Se monta una sola vez (en el panel del asistente), así sigue
  * aunque la persona cambie de página. `alDelegar` abre ShadyAI cuando un paso le pasa el pedido.
  */
@@ -131,7 +152,7 @@ export function useAvancePlan(alDelegar: (a: "shady") => void) {
           guardarPlan((p = cambiarPaso(p, i, { estado: "haciendo" })));
           let r: ResultadoMano;
           try {
-            r = await postJson<ResultadoMano>("/api/asistente/manos", { accion: "hacer", mano: paso.mano, datos: paso.datos, proyecto: p.proyecto });
+            r = await pedirPaso(p.id, i, paso, p.proyecto);
           } catch (e) {
             const actualizado = leer();
             if (actualizado?.id === p.id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e instanceof Error ? e.message : String(e) }), estado: "error" });
@@ -140,6 +161,8 @@ export function useAvancePlan(alDelegar: (a: "shady") => void) {
           if (r.delegar?.a === "shady") { pedirleAShady(r.delegar.pedido); delegar.current("shady"); }
           if (r.delegar?.a === "app") router.push(`/programa-chat?app=${encodeURIComponent(r.delegar.app ?? "")}&pedido=${encodeURIComponent(r.delegar.pedido)}`);
           if (r.delegar?.a === "programas") router.push(`/programas?pedido=${encodeURIComponent(r.delegar.pedido)}`);
+          // Dar permiso en una red social sale de Geeper: la red vuelve a «Cuentas» al terminar.
+          if (r.abrir) window.location.assign(r.abrir);
           const ultimo = i === p.pasos.length - 1;
           const actualizado = leer();
           if (actualizado?.id !== p.id) return;
@@ -181,7 +204,9 @@ export function TarjetaPlan({ id, proyectoAbierto }: { id: string; proyectoAbier
   const router = useRouter();
   if (!plan || plan.id !== id) return <p className="mt-1 text-xs text-tenue">{t("planViejo")}</p>;
 
-  const faltan = plan.pasos.some((p) => p.faltan.length);
+  // Una pregunta sin opciones (ninguna red lista, sin voces…) no se contesta aquí: al hacerlo, el servidor dice dónde se prepara.
+  const sinOpciones = (p: PasoPlan, clave: string) => { const c = p.campos.find((x) => x.clave === clave); return c?.tipo === "opcion" && !c.opciones?.length; };
+  const faltan = plan.pasos.some((p) => p.faltan.some((k) => !sinOpciones(p, k)));
   const sinVideo = !plan.proyecto && !proyectoAbierto && plan.pasos.some((p, i) => p.usaProyecto && !plan.pasos.slice(0, i).some((x) => x.mano === "video.crear"));
 
   async function cambiarDato(i: number, clave: string, valor: string) {
@@ -223,16 +248,31 @@ export function TarjetaPlan({ id, proyectoAbierto }: { id: string; proyectoAbier
             )}
             {plan.estado === "propuesto" && p.campos.length > 0 && (
               <div className="mt-1.5 space-y-1.5">
-                {p.campos.filter((c) => p.faltan.includes(c.clave) || c.tipo === "opcion").map((c) => (
+                {/* Sólo lo que hace falta: lo obligatorio que falta, las opciones (ya con su valor) y los archivos. */}
+                {p.campos.filter((c) => !sinOpciones(p, c.clave) && (p.faltan.includes(c.clave) || c.tipo === "opcion" || c.tipo === "archivo")).map((c) => (
                   <label key={c.clave} className="block text-xs">
-                    <span className="text-tenue">{c.etiqueta}{c.requerido && !p.datos[c.clave] ? " *" : ""}</span>
-                    {c.tipo === "opcion" ? (
+                    <span className="text-tenue">{c.etiqueta}{p.faltan.includes(c.clave) ? " *" : ""}</span>
+                    {c.tipo === "archivo" ? (
+                      <input className="mt-0.5 block w-full text-xs file:mr-2 file:rounded file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white" type="file"
+                        accept={c.acepta === "audio" ? "audio/*" : "image/*"}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) archivosPlan.set(claveArchivo(plan.id, i, c.clave), f);
+                          else archivosPlan.delete(claveArchivo(plan.id, i, c.clave));
+                          void cambiarDato(i, c.clave, f?.name ?? "");
+                        }} />
+                    ) : c.tipo === "largo" ? (
+                      <textarea className="campo mt-0.5 w-full py-1 text-sm" rows={2} defaultValue={p.datos[c.clave] ?? ""}
+                        onBlur={(e) => { if (e.target.value.trim() !== (p.datos[c.clave] ?? "")) void cambiarDato(i, c.clave, e.target.value.trim()); }} />
+                    ) : c.tipo === "opcion" ? (
                       <select className="campo mt-0.5 w-full py-1 text-sm" value={p.datos[c.clave] ?? ""} onChange={(e) => void cambiarDato(i, c.clave, e.target.value)}>
                         <option value="">{c.requerido ? t("planElige") : t("planPorDefecto")}</option>
                         {c.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
                       </select>
                     ) : (
-                      <input className="campo mt-0.5 w-full py-1 text-sm" defaultValue={p.datos[c.clave] ?? ""} type={c.tipo === "enlace" ? "url" : "text"}
+                      <input className="campo mt-0.5 w-full py-1 text-sm" defaultValue={p.datos[c.clave] ?? ""}
+                        type={c.tipo === "enlace" ? "url" : c.tipo === "fecha" ? "date" : c.tipo === "hora" ? "time" : "text"}
+                        onChange={c.tipo === "fecha" || c.tipo === "hora" ? (e) => void cambiarDato(i, c.clave, e.target.value) : undefined}
                         onBlur={(e) => { if (e.target.value.trim() !== (p.datos[c.clave] ?? "")) void cambiarDato(i, c.clave, e.target.value.trim()); }} />
                     )}
                   </label>

@@ -13,6 +13,7 @@ import { numeroWhatsapp } from "@/lib/webs/contacto";
 import { OBJETIVOS, TEMAS, TIPOS_SECCION, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
 import { pendientes } from "@/lib/webs/revisar";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
+import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
 
@@ -43,6 +44,7 @@ export function PaginaWebs() {
       {datos && !datos.webs.length && (
         <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
+      <PartirDeOtraWeb />
       <ul className="grid gap-3 sm:grid-cols-2">
         {datos?.webs.map((w) => (
           <li key={w.id} className="tarjeta flex items-center gap-2 p-2 pr-3">
@@ -381,6 +383,8 @@ export function VistaWeb({ id }: { id: string }) {
           </div>
         </div>
       )}
+
+      {actual === 2 && <ReferenciaWeb web={web} />}
 
       {actual === 3 && <Publicar web={web} relleno={!!datos.relleno} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
     </div>

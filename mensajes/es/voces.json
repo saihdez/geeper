@@ -81,11 +81,8 @@
       "retrato": "Retrato de {nombre}",
       "desdeFoto": "desde una foto",
       "retoquesHechos": "{n, plural, one {# retoque} other {# retoques}}",
-      "voz": "Voz: {nombre}",
       "sinVoz": "Sin voz elegida",
       "nombreDelAvatar": "Nombre del avatar",
-      "guardar": "Guardar",
-      "cancelar": "Cancelar",
       "cerrar": "Cerrar",
       "retoqueEnEspera": "Retoque en espera de la tarjeta de video",
       "retocando": "Retocando…",
@@ -94,13 +91,16 @@
       "queLeCambias": "¿Qué le cambias? Se conserva su cara. Pide una cosa a la vez; salen 2 opciones y eliges.",
       "placeholderRetoque": "Ponle lentes",
       "retocar": "Retocar",
-      "primeroElige": "Primero elige una opción del retoque anterior",
       "deshacer": "Deshacer retoque",
-      "cambiarVoz": "Cambiar voz",
       "elegirVoz": "Elegir voz",
       "renombrar": "Renombrar",
       "borrar": "Borrar",
-      "confirmarBorrar": "¿Borrar a «{nombre}»? Los videos que ya lo usan no cambian."
+      "confirmarBorrar": "¿Borrar a «{nombre}»? Los videos que ya lo usan no cambian.",
+      "masOpciones": "Más opciones de {nombre}",
+      "cambiarVozDe": "Voz: {nombre}. Cambiarla",
+      "vozDe": "La voz de {nombre}",
+      "retocarA": "Retocar a {nombre}",
+      "elegirRetoque": "Elegir cómo quedó el retoque"
     },
     "retoque": {
       "elige": "Elige el retoque",
@@ -117,12 +117,8 @@
     "preparando": "Preparando…",
     "escuchar": "▶ Escuchar",
     "cargando": "Cargando voces…",
-    "vozCreadaPorTi": "Voz creada por ti",
     "vozDelAvatar": "Voz del avatar",
-    "vozDe": "Voz de {nombre}",
-    "usarMiVoz": "🎙 Usar mi voz (grabarla o subirla)",
-    "crearDescribiendola": "+ Crear una voz nueva describiéndola",
-    "ningunaConvence": "¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones."
+    "vozDe": "Voz de {nombre}"
   },
   "clonarVoz": {
     "consentimiento": "Es mi voz, o tengo el permiso por escrito de la persona que habla para crear una copia de su voz y usarla en videos.",
@@ -256,7 +252,9 @@
     "ninguno": "Todavía no creaste ninguno. Lo que crees aquí o en ArtCraft aparece en esta lista.",
     "sinReproductor": "Tu navegador no puede reproducir este audio.",
     "descargar": "Descargar",
-    "quitar": "Quitar"
+    "quitar": "Quitar",
+    "tusVoces": "Tus voces",
+    "tusVocesAyuda": "Las mismas voces de tus avatares. Elige una, edítala, quítala o crea otra."
   },
   "dictado": {
     "listo": "Listo: revisa el texto antes de enviarlo.",
@@ -272,5 +270,26 @@
     "etiquetaEscribiendo": "Escribiendo lo que dijiste",
     "etiquetaDictar": "Dictar con tu voz",
     "tituloTerminar": "Toca para terminar (Esc cancela)"
+  },
+  "tusVoces": {
+    "titulo": "Tus voces",
+    "cargando": "Cargando tus voces…",
+    "creadaPorTi": "Voz creada por ti",
+    "muestraDe": "Muestra de {nombre}",
+    "editar": "Editar",
+    "quitar": "Quitar",
+    "nombre": "Nombre",
+    "descripcion": "Cómo es (para recordarla)",
+    "descripcionAyuda": "Por ejemplo: cálida y tranquila, para los tutoriales",
+    "guardar": "Guardar",
+    "guardando": "Guardando…",
+    "cancelar": "Cancelar",
+    "confirmarQuitar": "¿Quitar la voz «{nombre}»? Los videos que ya la usan no cambian; los avatares que hablan con ella quedan sin voz.",
+    "quitada": "Quitaste la voz «{nombre}».",
+    "quitadaConAvatares": "Quitaste la voz «{nombre}». Elige otra voz para: {avatares}.",
+    "lista": "«{nombre}» quedó en tus voces y elegida.",
+    "usarMiVoz": "🎙 Usar mi voz (grabarla o subirla)",
+    "crearDescribiendola": "+ Crear una voz nueva describiéndola",
+    "ningunaConvence": "¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones."
   }
 }

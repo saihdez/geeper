@@ -1427,8 +1427,56 @@ el asistente de una app de Media.
   se repite solo.
 - **Sin IA primero.** El reconocedor sin IA entiende las órdenes comunes; «Preguntarle a la IA» también puede proponer
   un plan, pero sólo con manos y datos válidos (`pasosDeIa`).
-- **Fuera por ahora:** borrar cosas, avatares y escenas 3D desde el chat (piden una foto o un formulario largo), y elegir
-  entre varias cuentas de la misma red (usa la primera conectada).
+- **Los formularios también.** Lo que en la app es un formulario (avatares, escenas 3D, invitaciones, música y voces
+  sueltas, diseñar o copiar una voz, imágenes, quitar fondo, otro ángulo, tableros, estilos, negocios, conectar una red)
+  es una mano más: la tarjeta pregunta sólo lo obligatorio que falta y las opciones, y acepta archivos, fechas y horas.
+  Los archivos viven en memoria (no en localStorage): tras recargar se eligen otra vez. La IA nunca pone archivos.
+- **Fuera por ahora:** borrar cosas desde el chat y elegir entre varias cuentas de la misma red (usa la primera conectada).
 
 **Por qué.** El dueño pidió que el asistente pueda «hacer absolutamente todo» de forma holística. Reusar las rutas
 existentes evita duplicar lógica, y el «sí» previo cumple la regla de no usar la tarjeta ni publicar sin permiso.
+
+## 76. Webs: partir de otra web con el replicador de Craft Anything (2026-12-16)
+
+**Qué.** «¿Te gusta otra web? Parte de ella» (ShadyAI → Sites, Webs y la mano `web.desdeOtra` del asistente): se
+pega una dirección y Geeper arma una web parecida con los datos del negocio, abierta en «Diseñar a mano».
+
+- **Qué se usa de Craft Anything:** sólo sus pasos «Estudiar» y «Revisar», por su servidor MCP
+  (`craft-anything-cli --clean-room --allow-run mcp`, `src/lib/craft-replicador.ts`): `web_site_open` +
+  `web_site_capture` (fotos a 1440 y 390 px, colores, letras, espacios, bloques y piezas visibles) y
+  `web_pixels_compare` para «¿Cuánto se parece?». Va por MCP porque cada comando suelto del CLI abre y cierra su
+  propio navegador. Sin IA ni tarjeta: ~10 s por web.
+- **No se usa `rebuild`** (que un agente de código rehaga la web entera): gasta horas de IA o de tarjeta y sale
+  un proyecto aparte que Geeper no sabe editar. Para eso sigue Craft Anything en Apps.
+- **Navegador:** Craft busca Chrome/Edge/Brave en el PATH. En Linux y macOS se le presta el Chromium de
+  Playwright (o el de Hyperframes) con un enlace `google-chrome` en `<herramientas>/craft-anything-escritorio/navegador`.
+- **De captura a web (`src/lib/webs/replica.ts`, puro):** la réplica en HTML/CSS (franjas en el mismo orden, con
+  sus fondos, espacios, tamaños de letra, columnas, tarjetas y botones; letras cambiadas por las parecidas de
+  Geeper; fondo leído de la foto) va a `diseno.json` con `proyecto: {}` y el editor la abre como inicial. Además se
+  arma la web guiada parecida (estilo, color principal y secciones) por si vuelve al paso a paso.
+- **Respeto:** siempre en sala limpia (sólo lo que ve un visitante). Textos sólo si la persona marca «Es mi web»;
+  si no, sus datos y «Escribe aquí…» (la revisión pide cambiarlos). Las fotos siempre quedan de ejemplo y los
+  enlaces nunca llevan a la original. Direcciones locales o privadas se rechazan (`asegurarPublica`), también
+  tras una redirección.
+- **Esquema:** `web.json` suma `origen` opcional (url, título, propia, fecha); la captura queda en `referencia/`.
+
+**Por qué.** El dueño pidió que Sites y todo lo de webs se apoye en el replicador para poder partir de webs
+replicadas. Usar sólo la captura y la comparación da una web editable al instante, gratis y sin la tarjeta.
+
+## 77. Geeper como equipo de marketing: el negocio es el eje y el piloto publica sólo lo aprobado (2026-12-16)
+
+- **El marketing de cada negocio va en su propio archivo** (`<datos>/marketing/<id>.json`), no en `negocios.json`
+  ni en la base: así «Mis negocios» y su esquema no cambian, y un archivo roto se aparta (`.roto-<fecha>`) sin
+  tocar los demás. Las campañas sólo suman `brief.negocioId`/`productoNegocio`; `productoDimerso` sigue siendo
+  el slug que viaja a la consola.
+- **El piloto publica él mismo y no la red**, porque sólo YouTube acepta programar: lo aprobado queda en la
+  fecha del calendario y el worker lo sube a su hora. Nada se publica sin aprobar en «Aprueba la semana», y
+  nada se genera sin «Hazla toda» o «Crear la campaña del mes».
+- **No se inventan metas ni datos:** las campañas del mes salen sólo del catálogo del negocio. Farol, Booka y
+  Delfín se configuraron desde `paquetes/catalogo.ts` (lo que dicen sus README), con las metas vacías para
+  que las ponga el dueño.
+- **Web en un botón sólo con Netlify** (plan gratis, llave del dueño en `GEEPER_NETLIFY_TOKEN`). No se suma
+  Vercel ni Cloudflare para no tener dos caminos.
+- **Pendiente, del dueño:** `results/v1` (que Farol, Booka y Delfín devuelvan ventas o reservas por
+  `utm_campaign`/`utm_content`), `requests/v1` (pedidos de clientes desde Farol por la consola) y la pauta pagada.
+

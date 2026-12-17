@@ -293,7 +293,10 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
 @media (min-width: 768px) {
   .cabecera-global { padding-right: calc(1rem + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
 }
-.asistente-lateral { top: env(titlebar-area-height, 0px); }
+/* El panel del asistente sube hasta arriba con su color: la franja de los botones de la ventana es parte suya y
+   sirve para arrastrarla. Con el panel al lado (≥1100 px) los botones quedan encima del panel, no de la cabecera. */
+.asistente-barra { flex: none; height: env(titlebar-area-height, 0px); -webkit-app-region: drag; app-region: drag; }
+@media (min-width: 1100px) { html[data-asistente] .cabecera-global { padding-right: 1rem; } }
 
 /* El buscador (paleta.tsx) aparece desde el campo de arriba: un poco más chico y transparente, y se asienta. */
 .ventana-arriba { transform-origin: top center; }

@@ -79,9 +79,45 @@ export function PestanaConceptos({ ctx }: { ctx: Ctx }) {
         </ul>
         <button className="boton w-full justify-center" onClick={() => agregar()} disabled={datos.conceptos.length >= 30}>{t("escribirIdea")}</button>
         <BotonIdeas ctx={ctx} ancho texto={t("proponmeMas")} />
+        <HazlaToda ctx={ctx} />
       </aside>
       {activo && <Editor key={activo.id} ctx={ctx} c={activo} duplicar={() => agregar(activo)} />}
       <div className="lg:col-span-2"><Espia ctx={ctx} /></div>
+    </div>
+  );
+}
+
+/** «Hazla toda»: pone en fila el video de cada idea que falta, en el orden de su primera fecha (piloto.ts). */
+function HazlaToda({ ctx }: { ctx: Ctx }) {
+  const t = useTranslations("anuncios.conceptos");
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "error" | "info"; texto: string } | null>(null);
+  const faltan = ctx.datos.conceptos.filter((c) => !c.proyectoId && c.seccion === "nuevo-video").length;
+  if (!faltan && !aviso) return null;
+
+  async function hacer() {
+    if (!confirm(t("hazlaTodaConfirmar", { n: faltan }))) return;
+    setOcupado(true);
+    setAviso(null);
+    try {
+      const r = (await ctx.accion({ tipo: "hazlaToda" })) as { generados: string[]; noSe: { idea: string; motivo: string }[] };
+      const no = r.noSe.map((x) => `«${x.idea}»: ${x.motivo}`).join("; ");
+      setAviso({ tipo: r.noSe.length ? "info" : "ok", texto: [t("hazlaTodaListo", { n: r.generados.length }), no].filter(Boolean).join(" ") });
+    } catch (e) {
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 pt-2">
+      {faltan > 0 && (
+        <button type="button" className="boton boton-primario w-full justify-center" disabled={ocupado} onClick={() => void hacer()}>
+          {ocupado ? t("hazlaTodaEncolando") : t("hazlaToda", { n: faltan })}
+        </button>
+      )}
+      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
     </div>
   );
 }

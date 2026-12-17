@@ -21,6 +21,9 @@ import { migrar } from "./migrar";
 import { armarPlantilla, IDS_PLANTILLA, listaPlantillas, RELLENO, type IdPlantilla } from "./plantillas";
 import { seccionesIniciales } from "./textos";
 import { z } from "zod";
+import { capturarWeb, compararConOriginal, type Parecido } from "../craft-replicador";
+import { objetivoDe, presetDe } from "../shady/sites";
+import { Captura, fondoDeFoto, replica, seccionesParecidas, tituloLimpio } from "./replica";
 
 const MAX_HISTORIAL = 20;
 const MAX_LOGO = 5 * 1024 ** 2;
@@ -237,8 +240,9 @@ export async function abrirDiseno(id: string) {
   return {
     web,
     plantillas: listaPlantillas(web).map((p) => ({ ...p, ...armarPlantilla(p.id, web, medio, fotos) })),
-    proyecto: diseno?.proyecto ?? null,
-    inicial: diseno ? null : compilar(web, medio).cuerpo,
+    proyecto: diseno && Object.keys(diseno.proyecto).length ? diseno.proyecto : null,
+    // Sin proyecto del editor: la réplica de otra web (sólo HTML y CSS) o, la primera vez, la web guiada.
+    inicial: diseno ? (Object.keys(diseno.proyecto).length ? null : `${diseno.html}<style>${diseno.css}</style>`) : compilar(web, medio).cuerpo,
     bloques: bloquesCatalogo(web, medio),
     familias: FAMILIAS_LOCALES,
   };
@@ -338,4 +342,82 @@ export async function vistaPlantilla(id: string, plantilla: string): Promise<str
 export async function quedaRelleno(id: string): Promise<boolean> {
   const d = await leerDiseno(id);
   return !!d && RELLENO.test(d.html);
+}
+
+// ── Partir de otra web (replicador de Craft Anything) ───────────────────────────────────────────
+
+export const DesdeOtraWeb = z.object({
+  url: z.string().trim().min(4, "Pega la dirección de la web.").max(2000).transform((u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`)),
+  /** La web es de la persona: se copian sus textos. */
+  propia: z.boolean().default(false),
+  /** Nombre del negocio; si falta, el título de la web (si es suya) o «Mi web». */
+  nombre: z.string().trim().max(80).optional(),
+  idioma: z.string().max(10).default("es"),
+});
+export type DesdeOtraWeb = z.input<typeof DesdeOtraWeb>;
+
+const dirReferencia = (id: string) => path.join(dirWeb(id), "referencia");
+const FOTOS_REFERENCIA = /^(screenshot|noise)-\d{3,4}\.png$/;
+
+/**
+ * Captura la web con Craft Anything y crea una web de Geeper que se le parece: la réplica abierta en el
+ * editor a mano y, por detrás, la versión guiada. La captura queda en `referencia/` para comparar después.
+ */
+export async function crearWebDesdeOtra(entrada: DesdeOtraWeb): Promise<Web> {
+  const e = DesdeOtraWeb.parse(entrada);
+  const tmp = path.join(dirWebs(), `.captura-${randomBytes(4).toString("hex")}`);
+  try {
+    const cap = await capturarWeb(e.url, tmp);
+    const captura = Captura.parse(JSON.parse(await fs.readFile(path.join(tmp, "capture.json"), "utf8")));
+    const foto = await fs.readFile(path.join(tmp, "screenshot-1440.png")).catch(() => null);
+    const titulo = tituloLimpio(captura.title || cap.titulo);
+    const nombre = e.nombre || (e.propia && titulo) || (e.idioma === "en" ? "My website" : "Mi web");
+    const resumen = `${titulo} ${captura.text}`.slice(0, 2000);
+    const negocio = NegocioWeb.parse({ nombre, preset: presetDe(resumen), idioma: e.idioma });
+    const objetivo = objetivoDe(resumen);
+    const base = nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+    const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
+    const r = replica(captura, { propia: e.propia, negocio, objetivo, familias: FAMILIAS_LOCALES, fondo: foto ? fondoDeFoto(foto) : null });
+    await fs.mkdir(dirWeb(id), { recursive: true });
+    await fs.mkdir(dirReferencia(id), { recursive: true });
+    for (const n of await fs.readdir(tmp)) {
+      if (n === "capture.json" || FOTOS_REFERENCIA.test(n)) await fs.copyFile(path.join(tmp, n), path.join(dirReferencia(id), n));
+    }
+    await escribirAtomico(archivoDiseno(id), JSON.stringify({ proyecto: {}, html: r.html, css: r.css } satisfies Diseno));
+    return guardar({
+      version: VERSION,
+      id,
+      negocio: { ...negocio, ...(r.analisis.acento ? { color: r.analisis.acento } : {}) },
+      objetivo,
+      estilo: { tema: r.analisis.tema, movimiento: "suave" },
+      secciones: seccionesParecidas(captura, { propia: e.propia, negocio, objetivo }),
+      elegido: true,
+      libre: true,
+      origen: { url: cap.url.slice(0, 2000), titulo: titulo.slice(0, 200), propia: e.propia, fecha: new Date().toISOString() },
+      actualizada: "",
+    });
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+}
+
+/** Una foto de la web original (para ver lado a lado). */
+export async function leerReferencia(id: string, nombre: string): Promise<Buffer> {
+  if (!FOTOS_REFERENCIA.test(nombre) || nombre.startsWith("noise")) throw new Error("No encontramos esa imagen.");
+  return fs.readFile(path.join(dirReferencia(id), nombre)).catch(() => {
+    throw new Error("No encontramos esa imagen.");
+  });
+}
+
+/** El paso «Revisar» del replicador: cuánto se parece hoy la web a la original, en computadora y teléfono. */
+export async function compararConReferencia(id: string): Promise<Parecido[]> {
+  const web = await leerWeb(id);
+  if (!web.origen) throw new Error("Esta web no salió de otra: no hay con qué compararla.");
+  const html = await vistaPrevia(id);
+  const tmp = path.join(dirWebs(), `.comparar-${randomBytes(4).toString("hex")}`);
+  try {
+    return await compararConOriginal(html, dirReferencia(id), tmp);
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
 }

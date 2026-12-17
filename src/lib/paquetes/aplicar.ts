@@ -94,7 +94,7 @@ function en<T>(lista: readonly T[], i: number): T {
 const corto = (s: string, max: number) => s.slice(0, max);
 
 /** La comparación ya armada: los mensajes de la plataforma con más videos, el primero de control. */
-function pruebaListas(conceptos: Concepto[], entradas: z.infer<typeof EntradaCalendario>[], boton: string) {
+function pruebaListas(conceptos: Concepto[], entradas: z.input<typeof EntradaCalendario>[], boton: string) {
   const videos = conceptos.filter((c) => c.seccion === "nuevo-video");
   const porPlat = new Map<string, Concepto[]>();
   for (const c of videos) porPlat.set(c.principal, [...(porPlat.get(c.principal) ?? []), c]);
@@ -167,7 +167,7 @@ export function construirCampana(entrada: unknown): Plan {
   }
 
   const inicio = lunesDesde(p.inicio);
-  const calendarioEntradas: z.infer<typeof EntradaCalendario>[] = [];
+  const calendarioEntradas: z.input<typeof EntradaCalendario>[] = [];
   const vistos = new Set<string>();
   const ordenadas = [...cal.casillas].sort((a, b) => a.semana - b.semana || a.dia - b.dia);
   let n = 0;

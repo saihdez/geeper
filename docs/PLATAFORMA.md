@@ -5,7 +5,8 @@
 Es lo mismo que saben el chat del asistente, sus IAs y ShadyAI (`src/lib/conocimiento.ts`). Para elegir:
 1. ¿Se hace en una **sección**? 2. ¿O **dentro de un video** abierto? 3. ¿O con una **app de Media** (Craft)? 4. ¿O con
 un **programa conectado** (Programas, CLI-Anything)? Si hay opciones, prefiere lo que no usa la tarjeta de video y
-lo que reutiliza algo ya hecho (Biblioteca). Para cómo se usa cada app de Media: `docs/craft-wiki/README.md`.
+lo que reutiliza algo ya hecho (Biblioteca). Para cómo se usa cada app de Media: `docs/craft-wiki/README.md`;
+para hacer bien los flujos de ArtCraft (2D, 3D, imagen → objeto 3D): `docs/artcraft-tutoriales.md`.
 
 Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la usa (un trabajo a la vez, por la cola).
 
@@ -32,12 +33,12 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | Animar textos | `/media/effectcraft` | Abre EffectCraft (como After Effects) para gráficos y textos en movimiento. | Para animaciones a medida; para algo rápido, «Añadir efecto animado» dentro del video. | no |
 | Tablero de ideas | `/tablero` | Un tablero para juntar referencias, notas e imágenes y armar la idea de un video. | Antes de crear, para ordenar ideas. | no |
 | Invitaciones | `/invitaciones/nueva` | Invitaciones interactivas para eventos (boda, cumpleaños) con confirmación y enlace para compartir. | Para un evento, no para un video. | al crear |
-| Webs | `/webs/nueva` | Crea una página web (landing, link en la bio) con IA o a mano, y la publica. | Para tener una página de tu negocio o producto; luego se puede mostrar en un video con «Nuevo → Desde una página web». | al crear |
+| Webs | `/webs/nueva` | Crea una página web (landing, link en la bio) con IA o a mano, o partiendo de otra web que te guste (la mira el replicador de Craft Anything), y la publica. | Para tener una página de tu negocio o producto; luego se puede mostrar en un video con «Nuevo → Desde una página web». | al crear |
 | Juegos | `/juegos` | Crea un juego para el navegador describiéndolo; se juega, se graba una partida y se publica. También tus juegos de consola. | Para un juego propio, un anuncio jugable o grabar gameplay. | sí (1 a 3 h por juego) |
-| Anuncios | `/anuncios` | Campañas de anuncios: ideas, guiones, variantes para comparar y calendario. | Para vender algo con publicidad. | al crear |
+| Anuncios | `/anuncios` | Campañas de anuncios: ideas, guiones, variantes para comparar, «Hazla toda» (hace todos los videos de una campaña en fila), un calendario con todo lo planeado y publicado por negocio, producto, red y campaña (Anuncios → Calendario), «Aprueba la semana» (Anuncios → Aprueba la semana: lo aprobado se publica solo a su hora) y una página para que el cliente revise la campaña (Exportar). | Para vender algo con publicidad, ver qué toca publicar y cuándo, o dejar que Geeper publique lo aprobado. | al crear |
 | Cuentas | `/cuentas` | Conecta tus redes (YouTube, TikTok, Instagram, Facebook) para publicar desde Geeper. | Una vez, antes de publicar por primera vez. | no |
 | Resultados | `/resultados` | Cómo les fue a tus videos publicados: vistas, me gusta, comentarios. | Para ver qué funciona y repetirlo. | no |
-| Mi negocio | `/negocios` | Lo que Geeper sabe de tu negocio (marca, clientes, productos) para que lo que crea suene a ti. | Al empezar y cuando cambie algo de tu negocio. | no |
+| Mi negocio | `/negocios` | Tus negocios (propios o de clientes) y lo que Geeper sabe de cada uno para que lo que crea suene a él. Cada negocio tiene su «Marketing»: qué vende con su precio y lo que se puede decir, cuánto publicar y dónde, metas del mes, sus cuentas y su web (publicable con un botón), más «Crear la campaña del mes» y el reporte «Cómo le va». | Al empezar, cuando cambie algo de un negocio, o para que Geeper le arme y mida las campañas del mes. | no |
 | Tu estilo | `/plantillas` | Las plantillas de tu canal: colores, letras, logo y cómo se ven los textos. | Para que todos tus videos tengan el mismo estilo. | no |
 | En marcha | `/trabajos` | Lo que se está creando ahora y lo que espera turno, con su avance. | Para ver cuánto falta o por qué algo se detuvo. | no |
 | Conectar otros programas | `/programas` | Maneja con palabras otros programas instalados (Kdenlive, GIMP, Inkscape, Audacity, LibreOffice, draw.io, n8n, Blender…). | Cuando lo que quieres lo hace un programa de tu computadora que no está en Apps. | no |
@@ -102,6 +103,14 @@ botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y 
 
 | Acción | Id | Dónde vive | Qué hace | Tarjeta |
 | --- | --- | --- | --- | --- |
+| Crear un avatar | `avatar.crear` | Avatares | Crea un presentador virtual (un retrato que luego habla en tus videos) desde una descripción o desde una foto tuya. | sí |
+| Crear una escena 3D | `escena3d.crear` | Escenas 3D | Arma una animación 3D a partir de lo que describas (tu logo girando, un gráfico, un producto, un personaje que habla…). | sí |
+| Crear una invitación | `invitacion.crear` | Invitaciones | Crea una invitación digital para una fiesta o evento (boda, XV, cumpleaños…) con fecha, lugar, mapa y confirmación por WhatsApp. | no |
+| Copiar una voz | `voz.clonar` | Música y voz | Copia una voz (la tuya o la de alguien que te dio permiso) a partir de una grabación, para que diga tus guiones. | sí |
+| Diseñar una voz | `voz.disenar` | Música y voz | Inventa una voz nueva a partir de una descripción («mujer joven, cálida, que hable despacio») para usarla en tus videos. | sí |
+| Quitar el fondo de una foto | `imagen.fondo` | Quitar el fondo | Le quita el fondo a una imagen y deja sólo a la persona u objeto (PNG transparente, en la biblioteca). | sí |
+| Ver una foto desde otro ángulo | `imagen.angulo` | Ángulos | Crea otra versión de una imagen como si la cámara estuviera en otro lugar (de lado, de perfil, desde arriba…). | sí |
+| Conectar una cuenta | `cuenta.conectar` | Cuentas | Conecta tu cuenta de YouTube, TikTok, Instagram o Facebook para publicar desde Geeper (te lleva a la página de la red para dar permiso). | no |
 | Crear un video | `video.crear` | Nuevo video | Crea un video corto completo sobre un tema (guion, voz, imágenes, música y el video terminado) con el estilo de tu negocio. | sí |
 | Terminar el video | `video.armar` | en el video | Arma la versión final del video abierto para verla, descargarla o publicarla. | sí |
 | Hacer otra versión en otro idioma | `video.traducir` | en el video | Crea una copia del video en otro idioma (inglés, portugués, francés, italiano o español) con la voz y los subtítulos traducidos. | sí |
@@ -110,6 +119,7 @@ botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y 
 | Publicar el video | `video.publicar` | Cuentas | Sube la versión final aprobada del video a una red conectada (YouTube, TikTok, Instagram…), con su nombre de título. | no |
 | Sacar clips de un video largo | `clips.buscar` | Clips | Busca los mejores momentos de un video largo (enlace de YouTube, Twitch… o un archivo) para convertirlos en clips cortos. | sí |
 | Buscar ideas de videos | `ideas.video` | Nuevo video | Busca ideas de videos sobre un tema con lo que está funcionando ahora en YouTube. | no |
+| Crear una web parecida a otra | `web.desdeOtra` | Webs | Mira otra página web como un visitante (con el replicador de Craft Anything) y crea una web de tu negocio que se le parece: colores, letras y el orden de sus partes, lista para cambiar a mano. Sus textos sólo se copian si la web es tuya. | no |
 | Crear una página web | `web.crear` | Webs | Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano. | no |
 | Crear una campaña de anuncios | `campana.crear` | Anuncios | Abre una campaña de anuncios nueva con su nombre; dentro la completas con el asistente de creación. | no |
 | Crear un juego | `juego.crear` | Juegos | Crea un juego para el navegador a partir de lo que cuentes (qué haces, contra qué, cómo se gana). | sí |
@@ -118,3 +128,9 @@ botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y 
 | Pedírselo a una app | `app.pedir` | Apps | Le pasa el pedido al asistente que maneja una app de Media por dentro (dibujar un logo en VectorCraft, editar en FilmCraft…). | sí |
 | Hacerlo con un programa | `programa.pedir` | Conectar otros programas | Le pasa el pedido a «Programas», que propone la orden exacta en un programa instalado (GIMP, Inkscape, Kdenlive, LibreOffice…) y la corre si dices que sí. | no |
 | Pedírselo a ShadyAI | `shady.pedir` | ShadyAI | Le pasa el pedido a ShadyAI: un chat de uso general que también puede cambiar el código de Geeper (sumar un botón, arreglar algo, una función nueva). | no |
+| Crear una canción o música | `audio.musica` | Música y voz | Compone una pieza de música suelta (instrumental o con letra), que queda en la biblioteca para usarla donde quieras. | sí |
+| Grabar una voz que diga un texto | `audio.voz` | Música y voz | Convierte un texto en audio con una de tus voces (locución, mensaje, narración), que queda en la biblioteca. | no |
+| Crear una imagen | `imagen.crear` | Workflows | Crea imágenes nuevas a partir de una descripción (hasta 4 a la vez), que quedan en la biblioteca. | sí |
+| Crear un tablero de ideas | `tablero.crear` | Tablero de ideas | Abre un tablero nuevo para juntar imágenes de referencia y crear a partir de ellas. | no |
+| Crear un estilo para tus videos | `estilo.crear` | Tu estilo | Crea un estilo nuevo de canal (colores, letras, voz y forma de los videos) para usarlo al crear videos. | no |
+| Agregar un negocio | `negocio.crear` | Mi negocio | Suma un negocio a «Mi negocio» para que los videos, webs y anuncios usen sus datos. | no |

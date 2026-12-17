@@ -50,11 +50,13 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
             <li>{t("paso4")}</li>
           </ol>
           <p className="mt-2 text-xs text-tenue">{t("notaArchivos")}</p>
+          <p className="mt-1 text-xs text-tenue">{t("notaCliente")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="boton" onClick={() => void copiar()} disabled={!md}>{copiado ? t("copiado") : t("copiar")}</button>
           <a className="boton" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=md`)}>{t("descargarMd")}</a>
           <a className="boton boton-primario" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=csv`)}>{t("descargarCsv")}</a>
+          <a className="boton" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=cliente`)}>{t("descargarCliente")}</a>
         </div>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}

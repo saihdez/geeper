@@ -136,6 +136,7 @@ export function ChatAsistente() {
   return (
     // Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo.
     <aside id={idPanel} aria-label={t("panel")} hidden={!abierto} className="asistente-lateral [[hidden]]:hidden">
+      <div className="asistente-barra" aria-hidden="true" />
       <div className="flex items-center gap-2 border-b border-borde px-3 py-2">
         <div className="segmentado" role="tablist" aria-label={t("conQuien")}>
           {(["asistente", "shady"] as const).map((p) => (

@@ -55,6 +55,8 @@ describe("manos: reconocer pedidos sin IA", () => {
 
   it("web, campaña y juego", () => {
     expect(entenderPedido("hazme una web para mi panadería La Espiga", c, sin)[0]).toMatchObject({ mano: "web.crear", datos: { nombre: "panadería La Espiga" } });
+    expect(entenderPedido("hazme una web parecida a https://la-espiga.example", c, sin)[0]).toMatchObject({ mano: "web.desdeOtra", datos: { enlace: "https://la-espiga.example" } });
+    expect(entenderPedido("copia mi web https://mipan.example en Geeper, es mía", c, sin)[0]).toMatchObject({ mano: "web.desdeOtra", datos: { propia: "si" } });
     expect(entenderPedido("crea una campaña de anuncios para el lanzamiento de verano", c, sin)[0]).toMatchObject({ mano: "campana.crear", datos: { nombre: "lanzamiento de verano" } });
     expect(entenderPedido("haz una campaña para Verano 2027", c, sin)[0]!.datos.nombre).toBe("Verano 2027");
     const juego = entenderPedido("crea un juego de una nave que esquiva meteoritos y gana al llegar a la luna", c, sin)[0]!;
@@ -85,6 +87,60 @@ describe("manos: reconocer pedidos sin IA", () => {
     expect(ids("hola")).toEqual([]);
     expect(ids("¿para qué sirve VectorCraft?")).toEqual([]);
     expect(ids("instala algo")).toEqual([]);
+  });
+});
+
+describe("manos: lo que en la app es un formulario", () => {
+  const cat: Catalogo = { ...c, opciones: { "avatar.estilo": [{ valor: "realista", etiqueta: "Realista" }], voces: [{ valor: "kokoro:ef_dora", etiqueta: "Dora" }], redes: [{ valor: "youtube", etiqueta: "YouTube" }] } };
+  const uno = (texto: string, x = sin) => entenderPedido(texto, cat, x)[0];
+
+  it("avatar antes que video, y el permiso sólo si hay foto", () => {
+    const p = uno("crea un avatar de una mujer de 30 años con lentes para mis videos")!;
+    expect(p).toMatchObject({ mano: "avatar.crear", faltan: [] });
+    expect(p.datos.descripcion).toMatch(/mujer de 30/);
+    expect(armarPaso(manoPorId("avatar.crear")!, { descripcion: "x", foto: "yo.jpg" }, cat).faltan).toEqual(["consiento"]);
+    expect(armarPaso(manoPorId("avatar.crear")!, { descripcion: "x", foto: "yo.jpg", consiento: "si" }, cat).faltan).toEqual([]);
+  });
+
+  it("escena 3D, invitación y voces", () => {
+    expect(uno("haz una escena 3D de mi logo girando sobre un fondo azul")).toMatchObject({ mano: "escena3d.crear", faltan: [] });
+    const inv = uno("crea una invitación para la boda de Ana y Luis")!;
+    expect(inv).toMatchObject({ mano: "invitacion.crear", datos: { tipo: "boda", nombres: "Ana y Luis" } });
+    expect(inv.faltan).toEqual(["fecha", "hora", "lugar", "whatsapp"]);
+    expect(uno("clona mi voz")).toMatchObject({ mano: "voz.clonar", faltan: ["nombre", "audio", "consiento"] });
+    expect(uno("diseña una voz de hombre mayor, grave y tranquila")).toMatchObject({ mano: "voz.disenar", faltan: [] });
+    expect(uno("graba una voz que diga: bienvenidos a la panadería")).toMatchObject({ mano: "audio.voz", datos: { texto: "bienvenidos a la panadería" } });
+  });
+
+  it("música suelta sin video; con un video abierto va al video", () => {
+    expect(uno("crea una canción alegre sobre el verano")).toMatchObject({ mano: "audio.musica", datos: { animo: "upbeat" } });
+    expect(uno("ponle música tranquila", con)!.mano).toBe("video.musica");
+    expect(uno("ponle música tranquila")!.mano).not.toBe("video.musica");
+  });
+
+  it("imágenes: crear, quitar fondo y otro ángulo", () => {
+    expect(uno("crea 3 imágenes de un gato astronauta en vertical")).toMatchObject({ mano: "imagen.crear", datos: { cantidad: "3", formato: "vertical" } });
+    expect(uno("quítale el fondo a esta foto")).toMatchObject({ mano: "imagen.fondo", faltan: ["imagen"] });
+    expect(uno("quiero ver la foto del producto de perfil")).toMatchObject({ mano: "imagen.angulo", datos: { lado: "perfil" }, faltan: ["imagen"] });
+  });
+
+  it("tablero, estilo, negocio y conectar una cuenta", () => {
+    expect(uno("crea un tablero de ideas para la boda")).toMatchObject({ mano: "tablero.crear", datos: { nombre: "la boda" } });
+    expect(uno("crea un estilo llamado Verano con color #E4572E")).toMatchObject({ mano: "estilo.crear", datos: { color: "#E4572E" } });
+    expect(uno("agrega mi negocio Tacos Don Luis")).toMatchObject({ mano: "negocio.crear", faltan: ["enlace"] });
+    expect(uno("conecta mi cuenta de YouTube")).toMatchObject({ mano: "cuenta.conectar", datos: { red: "youtube" }, faltan: [] });
+  });
+
+  it("fechas y horas mal escritas no se aceptan", () => {
+    const m = manoPorId("invitacion.crear")!;
+    expect(limpiarDatos(m, { fecha: "mañana", hora: "25:00" }, cat)).toEqual({});
+    expect(limpiarDatos(m, { fecha: "2027-02-14", hora: "19:30" }, cat)).toEqual({ fecha: "2027-02-14", hora: "19:30" });
+  });
+
+  it("la IA no puede poner archivos", () => {
+    const [p] = pasosDeIa([{ mano: "imagen.fondo", datos: { imagen: "/etc/passwd" } }], cat);
+    expect(p!.datos).toEqual({});
+    expect(textoManos(cat)).toContain("archivo: lo elige la persona");
   });
 });
 
@@ -123,6 +179,6 @@ describe("manos y el mapa de la plataforma", () => {
 
   it("las secciones donde se crea algo tienen al menos una mano", () => {
     const con = new Set(MANOS.map((m) => m.destino));
-    for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas"] as const) expect(con.has(s), s).toBe(true);
+    for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas", "avatares", "escenas3d", "invitaciones", "audio", "imagenes", "quitarFondo", "angulos", "tablero", "estilo", "negocio"] as const) expect(con.has(s), s).toBe(true);
   });
 });
