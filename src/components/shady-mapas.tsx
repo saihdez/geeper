@@ -6,8 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
-import { IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/lib/shady/mapas";
-import { Aviso, Cargando, postJson, useSondeo } from "./comun";
+import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/lib/shady/mapas";
+import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import type { Vista } from "./shady-historial";
 
 const URL = "/api/shady/mapas";
@@ -42,9 +42,12 @@ function useAhora(): number {
   return ahora;
 }
 
+/** «Arreglar todo»: el panel lo pone ShadyAI (elegir modelo y empezar la tarea); aquí se arma el pedido. */
+type Arreglar = (p: { repo: string; armarPedido: () => Promise<string>; cerrar: () => void }) => React.ReactNode;
+
 const ocupado = (d: EstadoMapas | null) => !!d?.repos.some((r) => r.trabajando || r.diagramas.some((x) => x.estado === "trabajando"));
 
-export function VistaMapas({ id, ir, pedirCambio }: { id?: string; ir: (v: Vista) => void; pedirCambio: (repo: string, pedido: string) => void }) {
+export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir: (v: Vista) => void; pedirCambio: (repo: string, pedido: string) => void; arreglar?: Arreglar }) {
   const t = useTranslations("shadyMapas");
   const { datos, error, recargar } = useSondeo<EstadoMapas>(URL, (d) => (ocupado(d) ? 3000 : 30_000));
   const [fallo, setFallo] = useState<string | null>(null);
@@ -86,7 +89,7 @@ export function VistaMapas({ id, ir, pedirCambio }: { id?: string; ir: (v: Vista
           ))}
         </ul>
       )}
-      {datos && id && repo && <DetalleRepo r={repo} instalado={datos.instalado} actualizar={() => void actualizar(repo.repo)} recargar={() => void recargar()} pedirCambio={pedirCambio} />}
+      {datos && id && repo && <DetalleRepo r={repo} instalado={datos.instalado} actualizar={() => void actualizar(repo.repo)} recargar={() => void recargar()} pedirCambio={pedirCambio} arreglar={arreglar} />}
     </div>
   );
 }
@@ -123,10 +126,25 @@ function valores(h: Hallazgo): Record<string, string | number> {
   };
 }
 
-function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio }: {
-  r: RepoMapa; instalado: boolean; actualizar: () => void; recargar: () => void; pedirCambio: (repo: string, pedido: string) => void;
+function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio, arreglar }: {
+  r: RepoMapa; instalado: boolean; actualizar: () => void; recargar: () => void; pedirCambio: (repo: string, pedido: string) => void; arreglar?: Arreglar;
 }) {
   const t = useTranslations("shadyMapas");
+  const [arreglando, setArreglando] = useState(false);
+  const pendientes = r.mapa ? r.mapa.conteos.error + r.mapa.conteos.warning : 0;
+
+  /** Todo lo pendiente (pedido al servicio, no sólo lo que se ve) en un pedido para una sola tarea. */
+  async function armarPedido(): Promise<string> {
+    const { pendientes: lista } = await pedir<{ pendientes: Hallazgo[] }>(`${URL}/${encodeURIComponent(r.repo)}/pendientes`);
+    const errores = lista.filter((h) => h.nivel === "error").length;
+    const lineas = lista.map((h) => {
+      const detalle = t(`detalle.${h.tipo}`, valores(h));
+      const donde = h.archivo && !detalle.includes(h.archivo) ? ` (${h.archivo}${h.linea ? `:${h.linea}` : ""})` : "";
+      return `- [${t(`nivel.${h.nivel}`)}] ${t(`tipo.${h.tipo}`)}${detalle ? `: ${detalle}` : ""}${donde}`;
+    });
+    return armarPedidoArreglo(t("arreglarPedido", { repo: r.repo, total: lista.length, errores, avisos: lista.length - errores }), lineas, (n) => t("arreglarResto", { n, repo: r.repo }));
+  }
+
   // Un repo que todavía no tiene mapa se mapea solo al abrirlo (una vez).
   const pedido = useRef(false);
   const sinMapa = instalado && !r.mapa && !r.trabajando && !r.error;
@@ -141,10 +159,13 @@ function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio }: {
           <Conteos r={r} />
         </div>
         <div className="flex flex-wrap gap-2">
-          {r.pagina && <a className="boton boton-primario" href={ruta(`${URL}/${encodeURIComponent(r.repo)}/pagina`)} target="_blank" rel="noopener">{t("verMapa")}</a>}
+          {arreglar && pendientes > 0 && !arreglando && <button type="button" className="boton boton-primario" disabled={r.trabajando} onClick={() => setArreglando(true)}>{t("arreglarTodo")}</button>}
+          {r.pagina && <a className={`boton ${arreglar && pendientes > 0 ? "" : "boton-primario"}`} href={ruta(`${URL}/${encodeURIComponent(r.repo)}/pagina`)} target="_blank" rel="noopener">{t("verMapa")}</a>}
           <button type="button" className="boton" disabled={r.trabajando || !instalado} onClick={actualizar}>{r.trabajando ? t("actualizando") : t("actualizar")}</button>
         </div>
       </div>
+
+      {arreglando && arreglar?.({ repo: r.repo, armarPedido, cerrar: () => setArreglando(false) })}
 
       {r.mapa && (
         <section aria-labelledby="mapas-principales" className="space-y-3">

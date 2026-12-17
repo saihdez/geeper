@@ -19,8 +19,10 @@ export function nombreCorto(nombre: string): string {
 }
 
 /** Un botón-pastilla que abre un menú hacia arriba; se cierra con Escape, al tocar fuera o al elegir. */
-function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion }: {
+function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion, abajo = false }: {
   etiqueta: string; boton: React.ReactNode; ancho?: string;
+  /** Abre hacia abajo (cuando el botón queda arriba en la página, p. ej. «Arreglar todo» en Mapas de código). */
+  abajo?: boolean;
   /** Para abrirlo desde el menú de «/» (data-accion). */
   accion?: string;
   children: (cerrar: () => void) => React.ReactNode;
@@ -44,7 +46,7 @@ function Desplegable({ etiqueta, boton, children, ancho = "w-72", accion }: {
       </button>
       {abierto && (
         <div id={id} role="group" aria-label={etiqueta}
-          className={`tarjeta absolute bottom-full right-0 z-30 mb-2 ${ancho} max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-28 max-sm:mb-0 max-sm:w-auto max-sm:max-w-none origin-bottom-right p-1.5 text-sm shadow-xl motion-safe:animate-[menu-entra_150ms_var(--ease-out)]`}>
+          className={`tarjeta absolute ${abajo ? "top-full mt-2 origin-top-right" : "bottom-full mb-2 origin-bottom-right"} right-0 z-30 ${ancho} max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-28 max-sm:top-auto max-sm:mb-0 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none p-1.5 text-sm shadow-xl motion-safe:animate-[menu-entra_150ms_var(--ease-out)]`}>
           {children(() => setAbierto(false))}
         </div>
       )}
@@ -470,12 +472,13 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
 }
 
 /** El modelo, su esfuerzo (con Ultracode si es Claude Code) y el modo rápido, en un solo menú. */
-export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, etiqueta, repo = false }: {
+export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, etiqueta, repo = false, abajo = false }: {
   valor: string; grupos: [string, OpcionModelo[]][]; cambiar: (id: string) => void; ajustes: Ajustes; etiqueta: string;
   /** Al cambiar un repo con Claude Code, el interruptor; al conversar con Claude, «soloRepo» lo muestra apagado. */
   ultracode?: { activo: boolean; cambiar: (v: boolean) => void } | "soloRepo";
   /** El menú de «Cambiar un repo» (ahí no van los modelos agregados a mano). */
   repo?: boolean;
+  abajo?: boolean;
 }) {
   const ultracode = typeof uc === "object" ? uc : undefined;
   const t = useTranslations("shady.menu");
@@ -490,7 +493,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
   const nuevos = useNuevosModelos() * (conPropios ? 1 : 0);
   return (
-    <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" boton={
+    <Desplegable etiqueta={etiqueta} ancho="w-80" accion="modelo" abajo={abajo} boton={
       <>
         {nuevos > 0 && <span className="size-1.5 shrink-0 rounded-full bg-[var(--color-acento)]" role="img" aria-label={tx.nuevos(nuevos)} title={tx.nuevos(nuevos)} />}
         {ajustes.rapido && <span className="text-[var(--color-acento)]"><Rayo /></span>}
@@ -580,11 +583,11 @@ const ICONO_PERMISO: Record<Permisos, React.ReactNode> = {
 const ORDEN_PERMISOS: Permisos[] = ["manual", "edits", "plan", "auto"];
 
 /** Cómo trabaja el agente al cambiar un repo, con su ícono y qué hace cada modo. */
-export function MenuPermisos({ valor, cambiar }: { valor: Permisos; cambiar: (p: Permisos) => void }) {
+export function MenuPermisos({ valor, cambiar, abajo = false }: { valor: Permisos; cambiar: (p: Permisos) => void; abajo?: boolean }) {
   const t = useTranslations("shady.estado");
   const icono = (p: Permisos) => <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">{ICONO_PERMISO[p]}</svg>;
   return (
-    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" accion="permisos" boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
+    <Desplegable etiqueta={t("permisosEtiqueta")} ancho="w-80" accion="permisos" abajo={abajo} boton={<>{icono(valor)}<span className="truncate">{t(`permisos.${valor}`)}</span></>}>
       {(cerrar) => (
         <div>
           <Titulo>{t("permisosEtiqueta")}</Titulo>

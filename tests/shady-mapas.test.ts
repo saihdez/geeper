@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/lib/shady/mapas";
+import { armarPedidoArreglo, limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/lib/shady/mapas";
 import es from "../mensajes/es/shady-mapas.json";
 import en from "../mensajes/en/shady-mapas.json";
 
@@ -69,6 +69,24 @@ describe("pedido de un diagrama", () => {
   });
 });
 
+describe("armarPedidoArreglo", () => {
+  const resto = (n: number) => `…y ${n} más`;
+  it("pone todo si cabe", () => {
+    expect(armarPedidoArreglo("Arregla:", ["- a", "- b"], resto)).toBe("Arregla:\n- a\n- b");
+  });
+  it("si no cabe, corta en una línea entera y dice cuántas faltan, sin pasarse del máximo", () => {
+    const lineas = Array.from({ length: 50 }, (_, i) => `- hallazgo número ${i} con algo de texto`);
+    const p = armarPedidoArreglo("Arregla:", lineas, resto, 300);
+    expect(p.length).toBeLessThanOrEqual(300);
+    const puestas = p.split("\n").filter((l) => l.startsWith("- ")).length;
+    expect(p.endsWith(`…y ${50 - puestas} más`)).toBe(true);
+    expect(p).not.toMatch(/- hallazgo número \d+ con algo de$/m);
+  });
+  it("aguanta una lista vacía", () => {
+    expect(armarPedidoArreglo("Arregla:", [], resto)).toBe("Arregla:");
+  });
+});
+
 describe("limpiarResumen", () => {
   it("quita el enlace al archivo y deja el resumen", () => {
     expect(limpiarResumen("Listo: [diagrama.html](/home/x/diagrama.html). Tres personas usan Rumbo.\n\nTodo va a una base.")).toBe("Tres personas usan Rumbo.\n\nTodo va a una base.");
@@ -117,6 +135,22 @@ describe("servicio de Linux", () => {
     expect(estado.repos[0]!.mapa!.conteos.error).toBe(1);
     expect(estado.repos[0]!.diagramas[0]).toMatchObject({ estado: "error" });
     expect(readFileSync(path.join(dir, "repos-shady.txt"), "utf8")).toBe("geeper\t/no/importa\n");
+  });
+
+  it("da todo lo pendiente (sin los informativos) para «Arreglar todo»", async () => {
+    // Sin Archify instalado responde 409 antes de mirar; con el CLI falso presente, da la lista.
+    writeFileSync(path.join(dir, "archify-mapa"), "");
+    process.env.ARCHIFY_MAPA = path.join(dir, "archify-mapa");
+    process.env.ARCHIFY_CLI = path.join(dir, "archify-mapa");
+    try {
+      const r = await mapas.atenderMapas("GET", ["mapas", "geeper", "pendientes"], repos, async () => ({}));
+      expect(r![0]).toBe(200);
+      const { pendientes } = r![1] as { pendientes: { id: string }[] };
+      expect(pendientes.map((h) => h.id)).toEqual(["M1", "K1", "R1", "H1", "L1", "C3", "C2"]);
+    } finally {
+      process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
+      delete process.env.ARCHIFY_CLI;
+    }
   });
 
   it("no hace nada con un repo desconocido ni sin Archify", async () => {

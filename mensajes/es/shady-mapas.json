@@ -14,7 +14,11 @@
   "todoBien": "Nada importante que arreglar",
   "principales": "Lo más importante",
   "sinHallazgos": "No encontró nada que arreglar ni revisar.",
-  "nivel": { "error": "Para arreglar", "warning": "Para revisar", "info": "Detalle" },
+  "nivel": {
+    "error": "Para arreglar",
+    "warning": "Para revisar",
+    "info": "Detalle"
+  },
   "tipo": {
     "ciclo-archivos": "Archivos que se llaman en círculo",
     "ciclo-modulos": "Carpetas que dependen entre sí en círculo",
@@ -57,9 +61,27 @@
     "base": "Dibuja las tablas de la base y cómo se relacionan.",
     "estados": "¿Por qué estados pasa un trabajo, de que empieza a que termina?"
   },
-  "ideaNombre": { "partes": "Partes principales", "pedido": "Un pedido paso a paso", "base": "La base de datos", "estados": "Estados de un trabajo" },
+  "ideaNombre": {
+    "partes": "Partes principales",
+    "pedido": "Un pedido paso a paso",
+    "base": "La base de datos",
+    "estados": "Estados de un trabajo"
+  },
   "tusDiagramas": "Tus diagramas",
-  "estadoDiagrama": { "trabajando": "Haciéndolo…", "listo": "Listo", "error": "No salió" },
+  "estadoDiagrama": {
+    "trabajando": "Haciéndolo…",
+    "listo": "Listo",
+    "error": "No salió"
+  },
   "verDiagrama": "Ver diagrama",
-  "desde": "Empezó {hora}"
+  "desde": "Empezó {hora}",
+  "arreglarTodo": "Arreglar todo",
+  "arreglarTitulo": "Arreglar todo lo pendiente",
+  "arreglarExplica": "Elige con qué modelo. ShadyAI abre una sola tarea en una copia aparte del repo, arregla todo lo que pueda sin cambiar lo que hace la app (con pruebas y un commit por arreglo) y comprueba al final cuánto bajó. Cuando termine, revisas los cambios y los integras con un toque.",
+  "arreglarSinRepo": "ShadyAI no tiene este repo entre los que puede cambiar. Súmalo en «Cambiar un repo» → Administrar repos.",
+  "arreglarEmpezar": "Empezar a arreglar",
+  "arreglarEmpezando": "Preparando la tarea…",
+  "cancelar": "Cancelar",
+  "arreglarPedido": "Arregla lo que encontró el mapa de código (Archify) en el repo «{repo}»: {total} cosas, {errores} para arreglar y {avisos} para revisar.\n\nCómo:\n- No cambies lo que hace la app ni sus exportaciones públicas.\n- En orden: primero los archivos y carpetas que se llaman en círculo, después las carpetas de las que depende casi todo, los archivos muy largos y por último las funciones difíciles de seguir (de la más compleja a la menos).\n- Antes de tocar algo que no tiene pruebas, suma las que fijen lo que hace hoy.\n- Un commit por arreglo, con typecheck, lint y las pruebas de lo que tocaste en verde.\n- Si un arreglo es arriesgado, enorme o necesita que el dueño decida algo, sáltalo y anótalo.\n- Usa ayudantes en paralelo para partes que no se toquen entre sí.\n- La lista completa y al día: `archify-mapa . --check --nombre {repo}` (desde la carpeta del repo). Córrelo también al terminar para comprobar cuánto bajó.\n\nAl final, resume qué arreglaste, qué dejaste y por qué, y cuánto bajó el mapa.\n\nLa lista, lo más importante primero:",
+  "arreglarResto": "…y {n} más: míralos con `archify-mapa . --check --nombre {repo}`."
 }

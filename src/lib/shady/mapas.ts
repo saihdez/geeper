@@ -120,7 +120,7 @@ export function aHallazgo(d: Diagnostico): Hallazgo {
 }
 
 /** El findings.json de Archify → conteos y los hallazgos más importantes, en orden. */
-export function resumirHallazgos(findings: unknown, fecha: string): ResumenMapa {
+export function resumirHallazgos(findings: unknown, fecha: string, max = MAX_HALLAZGOS): ResumenMapa {
   const f = (findings ?? {}) as { diagnostics?: Diagnostico[]; repository?: { language?: string } };
   const todos = (f.diagnostics ?? []).map(aHallazgo);
   const conteos = { error: 0, warning: 0, info: 0 };
@@ -133,7 +133,7 @@ export function resumirHallazgos(findings: unknown, fecha: string): ResumenMapa 
     .filter((h) => h.nivel !== "info")
     .sort((a, b) => NIVELES.indexOf(a.nivel) - NIVELES.indexOf(b.nivel) || PESO[a.tipo] - PESO[b.tipo]
       || (b.complejidad ?? b.lineas ?? b.dependientes ?? 0) - (a.complejidad ?? a.lineas ?? a.dependientes ?? 0))
-    .slice(0, MAX_HALLAZGOS);
+    .slice(0, max);
   return { fecha, ...(f.repository?.language ? { lenguaje: f.repository.language } : {}), conteos, porTipo, principales };
 }
 
@@ -166,4 +166,23 @@ export function limpiarResumen(texto: string): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .trim()
     .slice(0, 1200);
+}
+
+/** Lo más largo que acepta un pedido de cambio de ShadyAI (PedidoCambio en texto.ts). */
+export const MAX_PEDIDO = 8000;
+
+/**
+ * El pedido de «Arreglar todo»: la cabecera y tantas líneas de la lista como quepan en `max`; si no entran
+ * todas, `resto(n)` dice cuántas faltan (el agente las ve con archify-mapa).
+ */
+export function armarPedidoArreglo(cabecera: string, lineas: string[], resto: (n: number) => string, max = MAX_PEDIDO): string {
+  let texto = cabecera;
+  for (let i = 0; i < lineas.length; i++) {
+    const quedan = lineas.length - i - 1;
+    // Si después de esta línea faltan otras, tiene que quedar lugar para decir cuántas.
+    const aviso = quedan ? resto(quedan).length + 1 : 0;
+    if (texto.length + 1 + lineas[i]!.length + aviso > max) return `${texto}\n${resto(lineas.length - i)}`.slice(0, max);
+    texto += `\n${lineas[i]}`;
+  }
+  return texto.slice(0, max);
 }

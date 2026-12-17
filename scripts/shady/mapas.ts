@@ -14,7 +14,7 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, sta
 import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
+import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
 import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
 
 const CASA = os.homedir();
@@ -62,6 +62,13 @@ function resumenDe(repo: string): ResumenMapa | null {
   } catch {
     return null;
   }
+}
+
+/** Todo lo que hay para arreglar o revisar (sin los informativos), lo más importante primero: para «Arreglar todo». */
+function pendientesDe(repo: string): Hallazgo[] {
+  const archivo = path.join(carpetaRepo(repo), "ultimo", "analysis", "findings.json");
+  if (!existsSync(archivo)) throw new ErrorMapa("Este repo todavía no tiene mapa: actualízalo primero.");
+  return resumirHallazgos(JSON.parse(readFileSync(archivo, "utf8")), "", Number.MAX_SAFE_INTEGER).principales;
 }
 
 function leerDiagrama(repo: string, id: string): DiagramaMapa | null {
@@ -182,6 +189,7 @@ export async function atenderMapas(metodo: string, partes: string[], repos: Reco
     if (!raiz) return [404, { error: "No conozco ese repo." }];
     if (!archifyInstalado()) return [409, { error: "Falta Archify en Linux: corre «skills-archify» una vez." }];
     if (metodo === "POST" && partes.length === 2) { rehacerMapa(repo, raiz); return [202, estadoMapas(repos)]; }
+    if (metodo === "GET" && partes.length === 3 && partes[2] === "pendientes") return [200, { pendientes: pendientesDe(repo) }];
     if (metodo === "POST" && partes.length === 3 && partes[2] === "diagramas") return [202, pedirDiagrama(repo, raiz, await leerCuerpo())];
     return [404, { error: "No existe." }];
   } catch (e) {
