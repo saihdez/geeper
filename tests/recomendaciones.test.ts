@@ -23,6 +23,21 @@ function conPausa(): Proyecto {
 }
 
 describe("asistente: recomendaciones", () => {
+  it("mantiene el orden entre sugerencias de igual prioridad y sólo ofrece publicar una vez", () => {
+    const render = { versionNumero: 1, estado: "aprobado" };
+    const e = entrada(conPausa(), { render, tarjeta: 60 });
+    expect(ids(e)).toEqual(["silencios", "gancho-texto", "plataformas", "largo", "musica", "publicar"]);
+    expect(ids({ ...e, publicaciones: 1 })).not.toContain("publicar");
+  });
+
+  it("sin escenas sólo avisa del estado del trabajo y la revisión de calidad", () => {
+    const p = proyectoDePrueba();
+    for (const pista of p.pistas) pista.clips = [];
+    const reglas = [{ id: "clip", nombre: "Clip", ok: false }];
+    const render = { versionNumero: 1, estado: "rechazado", reglas };
+    expect(ids(entrada(p, { render, trabajosActivos: 1 }))).toEqual(["qc-clip", "trabajos"]);
+  });
+
   it("sin render pide renderizar, decir dónde se publica y poner el gancho escrito", () => {
     const r = ids(entrada(proyectoDePrueba()));
     expect(r).toContain("renderizar");
