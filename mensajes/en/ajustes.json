@@ -329,8 +329,6 @@
     "listo": "Done",
     "tardan": "New models can take up to a minute to appear in the list.",
     "viendo": "Checking how much is left…",
-    "verUso": "See each account's usage",
-    "ocultarUso": "Hide each account's usage",
     "usoTotal": "Across the {n} accounts (approx.)",
     "usado": "{pct}% used",
     "reinicia": "Resets on {cuando}",
@@ -370,7 +368,9 @@
     "instalarClaude": "To use your Claude account, Geeper installs Claude Code (about 120 MB). Then tap «Connect».",
     "instalarCodex": "To use your ChatGPT account, Geeper installs Codex (about 150 MB). Then tap «Connect».",
     "verTotal": "Show",
-    "ocultarTotal": "Hide"
+    "ocultarTotal": "Hide",
+    "verUsoCuenta": "See usage",
+    "ocultarUsoCuenta": "Hide usage"
   },
   "cuentas": {
     "vpn": {

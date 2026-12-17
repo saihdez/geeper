@@ -196,7 +196,9 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   const varias = e.cuentas.length > 1;
   // El total, abierto al empezar; el de cada cuenta, cerrado (con una sola cuenta, el suyo se ve siempre).
   const [verTotal, setVerTotal] = useVerUso(`geeper.cuentas.usoTotal.${tipo}`, true);
-  const [verCadaUna, setVerCadaUna] = useVerUso(`geeper.cuentas.usoCuentas.${tipo}`, false);
+  // El uso de cada cuenta se abre en esa cuenta («Ver uso»); empieza cerrado.
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(() => new Set());
+  const alternarUso = (id: string) => setAbiertas((a) => { const n = new Set(a); if (!n.delete(id)) n.add(id); return n; });
   const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
   const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
@@ -215,11 +217,6 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
               </button>
               {verTotal && <BarrasUso uso={{ plan: null, limites: total.limites }} />}
             </>
-          )}
-          {varias && (
-            <button type="button" className="text-xs text-enlace" aria-expanded={verCadaUna} onClick={() => setVerCadaUna(!verCadaUna)}>
-              {verCadaUna ? t("ocultarUso") : t("verUso")}
-            </button>
           )}
         </div>
       )}
@@ -245,9 +242,14 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
                 <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
               )}
             </div>
-            {c.sesion && uso && (verCadaUna || !varias) && <BarrasUso uso={uso[c.id]} />}
+            {c.sesion && uso && (abiertas.has(c.id) || !varias) && <BarrasUso uso={uso[c.id]} />}
             {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {varias && c.sesion && uso?.[c.id] && (
+                <button type="button" className="text-enlace" aria-expanded={abiertas.has(c.id)} onClick={() => alternarUso(c.id)}>
+                  {abiertas.has(c.id) ? t("ocultarUsoCuenta") : t("verUsoCuenta")}
+                </button>
+              )}
               {varias && (c.id === usada
                 ? <span className="text-tenue">{t("enUso")}</span>
                 : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
