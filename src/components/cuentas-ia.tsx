@@ -194,7 +194,9 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
     }
   };
   const varias = e.cuentas.length > 1;
-  const [verUso, setVerUso] = useVerUso(tipo);
+  // El total, abierto al empezar; el de cada cuenta, cerrado (con una sola cuenta, el suyo se ve siempre).
+  const [verTotal, setVerTotal] = useVerUso(`geeper.cuentas.usoTotal.${tipo}`, true);
+  const [verCadaUna, setVerCadaUna] = useVerUso(`geeper.cuentas.usoCuentas.${tipo}`, false);
   const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
   const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
@@ -206,13 +208,19 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
         <div className="space-y-1.5 px-2">
           {total.cuentas > 1 && (
             <>
-              <p className="text-xs font-medium">{t("usoTotal", { n: total.cuentas })}</p>
-              <BarrasUso uso={{ plan: null, limites: total.limites }} />
+              <button type="button" className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium" aria-expanded={verTotal}
+                onClick={() => setVerTotal(!verTotal)}>
+                {t("usoTotal", { n: total.cuentas })}
+                <span className="text-enlace">{verTotal ? t("ocultarTotal") : t("verTotal")}</span>
+              </button>
+              {verTotal && <BarrasUso uso={{ plan: null, limites: total.limites }} />}
             </>
           )}
-          <button type="button" className="text-xs text-enlace" aria-expanded={verUso} onClick={() => setVerUso(!verUso)}>
-            {verUso ? t("ocultarUso") : t("verUso")}
-          </button>
+          {varias && (
+            <button type="button" className="text-xs text-enlace" aria-expanded={verCadaUna} onClick={() => setVerCadaUna(!verCadaUna)}>
+              {verCadaUna ? t("ocultarUso") : t("verUso")}
+            </button>
+          )}
         </div>
       )}
       {e.cuentas.map((c) => {
@@ -237,7 +245,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
                 <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
               )}
             </div>
-            {c.sesion && uso && verUso && <BarrasUso uso={uso[c.id]} />}
+            {c.sesion && uso && (verCadaUna || !varias) && <BarrasUso uso={uso[c.id]} />}
             {!c.sesion && <p className="text-[11px] text-tenue">{t("sinSesion")}</p>}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {varias && (c.id === usada
@@ -267,12 +275,16 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   );
 }
 
-/** Si se ve el uso de cada cuenta de ese servicio (se recuerda en este navegador). */
-function useVerUso(tipo: "claude" | "chatgpt"): [boolean, (v: boolean) => void] {
-  const clave = `geeper.cuentas.verUso.${tipo}`;
+/** Si una parte del uso se ve o no (se recuerda en este navegador; `porDefecto` hasta que la persona elija). */
+function useVerUso(clave: string, porDefecto: boolean): [boolean, (v: boolean) => void] {
   // La lista sólo se dibuja en el navegador (después de pedir las cuentas), así que se puede leer al empezar.
   const [ver, setVer] = useState(() => {
-    try { return typeof localStorage === "undefined" || localStorage.getItem(clave) !== "no"; } catch { return true; }
+    try {
+      const v = typeof localStorage === "undefined" ? null : localStorage.getItem(clave);
+      return v === null ? porDefecto : v === "si";
+    } catch {
+      return porDefecto;
+    }
   });
   const cambiar = (v: boolean) => {
     setVer(v);

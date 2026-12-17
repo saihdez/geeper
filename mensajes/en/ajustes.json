@@ -368,7 +368,9 @@
     "reintentarInstalar": "Try again",
     "instalando": "Installing… {pct}%",
     "instalarClaude": "To use your Claude account, Geeper installs Claude Code (about 120 MB). Then tap «Connect».",
-    "instalarCodex": "To use your ChatGPT account, Geeper installs Codex (about 150 MB). Then tap «Connect»."
+    "instalarCodex": "To use your ChatGPT account, Geeper installs Codex (about 150 MB). Then tap «Connect».",
+    "verTotal": "Show",
+    "ocultarTotal": "Hide"
   },
   "cuentas": {
     "vpn": {
