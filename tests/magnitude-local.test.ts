@@ -137,3 +137,14 @@ describe("modelos completos en el disco", () => {
     expect(modelosCompletos([...archivos, `${d}-00003-of-00003.gguf`])).toContain(`${d}-00001-of-00003.gguf`);
   });
 });
+
+describe("clave estable de cada modelo de Magnitude", () => {
+  it("sale del archivo y casa con el id del servicio", async () => {
+    const { claveMagnitude, elegirModeloMagnitude } = await import("@/lib/magnitude-local");
+    expect(claveMagnitude("/m/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf")).toBe("deepseek-v4.1-flash-1214");
+    expect(claveMagnitude("Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf")).toBe("qwen3.8-flash-next");
+    const ids = ["local:deepseek-v4.1-flash-1214-q8_0:9c24800adf2f", "local:qwen3.8-flash-next-q4_k_m:517a276ac7d3"];
+    expect(elegirModeloMagnitude(ids, "qwen3.8-flash-next")).toBe(ids[1]);
+    expect(elegirModeloMagnitude(ids, "deepseek-v4.1-flash-1214")).toBe(ids[0]);
+  });
+});

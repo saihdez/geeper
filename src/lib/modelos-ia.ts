@@ -9,7 +9,7 @@ import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
-import { MAGNITUDE_AUTO, magnitudeInstalado, modeloGrandeEnDisco, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
+import { MAGNITUDE_AUTO, magnitudeInstalado, modeloGrandeEnDisco, modelosEnDisco, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
 import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN, nombreOpcionImagen } from "./modelos-imagen";
 import { claveNvidia, MODELOS_NEMOTRON, type NivelNube } from "./nemotron";
@@ -153,13 +153,19 @@ function nombreAuto(tarea: TareaIa): string {
   return `Automático: ${nombreGguf(path.basename(LLAMA_MODELO))}${largo}`;
 }
 
-/** Los de Magnitude: el más capaz siempre que esté instalado o abierto, y cada modelo si el servicio está abierto. */
+/**
+ * Los de Magnitude: el más capaz («auto») y cada modelo que tenga completo en el disco, aunque el servicio esté
+ * apagado (se prende al usarlo). Con el servicio abierto se suman los que ofrezca y no estén en el disco.
+ */
 export async function opcionesMagnitude(): Promise<OpcionModelo[]> {
   const ids = await modelosMagnitude();
   if (!ids.length && !magnitudeInstalado()) return [];
+  const disco = magnitudeInstalado() ? modelosEnDisco() : [];
+  const otros = ids.filter((id) => !disco.some((m) => id.toLowerCase().includes(m.clave)));
   return [
     { id: MAGNITUDE_AUTO, nombre: `Magnitude: ${modeloGrandeEnDisco() ?? "el más grande que tengas"} (en esta PC; tarda más, piensa mejor)` },
-    ...ids.map((id) => ({ id: `${PREFIJO_MAGNITUDE}${id}`, nombre: `${nombreMagnitude(id)} (en esta PC, Magnitude)` })),
+    ...disco.map((m) => ({ id: `${PREFIJO_MAGNITUDE}${m.clave}`, nombre: `${m.nombre} (en esta PC, Magnitude)` })),
+    ...otros.map((id) => ({ id: `${PREFIJO_MAGNITUDE}${id}`, nombre: `${nombreMagnitude(id)} (en esta PC, Magnitude)` })),
   ];
 }
 
