@@ -283,7 +283,7 @@ function borradorConDefectos(entrada: unknown): Record<string, unknown> {
     fecha: lleno(d.fecha) ? d.fecha : dentroDe30,
     hora: lleno(d.hora) ? d.hora : "18:00",
     zona: lleno(d.zona) ? d.zona : "America/Mexico_City",
-    lugar: { ...lugar, nombre: lleno(lugar.nombre) ? lugar.nombre : "Tu lugar", mapa: lleno(lugar.mapa) ? lugar.mapa : undefined },
+    lugar: { ...lugar, nombre: lleno(lugar.nombre) ? lugar.nombre : "Tu lugar", mapa: lleno(lugar.mapa) ? lugar.mapa : undefined, waze: lleno(lugar.waze) ? lugar.waze : undefined },
     whatsapp: typeof d.whatsapp === "string" && d.whatsapp.replace(/\D/g, "").length >= 8 ? d.whatsapp : "520000000000",
   };
 }

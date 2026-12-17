@@ -40,6 +40,7 @@ export const PREGUNTAS: Pregunta[] = [
   { campo: "lugar", titulo: "Nombre del lugar", ayuda: "Por ejemplo: Hacienda Los Olivos.", clase: "corta", obligatoria: true },
   { campo: "direccion", titulo: "Dirección del lugar", ayuda: "Calle, número, colonia y ciudad.", clase: "corta" },
   { campo: "mapa", titulo: "Enlace de Google Maps del lugar (opcional)", ayuda: "En Google Maps: busca el lugar → Compartir → Copiar vínculo.", clase: "corta" },
+  { campo: "waze", titulo: "Enlace de Waze del lugar (opcional)", ayuda: "En Waze: busca el lugar → Compartir → Copiar.", clase: "corta" },
   { campo: "whatsapp", titulo: "WhatsApp donde quieres recibir las confirmaciones", ayuda: "Con el código del país, por ejemplo 52 55 1234 5678 (México) o 1 305 123 4567 (EE. UU.).", clase: "corta", obligatoria: true },
   { campo: "titulo", titulo: "Título de la invitación (opcional)", ayuda: "Por ejemplo: «Nuestra boda» o «Mis XV años». Si lo dejas vacío, ponemos uno.", clase: "corta" },
   { campo: "mensaje", titulo: "Mensaje para tus invitados (opcional)", ayuda: "Unas líneas para invitar. Si lo dejas vacío, escribimos uno bonito.", clase: "larga" },
@@ -232,6 +233,9 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
   const mapa = valor("mapa");
   const mapaOk = mapa && /^https:\/\/\S+$/.test(mapa) ? mapa : undefined;
   if (mapa && !mapaOk) avisos.push("El enlace del mapa no era un enlace (https://…): se usa la dirección para «Cómo llegar».");
+  const waze = valor("waze");
+  const wazeOk = waze && /^https:\/\/\S+$/.test(waze) ? waze : undefined;
+  if (waze && !wazeOk) avisos.push("El enlace de Waze no era un enlace (https://…): Waze busca el lugar por su dirección.");
   const pasesTxt = valor("pases");
   const pasesNum = pasesTxt ? Number(/\d+/.exec(pasesTxt)?.[0]) : undefined;
   const pases = pasesNum && pasesNum >= 1 && pasesNum <= 20 ? pasesNum : undefined;
@@ -246,7 +250,7 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     fecha: fechaDe(valor("fecha") ?? "", p.zona),
     hora: horaDe(valor("hora") ?? "") ?? "18:00",
     zona: p.zona,
-    lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa: mapaOk },
+    lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa: mapaOk, waze: wazeOk },
     whatsapp: valor("whatsapp") ?? "",
     mensaje: recorta(valor("mensaje"), 600),
     musicaEnlace: musica,

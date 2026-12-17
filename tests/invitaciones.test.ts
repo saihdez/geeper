@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha, utcCompacto } from "@/lib/invitaciones/calendario";
 import { compilar, iniciales, urlOg } from "@/lib/invitaciones/compilar";
 import { bloquesLatinos, guardarInvitacion, leerInvitacion, listarInvitaciones, ponerUrlPublica, vistaPrevia } from "@/lib/invitaciones/construir";
-import { ics, leerEnlaceMusica, mensajeConfirmacion, plegarIcs, urlGoogleCalendar, urlMaps, urlWhatsApp } from "@/lib/invitaciones/enlaces";
+import { ics, leerEnlaceMusica, mensajeConfirmacion, plegarIcs, urlGoogleCalendar, urlMaps, urlWaze, urlWhatsApp } from "@/lib/invitaciones/enlaces";
 import { Entrada, fechaPasada, Invitacion, PLANTILLAS, TIPOS } from "@/lib/invitaciones/esquema";
 import { leerMensajes } from "@/lib/invitaciones/mensaje";
 import { estiloDe } from "@/lib/invitaciones/estilo";
@@ -103,6 +103,8 @@ describe("enlaces", () => {
     expect(decodeURIComponent(u.split("text=")[1]!)).toBe(m);
     expect(urlMaps({ nombre: "Hacienda", direccion: "Cabudare" })).toBe("https://www.google.com/maps/search/?api=1&query=Hacienda%2C%20Cabudare");
     expect(urlMaps({ nombre: "x", mapa: "https://maps.app.goo.gl/abc" })).toBe("https://maps.app.goo.gl/abc");
+    expect(urlWaze({ nombre: "Hacienda", direccion: "Cabudare" })).toBe("https://waze.com/ul?q=Hacienda%2C%20Cabudare&navigate=yes");
+    expect(urlWaze({ nombre: "x", waze: "https://waze.com/ul/h9g3qrkx" })).toBe("https://waze.com/ul/h9g3qrkx");
   });
   it("reconoce enlaces de Spotify y YouTube", () => {
     expect(leerEnlaceMusica("https://open.spotify.com/intl-es/track/2LlOeW5rVcvl3QcPNPcDus?si=abc")).toEqual({ tipo: "spotify", clase: "track", id: "2LlOeW5rVcvl3QcPNPcDus" });

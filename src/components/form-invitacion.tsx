@@ -54,6 +54,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [lugarNombre, setLugarNombre] = useState(ini?.lugar?.nombre ?? "");
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
+  const [waze, setWaze] = useState(ini?.lugar?.waze ?? "");
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
   const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
@@ -126,7 +127,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   function datosFormulario() {
     return {
       tipo, nombres, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
-      lugar: { nombre: lugarNombre, direccion, mapa },
+      lugar: { nombre: lugarNombre, direccion, mapa, waze },
       whatsapp, plantilla: estilo, tema: estilo === "tema" && tema ? tema : undefined, mensaje,
       musicaEnlace: musicaModo === "enlace" ? musicaEnlace : "",
       dressCode: { estilo: dressEstilo, colores: coloresDress, evitar },
@@ -261,6 +262,9 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <label className="etiqueta mt-3" htmlFor="inv-mapa">{t("mapa")}</label>
         <input id="inv-mapa" className="campo" inputMode="url" value={mapa} onChange={(e) => setMapa(e.target.value)} placeholder="https://maps.app.goo.gl/…" />
         <p className="mt-1 text-xs text-tenue">{t("mapaAyuda")}</p>
+        <label className="etiqueta mt-3" htmlFor="inv-waze">{t("waze")}</label>
+        <input id="inv-waze" className="campo" inputMode="url" value={waze} onChange={(e) => setWaze(e.target.value)} placeholder="https://waze.com/ul/…" />
+        <p className="mt-1 text-xs text-tenue">{t("wazeAyuda")}</p>
       </section>
 
       <section>

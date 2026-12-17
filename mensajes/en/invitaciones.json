@@ -253,7 +253,9 @@
     "faltaLugar": "the place",
     "faltaWhatsapp": "your WhatsApp",
     "faltaPermiso": "confirm you have permission for the audio",
-    "tarda": "Takes a few seconds. It doesn't use the video card."
+    "tarda": "Takes a few seconds. It doesn't use the video card.",
+    "waze": "Waze link (optional)",
+    "wazeAyuda": "Find it in Waze → Share → Copy. If you leave it out, Waze searches by the name and address."
   },
   "aMano": {
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",

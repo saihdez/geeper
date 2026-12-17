@@ -253,7 +253,9 @@
     "faltaLugar": "el lugar",
     "faltaWhatsapp": "tu WhatsApp",
     "faltaPermiso": "marcar que tienes permiso para el audio",
-    "tarda": "Tarda unos segundos. No usa la tarjeta de video."
+    "tarda": "Tarda unos segundos. No usa la tarjeta de video.",
+    "waze": "Enlace de Waze (opcional)",
+    "wazeAyuda": "Búscalo en Waze → Compartir → Copiar. Si no lo pones, Waze busca por el nombre y la dirección."
   },
   "aMano": {
     "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",

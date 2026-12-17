@@ -79,6 +79,8 @@ export const Entrada = z.object({
     nombre: texto(100).min(1, "escribe el nombre del lugar"),
     direccion: opcional(200),
     mapa: httpsUrl.optional().or(z.literal("").transform(() => undefined)),
+    /** Enlace de Waze del lugar (Compartir en Waze); si falta, Waze busca por nombre y dirección. */
+    waze: httpsUrl.optional().or(z.literal("").transform(() => undefined)),
   }),
   whatsapp: z.string().transform((v) => v.replace(/[\s()+.-]/g, "")).pipe(z.string().regex(/^\d{8,15}$/, "el WhatsApp debe tener sólo números, con el código de país (8 a 15 dígitos)")),
   plantilla: EstiloId.optional(),

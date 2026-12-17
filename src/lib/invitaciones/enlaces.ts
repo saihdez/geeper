@@ -61,7 +61,8 @@ export function urlMaps(lugar: { nombre: string; direccion?: string; mapa?: stri
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
-export function urlWaze(lugar: { nombre: string; direccion?: string }): string {
+export function urlWaze(lugar: { nombre: string; direccion?: string; waze?: string }): string {
+  if (lugar.waze) return lugar.waze;
   const q = [lugar.nombre, lugar.direccion].filter(Boolean).join(", ");
   return `https://waze.com/ul?q=${encodeURIComponent(q)}&navigate=yes`;
 }
