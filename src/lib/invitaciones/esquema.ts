@@ -135,6 +135,8 @@ export const Invitacion = Entrada.omit({ musicaEnlace: true, plantilla: true }).
   /** Fondo realista de toda la página, dibujado con IA (imagenes.ts): reemplaza las siluetas. */
   fondo: z.literal("fondo.webp").optional(),
   urlPublica: httpsUrl.optional(),
+  /** Sitio de Netlify donde se publica con un botón, y cuándo se subió la última versión. */
+  netlify: z.object({ sitio: z.string().max(80), publicada: z.string() }).optional(),
   /** QR con dibujo elegido (imagenes.ts) y la dirección que lleva: si la dirección cambia, ya no sirve. */
   qrArte: z.object({ archivo: z.literal("qr-arte.png"), url: z.string() }).optional(),
   /** Efecto propio para el sobre: figuras recortadas (efecto-N.webp) dibujadas con IA desde una descripción. */

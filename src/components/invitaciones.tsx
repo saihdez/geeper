@@ -9,6 +9,7 @@ import { Aviso, pedir, useSondeo } from "./comun";
 import { FormInvitacion } from "./form-invitacion";
 import { PanelFormularios } from "./invitacion-formularios";
 import { MusicaVistaPrevia } from "./musica-vista-previa";
+import { PanelNetlify } from "./invitacion-netlify";
 import { PanelAvnac } from "./invitacion-avnac";
 import { PanelEfecto, PanelFondo, PanelFoto, PanelQr } from "./invitacion-imagenes";
 
@@ -137,6 +138,10 @@ export function VistaInvitacion({ slug }: { slug: string }) {
         <section className="tarjeta space-y-3 p-4">
           <h2 className="font-medium">{t("compartir")}</h2>
           <p className="text-sm text-tenue">{t("compartirIntro")}</p>
+          <PanelNetlify inv={inv} alPublicar={(a) => { setAvisos(a); setResubir(false); void recargar(); }} />
+          <details className="rounded-lg border border-white/10 p-3 text-sm">
+          <summary className="cursor-pointer font-medium">{t("aMano")}</summary>
+          <div className="mt-2 space-y-3">
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             <li>{t.rich("paso1", { b: (c) => <b>{c}</b> })}</li>
             <li>{t.rich("paso2", { enlace: (c) => <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">{c}</a>, code: (c) => <code>{c}</code> })}</li>
@@ -156,12 +161,14 @@ export function VistaInvitacion({ slug }: { slug: string }) {
               <button type="button" className="boton ml-2 mt-2" disabled={ocupado} onClick={() => guardarUrl(urlCorregida)}>{t("usar", { direccion: urlCorregida })}</button>
             </Aviso>
           )}
-          <EnlacePropio inv={inv} />
-          {(resubir || inv.urlPublica) && (
+          {!inv.netlify && <EnlacePropio inv={inv} />}
+          {(resubir || (inv.urlPublica && !inv.netlify)) && (
             <Aviso tipo="info">
               {t("ultimoPaso")}
             </Aviso>
           )}
+          </div>
+          </details>
           {inv.urlPublica && <PanelQr inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} />}
         </section>
 

@@ -20,7 +20,7 @@
     "cambiarDatos": "Change details",
     "corregirTextos": "✏️ Fix the texts",
     "compartir": "Share it",
-    "compartirIntro": "To send it on WhatsApp it needs to be online. It's free and takes 2 minutes:",
+    "compartirIntro": "To send it on WhatsApp it needs to be online. It's free.",
     "paso1": "Tap <b>Download (.zip)</b> and unzip it (you get a folder).",
     "paso2": "Open <enlace>Netlify Drop</enlace> and drag that folder in. It gives you an address that ends in <code>.netlify.app</code>.",
     "paso3": "Paste it here to make the QR code and the image that shows up on WhatsApp:",
@@ -33,7 +33,8 @@
     "usar": "Use {direccion}",
     "ultimoPaso": "Last step: download the .zip again and drag the folder into Netlify again (in your site → Deploys). That way the WhatsApp preview shows the image. Share the link after that.",
     "privacidad": "Anyone with the link will see the place and the WhatsApp number for RSVPs. The page doesn't show up in search engines.",
-    "borrar": "Delete invitation"
+    "borrar": "Delete invitation",
+    "aMano": "Do it by hand (download and drag to Netlify Drop)"
   },
   "editar": {
     "cargando": "Loading…",
@@ -349,7 +350,7 @@
       "vistaPortada": "The cover (names and photo)",
       "vistaQr": "The QR code with artwork (it looks small on WhatsApp)",
       "rehaciendo": "Remaking the image…",
-      "despues": "After changing it, download the .zip and upload it to Netlify again.",
+      "despues": "After changing it, tap “Update the published one” (or by hand, download the .zip and upload it to Netlify again).",
       "titulo": "QR code with the theme's artwork",
       "intro": "The QR code becomes an illustration with the colors and the idea of your invitation. 6 versions are made and only the ones that can be scanned are kept; if none can be read, Geeper tries again on its own with a bolder QR code. The first time it downloads the artist (2.8 GB); after that it takes 1 to 3 minutes.",
       "extra": "Anything else for the artwork (optional)",
@@ -1091,5 +1092,33 @@
     "formato": "Times show as:",
     "formato12": "4:00 p.m. (12-hour)",
     "formato24": "16:00 (24-hour)"
+  },
+  "netlify": {
+    "conectarTitulo": "Publish with one button",
+    "conectarIntro": "Connect your Netlify account once. After that Geeper publishes and updates it for you, with nothing to download or drag.",
+    "paso1": "Open <enlace>your Netlify tokens</enlace> (sign in if asked).",
+    "paso2": "Tap <b>New access token</b>, name it “Geeper”, choose <b>No expiration</b> under “Expiration” and tap <b>Generate token</b>.",
+    "paso3": "Copy the token (it is shown only once), paste it here and tap “Connect”.",
+    "llave": "Netlify token",
+    "llaveEjemplo": "Paste the token here (nfp_…)",
+    "conectar": "Connect",
+    "conectando": "Checking…",
+    "llavePrivada": "The token is stored encrypted on this computer and only used to publish your invitations and websites.",
+    "publicar": "Publish online",
+    "actualizar": "Update the published one",
+    "publicando": "Publishing… (up to 1 minute)",
+    "conectadaComo": "Netlify connected as {cuenta}",
+    "conectadaFija": "Netlify connected from this computer's settings",
+    "desconectar": "Disconnect",
+    "primeraVez": "Creates its Netlify link (for example xv-mariangel.netlify.app), makes the QR and the WhatsApp image, and uploads it.",
+    "adoptar": "It's already on Netlify: this uploads this version to the same link. From now on just tap “Update”.",
+    "hayCambios": "It has changes guests don't see yet: tap “Update the published one”.",
+    "alDia": "Guests see the latest version (uploaded {cuando}).",
+    "listo": "Done: it's live at <enlace></enlace>. Anyone who had it open should reload.",
+    "enSitioNuevo": "Publish it on a new link",
+    "cambiarNombre": "Change the link name",
+    "cambiarNombreAyuda": "Tap one and it becomes, for example, xv-mariangel.netlify.app. The old link stops working and the QR is remade with the new one.",
+    "otroNombre": "Another name (lowercase and dashes)",
+    "usarNombre": "Use this name"
   }
 }

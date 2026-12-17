@@ -255,6 +255,7 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
     fondo: previa?.fondo,
     efectoPropio: previa?.efectoPropio,
     urlPublica: previa?.urlPublica,
+    netlify: previa?.netlify,
     qrArte: previa?.qrArte,
     vistaPrevia: previa?.vistaPrevia,
     retoques: previa?.retoques,
@@ -316,7 +317,10 @@ export async function ponerUrlPublica(slug: string, url: string | null): Promise
     await fs.rm(path.join(dirInvitacion(slug), "qr-arte.png"), { force: true });
     avisos.push("Cambió la dirección: el QR con dibujo llevaba la anterior. Crea uno nuevo.");
   }
-  const inv = Invitacion.parse({ ...previa, urlPublica: limpia, qrArte, actualizada: new Date().toISOString() });
+  // Otra dirección puede ser otro sitio: el sitio de Netlify guardado sólo sigue si la dirección no cambió
+  // (publicarInvitacionNetlify lo vuelve a poner cuando es él quien la cambia).
+  const netlify = limpia === previa.urlPublica ? previa.netlify : undefined;
+  const inv = Invitacion.parse({ ...previa, urlPublica: limpia, netlify, qrArte, actualizada: new Date().toISOString() });
   await escribirAtomico(path.join(dirInvitacion(slug), "invitacion.json"), JSON.stringify(inv, null, 2));
   return { inv, avisos: [...avisos, ...(await construir(inv))] };
 }

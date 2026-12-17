@@ -20,7 +20,7 @@
     "cambiarDatos": "Cambiar datos",
     "corregirTextos": "✏️ Corregir textos",
     "compartir": "Compártela",
-    "compartirIntro": "Para mandarla por WhatsApp necesita estar en internet. Es gratis y tarda 2 minutos:",
+    "compartirIntro": "Para mandarla por WhatsApp necesita estar en internet. Es gratis.",
     "paso1": "Toca <b>Descargar (.zip)</b> y descomprímelo (queda una carpeta).",
     "paso2": "Abre <enlace>Netlify Drop</enlace> y arrastra esa carpeta. Te da una dirección que termina en <code>.netlify.app</code>.",
     "paso3": "Pégala aquí para hacer el QR y la imagen que se ve en WhatsApp:",
@@ -33,7 +33,8 @@
     "usar": "Usar {direccion}",
     "ultimoPaso": "Último paso: descarga el .zip otra vez y vuelve a arrastrar la carpeta en Netlify (en tu sitio → Deploys). Así la vista previa de WhatsApp sale con la imagen. Comparte el enlace después de eso.",
     "privacidad": "Quien tenga el enlace verá el lugar y el WhatsApp de confirmación. La página no aparece en buscadores.",
-    "borrar": "Borrar invitación"
+    "borrar": "Borrar invitación",
+    "aMano": "Hacerlo a mano (descargar y arrastrar a Netlify Drop)"
   },
   "editar": {
     "cargando": "Cargando…",
@@ -349,7 +350,7 @@
       "vistaPortada": "La portada (nombres y foto)",
       "vistaQr": "El QR con dibujo (en WhatsApp se ve pequeño)",
       "rehaciendo": "Rehaciendo la imagen…",
-      "despues": "Después de cambiarla, descarga el .zip y vuelve a subirlo a Netlify.",
+      "despues": "Después de cambiarla, toca «Actualizar la publicada» (o, a mano, descarga el .zip y súbelo otra vez a Netlify).",
       "titulo": "QR con dibujo del tema",
       "intro": "El QR se convierte en un dibujo con los colores y la idea de tu invitación. Se hacen 6 versiones y sólo se guardan las que se pueden escanear; si ninguna se lee, Geeper prueba solo con el QR más marcado. La primera vez baja el dibujante (2,8 GB); luego tarda 1 a 3 minutos.",
       "extra": "Algo más para el dibujo (opcional)",
@@ -1091,5 +1092,33 @@
     "formato": "Las horas se ven como:",
     "formato12": "4:00 p.m. (12 horas)",
     "formato24": "16:00 (24 horas)"
+  },
+  "netlify": {
+    "conectarTitulo": "Publicar con un botón",
+    "conectarIntro": "Conecta tu cuenta de Netlify una sola vez. Después Geeper la publica y la actualiza solo, sin descargar ni arrastrar nada.",
+    "paso1": "Entra a <enlace>tus llaves de Netlify</enlace> (inicia sesión si te lo pide).",
+    "paso2": "Toca <b>New access token</b>, ponle de nombre «Geeper», en «Expiration» elige <b>No expiration</b> y toca <b>Generate token</b>.",
+    "paso3": "Copia la llave que aparece (sólo se ve una vez), pégala aquí y toca «Conectar».",
+    "llave": "Llave de Netlify",
+    "llaveEjemplo": "Pega aquí la llave (nfp_…)",
+    "conectar": "Conectar",
+    "conectando": "Comprobando…",
+    "llavePrivada": "La llave se guarda cifrada en esta computadora y sólo se usa para publicar tus invitaciones y webs.",
+    "publicar": "Publicar en internet",
+    "actualizar": "Actualizar la publicada",
+    "publicando": "Publicando… (hasta 1 minuto)",
+    "conectadaComo": "Netlify conectado como {cuenta}",
+    "conectadaFija": "Netlify conectado desde la configuración del equipo",
+    "desconectar": "Desconectar",
+    "primeraVez": "Crea su enlace en Netlify (por ejemplo xv-mariangel.netlify.app), hace el QR y la imagen de WhatsApp, y la sube.",
+    "adoptar": "Ya está en Netlify: sube esta versión al mismo enlace. Desde ahora sólo tocas «Actualizar».",
+    "hayCambios": "Tiene cambios que los invitados todavía no ven: toca «Actualizar la publicada».",
+    "alDia": "Los invitados ven la última versión (subida el {cuando}).",
+    "listo": "Listo: ya está en <enlace></enlace>. Si alguien la tenía abierta, que recargue.",
+    "enSitioNuevo": "Publicarla en un enlace nuevo",
+    "cambiarNombre": "Cambiar el nombre del enlace",
+    "cambiarNombreAyuda": "Toca uno y queda, por ejemplo, xv-mariangel.netlify.app. El enlace viejo deja de funcionar y el QR se rehace con el nuevo.",
+    "otroNombre": "Otro nombre (minúsculas y guiones)",
+    "usarNombre": "Usar este nombre"
   }
 }

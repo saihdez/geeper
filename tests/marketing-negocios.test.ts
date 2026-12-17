@@ -208,7 +208,7 @@ describe("publicar la web en Netlify", () => {
 
   it("explica una llave rechazada", async () => {
     const pedir = (async () => new Response("", { status: 401 })) as unknown as typeof fetch;
-    await expect(publicarEnNetlify({ zip: new Uint8Array(), sitio: "s1", nombre: "sol", llave: "x".repeat(20), pedir })).rejects.toThrow(/GEEPER_NETLIFY_TOKEN/);
+    await expect(publicarEnNetlify({ zip: new Uint8Array(), sitio: "s1", nombre: "sol", llave: "x".repeat(20), pedir })).rejects.toThrow(/no aceptó la llave/);
   });
 });
 
