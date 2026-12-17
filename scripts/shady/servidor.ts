@@ -33,6 +33,7 @@ import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
+import { integrarEncima } from "./integrar";
 import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
@@ -415,6 +416,13 @@ async function diff(t: Tarea): Promise<string> {
   return r.stdout.length > 200_000 ? `${r.stdout.slice(0, 200_000)}\n[…recortado]` : r.stdout;
 }
 
+/** Si alguien hace un commit justo mientras se calcula, se vuelve a intentar un par de veces. */
+async function integrarEncimaConReintento(raiz: string, rama: string, mensaje: string) {
+  let r = await integrarEncima(raiz, rama, mensaje);
+  for (let i = 0; i < 2 && !r.ok && r.motivo === "movido"; i++) r = await integrarEncima(raiz, rama, mensaje);
+  return r;
+}
+
 /** Lo que se le pide al agente cuando su rama choca con cambios nuevos del repo. */
 const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe) y termina el merge con git commit --no-edit. No cambies nada más.`;
 
@@ -435,13 +443,25 @@ async function integrar(t: Tarea): Promise<string> {
   if (m.codigo === 0) return terminarIntegracion(t, raiz);
   const salida = `${m.stdout}\n${m.stderr}`;
   if (/CONFLICT|conflict/.test(salida)) await git(raiz, ["merge", "--abort"]);
-  else throw new ErrorPedido(`No pude integrar: otra sesión tiene sin guardar los mismos archivos que cambia esta tarea. Cuando los guarde, vuelve a pulsar «Integrar». (${(m.stderr.trim().split("\n")[0] ?? "").slice(0, 160)})`);
+  else {
+    // Otra sesión tiene sin guardar los mismos archivos: se integra como lo haría otra sesión de VS Code,
+    // poniendo lo de la tarea encima de lo suyo (y lo suyo sigue sin guardar).
+    const e = await integrarEncimaConReintento(raiz, t.rama, `Merge branch '${t.rama}'`);
+    if (e.ok) {
+      const msg = await terminarIntegracion(t, raiz);
+      return e.mezclados.length ? `${msg} Se juntó con lo que otra sesión tenía sin guardar en ${e.mezclados.length} archivo(s); eso sigue sin guardar.` : msg;
+    }
+    if (e.motivo === "choque") throw new ErrorPedido(`No pude integrar: lo que otra sesión tiene sin guardar choca línea a línea con esta tarea en ${e.archivos.slice(0, 3).join(", ")}${e.archivos.length > 3 ? "…" : ""}. Cuando esa sesión guarde, vuelve a pulsar «Integrar».`);
+    if (e.motivo === "movido") throw new ErrorPedido("El repo cambió mientras integraba. Vuelve a pulsar «Integrar».");
+    // «conflicto»: choca con lo ya guardado; sigue como un merge con conflictos.
+  }
   // Choca con cambios nuevos: se traen a la copia aparte.
   const traer = await git(t.worktree, ["merge", "--no-edit", t.ramaBase]);
   if (traer.codigo === 0) {
     const otra = await git(raiz, ["merge", "--no-ff", "--no-edit", t.rama]);
     if (otra.codigo === 0) return terminarIntegracion(t, raiz);
-    await git(raiz, ["merge", "--abort"]);
+    if (/CONFLICT|conflict/.test(`${otra.stdout}\n${otra.stderr}`)) await git(raiz, ["merge", "--abort"]);
+    else if ((await integrarEncimaConReintento(raiz, t.rama, `Merge branch '${t.rama}'`)).ok) return terminarIntegracion(t, raiz);
     throw new ErrorPedido(`No se pudo integrar. Los cambios quedan en la rama ${t.rama}.`);
   }
   t.integrarAlTerminar = true;
