@@ -71,8 +71,18 @@ export async function cerrarVersion(o: { gh: Gh; buzon: string; publico: string;
 
 const REGISTRO_REAL = path.join(os.homedir(), ".local", "share", "geeper", "opiniones", "ultima-version.json");
 
-async function main() {
-  const args = process.argv.slice(2);
+interface Argumentos {
+  ensayo: boolean;
+  falso: boolean;
+  desdeArg: string | undefined;
+  version: string;
+  buzon: string;
+  publico: string;
+  registro: string;
+}
+
+/** Lee la línea de comandos y el entorno; lanza el error de uso que corresponda. */
+function leerArgumentos(args: string[]): Argumentos {
   const ensayo = args.includes("--ensayo");
   const falso = args.includes("--falso");
   const desdeArg = args.includes("--desde") ? args[args.indexOf("--desde") + 1] : undefined;
@@ -82,18 +92,25 @@ async function main() {
   const publico = process.env.GEEPER_REPO_PUBLICO ?? (falso ? "falso/geeper" : "");
   if (!buzon || !publico) throw new Error("Faltan GEEPER_BUZON_REPO y GEEPER_REPO_PUBLICO.");
   // Con --falso todo queda en GEEPER_DATA, sin tocar el registro de verdad.
-  const REGISTRO = falso ? path.join(process.env.GEEPER_DATA ?? "", "opiniones-ultima-version.json") : REGISTRO_REAL;
+  const registro = falso ? path.join(process.env.GEEPER_DATA ?? "", "opiniones-ultima-version.json") : REGISTRO_REAL;
   if (falso && !process.env.GEEPER_DATA) throw new Error("--falso necesita GEEPER_DATA.");
   if (desdeArg !== undefined && !/^[\w./-]{1,100}$/.test(desdeArg)) throw new Error("--desde no parece un commit.");
+  return { ensayo, falso, desdeArg, version, buzon, publico, registro };
+}
 
-  let desde = desdeArg;
-  if (!desde) {
-    try {
-      desde = (JSON.parse(fs.readFileSync(REGISTRO, "utf8")) as { commit?: string }).commit;
-    } catch {
-      // Primera vez: los últimos 300 commits.
-    }
+/** El commit desde el que mirar: el de `--desde` o el que dejó la última versión (si lo hay). */
+function commitDesde(desdeArg: string | undefined, registro: string): string | undefined {
+  if (desdeArg) return desdeArg;
+  try {
+    return (JSON.parse(fs.readFileSync(registro, "utf8")) as { commit?: string }).commit;
+  } catch {
+    return undefined; // Primera vez: los últimos 300 commits.
   }
+}
+
+async function main() {
+  const { ensayo, falso, desdeArg, version, buzon, publico, registro } = leerArgumentos(process.argv.slice(2));
+  const desde = commitDesde(desdeArg, registro);
   const rango = desde ? [`${desde}..HEAD`] : ["-n", "300", "HEAD"];
   const mensajes = execFileSync("git", ["log", "--format=%B", ...rango], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const numeros = referencias(mensajes);
@@ -105,8 +122,8 @@ async function main() {
   if (!acciones.length) console.log("Nada que cerrar (ningún issue con «lista-para-version» entre esos).");
   if (ensayo) return console.log("(ensayo: no se cambió nada)");
   const cabeza = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  fs.mkdirSync(path.dirname(REGISTRO), { recursive: true });
-  fs.writeFileSync(REGISTRO, `${JSON.stringify({ version, commit: cabeza, cuando: new Date().toISOString() }, null, 2)}\n`);
+  fs.mkdirSync(path.dirname(registro), { recursive: true });
+  fs.writeFileSync(registro, `${JSON.stringify({ version, commit: cabeza, cuando: new Date().toISOString() }, null, 2)}\n`);
 }
 
 if (process.argv[1] && path.basename(process.argv[1]).startsWith("cerrar-version")) {

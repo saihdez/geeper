@@ -32,6 +32,26 @@ function claves(o: Objeto, obligatorias: readonly string[], opcionales: readonly
   return null;
 }
 
+function validarTrabajo(t: unknown): string | null {
+  if (!esObjeto(t)) return "contexto.trabajo";
+  const malT = claves(t, ["tipo", "motor", "etapa", "error"]);
+  if (malT) return `contexto.trabajo: ${malT}`;
+  if (!texto(t.tipo, 80) || !texto(t.motor, 80) || !texto(t.etapa, 200) || !texto(t.error, 600)) return "contexto.trabajo";
+  return null;
+}
+
+function validarUso(uso: unknown): string | null {
+  if (!esObjeto(uso)) return "contexto.uso";
+  for (const [k, u] of Object.entries(uso)) {
+    if (k.length > 80 || !esObjeto(u)) return "contexto.uso";
+    const malU = claves(u, ["hechos", "fallidos"], ["etapa"]);
+    if (malU) return `contexto.uso: ${malU}`;
+    if (!entero(u.hechos, 0) || !entero(u.fallidos, 0)) return "contexto.uso";
+    if (u.etapa !== undefined && !texto(u.etapa, 200)) return "contexto.uso";
+  }
+  return null;
+}
+
 function validarContexto(c: unknown, tipo: Tipo): string | null {
   if (!esObjeto(c)) return "contexto no es un objeto";
   const mal = claves(c, ["version", "plataforma", "modo"], ["pantalla", "tarjeta", "trabajo", "valoracion", "uso"]);
@@ -43,24 +63,12 @@ function validarContexto(c: unknown, tipo: Tipo): string | null {
   if (c.tarjeta !== undefined && !texto(c.tarjeta, 80)) return "contexto.tarjeta";
   if (c.valoracion !== undefined && c.valoracion !== "bien" && c.valoracion !== "mal") return "contexto.valoracion";
   if (c.trabajo !== undefined) {
-    const t = c.trabajo;
-    if (!esObjeto(t)) return "contexto.trabajo";
-    const malT = claves(t, ["tipo", "motor", "etapa", "error"]);
-    if (malT) return `contexto.trabajo: ${malT}`;
-    if (!texto(t.tipo, 80) || !texto(t.motor, 80) || !texto(t.etapa, 200) || !texto(t.error, 600)) return "contexto.trabajo";
+    const malT = validarTrabajo(c.trabajo);
+    if (malT) return malT;
   }
-  if (c.uso !== undefined) {
-    if (tipo !== "uso") return "contexto.uso sólo va en los conteos";
-    if (!esObjeto(c.uso)) return "contexto.uso";
-    for (const [k, u] of Object.entries(c.uso)) {
-      if (k.length > 80 || !esObjeto(u)) return "contexto.uso";
-      const malU = claves(u, ["hechos", "fallidos"], ["etapa"]);
-      if (malU) return `contexto.uso: ${malU}`;
-      if (!entero(u.hechos, 0) || !entero(u.fallidos, 0)) return "contexto.uso";
-      if (u.etapa !== undefined && !texto(u.etapa, 200)) return "contexto.uso";
-    }
-  } else if (tipo === "uso") return "faltan los conteos";
-  return null;
+  if (c.uso === undefined) return tipo === "uso" ? "faltan los conteos" : null;
+  if (tipo !== "uso") return "contexto.uso sólo va en los conteos";
+  return validarUso(c.uso);
 }
 
 /** El mensaje ya validado, o por qué no vale (el nombre del campo, nunca su contenido). */

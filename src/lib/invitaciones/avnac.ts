@@ -108,7 +108,8 @@ function svgAdorno(cuerpo: string, viewBox: string, acento: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="${acento}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><style>.relleno{fill:${acento};fill-opacity:.35}</style>${cuerpo}</svg>`;
 }
 
-export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date.now()): DisenoAvnac {
+/** Las páginas de un mismo diseño comparten la numeración de sus piezas. */
+function crearDiseno(inv: Invitacion) {
   const e = estiloDe(inv);
   const c = e.colores;
   const bases = basesDe(inv);
@@ -180,7 +181,14 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     p.espacio(170);
   };
 
-  // 1. Portada: adornos en las esquinas, títulos, el sobre (o la foto) y la pista.
+  return { paginas, pagina, base, divisor, boton, e, c, letraT, letraX, bases, t, ocultas };
+}
+
+type Diseno = ReturnType<typeof crearDiseno>;
+
+function agregarPortada(diseno: Diseno, inv: Invitacion, r: RecursosAvnac) {
+  const { pagina, e, c, base, bases, t, letraT, letraX } = diseno;
+  // Portada: adornos en las esquinas, títulos, el sobre (o la foto) y la pista.
   pagina("Portada", "portada", false, (p) => {
     if (e.adorno !== "clasico") {
       const s = SIMBOLOS[e.adorno];
@@ -209,16 +217,11 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     p.espacio(h + 120);
     p.texto("Pista", t("pista"), { clave: "pista", tamano: 38 });
   });
+}
 
-  // 2. Mensaje.
-  if (!ocultas.has("mensaje")) pagina("Mensaje", "mensaje", true, (p) => {
-    p.texto("Saludo", t("saludo"), { clave: "saludo", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
-    divisor(p);
-    p.texto("Mensaje", t("mensaje"), { clave: "mensaje", tamano: 46, interlineado: 1.5, margen: 60 });
-    p.texto("Firma", t("firma"), { clave: "firma", tamano: 90, letra: letraT, interlineado: 1.1 });
-  });
-
-  // 3. Fecha: el mes con cada día suelto y el del evento marcado, fecha y hora.
+function agregarCalendario(diseno: Diseno, inv: Invitacion, ahora: number) {
+  const { pagina, ocultas, base, c, letraT, letraX, t } = diseno;
+  // Fecha: el mes con cada día suelto y el del evento marcado, fecha y hora.
   if (!ocultas.has("fecha")) pagina("Fecha", "fecha", true, (p) => {
     const inicio = instanteUTC(inv.fecha, inv.hora, inv.zona);
     const f = textosFecha(inicio, inv.zona, inv.formatoHora === "24");
@@ -241,15 +244,49 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     p.texto("Hora", t("hora"), { clave: "hora", tamano: 46 });
   });
 
-  // 4. Cuenta atrás (en una imagen no corre: se dejan los días que faltan hoy).
+  // Cuenta atrás (en una imagen no corre: se dejan los días que faltan hoy).
   if (!ocultas.has("cuenta")) pagina("Cuenta atrás", "cuenta", true, (p) => {
     const dias = Math.max(0, Math.ceil((instanteUTC(inv.fecha, inv.hora, inv.zona) - ahora) / 86_400_000));
     p.texto("Faltan", t("faltan"), { clave: "faltan", tamano: 110, letra: letraT, interlineado: 1.1, margen: 40 });
     p.texto("Días que faltan", String(dias), { tamano: 220, letra: letraT, interlineado: 1, margen: 0 });
     p.texto("Días", dias === 1 ? "día" : "días", { tamano: 44, mayus: true });
   });
+}
 
-  // 5. Lugar.
+function agregarConfirmacion(diseno: Diseno, inv: Invitacion, r: RecursosAvnac) {
+  const { pagina, ocultas, base, bases, t, letraT, divisor, boton } = diseno;
+  // Confirmación: botón de WhatsApp y el QR de la invitación (si ya está publicada).
+  if (!ocultas.has("rsvp")) pagina("Confirmación", "rsvp", true, (p) => {
+    p.texto("Título de confirmación", t("rsvp"), { clave: "rsvp", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
+    divisor(p);
+    if (bases["rsvp-limite"]) p.texto("Fecha límite", t("rsvp-limite"), { clave: "rsvp-limite", tamano: 42, margen: 16 });
+    if (bases["rsvp-pases"]) p.texto("Pases", t("rsvp-pases"), { clave: "rsvp-pases", tamano: 42, margen: 40 });
+    p.texto("Número de WhatsApp", `WhatsApp: +${inv.whatsapp}`, { tamano: 42, margen: 50 });
+    boton(p, "WhatsApp", t("btn-wa"), "btn-wa");
+    if (r.qrB64) {
+      p.agregar({ ...base("QR de la invitación", (ANCHO - 420) / 2, p.y, 420, 420), type: "image", src: `data:image/png;base64,${r.qrB64}`, cornerRadius: 16 });
+      p.espacio(450);
+      p.texto("Texto del QR", "Escanéalo para abrir la invitación", { tamano: 36 });
+    }
+  });
+}
+
+export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date.now()): DisenoAvnac {
+  const diseno = crearDiseno(inv);
+  const { paginas, pagina, ocultas, base, bases, c, letraT, divisor, boton, t } = diseno;
+  agregarPortada(diseno, inv, r);
+
+  // Mensaje.
+  if (!ocultas.has("mensaje")) pagina("Mensaje", "mensaje", true, (p) => {
+    p.texto("Saludo", t("saludo"), { clave: "saludo", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
+    divisor(p);
+    p.texto("Mensaje", t("mensaje"), { clave: "mensaje", tamano: 46, interlineado: 1.5, margen: 60 });
+    p.texto("Firma", t("firma"), { clave: "firma", tamano: 90, letra: letraT, interlineado: 1.1 });
+  });
+
+  agregarCalendario(diseno, inv, ahora);
+
+  // Lugar.
   if (!ocultas.has("lugar")) pagina("Ubicación", "lugar", true, (p) => {
     p.texto("Título de ubicación", t("ubicacion"), { clave: "ubicacion", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
     divisor(p);
@@ -258,7 +295,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     boton(p, "Google Maps", t("btn-mapa"), "btn-mapa");
   });
 
-  // 6. Código de vestimenta.
+  // Código de vestimenta.
   if (bases.dress && !ocultas.has("dress")) pagina("Código de vestimenta", "dress", true, (p) => {
     p.texto("Título de vestimenta", t("dress"), { clave: "dress", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
     divisor(p);
@@ -273,22 +310,9 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     if (bases["dress-evitar"]) p.texto("Evitar", t("dress-evitar"), { clave: "dress-evitar", tamano: 42, interlineado: 1.4 });
   });
 
-  // 7. Confirmación: botón de WhatsApp y el QR de la invitación (si ya está publicada).
-  if (!ocultas.has("rsvp")) pagina("Confirmación", "rsvp", true, (p) => {
-    p.texto("Título de confirmación", t("rsvp"), { clave: "rsvp", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
-    divisor(p);
-    if (bases["rsvp-limite"]) p.texto("Fecha límite", t("rsvp-limite"), { clave: "rsvp-limite", tamano: 42, margen: 16 });
-    if (bases["rsvp-pases"]) p.texto("Pases", t("rsvp-pases"), { clave: "rsvp-pases", tamano: 42, margen: 40 });
-    p.texto("Número de WhatsApp", `WhatsApp: +${inv.whatsapp}`, { tamano: 42, margen: 50 });
-    boton(p, "WhatsApp", t("btn-wa"), "btn-wa");
-    if (r.qrB64) {
-      p.agregar({ ...base("QR de la invitación", (ANCHO - 420) / 2, p.y, 420, 420), type: "image", src: `data:image/png;base64,${r.qrB64}`, cornerRadius: 16 });
-      p.espacio(450);
-      p.texto("Texto del QR", "Escanéalo para abrir la invitación", { tamano: 36 });
-    }
-  });
+  agregarConfirmacion(diseno, inv, r);
 
-  // 8. Regalos y hashtag.
+  // Regalos y hashtag.
   if (bases.regalos && !ocultas.has("regalos")) pagina("Regalos", "regalos", true, (p) => {
     p.texto("Título de regalos", t("regalos"), { clave: "regalos", tamano: 110, letra: letraT, interlineado: 1.1, margen: 20 });
     divisor(p);
@@ -299,7 +323,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     p.texto("Hashtag", `#${inv.hashtag!.replace(/^#/, "")}`, { tamano: 64, peso: "600" });
   });
 
-  // 9. Cierre.
+  // Cierre.
   pagina("Cierre", "cierre", false, (p) => {
     p.texto("Título al final", t("pie-pre"), { clave: "pie-pre", tamano: 32, mayus: true });
     p.texto("Nombres al final", t("pie-nombres"), { clave: "pie-nombres", tamano: 140, letra: letraT, interlineado: 1.05, margen: 40 });
@@ -426,22 +450,11 @@ export interface CambiosAvnac {
   avisos: string[];
 }
 
-/**
- * Qué cambió en Avnac respecto de la invitación: textos (por su clave), partes borradas, colores, letras y la
- * foto. Las posiciones y tamaños no pasan: la página interactiva se acomoda sola a cada teléfono.
- */
-export function cambiosDesdeAvnac(inv: Invitacion, paginas: PaginaLeida[], fotoActualB64?: string): CambiosAvnac {
-  const e = estiloDe(inv);
+function textosModificados(inv: Invitacion, piezas: PiezaLeida[], conIds: boolean): CambiosAvnac["textos"] {
   const bases = basesDe(inv);
   const { vigentes } = retoquesVigentes(inv);
   const actual = (k: string) => vigentes[k]?.texto ?? bases[k] ?? "";
-  const piezas = paginas.flatMap((p) => p.piezas.map((x) => ({ ...x, pagina: p })));
-  const porId = (re: RegExp) => piezas.find((x) => re.test(x.id));
-  const conIds = piezas.some((x) => /^[a-z]+--/.test(x.id));
-  const r: CambiosAvnac = { textos: {}, ocultas: [], colores: {}, letras: {}, avisos: [] };
-  if (!conIds) r.avisos.push("Este diseño no tiene las marcas de Geeper (¿se armó desde cero?): sólo se reconocen los textos por el nombre de su capa.");
-
-  // Textos.
+  const textos: CambiosAvnac["textos"] = {};
   for (const x of piezas) {
     if (x.tipo !== "textbox" && x.tipo !== "text") continue;
     const clave = /--ed-([a-z][a-z0-9-]*)$/.exec(x.id)?.[1] ?? (conIds ? undefined : CLAVE_POR_NOMBRE[x.nombre]);
@@ -450,20 +463,15 @@ export function cambiosDesdeAvnac(inv: Invitacion, paginas: PaginaLeida[], fotoA
     const antes = actual(clave);
     // En el diseño algunos van en mayúsculas (la página también los muestra así): eso no es un cambio.
     if (nuevo === antes || nuevo === antes.toUpperCase()) continue;
-    r.textos[clave] = nuevo.toUpperCase() === bases[clave]!.toUpperCase() ? bases[clave]! : nuevo;
+    textos[clave] = nuevo.toUpperCase() === bases[clave]!.toUpperCase() ? bases[clave]! : nuevo;
   }
+  return textos;
+}
 
-  // Partes borradas: no queda ninguna pieza visible de esa parte.
-  if (conIds) {
-    // Las partes que tenía el diseño que armó Geeper (sin las ya ocultas).
-    const tenia = new Set(disenoAvnac(inv).pages.map((p) => p.id.replace(/^pagina-/, "")));
-    for (const parte of PARTES) {
-      if (tenia.has(parte) && !piezas.some((x) => x.id.startsWith(`${parte}--`) && x.visible)) r.ocultas.push(parte);
-    }
-  }
-
-  // Colores (sólo los que cambiaron y son un color liso).
-  const c = e.colores;
+function coloresModificados(
+  c: ReturnType<typeof estiloDe>["colores"], paginas: PaginaLeida[], porId: (re: RegExp) => PiezaLeida | undefined,
+): CambiosAvnac["colores"] {
+  const colores: CambiosAvnac["colores"] = {};
   const portada = paginas.find((p) => p.piezas.some((x) => x.id.startsWith("portada--")));
   const nuevos: CambiosAvnac["colores"] = {
     fondo: hexDe(portada?.fondo),
@@ -474,7 +482,36 @@ export function cambiosDesdeAvnac(inv: Invitacion, paginas: PaginaLeida[], fotoA
     sobre: hexDe(porId(/^portada--sobre-\d+$/)?.color),
     sello: hexDe(porId(/^portada--sello-\d+$/)?.color),
   };
-  for (const [k, v] of Object.entries(nuevos) as [keyof CambiosAvnac["colores"], string | undefined][]) if (v && v !== c[k].toLowerCase()) r.colores[k] = v;
+  for (const [k, v] of Object.entries(nuevos) as [keyof CambiosAvnac["colores"], string | undefined][]) if (v && v !== c[k].toLowerCase()) colores[k] = v;
+  return colores;
+}
+
+/**
+ * Qué cambió en Avnac respecto de la invitación: textos (por su clave), partes borradas, colores, letras y la
+ * foto. Las posiciones y tamaños no pasan: la página interactiva se acomoda sola a cada teléfono.
+ */
+export function cambiosDesdeAvnac(inv: Invitacion, paginas: PaginaLeida[], fotoActualB64?: string): CambiosAvnac {
+  const e = estiloDe(inv);
+  const piezas = paginas.flatMap((p) => p.piezas);
+  const porId = (re: RegExp) => piezas.find((x) => re.test(x.id));
+  const conIds = piezas.some((x) => /^[a-z]+--/.test(x.id));
+  const r: CambiosAvnac = {
+    textos: textosModificados(inv, piezas, conIds),
+    ocultas: [],
+    colores: coloresModificados(e.colores, paginas, porId),
+    letras: {},
+    avisos: [],
+  };
+  if (!conIds) r.avisos.push("Este diseño no tiene las marcas de Geeper (¿se armó desde cero?): sólo se reconocen los textos por el nombre de su capa.");
+
+  // Partes borradas: no queda ninguna pieza visible de esa parte.
+  if (conIds) {
+    // Las partes que tenía el diseño que armó Geeper (sin las ya ocultas).
+    const tenia = new Set(disenoAvnac(inv).pages.map((p) => p.id.replace(/^pagina-/, "")));
+    for (const parte of PARTES) {
+      if (tenia.has(parte) && !piezas.some((x) => x.id.startsWith(`${parte}--`) && x.visible)) r.ocultas.push(parte);
+    }
+  }
 
   // Letras: la de los nombres (títulos) y la del mensaje (texto), si son de las que la página puede llevar.
   const lt = porId(/^portada--ed-nombres$/)?.letra;

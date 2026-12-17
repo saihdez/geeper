@@ -193,37 +193,12 @@ export function assetsConFondo(original: Proyecto, W: number, H: number): Asset[
   return [...vistos.values()];
 }
 
-/**
- * `fondos` (REN-09): id de asset → ruta absoluta de su fondo ya desenfocado y oscurecido con ffmpeg
- * (fondos.ts). Con él, la pieza `b-…` usa ese archivo sin `filter` de CSS: Chrome ya no desenfoca
- * cada cuadro mientras captura. Sin él, el desenfoque de CSS de siempre.
- * `pulsos`: los de la música en la línea final (`pulsosDelVideo`); sólo cuentan si el video los sigue.
- */
-export function compilar(
-  original: Proyecto,
-  plantilla: DatosPlantilla,
-  rutaMezcla: string,
-  dirProyecto: string,
-  sustitutos: Record<string, string> = {},
-  fondos: Record<string, string> = {},
-  pulsos: number[] = [],
-  /** Volumen de la voz (`volumenDeVoz`); sólo cuenta si el video lleva la onda. */
-  volumen: number[] = [],
-): Compilado {
-  // El estilo del video se aplica a las escenas que no tienen el suyo.
-  const p = aplicarEstilo(original);
-  const m = metricas(p.formato, opcionesDe(p));
-  const cplSubs = caracteresPorLinea(p.formato, opcionesDe(p));
+/** Recursos compartidos por las escenas y las pistas que van encima de ellas. */
+function crearCapas(
+  p: Proyecto, m: Metricas, archivos: Compilado["archivos"],
+  dirProyecto: string, sustitutos: Record<string, string>,
+) {
   const { W, H } = m;
-  const vertical = H > W;
-  const escenas = escenasEnLinea(p);
-  const inicioTarjeta = duracionEscenas(p);
-  const total = inicioTarjeta + plantilla.tarjetaFinal.duracion;
-  const grupos = todosLosGrupos(p);
-  const archivos: Record<string, string> = { "assets/mezcla.wav": rutaMezcla };
-  // GSAP de node_modules, sin internet (REN-10).
-  const gsap = gsapParaProyecto();
-  if (gsap.archivo) archivos[gsap.src] = gsap.archivo;
   const anims: Anim[] = [];
   const enlazar = (a: Asset) => {
     const fuente = sustitutos[a.id] ?? path.join(dirProyecto, a.ruta);
@@ -248,78 +223,93 @@ export function compilar(
     anims.push({ id, t: t + d / 2, dur: d / 2, desde: { opacity: 1 }, hasta: { opacity: 0 }, ease: "power1.out" });
     anims.push({ id, t, dur: d, desde: { xPercent: -35 }, hasta: { xPercent: 35 }, ease: "none" });
   };
-  /** Avance del movimiento de cámara con su curva (After Effects: Easy Ease y variantes). */
-  const curvaDe = (c: Clip) => {
-    const pc = CURVAS[c.movimiento?.curva ?? "lineal"];
-    return pc ? bezier(pc[0], pc[1], pc[2], pc[3]) : (k: number) => k;
-  };
+  return { p, m, archivos, anims, enlazar, efectosDe, entradaEn, fugasHtml, fugaDeLuz };
+}
 
+type Capas = ReturnType<typeof crearCapas>;
+
+/** Avance del movimiento de cámara con su curva (After Effects: Easy Ease y variantes). */
+const curvaDe = (c: Clip) => {
+  const pc = CURVAS[c.movimiento?.curva ?? "lineal"];
+  return pc ? bezier(pc[0], pc[1], pc[2], pc[3]) : (k: number) => k;
+};
+
+function agregarTramos(
+  capas: Capas, es: EscenaEnLinea, entradaSilencio: number, fondos: Record<string, string>, piezas: Pieza[],
+) {
+  const { p, m: { W, H }, enlazar, archivos, efectosDe, anims } = capas;
+  const a = p.assets[es.visual.asset]!;
+  const nombre = enlazar(a);
+  const ajuste = ajusteDe(es.visual, a, W, H);
+  const v = es.visual;
+  const velocidad = v.velocidad ?? 1;
+  const color = filtroColor(v);
+  const ids: string[] = [];
+  const imagen = a.tipo === "imagen";
+  // Escenas pares e impares en carriles distintos: una transición las monta una sobre otra.
+  const carril = es.indice % 2 === 0 ? 0 : 5;
+  const largo = es.duracion + entradaSilencio;
+  let primera: Pieza | undefined;
+  for (const [k, seg] of segmentosVisuales(es, a, velocidad, entradaSilencio).entries()) {
+    const { t, dur, desde } = seg;
+    const base = `${es.escena.id}-${k}`;
+    const sincro = v.sincro === "voz" && !imagen;
+    const comun = { src: nombre, inicio: es.inicio + t, dur, desde, imagen, pista: carril, velocidad: imagen || sincro ? undefined : velocidad };
+    let pz: Pieza;
+    if (ajuste === "contener") {
+      const horneado = fondos[a.id];
+      if (horneado) {
+        const src = `assets/${a.id}-fondo${path.extname(horneado)}`;
+        archivos[src] = horneado;
+        piezas.push({ ...comun, src, id: `b-${base}`, clase: "fondo desenfoque horneado", estilo: "" });
+      } else piezas.push({ ...comun, id: `b-${base}`, clase: "fondo desenfoque", estilo: "" });
+      pz = { ...comun, id: `v-${base}`, clase: "fondo contener", estilo: color };
+    } else {
+      const cara = sigueCara(v, a) ? posicionCara(a, W, H) : null;
+      pz = { ...comun, id: `v-${base}`, clase: cara ? "fondo" : `fondo ancla-${v.ancla ?? "centro"}`, estilo: `${cara ?? ""} ${color}`.trim() };
+    }
+    piezas.push(pz);
+    primera ??= pz;
+    if (v.efectos?.length) efectosDe.set(pz, v.efectos);
+    if (k === 0) ids.push(`v-${base}`);
+    // Movimiento de cámara: cada tramo recorre su parte del camino desde → hasta.
+    if (v.movimiento) {
+      const k0 = (t + entradaSilencio) / largo;
+      const k1 = (t + dur + entradaSilencio) / largo;
+      const d0 = { ...ENCUADRE_BASE, ...v.movimiento.desde };
+      const d1 = { ...ENCUADRE_BASE, ...v.movimiento.hasta };
+      // Un solo tramo: la curva entera como ease. Varios tramos: cada uno, lineal entre sus puntos de la curva.
+      const entero = k0 < 1e-6 && k1 > 1 - 1e-6;
+      const cv = curvaDe(v);
+      anims.push({
+        id: `v-${base}`, t: es.inicio + t, dur,
+        desde: mezclarEncuadre(d0, d1, entero ? 0 : cv(k0)), hasta: mezclarEncuadre(d0, d1, entero ? 1 : cv(k1)),
+        ease: entero ? easeDe(v.movimiento.curva) : "none",
+      });
+    }
+  }
+  return { primera, ids };
+}
+
+function compilarEscenas(
+  capas: Capas, escenas: EscenaEnLinea[], fondos: Record<string, string>, inicioTarjeta: number, duracionTarjeta: number,
+) {
+  const { anims, entradaEn, fugaDeLuz } = capas;
   // ---- Visuales: un tramo por escena; si el clip es más corto que la escena, se repite.
   const piezas: Pieza[] = [];
   const cortes: { t: number; ids: string[] }[] = [];
   const ultimasDeEscena: Pieza[][] = [];
   for (const es of escenas) {
-    const a = p.assets[es.visual.asset]!;
-    const nombre = enlazar(a);
-    const ajuste = ajusteDe(es.visual, a, W, H);
     const v = es.visual;
-    const velocidad = v.velocidad ?? 1;
-    const color = filtroColor(v);
-    const ids: string[] = [];
-    const imagen = a.tipo === "imagen";
-    // Escenas pares e impares en carriles distintos: una transición las monta una sobre otra.
-    const carril = es.indice % 2 === 0 ? 0 : 5;
     // La primera escena también cubre la entrada en silencio del principio.
     const entradaSilencio = es.indice === 0 ? es.inicio : 0;
-    const largo = es.duracion + entradaSilencio;
-    const propias: Pieza[] = [];
-    for (const [k, seg] of segmentosVisuales(es, a, velocidad, entradaSilencio).entries()) {
-      const { t, dur, desde } = seg;
-      const base = `${es.escena.id}-${k}`;
-      const sincro = v.sincro === "voz" && !imagen;
-      const comun = { src: nombre, inicio: es.inicio + t, dur, desde, imagen, pista: carril, velocidad: imagen || sincro ? undefined : velocidad };
-      if (ajuste === "contener") {
-        const horneado = fondos[a.id];
-        if (horneado) {
-          const src = `assets/${a.id}-fondo${path.extname(horneado)}`;
-          archivos[src] = horneado;
-          piezas.push({ ...comun, src, id: `b-${base}`, clase: "fondo desenfoque horneado", estilo: "" });
-        } else piezas.push({ ...comun, id: `b-${base}`, clase: "fondo desenfoque", estilo: "" });
-        const pz = { ...comun, id: `v-${base}`, clase: "fondo contener", estilo: color };
-        piezas.push(pz);
-        propias.push(pz);
-        if (v.efectos?.length) efectosDe.set(pz, v.efectos);
-      } else {
-        const cara = sigueCara(v, a) ? posicionCara(a, W, H) : null;
-        const pz = { ...comun, id: `v-${base}`, clase: cara ? "fondo" : `fondo ancla-${v.ancla ?? "centro"}`, estilo: `${cara ?? ""} ${color}`.trim() };
-        piezas.push(pz);
-        propias.push(pz);
-        if (v.efectos?.length) efectosDe.set(pz, v.efectos);
-      }
-      if (k === 0) ids.push(`v-${base}`);
-      // Movimiento de cámara: cada tramo recorre su parte del camino desde → hasta.
-      if (v.movimiento) {
-        const k0 = (t + entradaSilencio) / largo;
-        const k1 = (t + dur + entradaSilencio) / largo;
-        const d0 = { ...ENCUADRE_BASE, ...v.movimiento.desde };
-        const d1 = { ...ENCUADRE_BASE, ...v.movimiento.hasta };
-        // Un solo tramo: la curva entera como ease. Varios tramos: cada uno, lineal entre sus puntos de la curva.
-        const entero = k0 < 1e-6 && k1 > 1 - 1e-6;
-        const cv = curvaDe(v);
-        anims.push({
-          id: `v-${base}`, t: es.inicio + t, dur,
-          desde: mezclarEncuadre(d0, d1, entero ? 0 : cv(k0)), hasta: mezclarEncuadre(d0, d1, entero ? 1 : cv(k1)),
-          ease: entero ? easeDe(v.movimiento.curva) : "none",
-        });
-      }
-    }
+    const { primera, ids } = agregarTramos(capas, es, entradaSilencio, fondos, piezas);
     ultimasDeEscena.push(piezas.filter((x) => Math.abs(x.inicio + x.dur - (es.inicio + es.duracion)) < 1e-3));
     const tr = v.transicion;
     if (es.indice > 0 && tr && tr.tipo !== "corte") {
       // La escena entra sobre la anterior: la anterior se alarga lo que dura la transición.
       const d = Math.min(tr.duracion, es.duracion);
       for (const u of ultimasDeEscena[es.indice - 1] ?? []) u.dur += d;
-      const primera = propias[0];
       const enc = v.movimiento ? mezclarEncuadre({ ...ENCUADRE_BASE, ...v.movimiento.desde }, { ...ENCUADRE_BASE, ...v.movimiento.hasta }, 0) : {};
       const an = primera ? entradaEn(primera, tr, es.inicio, d, enc) : null;
       if (an) anims.push(an);
@@ -335,8 +325,28 @@ export function compilar(
   }
   // La última escena se congela bajo la tarjeta final: se extiende el último tramo.
   const ultimas = piezas.filter((x) => Math.abs(x.inicio + x.dur - inicioTarjeta) < 1e-3);
-  for (const u of ultimas) u.dur += plantilla.tarjetaFinal.duracion;
+  for (const u of ultimas) u.dur += duracionTarjeta;
+  return { piezas, cortes };
+}
 
+function animarSuperpuesta(capas: Capas, sp: Pieza, c: Clip, opacidad: number) {
+  const { anims, entradaEn, fugaDeLuz } = capas;
+  const { id, inicio: ini, dur } = sp;
+  const d0 = { ...ENCUADRE_BASE, ...c.movimiento?.desde };
+  const d1 = { ...ENCUADRE_BASE, ...c.movimiento?.hasta };
+  if (c.movimiento) {
+    anims.push({ id, t: ini, dur, desde: mezclarEncuadre(d0, d1, 0), hasta: mezclarEncuadre(d0, d1, 1), ease: easeDe(c.movimiento.curva) });
+  }
+  if (c.transicion && c.transicion.tipo !== "corte") {
+    const an = entradaEn(sp, c.transicion, ini, Math.min(c.transicion.duracion, dur), c.movimiento ? mezclarEncuadre(d0, d1, 0) : {}, opacidad);
+    if (an) anims.push(an);
+    if (c.transicion.tipo === "luz") fugaDeLuz(`fuga-${id}`, ini, Math.min(c.transicion.duracion, dur));
+  }
+}
+
+function compilarSuperposiciones(capas: Capas, total: number) {
+  const { p, m, enlazar, efectosDe } = capas;
+  const { W, H } = m;
   // ---- Superposiciones (pistas libres de video): encima del fondo, debajo de marca y subtítulos.
   const superpuestas: Pieza[] = [];
   // Caras de las escenas, para la burbuja en «auto»: se calculan sólo si hay un clip con marco.
@@ -367,19 +377,14 @@ export function compilar(
         };
         superpuestas.push(sp);
         if (c.efectos?.length) efectosDe.set(sp, c.efectos);
-        const d0 = { ...ENCUADRE_BASE, ...c.movimiento?.desde };
-        const d1 = { ...ENCUADRE_BASE, ...c.movimiento?.hasta };
-        if (c.movimiento) {
-          anims.push({ id, t: ini, dur, desde: mezclarEncuadre(d0, d1, 0), hasta: mezclarEncuadre(d0, d1, 1), ease: easeDe(c.movimiento.curva) });
-        }
-        if (c.transicion && c.transicion.tipo !== "corte") {
-          const an = entradaEn(sp, c.transicion, ini, Math.min(c.transicion.duracion, dur), c.movimiento ? mezclarEncuadre(d0, d1, 0) : {}, opacidad);
-          if (an) anims.push(an);
-          if (c.transicion.tipo === "luz") fugaDeLuz(`fuga-${id}`, ini, Math.min(c.transicion.duracion, dur));
-        }
+        animarSuperpuesta(capas, sp, c, opacidad);
       });
     });
+  return superpuestas;
+}
 
+function compilarVideos(capas: Capas, piezas: Pieza[], superpuestas: Pieza[], inicioTarjeta: number, pulsos: number[]) {
+  const { p, m: { W, H }, efectosDe } = capas;
   const media = (x: Pieza) => {
     const vel = x.velocidad && x.velocidad !== 1 ? ` data-playback-rate="${x.velocidad}"` : "";
     const estilo = x.estilo ? ` style="${e(x.estilo)}"` : "";
@@ -401,27 +406,13 @@ export function compilar(
   const golpes = p.ritmo ? golpesDe(pulsos, p.ritmo.intensidad, inicioTarjeta) : [];
   const plano = golpes.length ? [`      <div id="ritmo">`, ...piezas.map(media), "      </div>"] : piezas.map(media);
   const videos = [svgDefs(defsFx), ...plano, ...superpuestas.map(media)].filter(Boolean).join("\n");
+  return { videos, golpes, granos };
+}
 
-  // ---- Subtítulos.
-  const gruposHtml = grupos
-    .map((g, gi) => {
-      // Las líneas las decide `lineasDePalabras` (equilibradas), las mismas que mide el QC.
-      let wi = 0;
-      const filas = lineasDePalabras(g.fichas.map((f) => f.texto), cplSubs).map((linea) => {
-        const spans = linea.map((texto) => `<span id="w${gi}-${wi++}" class="palabra">${e(texto)}</span>`).join(" ");
-        return `<div class="linea">${spans}</div>`;
-      });
-      return `        <div id="g${gi}" class="grupo"><div class="pastilla">${filas.join("")}</div></div>`;
-    })
-    .join("\n");
-  const iv = intervalos(grupos, inicioTarjeta);
-  const tiempos = grupos.map((g, gi) => ({
-    id: `g${gi}`,
-    ini: iv[gi]!.ini,
-    fin: iv[gi]!.fin,
-    words: g.fichas.map((f, wi) => ({ id: `w${gi}-${wi}`, start: f.inicio, end: f.fin })),
-  }));
-
+function compilarRotulos(
+  capas: Capas, plantilla: DatosPlantilla, inicioTarjeta: number, pulsos: number[],
+) {
+  const { p, m, archivos, anims, enlazar } = capas;
   // ---- Marca (logo opcional).
   let logoHtml = "";
   // Sólo un logo subido desde el editor (<datos>/plantillas/, imagen): otra ruta podría sacar cualquier
@@ -478,7 +469,13 @@ export function compilar(
     planosHtml.push(out.html);
     anims.push(...out.anims);
   }
-  // ---- Efectos animados: la hoja entera dentro de una ventana, y un salto de cuadro cada vez (sin animación continua).
+  const cajas = cajasBase.map((c) => ({ ...c, dentro: dentro(c.caja, m.segura) }));
+  return { logoHtml, textosHtml, planosHtml, cajas };
+}
+
+function compilarOnda(capas: Capas, inicioTarjeta: number, volumen: number[]) {
+  const { p, m: { W, H }, anims } = capas;
+  const vertical = H > W;
   // «Onda de la voz»: lo ya dicho en el color del video (mitad izquierda) y lo que viene, apagado.
   const ondaHtml: string[] = [];
   if (p.onda && volumen.length) {
@@ -494,7 +491,12 @@ export function compilar(
     const hasta = W / 2 - (inicioTarjeta * pxPorSeg);
     for (const id of ["onda-viene", "onda-dicho"]) anims.push({ id, t: 0, dur: inicioTarjeta, desde: { x: W / 2 }, hasta: { x: Math.round(hasta * 10) / 10 }, ease: "none" });
   }
+  return ondaHtml;
+}
 
+function compilarAnimados(capas: Capas, inicioTarjeta: number) {
+  const { p, m: { W, H }, archivos } = capas;
+  // ---- Efectos animados: la hoja entera dentro de una ventana, y un salto de cuadro cada vez (sin animación continua).
   const animadosHtml: string[] = [];
   const saltos: { id: string; t: number; x: number; y: number }[] = [];
   for (const [n, a] of (p.animados ?? []).entries()) {
@@ -516,7 +518,70 @@ export function compilar(
       saltos.push({ id: `${id}-hoja`, t: +(a.inicio + i / ef.fps).toFixed(4), x: +(-col * caja.w).toFixed(2), y: +(-fila * caja.h).toFixed(2) });
     }
   }
-  const cajas = cajasBase.map((c) => ({ ...c, dentro: dentro(c.caja, m.segura) }));
+  return { animadosHtml, saltos };
+}
+
+/**
+ * `fondos` (REN-09): id de asset → ruta absoluta de su fondo ya desenfocado y oscurecido con ffmpeg
+ * (fondos.ts). Con él, la pieza `b-…` usa ese archivo sin `filter` de CSS: Chrome ya no desenfoca
+ * cada cuadro mientras captura. Sin él, el desenfoque de CSS de siempre.
+ * `pulsos`: los de la música en la línea final (`pulsosDelVideo`); sólo cuentan si el video los sigue.
+ */
+export function compilar(
+  original: Proyecto,
+  plantilla: DatosPlantilla,
+  rutaMezcla: string,
+  dirProyecto: string,
+  sustitutos: Record<string, string> = {},
+  fondos: Record<string, string> = {},
+  pulsos: number[] = [],
+  /** Volumen de la voz (`volumenDeVoz`); sólo cuenta si el video lleva la onda. */
+  volumen: number[] = [],
+): Compilado {
+  // El estilo del video se aplica a las escenas que no tienen el suyo.
+  const p = aplicarEstilo(original);
+  const m = metricas(p.formato, opcionesDe(p));
+  const cplSubs = caracteresPorLinea(p.formato, opcionesDe(p));
+  const { W, H } = m;
+  const vertical = H > W;
+  const escenas = escenasEnLinea(p);
+  const inicioTarjeta = duracionEscenas(p);
+  const total = inicioTarjeta + plantilla.tarjetaFinal.duracion;
+  const grupos = todosLosGrupos(p);
+  const archivos: Record<string, string> = { "assets/mezcla.wav": rutaMezcla };
+  // GSAP de node_modules, sin internet (REN-10).
+  const gsap = gsapParaProyecto();
+  if (gsap.archivo) archivos[gsap.src] = gsap.archivo;
+  const capas = crearCapas(p, m, archivos, dirProyecto, sustitutos);
+  const { anims, fugasHtml } = capas;
+  const { piezas, cortes } = compilarEscenas(capas, escenas, fondos, inicioTarjeta, plantilla.tarjetaFinal.duracion);
+  const superpuestas = compilarSuperposiciones(capas, total);
+  const { videos, golpes, granos } = compilarVideos(capas, piezas, superpuestas, inicioTarjeta, pulsos);
+
+  // ---- Subtítulos.
+  const gruposHtml = grupos
+    .map((g, gi) => {
+      // Las líneas las decide `lineasDePalabras` (equilibradas), las mismas que mide el QC.
+      let wi = 0;
+      const filas = lineasDePalabras(g.fichas.map((f) => f.texto), cplSubs).map((linea) => {
+        const spans = linea.map((texto) => `<span id="w${gi}-${wi++}" class="palabra">${e(texto)}</span>`).join(" ");
+        return `<div class="linea">${spans}</div>`;
+      });
+      return `        <div id="g${gi}" class="grupo"><div class="pastilla">${filas.join("")}</div></div>`;
+    })
+    .join("\n");
+  const iv = intervalos(grupos, inicioTarjeta);
+  const tiempos = grupos.map((g, gi) => ({
+    id: `g${gi}`,
+    ini: iv[gi]!.ini,
+    fin: iv[gi]!.fin,
+    words: g.fichas.map((f, wi) => ({ id: `w${gi}-${wi}`, start: f.inicio, end: f.fin })),
+  }));
+
+  const { logoHtml, textosHtml, planosHtml, cajas } = compilarRotulos(capas, plantilla, inicioTarjeta, pulsos);
+  const ondaHtml = compilarOnda(capas, inicioTarjeta, volumen);
+  const { animadosHtml, saltos } = compilarAnimados(capas, inicioTarjeta);
+  const S = m.segura;
 
   const c = plantilla.colores;
   const t = plantilla.tipografia;

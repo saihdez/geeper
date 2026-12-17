@@ -233,6 +233,19 @@ function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | nu
   return null;
 }
 
+/** Sólo las propiedades permitidas y con valores seguros; null si no queda ninguna. */
+function revisarEstilo(c: Propuesta, rec: Recursos, pieza: string): Cambio | null {
+  const estilos: Record<string, string> = {};
+  for (const e of (c.estilos ?? []).slice(0, 20)) {
+    const prop = e.propiedad.trim().toLowerCase();
+    const v = PROPIEDADES.has(prop) ? valorSeguro(prop, e.valor, rec) : null;
+    if (v) estilos[prop] = v;
+  }
+  if (!Object.keys(estilos).length) return null;
+  const pantalla = c.pantalla ?? "todas";
+  return { tipo: "estilo", id: c.id!, estilos, pantalla, descripcion: `Cambié cómo se ve ${pieza}${PANTALLA_TEXTO[pantalla]}.` };
+}
+
 function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
   if (!existe(c.id)) return null;
   const nodo = porId.get(c.id);
@@ -243,19 +256,8 @@ function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: 
         return { tipo: "texto", id: c.id, texto: c.texto.trim(), descripcion: `Cambié ${pieza} por «${corto(c.texto, 48)}».` };
       }
       break;
-    case "estilo": {
-      const estilos: Record<string, string> = {};
-      for (const e of (c.estilos ?? []).slice(0, 20)) {
-        const prop = e.propiedad.trim().toLowerCase();
-        const v = PROPIEDADES.has(prop) ? valorSeguro(prop, e.valor, rec) : null;
-        if (v) estilos[prop] = v;
-      }
-      if (Object.keys(estilos).length) {
-        const pantalla = c.pantalla ?? "todas";
-        return { tipo: "estilo", id: c.id, estilos, pantalla, descripcion: `Cambié cómo se ve ${pieza}${PANTALLA_TEXTO[pantalla]}.` };
-      }
-      break;
-    }
+    case "estilo":
+      return revisarEstilo(c, rec, pieza);
     case "quitar":
       if (c.id !== raiz) return { tipo: "quitar", id: c.id, descripcion: `Quité ${pieza}.` };
       break;

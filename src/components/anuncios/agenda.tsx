@@ -79,7 +79,17 @@ export function AgendaAnuncios() {
   return hoy ? <Calendario hoy={hoy} /> : <Cargando>{t("cargando")}</Cargando>;
 }
 
-function Calendario({ hoy }: { hoy: string }) {
+type Cambios = Record<string, string | null>;
+type PorDia = Map<string, EnElDia[]>;
+type Negocios = ReturnType<typeof useNegociosMarketing>["datos"];
+
+/** Las campañas del filtro «Campaña»: sólo las del producto y el negocio elegidos. */
+function campanasDelFiltro(campanas: Agenda["campanas"], filtros: FiltrosAgenda) {
+  const delProducto = (c: Agenda["campanas"][number]) => filtros.producto === null || (filtros.producto === NINGUNO ? c.producto === null : c.producto === filtros.producto);
+  return campanas.filter((c) => delProducto(c) && (!filtros.negocio || c.negocio === filtros.negocio));
+}
+
+export function Calendario({ hoy }: { hoy: string }) {
   const t = useTranslations("anuncios.agenda");
   const idioma = useLocale();
   const router = useRouter();
@@ -93,7 +103,7 @@ function Calendario({ hoy }: { hoy: string }) {
   const { datos, error, recargar } = useSondeo<Agenda>(url, 60_000, undefined, { recordar: true });
   const [abierto, setAbierto] = useState<ItemAgenda | null>(null);
 
-  const ir = (cambios: Record<string, string | null>) => {
+  const ir = (cambios: Cambios) => {
     const n = new URLSearchParams(q.toString());
     for (const [k, v] of Object.entries(cambios)) {
       if (v === null) n.delete(k);
@@ -112,13 +122,7 @@ function Calendario({ hoy }: { hoy: string }) {
   const publicados = visibles.filter((x) => x.item.tipo === "publicacion" && x.item.estado === "publicada").length;
   const conFiltros = filtros.producto !== null || filtros.red !== null || filtros.campana !== null || !!filtros.negocio;
   const { datos: negocios } = useNegociosMarketing();
-  const campanas = useMemo(
-    () =>
-      (datos?.campanas ?? []).filter(
-        (c) => (filtros.producto === null || (filtros.producto === NINGUNO ? c.producto === null : c.producto === filtros.producto)) && (!filtros.negocio || c.negocio === filtros.negocio),
-      ),
-    [datos, filtros.producto, filtros.negocio],
-  );
+  const campanas = useMemo(() => campanasDelFiltro(datos?.campanas ?? [], filtros), [datos, filtros.producto, filtros.negocio]); // eslint-disable-line react-hooks/exhaustive-deps
   const nombreCampana = useMemo(() => new Map((datos?.campanas ?? []).map((c) => [c.id, c.nombre])), [datos]);
 
   const titulo =
@@ -140,36 +144,8 @@ function Calendario({ hoy }: { hoy: string }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="segmentado" role="group" aria-label={t("vista.elegir")}>
-          {(["mes", "semana"] as const).map((v) => (
-            <button key={v} type="button" className="segmento" aria-pressed={vista === v} onClick={() => ir({ vista: v === "mes" ? null : v })}>
-              {t(`vista.${v}`)}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
-          <button type="button" className="boton min-w-11 px-0 text-lg leading-none" aria-label={t("anterior")} onClick={() => ir({ fecha: moverVista(vista, dia, -1) })}><span aria-hidden>‹</span></button>
-          <button type="button" className="boton" onClick={() => ir({ fecha: null })}>{t("hoy")}</button>
-          <button type="button" className="boton min-w-11 px-0 text-lg leading-none" aria-label={t("siguiente")} onClick={() => ir({ fecha: moverVista(vista, dia, 1) })}><span aria-hidden>›</span></button>
-        </div>
-        <h2 className="min-w-0 text-lg font-semibold first-letter:uppercase" aria-live="polite">{titulo}</h2>
-        {datos && <p className="text-sm text-tenue tabular-nums">{t("resumen", { planeados, publicados })}</p>}
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2">
-        {(negocios?.negocios.length ?? 0) > 1 && (
-          <Filtro etiqueta={t("filtros.negocio")} valor={filtros.negocio ?? ""} cambiar={(v) => ir({ negocio: v || null, campana: null })}
-            opciones={[{ v: "", n: t("filtros.todos") }, ...(negocios?.negocios ?? []).map((x) => ({ v: x.negocio.id, n: x.negocio.nombre }))]} />
-        )}
-        <Filtro etiqueta={t("filtros.producto")} valor={filtros.producto ?? ""} cambiar={(v) => ir({ producto: v || null, campana: null })}
-          opciones={[{ v: "", n: t("filtros.todos") }, ...PRODUCTOS.map((p) => ({ v: p, n: t(`productos.${p}`) })), { v: NINGUNO, n: t("filtros.sinProducto") }]} />
-        <Filtro etiqueta={t("filtros.red")} valor={filtros.red ?? ""} cambiar={(v) => ir({ red: v || null })}
-          opciones={[{ v: "", n: t("filtros.todas") }, ...REDES_AGENDA.map((r) => ({ v: r, n: t(`redes.${r}`) }))]} />
-        <Filtro etiqueta={t("filtros.campana")} valor={filtros.campana ?? ""} cambiar={(v) => ir({ campana: v || null })}
-          opciones={[{ v: "", n: t("filtros.todas") }, ...campanas.map((c) => ({ v: c.id, n: c.nombre || t("sinTitulo") })), { v: NINGUNO, n: t("filtros.sinCampana") }]} />
-        {conFiltros && <button type="button" className="boton" onClick={() => ir({ producto: null, red: null, campana: null, negocio: null })}>{t("filtros.quitar")}</button>}
-      </div>
+      <BarraVista vista={vista} dia={dia} titulo={titulo} resumen={datos ? { planeados, publicados } : null} ir={ir} />
+      <BarraFiltros filtros={filtros} negocios={negocios} campanas={campanas} conFiltros={conFiltros} ir={ir} />
 
       {error && <Aviso tipo="error">{t("error")}</Aviso>}
       {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
@@ -190,60 +166,8 @@ function Calendario({ hoy }: { hoy: string }) {
 
       {datos && (
         <>
-          {/* Pantalla ancha: la cuadrícula. */}
-          <div className="tarjeta hidden overflow-hidden md:block">
-            <div className="grid grid-cols-7 border-b border-borde text-xs font-medium text-tenue">
-              {nombresDia.map((n) => <div key={n} className="px-2 py-1.5 first-letter:uppercase">{n}</div>)}
-            </div>
-            {semanas.map((semana) => (
-              <div key={semana[0]} className="grid grid-cols-7 border-b border-borde last:border-b-0">
-                {semana.map((d) => {
-                  const lista = porDia.get(d) ?? [];
-                  const tope = vista === "mes" && lista.length > POR_DIA_EN_EL_MES + 1 ? POR_DIA_EN_EL_MES : lista.length;
-                  return (
-                    <div key={d} className={`min-w-0 border-r border-borde p-1 last:border-r-0 ${vista === "mes" ? "min-h-24" : "min-h-72"} ${delMes(d) ? "" : "opacity-45"}`}>
-                      <p className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums ${d === hoy ? "bg-[var(--color-acento)] font-semibold text-white" : ""}`}>
-                        <span className="sr-only">{diaLargo.format(utc(d))}</span>
-                        <span aria-hidden>{Number(d.slice(8))}</span>
-                      </p>
-                      <ul className="space-y-0.5">
-                        {lista.slice(0, tope).map(({ item, hora }: EnElDia) => <li key={item.id}><Ficha item={item} hora={hora} abrir={setAbierto} entera={vista === "semana"} /></li>)}
-                      </ul>
-                      {lista.length > tope && (
-                        <button type="button" className="px-1.5 text-xs font-medium text-tenue hover:underline" onClick={() => ir({ vista: "semana", fecha: d })}
-                          aria-label={t("masAria", { fecha: diaLargo.format(utc(d)) })}>
-                          {t("mas", { n: lista.length - tope })}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {/* Teléfono: agenda con los días que tienen algo. */}
-          <div className="md:hidden">
-            {(() => {
-              const dias = semanas.flat().filter((d) => delMes(d) && (porDia.get(d)?.length ?? 0) > 0);
-              if (!dias.length) return <p className="tarjeta px-4 py-6 text-center text-sm text-tenue">{conFiltros ? t("nadaConFiltros") : t("nada")}</p>;
-              return (
-                <ol className="space-y-3">
-                  {dias.map((d) => (
-                    <li key={d} className="tarjeta p-3">
-                      <p className="mb-2 text-sm font-medium first-letter:uppercase">
-                        {diaLargo.format(utc(d))}
-                        {d === hoy && <span className="ml-2 rounded-full bg-[var(--color-acento)] px-2 py-0.5 text-xs text-white">{t("hoy")}</span>}
-                      </p>
-                      <ul className="space-y-1">
-                        {porDia.get(d)!.map(({ item, hora }) => <li key={item.id}><Ficha item={item} hora={hora} abrir={setAbierto} grande /></li>)}
-                      </ul>
-                    </li>
-                  ))}
-                </ol>
-              );
-            })()}
-          </div>
+          <Cuadricula semanas={semanas} vista={vista} porDia={porDia} hoy={hoy} nombresDia={nombresDia} diaLargo={diaLargo} delMes={delMes} abrir={setAbierto} ir={ir} />
+          <AgendaTelefono dias={semanas.flat().filter((d) => delMes(d) && (porDia.get(d)?.length ?? 0) > 0)} porDia={porDia} hoy={hoy} diaLargo={diaLargo} conFiltros={conFiltros} abrir={setAbierto} />
           {visibles.length === 0 && !nadaPlaneado && (
             <p className="hidden text-center text-sm text-tenue md:block">{conFiltros ? t("nadaConFiltros") : t("nada")}</p>
           )}
@@ -251,6 +175,115 @@ function Calendario({ hoy }: { hoy: string }) {
       )}
 
       <Detalle item={abierto} campana={abierto?.campanaId ? nombreCampana.get(abierto.campanaId) ?? null : null} cerrar={() => setAbierto(null)} recargar={recargar} />
+    </div>
+  );
+}
+
+/** Mes o semana, anterior, hoy, siguiente, el título del rango y el resumen. */
+function BarraVista({ vista, dia, titulo, resumen, ir }: { vista: VistaAgenda; dia: string; titulo: string; resumen: { planeados: number; publicados: number } | null; ir: (c: Cambios) => void }) {
+  const t = useTranslations("anuncios.agenda");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="segmentado" role="group" aria-label={t("vista.elegir")}>
+        {(["mes", "semana"] as const).map((v) => (
+          <button key={v} type="button" className="segmento" aria-pressed={vista === v} onClick={() => ir({ vista: v === "mes" ? null : v })}>
+            {t(`vista.${v}`)}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-1">
+        <button type="button" className="boton min-w-11 px-0 text-lg leading-none" aria-label={t("anterior")} onClick={() => ir({ fecha: moverVista(vista, dia, -1) })}><span aria-hidden>‹</span></button>
+        <button type="button" className="boton" onClick={() => ir({ fecha: null })}>{t("hoy")}</button>
+        <button type="button" className="boton min-w-11 px-0 text-lg leading-none" aria-label={t("siguiente")} onClick={() => ir({ fecha: moverVista(vista, dia, 1) })}><span aria-hidden>›</span></button>
+      </div>
+      <h2 className="min-w-0 text-lg font-semibold first-letter:uppercase" aria-live="polite">{titulo}</h2>
+      {resumen && <p className="text-sm text-tenue tabular-nums">{t("resumen", resumen)}</p>}
+    </div>
+  );
+}
+
+/** Los filtros de negocio, producto, red y campaña, y «Quitar filtros». */
+function BarraFiltros({ filtros, negocios, campanas, conFiltros, ir }: { filtros: FiltrosAgenda; negocios: Negocios; campanas: Agenda["campanas"]; conFiltros: boolean; ir: (c: Cambios) => void }) {
+  const t = useTranslations("anuncios.agenda");
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      {(negocios?.negocios.length ?? 0) > 1 && (
+        <Filtro etiqueta={t("filtros.negocio")} valor={filtros.negocio ?? ""} cambiar={(v) => ir({ negocio: v || null, campana: null })}
+          opciones={[{ v: "", n: t("filtros.todos") }, ...(negocios?.negocios ?? []).map((x) => ({ v: x.negocio.id, n: x.negocio.nombre }))]} />
+      )}
+      <Filtro etiqueta={t("filtros.producto")} valor={filtros.producto ?? ""} cambiar={(v) => ir({ producto: v || null, campana: null })}
+        opciones={[{ v: "", n: t("filtros.todos") }, ...PRODUCTOS.map((p) => ({ v: p, n: t(`productos.${p}`) })), { v: NINGUNO, n: t("filtros.sinProducto") }]} />
+      <Filtro etiqueta={t("filtros.red")} valor={filtros.red ?? ""} cambiar={(v) => ir({ red: v || null })}
+        opciones={[{ v: "", n: t("filtros.todas") }, ...REDES_AGENDA.map((r) => ({ v: r, n: t(`redes.${r}`) }))]} />
+      <Filtro etiqueta={t("filtros.campana")} valor={filtros.campana ?? ""} cambiar={(v) => ir({ campana: v || null })}
+        opciones={[{ v: "", n: t("filtros.todas") }, ...campanas.map((c) => ({ v: c.id, n: c.nombre || t("sinTitulo") })), { v: NINGUNO, n: t("filtros.sinCampana") }]} />
+      {conFiltros && <button type="button" className="boton" onClick={() => ir({ producto: null, red: null, campana: null, negocio: null })}>{t("filtros.quitar")}</button>}
+    </div>
+  );
+}
+
+/** Pantalla ancha: la cuadrícula. */
+function Cuadricula({ semanas, vista, porDia, hoy, nombresDia, diaLargo, delMes, abrir, ir }: {
+  semanas: string[][]; vista: VistaAgenda; porDia: PorDia; hoy: string; nombresDia: string[]; diaLargo: Intl.DateTimeFormat; delMes: (d: string) => boolean; abrir: (i: ItemAgenda) => void; ir: (c: Cambios) => void;
+}) {
+  return (
+    <div className="tarjeta hidden overflow-hidden md:block">
+      <div className="grid grid-cols-7 border-b border-borde text-xs font-medium text-tenue">
+        {nombresDia.map((n) => <div key={n} className="px-2 py-1.5 first-letter:uppercase">{n}</div>)}
+      </div>
+      {semanas.map((semana) => (
+        <div key={semana[0]} className="grid grid-cols-7 border-b border-borde last:border-b-0">
+          {semana.map((d) => <CeldaDia key={d} d={d} lista={porDia.get(d) ?? []} vista={vista} hoy={hoy} diaLargo={diaLargo} delMes={delMes(d)} abrir={abrir} ir={ir} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CeldaDia({ d, lista, vista, hoy, diaLargo, delMes, abrir, ir }: { d: string; lista: EnElDia[]; vista: VistaAgenda; hoy: string; diaLargo: Intl.DateTimeFormat; delMes: boolean; abrir: (i: ItemAgenda) => void; ir: (c: Cambios) => void }) {
+  const t = useTranslations("anuncios.agenda");
+  const tope = vista === "mes" && lista.length > POR_DIA_EN_EL_MES + 1 ? POR_DIA_EN_EL_MES : lista.length;
+  return (
+    <div className={`min-w-0 border-r border-borde p-1 last:border-r-0 ${vista === "mes" ? "min-h-24" : "min-h-72"} ${delMes ? "" : "opacity-45"}`}>
+      <p className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums ${d === hoy ? "bg-[var(--color-acento)] font-semibold text-white" : ""}`}>
+        <span className="sr-only">{diaLargo.format(utc(d))}</span>
+        <span aria-hidden>{Number(d.slice(8))}</span>
+      </p>
+      <ul className="space-y-0.5">
+        {lista.slice(0, tope).map(({ item, hora }: EnElDia) => <li key={item.id}><Ficha item={item} hora={hora} abrir={abrir} entera={vista === "semana"} /></li>)}
+      </ul>
+      {lista.length > tope && (
+        <button type="button" className="px-1.5 text-xs font-medium text-tenue hover:underline" onClick={() => ir({ vista: "semana", fecha: d })}
+          aria-label={t("masAria", { fecha: diaLargo.format(utc(d)) })}>
+          {t("mas", { n: lista.length - tope })}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Teléfono: agenda con los días que tienen algo. */
+function AgendaTelefono({ dias, porDia, hoy, diaLargo, conFiltros, abrir }: { dias: string[]; porDia: PorDia; hoy: string; diaLargo: Intl.DateTimeFormat; conFiltros: boolean; abrir: (i: ItemAgenda) => void }) {
+  const t = useTranslations("anuncios.agenda");
+  return (
+    <div className="md:hidden">
+      {!dias.length ? (
+        <p className="tarjeta px-4 py-6 text-center text-sm text-tenue">{conFiltros ? t("nadaConFiltros") : t("nada")}</p>
+      ) : (
+        <ol className="space-y-3">
+          {dias.map((d) => (
+            <li key={d} className="tarjeta p-3">
+              <p className="mb-2 text-sm font-medium first-letter:uppercase">
+                {diaLargo.format(utc(d))}
+                {d === hoy && <span className="ml-2 rounded-full bg-[var(--color-acento)] px-2 py-0.5 text-xs text-white">{t("hoy")}</span>}
+              </p>
+              <ul className="space-y-1">
+                {porDia.get(d)!.map(({ item, hora }) => <li key={item.id}><Ficha item={item} hora={hora} abrir={abrir} grande /></li>)}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -294,7 +327,16 @@ function Ficha({ item, hora, abrir, grande, entera }: { item: ItemAgenda; hora: 
   );
 }
 
-function Detalle({ item, campana, cerrar, recargar }: { item: ItemAgenda | null; campana: string | null; cerrar: () => void; recargar: () => Promise<void> }) {
+type Td = ReturnType<typeof useTranslations<"anuncios.agenda.detalle">>;
+
+/** «Jueves 17 de diciembre, 10:00», según sea fecha del plan, publicada o programada; sin hora si no hay. */
+function textoCuando(td: Td, item: ItemAgenda | null, c: { dia: string; hora: string } | null, fecha: string): string {
+  if (!item || !c) return td("sinHora");
+  if (item.tipo === "plan") return td("planeado", { fecha, hora: c.hora });
+  return item.estado === "publicada" ? td("publicada", { fecha, hora: c.hora }) : td("programada", { fecha, hora: c.hora });
+}
+
+export function Detalle({ item, campana, cerrar, recargar }: { item: ItemAgenda | null; campana: string | null; cerrar: () => void; recargar: () => Promise<void> }) {
   const t = useTranslations("anuncios.agenda");
   const td = useTranslations("anuncios.agenda.detalle");
   const idioma = useLocale();
@@ -330,13 +372,7 @@ function Detalle({ item, campana, cerrar, recargar }: { item: ItemAgenda | null;
 
   const c = item ? cuandoDe(item) : null;
   const fecha = c ? new Intl.DateTimeFormat(idioma, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(utc(c.dia)) : "";
-  const cuando = !item || !c
-    ? td("sinHora")
-    : item.tipo === "plan"
-      ? td("planeado", { fecha, hora: c.hora })
-      : item.estado === "publicada"
-        ? td("publicada", { fecha, hora: c.hora })
-        : td("programada", { fecha, hora: c.hora });
+  const cuando = textoCuando(td, item, c, fecha);
   const seccion = item?.tipo === "plan" && item.seccion ? { ruta: SECCIONES_PIEZA[item.seccion].ruta, nombre: cat.seccion(item.seccion).nombre } : null;
 
   return (
@@ -354,36 +390,55 @@ function Detalle({ item, campana, cerrar, recargar }: { item: ItemAgenda | null;
             </button>
           </div>
 
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-            <dt className="text-tenue">{td("donde")}</dt>
-            <dd className="min-w-0 break-words">
-              {item.tipo === "plan" ? cat.ubicacion(item.ubicacion) : t(`redes.${item.red}`)}
-              <span className={`ml-2 inline-block rounded-full border px-2 text-xs ${TONOS[tonoDe(item)]}`}>{estadoDe(item)}</span>
-            </dd>
-            {item.tipo === "publicacion" && item.cuenta && (<><dt className="text-tenue">{td("cuenta")}</dt><dd className="min-w-0 break-words">{item.cuenta}</dd></>)}
-            {item.producto && (<><dt className="text-tenue">{t("filtros.producto")}</dt><dd className="flex items-center gap-1.5"><span className={`size-2 rounded-full ${PUNTO[item.producto]}`} aria-hidden />{t(`productos.${item.producto}`)}</dd></>)}
-            {campana !== null && (<><dt className="text-tenue">{td("campana")}</dt><dd className="min-w-0 break-words">{campana || t("sinTitulo")}</dd></>)}
-          </dl>
+          <DatosDelItem item={item} campana={campana} estado={estadoDe(item)} />
 
           {seccion && !item.proyectoId && (
             <p className="text-sm text-tenue">{td("sinVideo")} {td.rich("seHaceEn", { nombre: seccion.nombre, seccion: (x) => <Link className="underline" href={seccion.ruta}>{x}</Link> })}</p>
           )}
           {fallo && <Aviso tipo="error">{td("noSeGuardo")}</Aviso>}
 
-          <div className="flex flex-wrap gap-2">
-            {item.tipo === "plan" && (
-              <button type="button" className={item.hecho ? "boton" : "boton boton-primario"} disabled={guardando} onClick={() => void marcar(!item.hecho)}>
-                {item.hecho ? td("desmarcar") : td("marcarHecho")}
-              </button>
-            )}
-            {item.tipo === "publicacion" && item.url && (
-              <a className="boton boton-primario" href={item.url} target="_blank" rel="noopener noreferrer">{td("verEnRed", { red: t(`redes.${item.red}`) })}</a>
-            )}
-            {item.proyectoId && <Link className="boton" href={`/proyectos/${item.proyectoId}`}>{td("abrirVideo")}</Link>}
-            {item.campanaId && <Link className="boton" href={`/anuncios/${item.campanaId}?pestana=calendario`}>{td("abrirCampana")}</Link>}
-          </div>
+          <AccionesDelItem item={item} guardando={guardando} marcar={(hecho) => void marcar(hecho)} />
         </div>
       )}
     </dialog>
+  );
+}
+
+/** Dónde sale, su estado, la cuenta, el producto y la campaña. */
+function DatosDelItem({ item, campana, estado }: { item: ItemAgenda; campana: string | null; estado: string }) {
+  const t = useTranslations("anuncios.agenda");
+  const td = useTranslations("anuncios.agenda.detalle");
+  const cat = useCatalogoAnuncios();
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+      <dt className="text-tenue">{td("donde")}</dt>
+      <dd className="min-w-0 break-words">
+        {item.tipo === "plan" ? cat.ubicacion(item.ubicacion) : t(`redes.${item.red}`)}
+        <span className={`ml-2 inline-block rounded-full border px-2 text-xs ${TONOS[tonoDe(item)]}`}>{estado}</span>
+      </dd>
+      {item.tipo === "publicacion" && item.cuenta && (<><dt className="text-tenue">{td("cuenta")}</dt><dd className="min-w-0 break-words">{item.cuenta}</dd></>)}
+      {item.producto && (<><dt className="text-tenue">{t("filtros.producto")}</dt><dd className="flex items-center gap-1.5"><span className={`size-2 rounded-full ${PUNTO[item.producto]}`} aria-hidden />{t(`productos.${item.producto}`)}</dd></>)}
+      {campana !== null && (<><dt className="text-tenue">{td("campana")}</dt><dd className="min-w-0 break-words">{campana || t("sinTitulo")}</dd></>)}
+    </dl>
+  );
+}
+
+/** Marcar como hecha, ver en la red, abrir el video y abrir la campaña. */
+function AccionesDelItem({ item, guardando, marcar }: { item: ItemAgenda; guardando: boolean; marcar: (hecho: boolean) => void }) {
+  const t = useTranslations("anuncios.agenda");
+  const td = useTranslations("anuncios.agenda.detalle");
+  return (
+    <div className="flex flex-wrap gap-2">
+      {item.tipo === "plan" && (
+        <button type="button" className={item.hecho ? "boton" : "boton boton-primario"} disabled={guardando} onClick={() => marcar(!item.hecho)}>
+          {item.hecho ? td("desmarcar") : td("marcarHecho")}
+        </button>
+      )}
+      {item.tipo === "publicacion" && item.url && (
+        <a className="boton boton-primario" href={item.url} target="_blank" rel="noopener noreferrer">{td("verEnRed", { red: t(`redes.${item.red}`) })}</a>
+      )}
+      {item.proyectoId && <Link className="boton" href={`/proyectos/${item.proyectoId}`}>{td("abrirVideo")}</Link>}
+      {item.campanaId && <Link className="boton" href={`/anuncios/${item.campanaId}?pestana=calendario`}>{td("abrirCampana")}</Link>}
+    </div>
   );
 }

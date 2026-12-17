@@ -112,55 +112,65 @@ async function servirMedio(req: http.IncomingMessage, res: http.ServerResponse, 
 
 export type Manejador = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>;
 
+type Respuesta = http.ServerResponse;
+
+function responderJson(res: Respuesta, estado: number, cuerpo: unknown, extra: http.OutgoingHttpHeaders = {}): void {
+  res.writeHead(estado, { ...extra, "content-type": "application/json" }).end(JSON.stringify(cuerpo));
+}
+
+/** El lienzo y el visor 3D de ArtCraft leen los archivos con fetch: necesitan el permiso de CORS (sólo ArtCraft). */
+function corsDe(origen: string | undefined): Record<string, string> {
+  return origen ? { "access-control-allow-origin": origen, "access-control-allow-credentials": "true", vary: "Origin" } : {};
+}
+
+/** Los archivos de /medios/<token>/<nombre>. Devuelve false si la ruta no es de medios. */
+async function atenderMedio(req: http.IncomingMessage, res: Respuesta, metodo: string, ruta: string, cors: Record<string, string>): Promise<boolean> {
+  const medio = /^\/medios\/([^/]+)\/([a-z0-9.-]+)$/.exec(ruta);
+  if (!medio) return false;
+  if ((metodo !== "GET" && metodo !== "HEAD") || !ES_TOKEN.test(medio[1]!)) res.writeHead(404, cors).end();
+  else await servirMedio(req, res, medio[1]!, medio[2]!, cors);
+  return true;
+}
+
+/** Suma al pedido el formulario o el JSON del cuerpo. Devuelve false si ya respondió con un error. */
+async function leerPedido(req: http.IncomingMessage, res: Respuesta, url: URL, pedido: Pedido, cors: Record<string, string>): Promise<boolean> {
+  const tipo = req.headers["content-type"] ?? "";
+  const subida = tipo.startsWith("multipart/form-data");
+  let cuerpo: Buffer;
+  try {
+    cuerpo = await leerCuerpo(req, subida ? MAX_SUBIDA : MAX_JSON);
+  } catch {
+    responderJson(res, 413, { success: false, error_message: "El archivo es demasiado grande para subirlo aquí." }, cors);
+    return false;
+  }
+  try {
+    if (subida) pedido.formulario = await new Request(url, { method: "POST", headers: { "content-type": tipo }, body: new Uint8Array(cuerpo) }).formData();
+    else if (cuerpo.length) pedido.json = JSON.parse(cuerpo.toString("utf8"));
+  } catch {
+    responderJson(res, 400, { success: false, error_message: "No se pudo leer el pedido." }, cors);
+    return false;
+  }
+  return true;
+}
+
 export function crearManejador(deps: Dependencias, puerto: number): Manejador {
   const atender = crearApi(deps);
   return async (req, res) => {
     const metodo = req.method ?? "GET";
     const origen = req.headers.origin;
     const v = decidir({ metodo, host: req.headers.host, origen }, puerto);
-    if (!v.pasa) {
-      res.writeHead(v.estado, { "content-type": "application/json" }).end(JSON.stringify({ success: false, error_message: v.motivo }));
-      return;
-    }
-    // El lienzo y el visor 3D de ArtCraft leen los archivos con fetch: necesitan el permiso de CORS (sólo ArtCraft).
-    const cors: Record<string, string> = origen ? { "access-control-allow-origin": origen, "access-control-allow-credentials": "true", vary: "Origin" } : {};
+    if (!v.pasa) return responderJson(res, v.estado, { success: false, error_message: v.motivo });
+    const cors = corsDe(origen);
     if (metodo === "OPTIONS") {
       res.writeHead(204, { ...cors, "access-control-allow-methods": "GET, HEAD, POST, PUT, DELETE", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "content-type", "access-control-max-age": "600" }).end();
       return;
     }
     const url = new URL(req.url ?? "/", `http://localhost:${puerto}`);
-    const medio = /^\/medios\/([^/]+)\/([a-z0-9.-]+)$/.exec(url.pathname);
-    if (medio) {
-      if ((metodo !== "GET" && metodo !== "HEAD") || !ES_TOKEN.test(medio[1]!)) {
-        res.writeHead(404, cors).end();
-        return;
-      }
-      await servirMedio(req, res, medio[1]!, medio[2]!, cors);
-      return;
-    }
-    if (url.pathname === "/geeper") {
-      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ geeper: true, motor: "artcraft" }));
-      return;
-    }
+    if (await atenderMedio(req, res, metodo, url.pathname, cors)) return;
+    if (url.pathname === "/geeper") return responderJson(res, 200, { geeper: true, motor: "artcraft" });
     const pedido: Pedido = { metodo: metodo === "HEAD" ? "GET" : metodo, ruta: url.pathname.replace(/\/+$/, "") || "/", consulta: url.searchParams, base: `http://localhost:${puerto}` };
-    const tipo = req.headers["content-type"] ?? "";
-    if (metodo === "POST" || metodo === "PUT" || metodo === "DELETE") {
-      const subida = tipo.startsWith("multipart/form-data");
-      let cuerpo: Buffer;
-      try {
-        cuerpo = await leerCuerpo(req, subida ? MAX_SUBIDA : MAX_JSON);
-      } catch {
-        res.writeHead(413, { ...cors, "content-type": "application/json" }).end(JSON.stringify({ success: false, error_message: "El archivo es demasiado grande para subirlo aquí." }));
-        return;
-      }
-      try {
-        if (subida) pedido.formulario = await new Request(url, { method: "POST", headers: { "content-type": tipo }, body: new Uint8Array(cuerpo) }).formData();
-        else if (cuerpo.length) pedido.json = JSON.parse(cuerpo.toString("utf8"));
-      } catch {
-        res.writeHead(400, { ...cors, "content-type": "application/json" }).end(JSON.stringify({ success: false, error_message: "No se pudo leer el pedido." }));
-        return;
-      }
-    }
+    const conCuerpo = metodo === "POST" || metodo === "PUT" || metodo === "DELETE";
+    if (conCuerpo && !(await leerPedido(req, res, url, pedido, cors))) return;
     const r = await atender(pedido);
     const cabeceras: http.OutgoingHttpHeaders = { ...cors, "content-type": "application/json", "cache-control": "no-store" };
     if (!/(?:^|;\s*)session=/.test(req.headers.cookie ?? "")) cabeceras["set-cookie"] = COOKIES;

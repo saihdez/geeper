@@ -59,27 +59,33 @@ export function interpretarEntrada(linea: string, redPorDefecto: RedPerfil): Ent
   const host = u.hostname.toLowerCase().replace(/^(www|m|vm|vt)\./, "");
   const partes = u.pathname.split("/").filter(Boolean);
   if (host === "youtu.be") return video("youtube", s);
-  if (host.endsWith("youtube.com")) {
-    if (partes[0] === "shorts" || partes[0] === "watch" || partes[0] === "live") return video("youtube", s);
-    if (partes[0]?.startsWith("@")) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/shorts`, nombre: partes[0] };
-    if ((partes[0] === "channel" || partes[0] === "c") && partes[1]) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/${partes[1]}/shorts`, nombre: partes[1] };
-    throw new Error(`No reconozco ese enlace de YouTube: pega el del canal (youtube.com/@nombre) o el de un video.`);
-  }
-  if (host.endsWith("tiktok.com")) {
-    if (partes.includes("video") || host.startsWith("vm.") || host.startsWith("vt.") || !partes[0]?.startsWith("@")) return video("tiktok", s);
-    return cuenta("tiktok", partes[0].slice(1));
-  }
-  if (host.endsWith("instagram.com")) {
-    if (partes[0] && RESERVADAS_IG.has(partes[0])) {
-      if (partes[1]) return video("instagram", s);
-      throw new Error("Ese enlace de Instagram no lleva a un perfil ni a un video.");
-    }
-    if (partes[1] && RESERVADAS_IG.has(partes[1]) && partes[2]) return video("instagram", s); // instagram.com/usuario/reel/ID
-    if (partes[0]) return cuenta("instagram", partes[0]);
-    throw new Error("Pega el enlace del perfil de Instagram (instagram.com/usuario).");
-  }
+  if (host.endsWith("youtube.com")) return entradaYouTube(s, partes);
+  if (host.endsWith("tiktok.com")) return entradaTikTok(s, host, partes);
+  if (host.endsWith("instagram.com")) return entradaInstagram(s, partes);
   if (host.endsWith("facebook.com") || host === "fb.watch") return video("facebook", s);
   return video("otra", s);
+}
+
+function entradaYouTube(url: string, partes: string[]): Entrada {
+  if (partes[0] === "shorts" || partes[0] === "watch" || partes[0] === "live") return video("youtube", url);
+  if (partes[0]?.startsWith("@")) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/shorts`, nombre: partes[0] };
+  if ((partes[0] === "channel" || partes[0] === "c") && partes[1]) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/${partes[1]}/shorts`, nombre: partes[1] };
+  throw new Error(`No reconozco ese enlace de YouTube: pega el del canal (youtube.com/@nombre) o el de un video.`);
+}
+
+function entradaTikTok(url: string, host: string, partes: string[]): Entrada {
+  if (partes.includes("video") || host.startsWith("vm.") || host.startsWith("vt.") || !partes[0]?.startsWith("@")) return video("tiktok", url);
+  return cuenta("tiktok", partes[0].slice(1));
+}
+
+function entradaInstagram(url: string, partes: string[]): Entrada {
+  if (partes[0] && RESERVADAS_IG.has(partes[0])) {
+    if (partes[1]) return video("instagram", url);
+    throw new Error("Ese enlace de Instagram no lleva a un perfil ni a un video.");
+  }
+  if (partes[1] && RESERVADAS_IG.has(partes[1]) && partes[2]) return video("instagram", url); // instagram.com/usuario/reel/ID
+  if (partes[0]) return cuenta("instagram", partes[0]);
+  throw new Error("Pega el enlace del perfil de Instagram (instagram.com/usuario).");
 }
 
 function cuenta(red: RedPerfil, h: string): Entrada {
