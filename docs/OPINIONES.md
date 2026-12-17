@@ -32,9 +32,11 @@ El proyecto se despliega desde `buzon/` con la CLI, independientemente del sitio
    aparece en https://github.com/saihdez/geeper/issues con `--publico`. Las peticiones fallidas reciben
    la etiqueta privada `automatizacion-error`. Si un mensaje quedó pendiente en otra instalación,
    allí se puede reintentar con **Ideas y pedidos → Ver si hay novedades**.
-4. Revisa el plan y publica como comentario nuevo la línea `/aprobar` con el código que muestra
-   el aviso. Solo vale el usuario de GitHub saihdez. Una edición del comentario no cuenta. La orden
-   `/cancelar` con el mismo código retira la autorización antes del envío del commit. El permiso
+4. Espera el aviso del plan en el buzón. En modo público incluye el título y el enlace al issue de Geeper.
+   Revisa el plan y escribe únicamente `/aprobar` en un comentario nuevo en cualquiera de los dos issues.
+   Solo cuenta saihdez. Se ignoran los comentarios anteriores al aviso y los editados.
+   Para retirar la autorización antes del envío del commit, comenta `/cancelar`. Se respeta la última
+   orden válida entre ambos hilos. En modo privado solo se aprueba en el buzón. El permiso
    incluye publicación del plan, implementación con Codex usando tu sesión, pruebas, integración
    y distribución de escritorio. Las etiquetas solas no dan permiso al servicio.
 5. La implementación usa una copia temporal de la rama remota `integracion/sesiones-2026-11-19`.

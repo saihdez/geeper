@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { aprobado, clave, procesar } from "../scripts/opiniones/automatizar";
+import { aprobado, procesar } from "../scripts/opiniones/automatizar";
 import { propuesta } from "../scripts/opiniones/plan-local";
 import { rama, validarArchivos, versionPublicada } from "../scripts/opiniones/entrega";
 import { leerMensaje, type Gh } from "../scripts/opiniones/triaje";
@@ -26,15 +26,29 @@ const datos = {
 describe("automatización del buzón", () => {
   it("solo admite una orden del dueño posterior al aviso vigente", () => {
     const a = comentario(2, "aviso"),
-      b = comentario(3, "/aprobar abc");
-    const ok = (...cs: (typeof a)[]) => aprobado([a, ...cs], 2, "aviso", "abc");
+      b = comentario(3, "/aprobar");
+    const ok = (...cs: (typeof a)[]) => aprobado([{ comentarios: [a, ...cs], aviso: 2, texto: "aviso" }]);
     expect(ok(b)).toBe(true);
+    expect(ok(comentario(3, "/aprobar con texto"))).toBe(false);
+    expect(aprobado([{ comentarios: [{ ...a, updated_at: "2026-12-18" }, b], aviso: 2, texto: "aviso" }])).toBe(false);
     expect(ok({ ...b, id: 1 })).toBe(false);
     expect(ok({ ...b, user: { id: 1 } })).toBe(false);
     expect(ok({ ...b, updated_at: "2026-12-18" })).toBe(false);
-    expect(ok(b, comentario(4, "/cancelar abc"))).toBe(false);
+    expect(ok(b, comentario(4, "/cancelar"))).toBe(false);
     expect(ok(comentario(3, "/aprobar abcd"))).toBe(false);
-    expect(aprobado([a, b], 2, "cambio", "abc")).toBe(false);
+    expect(aprobado([{ comentarios: [a, b], aviso: 2, texto: "cambio" }])).toBe(false);
+  });
+  it("respeta la última orden entre ambos hilos aunque se cancele en el otro", () => {
+    const a = { aviso: 2, texto: "plan", comentarios: [comentario(2, "plan"), comentario(5, "/aprobar")] };
+    const b = {
+      aviso: 4,
+      texto: "enlace",
+      comentarios: [comentario(3, "/aprobar"), comentario(4, "enlace"), comentario(6, "/cancelar")],
+    };
+    expect(aprobado([b, a])).toBe(false);
+    a.comentarios.push(comentario(7, "/aprobar"));
+    expect(aprobado([a, b])).toBe(true);
+    expect(aprobado([a, { ...b, texto: "otro plan" }])).toBe(false);
   });
   it("rechaza datos personales y cambios fuera de alcance", () => {
     expect(() => propuesta(leerMensaje(origen), { ...datos, titulo: "Enviar a persona@example.com" })).toThrow();
@@ -50,10 +64,13 @@ describe("automatización del buzón", () => {
     expect(await versionPublicada(gh("b".repeat(40), "success"), sha)).toBeNull();
     await expect(versionPublicada(gh(sha, "failure"), sha)).rejects.toThrow();
   });
-  it.each([false, true])("del plan a la entrega, plan público previo = %s", async (abierto) => {
+  it.each(["privado", "buzon", "publico"])("del plan a la entrega, aprobación en %s", async (modo) => {
+    const abierto = modo !== "privado";
     const privado = almacenEnMemoria([structuredClone(origen)]),
       publico = almacenEnMemoria();
-    const comentarios: ReturnType<typeof comentario>[] = [];
+    const avisosPrivados = [comentario(1, "/aprobar")];
+    const avisosPublicos: ReturnType<typeof comentario>[] = [];
+    let id = 1;
     const sha = "1".repeat(40);
     const gh: Gh = {
       async pedir(metodo, ruta, cuerpo) {
@@ -63,8 +80,9 @@ describe("automatización del buzón", () => {
           };
         const almacen = ruta.includes("geeper-buzon") ? privado : publico;
         if (ruta.includes("/comments")) {
+          const comentarios = almacen === privado ? avisosPrivados : avisosPublicos;
           if (metodo === "GET") return comentarios;
-          const c = comentario(comentarios.length + 1, (cuerpo as { body: string }).body);
+          const c = comentario(++id, (cuerpo as { body: string }).body);
           comentarios.push(c);
           return c;
         }
@@ -87,10 +105,24 @@ describe("automatización del buzón", () => {
     const vuelta = () => procesar(gh, leer(), t, () => {}, ejecutar);
     await vuelta();
     await vuelta();
-    expect(comentarios).toHaveLength(1);
+    expect(avisosPrivados).toHaveLength(2);
+    expect(avisosPublicos).toHaveLength(abierto ? 1 : 0);
+    expect(avisosPrivados[1]!.body).toContain("`/aprobar`");
+    if (abierto) {
+      expect(avisosPrivados[1]!.body).toContain("https://github.com/saihdez/geeper/issues/1");
+      expect(avisosPublicos[0]!.body).not.toContain("geeper-buzon");
+    }
     expect(publico.leer()).toHaveLength(abierto ? 1 : 0);
     expect(ejecutar).not.toHaveBeenCalled();
-    comentarios.push(comentario(2, "/aprobar " + clave(1, t.plan)));
+    (modo === "publico" ? avisosPublicos : avisosPrivados).push(comentario(++id, "/aprobar"));
+    if (abierto) {
+      const idea = publico.leer()[0]!;
+      const cuerpo = idea.body;
+      idea.body = "cambio sin revisar";
+      await vuelta();
+      expect(ejecutar).not.toHaveBeenCalled();
+      idea.body = cuerpo;
+    }
     await vuelta();
     expect(publico.leer()).toHaveLength(1);
     expect(JSON.stringify(publico.leer())).not.toContain("persona@example.com");
