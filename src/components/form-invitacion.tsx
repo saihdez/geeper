@@ -12,6 +12,7 @@ import { Aviso, postJson, LineaFalta } from "./comun";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { MusicaVistaPrevia } from "./musica-vista-previa";
+import { EditorCronograma, filasDe, momentosDe, type FilaMomento } from "./invitacion-cronograma";
 
 const zonaLocal = () => {
   try {
@@ -55,6 +56,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [direccion, setDireccion] = useState(ini?.lugar?.direccion ?? "");
   const [mapa, setMapa] = useState(ini?.lugar?.mapa ?? "");
   const [waze, setWaze] = useState(ini?.lugar?.waze ?? "");
+  const [cronograma, setCronograma] = useState<FilaMomento[]>(() => filasDe(ini?.cronograma));
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
   const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
@@ -132,6 +134,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       musicaEnlace: musicaModo === "enlace" ? musicaEnlace : "",
       dressCode: { estilo: dressEstilo, colores: coloresDress, evitar },
       confirmarAntes, pases: pases ? Number(pases) : undefined, regalos, hashtag, efectoSobre,
+      cronograma: momentosDe(cronograma),
     };
   }
 
@@ -266,6 +269,14 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <input id="inv-waze" className="campo" inputMode="url" value={waze} onChange={(e) => setWaze(e.target.value)} placeholder="https://waze.com/ul/…" />
         <p className="mt-1 text-xs text-tenue">{t("wazeAyuda")}</p>
       </section>
+
+      <details className="tarjeta p-4" open={cronograma.length > 0}>
+        <summary className="cursor-pointer font-medium">{t("cronograma")}</summary>
+        <div className="mt-3">
+          <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
+            contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }} />
+        </div>
+      </details>
 
       <section>
         <h2 className="mb-2 font-medium">{t("p5")}</h2>

@@ -255,7 +255,8 @@
     "faltaPermiso": "confirm you have permission for the audio",
     "tarda": "Takes a few seconds. It doesn't use the video card.",
     "waze": "Waze link (optional)",
-    "wazeAyuda": "Find it in Waze → Share → Copy. If you leave it out, Waze searches by the name and address."
+    "wazeAyuda": "Find it in Waze → Share → Copy. If you leave it out, Waze searches by the name and address.",
+    "cronograma": "🕒 Event schedule (optional)"
   },
   "aMano": {
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",
@@ -1039,5 +1040,41 @@
     "tableta": " on the tablet",
     "telefono": " on the phone",
     "piezaNueva": "a new piece"
+  },
+  "cronograma": {
+    "explica": "What happens at each time: your guests see it as a timeline in the invitation.",
+    "hora": "Time",
+    "titulo": "What happens",
+    "tituloEjemplo": "For example: Dinner",
+    "icono": "Icon",
+    "iconoSolo": "Automatic icon",
+    "iconos": {
+      "llegada": "Arrival / reception",
+      "ceremonia": "Ceremony (rings)",
+      "iglesia": "Mass / church",
+      "civil": "Signing / civil",
+      "coctel": "Cocktails",
+      "fotos": "Photos",
+      "entrada": "Grand entrance",
+      "vals": "Waltz",
+      "brindis": "Toast",
+      "cena": "Dinner / meal",
+      "baile": "Dancing / party",
+      "pastel": "Cake",
+      "sorpresa": "Surprise / show",
+      "despedida": "Farewell / close"
+    },
+    "detalle": "Detail (optional)",
+    "detalleEjemplo": "Optional detail: where it is or what to expect",
+    "subir": "Move up",
+    "bajar": "Move down",
+    "quitar": "Remove",
+    "agregar": "+ Add moment",
+    "sugerir": "✨ Suggest with AI",
+    "completar": "✨ Complete with AI",
+    "mejorar": "✨ Improve with AI",
+    "pensando": "Thinking…",
+    "deshacer": "Undo",
+    "iaExplica": "«Suggest» builds a typical one for your event with your time and length. «Improve» sorts it, polishes the wording and picks the icons without changing your times."
   }
 }

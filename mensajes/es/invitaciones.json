@@ -255,7 +255,8 @@
     "faltaPermiso": "marcar que tienes permiso para el audio",
     "tarda": "Tarda unos segundos. No usa la tarjeta de video.",
     "waze": "Enlace de Waze (opcional)",
-    "wazeAyuda": "Búscalo en Waze → Compartir → Copiar. Si no lo pones, Waze busca por el nombre y la dirección."
+    "wazeAyuda": "Búscalo en Waze → Compartir → Copiar. Si no lo pones, Waze busca por el nombre y la dirección.",
+    "cronograma": "🕒 Itinerario del evento (opcional)"
   },
   "aMano": {
     "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",
@@ -1039,5 +1040,41 @@
     "tableta": " en la tableta",
     "telefono": " en el teléfono",
     "piezaNueva": "una pieza nueva"
+  },
+  "cronograma": {
+    "explica": "Qué pasa a cada hora: tus invitados lo ven como una línea de tiempo en la invitación.",
+    "hora": "Hora",
+    "titulo": "Qué pasa",
+    "tituloEjemplo": "Por ejemplo: Cena",
+    "icono": "Ícono",
+    "iconoSolo": "Ícono automático",
+    "iconos": {
+      "llegada": "Llegada / recepción",
+      "ceremonia": "Ceremonia (anillos)",
+      "iglesia": "Misa / iglesia",
+      "civil": "Firma / civil",
+      "coctel": "Cóctel",
+      "fotos": "Fotos",
+      "entrada": "Entrada especial",
+      "vals": "Vals",
+      "brindis": "Brindis",
+      "cena": "Cena / comida",
+      "baile": "Baile / fiesta",
+      "pastel": "Pastel",
+      "sorpresa": "Sorpresa / show",
+      "despedida": "Despedida / cierre"
+    },
+    "detalle": "Detalle (opcional)",
+    "detalleEjemplo": "Detalle opcional: dónde es o qué esperar",
+    "subir": "Subir",
+    "bajar": "Bajar",
+    "quitar": "Quitar",
+    "agregar": "+ Agregar momento",
+    "sugerir": "✨ Sugerir con IA",
+    "completar": "✨ Completar con IA",
+    "mejorar": "✨ Mejorar con IA",
+    "pensando": "Pensando…",
+    "deshacer": "Deshacer",
+    "iaExplica": "«Sugerir» arma uno típico de tu evento con tu hora y duración. «Mejorar» ordena, pule los textos y elige los íconos sin cambiar tus horas."
   }
 }

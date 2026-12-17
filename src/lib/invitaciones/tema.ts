@@ -46,7 +46,7 @@ export const Colores = z.object({ fondo: hex(), fondo2: hex(), tarjeta: hex(), t
 export type Colores = z.infer<typeof Colores>;
 
 export const TextosTema = z.object({
-  pista: corto(60), saludo: corto(40), cancion: corto(40), faltan: corto(40), ubicacion: corto(40), dress: corto(40), rsvp: corto(40), regalos: corto(40),
+  pista: corto(60), saludo: corto(40), cancion: corto(40), faltan: corto(40), ubicacion: corto(40), dress: corto(40), rsvp: corto(40), regalos: corto(40), cronograma: corto(40),
 });
 export type TextosTema = z.infer<typeof TextosTema>;
 
@@ -76,7 +76,7 @@ export const TemaIa = z.object({
   adorno: z.enum(ADORNOS),
   particulas: z.enum(PARTICULAS),
   fondo: z.enum(FONDOS),
-  textos: z.object({ pista: z.string(), saludo: z.string(), cancion: z.string(), faltan: z.string(), ubicacion: z.string(), dress: z.string(), rsvp: z.string(), regalos: z.string() }),
+  textos: z.object({ pista: z.string(), saludo: z.string(), cancion: z.string(), faltan: z.string(), ubicacion: z.string(), dress: z.string(), rsvp: z.string(), regalos: z.string(), cronograma: z.string().optional() }),
   mensaje: z.string(),
   dress: z.array(hex()),
   dressEstilo: z.string(),
@@ -158,7 +158,7 @@ export function promptTema(d: { idea: string; tipo: Tipo; nombres: string }): st
     `- adorno (dibujo de los separadores), uno de: ${ADORNOS.join(", ")}.`,
     `- particulas (animación suave del fondo), una de: ${PARTICULAS.join(", ")}.`,
     `- fondo (textura), uno de: ${FONDOS.join(", ")}.`,
-    "- textos con el tono del tema, en español, cortos (máximo 5 palabras, la pista hasta 8): pista (invita a tocar el sello), saludo (título del mensaje), cancion, faltan (título de la cuenta atrás), ubicacion, dress (título del código de vestimenta), rsvp (título de confirmar asistencia), regalos.",
+    "- textos con el tono del tema, en español, cortos (máximo 5 palabras, la pista hasta 8): pista (invita a tocar el sello), saludo (título del mensaje), cancion, faltan (título de la cuenta atrás), ubicacion, dress (título del código de vestimenta), rsvp (título de confirmar asistencia), regalos, cronograma (título del itinerario del evento).",
     "- mensaje: 1 a 3 frases cálidas en primera persona de quien invita, con el tono del tema, sin fecha ni lugar, sin emojis.",
     "- dress: 4 colores de ropa que combinen con el tema; dressEstilo: 2 a 4 palabras (ej. «Formal en tonos bosque»).",
     "- nombre: el nombre del tema en 2 a 4 palabras.",

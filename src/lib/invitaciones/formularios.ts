@@ -17,6 +17,7 @@ import { TIPOS_INFO } from "./catalogo";
 import { guardarInvitacion, leerInvitacion } from "./construir";
 import { Entrada, TIPOS, Tipo, zonaValida, type Invitacion } from "./esquema";
 import { forms } from "./google";
+import { cronogramaDeTexto } from "./cronograma";
 import { temaPorPalabras } from "./tema";
 
 export const dirFormularios = () => path.join(dirDatos(), "invitaciones-formularios");
@@ -44,6 +45,7 @@ export const PREGUNTAS: Pregunta[] = [
   { campo: "whatsapp", titulo: "WhatsApp donde quieres recibir las confirmaciones", ayuda: "Con el código del país, por ejemplo 52 55 1234 5678 (México) o 1 305 123 4567 (EE. UU.).", clase: "corta", obligatoria: true },
   { campo: "titulo", titulo: "Título de la invitación (opcional)", ayuda: "Por ejemplo: «Nuestra boda» o «Mis XV años». Si lo dejas vacío, ponemos uno.", clase: "corta" },
   { campo: "mensaje", titulo: "Mensaje para tus invitados (opcional)", ayuda: "Unas líneas para invitar. Si lo dejas vacío, escribimos uno bonito.", clase: "larga" },
+  { campo: "cronograma", titulo: "Itinerario del evento (opcional)", ayuda: "Una línea por momento, con su hora. Por ejemplo:\n19:00 Ceremonia\n20:30 Cena\n22:00 Vals", clase: "larga" },
   { campo: "idea", titulo: "¿Cómo te la imaginas? (opcional)", ayuda: "Temática, colores o estilo. Por ejemplo: bosque encantado, dorado y verde, elegante.", clase: "larga" },
   { campo: "musica", titulo: "Canción (opcional)", ayuda: "Pega el enlace de Spotify (Compartir → Copiar enlace) o de YouTube.", clase: "corta" },
   { campo: "dressEstilo", titulo: "Código de vestimenta (opcional)", ayuda: "Por ejemplo: formal, casual elegante, de blanco.", clase: "corta" },
@@ -240,6 +242,12 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
   const pasesNum = pasesTxt ? Number(/\d+/.exec(pasesTxt)?.[0]) : undefined;
   const pases = pasesNum && pasesNum >= 1 && pasesNum <= 20 ? pasesNum : undefined;
   if (pasesTxt && !pases) avisos.push(`Los pases («${pasesTxt}») no eran un número del 1 al 20: no se muestran.`);
+  const horaInicio = horaDe(valor("hora") ?? "") ?? "18:00";
+  // El reloj de Google Forms empieza en «a. m.»: una fiesta a las 4:00 casi siempre es de la tarde.
+  if (Number(horaInicio.slice(0, 2)) < 7) avisos.push(`La hora del evento quedó de madrugada (${horaInicio}). Si era de la tarde o la noche, corrígela en «Cambiar datos».`);
+  const textoCronograma = valor("cronograma");
+  const cronograma = textoCronograma ? cronogramaDeTexto(textoCronograma, horaInicio) : [];
+  if (textoCronograma && !cronograma.length) avisos.push("No entendí el itinerario (cada línea necesita su hora, por ejemplo «20:30 Cena»): agrégalo en «Cambiar datos».");
   const musica = valor("musica");
   const recorta = (v: string | undefined, max: number) => (v && v.length > max ? `${v.slice(0, max - 1).trimEnd()}…` : v);
   const idea = recorta(valor("idea"), 300);
@@ -248,7 +256,7 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     nombres: recorta(valor("nombres"), 80),
     titulo: recorta(valor("titulo"), 60),
     fecha: fechaDe(valor("fecha") ?? "", p.zona),
-    hora: horaDe(valor("hora") ?? "") ?? "18:00",
+    hora: horaInicio,
     zona: p.zona,
     lugar: { nombre: recorta(valor("lugar"), 100), direccion: recorta(valor("direccion"), 200), mapa: mapaOk, waze: wazeOk },
     whatsapp: valor("whatsapp") ?? "",
@@ -259,6 +267,7 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     pases,
     regalos: recorta(valor("regalos"), 300),
     hashtag: recorta(valor("hashtag")?.replace(/\s+/g, ""), 40),
+    cronograma: cronograma.length ? cronograma : undefined,
   };
   if (idea) {
     entrada.plantilla = "tema";
@@ -295,6 +304,7 @@ export function mezclarConInvitacion(previa: Invitacion, entrada: Record<string,
     regalos: previa.regalos,
     hashtag: previa.hashtag,
     efectoSobre: previa.efectoSobre,
+    cronograma: previa.cronograma,
   };
   for (const [k, v] of Object.entries(entrada)) {
     if (k === "plantilla" || k === "tema" || k === "zona") continue;

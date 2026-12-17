@@ -17,7 +17,7 @@ export type Tipo = z.infer<typeof Tipo>;
 export type PlantillaId = z.infer<typeof PlantillaId>;
 
 /** Partes de la página que se pueden ocultar en «Corregir a mano». */
-export const SECCIONES = ["mensaje", "cancion", "fecha", "cuenta", "lugar", "dress", "rsvp", "regalos", "comparte"] as const;
+export const SECCIONES = ["mensaje", "cancion", "fecha", "cuenta", "lugar", "cronograma", "dress", "rsvp", "regalos", "comparte"] as const;
 export const Seccion = z.enum(SECCIONES);
 
 /**
@@ -66,6 +66,20 @@ export const MOVIMIENTOS = ["aletea", "cae", "flota", "estalla"] as const;
 export const Movimiento = z.enum(MOVIMIENTOS);
 export type Movimiento = z.infer<typeof Movimiento>;
 
+/** Íconos de los momentos del cronograma (dibujados en compilar.ts). */
+export const ICONOS_MOMENTO = ["llegada", "ceremonia", "iglesia", "civil", "coctel", "fotos", "entrada", "vals", "brindis", "cena", "baile", "pastel", "sorpresa", "despedida"] as const;
+export const IconoMomento = z.enum(ICONOS_MOMENTO);
+export type IconoMomento = z.infer<typeof IconoMomento>;
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Un momento del cronograma del evento: «20:30 · Cena». */
+export const Momento = z.object({
+  hora: z.string().regex(HORA, "hora inválida en el cronograma"),
+  titulo: texto(60).min(1, "cada momento del cronograma necesita un título"),
+  detalle: opcional(140),
+  icono: IconoMomento.optional(),
+});
+export type Momento = z.input<typeof Momento>;
+
 /** Lo que manda el formulario (la música llega como enlace y el servidor la convierte en `Musica`). */
 export const Entrada = z.object({
   tipo: Tipo,
@@ -97,6 +111,8 @@ export const Entrada = z.object({
   regalos: opcional(300),
   hashtag: opcional(40),
   efectoSobre: EfectoSobre.optional(),
+  /** Itinerario del evento, en orden de hora (vacío o ausente: la sección no sale). */
+  cronograma: z.array(Momento).max(12, "el cronograma admite hasta 12 momentos").optional(),
 });
 export type Entrada = z.input<typeof Entrada>;
 

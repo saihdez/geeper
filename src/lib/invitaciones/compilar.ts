@@ -8,7 +8,8 @@
 import { ciudadDeZona, TIPOS_INFO } from "./catalogo";
 import { instanteUTC, partesCuentaAtras, semanasDelMes, textosFecha } from "./calendario";
 import { ics, mensajeConfirmacion, urlGoogleCalendar, urlMaps, urlReproductor, urlWaze, urlYoutubeOculto, type Evento } from "./enlaces";
-import type { Invitacion, Retoques } from "./esquema";
+import type { IconoMomento, Invitacion, Retoques } from "./esquema";
+import { ordenarMomentos } from "./cronograma";
 import { divisor, esquinas, estiloDe, pilaLetra, scriptParticulas, texturaFondo, type Estilo } from "./estilo";
 import { datosEfecto, scriptEfectoSobre } from "./efecto-sobre";
 import { cssEscenario, htmlEscenario, scriptEscenario, semillaDe } from "./escenario";
@@ -74,8 +75,32 @@ const ICONO = {
   mapa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>',
   nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
   corazon: '<svg viewBox="0 0 24 24" aria-hidden="true" class="corazon"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
 };
+
+/** Íconos de los momentos del cronograma (trazo, se pintan con el color de acento). */
+const ICONO_MOMENTO: Record<IconoMomento, string> = {
+  llegada: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="14.5" cy="12.5" r=".8"/>',
+  ceremonia: '<circle cx="9" cy="14" r="5"/><circle cx="15" cy="14" r="5"/><path d="M10 6l2-3 2 3"/>',
+  iglesia: '<path d="M12 2v5M10 4h4M5 21v-9l7-5 7 5v9M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/>',
+  civil: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+  coctel: '<path d="M5 4h14l-7 8zM12 12v8M8 20h8"/>',
+  fotos: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  entrada: '<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',
+  vals: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="16" r="2.5"/>',
+  brindis: '<path d="M6 3h5l-1 7a2 2 0 0 1-3 0zM8.5 10.5V20M6 20h5M13 5h5l-1 7a2 2 0 0 1-3 0zM15.5 12.5V20M13 20h5"/>',
+  cena: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/>',
+  baile: '<circle cx="12" cy="13" r="7"/><path d="M12 2v4M5 13h14M12 6c-3 3-3 11 0 14M12 6c3 3 3 11 0 14"/>',
+  pastel: '<path d="M4 21h16M5 21v-7h14v7M7 14v-3h10v3M12 11V8.5M12 8c-1-1-1-2 0-3.5 1 1.5 1 2.5 0 3.5z"/>',
+  sorpresa: '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
+  despedida: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+};
+
+/** Los momentos del cronograma en orden de hora (la madrugada va al final). */
+function momentosDe(inv: Invitacion) {
+  return ordenarMomentos(inv.cronograma ?? [], inv.hora);
+}
 
 function css(e: Estilo): string {
   const c = e.colores;
@@ -147,6 +172,15 @@ fieldset{border:0;padding:0;margin:12px 0 0}legend{font-size:.9rem;margin-bottom
 .opciones{display:flex;gap:10px}.opciones label{flex:1;margin:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--tinta) 35%,transparent);cursor:pointer}
 form .boton{width:100%;margin-top:18px}
 .reproductor{width:100%;border:0;border-radius:12px;margin-top:12px}
+.crono{list-style:none;margin:16px 0 0;padding:0;text-align:left}
+.crono li{position:relative;display:grid;grid-template-columns:5.4em 40px 1fr;gap:0 10px;align-items:start;padding-bottom:18px}
+.crono li:last-child{padding-bottom:0}
+.crono li:not(:last-child)::before{content:"";position:absolute;left:calc(5.4em + 29px);top:42px;bottom:2px;width:2px;background:color-mix(in srgb,var(--acento) 45%,transparent)}
+.crono time{padding-top:9px;text-align:right;font-weight:700;font-size:.92rem;color:var(--acento);white-space:nowrap}
+.crono .ico{width:40px;height:40px;border-radius:50%;border:2px solid var(--acento);display:flex;align-items:center;justify-content:center}
+.crono .ico svg{width:20px;height:20px;fill:none;stroke:var(--acento);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.crono b{display:block;padding-top:8px;line-height:1.25}
+.crono small{display:block;margin-top:2px;font-size:.9rem;line-height:1.35;opacity:.8}
 .yt-oculto{position:fixed;left:-10px;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .nota{font-size:.85rem;opacity:.85}
 .pie{text-align:center;padding:30px 0 10px}.pie .script{font-size:2.6rem}
@@ -259,6 +293,12 @@ export function basesDe(inv: Invitacion): Record<string, string> {
   if (inv.regalos) b.regalos = tx.regalos;
   if (inv.hashtag) b.comparte = "Comparte";
   if (inv.lugar.direccion) b.direccion = inv.lugar.direccion;
+  const momentos = momentosDe(inv);
+  if (momentos.length) b.cronograma = tx.cronograma;
+  momentos.forEach((m, i) => {
+    b[`crono-${i}`] = m.titulo;
+    if (m.detalle) b[`crono-${i}-detalle`] = m.detalle;
+  });
   if (inv.dressCode.estilo) b["dress-estilo"] = inv.dressCode.estilo;
   if (inv.dressCode.evitar) b["dress-evitar"] = inv.dressCode.evitar;
   if (inv.confirmarAntes) b["rsvp-limite"] = `Por favor, antes del ${textosFecha(instanteUTC(inv.confirmarAntes, "12:00", inv.zona), inv.zona).fecha}`;
@@ -352,6 +392,15 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
 <div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
   sec("lugar", `<section class="tarjeta aparece" aria-labelledby="t-lugar"><h2 id="t-lugar">${t("ubicacion")}</h2>${ADORNO}<p class="mayus">${t("lugar")}</p>${inv.lugar.direccion ? `<p>${t("direccion")}</p>` : ""}
 <div class="botones"><a class="boton lleno" href="${esc(urlMaps(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}${t("btn-mapa")}</a><a class="boton" href="${esc(urlWaze(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}Waze</a></div></section>`);
+  const momentos = momentosDe(inv);
+  if (momentos.length) {
+    const filas = momentos.map((m, i) => {
+      const hora = textosFecha(instanteUTC(inv.fecha, m.hora, inv.zona), inv.zona).hora;
+      const icono = m.icono ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_MOMENTO[m.icono]}</svg>` : ICONO.reloj;
+      return `<li><time datetime="${m.hora}">${esc(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
+    }).join("");
+    sec("cronograma", `<section class="tarjeta aparece" aria-labelledby="t-crono"><h2 id="t-crono">${t("cronograma")}</h2>${ADORNO}<ol class="crono">${filas}</ol></section>`);
+  }
   if (colores.length || inv.dressCode.estilo || inv.dressCode.evitar) {
     sec("dress", `<section class="tarjeta aparece" aria-labelledby="t-dress"><h2 id="t-dress">${t("dress")}</h2>${ADORNO}${inv.dressCode.estilo ? `<p class="mayus">${t("dress-estilo")}</p>` : ""}
 ${colores.length ? `<div class="colores" role="list" aria-label="Colores sugeridos">${colores.map((c) => `<span role="listitem" style="background:${c}" aria-label="color ${c}"></span>`).join("")}</div>` : ""}${inv.dressCode.evitar ? `<p class="nota">${t("dress-evitar")}</p>` : ""}</section>`);
