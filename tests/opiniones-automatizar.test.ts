@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from "vitest";
+import { aprobado, clave, procesar } from "../scripts/opiniones/automatizar";
+import { propuesta } from "../scripts/opiniones/plan-local";
+import { rama, validarArchivos, versionPublicada } from "../scripts/opiniones/entrega";
+import { leerMensaje, type Gh } from "../scripts/opiniones/triaje";
+import { almacenEnMemoria, githubFalso, type IssueFalso } from "../scripts/opiniones/github-falso";
+
+const dueno = { id: 106780190 };
+const comentario = (id: number, body: string) => ({ id, body, user: dueno, created_at: "2026-12-17", updated_at: "2026-12-17" });
+const origen: IssueFalso = {
+  number: 1,
+  title: "Privado",
+  body: "> Quiero más colores\n\n**Contacto** persona@example.com\n<!-- geeper:instalacion=" + "a".repeat(64) + " -->",
+  labels: ["nuevo", "tipo:idea", "estado:recibida"],
+  state: "open",
+  created_at: "2026-12-16",
+};
+const datos = {
+  titulo: "Ajustar colores en la vista previa",
+  area: "editar",
+  resumen: "Permitir escoger el color del texto antes de exportar.",
+  pasos: ["Abrir el panel de propiedades", "Elegir un color para el título", "Actualizar la previsualización"],
+  pruebas: "Verificar que la exportación conserva el color.",
+};
+
+describe("automatización del buzón", () => {
+  it("solo admite una orden del dueño posterior al aviso vigente", () => {
+    const a = comentario(2, "aviso"),
+      b = comentario(3, "/aprobar abc");
+    const ok = (...cs: (typeof a)[]) => aprobado([a, ...cs], 2, "aviso", "abc");
+    expect(ok(b)).toBe(true);
+    expect(ok({ ...b, id: 1 })).toBe(false);
+    expect(ok({ ...b, user: { id: 1 } })).toBe(false);
+    expect(ok({ ...b, updated_at: "2026-12-18" })).toBe(false);
+    expect(ok(b, comentario(4, "/cancelar abc"))).toBe(false);
+    expect(ok(comentario(3, "/aprobar abcd"))).toBe(false);
+    expect(aprobado([a, b], 2, "cambio", "abc")).toBe(false);
+  });
+  it("rechaza datos personales y cambios fuera de alcance", () => {
+    expect(() => propuesta(leerMensaje(origen), { ...datos, titulo: "Enviar a persona@example.com" })).toThrow();
+    expect(() => validarArchivos([".github/workflows/escritorio.yml", "tests/a.test.ts"])).toThrow();
+    expect(() => validarArchivos(["src/lib/color.ts"])).toThrow();
+    validarArchivos(["src/lib/color.ts", "tests/color.test.ts"]);
+  });
+  it("no confunde otro commit o una compilación fallida con una publicación", async () => {
+    const sha = "a".repeat(40);
+    const gh = (head_sha: string, conclusion: string) => ({
+      pedir: async () => ({ workflow_runs: [{ head_sha, head_branch: rama, status: "completed", conclusion, run_number: 10 }] }),
+    });
+    expect(await versionPublicada(gh("b".repeat(40), "success"), sha)).toBeNull();
+    await expect(versionPublicada(gh(sha, "failure"), sha)).rejects.toThrow();
+  });
+  it.each([false, true])("del plan a la entrega, plan público previo = %s", async (abierto) => {
+    const privado = almacenEnMemoria([structuredClone(origen)]),
+      publico = almacenEnMemoria();
+    const comentarios: ReturnType<typeof comentario>[] = [];
+    const sha = "1".repeat(40);
+    const gh: Gh = {
+      async pedir(metodo, ruta, cuerpo) {
+        if (ruta.includes("/actions/"))
+          return {
+            workflow_runs: [{ head_sha: sha, head_branch: rama, status: "completed", conclusion: "success", run_number: 123 }],
+          };
+        const almacen = ruta.includes("geeper-buzon") ? privado : publico;
+        if (ruta.includes("/comments")) {
+          if (metodo === "GET") return comentarios;
+          const c = comentario(comentarios.length + 1, (cuerpo as { body: string }).body);
+          comentarios.push(c);
+          return c;
+        }
+        if (ruta.endsWith("/labels")) return almacen.leer()[0]!.labels.push(...(cuerpo as { labels: string[] }).labels);
+        const r = await githubFalso(almacen).fetch("https://api.github.com" + ruta, {
+          method: metodo,
+          body: JSON.stringify(cuerpo),
+        });
+        expect(r.ok).toBe(true);
+        const resp = await r.json();
+        return Array.isArray(resp) ? resp : { ...resp, user: dueno };
+      },
+    };
+    const leer = () => leerMensaje(privado.leer()[0]!);
+    const t = { plan: propuesta(leer(), datos), abierto };
+    const ejecutar = vi.fn<Parameters<typeof procesar>[4] & object>(async (_n, _p, verificar, registrar) => {
+      await verificar();
+      registrar(sha);
+    });
+    const vuelta = () => procesar(gh, leer(), t, () => {}, ejecutar);
+    await vuelta();
+    await vuelta();
+    expect(comentarios).toHaveLength(1);
+    expect(publico.leer()).toHaveLength(abierto ? 1 : 0);
+    expect(ejecutar).not.toHaveBeenCalled();
+    comentarios.push(comentario(2, "/aprobar " + clave(1, t.plan)));
+    await vuelta();
+    expect(publico.leer()).toHaveLength(1);
+    expect(JSON.stringify(publico.leer())).not.toContain("persona@example.com");
+    await vuelta();
+    expect(ejecutar).toHaveBeenCalledTimes(1);
+    expect(publico.leer()[0]!.state).toBe("closed");
+    expect(leer().etiquetas).toContain("estado:hecha");
+    expect(leer().etiquetas).toContain("version:0.1.123");
+  });
+});

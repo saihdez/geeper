@@ -120,21 +120,10 @@ los mensajes y los envían solas cuando el relevo exista.
 EOF
 seguir
 
-# ── 5. Temporizador ───────────────────────────────────────────────────────────────────────────────
-titulo "5 de 5 · El triaje diario"
-echo "Ordena el buzón cada día a las 04:30 con kev (CPU, prioridad baja). No publica nada solo."
-if hacer "¿Instalo y prendo el temporizador geeper-opiniones?"; then
-  mkdir -p "$HOME/.config/systemd/user"
-  cp "$RAIZ/scripts/opiniones/systemd/geeper-opiniones.service" "$RAIZ/scripts/opiniones/systemd/geeper-opiniones.timer" "$HOME/.config/systemd/user/"
-  systemctl --user daemon-reload
-  systemctl --user enable --now geeper-opiniones.timer
-  ok "Prendido. Próxima vuelta: $(systemctl --user list-timers geeper-opiniones.timer --no-legend | awk '{print $1, $2, $3}')"
-  echo "Resumen de cada vuelta: ~/.local/share/geeper/opiniones/ultimo.md · Apagar: systemctl --user disable --now geeper-opiniones.timer"
+# ── 5. Temporizador
+titulo "5 de 5 · Automatización"
+echo "Cada 15 minutos, Qwen local genera planes privados. Al aprobar autorizas a Codex a implementar y publicar en integración."
+if [[ "$BUZON" == saihdez/geeper-buzon && "$PUBLICO" == saihdez/geeper ]] && hacer "¿Instalo el temporizador geeper-opiniones?"; then
+  bash "$RAIZ/scripts/opiniones/instalar.sh"
 fi
-
-titulo "Listo"
-cat <<EOF
-Cada semana, en Claude Code: /opiniones revisar   (propone; nada se publica sin tu «sí»)
-Cuando quieras:                /opiniones hacer   (implementa lo que marcaste «aprobada»)
-Al publicar una versión:       paso 4 de docs/EN-VIVO.md (cerrar-version.ts)
-EOF
+echo "Consulta docs/OPINIONES.md para el modo público, la aprobación y los reintentos."

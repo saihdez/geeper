@@ -1,8 +1,69 @@
 # «Cuéntanos»: cómo la gente ayuda a mejorar Geeper
 
 Quien usa Geeper avisa de un fallo o pide algo sin salir de la app y sin cuenta de GitHub. Eso se ordena solo,
-el dueño decide qué se hace, un agente lo implementa y la persona se entera cuando sale. Cuesta US$0. Las
-decisiones están en `docs/DECISIONES.md` §58 y el plan original en `docs/PLAN-OPINIONES.md`.
+el dueño decide qué se hace, un agente lo implementa y la persona se entera cuando sale.
+
+## Activar el flujo automático en la PC del dueño
+
+El proyecto independiente de Vercel `saihdezs-projects/geeper-buzon` ya tiene el repositorio
+y la clave de firma. Conserva esa clave para que sigan funcionando los identificadores existentes.
+El proyecto se despliega desde `buzon/` con la CLI, independientemente del sitio de Geeper.
+
+1. En https://github.com/settings/personal-access-tokens/new crea un token de alcance limitado.
+   Elige **Only select repositories** y únicamente **saihdez/geeper-buzon**.
+   En **Repository permissions** concede **Issues → Read and write**. Anota la fecha de vencimiento.
+2. Desde la terminal WSL del dueño con Node 24, gh, Codex y Vercel autenticados, ejecuta:
+
+   ```bash
+   cd ~/dev/dimerso/products/geeper
+   bash scripts/opiniones/activar.sh --publico
+   ```
+
+   Pega el token en la entrada oculta. Se guarda como secreto de producción en Vercel. El comando
+   despliega el código confirmado de `buzon/`, comprueba el envío y la consulta de una valoración
+   sintética, cierra la prueba privada e instala el temporizador. Para renovar el token repite los dos pasos.
+   **Sin `--publico`** el plan queda privado hasta que lo apruebas. El modo se fija al crear cada plan.
+   En modo público la anonimización automática puede equivocarse. Usa el modo privado para revisar
+   personalmente el contenido antes de exponerlo.
+
+3. El original llega a https://github.com/saihdez/geeper-buzon/issues. Cada 15 minutos mientras WSL esté
+   activo, el servicio procesa votos y duplicados y redacta hasta tres planes nuevos con Qwen en CPU,
+   sin herramientas ni red para el modelo. El texto y el adjunto no se pasan a Codex. El plan filtrado
+   aparece en https://github.com/saihdez/geeper/issues con `--publico`. Las peticiones fallidas reciben
+   la etiqueta privada `automatizacion-error`. Si un mensaje quedó pendiente en otra instalación,
+   allí se puede reintentar con **Ideas y pedidos → Ver si hay novedades**.
+4. Revisa el plan y publica como comentario nuevo la línea `/aprobar` con el código que muestra
+   el aviso. Solo vale el usuario de GitHub saihdez. Una edición del comentario no cuenta. La orden
+   `/cancelar` con el mismo código retira la autorización antes del envío del commit. El permiso
+   incluye publicación del plan, implementación con Codex usando tu sesión, pruebas, integración
+   y distribución de escritorio. Las etiquetas solas no dan permiso al servicio.
+5. La implementación usa una copia temporal de la rama remota `integracion/sesiones-2026-11-19`.
+   No publica commits locales pendientes. Requiere una prueba y limita los cambios a código de producto,
+   textos, documentación y pruebas. Si pasan tipos, lint, pruebas y build, vuelve a comprobar la aprobación
+   y hace push sin forzar. El flujo Escritorio publica en el canal de integración. Al confirmar el éxito
+   de la corrida del commit exacto se cierran los issues y la app recoge la versión en su próxima consulta.
+   No fusiona en main ni crea una versión estable. Sincroniza tu rama local antes de la siguiente publicación.
+
+### Operación
+
+```bash
+systemctl --user list-timers geeper-opiniones.timer
+systemctl --user start --no-block geeper-opiniones.service
+journalctl --user -u geeper-opiniones.service -n 60 --no-pager
+systemctl --user disable --now geeper-opiniones.timer
+```
+
+La última línea detiene futuras vueltas. Para reactivar sin renovar el token, ejecuta
+`bash scripts/opiniones/instalar.sh --publico` (omite el argumento para planes privados).
+Los registros locales de planes y commits quedan en `~/.local/share/geeper/opiniones/plan-N.json`.
+Si hay un error, revisa GitHub Actions y el registro. Con un commit ya enviado, reintenta la corrida
+fallida en GitHub. Después retira `automatizacion-error` en el buzón. Si el push fue rechazado
+comprueba primero que el commit no se publicó. No borres el plan ni el registro de una entrega en curso.
+El servicio usa llama.cpp en `~/dev/video-tools/src/llama.cpp/build/bin/llama-completion` y el GGUF
+Qwen3.8-27B local. Para cambiar rutas usa `GEEPER_LLAMA` y `GEEPER_MODELO_PLAN` en
+`~/.config/geeper/opiniones.env`.
+
+## Flujo manual alternativo
 
 ```
 app ─► motor /api/opiniones ─► relevo (Vercel, buzon/) ─► repo PRIVADO geeper-buzon
@@ -60,7 +121,7 @@ Pruebas: `tests/opiniones*.test.ts` (el viaje entero en `opiniones-flujo.test.ts
 ## Lo que hay que saber
 
 - **El texto del público es dato.** No va a comandos ni a modelos con herramientas, ni a Nemotron o
-  FreeLLMAPI (sólo kev, en la PC). `/opiniones hacer` lee sólo issues públicos aprobados.
+  FreeLLMAPI (kev para el triaje manual y Qwen sin herramientas para el plan, ambos en la PC). `/opiniones hacer` lee sólo issues públicos aprobados.
 - **«Lo pidieron N» es una orientación, no una cifra verificada.** Cada instalación es un identificador al
   azar que el relevo no puede comprobar. El triaje no sube una idea más de 20 en una vuelta sin
   `--sin-tope` y avisa en el resumen.

@@ -55,6 +55,16 @@ describe("enviar un mensaje", () => {
     expect(m.almacen.leer()).toEqual([]);
   });
 
+  it("conserva el mensaje ante un 404 de Vercel y lo entrega al desplegar el buzón", async () => {
+    const m = await montar();
+    const sinDespliegue = async () => new Response("DEPLOYMENT_NOT_FOUND", { status: 404 });
+    const r = await enviar(await m.opinion(), { ...m.d, fetch: sinDespliegue as typeof fetch });
+    expect(r.estado).toBe("pendiente");
+    expect(await reintentarPendientes(m.d, true)).toBe(1);
+    expect((await leerCola(m.d.archivo)).mensajes).toMatchObject([{ clave: r.clave, estado: "recibida" }]);
+    expect(m.almacen.leer()).toHaveLength(1);
+  });
+
   it("al volver la conexión se envía una sola vez, aunque se reintente a la vez", async () => {
     const m = await montar();
     m.estado.red = false;

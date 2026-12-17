@@ -41,6 +41,8 @@ export interface OpcionesTriaje {
   ahora?: () => Date;
   /** Cuánto puede subir «Lo pidieron» de una idea en una vuelta (por defecto TOPE_SUBIDA). */
   topeSubida?: number;
+  /** El flujo automático exige una versión antes de avisar de una entrega. */
+  exigirVersion?: boolean;
 }
 
 // ── Issues ──────────────────────────────────────────────────────────────────────────────────────
@@ -425,6 +427,7 @@ async function sincronizarCerradas(v: Vuelta) {
   for (const p of cerrados) {
     const hecho = p.state_reason !== "not_planned";
     const version = nombres(p).find((e) => /^version:\d+\.\d+\.\d+$/.test(e));
+    if (hecho && v.o.exigirVersion && !version) continue;
     const motivo = /<!-- geeper:motivo=([^\n<>]{1,200}?) -->/.exec(p.body ?? "")?.[1] ?? "No está en los planes por ahora";
     for (const m of v.todos.filter((x) => x.etiquetas.includes(`publico:${p.number}`) && !x.etiquetas.includes("estado:hecha") && !x.etiquetas.includes("estado:descartada"))) {
       v.r.sincronizados++;
