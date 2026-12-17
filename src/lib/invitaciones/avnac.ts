@@ -189,8 +189,11 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
       p.agregar({ ...base("Adorno de esquina", ANCHO - 320, ALTO - 360, 300, 300, { opacity: 0.6, rotation: 180 }), type: "image", src: racimo });
     }
     p.espacio(60);
-    p.texto("Título", t("pre"), { clave: "pre", tamano: 40, mayus: true, margen: 40 });
-    p.texto("Nombres", t("nombres"), { clave: "nombres", tamano: 150, letra: letraT, interlineado: 1.05, margen: 80 });
+    // Con el texto sobre la foto, en la invitación va dentro del sobre; aquí se deja arriba para poder moverlo.
+    const enFoto = "foto-pre" in bases;
+    p.texto("Título", t(enFoto ? "foto-pre" : "pre"), { clave: enFoto ? "foto-pre" : "pre", tamano: 40, mayus: true, margen: 40 });
+    p.texto("Nombres", t(enFoto ? "foto-nombres" : "nombres"), { clave: enFoto ? "foto-nombres" : "nombres", tamano: 150, letra: letraT, interlineado: 1.05, margen: enFoto ? 30 : 80 });
+    if (enFoto) p.texto("Fecha de la foto", t("foto-fecha"), { clave: "foto-fecha", tamano: 36, mayus: true, margen: 50 });
     const w = 820;
     const h = Math.round(w * 2 / 3);
     const x = (ANCHO - w) / 2;
@@ -404,7 +407,7 @@ const PARTES = ["mensaje", "fecha", "cuenta", "lugar", "dress", "rsvp", "regalos
 
 /** Nombre de la pieza → clave del texto, por si Avnac cambió los id (se reconoce por el nombre de la capa). */
 const CLAVE_POR_NOMBRE: Record<string, string> = {
-  "Título": "pre", Nombres: "nombres", Pista: "pista", "Texto del sobre": "carta", Saludo: "saludo", Mensaje: "mensaje", Firma: "firma",
+  "Título": "pre", Nombres: "nombres", "Fecha de la foto": "foto-fecha", Pista: "pista", "Texto del sobre": "carta", Saludo: "saludo", Mensaje: "mensaje", Firma: "firma",
   Fecha: "fecha", Hora: "hora", Faltan: "faltan", "Título de ubicación": "ubicacion", Lugar: "lugar", "Dirección": "direccion",
   "Texto del botón Google Maps": "btn-mapa", "Título de vestimenta": "dress", Estilo: "dress-estilo", Evitar: "dress-evitar",
   "Título de confirmación": "rsvp", "Fecha límite": "rsvp-limite", Pases: "rsvp-pases", "Texto del botón WhatsApp": "btn-wa",

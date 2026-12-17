@@ -141,6 +141,10 @@ canvas.particulas{position:fixed;inset:0;width:100%;height:100%;pointer-events:n
 .carta{position:absolute;left:6%;right:6%;top:6%;bottom:6%;z-index:1;background:var(--tarjeta);color:var(--tinta);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;transform-origin:50% 100%}
 .carta img{width:100%;height:100%;object-fit:cover}
 .carta .script{font-size:2.1rem}
+.rotulo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6% 7%;text-align:center}
+.rotulo.con-foto{color:#fff;background:radial-gradient(ellipse at center,rgba(0,0,0,.42),rgba(0,0,0,.12) 75%);text-shadow:0 1px 3px rgba(0,0,0,.7),0 2px 14px rgba(0,0,0,.55)}
+.rotulo .pre{font-size:.58rem;letter-spacing:.26em}.rotulo .script{font-size:2rem;line-height:1.05;max-width:100%}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .frente{position:absolute;inset:0;z-index:2;background:var(--sobre);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);border-radius:8px}
 .solapa{position:absolute;left:0;right:0;top:0;height:62%;z-index:3;background:color-mix(in srgb,var(--sobre) 88%,#fff);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .7s ease,z-index 0s .35s}
 .sello{position:absolute;left:50%;top:62%;z-index:4;width:76px;height:76px;margin:-38px 0 0 -38px;border:0;border-radius:50%;cursor:pointer;font-family:var(--f-titulos);font-size:1.5rem;color:color-mix(in srgb,var(--sello) 35%,#000);
@@ -235,7 +239,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 6;
+export const VERSION_PAGINA = 7;
 
 function script(): string {
   return `(function(){
@@ -311,7 +315,10 @@ export function basesDe(inv: Invitacion): Record<string, string> {
   const f = textosFecha(ev.inicio, inv.zona, inv.formatoHora === "24");
   const { corto } = titulos(inv);
   const b: Record<string, string> = {
-    pre: corto, nombres: inv.nombres, pista: tx.pista,
+    ...(inv.textoFoto
+      ? { "foto-pre": inv.textoFoto.titulo ?? corto, "foto-nombres": inv.textoFoto.nombres ?? inv.nombres, "foto-fecha": inv.textoFoto.fecha ?? f.fecha }
+      : { pre: corto, nombres: inv.nombres }),
+    pista: tx.pista,
     saludo: tx.saludo, mensaje: inv.mensaje ?? TIPOS_INFO[inv.tipo].mensajes[0], firma: inv.nombres,
     fecha: f.fecha, hora: f.hora, "btn-ics": "Agregar al calendario",
     faltan: tx.faltan,
@@ -320,7 +327,7 @@ export function basesDe(inv: Invitacion): Record<string, string> {
     "pie-pre": corto, "pie-nombres": inv.nombres, "pie-fecha": f.fecha,
   };
   // Sólo los textos que están en la página (sin foto en el sobre, con canción, con código de vestimenta…).
-  if (!inv.foto) b.carta = corto;
+  if (!inv.foto && !inv.textoFoto) b.carta = corto;
   if (inv.musica.tipo === "spotify") Object.assign(b, { cancion: tx.cancion, "cancion-nota": "Toca ▶ para escucharla" });
   if (inv.dressCode.colores.length || inv.dressCode.estilo || inv.dressCode.evitar) b.dress = tx.dress;
   if (inv.regalos) b.regalos = tx.regalos;
@@ -409,7 +416,8 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   const reproductor = urlReproductor(inv.musica);
   const colores = inv.dressCode.colores.length ? inv.dressCode.colores : [];
   const datos = { inicio: ev.inicio, fin: ev.fin, zona: inv.zona, whatsapp: inv.whatsapp, evento: largo, acento: e.colores.acento, claro: e.colores.claro, tarjeta: e.colores.tarjeta, efecto: datosEfecto(inv, e, r.figurasB64) };
-  const maxPersonas = inv.pases ?? 6;
+  // Sin pases definidos no se pregunta cuántos vienen: cada invitado confirma por sí mismo.
+  const maxPersonas = inv.pases ?? 1;
   const descripcionOg = `${f.fecha} · ${inv.lugar.nombre}`;
 
   sec("mensaje", `<section id="mensaje" class="tarjeta arco aparece"><h2>${t("saludo")}</h2>${ADORNO}<p>${t("mensaje", true)}</p><p class="script" style="font-size:2rem;margin-top:14px">${t("firma")}</p></section>`);
@@ -445,15 +453,19 @@ ${colores.length ? `<div class="colores" role="list" aria-label="Colores sugerid
 ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pases ? `<p class="nota">${t("rsvp-pases")}</p>` : ""}
 <form id="rsvp"><label for="r-nombre">Tu nombre</label><input id="r-nombre" name="nombre" type="text" autocomplete="name" required maxlength="80">
 <fieldset><legend>¿Asistirás?</legend><div class="opciones"><label><input type="radio" name="asiste" value="si" checked> Sí, ahí estaré</label><label><input type="radio" name="asiste" value="no"> No podré</label></div></fieldset>
-<label for="r-personas">¿Cuántas personas?</label><select id="r-personas" name="personas">${opcionesPersonas}</select>
-<label for="r-nota">Mensaje (opcional)</label><textarea id="r-nota" name="nota" rows="2" maxlength="300"></textarea>
+${maxPersonas > 1 ? `<label for="r-personas">¿Cuántas personas?</label><select id="r-personas" name="personas">${opcionesPersonas}</select>
+` : ""}<label for="r-nota">Mensaje (opcional)</label><textarea id="r-nota" name="nota" rows="2" maxlength="300"></textarea>
 <button class="boton" type="submit">${ICONO.wa}${t("btn-wa")}</button></form></section>`);
   if (inv.regalos) sec("regalos", `<section class="tarjeta aparece"><h2>${t("regalos")}</h2>${ADORNO}<p>${t("regalos-texto", true)}</p></section>`);
   if (inv.hashtag) sec("comparte", `<section class="tarjeta aparece"><h2>${t("comparte")}</h2><p class="grande">#${esc(inv.hashtag.replace(/^#/, ""))}</p></section>`);
 
-  const carta = r.fotoB64
-    ? `<img src="data:image/webp;base64,${r.fotoB64}" alt="">`
-    : `<p class="mayus" style="margin:0">${t("carta")}</p><p class="script">${esc(iniciales(inv.nombres))}</p>`;
+  const img = r.fotoB64 ? `<img src="data:image/webp;base64,${r.fotoB64}" alt="">` : "";
+  const carta = inv.textoFoto
+    ? `${img}<div class="rotulo${img ? " con-foto" : ""}"><p class="pre">${t("foto-pre")}</p><p class="script">${t("foto-nombres")}</p><p class="pre">${t("foto-fecha")}</p></div>`
+    : img || `<p class="mayus" style="margin:0">${t("carta")}</p><p class="script">${esc(iniciales(inv.nombres))}</p>`;
+  const cabecera = inv.textoFoto
+    ? `<h1 class="oculto">${esc(inv.nombres)}</h1>`
+    : `<p class="pre">${t("pre")}</p><h1 class="script nombres">${t("nombres")}</h1>`;
   const botonMusica = `<button id="musica" class="musica" type="button" aria-label="Música" aria-pressed="false" hidden>${ICONO.nota}</button>`;
   const audio = r.musicaB64 && inv.musica.tipo === "archivo"
     ? `<audio id="audio" src="data:audio/mpeg;base64,${r.musicaB64}" loop preload="auto"></audio>${botonMusica}`
@@ -468,7 +480,7 @@ ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pase
 ${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:width" content="${vistaPreviaQr(inv) ? 800 : 1200}"><meta property="og:image:height" content="${vistaPreviaQr(inv) ? 800 : 630}"><meta property="og:url" content="${esc(inv.urlPublica!)}"><meta name="twitter:card" content="summary_large_image">` : ""}
 <style>${r.fuentesCss}${css(e, inv.colorBoton)}${cssEscenario(e)}${ed ? CSS_EDITOR : ""}</style><noscript><style>.cerrado .resto{display:block}.aparece{opacity:1;transform:none}.sello,.pista{display:none}</style></noscript></head>
 <body class="cerrado">${escena.fondo}<main class="pagina">
-<section class="portada">${esquinas(e.adorno)}<p class="pre">${t("pre")}</p><h1 class="script nombres">${t("nombres")}</h1>
+<section class="portada">${esquinas(e.adorno)}${cabecera}
 <div class="sobre"><div class="sobre-fondo"></div><div class="carta">${carta}</div><div class="frente"></div><div class="solapa"></div>
 <button id="sello" class="sello" type="button" aria-label="Abrir la invitación">${esc(iniciales(inv.nombres))}</button></div>
 <p class="pista">${t("pista")}</p><p class="desliza" aria-hidden="true">Desliza para ver más <span>↓</span></p></section>

@@ -59,6 +59,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [cronograma, setCronograma] = useState<FilaMomento[]>(() => filasDe(ini?.cronograma));
   const [formatoHora, setFormatoHora] = useState<"12" | "24">(ini?.formatoHora ?? "12");
   const [colorBoton, setColorBoton] = useState<string | undefined>(ini?.colorBoton);
+  const [textoFoto, setTextoFoto] = useState<{ titulo?: string; nombres?: string; fecha?: string } | undefined>(ini?.textoFoto);
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
   const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
@@ -140,6 +141,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       cronograma: momentosDe(cronograma),
       formatoHora: formatoHora === "24" ? "24" : undefined,
       colorBoton,
+      textoFoto: textoFoto ? { titulo: textoFoto.titulo?.trim() || undefined, nombres: textoFoto.nombres?.trim() || undefined, fecha: textoFoto.fecha?.trim() || undefined } : undefined,
     };
   }
 
@@ -389,6 +391,20 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
               <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={quitarFoto} onChange={(e) => setQuitarFoto(e.target.checked)} />{t("quitarFoto")}</label>
             )}
             <p className="mt-1 text-xs text-tenue">{t("fotoAyuda")}</p>
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!textoFoto} onChange={(e) => { setTextoFoto(e.target.checked ? {} : undefined); setPrevia(null); }} />
+              {t("textoFoto")}
+            </label>
+            {textoFoto && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {(["titulo", "nombres", "fecha"] as const).map((k) => (
+                  <input key={k} className="campo" aria-label={t(`textoFoto_${k}`)} maxLength={k === "titulo" ? 60 : 80}
+                    placeholder={t(`textoFoto_${k}`)} value={textoFoto[k] ?? ""}
+                    onChange={(e) => setTextoFoto({ ...textoFoto, [k]: e.target.value })} />
+                ))}
+              </div>
+            )}
+            {textoFoto && <p className="mt-1 text-xs text-tenue">{t("textoFotoAyuda")}</p>}
             {!foto && (
               <>
                 <label className="etiqueta mt-3" htmlFor="inv-foto-ia">{t("fotoIa")}</label>

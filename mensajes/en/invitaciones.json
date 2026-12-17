@@ -260,7 +260,12 @@
     "cronograma": "🕒 Event schedule (optional)",
     "colorBoton": "Button color",
     "colorBotonAuto": "Pick the color (otherwise they use the text color)",
-    "colorBotonAyuda": "Every button in the invitation (Maps, Waze, calendar, RSVP) uses this color."
+    "colorBotonAyuda": "Every button in the invitation (Maps, Waze, calendar, RSVP) uses this color.",
+    "textoFoto": "Put the title, names and date on the photo (seen when the envelope opens) and remove them from the top",
+    "textoFoto_titulo": "Title (empty: the event's, e.g. My Sweet 15)",
+    "textoFoto_nombres": "Names (empty: the invitation's)",
+    "textoFoto_fecha": "Date (empty: the event's)",
+    "textoFotoAyuda": "Only type what you want to change; empty ones use the usual text."
   },
   "aMano": {
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",

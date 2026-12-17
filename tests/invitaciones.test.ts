@@ -126,6 +126,23 @@ describe("compilar", () => {
     // Sólo dos <script>: los datos y el de la página.
     expect(html.match(/<script/g)).toHaveLength(2);
   });
+  it("«¿Cuántas personas?» sólo sale si la invitación tiene pases para más de uno", () => {
+    expect(compilar(inv(), { fuentesCss: "" }).html).not.toContain("¿Cuántas personas?");
+    expect(compilar(inv({ pases: 1 }), { fuentesCss: "" }).html).not.toContain("¿Cuántas personas?");
+    const tres = compilar(inv({ pases: 3 }), { fuentesCss: "" }).html;
+    expect(tres).toContain("¿Cuántas personas?");
+    expect(tres).toContain('<option value="3">3</option>');
+    expect(tres).not.toContain('<option value="4">');
+  });
+  it("el título, los nombres y la fecha pueden ir sobre la foto del sobre en vez de arriba", () => {
+    const arriba = compilar(inv(), { fuentesCss: "" }).html;
+    expect(arriba).toContain('<h1 class="script nombres">');
+    expect(arriba).not.toContain('class="rotulo');
+    const enFoto = compilar(inv({ textoFoto: { titulo: "Mis XV años" } }), { fuentesCss: "", fotoB64: "AAAA" }).html;
+    expect(enFoto).not.toContain('<h1 class="script nombres">');
+    expect(enFoto).toContain('<h1 class="oculto">');
+    expect(enFoto).toMatch(/<div class="rotulo con-foto"><p class="pre"[^>]*>Mis XV años<\/p><p class="script"[^>]*>[^<]+<\/p><p class="pre"[^>]*>[^<]*20\d\d<\/p>/);
+  });
   it("todos los botones van del mismo color, el elegido, con el texto que mejor se lee", () => {
     const auto = compilar(inv(), { fuentesCss: "" }).html;
     expect(auto).toContain(">Google Maps<");

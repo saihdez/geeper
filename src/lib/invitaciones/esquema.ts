@@ -116,6 +116,8 @@ export const Entrada = z.object({
   /** Cómo se escriben las horas en la invitación: «12» → 4:00 p.m. (por defecto), «24» → 16:00. */
   formatoHora: z.enum(["12", "24"]).optional(),
   /** Color de relleno de todos los botones (#rrggbb); sin él, el color del texto del estilo. */
+  /** Título, nombres y fecha sobre la foto del sobre (se ven al abrirlo) en vez de arriba. Vacíos: los de siempre. */
+  textoFoto: z.object({ titulo: opcional(60), nombres: opcional(80), fecha: opcional(80) }).optional(),
   colorBoton: z.string().regex(/^#[0-9a-f]{6}$/i, "color no válido").optional(),
 });
 export type Entrada = z.input<typeof Entrada>;

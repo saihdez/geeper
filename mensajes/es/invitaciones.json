@@ -260,7 +260,12 @@
     "cronograma": "🕒 Itinerario del evento (opcional)",
     "colorBoton": "Color de los botones",
     "colorBotonAuto": "Elegir el color (si no, van del color del texto)",
-    "colorBotonAyuda": "Todos los botones de la invitación (Maps, Waze, calendario, confirmar) salen de este color."
+    "colorBotonAyuda": "Todos los botones de la invitación (Maps, Waze, calendario, confirmar) salen de este color.",
+    "textoFoto": "Poner el título, los nombres y la fecha sobre la foto (se ven al abrir el sobre) y quitarlos de arriba",
+    "textoFoto_titulo": "Título (si lo dejas vacío: el del evento, ej. Mis XV años)",
+    "textoFoto_nombres": "Nombres (vacío: los de la invitación)",
+    "textoFoto_fecha": "Fecha (vacío: la del evento)",
+    "textoFotoAyuda": "Escribe sólo lo que quieras cambiar; lo vacío usa el texto de siempre."
   },
   "aMano": {
     "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",

@@ -307,6 +307,7 @@ export function mezclarConInvitacion(previa: Invitacion, entrada: Record<string,
     cronograma: previa.cronograma,
     formatoHora: previa.formatoHora,
     colorBoton: previa.colorBoton,
+    textoFoto: previa.textoFoto,
   };
   for (const [k, v] of Object.entries(entrada)) {
     if (k === "plantilla" || k === "tema" || k === "zona") continue;
