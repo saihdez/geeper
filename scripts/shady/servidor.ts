@@ -317,6 +317,18 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
           ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
           : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
       }
+      // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
+      // retoma lo hecho en la carpeta, una sola vez por vuelta.
+      if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
+        if (resto) agregar(t, leer(resto));
+        t.ayudantes = [];
+        t.inicio = undefined;
+        t.hilo = undefined;
+        t.sesion = randomUUID();
+        t.eventos.push({ tipo: "aviso", texto: "No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea." });
+        guardar(t);
+        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+      }
       if (otra) {
         if (resto) agregar(t, leer(resto));
         t.ayudantes = [];
@@ -354,6 +366,9 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     }
   });
 }
+
+/** Claude Code o Codex no encuentran la conversación que se les pidió retomar. */
+const SIN_CONVERSACION = /no conversation found|(session|thread|conversation)[^.\n]{0,40}not found/i;
 
 /** Las cuentas que ya se quedaron sin uso en la vuelta actual de cada tarea. */
 const probadasPorTarea = new Map<string, Set<string>>();
