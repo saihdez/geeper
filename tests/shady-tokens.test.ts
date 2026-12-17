@@ -54,7 +54,7 @@ it("conserva el consumo de una tarea con error al agrupar el historial", () => {
 it("muestra la suma en la barra de tareas y distingue el historial parcial", () => {
   const html = renderToStaticMarkup(createElement(BarraShady, {
     vista: { tipo: "nueva" }, repos: ["repo"], ir: () => {},
-    historial: { charlas: [], marcas: {}, recargar: async () => {}, tareas: [
+    historial: { charlas: [], publicaciones: [], marcas: {}, recargar: async () => {}, tareas: [
       { id: "a", pedido: "Archify", repo: "repo", estado: "error", tokens: { ...esperado, parcial: true } },
       { id: "b", pedido: "Otro", repo: "repo", estado: "lista", tokens: { entrada: 20, salida: 19, cache: 10 } },
     ] },

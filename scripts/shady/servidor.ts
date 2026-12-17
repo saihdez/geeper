@@ -36,6 +36,7 @@ import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
+import { publicar, publicaciones } from "./publicar";
 import { integrarEncima } from "./integrar";
 import { atenderMapas, servirPaginaMapa } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
@@ -149,6 +150,7 @@ function quitarRepo(d: unknown) {
 }
 
 interface Tarea {
+  publicacion?: { destino: string; commit: string; url: string };
   id: string;
   repo: string;
   rama: string;
@@ -921,6 +923,20 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
   if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
   if (metodo === "GET" && ruta === "/repos") return [200, listaRepos()];
+  if (ruta === "/repos/publicar") {
+    if (metodo === "GET") return [200, await publicaciones(repos(), [...tareas.values()])];
+    if (metodo === "POST") {
+      const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
+      const d = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() }).parse(await cuerpo());
+      const activos = repos();
+      if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
+      try {
+        return [200, await publicar(activos[d.repo]!, [...tareas.values()], d, guardar)];
+      } catch (e) {
+        return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
+      }
+    }
+  }
   if (metodo === "POST" && ruta === "/repos") {
     agregarRepo(await cuerpo());
     return [200, listaRepos()];
