@@ -32,7 +32,7 @@ import {
   type Pregunta,
   type Respuesta,
 } from "./contenido";
-import { configuracionConsola } from "./enviar";
+import { configuracionConsola } from "./config";
 import { firmarPedido } from "./firma";
 
 type Entorno = Record<string, string | undefined>;
