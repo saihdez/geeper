@@ -270,280 +270,265 @@ export function silenciosLargos(p: Proyecto, escena: string, umbral: number, dej
   return out;
 }
 
+/** Tipo de una función que aplica una edición de cierto tipo sobre el proyecto ya clonado. */
+type Aplicador<K extends Edicion["tipo"]> = (p: Proyecto, ed: Extract<Edicion, { tipo: K }>) => void;
+
+/** Cómo se aplica cada tipo de edición (cambian `p` en su lugar; aplicarEdicion clona antes y valida después). */
+const APLICAR: { [K in Edicion["tipo"]]: Aplicador<K> } = {
+  corregirSubtitulo(p, ed) {
+    const e = escenaDe(p, ed.escena);
+    if (ed.desde < 0 || ed.hasta > e.palabras.length || ed.hasta <= ed.desde) throw new Error("Rango de palabras inválido");
+    // Una corrección nueva reemplaza a las que se solapan con ella.
+    e.correcciones = e.correcciones.filter((c) => c.hasta <= ed.desde || c.desde >= ed.hasta);
+    const oido = e.palabras.slice(ed.desde, ed.hasta).map((w) => w.texto).join(" ");
+    if (ed.texto.trim() !== oido) e.correcciones.push({ desde: ed.desde, hasta: ed.hasta, texto: ed.texto.trim() });
+    e.correcciones.sort((a, b) => a.desde - b.desde);
+    if (ed.revisada) for (let i = ed.desde; i < ed.hasta; i++) e.palabras[i] = { ...e.palabras[i]!, confianza: 1 };
+  },
+  quitarCorreccion(p, ed) {
+    const e = escenaDe(p, ed.escena);
+    e.correcciones = e.correcciones.filter((c) => c.desde !== ed.desde);
+  },
+  quitarEscena(p, ed) {
+    if (pista(p, "voz").clips.length <= 1) throw new Error("No se puede quitar la única escena");
+    const i = indiceDe(p, ed.escena);
+    pista(p, "voz").clips.splice(i, 1);
+    pista(p, "visual").clips.splice(i, 1);
+    delete p.escenas[ed.escena];
+  },
+  moverEscena(p, ed) {
+    const i = indiceDe(p, ed.escena);
+    for (const id of ["voz", "visual"] as const) {
+      const clips = pista(p, id).clips;
+      const [c] = clips.splice(i, 1);
+      clips.splice(Math.min(ed.a, clips.length), 0, c!);
+    }
+  },
+  cambiarFormato(p, ed) {
+    p.formato = ed.formato;
+  },
+  cambiarPlantilla(p, ed) {
+    p.plantilla = ed.plantilla;
+  },
+  cambiarMostrar(p, ed) {
+    p.mostrar = ed.mostrar;
+  },
+  ajusteVisual(p, ed) {
+    const c = pista(p, "visual").clips[indiceDe(p, ed.escena)]!;
+    c.ajuste = ed.ajuste;
+    c.ancla = ed.ancla;
+  },
+  renombrar(p, ed) {
+    p.nombre = ed.nombre;
+  },
+  cambiarVoz(p, ed) {
+    // Sólo cambia cómo se generará la próxima voz; lo que ya suena no cambia hasta regenerarla.
+    if (ed.motor) p.voz.motor = ed.motor;
+    if (ed.voz) p.voz.voz = ed.voz;
+    if (ed.velocidad) p.voz.velocidad = ed.velocidad;
+  },
+  recortarPalabras(p, ed) {
+    const e = escenaDe(p, ed.escena);
+    const t = tramoDePalabras(p, ed.escena, ed.desde, ed.hasta);
+    agregarRecorte(e, { ...t, motivo: "palabras" });
+  },
+  restaurarPalabras(p, ed) {
+    // Quita los recortes que tocan esas palabras (enteros: un recorte no se parte).
+    const e = escenaDe(p, ed.escena);
+    const desde = e.palabras[ed.desde];
+    const hasta = e.palabras[Math.min(ed.hasta, e.palabras.length) - 1];
+    if (!desde || !hasta) throw new Error("Rango de palabras inválido");
+    e.recortes = e.recortes.filter((r) => r.fin <= desde.inicio || r.inicio >= hasta.fin);
+  },
+  confirmarPalabras(p, ed) {
+    const e = escenaDe(p, ed.escena);
+    if (ed.hasta <= ed.desde || ed.hasta > e.palabras.length) throw new Error("Rango de palabras inválido");
+    for (let i = ed.desde; i < ed.hasta; i++) e.palabras[i] = { ...e.palabras[i]!, confianza: 1 };
+  },
+  quitarSilencios(p, ed) {
+    const ids = ed.escena ? [ed.escena] : pista(p, "voz").clips.map((c) => c.escena!);
+    for (const id of ids) {
+      const e = escenaDe(p, id);
+      e.recortes = e.recortes.filter((r) => r.motivo !== "silencio");
+      for (const r of silenciosLargos(p, id, ed.umbral, ed.dejar)) agregarRecorte(e, r);
+    }
+  },
+  quitarMuletillas(p, ed) {
+    const ids = ed.escena ? [ed.escena] : pista(p, "voz").clips.map((c) => c.escena!);
+    for (const id of ids) {
+      const e = escenaDe(p, id);
+      // Se recalcula entero: aplicarlo dos veces no duplica recortes.
+      e.recortes = e.recortes.filter((r) => r.motivo !== "muletilla");
+      // Vacilaciones («eh», «mmmm») y la primera vez de cada tartamudeo («el el»).
+      const quitar = e.palabras.map((w) => esMuletilla(w.texto));
+      for (const [a, b] of repeticiones(e.palabras)) for (let x = a; x < b; x++) quitar[x] = true;
+      let i = 0;
+      while (i < e.palabras.length) {
+        if (!quitar[i]) {
+          i++;
+          continue;
+        }
+        let j = i + 1;
+        while (j < e.palabras.length && quitar[j]) j++;
+        // Nunca se deja una escena sin nada que decir.
+        if (!(i === 0 && j === e.palabras.length)) agregarRecorte(e, { ...tramoDePalabras(p, id, i, j), motivo: "muletilla" });
+        i = j;
+      }
+    }
+  },
+  quitarRecortes(p, ed) {
+    const ids = ed.escena ? [ed.escena] : Object.keys(p.escenas);
+    for (const id of ids) {
+      const e = escenaDe(p, id);
+      e.recortes = ed.motivo ? e.recortes.filter((r) => r.motivo !== ed.motivo) : [];
+    }
+  },
+  efectosVisual(p, ed) {
+    const c = pista(p, "visual").clips[indiceDe(p, ed.escena)]!;
+    if (ed.transicion !== undefined) c.transicion = ed.transicion ?? undefined;
+    if (ed.movimiento !== undefined) c.movimiento = ed.movimiento ?? undefined;
+    if (ed.velocidad !== undefined) c.velocidad = ed.velocidad === null || ed.velocidad === 1 ? undefined : ed.velocidad;
+    if (ed.color !== undefined) c.color = ed.color ?? undefined;
+    if (ed.efectos !== undefined) c.efectos = ed.efectos ?? undefined;
+    if (ed.curva !== undefined && c.movimiento) {
+      const { curva: _, ...sin } = c.movimiento;
+      c.movimiento = ed.curva ? { ...sin, curva: ed.curva } : sin;
+    }
+  },
+  estiloVideo(p, ed) {
+    const e = { ...p.estilo };
+    if (ed.efectos !== undefined) e.efectos = ed.efectos?.length ? ed.efectos : undefined;
+    if (ed.transicion !== undefined) e.transicion = ed.transicion ?? undefined;
+    if (ed.curva !== undefined) e.curva = ed.curva ?? undefined;
+    p.estilo = e.efectos || e.transicion || e.curva ? e : undefined;
+  },
+  editarClipLibre(p, ed) {
+    const c = p.pistas
+      .filter((x) => !(PISTAS_RESERVADAS as readonly string[]).includes(x.id) && x.tipo === "video")
+      .flatMap((x) => x.clips)
+      .find((x) => x.id === ed.clip);
+    if (!c) throw new Error(`No hay una superposición ${ed.clip}`);
+    if (ed.fusion !== undefined) c.fusion = ed.fusion === "normal" ? undefined : ed.fusion;
+    if (ed.efectos !== undefined) c.efectos = ed.efectos?.length ? ed.efectos : undefined;
+    if (ed.transicion !== undefined) c.transicion = ed.transicion ?? undefined;
+    if (ed.opacidad !== undefined) c.opacidad = ed.opacidad ?? undefined;
+  },
+  agregarTexto(p, ed) {
+    const usados = new Set(p.textos.map((t) => t.id));
+    let id = ed.texto.id ?? `texto-${p.textos.length + 1}`;
+    for (let n = p.textos.length + 2; usados.has(id); n++) id = `texto-${n}`;
+    p.textos.push({ ...ed.texto, id });
+    p.textos.sort((a, b) => a.inicio - b.inicio);
+  },
+  editarTexto(p, ed) {
+    const t = p.textos.find((x) => x.id === ed.id);
+    if (!t) throw new Error(`No existe el texto ${ed.id}`);
+    Object.assign(t, Object.fromEntries(Object.entries(ed.cambios).filter(([, v]) => v !== undefined)));
+    p.textos.sort((a, b) => a.inicio - b.inicio);
+  },
+  quitarTexto(p, ed) {
+    p.textos = p.textos.filter((t) => t.id !== ed.id);
+  },
+  agregarClipLibre(p, ed) {
+    if ((PISTAS_RESERVADAS as readonly string[]).includes(ed.pista)) throw new Error(`«${ed.pista}» es una pista reservada: usa otro nombre`);
+    const a = p.assets[ed.asset];
+    if (!a) throw new Error(`No existe el asset ${ed.asset}`);
+    const tipo = a.tipo === "audio" ? "audio" : "video";
+    let pi = p.pistas.find((x) => x.id === ed.pista);
+    if (!pi) {
+      pi = { id: ed.pista, tipo, clips: [] };
+      p.pistas.push(pi);
+    }
+    if (pi.tipo !== tipo) throw new Error(`La pista «${ed.pista}» es de ${pi.tipo} y el asset es de ${a.tipo}`);
+    const disponible = a.tipo === "imagen" || !a.duracion ? (ed.duracion ?? 3) : a.duracion - ed.desde;
+    const duracion = Math.min(ed.duracion ?? disponible, disponible);
+    if (duracion <= 0) throw new Error("El clip no tiene duración");
+    const ids = new Set(p.pistas.flatMap((x) => x.clips.map((c) => c.id)));
+    let n = pi.clips.length + 1;
+    while (ids.has(`${ed.pista}-${n}`)) n++;
+    pi.clips.push({
+      id: `${ed.pista}-${n}`,
+      asset: a.id,
+      inicio: ed.inicio,
+      rango: { inicio: ed.desde, duracion },
+      volumen: tipo === "audio" ? ed.volumen : undefined,
+      opacidad: tipo === "video" ? ed.opacidad : undefined,
+      transicion: tipo === "video" ? ed.transicion : undefined,
+      fusion: tipo === "video" && ed.fusion !== "normal" ? ed.fusion : undefined,
+    });
+    pi.clips.sort((x, y) => (x.inicio ?? 0) - (y.inicio ?? 0));
+  },
+  quitarClipLibre(p, ed) {
+    const pi = p.pistas.find((x) => !(PISTAS_RESERVADAS as readonly string[]).includes(x.id) && x.clips.some((c) => c.id === ed.clip));
+    if (!pi) throw new Error(`No hay un clip libre ${ed.clip}`);
+    pi.clips = pi.clips.filter((c) => c.id !== ed.clip);
+    if (!pi.clips.length) p.pistas = p.pistas.filter((x) => x !== pi);
+    limpiarAssets(p);
+  },
+  cambiarCta(p, ed) {
+    if (ed.cta) p.cta = ed.cta;
+    else delete p.cta;
+  },
+  cambiarDestino(p, ed) {
+    if (ed.comercial !== undefined) p.comercial = ed.comercial;
+    if (ed.plataformas !== undefined) p.plataformas = [...new Set(ed.plataformas)];
+    if (ed.master !== undefined) p.entrega = { ...p.entrega, master: ed.master };
+    if (ed.marca !== undefined) p.marca = ed.marca;
+  },
+  agregarPlano(p, ed) {
+    const x = ed.plano;
+    const info = PLANOS[x.tipo];
+    if (x.puntos.length < (info.puntos?.minimo ?? 0) || x.puntos.length > (info.puntos?.maximo ?? 0)) throw new Error(`«${info.nombre}»: revisa cuántas líneas lleva`);
+    const imgs = x.imagenes ?? [];
+    if (imgs.length < (info.imagenes?.minimo ?? 0) || imgs.length > (info.imagenes?.maximo ?? 0)) throw new Error(`«${info.nombre}»: revisa cuántas imágenes lleva`);
+    if (imgs.some((i) => p.assets[i]?.tipo !== "imagen")) throw new Error("Esa imagen no está en el video");
+    if (info.datos && (x.datos?.length ?? 0) < 2) throw new Error(`«${info.nombre}»: escribe al menos dos cifras`);
+    const usados = new Set((p.planos ?? []).map((a) => a.id));
+    let n = 1;
+    while (usados.has(`plano-${n}`)) n++;
+    p.planos = [...(p.planos ?? []), { id: `plano-${n}`, ...x }];
+  },
+  quitarPlano(p, ed) {
+    p.planos = (p.planos ?? []).filter((a) => a.id !== ed.id);
+    if (!p.planos.length) delete p.planos;
+  },
+  agregarAnimado(p, ed) {
+    if (!efectoAnimado(ed.animado.efecto)) throw new Error("Ese efecto no está entre los que vienen con Geeper");
+    const usados = new Set((p.animados ?? []).map((a) => a.id));
+    let n = 1;
+    while (usados.has(`anim-${n}`)) n++;
+    p.animados = [...(p.animados ?? []), { id: `anim-${n}`, ...ed.animado }];
+  },
+  quitarAnimado(p, ed) {
+    p.animados = (p.animados ?? []).filter((a) => a.id !== ed.id);
+    if (!p.animados.length) delete p.animados;
+  },
+  fijarRitmo(p, ed) {
+    if (ed.intensidad) p.ritmo = { intensidad: ed.intensidad };
+    else delete p.ritmo;
+  },
+  fijarOnda(p, ed) {
+    if (ed.posicion) p.onda = { posicion: ed.posicion };
+    else delete p.onda;
+  },
+  fijarMusica(p, ed) {
+    const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
+    if (!m) throw new Error("El proyecto no tiene música");
+    const a = p.assets[m.asset]!;
+    const inicio = a.duracion ? ed.inicio % a.duracion : ed.inicio;
+    m.rango = { inicio, duracion: Math.max(0.1, (a.duracion ?? m.rango.duracion + m.rango.inicio) - inicio) };
+    if (ed.pulsos) {
+      p.marcadores = [
+        ...p.marcadores.filter((x) => x.tipo !== "pulso"),
+        ...ed.pulsos.map((t, i) => ({ id: `pulso-${i + 1}`, tiempo: t, nombre: `Pulso ${i + 1}`, tipo: "pulso" as const })),
+      ].sort((x, y) => x.tiempo - y.tiempo);
+    }
+  },
+};
+
 export function aplicarEdicion(original: Proyecto, ed: Edicion): Proyecto {
   const p = clonar(original);
-  switch (ed.tipo) {
-    case "corregirSubtitulo": {
-      const e = escenaDe(p, ed.escena);
-      if (ed.desde < 0 || ed.hasta > e.palabras.length || ed.hasta <= ed.desde) throw new Error("Rango de palabras inválido");
-      // Una corrección nueva reemplaza a las que se solapan con ella.
-      e.correcciones = e.correcciones.filter((c) => c.hasta <= ed.desde || c.desde >= ed.hasta);
-      const oido = e.palabras.slice(ed.desde, ed.hasta).map((w) => w.texto).join(" ");
-      if (ed.texto.trim() !== oido) e.correcciones.push({ desde: ed.desde, hasta: ed.hasta, texto: ed.texto.trim() });
-      e.correcciones.sort((a, b) => a.desde - b.desde);
-      if (ed.revisada) for (let i = ed.desde; i < ed.hasta; i++) e.palabras[i] = { ...e.palabras[i]!, confianza: 1 };
-      break;
-    }
-    case "quitarCorreccion": {
-      const e = escenaDe(p, ed.escena);
-      e.correcciones = e.correcciones.filter((c) => c.desde !== ed.desde);
-      break;
-    }
-    case "quitarEscena": {
-      if (pista(p, "voz").clips.length <= 1) throw new Error("No se puede quitar la única escena");
-      const i = indiceDe(p, ed.escena);
-      pista(p, "voz").clips.splice(i, 1);
-      pista(p, "visual").clips.splice(i, 1);
-      delete p.escenas[ed.escena];
-      break;
-    }
-    case "moverEscena": {
-      const i = indiceDe(p, ed.escena);
-      for (const id of ["voz", "visual"] as const) {
-        const clips = pista(p, id).clips;
-        const [c] = clips.splice(i, 1);
-        clips.splice(Math.min(ed.a, clips.length), 0, c!);
-      }
-      break;
-    }
-    case "cambiarFormato":
-      p.formato = ed.formato;
-      break;
-    case "cambiarPlantilla":
-      p.plantilla = ed.plantilla;
-      break;
-    case "cambiarMostrar":
-      p.mostrar = ed.mostrar;
-      break;
-    case "ajusteVisual": {
-      const c = pista(p, "visual").clips[indiceDe(p, ed.escena)]!;
-      c.ajuste = ed.ajuste;
-      c.ancla = ed.ancla;
-      break;
-    }
-    case "renombrar":
-      p.nombre = ed.nombre;
-      break;
-    case "cambiarVoz":
-      // Sólo cambia cómo se generará la próxima voz; lo que ya suena no cambia hasta regenerarla.
-      if (ed.motor) p.voz.motor = ed.motor;
-      if (ed.voz) p.voz.voz = ed.voz;
-      if (ed.velocidad) p.voz.velocidad = ed.velocidad;
-      break;
-    case "recortarPalabras": {
-      const e = escenaDe(p, ed.escena);
-      const t = tramoDePalabras(p, ed.escena, ed.desde, ed.hasta);
-      agregarRecorte(e, { ...t, motivo: "palabras" });
-      break;
-    }
-    case "restaurarPalabras": {
-      // Quita los recortes que tocan esas palabras (enteros: un recorte no se parte).
-      const e = escenaDe(p, ed.escena);
-      const desde = e.palabras[ed.desde];
-      const hasta = e.palabras[Math.min(ed.hasta, e.palabras.length) - 1];
-      if (!desde || !hasta) throw new Error("Rango de palabras inválido");
-      e.recortes = e.recortes.filter((r) => r.fin <= desde.inicio || r.inicio >= hasta.fin);
-      break;
-    }
-    case "confirmarPalabras": {
-      const e = escenaDe(p, ed.escena);
-      if (ed.hasta <= ed.desde || ed.hasta > e.palabras.length) throw new Error("Rango de palabras inválido");
-      for (let i = ed.desde; i < ed.hasta; i++) e.palabras[i] = { ...e.palabras[i]!, confianza: 1 };
-      break;
-    }
-    case "quitarSilencios": {
-      const ids = ed.escena ? [ed.escena] : pista(p, "voz").clips.map((c) => c.escena!);
-      for (const id of ids) {
-        const e = escenaDe(p, id);
-        e.recortes = e.recortes.filter((r) => r.motivo !== "silencio");
-        for (const r of silenciosLargos(p, id, ed.umbral, ed.dejar)) agregarRecorte(e, r);
-      }
-      break;
-    }
-    case "quitarMuletillas": {
-      const ids = ed.escena ? [ed.escena] : pista(p, "voz").clips.map((c) => c.escena!);
-      for (const id of ids) {
-        const e = escenaDe(p, id);
-        // Se recalcula entero: aplicarlo dos veces no duplica recortes.
-        e.recortes = e.recortes.filter((r) => r.motivo !== "muletilla");
-        // Vacilaciones («eh», «mmmm») y la primera vez de cada tartamudeo («el el»).
-        const quitar = e.palabras.map((w) => esMuletilla(w.texto));
-        for (const [a, b] of repeticiones(e.palabras)) for (let x = a; x < b; x++) quitar[x] = true;
-        let i = 0;
-        while (i < e.palabras.length) {
-          if (!quitar[i]) {
-            i++;
-            continue;
-          }
-          let j = i + 1;
-          while (j < e.palabras.length && quitar[j]) j++;
-          // Nunca se deja una escena sin nada que decir.
-          if (!(i === 0 && j === e.palabras.length)) agregarRecorte(e, { ...tramoDePalabras(p, id, i, j), motivo: "muletilla" });
-          i = j;
-        }
-      }
-      break;
-    }
-    case "quitarRecortes": {
-      const ids = ed.escena ? [ed.escena] : Object.keys(p.escenas);
-      for (const id of ids) {
-        const e = escenaDe(p, id);
-        e.recortes = ed.motivo ? e.recortes.filter((r) => r.motivo !== ed.motivo) : [];
-      }
-      break;
-    }
-    case "efectosVisual": {
-      const c = pista(p, "visual").clips[indiceDe(p, ed.escena)]!;
-      if (ed.transicion !== undefined) c.transicion = ed.transicion ?? undefined;
-      if (ed.movimiento !== undefined) c.movimiento = ed.movimiento ?? undefined;
-      if (ed.velocidad !== undefined) c.velocidad = ed.velocidad === null || ed.velocidad === 1 ? undefined : ed.velocidad;
-      if (ed.color !== undefined) c.color = ed.color ?? undefined;
-      if (ed.efectos !== undefined) c.efectos = ed.efectos ?? undefined;
-      if (ed.curva !== undefined && c.movimiento) {
-        const { curva: _, ...sin } = c.movimiento;
-        c.movimiento = ed.curva ? { ...sin, curva: ed.curva } : sin;
-      }
-      break;
-    }
-    case "estiloVideo": {
-      const e = { ...p.estilo };
-      if (ed.efectos !== undefined) e.efectos = ed.efectos?.length ? ed.efectos : undefined;
-      if (ed.transicion !== undefined) e.transicion = ed.transicion ?? undefined;
-      if (ed.curva !== undefined) e.curva = ed.curva ?? undefined;
-      p.estilo = e.efectos || e.transicion || e.curva ? e : undefined;
-      break;
-    }
-    case "editarClipLibre": {
-      const c = p.pistas
-        .filter((x) => !(PISTAS_RESERVADAS as readonly string[]).includes(x.id) && x.tipo === "video")
-        .flatMap((x) => x.clips)
-        .find((x) => x.id === ed.clip);
-      if (!c) throw new Error(`No hay una superposición ${ed.clip}`);
-      if (ed.fusion !== undefined) c.fusion = ed.fusion === "normal" ? undefined : ed.fusion;
-      if (ed.efectos !== undefined) c.efectos = ed.efectos?.length ? ed.efectos : undefined;
-      if (ed.transicion !== undefined) c.transicion = ed.transicion ?? undefined;
-      if (ed.opacidad !== undefined) c.opacidad = ed.opacidad ?? undefined;
-      break;
-    }
-    case "agregarTexto": {
-      const usados = new Set(p.textos.map((t) => t.id));
-      let id = ed.texto.id ?? `texto-${p.textos.length + 1}`;
-      for (let n = p.textos.length + 2; usados.has(id); n++) id = `texto-${n}`;
-      p.textos.push({ ...ed.texto, id });
-      p.textos.sort((a, b) => a.inicio - b.inicio);
-      break;
-    }
-    case "editarTexto": {
-      const t = p.textos.find((x) => x.id === ed.id);
-      if (!t) throw new Error(`No existe el texto ${ed.id}`);
-      Object.assign(t, Object.fromEntries(Object.entries(ed.cambios).filter(([, v]) => v !== undefined)));
-      p.textos.sort((a, b) => a.inicio - b.inicio);
-      break;
-    }
-    case "quitarTexto":
-      p.textos = p.textos.filter((t) => t.id !== ed.id);
-      break;
-    case "agregarClipLibre": {
-      if ((PISTAS_RESERVADAS as readonly string[]).includes(ed.pista)) throw new Error(`«${ed.pista}» es una pista reservada: usa otro nombre`);
-      const a = p.assets[ed.asset];
-      if (!a) throw new Error(`No existe el asset ${ed.asset}`);
-      const tipo = a.tipo === "audio" ? "audio" : "video";
-      let pi = p.pistas.find((x) => x.id === ed.pista);
-      if (!pi) {
-        pi = { id: ed.pista, tipo, clips: [] };
-        p.pistas.push(pi);
-      }
-      if (pi.tipo !== tipo) throw new Error(`La pista «${ed.pista}» es de ${pi.tipo} y el asset es de ${a.tipo}`);
-      const disponible = a.tipo === "imagen" || !a.duracion ? (ed.duracion ?? 3) : a.duracion - ed.desde;
-      const duracion = Math.min(ed.duracion ?? disponible, disponible);
-      if (duracion <= 0) throw new Error("El clip no tiene duración");
-      const ids = new Set(p.pistas.flatMap((x) => x.clips.map((c) => c.id)));
-      let n = pi.clips.length + 1;
-      while (ids.has(`${ed.pista}-${n}`)) n++;
-      pi.clips.push({
-        id: `${ed.pista}-${n}`,
-        asset: a.id,
-        inicio: ed.inicio,
-        rango: { inicio: ed.desde, duracion },
-        volumen: tipo === "audio" ? ed.volumen : undefined,
-        opacidad: tipo === "video" ? ed.opacidad : undefined,
-        transicion: tipo === "video" ? ed.transicion : undefined,
-        fusion: tipo === "video" && ed.fusion !== "normal" ? ed.fusion : undefined,
-      });
-      pi.clips.sort((x, y) => (x.inicio ?? 0) - (y.inicio ?? 0));
-      break;
-    }
-    case "quitarClipLibre": {
-      const pi = p.pistas.find((x) => !(PISTAS_RESERVADAS as readonly string[]).includes(x.id) && x.clips.some((c) => c.id === ed.clip));
-      if (!pi) throw new Error(`No hay un clip libre ${ed.clip}`);
-      pi.clips = pi.clips.filter((c) => c.id !== ed.clip);
-      if (!pi.clips.length) p.pistas = p.pistas.filter((x) => x !== pi);
-      limpiarAssets(p);
-      break;
-    }
-    case "cambiarCta":
-      if (ed.cta) p.cta = ed.cta;
-      else delete p.cta;
-      break;
-    case "cambiarDestino":
-      if (ed.comercial !== undefined) p.comercial = ed.comercial;
-      if (ed.plataformas !== undefined) p.plataformas = [...new Set(ed.plataformas)];
-      if (ed.master !== undefined) p.entrega = { ...p.entrega, master: ed.master };
-      if (ed.marca !== undefined) p.marca = ed.marca;
-      break;
-    case "agregarPlano": {
-      const x = ed.plano;
-      const info = PLANOS[x.tipo];
-      if (x.puntos.length < (info.puntos?.minimo ?? 0) || x.puntos.length > (info.puntos?.maximo ?? 0)) throw new Error(`«${info.nombre}»: revisa cuántas líneas lleva`);
-      const imgs = x.imagenes ?? [];
-      if (imgs.length < (info.imagenes?.minimo ?? 0) || imgs.length > (info.imagenes?.maximo ?? 0)) throw new Error(`«${info.nombre}»: revisa cuántas imágenes lleva`);
-      if (imgs.some((i) => p.assets[i]?.tipo !== "imagen")) throw new Error("Esa imagen no está en el video");
-      if (info.datos && (x.datos?.length ?? 0) < 2) throw new Error(`«${info.nombre}»: escribe al menos dos cifras`);
-      const usados = new Set((p.planos ?? []).map((a) => a.id));
-      let n = 1;
-      while (usados.has(`plano-${n}`)) n++;
-      p.planos = [...(p.planos ?? []), { id: `plano-${n}`, ...x }];
-      break;
-    }
-    case "quitarPlano":
-      p.planos = (p.planos ?? []).filter((a) => a.id !== ed.id);
-      if (!p.planos.length) delete p.planos;
-      break;
-    case "agregarAnimado": {
-      if (!efectoAnimado(ed.animado.efecto)) throw new Error("Ese efecto no está entre los que vienen con Geeper");
-      const usados = new Set((p.animados ?? []).map((a) => a.id));
-      let n = 1;
-      while (usados.has(`anim-${n}`)) n++;
-      p.animados = [...(p.animados ?? []), { id: `anim-${n}`, ...ed.animado }];
-      break;
-    }
-    case "quitarAnimado":
-      p.animados = (p.animados ?? []).filter((a) => a.id !== ed.id);
-      if (!p.animados.length) delete p.animados;
-      break;
-    case "fijarRitmo":
-      if (ed.intensidad) p.ritmo = { intensidad: ed.intensidad };
-      else delete p.ritmo;
-      break;
-    case "fijarOnda":
-      if (ed.posicion) p.onda = { posicion: ed.posicion };
-      else delete p.onda;
-      break;
-    case "fijarMusica": {
-      const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
-      if (!m) throw new Error("El proyecto no tiene música");
-      const a = p.assets[m.asset]!;
-      const inicio = a.duracion ? ed.inicio % a.duracion : ed.inicio;
-      m.rango = { inicio, duracion: Math.max(0.1, (a.duracion ?? m.rango.duracion + m.rango.inicio) - inicio) };
-      if (ed.pulsos) {
-        p.marcadores = [
-          ...p.marcadores.filter((x) => x.tipo !== "pulso"),
-          ...ed.pulsos.map((t, i) => ({ id: `pulso-${i + 1}`, tiempo: t, nombre: `Pulso ${i + 1}`, tipo: "pulso" as const })),
-        ].sort((x, y) => x.tiempo - y.tiempo);
-      }
-      break;
-    }
-  }
+  (APLICAR[ed.tipo] as (p: Proyecto, ed: Edicion) => void)(p, ed);
   return validarProyecto(p);
 }
 

@@ -10,7 +10,7 @@ import type { EstadoApp } from "@/lib/actualizar-app";
 import type { EstadoActualizacion, ResultadoActualizar } from "@/lib/actualizar-geeper";
 import { esperarYRecargar } from "./actualizar-geeper";
 import { pedir, useSondeo } from "./comun";
-import { BOTON, Caja, Fila } from "./media-ajustes";
+import { BOTON, Caja, Fila } from "./media-piezas";
 
 const TEXTOS = {
   es: {

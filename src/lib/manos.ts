@@ -2,7 +2,7 @@
  * Las «manos» del asistente: lo que puede hacer por la persona desde cualquier página, no sólo decirle adónde ir.
  *
  * Cada mano es una acción que Geeper ya tiene (crear un video, traducirlo, publicarlo, crear una web, instalar una
- * app…): la ejecuta `manos-servidor.ts` llamando a la misma ruta de la API que usa el botón de su página, así que
+ * app…): la ejecuta `src/app/api/asistente/manos-servidor.ts` llamando a la misma ruta de la API que usa el botón de su página, así que
  * valida y encola igual. Este archivo es puro (sin disco ni base): la lista, cómo se reconoce un pedido sin IA
  * (también varios pasos encadenados: «crea un video sobre X, tradúcelo al inglés y publícalo») y cómo se arma cada
  * paso para mostrarlo antes de hacerlo. Nada corre sin el «sí» de la persona; publicar pide un segundo «sí».

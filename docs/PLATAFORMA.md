@@ -98,7 +98,7 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 ## Lo que el asistente hace por ti (manos)
 
 El chat del asistente no sólo dice dónde ir: estas acciones las hace él, desde cualquier página, después del «sí»
-de la persona (`src/lib/manos.ts`; las ejecuta `src/lib/manos-servidor.ts` con las mismas rutas de la API que los
+de la persona (`src/lib/manos.ts`; las ejecuta `src/app/api/asistente/manos-servidor.ts` con las mismas rutas de la API que los
 botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y publícalo en YouTube».
 
 | Acción | Id | Dónde vive | Qué hace | Tarjeta |
