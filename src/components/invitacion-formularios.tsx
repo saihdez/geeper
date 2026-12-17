@@ -23,6 +23,8 @@ const zonaLocal = () => {
   }
 };
 
+const URL_CONECTAR = "/api/cuentas/conectar/formularios";
+
 /** Cada cuánto se buscan respuestas nuevas mientras esta pantalla está abierta. */
 const REVISAR_MS = 60_000;
 
@@ -50,9 +52,10 @@ function AppGoogle({ g, alGuardar }: { g: EstadoGoogle; alGuardar: () => void })
     try {
       await pedir("/api/invitaciones/formularios/google", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId, clientSecret: secreto }) });
       alGuardar();
+      // Con la app guardada, sigue directo al inicio de sesión de Google.
+      window.location.href = enPc(URL_CONECTAR);
     } catch (e) {
       setFalla(e instanceof Error ? e.message : String(e));
-    } finally {
       setOcupado(false);
     }
   }
@@ -69,7 +72,7 @@ function AppGoogle({ g, alGuardar }: { g: EstadoGoogle; alGuardar: () => void })
       <input aria-label={t("idCliente")} className="campo" placeholder={t("idClienteEjemplo")} value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" />
       <input aria-label={t("secreto")} className="campo" type="password" placeholder={t("secreto")} value={secreto} onChange={(e) => setSecreto(e.target.value)} autoComplete="off" />
       {falla && <Aviso tipo="error">{falla}</Aviso>}
-      <button type="button" className="boton boton-primario" disabled={ocupado || !clientId.trim() || !secreto.trim()} onClick={guardar}>{ocupado ? t("guardando") : t("guardar")}</button>
+      <button type="button" className="boton boton-primario" disabled={ocupado || !clientId.trim() || !secreto.trim()} onClick={guardar}>{ocupado ? t("guardando") : t("guardarYConectar")}</button>
     </div>
   );
 }
@@ -109,7 +112,7 @@ function Nuevo({ alCrear }: { alCrear: () => void }) {
   );
 }
 
-function FilaPedido({ p, alCambiar }: { p: Pedido; alCambiar: () => void }) {
+function FilaPedido({ p, conectado, alCambiar }: { p: Pedido; conectado: boolean; alCambiar: () => void }) {
   const t = useTranslations("invitaciones.formularios");
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
@@ -153,10 +156,11 @@ function FilaPedido({ p, alCambiar }: { p: Pedido; alCambiar: () => void }) {
         {p.slug && <Link className="boton boton-primario" href={`/invitaciones/${p.slug}`}>{t("verInvitacion")}</Link>}
         <a className="boton" href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener">{t("whatsapp")}</a>
         <Copiar texto={p.enlace} etiqueta={t("copiarEnlace")} />
-        <button type="button" className="boton" disabled={ocupado} onClick={revisar}>{ocupado ? t("buscando") : t("buscarRespuesta")}</button>
+        {conectado && <button type="button" className="boton" disabled={ocupado} onClick={revisar}>{ocupado ? t("buscando") : t("buscarRespuesta")}</button>}
         <a className="boton" href={p.editar} target="_blank" rel="noopener">{t("abrirForms")}</a>
         <button type="button" className="boton" onClick={quitar}>{t("quitar")}</button>
       </div>
+      {!conectado && <p className="text-xs text-amber-400">{t("sinConexionPedido")}</p>}
       {p.slug && <p className="text-xs text-tenue">{t("seActualiza")}</p>}
     </li>
   );
@@ -204,11 +208,11 @@ export function PanelFormularios({ alLlegar }: { alLlegar: () => void }) {
     };
   }, [conectado, recargar]);
 
-  async function desconectar() {
-    if (!confirm(t("confirmarDesconectar"))) return;
+  async function desconectar(tambienApp = false) {
+    if (!confirm(t(tambienApp ? "confirmarCambiarApp" : "confirmarDesconectar"))) return;
     setFalla(null);
     try {
-      await pedir("/api/invitaciones/formularios/google", { method: "DELETE" });
+      await pedir(`/api/invitaciones/formularios/google${tambienApp ? "?app=1" : ""}`, { method: "DELETE" });
       await recargar();
     } catch (e) {
       setFalla(e instanceof Error ? e.message : String(e));
@@ -239,20 +243,25 @@ export function PanelFormularios({ alLlegar }: { alLlegar: () => void }) {
                 </p>
               )}
               <p>{t("conectaCuenta")}</p>
-              <a className="boton boton-primario" href={enPc("/api/cuentas/conectar/formularios")}>{t("conectar")}</a>
+              <div className="flex flex-wrap items-center gap-3">
+                <a className="boton boton-primario" href={enPc(URL_CONECTAR)}>{t("conectar")}</a>
+                {!g.deYoutube && <button type="button" className="text-xs text-tenue underline" onClick={() => void desconectar(true)}>{t("cambiarApp")}</button>}
+              </div>
             </div>
           )}
           {g?.conectado && (
             <>
               <p className="text-xs text-tenue">
-                {g.correo ? t("conectadoComo", { correo: g.correo }) : t("conectado")} <button type="button" className="underline" onClick={desconectar}>{t("desconectar")}</button>
+                {g.correo ? t("conectadoComo", { correo: g.correo }) : t("conectado")}{" "}
+                <a className="underline" href={enPc(URL_CONECTAR)}>{t("reconectar")}</a>{" · "}
+                <button type="button" className="underline" onClick={() => void desconectar()}>{t("desconectar")}</button>
               </p>
               <Nuevo alCrear={() => void recargar()} />
             </>
           )}
           {!!datos?.pedidos.length && (
             <ul className="space-y-3">
-              {datos.pedidos.map((p) => <FilaPedido key={p.id} p={p} alCambiar={() => { void recargar(); alLlegar(); }} />)}
+              {datos.pedidos.map((p) => <FilaPedido key={p.id} p={p} conectado={conectado} alCambiar={() => { void recargar(); alLlegar(); }} />)}
             </ul>
           )}
           {g?.conectado && !!datos?.pedidos.length && <p className="text-xs text-tenue">{t("buscaCadaMinuto")}</p>}

@@ -435,7 +435,7 @@
     "copiar": "Copiar",
     "unaVez": "Se hace una sola vez (unos 10 minutos) y es gratis. Si ya conectaste YouTube en Geeper, usa ese mismo proyecto.",
     "paso1": "Abre <api>Google Forms API</api> en Google Cloud y toca <b>Habilitar</b> (si te pide, crea un proyecto).",
-    "paso2": "En <b>Pantalla de consentimiento de OAuth</b>, elige «Externo» y agrega tu correo como usuario de prueba.",
+    "paso2": "En <b>Pantalla de consentimiento de OAuth</b>, elige «Externo» y agrega tu correo como usuario de prueba. Si no quieres reconectar cada 7 días, toca después <b>Publicar la app</b>: al conectar, Google dirá que la app no está verificada; toca «Configuración avanzada» y «Ir a…» (es tu propia app).",
     "paso3": "En <credenciales>Credenciales</credenciales> → <b>Crear credenciales</b> → <b>ID de cliente de OAuth</b>, tipo «Aplicación web».",
     "paso4": "En <b>URIs de redireccionamiento autorizados</b>, pega esta dirección:",
     "paso5": "Copia el ID de cliente y el secreto aquí:",
@@ -474,7 +474,12 @@
     "conectadoComo": "Conectado como {correo}.",
     "conectado": "Conectado.",
     "desconectar": "Desconectar",
-    "buscaCadaMinuto": "Mientras tengas esta pantalla abierta, Geeper busca respuestas nuevas cada minuto."
+    "buscaCadaMinuto": "Mientras tengas esta pantalla abierta, Geeper busca respuestas nuevas cada minuto.",
+    "guardarYConectar": "Guardar y conectar con Google",
+    "reconectar": "Reconectar o cambiar de cuenta",
+    "cambiarApp": "Usar otra app de Google",
+    "confirmarCambiarApp": "¿Quitar la app de Google guardada para cargar otra? También se desconecta la cuenta. Los formularios que ya creaste siguen en tu Google Forms.",
+    "sinConexionPedido": "Para leer su respuesta, primero conecta tu cuenta de Google (arriba)."
   },
   "elegirLugar": {
     "tipo": "Tipo de lugar",

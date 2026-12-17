@@ -435,7 +435,7 @@
     "copiar": "Copy",
     "unaVez": "You only do this once (about 10 minutes) and it's free. If you already connected YouTube in Geeper, use that same project.",
     "paso1": "Open <api>Google Forms API</api> in Google Cloud and tap <b>Enable</b> (if it asks, create a project).",
-    "paso2": "Under <b>OAuth consent screen</b>, choose «External» and add your email as a test user.",
+    "paso2": "Under <b>OAuth consent screen</b>, choose «External» and add your email as a test user. If you don't want to reconnect every 7 days, then tap <b>Publish app</b>: when connecting, Google will say the app isn't verified; tap «Advanced» and «Go to…» (it's your own app).",
     "paso3": "In <credenciales>Credentials</credenciales> → <b>Create credentials</b> → <b>OAuth client ID</b>, type «Web application».",
     "paso4": "Under <b>Authorized redirect URIs</b>, paste this address:",
     "paso5": "Copy the client ID and the secret here:",
@@ -474,7 +474,12 @@
     "conectadoComo": "Connected as {correo}.",
     "conectado": "Connected.",
     "desconectar": "Disconnect",
-    "buscaCadaMinuto": "While this screen is open, Geeper looks for new answers every minute."
+    "buscaCadaMinuto": "While this screen is open, Geeper looks for new answers every minute.",
+    "guardarYConectar": "Save and connect with Google",
+    "reconectar": "Reconnect or switch account",
+    "cambiarApp": "Use another Google app",
+    "confirmarCambiarApp": "Remove the saved Google app to load another one? The account is disconnected too. The forms you already created stay in your Google Forms.",
+    "sinConexionPedido": "To read their answer, connect your Google account first (above)."
   },
   "elegirLugar": {
     "tipo": "Type of place",

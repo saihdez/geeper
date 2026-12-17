@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { desconectarGoogle, estadoGoogle, guardarAppGoogle } from "@/lib/invitaciones/google";
+import { desconectarGoogle, estadoGoogle, guardarAppGoogle, quitarAppGoogle } from "@/lib/invitaciones/google";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +11,11 @@ export async function PUT(req: Request) {
   });
 }
 
-/** Quita el permiso de Google (lo revoca en Google y borra el token de esta PC). */
-export async function DELETE() {
+/** Quita el permiso de Google (lo revoca en Google y borra el token de esta PC); con ?app=1 también la app. */
+export async function DELETE(req: Request) {
   return manejar(async () => {
-    await desconectarGoogle();
+    if (new URL(req.url).searchParams.get("app") === "1") await quitarAppGoogle();
+    else await desconectarGoogle();
     return json({ google: estadoGoogle() });
   });
 }
