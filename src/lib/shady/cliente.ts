@@ -19,13 +19,35 @@ const REPO_LINUX = process.env.GEEPER_SHADY_REPO ?? "~/dev/dimerso/products/geep
 
 let claveGuardada: string | null = null;
 
-/** El servicio empaquetado dentro de la app instalada, si es la app instalada y lo trae. */
+/**
+ * El servicio empaquetado dentro de la app instalada, si se usa ése. En la PC de trabajo (donde está el repo,
+ * también visto desde Windows por WSL) todos los Geeper usan el servicio del repo: el mismo ShadyAI, con los
+ * repos y las cuentas de siempre, sin dos servicios peleando por la misma carpeta. En otra PC, el de la app.
+ */
 let propio: string | null | undefined;
-function servicioPropio(): string | null {
-  if (propio !== undefined) return propio;
-  const ruta = process.env.GEEPER_ESCRITORIO === "1" && process.env.GEEPER_REPO ? path.join(process.env.GEEPER_REPO, "shady.mjs") : null;
-  propio = ruta && existsSync(ruta) ? ruta : null;
-  return propio;
+let resolviendo: Promise<string | null> | null = null;
+function servicioPropio(): Promise<string | null> {
+  if (propio !== undefined) return Promise.resolve(propio);
+  resolviendo ??= (async () => {
+    const ruta = process.env.GEEPER_ESCRITORIO === "1" && process.env.GEEPER_REPO ? path.join(process.env.GEEPER_REPO, "shady.mjs") : null;
+    propio = ruta && existsSync(ruta) && !(await hayRepo()) ? ruta : null;
+    return propio;
+  })();
+  return resolviendo;
+}
+
+/** ¿Está en esta PC el repo de Geeper con el servicio? En Windows se mira dentro de WSL (si no hay WSL, no). */
+async function hayRepo(): Promise<boolean> {
+  const archivo = `${REPO_LINUX}/scripts/shady/servidor.ts`;
+  try {
+    if (process.platform === "win32") {
+      const r = await correr("wsl.exe", ["-e", "sh", "-c", `test -f ${archivo.replace(/^~(?=\/|$)/, '"$HOME"')}`], { permitirFallo: true, timeout: 30_000, signal: null });
+      return r.codigo === 0;
+    }
+    return existsSync(archivo.replace(/^~(?=\/|$)/, os.homedir()));
+  } catch {
+    return false;
+  }
 }
 
 /** Donde el servicio guarda lo suyo (igual que servidor.ts): su registro y, en la app, el número de proceso. */
@@ -33,11 +55,11 @@ const DIR_SERVICIO = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA_PID = path.join(DIR_SERVICIO, "servicio.pid");
 
 /** Dónde escucha el servicio: el de la app instalada usa su propio puerto (PUERTO_SHADY_APP). */
-const urlShady = () => process.env.GEEPER_SHADY_URL ?? `http://127.0.0.1:${servicioPropio() ? PUERTO_SHADY_APP : PUERTO_SHADY}`;
+const urlShady = async () => process.env.GEEPER_SHADY_URL ?? `http://127.0.0.1:${(await servicioPropio()) ? PUERTO_SHADY_APP : PUERTO_SHADY}`;
 
 async function claveShady(): Promise<string | null> {
   if (claveGuardada) return claveGuardada;
-  if (process.platform === "win32" && !servicioPropio()) {
+  if (process.platform === "win32" && !(await servicioPropio())) {
     const r = await correr("wsl.exe", ["-e", "sh", "-c", 'cat "$HOME/.config/geeper/shady.token"'], { permitirFallo: true, timeout: 30_000, signal: null });
     claveGuardada = r.codigo === 0 ? r.stdout.trim() || null : null;
   } else {
@@ -61,7 +83,7 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
   const clave = await claveShady();
   if (!clave) throw new ShadyApagado();
   try {
-    const r = await fetch(`${urlShady()}${ruta}`, {
+    const r = await fetch(`${await urlShady()}${ruta}`, {
       method: init.method,
       body: init.body,
       headers: { "content-type": "application/json", "x-shady-token": clave },
@@ -86,7 +108,7 @@ export async function reiniciarShady(): Promise<boolean> {
   if (reiniciadoPara >= VERSION_SHADY) return false;
   reiniciadoPara = VERSION_SHADY;
   console.log(`ShadyAI: reinicio el servicio para ponerlo en la versión ${VERSION_SHADY}.`);
-  if (servicioPropio()) await apagarPropio();
+  if (await servicioPropio()) await apagarPropio();
   else {
     const orden = "pkill -f 'scripts/shady/servidor.ts' || true";
     if (process.platform === "win32") await correr("wsl.exe", ["-e", "bash", "-lc", orden], { permitirFallo: true, timeout: 30_000, signal: null });
@@ -110,13 +132,13 @@ async function apagarPropio(): Promise<void> {
 }
 
 /** Arranca el servicio en segundo plano. Devuelve si el proceso ya terminó (si se cayó al arrancar). */
-function lanzar(): () => boolean {
-  const propio = servicioPropio();
-  if (propio) {
+async function lanzar(): Promise<() => boolean> {
+  const script = await servicioPropio();
+  if (script) {
     // Con el Node de la app (Electron con ELECTRON_RUN_AS_NODE), separado: sigue si se cierra la ventana.
     mkdirSync(DIR_SERVICIO, { recursive: true });
     const log = openSync(path.join(DIR_SERVICIO, "servicio.log"), "w");
-    const p = spawn(process.execPath, [propio], { cwd: DIR_SERVICIO, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", SHADY_PUERTO: String(PUERTO_SHADY_APP) }, detached: true, stdio: ["ignore", log, log], windowsHide: true });
+    const p = spawn(process.execPath, [script], { cwd: DIR_SERVICIO, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", SHADY_PUERTO: String(PUERTO_SHADY_APP) }, detached: true, stdio: ["ignore", log, log], windowsHide: true });
     closeSync(log);
     let termino = false;
     p.on("exit", () => { termino = true; });
@@ -137,7 +159,7 @@ function lanzar(): () => boolean {
 
 /** El aviso cuando no enciende, según dónde corre. */
 export function avisoNoEnciende(): string {
-  return servicioPropio()
+  return propio
     ? "No pude encender ShadyAI en esta computadora. Cierra Geeper, ábrelo otra vez y vuelve a probar."
     : "No pude encender ShadyAI en Linux. Revisa ~/.local/share/shady/servicio.log.";
 }
@@ -153,7 +175,7 @@ let encendiendo: Promise<boolean> | null = null;
 export function encenderShady(): Promise<boolean> {
   encendiendo ??= (async () => {
     try {
-      const termino = lanzar();
+      const termino = await lanzar();
       for (let i = 0; i < ESPERA_MAXIMA_S; i++) {
         await new Promise((r) => setTimeout(r, 1000));
         claveGuardada = null;
