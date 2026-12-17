@@ -234,7 +234,7 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
   const tipo = p.tipo ?? nombreATipo.get((valor("tipo") ?? "").toLowerCase()) ?? "otro";
   const mapa = valor("mapa");
   const mapaOk = mapa && /^https:\/\/\S+$/.test(mapa) ? mapa : undefined;
-  if (mapa && !mapaOk) avisos.push("El enlace del mapa no era un enlace (https://…): se usa la dirección para «Cómo llegar».");
+  if (mapa && !mapaOk) avisos.push("El enlace del mapa no era un enlace (https://…): se usa la dirección para el botón de Google Maps.");
   const waze = valor("waze");
   const wazeOk = waze && /^https:\/\/\S+$/.test(waze) ? waze : undefined;
   if (waze && !wazeOk) avisos.push("El enlace de Waze no era un enlace (https://…): Waze busca el lugar por su dirección.");
@@ -306,6 +306,7 @@ export function mezclarConInvitacion(previa: Invitacion, entrada: Record<string,
     efectoSobre: previa.efectoSobre,
     cronograma: previa.cronograma,
     formatoHora: previa.formatoHora,
+    colorBoton: previa.colorBoton,
   };
   for (const [k, v] of Object.entries(entrada)) {
     if (k === "plantilla" || k === "tema" || k === "zona") continue;

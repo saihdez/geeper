@@ -126,6 +126,15 @@ describe("compilar", () => {
     // Sólo dos <script>: los datos y el de la página.
     expect(html.match(/<script/g)).toHaveLength(2);
   });
+  it("todos los botones van del mismo color, el elegido, con el texto que mejor se lee", () => {
+    const auto = compilar(inv(), { fuentesCss: "" }).html;
+    expect(auto).toContain(">Google Maps<");
+    expect(auto).not.toContain("boton lleno");
+    expect(auto).toMatch(/--boton:#[0-9a-f]{6};--boton-texto:#[0-9a-f]{6}/i);
+    expect(compilar(inv({ colorBoton: "#c9a24a" }), { fuentesCss: "" }).html).toContain("--boton:#c9a24a;--boton-texto:#1b1b1b;");
+    expect(compilar(inv({ colorBoton: "#1d4ed8" }), { fuentesCss: "" }).html).toContain("--boton:#1d4ed8;--boton-texto:#ffffff;");
+    expect(() => Entrada.parse({ ...base, colorBoton: "rojo" })).toThrow();
+  });
   it("no carga nada de afuera salvo el reproductor elegido", () => {
     const sin = compilar(inv(), { fuentesCss: "" }).html;
     expect(sin).not.toMatch(/<(iframe|link|img)[^>]+(src|href)="https?:/);

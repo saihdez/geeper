@@ -108,10 +108,23 @@ function momentosDe(inv: Invitacion) {
   return ordenarMomentos(inv.cronograma ?? [], inv.hora);
 }
 
-function css(e: Estilo): string {
+/** Negro o blanco, el que se lea mejor sobre ese color. */
+function textoSobre(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const l = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  // El de mayor contraste (WCAG): blanco 1.05/(l+.05), casi negro (l+.05)/(0.011+.05).
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.061 ? "#ffffff" : "#1b1b1b";
+}
+
+function css(e: Estilo, colorBoton?: string): string {
   const c = e.colores;
+  const boton = colorBoton ?? c.tinta;
+  const textoBoton = colorBoton ? textoSobre(colorBoton) : c.tarjeta;
   return `
-:root{--fondo:${c.fondo};--fondo2:${c.fondo2};--tarjeta:${c.tarjeta};--tinta:${c.tinta};--claro:${c.claro};--acento:${c.acento};--sobre:${c.sobre};--sello:${c.sello};
+:root{--boton:${boton};--boton-texto:${textoBoton};--fondo:${c.fondo};--fondo2:${c.fondo2};--tarjeta:${c.tarjeta};--tinta:${c.tinta};--claro:${c.claro};--acento:${c.acento};--sobre:${c.sobre};--sello:${c.sello};
 --f-titulos:${pilaLetra(e.letras.titulos)};--f-texto:${pilaLetra(e.letras.texto)}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--fondo)}
 body{margin:0;min-height:100vh;background:${texturaFondo(e.fondo)}radial-gradient(120% 900px at 50% 0%,var(--fondo2),var(--fondo)) no-repeat var(--fondo);color:var(--claro);font-family:var(--f-texto);font-size:18px;line-height:1.55}
@@ -155,8 +168,7 @@ h1,h2,.script,.mayus,caption,.pre{text-wrap:balance}
 .mayus{letter-spacing:.24em;text-transform:uppercase;font-size:.8rem}
 .grande{font-size:1.25rem;font-weight:600}
 .botones{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
-.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--tinta);color:var(--tinta);background:transparent;text-decoration:none;font:inherit;font-size:.95rem;cursor:pointer}
-.boton.lleno{background:var(--tinta);color:var(--tarjeta)}
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--boton);color:var(--boton-texto);background:var(--boton);text-decoration:none;font:inherit;font-size:.95rem;cursor:pointer}
 .boton svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .boton:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 table.mes{margin:10px auto 0;border-collapse:collapse;font-size:.95rem}
@@ -197,7 +209,7 @@ form .boton{width:100%;margin-top:18px}
 .yt-oculto{position:fixed;left:-10px;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .nota{font-size:.85rem;opacity:.85}
 .pie{text-align:center;padding:30px 0 10px}.pie .script{font-size:2.6rem}
-.musica{position:fixed;right:16px;bottom:16px;z-index:10;width:52px;height:52px;border-radius:50%;border:0;background:var(--acento);color:var(--fondo);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.musica{position:fixed;right:16px;bottom:16px;z-index:10;width:52px;height:52px;border-radius:50%;border:0;background:var(--boton);color:var(--boton-texto);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .musica[hidden]{display:none}
 .musica svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .musica[aria-pressed=false]{opacity:.7}.musica[aria-pressed=false]::after{content:"";position:absolute;width:30px;height:2px;background:currentColor;transform:rotate(-45deg)}
@@ -223,7 +235,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 4;
+export const VERSION_PAGINA = 5;
 
 function script(): string {
   return `(function(){
@@ -303,7 +315,7 @@ export function basesDe(inv: Invitacion): Record<string, string> {
     saludo: tx.saludo, mensaje: inv.mensaje ?? TIPOS_INFO[inv.tipo].mensajes[0], firma: inv.nombres,
     fecha: f.fecha, hora: f.hora, "btn-ics": "Agregar al calendario",
     faltan: tx.faltan,
-    ubicacion: tx.ubicacion, lugar: inv.lugar.nombre, "btn-mapa": "Cómo llegar",
+    ubicacion: tx.ubicacion, lugar: inv.lugar.nombre, "btn-mapa": "Google Maps",
     rsvp: tx.rsvp, "btn-wa": "Enviar por WhatsApp",
     "pie-nombres": inv.nombres, "pie-fecha": f.fecha,
   };
@@ -408,11 +420,11 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
   }
   sec("fecha", `<section class="tarjeta aparece" aria-labelledby="t-fecha"><h2 id="t-fecha" class="sr">Fecha</h2>${calendarioHtml(ev.inicio, inv.zona)}
 <p class="grande" style="margin-top:14px">${t("fecha")}</p><p>${t("hora")} <span class="nota nota-zona" hidden>(hora de ${esc(ciudad)})</span></p>
-<div class="botones"><a id="agregar-cal" class="boton lleno" href="invitacion.ics" download="invitacion.ics" data-gcal="${esc(urlGoogleCalendar(ev))}">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
+<div class="botones"><a id="agregar-cal" class="boton" href="invitacion.ics" download="invitacion.ics" data-gcal="${esc(urlGoogleCalendar(ev))}">${ICONO.cal}${t("btn-ics")}</a></div></section>`);
   sec("cuenta", `<section class="tarjeta aparece" aria-labelledby="t-cuenta"><h2 id="t-cuenta">${t("faltan")}</h2>
 <div class="cuenta" role="timer" aria-live="off"><div><b id="c-dias">0</b><span>días</span></div><div><b id="c-horas">0</b><span>horas</span></div><div><b id="c-min">0</b><span>min</span></div><div><b id="c-seg">0</b><span>seg</span></div></div><p id="c-estado" class="grande" style="margin:14px 0 0" aria-live="polite"></p></section>`);
   sec("lugar", `<section class="tarjeta aparece" aria-labelledby="t-lugar"><h2 id="t-lugar">${t("ubicacion")}</h2>${ADORNO}<p class="mayus">${t("lugar")}</p>${inv.lugar.direccion ? `<p>${t("direccion")}</p>` : ""}
-<div class="botones"><a class="boton lleno" href="${esc(urlMaps(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}${t("btn-mapa")}</a><a class="boton" href="${esc(urlWaze(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}Waze</a></div></section>`);
+<div class="botones"><a class="boton" href="${esc(urlMaps(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}${t("btn-mapa")}</a><a class="boton" href="${esc(urlWaze(inv.lugar))}" target="_blank" rel="noopener">${ICONO.mapa}Waze</a></div></section>`);
   const momentos = momentosDe(inv);
   if (momentos.length) {
     const filas = momentos.map((m, i) => {
@@ -435,7 +447,7 @@ ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pase
 <fieldset><legend>¿Asistirás?</legend><div class="opciones"><label><input type="radio" name="asiste" value="si" checked> Sí, ahí estaré</label><label><input type="radio" name="asiste" value="no"> No podré</label></div></fieldset>
 <label for="r-personas">¿Cuántas personas?</label><select id="r-personas" name="personas">${opcionesPersonas}</select>
 <label for="r-nota">Mensaje (opcional)</label><textarea id="r-nota" name="nota" rows="2" maxlength="300"></textarea>
-<button class="boton lleno" type="submit">${ICONO.wa}${t("btn-wa")}</button></form></section>`);
+<button class="boton" type="submit">${ICONO.wa}${t("btn-wa")}</button></form></section>`);
   if (inv.regalos) sec("regalos", `<section class="tarjeta aparece"><h2>${t("regalos")}</h2>${ADORNO}<p>${t("regalos-texto", true)}</p></section>`);
   if (inv.hashtag) sec("comparte", `<section class="tarjeta aparece"><h2>${t("comparte")}</h2><p class="grande">#${esc(inv.hashtag.replace(/^#/, ""))}</p></section>`);
 
@@ -454,7 +466,7 @@ ${inv.confirmarAntes ? `<p class="nota">${t("rsvp-limite")}</p>` : ""}${inv.pase
 <title>${esc(largo)}</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="${e.colores.fondo}">
 <meta name="description" content="${esc(descripcionOg)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(largo)}"><meta property="og:description" content="${esc(descripcionOg)}">
 ${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:width" content="${vistaPreviaQr(inv) ? 800 : 1200}"><meta property="og:image:height" content="${vistaPreviaQr(inv) ? 800 : 630}"><meta property="og:url" content="${esc(inv.urlPublica!)}"><meta name="twitter:card" content="summary_large_image">` : ""}
-<style>${r.fuentesCss}${css(e)}${cssEscenario(e)}${ed ? CSS_EDITOR : ""}</style><noscript><style>.cerrado .resto{display:block}.aparece{opacity:1;transform:none}.sello,.pista{display:none}</style></noscript></head>
+<style>${r.fuentesCss}${css(e, inv.colorBoton)}${cssEscenario(e)}${ed ? CSS_EDITOR : ""}</style><noscript><style>.cerrado .resto{display:block}.aparece{opacity:1;transform:none}.sello,.pista{display:none}</style></noscript></head>
 <body class="cerrado">${escena.fondo}<main class="pagina">
 <section class="portada">${esquinas(e.adorno)}<p class="pre">${t("pre")}</p><h1 class="script nombres">${t("nombres")}</h1>
 <div class="sobre"><div class="sobre-fondo"></div><div class="carta">${carta}</div><div class="frente"></div><div class="solapa"></div>

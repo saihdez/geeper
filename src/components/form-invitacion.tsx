@@ -58,6 +58,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [waze, setWaze] = useState(ini?.lugar?.waze ?? "");
   const [cronograma, setCronograma] = useState<FilaMomento[]>(() => filasDe(ini?.cronograma));
   const [formatoHora, setFormatoHora] = useState<"12" | "24">(ini?.formatoHora ?? "12");
+  const [colorBoton, setColorBoton] = useState<string | undefined>(ini?.colorBoton);
   const [whatsapp, setWhatsapp] = useState(ini?.whatsapp ?? "");
   const [mensaje, setMensaje] = useState(ini?.mensaje ?? "");
   // «Tu negocio» da el tipo de partida y el WhatsApp, sólo en una invitación nueva y sin pisar lo que ya se escribió.
@@ -138,6 +139,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
       confirmarAntes, pases: pases ? Number(pases) : undefined, regalos, hashtag, efectoSobre,
       cronograma: momentosDe(cronograma),
       formatoHora: formatoHora === "24" ? "24" : undefined,
+      colorBoton,
     };
   }
 
@@ -355,6 +357,22 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
               ))}
             </div>
           </fieldset>
+
+          <div>
+            <p className="etiqueta">{t("colorBoton")}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={!!colorBoton}
+                  onChange={(e) => { setColorBoton(e.target.checked ? ((estilo === "tema" && tema ? tema.colores : PLANTILLAS_INFO[estilo as keyof typeof PLANTILLAS_INFO]?.colores)?.tinta ?? "#333333") : undefined); setPrevia(null); }} />
+                {t("colorBotonAuto")}
+              </label>
+              {colorBoton && (
+                <input type="color" aria-label={t("colorBoton")} value={colorBoton} className="h-9 w-12 cursor-pointer rounded"
+                  onChange={(e) => { setColorBoton(e.target.value); setPrevia(null); }} />
+              )}
+            </div>
+            <p className="mt-1 text-xs text-tenue">{t("colorBotonAyuda")}</p>
+          </div>
 
           <div>
             <label className="etiqueta" htmlFor="inv-efecto">{t("efecto")}</label>

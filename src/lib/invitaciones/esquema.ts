@@ -115,6 +115,8 @@ export const Entrada = z.object({
   cronograma: z.array(Momento).max(16, "el cronograma admite hasta 16 momentos").optional(),
   /** Cómo se escriben las horas en la invitación: «12» → 4:00 p.m. (por defecto), «24» → 16:00. */
   formatoHora: z.enum(["12", "24"]).optional(),
+  /** Color de relleno de todos los botones (#rrggbb); sin él, el color del texto del estilo. */
+  colorBoton: z.string().regex(/^#[0-9a-f]{6}$/i, "color no válido").optional(),
 });
 export type Entrada = z.input<typeof Entrada>;
 

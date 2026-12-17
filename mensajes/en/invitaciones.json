@@ -256,7 +256,10 @@
     "tarda": "Takes a few seconds. It doesn't use the video card.",
     "waze": "Waze link (optional)",
     "wazeAyuda": "Find it in Waze → Share → Copy. If you leave it out, Waze searches by the name and address.",
-    "cronograma": "🕒 Event schedule (optional)"
+    "cronograma": "🕒 Event schedule (optional)",
+    "colorBoton": "Button color",
+    "colorBotonAuto": "Pick the color (otherwise they use the text color)",
+    "colorBotonAyuda": "Every button in the invitation (Maps, Waze, calendar, RSVP) uses this color."
   },
   "aMano": {
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",

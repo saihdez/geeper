@@ -252,7 +252,7 @@ export function disenoAvnac(inv: Invitacion, r: RecursosAvnac = {}, ahora = Date
     divisor(p);
     p.texto("Lugar", t("lugar"), { clave: "lugar", tamano: 50, mayus: true, margen: 20 });
     if (bases.direccion) p.texto("Dirección", t("direccion"), { clave: "direccion", tamano: 44, interlineado: 1.4, margen: 60 });
-    boton(p, "Cómo llegar", t("btn-mapa"), "btn-mapa");
+    boton(p, "Google Maps", t("btn-mapa"), "btn-mapa");
   });
 
   // 6. Código de vestimenta.
@@ -405,7 +405,7 @@ const PARTES = ["mensaje", "fecha", "cuenta", "lugar", "dress", "rsvp", "regalos
 const CLAVE_POR_NOMBRE: Record<string, string> = {
   "Título": "pre", Nombres: "nombres", Pista: "pista", "Texto del sobre": "carta", Saludo: "saludo", Mensaje: "mensaje", Firma: "firma",
   Fecha: "fecha", Hora: "hora", Faltan: "faltan", "Título de ubicación": "ubicacion", Lugar: "lugar", "Dirección": "direccion",
-  "Texto del botón Cómo llegar": "btn-mapa", "Título de vestimenta": "dress", Estilo: "dress-estilo", Evitar: "dress-evitar",
+  "Texto del botón Google Maps": "btn-mapa", "Título de vestimenta": "dress", Estilo: "dress-estilo", Evitar: "dress-evitar",
   "Título de confirmación": "rsvp", "Fecha límite": "rsvp-limite", Pases: "rsvp-pases", "Texto del botón WhatsApp": "btn-wa",
   "Título de regalos": "regalos", Regalos: "regalos-texto", Comparte: "comparte", "Nombres al final": "pie-nombres", "Fecha al final": "pie-fecha",
 };
