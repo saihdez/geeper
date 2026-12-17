@@ -94,7 +94,7 @@ export function TusVoces({ idioma = "es", elegida, elegir, nombreSugerido = "", 
     <div className="space-y-2">
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
       {datos.guardadas.length > 0 && (
-        <div className="space-y-2" role="radiogroup" aria-label={t("titulo")}>
+        <div className="rejilla-tarjetas gap-2 [--min-tarjeta:18rem]" role="radiogroup" aria-label={t("titulo")}>
           {datos.guardadas.map((v) => {
             const esta = elegida === v.id;
             return (
@@ -105,10 +105,10 @@ export function TusVoces({ idioma = "es", elegida, elegir, nombreSugerido = "", 
                   <>
                     <label className="flex min-w-40 flex-1 cursor-pointer items-start gap-2">
                       <input type="radio" className="mt-1" checked={esta} onChange={() => elegir({ id: v.id, nombre: v.nombre })} />
-                      <span className="min-w-0"><span className="block text-sm">{v.nombre}</span><span className="block text-xs text-tenue">{v.descripcion || t("creadaPorTi")}</span></span>
+                      <span className="min-w-0"><span className="block text-sm">{v.nombre}</span><span className="line-clamp-2 block text-xs text-tenue" title={v.descripcion}>{v.descripcion || t("creadaPorTi")}</span></span>
                     </label>
-                    <audio controls preload="none" src={archivo(v.muestra)} className="h-8 w-full max-w-56" aria-label={t("muestraDe", { nombre: v.nombre })} />
-                    <div className="flex gap-3 text-xs">
+                    <audio controls preload="none" src={archivo(v.muestra)} className="h-8 w-full" aria-label={t("muestraDe", { nombre: v.nombre })} />
+                    <div className="ml-auto flex gap-3 text-xs">
                       <button type="button" className="text-tenue hover:text-white" onClick={() => setEditando(v.id)}>{t("editar")}</button>
                       <button type="button" className="text-tenue hover:text-red-200" onClick={() => void quitar(v)}>{t("quitar")}</button>
                     </div>

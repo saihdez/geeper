@@ -9,7 +9,7 @@ import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
@@ -82,8 +82,9 @@ export function PaginaAvatares() {
     if (e && datos.wan2gp.listo) {
       setInicial(e);
       setCreando(true);
-    } else if (datos.wan2gp.listo && !window.location.hash) {
-      // Se entra directo a crear. Desde la Biblioteca («#avatar-…») se muestra ese avatar, sin el asistente.
+    } else if (datos.wan2gp.listo && !window.location.hash && datos.avatares.length === 0) {
+      // Sin avatares se entra directo a crear; con avatares se ven primero (crear está junto al título).
+      // Desde la Biblioteca («#avatar-…») se muestra ese avatar, sin el asistente.
       setCreando(true);
     }
   }
@@ -91,11 +92,16 @@ export function PaginaAvatares() {
   if (!datos) return <p className="text-tenue">{tComun("cargando")}</p>;
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="text-sm text-tenue">{t("descripcion")}</p>
-        {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>{t("volverAtras")}</a>}
-        <EnlaceWorkflows categoria="Personajes y moda" />
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="w-full min-w-0 max-w-3xl space-y-1 sm:w-auto sm:flex-1">
+          <h1 className="titulo-pagina">{t("titulo")}</h1>
+          <p className="text-sm text-tenue">{t("descripcion")}</p>
+          {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>{t("volverAtras")}</a>}
+          <EnlaceWorkflows categoria="Personajes y moda" />
+        </div>
+        {datos.wan2gp.listo && !creando && datos.avatares.length > 0 && (
+          <button className="boton boton-primario shrink-0" onClick={() => { setGuardado(false); setCreando(true); }}>{t("crearAvatar")}</button>
+        )}
       </header>
       {guardado && (
         <Aviso tipo="ok">
@@ -114,18 +120,16 @@ export function PaginaAvatares() {
         </div>
       ) : creando ? (
         <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
-      ) : datos.avatares.length > 0 ? (
-        <button className="boton boton-primario" onClick={() => { setGuardado(false); setCreando(true); }}>{t("crearAvatar")}</button>
-      ) : (
+      ) : datos.avatares.length > 0 ? null : (
         <Vacio texto={t("vacioTexto")} accion={{ texto: t("crearAvatar"), alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo={t("vacioEjemplo")} />
       )}
       {datos.avatares.length > 0 ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">{t("tusAvatares")}</h2>
+            <h2 className="text-lg font-semibold">{t("tusAvatares")} <span className="text-sm font-normal text-tenue">{datos.avatares.length}</span></h2>
             <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
           </div>
-          <div className="rejilla-miniaturas gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
             {datos.avatares.map((a) => (
               <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => x.tipo === "avatar.retocar" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
@@ -140,7 +144,7 @@ function Paso({ actual, n, titulo }: { actual: number; n: number; titulo: string
   return (
     <li className={`flex items-center gap-2 ${CLASE_PASO[actual === n ? "actual" : actual > n ? "hecho" : "pendiente"]}`} aria-current={actual === n ? "step" : undefined}>
       <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${CIRCULO_PASO[actual === n ? "actual" : actual > n ? "hecho" : "pendiente"]}`}>{actual > n ? "✓" : n}</span>
-      {titulo}
+      <span className={actual === n ? "" : "hidden sm:inline"}>{titulo}</span>
     </li>
   );
 }
@@ -220,6 +224,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   }, [pedido]);
 
   const puede = puedeCrearAvatar(conFoto, textos, !!foto, consiento);
+  const retratoElegido = avance?.tomas.find((x) => x.numero === elegida)?.url ?? null;
 
   async function empezar() {
     setError(null);
@@ -284,8 +289,8 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 
   return (
     <section className="tarjeta space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ol className="flex flex-wrap gap-4 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <Paso actual={paso} n={1} titulo={t("paso1")} />
           <Paso actual={paso} n={2} titulo={t("paso2")} />
           <Paso actual={paso} n={3} titulo={t("paso3")} />
@@ -295,25 +300,13 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
       {error && <Aviso tipo="error">{error}</Aviso>}
 
       {paso === 1 && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("deDondeSale")}>
-            <button type="button" role="radio" aria-checked={!conFoto} className="opcion" onClick={() => setConFoto(false)}>{t("conPalabras")}</button>
-            <button type="button" role="radio" aria-checked={conFoto} className="opcion" onClick={() => setConFoto(true)}>{t("desdeFoto")}</button>
+        <div className="space-y-5">
+          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          <div className="space-y-4">
+          <div className="segmentado" role="radiogroup" aria-label={t("deDondeSale")}>
+            <button type="button" role="radio" aria-checked={!conFoto} className="segmento" onClick={() => setConFoto(false)}>{t("conPalabras")}</button>
+            <button type="button" role="radio" aria-checked={conFoto} className="segmento" onClick={() => setConFoto(true)}>{t("desdeFoto")}</button>
           </div>
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("estilo")}</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {datos.estilos.map((e) => (
-                <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
-                  className="opcion-tarjeta p-3">
-                  <span className="block font-medium">{fr(e.nombre)}</span>
-                  <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
           {conFoto ? (
             <div className="space-y-2">
               <p className="text-sm font-medium">{t("fotoDeFrente")}</p>
@@ -347,6 +340,22 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             )}
           </div>
 
+          </div>
+
+          <div className="space-y-4">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t("estilo")}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+              {datos.estilos.map((e) => (
+                <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
+                  className="opcion-tarjeta p-3">
+                  <span className="block font-medium">{fr(e.nombre)}</span>
+                  <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t("fondo")}</legend>
             <div className="flex flex-wrap gap-2">
@@ -374,17 +383,19 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             </div>
           </details>
           </SoloAvanzado>
+          </div>
+          </div>
 
           <AvisoTarjeta g={guarde}>
             {t("avisoTarjeta")}
           </AvisoTarjeta>
-          <div className="space-y-1">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-borde pt-4">
             <SelectorModelo tarea="retrato" />
-            <button className="boton boton-primario" disabled={!puede || enviando || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
+            <button className="boton boton-primario ml-auto" disabled={!puede || enviando || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
               onClick={() => void empezar()}>
               {enviando ? t("enviando") : conFoto ? t("crear2") : t("crear4")}
             </button>
-            <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+            <div className="basis-full"><LineaFalta id={guarde.idFalta} faltan={faltaGuardar} /></div>
           </div>
         </div>
       )}
@@ -413,44 +424,115 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             </>
           )}
           {avance && !enCurso(avance.estado) && <AvisoTarjeta g={guarde} />}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 border-t border-borde pt-4">
             <button className="boton" onClick={() => setPaso(1)}>{t("cambiarDescripcion")}</button>
             <button className="boton" disabled={!avance || enCurso(avance.estado) || faltaGuardar.length > 0}
               aria-describedby={avance && !enCurso(avance.estado) && faltaGuardar.length ? guarde.idFalta : undefined}
               onClick={() => void otras()}>{avance?.conFoto ? t("otras2") : t("otras4")}</button>
-            <button className="boton boton-primario" disabled={!elegida} onClick={() => setPaso(3)}>{t("usarEste")}</button>
+            <button className="boton boton-primario sm:ml-auto" disabled={!elegida} onClick={() => setPaso(3)}>{t("usarEste")}</button>
           </div>
           {avance && !enCurso(avance.estado) && <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />}
         </div>
       )}
 
       {paso === 3 && (
-        <div className="space-y-3">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">{t("comoSeLlama")}</span>
-            <input className="campo max-w-sm" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
-          </label>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
-            <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
-          </fieldset>
-          <div className="flex flex-wrap gap-2">
-            <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
-            <button className="boton boton-primario" disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
+        <div className="space-y-4">
+          <div className="grid gap-5 md:grid-cols-[minmax(10rem,14rem)_1fr]">
+            <div className="space-y-3">
+              {retratoElegido && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={retratoElegido} alt={t("opcion", { n: elegida ?? 1 })} className="mx-auto aspect-[832/1216] w-full max-w-48 rounded-lg object-cover md:max-w-none" />
+              )}
+              <label className="block space-y-1">
+                <span className="text-sm font-medium">{t("comoSeLlama")}</span>
+                <input className="campo" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
+              </label>
+            </div>
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
+              <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
+            </fieldset>
           </div>
-          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
+          <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">
+            <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
+            {(!nombre.trim() || !voz) && <p className="text-xs text-tenue sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
+            <button className={`boton boton-primario ${nombre.trim() && voz ? "sm:ml-auto" : ""}`} disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
+          </div>
         </div>
       )}
     </section>
   );
 }
 
+/** Una ventana (<dialog>) con título y cerrar: lo que no cabe bien dentro de una tarjeta angosta. */
+function Ventana({ abierta, cerrar, titulo, ancho = "44rem", children }: { abierta: boolean; cerrar: () => void; titulo: string; ancho?: string; children: React.ReactNode }) {
+  const t = useTranslations("voces.avatares.tarjeta");
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (abierta && !d.open) d.showModal();
+    if (!abierta && d.open) d.close();
+  }, [abierta]);
+  return (
+    <dialog ref={ref} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={id}
+      className="ventana" style={{ width: `min(${ancho}, calc(100vw - 2rem))` }}>
+      {abierta && (
+        <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={id} className="min-w-0 text-lg font-semibold break-words">{titulo}</h2>
+            <button type="button" className="boton-cerrar" aria-label={t("cerrar")} onClick={cerrar}>
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/** «⋯»: lo que se usa poco (renombrar, deshacer, borrar) no ocupa la tarjeta. */
+function MenuTarjeta({ nombre, opciones }: { nombre: string; opciones: { texto: string; alPulsar: () => void; peligro?: boolean; desactivada?: boolean }[] }) {
+  const t = useTranslations("voces.avatares.tarjeta");
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (ev: PointerEvent) => { if (!caja.current?.contains(ev.target as Node)) setAbierto(false); };
+    const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") setAbierto(false); };
+    window.addEventListener("pointerdown", fuera);
+    window.addEventListener("keydown", tecla);
+    return () => { window.removeEventListener("pointerdown", fuera); window.removeEventListener("keydown", tecla); };
+  }, [abierto]);
+  return (
+    <div ref={caja} className="relative shrink-0">
+      <button type="button" className="grid size-8 place-items-center rounded-[var(--radius-control)] text-tenue hover:bg-white/10 hover:text-texto" aria-label={t("masOpciones", { nombre })}
+        aria-haspopup="menu" aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto((x) => !x)}>
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
+      </button>
+      {abierto && (
+        <div id={id} role="menu" className="aviso-entra absolute right-0 bottom-full z-40 mb-1 w-48 origin-bottom-right overflow-hidden rounded-xl border border-white/10 bg-panel p-1 text-sm shadow-2xl">
+          {opciones.map((o) => (
+            <button key={o.texto} type="button" role="menuitem" disabled={o.desactivada}
+              className={`block w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 disabled:opacity-45 ${o.peligro ? "text-red-300" : ""}`}
+              onClick={() => { setAbierto(false); o.alPulsar(); }}>{o.texto}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
+  const tr = useTranslations("voces.avatares.retoque");
   const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
-  const [retocar, setRetocar] = useState(false);
-  const [editando, setEditando] = useState<"nombre" | "voz" | null>(null);
+  const [ventana, setVentana] = useState<"retocar" | "voz" | "retoque" | null>(null);
+  const [renombrando, setRenombrando] = useState(false);
   const [nuevoNombre, setNuevoNombre] = useState(a.nombre);
   const [instruccion, setInstruccion] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -458,14 +540,16 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
   const guarde = useGuardeAntes();
   const faltaGuardar = faltanConGuardar(guarde);
 
-  async function hacer(fn: () => Promise<unknown>) {
+  async function hacer(fn: () => Promise<unknown>): Promise<boolean> {
     setError(null);
     setOcupado(true);
     try {
       await fn();
       cambio();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setOcupado(false);
     }
@@ -473,71 +557,98 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
 
   const patch = (cuerpo: unknown) => pedir(`/api/avatares/${a.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
   const retocando = trabajo && enCurso(trabajo.estado);
+  const renombrar = async () => {
+    const n = nuevoNombre.trim();
+    if (!n || n === a.nombre) return setRenombrando(false);
+    if (await hacer(() => patch({ nombre: n }))) setRenombrando(false);
+  };
   return (
-    <article id={`avatar-${a.id}`} className="tarjeta overflow-hidden">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
-      <div className="space-y-2 p-3">
-        <div>
-          <h3 className="font-semibold">{a.nombre}</h3>
-          <p className="text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
-          <p className="text-xs">{a.voz ? t("voz", { nombre: a.voz.nombre }) : <span className="text-amber-300">{t("sinVoz")}</span>}</p>
-        </div>
-        {editando === "nombre" && (
-          <div className="space-y-2">
-            <input className="campo" maxLength={60} value={nuevoNombre} onChange={(ev) => setNuevoNombre(ev.target.value)} aria-label={t("nombreDelAvatar")} />
-            <div className="flex gap-2">
-              <button className="boton boton-primario" disabled={ocupado || !nuevoNombre.trim()} onClick={() => void hacer(async () => { await patch({ nombre: nuevoNombre }); setEditando(null); })}>{t("guardar")}</button>
-              <button className="boton" onClick={() => setEditando(null)}>{t("cancelar")}</button>
-            </div>
-          </div>
-        )}
-        {editando === "voz" && (
-          <div className="space-y-2">
-            <ElegirVozAvatar valor={a.voz ?? null} nombreAvatar={a.nombre} cambiar={(v) => void hacer(async () => { await patch({ voz: v }); setEditando(null); })} />
-            <button className="boton" onClick={() => setEditando(null)}>{t("cerrar")}</button>
-          </div>
-        )}
+    <article id={`avatar-${a.id}`} className="tarjeta flex flex-col overflow-hidden">
+      <div className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
         {retocando && (
-          <div className="space-y-1">
+          <div className="absolute inset-x-0 bottom-0 space-y-1 bg-black/60 p-2 text-white">
             <p className="text-xs">{trabajo.estado === "pendiente" ? t("retoqueEnEspera") : trabajo.etapa || t("retocando")}</p>
             <Barra valor={trabajo.progreso} />
           </div>
         )}
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <div className="flex items-start gap-1">
+          <div className="min-w-0 flex-1">
+            {renombrando ? (
+              <form onSubmit={(ev) => { ev.preventDefault(); void renombrar(); }}>
+                <input autoFocus className="campo py-1 text-base sm:text-sm" maxLength={60} value={nuevoNombre} aria-label={t("nombreDelAvatar")}
+                  onChange={(ev) => setNuevoNombre(ev.target.value)} onBlur={() => void renombrar()}
+                  onKeyDown={(ev) => { if (ev.key === "Escape") { setNuevoNombre(a.nombre); setRenombrando(false); } }} />
+              </form>
+            ) : (
+              <h3 className="truncate font-semibold" title={a.nombre}>{a.nombre}</h3>
+            )}
+            <p className="truncate text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
+          </div>
+          <MenuTarjeta nombre={a.nombre} opciones={[
+            { texto: t("renombrar"), alPulsar: () => { setNuevoNombre(a.nombre); setRenombrando(true); }, desactivada: ocupado },
+            ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => void hacer(() => patch({ deshacer: true })), desactivada: ocupado || !!retocando }] : []),
+            { texto: t("borrar"), peligro: true, desactivada: ocupado || !!retocando, alPulsar: () => {
+              if (confirm(t("confirmarBorrar", { nombre: a.nombre }))) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
+            } },
+          ]} />
+        </div>
+
+        <button type="button" className={`flex w-full items-center gap-2 rounded-[var(--radius-control)] border px-2 py-1.5 text-left text-xs hover:bg-white/5 ${a.voz ? "border-borde" : "border-amber-500/50 text-amber-300"}`}
+          disabled={ocupado} onClick={() => setVentana("voz")} aria-label={a.voz ? t("cambiarVozDe", { nombre: a.voz.nombre }) : t("elegirVoz")}>
+          <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          <span className="min-w-0 flex-1 truncate">{a.voz ? a.voz.nombre : t("sinVoz")}</span>
+          <span className="text-tenue" aria-hidden="true">›</span>
+        </button>
+
         {trabajo?.estado === "fallido" && !a.retoque && (
           <Aviso tipo="error">{trabajo.error ? t("noSePudoRetocarConError", { error: trabajo.error }) : t("noSePudoRetocar")}</Aviso>
         )}
+        {error && !ventana && <Aviso tipo="error">{error}</Aviso>}
+
+        <div className="mt-auto">
+          {a.retoque && !retocando ? (
+            <button type="button" className="boton boton-primario w-full" onClick={() => setVentana("retoque")}>{t("elegirRetoque")}</button>
+          ) : (
+            <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("retocar")}>{t("retocar")}</button></SoloAvanzado>
+          )}
+        </div>
+      </div>
+
+      <Ventana abierta={ventana === "voz"} cerrar={() => setVentana(null)} titulo={t("vozDe", { nombre: a.nombre })}>
         {error && <Aviso tipo="error">{error}</Aviso>}
-        {a.retoque && !retocando && !editando && (
-          <ElegirRetoque avatar={a} ocupado={ocupado} elegir={(toma) => void hacer(() => patch({ elegirRetoque: toma }))} />
-        )}
-        {editando ? null : retocar && !retocando && !a.retoque ? (
-          <div className="space-y-2">
-            <label className="block text-xs text-tenue" htmlFor={`ret-${a.id}`}>{t("queLeCambias")}</label>
-            <input id={`ret-${a.id}`} className="campo" maxLength={400} value={instruccion} onChange={(ev) => setInstruccion(ev.target.value)} placeholder={t("placeholderRetoque")} />
-            <div className="flex flex-wrap gap-1">
-              {RETOQUES.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setInstruccion(tRet(x))}>{tRet(x)}</button>)}
+        <ElegirVozAvatar valor={a.voz ?? null} nombreAvatar={a.nombre} cambiar={(v) => void hacer(() => patch({ voz: v }))} />
+      </Ventana>
+
+      <Ventana abierta={ventana === "retocar"} cerrar={() => setVentana(null)} titulo={t("retocarA", { nombre: a.nombre })} ancho="40rem">
+        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="hidden aspect-[832/1216] w-full rounded-lg object-cover sm:block" />
+          <form className="space-y-3" onSubmit={(ev) => {
+            ev.preventDefault();
+            void hacer(() => postJson(`/api/avatares/${a.id}`, { instruccion })).then((ok) => { if (ok) { setVentana(null); setInstruccion(""); } });
+          }}>
+            <label className="block text-sm" htmlFor={`ret-${a.id}`}>{t("queLeCambias")}</label>
+            <input id={`ret-${a.id}`} autoFocus className="campo" maxLength={400} value={instruccion} onChange={(ev) => setInstruccion(ev.target.value)} placeholder={t("placeholderRetoque")} />
+            <div className="flex flex-wrap gap-1.5">
+              {RETOQUES.map((x) => <button key={x} type="button" className="opcion text-xs" aria-pressed={instruccion === tRet(x)} onClick={() => setInstruccion(tRet(x))}>{tRet(x)}</button>)}
             </div>
             <AvisoTarjeta g={guarde} />
-            <div className="flex gap-2">
-              <button className="boton boton-primario" disabled={ocupado || instruccion.trim().length < 3 || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}
-                onClick={() => void hacer(async () => { await postJson(`/api/avatares/${a.id}`, { instruccion }); setRetocar(false); setInstruccion(""); })}>{t("retocar")}</button>
-              <button className="boton" onClick={() => setRetocar(false)}>{t("cerrar")}</button>
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            <div className="flex justify-end">
+              <button type="submit" className="boton boton-primario" disabled={ocupado || instruccion.trim().length < 3 || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}>{t("retocar")}</button>
             </div>
             <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <SoloAvanzado><button className="boton" disabled={!listo || !!retocando || !!a.retoque} title={a.retoque ? t("primeroElige") : undefined} onClick={() => setRetocar(true)}>{t("retocar")}</button></SoloAvanzado>
-            {a.puedeDeshacer && <button className="boton" disabled={ocupado || !!retocando} onClick={() => void hacer(() => patch({ deshacer: true }))}>{t("deshacer")}</button>}
-            <button className="boton" disabled={ocupado} onClick={() => setEditando("voz")}>{a.voz ? t("cambiarVoz") : t("elegirVoz")}</button>
-            <button className="boton" disabled={ocupado} onClick={() => { setNuevoNombre(a.nombre); setEditando("nombre"); }}>{t("renombrar")}</button>
-            <button className="boton boton-peligro" disabled={ocupado || !!retocando} onClick={() => {
-              if (confirm(t("confirmarBorrar", { nombre: a.nombre }))) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
-            }}>{t("borrar")}</button>
-          </div>
-        )}
-      </div>
+          </form>
+        </div>
+      </Ventana>
+
+      <Ventana abierta={ventana === "retoque" && !!a.retoque} cerrar={() => setVentana(null)} titulo={tr("elige")} ancho="52rem">
+        {a.retoque && <ElegirRetoque avatar={a} ocupado={ocupado} elegir={(toma) => void hacer(() => patch({ elegirRetoque: toma })).then((ok) => { if (ok) setVentana(null); })} />}
+      </Ventana>
     </article>
   );
 }
@@ -552,24 +663,23 @@ function ElegirRetoque({ avatar: a, ocupado, elegir }: { avatar: AvatarV; ocupad
   const [elegida, setElegida] = useState<number | null>(null);
   const r = a.retoque!;
   return (
-    <fieldset className="space-y-2 rounded-lg border border-cyan-700 p-2">
-      <legend className="px-1 text-sm font-medium">{tr("elige")}</legend>
-      <p className="text-xs text-tenue">{tr("pediste", { nota: r.nota })}</p>
-      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={tr("opciones")}>
+    <div className="space-y-3">
+      <p className="text-sm text-tenue">{tr("pediste", { nota: r.nota })}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={tr("opciones")}>
         {[{ toma: null as number | null, url: a.retrato, titulo: tr("actual") }, ...r.opciones.map((url, i) => ({ toma: i + 1 as number | null, url, titulo: t("opcion", { n: i + 1 }) }))].map((o) => (
           <button key={o.titulo} type="button" role="radio" aria-checked={elegida === o.toma}
             className="opcion-tarjeta overflow-hidden text-xs"
             onClick={() => setElegida(o.toma)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={o.url} alt={o.titulo} className="aspect-[832/1216] w-full object-cover" />
-            <span className="block py-0.5">{o.titulo}</span>
+            <span className="block py-1 text-sm">{o.titulo}</span>
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button className="boton boton-primario" disabled={ocupado} onClick={() => elegir(elegida)}>{elegida === null ? tr("quedarmeActual") : tr("usarOpcion", { n: elegida })}</button>
+      <div className="flex flex-wrap justify-end gap-2">
         {elegida !== null && <button className="boton" disabled={ocupado} onClick={() => elegir(null)}>{tr("ninguna")}</button>}
+        <button className="boton boton-primario" disabled={ocupado} onClick={() => elegir(elegida)}>{elegida === null ? tr("quedarmeActual") : tr("usarOpcion", { n: elegida })}</button>
       </div>
-    </fieldset>
+    </div>
   );
 }

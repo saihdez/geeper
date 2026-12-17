@@ -31,7 +31,7 @@ export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = 
   if (!datos) return <p className="text-xs text-tenue">{t("cargando")}</p>;
   return (
     <div className="space-y-2">
-      <div className="space-y-2" role="radiogroup" aria-label={t("vozDelAvatar")}>
+      <div className="rejilla-tarjetas gap-2 [--min-tarjeta:16rem]" role="radiogroup" aria-label={t("vozDelAvatar")}>
         {datos.kokoro.map((k) => {
           const elegida = valor?.motor === "kokoro" && valor.voz === k.voz;
           return (
