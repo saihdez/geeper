@@ -98,6 +98,12 @@ const ICONO_MOMENTO: Record<IconoMomento, string> = {
 };
 
 /** Los momentos del cronograma en orden de hora (la madrugada va al final). */
+function horaPartida(hora: string): string {
+  // «4:00 p.m.» → el número grande y «p.m.» chiquito debajo: la columna de la hora queda angosta.
+  const m = /^(\S+)\s+(.+)$/.exec(hora);
+  return m ? `${esc(m[1]!)}<i>${esc(m[2]!)}</i>` : esc(hora);
+}
+
 function momentosDe(inv: Invitacion) {
   return ordenarMomentos(inv.cronograma ?? [], inv.hora);
 }
@@ -172,16 +178,22 @@ fieldset{border:0;padding:0;margin:12px 0 0}legend{font-size:.9rem;margin-bottom
 .opciones{display:flex;gap:10px}.opciones label{flex:1;margin:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--tinta) 35%,transparent);cursor:pointer}
 form .boton{width:100%;margin-top:18px}
 .reproductor{width:100%;border:0;border-radius:12px;margin-top:12px}
-.crono{list-style:none;margin:16px 0 0;padding:0;text-align:left}
-.crono li{position:relative;display:grid;grid-template-columns:5.4em 40px 1fr;gap:0 10px;align-items:start;padding-bottom:18px}
+.tarjeta.itinerario{padding:24px 14px 20px}
+.crono{list-style:none;margin:12px 0 0;padding:0;text-align:left}
+.crono li{position:relative;display:grid;grid-template-columns:3.3em 30px 1fr;gap:0 9px;align-items:start;padding-bottom:12px}
 .crono li:last-child{padding-bottom:0}
-.crono li:not(:last-child)::before{content:"";position:absolute;left:calc(5.4em + 29px);top:42px;bottom:2px;width:2px;background:color-mix(in srgb,var(--acento) 45%,transparent)}
-.crono time{padding-top:9px;text-align:right;font-weight:700;font-size:.92rem;color:var(--acento);white-space:nowrap}
-.crono .ico{width:40px;height:40px;border-radius:50%;border:2px solid var(--acento);display:flex;align-items:center;justify-content:center}
-.crono .ico svg{width:20px;height:20px;fill:none;stroke:var(--acento);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.crono b{display:block;padding-top:8px;line-height:1.25}
+.crono li:not(:last-child)::before{content:"";position:absolute;left:calc(3.3em + 23px);top:31px;bottom:1px;width:1.5px;background:color-mix(in srgb,var(--acento) 45%,transparent)}
+.crono time{padding-top:3px;text-align:right;font-weight:700;font-size:.9rem;line-height:1.05;color:var(--acento);white-space:nowrap}
+.crono time i{display:block;font-style:normal;font-weight:600;font-size:.68rem;letter-spacing:.04em;opacity:.85}
 .crono time.repite{color:transparent}
-.crono small{display:block;margin-top:2px;font-size:.9rem;line-height:1.35;opacity:.8}
+.crono .ico{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--acento);display:flex;align-items:center;justify-content:center;background:var(--tarjeta)}
+.crono .ico svg{width:16px;height:16px;fill:none;stroke:var(--acento);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crono b{display:block;padding-top:4px;font-size:1rem;line-height:1.2}
+.crono small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:1px;font-size:.84rem;line-height:1.3;opacity:.8}
+.crono.denso2 small{-webkit-line-clamp:2}.crono.denso li{padding-bottom:8px}.crono.denso small{-webkit-line-clamp:1}
+.crono.minimo li{padding-bottom:6px}.crono.minimo small{display:none}
+.crono li.mas{cursor:pointer}.crono li.abierto small{display:block;-webkit-line-clamp:unset;overflow:visible}
+.crono li.mas b::after{content:" ›";opacity:.5;font-weight:400}.crono li.abierto b::after{content:""}
 .yt-oculto{position:fixed;left:-10px;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .nota{font-size:.85rem;opacity:.85}
 .pie{text-align:center;padding:30px 0 10px}.pie .script{font-size:2.6rem}
@@ -211,7 +223,7 @@ function calendarioHtml(t: number, zona: string): string {
  * Versión de la página que arma `compilar`. Súbela cuando cambie lo que ve el invitado: las invitaciones
  * hechas con una versión anterior se vuelven a armar solas la próxima vez que se abren (asegurarVigente).
  */
-export const VERSION_PAGINA = 3;
+export const VERSION_PAGINA = 4;
 
 function script(): string {
   return `(function(){
@@ -237,7 +249,12 @@ var pista=audio?{play:function(){return audio.play()},pause:function(){audio.pau
  :ytId?{play:function(){ytSuena=true;ytCmd('playVideo');return Promise.resolve()},pause:function(){ytSuena=false;ytCmd('pauseVideo')},suena:function(){return ytSuena}}:null;
 // Títulos que siempre caben: si una palabra no entra con la letra final, se achica ese título (hasta 55 %).
 function ajustar(){document.querySelectorAll('.tarjeta h2,.nombres,.pie .script,.carta .script,.mes caption,.pre').forEach(function(e){if(!e.clientWidth)return;e.style.fontSize='';
- var t=0,base=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&t++<14){e.style.fontSize=(base*Math.pow(.95,t))+'px'}})}
+ var t=0,base=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&t++<14){e.style.fontSize=(base*Math.pow(.95,t))+'px'}});ajustarCrono()}
+// Itinerario en una sola pantalla: si no cabe, los detalles se acortan a una línea y luego se esconden; tocar un momento los muestra.
+function ajustarCrono(){var ol=document.querySelector('.crono');if(!ol)return;var sec=ol.closest('section');ol.classList.remove('denso2','denso','minimo');
+ var pasos=['denso2','denso','minimo'],k=0;while(sec.offsetHeight&&sec.offsetHeight>innerHeight-24&&k<pasos.length){if(k)ol.classList.remove(pasos[k-1]);ol.classList.add(pasos[k++])}
+ ol.querySelectorAll('li').forEach(function(li){var s=li.querySelector('small');if(li.classList.contains('abierto'))return;var mas=!!s&&(s.offsetHeight===0||s.scrollHeight>s.clientHeight+1);li.classList.toggle('mas',mas);if(mas)li.setAttribute('aria-expanded','false');else li.removeAttribute('aria-expanded')})}
+document.addEventListener('click',function(e){var li=e.target.closest&&e.target.closest('.crono li.mas,.crono li.abierto');if(!li)return;var ab=li.classList.toggle('abierto');li.classList.toggle('mas',!ab);li.setAttribute('aria-expanded',String(ab))});
 ajustar();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ajustar);var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(ajustar,150)});
 // Al abrir: la animación del sobre completa (2,3 s) y luego baja sola, suave, hasta la primera sección.
 // Si la persona toca o desliza antes, se respeta lo que hizo.
@@ -403,9 +420,9 @@ export function compilar(inv: Invitacion, r: Recursos, ahora = Date.now(), op: O
       const icono = m.icono ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_MOMENTO[m.icono]}</svg>` : ICONO.reloj;
       // Varios momentos a la misma hora: la hora se ve sólo en el primero (los lectores de pantalla la oyen en todos).
       const repite = i > 0 && momentos[i - 1]!.hora === m.hora;
-      return `<li><time datetime="${m.hora}"${repite ? ' class="repite"' : ""}>${esc(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
+      return `<li><time datetime="${m.hora}"${repite ? ' class="repite"' : ""}>${horaPartida(hora)}</time><span class="ico">${icono}</span><div><b>${t(`crono-${i}`)}</b>${m.detalle ? `<small>${t(`crono-${i}-detalle`)}</small>` : ""}</div></li>`;
     }).join("");
-    sec("cronograma", `<section class="tarjeta aparece" aria-labelledby="t-crono"><h2 id="t-crono">${t("cronograma")}</h2>${ADORNO}<ol class="crono">${filas}</ol></section>`);
+    sec("cronograma", `<section class="tarjeta itinerario aparece" aria-labelledby="t-crono"><h2 id="t-crono">${t("cronograma")}</h2>${ADORNO}<ol class="crono">${filas}</ol></section>`);
   }
   if (colores.length || inv.dressCode.estilo || inv.dressCode.evitar) {
     sec("dress", `<section class="tarjeta aparece" aria-labelledby="t-dress"><h2 id="t-dress">${t("dress")}</h2>${ADORNO}${inv.dressCode.estilo ? `<p class="mayus">${t("dress-estilo")}</p>` : ""}

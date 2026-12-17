@@ -151,8 +151,8 @@ describe("cronograma", () => {
   it("las horas en 12 o 24 horas, en el itinerario y en la fecha", () => {
     const i = inv({ hora: "16:00", cronograma: cr([{ hora: "16:00", titulo: "Llegada" }, { hora: "00:30", titulo: "Pastel" }]) });
     const doce = compilar(i, { fuentesCss: "" }).html;
-    expect(doce).toContain(">4:00 p.m.</time>");
-    expect(doce).toContain(">12:30 a.m.</time>");
+    expect(doce).toContain(">4:00<i>p.m.</i></time>");
+    expect(doce).toContain(">12:30<i>a.m.</i></time>");
     const veinticuatro = compilar({ ...i, formatoHora: "24" }, { fuentesCss: "" }).html;
     expect(veinticuatro).toContain(">16:00</time>");
     expect(veinticuatro).toContain(">00:30</time>");

@@ -229,7 +229,8 @@ export function promptCronograma(d: PedidoCronograma): string {
     "Formato de respuesta: JSON { \"momentos\": [{ \"hora\": \"HH:MM\" (24 h), \"titulo\", \"detalle\" (opcional), \"icono\" }], \"nota\" }.",
     `- icono: uno de ${iconos}.`,
     "- titulo: claro y cálido, de 1 a 4 palabras, en español de México, sin emojis ni horas dentro.",
-    "- detalle: opcional, máximo 30 palabras, sólo si ayuda al invitado (qué se come o se bebe, qué show hay, dónde es). No repitas el título.",
+    "- detalle: opcional, de 4 a 12 palabras (una línea en el teléfono), sólo si ayuda al invitado: qué se come o se bebe, qué show hay, dónde es. Sin frases de relleno («Disfruta de…», «Te esperamos…»). No repitas el título.",
+    "- Todo el itinerario debe verse en una sola pantalla del teléfono: une los momentos que pasan a la misma hora y deja sin detalle los que se entienden solos (Vals, Cierre…).",
     "- En orden de hora; lo que pasa después de medianoche va al final.",
     "- nota: una o dos frases para quien organiza, qué cambiaste o qué conviene revisar.",
   ];
