@@ -479,7 +479,18 @@
     "reconectar": "Reconnect or switch account",
     "cambiarApp": "Use another Google app",
     "confirmarCambiarApp": "Remove the saved Google app to load another one? The account is disconnected too. The forms you already created stay in your Google Forms.",
-    "sinConexionPedido": "To read their answer, connect your Google account first (above)."
+    "sinConexionPedido": "To read their answer, connect your Google account first (above).",
+    "pasarAOtra": "Move the answers to another invitation",
+    "pasarExplica": "Pick the invitation you already had. Only the details the client answered change; the design, photo, uploaded music and your manual fixes stay. If it's already published, publish it again so the change shows.",
+    "cualInvitacion": "Which invitation should I update?",
+    "publicada": "published",
+    "sinPublicar": "not published",
+    "actualizando": "Updating…",
+    "actualizarEsa": "Update that invitation",
+    "cancelar": "Cancel",
+    "confirmarPasar": "Update «{nombres}»'s invitation with the client's answers? From now on, if the client changes their answer, that one is updated.",
+    "pasada": "Done: the invitation now has the client's answers. If it was already published, publish it again.",
+    "sinOtras": "You don't have another invitation to move these answers to."
   },
   "elegirLugar": {
     "tipo": "Type of place",

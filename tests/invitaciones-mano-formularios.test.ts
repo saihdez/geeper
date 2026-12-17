@@ -9,7 +9,7 @@ vi.mock("@/lib/invitaciones/google", () => ({ forms: (...a: unknown[]) => formsF
 const { basesDe, compilar, retoquesVigentes } = await import("@/lib/invitaciones/compilar");
 const { guardarCambiosMano, guardarInvitacion, htmlEditor, leerInvitacion } = await import("@/lib/invitaciones/construir");
 const { Entrada, Invitacion } = await import("@/lib/invitaciones/esquema");
-const { crearPedido, entradaDeRespuesta, leerPedido, PREGUNTAS, pedidosFormulario, revisarPedido } = await import("@/lib/invitaciones/formularios");
+const { crearPedido, entradaDeRespuesta, leerPedido, pasarAInvitacion, PREGUNTAS, pedidosFormulario, revisarPedido } = await import("@/lib/invitaciones/formularios");
 
 const base = {
   tipo: "boda" as const, nombres: "Ana & Luis", fecha: "2030-12-15", hora: "15:30", zona: "America/Mexico_City",
@@ -184,6 +184,27 @@ describe("Google Forms", () => {
       const otra = await revisarPedido(p.id);
       expect(otra.pedido.slug).toBe(rev.pedido.slug);
       expect((await leerInvitacion(rev.pedido.slug!)).lugar.nombre).toBe("Salón Real");
+    });
+
+    it("pasa la respuesta a una invitación que ya existía sin perder su diseño ni lo que el cliente no contestó", async () => {
+      const { temaPorPalabras } = await import("@/lib/invitaciones/tema");
+      const { inv: vieja } = await guardarInvitacion({
+        tipo: "xv", nombres: "Prueba", fecha: "2030-02-20", hora: "19:30", zona: "America/Mexico_City",
+        lugar: { nombre: "Salón viejo", direccion: "Calle 1" }, whatsapp: "525500000000", plantilla: "tema",
+        tema: { ...temaPorPalabras("bosque encantado", "xv"), idea: "bosque encantado" }, hashtag: "#Prueba",
+      }, {});
+      const p = await nuevo();
+      formsFalso.mockResolvedValueOnce({ responses: [r({ tipo: "XV años", nombres: "Mariangel", fecha: "2030-02-21", lugar: "Jardín Real", whatsapp: "525512345678" })] });
+      const pedido = await pasarAInvitacion(p.id, vieja.slug);
+      expect(pedido.slug).toBe(vieja.slug);
+      const i = await leerInvitacion(vieja.slug);
+      expect(i).toMatchObject({ nombres: "Mariangel", fecha: "2030-02-21", hora: "19:30", plantilla: "tema", hashtag: "#Prueba", formulario: p.id, lugar: { nombre: "Jardín Real", direccion: "Calle 1" } });
+      expect(i.tema?.idea).toBe("bosque encantado");
+
+      // Si el cliente cambia su respuesta después, se actualiza ésa y el diseño sigue.
+      formsFalso.mockResolvedValueOnce({ responses: [{ ...r({ tipo: "XV años", nombres: "Mariangel C.", fecha: "2030-02-21", lugar: "Jardín Real", whatsapp: "525512345678" }), lastSubmittedTime: "2026-12-01T10:00:00Z" }] });
+      await revisarPedido(p.id);
+      expect(await leerInvitacion(vieja.slug)).toMatchObject({ nombres: "Mariangel C.", hashtag: "#Prueba", tema: { idea: "bosque encantado" } });
     });
 
     it("si falta algo obligatorio, guarda las respuestas para completarlas a mano", async () => {

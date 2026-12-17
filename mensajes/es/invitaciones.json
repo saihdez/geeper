@@ -479,7 +479,18 @@
     "reconectar": "Reconectar o cambiar de cuenta",
     "cambiarApp": "Usar otra app de Google",
     "confirmarCambiarApp": "¿Quitar la app de Google guardada para cargar otra? También se desconecta la cuenta. Los formularios que ya creaste siguen en tu Google Forms.",
-    "sinConexionPedido": "Para leer su respuesta, primero conecta tu cuenta de Google (arriba)."
+    "sinConexionPedido": "Para leer su respuesta, primero conecta tu cuenta de Google (arriba).",
+    "pasarAOtra": "Pasar las respuestas a otra invitación",
+    "pasarExplica": "Elige la invitación que ya tenías. Se cambian sólo los datos que contestó el cliente; el diseño, la foto, la música subida y tus correcciones a mano se quedan. Si ya está publicada, vuelve a publicarla para que se vea el cambio.",
+    "cualInvitacion": "¿Qué invitación actualizo?",
+    "publicada": "publicada",
+    "sinPublicar": "sin publicar",
+    "actualizando": "Actualizando…",
+    "actualizarEsa": "Actualizar esa invitación",
+    "cancelar": "Cancelar",
+    "confirmarPasar": "¿Actualizar la invitación de «{nombres}» con las respuestas del cliente? Desde ahora, si el cliente cambia su respuesta, se actualiza ésa.",
+    "pasada": "Listo: la invitación quedó con las respuestas del cliente. Si ya estaba publicada, publícala otra vez.",
+    "sinOtras": "No tienes otra invitación a la que pasar estas respuestas."
   },
   "elegirLugar": {
     "tipo": "Tipo de lugar",

@@ -220,7 +220,7 @@ function horaDe(v: string): string | undefined {
  * Respuesta del formulario → datos de invitación. Lo opcional que no sirve (un enlace de mapa raro, pases
  * que no son número) se deja fuera con un aviso; lo obligatorio que no sirve queda en `problemas`.
  */
-export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo">, r: Respuesta): { entrada: Record<string, unknown>; avisos: string[]; idea?: string } {
+export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo">, r: Respuesta): { entrada: Record<string, unknown>; avisos: string[]; idea?: string; contestados: Set<string> } {
   const valor = (campo: string) => {
     const q = p.preguntas[campo];
     const a = q ? r.answers?.[q]?.textAnswers?.answers : undefined;
@@ -260,7 +260,49 @@ export function entradaDeRespuesta(p: Pick<Pedido, "preguntas" | "zona" | "tipo"
     entrada.plantilla = "tema";
     entrada.tema = { ...temaPorPalabras(idea, tipo), idea };
   }
-  return { entrada, avisos, idea };
+  const contestados = new Set(Object.keys(p.preguntas).filter((c) => valor(c) !== undefined));
+  return { entrada, avisos, idea, contestados };
+}
+
+const vacio = (v: unknown) => v === undefined || v === null || v === "";
+
+/**
+ * Las respuestas encima de una invitación que ya existe: sólo cambia lo que el cliente contestó. El
+ * diseño (estilo y tema), la foto, el fondo, la música subida y los textos corregidos a mano siguen.
+ */
+export function mezclarConInvitacion(previa: Invitacion, entrada: Record<string, unknown>, contestados: Set<string>, tipoFijo?: Tipo): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    tipo: previa.tipo,
+    nombres: previa.nombres,
+    titulo: previa.titulo,
+    fecha: previa.fecha,
+    hora: previa.hora,
+    duracionHoras: previa.duracionHoras,
+    zona: previa.zona,
+    lugar: { ...previa.lugar },
+    whatsapp: previa.whatsapp,
+    plantilla: previa.plantilla,
+    tema: previa.tema,
+    mensaje: previa.mensaje,
+    musicaEnlace: previa.musicaEnlace,
+    dressCode: { ...previa.dressCode },
+    confirmarAntes: previa.confirmarAntes,
+    pases: previa.pases,
+    regalos: previa.regalos,
+    hashtag: previa.hashtag,
+    efectoSobre: previa.efectoSobre,
+  };
+  for (const [k, v] of Object.entries(entrada)) {
+    if (k === "plantilla" || k === "tema" || k === "zona") continue;
+    if (k === "hora" && !contestados.has("hora")) continue;
+    if (k === "tipo" && !tipoFijo && !contestados.has("tipo")) continue;
+    if (k === "lugar" || k === "dressCode") {
+      const sub = { ...(base[k] as Record<string, unknown>) };
+      for (const [kk, vv] of Object.entries(v as Record<string, unknown>)) if (!vacio(vv) && !(Array.isArray(vv) && !vv.length)) sub[kk] = vv;
+      base[k] = sub;
+    } else if (!vacio(v)) base[k] = v;
+  }
+  return base;
 }
 
 /** Errores de la validación → frases para la persona. */
@@ -278,11 +320,52 @@ export interface Revision {
   nueva: boolean;
 }
 
+async function ultimaRespuesta(p: Pedido): Promise<Respuesta | undefined> {
+  const lista = await forms<{ responses?: Respuesta[] }>(`/forms/${encodeURIComponent(p.formId)}/responses`);
+  return (lista.responses ?? []).sort((a, b) => (b.lastSubmittedTime ?? b.createTime ?? "").localeCompare(a.lastSubmittedTime ?? a.createTime ?? ""))[0];
+}
+
+/** Guarda la invitación; una canción que no se reconoce no la frena: sale sin música y con aviso. */
+function guardarConMusica(datos: Record<string, unknown>, slug: string | undefined, formulario: string, avisos: string[]) {
+  const guardar = (e: Record<string, unknown>) => guardarInvitacion(e, {}, slug, { formulario });
+  return guardar(datos).catch((e: unknown) => {
+    if (!datos.musicaEnlace || !/enlace de música/.test(String(e))) throw e;
+    avisos.push(`No reconocí el enlace de la canción («${String(datos.musicaEnlace).slice(0, 80)}»): la invitación quedó sin música. Agrégala en «Cambiar datos».`);
+    return guardar({ ...datos, musicaEnlace: undefined });
+  });
+}
+
+/**
+ * «Pasar las respuestas a otra invitación»: la última respuesta del cliente actualiza una invitación que
+ * ya tenía avance (diseño, foto, publicada…). Desde ahí, si el cliente cambia su respuesta, se actualiza esa.
+ */
+export async function pasarAInvitacion(id: string, slug: string): Promise<Pedido> {
+  const p = await leerPedido(id);
+  const previa = await leerInvitacion(slug);
+  const ultima = await ultimaRespuesta(p);
+  if (!ultima) throw new Error("El cliente todavía no ha respondido el formulario.");
+  const { entrada, avisos, contestados } = entradaDeRespuesta(p, ultima);
+  const datos = mezclarConInvitacion(previa, entrada, contestados, p.tipo);
+  const valida = Entrada.safeParse(datos);
+  if (!valida.success) throw new Error(`No se pudo usar la respuesta: ${problemasDe(valida.error).join("; ")}`);
+  const { inv, avisos: deConstruir } = await guardarConMusica(datos, previa.slug, p.id, avisos);
+  const siguiente = Pedido.parse({
+    ...p,
+    revisado: new Date().toISOString(),
+    respuesta: { id: ultima.responseId, enviada: ultima.lastSubmittedTime ?? ultima.createTime ?? "" },
+    slug: inv.slug,
+    problemas: [],
+    avisos: [...avisos, ...deConstruir],
+    borrador: undefined,
+  });
+  await guardarPedido(siguiente);
+  return siguiente;
+}
+
 /** Lee la última respuesta del formulario y, si es nueva, arma la invitación. */
 export async function revisarPedido(id: string): Promise<Revision> {
   const p = await leerPedido(id);
-  const lista = await forms<{ responses?: Respuesta[] }>(`/forms/${encodeURIComponent(p.formId)}/responses`);
-  const ultima = (lista.responses ?? []).sort((a, b) => (b.lastSubmittedTime ?? b.createTime ?? "").localeCompare(a.lastSubmittedTime ?? a.createTime ?? ""))[0];
+  const ultima = await ultimaRespuesta(p);
   const revisado = new Date().toISOString();
   const enviada = ultima ? (ultima.lastSubmittedTime ?? ultima.createTime ?? "") : "";
   if (!ultima || (p.respuesta?.id === ultima.responseId && p.respuesta.enviada === enviada)) {
@@ -290,23 +373,18 @@ export async function revisarPedido(id: string): Promise<Revision> {
     await guardarPedido(sigue);
     return { pedido: sigue, nueva: false };
   }
-  const { entrada, avisos } = entradaDeRespuesta(p, ultima);
+  const { entrada, avisos, contestados } = entradaDeRespuesta(p, ultima);
   const respuesta = { id: ultima.responseId, enviada };
   const valida = Entrada.safeParse(entrada);
   let siguiente: Pedido;
   if (!valida.success) {
     siguiente = Pedido.parse({ ...p, revisado, respuesta, problemas: problemasDe(valida.error), avisos, borrador: entrada });
   } else {
-    // Si la invitación ya existía (el cliente corrigió su respuesta), se actualiza la misma.
-    const existe = p.slug ? await leerInvitacion(p.slug).then(() => true, () => false) : false;
+    // Si la invitación ya existía (el cliente corrigió su respuesta), se actualiza la misma sin perder su diseño.
+    const previa = p.slug ? await leerInvitacion(p.slug).catch(() => null) : null;
     try {
-      const guardar = (e: Record<string, unknown>) => guardarInvitacion(e, {}, existe ? p.slug : undefined, { formulario: p.id });
-      const { inv, avisos: deConstruir } = await guardar(entrada).catch((e: unknown) => {
-        // Una canción que no se reconoce no frena la invitación: sale sin música y con aviso.
-        if (!entrada.musicaEnlace || !/enlace de música/.test(String(e))) throw e;
-        avisos.push(`No reconocí el enlace de la canción («${String(entrada.musicaEnlace).slice(0, 80)}»): la invitación quedó sin música. Agrégala en «Cambiar datos».`);
-        return guardar({ ...entrada, musicaEnlace: undefined });
-      });
+      const datos = previa ? mezclarConInvitacion(previa, entrada, contestados, p.tipo) : entrada;
+      const { inv, avisos: deConstruir } = await guardarConMusica(datos, previa?.slug, p.id, avisos);
       siguiente = Pedido.parse({ ...p, revisado, respuesta, slug: inv.slug, problemas: [], avisos: [...avisos, ...deConstruir], borrador: undefined });
     } catch (e) {
       siguiente = Pedido.parse({ ...p, revisado, respuesta, problemas: [e instanceof Error ? e.message : String(e)], avisos, borrador: entrada });

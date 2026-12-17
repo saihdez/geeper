@@ -112,6 +112,84 @@ function Nuevo({ alCrear }: { alCrear: () => void }) {
   );
 }
 
+interface Resumen {
+  slug: string;
+  nombres: string;
+  tipo: string;
+  fecha: string;
+  tema?: string;
+  publicada: boolean;
+}
+
+/** «Pasar las respuestas a otra invitación»: actualiza una que ya tenía avance, sin perder su diseño. */
+function PasarAOtra({ p, alCambiar }: { p: Pedido; alCambiar: () => void }) {
+  const t = useTranslations("invitaciones.formularios");
+  const [lista, setLista] = useState<Resumen[] | null>(null);
+  const [destino, setDestino] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [falla, setFalla] = useState<string | null>(null);
+  const [listo, setListo] = useState<string | null>(null);
+
+  async function abrir() {
+    setFalla(null);
+    try {
+      const { invitaciones } = await pedir<{ invitaciones: Resumen[] }>("/api/invitaciones");
+      const otras = invitaciones.filter((i) => i.slug !== p.slug);
+      setLista(otras);
+      setDestino(otras[0]?.slug ?? "");
+    } catch (e) {
+      setFalla(e instanceof Error ? e.message : String(e));
+    }
+  }
+  async function pasar() {
+    const elegida = lista?.find((i) => i.slug === destino);
+    if (!elegida || !confirm(t("confirmarPasar", { nombres: elegida.nombres }))) return;
+    setOcupado(true);
+    setFalla(null);
+    try {
+      await postJson(`/api/invitaciones/formularios/${p.id}`, { destino });
+      setLista(null);
+      setListo(destino);
+      alCambiar();
+    } catch (e) {
+      setFalla(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {lista === null ? (
+        <button type="button" className="boton" onClick={abrir}>{t("pasarAOtra")}</button>
+      ) : lista.length === 0 ? (
+        <p className="text-xs text-tenue">{t("sinOtras")}</p>
+      ) : (
+        <div className="space-y-2 rounded-lg border border-white/10 p-3 text-sm">
+          <p>{t("pasarExplica")}</p>
+          <div className="flex flex-wrap gap-2">
+            <select aria-label={t("cualInvitacion")} className="campo w-auto min-w-0 flex-1" value={destino} onChange={(e) => setDestino(e.target.value)}>
+              {lista.map((i) => (
+                <option key={i.slug} value={i.slug}>
+                  {`${i.nombres} · ${i.tipo}${i.tema ? ` · ${i.tema}` : ""} · ${i.fecha} · ${i.publicada ? t("publicada") : t("sinPublicar")}`}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="boton boton-primario" disabled={ocupado || !destino} onClick={pasar}>{ocupado ? t("actualizando") : t("actualizarEsa")}</button>
+            <button type="button" className="boton" disabled={ocupado} onClick={() => setLista(null)}>{t("cancelar")}</button>
+          </div>
+        </div>
+      )}
+      {listo && (
+        <Aviso tipo="info">
+          {t("pasada")} <Link className="underline" href={`/invitaciones/${listo}`}>{t("verInvitacion")}</Link>
+        </Aviso>
+      )}
+      {falla && <Aviso tipo="error">{falla}</Aviso>}
+    </div>
+  );
+}
+
 function FilaPedido({ p, conectado, alCambiar }: { p: Pedido; conectado: boolean; alCambiar: () => void }) {
   const t = useTranslations("invitaciones.formularios");
   const [ocupado, setOcupado] = useState(false);
@@ -160,6 +238,7 @@ function FilaPedido({ p, conectado, alCambiar }: { p: Pedido; conectado: boolean
         <a className="boton" href={p.editar} target="_blank" rel="noopener">{t("abrirForms")}</a>
         <button type="button" className="boton" onClick={quitar}>{t("quitar")}</button>
       </div>
+      {conectado && p.respuesta && <PasarAOtra p={p} alCambiar={alCambiar} />}
       {!conectado && <p className="text-xs text-amber-400">{t("sinConexionPedido")}</p>}
       {p.slug && <p className="text-xs text-tenue">{t("seActualiza")}</p>}
     </li>
