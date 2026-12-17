@@ -102,6 +102,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Publicar en redes | `docs/PUBLICAR.md` y `docs/TRAMITES.md` |
 | Anuncios | `docs/ANUNCIOS.md` |
 | Conectar Geeper con otro sistema por API, o que un producto le dé contenido real (no inventar) | `docs/INTEGRACIONES.md` |
+| Entender cómo se conecta una parte (quién importa a quién, ciclos, funciones demasiado complejas) o explicarlo con un diagrama | `archify-mapa --check` (resumen y qué cambió; el mapa completo se rehace cada noche en `~/.cache/archify-mapas/geeper/`) y la skill `archify` para diagramas o una página que lo explique (`.archify/`, ignorada). Ciclos conocidos: `src/app` ↔ `src/lib`, `burbuja` → `caras-zonas` → `linea`, `actualizar-app` ↔ `media-ajustes` |
 | Tocar la interfaz: animar algo, que se sienta bien en el teléfono, saltos al cargar, datos extremos | Las skills de Emil Kowalski (`/ask-emil` dice cuál). Curvas `--ease-out` / `--ease-in-out` y reglas de tocar en `src/app/globals.css`: úsalas, no inventes otras |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | Elegir qué app Craft conviene, o cómo se hace algo en una (menús, atajos, IA por MCP, problemas) | `docs/craft-wiki/README.md` y luego la página de esa app (copia de craft.wiki; `pnpm craft-wiki` la actualiza). El asistente de la app usa `src/lib/craft-wiki.ts`. Para los flujos de ArtCraft (lienzo 2D, editor 3D, imagen → objeto 3D): `docs/artcraft-tutoriales.md` (sale de `src/lib/artcraft-tutoriales.ts`) |
