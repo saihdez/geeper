@@ -35,7 +35,7 @@
     "archivo-grande": "{lineas} líneas",
     "centro": "{modulo}: dependen de ella {dependientes} y ella depende de {dependencias}",
     "interno-expuesto": "{modulo}",
-    "otro": ""
+    "otro": "{texto}"
   },
   "original": "Lo que dijo Archify",
   "pedirlo": "Pídeselo a ShadyAI",

@@ -35,7 +35,7 @@
     "archivo-grande": "{lineas} lines",
     "centro": "{modulo}: {dependientes} depend on it and it depends on {dependencias}",
     "interno-expuesto": "{modulo}",
-    "otro": ""
+    "otro": "{texto}"
   },
   "original": "What Archify said",
   "pedirlo": "Ask ShadyAI to fix it",

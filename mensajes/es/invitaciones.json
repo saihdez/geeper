@@ -1106,7 +1106,7 @@
     "conectarTitulo": "Publicar con un botón",
     "conectarIntro": "Conecta tu cuenta de Netlify una sola vez. Después Geeper la publica y la actualiza solo, sin descargar ni arrastrar nada.",
     "paso1": "Entra a <enlace>tus llaves de Netlify</enlace> (inicia sesión si te lo pide).",
-    "paso2": "Toca <b>New access token</b>, ponle de nombre «Geeper», en «Expiration» elige <b>No expiration</b> y toca <b>Generate token</b>.",
+    "paso2": "Toca el botón para crear una llave nueva (dice <b>New access…</b>), ponle de nombre «Geeper», en «Expiration» elige <b>No expiration</b> y toca el botón de abajo para crearla.",
     "paso3": "Copia la llave que aparece (sólo se ve una vez), pégala aquí y toca «Conectar».",
     "llave": "Llave de Netlify",
     "llaveEjemplo": "Pega aquí la llave (nfp_…)",
