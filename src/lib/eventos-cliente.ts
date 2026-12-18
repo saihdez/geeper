@@ -5,7 +5,7 @@
  * preguntando como siempre.
  */
 import { coincide, type Cambio } from "./eventos-avisos";
-import type { Visibilidad } from "./sondeo";
+import type { Visibilidad } from "./sondeo-tipos";
 
 /** Lo mínimo de EventSource que hace falta (en pruebas se pasa uno falso). */
 export interface FuenteEventos {
