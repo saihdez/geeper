@@ -182,7 +182,8 @@ verificar() {
   local apps
   if apps=$(curl -fs -m 15 "$PUENTE/api/oauth/apps" 2>/dev/null); then
     for r in youtube tiktok instagram facebook; do
-      if grep -q "\"$r\":\"" <<<"$apps"; then printf '     %s✓%s %s: el puente tiene la app\n' "$V" "$N" "$r"
+      # Sólo el objeto «apps» (la lista «vuelta» siempre trae las cuatro redes).
+      if node -e 'const a=JSON.parse(process.argv[1]).apps||{};process.exit(typeof a[process.argv[2]]==="string"&&a[process.argv[2]]?0:1)' "$apps" "$r" 2>/dev/null; then printf '     %s✓%s %s: el puente tiene la app\n' "$V" "$N" "$r"
       else printf '     %s✗%s %s: el puente todavía no tiene la app\n' "$R" "$N" "$r"; ok=0; fi
     done
   else
