@@ -31,6 +31,16 @@ afterAll(async () => {
 const nueva = () => crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
 
 describe("webs", () => {
+  it("exporta datos estructurados válidos sin abrir etiquetas ni incluir contactos privados", async () => {
+    const web = await nueva();
+    web.negocio.nombre = "Café </script><script>1</script>";
+    const html = documento(web, compilar(web));
+    const marcado = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "";
+    expect(JSON.parse(marcado)).toMatchObject({ "@type": "WebPage", name: web.negocio.nombre + " · Heredia", inLanguage: "es" });
+    expect(marcado).not.toContain("<");
+    expect(marcado).not.toContain("8888");
+  });
+
   it("crea la web sin IA, con el estilo recomendado y un .zip que no depende de fuera", async () => {
     const web = await nueva();
     expect(web.estilo.tema).toBe("calido");

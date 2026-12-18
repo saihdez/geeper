@@ -4,6 +4,7 @@
  * No se leen archivos de otros negocios ni se interpolan datos en instrucciones de sistema.
  */
 import type { Brief } from "../anuncios/esquema";
+import { especialidades } from "./especialidades";
 
 export const guias = {
   "product-marketing": "Parte del público, la necesidad y la alternativa que usa hoy. Respeta la voz de la marca y usa solo diferencias respaldadas por los datos.",
@@ -50,8 +51,11 @@ const web: [RegExp, Guia][] = [
   [/\b(copywriting|copy (?:de|para)|texto de venta|propuesta de valor|(?:redacta|reescribe) (?:el |un |los |la )?(?:texto|titulo|portada|descripcion|copy)|mejora\w* (?:el |los |mi )?(?:titulo|textos?|mensaje))\b/, "copywriting"],
 ];
 const intenciones: [RegExp, Guia][] = [
+  [/\b(posicionamiento de marca|publico objetivo|voz de marca|perfil de producto)\b/, "product-marketing"],
+  [/\b(revisar? (?:el |mi )?(?:copy|texto de venta)|editar copy)\b/, "copy-editing"],
+  [/\b(evaluar? (?:mi |esta )?idea de negocio|consejo de marketing)\b/, "marketing-council"],
   [/\b((prueba|test|experimento)s? a\s*\/\s*b|a\/b testing)\b/, "ab-testing"],
-  [/\b(medir conversiones|tasa de conversion|roas|atribucion|analiza\w* (?:las |mis )?(?:metricas|resultados)|utm)\b/, "analytics"],
+  [/\b(medir conversiones|tasa de conversion|roas|atribucion de ventas|analiza\w* (?:las |mis )?(?:metricas|resultados)|utm)\b/, "analytics"],
   [/\b(analiza\w* (?:a )?(?:la |mi )?competencia|analisis de competidores)\b/, "reverse-engineer-marketing"],
   [/\b(estrategia de precios|pricing|cuanto cobrar|fijar precios?)\b/, "pricing"],
   [/\b(mejorar? (?:mi |la )?oferta|oferta comercial)\b/, "offers"],
@@ -66,13 +70,28 @@ const intenciones: [RegExp, Guia][] = [
   ...web,
 ];
 
+const normalizar = (pedido: string) => pedido.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ");
+
+const especialistas = Object.values(especialidades);
+const paraWeb = especialistas.filter((e) => "web" in e && e.web);
+
 /** Sólo el pedido actual. Las instrucciones explícitas o técnicas tienen prioridad. */
 export function guiaDelPedido(pedido: string, soloWeb = false): string {
-  const t = pedido.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const t = normalizar(pedido);
   if (!t || t.startsWith("/")) return "";
-  if (/\b(conversion(?:es)? (?:de |a )(?:archivos?|videos?|audio|imagenes?|mp4|mov|webm)|(?:color|tamano|fuente|margen|fondo) (?:de |del |de la )(?:landing|cta|boton))\b/.test(t)) return "";
-  if (/\b(sin marketing|sin publicidad|sin cambiar el texto|solo el estilo|no (?:uses|apliques) marketing|traduce|traducir|transcribe|transcribir|depura|debug|bug|error|arregla|instala|desinstala|compila|refactoriza|tests? unitarios)\b/.test(t)) return "";
-  const elegidas = (soloWeb ? web : intenciones).filter(([patron]) => patron.test(t)).slice(0, 2);
+  if (/\b(?:color|tamano|fuente|margen|fondo|alineacion) (?:de |del |de la )(?:formulario|pop[ -]?up|modal|pagina|landing|cta|boton)\b/.test(t)) return "";
+  if (/\b(conversion(?:es)? (?:de |a )(?:archivos?|videos?|audio|imagenes?|mp4|mov|webm))\b/.test(t)) return "";
+  if (/\b(sin marketing|sin publicidad|sin optimizar|no quiero marketing|no cambies el texto|sin cambiar el texto|solo el estilo|no (?:uses|apliques) marketing|traduce|traducir|transcribe|transcribir|depura|debug|bug|error|arregla|instala|desinstala|compila|refactoriza|tests? unitarios)\b/.test(t)) return "";
+  // Una intención específica (p. ej. SEO programático) tiene prioridad sobre el tema general.
+  const elegidas: string[] = [];
+  for (const e of soloWeb ? paraWeb : especialistas) {
+    if (e.patron.test(t)) elegidas.push(e.guia);
+    if (elegidas.length === 2) break;
+  }
+  for (const [patron, id] of soloWeb ? web : intenciones) {
+    if (elegidas.length === 2) break;
+    if (patron.test(t)) elegidas.push(guias[id]);
+  }
   if (!elegidas.length) return "";
-  return "Solo si ayuda al pedido, sin ampliar su alcance ni inventar datos: " + elegidas.map(([, id]) => guias[id]).join(" ");
+  return "Solo si ayuda al pedido, sin ampliar su alcance ni inventar datos: " + elegidas.join(" ");
 }

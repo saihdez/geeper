@@ -75,8 +75,8 @@ function Contenido({ negocio, hoy }: { negocio: string; hoy: string }) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Dato n={num.format(r.publicadas)} etiqueta={t("publicadas")} />
-        <Dato n={r.cifras.medidas ? num.format(r.cifras.vistas) : "—"} etiqueta={t("vistas")} />
-        <Dato n={r.cifras.medidas ? num.format(r.cifras.meGusta + r.cifras.comentarios + r.cifras.compartidos) : "—"} etiqueta={t("interacciones")} />
+        <Dato n={r.cifras.conVistas ? num.format(r.cifras.vistas) : "—"} etiqueta={t("vistas")} />
+        <Dato n={r.cifras.conInteracciones ? num.format(r.cifras.meGusta + r.cifras.comentarios + r.cifras.compartidos) : "—"} etiqueta={t("interacciones")} />
         <Dato n={num.format(r.pendientes + r.programadas)} etiqueta={t("porSalir")} />
       </div>
       {r.fallidas > 0 && <Aviso tipo="alerta">{t("fallidas", { n: r.fallidas })}</Aviso>}
@@ -106,7 +106,7 @@ function Contenido({ negocio, hoy }: { negocio: string; hoy: string }) {
             {r.porRed.map((x) => (
               <li key={x.red} className="tarjeta p-3 text-sm">
                 <p className="font-medium capitalize">{x.red}</p>
-                <p className="text-tenue">{t("redLinea", { publicadas: x.publicadas, vistas: num.format(x.vistas) })}</p>
+                <p className="text-tenue">{t("redLinea", { publicadas: x.publicadas, vistas: x.vistas === null ? "—" : num.format(x.vistas) })}</p>
               </li>
             ))}
           </ul>
@@ -138,7 +138,7 @@ function Contenido({ negocio, hoy }: { negocio: string; hoy: string }) {
                 <p className="text-xs text-tenue">{t("campanaLinea", { conVideo: c.conVideo, ideas: c.ideas, publicadas: c.publicadas, planeadas: c.planeadas })}</p>
               </div>
               <div className="text-right text-xs text-tenue">
-                {c.cifras.medidas > 0 && <p>{t("vistasN", { n: num.format(c.cifras.vistas) })}</p>}
+                {c.cifras.conVistas > 0 && <p>{t("vistasN", { n: num.format(c.cifras.vistas) })}</p>}
                 {c.conversiones !== null && <p>{t("conversiones", { n: num.format(c.conversiones) })}</p>}
                 {c.gasto && <p>{t("gasto", { monto: new Intl.NumberFormat(idioma, { style: "currency", currency: c.gasto.moneda }).format(c.gasto.monto) })}</p>}
               </div>

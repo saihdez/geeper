@@ -40,14 +40,24 @@ export function compilar(web: Web, medio: Ctx["medio"] = (n) => `medios/${n}`): 
 export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }): string {
   const n = web.negocio;
   const descripcion = web.secciones.find((s) => s.tipo === "portada")?.datos.texto || n.descripcion || n.nombre;
+  // El marcado comparte los mismos campos públicos que la cabecera.
+  const titulo = n.ciudad ? `${n.nombre} · ${n.ciudad}` : n.nombre;
+  const pagina = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: titulo,
+    description: descripcion.slice(0, 160),
+    inLanguage: n.idioma || "es",
+  }).replaceAll("<", "\\u003c");
   const marca = web.estilo.movimiento === "suave" ? `"js","mueve"` : `"js"`;
   return `<!doctype html>
 <html lang="${esc(n.idioma || "es")}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(n.ciudad ? `${n.nombre} · ${n.ciudad}` : n.nombre)}</title>
+<title>${esc(titulo)}</title>
 <meta name="description" content="${esc(descripcion.slice(0, 160))}">
+<script type="application/ld+json">${pagina}</script>
 <script>document.documentElement.classList.add(${marca})</script>
 ${incrustar ? `<style>${incrustar.letrasCss}\n${p.estilos}</style>` : `<link rel="stylesheet" href="estilos.css">`}
 </head>

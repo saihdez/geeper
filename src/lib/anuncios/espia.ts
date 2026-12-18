@@ -422,6 +422,7 @@ export function construirPromptHuecos(videos: VideoEspiado[], brief: BriefPropio
     "Miras cómo empiezan los videos de otras cuentas del mismo rubro, para un negocio que quiere contar algo distinto.",
     "Respondes SOLO con JSON válido, en español neutro.",
     guias["content-strategy"],
+    "Limita la comparación a esta muestra. Busca una pregunta del comprador que siga sin respuesta y señala los videos relacionados, sin inferir cuotas de mercado ni ventas.",
     "- «temas»: hasta 5 temas que esas cuentas repiten.",
     "- «huecos»: hasta 3 temas útiles para la gente de este negocio que NO aparecen en esos comienzos.",
     "- En cada uno, «videos»: los id en los que te apoyas (para un hueco, los del tema más cercano).",

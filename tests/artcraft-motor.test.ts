@@ -46,6 +46,16 @@ describe("ArtCraft con Geeper de motor: el catálogo", () => {
     expect(imagen.find((m) => m.model === "flux_2_lora_angles")?.is_disabled ?? true).toBe(true);
   });
 
+  it("solo orienta la composición de una imagen comercial nueva sin indicaciones específicas", () => {
+    const prompt = "Foto de producto para una cafetería";
+    const base = { model: "nano_banana_pro", prompt };
+    expect(planDeImagen(base, TODO, sinMedidas)).toMatchObject({ prompt: expect.stringContaining("composición legible") });
+    expect(planDeImagen({ ...base, image_media_tokens: [T1] }, TODO, sinMedidas)).toMatchObject({ prompt });
+    for (const texto of [prompt + " con iluminación tenue", prompt + " sin marketing", prompt.padEnd(2000, "a")]) {
+      expect(planDeImagen({ ...base, prompt: texto }, TODO, sinMedidas)).toMatchObject({ prompt: texto });
+    }
+  });
+
   it("arma el plan de una imagen: cualquier id sirve y el formato que falta es el de la pantalla", () => {
     const p = planDeImagen({ model: "nano_banana_pro", prompt: " un gato ", image_batch_count: 4 }, TODO, sinMedidas);
     expect(p).toMatchObject({ clase: "image", prompt: "un gato", resolucion: "1600x896", cantidad: 4, referencias: [] });

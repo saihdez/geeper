@@ -12,7 +12,7 @@ import type { Negocio } from "../negocios";
 import { construirCampana, lunesDesde, recomendado, sumarDias } from "../paquetes/aplicar";
 import { perfil, PERFILES } from "../paquetes/catalogo";
 import { aplicarNegocio, destinoDe, ubicacionesDe } from "./campana";
-import type { MarketingNegocio, Producto } from "./esquema";
+import type { MarketingNegocio, MetricaMeta, Producto } from "./esquema";
 
 export const SEMANAS_DEL_MES = 4;
 const MAX_IDEAS = 6;
@@ -25,6 +25,12 @@ export function diasDeLaSemana(n: number): number[] {
   const k = Math.max(0, Math.min(7, n));
   return Array.from({ length: k }, (_, i) => Math.floor((i * 7) / k));
 }
+
+// Solo se deduce el objetivo del plan nuevo cuando las metas relevantes coinciden.
+const objetivoDeMeta: Record<MetricaMeta, Brief["objetivo"]> = {
+  ventas: "ventas", reservas: "clientes", clientes: "clientes", mensajes: "clientes",
+  clics: "trafico", seguidores: "interaccion", vistas: "reconocimiento",
+};
 
 function guionDe(p: Producto, negocio: Negocio): string {
   const partes = [
@@ -113,6 +119,14 @@ export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: Ped
   if (calendario.length > 300) throw new Error("Son demasiadas publicaciones para un mes: baja cuántas por semana.");
   const base = DatosCampana.parse({ conceptos, calendario });
   const datos = aplicarNegocio(base, negocio, m, productos.length === 1 ? productos[0]!.id : null);
-  const brief: Brief = { ...datos.brief, producto: datos.brief.producto || productos.map((p) => p.nombre).join(", ").slice(0, 200) };
+  const objetivos = new Set(m.plan.metas
+    .filter((meta) => !meta.producto || meta.producto === datos.brief.productoNegocio)
+    .map((meta) => objetivoDeMeta[meta.metrica]));
+  const [objetivo] = objetivos;
+  const brief: Brief = {
+    ...datos.brief,
+    objetivo: objetivos.size === 1 && objetivo ? objetivo : datos.brief.objetivo,
+    producto: datos.brief.producto || productos.map((p) => p.nombre).join(", ").slice(0, 200),
+  };
   return { nombre: `${negocio.nombre} · ${mes}`, datos: DatosCampana.parse({ ...datos, brief }) };
 }
