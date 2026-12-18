@@ -18,6 +18,7 @@ import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, 
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { guiaDelPedido } from "../../src/lib/marketing/guias";
 import { tomarGpu } from "../../src/lib/gpu";
 import { abrirMotorCodigo, abrirPuente, argsPuente, type Puente } from "../../src/lib/shady/puente-codigo";
 import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
@@ -370,10 +371,13 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
   const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
     spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+  // El historial conserva el texto original y los comandos /skill se pasan intactos.
+  const guia = t.pc ? "" : guiaDelPedido(pedido);
+  const tarea = guia ? pedido + "\n\n" + guia : pedido;
   const iniciar = () => codex
     ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
-    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
       { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
   let p;
   try {
@@ -389,9 +393,9 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   p.on("error", (err) => agregar(t, [{ tipo: "error", texto: err.message }]));
   p.stdin?.on("error", () => {});
   if (!codex) {
-    p.stdin?.end(imagenes?.length ? entradaClaude(pedido, contexto) : "");
+    p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
   } else {
-    const paraCodex = pedidoCodexConSkill(pedido, leerSkill(skillDelMensaje(pedido)?.nombre ?? "")?.archivo ?? null);
+    const paraCodex = pedidoCodexConSkill(tarea, leerSkill(skillDelMensaje(pedido)?.nombre ?? "")?.archivo ?? null);
     p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
   }
   procesos.set(t.id, p);

@@ -8,6 +8,7 @@
  * dicho, el de la pantalla y el del texto de la publicación, cada uno con su plantilla [ENTRE CORCHETES].
  * Sin Apify: YouTube y TikTok por yt-dlp, Instagram por instaloader (sin cuenta, mide «me gusta»).
  */
+import { guias } from "../marketing/guias";
 import { z } from "zod";
 import { normalizar } from "./revision";
 
@@ -353,6 +354,7 @@ export function construirPromptPlantillas(videos: VideoEspiado[], conImagenes: b
   const sistema = [
     "Analizas ganchos de videos cortos que tuvieron muchas más vistas que lo normal en su cuenta.",
     "Respondes SOLO con JSON válido, sin texto antes ni después, en español neutro (las plantillas en el idioma del original).",
+    guias["reverse-engineer-marketing"],
     "Para cada video:",
     conImagenes
       ? "- «pantalla»: el texto escrito en la imagen n.º imagen_n de ese video (el primer segundo), tal cual; vacío si no tiene imagen o no hay texto."
@@ -419,6 +421,7 @@ export function construirPromptHuecos(videos: VideoEspiado[], brief: BriefPropio
   const sistema = [
     "Miras cómo empiezan los videos de otras cuentas del mismo rubro, para un negocio que quiere contar algo distinto.",
     "Respondes SOLO con JSON válido, en español neutro.",
+    guias["content-strategy"],
     "- «temas»: hasta 5 temas que esas cuentas repiten.",
     "- «huecos»: hasta 3 temas útiles para la gente de este negocio que NO aparecen en esos comienzos.",
     "- En cada uno, «videos»: los id en los que te apoyas (para un hueco, los del tema más cercano).",

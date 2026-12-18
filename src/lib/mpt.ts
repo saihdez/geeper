@@ -1,4 +1,5 @@
 /** Cliente de la API HTTP de MoneyPrinterTurbo (127.0.0.1:8080). */
+import { guias } from "./marketing/guias";
 import { randomUUID } from "node:crypto";
 import { encenderIaMpt } from "./ia-mpt";
 import { correr } from "./proceso";
@@ -44,7 +45,10 @@ export function cuerpoVideo(tema: string, formato: Formato, mpt: DatosPlantilla[
     video_clip_duration: mpt.video_clip_duration,
     video_count: 1,
     paragraph_number: mpt.paragraph_number,
-    video_script_prompt: mpt.video_script_prompt,
+    // MPT admite 2000 caracteres. Conserva la plantilla íntegra y cualquier guion ya escrito.
+    video_script_prompt: guion?.trim() || mpt.video_script_prompt.length + guias.video.length + 1 > 2000
+      ? mpt.video_script_prompt
+      : [mpt.video_script_prompt, guias.video].filter(Boolean).join("\n"),
     // La música la mezcla Geeper (sabe cuál es y su licencia); los subtítulos, también.
     bgm_type: "",
     subtitle_enabled: false,

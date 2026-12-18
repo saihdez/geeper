@@ -2,6 +2,7 @@
  * El guion de «Nuevo video» escrito con el modelo que eligió la persona. En «Automático» no se usa: lo
  * escribe MoneyPrinterTurbo con el suyo. MPT dice tal cual el guion que recibe (`video_script`).
  */
+import { guias } from "./marketing/guias";
 import { z } from "zod";
 import { MODELO_GANCHOS } from "./ganchos";
 import { lineasNegocio, sinLoQueNoDice, type ContextoNegocio } from "./memoria";
@@ -13,6 +14,7 @@ const Guion = z.object({ guion: z.string().trim().min(40) });
 export function promptGuion(tema: string, mpt: DatosPlantilla["mpt"], negocio?: ContextoNegocio | null): string {
   return [
     "Escribe el guion que dirá en voz alta el narrador de un video corto.",
+    guias.video,
     `Tema: ${tema}`,
     `Idioma: ${mpt.video_language || "es"}.`,
     `Párrafos: ${mpt.paragraph_number}.`,

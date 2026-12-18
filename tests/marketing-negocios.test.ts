@@ -60,6 +60,26 @@ describe("plan del mes", () => {
     expect(diasDeLaSemana(0)).toEqual([]);
   });
 
+  it("cada red alterna productos aunque haya dos productos y dos redes", () => {
+    const m = marketing();
+    m.catalogo[1]!.activo = true;
+    m.plan.porSemana = 1;
+    const { datos } = campanaDelMes(negocio, m, { inicio: "2026-12-21" });
+    for (const red of m.plan.ubicaciones) {
+      const ids = datos.calendario.filter((e) => e.ubicacion === red).map((e) => e.conceptoId);
+      expect(new Set(ids).size).toBe(2);
+      expect(ids).toEqual([ids[0], ids[1], ids[0], ids[1]]);
+    }
+  });
+
+  it("cubre los seis temas del mes aunque cada red solo tenga cuatro fechas", () => {
+    const m = marketing({ catalogo: [] });
+    m.plan.porSemana = 1;
+    m.plan.pilares = ["Pan", "Café", "Dulces", "Recetas", "Harinas", "Hornos"];
+    const { datos } = campanaDelMes(negocio, m, { inicio: "2026-12-21" });
+    expect(new Set(datos.calendario.map((e) => e.conceptoId)).size).toBe(6);
+  });
+
   it("arma 4 semanas desde el lunes con lo que vende, sin inventar", () => {
     const { nombre, datos } = campanaDelMes(negocio, marketing(), { inicio: "2026-12-16" });
     expect(nombre).toMatch(/^Panadería Sol · /);

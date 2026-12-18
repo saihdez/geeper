@@ -86,12 +86,16 @@ export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: Ped
     }),
   );
   const calendario: EntradaCalendario[] = [];
+  const dias = diasDeLaSemana(m.plan.porSemana);
   let n = 0;
   for (let semana = 0; semana < SEMANAS_DEL_MES; semana++) {
-    for (const u of ubic) {
+    for (const [red, u] of ubic.entries()) {
+      // Reparte los puntos de partida para cubrir más catálogo cuando hay pocas fechas.
+      const inicio = Math.floor(red * conceptos.length / ubic.length);
       const hora = m.plan.hora || PERFILES.find((p) => p.ubicacion === u)?.hora || "12:00";
-      for (const dia of diasDeLaSemana(m.plan.porSemana)) {
-        const c = conceptos[n % conceptos.length]!;
+      for (const [turno, dia] of dias.entries()) {
+        // Cada red recorre todos los temas aunque coincidan el número de redes y el de temas.
+        const c = conceptos[(inicio + semana * dias.length + turno) % conceptos.length]!;
         n++;
         calendario.push(
           EntradaCalendario.parse({

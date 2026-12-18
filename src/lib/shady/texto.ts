@@ -3,6 +3,7 @@
  * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
  * Aquí lo que no toca nada: motores, repos, órdenes y cómo se leen los eventos de Claude Code.
  */
+import { guiaDelPedido } from "../marketing/guias";
 import { DESTINOS } from "../destinos";
 import { textoMapa } from "../plataforma-mapa";
 import { Contexto, opcionesClaude } from "./contexto";
@@ -274,7 +275,9 @@ export function promptCharla(mensajes: { rol: "persona" | "ia"; texto: string }[
     ? base + " Para Geeper, indica dónde hacerlo, por qué y si usa la tarjeta de video. No inventes secciones.\n\n" + MAPA_GEEPER
     : base;
   const prompt = mensajes.map((m) => `${m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.texto}`).join("\n\n") + "\n\nShadyAI:";
-  return { sistema, prompt };
+  const ultimo = mensajes.at(-1);
+  const guia = ultimo?.rol === "persona" ? guiaDelPedido(ultimo.texto) : "";
+  return { sistema: guia ? sistema + "\n" + guia : sistema, prompt };
 }
 
 /** «auto» elige: Nemotron Ultra si hay clave, si no la IA local. */
