@@ -634,7 +634,11 @@
     "sinMotor": "No encuentro Geeper en tu PC. Ábrelo y espera unos segundos: esta página lo vuelve a buscar sola.",
     "bloqueado": "Si el navegador bloqueó el acceso a tu red, permítelo en el candado junto a la dirección.",
     "buscarDeNuevo": "Buscar de nuevo",
-    "versionVieja": "¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja."
+    "versionVieja": "¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja.",
+    "queEs": "Geeper es el estudio de video de Dimerso: crea videos, los revisa y los publica en las cuentas de redes de cada negocio, desde tu propia PC.",
+    "privacidad": "Privacidad",
+    "terminos": "Términos",
+    "borrarDatos": "Borrar datos"
   },
   "negocio": {
     "pasos": {

@@ -259,6 +259,15 @@ export function MotorWeb({ children }: { children: React.ReactNode }) {
           <Descargar titulo={t("versionVieja")} />
         </>
       )}
+      {/* Google, TikTok y Meta piden que la página de inicio diga qué es la app y enlace sus políticas (sitio/). */}
+      <footer className="space-y-1 border-t border-borde pt-4 text-xs text-tenue">
+        <p>{t("queEs")}</p>
+        <nav className="flex flex-wrap gap-3">
+          <a className="underline" href={`${BASE_WEB}/privacidad`}>{t("privacidad")}</a>
+          <a className="underline" href={`${BASE_WEB}/terminos`}>{t("terminos")}</a>
+          <a className="underline" href={`${BASE_WEB}/borrar-datos`}>{t("borrarDatos")}</a>
+        </nav>
+      </footer>
     </main>
   );
 }

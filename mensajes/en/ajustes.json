@@ -634,7 +634,11 @@
     "sinMotor": "I can't find Geeper on your PC. Open it and wait a few seconds: this page looks for it again by itself.",
     "bloqueado": "If the browser blocked access to your network, allow it with the lock icon next to the address.",
     "buscarDeNuevo": "Search again",
-    "versionVieja": "Don't have it installed, or you opened it and it still doesn't show up? It may be an old version."
+    "versionVieja": "Don't have it installed, or you opened it and it still doesn't show up? It may be an old version.",
+    "queEs": "Geeper is Dimerso's video studio: it makes videos, checks them and publishes them to each business's social accounts, from your own PC.",
+    "privacidad": "Privacy",
+    "terminos": "Terms",
+    "borrarDatos": "Delete data"
   },
   "negocio": {
     "pasos": {
