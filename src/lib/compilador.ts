@@ -1,4 +1,5 @@
 /**
+import { Anim } from "./anim";
  * Compilador geeper.json → proyecto Hyperframes (index.html + assets enlazados).
  *
  * Es `construir_html()` de mpt_acabado.py generalizado: marca arriba dentro de la banda segura,
@@ -68,7 +69,7 @@ interface Pieza {
 }
 
 /** Animación que el script GSAP aplica a un elemento (todo en tiempo de la línea final). */
-export interface Anim {
+interface Anim {
   id: string;
   t: number;
   dur: number;

@@ -23,5 +23,8 @@ import { FRASES_ES } from "../lib/frases-es";
 /** Frases del servidor y de los datos (src/lib/frases-servidor.ts): las de servidor.json y las de mensajes/es/frases/. */
 const frases = FRASES_ES;
 
-const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, servidor: { ...servidor, frases }, voces };
+/** Anida TODAS las claves del shady.json bajo shady para que useTranslations("shady.<clave>") funcione. */
+const shadyAnidado = { shady };
+
+const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, ...shadyAnidado, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, servidor: { ...servidor, frases }, voces };
 export default mensajes;
