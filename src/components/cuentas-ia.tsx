@@ -109,81 +109,102 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
   const posibles = deServicio("claude").length + deServicio("chatgpt").length + 1;
   useEffect(() => { if (cuentas) alContar?.({ n: conectadas, total: posibles }); }, [cuentas, conectadas, posibles, alContar]);
   if (!cuentas) return null;
-  return (
-        <div className="space-y-3 text-sm">
-          <p className="text-xs text-tenue">{t("intro")}</p>
-          {/* Una pestaña por servicio, con cuántas cuentas tiene conectadas. */}
-          <div role="tablist" aria-label={t("servicios")} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--tinta)/.05)] p-1">
-            {(["claude", "chatgpt", "nemotron"] as const).map((s) => {
-              const n = s === "nemotron" ? (nemotron.estado?.configurada ? 1 : 0) : deServicio(s).filter((x) => x.sesion).length;
-              return (
-                <button key={s} type="button" role="tab" id={`servicio-${s}`} aria-selected={servicio === s} aria-controls="panel-servicio" onClick={() => setServicio(s)}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs ${servicio === s ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
-                  {s === "nemotron" ? t("nemotron.nombre") : NOMBRE[s]}
-                  {n > 0 && <span className="tabular-nums text-verde">{n}</span>}
-                </button>
-              );
-            })}
-          </div>
-          <div id="panel-servicio" role="tabpanel" aria-labelledby={`servicio-${servicio}`}>
-          {servicio === "nemotron" ? <FilaNemotron n={nemotron} /> : (["claude", "chatgpt"] as const).filter((c) => c === servicio).map((c) => {
-            const e = { ...cuentas[c], cuentas: deServicio(c) };
-            return (
-              <div key={c} className="space-y-2">
-                <div className="flex items-center justify-between gap-2 empty:hidden">
-                  {!e.instalado && e.instalando && !e.instalando.error ? (
-                    <span className="text-xs tabular-nums text-tenue">{t("instalando", { pct: e.instalando.pct })}</span>
-                  ) : !e.instalado ? (
-                    <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => void instalar(c)}
-                      title={c === "claude" ? t("faltaClaude") : t("faltaCodex")}>
-                      {e.instalando?.error ? t("reintentarInstalar") : t("instalar")}
-                    </button>
-                  ) : e.entrando && !e.entrando.error ? (
-                    <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>{t("cancelar")}</button>
-                  ) : !e.cuentas.length ? (
-                    <button type="button" className="boton boton-primario px-3 py-1 text-xs" disabled={esperando !== null} onClick={() => void entrar(c)}>
-                      {esperando === c ? t("abriendo") : t("conectar")}
-                    </button>
-                  ) : null}
-                </div>
-                {e.instalado && !e.cuentas.length && !e.entrando && <p className="text-xs text-tenue">{t("ningunaConectada")}</p>}
-                {e.instalado && (
-                  <ListaCuentas tipo={c} e={e} uso={hayUso ? uso?.[c] : undefined} ocupado={esperando !== null || (!!e.entrando && !e.entrando.error)}
-                    entrar={(id) => void entrar(c, id)} cambio={() => void cargar().then(() => alConectar?.())} fallo={setError} />
-                )}
-                {!e.instalado && e.instalando && !e.instalando.error && (
-                  <div className="h-1.5 overflow-hidden rounded bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-valuenow={e.instalando.pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-full rounded bg-acento transition-[width] duration-300" style={{ width: `${e.instalando.pct}%` }} />
-                  </div>
-                )}
-                {!e.instalado && !e.instalando && <p className="text-xs text-tenue">{c === "claude" ? t("instalarClaude") : t("instalarCodex")}</p>}
-                {e.instalando?.error && <p className="text-xs text-naranja">{fr(e.instalando.error, true)}</p>}
-                {e.entrando?.error && <p className="text-xs text-naranja">{fr(e.entrando.error, true)}</p>}
-                {e.entrando && !e.entrando.error && (
-                  <div className="space-y-2">
-                    {e.entrando.url ? (
-                      <a className="boton boton-primario block px-3 py-1.5 text-center text-xs" href={e.entrando.url} target="_blank" rel="noopener noreferrer">{t("abrirPagina")}</a>
-                    ) : (
-                      <p className="text-xs text-tenue">{t("preparando")}</p>
-                    )}
-                    <p className="text-xs text-tenue">{t("entraConTuCuenta")}</p>
-                    {e.entrando.pideCodigo && (
-                      <div className="flex gap-1.5">
-                        <label className="sr-only" htmlFor={`codigo-${c}`}>{t("codigoDe")}</label>
-                        <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder={t("pegaCodigo")}
-                          onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); if (codigo.trim().length >= 4) void accion(c, "codigo"); } }} />
-                        <button type="button" className="boton px-2 text-xs" disabled={codigo.trim().length < 4} onClick={() => void accion(c, "codigo")}>{t("listo")}</button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          </div>
-          {error && <p className="text-xs text-naranja">{error}</p>}
-          <p className="text-xs text-tenue">{t("tardan")}</p>
+
+  function acceso(c: "claude" | "chatgpt", e: EstadoCuenta) {
+    return (
+      <div className="flex items-center justify-between gap-2 empty:hidden">
+        {!e.instalado && e.instalando && !e.instalando.error ? (
+          <span className="text-xs tabular-nums text-tenue">{t("instalando", { pct: e.instalando.pct })}</span>
+        ) : !e.instalado ? (
+          <button type="button" className="boton boton-primario px-3 py-1 text-xs" onClick={() => void instalar(c)}
+            title={c === "claude" ? t("faltaClaude") : t("faltaCodex")}>
+            {e.instalando?.error ? t("reintentarInstalar") : t("instalar")}
+          </button>
+        ) : e.entrando && !e.entrando.error ? (
+          <button type="button" className="text-xs text-enlace" onClick={() => void accion(c, "cancelar")}>{t("cancelar")}</button>
+        ) : !e.cuentas.length ? (
+          <button type="button" className="boton boton-primario px-3 py-1 text-xs" disabled={esperando !== null} onClick={() => void entrar(c)}>
+            {esperando === c ? t("abriendo") : t("conectar")}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  function instrucciones(c: "claude" | "chatgpt", e: EstadoCuenta) {
+    return (
+      e.entrando && !e.entrando.error && (
+        <div className="space-y-2">
+          {e.entrando.url ? (
+            <a className="boton boton-primario block px-3 py-1.5 text-center text-xs" href={e.entrando.url} target="_blank" rel="noopener noreferrer">{t("abrirPagina")}</a>
+          ) : (
+            <p className="text-xs text-tenue">{t("preparando")}</p>
+          )}
+          <p className="text-xs text-tenue">{t("entraConTuCuenta")}</p>
+          {e.entrando.pideCodigo && (
+            <div className="flex gap-1.5">
+              <label className="sr-only" htmlFor={`codigo-${c}`}>{t("codigoDe")}</label>
+              <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder={t("pegaCodigo")}
+                onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); if (codigo.trim().length >= 4) void accion(c, "codigo"); } }} />
+              <button type="button" className="boton px-2 text-xs" disabled={codigo.trim().length < 4} onClick={() => void accion(c, "codigo")}>{t("listo")}</button>
+            </div>
+          )}
         </div>
+      )
+    );
+  }
+
+  function panelServicio(c: "claude" | "chatgpt", estado: EstadoCuenta) {
+    const e = { ...estado, cuentas: deServicio(c) };
+    return (
+      <div key={c} className="space-y-2">
+        {acceso(c, e)}
+        {e.instalado && !e.cuentas.length && !e.entrando && <p className="text-xs text-tenue">{t("ningunaConectada")}</p>}
+        {e.instalado && (
+          <ListaCuentas tipo={c} e={e} uso={hayUso ? uso?.[c] : undefined} ocupado={esperando !== null || (!!e.entrando && !e.entrando.error)}
+            entrar={(id) => void entrar(c, id)} cambio={() => void cargar().then(() => alConectar?.())} fallo={setError} />
+        )}
+        {!e.instalado && e.instalando && !e.instalando.error && (
+          <div className="h-1.5 overflow-hidden rounded bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-valuenow={e.instalando.pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded bg-acento transition-[width] duration-300" style={{ width: `${e.instalando.pct}%` }} />
+          </div>
+        )}
+        {!e.instalado && !e.instalando && <p className="text-xs text-tenue">{c === "claude" ? t("instalarClaude") : t("instalarCodex")}</p>}
+        {e.instalando?.error && <p className="text-xs text-naranja">{fr(e.instalando.error, true)}</p>}
+        {e.entrando?.error && <p className="text-xs text-naranja">{fr(e.entrando.error, true)}</p>}
+        {instrucciones(c, e)}
+      </div>
+    );
+  }
+
+  function pestanas() {
+    return (
+      <div role="tablist" aria-label={t("servicios")} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--tinta)/.05)] p-1">
+        {(["claude", "chatgpt", "nemotron"] as const).map((s) => {
+          const n = s === "nemotron" ? (nemotron.estado?.configurada ? 1 : 0) : deServicio(s).filter((x) => x.sesion).length;
+          return (
+            <button key={s} type="button" role="tab" id={`servicio-${s}`} aria-selected={servicio === s} aria-controls="panel-servicio" onClick={() => setServicio(s)}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs ${servicio === s ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
+              {s === "nemotron" ? t("nemotron.nombre") : NOMBRE[s]}
+              {n > 0 && <span className="tabular-nums text-verde">{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="text-xs text-tenue">{t("intro")}</p>
+      {/* Una pestaña por servicio, con cuántas cuentas tiene conectadas. */}
+      {pestanas()}
+      <div id="panel-servicio" role="tabpanel" aria-labelledby={`servicio-${servicio}`}>
+        {servicio === "nemotron" ? <FilaNemotron n={nemotron} /> : panelServicio(servicio, cuentas[servicio])}
+      </div>
+      {error && <p className="text-xs text-naranja">{error}</p>}
+      <p className="text-xs text-tenue">{t("tardan")}</p>
+    </div>
   );
 }
 

@@ -50,6 +50,77 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = fa
   const cambiarCamara = (campo: CampoCamara, v: string) =>
     cambiar({ camara: { ...setup.camara, [campo]: v === "" ? undefined : campo === "focal" ? Number(v) : v } });
 
+  function seleccionAvatar() {
+    return (
+      <div className="space-y-2">
+        <p className="etiqueta">{t("paso1")}</p>
+        <SelectorModelo tarea="guion" etiqueta={t("guion")} />
+        <SelectorModelo tarea="imagen-video" etiqueta={t("imagenes")} />
+        {conAvatar || !voz ? <p className="text-xs opacity-70">{conAvatar ? t("vozAvatar") : t("vozEstilo")}</p> : voz}
+      </div>
+    );
+  }
+
+  function opcionesVideo() {
+    return (
+      <fieldset className="space-y-2" disabled={!video} hidden={todo3d}>
+        <legend className="etiqueta">{t("paso2")}</legend>
+        <select className="campo" value={setup.modelo} onChange={(e) => cambiar({ modelo: e.target.value as ModeloVideo })} aria-label={t("modeloVideo")}>
+          {Object.entries(MODELOS_VIDEO).map(([id, m]) => (
+            <option key={id} value={id}>{nombreModelo(id as ModeloVideo)}{m.minutos ? ` · ${t("porEscena", { medido: m.medido ? "si" : "no", n: m.minutos })}` : ""}</option>
+          ))}
+        </select>
+        <label className={`flex items-center gap-2 ${MODELOS_VIDEO[setup.modelo].fps === 16 ? "" : "opacity-50"}`}>
+          <input type="checkbox" checked={setup.fluidez} disabled={MODELOS_VIDEO[setup.modelo].fps !== 16} onChange={(e) => cambiar({ fluidez: e.target.checked })} />
+          {t("fluido")} {MODELOS_VIDEO[setup.modelo].fps !== 16 && <span className="text-xs text-tenue">{t("soloI2v")}</span>}
+        </label>
+      </fieldset>
+    );
+  }
+
+  function segundaPasada() {
+    return (
+      <fieldset className="space-y-2" disabled={!puedePasada}>
+        <legend className="etiqueta">{t("paso3")}</legend>
+        <select className="campo" value={puedePasada ? (setup.segundaPasada ?? "no") : "no"} onChange={(e) => cambiar({ segundaPasada: e.target.value as SegundaPasada })} aria-label={t("segundaPasada")}>
+          {Object.entries(SEGUNDAS_PASADAS).map(([id, x]) => (
+            <option key={id} value={id}>{nombreDe("segundaPasada", id, x.nombre)}{x.minutos ? ` · ${t("masPorEscena", { n: x.minutos })}` : ""}</option>
+          ))}
+        </select>
+        <p className="text-xs text-tenue">
+          {!video ? t("noAplica") : !puedePasada ? t("solo3d") : todo3d ? t("pasada3d") : t("pasadaFoto")}
+        </p>
+      </fieldset>
+    );
+  }
+
+  function opcionesCamara() {
+    return (
+      <fieldset className="space-y-2" disabled={!video || !anima} hidden={todo3d}>
+        <legend className="etiqueta">{t("camara")} {(!anima || !video) && <span className="font-normal text-tenue">{t("soloVideo")}</span>}</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {CAMPOS.map((campo) => (
+            <label key={campo} className="block">
+              <span className="text-xs text-tenue">{tc(`campos.${campo}`)}</span>
+              <select className="campo" value={setup.camara[campo] === undefined ? "" : String(setup.camara[campo])} onChange={(e) => cambiarCamara(campo, e.target.value)}>
+                <option value="">{t("decideModelo")}</option>
+                {Object.entries(NOMBRES[campo] as Record<string, string>).map(([id, texto]) => <option key={id} value={id}>{nombreDe(campo, id, texto)}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={setup.desenfoqueMovimiento} onChange={(e) => cambiar({ desenfoqueMovimiento: e.target.checked })} />
+          {t("desenfoque")}
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={setup.realista} onChange={(e) => cambiar({ realista: e.target.checked })} />
+          {t("filmado")}
+        </label>
+      </fieldset>
+    );
+  }
+
   return (
     <details className="tarjeta p-3" open={personalizado || undefined}>
       <summary className="cursor-pointer text-sm">
@@ -59,61 +130,14 @@ export function PanelSetup({ setup, preset, nombrePreset, conAvatar, todo3d = fa
       <div className="mt-3 space-y-4 text-sm">
         {conAvatar && <p className="text-xs text-tenue">{t("conAvatar")}</p>}
 
-        <div className="space-y-2">
-          <p className="etiqueta">{t("paso1")}</p>
-          <SelectorModelo tarea="guion" etiqueta={t("guion")} />
-          <SelectorModelo tarea="imagen-video" etiqueta={t("imagenes")} />
-          {conAvatar || !voz ? <p className="text-xs opacity-70">{conAvatar ? t("vozAvatar") : t("vozEstilo")}</p> : voz}
-        </div>
+        {seleccionAvatar()}
 
         {todo3d && <p className="text-xs text-tenue">{t("paso2_3d")}</p>}
-        <fieldset className="space-y-2" disabled={!video} hidden={todo3d}>
-          <legend className="etiqueta">{t("paso2")}</legend>
-          <select className="campo" value={setup.modelo} onChange={(e) => cambiar({ modelo: e.target.value as ModeloVideo })} aria-label={t("modeloVideo")}>
-            {Object.entries(MODELOS_VIDEO).map(([id, m]) => (
-              <option key={id} value={id}>{nombreModelo(id as ModeloVideo)}{m.minutos ? ` · ${t("porEscena", { medido: m.medido ? "si" : "no", n: m.minutos })}` : ""}</option>
-            ))}
-          </select>
-          <label className={`flex items-center gap-2 ${MODELOS_VIDEO[setup.modelo].fps === 16 ? "" : "opacity-50"}`}>
-            <input type="checkbox" checked={setup.fluidez} disabled={MODELOS_VIDEO[setup.modelo].fps !== 16} onChange={(e) => cambiar({ fluidez: e.target.checked })} />
-            {t("fluido")} {MODELOS_VIDEO[setup.modelo].fps !== 16 && <span className="text-xs text-tenue">{t("soloI2v")}</span>}
-          </label>
-        </fieldset>
+        {opcionesVideo()}
 
-        <fieldset className="space-y-2" disabled={!puedePasada}>
-          <legend className="etiqueta">{t("paso3")}</legend>
-          <select className="campo" value={puedePasada ? (setup.segundaPasada ?? "no") : "no"} onChange={(e) => cambiar({ segundaPasada: e.target.value as SegundaPasada })} aria-label={t("segundaPasada")}>
-            {Object.entries(SEGUNDAS_PASADAS).map(([id, x]) => (
-              <option key={id} value={id}>{nombreDe("segundaPasada", id, x.nombre)}{x.minutos ? ` · ${t("masPorEscena", { n: x.minutos })}` : ""}</option>
-            ))}
-          </select>
-          <p className="text-xs text-tenue">
-            {!video ? t("noAplica") : !puedePasada ? t("solo3d") : todo3d ? t("pasada3d") : t("pasadaFoto")}
-          </p>
-        </fieldset>
+        {segundaPasada()}
 
-        <fieldset className="space-y-2" disabled={!video || !anima} hidden={todo3d}>
-          <legend className="etiqueta">{t("camara")} {(!anima || !video) && <span className="font-normal text-tenue">{t("soloVideo")}</span>}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {CAMPOS.map((campo) => (
-              <label key={campo} className="block">
-                <span className="text-xs text-tenue">{tc(`campos.${campo}`)}</span>
-                <select className="campo" value={setup.camara[campo] === undefined ? "" : String(setup.camara[campo])} onChange={(e) => cambiarCamara(campo, e.target.value)}>
-                  <option value="">{t("decideModelo")}</option>
-                  {Object.entries(NOMBRES[campo] as Record<string, string>).map(([id, texto]) => <option key={id} value={id}>{nombreDe(campo, id, texto)}</option>)}
-                </select>
-              </label>
-            ))}
-          </div>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={setup.desenfoqueMovimiento} onChange={(e) => cambiar({ desenfoqueMovimiento: e.target.checked })} />
-            {t("desenfoque")}
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={setup.realista} onChange={(e) => cambiar({ realista: e.target.checked })} />
-            {t("filmado")}
-          </label>
-        </fieldset>
+        {opcionesCamara()}
 
         <fieldset className="space-y-2" hidden={todo3d}>
           <legend className="etiqueta">{t("acabado")}</legend>

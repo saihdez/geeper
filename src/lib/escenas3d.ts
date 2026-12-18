@@ -410,38 +410,53 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
       await fs.rm(cuadros, { recursive: true, force: true }).catch(() => {});
       return hecha;
     }
-    const lugar = c.pedido.fondo_salida === "lugar" ? c.pedido.lugar : null;
-    avanzar(lugar ? "Bajando el lugar de Poly Haven" : "Preparando la luz de estudio", 0.01);
-    const hdri = lugar ? await asegurarLugar(lugar, { log: ctx.log, signal: ctx.signal }) : await asegurarHdri(ctx.log);
-    // Al retomar, los cuadros ya dibujados se quedan (Blender salta esos); el último puede haber quedado a
-    // medio escribir cuando se cortó, así que ése se dibuja otra vez.
-    const retomar = !!op.reanudar && (await cuadrosDibujados(id)) > 0;
-    if (retomar) {
-      const pngs = (await fs.readdir(cuadros)).filter((n) => /^c_\d+\.png$/.test(n)).sort();
-      await fs.rm(path.join(cuadros, pngs.at(-1)!), { force: true });
-      ctx.log(`Retomo la escena: ya hay ${pngs.length - 1} cuadros dibujados.`);
-    } else {
-      await fs.rm(cuadros, { recursive: true, force: true });
+    async function prepararEscena(c: Corrida3d) {
+      const lugar = c.pedido.fondo_salida === "lugar" ? c.pedido.lugar : null;
+      avanzar(lugar ? "Bajando el lugar de Poly Haven" : "Preparando la luz de estudio", 0.01);
+      const hdri = lugar ? await asegurarLugar(lugar, { log: ctx.log, signal: ctx.signal }) : await asegurarHdri(ctx.log);
+      // Al retomar, los cuadros ya dibujados se quedan (Blender salta esos); el último puede haber quedado a
+      // medio escribir cuando se cortó, así que ése se dibuja otra vez.
+      const retomar = !!op.reanudar && (await cuadrosDibujados(id)) > 0;
+      if (retomar) {
+        const pngs = (await fs.readdir(cuadros)).filter((n) => /^c_\d+\.png$/.test(n)).sort();
+        await fs.rm(path.join(cuadros, pngs.at(-1)!), { force: true });
+        ctx.log(`Retomo la escena: ya hay ${pngs.length - 1} cuadros dibujados.`);
+      } else {
+        await fs.rm(cuadros, { recursive: true, force: true });
+      }
+      const voz = c.pedido.plantilla === "personaje" ? await prepararVoz3d(c.pedido, dir, { log: ctx.log, signal: ctx.signal, avanzar }) : undefined;
+      let modelo: string | undefined;
+      if (c.pedido.plantilla === "objeto" || (c.pedido.plantilla === "capas" && c.pedido.corte === "objeto")) {
+        // En el procesador y en menos de un segundo: no espera la tarjeta.
+        avanzar("Armando la forma del objeto", 0.01);
+        modelo = await armarObjeto(c.pedido.objeto, c.pedido.colores, path.join(dir, "entradas"), { log: ctx.log, signal: ctx.signal });
+      }
+      const pidePh = recursosPhDe(c.pedido);
+      if (pidePh.foto || pidePh.textura || pidePh.modelos.length) avanzar("Bajando lo de Poly Haven", 0.015);
+      const ph = await prepararPh(c.pedido, { log: ctx.log, signal: ctx.signal });
+      const archivoPedido = path.join(dir, "blender.json");
+      // GEEPER_BLENDER_DISPOSITIVO=cpu y GEEPER_BLENDER_ESCALA (por ciento): pruebas sin tarjeta de video.
+      const dispositivoPedido = process.env.GEEPER_BLENDER_DISPOSITIVO === "cpu" ? "cpu" : "gpu";
+      const escala = Number(process.env.GEEPER_BLENDER_ESCALA) || undefined;
+      await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz, ph, modelo }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
+      return { voz, archivoPedido };
     }
-    const voz = c.pedido.plantilla === "personaje" ? await prepararVoz3d(c.pedido, dir, { log: ctx.log, signal: ctx.signal, avanzar }) : undefined;
-    let modelo: string | undefined;
-    if (c.pedido.plantilla === "objeto" || (c.pedido.plantilla === "capas" && c.pedido.corte === "objeto")) {
-      // En el procesador y en menos de un segundo: no espera la tarjeta.
-      avanzar("Armando la forma del objeto", 0.01);
-      modelo = await armarObjeto(c.pedido.objeto, c.pedido.colores, path.join(dir, "entradas"), { log: ctx.log, signal: ctx.signal });
-    }
-    const pidePh = recursosPhDe(c.pedido);
-    if (pidePh.foto || pidePh.textura || pidePh.modelos.length) avanzar("Bajando lo de Poly Haven", 0.015);
-    const ph = await prepararPh(c.pedido, { log: ctx.log, signal: ctx.signal });
-    const archivoPedido = path.join(dir, "blender.json");
-    // GEEPER_BLENDER_DISPOSITIVO=cpu y GEEPER_BLENDER_ESCALA (por ciento): pruebas sin tarjeta de video.
-    const dispositivoPedido = process.env.GEEPER_BLENDER_DISPOSITIVO === "cpu" ? "cpu" : "gpu";
-    const escala = Number(process.env.GEEPER_BLENDER_ESCALA) || undefined;
-    await fs.writeFile(archivoPedido, JSON.stringify({ ...pedidoParaBlender(c.pedido, { dir, cuadros, hdri, dispositivo: dispositivoPedido, voz, ph, modelo }), ...(escala ? { escala } : {}), ...(retomar ? { reanudar: true } : {}) }, null, 2));
+    const { voz, archivoPedido } = await prepararEscena(c);
     avanzar("Esperando la tarjeta de video", 0.02);
     const candado = await tomarGpu(`escena 3D ${id}`, { esperar: true, signal: ctx.signal, alEsperar: (q) => avanzar(`Esperando la tarjeta de video (la usa ${q})`, 0.02) });
     let dispositivo = "";
     let error = "";
+    function registrarAvance(l: string) {
+      const q = leerCuadro(l);
+      if (q) {
+        avanzar(`Dibujando: cuadro ${q.n} de ${q.total}`, 0.05 + 0.85 * (q.n / q.total));
+        return;
+      }
+      if (l.startsWith("GEEPER_DISPOSITIVO ")) dispositivo = l.slice(19).trim();
+      if (l.startsWith("GEEPER_ERROR ")) error = l.slice(13).trim();
+      if (!/^Fra:|\| (Rendering|Synchronizing|Updating|Sample|Path Tracing)/.test(l)) ctx.log(l);
+    }
+
     try {
       avanzar("Armando la escena en Blender", 0.04);
       const r = await correr(binBlender(), ["-b", "--factory-startup", "--python", path.join(RAIZ_REPO, "py", "blender", "escena3d.py"), "--", archivoPedido], {
@@ -449,16 +464,7 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
         signal: ctx.signal,
         timeout: 3 * 60 * 60_000,
         permitirFallo: true,
-        log: (l) => {
-          const q = leerCuadro(l);
-          if (q) {
-            avanzar(`Dibujando: cuadro ${q.n} de ${q.total}`, 0.05 + 0.85 * (q.n / q.total));
-            return;
-          }
-          if (l.startsWith("GEEPER_DISPOSITIVO ")) dispositivo = l.slice(19).trim();
-          if (l.startsWith("GEEPER_ERROR ")) error = l.slice(13).trim();
-          if (!/^Fra:|\| (Rendering|Synchronizing|Updating|Sample|Path Tracing)/.test(l)) ctx.log(l);
-        },
+        log: registrarAvance,
       });
       if (ctx.signal?.aborted) throw new Error("Cancelado");
       if (error) throw new Error(error);

@@ -499,24 +499,28 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
   const cong = todosCongelados.filter((c) => c.dur >= OBJETIVO.maxCongelado);
   reglas.push(...reglasDuplicados(ratio, cong, esp.duplicadosEsperados ?? 0, esp.duplicadosAviso === true));
 
-  // Subtítulos.
-  const sub = revisarSubtitulos(esp.formato, esp.grupos, esp.inicioTarjeta, esp.plataformas);
-  const soloForma = esp.ritmoSubtitulosAviso === true;
-  reglas.push({
-    id: "subtitulos", nombre: soloForma ? "Subtítulos legibles (forma)" : "Subtítulos legibles",
-    ok: (soloForma ? sub.malosForma : sub.malos).length === 0,
-    medido: { peorCaracteresLinea: sub.peorLinea, peorLineas: sub.peorLineas, peorCps: sub.peorCps, grupos: sub.grupos, caracteresPorLinea: sub.cpl },
-    objetivo: soloForma ? `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas` : `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas, ≤ ${OBJETIVO.maxCps} car./s`,
-    detalle: (soloForma ? sub.malosForma : sub.malos).slice(0, 12).join("\n") || undefined,
-  });
-  if (soloForma) {
-    const rapidos = sub.malos.filter((m) => !sub.malosForma.includes(m));
+  function agregarReglasSubtitulos() {
+    // Subtítulos.
+    const sub = revisarSubtitulos(esp.formato, esp.grupos, esp.inicioTarjeta, esp.plataformas);
+    const soloForma = esp.ritmoSubtitulosAviso === true;
+    const problemas = soloForma ? sub.malosForma : sub.malos;
     reglas.push({
-      id: "subtitulos-ritmo", nombre: "Ritmo de los subtítulos (voz del creador)", ok: rapidos.length === 0, aviso: true,
-      medido: { peorCps: sub.peorCps }, objetivo: `≤ ${OBJETIVO.maxCps} car./s (aviso: la voz original no se puede frenar)`,
-      detalle: rapidos.slice(0, 12).join("\n") || undefined,
+      id: "subtitulos", nombre: soloForma ? "Subtítulos legibles (forma)" : "Subtítulos legibles",
+      ok: problemas.length === 0,
+      medido: { peorCaracteresLinea: sub.peorLinea, peorLineas: sub.peorLineas, peorCps: sub.peorCps, grupos: sub.grupos, caracteresPorLinea: sub.cpl },
+      objetivo: soloForma ? `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas` : `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas, ≤ ${OBJETIVO.maxCps} car./s`,
+      detalle: problemas.slice(0, 12).join("\n") || undefined,
     });
+    if (soloForma) {
+      const rapidos = sub.malos.filter((m) => !sub.malosForma.includes(m));
+      reglas.push({
+        id: "subtitulos-ritmo", nombre: "Ritmo de los subtítulos (voz del creador)", ok: rapidos.length === 0, aviso: true,
+        medido: { peorCps: sub.peorCps }, objetivo: `≤ ${OBJETIVO.maxCps} car./s (aviso: la voz original no se puede frenar)`,
+        detalle: rapidos.slice(0, 12).join("\n") || undefined,
+      });
+    }
   }
+  agregarReglasSubtitulos();
 
   // Zonas seguras (cajas del compilador).
   const fuera = esp.cajas.filter((c) => !c.dentro);

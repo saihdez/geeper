@@ -231,8 +231,41 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const nombreMotor = (m?: string) => (m ? (m in NOMBRE_MOTOR ? nombreDe(m as MotorCharla) : estado?.modelos?.find((x) => x.id === m)?.nombre ?? m) : "");
   const sinRepo = estado && !estado.repos.includes(REPO);
 
-  return (
-    <>
+  function mensajesYTareas() {
+    return (
+      items.map((x, i) => {
+        if (x.tipo === "mensaje") {
+          const m = x.mensaje;
+          if (m.resumen) return <p key={`m${i}`} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>;
+          return (
+            <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
+              <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
+                {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
+                {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
+              </div>
+            </div>
+          );
+        }
+        const tarea = tareas[x.id];
+        if (!tarea) return null;
+        const abiertaEsta = abierta === tarea.id;
+        return (
+          <div key={tarea.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+            <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : tarea.id)}>
+              <span className="line-clamp-2 wrap-break-word">{tarea.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
+              <span className={`mt-1 block text-xs ${tarea.estado === "lista" ? "text-emerald-300" : tarea.estado === "error" ? "text-red-300" : "text-tenue"}`}>
+                {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
+              </span>
+            </button>
+            {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} />}
+          </div>
+        );
+      })
+    );
+  }
+
+  function historial() {
+    return (
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {error && <Aviso tipo="error">{error}</Aviso>}
         {apagado && (
@@ -250,60 +283,44 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
             <p className="mt-1 text-xs text-tenue">{t("introNota")}</p>
           </div>
         )}
-        {items.map((x, i) => {
-          if (x.tipo === "mensaje") {
-            const m = x.mensaje;
-            if (m.resumen) return <p key={`m${i}`} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>;
-            return (
-              <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
-                <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
-                  {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
-                  {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
-                </div>
-              </div>
-            );
-          }
-          const tarea = tareas[x.id];
-          if (!tarea) return null;
-          const abiertaEsta = abierta === tarea.id;
-          return (
-            <div key={tarea.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-              <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : tarea.id)}>
-                <span className="line-clamp-2 wrap-break-word">{tarea.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
-                <span className={`mt-1 block text-xs ${tarea.estado === "lista" ? "text-emerald-300" : tarea.estado === "error" ? "text-red-300" : "text-tenue"}`}>
-                  {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
-                </span>
-              </button>
-              {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} />}
-            </div>
-          );
-        })}
+        {mensajesYTareas()}
         {pensando && <EsperandoRespuesta local={esMotorLocal(valor.slice("hablar:".length), !!estado?.nube)} />}
         <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
         <div ref={final} />
       </div>
-      {estado && (
+    );
+  }
+
+  function selectorModelo() {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
+        <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
+          {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+          {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+        </select>
+        {estado && <EtiquetaRed motor={valor.slice(valor.indexOf(":") + 1)} conectados={estado} />}
+        {contextoIA.selector}
+        <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
+          <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
+          <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
+        </label>
+        {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
+        {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
+      </div>
+    );
+  }
+
+  function formulario() {
+    return (
+      estado && (
         <form className="space-y-2 border-t border-borde p-3" onSubmit={(e) => void enviar(e)}>
           {sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
           {ops && !ops.hacer.length && (
             <p className="text-xs text-tenue">{t("sinMotor")}</p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
-            <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
-              {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-              {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-            </select>
-            {estado && <EtiquetaRed motor={valor.slice(valor.indexOf(":") + 1)} conectados={estado} />}
-            {contextoIA.selector}
-            <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
-              <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
-              <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
-            </label>
-            {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
-            {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
-          </div>
+          {selectorModelo()}
           {contextoIA.vista}
           <div className="flex gap-2">
             <label htmlFor={idTexto} className="sr-only">{t("etiqueta")}</label>
@@ -319,7 +336,14 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
           </div>
           <AvisoDictado aviso={voz.aviso} />
         </form>
-      )}
+      )
+    );
+  }
+
+  return (
+    <>
+      {historial()}
+      {formulario()}
     </>
   );
 }

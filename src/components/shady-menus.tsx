@@ -363,10 +363,9 @@ function ModelosNuevos({ volver }: { volver: () => void }) {
   // antes que lo que ya está en la lista (Claude y ChatGPT entran solos con la suscripción).
   const peso = (f: (typeof fuentes)[number]) => cuantosNuevos(f) * 100 + f.modelos.filter((m) => m.accion !== "ya").length;
   const vistas = filtro === "todos" ? [...fuentes].sort((a, b) => peso(b) - peso(a)) : fuentes.filter((f) => f.id === filtro);
-  return (
-    <div className={VISTA}>
-      <Volver texto={tx.descubrir} volver={volver} />
-      <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.descubrirAyuda}</p>
+
+  function pestanasModelos() {
+    return (
       <div role="tablist" aria-label={tx.descubrir} className="flex flex-wrap gap-1 px-2 pb-1.5">
         {(["todos", "claude", "chatgpt", "nvidia", "huggingface"] as const).map((id) => {
           const f = fuentes.find((x) => x.id === id);
@@ -380,6 +379,14 @@ function ModelosNuevos({ volver }: { volver: () => void }) {
           );
         })}
       </div>
+    );
+  }
+
+  return (
+    <div className={VISTA}>
+      <Volver texto={tx.descubrir} volver={volver} />
+      <p className="px-2.5 pb-1.5 pt-1 text-xs text-tenue">{tx.descubrirAyuda}</p>
+      {pestanasModelos()}
       <div className={LISTA}>
         {error && <p role="alert" className="px-2.5 py-1 text-xs text-red-400">{tx.nvidiaError}</p>}
         {!cat && !error && <p className="px-2.5 py-2 text-xs text-tenue" role="status">{tx.cargando}</p>}

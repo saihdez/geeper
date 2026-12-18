@@ -44,6 +44,15 @@ export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
   if (listo) {
     return <p className="mt-2 text-xs text-emerald-300">{t("listo")}</p>;
   }
+
+  const accionInstalar = function () {
+    return (
+      !e.corriendo && (
+        <button type="button" className="boton boton-primario" onClick={() => void instalar()}>{e.error ? t("reintentar") : actualizar ? t("actualizar") : t("instalar")}</button>
+      )
+    );
+  };
+
   return (
     <div className="mt-2 space-y-2">
       {actualizar ? (
@@ -53,9 +62,7 @@ export function InstalarWan2gp({ alTerminar }: { alTerminar?: () => void }) {
           {t.rich("sirve", { b: (c) => <strong>{c}</strong> })}
         </p>
       )}
-      {!e.corriendo && (
-        <button type="button" className="boton boton-primario" onClick={() => void instalar()}>{e.error ? t("reintentar") : actualizar ? t("actualizar") : t("instalar")}</button>
-      )}
+      {accionInstalar()}
       {(e.corriendo || e.error) && (
         <ol className="space-y-0.5 text-xs" aria-live="polite">
           {e.pasos.map((p) => (

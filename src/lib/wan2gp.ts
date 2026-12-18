@@ -702,7 +702,7 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
     try {
       return await new Promise<(string | null)[]>((ok, mal) => {
         hijo.on("error", (e) => mal(new Error(`No arrancó Wan2GP (${i.python}): ${e.message}`)));
-        hijo.on("close", (codigo, senal) => {
+        function alCerrar(codigo: number | null, senal: NodeJS.Signals | null) {
           void fs.writeFile(path.join(dirCorrida, "wgp.log"), salida()).catch(() => {});
           const r = resumirCorrida(codigo, senal, salida());
           if (lote) {
@@ -727,7 +727,8 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
           const ruta = r.ruta && existsSync(r.ruta) ? r.ruta : videoMasNuevo(out);
           if (!ruta) return mal(new Error(`Wan2GP dijo que terminó pero no hay video en ${out}.\n\n${colaLog(salida())}`));
           ok([ruta]);
-        });
+        }
+        hijo.on("close", alCerrar);
       });
     } finally {
       clearInterval(medidor);

@@ -246,6 +246,60 @@ export function DisenadorWeb({ id }: { id: string }) {
     );
   }
 
+  function ajustesPieza() {
+    return (
+      <aside className="tarjeta flex min-h-0 flex-col overflow-hidden" aria-label={t("cambiarElegido")}>
+        <div className="flex gap-1 border-b border-borde p-1.5">
+          {(["estilo", "ajustes", "web"] as const).map((p) => (
+            <button key={p} type="button" className="opcion flex-1" aria-pressed={derecha === p} onClick={() => setDerecha(p)}>
+              {t(`pestana.${p}`)}
+            </button>
+          ))}
+        </div>
+        {!hayElegida && (derecha === "estilo" || derecha === "ajustes") && (
+          <p className="p-3 text-sm text-tenue">{t("tocaPieza", { que: derecha })}</p>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "estilo" || !hayElegida}>
+          <div ref={estilos} />
+          <details className="border-t border-borde p-2 text-xs">
+            <summary className="cursor-pointer text-tenue">{t("avanzado")}</summary>
+            <p className="mt-1 text-tenue">{t("avanzadoAyuda")}</p>
+            <div ref={clases} className="mt-2" />
+          </details>
+        </div>
+        <div ref={ajustes} className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "ajustes" || !hayElegida} />
+        {derecha === "web" && web && (
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
+            <section className="space-y-2">
+              <h2 className="font-medium">{t("estiloWeb")}</h2>
+              <p className="text-xs text-tenue">{t("estiloAyuda")}</p>
+              <div className="grid gap-1.5">
+                {TEMAS.map((tema: IdTema) => (
+                  <button key={tema} type="button" className="opcion text-left" aria-pressed={web.estilo.tema === tema} onClick={() => void cambiarWeb({ accion: "estilo", tema })}>
+                    <b>{cw.estilo(tema)}</b> · <span className="text-tenue">{cw.estiloDesc(tema)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section className="space-y-2">
+              <h2 className="font-medium">{t("movimiento")}</h2>
+              <button type="button" className="boton" aria-pressed={web.estilo.movimiento === "suave"}
+                onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
+                {web.estilo.movimiento === "suave" ? t("movimientoSi") : t("movimientoNo")}
+              </button>
+              <p className="text-xs text-tenue">{t("movimientoAyuda")}</p>
+            </section>
+            <section className="space-y-2 border-t border-borde pt-3">
+              <h2 className="font-medium">{t("guiado")}</h2>
+              <p className="text-xs text-tenue">{t("guiadoAyuda")}</p>
+              <button type="button" className="boton" onClick={() => void volverAlGuiado()}>{t("volverGuiado")}</button>
+            </section>
+          </div>
+        )}
+      </aside>
+    );
+  }
+
   return (
     <div className="disenador flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -300,55 +354,7 @@ export function DisenadorWeb({ id }: { id: string }) {
           <AsistenteIa id={id} editor={editorListo} web={web} pantalla={dispositivo} paginas={plantillas} cambiarWeb={cambiarWeb} />
         </div>
 
-        <aside className="tarjeta flex min-h-0 flex-col overflow-hidden" aria-label={t("cambiarElegido")}>
-          <div className="flex gap-1 border-b border-borde p-1.5">
-            {(["estilo", "ajustes", "web"] as const).map((p) => (
-              <button key={p} type="button" className="opcion flex-1" aria-pressed={derecha === p} onClick={() => setDerecha(p)}>
-                {t(`pestana.${p}`)}
-              </button>
-            ))}
-          </div>
-          {!hayElegida && (derecha === "estilo" || derecha === "ajustes") && (
-            <p className="p-3 text-sm text-tenue">{t("tocaPieza", { que: derecha })}</p>
-          )}
-          <div className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "estilo" || !hayElegida}>
-            <div ref={estilos} />
-            <details className="border-t border-borde p-2 text-xs">
-              <summary className="cursor-pointer text-tenue">{t("avanzado")}</summary>
-              <p className="mt-1 text-tenue">{t("avanzadoAyuda")}</p>
-              <div ref={clases} className="mt-2" />
-            </details>
-          </div>
-          <div ref={ajustes} className="min-h-0 flex-1 overflow-y-auto" hidden={derecha !== "ajustes" || !hayElegida} />
-          {derecha === "web" && web && (
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
-              <section className="space-y-2">
-                <h2 className="font-medium">{t("estiloWeb")}</h2>
-                <p className="text-xs text-tenue">{t("estiloAyuda")}</p>
-                <div className="grid gap-1.5">
-                  {TEMAS.map((tema: IdTema) => (
-                    <button key={tema} type="button" className="opcion text-left" aria-pressed={web.estilo.tema === tema} onClick={() => void cambiarWeb({ accion: "estilo", tema })}>
-                      <b>{cw.estilo(tema)}</b> · <span className="text-tenue">{cw.estiloDesc(tema)}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <section className="space-y-2">
-                <h2 className="font-medium">{t("movimiento")}</h2>
-                <button type="button" className="boton" aria-pressed={web.estilo.movimiento === "suave"}
-                  onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                  {web.estilo.movimiento === "suave" ? t("movimientoSi") : t("movimientoNo")}
-                </button>
-                <p className="text-xs text-tenue">{t("movimientoAyuda")}</p>
-              </section>
-              <section className="space-y-2 border-t border-borde pt-3">
-                <h2 className="font-medium">{t("guiado")}</h2>
-                <p className="text-xs text-tenue">{t("guiadoAyuda")}</p>
-                <button type="button" className="boton" onClick={() => void volverAlGuiado()}>{t("volverGuiado")}</button>
-              </section>
-            </div>
-          )}
-        </aside>
+        {ajustesPieza()}
       </div>
     </div>
   );

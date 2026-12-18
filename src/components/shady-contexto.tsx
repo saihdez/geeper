@@ -176,6 +176,12 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
     }
   }
 
+  function selectorNivel() {
+    return admite && modelo !== "claude:haiku" && modelo !== "haiku"
+      ? <SelectorNivelModelo modelo={modelo} nivel={nivel} />
+      : <span className="pastilla-sutil" title={t("nivelLibreTitulo")}>{t("nivelLibre")}</span>;
+  }
+
   return {
     pegar,
     bloqueado: leyendo || incompatible,
@@ -191,9 +197,7 @@ export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaj
     },
     limpiar: () => setImagenes((actuales) => actuales.filter((x) => !imagenes.includes(x))),
     // Los modelos sin niveles deciden solos cuánto pensar: se dice, para que siempre se vea el esfuerzo.
-    selector: admite && modelo !== "claude:haiku" && modelo !== "haiku"
-      ? <SelectorNivelModelo modelo={modelo} nivel={nivel} />
-      : <span className="pastilla-sutil" title={t("nivelLibreTitulo")}>{t("nivelLibre")}</span>,
+    selector: selectorNivel(),
     vista: (ven || incompatible) && (
       <div className={`flex flex-wrap items-center gap-2 text-xs text-tenue ${imagenes.length || incompatible || leyendo ? "px-2 py-1" : ""}`}>
         {imagenes.map((imagen, i) => (

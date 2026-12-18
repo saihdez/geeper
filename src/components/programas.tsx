@@ -109,28 +109,22 @@ export function Programas() {
     </li>
   );
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
-          {t("intro")}
-        </p>
-      </div>
-      {error && <Aviso tipo="error">{t("errorLista", { error })}</Aviso>}
-      {msg && <Aviso tipo="error">{msg}</Aviso>}
-      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
-
-      {datos && !datos.listo && (
+  function preparacion() {
+    return (
+      datos && !datos.listo && (
         <div className="tarjeta space-y-2 p-4">
           <p>{t("preparar")}</p>
           {instalando.has("") || datos.trabajos.some((t) => t.tipo === "programa.instalar" && !t.payload?.programa && (t.estado === "pendiente" || t.estado === "corriendo"))
             ? <p className="text-sm text-tenue" role="status">{t("preparando")}</p>
             : <button type="button" className="boton boton-primario" onClick={() => void pedirPost("/api/programas", { accion: "preparar" })}>{t("botonPreparar")}</button>}
         </div>
-      )}
+      )
+    );
+  }
 
-      {datos?.listo && (
+  function pedidoProgramas() {
+    return (
+      datos?.listo && (
         <>
           {datos.aviso && <Aviso tipo="alerta">{datos.aviso}</Aviso>}
           <section id="pedir-programa" aria-labelledby="titulo-pedir">
@@ -163,7 +157,25 @@ export function Programas() {
 
           <ProgramaNuevo pip={datos.pip} />
         </>
-      )}
+      )
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p className="mt-1 max-w-3xl text-sm text-tenue">
+          {t("intro")}
+        </p>
+      </div>
+      {error && <Aviso tipo="error">{t("errorLista", { error })}</Aviso>}
+      {msg && <Aviso tipo="error">{msg}</Aviso>}
+      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
+
+      {preparacion()}
+
+      {pedidoProgramas()}
     </div>
   );
 }

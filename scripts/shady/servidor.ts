@@ -338,7 +338,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   t.inicio = new Date().toISOString();
   const anterior = t.tokens;
   let informado = false;
-  const leer = (l: string): EventoShady[] => {
+  function leer(l: string): EventoShady[] {
     const uso = tokensDeResultado(l, !codex);
     if (uso) {
       informado = true;
@@ -362,7 +362,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       guardar(t);
     }
     return r.eventos;
-  };
+  }
+
   const quien = codex ? "Codex" : "Claude Code";
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
   const limpiar = () => {
@@ -377,11 +378,15 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   let pack: ReturnType<typeof prepararPack> = null;
   const guia = t.pc ? "" : guiaDelPedido(pedido);
   let tarea = guia ? pedido + "\n\n" + guia : pedido;
-  const iniciar = () => codex
-    ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: [...sinHerramientasCodex({ terminal: true }), ...(pack?.mcp?.codex ?? [])], hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
-      { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
-    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t, pack?.mcp?.claude), conector: pack?.mcp?.nombre, ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
-      { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
+  function iniciar() {
+    if (!codex) {
+      return abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t, pack?.mcp?.claude), conector: pack?.mcp?.nombre, ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+        { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
+    }
+    return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: [...sinHerramientasCodex({ terminal: true }), ...(pack?.mcp?.codex ?? [])], hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+      { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
+  }
+
   let p;
   try {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
@@ -415,57 +420,19 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     guardarPronto(t);
   });
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
-  p.on("close", async (codigo) => {
-    if (resto) agregar(t, leer(resto));
-    // En una reanudación el registro acumulado evita sumar dos veces los turnos previos.
-    // También permite recuperar pasos facturados antes de un error sin turn.completed.
-    if (!informado || (codex && !nueva)) {
-      const acumulado = await consumoHilo(t);
-      if (acumulado) {
-        t.tokens = sumarTokens(t.tokensAnteriores, acumulado);
-        if (anterior?.parcial || !informado) t.tokens.parcial = true;
-        informado = true;
-      }
-    }
-    if (!informado && t.tokens) t.tokens = { ...t.tokens, parcial: true };
-    procesos.delete(t.id);
-    let avisoSinUso: string | null = null;
-    // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
-    if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
-      const sinUso = !puente && esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
-      const sinSesion = !puente && !sinUso && SIN_SESION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
-      const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
-      if (sinUso && !otra) {
-        avisoSinUso = codex
-          ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
-          : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
-      }
-      if (sinSesion && !otra) avisoSinUso = "Esa cuenta ya no tiene la sesión iniciada. Entra otra vez en «Cuentas» o elige otro modelo abajo, y pídele que continúe.";
-      // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
-      // retoma lo hecho en la carpeta, una sola vez por vuelta.
-      if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
-        t.ayudantes = [];
-        t.inicio = undefined;
-        t.tokensAnteriores = t.tokens;
-        t.hilo = undefined;
-        t.sesion = randomUUID();
-        t.eventos.push({ tipo: "aviso", texto: "No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea." });
-        guardar(t);
-        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
-      }
-      if (otra) {
-        t.ayudantes = [];
-        t.inicio = undefined;
-        t.cuenta = otra;
-        // La conversación quedó en la otra cuenta: se empieza una nueva que retoma lo hecho en la carpeta.
-        t.tokensAnteriores = t.tokens;
-        t.hilo = undefined;
-        t.sesion = randomUUID();
-        t.eventos.push({ tipo: "aviso", texto: sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó." });
-        guardar(t);
-        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
-      }
-    }
+
+  function reanudar(aviso: string) {
+    t.ayudantes = [];
+    t.inicio = undefined;
+    t.tokensAnteriores = t.tokens;
+    t.hilo = undefined;
+    t.sesion = randomUUID();
+    t.eventos.push({ tipo: "aviso", texto: aviso });
+    guardar(t);
+    return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+  }
+
+  function finalizar(codigo: number | null, avisoSinUso: string | null) {
     probadasPorTarea.delete(t.id);
     t.ayudantes = [];
     const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
@@ -487,7 +454,58 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
         (e: unknown) => { t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) }); guardar(t); },
       );
     }
-  });
+  }
+
+  function problemaDeCuenta() {
+    const detalle = `${t.eventos.at(-1)?.texto ?? ""} ${errores}`;
+    const sinUso = !puente && esSinUso(detalle);
+    const sinSesion = !puente && !sinUso && SIN_SESION.test(detalle);
+    return { sinUso, sinSesion };
+  }
+
+  function avisoCuenta(sinUso: boolean, sinSesion: boolean) {
+    if (sinUso) {
+      return codex
+        ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
+        : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
+    }
+    if (sinSesion) return "Esa cuenta ya no tiene la sesión iniciada. Entra otra vez en «Cuentas» o elige otro modelo abajo, y pídele que continúe.";
+    return null;
+  }
+
+  async function alCerrar(codigo: number | null) {
+    if (resto) agregar(t, leer(resto));
+    // En una reanudación el registro acumulado evita sumar dos veces los turnos previos.
+    // También permite recuperar pasos facturados antes de un error sin turn.completed.
+    if (!informado || (codex && !nueva)) {
+      const acumulado = await consumoHilo(t);
+      if (acumulado) {
+        t.tokens = sumarTokens(t.tokensAnteriores, acumulado);
+        if (anterior?.parcial || !informado) t.tokens.parcial = true;
+        informado = true;
+      }
+    }
+    if (!informado && t.tokens) t.tokens = { ...t.tokens, parcial: true };
+    procesos.delete(t.id);
+    let avisoSinUso: string | null = null;
+    if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
+      const { sinUso, sinSesion } = problemaDeCuenta();
+      const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+      if (!otra) avisoSinUso = avisoCuenta(sinUso, sinSesion);
+      // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
+      // retoma lo hecho en la carpeta, una sola vez por vuelta.
+      if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
+        return reanudar("No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea.");
+      }
+      if (otra) {
+        t.cuenta = otra;
+        return reanudar(sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó.");
+      }
+    }
+    finalizar(codigo, avisoSinUso);
+  }
+
+  p.on("close", alCerrar);
 }
 
 /** La cuenta de la tarea perdió la sesión (la desconectaron o venció). */
@@ -882,24 +900,28 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string;
   const { ruta, aprendido, probando } = ordenarPorRendimiento(base, rendimiento, `${sinCensura ? "libre:" : ""}${clave}`);
   guardarRendimiento();
   const nota = [sinCensura ? "sin censura" : null, null, aprendido ? "por cómo ha rendido" : null, probando ? "probando otro para aprender" : null];
-  let ultimo: unknown;
-  let negada: { texto: string; motor: string } | null = null;
-  for (const [i, motor] of ruta.entries()) {
-    try {
-      // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
-      const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
-      const r = await medir(motor, clave, pedido, sistema, prompt);
-      // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
-      if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
-      nota[1] = razonDe(c, i);
-      return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
-    } catch (e) {
-      ultimo = e;
-      console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
+  async function probarMotores() {
+    let ultimo: unknown;
+    let negada: { texto: string; motor: string } | null = null;
+    for (const [i, motor] of ruta.entries()) {
+      try {
+        // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
+        const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
+        const r = await medir(motor, clave, pedido, sistema, prompt);
+        // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
+        if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
+        nota[1] = razonDe(c, i);
+        return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
+      } catch (e) {
+        ultimo = e;
+        console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
+      }
     }
+    if (negada) return { ...negada, razon: "todos se negaron" };
+    throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
   }
-  if (negada) return { ...negada, razon: "todos se negaron" };
-  throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
+
+  return probarMotores();
 }
 
 class ErrorPedido extends Error {}
@@ -1033,15 +1055,19 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   previa.pedidos.push(d.pedido);
   previa.eventos.push({ tipo: "aviso", texto: `Tú: ${textoVisible(d)}` });
   // Otro servicio (Claude, ChatGPT o los gratis) u otra cuenta: la conversación no está ahí. Empieza una que retoma lo hecho.
-  const nueva = lado !== ladoAntes || (lado !== "libre" && cuenta !== (previa.cuenta ?? TERMINAL));
-  if (nueva) {
-    if (lado === ladoAntes) previa.eventos.push({ tipo: "aviso", texto: "La cuenta de antes ya no está disponible: sigo con otra." });
-    previa.cuenta = cuenta;
-    previa.tokensAnteriores = previa.tokens;
-    previa.hilo = undefined;
-    previa.contexto = undefined;
-    previa.sesion = randomUUID();
+  function renovarSesion(previa: Tarea) {
+    const nueva = lado !== ladoAntes || (lado !== "libre" && cuenta !== (previa.cuenta ?? TERMINAL));
+    if (nueva) {
+      if (lado === ladoAntes) previa.eventos.push({ tipo: "aviso", texto: "La cuenta de antes ya no está disponible: sigo con otra." });
+      previa.cuenta = cuenta;
+      previa.tokensAnteriores = previa.tokens;
+      previa.hilo = undefined;
+      previa.contexto = undefined;
+      previa.sesion = randomUUID();
+    }
+    return nueva;
   }
+  const nueva = renovarSesion(previa);
   vuelta(previa, nueva ? pedidoParaOtraCuenta(previa, d.pedido) : d.pedido, nueva, d.imagenes, false, true);
   return [202, resumen(previa)];
 }

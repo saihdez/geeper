@@ -61,6 +61,45 @@ export function JuegosConsola() {
 
   const trabajoDe = (id: string) => datos?.trabajos.find((t) => t.payload?.juego === id);
 
+  function juegosAbiertos() {
+    return (
+      datos && datos.juegos.length > 0 && (
+        <section aria-labelledby="titulo-consola" className="space-y-2">
+          <h2 id="titulo-consola" className="font-medium">{tr("abiertos")}</h2>
+          <ul className="space-y-2">
+            {datos.juegos.map((j) => {
+              const t = trabajoDe(j.id);
+              return (
+                <li key={j.id} className="tarjeta space-y-2 p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {j.estado === "listo"
+                      ? <Link className="font-medium underline" href={`/juegos/consola/${j.id}`}>{j.nombre}</Link>
+                      : <span className="font-medium">{j.nombre}</span>}
+                    <span className="ml-auto text-xs text-tenue">{haceCuanto(j.creado)}</span>
+                  </div>
+                  {j.estado === "listo" && (
+                    <p className="text-xs text-tenue">{tr("texturas", { n: j.texturas ?? 0 })} · {tr("sonidos", { n: j.sonidos ?? 0 })}</p>
+                  )}
+                  {j.estado === "abriendo" && t && enMarcha(t) && (
+                    <>
+                      <p className="text-xs text-sky-200" role="status">{etapaSimple(t.etapa, t.estado)}</p>
+                      <Barra valor={t.progreso} etiqueta={tr("avanceDe", { nombre: j.nombre })} />
+                    </>
+                  )}
+                  {j.estado === "abriendo" && t && !enMarcha(t) && t.estado !== "terminado" && (
+                    <p className="text-xs text-amber-300">{tr("seDetuvo")}</p>
+                  )}
+                  {j.estado === "fallido" && <p className="text-xs text-red-300">{tr("noAbrio", { error: j.error ? fr(j.error, true) : tr("errorDesconocido") })}</p>}
+                  {j.estado !== "abriendo" || !t || !enMarcha(t) ? <Quitar id={j.id} nombre={j.nombre} alQuitar={recargar} /> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -94,40 +133,7 @@ export function JuegosConsola() {
         {msg && <Aviso tipo="error">{msg}</Aviso>}
       </section>
 
-      {datos && datos.juegos.length > 0 && (
-        <section aria-labelledby="titulo-consola" className="space-y-2">
-          <h2 id="titulo-consola" className="font-medium">{tr("abiertos")}</h2>
-          <ul className="space-y-2">
-            {datos.juegos.map((j) => {
-              const t = trabajoDe(j.id);
-              return (
-                <li key={j.id} className="tarjeta space-y-2 p-3 text-sm">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {j.estado === "listo"
-                      ? <Link className="font-medium underline" href={`/juegos/consola/${j.id}`}>{j.nombre}</Link>
-                      : <span className="font-medium">{j.nombre}</span>}
-                    <span className="ml-auto text-xs text-tenue">{haceCuanto(j.creado)}</span>
-                  </div>
-                  {j.estado === "listo" && (
-                    <p className="text-xs text-tenue">{tr("texturas", { n: j.texturas ?? 0 })} · {tr("sonidos", { n: j.sonidos ?? 0 })}</p>
-                  )}
-                  {j.estado === "abriendo" && t && enMarcha(t) && (
-                    <>
-                      <p className="text-xs text-sky-200" role="status">{etapaSimple(t.etapa, t.estado)}</p>
-                      <Barra valor={t.progreso} etiqueta={tr("avanceDe", { nombre: j.nombre })} />
-                    </>
-                  )}
-                  {j.estado === "abriendo" && t && !enMarcha(t) && t.estado !== "terminado" && (
-                    <p className="text-xs text-amber-300">{tr("seDetuvo")}</p>
-                  )}
-                  {j.estado === "fallido" && <p className="text-xs text-red-300">{tr("noAbrio", { error: j.error ? fr(j.error, true) : tr("errorDesconocido") })}</p>}
-                  {j.estado !== "abriendo" || !t || !enMarcha(t) ? <Quitar id={j.id} nombre={j.nombre} alQuitar={recargar} /> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      {juegosAbiertos()}
     </div>
   );
 }
@@ -187,22 +193,9 @@ export function JuegoConsola({ id }: { id: string }) {
     await recargar();
   };
 
-  return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-sm"><Link className="text-tenue underline" href="/juegos/consola">{tr("titulo")}</Link></p>
-        <h1 className="titulo-pagina">{meta.nombre}</h1>
-        {indice && <p className="mt-1 text-sm text-tenue">{tr("textura_y_sonido", { texturas: indice.texturas.length, sonidos: indice.sonidos.length })}</p>}
-      </div>
-      {meta.estado === "abriendo" && <Aviso>{tr.rich("todaviaAbriendo", { a: (c) => <Link className="underline" href="/juegos/consola">{c}</Link> })}</Aviso>}
-      {meta.estado === "fallido" && <Aviso tipo="error">{tr("noAbrio", { error: fr(meta.error ?? "", true) })}</Aviso>}
-      {indice && !indice.completo && <Aviso tipo="alerta">{tr("incompleta")}</Aviso>}
-      {indice && indice.texturas.length + indice.sonidos.length === 0 && (
-        <Aviso tipo="alerta">{tr("nadaLegible")}</Aviso>
-      )}
-      {indice?.limite && <Aviso>{tr("muchasPiezas")}</Aviso>}
-
-      {indice && (
+  const visorJuego = function () {
+    return (
+      indice && (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label={tr("queVer")} className="flex gap-1">
@@ -241,7 +234,26 @@ export function JuegoConsola({ id }: { id: string }) {
           {pestana === "texturas" && !texturas.length && <p className="text-sm text-tenue">{tr("sinTexturas")}</p>}
           {pestana === "sonidos" && !sonidos.length && <p className="text-sm text-tenue">{tr("sinSonidos")}</p>}
         </>
+      )
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm"><Link className="text-tenue underline" href="/juegos/consola">{tr("titulo")}</Link></p>
+        <h1 className="titulo-pagina">{meta.nombre}</h1>
+        {indice && <p className="mt-1 text-sm text-tenue">{tr("textura_y_sonido", { texturas: indice.texturas.length, sonidos: indice.sonidos.length })}</p>}
+      </div>
+      {meta.estado === "abriendo" && <Aviso>{tr.rich("todaviaAbriendo", { a: (c) => <Link className="underline" href="/juegos/consola">{c}</Link> })}</Aviso>}
+      {meta.estado === "fallido" && <Aviso tipo="error">{tr("noAbrio", { error: fr(meta.error ?? "", true) })}</Aviso>}
+      {indice && !indice.completo && <Aviso tipo="alerta">{tr("incompleta")}</Aviso>}
+      {indice && indice.texturas.length + indice.sonidos.length === 0 && (
+        <Aviso tipo="alerta">{tr("nadaLegible")}</Aviso>
       )}
+      {indice?.limite && <Aviso>{tr("muchasPiezas")}</Aviso>}
+
+      {visorJuego()}
     </div>
   );
 }

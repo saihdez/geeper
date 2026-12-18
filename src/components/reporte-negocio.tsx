@@ -58,6 +58,51 @@ function Contenido({ negocio, hoy }: { negocio: string; hoy: string }) {
   const r = datos.reporte;
   const sinCifras = r.publicadas > 0 && r.cifras.medidas === 0;
 
+  const metasDelMes = function () {
+    return (
+      <Seccion titulo={t("metas")} descripcion={t("metasAyuda")}>
+        {!r.metas.length && <p className="text-sm text-tenue">{t.rich("sinMetas", { enlace: (c) => <Link className="underline" href={`/negocios/marketing?negocio=${negocio}`}>{c}</Link> })}</p>}
+        <ul className="space-y-3">
+          {r.metas.map((m) => (
+            <li key={m.id} className="space-y-1">
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <span className="font-medium">{t(`metricas.${m.metrica}`)}</span>
+                <span className="tabular-nums text-tenue">
+                  {m.actual === null ? t("sinAnotar", { objetivo: num.format(m.objetivo) }) : t("deMeta", { actual: num.format(m.actual), objetivo: num.format(m.objetivo) })}
+                  {m.sola ? ` · ${t("contadoSolo")}` : ""}
+                </span>
+              </div>
+              <Barra valor={(m.porcentaje ?? 0) / 100} etiqueta={t(`metricas.${m.metrica}`)} />
+            </li>
+          ))}
+        </ul>
+      </Seccion>
+    );
+  };
+
+  const campanasDelMes = function () {
+    return (
+      <Seccion titulo={t("campanas")}>
+        {!r.campanas.length && <p className="text-sm text-tenue">{t("sinCampanas")}</p>}
+        <ul className="divide-y divide-borde">
+          {r.campanas.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+              <div className="min-w-0">
+                <Link className="font-medium hover:underline" href={`/anuncios/${c.id}`}>{c.nombre || t("sinTitulo")}</Link>
+                <p className="text-xs text-tenue">{t("campanaLinea", { conVideo: c.conVideo, ideas: c.ideas, publicadas: c.publicadas, planeadas: c.planeadas })}</p>
+              </div>
+              <div className="text-right text-xs text-tenue">
+                {c.cifras.conVistas > 0 && <p>{t("vistasN", { n: num.format(c.cifras.vistas) })}</p>}
+                {c.conversiones !== null && <p>{t("conversiones", { n: num.format(c.conversiones) })}</p>}
+                {c.gasto && <p>{t("gasto", { monto: new Intl.NumberFormat(idioma, { style: "currency", currency: c.gasto.moneda }).format(c.gasto.monto) })}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Seccion>
+    );
+  };
+
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -82,23 +127,7 @@ function Contenido({ negocio, hoy }: { negocio: string; hoy: string }) {
       {r.fallidas > 0 && <Aviso tipo="alerta">{t("fallidas", { n: r.fallidas })}</Aviso>}
       {sinCifras && <Aviso>{t("sinCifras")}</Aviso>}
 
-      <Seccion titulo={t("metas")} descripcion={t("metasAyuda")}>
-        {!r.metas.length && <p className="text-sm text-tenue">{t.rich("sinMetas", { enlace: (c) => <Link className="underline" href={`/negocios/marketing?negocio=${negocio}`}>{c}</Link> })}</p>}
-        <ul className="space-y-3">
-          {r.metas.map((m) => (
-            <li key={m.id} className="space-y-1">
-              <div className="flex flex-wrap justify-between gap-2 text-sm">
-                <span className="font-medium">{t(`metricas.${m.metrica}`)}</span>
-                <span className="tabular-nums text-tenue">
-                  {m.actual === null ? t("sinAnotar", { objetivo: num.format(m.objetivo) }) : t("deMeta", { actual: num.format(m.actual), objetivo: num.format(m.objetivo) })}
-                  {m.sola ? ` · ${t("contadoSolo")}` : ""}
-                </span>
-              </div>
-              <Barra valor={(m.porcentaje ?? 0) / 100} etiqueta={t(`metricas.${m.metrica}`)} />
-            </li>
-          ))}
-        </ul>
-      </Seccion>
+      {metasDelMes()}
 
       {r.porRed.length > 0 && (
         <Seccion titulo={t("porRed")}>
@@ -128,24 +157,7 @@ function Contenido({ negocio, hoy }: { negocio: string; hoy: string }) {
         </ol>
       </Seccion>
 
-      <Seccion titulo={t("campanas")}>
-        {!r.campanas.length && <p className="text-sm text-tenue">{t("sinCampanas")}</p>}
-        <ul className="divide-y divide-borde">
-          {r.campanas.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <div className="min-w-0">
-                <Link className="font-medium hover:underline" href={`/anuncios/${c.id}`}>{c.nombre || t("sinTitulo")}</Link>
-                <p className="text-xs text-tenue">{t("campanaLinea", { conVideo: c.conVideo, ideas: c.ideas, publicadas: c.publicadas, planeadas: c.planeadas })}</p>
-              </div>
-              <div className="text-right text-xs text-tenue">
-                {c.cifras.conVistas > 0 && <p>{t("vistasN", { n: num.format(c.cifras.vistas) })}</p>}
-                {c.conversiones !== null && <p>{t("conversiones", { n: num.format(c.conversiones) })}</p>}
-                {c.gasto && <p>{t("gasto", { monto: new Intl.NumberFormat(idioma, { style: "currency", currency: c.gasto.moneda }).format(c.gasto.monto) })}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Seccion>
+      {campanasDelMes()}
     </section>
   );
 }

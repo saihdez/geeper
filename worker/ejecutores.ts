@@ -144,16 +144,21 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   let terminada = false;
   // Los materiales ya están y MPT sigue armando su video final (TER-06): Geeper importa sin esperarlo.
   let soloFalta = false;
-  try {
-    if (!taskId) {
-      const guion = typeof t.payload.guion === "string" ? t.payload.guion : undefined;
-      const cuerpo = cuerpoVideo(proyecto.tema, Formato.parse(proyecto.formato), plantilla.datos.mpt, guion);
-      taskId = await crearVideo(cuerpo, h.log);
-      // Se guarda ANTES de esperar: si el worker muere, al relanzar se retoma esta misma tarea.
-      await guardarPayload(t.id, { ...t.payload, mptTaskId: taskId });
-      h.log(`MPT aceptó la tarea ${taskId}: ${JSON.stringify(cuerpo)}`);
-    }
-    const t0 = Date.now();
+
+  function liberarTarjeta() {
+    if (candado && taskId && soloFalta) {
+      // MPT codifica su video final con la tarjeta (NVENC): el candado sigue tomado hasta que termine,
+      // pero la importación (CPU) ya no lo espera.
+      void soltarCuandoTermine(taskId, candado, { log: h.log });
+    } else if (candado && taskId && !terminada && h.signal.aborted) {
+      // Cancelado con la tarea en marcha: la tarjeta sigue tomada hasta que MPT la suelte (tope 10 min).
+      // El trabajo siguiente lo muestra como «Esperando la GPU (la tiene: mpt …)».
+      h.log(`Cancelado: MPT sigue con la tarea ${taskId}; la tarjeta se suelta cuando la termine (como mucho 10 min)`);
+      void soltarCuandoTermine(taskId, candado, { log: h.log });
+    } else candado?.liberar();
+  }
+
+  async function esperarMateriales(taskId: string, t0: number) {
     for (;;) {
       const e = await estadoTarea(taskId);
       if (e.estado === "completa") break;
@@ -169,6 +174,19 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
       await h.etapa(`MPT generando (${e.progreso} %, ${Math.round((Date.now() - t0) / 1000)} s)`, 0.02 + (e.progreso / 100) * 0.95);
       await dormir(5000, h.signal);
     }
+  }
+
+  try {
+    if (!taskId) {
+      const guion = typeof t.payload.guion === "string" ? t.payload.guion : undefined;
+      const cuerpo = cuerpoVideo(proyecto.tema, Formato.parse(proyecto.formato), plantilla.datos.mpt, guion);
+      taskId = await crearVideo(cuerpo, h.log);
+      // Se guarda ANTES de esperar: si el worker muere, al relanzar se retoma esta misma tarea.
+      await guardarPayload(t.id, { ...t.payload, mptTaskId: taskId });
+      h.log(`MPT aceptó la tarea ${taskId}: ${JSON.stringify(cuerpo)}`);
+    }
+    const t0 = Date.now();
+    await esperarMateriales(taskId, t0);
     terminada = true;
     h.log(
       soloFalta
@@ -176,16 +194,7 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
         : `MPT terminó la tarea ${taskId} en ${((Date.now() - t0) / 1000).toFixed(0)} s`,
     );
   } finally {
-    if (candado && taskId && soloFalta) {
-      // MPT codifica su video final con la tarjeta (NVENC): el candado sigue tomado hasta que termine,
-      // pero la importación (CPU) ya no lo espera.
-      void soltarCuandoTermine(taskId, candado, { log: h.log });
-    } else if (candado && taskId && !terminada && h.signal.aborted) {
-      // Cancelado con la tarea en marcha: la tarjeta sigue tomada hasta que MPT la suelte (tope 10 min).
-      // El trabajo siguiente lo muestra como «Esperando la GPU (la tiene: mpt …)».
-      h.log(`Cancelado: MPT sigue con la tarea ${taskId}; la tarjeta se suelta cuando la termine (como mucho 10 min)`);
-      void soltarCuandoTermine(taskId, candado, { log: h.log });
-    } else candado?.liberar();
+    liberarTarjeta();
   }
   return { resultado: { taskId }, siguiente: siguienteDe(t.payload, { taskId }) };
 }

@@ -91,6 +91,44 @@ export function PaginaAvatares() {
   }
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-tenue">{tComun("cargando")}</p>;
+
+  function creacionAvatar(datos: Datos) {
+    return (
+      !datos.wan2gp.listo ? (
+        <div className="space-y-2">
+          <Aviso tipo="info">
+            {datos.wan2gp.instalando
+              ? t("instalando")
+              : t("faltaPrograma")}
+          </Aviso>
+          <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>{t("irASistema")}</a>
+        </div>
+      ) : creando ? (
+        <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
+      ) : datos.avatares.length > 0 ? null : (
+        <Vacio texto={t("vacioTexto")} accion={{ texto: t("crearAvatar"), alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo={t("vacioEjemplo")} />
+      )
+    );
+  }
+
+  function avataresGuardados(datos: Datos) {
+    return (
+      datos.avatares.length > 0 ? (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">{t("tusAvatares")} <span className="text-sm font-normal text-tenue">{datos.avatares.length}</span></h2>
+            <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
+            {datos.avatares.map((a) => (
+              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => x.tipo === "avatar.retocar" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
+            ))}
+          </div>
+        </section>
+      ) : null
+    );
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -110,33 +148,8 @@ export function PaginaAvatares() {
           {volver ? <>{t("guardadoConVolver")} <a className="boton boton-primario ml-2 inline-block" href={volver}>{t("volverBoton")}</a></> : t("guardadoSinVolver")}
         </Aviso>
       )}
-      {!datos.wan2gp.listo ? (
-        <div className="space-y-2">
-          <Aviso tipo="info">
-            {datos.wan2gp.instalando
-              ? t("instalando")
-              : t("faltaPrograma")}
-          </Aviso>
-          <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>{t("irASistema")}</a>
-        </div>
-      ) : creando ? (
-        <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
-      ) : datos.avatares.length > 0 ? null : (
-        <Vacio texto={t("vacioTexto")} accion={{ texto: t("crearAvatar"), alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo={t("vacioEjemplo")} />
-      )}
-      {datos.avatares.length > 0 ? (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">{t("tusAvatares")} <span className="text-sm font-normal text-tenue">{datos.avatares.length}</span></h2>
-            <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-            {datos.avatares.map((a) => (
-              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => x.tipo === "avatar.retocar" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {creacionAvatar(datos)}
+      {avataresGuardados(datos)}
     </div>
   );
 }
@@ -288,103 +301,170 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
     }
   }
 
-  return (
-    <section className="tarjeta space-y-4 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <Paso actual={paso} n={1} titulo={t("paso1")} />
-          <Paso actual={paso} n={2} titulo={t("paso2")} />
-          <Paso actual={paso} n={3} titulo={t("paso3")} />
-        </ol>
-        <button className="boton" onClick={() => void cancelar()}>{t("cancelar")}</button>
-      </div>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-
-      {paso === 1 && (
-        <div className="space-y-5">
-          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
-          <div className="space-y-4">
-          <div className="segmentado" role="radiogroup" aria-label={t("deDondeSale")}>
-            <button type="button" role="radio" aria-checked={!conFoto} className="segmento" onClick={() => setConFoto(false)}>{t("conPalabras")}</button>
-            <button type="button" role="radio" aria-checked={conFoto} className="segmento" onClick={() => setConFoto(true)}>{t("desdeFoto")}</button>
-          </div>
-          {conFoto ? (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">{t("fotoDeFrente")}</p>
-              <div className="flex flex-wrap items-center gap-3">
-                {vistaFoto && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={vistaFoto} alt={t("fotoElegida")} className="h-24 w-24 rounded-lg object-cover" />
-                )}
-                <label className="boton cursor-pointer">
-                  {foto ? t("cambiarFoto") : t("elegirFoto")}
-                  <input type="file" accept=".png,.jpg,.jpeg,.webp" className="sr-only" onChange={(ev) => setFoto(ev.target.files?.[0] ?? null)} />
-                </label>
-                {foto && <span className="text-xs text-tenue">{t("mirarFoto")}</span>}
-              </div>
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-1" checked={consiento} onChange={(ev) => setConsiento(ev.target.checked)} />
-                <span>{datos.consentimiento}</span>
-              </label>
-              <p className="text-xs text-tenue">{t("consentimientoNota")}</p>
-            </div>
-          ) : null}
-
+  function descripcionAvatar() {
+    return (
+      <div className="space-y-4">
+        <div className="segmentado" role="radiogroup" aria-label={t("deDondeSale")}>
+          <button type="button" role="radio" aria-checked={!conFoto} className="segmento" onClick={() => setConFoto(false)}>{t("conPalabras")}</button>
+          <button type="button" role="radio" aria-checked={conFoto} className="segmento" onClick={() => setConFoto(true)}>{t("desdeFoto")}</button>
+        </div>
+        {conFoto ? (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" htmlFor="desc-avatar">{conFoto ? t("algoQueCambiar") : t("comoEs")}</label>
-            <textarea id="desc-avatar" className="campo min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
-              placeholder={conFoto ? t("placeholderFoto") : t("placeholderPalabras")} />
-            {!conFoto && (
-              <div className="flex flex-wrap gap-2">
-                {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
-              </div>
-            )}
+            <p className="text-sm font-medium">{t("fotoDeFrente")}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {vistaFoto && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={vistaFoto} alt={t("fotoElegida")} className="h-24 w-24 rounded-lg object-cover" />
+              )}
+              <label className="boton cursor-pointer">
+                {foto ? t("cambiarFoto") : t("elegirFoto")}
+                <input type="file" accept=".png,.jpg,.jpeg,.webp" className="sr-only" onChange={(ev) => setFoto(ev.target.files?.[0] ?? null)} />
+              </label>
+              {foto && <span className="text-xs text-tenue">{t("mirarFoto")}</span>}
+            </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={consiento} onChange={(ev) => setConsiento(ev.target.checked)} />
+              <span>{datos.consentimiento}</span>
+            </label>
+            <p className="text-xs text-tenue">{t("consentimientoNota")}</p>
           </div>
+        ) : null}
 
+        <div className="space-y-2">
+          <label className="block text-sm font-medium" htmlFor="desc-avatar">{conFoto ? t("algoQueCambiar") : t("comoEs")}</label>
+          <textarea id="desc-avatar" className="campo min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
+            placeholder={conFoto ? t("placeholderFoto") : t("placeholderPalabras")} />
+          {!conFoto && (
+            <div className="flex flex-wrap gap-2">
+              {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
+            </div>
+          )}
+        </div>
+
+      </div>
+    );
+  }
+
+  function aparienciaAvatar() {
+    return (
+      <div className="space-y-4">
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("estilo")}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+            {datos.estilos.map((e) => (
+              <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
+                className="opcion-tarjeta p-3">
+                <span className="block font-medium">{fr(e.nombre)}</span>
+                <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
+              </button>
+            ))}
           </div>
+        </fieldset>
 
-          <div className="space-y-4">
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("estilo")}</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-              {datos.estilos.map((e) => (
-                <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
-                  className="opcion-tarjeta p-3">
-                  <span className="block font-medium">{fr(e.nombre)}</span>
-                  <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("fondo")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{fr(f.nombre)}</button>)}
+          </div>
+        </fieldset>
+
+        <SoloAvanzado>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-tenue">{t("masOpciones")}</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1"><span className="block text-xs text-tenue">{t("luz")}</span>
+              <select className="campo" value={luz} onChange={(ev) => setLuz(ev.target.value)}>
+                <option value="">{t("luzRecomendada")}</option>
+                {/* «estudio» es la misma luz que la recomendada: no se repite (UX-32). */}
+                {datos.luces.filter((l) => l.id !== "estudio").map((l) => <option key={l.id} value={l.id}>{fr(l.nombre)}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1"><span className="block text-xs text-tenue">{t("look")}</span>
+              <select className="campo" value={look} onChange={(ev) => setLook(ev.target.value)}>
+                <option value="">{t("lookNatural")}</option>
+                {datos.looks.map((l) => <option key={l.id} value={l.id}>{fr(l.nombre)}</option>)}
+              </select>
+            </label>
+          </div>
+        </details>
+        </SoloAvanzado>
+      </div>
+    );
+  }
+
+  function seleccionDeToma() {
+    return (
+      <div className="space-y-3">
+        {avance && enCurso(avance.estado) && (
+          <div className="space-y-1">
+            <p className="text-sm">{avance.estado === "pendiente" ? t("enEspera") : avance.etapa || t("dibujando")}</p>
+            <Barra valor={avance.progreso} />
+          </div>
+        )}
+        {avance?.estado === "fallido" && <Aviso tipo="error">{t("noSePudoCrear", { error: avance.error?.split("\n")[0] ?? "" })}</Aviso>}
+        {avance && avance.tomas.length > 0 && (
+          <>
+            <p className="text-sm">{t("tocaElQueMasGuste")}</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {avance.tomas.map((toma) => (
+                <button key={toma.url} type="button" aria-pressed={elegida === toma.numero} onClick={() => setElegida(toma.numero)}
+                  className="opcion-tarjeta overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover" />
                 </button>
               ))}
             </div>
-          </fieldset>
+          </>
+        )}
+        {avance && !enCurso(avance.estado) && <AvisoTarjeta g={guarde} />}
+        <div className="flex flex-wrap gap-2 border-t border-borde pt-4">
+          <button className="boton" onClick={() => setPaso(1)}>{t("cambiarDescripcion")}</button>
+          <button className="boton" disabled={!avance || enCurso(avance.estado) || faltaGuardar.length > 0}
+            aria-describedby={avance && !enCurso(avance.estado) && faltaGuardar.length ? guarde.idFalta : undefined}
+            onClick={() => void otras()}>{avance?.conFoto ? t("otras2") : t("otras4")}</button>
+          <button className="boton boton-primario sm:ml-auto" disabled={!elegida} onClick={() => setPaso(3)}>{t("usarEste")}</button>
+        </div>
+        {avance && !enCurso(avance.estado) && <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />}
+      </div>
+    );
+  }
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("fondo")}</legend>
-            <div className="flex flex-wrap gap-2">
-              {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{fr(f.nombre)}</button>)}
-            </div>
-          </fieldset>
-
-          <SoloAvanzado>
-          <details className="text-sm">
-            <summary className="cursor-pointer text-tenue">{t("masOpciones")}</summary>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1"><span className="block text-xs text-tenue">{t("luz")}</span>
-                <select className="campo" value={luz} onChange={(ev) => setLuz(ev.target.value)}>
-                  <option value="">{t("luzRecomendada")}</option>
-                  {/* «estudio» es la misma luz que la recomendada: no se repite (UX-32). */}
-                  {datos.luces.filter((l) => l.id !== "estudio").map((l) => <option key={l.id} value={l.id}>{fr(l.nombre)}</option>)}
-                </select>
-              </label>
-              <label className="space-y-1"><span className="block text-xs text-tenue">{t("look")}</span>
-                <select className="campo" value={look} onChange={(ev) => setLook(ev.target.value)}>
-                  <option value="">{t("lookNatural")}</option>
-                  {datos.looks.map((l) => <option key={l.id} value={l.id}>{fr(l.nombre)}</option>)}
-                </select>
-              </label>
-            </div>
-          </details>
-          </SoloAvanzado>
+  function nombreYVoz() {
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-5 md:grid-cols-[minmax(10rem,14rem)_1fr]">
+          <div className="space-y-3">
+            {retratoElegido && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={retratoElegido} alt={t("opcion", { n: elegida ?? 1 })} className="mx-auto aspect-[832/1216] w-full max-w-48 rounded-lg object-cover md:max-w-none" />
+            )}
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">{t("comoSeLlama")}</span>
+              <input className="campo" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
+            </label>
           </div>
+          <fieldset className="min-w-0 space-y-2">
+            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
+            <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
+          </fieldset>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">
+          <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
+          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
+          <button className={`boton boton-primario ${nombre.trim() && voz ? "sm:ml-auto" : ""}`} disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
+        </div>
+      </div>
+    );
+  }
+
+  function pasoDescripcion() {
+    return (
+      paso === 1 && (
+        <div className="space-y-5">
+          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+            {descripcionAvatar()}
+
+            {aparienciaAvatar()}
           </div>
 
           <AvisoTarjeta g={guarde}>
@@ -399,68 +479,26 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
             <div className="basis-full"><LineaFalta id={guarde.idFalta} faltan={faltaGuardar} /></div>
           </div>
         </div>
-      )}
+      )
+    );
+  }
 
-      {paso === 2 && (
-        <div className="space-y-3">
-          {avance && enCurso(avance.estado) && (
-            <div className="space-y-1">
-              <p className="text-sm">{avance.estado === "pendiente" ? t("enEspera") : avance.etapa || t("dibujando")}</p>
-              <Barra valor={avance.progreso} />
-            </div>
-          )}
-          {avance?.estado === "fallido" && <Aviso tipo="error">{t("noSePudoCrear", { error: avance.error?.split("\n")[0] ?? "" })}</Aviso>}
-          {avance && avance.tomas.length > 0 && (
-            <>
-              <p className="text-sm">{t("tocaElQueMasGuste")}</p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {avance.tomas.map((toma) => (
-                  <button key={toma.url} type="button" aria-pressed={elegida === toma.numero} onClick={() => setElegida(toma.numero)}
-                    className="opcion-tarjeta overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-          {avance && !enCurso(avance.estado) && <AvisoTarjeta g={guarde} />}
-          <div className="flex flex-wrap gap-2 border-t border-borde pt-4">
-            <button className="boton" onClick={() => setPaso(1)}>{t("cambiarDescripcion")}</button>
-            <button className="boton" disabled={!avance || enCurso(avance.estado) || faltaGuardar.length > 0}
-              aria-describedby={avance && !enCurso(avance.estado) && faltaGuardar.length ? guarde.idFalta : undefined}
-              onClick={() => void otras()}>{avance?.conFoto ? t("otras2") : t("otras4")}</button>
-            <button className="boton boton-primario sm:ml-auto" disabled={!elegida} onClick={() => setPaso(3)}>{t("usarEste")}</button>
-          </div>
-          {avance && !enCurso(avance.estado) && <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />}
-        </div>
-      )}
+  return (
+    <section className="tarjeta space-y-4 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <Paso actual={paso} n={1} titulo={t("paso1")} />
+          <Paso actual={paso} n={2} titulo={t("paso2")} />
+          <Paso actual={paso} n={3} titulo={t("paso3")} />
+        </ol>
+        <button className="boton" onClick={() => void cancelar()}>{t("cancelar")}</button>
+      </div>
+      {error && <Aviso tipo="error">{error}</Aviso>}
 
-      {paso === 3 && (
-        <div className="space-y-4">
-          <div className="grid gap-5 md:grid-cols-[minmax(10rem,14rem)_1fr]">
-            <div className="space-y-3">
-              {retratoElegido && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={retratoElegido} alt={t("opcion", { n: elegida ?? 1 })} className="mx-auto aspect-[832/1216] w-full max-w-48 rounded-lg object-cover md:max-w-none" />
-              )}
-              <label className="block space-y-1">
-                <span className="text-sm font-medium">{t("comoSeLlama")}</span>
-                <input className="campo" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
-              </label>
-            </div>
-            <fieldset className="min-w-0 space-y-2">
-              <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
-              <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
-            </fieldset>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">
-            <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
-            {(!nombre.trim() || !voz) && <p className="text-xs text-tenue sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
-            <button className={`boton boton-primario ${nombre.trim() && voz ? "sm:ml-auto" : ""}`} disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
-          </div>
-        </div>
-      )}
+      {pasoDescripcion()}
+
+      {paso === 2 && seleccionDeToma()}
+      {paso === 3 && nombreYVoz()}
     </section>
   );
 }
@@ -534,6 +572,60 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
     if (!n || n === a.nombre) return setRenombrando(false);
     if (await hacer(() => patch({ nombre: n }))) setRenombrando(false);
   };
+
+  function encabezadoAvatar() {
+    return (
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          {renombrando ? (
+            <form onSubmit={(ev) => { ev.preventDefault(); void renombrar(); }}>
+              <input autoFocus className="campo py-1 text-base sm:text-sm" maxLength={60} value={nuevoNombre} aria-label={t("nombreDelAvatar")}
+                onChange={(ev) => setNuevoNombre(ev.target.value)} onBlur={() => void renombrar()}
+                onKeyDown={(ev) => { if (ev.key === "Escape") { setNuevoNombre(a.nombre); setRenombrando(false); } }} />
+            </form>
+          ) : (
+            <h3 className="truncate font-semibold" title={a.nombre}>{a.nombre}</h3>
+          )}
+          <p className="truncate text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
+        </div>
+        <MenuTarjeta nombre={a.nombre} opciones={[
+          { texto: t("renombrar"), alPulsar: () => { setNuevoNombre(a.nombre); setRenombrando(true); }, desactivada: ocupado },
+          ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => void hacer(() => patch({ deshacer: true })), desactivada: ocupado || !!retocando }] : []),
+          { texto: t("borrar"), peligro: true, desactivada: ocupado || !!retocando, alPulsar: () => {
+            if (confirm(t("confirmarBorrar", { nombre: a.nombre }))) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
+          } },
+        ]} />
+      </div>
+    );
+  }
+
+  function ventanaRetocar() {
+    return (
+      <Ventana abierta={ventana === "retocar"} cerrar={() => setVentana(null)} titulo={t("retocarA", { nombre: a.nombre })} ancho="40rem">
+        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="hidden aspect-[832/1216] w-full rounded-lg object-cover sm:block" />
+          <form className="space-y-3" onSubmit={(ev) => {
+            ev.preventDefault();
+            void hacer(() => postJson(`/api/avatares/${a.id}`, { instruccion })).then((ok) => { if (ok) { setVentana(null); setInstruccion(""); } });
+          }}>
+            <label className="block text-sm" htmlFor={`ret-${a.id}`}>{t("queLeCambias")}</label>
+            <input id={`ret-${a.id}`} autoFocus className="campo" maxLength={400} value={instruccion} onChange={(ev) => setInstruccion(ev.target.value)} placeholder={t("placeholderRetoque")} />
+            <div className="flex flex-wrap gap-1.5">
+              {RETOQUES.map((x) => <button key={x} type="button" className="opcion text-xs" aria-pressed={instruccion === tRet(x)} onClick={() => setInstruccion(tRet(x))}>{tRet(x)}</button>)}
+            </div>
+            <AvisoTarjeta g={guarde} />
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            <div className="flex justify-end">
+              <button type="submit" className="boton boton-primario" disabled={ocupado || instruccion.trim().length < 3 || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}>{t("retocar")}</button>
+            </div>
+            <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+          </form>
+        </div>
+      </Ventana>
+    );
+  }
+
   return (
     <article id={`avatar-${a.id}`} className="tarjeta flex flex-col overflow-hidden">
       <div className="relative">
@@ -547,27 +639,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex items-start gap-1">
-          <div className="min-w-0 flex-1">
-            {renombrando ? (
-              <form onSubmit={(ev) => { ev.preventDefault(); void renombrar(); }}>
-                <input autoFocus className="campo py-1 text-base sm:text-sm" maxLength={60} value={nuevoNombre} aria-label={t("nombreDelAvatar")}
-                  onChange={(ev) => setNuevoNombre(ev.target.value)} onBlur={() => void renombrar()}
-                  onKeyDown={(ev) => { if (ev.key === "Escape") { setNuevoNombre(a.nombre); setRenombrando(false); } }} />
-              </form>
-            ) : (
-              <h3 className="truncate font-semibold" title={a.nombre}>{a.nombre}</h3>
-            )}
-            <p className="truncate text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
-          </div>
-          <MenuTarjeta nombre={a.nombre} opciones={[
-            { texto: t("renombrar"), alPulsar: () => { setNuevoNombre(a.nombre); setRenombrando(true); }, desactivada: ocupado },
-            ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => void hacer(() => patch({ deshacer: true })), desactivada: ocupado || !!retocando }] : []),
-            { texto: t("borrar"), peligro: true, desactivada: ocupado || !!retocando, alPulsar: () => {
-              if (confirm(t("confirmarBorrar", { nombre: a.nombre }))) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
-            } },
-          ]} />
-        </div>
+        {encabezadoAvatar()}
 
         <button type="button" className={`flex w-full items-center gap-2 rounded-[var(--radius-control)] border px-2 py-1.5 text-left text-xs hover:bg-white/5 ${a.voz ? "border-borde" : "border-amber-500/50 text-amber-300"}`}
           disabled={ocupado} onClick={() => setVentana("voz")} aria-label={a.voz ? t("cambiarVozDe", { nombre: a.voz.nombre }) : t("elegirVoz")}>
@@ -595,28 +667,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
         <ElegirVozAvatar valor={a.voz ?? null} nombreAvatar={a.nombre} cambiar={(v) => void hacer(() => patch({ voz: v }))} />
       </Ventana>
 
-      <Ventana abierta={ventana === "retocar"} cerrar={() => setVentana(null)} titulo={t("retocarA", { nombre: a.nombre })} ancho="40rem">
-        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="hidden aspect-[832/1216] w-full rounded-lg object-cover sm:block" />
-          <form className="space-y-3" onSubmit={(ev) => {
-            ev.preventDefault();
-            void hacer(() => postJson(`/api/avatares/${a.id}`, { instruccion })).then((ok) => { if (ok) { setVentana(null); setInstruccion(""); } });
-          }}>
-            <label className="block text-sm" htmlFor={`ret-${a.id}`}>{t("queLeCambias")}</label>
-            <input id={`ret-${a.id}`} autoFocus className="campo" maxLength={400} value={instruccion} onChange={(ev) => setInstruccion(ev.target.value)} placeholder={t("placeholderRetoque")} />
-            <div className="flex flex-wrap gap-1.5">
-              {RETOQUES.map((x) => <button key={x} type="button" className="opcion text-xs" aria-pressed={instruccion === tRet(x)} onClick={() => setInstruccion(tRet(x))}>{tRet(x)}</button>)}
-            </div>
-            <AvisoTarjeta g={guarde} />
-            {error && <Aviso tipo="error">{error}</Aviso>}
-            <div className="flex justify-end">
-              <button type="submit" className="boton boton-primario" disabled={ocupado || instruccion.trim().length < 3 || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}>{t("retocar")}</button>
-            </div>
-            <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
-          </form>
-        </div>
-      </Ventana>
+      {ventanaRetocar()}
 
       <Ventana abierta={ventana === "retoque" && !!a.retoque} cerrar={() => setVentana(null)} titulo={tr("elige")} ancho="52rem">
         {a.retoque && <ElegirRetoque avatar={a} ocupado={ocupado} elegir={(toma) => void hacer(() => patch({ elegirRetoque: toma })).then((ok) => { if (ok) setVentana(null); })} />}

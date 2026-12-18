@@ -116,15 +116,10 @@ function Chat({ app }: { app: string }) {
   const instalando = ["descargando", "verificando", "descomprimiendo"].includes(estado.instalacion?.fase ?? "");
 
   const vista = estado.abierto && estado.vista && enEstaComputadora() ? estado.vista : null;
-  const chat = (
-    <div className="flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3">
-      <div>
-        <h1 className="titulo-pagina">{t("titulo", { nombre: estado.nombre })}</h1>
-        <p className="text-xs text-tenue">{t("ayuda", { carpeta: estado.carpeta })}</p>
-      </div>
-      {error && <Aviso tipo="error">{fr(error, true)}</Aviso>}
-      {!estado.claude && <Aviso tipo="error">{t("sinMotor")}</Aviso>}
-      {instalando ? (
+
+  function estadoPrograma(estado: Estado) {
+    return (
+      instalando ? (
         <div className="space-y-1">
           <Barra valor={estado.instalacion!.progreso} etiqueta={t("avance", { nombre: estado.nombre })} />
           <p className="text-xs text-tenue" role="status">{fr(estado.instalacion!.detalle)}</p>
@@ -133,7 +128,12 @@ function Chat({ app }: { app: string }) {
         <button type="button" className="boton boton-primario self-start" onClick={() => void hacer("instalar")}>{t("instalar", { nombre: estado.nombre })}</button>
       ) : !estado.abierto ? (
         <button type="button" className="boton boton-primario self-start" onClick={() => void hacer("abrir")}>{t("abrir", { nombre: estado.nombre })}</button>
-      ) : null}
+      ) : null
+    );
+  }
+
+  function historialChat() {
+    return (
       <div className="tarjeta min-h-0 flex-1 space-y-2 overflow-y-auto p-3 text-sm" aria-live="polite">
         {!mensajes.length && <p className="text-tenue">{t("ejemplo")}</p>}
         {mensajes.map((m, i) => (
@@ -149,6 +149,19 @@ function Chat({ app }: { app: string }) {
         {ocupado && <Cargando>{t("trabajando")}</Cargando>}
         <div ref={fin} />
       </div>
+    );
+  }
+
+  const chat = (
+    <div className="flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3">
+      <div>
+        <h1 className="titulo-pagina">{t("titulo", { nombre: estado.nombre })}</h1>
+        <p className="text-xs text-tenue">{t("ayuda", { carpeta: estado.carpeta })}</p>
+      </div>
+      {error && <Aviso tipo="error">{fr(error, true)}</Aviso>}
+      {!estado.claude && <Aviso tipo="error">{t("sinMotor")}</Aviso>}
+      {estadoPrograma(estado)}
+      {historialChat()}
       <SelectorModelo tarea="programa-chat" />
       <form
         className="flex gap-2"

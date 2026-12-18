@@ -109,12 +109,8 @@ export function FormDemo() {
     }
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-6">
-      <p className="text-sm text-tenue">
-        {conGrabacion ? t("introGrabacion") : t("introLink")}
-      </p>
-
+  function seleccionGrabacion() {
+    return (
       <section>
         <h2 className="mb-2 font-medium">{t("paso1")}</h2>
         <fieldset className="mb-3">
@@ -164,7 +160,11 @@ export function FormDemo() {
           </span>
         </label>
       </section>
+    );
+  }
 
+  function opcionesVideo() {
+    return (
       <section>
         <h2 className="mb-2 font-medium">{t("paso2")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -204,6 +204,29 @@ export function FormDemo() {
           </div>
         </fieldset>
       </section>
+    );
+  }
+
+  function confirmacion() {
+    return (
+      <div className="space-y-1">
+        <button className="boton boton-primario" disabled={enviando || faltan.length > 0 || !plantillaElegida} aria-describedby={faltan.length ? "demo-falta" : undefined}>
+          {subida !== null ? t("subiendo", { n: Math.round(subida * 100) }) : enviando ? t("creando") : t("crear")}
+        </button>
+        <LineaFalta id="demo-falta" faltan={faltan} />
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-6">
+      <p className="text-sm text-tenue">
+        {conGrabacion ? t("introGrabacion") : t("introLink")}
+      </p>
+
+      {seleccionGrabacion()}
+
+      {opcionesVideo()}
 
       <section>
         <h2 className="mb-2 font-medium">{t("paso3")}</h2>
@@ -216,12 +239,7 @@ export function FormDemo() {
       </section>
 
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <div className="space-y-1">
-        <button className="boton boton-primario" disabled={enviando || faltan.length > 0 || !plantillaElegida} aria-describedby={faltan.length ? "demo-falta" : undefined}>
-          {subida !== null ? t("subiendo", { n: Math.round(subida * 100) }) : enviando ? t("creando") : t("crear")}
-        </button>
-        <LineaFalta id="demo-falta" faltan={faltan} />
-      </div>
+      {confirmacion()}
       <p className="text-xs text-tenue">{t("despues")}</p>
     </form>
   );

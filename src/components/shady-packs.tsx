@@ -59,20 +59,9 @@ export function VistaPacks() {
     } finally { guardar(false); }
   }
 
-  return (
-    <div className="mx-auto w-full max-w-5xl space-y-3 py-2 sm:space-y-5">
-      <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
-        <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
-      </header>
-      <div className="flex flex-wrap items-center gap-2">
-        <input type="search" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" value={buscar} placeholder={t("buscar")} aria-label={t("buscar")} onChange={(e) => setBuscar(e.target.value)} />
-        <div className="grid grid-cols-2 gap-1 max-sm:w-full sm:flex">
-          {filtros.map((f) => <button type="button" key={f} aria-pressed={filtro === f} className={`rounded-lg px-3 py-2 text-sm ${filtro === f ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5"}`}
-            onClick={() => { setFiltro(f); setBuscar(""); }}>{t(f)}{f === "seleccion" ? ` (${elegidos.length})` : f === "instalados" && estado ? ` (${instalados.length})` : ""}</button>)}
-        </div>
-      </div>
-      {explorando && <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+  function selectorPacks() {
+    return (
+      explorando && <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {gruposPack.map((g) => {
           const lista = packs[g];
           const n = lista.filter((id) => instalados.includes(id)).length;
@@ -85,17 +74,22 @@ export function VistaPacks() {
             </span>
           </button>;
         })}
-      </div>}
-      {!estado && !error && <p role="status">{t("cargando")}</p>}
-      {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-naranja">{error}
-        {!estado && <button type="button" className="boton" onClick={() => { fallar(""); reintentar((i) => i + 1); }}>{t("reintentar")}</button>}
-      </div>}
-      {explorando && <div className="flex flex-wrap items-center justify-between gap-2">
+      </div>
+    );
+  }
+
+  function seleccionGrupo() {
+    return (
+      explorando && <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{t(`grupos.${grupo}`)}</h3>
         {!!disponibles.length && <button type="button" className="boton text-sm" disabled={!estado || guardando}
           onClick={() => marcar(disponibles, !completo)}>{t(completo ? "limpiarPack" : "completo")}</button>}
-      </div>}
-      {visibles.some(esConector) && <p className="rounded-lg bg-white/5 p-3 text-sm text-tenue">{t("remoto")}</p>}
+      </div>
+    );
+  }
+
+  function listaElementos() {
+    return (
       <ul className="grid gap-2 lg:grid-cols-2">
         {visibles.map((id) => {
           const activo = instalados.includes(id);
@@ -115,8 +109,11 @@ export function VistaPacks() {
           </li>;
         })}
       </ul>
-      {!visibles.length && estado && <p className="py-6 text-center text-sm text-tenue">{t("vacio")}</p>}
-      <p className="text-xs text-tenue">{t("nota")}</p>
+    );
+  }
+
+  function accionesPack() {
+    return (
       <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-borde bg-panel p-3 shadow-lg">
         <p role="status" className="mr-auto text-sm">{aviso || (externos ? t("externos", { n: externos }) : t("seleccionados", { n: elegidos.length }))}</p>
         {!!elegidos.length && <button className="text-sm text-tenue hover:text-white" type="button" disabled={guardando} onClick={() => elegir([])}>{t("limpiar")}</button>}
@@ -124,6 +121,33 @@ export function VistaPacks() {
           {guardando ? t("guardando") : completo && explorando && disponibles.length === elegidos.length && elegidos.length ? t("instalarPack") : t("instalar", { n: elegidos.length })}
         </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-3 py-2 sm:space-y-5">
+      <header className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
+        <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
+      </header>
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="search" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" value={buscar} placeholder={t("buscar")} aria-label={t("buscar")} onChange={(e) => setBuscar(e.target.value)} />
+        <div className="grid grid-cols-2 gap-1 max-sm:w-full sm:flex">
+          {filtros.map((f) => <button type="button" key={f} aria-pressed={filtro === f} className={`rounded-lg px-3 py-2 text-sm ${filtro === f ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5"}`}
+            onClick={() => { setFiltro(f); setBuscar(""); }}>{t(f)}{f === "seleccion" ? ` (${elegidos.length})` : f === "instalados" && estado ? ` (${instalados.length})` : ""}</button>)}
+        </div>
+      </div>
+      {selectorPacks()}
+      {!estado && !error && <p role="status">{t("cargando")}</p>}
+      {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-naranja">{error}
+        {!estado && <button type="button" className="boton" onClick={() => { fallar(""); reintentar((i) => i + 1); }}>{t("reintentar")}</button>}
+      </div>}
+      {seleccionGrupo()}
+      {visibles.some(esConector) && <p className="rounded-lg bg-white/5 p-3 text-sm text-tenue">{t("remoto")}</p>}
+      {listaElementos()}
+      {!visibles.length && estado && <p className="py-6 text-center text-sm text-tenue">{t("vacio")}</p>}
+      <p className="text-xs text-tenue">{t("nota")}</p>
+      {accionesPack()}
     </div>
   );
 }

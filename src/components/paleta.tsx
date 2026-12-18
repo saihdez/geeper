@@ -173,6 +173,28 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
     }
   }
 
+  function listaAcciones() {
+    return (
+      <ul id={idLista} role="listbox" aria-label={t("acciones")} className="overflow-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
+        {lista.length === 0 && <li className="px-4 py-3 text-sm text-tenue">{t("nada", { consulta })}</li>}
+        {lista.map((a, i) => {
+          const titulo = i === 0 || lista[i - 1]!.grupo !== a.grupo ? a.grupo : null;
+          return (
+            <li key={a.id} role="presentation">
+              {titulo && <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-tenue" aria-hidden>{titulo}</p>}
+              <div id={`${idLista}-${i}`} role="option" aria-selected={i === activa} aria-disabled={a.deshabilitada || undefined}
+                onMouseMove={() => setActiva(i)} onClick={() => void ejecutar(a)}
+                className={`cursor-pointer rounded-lg px-2.5 py-2 ${i === activa ? "bg-[rgb(var(--tinta)/.08)]" : ""} ${a.deshabilitada ? "cursor-not-allowed opacity-50" : ""}`}>
+                <span className="text-sm">{a.titulo}</span>
+                {a.detalle && <span className="block text-xs text-tenue">{a.detalle}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
     <>
       {campo ? (
@@ -211,23 +233,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
               aria-activedescendant={lista[activa] ? `${idLista}-${activa}` : undefined} />
             </div>
             {error && <p className="border-b border-red-800 bg-red-950/50 px-4 py-2 text-sm" role="alert">{error}</p>}
-            <ul id={idLista} role="listbox" aria-label={t("acciones")} className="overflow-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
-              {lista.length === 0 && <li className="px-4 py-3 text-sm text-tenue">{t("nada", { consulta })}</li>}
-              {lista.map((a, i) => {
-                const titulo = i === 0 || lista[i - 1]!.grupo !== a.grupo ? a.grupo : null;
-                return (
-                  <li key={a.id} role="presentation">
-                    {titulo && <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-tenue" aria-hidden>{titulo}</p>}
-                    <div id={`${idLista}-${i}`} role="option" aria-selected={i === activa} aria-disabled={a.deshabilitada || undefined}
-                      onMouseMove={() => setActiva(i)} onClick={() => void ejecutar(a)}
-                      className={`cursor-pointer rounded-lg px-2.5 py-2 ${i === activa ? "bg-[rgb(var(--tinta)/.08)]" : ""} ${a.deshabilitada ? "cursor-not-allowed opacity-50" : ""}`}>
-                      <span className="text-sm">{a.titulo}</span>
-                      {a.detalle && <span className="block text-xs text-tenue">{a.detalle}</span>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            {listaAcciones()}
             <p className="border-t border-[rgb(var(--tinta)/.08)] px-4 py-2 text-[11px] text-tenue">{t("teclas")}</p>
           </div>
         )}

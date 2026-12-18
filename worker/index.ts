@@ -130,6 +130,18 @@ async function correrUno(motor: Motor): Promise<boolean> {
   let pulso: ReturnType<typeof setInterval> | undefined;
   let tele: ReturnType<typeof muestrearGpu> | undefined;
   let proyecto: Awaited<ReturnType<typeof db.proyecto.findUnique>> = null;
+  const registrarFallo = async function (e: unknown) {
+    const msg = e instanceof Error ? (e.stack ?? e.message) : String(e);
+    escribir(`!! ${msg}`);
+    if (apagando) await fallar(t.id, workerId, "Interrumpido: el worker se apagó a mitad. Relánzalo cuando quieras.", "interrumpido");
+    else if (!ctrl.signal.aborted) {
+      await fallar(t.id, workerId, tapar(e instanceof Error ? e.message : String(e)));
+      // Una publicación fallida no cambia el estado del proyecto (el render sigue entregado).
+      if (proyecto && t.motor !== "red") await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "fallido" } }).catch(() => undefined);
+    }
+    avisar(`${motor}: ${t.tipo} ${t.id} ${ctrl.signal.aborted ? "detenido" : "falló"}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+  };
+
   try {
     const log = await rutaLog({ ...t, payload: t.payload as Payload });
     logAbs = log.abs;
@@ -184,15 +196,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
       avisar(`${motor}: ${t.tipo} ${t.id} pasa a la fila ${e.motor}`);
       return true;
     }
-    const msg = e instanceof Error ? (e.stack ?? e.message) : String(e);
-    escribir(`!! ${msg}`);
-    if (apagando) await fallar(t.id, workerId, "Interrumpido: el worker se apagó a mitad. Relánzalo cuando quieras.", "interrumpido");
-    else if (!ctrl.signal.aborted) {
-      await fallar(t.id, workerId, tapar(e instanceof Error ? e.message : String(e)));
-      // Una publicación fallida no cambia el estado del proyecto (el render sigue entregado).
-      if (proyecto && t.motor !== "red") await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "fallido" } }).catch(() => undefined);
-    }
-    avisar(`${motor}: ${t.tipo} ${t.id} ${ctrl.signal.aborted ? "detenido" : "falló"}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+    await registrarFallo(e);
   } finally {
     tele?.parar();
     clearInterval(pulso);

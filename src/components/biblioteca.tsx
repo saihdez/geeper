@@ -83,15 +83,7 @@ export function Biblioteca() {
   const actual = traducidas.find((c) => c.id === categoria);
   const nombreDe = (id: Categoria) => traducidas.find((c) => c.id === id)?.titulo;
 
-  /** Lo más nuevo de cada categoría, para la tarjeta del menú. */
-  const ultimo = useMemo(() => {
-    const u = new Map<string, ElementoBiblioteca>();
-    for (const e of datos?.elementos ?? []) {
-      const ya = u.get(e.categoria);
-      if (!ya || e.fecha > ya.fecha) u.set(e.categoria, e);
-    }
-    return u;
-  }, [datos]);
+  const ultimo = useMemo(() => ultimosPorCategoria(datos?.elementos ?? []), [datos]);
   const conMiniatura = useMemo(() => {
     const u = new Map<string, string>();
     for (const e of [...(datos?.elementos ?? [])].sort((a, b) => (a.fecha < b.fecha ? 1 : -1))) if (e.miniatura && !u.has(e.categoria)) u.set(e.categoria, e.miniatura);
@@ -105,11 +97,9 @@ export function Biblioteca() {
     router.push(c === "menu" ? "/biblioteca" : `/biblioteca?c=${c}`, { scroll: false });
   }
 
-  return (
-    <section className="space-y-6">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
-
-      {actual ? (
+  function cabeceraCategoria() {
+    return (
+      actual ? (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="boton py-1 text-sm" onClick={() => elegir("menu")}>
             <span aria-hidden="true">‹</span> {t("todasCategorias")}
@@ -118,45 +108,58 @@ export function Biblioteca() {
           <span className="text-sm tabular-nums text-tenue">{cuenta.get(actual.id) ?? 0}</span>
           <Link href={actual.crear.ruta} className="boton boton-primario">{actual.crear.texto}</Link>
         </div>
-      ) : null}
-      {actual ? (
+      ) : null
+    );
+  }
+
+  function buscador() {
+    return (
+      actual ? (
         <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder={t("buscarEn", { categoria: actual.titulo.toLocaleLowerCase(idioma) })}
           aria-label={t("buscarEn", { categoria: actual.titulo.toLocaleLowerCase(idioma) })} className="campo w-full text-base sm:max-w-md sm:text-sm" />
       ) : (
         <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setCuantos(TANDA); }} placeholder={t("buscarTodo")}
           aria-label={t("buscarTodo")} className="campo w-full text-base sm:max-w-md sm:text-sm" />
-      )}
-      {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
-      {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
+      )
+    );
+  }
 
-      {categoria === "menu" && !busqueda.trim() ? (
+  function categoriasMenu() {
+    return (
+      (datos ? traducidas : []).map((c) => {
+        const n = cuenta.get(c.id) ?? 0;
+        const u = ultimo.get(c.id);
+        const cuando = u ? fecha(u.fecha, idioma) : "";
+        const mini = conMiniatura.get(c.id);
+        return (
+          <li key={c.id} className="tarjeta overflow-hidden">
+            <button type="button" onClick={() => elegir(c.id)} className="group block w-full text-left">
+              <div className="relative grid aspect-[16/9] place-items-center overflow-hidden bg-black/30 sm:aspect-[16/7]">
+                {mini && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={mini} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
+                )}
+                {!mini && <span className="text-3xl sm:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
+              </div>
+              <div className="flex items-center gap-2 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
+                  <p className="truncate text-xs text-tenue">{n === 0 ? t("todaviaVacio") : cuando ? t("cuentaConFecha", { n, fecha: cuando }) : t("cuenta", { n })}</p>
+                </div>
+                <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>
+              </div>
+            </button>
+          </li>
+        );
+      })
+    );
+  }
+
+  function resultados() {
+    return (
+      categoria === "menu" && !busqueda.trim() ? (
         <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
-          {(datos ? traducidas : []).map((c) => {
-            const n = cuenta.get(c.id) ?? 0;
-            const u = ultimo.get(c.id);
-            const cuando = u ? fecha(u.fecha, idioma) : "";
-            const mini = conMiniatura.get(c.id);
-            return (
-              <li key={c.id} className="tarjeta overflow-hidden">
-                <button type="button" onClick={() => elegir(c.id)} className="group block w-full text-left">
-                  <div className="relative grid aspect-[16/9] place-items-center overflow-hidden bg-black/30 sm:aspect-[16/7]">
-                    {mini && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={mini} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
-                    )}
-                    {!mini && <span className="text-3xl sm:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
-                  </div>
-                  <div className="flex items-center gap-2 p-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
-                      <p className="truncate text-xs text-tenue">{n === 0 ? t("todaviaVacio") : cuando ? t("cuentaConFecha", { n, fecha: cuando }) : t("cuenta", { n })}</p>
-                    </div>
-                    <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>
-                  </div>
-                </button>
-              </li>
-            );
-          })}
+          {categoriasMenu()}
           {!datos && !error && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse" aria-hidden="true" />)}
         </ul>
       ) : !datos && !error ? (
@@ -179,8 +182,31 @@ export function Biblioteca() {
             </div>
           )}
         </>
-      )}
+      )
+    );
+  }
+
+  return (
+    <section className="space-y-6">
+      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+
+      {cabeceraCategoria()}
+      {buscador()}
+      {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
+      {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
+
+      {resultados()}
       {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">{t("ordenarVideos")}</Link></p>}
     </section>
   );
+}
+
+/** Lo más nuevo de cada categoría, para la tarjeta del menú. */
+function ultimosPorCategoria(elementos: ElementoBiblioteca[]) {
+  const ultimos = new Map<string, ElementoBiblioteca>();
+  for (const elemento of elementos) {
+    const anterior = ultimos.get(elemento.categoria);
+    if (!anterior || elemento.fecha > anterior.fecha) ultimos.set(elemento.categoria, elemento);
+  }
+  return ultimos;
 }

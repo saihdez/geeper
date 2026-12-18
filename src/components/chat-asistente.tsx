@@ -448,6 +448,50 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     );
   }
 
+  function mensajesActuales() {
+    return (
+      [saludo, ...mensajes].map((m) => (
+      <div key={m.id} className={m.de === "persona" ? "flex justify-end" : ""}>
+      <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
+        <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
+        {m.acciones && m.acciones.length > 0 && botones(m.acciones)}
+        {m.plan && <TarjetaPlan id={m.plan} proyectoAbierto={proyectoId} />}
+        {m.enlaces && (
+          <ul className="mt-2 space-y-1">
+            {m.enlaces.map((e) => (
+              <li key={`${e.href} ${e.texto}`}><button type="button" className="text-left text-sky-300 hover:underline" onClick={() => router.push(e.href)}>{e.texto}</button></li>
+            ))}
+          </ul>
+        )}
+        {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>{t("deshacer")}</button>}
+        {m.ofrecerIa && (
+          <button type="button" disabled={pensando} onClick={() => void preguntarIa(m.ofrecerIa!)}
+            className={m.acciones?.length || m.plan ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
+            {m.acciones?.length || m.plan ? t("noEraEsto") : t("preguntarIa")}
+          </button>
+        )}
+        {m.sugerencias && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {m.sugerencias.map((s) => <button key={s} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs hover:bg-white/10" onClick={() => void enviar(s)}>{s}</button>)}
+          </div>
+        )}
+      </div>
+      </div>
+      ))
+    );
+  }
+
+  function planSugerido() {
+    return (
+      planVivo && (planVivo.estado === "propuesto" || planVivo.estado === "corriendo") && !mensajes.some((m) => m.plan === planVivo.id) && (
+        <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+          <p>{t("planIntro")}</p>
+          <TarjetaPlan id={planVivo.id} proyectoAbierto={proyectoId} />
+        </div>
+      )
+    );
+  }
+
   return (
     <>
       <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
@@ -462,40 +506,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
               </div>
             ))}
             {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">{t("ahoraEn", { pagina })}</p>}
-            {[saludo, ...mensajes].map((m) => (
-          <div key={m.id} className={m.de === "persona" ? "flex justify-end" : ""}>
-            <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
-              <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
-              {m.acciones && m.acciones.length > 0 && botones(m.acciones)}
-              {m.plan && <TarjetaPlan id={m.plan} proyectoAbierto={proyectoId} />}
-              {m.enlaces && (
-                <ul className="mt-2 space-y-1">
-                  {m.enlaces.map((e) => (
-                    <li key={`${e.href} ${e.texto}`}><button type="button" className="text-left text-sky-300 hover:underline" onClick={() => router.push(e.href)}>{e.texto}</button></li>
-                  ))}
-                </ul>
-              )}
-              {m.deshacer && <button type="button" className="boton mt-2 py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => deshacer(m.deshacer!))}>{t("deshacer")}</button>}
-              {m.ofrecerIa && (
-                <button type="button" disabled={pensando} onClick={() => void preguntarIa(m.ofrecerIa!)}
-                  className={m.acciones?.length || m.plan ? "mt-2 block text-xs text-tenue underline hover:text-white" : "boton mt-2 py-0.5 text-xs"}>
-                  {m.acciones?.length || m.plan ? t("noEraEsto") : t("preguntarIa")}
-                </button>
-              )}
-              {m.sugerencias && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {m.sugerencias.map((s) => <button key={s} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs hover:bg-white/10" onClick={() => void enviar(s)}>{s}</button>)}
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        {planVivo && (planVivo.estado === "propuesto" || planVivo.estado === "corriendo") && !mensajes.some((m) => m.plan === planVivo.id) && (
-          <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-            <p>{t("planIntro")}</p>
-            <TarjetaPlan id={planVivo.id} proyectoAbierto={proyectoId} />
-          </div>
-        )}
+            {mensajesActuales()}
+        {planSugerido()}
         {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
       </div>

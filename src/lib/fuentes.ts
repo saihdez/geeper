@@ -154,6 +154,23 @@ export function faltaPorBajar(bajado: number, total: number, maxSegundos: number
 
 /** Trae (o reutiliza) la fuente. `maxMinutos` limita lo que se baja de un VOD largo. */
 export async function traerFuente(src: string, o: { maxMinutos?: number; log?: Registro; signal?: AbortSignal } = {}): Promise<Fuente> {
+  function datosDelVideo(j: Record<string, unknown>, src: string): InfoFuente {
+    if (j.is_live) throw new Error("Es un directo en vivo: Geeper no graba directos. Espera a que quede el VOD publicado.");
+    return {
+      url: String(j.webpage_url ?? src),
+      src,
+      titulo: String(j.title ?? ""),
+      canal: (j.channel ?? j.uploader ?? null) as string | null,
+      plataforma: (j.extractor_key ?? null) as string | null,
+      id: (j.id ?? null) as string | null,
+      duracion: Number(j.duration ?? 0),
+      subida: (j.upload_date ?? null) as string | null,
+      vistas: (j.view_count ?? null) as number | null,
+      heatmap: (j.heatmap ?? null) as InfoFuente["heatmap"],
+      fueDirecto: Boolean(j.was_live),
+    };
+  }
+
   const id = esUrl(src) ? await idDeEnlace(src) : idFuente(src);
   const dir = path.join(dirFuentes(), id);
   await fs.mkdir(dir, { recursive: true });
@@ -188,20 +205,7 @@ export async function traerFuente(src: string, o: { maxMinutos?: number; log?: R
   } else {
     const r = await ytdlp(["-J", "--skip-download", src], undefined, o.signal);
     const j = JSON.parse(r.stdout) as Record<string, unknown>;
-    if (j.is_live) throw new Error("Es un directo en vivo: Geeper no graba directos. Espera a que quede el VOD publicado.");
-    info = {
-      url: String(j.webpage_url ?? src),
-      src,
-      titulo: String(j.title ?? ""),
-      canal: (j.channel ?? j.uploader ?? null) as string | null,
-      plataforma: (j.extractor_key ?? null) as string | null,
-      id: (j.id ?? null) as string | null,
-      duracion: Number(j.duration ?? 0),
-      subida: (j.upload_date ?? null) as string | null,
-      vistas: (j.view_count ?? null) as number | null,
-      heatmap: (j.heatmap ?? null) as InfoFuente["heatmap"],
-      fueDirecto: Boolean(j.was_live),
-    };
+    info = datosDelVideo(j, src);
     await escribirAtomico(rutaInfo, JSON.stringify(info, null, 1));
   }
 

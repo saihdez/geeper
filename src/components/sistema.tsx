@@ -158,6 +158,37 @@ export function Sistema() {
   const { datos, error, revisando, recargar } = useRevision();
   const [verTodo, setVerTodo] = useState(false);
   const resumen = datos ? resumenChequeos(datos.chequeos, t, fr) : null;
+
+  function listaDiagnosticos() {
+    return (
+      <ul className="space-y-2">
+        {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
+          const e = estadoChequeo(c, t);
+          return (
+            <li key={c.nombre} id={c.nombre.startsWith("Wan2GP") ? "wan2gp" : undefined} className="tarjeta scroll-mt-4 p-3 text-sm [overflow-wrap:anywhere]">
+              <span aria-hidden className={e.clase}>{e.signo}</span> <span className="sr-only">{e.texto}:</span>{" "}
+              <span className="font-medium">{fr(c.nombre)}</span>: <span className="text-tenue">{fr(c.detalle)}</span>
+              {c.arreglo && (!c.ok || c.aviso) && (
+                <details className="mt-1 text-xs">
+                  <summary className="cursor-pointer text-tenue">{t("verComoArreglarlo")}</summary>
+                  <p className="mt-1 font-mono text-amber-200">→ {fr(c.arreglo)}</p>
+                </details>
+              )}
+              {c.nombre.startsWith("PhotoCraft") && !c.ok && <InstalarHerramienta api="/api/sistema/photocraft" alTerminar={() => void recargar()} paraQue={t("photocraft")} />}
+              {c.nombre.startsWith("Wan2GP") && !c.ok && <InstalarWan2gp alTerminar={() => void recargar()} />}
+              {c.nombre.startsWith("Blender") && !c.ok && (
+                <InstalarHerramienta api="/api/sistema/blender" alTerminar={() => void recargar()} paraQue={t("blender")} />
+              )}
+              {c.nombre.startsWith("VectorCraft") && !c.ok && (
+                <InstalarHerramienta api="/api/sistema/vectorcraft" paraQue={t("vectorcraft")} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
     <section className="space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
@@ -186,31 +217,7 @@ export function Sistema() {
       )}
       {/* Llega con la revisión, como la lista: va junto a ella para no empujar las tarjetas de arriba. */}
       {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
-      <ul className="space-y-2">
-        {datos?.chequeos.filter((c) => verTodo || !c.ok || c.aviso).slice(0, verTodo ? undefined : PROBLEMAS_A_LA_VEZ).map((c) => {
-          const e = estadoChequeo(c, t);
-          return (
-            <li key={c.nombre} id={c.nombre.startsWith("Wan2GP") ? "wan2gp" : undefined} className="tarjeta scroll-mt-4 p-3 text-sm [overflow-wrap:anywhere]">
-              <span aria-hidden className={e.clase}>{e.signo}</span> <span className="sr-only">{e.texto}:</span>{" "}
-              <span className="font-medium">{fr(c.nombre)}</span>: <span className="text-tenue">{fr(c.detalle)}</span>
-              {c.arreglo && (!c.ok || c.aviso) && (
-                <details className="mt-1 text-xs">
-                  <summary className="cursor-pointer text-tenue">{t("verComoArreglarlo")}</summary>
-                  <p className="mt-1 font-mono text-amber-200">→ {fr(c.arreglo)}</p>
-                </details>
-              )}
-              {c.nombre.startsWith("PhotoCraft") && !c.ok && <InstalarHerramienta api="/api/sistema/photocraft" alTerminar={() => void recargar()} paraQue={t("photocraft")} />}
-              {c.nombre.startsWith("Wan2GP") && !c.ok && <InstalarWan2gp alTerminar={() => void recargar()} />}
-              {c.nombre.startsWith("Blender") && !c.ok && (
-                <InstalarHerramienta api="/api/sistema/blender" alTerminar={() => void recargar()} paraQue={t("blender")} />
-              )}
-              {c.nombre.startsWith("VectorCraft") && !c.ok && (
-                <InstalarHerramienta api="/api/sistema/vectorcraft" paraQue={t("vectorcraft")} />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {listaDiagnosticos()}
       {datos && (
         <button type="button" className="boton" aria-expanded={verTodo} onClick={() => setVerTodo((v) => !v)}>
           {verTodo ? t("verSoloFalta") : t("verTodo")}

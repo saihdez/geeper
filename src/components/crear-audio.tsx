@@ -121,130 +121,82 @@ export function CrearAudio() {
   }
 
   const enCurso = datos?.trabajos ?? [];
-  return (
-    <section className="space-y-8">
-      <header>
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p>{t("descripcion")}</p>
-        <EnlaceWorkflows categoria="Audio y música" />
-      </header>
 
-      <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
-        <div role="tablist" aria-label={t("queCrear")} className="segmentado">
-          {([["musica", t("musica")], ["voz", t("voz")]] as const).map(([valor, nombre]) => (
-            <button key={valor} type="button" role="tab" aria-selected={modo === valor} onClick={() => { setModo(valor); setAviso(null); }}
-              className="segmento min-w-24">
-              {nombre}
-            </button>
-          ))}
-        </div>
-
-        <label htmlFor={idTexto} className="sr-only">{modo === "voz" ? t("loQueDira") : t("comoQuieresMusica")}</label>
-        <textarea id={idTexto} value={texto} onChange={(e) => setTexto(e.target.value)} rows={modo === "voz" ? 5 : 3}
-          maxLength={modo === "voz" ? MAX_TEXTO_VOZ : 300}
-          placeholder={modo === "voz" ? t("placeholderVoz") : t("placeholderMusica")}
-          className="w-full resize-y bg-transparent text-base leading-relaxed outline-none placeholder:text-tenue sm:text-[15px]" />
-
-        {modo === "musica" && (
-          <div className="space-y-2">
-            <p className="text-sm text-tenue">{t("queAnimo")}</p>
-            <div className="flex flex-wrap gap-2">
-              {(datos?.animos ?? []).map((a) => (
-                <button key={a.id} type="button" className="opcion" aria-pressed={animo === a.id} onClick={() => setAnimo(a.id)}>{a.nombre}</button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {ajustes && (
-          <div id={idAjustes} className="grid gap-3 border-t border-borde pt-4 sm:grid-cols-2">
-            {modo === "musica" ? (
-              <>
-                <label className="block">
-                  <span className="etiqueta">{t("cuantoDura")}</span>
-                  <select className="campo" value={segundos} onChange={(e) => setSegundos(Number(e.target.value))}>
-                    {DURACIONES.map((s) => <option key={s} value={s}>{duracion(s)}</option>)}
-                  </select>
-                </label>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm">
-                  <input type="checkbox" checked={conLetra} onChange={(e) => setConLetra(e.target.checked)} />
-                  {t("conLetra")}
-                </label>
-                {conLetra && (
-                  <label className="block sm:col-span-2">
-                    <span className="etiqueta">{t("laLetra")}</span>
-                    <textarea className="campo" rows={5} maxLength={MAX_LETRA} value={letra} onChange={(e) => setLetra(e.target.value)}
-                      placeholder={t("placeholderLetra")} />
-                  </label>
-                )}
-              </>
-            ) : (
+  function ajustesAudio() {
+    return (
+      ajustes && (
+        <div id={idAjustes} className="grid gap-3 border-t border-borde pt-4 sm:grid-cols-2">
+          {modo === "musica" ? (
+            <>
               <label className="block">
-                <span className="etiqueta">{t("velocidad")}</span>
-                <select className="campo" value={velocidad} onChange={(e) => setVelocidad(Number(e.target.value))}>
-                  {VELOCIDADES.map((v) => <option key={v.valor} value={v.valor}>{t(`velocidades.${v.id}`)}</option>)}
+                <span className="etiqueta">{t("cuantoDura")}</span>
+                <select className="campo" value={segundos} onChange={(e) => setSegundos(Number(e.target.value))}>
+                  {DURACIONES.map((s) => <option key={s} value={s}>{duracion(s)}</option>)}
                 </select>
               </label>
-            )}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
-          {modo === "voz" ? (
-            <label className="w-full sm:w-auto sm:flex-none">
-              <span className="sr-only">{t("queVoz")}</span>
-              <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={vozElegida?.id ?? voz} onChange={(e) => setVoz(e.target.value)}>
-                {gruposDeVoces(datos?.voces ?? []).map((g) => (
-                  <optgroup key={`${g.clave}:${g.idioma ?? ""}`} label={tituloGrupo(g)}>
-                    {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
-                  </optgroup>
-                ))}
+              <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                <input type="checkbox" checked={conLetra} onChange={(e) => setConLetra(e.target.checked)} />
+                {t("conLetra")}
+              </label>
+              {conLetra && (
+                <label className="block sm:col-span-2">
+                  <span className="etiqueta">{t("laLetra")}</span>
+                  <textarea className="campo" rows={5} maxLength={MAX_LETRA} value={letra} onChange={(e) => setLetra(e.target.value)}
+                    placeholder={t("placeholderLetra")} />
+                </label>
+              )}
+            </>
+          ) : (
+            <label className="block">
+              <span className="etiqueta">{t("velocidad")}</span>
+              <select className="campo" value={velocidad} onChange={(e) => setVelocidad(Number(e.target.value))}>
+                {VELOCIDADES.map((v) => <option key={v.valor} value={v.valor}>{t(`velocidades.${v.id}`)}</option>)}
               </select>
             </label>
-          ) : (
-            <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
           )}
-          {modo === "voz" && (
-            <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={tusVoces} aria-controls={idTusVoces} onClick={() => setTusVoces((x) => !x)}>
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-              {t("tusVoces")}
-            </button>
-          )}
-          <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
-            {t("ajustes")}
-          </button>
-          <button type="submit" disabled={enviando || vacio || bloqueado} aria-label={modo === "voz" ? t("crearLaVoz") : t("crearLaMusica")}
-            className="ml-auto grid size-10 place-items-center rounded-full bg-sky-600 text-white transition-[background-color,transform] duration-150 hover:bg-sky-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-tenue motion-reduce:active:scale-100">
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-          </button>
         </div>
+      )
+    );
+  }
 
-        {modo === "voz" && tusVoces && (
-          <div id={idTusVoces} className="space-y-2 border-t border-borde pt-4">
-            <p className="text-sm text-tenue">{t("tusVocesAyuda")}</p>
-            <TusVoces elegida={voz.startsWith("voxcpm:") ? voz.slice("voxcpm:".length) : null} alCambiar={() => void recargar()}
-              elegir={(v) => setVoz(`voxcpm:${v.id}`)} />
-          </div>
+  function controlesCreacion() {
+    return (
+      <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
+        {modo === "voz" ? (
+          <label className="w-full sm:w-auto sm:flex-none">
+            <span className="sr-only">{t("queVoz")}</span>
+            <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={vozElegida?.id ?? voz} onChange={(e) => setVoz(e.target.value)}>
+              {gruposDeVoces(datos?.voces ?? []).map((g) => (
+                <optgroup key={`${g.clave}:${g.idioma ?? ""}`} label={tituloGrupo(g)}>
+                  {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
         )}
+        {modo === "voz" && (
+          <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={tusVoces} aria-controls={idTusVoces} onClick={() => setTusVoces((x) => !x)}>
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+            {t("tusVoces")}
+          </button>
+        )}
+        <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
+          {t("ajustes")}
+        </button>
+        <button type="submit" disabled={enviando || vacio || bloqueado} aria-label={modo === "voz" ? t("crearLaVoz") : t("crearLaMusica")}
+          className="ml-auto grid size-10 place-items-center rounded-full bg-sky-600 text-white transition-[background-color,transform] duration-150 hover:bg-sky-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-tenue motion-reduce:active:scale-100">
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+        </button>
+      </div>
+    );
+  }
 
-        {modo === "musica" && datos && !datos.musica.lista && (
-          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
-        )}
-        {modo === "musica" && datos?.musica.lista && !datos.musica.modeloBajado && (
-          <p className="text-xs text-tenue">{t("primeraCancion")}</p>
-        )}
-        {modo === "musica" && datos?.musica.lista && <p className="text-xs text-tenue">{t("musicaUsaTarjeta")}</p>}
-        {modo === "voz" && vozElegida?.tarjeta && <p className="text-xs text-tenue">{t("vozUsaTarjeta")}</p>}
-        {modo === "voz" && datos?.vozRapida === false && vozElegida?.motor === "kokoro" && (
-          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
-        )}
-      </form>
-
-      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
-
-      {enCurso.length > 0 && (
+  function trabajosEnCurso() {
+    return (
+      enCurso.length > 0 && (
         <div className="space-y-2">
           <h2 className="titulo-grupo">{t("haciendose")}</h2>
           <ul className="space-y-2">
@@ -268,8 +220,12 @@ export function CrearAudio() {
             ))}
           </ul>
         </div>
-      )}
+      )
+    );
+  }
 
+  function bibliotecaAudio() {
+    return (
       <div className="space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="titulo-grupo">{t("tusAudios")}</h2><VerEnBiblioteca categoria="audio" /></div>
         {!datos && !error && <p className="text-sm text-tenue" role="status">{t("cargando")}</p>}
@@ -294,6 +250,93 @@ export function CrearAudio() {
           </ul>
         )}
       </div>
+    );
+  }
+
+  function selectorAnimo() {
+    return (
+      modo === "musica" && (
+        <div className="space-y-2">
+          <p className="text-sm text-tenue">{t("queAnimo")}</p>
+          <div className="flex flex-wrap gap-2">
+            {(datos?.animos ?? []).map((a) => (
+              <button key={a.id} type="button" className="opcion" aria-pressed={animo === a.id} onClick={() => setAnimo(a.id)}>{a.nombre}</button>
+            ))}
+          </div>
+        </div>
+      )
+    );
+  }
+
+  function selectorVocesPropias() {
+    return (
+      modo === "voz" && tusVoces && (
+        <div id={idTusVoces} className="space-y-2 border-t border-borde pt-4">
+          <p className="text-sm text-tenue">{t("tusVocesAyuda")}</p>
+          <TusVoces elegida={voz.startsWith("voxcpm:") ? voz.slice("voxcpm:".length) : null} alCambiar={() => void recargar()}
+            elegir={(v) => setVoz(`voxcpm:${v.id}`)} />
+        </div>
+      )
+    );
+  }
+
+  function formularioAudio() {
+    return (
+      <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
+        <div role="tablist" aria-label={t("queCrear")} className="segmentado">
+          {([["musica", t("musica")], ["voz", t("voz")]] as const).map(([valor, nombre]) => (
+            <button key={valor} type="button" role="tab" aria-selected={modo === valor} onClick={() => { setModo(valor); setAviso(null); }}
+              className="segmento min-w-24">
+              {nombre}
+            </button>
+          ))}
+        </div>
+
+        <label htmlFor={idTexto} className="sr-only">{modo === "voz" ? t("loQueDira") : t("comoQuieresMusica")}</label>
+        <textarea id={idTexto} value={texto} onChange={(e) => setTexto(e.target.value)} rows={modo === "voz" ? 5 : 3}
+          maxLength={modo === "voz" ? MAX_TEXTO_VOZ : 300}
+          placeholder={modo === "voz" ? t("placeholderVoz") : t("placeholderMusica")}
+          className="w-full resize-y bg-transparent text-base leading-relaxed outline-none placeholder:text-tenue sm:text-[15px]" />
+
+        {selectorAnimo()}
+
+        {ajustesAudio()}
+
+        {controlesCreacion()}
+
+        {selectorVocesPropias()}
+
+        {modo === "musica" && datos && !datos.musica.lista && (
+          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
+        )}
+        {modo === "musica" && datos?.musica.lista && !datos.musica.modeloBajado && (
+          <p className="text-xs text-tenue">{t("primeraCancion")}</p>
+        )}
+        {modo === "musica" && datos?.musica.lista && <p className="text-xs text-tenue">{t("musicaUsaTarjeta")}</p>}
+        {modo === "voz" && vozElegida?.tarjeta && <p className="text-xs text-tenue">{t("vozUsaTarjeta")}</p>}
+        {modo === "voz" && datos?.vozRapida === false && vozElegida?.motor === "kokoro" && (
+          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
+        )}
+      </form>
+    );
+  }
+
+  return (
+    <section className="space-y-8">
+      <header>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p>{t("descripcion")}</p>
+        <EnlaceWorkflows categoria="Audio y música" />
+      </header>
+
+      {formularioAudio()}
+
+      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
+
+      {trabajosEnCurso()}
+
+      {bibliotecaAudio()}
     </section>
   );
 }

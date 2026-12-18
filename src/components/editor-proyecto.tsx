@@ -624,28 +624,41 @@ function EditorVentanas({ id }: { id: string }) {
   // toda la página hacia abajo.
   if (!v || !asistente.listo) return <p className="text-tenue">{te("cargando")}</p>;
   const { fila, p, escenas } = v;
-  const render = fila.renders[0];
-  // UX-21: «al día» por contenido (hash), no por número de versión.
-  const alDia = (numero: number) => mismoContenido(fila.versiones, numero, fila.versionActual);
-  const renderAlDia = !!render && alDia(render.versionNumero);
-  // Por defecto: el render si está al día; si hay cambios sin renderizar, la vista en vivo.
-  const modo = pestana ?? (renderAlDia ? "render" : "vivo");
-  const activos = fila.trabajos.filter(estaActivo);
-  const enCurso = renderEnCurso(fila.trabajos);
-  const fallo = enCurso ? null : renderFallido(fila.trabajos, render);
-  /** Otro trabajo en marcha que no es el render (ése ya tiene su franja). */
-  const otroActivo = activos.find((t) => t !== enCurso) ?? null;
-  const deshacer = versionParaDeshacer(fila.versiones, fila.versionActual);
-  const notaActual = frd(fila.versiones.find((x) => x.numero === fila.versionActual)?.nota ?? "") || te("ultimoCambio");
+
+  function estadoDelEditor(vista: Vista) {
+    const render = fila.renders[0];
+    // UX-21: «al día» por contenido (hash), no por número de versión.
+    const alDia = (numero: number) => mismoContenido(fila.versiones, numero, fila.versionActual);
+    const renderAlDia = !!render && alDia(render.versionNumero);
+    // Por defecto: el render si está al día; si hay cambios sin renderizar, la vista en vivo.
+    const modo = pestana ?? (renderAlDia ? "render" : "vivo");
+    const activos = fila.trabajos.filter(estaActivo);
+    const enCurso = renderEnCurso(fila.trabajos);
+    const fallo = enCurso ? null : renderFallido(fila.trabajos, render);
+    /** Otro trabajo en marcha que no es el render (ése ya tiene su franja). */
+    const otroActivo = activos.find((t) => t !== enCurso) ?? null;
+    const deshacer = versionParaDeshacer(fila.versiones, fila.versionActual);
+    const notaActual = frd(fila.versiones.find((x) => x.numero === fila.versionActual)?.nota ?? "") || te("ultimoCambio");
+    const otraVoz = vista.extras?.clip ? [] : escenasConOtraVoz(escenas, vista.voces?.elegida ?? null);
+    const qc = render?.informeQc ? resumirQcT(te, render.informeQc.reglas) : null;
+    const avisoRapidos = avisoSubtitulosRapidosT(te, vista.subtitulosRapidos, idioma);
+    const textoMostrar = mostrarTxt ?? (p?.mostrar ?? []).map((m) => `${m.de}=${m.a}`).join("\n");
+    // Mientras se crea el primer video sólo existe el paso 4 (con sus trabajos).
+    const pasoActivo = p ? pasoVisto : "paso-4";
+    const paso = siguientePaso(te, { creando: !!enCurso, fallo: !!fallo, hayVideo: !!render, alDia: renderAlDia, qc: qc?.estado ?? null, aprobado: render?.estado === "aprobado" });
+    return {
+      render, alDia, renderAlDia, modo, activos, enCurso, fallo, otroActivo, deshacer, notaActual,
+      otraVoz, qc, avisoRapidos, textoMostrar, pasoActivo, paso,
+    };
+  }
+  const {
+    render, alDia, renderAlDia, modo, activos, enCurso, fallo, otroActivo, deshacer, notaActual,
+    otraVoz, qc, avisoRapidos, textoMostrar, pasoActivo, paso,
+  } = estadoDelEditor(v);
+
   const volverA = (numero: number, pregunta: string) => {
     if (confirm(pregunta)) void hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), te("volviste", { n: numero }));
   };
-  const otraVoz = v.extras?.clip ? [] : escenasConOtraVoz(escenas, v.voces?.elegida ?? null);
-  const qc = render?.informeQc ? resumirQcT(te, render.informeQc.reglas) : null;
-  const avisoRapidos = avisoSubtitulosRapidosT(te, v.subtitulosRapidos, idioma);
-  const textoMostrar = mostrarTxt ?? (p?.mostrar ?? []).map((m) => `${m.de}=${m.a}`).join("\n");
-  // Mientras se crea el primer video sólo existe el paso 4 (con sus trabajos).
-  const pasoActivo = p ? pasoVisto : "paso-4";
   const irPaso = (id: string) => {
     elegirPaso(id);
     requestAnimationFrame(() => {
@@ -653,7 +666,6 @@ function EditorVentanas({ id }: { id: string }) {
       if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: "start" });
     });
   };
-  const paso = siguientePaso(te, { creando: !!enCurso, fallo: !!fallo, hayVideo: !!render, alDia: renderAlDia, qc: qc?.estado ?? null, aprobado: render?.estado === "aprobado" });
 
   const c: CtxEditor = {
     id, te, tf, idioma, fr, frd, explicarError, v, pl, ocupado, caras, setCaras, dejarComoEstaba, mostrarTxt, setMostrarTxt, setPestana,
@@ -970,6 +982,31 @@ function PasoEscenas({ c }: { c: CtxEditor }) {
 
 function PasoAjustes({ c }: { c: CtxEditor }) {
   const { id, te, tf, idioma, fr, v, pl, ocupado, mostrarTxt, setMostrarTxt, pasoActivo, fila, p, escenas, otroActivo, otraVoz, textoMostrar, recargar, editar, editarOk, editarVarias, usarVoz, regenerarVoz, rehacerVoces, alinearMusica, subirLibre } = c;
+
+  function eleccionVoz(p: NonNullable<CtxEditor["p"]>) {
+    return (
+      !v.extras?.clip && (
+        <div className="border-t border-borde pt-3">
+          <ElegirVoz actual={p.voz} idioma={p.voz.idioma} usar={usarVoz} ocupado={ocupado} />
+          {otraVoz.length > 0 && v.voces?.elegida && (
+            // UX-12: mientras la voz elegida no sea la que suena, se dice y se ofrece ponerla.
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-700 bg-amber-950/40 px-3 py-2 text-sm" role="status">
+              <p className="min-w-0 flex-1">
+                {te("elegisteVoz", { voz: v.voces.nombres[v.voces.elegida] ?? v.voces.elegida, suena: otraVoz.length === escenas.length ? te("suenaTodo") : te("suenaEscenas", { n: otraVoz.length, lista: enLista(otraVoz, idioma) }) })}
+              </p>
+              <button type="button" className="boton py-1" disabled={ocupado || !!otroActivo}
+                onClick={() => { if (confirm(te("confirmarVozTodo"))) void regenerarVoz(null); }}>{te("ponerTodo")}</button>
+              {otraVoz.length < escenas.length && (
+                <button type="button" className="boton py-1" disabled={ocupado || !!otroActivo}
+                  onClick={() => void rehacerVoces(idsConOtraVoz(escenas, v.voces?.elegida ?? null), otraVoz)}>{te("rehacerCambiadas")}</button>
+              )}
+            </div>
+          )}
+        </div>
+      )
+    );
+  }
+
   return (
     <>
       {p && (
@@ -1005,25 +1042,7 @@ function PasoAjustes({ c }: { c: CtxEditor }) {
               )}
             </div>
             </Plegado>
-            {!v.extras?.clip && (
-              <div className="border-t border-borde pt-3">
-                <ElegirVoz actual={p.voz} idioma={p.voz.idioma} usar={usarVoz} ocupado={ocupado} />
-                {otraVoz.length > 0 && v.voces?.elegida && (
-                  // UX-12: mientras la voz elegida no sea la que suena, se dice y se ofrece ponerla.
-                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-700 bg-amber-950/40 px-3 py-2 text-sm" role="status">
-                    <p className="min-w-0 flex-1">
-                      {te("elegisteVoz", { voz: v.voces.nombres[v.voces.elegida] ?? v.voces.elegida, suena: otraVoz.length === escenas.length ? te("suenaTodo") : te("suenaEscenas", { n: otraVoz.length, lista: enLista(otraVoz, idioma) }) })}
-                    </p>
-                    <button type="button" className="boton py-1" disabled={ocupado || !!otroActivo}
-                      onClick={() => { if (confirm(te("confirmarVozTodo"))) void regenerarVoz(null); }}>{te("ponerTodo")}</button>
-                    {otraVoz.length < escenas.length && (
-                      <button type="button" className="boton py-1" disabled={ocupado || !!otroActivo}
-                        onClick={() => void rehacerVoces(idsConOtraVoz(escenas, v.voces?.elegida ?? null), otraVoz)}>{te("rehacerCambiadas")}</button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            {eleccionVoz(p)}
             {/* UX-27: en un clip la voz es la del creador: ni ritmo ni regenerar. */}
             {!v.extras?.clip && (
               <div className="flex flex-wrap items-end gap-2 border-t border-borde pt-3">
