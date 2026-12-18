@@ -15,7 +15,7 @@ import { sinRedundancias } from "@/lib/shady/duenos";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
-import { AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { ColaMensajes, useColaCharla, AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
 import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
 import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/lib/shady/compactar";
 
@@ -84,6 +84,9 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const [tareas, setTareas] = useState<Record<string, Tarea>>({});
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pensando, setPensando] = useState(false);
+  const [respondiendo, setRespondiendo] = useState(false);
+  const cola = useColaCharla();
+  const ocupado = (pensando && !respondiendo) || cola.enCola.length >= 10;
   const [olvidados, setOlvidados] = useState(0);
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     e.preventDefault();
     const pedido = texto.trim();
     const conArchivo = !hace && !!adjunto;
-    if (pensando || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
+    if (ocupado || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
     const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
     const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
     if (!hace) {
@@ -171,6 +174,26 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const motor = valor.slice("hablar:".length);
     const nuevo: Mensaje = { rol: "persona", texto: completo, visible: pedido, ...(conArchivo && adjunto ? { adjunto: adjunto.nombre } : {}) };
     setAdjunto(null);
+    contextoIA.limpiar();
+    const ejecutar = (historial: Mensaje[]) => responder(historial, nuevo, motor, contexto);
+    if (respondiendo) {
+      cola.agregar(pedido || adjunto?.nombre || completo, ejecutar);
+      return;
+    }
+    setRespondiendo(true);
+    try {
+      await ejecutar(mensajes);
+    } catch (err) {
+      const pendientes = cola.cancelar();
+      if (pendientes.length) setTexto(actual => [...pendientes, actual].filter(Boolean).join("\n"));
+      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setRespondiendo(false);
+      setPensando(false);
+    }
+  }
+
+  async function responder(mensajes: Mensaje[], nuevo: Mensaje, motor: string, contexto: string): Promise<string | null> {
     const inicio = ahora();
     setPensando(true);
     // Como en la charla de ShadyAI: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
@@ -186,15 +209,11 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
     const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })));
     setOlvidados(paraEnviar.olvidados);
-    try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
-      contextoIA.limpiar();
-      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000) } }]);
-    } catch (err) {
-      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
-    } finally {
-      setPensando(false);
-    }
+    const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+    const respuesta: Mensaje = { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000) };
+    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: respuesta }]);
+    const siguiente = cola.siguiente();
+    return siguiente ? siguiente.ejecutar([...previos, nuevo, respuesta]) : r.texto;
   }
 
   /** Pide el resumen de lo conversado; devuelve la marca que lo guarda en la charla. */
@@ -257,7 +276,11 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
                 {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
               </span>
             </button>
-            {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} />}
+            {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} alContinuar={nueva => {
+                setTareas(previas => ({ ...previas, [nueva.id]: nueva }));
+                setItems(xs => [...xs, { tipo: "tarea", id: nueva.id }]);
+                setAbierta(nueva.id);
+              }} />}
           </div>
         );
       })
@@ -296,7 +319,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     return (
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
-        <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
+        <select disabled={pensando} id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
           {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
           {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
         </select>
@@ -316,6 +339,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     return (
       estado && (
         <form className="space-y-2 border-t border-borde p-3" onSubmit={(e) => void enviar(e)}>
+          <ColaMensajes enCola={cola.enCola} local />
           {sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
           {ops && !ops.hacer.length && (
             <p className="text-xs text-tenue">{t("sinMotor")}</p>
@@ -330,7 +354,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
             {!hace && <span className="self-end"><MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} /></span>}
             <BotonDictar {...voz.boton} disabled={pensando} />
-            <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
+            <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || ocupado || !valor || !!sinRepo}>
               {hace ? t("hacer") : t("enviar")}
             </button>
           </div>

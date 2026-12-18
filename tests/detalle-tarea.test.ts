@@ -18,7 +18,7 @@ vi.mock("react", async (original) => {
 
 function detalle(tarea: object | null) {
   sondeo.pasos = [[{ tipo: "herramienta", texto: "buscar" }, { tipo: "texto", texto: "resultado" }], tarea];
-  return renderToStaticMarkup(createElement(DetalleTarea, { id: "ejemplo", alCambiar: vi.fn() }));
+  return renderToStaticMarkup(createElement(DetalleTarea, { id: "ejemplo", alCambiar: vi.fn(), alContinuar: vi.fn() }));
 }
 
 it("muestra los eventos mientras espera los datos de la tarea", () => {
@@ -38,6 +38,7 @@ it.each([
   const html = detalle({ estado, modelo: "chatgpt:prueba", repo: "geeper", ...opciones });
   expect(html).toContain(">prueba<");
   expect(html).toContain(">Borrar<");
+  expect(html.includes(">Continuar<")).toBe(estado === "integrada");
   expect(html.includes(">Integrar<")).toBe(integrar);
   expect(html.includes(">Probar ahora<")).toBe(probar);
   expect(html.includes(">Descartar<")).toBe(descartar);

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -195,6 +196,36 @@ describe("servicio de Linux", () => {
       await vi.waitFor(() => expect(estado().every(r => !r.trabajando)).toBe(true));
       expect(readFileSync(lista, "utf8").trim().split("\n")).toEqual(["geeper", "otro", "geeper"]);
       expect(estado()[0]?.mapa).not.toBeNull();
+    } finally {
+      process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
+      delete process.env.ARCHIFY_CLI;
+    }
+  });
+
+  it("recupera un mapa sin marca y solo vuelve a analizar al cambiar el commit local", async () => {
+    const raiz = path.join(dir, "checkout");
+    mkdirSync(raiz);
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: raiz, stdio: "ignore" });
+    git("init", "-q");
+    git("config", "user.name", "Prueba");
+    git("config", "user.email", "prueba@example.invalid");
+    git("commit", "--allow-empty", "-m", "inicial");
+    const cli = path.join(dir, "sondeo");
+    writeFileSync(cli, '#!/bin/sh\necho pasada >> "$1/registro"\n', { mode: 0o755 });
+    process.env.ARCHIFY_MAPA = cli;
+    process.env.ARCHIFY_CLI = cli;
+    try {
+      const destinos = { geeper: raiz };
+      const revisar = async () => {
+        await mapas.revisarMapas(destinos);
+        await vi.waitFor(() => expect(mapas.estadoMapas(destinos).repos[0]?.trabajando).toBe(false));
+        return readFileSync(path.join(raiz, "registro"), "utf8").trim().split("\n").length;
+      };
+      expect(await revisar()).toBe(1);
+      expect(await revisar()).toBe(1);
+      git("commit", "--allow-empty", "-m", "integración externa");
+      expect(await revisar()).toBe(2);
+      expect(await revisar()).toBe(2);
     } finally {
       process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
       delete process.env.ARCHIFY_CLI;

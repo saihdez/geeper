@@ -19,7 +19,7 @@ export interface TareaLista { urlPr?: string; tokens?: Tokens; id: string; repo:
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
 export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "entregas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
-export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: "packs" } | { tipo: Seccion; id?: string };
+export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: "packs" } | { tipo: Exclude<Seccion, "mapas">; id?: string } | { tipo: "mapas"; id?: string; visor?: import("./shady-visor").VisorMapa };
 
 interface Elemento { tokens?: Tokens; tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
 
