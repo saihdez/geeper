@@ -5,7 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
 import { useTema } from "./tema";
 
-const VISTAS = ["completo", "arquitectura", "network"] as const;
+import type { EstadoMapas } from "@/lib/shady/mapas";
+import { postJson, useSondeo } from "./comun";
+
+export const VISTAS = ["completo", "arquitectura", "runtime", "network", "modelo3d"] as const;
 type Pestaña = typeof VISTAS[number];
 export type VisorMapa = { repo: string; vista: Pestaña; diagrama?: string };
 
@@ -15,6 +18,7 @@ export function VisorArchify({ visor, volver }: { visor: VisorMapa; volver: () =
   const { visible } = useTema();
   const marco = useRef<HTMLIFrameElement>(null);
   const [vista, cambiar] = useState(visor.vista);
+  const [generado, mostrar] = useState<string>();
   const [cargado, setCargado] = useState(false);
   const [listo, setListo] = useState(false);
   const [intento, reintentar] = useState(0);
@@ -66,11 +70,16 @@ export function VisorArchify({ visor, volver }: { visor: VisorMapa; volver: () =
         </div>
         {!diagrama && !nativo && <div className="segmentado" role="group" aria-label={t("titulo")}>
           {VISTAS.map(v => <button type="button" className="segmento text-sm" key={v} aria-pressed={vista === v}
-            disabled={!listo} onClick={() => cambiar(v)}>{t(v === "completo" ? "verMapa" : v)}</button>)}
+            disabled={!listo} onClick={() => { if (v !== vista) { mostrar(undefined); cambiar(v); } }}>{t(v === "completo" ? "verMapa" : v)}</button>)}
         </div>}
         {nativo && <button type="button" className="boton" onClick={recargar}>{t("reintentar")}</button>}
       </div>
-      <div className="relative min-h-[55dvh] flex-1 overflow-hidden rounded-tarjeta bg-fondo">
+      {!diagrama && vista === "runtime" && <Runtime key={repo} repo={repo} mostrar={mostrar} />}
+      {vista === "runtime" && generado && <iframe title={repo + " · Runtime Architecture"}
+        className="min-h-[55dvh] w-full flex-1 rounded-tarjeta border-0"
+        sandbox="allow-scripts allow-downloads allow-modals"
+        src={ruta(`/api/shady/mapas/${encodeURIComponent(repo)}/diagramas/${encodeURIComponent(generado)}/pagina?lang=${idioma}`)} />}
+      <div hidden={vista === "runtime" && !!generado} className="relative min-h-[55dvh] flex-1 overflow-hidden rounded-tarjeta bg-fondo">
         {!listo && !nativo && <div className="absolute inset-0 grid place-content-center gap-3 text-center text-sm text-tenue" role="status">
           {demora ? t("demora") : t("cargandoVisor")}
           {demora && <button type="button" className="boton" onClick={recargar}>{t("reintentar")}</button>}
@@ -86,4 +95,46 @@ export function VisorArchify({ visor, volver }: { visor: VisorMapa; volver: () =
       </div>
     </section>
   );
+}
+
+/** La vista previa del Atlas funciona sin IA. Sólo una petición explícita inicia Claude Code. */
+function Runtime({ repo, mostrar }: { repo: string; mostrar: (id?: string) => void }) {
+  const t = useTranslations("shadyMapas");
+  const idioma = useLocale() === "en" ? "en" : "es";
+  const { datos, error, recargar } = useSondeo<EstadoMapas>("/api/shady/mapas", d =>
+    d?.repos.some(r => r.diagramas.some(x => x.estado === "trabajando")) ? 3000 : 30000);
+  const [enviando, enviar] = useState(false);
+  const [fallo, fallar] = useState("");
+  const [previa, verPrevia] = useState(false);
+  const actual = datos?.repos.find(r => r.repo === repo);
+  const pregunta = t("runtimePregunta");
+  const diagramas = actual?.diagramas.filter(d => d.pregunta === pregunta) ?? [];
+  const ultimo = diagramas[0];
+  const listo = diagramas.find(d => d.estado === "listo");
+  const ocupado = enviando || ultimo?.estado === "trabajando";
+
+  useEffect(() => {
+    mostrar(previa ? undefined : listo?.id);
+  }, [mostrar, previa, listo?.id]);
+
+  async function generar() {
+    enviar(true);
+    fallar("");
+    try {
+      await postJson(`/api/shady/mapas/${encodeURIComponent(repo)}/diagramas`, { pregunta, idioma });
+      verPrevia(false);
+      await recargar();
+    } catch (e) {
+      fallar(e instanceof Error ? e.message : String(e));
+    } finally { enviar(false); }
+  }
+
+  return <div className="flex flex-wrap items-center gap-2 text-xs">
+    <p className="min-w-48 flex-1 text-tenue">{ocupado ? t("runtimeEspera") : listo && !previa
+      ? t("runtimeFecha", { fecha: new Date(listo.creado).toLocaleString(idioma) }) : t("runtimeAyuda")}</p>
+    {listo && <button type="button" className="pastilla-sutil" onClick={() => verPrevia(!previa)}>{t(previa ? "verDiagrama" : "runtimePrevia")}</button>}
+    <button type="button" className="boton" disabled={ocupado || !actual || !datos?.instalado}
+      onClick={() => void generar()}>{t(listo ? "runtimeActualizar" : "runtimeGenerar")}</button>
+    {(fallo || error || ultimo?.error) && <p role="alert" className="w-full text-naranja">{fallo || error || ultimo?.error}</p>}
+  </div>;
 }
