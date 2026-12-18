@@ -53,7 +53,7 @@ export function elementosHistorial(charlas: ResumenCharla[], tareas: TareaLista[
 
 interface Publicacion {
   repo: string; destino: string; base: string; rama: string; inicio: string;
-  commit: string; cantidad: number; url?: string;
+  commit: string; cantidad: number; trabajos?: number; url?: string;
 }
 
 export function useHistorial() {
@@ -112,38 +112,112 @@ function EnlacePr({ url }: { url: string }) {
   );
 }
 
-function PublicarCambios({ datos, recargar }: { datos: Publicacion; recargar: () => Promise<void> }) {
+type ResultadoPublicacion = { repo: string; url?: string; error?: string };
+
+function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistorial> }) {
   const t = useTranslations("shady.historial");
-  const [confirmar, setConfirmar] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
+  const ventana = useRef<HTMLDialogElement>(null);
+  const [planes, setPlanes] = useState<Publicacion[]>([]);
+  const [excluidos, setExcluidos] = useState<string[]>([]);
+  const [ocupado, setOcupado] = useState<"revisando" | "publicando" | null>(null);
   const [error, setError] = useState("");
-  const [enlace, setEnlace] = useState("");
-  const url = enlace || datos.url;
-  async function subir() {
-    setOcupado(true);
+  const [resultados, setResultados] = useState<ResultadoPublicacion[]>([]);
+  const lote = planes.filter(p => !excluidos.includes(p.repo));
+  const sinIntegrar = historial.tareas.filter(tarea => lote.some(p => p.repo === tarea.repo) &&
+    ["trabajando", "lista", "error"].includes(tarea.estado)).length;
+
+  async function revisar() {
+    ventana.current?.showModal();
+    setOcupado("revisando");
     setError("");
+    setResultados([]);
+    setPlanes([]);
+    setExcluidos([]);
     try {
-      const r = await postJson<{ url: string }>("/api/shady/repos/publicar", datos);
-      setEnlace(r.url);
-      await recargar();
+      const actuales = await pedir<Publicacion[]>("/api/shady/repos/publicar?revisar=1");
+      const pendientes = actuales.filter(p => p.commit);
+      setPlanes(pendientes);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setOcupado(false);
+      setOcupado(null);
     }
   }
+
+  async function subir() {
+    if (ocupado || !lote.length) return;
+    setOcupado("publicando");
+    setError("");
+    try {
+      const ruta = "/api/shady/repos/publicar";
+      if (lote.every(p => p.trabajos !== undefined)) {
+        setResultados(await postJson<ResultadoPublicacion[]>(ruta, { lote }));
+      } else {
+        // El servicio anterior sigue activo hasta que terminen las tareas en curso.
+        const actuales = await pedir<Publicacion[]>(ruta);
+        const coincide = (p: Publicacion) => actuales.some(a => a.repo === p.repo && a.destino === p.destino &&
+          a.inicio === p.inicio && a.commit === p.commit && a.base === p.base && a.rama === p.rama);
+        if (!lote.every(coincide)) throw new Error(t("cambioLote"));
+        setResultados(await Promise.all(lote.map(async p => {
+          try {
+            const { url } = await postJson<{ url: string }>(ruta, p);
+            return { repo: p.repo, url };
+          } catch (e) {
+            return { repo: p.repo, error: e instanceof Error ? e.message : String(e) };
+          }
+        })));
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(null);
+      void historial.recargar();
+    }
+  }
+
   return (
-    <div className="ml-3 flex flex-wrap items-center gap-2 px-2 py-1 text-xs [overflow-wrap:anywhere]">
-      {datos.commit && !enlace && (confirmar ? (
-        <>
-          <p>{t("confirmarPublicar", { n: datos.cantidad, rama: datos.rama, hash: datos.commit.slice(0, 8), destino: datos.destino, base: datos.base })}</p>
-          <button type="button" className="boton boton-primario text-xs" disabled={ocupado} onClick={() => void subir()}>{t(ocupado ? "publicando" : "subir")}</button>
-          {!ocupado && <button type="button" className="boton text-xs" onClick={() => { setConfirmar(false); setError(""); }}>{t("cancelarPublicacion")}</button>}
-        </>
-      ) : <button type="button" className="boton text-xs" onClick={() => setConfirmar(true)}>{t("publicar")}</button>)}
-      {error && <p role="alert">{error}</p>}
-      {url && <EnlacePr url={url} />}
-    </div>
+    <>
+      {historial.publicaciones.some(p => p.commit) && (
+        <button type="button" className="boton mx-2 my-1 text-xs" disabled={!!ocupado} onClick={() => void revisar()}>{t("publicar")}</button>
+      )}
+      <dialog ref={ventana} aria-label={t("tituloLote")} onCancel={e => { if (ocupado) e.preventDefault(); }}
+        className="m-auto max-h-[85dvh] w-[min(32rem,92vw)] overflow-auto rounded-2xl border border-borde bg-fondo p-5 text-inherit shadow-xl backdrop:bg-black/60">
+        <h2 className="font-semibold">{t("tituloLote")}</h2>
+        <div className="mt-3 space-y-3 text-sm [overflow-wrap:anywhere]" aria-live="polite">
+          {ocupado && <p>{t(ocupado)}</p>}
+          {error && <p role="alert">{error}</p>}
+          {resultados.map(r => (
+            <div key={r.repo}>
+              <strong>{r.repo}</strong>
+              {r.url ? <EnlacePr url={r.url} /> : <p role="alert">{r.error}</p>}
+            </div>
+          ))}
+          {!ocupado && !error && !resultados.length && (planes.length ? <>
+            <p className="text-tenue">{t("explicarLote")}</p>
+            {planes.map(p => (
+              <label key={p.repo} className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-3">
+                <input type="checkbox" className="mt-1" checked={!excluidos.includes(p.repo)}
+                  onChange={e => setExcluidos(e.target.checked ? excluidos.filter(r => r !== p.repo) : [...excluidos, p.repo])} />
+                <span>
+                  <strong>{p.destino}</strong>
+                  <span className="block">{p.trabajos === undefined ? t("commitsLote", { n: p.cantidad }) : t("totalLote", { trabajos: p.trabajos, commits: p.cantidad })}</span>
+                  <span className="block text-xs text-tenue">{p.rama} · {p.commit.slice(0, 8)} → {p.base}</span>
+                </span>
+              </label>
+            ))}
+            {!!sinIntegrar && <p className="text-tenue">{t("fueraLote", { n: sinIntegrar })}</p>}
+          </> : <p>{t("sinPendientes")}</p>)}
+        </div>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" className="boton" disabled={!!ocupado} onClick={() => ventana.current?.close()}>
+            {t(resultados.length || error || !planes.length ? "cerrarLote" : "cancelarPublicacion")}
+          </button>
+          {!ocupado && (error || resultados.some(r => r.error) ?
+            <button type="button" className="boton boton-primario" onClick={() => void revisar()}>{t("revisarLote")}</button> :
+            !resultados.length && !!planes.length && <button type="button" className="boton boton-primario" disabled={!lote.length} onClick={() => void subir()}>{t("subirLote", { n: lote.length })}</button>)}
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -180,6 +254,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   }
   for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.has(r)) porRepo.delete(r);
   const enlaces = new Map<string, string>();
+  for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
   for (const tarea of historial.tareas) {
     if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
   }
@@ -271,18 +346,17 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                 <button type="button" className={`${FILA} text-tenue`} onClick={() => ir({ tipo: "proyectos" })}><Icono d={D.proyectos} />{t("nuevoProyecto")}</button>
               </>
             ))}
-            {porRepo.size > 0 && seccion("proyectos", t("cambiosPorRepo"), [...porRepo].map(([r, lista]) => (
+            {porRepo.size > 0 && seccion("proyectos", t("cambiosPorRepo"), <>
+              <PublicarCambios historial={historial} />
+              {[...porRepo].map(([r, lista]) => (
               <div key={r}>
                 <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
                   <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
                 </button>
-                {publicaciones.has(r) && <PublicarCambios key={JSON.stringify(publicaciones.get(r))} datos={publicaciones.get(r)!} recargar={historial.recargar} />}
-                {!publicaciones.has(r) && enlaces.has(r) && (
-                  <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>
-                )}
+                {enlaces.has(r) && <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>}
                 {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
               </div>
-            )))}
+            ))}</>)}
             {[...grupos].map(([g, lista]) => seccion(g, t(g), lista.map(fila)))}
             {!elementos.length && <p className="px-2.5 pt-4 text-xs text-tenue">{t("vacio")}</p>}
           </>

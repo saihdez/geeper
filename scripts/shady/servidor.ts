@@ -38,7 +38,7 @@ import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
-import { publicar, publicaciones } from "./publicar";
+import { publicar, publicaciones, publicarLote } from "./publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
@@ -1080,13 +1080,21 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
   if (metodo === "GET" && ruta === "/repos") return [200, await listaRepos()];
   if (ruta === "/repos/publicar") {
-    if (metodo === "GET") return [200, await publicaciones(await reposParaCambios(), [...tareas.values()])];
+    if (metodo === "GET") {
+      try {
+        return [200, await publicaciones(await reposParaCambios(), [...tareas.values()], url.searchParams.get("revisar") === "1")];
+      } catch (e) {
+        return [409, { error: e instanceof Error ? e.message : "No pude comprobar los repositorios." }];
+      }
+    }
     if (metodo === "POST") {
       const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
-      const d = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() }).parse(await cuerpo());
+      const plan = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() });
+      const d = z.union([z.object({ lote: z.array(plan).min(1) }), plan]).parse(await cuerpo());
       const activos = await reposParaCambios();
-      if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
       try {
+        if ("lote" in d) return [200, await publicarLote(activos, [...tareas.values()], d.lote, guardar)];
+        if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
         return [200, await publicar(activos[d.repo]!, [...tareas.values()], d, guardar)];
       } catch (e) {
         return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
