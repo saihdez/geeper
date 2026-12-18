@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Conector } from "@/lib/shady/complementos";
+import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { ListaConectores } from "./shady-conectores";
 import { PanelHarness } from "./shady-harness";
 import { CATEGORIAS } from "@/lib/shady/categorias";
@@ -562,6 +563,11 @@ export function VistaPlugins() {
   useEffect(() => { void pedir<Datos>("/api/shady/complementos").then(setDatos, (e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
   const buscado = q.trim().toLowerCase();
   const texto = (s: Skill) => (idioma.startsWith("es") && s.resumen) || s.descripcion;
+  const pistaSkill = (s: Skill) => {
+    const frase = (texto(s) || t("sinDescripcion")).split(/[.!?]\s/)[0]!;
+    const palabras = frase.split(/\s+/);
+    return palabras.length > 10 ? palabras.slice(0, 10).join(" ") + "…" : frase;
+  };
   const skills = (datos?.skills ?? []).filter((s) => !buscado || `${s.nombre} ${s.descripcion} ${s.resumen ?? ""}`.toLowerCase().includes(buscado));
   const sobran = new Set((datos?.parecidas ?? []).flatMap((g) => g.sobran));
   const manuales = skills.filter((s) => s.manual).length;
@@ -586,28 +592,27 @@ export function VistaPlugins() {
           {skills.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinSkillsTexto") : t("sinSkills")}</p> : (
             <div className="divide-y divide-white/[.06] border-y border-white/[.06]">
               {porCategoria.map(({ c, lista }) => (
-                <details key={`${c}:${buscado ? "b" : ""}`} open={Boolean(buscado)} className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                    <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
-                    {t(`categorias.${c}`)} <span className="font-normal text-tenue">· {lista.length}</span>
-                  </summary>
+                <CategoriaPlugin key={c + ":" + buscado} abierta={Boolean(buscado)}
+                  titulo={t(`categorias.${c}`)} cantidad={lista.length} pista={t(`pistas.${c}`)}>
                   <ul className="grid gap-x-6 pb-2 sm:grid-cols-2">
                     {lista.map((s) => (
                       <li key={s.nombre} className={FILA_PLUGIN}>
-                        <span className={ICONO_PLUGIN}>{inicial(s.nombre)}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{s.nombre}</span>
-                          <span className="line-clamp-2 text-xs text-tenue" title={s.descripcion}>{texto(s) || t("sinDescripcion")}</span>
-                          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
-                            {t("skill", { de: s.de.join(" · ") })}
-                            {s.manual && <span className="italic" title={t("manualAyuda")}>{t("comoUsar", { nombre: s.nombre })}</span>}
-                            {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}
+                        <ConPista texto={pistaSkill(s)}>
+                          <span className={ICONO_PLUGIN}>{inicial(s.nombre)}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{s.nombre}</span>
+                            <span className="line-clamp-2 text-xs text-tenue">{texto(s) || t("sinDescripcion")}</span>
+                            <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
+                              {t("skill", { de: s.de.join(" · ") })}
+                              {s.manual && <span className="italic" title={t("manualAyuda")}>{t("comoUsar", { nombre: s.nombre })}</span>}
+                              {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}
+                            </span>
                           </span>
-                        </span>
+                        </ConPista>
                       </li>
                     ))}
                   </ul>
-                </details>
+                </CategoriaPlugin>
               ))}
             </div>
           )}

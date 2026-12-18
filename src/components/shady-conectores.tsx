@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Conector } from "@/lib/shady/complementos";
 import { agruparConectores } from "@/lib/shady/conectores";
+import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { postJson } from "./comun";
 
 export function ListaConectores({ datos, buscar, alCambiar }: {
@@ -13,6 +14,11 @@ export function ListaConectores({ datos, buscar, alCambiar }: {
   const [ocupado, trabajar] = useState(false);
   const [aviso, avisar] = useState("");
   const { activos, pendientes } = agruparConectores(datos, buscar);
+  const pistas = useTranslations("shady.plugins.pistas");
+  function pista(nombre: string, categoria: (typeof activos.grupos)[number]["categoria"]) {
+    const clave = nombre.replace(/^plugin:[^:]+:/, "").toLowerCase().replace(/[ _]+/g, "-") as Parameters<typeof pistas>[0];
+    return pistas(/^[a-z0-9-]+$/.test(clave) && pistas.has(clave) ? clave : categoria);
+  }
   const vista = agregar ? pendientes : activos;
   async function comprobar(c?: Conector & { titulo: string }) {
     if (ocupado) return;
@@ -43,21 +49,25 @@ export function ListaConectores({ datos, buscar, alCambiar }: {
     {aviso && <p role="status" className="rounded-lg bg-white/5 p-3 text-sm">{aviso}</p>}
     {agregar && <p className="text-xs text-tenue">{t("guiaConexion")}</p>}
     {!vista.total && <p className="text-sm text-tenue">{t(buscar ? "sinConectoresNombre" : agregar ? "sinPendientes" : "sinActivos")}</p>}
-    {vista.grupos.map(({ categoria, elementos }) => <div key={categoria}>
-      <h4 className="text-xs font-semibold text-tenue">{t(`grupo.${categoria}`)} · {elementos.length}</h4>
-      <ul className="grid gap-x-6 sm:grid-cols-2">
-        {elementos.map(c => <li key={c.de + ":" + c.id} className="flex min-w-0 items-center gap-3 border-b border-white/[.06] py-2.5">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[.06] text-sm font-semibold">{c.titulo.charAt(0).toUpperCase()}</span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium" title={c.id}>{c.titulo}</div>
-            <div className="text-xs text-tenue">{c.de}{c.nombre.startsWith("plugin:") && " · " + c.nombre.split(":")[1]}{agregar && " · " + t(c.conectado === null ? "sinVerificar" : "noConecta")}</div>
-          </div>
-          {agregar ? <button type="button" disabled={ocupado} onClick={() => void comprobar(c)}
-            aria-label={t("conectarNombre", { nombre: c.titulo, de: c.de })} title={t("conectarNombre", { nombre: c.titulo, de: c.de })}
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-borde text-xl text-cyan-300 hover:bg-white/10 disabled:opacity-50">+</button>
-            : <span className="text-xs text-verde">{t("conectado")}</span>}
-        </li>)}
-      </ul>
-    </div>)}
+    <div className="divide-y divide-white/[.06] border-y border-white/[.06]">
+      {vista.grupos.map(({ categoria, elementos }) => <CategoriaPlugin key={categoria + agregar + buscar} abierta
+        titulo={t(`grupo.${categoria}`)} cantidad={elementos.length} pista={t(`pistas.${categoria}`)}>
+        <ul className="grid gap-x-6 sm:grid-cols-2">
+          {elementos.map(c => <li key={c.de + ":" + c.id} className="flex min-w-0 items-center gap-3 border-b border-white/[.06] py-1.5">
+            <ConPista texto={pista(c.nombre, categoria)}>
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[.06] text-sm font-semibold">{c.titulo.charAt(0).toUpperCase()}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{c.titulo}</span>
+                <span className="block text-xs text-tenue">{c.de}{c.nombre.startsWith("plugin:") && " · " + c.nombre.split(":")[1]}{agregar && " · " + t(c.conectado === null ? "sinVerificar" : "noConecta")}</span>
+              </span>
+            </ConPista>
+            {agregar ? <button type="button" disabled={ocupado} onClick={() => void comprobar(c)}
+              aria-label={t("conectarNombre", { nombre: c.titulo, de: c.de })} title={t("conectarNombre", { nombre: c.titulo, de: c.de })}
+              className="grid size-10 shrink-0 place-items-center rounded-full border border-borde text-xl text-cyan-300 hover:bg-white/10 disabled:opacity-50">+</button>
+              : <span className="text-xs text-verde">{t("conectado")}</span>}
+          </li>)}
+        </ul>
+      </CategoriaPlugin>)}
+    </div>
   </section>;
 }
