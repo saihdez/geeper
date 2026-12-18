@@ -25,6 +25,7 @@ import { VistaEntregas } from "./shady-entregas";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
+import { AdministrarRepos } from "./shady-repos";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
 import { useMenuBarra, type AccionBarra } from "./shady-skills";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
@@ -42,9 +43,13 @@ export interface Estado { repos: string[]; nube: boolean; local: boolean; claude
   /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
+// Detectar nuevos proyectos no debe cambiar el destino habitual por orden alfabético.
+const repoInicial = (repos: string[]) => repos.includes("geeper") ? "geeper" : repos[0] ?? "";
+
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
+  bloqueo?: string;
   tokens?: import("@/lib/shady/tokens").Tokens;
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
@@ -491,76 +496,6 @@ function usePermisos(): [Permisos, (p: Permisos) => void] {
   return [(PERMISOS as readonly string[]).includes(v) ? (v as Permisos) : "edits", cambiar];
 }
 
-/** Los repos que ShadyAI puede cambiar: quitar los que no quieras y sumar otros. Quitar no borra la carpeta. */
-function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar: () => void }) {
-  const t = useTranslations("shady.repos");
-  type Repo = { nombre: string; ruta: string; elegido?: boolean };
-  const [lista, setLista] = useState<{ activos: Repo[]; sugeridos: Repo[] } | null>(null);
-  const [ruta, setRuta] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    void pedir<{ activos: Repo[]; sugeridos: Repo[] }>("/api/shady/repos").then(setLista, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
-  async function hacer(url: string, cuerpo: object) {
-    setOcupado(true);
-    setError(null);
-    try {
-      setLista(await postJson<{ activos: Repo[]; sugeridos: Repo[] }>(url, cuerpo));
-      alCambiar();
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return false;
-    } finally {
-      setOcupado(false);
-    }
-  }
-  return (
-    <div className="tarjeta space-y-3 p-3 text-sm" role="region" aria-label={t("titulo")}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold">{t("titulo")}</p>
-          <p className="text-xs text-tenue">{t("ayuda")}</p>
-        </div>
-        <button type="button" className="boton px-3 py-1 text-sm" onClick={cerrar}>{t("listo")}</button>
-      </div>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {!lista ? !error && <Cargando>{t("cargando")}</Cargando> : (
-        <>
-          <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
-            {lista.activos.map((r) => (
-              <li key={r.nombre} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
-                {r.elegido === false && <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado} onClick={() => void hacer("/api/shady/repos", { nombre: r.nombre, ruta: r.ruta })}>{t("incluirMapas")}</button>}
-                <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado || lista.activos.length < 2} onClick={() => void hacer("/api/shady/repos/quitar", { nombre: r.nombre })}>{t("quitar")}</button>
-              </li>
-            ))}
-          </ul>
-          {lista.sugeridos.length > 0 && (
-            <div>
-              <p className="mb-1 text-xs font-medium text-tenue">{t("sugeridos")}</p>
-              <ul className="max-h-40 space-y-1 overflow-y-auto pr-1">
-                {lista.sugeridos.map((r) => (
-                  <li key={r.ruta} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
-                    <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado} onClick={() => void hacer("/api/shady/repos", { ruta: r.ruta, nombre: r.nombre })}>{t("agregar")}</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void hacer("/api/shady/repos", { ruta }).then((ok) => ok && setRuta("")); }}>
-            <label className="sr-only" htmlFor="shady-repo-ruta">{t("otraCarpeta")}</label>
-            <input id="shady-repo-ruta" className="campo min-w-0 flex-1 text-base sm:text-sm" value={ruta} onChange={(e) => setRuta(e.target.value)} placeholder={t("rutaPlaceholder")} />
-            <button type="submit" className="boton" disabled={ocupado || ruta.trim().length < 2}>{t("agregar")}</button>
-          </form>
-        </>
-      )}
-    </div>
-  );
-}
-
 export function Shady() {
   const t = useTranslations("shady.shady");
   const tHist = useTranslations("shady.historial");
@@ -653,7 +588,7 @@ export function Shady() {
         {vista.tipo === "entregas" && <VistaEntregas />}
         {vista.tipo === "programadas" && <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />}
         {vista.tipo === "proyectos" && <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />}
-        {vista.tipo === "mapas" && <VistaMapas key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
+        {vista.tipo === "mapas" && <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
           arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} /> : undefined} />}
         {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
         {estado && vista.tipo === "tarea" && <DetalleTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} cuentas={<CuentasIa sutil alConectar={alConectar} />} />}
@@ -906,7 +841,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
               {m.rol === "ia" && m.rid && <Votar voto={m.voto} cambiar={(voto) => votarRespuesta(i, voto)} />}
               {m.rol === "ia" && i === mensajes.length - 1 && !pensando && (
                 <button type="button" className="boton mt-2 text-xs" title={t("hazloAyuda")}
-                  onClick={() => { prepararCambio(enEstaPc ? REPO_PC : estado.repos[0] ?? "", pedidoDesdeCharla(desdeUltimoResumen(mensajes))); cambiarModo("cambiar"); }}>
+                  onClick={() => { prepararCambio(enEstaPc ? REPO_PC : repoInicial(estado.repos), pedidoDesdeCharla(desdeUltimoResumen(mensajes))); cambiarModo("cambiar"); }}>
                   {t("hazlo")}
                 </button>
               )}
@@ -1035,12 +970,12 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const tRepos = useTranslations("shady.repos");
   // Un pedido que dejó listo otra sección (p. ej. «Pídeselo a ShadyAI» en Mapas de código).
   const preparado = useCambioPreparado();
-  const [repo, setRepo] = useState(preparado && estado.repos.includes(preparado.repo) ? preparado.repo : estado.repos[0] ?? "");
+  const [repo, setRepo] = useState(preparado?.repo ?? repoInicial(estado.repos));
   const [administrando, setAdministrando] = useState(false);
-  // Si quitaste el repo elegido, pasa al primero que quede.
+  // Un pedido pendiente nunca debe cambiar de destino por sí solo.
   // «Esta PC» sólo aparece sentado en la PC (en la web no se puede pedir).
   const enEstaPc = useEnEstaPc();
-  const repoValido = estado.repos.includes(repo) || (repo === REPO_PC && enEstaPc) ? repo : estado.repos[0] ?? "";
+  const repoValido = estado.repos.includes(repo) || (repo === REPO_PC && enEstaPc) ? repo : "";
   const enPc = repoValido === REPO_PC;
   const [pedido, setPedido] = useState(preparado?.pedido ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -1049,6 +984,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, false, setAdjunto);
 
   async function empezar() {
+    if (!repoValido) return;
     setError(null);
     setEnviando(true);
     try {
@@ -1086,6 +1022,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
           <>
             <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
             <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
+              {!repoValido && <option value="" disabled>{t("elegirRepo")}</option>}
               {enEstaPc && <option value={REPO_PC}>{t("estaPc")}</option>}
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
               <option value="__administrar">{tRepos("administrar")}</option>
@@ -1358,13 +1295,14 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
       )}
       {abierta && (
         <>
+          {tarea.bloqueo && <Aviso tipo="alerta">{fr(tarea.bloqueo)} {t("sinIntegrar", { repo: tarea.repo })}</Aviso>}
           {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
           <div className="flex flex-wrap gap-2">
             {!tarea.pc && <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>}
-            {tarea.repo === "geeper" && !tarea.prueba && (
+            {!tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba && (
               <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? t("preparando") : t("probar")}</button>
             )}
-            {tarea.estado === "lista" && !tarea.pc && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
+            {tarea.estado === "lista" && !tarea.pc && !tarea.bloqueo && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
             {!tarea.pc && <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>}
             {botonBorrar}
           </div>
@@ -1381,7 +1319,7 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
       )}
       {tarea && !abierta && tarea.estado !== "trabajando" && <div className="flex flex-wrap gap-2">{botonBorrar}</div>}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {tarea && (abierta || trabaja) && (
+      {tarea && !tarea.bloqueo && (abierta || trabaja) && (
         <Compositor
           contextoIA={contextoOtra}
           id={`otra-${id}`}

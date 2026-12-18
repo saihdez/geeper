@@ -29,7 +29,9 @@ const LIMITE_DIAGRAMA = 20 * 60_000;
 
 class ErrorMapa extends Error {}
 
-const mapasEnMarcha = new Map<string, ChildProcess>();
+const colaMapas = new Map<string, string>();
+let mapaActivo: string | undefined;
+const actualizando = (repo: string) => mapaActivo === repo || colaMapas.has(repo);
 const erroresMapa = new Map<string, { texto: string; cuando: number }>();
 let diagramaEnMarcha: { repo: string; id: string; proceso: ChildProcess } | null = null;
 const resumenes = new Map<string, { mtime: number; resumen: ResumenMapa }>();
@@ -121,9 +123,9 @@ export function estadoMapas(repos: Record<string, string>): EstadoMapas {
     const error = errorDe(repo, mapa);
     return {
       repo,
-      mapa,
-      pagina: existsSync(paginaMapa(repo)),
-      trabajando: mapasEnMarcha.has(repo),
+      mapa: actualizando(repo) ? null : mapa,
+      pagina: !actualizando(repo) && existsSync(paginaMapa(repo)),
+      trabajando: actualizando(repo),
       ...(error ? { error } : {}),
       diagramas: diagramasDe(repo),
     };
@@ -131,21 +133,48 @@ export function estadoMapas(repos: Record<string, string>): EstadoMapas {
   return { instalado: archifyInstalado(), repos: lista };
 }
 
-function rehacerMapa(repo: string, raiz: string) {
-  if (mapasEnMarcha.has(repo)) return;
-  if (mapasEnMarcha.size) throw new ErrorMapa("Ya hay otro mapa en marcha; espera a que termine.");
+/** Una integración puede llegar después de tomar la copia que Archify está leyendo.
+ * En ese caso hacemos otra pasada. Las integraciones que esperan se agrupan por repo. */
+export function actualizarMapaTrasIntegrar(repo: string, raiz: string) {
+  if (archifyInstalado() && NOMBRE_REPO.test(repo)) encolarMapa(repo, raiz);
+}
+
+function encolarMapa(repo: string, raiz: string) {
   erroresMapa.delete(repo);
-  const p = spawn(MAPA_CLI(), [raiz, "--nombre", repo], { env: entorno(), stdio: ["ignore", "ignore", "pipe"] });
-  let err = "";
-  p.stderr?.on("data", (c: Buffer) => { err = (err + c.toString()).slice(-1500); });
-  const reloj = setTimeout(() => p.kill("SIGTERM"), LIMITE_MAPA);
-  mapasEnMarcha.set(repo, p);
-  p.on("close", (codigo) => {
-    clearTimeout(reloj);
-    mapasEnMarcha.delete(repo);
-    if (codigo !== 0) erroresMapa.set(repo, { texto: err.trim().split("\n").at(-1) || "No se pudo hacer el mapa.", cuando: Date.now() });
+  colaMapas.set(repo, raiz);
+  siguienteMapa();
+}
+
+function siguienteMapa() {
+  if (mapaActivo) return;
+  const siguiente = colaMapas.entries().next().value;
+  if (!siguiente) return;
+  const [repo, raiz] = siguiente;
+  colaMapas.delete(repo);
+  mapaActivo = repo;
+  void ejecutarMapa(repo, raiz).catch((e: unknown) => {
+    erroresMapa.set(repo, { texto: e instanceof Error ? e.message : "No se pudo hacer el mapa.", cuando: Date.now() });
+  }).finally(() => {
+    mapaActivo = undefined;
+    siguienteMapa();
   });
-  p.on("error", (e) => { mapasEnMarcha.delete(repo); erroresMapa.set(repo, { texto: e.message, cuando: Date.now() }); });
+}
+
+function ejecutarMapa(repo: string, raiz: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const p = spawn(MAPA_CLI(), [raiz, "--nombre", repo], { env: entorno(), stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    p.stderr?.on("data", (c: Buffer) => { err = (err + c.toString()).slice(-1500); });
+    const reloj = setTimeout(() => p.kill("SIGTERM"), LIMITE_MAPA);
+    p.on("error", (e) => { clearTimeout(reloj); reject(e); });
+    p.on("close", (codigo) => {
+      clearTimeout(reloj);
+      if (codigo !== 0) return reject(new Error(err.trim().split("\n").at(-1) || "No se pudo hacer el mapa."));
+      resumenes.delete(repo);
+      erroresMapa.delete(repo);
+      resolve();
+    });
+  });
 }
 
 function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMapa {
@@ -201,7 +230,11 @@ export async function atenderMapas(metodo: string, partes: string[], repos: Reco
     const raiz = NOMBRE_REPO.test(repo) && Object.hasOwn(repos, repo) ? repos[repo] : undefined;
     if (!raiz) return [404, { error: "No conozco ese repo." }];
     if (!archifyInstalado()) return [409, { error: "Falta Archify en Linux: corre «skills-archify» una vez." }];
-    if (metodo === "POST" && partes.length === 2) { rehacerMapa(repo, raiz); return [202, estadoMapas(repos)]; }
+    if (metodo === "POST" && partes.length === 2) {
+      if (!actualizando(repo)) encolarMapa(repo, raiz);
+      return [202, estadoMapas(repos)];
+    }
+    if (partes[2] === "pendientes" && actualizando(repo)) return [409, { error: "El mapa se está actualizando." }];
     if (metodo === "GET" && partes.length === 3 && partes[2] === "pendientes") return [200, { pendientes: pendientesDe(repo) }];
     if (metodo === "POST" && partes.length === 3 && partes[2] === "diagramas") return [202, pedirDiagrama(repo, raiz, await leerCuerpo())];
     return [404, { error: "No existe." }];

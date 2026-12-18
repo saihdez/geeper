@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -104,4 +104,31 @@ describe("el servicio de ShadyAI: el enrutador de pedidos", () => {
     expect(huella).toMatchSnapshot();
     expect(((await llamar("GET", "/tareas/tareaa?desde=1")).cuerpo as { nuevos: unknown[] }).nuevos).toHaveLength(1);
   });
+});
+
+it("detecta un producto, respeta quitar y permite volver a agregarlo sin tocar la carpeta", async () => {
+  const ruta = path.join(casa, "dev", "dimerso", "products", "demo");
+  mkdirSync(ruta, { recursive: true });
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: ruta, stdio: "ignore" });
+  git("init", "-q");
+  git("config", "user.name", "Prueba");
+  git("config", "user.email", "prueba@example.invalid");
+  git("commit", "--allow-empty", "-m", "base");
+  git("remote", "add", "origin", "git@github.com:dimerso-global/demo.git");
+  const mapas = async () => ((await llamar("GET", "/mapas")).cuerpo as { repos: { repo: string }[] }).repos.map(r => r.repo);
+  expect(await mapas()).toEqual(["demo"]);
+  expect((await llamar("POST", "/repos/quitar", { nombre: "demo" })).estado).toBe(200);
+  expect(await mapas()).toEqual([]);
+  const sugeridos = async () => ((await llamar("GET", "/repos")).cuerpo as { sugeridos: { nombre: string }[] }).sugeridos.map(r => r.nombre);
+  expect(await sugeridos()).toEqual(["demo"]);
+  git("checkout", "--detach");
+  expect(await sugeridos()).toEqual([]);
+  expect((await llamar("POST", "/repos", { ruta })).estado).toBe(400);
+  git("checkout", "-");
+  git("remote", "set-url", "origin", "https://github.com/tercero/demo.git");
+  expect(await sugeridos()).toEqual([]);
+  const agregado = await llamar("POST", "/repos", { ruta });
+  expect(agregado.estado).toBe(200);
+  expect(agregado.cuerpo).toMatchObject({ activos: [{ nombre: "demo", manual: true }] });
+  expect(await mapas()).toEqual(["demo"]);
 });

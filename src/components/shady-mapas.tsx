@@ -8,6 +8,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
 import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/lib/shady/mapas";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
+import { AdministrarRepos } from "./shady-repos";
 import type { Vista } from "./shady-historial";
 
 const URL = "/api/shady/mapas";
@@ -47,9 +48,10 @@ type Arreglar = (p: { repo: string; armarPedido: () => Promise<string>; cerrar: 
 
 const ocupado = (d: EstadoMapas | null) => !!d?.repos.some((r) => r.trabajando || r.diagramas.some((x) => x.estado === "trabajando"));
 
-export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir: (v: Vista) => void; pedirCambio: (repo: string, pedido: string) => void; arreglar?: Arreglar }) {
+export function VistaMapas({ id, ir, pedirCambio, arreglar, alCambiarRepos }: { alCambiarRepos: () => void; id?: string; ir: (v: Vista) => void; pedirCambio: (repo: string, pedido: string) => void; arreglar?: Arreglar }) {
   const t = useTranslations("shadyMapas");
   const { datos, error, recargar } = useSondeo<EstadoMapas>(URL, (d) => (ocupado(d) ? 3000 : 30_000));
+  const [administrando, setAdministrando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const repo = id ? datos?.repos.find((r) => r.repo === id) : undefined;
 
@@ -63,9 +65,18 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar }: { id?: string; ir:
     <div className="mx-auto w-full max-w-4xl flex-1 space-y-6">
       <header className="space-y-1">
         {id && <button type="button" className="pastilla-sutil mb-2" onClick={() => ir({ tipo: "mapas" })}>← {t("volver")}</button>}
-        <h2 className="text-lg font-semibold">{id ? id : t("titulo")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{id ?? t("titulo")}</h2>
+          <button type="button" className="boton text-sm" aria-expanded={administrando} onClick={() => setAdministrando(!administrando)}>
+            {t("administrar")}
+          </button>
+        </div>
         {!id && <p className="text-sm text-tenue">{t("pronto")}</p>}
       </header>
+      {administrando && <AdministrarRepos cerrar={() => setAdministrando(false)} alCambiar={() => {
+        alCambiarRepos();
+        void recargar();
+      }} />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {datos && !datos.instalado && <Aviso tipo="alerta">{t("falta")}</Aviso>}

@@ -126,7 +126,7 @@ it("si la rama subió y el PR falló, mantiene el pendiente y permite recuperar 
   expect(llamadas().filter(l => l.includes("title="))).toHaveLength(1);
 });
 
-it("muestra el botón por repo incluso con tareas fijadas y luego sólo el enlace", () => {
+it("muestra el botón por repo incluso con tareas fijadas y luego permite iniciar sesión y volver al PR", () => {
   const pintar = (datos: typeof pedido & { url?: string }) => renderToStaticMarkup(createElement(BarraShady, {
     vista: { tipo: "nueva" }, repos: ["demo"], ir: () => {},
     historial: { charlas: [], publicaciones: [datos], marcas: { a: { fijada: true } }, recargar: async () => {},
@@ -134,6 +134,24 @@ it("muestra el botón por repo incluso con tareas fijadas y luego sólo el enlac
   }));
   expect(pintar(pedido)).toContain("Publicar cambios");
   const html = pintar({ ...pedido, commit: "", url });
-  expect(html).toContain(url);
+  expect(html).toContain(`href="${url}"`);
+  expect(html).toContain('href="https://github.com/login?return_to=%2Fequipo%2Fdemo%2Fpull%2F5"');
+  expect(html).not.toContain("Publicar cambios");
+});
+
+it("agrupa el historial por repo aunque no haya repos habilitados para cambios", () => {
+  const html = renderToStaticMarkup(createElement(BarraShady, {
+    vista: { tipo: "nueva" }, repos: [], ir: () => {},
+    historial: { charlas: [], publicaciones: [], marcas: {}, recargar: async () => {},
+      tareas: [
+        { id: "a", pedido: "Primera", repo: "demo", estado: "integrada", urlPr: url },
+        { id: "b", pedido: "Segunda", repo: "demo", estado: "lista" },
+        { id: "c", pedido: "Tercera", repo: "otro", estado: "integrada" },
+      ] },
+  }));
+  expect(html).toContain("Cambios por repo");
+  expect(html.match(/>demo</g)).toHaveLength(1);
+  expect(html).toContain(">otro<");
+  expect(html).toContain(`href="${url}"`);
   expect(html).not.toContain("Publicar cambios");
 });
