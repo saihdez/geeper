@@ -7,10 +7,10 @@
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { comandoPack, elementosPack, esConector, type EstadoPacks } from "@/lib/shady/packs";
+import { menuPacks, type EstadoPacks } from "@/lib/shady/packs";
 import { pedir } from "./comun";
 
-export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean; conector?: boolean }
+export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean }
 
 export const GRUPOS_ACCION = ["contexto", "modelo", "personalizar", "configuracion"] as const;
 export type GrupoAccion = (typeof GRUPOS_ACCION)[number];
@@ -61,38 +61,31 @@ export function filtrarAcciones<A extends Pick<AccionBarra, "comando" | "titulo"
 type Opcion = { tipo: "accion"; accion: AccionBarra } | { tipo: "skill"; skill: SkillCorta };
 const grupoDe = (o: Opcion) => (o.tipo === "accion" ? o.accion.grupo : "skills");
 
-export function useMenuBarra(texto: string, cambiar: (v: string) => void, acciones: AccionBarra[], conectores = false) {
+export function useMenuBarra(texto: string, cambiar: (v: string) => void, acciones: AccionBarra[]) {
   const t = useTranslations("shady.compositor");
   const idioma = useLocale();
-  const tPacks = useTranslations("shady.packs");
   const id = useId();
   const q = consultaSlash(texto);
   const [skills, setSkills] = useState<SkillCorta[] | null>(null);
   // La elegida vuelve a la primera cuando cambia lo escrito.
   const [eleccion, setEleccion] = useState({ q: "", i: 0 });
   const [cerrada, setCerrada] = useState<string | null>(null);
-  // Volver de Packs monta otro compositor. Solo las skills externas usan la caché de la ventana.
   const mostrar = q !== null;
   useEffect(() => {
     if (!mostrar || skills) return;
     let vigente = true;
-    void Promise.all([cargarSkills(), pedir<EstadoPacks>("/api/shady/packs").catch(() => null)]).then(([otras, packs]) => {
-      if (!vigente) return;
-      const accesos = elementosPack.filter((id) => packs?.instalados.includes(id)).map((id) => ({
-        nombre: comandoPack(id), manual: true, resumen: null, conector: esConector(id),
-        descripcion: (esConector(id) ? tPacks("conector") + " · " : "") + tPacks(`items.${id}`),
-      }));
-      setSkills([...accesos, ...otras.filter((s) => !accesos.some((a) => a.nombre === s.nombre))]);
+    void pedir<EstadoPacks>("/api/shady/packs").then(menuPacks).catch(cargarSkills).then((datos) => {
+      if (vigente) setSkills(datos);
     });
     return () => { vigente = false; };
-  }, [mostrar, skills, tPacks]);
+  }, [mostrar, skills]);
   const opciones = useMemo<Opcion[]>(() => {
     if (q === null) return [];
     const orden = (a: AccionBarra) => GRUPOS_ACCION.indexOf(a.grupo);
     const accs = filtrarAcciones(acciones, q).sort((a, b) => orden(a) - orden(b)).map((accion): Opcion => ({ tipo: "accion", accion }));
-    const sks = skills ? filtrarSkills(conectores ? skills : skills.filter((s) => !s.conector), q, q ? 12 : skills.length).map((skill): Opcion => ({ tipo: "skill", skill })) : [];
+    const sks = skills ? filtrarSkills(skills, q, q ? 12 : skills.length).map((skill): Opcion => ({ tipo: "skill", skill })) : [];
     return [...accs, ...sks];
-  }, [q, skills, acciones, conectores]);
+  }, [q, skills, acciones]);
   const activa = eleccion.q === q ? Math.min(eleccion.i, Math.max(opciones.length - 1, 0)) : 0;
   const mover = (i: number) => setEleccion({ q: q ?? "", i });
   const abierto = q !== null && cerrada !== texto && (opciones.length > 0 || skills === null);

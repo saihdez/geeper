@@ -4,7 +4,7 @@ import { esquemaTablero, type Tablero, type Ticket } from "../../src/lib/shady/e
 import type { Gh, Mensaje } from "./triaje";
 
 type Publico = { number: number; title: string; state: string; updated_at: string; labels: { name: string }[]; pull_request?: unknown };
-export type Cambio = Pick<Ticket, "fase" | "paso" | "sha" | "version">;
+export type Cambio = Pick<Ticket, "fase" | "propuesta" | "paso" | "sha" | "version">;
 export type Notificar = (numero: number, titulo: string, cambio: Cambio | null) => void;
 
 export async function sincronizar(gh: Gh, mensajes: Mensaje[], anterior: Tablero): Promise<Tablero> {

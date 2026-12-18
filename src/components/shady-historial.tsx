@@ -158,6 +158,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   const t = useTranslations("shady.historial");
   const [buscando, setBuscando] = useState(false);
   const [mas, setMas] = useState(false);
+  const abiertoMas = mas || vista.tipo === "plugins" || vista.tipo === "packs" || SECCIONES.some((x) => x === vista.tipo);
   const [busqueda, setBusqueda] = useState("");
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({ proyectos: false });
   const [error, setError] = useState<string | null>(null);
@@ -224,11 +225,11 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
               onChange={(e) => setBusqueda(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { setBuscando(false); setBusqueda(""); } }} />
           </div>
         )}
-        <button type="button" className={FILA} aria-current={vista.tipo === "plugins"} onClick={() => ir({ tipo: "plugins" })}><Icono d={D.plugins} />{t("plugins")}</button>
-        <button type="button" className={FILA} aria-current={vista.tipo === "packs"} onClick={() => ir({ tipo: "packs" })}><Icono d={D.packs} />{t("packs")}</button>
-        <button type="button" className={FILA} aria-expanded={mas || SECCIONES.some((x) => x === vista.tipo)} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}</button>
-        {(mas || SECCIONES.some((x) => x === vista.tipo)) && (
+        <button type="button" className={FILA} aria-expanded={abiertoMas} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}</button>
+        {abiertoMas && (
           <div className="ml-3 space-y-0.5 border-l border-white/[.08] pl-1.5">
+            <button type="button" className={FILA} aria-current={vista.tipo === "plugins"} onClick={() => ir({ tipo: "plugins" })}><Icono d={D.plugins} />{t("plugins")}</button>
+            <button type="button" className={FILA} aria-current={vista.tipo === "packs"} onClick={() => ir({ tipo: "packs" })}><Icono d={D.packs} />{t("packs")}</button>
             {SECCIONES.map((x) => (
               <button key={x} type="button" className={FILA} aria-current={vista.tipo === x} onClick={() => ir({ tipo: x })}><Icono d={D[x]} />{t(`secciones.${x}`)}</button>
             ))}

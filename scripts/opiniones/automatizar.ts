@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -9,57 +8,8 @@ import { ErrorDeEntrega, implementar, versionPublicada } from "./entrega";
 import { planLocal } from "./plan-local";
 import { enlazar, etiquetasCon, leerMensaje, problemasPublicos, triar, type Gh, type Mensaje } from "./triaje";
 
-const buzon = "saihdez/geeper-buzon";
-const publico = "saihdez/geeper";
-const dueno = 106780190;
-const privado = "/repos/" + buzon + "/issues";
-const general = "/repos/" + publico + "/issues";
-type Issue = Parameters<typeof leerMensaje>[0] & { user: { id: number } };
-type Comentario = { id: number; user: { id: number }; body: string; created_at: string; updated_at: string };
-type Plan = ReturnType<typeof planLocal>;
-type Trabajo = {
-  plan: Plan;
-  abierto: boolean;
-  aviso?: number;
-  avisoBuzon?: number;
-  numero?: number;
-  sha?: string;
-  inicio?: number;
-};
-
-export function clave(n: number, p: Plan) {
-  return createHash("sha256")
-    .update(JSON.stringify([n, p]))
-    .digest("hex")
-    .slice(0, 16);
-}
-
-type Hilo = { comentarios: Comentario[]; aviso: number; texto: string };
-
-// Cada hilo tiene su propio aviso. Nunca se hereda una orden anterior al plan.
-// Los ID de comentarios de GitHub permiten desempatar dos órdenes del mismo segundo.
-export function aprobado(hilos: Hilo[]) {
-  let ultima: Comentario | undefined;
-  for (const { comentarios, aviso, texto } of hilos) {
-    const propuesta = comentarios.find((c) => c.id === aviso && c.user.id === dueno && c.body === texto);
-    if (!propuesta) return false;
-    for (const c of comentarios) {
-      if (c.id <= aviso || c.user.id !== dueno || c.created_at < propuesta.updated_at || c.updated_at !== c.created_at) continue;
-      if (!["/aprobar", "/cancelar"].includes(c.body.trim())) continue;
-      if (!ultima || c.created_at > ultima.created_at || (c.created_at === ultima.created_at && c.id > ultima.id)) ultima = c;
-    }
-  }
-  return ultima?.body.trim() === "/aprobar";
-}
-
-async function paginas<T>(gh: Gh, ruta: string) {
-  const lista: T[] = [];
-  for (let i = 1; ; i++) {
-    const lote = (await gh.pedir("GET", ruta + (ruta.includes("?") ? "&" : "?") + "per_page=100&page=" + i)) as T[];
-    lista.push(...lote);
-    if (lote.length < 100) return lista;
-  }
-}
+import { avisos, buzon, clave, dueno, general, paginas, privado, publico, revisar, type Comentario, type Issue, type Trabajo } from "./aprobacion";
+export { aprobado, clave } from "./aprobacion";
 
 export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => void, ejecutar = implementar, notificar?: Notificar, soloCola = false) {
   const p = t.plan;
@@ -103,26 +53,7 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
   }
   if (t.sha) return confirmarPublicacion(t.sha);
   if (t.abierto && (!t.numero || !m.etiquetas.includes("publico:" + t.numero))) await publicar();
-  const instrucciones =
-    "Comenta `/aprobar` en una línea para autorizar este plan, las pruebas y la publicación en el canal de integración. " +
-    "Puedes retirar el permiso con `/cancelar` antes del envío del commit. Solo cuenta un comentario nuevo del dueño.";
-  const aviso = "### Plan listo para revisar\n\n" + instrucciones + "\n\n" + marca;
-  const avisoBuzon =
-    (t.abierto
-      ? "### [Plan público de Geeper #" +
-        t.numero +
-        "](https://github.com/" +
-        publico +
-        "/issues/" +
-        t.numero +
-        ")\n\n**" +
-        p.titulo +
-        "**\n\nPuedes aprobar aquí o en el issue público. Basta con hacerlo una vez."
-      : "### " + p.titulo + "\n\n" + p.cuerpo) +
-    "\n\n" +
-    instrucciones +
-    "\n\n" +
-    marca;
+  const { aviso, avisoBuzon } = avisos(t, marca);
   const comentarios = (url: string) => paginas<Comentario>(gh, url + "/comments");
   const destino = general + "/" + t.numero;
   if (!t.avisoBuzon) {
@@ -161,36 +92,22 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     guardar();
     const actual = leerMensaje((await gh.pedir("GET", ruta)) as Issue);
     await gh.pedir("PATCH", ruta, { labels: etiquetasCon(actual.etiquetas, ["plan-listo", "area:" + p.area]) });
-    return;
+    if (!t.abierto) return;
   }
-  let etiquetada = false;
-  const autorizado = async () => {
-    const original = (await gh.pedir("GET", ruta)) as Issue;
-    if (original.state !== "open" || original.pull_request) return false;
-    if (t.numero) {
-      const i = (await gh.pedir("GET", general + "/" + t.numero)) as Issue;
-      etiquetada = leerMensaje(i).etiquetas.includes("aprobada");
-      const contenido = i.body?.split("\n\n**Lo pidieron ")[0];
-      if (!esPlanDelDueno(i) || contenido !== cuerpo)
-        return false;
-    }
-    const hilos: Hilo[] = [{ comentarios: await comentarios(ruta), aviso: t.avisoBuzon!, texto: avisoBuzon }];
-    if (t.abierto) {
-      if (!leerMensaje(original).etiquetas.includes("publico:" + t.numero)) return false;
-      hilos.push({ comentarios: await comentarios(destino), aviso: t.aviso!, texto: aviso });
-    }
-    return aprobado(hilos);
-  };
-  if (!(await autorizado())) {
-    if (t.numero) notificar?.(t.numero, p.titulo, null);
+  let estado = await revisar(gh, m.numero, t);
+  if (!estado?.aprobada) {
+    if (t.numero) notificar?.(t.numero, p.titulo, estado && t.abierto ? {
+      fase: "pendiente", propuesta: { plan: p.cuerpo, revision: estado.revision, origen: m.numero },
+    } : null);
     return;
   }
   if (!t.abierto) await publicar();
   const comprobar = async () => {
-    if (!(await autorizado())) throw Error("Aprobación retirada");
+    estado = await revisar(gh, m.numero, t);
+    if (!estado?.aprobada) throw Error("Aprobación retirada");
   };
   if (!t.abierto) await comprobar();
-  if (!etiquetada) await gh.pedir("POST", general + "/" + t.numero + "/labels", { labels: ["aprobada"] });
+  if (!estado.etiquetada) await gh.pedir("POST", general + "/" + t.numero + "/labels", { labels: ["aprobada"] });
   if (soloCola) {
     notificar?.(t.numero!, p.titulo, { fase: "cola" });
     return true;

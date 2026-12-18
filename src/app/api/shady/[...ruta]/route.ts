@@ -1,3 +1,4 @@
+import { paginaArchify } from "@/lib/shady/pagina-archify";
 import { exigirEstaPc } from "@/lib/solo-pc";
 import { json, jsonError, manejar } from "@/lib/http";
 import { avisoNoEnciende, encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
@@ -37,7 +38,8 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
         const r = await pedirAShady(`/${ruta}`, { method: "GET" });
         if (!r.ok || !r.body) return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
         // Su propio JavaScript corre aislado (origen opaco): no puede usar la sesión ni las API de Geeper.
-        return new Response(r.body, { headers: {
+        const pagina = paginaArchify(r.body, ruta.includes("/diagramas/"));
+        return new Response(pagina, { headers: {
           "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
           "content-security-policy": "sandbox allow-scripts allow-popups allow-downloads allow-modals",
         } });

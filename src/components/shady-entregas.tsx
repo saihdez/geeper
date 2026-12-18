@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { fases, type Tablero, type Fase } from "@/lib/shady/entregas";
 
 const color = {
+  pendiente: "bg-indigo-400",
   cola: "bg-slate-400",
   desarrollo: "bg-sky-400",
   pruebas: "bg-amber-400",
@@ -18,6 +19,7 @@ export function VistaEntregas() {
   const idioma = useLocale();
   const [datos, cambiar] = useState<Tablero | null>();
   const [error, fallo] = useState(false);
+  const [confirmado, confirmar] = useState<number>();
   const [consulta, buscar] = useState("");
   const [filtro, filtrar] = useState<Fase | "todas">("todas");
   const [ahora, reloj] = useState(0);
@@ -65,6 +67,7 @@ export function VistaEntregas() {
         <button className="boton px-3 py-2 text-sm" type="button" onClick={() => void leer()}>{t("actualizar")}</button>
       </header>
       <div role="status" className="text-sm">
+        {confirmado && <p className="text-emerald-400">{t("enviado", { numero: confirmado })}</p>}
         {error ? <p className="text-rose-400">{t("error")}</p> : datos === undefined ? t("cargando") : datos === null ? t("sinAgente") : null}
         {datos && <p className={ahora - datos.sincronizado > 30 * 60000 ? "text-amber-400" : "text-tenue"}>
           {t("ultima", {fecha: fecha(datos.sincronizado)})}
@@ -93,9 +96,11 @@ export function VistaEntregas() {
                   <a href={`https://github.com/saihdez/geeper/issues/${i.numero}`} target="_blank" rel="noopener noreferrer" className="block break-words text-sm font-medium hover:underline">
                     <span className="mb-1 block text-xs text-tenue">#{i.numero} ↗</span>{i.titulo}
                   </a>
+                  {i.propuesta && f === "pendiente" ?
+                    <AprobarPlan key={i.propuesta.revision} numero={i.numero} {...i.propuesta} alAprobar={() => { confirmar(i.numero); void leer(); }} /> :
                   <p className={f === "bloqueada" ? "text-xs text-rose-400" : "text-xs text-tenue"}>
                     {i.version ? "v" + i.version : i.paso ? t(`pasos.${i.paso}`) : t(`detalle.${f}`)}
-                  </p>
+                  </p>}
                   {i.sha && <a className="block text-xs underline" target="_blank" rel="noopener noreferrer" href={`https://github.com/saihdez/geeper/commit/${i.sha}/checks`}>{t("verificar")}</a>}
                   <time className="block text-xs text-tenue" dateTime={new Date(i.actualizado).toISOString()}>{fecha(i.actualizado)}</time>
                 </article>)}
@@ -105,4 +110,40 @@ export function VistaEntregas() {
       </>}
     </div>
   );
+}
+
+function AprobarPlan({ numero, revision, plan, alAprobar }: {
+  numero: number; revision: string; plan: string; alAprobar: () => void;
+}) {
+  const t = useTranslations("shady.entregas");
+  const [enviando, enviar] = useState(false);
+  const [error, fallo] = useState<"cambio" | "sinPermiso" | "falloAprobar">();
+  async function aprobar() {
+    if (enviando) return;
+    enviar(true);
+    fallo(undefined);
+    try {
+      const respuesta = await fetch("/api/opiniones/tablero/aprobar", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ numero, revision }),
+      });
+      if (respuesta.ok && (await respuesta.json()).ok) {
+        alAprobar();
+        return;
+      }
+      fallo(respuesta.status === 409 ? "cambio" : respuesta.status === 403 ? "sinPermiso" : "falloAprobar");
+    } catch { fallo("falloAprobar"); }
+    enviar(false);
+  }
+  return <>
+    <details className="text-sm">
+      <summary className="cursor-pointer text-enlace">{t("verPlan")}</summary>
+      <div className="mt-2 whitespace-pre-wrap break-words leading-relaxed">{plan.replace(/^## .*\n+/, "").replace(/\*\*/g, "")}</div>
+    </details>
+    <p className="text-xs text-tenue">{t("alcance")}</p>
+    <button type="button" className="boton boton-primario w-full px-3 py-2 text-sm" disabled={enviando} onClick={() => void aprobar()}>
+      {t(enviando ? "enviando" : "aprobar")}
+    </button>
+    {error && <p className="text-xs text-rose-400" role="alert">{t(error)}</p>}
+  </>;
 }
