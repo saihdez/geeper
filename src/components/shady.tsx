@@ -33,9 +33,9 @@ import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista 
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
-import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
+import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
   /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
   codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
@@ -572,7 +572,10 @@ export function Shady() {
             <h1 className={`truncate text-base font-semibold ${vista.tipo !== "nueva" && vista.tipo !== "charla" && vista.tipo !== "tarea" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
           </div>
         </div>
-        {error && <Aviso tipo="error">{error}</Aviso>}
+        {error && <Aviso tipo="error">
+          <p>{error}</p>
+          <button type="button" className="boton mt-2 px-3 py-2 text-sm" onClick={() => void recargar()}>{t("reintentar")}</button>
+        </Aviso>}
         {apagado && (
           <Aviso tipo="alerta">
             <p>{t("apagado")}</p>
@@ -643,7 +646,13 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
   const tAcc = useTranslations("shady.compositor.acciones");
   /** Cuánto del espacio para el modelo ya ocupa la conversación (desde el último resumen). */
-  const uso = usoContexto(mensajes);
+  const local = !viajaPorRed(motor, estado);
+  const ventana = estado.modelos?.find(m => m.id === motor)?.contexto
+    ?? (motor.startsWith("basalt:") ? 64000 : /^(gguf|lms):/.test(motor) ? 32768 : undefined);
+  const tope = presupuestoCharla(local, ventana);
+  const uso = usoContexto(mensajes, tope);
+  const turno = useRef<AbortController | null>(null);
+  useEffect(() => () => turno.current?.abort(), []);
 
   // Una conversación guardada: se trae con sus mensajes y su modelo.
   useEffect(() => {
@@ -722,10 +731,14 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   }
 
   /** Resume lo que el modelo todavía ve y deja la marca en el historial; devuelve la conversación con ella. */
-  async function resumir(base: Mensaje[]): Promise<Mensaje[]> {
+  async function resumir(base: Mensaje[], signal?: AbortSignal): Promise<Mensaje[]> {
     setResumiendo(true);
     try {
-      const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }], ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
+      const r = await pedir<{ texto: string }>("/api/shady/charla", {
+        method: "POST", signal, headers: { "content-type": "application/json" },
+        body: JSON.stringify({ modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base, tope) }], ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) }),
+      });
+      if (!r.texto?.trim()) throw Error(t("sinRespuesta"));
       return [...base, mensajeResumen(r.texto)];
     } finally {
       setResumiendo(false);
@@ -762,35 +775,45 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     if (dicho === undefined && herramienta === "web") { await crearWeb(base); return null; }
     const archivo = dicho === undefined ? adjunto : null;
     const completo = mensajeConAdjunto(base, archivo);
-    const largo = mensajeLargo(completo);
+    if (turno.current || pensando || resumiendo) return null;
+    const largo = mensajeLargo(completo, tope);
     if (largo) { setError(largo); return null; }
     const dePersona: Mensaje = { rol: "persona", texto: completo, visible: base, ...(archivo ? { adjunto: archivo.nombre } : {}) };
-    let previos = mensajes;
-    // Como Claude Code: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
-    if (tocaResumir([...previos, dePersona])) {
-      setMensajes([...previos, dePersona]);
-      try { previos = await resumir(previos); } catch { /* si no pudo resumir, sigue y recorta como antes */ }
-    }
-    const nuevos: Mensaje[] = [...previos, dePersona];
-    setMensajes(nuevos);
-    if (dicho === undefined) {
-      setTexto("");
-      setAdjunto(null);
-    }
+    const control = new AbortController();
+    turno.current = control;
+    setMensajes([...mensajes, dePersona]);
     setPensando(true);
     setEstimado(mediana(leerTiempos()[motor] ?? []));
     setError(null);
     const inicio = ahora();
-    const paraEnviar = recortarCharla(desdeUltimoResumen(nuevos).map(({ rol, texto }) => ({ rol, texto })));
-    setOlvidados(paraEnviar.olvidados);
+    let respondio = false;
     try {
-      // Las instrucciones, archivos y memoria del proyecto van sólo a la IA, delante del primer mensaje que se envía.
       const ctx = proyecto ? await contextoProyecto(proyecto) : null;
-      if (ctx?.recortado) setError(t("proyectoRecortado"));
-      const aEnviar = ctx?.texto && paraEnviar.mensajes[0]
-        ? [{ ...paraEnviar.mensajes[0], texto: `${ctx.texto}\n\n${paraEnviar.mensajes[0].texto}` }, ...paraEnviar.mensajes.slice(1)]
-        : paraEnviar.mensajes;
-      const r = await postJson<{ texto: string; motor: string; razon?: string; rid?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
+      control.signal.throwIfAborted();
+      const { prefijo, restante, recortado } = espacioProyecto(tope, completo, ctx?.texto ?? "");
+      if (recortado || ctx?.recortado) setError(t("proyectoRecortado"));
+      let previos = mensajes;
+      if (restante > completo.length && tocaResumir([...mensajes, dePersona], restante)) {
+        try { previos = await resumir(mensajes, control.signal); } catch { /* conservar los últimos turnos si falla el resumen */ }
+        control.signal.throwIfAborted();
+      }
+      const nuevos = [...previos, dePersona];
+      const paraEnviar = recortarCharla(desdeUltimoResumen(nuevos).map(({ rol, texto }) => ({ rol, texto })), restante);
+      setOlvidados(paraEnviar.olvidados);
+      const aEnviar = paraEnviar.mensajes.map((m, i) => i === 0 ? { ...m, texto: prefijo + m.texto } : m);
+      const r = await pedir<{ texto: string; motor: string; razon?: string; rid?: string }>("/api/shady/charla", {
+        method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
+        body: JSON.stringify({ modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) }),
+      });
+      control.signal.throwIfAborted();
+      if (!r.texto?.trim()) throw Error(t("sinRespuesta"));
+      respondio = true;
+      turno.current = null;
+      setPensando(false);
+      if (dicho === undefined) {
+        setTexto(actual => actual === texto ? "" : actual);
+        setAdjunto(actual => actual === archivo ? null : actual);
+      }
       contextoIA.limpiar();
       const segundos = Math.round((ahora() - inicio) / 1000);
       try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
@@ -800,10 +823,17 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       await guardar(conRespuesta);
       return r.texto;
     } catch (err) {
-      setError(errorLegible(err instanceof Error ? err.message : String(err)));
+      if (!respondio) {
+        setMensajes(mensajes);
+        setOlvidados(olvidados);
+      }
+      if (!control.signal.aborted) setError(errorLegible(err instanceof Error ? err.message : String(err)));
       return null;
     } finally {
-      setPensando(false);
+      if (turno.current === control) {
+        turno.current = null;
+        setPensando(false);
+      }
     }
   }
 
@@ -854,6 +884,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       )}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
       <div ref={final} />
       <Compositor
         contextoIA={contextoIA}

@@ -108,6 +108,7 @@
     "autoSinCensuraDetalle": "Only the uncensored models on this PC: picks the best one for each request. Nothing leaves the computer"
   },
   "shady": {
+    "reintentar": "Retry",
     "plugins": "Plugins",
     "nueva": "New chat",
     "cerrar": "Close",
@@ -161,6 +162,8 @@
     "cambiar": "Change a repo"
   },
   "charla": {
+    "sinRespuesta": "No response received. Try again.",
+    "cancelarEspera": "Stop waiting",
     "abriendo": "Opening the chat…",
     "vacioTitulo": "How can I help?",
     "vacioTexto": "Ask it something, ask for ideas, or attach a text file for it to review.",

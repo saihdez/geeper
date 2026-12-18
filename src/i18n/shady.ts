@@ -28,9 +28,10 @@ export function useTextosCharla() {
     if (n >= 45) return t("espera.larga", { n });
     return t("espera.segundos", { n });
   }, [t]);
-  const mensajeLargo = useCallback((mensaje: string): string | null => {
-    if (mensaje.length <= TOPE_MENSAJE) return null;
-    return t("charlaTexto.mensajeLargo", { letras: mensaje.length.toLocaleString(locale), tope: TOPE_MENSAJE.toLocaleString(locale) });
+  const mensajeLargo = useCallback((mensaje: string, limite = TOPE_MENSAJE): string | null => {
+    const tope = Math.min(TOPE_MENSAJE, limite);
+    if (mensaje.length <= tope) return null;
+    return t("charlaTexto.mensajeLargo", { letras: mensaje.length.toLocaleString(locale), tope: tope.toLocaleString(locale) });
   }, [t, locale]);
   const errorLegible = useCallback((mensaje: string): string => (ERROR_CONTEXTO.test(mensaje) ? t("charlaTexto.contextoLargo") : mensaje), [t]);
   return { espera, mensajeLargo, errorLegible };

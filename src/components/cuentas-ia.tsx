@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { idiomaFormato } from "@/lib/formato";
 import { usoTotal } from "@/lib/uso-total";
 import { pedir, postJson } from "./comun";
-import { PasosClaveNvidia, useClaveNemotron } from "./ia-nemotron";
+import { PasosClaveNvidia, useClaveNemotron } from "./clave-nemotron";
 
 interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesion: boolean; correo: string | null }
 interface EstadoCuenta {

@@ -48,3 +48,9 @@ describe("acciones del menú /", () => {
     expect(filtrarAcciones(acciones, "zzz")).toEqual([]);
   });
 });
+
+it("incluye las instrucciones del resumen en el presupuesto de una ventana pequeña", () => {
+  const resumen = pedidoResumen([p("x".repeat(9000)), ia("lo último")], 5120);
+  expect(resumen.length).toBeLessThanOrEqual(5120);
+  expect(resumen).toContain("lo último");
+});

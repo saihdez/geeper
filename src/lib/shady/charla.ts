@@ -115,3 +115,19 @@ export function viajaPorRed(motor: string, conectados: { nube: boolean; claude?:
   if (motor === "auto") return conectados.nube || !!conectados.claude || !!conectados.codex;
   return !LOCAL.test(motor);
 }
+
+/** Estimación usada por llama.cpp (2 caracteres/token). En una ventana pequeña
+ * se reserva un cuarto para responder y 512 tokens para instrucciones y roles. */
+export function presupuestoCharla(local: boolean, ventana?: number): number {
+  if (!local) return TOPE_CHARLA;
+  const tokens = ventana && Number.isSafeInteger(ventana) && ventana > 0 ? ventana : 4096;
+  return Math.max(0, Math.min(TOPE_CHARLA, (tokens - Math.min(4096, Math.ceil(tokens / 4)) - 512) * 2));
+}
+
+/** El pedido actual tiene prioridad frente al material opcional del proyecto. */
+export function espacioProyecto(tope: number, pedido: string, proyecto: string) {
+  const disponible = Math.max(0, tope - pedido.length - 2);
+  const texto = proyecto.slice(0, disponible);
+  const prefijo = texto ? texto + "\n\n" : "";
+  return { prefijo, restante: tope - prefijo.length, recortado: texto.length < proyecto.length };
+}
