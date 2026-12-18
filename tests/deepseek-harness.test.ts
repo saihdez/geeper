@@ -75,3 +75,16 @@ it("no repite respuestas válidas y sólo acepta una corrección que cumpla el e
   expect(await revisarFormato(original, errores, corregir)).toBe(original);
   expect(corregir).toHaveBeenCalledTimes(3);
 });
+
+it.skipIf(!harnessDisponible() || process.env.GEEPER_PROBAR_DSH !== "1")("conserva el borrador en una sesión y revisa con el mismo motor", async () => {
+  const { conHarness } = await import("@/lib/deepseek-harness");
+  const entradas: string[] = [];
+  const texto = "Contexto ".repeat(300) + "\n\nPersona: Analiza y verifica las cifras";
+  const salida = await conHarness(texto, { json: false }, AbortSignal.timeout(20000), 16384, async entrada => {
+    entradas.push(entrada);
+    return entradas.length === 1 ? "borrador local" : "respuesta revisada";
+  });
+  expect(entradas).toHaveLength(2);
+  expect(entradas[1]).toContain("borrador local");
+  expect(salida).toBe("respuesta revisada");
+}, 25000);

@@ -1,4 +1,4 @@
-"""One isolated DeepSeek Harness session against Geeper's running llama-server."""
+"""One isolated DeepSeek Harness session against Geeper's local model."""
 import json
 import os
 import sys
@@ -19,6 +19,11 @@ def main():
             raise RuntimeError("Unsupported DSH version")
 
     from deepseek_harness import DeepSeekHarness
+    if sys.argv[1:] == ["--check"]:
+        from deepseek_harness_runtime import resolve_bundled_launch_args
+        resolve_bundled_launch_args()
+        print("ok")
+        return
     request = json.load(sys.stdin)
     port = int(request["puerto"])
     if not 0 < port < 65536:
@@ -31,7 +36,7 @@ def main():
     with DeepSeekHarness(
         profile="sdk-minimal", cwd=str(root), runtime_cwd=str(root),
         dsh_home=str(root / "home"), patches=(str(patch),),
-        api_key="local", base_url=f"http://127.0.0.1:{port}/v1",
+        api_key=request.get("clave") or "local", base_url=f"http://127.0.0.1:{port}/v1",
         env={"DSH_CONTEXT_WINDOW": str(context), "DSH_SYSTEM_PROMPT": request["sistema"]},
         max_tokens=min(8192, context // 2), initialize_timeout_seconds=10,
     ) as harness:
@@ -39,7 +44,19 @@ def main():
         result = harness.run("Geeper\n\n" + request["texto"])
         if result.finish_reason != "completed" or not result.final_response.strip():
             raise RuntimeError("Incomplete response")
-        print(json.dumps(result.final_response, ensure_ascii=False))
+        answer = result.final_response
+        if request.get("revisar"):
+            try:
+                review = harness.run(
+                    "Revisa el borrador anterior frente a la petición original. Corrige errores, "
+                    "omite afirmaciones sin respaldo y devuelve solo la respuesta final en el idioma solicitado.",
+                    session_id=result.session_id,
+                )
+                if review.finish_reason == "completed" and review.final_response.strip():
+                    answer = review.final_response
+            except Exception:
+                pass  # Keep the completed draft if the optional review fails.
+        print(json.dumps(answer, ensure_ascii=False))
 
 
 if __name__ == "__main__":

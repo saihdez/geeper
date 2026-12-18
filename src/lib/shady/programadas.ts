@@ -31,6 +31,7 @@ export const PedidoProgramada = z.object({
 export type PedidoProgramada = z.infer<typeof PedidoProgramada>;
 
 export interface Resultado {
+  huella?: string;
   id: string;
   inicio: string;
   fin: string;

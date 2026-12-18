@@ -3,7 +3,7 @@
  * misma charla de ShadyAI. El resultado queda en la tarea y como una conversación nueva del historial.
  * Todo entra por parámetros (archivo, charla, reloj) para probarlo sin IA.
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { MAX_HISTORIAL, PedidoProgramada, proximaVez, vencida, type Programada, type Resultado } from "./programadas";
@@ -17,6 +17,7 @@ export interface OpcionesMotor {
   /** Guarda la conversación en el historial de ShadyAI y devuelve su id. */
   guardarCharla: (d: { titulo: string; motor: string; pedido: string; texto: string }) => string;
   ahora?: () => Date;
+  preparar?: (p: Programada, previo?: Resultado) => string;
   /** Se llama al terminar cada corrida (para avisar). */
   alTerminar?: (p: Programada, r: Resultado) => void;
 }
@@ -68,14 +69,16 @@ export function crearMotor(op: OpcionesMotor) {
     const inicio = ahora();
     let r: Resultado;
     try {
-      const { texto, motor } = await op.charlar(p.modelo, p.pedido);
+      const huella = createHash("sha256").update(JSON.stringify([p.modelo, p.pedido])).digest("hex");
+      const previo = p.historial.find(r => r.estado === "ok" && r.huella === huella);
+      const { texto, motor } = await op.charlar(p.modelo, op.preparar?.(p, previo) ?? p.pedido);
       const limpio = texto.trim().slice(0, TEXTO_MAX);
       if (!limpio) throw new Error("La IA no respondió nada.");
       let charla: string | undefined;
       try {
         charla = op.guardarCharla({ titulo: p.titulo, motor, pedido: p.pedido, texto: limpio });
       } catch { /* el resultado queda igual en la tarea */ }
-      r = { id: randomBytes(5).toString("hex"), inicio: inicio.toISOString(), fin: ahora().toISOString(), estado: "ok", texto: limpio, charla, atrasada, manual, visto: false, segundos: 0 };
+      r = { huella, id: randomBytes(5).toString("hex"), inicio: inicio.toISOString(), fin: ahora().toISOString(), estado: "ok", texto: limpio, charla, atrasada, manual, visto: false, segundos: 0 };
     } catch (e) {
       r = { id: randomBytes(5).toString("hex"), inicio: inicio.toISOString(), fin: ahora().toISOString(), estado: "error", texto: e instanceof Error ? e.message : String(e), atrasada, manual, visto: false, segundos: 0 };
     }

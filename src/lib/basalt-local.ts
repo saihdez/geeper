@@ -1,3 +1,4 @@
+import { conHarness } from "./deepseek-harness";
 /**
  * Qwen4-35B-A3B con basalt para los pedidos de texto largos: mejor respuesta, 64k de contexto y mucho más
  * rápido generando, pero carga en ~50 s. Por eso los pedidos cortos siguen con llama.cpp (llama-local.ts),
@@ -28,6 +29,7 @@ export interface OpcionesBasalt {
   elegido?: boolean;
   /** false = respuesta en texto (conversar); por defecto se pide JSON. */
   json?: boolean;
+  erroresJson?: (texto: string) => string | null;
 }
 
 /** ¿Está instalado el motor? */
@@ -128,24 +130,27 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
   let motor: MotorAbierto | null = null;
   try {
     motor = await abrirBasalt(signal, op.log);
-    const r = await fetch(motor.url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        model: motor.modelo,
-        messages: [{ role: "user", content: prompt }],
-        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
-        reasoning_effort: "none",
-        // Con 1.0 el JSON forzado a veces sale sin espacios (medido 2026-12-09).
-        temperature: 0.6,
-      }),
-      signal,
+    const activo = motor;
+    return await conHarness(prompt, op, signal, 64000, async (entrada, signal) => {
+      const r = await fetch(activo.url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model: activo.modelo,
+          messages: [{ role: "user", content: entrada }],
+          ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
+          reasoning_effort: "none",
+          // Con 1.0 el JSON forzado a veces sale sin espacios (medido 2026-12-09).
+          temperature: 0.6,
+        }),
+        signal,
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+      const texto = d.choices?.[0]?.message?.content ?? "";
+      if (!texto.trim()) throw new Error("respuesta vacía");
+      return texto;
     });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-    const texto = d.choices?.[0]?.message?.content ?? "";
-    if (!texto.trim()) throw new Error("respuesta vacía");
-    return texto;
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
     op.log?.(`basalt: ${limite.aborted ? "no respondió a tiempo" : (e as Error).message}; sigo con llama.cpp.`);

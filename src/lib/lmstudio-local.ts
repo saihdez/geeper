@@ -1,3 +1,4 @@
+import { conHarness } from "./deepseek-harness";
 /**
  * Los modelos de LM Studio (Windows) elegidos a mano para escribir, incluidos los sin censura. WSL no alcanza
  * el localhost de Windows, así que se habla con él por curl.exe y lms.exe. Como con llama-server: se carga, se
@@ -70,6 +71,7 @@ export interface OpcionesLms {
   log?: (linea: string) => void;
   /** false = respuesta en texto (conversar); por defecto se pide JSON. */
   json?: boolean;
+  erroresJson?: (texto: string) => string | null;
 }
 
 export interface LmsAbierto {
@@ -134,25 +136,27 @@ export async function preguntarLmStudio(clave: string, prompt: string, op: Opcio
       timeout: TOPE_MINIMO_MS,
       signal,
     });
-    const cuerpo = {
-      model: clave,
-      messages: [{ role: "user", content: prompt }],
-      // LM Studio no acepta «json_object»: sólo un esquema.
-      ...(op.json === false ? {} : { response_format: { type: "json_schema", json_schema: { name: "respuesta", schema: { type: "object" } } } }),
-      // Sin «pensar en voz alta»; gpt-oss no admite apagarlo del todo.
-      reasoning_effort: /gpt-oss/i.test(clave) ? "low" : "none",
-      stream: false,
-    };
-    const salida = await correr(
-      CURL(),
-      ["-sS", "--max-time", String(Math.round(Math.max(op.timeout, TOPE_MINIMO_MS) / 1000)), `${base}/v1/chat/completions`, "-H", "Content-Type: application/json", "--data-binary", "@-"],
-      { timeout: Math.max(op.timeout, TOPE_MINIMO_MS) + 5000, signal, entrada: JSON.stringify(cuerpo) },
-    );
-    const d = JSON.parse(salida) as { choices?: { message?: { content?: string } }[]; error?: unknown };
-    if (d.error) throw new Error(JSON.stringify(d.error).slice(0, 200));
-    const texto = d.choices?.[0]?.message?.content ?? "";
-    if (!texto.trim()) throw new Error("respuesta vacía");
-    return texto;
+    return await conHarness(prompt, op, signal, contexto, async (entrada, signal) => {
+      const cuerpo = {
+        model: clave,
+        messages: [{ role: "user", content: entrada }],
+        // LM Studio no acepta «json_object»: sólo un esquema.
+        ...(op.json === false ? {} : { response_format: { type: "json_schema", json_schema: { name: "respuesta", schema: { type: "object" } } } }),
+        // Sin «pensar en voz alta»; gpt-oss no admite apagarlo del todo.
+        reasoning_effort: /gpt-oss/i.test(clave) ? "low" : "none",
+        stream: false,
+      };
+      const salida = await correr(
+        CURL(),
+        ["-sS", "--max-time", String(Math.round(Math.max(op.timeout, TOPE_MINIMO_MS) / 1000)), `${base}/v1/chat/completions`, "-H", "Content-Type: application/json", "--data-binary", "@-"],
+        { timeout: Math.max(op.timeout, TOPE_MINIMO_MS) + 5000, signal, entrada: JSON.stringify(cuerpo) },
+      );
+      const d = JSON.parse(salida) as { choices?: { message?: { content?: string } }[]; error?: unknown };
+      if (d.error) throw new Error(JSON.stringify(d.error).slice(0, 200));
+      const texto = d.choices?.[0]?.message?.content ?? "";
+      if (!texto.trim()) throw new Error("respuesta vacía");
+      return texto;
+    });
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
     op.log?.(`LM Studio: ${limite.aborted ? "no respondió a tiempo" : (e as Error).message}; sigo con Ollama.`);

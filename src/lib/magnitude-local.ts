@@ -1,3 +1,4 @@
+import { conHarness } from "./deepseek-harness";
 /**
  * Magnitude (magnitude.dev, Apache-2.0): motor de IA local que reparte los modelos grandes entre la tarjeta, la RAM y
  * el SSD. Corre modelos que no caben en la tarjeta (DeepSeek V4.1 Flash, Qwen3.8 Flash Next 180B…) y, en una PC sin basalt
@@ -196,6 +197,7 @@ export interface OpcionesMagnitude {
   modelo?: string;
   /** false = respuesta en texto (conversar); por defecto se pide JSON. */
   json?: boolean;
+  erroresJson?: (texto: string) => string | null;
 }
 
 /** ¿Este pedido sin modelo elegido va a Magnitude? (pura salvo el disco). */
@@ -260,23 +262,26 @@ export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude):
     if (!motor) return null;
     const { modelo } = motor;
     op.log?.(`Pidiendo a ${nombreMagnitude(modelo)} (Magnitude)…`);
-    const r = await fetch(motor.url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        model: modelo,
-        messages: [{ role: "user", content: prompt }],
-        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
-        reasoning_effort: "none",
-        temperature: 0.6,
-      }),
-      signal,
+    const activo = motor;
+    return await conHarness(prompt, op, signal, 32768, async (entrada, signal) => {
+      const r = await fetch(activo.url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model: modelo,
+          messages: [{ role: "user", content: entrada }],
+          ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
+          reasoning_effort: "none",
+          temperature: 0.6,
+        }),
+        signal,
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+      const texto = d.choices?.[0]?.message?.content ?? "";
+      if (!texto.trim()) throw new Error("respuesta vacía");
+      return texto;
     });
-    if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-    const texto = d.choices?.[0]?.message?.content ?? "";
-    if (!texto.trim()) throw new Error("respuesta vacía");
-    return texto;
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
     op.log?.(`Magnitude: ${limite.aborted ? "no respondió a tiempo" : (e as Error).message}; sigo con lo de siempre.`);

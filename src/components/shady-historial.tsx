@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { PanelHarness } from "./shady-harness";
 import { CATEGORIAS } from "@/lib/shady/categorias";
 import { pedir, postJson } from "./comun";
 import type { Tokens } from "@/lib/shady/tokens";
@@ -646,6 +647,7 @@ export function VistaPlugins() {
         <p className="text-sm text-tenue">{t("intro")}</p>
         <button type="button" className="py-2 text-sm text-cyan-300 hover:underline" onClick={() => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } }))}>{tPacks("abrir")} →</button>
       </div>
+      <PanelHarness />
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
         <input id="buscar-plugins" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" placeholder={t("buscar")} value={q} onChange={(e) => setQ(e.target.value)} />

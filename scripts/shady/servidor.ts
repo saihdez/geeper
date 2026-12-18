@@ -33,6 +33,9 @@ import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { contextoLocal } from "../../src/lib/shady/harness-contexto";
+import { estadoHarness } from "../../src/lib/deepseek-harness";
+import { configurarHarness } from "../../src/lib/harness-config";
 import { cambiarPacks, dePack, estadoPacks, prepararPack } from "../../src/lib/shady/packs-disco";
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
@@ -925,7 +928,8 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
   if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
   try {
-    const texto = await preguntarLlama(`${sistema}\n\n${prompt}`, { timeout: 300_000, modelo, json: false });
+    const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
+    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: 300_000, modelo, json: false });
     if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {
@@ -1093,6 +1097,11 @@ async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta>
 /** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
 async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   const ruta = url.pathname;
+  if (ruta === "/harness" && metodo === "GET") return [200, await estadoHarness()];
+  if (ruta === "/harness" && metodo === "POST") {
+    configurarHarness(await cuerpo());
+    return [200, await estadoHarness()];
+  }
   if (ruta === "/packs" && metodo === "GET") return [200, estadoPacks()];
   if (ruta === "/packs" && metodo === "POST") return [200, cambiarPacks(await cuerpo())];
   if (metodo === "GET" && ruta === "/estado") return atenderEstado();
