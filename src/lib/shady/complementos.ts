@@ -19,7 +19,7 @@ export interface Skill {
   /** Sólo corre si se la pide por nombre (`disable-model-invocation: true`, así la publica su autor). */
   manual: boolean;
 }
-export interface Conector { nombre: string; conectado: boolean | null; de: string }
+export interface Conector { id: string; nombre: string; conectado: boolean | null; de: string }
 export interface Complementos { skills: Skill[]; conectores: Conector[]; parecidas: GrupoParecidas[] }
 
 /** Nombre, descripción y si es manual, del encabezado de un SKILL.md (pura). Entiende `>-` y `|`. */
@@ -49,7 +49,10 @@ export function conectoresDeClaude(salida: string): Conector[] {
     const m = linea.match(/^(.+?):\s.*\s-\s+(✔|✓|✗|✘|!|⚠)?\s*(.*)$/);
     if (!m) continue;
     const estado = m[3]!.toLowerCase();
-    lista.push({ nombre: m[1]!.replace(/^claude\.ai\s+/, "").trim(), conectado: /connected/.test(estado) && !/not|fail|needs/.test(estado) ? true : /fail|not|needs|error/.test(estado) ? false : null, de: "Claude Code" });
+    const id = m[1]!.trim();
+    const conectado = /^(?:✗|✘|!|⚠)$/.test(m[2] ?? "") || /fail|not|needs|error|disconnected|disabled/.test(estado)
+      ? false : /^connected\b/.test(estado.trim()) ? true : null;
+    lista.push({ id, nombre: id.replace(/^claude\.ai\s+/, ""), conectado, de: "Claude Code" });
   }
   return lista;
 }
@@ -92,7 +95,7 @@ function skillsDePlugins(casa: string, todas: Map<string, Skill>) {
 
 const CACHE_MS = 5 * 60_000;
 const almacen = globalThis as typeof globalThis & {
-  __geeperComplementosV3?: { cuando: number; datos: Promise<Complementos> };
+  __geeperComplementosV4?: { cuando: number; datos: Promise<Complementos> };
   __geeperConectoresPrevios?: Promise<Conector[]>;
 };
 
@@ -129,14 +132,14 @@ export function leerSkill(nombre: string, casa = os.homedir()): { nombre: string
   return { nombre: corto, instrucciones, archivo };
 }
 
-export function complementos(): Promise<Complementos> {
-  const c = almacen.__geeperComplementosV3;
-  if (c && Date.now() - c.cuando < CACHE_MS) return c.datos;
+export function complementos(actualizar = false): Promise<Complementos> {
+  const c = almacen.__geeperComplementosV4;
+  if (!actualizar && c && Date.now() - c.cuando < CACHE_MS) return c.datos;
   const datos = (async (): Promise<Complementos> => {
     const casa = os.homedir();
     const skills = leerSkills(casa);
     const conectores: Conector[] = [];
-    const previos = almacen.__geeperConectoresPrevios;
+    const previos = !actualizar && almacen.__geeperConectoresPrevios;
     delete almacen.__geeperConectoresPrevios;
     if (previos) conectores.push(...await previos);
     else if (!process.env.VITEST && process.env.GEEPER_CLAUDE !== "0") {
@@ -145,18 +148,18 @@ export function complementos(): Promise<Complementos> {
     }
     if (!previos) try {
       const toml = fs.readFileSync(path.join(casa, ".codex", "config.toml"), "utf8");
-      for (const m of toml.matchAll(/^\[mcp_servers\.("?)([^\]"]+)\1\]/gm)) conectores.push({ nombre: m[2]!, conectado: null, de: "Codex" });
+      for (const m of toml.matchAll(/^\[mcp_servers\.("?)([^\]"]+)\1\]/gm)) conectores.push({ id: m[2]!, nombre: m[2]!, conectado: null, de: "Codex" });
     } catch { /* sin Codex */ }
     return { skills, conectores, parecidas: parecidasPresentes(skills.map((x) => x.nombre)) };
   })();
-  almacen.__geeperComplementosV3 = { cuando: Date.now(), datos };
+  almacen.__geeperComplementosV4 = { cuando: Date.now(), datos };
   return datos;
 }
 
 /** Para volver a leer el disco en el próximo pedido (tras limpiar o deshacer). */
 export function olvidarComplementos() {
-  const previo = almacen.__geeperComplementosV3?.datos;
-  delete almacen.__geeperComplementosV3;
+  const previo = almacen.__geeperComplementosV4?.datos;
+  delete almacen.__geeperComplementosV4;
   // Limpiar no cambia los conectores: se reutilizan para no esperar otra vez a `claude mcp list`.
   if (previo) almacen.__geeperConectoresPrevios = previo.then((d) => d.conectores, () => []);
 }

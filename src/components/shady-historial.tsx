@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import type { Conector } from "@/lib/shady/complementos";
+import { ListaConectores } from "./shady-conectores";
 import { PanelHarness } from "./shady-harness";
 import { CATEGORIAS } from "@/lib/shady/categorias";
 import { pedir, postJson } from "./comun";
@@ -539,7 +541,6 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
 
 type Categoria = (typeof CATEGORIAS)[number];
 interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
-interface Conector { nombre: string; conectado: boolean | null; de: string }
 interface Grupo { id: string; skills: string[]; mejor: string; sobran: string[] }
 interface Limpieza { fecha: string; nombres: string[] }
 interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null }
@@ -561,36 +562,11 @@ export function VistaPlugins() {
   useEffect(() => { void pedir<Datos>("/api/shady/complementos").then(setDatos, (e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
   const buscado = q.trim().toLowerCase();
   const texto = (s: Skill) => (idioma.startsWith("es") && s.resumen) || s.descripcion;
-  const conectores = (datos?.conectores ?? []).filter((c) => !buscado || c.nombre.toLowerCase().includes(buscado));
   const skills = (datos?.skills ?? []).filter((s) => !buscado || `${s.nombre} ${s.descripcion} ${s.resumen ?? ""}`.toLowerCase().includes(buscado));
   const sobran = new Set((datos?.parecidas ?? []).flatMap((g) => g.sobran));
   const manuales = skills.filter((s) => s.manual).length;
   const deEsteUso = skills.filter((s) => uso === "todas" || (uso === "manuales") === s.manual);
   const porCategoria = CATEGORIAS.map((c) => ({ c, lista: deEsteUso.filter((s) => s.categoria === c) })).filter((x) => x.lista.length > 0);
-
-  function listaConectores() {
-    return (
-      datos && filtro !== "skills" && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold">{t("conectores")} <span className="font-normal text-tenue">· {conectores.length}</span></h3>
-          {conectores.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinConectoresNombre") : t("sinConectores")}</p> : (
-            <ul className="grid gap-x-6 sm:grid-cols-2">
-              {conectores.map((c) => (
-                <li key={`${c.de}:${c.nombre}`} className={`${FILA_PLUGIN} items-center`}>
-                  <span className={ICONO_PLUGIN}>{inicial(c.nombre)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{c.nombre}</span>
-                    <span className="block text-xs text-tenue">{t("conector", { de: c.de })}</span>
-                  </span>
-                  {c.conectado !== null && <span className={`text-xs ${c.conectado ? "text-verde" : "text-naranja"}`}>{c.conectado ? t("conectado") : t("noConecta")}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )
-    );
-  }
 
   function listaSkills() {
     return (
@@ -659,7 +635,8 @@ export function VistaPlugins() {
       </div>
       {error && <p className="text-sm text-naranja">{error}</p>}
       {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
-      {listaConectores()}
+      {datos && filtro !== "skills" && <ListaConectores datos={datos.conectores} buscar={buscado}
+        alCambiar={conectores => setDatos(d => d && { ...d, conectores })} />}
       {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
       {listaSkills()}
       {datos?.limpieza && <AvisoLimpieza limpieza={datos.limpieza} alCambiar={setDatos} />}
