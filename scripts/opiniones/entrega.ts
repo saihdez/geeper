@@ -8,16 +8,18 @@ import type { Gh } from "./triaje";
 export const rama = "integracion/sesiones-2026-11-19";
 const remoto = "git@github.com:saihdez/geeper.git";
 
+export class ErrorDeEntrega extends Error {}
+
 export function validarArchivos(archivos: string[]) {
+  if (!archivos.length) throw new ErrorDeEntrega("El agente terminó sin cambios. Revisa si se pudo reproducir el problema.");
   if (
-    !archivos.length ||
     archivos.some(
       (a) =>
         !/^(src|tests|mensajes|escritorio|docs)\/[\p{L}\d_./()\[\] -]+\.(ts|tsx|css|json|md)$/u.test(a) || /(^|\/)\./.test(a),
     )
   )
-    throw Error("Cambios fuera del alcance automático");
-  if (!archivos.some((a) => a.startsWith("tests/") && /\.test\.tsx?$/.test(a))) throw Error("Falta prueba de regresión");
+    throw new ErrorDeEntrega("Cambios fuera del alcance automático");
+  if (!archivos.some((a) => a.startsWith("tests/") && /\.test\.tsx?$/.test(a))) throw new ErrorDeEntrega("Falta prueba de regresión");
 }
 
 // Trabaja sobre la rama remota, sin mezclar los cambios locales aún no publicados del dueño.
@@ -36,6 +38,12 @@ export async function implementar(
   const pnpm = (...args: string[]) => execFileSync("pnpm", args, { cwd, env, stdio: "inherit", timeout: 1800000 });
   try {
     execFileSync("git", ["clone", "--single-branch", "--branch", rama, remoto, cwd], { timeout: 300000 });
+    // git clone no hereda la identidad configurada sólo en el repositorio del dueño.
+    for (const clave of ["user.name", "user.email"]) {
+      const valor = execFileSync("git", ["config", "--get", clave], { encoding: "utf8" }).trim();
+      if (!valor) throw new ErrorDeEntrega("Falta la identidad de Git para la entrega");
+      git("config", "--local", clave, valor);
+    }
     const base = git("rev-parse", "HEAD");
     pnpm("install", "--frozen-lockfile");
     avanzar?.("implementar");

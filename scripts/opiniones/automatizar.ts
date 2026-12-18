@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { abrirTablero, type Notificar } from "./tablero";
 import { ghReal } from "./gh";
 import { cerrarVersion } from "./cerrar-version";
-import { implementar, versionPublicada } from "./entrega";
+import { ErrorDeEntrega, implementar, versionPublicada } from "./entrega";
 import { planLocal } from "./plan-local";
 import { enlazar, etiquetasCon, leerMensaje, problemasPublicos, triar, type Gh, type Mensaje } from "./triaje";
 
@@ -261,17 +261,18 @@ async function main() {
       if (enCola && !entregaEnCurso && !siguiente) siguiente = i;
     } catch (error) {
       if (t?.numero) notificar(t.numero, "", { fase: "bloqueada", sha: t.sha });
+      const motivo = error instanceof ErrorDeEntrega ? error.message : "Revisa plan, permisos, pruebas y entrega.";
       const fallo = error as { code?: string; status?: number; name?: string };
       console.error(
         "Mensaje privado",
         i.number,
         fallo.name,
         fallo.code ?? fallo.status ?? "",
-        "Revisa plan, permisos, pruebas y entrega.",
+        motivo,
       );
       await gh.pedir("POST", privado + "/" + i.number + "/labels", { labels: ["automatizacion-error"] });
       await gh.pedir("POST", privado + "/" + i.number + "/comments", {
-        body: "Se detuvo la automatización. Revisa el registro local y el estado de la entrega antes de quitar la etiqueta automatizacion-error para reintentar.",
+        body: "Se detuvo la automatización. " + motivo + " Revisa el registro local y el estado de la entrega antes de quitar la etiqueta automatizacion-error para reintentar.",
       });
       process.exitCode = 1;
     }
