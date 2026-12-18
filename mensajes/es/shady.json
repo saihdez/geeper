@@ -108,6 +108,7 @@
     "autoSinCensuraDetalle": "Sólo los sin censura de esta PC: elige el mejor para cada pedido. Nada sale de la computadora"
   },
   "shady": {
+    "reintentar": "Volver a intentar",
     "plugins": "Plugins",
     "nueva": "Conversación nueva",
     "cerrar": "Cerrar",
@@ -161,6 +162,8 @@
     "cambiar": "Cambiar un repo"
   },
   "charla": {
+    "sinRespuesta": "No se recibió respuesta. Vuelve a intentarlo.",
+    "cancelarEspera": "Cancelar espera",
     "abriendo": "Abriendo la conversación…",
     "vacioTitulo": "¿En qué te ayudo?",
     "vacioTexto": "Pregúntale algo, pídele ideas o adjunta un archivo de texto para que lo revise.",
