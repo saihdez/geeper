@@ -10,7 +10,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -45,6 +45,26 @@ function entorno(): NodeJS.ProcessEnv {
     ARCHIFY_UPDATE_CHECK_DISABLED: "1",
     ...(existsSync(CHROME) && !process.env.ARCHIFY_CHROME ? { ARCHIFY_CHROME: CHROME } : {}),
   };
+}
+
+/** Medir la copia con cambios sin publicar un mapa ni reutilizar resultados de otro turno. */
+export async function comprobarCopia(raiz: string, repo: string, signal: AbortSignal): Promise<Hallazgo[]> {
+  if (repo === "." || repo === ".." || !NOMBRE_REPO.test(repo)) throw new Error("Nombre de repositorio no válido.");
+  const dir = mkdtempSync(path.join(os.tmpdir(), "shady-archify-"));
+  try {
+    // El CLI busca un informe anterior con find incluso en la primera ejecución.
+    mkdirSync(path.join(dir, repo, "ultimo"), { recursive: true });
+    const r = await correr(MAPA_CLI(), [raiz, "--check", "--nombre", repo], {
+      cwd: raiz, env: { ...entorno(), ARCHIFY_MAPAS_DIR: dir }, timeout: LIMITE_MAPA, signal, permitirFallo: true,
+    });
+    signal.throwIfAborted();
+    if (r.codigo !== 0) throw new Error("Archify no pudo analizar la copia de trabajo.");
+    const datos = JSON.parse(readFileSync(path.join(dir, repo, "check", "findings.json"), "utf8"));
+    if (!Array.isArray(datos?.diagnostics)) throw new Error("El informe de Archify está incompleto.");
+    return resumirHallazgos(datos, "", Number.MAX_SAFE_INTEGER).principales;
+  } finally {
+    rmSync(dir, { force: true, recursive: true });
+  }
 }
 
 export const archifyInstalado = () => existsSync(MAPA_CLI()) && existsSync(CLI_ARCHIFY());

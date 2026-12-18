@@ -61,7 +61,7 @@ function motorNemotron(id: string): MotorCodigo {
   if (!k) throw new Error("Falta la clave gratis de NVIDIA: conéctala en «Cuentas».");
   const m = MODELOS_NEMOTRON[id === "nemotron-lightning" ? "rapido" : "pensar"];
   return {
-    contexto: 128_000,
+    contexto: id === "nemotron-ultra" ? 1_000_000 : 128_000,
     // En pedazos: una respuesta larga de una sola vez la corta el servicio de NVIDIA.
     cuerpo: { model: m.id, max_tokens: m.maxTokens, stream: true, stream_options: { include_usage: true }, ...(m.razonar ? {} : { chat_template_kwargs: { enable_thinking: false } }) },
     pedir: (cuerpo, signal) => enviar(URL_NIM, cuerpo, signal, { authorization: `Bearer ${k.clave}` }),

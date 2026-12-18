@@ -42,9 +42,18 @@ beforeAll(async () => {
   writeFileSync(path.join(dir, "tareaa.json"), JSON.stringify(tarea("tareaa", {})));
   writeFileSync(path.join(dir, "tareapc.json"), JSON.stringify(tarea("tareapc", { pc: true, repo: "esta-pc" })));
   puerto = await puertoLibre();
+  const mapa = path.join(casa, "mapa-falso");
+  writeFileSync(mapa, `#!/bin/sh
+test "$2" = --check && test -d "$ARCHIFY_MAPAS_DIR/$4/ultimo" || exit 1
+mkdir -p "$ARCHIFY_MAPAS_DIR/$4/check"
+n=$(cat "$1/avisos" 2>/dev/null || echo 18)
+node -e 'console.log(JSON.stringify({diagnostics:Array.from({length:Number(process.argv[1])},(_,i)=>({id:String(i),code:"complexity/function",severity:"warning",subject:{file:"archivo.ts",function:"f"+i}}))}))' "$n" > "$ARCHIFY_MAPAS_DIR/$4/check/findings.json"
+`, { mode: 0o755 });
   const claude = path.join(casa, "claude-falso");
   writeFileSync(claude, `#!/bin/sh
 case "$2" in
+  *"Lote 1 "*) echo 10 > avisos;;
+  *"Lote 2 "*) echo 0 > avisos;;
   *ajuste-siguiente*) printf "%s" "$2" > "$HOME/contexto"; echo nuevo >> ajuste.txt;;
   *pedido-anterior*) echo anterior > ajuste.txt;;
 esac
@@ -55,7 +64,7 @@ echo '{"type":"result","subtype":"success","result":"listo"}'
 `, { mode: 0o755 });
   hijo = spawn(path.join(process.cwd(), "node_modules", ".bin", "tsx"), ["scripts/shady/servidor.ts"], {
     cwd: process.cwd(),
-    env: { ...process.env, GEEPER_CLAUDE: claude, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
+    env: { ...process.env, GEEPER_CLAUDE: claude, ARCHIFY_MAPA: mapa, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await new Promise<void>((ok, mal) => {
@@ -257,3 +266,23 @@ grep -Eq '^(Merge |chore[(]shady[)]: [a-z].{9,})' "$1"
   expect(await planes()).toEqual([]);
   expect((await revertir(confirmada.revision)).estado).toBe(409);
 });
+
+it("Arreglar todo comprueba la copia y relanza al agente tras solo ocho correcciones", async () => {
+  const ruta = path.join(casa, "dev", "lotes");
+  mkdirSync(ruta, { recursive: true });
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: ruta, encoding: "utf8" }).trim();
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Prueba");
+  git("config", "user.email", "prueba@example.invalid");
+  git("commit", "--allow-empty", "-m", "base");
+  expect((await llamar("POST", "/repos", { ruta })).estado).toBe(200);
+  const tarea = await llamar("POST", "/tareas", { modo: "cambiar", repo: "lotes", pedido: "Arreglar todo", arreglarMapa: true });
+  const { id } = tarea.cuerpo as { id: string };
+  await vi.waitFor(async () => {
+    const { cuerpo } = await llamar("GET", "/tareas/" + id);
+    expect(cuerpo).toMatchObject({ estado: "lista" });
+    const textos = (cuerpo as { nuevos: { texto: string }[] }).nuevos.map(e => e.texto);
+    expect(textos.join(" ")).toMatch(/Lote 1.*10 pendientes.*Lote 2.*0 pendientes/);
+  }, { timeout: 6000 });
+  expect(git("status", "--porcelain")).toBe("");
+}, 10000);

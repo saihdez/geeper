@@ -1167,13 +1167,14 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
   const [enviando, setEnviando] = useState(false);
   const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, true);
   const conocido = estado.repos.includes(repo);
+  const lotes = (estado.version ?? 0) >= 51 && datos().permisos !== "plan";
 
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const pedido = await armarPedido();
-      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido });
+      const pedido = lotes ? t("arreglarResumen", { repo }) : await armarPedido();
+      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido, arreglarMapa: lotes });
       contextoIA.limpiar();
       alEmpezar(tarea.id);
     } catch (err) {
@@ -1186,7 +1187,7 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
     <div className="tarjeta space-y-3 p-3 sm:p-4">
       <div className="space-y-1">
         <h3 className="text-sm font-medium">{t("arreglarTitulo")}</h3>
-        <p className="text-xs text-tenue">{t("arreglarExplica")}</p>
+        <p className="text-xs text-tenue">{t(datos().permisos === "plan" ? "arreglarPlan" : lotes ? "arreglarExplica" : "arreglarAnterior")}</p>
       </div>
       {sinMotor && <Aviso tipo="alerta">{tCambios.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
       {!conocido && <Aviso tipo="alerta">{t("arreglarSinRepo")}</Aviso>}

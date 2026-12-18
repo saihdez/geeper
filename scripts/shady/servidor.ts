@@ -44,7 +44,8 @@ import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
 import { publicar, publicaciones, publicarLote, revisarPendientes, revertirPendientes } from "./publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
-import { actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
+import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
+import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
@@ -173,6 +174,7 @@ function quitarRepo(d: unknown) {
 
 interface Tarea {
   cola?: PedidoCambio[];
+  arreglo?: ArregloMapa;
   antecedente?: string;
   commitIntegrado?: string;
   publicacion?: { destino: string; commit: string; url: string };
@@ -266,7 +268,7 @@ function cancelarCola(t: Tarea) {
 
 function guardar(t: Tarea) {
   if (tareas.get(t.id) !== t) return;
-  if (t.estado === "error") cancelarCola(t);
+  if (t.estado === "error") { delete t.arreglo; cancelarCola(t); }
   mkdirSync(path.dirname(rutaTarea(t.id)), { recursive: true });
   writeFileSync(rutaTarea(t.id), JSON.stringify(t), { mode: 0o600 });
 }
@@ -474,6 +476,13 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
     registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
     guardarRendimiento();
+    if (!fallo && t.arreglo) {
+      if (!t.cola?.length && await avanzarMapa(t, false)) return;
+      if (t.cola?.length) {
+        delete t.arreglo;
+        t.eventos.push({ tipo: "aviso", texto: "Se pausan los lotes de Archify para atender tu mensaje." });
+      }
+    }
     // No publicar «lista» entre vueltas: nadie debe integrar una tarea a medias.
     if (!fallo && t.cola?.length) {
       t.estado = "trabajando";
@@ -652,6 +661,7 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
   // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
   const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  if (d.arreglarMapa && d.permisos !== "plan") t.arreglo = iniciarArreglo();
   if (origen) {
     t.antecedente = contextoIntegrado(origen);
     t.eventos.push({ tipo: "aviso", texto: `Continuación de la sesión integrada ${origen.id} en ${ramaBase}.` });
@@ -666,8 +676,52 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
   return t;
 }
 
+const comprobaciones = new Map<string, AbortController>();
+
+/** Devuelve true cuando arrancó otra vuelta o se interrumpió la tarea. */
+async function avanzarMapa(t: Tarea, primera: boolean, imagenes?: Contexto["imagenes"]): Promise<boolean> {
+  const estado = t.arreglo;
+  if (!estado) return false;
+  t.estado = "trabajando";
+  const corte = new AbortController();
+  comprobaciones.set(t.id, corte);
+  t.eventos.push({ tipo: "aviso", texto: "Archify está comprobando la copia de trabajo…" });
+  guardar(t);
+  try {
+    const lista = await comprobarCopia(t.worktree, t.repo, corte.signal);
+    if (corte.signal.aborted || tareas.get(t.id) !== t) return true;
+    if (!primera && t.cola?.length) return false;
+    const lote = siguienteLote(estado, lista, t.modelo);
+    t.eventos.push({ tipo: lote.regresion ? "error" : "aviso", texto: lote.aviso });
+    if (lote.regresion) {
+      t.integrarAlTerminar = false;
+      t.estado = "error";
+      guardar(t);
+      return true;
+    }
+    if (lote.pedido) {
+      vuelta(t, lote.pedido, primera, imagenes, false, true);
+      return true;
+    }
+    delete t.arreglo;
+    t.preparando = undefined;
+    t.estado = "lista";
+    guardar(t);
+    return false;
+  } catch (e) {
+    if (corte.signal.aborted || tareas.get(t.id) !== t) return true;
+    t.estado = "error";
+    t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : "No pude medir el avance con Archify." });
+    guardar(t);
+    return true;
+  } finally {
+    comprobaciones.delete(t.id);
+  }
+}
+
 function arrancar(t: Tarea, imagenes?: Contexto["imagenes"]) {
   if (t.estado !== "trabajando" || !t.preparando) return;
+  if (t.arreglo) return void avanzarMapa(t, true, imagenes);
   try {
     vuelta(t, t.pedidos[0] ?? "", true, imagenes, false, true);
   } catch (e) {
@@ -857,6 +911,8 @@ async function probar(t: Tarea): Promise<string> {
 }
 
 function pararAgente(t: Tarea) {
+  comprobaciones.get(t.id)?.abort();
+  delete t.arreglo;
   cancelarCola(t);
   t.integrarAlTerminar = false;
   if (t.estado === "trabajando" && !procesos.has(t.id) && !preparandoModelo.has(t.id)) {
@@ -1171,6 +1227,7 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   const previa = d.tarea ? tareas.get(d.tarea) : undefined;
   const pc = previa ? !!previa.pc : d.repo === REPO_PC;
   if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
+  if (d.arreglarMapa && (pc || d.tarea)) return [400, { error: "Arreglar todo requiere una nueva tarea en un repositorio." }];
   if (d.tarea && !previa) return [404, { error: "No existe esa tarea." }];
   if (d.continuarIntegrada) {
     if (!previa || pc || previa.estado !== "integrada" || d.repo !== previa.repo) {
