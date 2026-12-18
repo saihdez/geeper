@@ -66,6 +66,35 @@ async function main() {
   const { db } = await import("../../src/lib/db");
   if (!fs.existsSync(respaldo)) { await db.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)"); fs.copyFileSync(base, respaldo); }
   const ahora = Date.now();
+
+  function proyectosExtremos(cuantos: number, anteriores: number) {
+    return Array.from({ length: cuantos }, (_, i) => ({
+        slug: `extremo-${i}`, nombre: de(NOMBRES, i + anteriores), tema: i % 7 === 0 ? TEMA_LARGO : "Faros",
+        formato: de(["9:16", "16:9", "1:1"], i), plantilla: i % 2 ? "dimerso" : "gta-vi-shorts", flujo: i % 5 === 0 ? "traduccion" : "fabrica",
+        estado: de(ESTADOS_PROYECTO, i), versionActual: i % 4 === 0 ? 0 : 1284,
+        // Recién creado, hace 12 días, 11 meses, 3 años, fecha cero y una fecha futura.
+        creado: new Date(de([ahora, ahora - 12 * 24 * HORA, ahora - 335 * 24 * HORA, ahora - 3 * 365 * 24 * HORA, 0, ahora + 72 * HORA], i)),
+      }));
+  }
+
+  function trabajosExtremos(tareas: number, p0: string | null) {
+    return Array.from({ length: tareas }, (_, i) => {
+        const estado = de(ESTADOS_TRABAJO, i);
+        return {
+          proyectoId: i % 3 === 0 ? null : p0, tipo: de(["render.entregar", "voz.regenerar", "proyecto.importar", "tipo.que.la.interfaz.no.conoce"], i),
+          motor: de(["render", "voz", "imagen"], i), estado, usaGpu: i % 2 === 0, workerId: "datos-extremos", payload: {},
+          etapa: de(["", "Armando", "Control de calidad: midiendo la sonoridad integrada, los picos reales y el contraste de los subtítulos de las 1.284 escenas", "Benachrichtigungseinstellungen_sin_espacios_para_partir_la_palabra_en_ningun_punto"], i),
+          progreso: de([0, 0.01, 0.5, 0.999, 1, 1.42, -0.03], i),
+          error: estado === "fallido" ? ERROR_CRUDO : estado === "interrumpido" ? "Interrumpido: el worker se apagó a mitad. Relánzalo cuando quieras." : null,
+          log: i % 5 === 0 ? (ERROR_CRUDO + "\n").repeat(40) : null,
+          intentos: de([0, 1, 1284], i),
+          creado: new Date(ahora - (i % 4 === 0 ? 1284 * HORA : i * 60_000)),
+          iniciado: estado === "pendiente" ? null : new Date(ahora - (i % 4 === 0 ? 1284 * HORA : 9 * 60_000 + 58_000)),
+          terminado: ["hecho", "fallido", "cancelado"].includes(estado) ? new Date(ahora - 1000) : null,
+        };
+      });
+  }
+
   try {
     if (modo === "vacio" || modo === "uno") {
       await db.publicacion.deleteMany(); await db.cuenta.deleteMany(); await db.trabajo.deleteMany();
@@ -89,37 +118,13 @@ async function main() {
     }
     const cuantos = modo === "mil" ? 1000 : 45;
     await db.proyecto.deleteMany({ where: { slug: { startsWith: "extremo-" } } });
-    await db.proyecto.createMany({
-      data: Array.from({ length: cuantos }, (_, i) => ({
-        slug: `extremo-${i}`, nombre: de(NOMBRES, i + existentes.length), tema: i % 7 === 0 ? TEMA_LARGO : "Faros",
-        formato: de(["9:16", "16:9", "1:1"], i), plantilla: i % 2 ? "dimerso" : "gta-vi-shorts", flujo: i % 5 === 0 ? "traduccion" : "fabrica",
-        estado: de(ESTADOS_PROYECTO, i), versionActual: i % 4 === 0 ? 0 : 1284,
-        // Recién creado, hace 12 días, 11 meses, 3 años, fecha cero y una fecha futura.
-        creado: new Date(de([ahora, ahora - 12 * 24 * HORA, ahora - 335 * 24 * HORA, ahora - 3 * 365 * 24 * HORA, 0, ahora + 72 * HORA], i)),
-      })),
-    });
+    await db.proyecto.createMany({ data: proyectosExtremos(cuantos, existentes.length) });
 
     // Tareas: todos los estados a la vez, avances fuera de rango, etapas y errores largos, y una que lleva 1.284 horas.
     await db.trabajo.deleteMany({ where: { workerId: "datos-extremos" } });
     const p0 = existentes[0]?.id ?? null;
     const tareas = modo === "mil" ? 1000 : 28;
-    await db.trabajo.createMany({
-      data: Array.from({ length: tareas }, (_, i) => {
-        const estado = de(ESTADOS_TRABAJO, i);
-        return {
-          proyectoId: i % 3 === 0 ? null : p0, tipo: de(["render.entregar", "voz.regenerar", "proyecto.importar", "tipo.que.la.interfaz.no.conoce"], i),
-          motor: de(["render", "voz", "imagen"], i), estado, usaGpu: i % 2 === 0, workerId: "datos-extremos", payload: {},
-          etapa: de(["", "Armando", "Control de calidad: midiendo la sonoridad integrada, los picos reales y el contraste de los subtítulos de las 1.284 escenas", "Benachrichtigungseinstellungen_sin_espacios_para_partir_la_palabra_en_ningun_punto"], i),
-          progreso: de([0, 0.01, 0.5, 0.999, 1, 1.42, -0.03], i),
-          error: estado === "fallido" ? ERROR_CRUDO : estado === "interrumpido" ? "Interrumpido: el worker se apagó a mitad. Relánzalo cuando quieras." : null,
-          log: i % 5 === 0 ? (ERROR_CRUDO + "\n").repeat(40) : null,
-          intentos: de([0, 1, 1284], i),
-          creado: new Date(ahora - (i % 4 === 0 ? 1284 * HORA : i * 60_000)),
-          iniciado: estado === "pendiente" ? null : new Date(ahora - (i % 4 === 0 ? 1284 * HORA : 9 * 60_000 + 58_000)),
-          terminado: ["hecho", "fallido", "cancelado"].includes(estado) ? new Date(ahora - 1000) : null,
-        };
-      }),
-    });
+    await db.trabajo.createMany({ data: trabajosExtremos(tareas, p0) });
 
     // Cuentas: usuario larguísimo, de una letra, avatar que no carga, sin avatar, todos los estados y un error crudo.
     await db.publicacion.deleteMany({ where: { cuenta: { externoId: { startsWith: "extremo-" } } } });
@@ -139,18 +144,19 @@ async function main() {
     const renders = await db.render.findMany({ take: 12, orderBy: { creado: "desc" } });
     const estadosPub = ["pendiente", "programada", "publicando", "publicada", "fallida", "cancelada"];
     const numeros = [0, 1, 1284, 12_345_678, null];
+    function datosPublicacion(i: number, r: { id: string; proyectoId: string }, c: { id: string }) {
+      return {
+        proyectoId: r.proyectoId, renderId: r.id, cuentaId: c.id, estado: de(estadosPub, i), titulo: de(NOMBRES, i), descripcion: i % 2 ? TEMA_LARGO : "",
+        programada: i % 3 === 0 ? new Date(ahora + 72 * HORA) : null, publicadaEn: i % 2 ? new Date(ahora - (de([0, 12 * 24, 335 * 24, 3 * 365 * 24], i) ?? 0) * HORA) : null,
+        urlExterna: i % 2 ? NOMBRES[9] : null, error: de(estadosPub, i) === "fallida" ? ERROR_CRUDO : null,
+        vistas: de(numeros, i), meGusta: de(numeros, i + 1), comentarios: de(numeros, i + 2), compartidos: de(numeros, i + 3),
+        estadisticasFuente: i % 2 ? "api" : null, estadisticasMedidas: i % 2 ? new Date(ahora - 11 * 30 * 24 * HORA) : null,
+      };
+    }
     let n = 0;
     for (const [i, r] of renders.entries()) {
       const c = de(hechas, i);
-      await db.publicacion.create({
-        data: {
-          proyectoId: r.proyectoId, renderId: r.id, cuentaId: c.id, estado: de(estadosPub, i), titulo: de(NOMBRES, i), descripcion: i % 2 ? TEMA_LARGO : "",
-          programada: i % 3 === 0 ? new Date(ahora + 72 * HORA) : null, publicadaEn: i % 2 ? new Date(ahora - (de([0, 12 * 24, 335 * 24, 3 * 365 * 24], i) ?? 0) * HORA) : null,
-          urlExterna: i % 2 ? NOMBRES[9] : null, error: de(estadosPub, i) === "fallida" ? ERROR_CRUDO : null,
-          vistas: de(numeros, i), meGusta: de(numeros, i + 1), comentarios: de(numeros, i + 2), compartidos: de(numeros, i + 3),
-          estadisticasFuente: i % 2 ? "api" : null, estadisticasMedidas: i % 2 ? new Date(ahora - 11 * 30 * 24 * HORA) : null,
-        },
-      });
+      await db.publicacion.create({ data: datosPublicacion(i, r, c) });
       n++;
     }
     console.log(`Datos extremos: ${existentes.length + cuantos} videos, ${tareas} tareas, ${hechas.length} cuentas, ${n} publicaciones.`);

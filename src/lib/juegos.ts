@@ -587,16 +587,19 @@ export async function trabajarJuego(id: string, pedido: PedidoTrabajoJuego, a: A
       if (!revision.construyo && !existsSync(path.join(dirCodigo(id), "package.json"))) break; // no hay juego que arreglar
       prompt = promptAgente({ descripcion: meta.descripcion, problemas: problemasParaAgente(revision) });
     }
-    const ok = !!revision && revisionOk(revision);
-    const jugable = existsSync(path.join(dirCodigo(id), "dist", "index.html"));
-    meta = {
-      ...meta,
-      motor,
-      estado: estadoFinalJuego(ok, jugable),
-      revision: revision ? { ok, errores: revision.construyo ? revision.errores : [`No se pudo armar: ${(revision.errorConstruir ?? "").slice(0, 300)}`], vacio: revision.vacio, cuando: ahoraIso() } : null,
-      cambios: pedido.cambio ? [...meta.cambios, { texto: pedido.cambio, cuando: ahoraIso() }] : meta.cambios,
-      actualizado: ahoraIso(),
-    };
+    function actualizarJuego(revision: RevisionNavegador | null) {
+      const ok = !!revision && revisionOk(revision);
+      const jugable = existsSync(path.join(dirCodigo(id), "dist", "index.html"));
+      meta = {
+        ...meta,
+        motor,
+        estado: estadoFinalJuego(ok, jugable),
+        revision: revision ? { ok, errores: revision.construyo ? revision.errores : [`No se pudo armar: ${(revision.errorConstruir ?? "").slice(0, 300)}`], vacio: revision.vacio, cuando: ahoraIso() } : null,
+        cambios: pedido.cambio ? [...meta.cambios, { texto: pedido.cambio, cuando: ahoraIso() }] : meta.cambios,
+        actualizado: ahoraIso(),
+      };
+    }
+    actualizarJuego(revision);
     await guardarJuego(meta);
     if (meta.estado === "fallido") throw new Error("El agente no llegó a dejar un juego que se pueda abrir. Prueba describiéndolo más simple o con el motor «Mejor resultado».");
     return { estado: meta.estado, rondas, dibujos: puente.cuentas.dibujos, textos: puente.cuentas.textos };

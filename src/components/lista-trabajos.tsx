@@ -142,6 +142,35 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
 
   function fila(t: Trabajo) {
     const vivo = t.estado === "corriendo" || t.estado === "pendiente";
+
+    function accionesTrabajo() {
+      return (
+        <span className="ml-auto flex gap-2">
+          {["fallido", "interrumpido", "cancelado"].includes(t.estado) && (
+            <BotonReintentar usaGpu={t.usaGpu} onClick={() => void accion(t.id, "relanzar")} />
+          )}
+          {/* UX-17: si el link de la página web no abría, se corrige sin escribir todo otra vez. */}
+          {ofreceCambiarLink(t) && <CambiarLink trabajoId={t.id} />}
+          {/* Si la página bloquea al grabador o le sale en blanco, la persona puede subir su propia grabación. */}
+          {ofreceCambiarLink(t) && ofreceGrabacion(t.error) && <CambiarLink trabajoId={t.id} grabacion />}
+          {/* Pausar: deja de usar la tarjeta (o el motor) sin perder el trabajo; «Reanudar» lo devuelve a la cola. */}
+          {vivo && (
+            <button type="button" className="boton" title={t.estado === "corriendo" ? tr("pausarCorriendo") : tr("pausarPendiente")}
+              onClick={() => void accion(t.id, "pausar")}>{tr("pausar")}</button>
+          )}
+          {t.estado === "pausado" && <BotonReintentar usaGpu={t.usaGpu} texto={tr("reanudar")} className="boton boton-primario" onClick={() => void accion(t.id, "reanudar")} />}
+          {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>{tc("cancelar")}</button>}
+          {/* Un «interrumpido» (lo cortó un reinicio) se cierra sin relanzarlo: queda cancelado. */}
+          {t.estado === "interrumpido" && <button type="button" className="boton" title={tr("cerrarAyuda")} onClick={() => void accion(t.id, "cancelar")}>{tr("cerrar")}</button>}
+          {avanzado && (
+            <button type="button" className="boton" aria-expanded={abierto === t.id} onClick={() => setAbierto(abierto === t.id ? null : t.id)}>
+              {abierto === t.id ? tr("ocultarRegistro") : tr("verRegistro")}
+            </button>
+          )}
+        </span>
+      );
+    }
+
     return (
       <li key={t.id} className="tarjeta p-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -151,29 +180,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
             <Link href={`/proyectos/${t.proyectoId}`} className="min-w-0 truncate text-sm text-acento hover:underline" title={t.proyecto.nombre}>{t.proyecto.nombre}</Link>
           )}
           <span className="text-xs text-tenue">{cuando(t, ahoraCliente)}{t.iniciado ? ` · ${duracion(t, datos?.ahora || ahoraCliente)}` : ""}</span>
-          <span className="ml-auto flex gap-2">
-            {["fallido", "interrumpido", "cancelado"].includes(t.estado) && (
-              <BotonReintentar usaGpu={t.usaGpu} onClick={() => void accion(t.id, "relanzar")} />
-            )}
-            {/* UX-17: si el link de la página web no abría, se corrige sin escribir todo otra vez. */}
-            {ofreceCambiarLink(t) && <CambiarLink trabajoId={t.id} />}
-            {/* Si la página bloquea al grabador o le sale en blanco, la persona puede subir su propia grabación. */}
-            {ofreceCambiarLink(t) && ofreceGrabacion(t.error) && <CambiarLink trabajoId={t.id} grabacion />}
-            {/* Pausar: deja de usar la tarjeta (o el motor) sin perder el trabajo; «Reanudar» lo devuelve a la cola. */}
-            {vivo && (
-              <button type="button" className="boton" title={t.estado === "corriendo" ? tr("pausarCorriendo") : tr("pausarPendiente")}
-                onClick={() => void accion(t.id, "pausar")}>{tr("pausar")}</button>
-            )}
-            {t.estado === "pausado" && <BotonReintentar usaGpu={t.usaGpu} texto={tr("reanudar")} className="boton boton-primario" onClick={() => void accion(t.id, "reanudar")} />}
-            {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>{tc("cancelar")}</button>}
-            {/* Un «interrumpido» (lo cortó un reinicio) se cierra sin relanzarlo: queda cancelado. */}
-            {t.estado === "interrumpido" && <button type="button" className="boton" title={tr("cerrarAyuda")} onClick={() => void accion(t.id, "cancelar")}>{tr("cerrar")}</button>}
-            {avanzado && (
-              <button type="button" className="boton" aria-expanded={abierto === t.id} onClick={() => setAbierto(abierto === t.id ? null : t.id)}>
-                {abierto === t.id ? tr("ocultarRegistro") : tr("verRegistro")}
-              </button>
-            )}
-          </span>
+          {accionesTrabajo()}
         </div>
         {t.estado === "corriendo" && (
           <div className="mt-2 space-y-1">

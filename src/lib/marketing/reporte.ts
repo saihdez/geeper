@@ -123,14 +123,7 @@ function resumenDeCampanas(
   return { campanas, pendientes };
 }
 
-export function armarReporte(op: {
-  negocioId: string;
-  marketing: MarketingNegocio;
-  campanas: FilaCampanaReporte[];
-  publicaciones: FilaPublicacionReporte[];
-  mes: string;
-}): Reporte {
-  const { negocioId, marketing: m, mes } = op;
+function indexarCampanas(campanas: FilaCampanaReporte[], negocioId: string) {
   const delNegocio = new Map<string, { fila: FilaCampanaReporte; d: DatosCampana }>();
   // Una publicación del calendario tiene prioridad sobre el proyecto. Varios proyectos
   // compartidos pueden dejar clara la empresa sin identificar una campaña concreta.
@@ -144,7 +137,7 @@ export function armarReporte(op: {
       negocio: previo && previo.negocio !== negocio ? null : negocio,
     });
   }
-  for (const f of op.campanas) {
+  for (const f of campanas) {
     const r = DatosCampana.safeParse(f.datos);
     if (!r.success) continue;
     const propio = r.data.brief.negocioId;
@@ -152,6 +145,26 @@ export function armarReporte(op: {
     for (const e of r.data.calendario) if (e.publicacionId) asociar(porPublicacion, e.publicacionId, f.id, propio);
     for (const c of r.data.conceptos) if (c.proyectoId) asociar(porProyecto, c.proyectoId, f.id, propio);
   }
+  return { delNegocio, porPublicacion, porProyecto };
+}
+
+function mejoresPublicaciones(publicadas: FilaPublicacionReporte[]) {
+  return publicadas
+    .filter((p) => p.vistas !== null)
+    .sort((a, b) => (b.vistas ?? 0) - (a.vistas ?? 0) || (b.meGusta ?? 0) - (a.meGusta ?? 0))
+    .slice(0, 5)
+    .map((p) => ({ id: p.id, titulo: p.titulo, red: p.red, vistas: p.vistas ?? 0, meGusta: p.meGusta ?? 0, url: p.urlExterna?.startsWith("https://") ? p.urlExterna : null, proyectoId: p.proyectoId }));
+}
+
+export function armarReporte(op: {
+  negocioId: string;
+  marketing: MarketingNegocio;
+  campanas: FilaCampanaReporte[];
+  publicaciones: FilaPublicacionReporte[];
+  mes: string;
+}): Reporte {
+  const { negocioId, marketing: m, mes } = op;
+  const { delNegocio, porPublicacion, porProyecto } = indexarCampanas(op.campanas, negocioId);
   const porCampana = new Map<string, FilaPublicacionReporte[]>();
   const cuentas = new Set(m.cuentas);
   const delMes: FilaPublicacionReporte[] = [];
@@ -179,11 +192,7 @@ export function armarReporte(op: {
   }
 
   const { campanas, pendientes } = resumenDeCampanas(delNegocio, porCampana, mes);
-  const mejores = publicadas
-    .filter((p) => p.vistas !== null)
-    .sort((a, b) => (b.vistas ?? 0) - (a.vistas ?? 0) || (b.meGusta ?? 0) - (a.meGusta ?? 0))
-    .slice(0, 5)
-    .map((p) => ({ id: p.id, titulo: p.titulo, red: p.red, vistas: p.vistas ?? 0, meGusta: p.meGusta ?? 0, url: p.urlExterna?.startsWith("https://") ? p.urlExterna : null, proyectoId: p.proyectoId }));
+  const mejores = mejoresPublicaciones(publicadas);
 
   const metas = m.plan.metas.map((meta) => {
     const sola = !meta.producto ? SOLAS[meta.metrica] : undefined;

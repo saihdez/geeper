@@ -37,7 +37,7 @@ export function PrimerArranque({
   const texto = useTextoNegocio();
   const [nombre, setNombre] = useState(inicial?.nombre ?? "");
   const [preset, setPreset] = useState<IdPreset | "">(inicial?.preset ?? "");
-  const [enlace, setEnlace] = useState(inicial?.enlace && inicial.enlace !== "-" ? inicial.enlace : "");
+  const [enlace, setEnlace] = useState(enlaceInicial(inicial?.enlace));
   const [redes, setRedes] = useState<string[]>(inicial?.redes ?? []);
   const [ocupado, setOcupado] = useState(false);
   // Opcionales: lo que no se toca, no se guarda y manda el tipo de negocio.
@@ -93,6 +93,76 @@ export function PrimerArranque({
   }
   const alternar = (u: string) => setRedes((r) => (r.includes(u) ? r.filter((x) => x !== u) : [...r, u]));
 
+  function importarEnlace() {
+    return (
+      <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
+        <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (link.trim() && !leyendo) void analizar(); }}>
+          <label className="etiqueta" htmlFor="link-negocio">{t("link.pregunta")}</label>
+          <div className="flex flex-wrap gap-2">
+            <input id="link-negocio" className="campo min-w-0 flex-1" value={link} maxLength={2000} placeholder={t("link.placeholder")} inputMode="url" autoComplete="url" onChange={(e) => setLink(e.target.value)} />
+            <button type="submit" className="boton" disabled={!link.trim() || leyendo}>{leyendo ? t("link.leyendo") : t("link.rellenar")}</button>
+          </div>
+        </form>
+        {errorLink && <Aviso tipo="error">{errorLink}</Aviso>}
+        {leido && (
+          <ResumenLeido
+            leido={leido}
+            faltan={[...falta, ...(color ? [] : [t("faltaExtra.color")]), ...(logo ? [] : [t("faltaExtra.logo")]), ...(ciudad ? [] : [t("faltaExtra.ciudad")]), ...(redes.length ? [] : [t("faltaExtra.redes")])]}
+            alUsarWhatsapp={leido.whatsapp && enlace !== leido.whatsapp ? () => setEnlace(leido.whatsapp!) : undefined}
+          />
+        )}
+      </div>
+    );
+  }
+
+  function seleccionRedes() {
+    return (
+      <div>
+        <p className="etiqueta">{t("dondePublicas")}</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("dondePublicasAria")}>
+          {UBICACIONES.map((u) => (
+            <Chip key={u.id} activo={redes.includes(u.id)} onClick={() => alternar(u.id)}>
+              {fr(u.nombre)}{!redes.length && recomendadas.includes(u.id) ? t("recomendado") : ""}
+            </Chip>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function identidadVisual() {
+    return (
+      <div className="space-y-2">
+        <p className="etiqueta">{t("colorLogo")}</p>
+        <MarcaDeWeb textoUsar={t("usarMarca")} alUsar={(r) => { setColor(r.lectura.marca.roles.acento1 ?? color); setLogo(r.logo?.ruta ?? logo); }} />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color || (preset ? PRESETS[preset].color : "#0369a1")} onChange={(e) => setColor(e.target.value)} />
+          {t("colorPrincipal")}{color ? "" : t("colorDelTipo")}
+        </label>
+        {logo && <p className="text-sm text-emerald-300" role="status">{t("logoGuardado")}</p>}
+      </div>
+    );
+  }
+
+  function preferencias() {
+    return (
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block text-sm"><span className="etiqueta">{t("ciudad")}</span><input className="campo" value={ciudad} maxLength={80} onChange={(e) => setCiudad(e.target.value)} /></label>
+        <label className="block text-sm"><span className="etiqueta">{t("idioma")}</span>
+          <select className="campo" value={idioma} onChange={(e) => { setIdioma(e.target.value); setVoz(""); }}>
+            <option value="es">{t("idiomas.es")}</option><option value="en">{t("idiomas.en")}</option><option value="pt">{t("idiomas.pt")}</option>
+          </select>
+        </label>
+        <label className="block text-sm"><span className="etiqueta">{t("voz")}</span>
+          <select className="campo" value={voz} onChange={(e) => setVoz(e.target.value)}>
+            <option value="">{t("vozRecomendada")}</option>
+            {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {fr(v.detalle)}</option>)}
+          </select>
+        </label>
+      </div>
+    );
+  }
+
   return (
     <PantallaGuiada
       subtitulo={subtitulo}
@@ -105,23 +175,7 @@ export function PrimerArranque({
       onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }, leido?.letras))}
       obligatorio={
         <>
-          <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
-            <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (link.trim() && !leyendo) void analizar(); }}>
-              <label className="etiqueta" htmlFor="link-negocio">{t("link.pregunta")}</label>
-              <div className="flex flex-wrap gap-2">
-                <input id="link-negocio" className="campo min-w-0 flex-1" value={link} maxLength={2000} placeholder={t("link.placeholder")} inputMode="url" autoComplete="url" onChange={(e) => setLink(e.target.value)} />
-                <button type="submit" className="boton" disabled={!link.trim() || leyendo}>{leyendo ? t("link.leyendo") : t("link.rellenar")}</button>
-              </div>
-            </form>
-            {errorLink && <Aviso tipo="error">{errorLink}</Aviso>}
-            {leido && (
-              <ResumenLeido
-                leido={leido}
-                faltan={[...falta, ...(color ? [] : [t("faltaExtra.color")]), ...(logo ? [] : [t("faltaExtra.logo")]), ...(ciudad ? [] : [t("faltaExtra.ciudad")]), ...(redes.length ? [] : [t("faltaExtra.redes")])]}
-                alUsarWhatsapp={leido.whatsapp && enlace !== leido.whatsapp ? () => setEnlace(leido.whatsapp!) : undefined}
-              />
-            )}
-          </div>
+          {importarEnlace()}
           <label className="block text-sm">
             <span className="etiqueta">{t("p1")}</span>
             <input className="campo" value={nombre} maxLength={80} placeholder={t("ejemploNombre")} autoComplete="organization" onChange={(e) => setNombre(e.target.value)} />
@@ -141,39 +195,9 @@ export function PrimerArranque({
       }
       ajustes={
         <>
-        <div>
-          <p className="etiqueta">{t("dondePublicas")}</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("dondePublicasAria")}>
-            {UBICACIONES.map((u) => (
-              <Chip key={u.id} activo={redes.includes(u.id)} onClick={() => alternar(u.id)}>
-                {fr(u.nombre)}{!redes.length && recomendadas.includes(u.id) ? t("recomendado") : ""}
-              </Chip>
-            ))}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <p className="etiqueta">{t("colorLogo")}</p>
-          <MarcaDeWeb textoUsar={t("usarMarca")} alUsar={(r) => { setColor(r.lectura.marca.roles.acento1 ?? color); setLogo(r.logo?.ruta ?? logo); }} />
-          <label className="flex items-center gap-2 text-sm">
-            <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color || (preset ? PRESETS[preset].color : "#0369a1")} onChange={(e) => setColor(e.target.value)} />
-            {t("colorPrincipal")}{color ? "" : t("colorDelTipo")}
-          </label>
-          {logo && <p className="text-sm text-emerald-300" role="status">{t("logoGuardado")}</p>}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-sm"><span className="etiqueta">{t("ciudad")}</span><input className="campo" value={ciudad} maxLength={80} onChange={(e) => setCiudad(e.target.value)} /></label>
-          <label className="block text-sm"><span className="etiqueta">{t("idioma")}</span>
-            <select className="campo" value={idioma} onChange={(e) => { setIdioma(e.target.value); setVoz(""); }}>
-              <option value="es">{t("idiomas.es")}</option><option value="en">{t("idiomas.en")}</option><option value="pt">{t("idiomas.pt")}</option>
-            </select>
-          </label>
-          <label className="block text-sm"><span className="etiqueta">{t("voz")}</span>
-            <select className="campo" value={voz} onChange={(e) => setVoz(e.target.value)}>
-              <option value="">{t("vozRecomendada")}</option>
-              {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {fr(v.detalle)}</option>)}
-            </select>
-          </label>
-        </div>
+          {seleccionRedes()}
+          {identidadVisual()}
+          {preferencias()}
         </>
       }
       ajustesTitulo={t("ajustesTitulo")}
@@ -243,4 +267,8 @@ export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
       )}
     </div>
   );
+}
+
+function enlaceInicial(enlace?: string) {
+  return enlace && enlace !== "-" ? enlace : "";
 }

@@ -358,21 +358,10 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
   const n = Number(vuelta.ok);
   const negocios = datos?.negocios ?? [];
   const para0 = negocios.find((x) => x.id === negocioElegido) ?? null;
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="text-sm text-tenue">
-          {t("intro")}
-        </p>
-      </header>
-      {vuelta.ok && <Aviso tipo="ok">{vuelta.para ? t("seConectoPara", { n, negocio: vuelta.para }) : t("seConecto", { n })}</Aviso>}
-      {vuelta.aviso && <Aviso tipo="alerta">{fr(vuelta.aviso, true)}</Aviso>}
-      {vuelta.error && <Aviso tipo="error">{t("noSePudo", { error: fr(vuelta.error, true) })}</Aviso>}
-      {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
-      {errorCarga && !datos && <Aviso tipo="error">{errorCarga}</Aviso>}
-      {!datos && !errorCarga && <p className="text-tenue">{t("cargando")}</p>}
-      {datos && (
+
+  function ajustesConexion() {
+    return (
+      datos && (
         <>
           <AvisoPrivados alCambiar={() => void recargar()} />
           {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
@@ -390,7 +379,25 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
             </div>
           </details>
         </>
-      )}
+      )
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p className="text-sm text-tenue">
+          {t("intro")}
+        </p>
+      </header>
+      {vuelta.ok && <Aviso tipo="ok">{vuelta.para ? t("seConectoPara", { n, negocio: vuelta.para }) : t("seConecto", { n })}</Aviso>}
+      {vuelta.aviso && <Aviso tipo="alerta">{fr(vuelta.aviso, true)}</Aviso>}
+      {vuelta.error && <Aviso tipo="error">{t("noSePudo", { error: fr(vuelta.error, true) })}</Aviso>}
+      {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
+      {errorCarga && !datos && <Aviso tipo="error">{errorCarga}</Aviso>}
+      {!datos && !errorCarga && <p className="text-tenue">{t("cargando")}</p>}
+      {ajustesConexion()}
     </div>
   );
 }

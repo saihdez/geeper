@@ -62,6 +62,35 @@ export function Juego({ id }: { id: string }) {
     await recargar();
   }
 
+  const estadoInterrumpido = function () {
+    return (
+      !activo && ultimo && (ultimo.estado === "fallido" || ultimo.estado === "interrumpido") && (
+        <Aviso tipo="error">
+          {ultimo.estado === "interrumpido"
+            ? tr("interrumpido")
+            : explicarError(ultimo.error).simple}
+        </Aviso>
+      )
+    );
+  };
+
+  const revisionJuego = function () {
+    return (
+      jugable && (
+        <section aria-labelledby="titulo-revision" className="max-w-3xl space-y-1">
+          <h2 id="titulo-revision" className="font-medium">{tr("revision")}</h2>
+          <p className="text-sm">{resumenRevision(juego.revision)}</p>
+          {!!juego.revision?.errores.length && (
+            <details className="text-xs text-tenue">
+              <summary className="cursor-pointer">{tr("verLoQueVio")}</summary>
+              <ul className="mt-1 list-disc pl-5">{juego.revision.errores.map((e) => <li key={e} className="break-words">{e}</li>)}</ul>
+            </details>
+          )}
+        </section>
+      )
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -82,28 +111,11 @@ export function Juego({ id }: { id: string }) {
           <p className="text-xs text-tenue">{tr.rich("puedesCerrar", { a: (c) => <Link className="underline" href="/trabajos">{c}</Link> })}</p>
         </div>
       )}
-      {!activo && ultimo && (ultimo.estado === "fallido" || ultimo.estado === "interrumpido") && (
-        <Aviso tipo="error">
-          {ultimo.estado === "interrumpido"
-            ? tr("interrumpido")
-            : explicarError(ultimo.error).simple}
-        </Aviso>
-      )}
+      {estadoInterrumpido()}
 
       {jugable && <Jugar id={id} version={version} alReiniciar={() => setVersion((v) => v + 1)} alGuardar={recargar} />}
 
-      {jugable && (
-        <section aria-labelledby="titulo-revision" className="max-w-3xl space-y-1">
-          <h2 id="titulo-revision" className="font-medium">{tr("revision")}</h2>
-          <p className="text-sm">{resumenRevision(juego.revision)}</p>
-          {!!juego.revision?.errores.length && (
-            <details className="text-xs text-tenue">
-              <summary className="cursor-pointer">{tr("verLoQueVio")}</summary>
-              <ul className="mt-1 list-disc pl-5">{juego.revision.errores.map((e) => <li key={e} className="break-words">{e}</li>)}</ul>
-            </details>
-          )}
-        </section>
-      )}
+      {revisionJuego()}
 
       {grabaciones.length > 0 && <Grabaciones id={id} grabaciones={grabaciones} alBorrar={(nombre) => accion({ accion: "borrar-grabacion", nombre }, tr("partidaBorrada"))} />}
 

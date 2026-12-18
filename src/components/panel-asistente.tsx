@@ -126,6 +126,59 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
   };
   const deshacible = hecho && version > hecho.antes ? hecho : null;
 
+  function editorRecomendacion(r: Recomendacion) {
+    if (!r.escribir) return null;
+    const esc = r.escribir;
+    const texto = (escrito[r.id] ?? "").trim();
+    return (
+      <form className="mt-2 flex flex-wrap items-end gap-2"
+        onSubmit={(ev) => { ev.preventDefault(); if (texto) void aplicar(t("pusisteGancho", { texto }), conTexto(esc.ediciones, texto)); }}>
+        <label className="grow text-sm">
+          <span className="etiqueta">{esc.etiqueta}</span>
+          <input className="campo w-full" value={escrito[r.id] ?? ""} maxLength={esc.max} placeholder={t("porEjemplo", { ejemplo: esc.ejemplo })}
+            onChange={(ev) => setEscrito({ ...escrito, [r.id]: ev.target.value })} />
+        </label>
+        <button type="submit" className="boton boton-primario py-1 text-sm" disabled={ocupado || !texto}>{t("ponerlo")}</button>
+        {esc.sugerir && (
+          <button type="button" className="boton py-1 text-sm" disabled={ideas[r.id]?.cargando}
+            title={t("iaLee")}
+            onClick={() => void pedirIdeas(r.id, esc.sugerir!)}>
+            {ideas[r.id]?.cargando ? t("pensando") : ideas[r.id]?.ganchos ? t("otras3") : t("sugiereme")}
+          </button>
+        )}
+        {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
+        {esc.sugerir && <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />}
+        {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">{t("sugiereme3Aviso")}</p>}
+        {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
+        {ideas[r.id]?.ganchos && (
+          <div className="flex w-full flex-wrap items-center gap-2 text-sm" role="group" aria-label={t("ideasGancho")}>
+            <span className="text-xs text-tenue">{t("eligeUna")}</span>
+            {lineaBasadoEn(ideas[r.id]!.basadoEn) && <span className="w-full text-xs text-emerald-300">{lineaBasadoEn(ideas[r.id]!.basadoEn)}</span>}
+            {ideas[r.id]!.ganchos!.map((g) => (
+              <button key={g} type="button" className={`rounded border px-2 py-1 ${texto === g ? "border-sky-400 bg-sky-950/50" : "border-borde hover:bg-white/5"}`}
+                onClick={() => setEscrito({ ...escrito, [r.id]: g })}>{g}</button>
+            ))}
+          </div>
+        )}
+      </form>
+    );
+  }
+
+  function accionesRecomendacion(r: Recomendacion) {
+    const puedeHacer = !!(r.ediciones?.length || r.accion);
+    return (
+      <div className="mt-2 flex flex-wrap gap-2">
+        {puedeHacer && (
+          <button type="button" className="boton boton-primario py-1 text-sm" disabled={ocupado} onClick={() => void hacer(r)}>
+            {r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : t("hacerlo")}
+          </button>
+        )}
+        {r.ir && <a className="boton py-1 text-sm" href={r.ir} onClick={(e) => irA(e, r.ir!)}>{puedeHacer || r.opciones || r.escribir ? t("verDonde") : t("irAhi")}</a>}
+        {r.prioridad !== "bloquea" && r.area !== "flujo" && <button type="button" className="boton py-1 text-sm" onClick={() => descartar(r.id)}>{t("ahoraNo")}</button>}
+      </div>
+    );
+  }
+
   return (
     <section className="tarjeta space-y-3 p-4" aria-labelledby="asistente-titulo">
       <div className="flex flex-wrap items-baseline gap-2">
@@ -146,7 +199,6 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
       <ul className="space-y-2">
         {mostradas.map((r) => {
           const pr = PRIORIDAD[r.prioridad];
-          const puedeHacer = !!(r.ediciones?.length || r.accion);
           return (
             <li key={r.id} className="rounded border border-borde p-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -162,42 +214,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
                   <p className="mt-1 break-words font-mono">{r.tecnico}</p>
                 </details>
               )}
-              {r.escribir && (() => {
-                const esc = r.escribir;
-                const texto = (escrito[r.id] ?? "").trim();
-                return (
-                  <form className="mt-2 flex flex-wrap items-end gap-2"
-                    onSubmit={(ev) => { ev.preventDefault(); if (texto) void aplicar(t("pusisteGancho", { texto }), conTexto(esc.ediciones, texto)); }}>
-                    <label className="grow text-sm">
-                      <span className="etiqueta">{esc.etiqueta}</span>
-                      <input className="campo w-full" value={escrito[r.id] ?? ""} maxLength={esc.max} placeholder={t("porEjemplo", { ejemplo: esc.ejemplo })}
-                        onChange={(ev) => setEscrito({ ...escrito, [r.id]: ev.target.value })} />
-                    </label>
-                    <button type="submit" className="boton boton-primario py-1 text-sm" disabled={ocupado || !texto}>{t("ponerlo")}</button>
-                    {esc.sugerir && (
-                      <button type="button" className="boton py-1 text-sm" disabled={ideas[r.id]?.cargando}
-                        title={t("iaLee")}
-                        onClick={() => void pedirIdeas(r.id, esc.sugerir!)}>
-                        {ideas[r.id]?.cargando ? t("pensando") : ideas[r.id]?.ganchos ? t("otras3") : t("sugiereme")}
-                      </button>
-                    )}
-                    {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
-                    {esc.sugerir && <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />}
-                    {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">{t("sugiereme3Aviso")}</p>}
-                    {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
-                    {ideas[r.id]?.ganchos && (
-                      <div className="flex w-full flex-wrap items-center gap-2 text-sm" role="group" aria-label={t("ideasGancho")}>
-                        <span className="text-xs text-tenue">{t("eligeUna")}</span>
-                        {lineaBasadoEn(ideas[r.id]!.basadoEn) && <span className="w-full text-xs text-emerald-300">{lineaBasadoEn(ideas[r.id]!.basadoEn)}</span>}
-                        {ideas[r.id]!.ganchos!.map((g) => (
-                          <button key={g} type="button" className={`rounded border px-2 py-1 ${texto === g ? "border-sky-400 bg-sky-950/50" : "border-borde hover:bg-white/5"}`}
-                            onClick={() => setEscrito({ ...escrito, [r.id]: g })}>{g}</button>
-                        ))}
-                      </div>
-                    )}
-                  </form>
-                );
-              })()}
+              {editorRecomendacion(r)}
               {r.opciones && (
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={fr(r.titulo)}>
                   {r.opciones.map((o) => (
@@ -206,15 +223,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
                   ))}
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {puedeHacer && (
-                  <button type="button" className="boton boton-primario py-1 text-sm" disabled={ocupado} onClick={() => void hacer(r)}>
-                    {r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : t("hacerlo")}
-                  </button>
-                )}
-                {r.ir && <a className="boton py-1 text-sm" href={r.ir} onClick={(e) => irA(e, r.ir!)}>{puedeHacer || r.opciones || r.escribir ? t("verDonde") : t("irAhi")}</a>}
-                {r.prioridad !== "bloquea" && r.area !== "flujo" && <button type="button" className="boton py-1 text-sm" onClick={() => descartar(r.id)}>{t("ahoraNo")}</button>}
-              </div>
+              {accionesRecomendacion(r)}
             </li>
           );
         })}

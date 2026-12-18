@@ -41,3 +41,39 @@ Las pruebas de pantalla comparan HTML generado en el servidor. En navegador falt
 cambiar archivos en 3D, editar y previsualizar una invitación, mover un presentador, comprobar
 el guardado automático de la campaña y abrir, ejecutar y cancelar una receta. Para el compilador
 queda comparar el video final con transiciones, pistas superpuestas y subtítulos.
+
+# Revisión de Archify del 18 de diciembre de 2026
+
+En la copia aislada, `archify-mapa . --check --nombre geeper` registró 109 avisos al
+inicio, 87 tras la primera pasada y 2 al terminar. No hubo errores, ciclos ni archivos
+por encima del límite de tamaño. Las notas informativas pasaron de 370 a 505.
+El mapa también cuenta funciones auxiliares que quedan por debajo del umbral de aviso.
+
+Se separaron responsabilidades en los formularios, el editor, Shady, las rutas,
+los scripts y la cola de trabajos. Se conservaron los puntos de entrada públicos.
+Configuración de Media prepara sólo los paneles visibles. El catálogo reutiliza el
+conjunto de fuentes locales y el director 3D busca los textos en un índice que
+conserva la primera coincidencia. Falta medir el rendimiento con carga real.
+
+## Dos avisos pendientes
+
+- **Concentración en `src/lib`.** De los otros 22 módulos, 13 dependen de ella
+  directa o indirectamente. Contiene el 53 % de las líneas analizadas. Dividirla
+  requiere acordar qué funciones compartirán los distintos módulos y cómo mantener
+  las rutas de importación. El puente de redes reutiliza la implementación de la API.
+- **`verificarPedido` en `src/lib/consola-dimerso/firma.ts`.** Es una copia verificada
+  del contrato de Dimerso. Su cabecera exige modificar el original y volver a copiarlo
+  íntegro. La firma queda intacta.
+
+## Comprobaciones
+
+Pasaron los tipos, el lint y las pruebas seleccionadas con datos ficticios.
+Se añadieron pruebas de interfaz, de la selección de secciones de Media y del
+controlador de Shady con un proceso simulado. Se compararon casos antes y después
+con simulaciones temporales de procesos, Git y servicios externos. Para las pruebas
+de VPN se usó una copia temporal con Node y tsx porque el entorno bloqueó la
+comunicación entre procesos del lanzador habitual.
+
+Queda probar en escritorio y teléfono las interacciones, la navegación con teclado,
+el envío y cancelación de tareas y la recuperación tras un fallo. También faltan
+pruebas de integración con servicios reales, procesos externos y generación con GPU.

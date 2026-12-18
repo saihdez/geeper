@@ -126,6 +126,15 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
     }
   }
 
+  const confirmacionVideo = function () {
+    return (
+      <button type="button" className="boton boton-primario" disabled={enviando || ocupado || !datos.wan2gp.listo || enCurso.length > 0 || !plan || !!plan.error || faltaGuardar.length > 0}
+        aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
+        {enviando ? tp("enviando") : t("ponerProtagonista", { nombre })}
+      </button>
+    );
+  };
+
   return (
     <section className="tarjeta space-y-4 p-4" aria-label={t("tituloVideo")}>
       <div>
@@ -168,10 +177,7 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
           {error && <Aviso tipo="error">{error}</Aviso>}
           {ok && <Aviso tipo="ok">{ok}</Aviso>}
           <AvisoTarjeta g={guarde} />
-          <button type="button" className="boton boton-primario" disabled={enviando || ocupado || !datos.wan2gp.listo || enCurso.length > 0 || !plan || !!plan.error || faltaGuardar.length > 0}
-            aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
-            {enviando ? tp("enviando") : t("ponerProtagonista", { nombre })}
-          </button>
+          {confirmacionVideo()}
           <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
         </>
       )}
@@ -232,6 +238,22 @@ function FormAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId:
     }
   }
 
+  const confirmacionAvatar = function () {
+    return (
+      enviado ? (
+        <Aviso tipo="ok">{tp("enCamino")}</Aviso>
+      ) : (
+        <>
+          <button type="button" className="boton boton-primario" disabled={!!falta || enviando || ocupado || !datos.wan2gp.listo || faltaGuardar.length > 0}
+            aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
+            {enviando ? tp("enviando") : t("poner", { numero })}
+          </button>
+          <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+        </>
+      )
+    );
+  };
+
   return (
     <div className="mt-3 space-y-4 rounded border border-borde p-3">
       {trabajo ? (
@@ -279,17 +301,7 @@ function FormAvatarEscena({ proyectoId, escena, numero, ocupado }: { proyectoId:
               <SubirProducto proyectoId={proyectoId} producto={producto} cambiar={setProducto} />
               <AvisoTarjeta g={guarde}>{tipo === "habla" ? t("tardaHabla") : t("tardaAccion")}</AvisoTarjeta>
               {(error || falta) && <Aviso tipo={error ? "error" : "info"}>{error ?? falta}</Aviso>}
-              {enviado ? (
-                <Aviso tipo="ok">{tp("enCamino")}</Aviso>
-              ) : (
-                <>
-                  <button type="button" className="boton boton-primario" disabled={!!falta || enviando || ocupado || !datos.wan2gp.listo || faltaGuardar.length > 0}
-                    aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void enviar()}>
-                    {enviando ? tp("enviando") : t("poner", { numero })}
-                  </button>
-                  <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
-                </>
-              )}
+              {confirmacionAvatar()}
             </>
           )}
         </>

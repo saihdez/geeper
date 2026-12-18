@@ -151,6 +151,24 @@ function Tarjeta({ p, abierta, modelo, ir, editar, accion }: {
   const color = { corriendo: "bg-sky-500/15 text-sky-300", activa: "bg-emerald-500/15 text-emerald-300", pausada: "bg-white/10 text-tenue", terminada: "bg-white/10 text-tenue" }[estado];
   const resultados = completo?.historial ?? p.historial;
 
+  function accionesProgramacion() {
+    return (
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="boton" disabled={p.corriendo} onClick={() => void accion("/probar")}>{p.corriendo ? t("corriendo") : t("probar")}</button>
+        {!fin && <button type="button" className="boton" onClick={() => void accion("", { activa: !p.activa })}>{p.activa ? t("pausar") : t("reanudar")}</button>}
+        <button type="button" className="boton" onClick={editar}>{t("editar")}</button>
+        {p.historial.length > 0 && <button type="button" className="boton" aria-expanded={historial} onClick={() => setHistorial((v) => !v)}>{historial ? t("ocultar") : t("verHistorial", { n: p.historial.length })}</button>}
+        {confirmando ? (
+          <span className="flex items-center gap-2 text-sm">
+            {t("seguro")}
+            <button type="button" className="boton boton-peligro" onClick={() => void accion("/borrar")}>{t("siBorrar")}</button>
+            <button type="button" className="boton" onClick={() => setConfirmando(false)}>{t("no")}</button>
+          </span>
+        ) : <button type="button" className="boton" onClick={() => setConfirmando(true)}>{t("borrar")}</button>}
+      </div>
+    );
+  }
+
   return (
     <li className="tarjeta space-y-3 p-4" aria-busy={p.corriendo}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -178,19 +196,7 @@ function Tarjeta({ p, abierta, modelo, ir, editar, accion }: {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="boton" disabled={p.corriendo} onClick={() => void accion("/probar")}>{p.corriendo ? t("corriendo") : t("probar")}</button>
-        {!fin && <button type="button" className="boton" onClick={() => void accion("", { activa: !p.activa })}>{p.activa ? t("pausar") : t("reanudar")}</button>}
-        <button type="button" className="boton" onClick={editar}>{t("editar")}</button>
-        {p.historial.length > 0 && <button type="button" className="boton" aria-expanded={historial} onClick={() => setHistorial((v) => !v)}>{historial ? t("ocultar") : t("verHistorial", { n: p.historial.length })}</button>}
-        {confirmando ? (
-          <span className="flex items-center gap-2 text-sm">
-            {t("seguro")}
-            <button type="button" className="boton boton-peligro" onClick={() => void accion("/borrar")}>{t("siBorrar")}</button>
-            <button type="button" className="boton" onClick={() => setConfirmando(false)}>{t("no")}</button>
-          </span>
-        ) : <button type="button" className="boton" onClick={() => setConfirmando(true)}>{t("borrar")}</button>}
-      </div>
+      {accionesProgramacion()}
 
       {historial && (
         <ol className="space-y-2 border-t border-white/10 pt-3" aria-label={t("historial")}>
@@ -243,39 +249,8 @@ function Formulario({ inicial, modelos, nueva, reabre, cancelar, guardar }: {
     if (r) setError(r);
   }
 
-  return (
-    <form className="tarjeta space-y-4 p-4" onSubmit={enviar} aria-label={nueva ? t("nueva") : t("editar")}>
-      {nueva && (
-        <div>
-          <p className="mb-1.5 text-sm text-tenue">{t("ejemplos")}</p>
-          <div className="flex flex-wrap gap-2">
-            {sugerencias.map((s) => (
-              <button key={s.clave} type="button" className="boton text-left" onClick={() => cambiar({ ...s.b, titulo: t(`ejemplo.${s.clave}.titulo`), pedido: t(`ejemplo.${s.clave}.pedido`) })}>
-                {t(`ejemplo.${s.clave}.titulo`)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <label className="block space-y-1">
-        <span className="text-sm">{t("campoTitulo")}</span>
-        <input className="campo" value={b.titulo} maxLength={80} onChange={(e) => cambiar({ titulo: e.target.value })} required />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm">{t("campoPedido")}</span>
-        <textarea className="campo min-h-24" value={b.pedido} maxLength={8000} onChange={(e) => cambiar({ pedido: e.target.value })} required placeholder={t("pedidoEjemplo")} />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm">{t("campoModelo")}</span>
-        <select className="campo" value={b.modelo} onChange={(e) => cambiar({ modelo: e.target.value })}>
-          <option value="auto">{t("modeloAuto")}</option>
-          {grupos.map(([g, ms]) => (
-            <optgroup key={g} label={g}>{ms.filter((m) => m.id !== "auto").map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</optgroup>
-          ))}
-          {!modelos.some((m) => m.id === b.modelo) && b.modelo !== "auto" && <option value={b.modelo}>{b.modelo}</option>}
-        </select>
-      </label>
-
+  function frecuenciaTarea() {
+    return (
       <fieldset className="space-y-3">
         <legend className="mb-1 text-sm">{t("campoCuando")}</legend>
         <select className="campo" aria-label={t("campoCuando")} value={b.tipo} onChange={(e) => cambiar({ tipo: e.target.value as Cuando["tipo"] })}>
@@ -311,6 +286,43 @@ function Formulario({ inicial, modelos, nueva, reabre, cancelar, guardar }: {
           </label>
         )}
       </fieldset>
+    );
+  }
+
+  return (
+    <form className="tarjeta space-y-4 p-4" onSubmit={enviar} aria-label={nueva ? t("nueva") : t("editar")}>
+      {nueva && (
+        <div>
+          <p className="mb-1.5 text-sm text-tenue">{t("ejemplos")}</p>
+          <div className="flex flex-wrap gap-2">
+            {sugerencias.map((s) => (
+              <button key={s.clave} type="button" className="boton text-left" onClick={() => cambiar({ ...s.b, titulo: t(`ejemplo.${s.clave}.titulo`), pedido: t(`ejemplo.${s.clave}.pedido`) })}>
+                {t(`ejemplo.${s.clave}.titulo`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <label className="block space-y-1">
+        <span className="text-sm">{t("campoTitulo")}</span>
+        <input className="campo" value={b.titulo} maxLength={80} onChange={(e) => cambiar({ titulo: e.target.value })} required />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-sm">{t("campoPedido")}</span>
+        <textarea className="campo min-h-24" value={b.pedido} maxLength={8000} onChange={(e) => cambiar({ pedido: e.target.value })} required placeholder={t("pedidoEjemplo")} />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-sm">{t("campoModelo")}</span>
+        <select className="campo" value={b.modelo} onChange={(e) => cambiar({ modelo: e.target.value })}>
+          <option value="auto">{t("modeloAuto")}</option>
+          {grupos.map(([g, ms]) => (
+            <optgroup key={g} label={g}>{ms.filter((m) => m.id !== "auto").map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</optgroup>
+          ))}
+          {!modelos.some((m) => m.id === b.modelo) && b.modelo !== "auto" && <option value={b.modelo}>{b.modelo}</option>}
+        </select>
+      </label>
+
+      {frecuenciaTarea()}
 
       <p className="text-xs text-tenue">{t("nota")}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}

@@ -92,6 +92,78 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
   }
 
   const hechas = filas.length - pendientes.length;
+
+  function filasVariantes() {
+    return (
+      <ol className="space-y-2">
+        {filas.map((f, i) => {
+          const problemas = f.concepto ? [] : problemasDeFila(f);
+          const vaciaFila = !f.gancho && !f.texto && !f.cta && !f.imagen;
+          const bloqueada = Boolean(f.concepto);
+          return (
+            <li key={f.id} className={`grid gap-2 rounded-lg border p-2 lg:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.4fr)_8.5rem_minmax(0,1fr)_2.5rem] lg:items-start ${bloqueada ? "border-emerald-900 bg-emerald-950/20" : f.error ? "border-red-900 bg-red-950/20" : "border-borde bg-fondo"}`}>
+              <span className="pt-2 text-sm tabular-nums text-tenue">{i + 1}</span>
+              <label className="block">
+                <span className="etiqueta lg:sr-only">{t("gancho")}</span>
+                <textarea className="campo min-h-[2.6rem] text-sm" rows={2} value={f.gancho} maxLength={300} disabled={bloqueada}
+                  placeholder={c.gancho ? t("igualQueAhoraCon", { gancho: c.gancho.slice(0, 60) }) : t("igualQueAhora")} onChange={(e) => cambiarFila(f.id, { gancho: e.target.value })} />
+              </label>
+              <label className="block">
+                <span className="etiqueta lg:sr-only">{t("textoPantalla")}</span>
+                <input className="campo text-sm" value={f.texto} maxLength={160} disabled={bloqueada} placeholder={t("sinTexto")} onChange={(e) => cambiarFila(f.id, { texto: e.target.value })} />
+              </label>
+              <div>
+                <span className="etiqueta lg:sr-only">{t("imagenInicio")}</span>
+                {f.imagen ? (
+                  <div className="flex items-center gap-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={archivo(f.imagen)} alt={t("imagenFila", { n: i + 1 })} className="h-10 w-10 rounded object-cover" />
+                    {!bloqueada && <button type="button" className="boton !px-2 !py-1 text-xs" onClick={() => cambiarFila(f.id, { imagen: "" })}>{t("quitar")}</button>}
+                  </div>
+                ) : bloqueada ? <span className="text-xs text-tenue">{t("igualQueAhora")}</span> : (
+                  <label className="boton cursor-pointer !py-1 text-xs">
+                    {subiendo === f.id ? t("subiendo") : t("elegirImagen")}
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" disabled={subiendo !== null}
+                      onChange={(e) => { const x = e.target.files?.[0]; if (x) void subirImagen(f.id, x); e.target.value = ""; }} />
+                  </label>
+                )}
+              </div>
+              <label className="block">
+                <span className="etiqueta lg:sr-only">{t("botonFinal")}</span>
+                <input className="campo text-sm" value={f.cta} maxLength={60} disabled={bloqueada} placeholder={t("delEstilo")} onChange={(e) => cambiarFila(f.id, { cta: e.target.value })} />
+              </label>
+              {!bloqueada ? (
+                <button type="button" className="boton !px-2 justify-center" aria-label={t("quitarFila", { n: i + 1 })} title={t("quitarFilaTitulo")} onClick={() => ponerFilas((fs) => fs.filter((x) => x.id !== f.id))}>✕</button>
+              ) : <span />}
+              {(bloqueada || f.error || (problemas.length > 0 && !vaciaFila)) && (
+                <p className={`text-xs lg:col-span-5 lg:col-start-2 ${bloqueada ? "text-emerald-300" : "text-red-300"}`}>
+                  {bloqueada
+                    ? <>{t.rich("creada", { ver: (c) => <button type="button" className="underline" onClick={() => { dialogo.current?.close(); ctx.irA("conceptos", f.concepto!); }}>{c}</button> })}</>
+                    : fr(f.error) || problemas.map(fr).join("; ")}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+
+  function accionesVariantes() {
+    return (
+      <div className="flex flex-wrap items-center gap-3 border-t border-borde pt-3">
+        <button type="button" className="boton boton-primario" disabled={creando || !validas.length} onClick={() => void crear()}>
+          {creando ? t("creando") : validas.length ? t("crearN", { n: validas.length }) : t("crearVideos")}
+        </button>
+        <span className="text-sm text-tenue">
+          {validas.length
+            ? t("seCrean", { n: validas.length, prueba: !ctx.datos.prueba.control ? "si" : "no" })
+            : conProblemas.length ? t("revisaRojo") : t("escribeUno")}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <>
       <button type="button" className="boton w-full justify-center" onClick={abrir} title={t("tituloBoton")}>
@@ -113,57 +185,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
           <div className="hidden grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.4fr)_8.5rem_minmax(0,1fr)_2.5rem] gap-2 px-1 text-xs text-tenue lg:grid">
             <span>#</span><span>{t("gancho")}</span><span>{t("textoPantalla")}</span><span>{t("imagenInicio")}</span><span>{t("botonFinal")}</span><span />
           </div>
-          <ol className="space-y-2">
-            {filas.map((f, i) => {
-              const problemas = f.concepto ? [] : problemasDeFila(f);
-              const vaciaFila = !f.gancho && !f.texto && !f.cta && !f.imagen;
-              const bloqueada = Boolean(f.concepto);
-              return (
-                <li key={f.id} className={`grid gap-2 rounded-lg border p-2 lg:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.4fr)_8.5rem_minmax(0,1fr)_2.5rem] lg:items-start ${bloqueada ? "border-emerald-900 bg-emerald-950/20" : f.error ? "border-red-900 bg-red-950/20" : "border-borde bg-fondo"}`}>
-                  <span className="pt-2 text-sm tabular-nums text-tenue">{i + 1}</span>
-                  <label className="block">
-                    <span className="etiqueta lg:sr-only">{t("gancho")}</span>
-                    <textarea className="campo min-h-[2.6rem] text-sm" rows={2} value={f.gancho} maxLength={300} disabled={bloqueada}
-                      placeholder={c.gancho ? t("igualQueAhoraCon", { gancho: c.gancho.slice(0, 60) }) : t("igualQueAhora")} onChange={(e) => cambiarFila(f.id, { gancho: e.target.value })} />
-                  </label>
-                  <label className="block">
-                    <span className="etiqueta lg:sr-only">{t("textoPantalla")}</span>
-                    <input className="campo text-sm" value={f.texto} maxLength={160} disabled={bloqueada} placeholder={t("sinTexto")} onChange={(e) => cambiarFila(f.id, { texto: e.target.value })} />
-                  </label>
-                  <div>
-                    <span className="etiqueta lg:sr-only">{t("imagenInicio")}</span>
-                    {f.imagen ? (
-                      <div className="flex items-center gap-1.5">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={archivo(f.imagen)} alt={t("imagenFila", { n: i + 1 })} className="h-10 w-10 rounded object-cover" />
-                        {!bloqueada && <button type="button" className="boton !px-2 !py-1 text-xs" onClick={() => cambiarFila(f.id, { imagen: "" })}>{t("quitar")}</button>}
-                      </div>
-                    ) : bloqueada ? <span className="text-xs text-tenue">{t("igualQueAhora")}</span> : (
-                      <label className="boton cursor-pointer !py-1 text-xs">
-                        {subiendo === f.id ? t("subiendo") : t("elegirImagen")}
-                        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" disabled={subiendo !== null}
-                          onChange={(e) => { const x = e.target.files?.[0]; if (x) void subirImagen(f.id, x); e.target.value = ""; }} />
-                      </label>
-                    )}
-                  </div>
-                  <label className="block">
-                    <span className="etiqueta lg:sr-only">{t("botonFinal")}</span>
-                    <input className="campo text-sm" value={f.cta} maxLength={60} disabled={bloqueada} placeholder={t("delEstilo")} onChange={(e) => cambiarFila(f.id, { cta: e.target.value })} />
-                  </label>
-                  {!bloqueada ? (
-                    <button type="button" className="boton !px-2 justify-center" aria-label={t("quitarFila", { n: i + 1 })} title={t("quitarFilaTitulo")} onClick={() => ponerFilas((fs) => fs.filter((x) => x.id !== f.id))}>✕</button>
-                  ) : <span />}
-                  {(bloqueada || f.error || (problemas.length > 0 && !vaciaFila)) && (
-                    <p className={`text-xs lg:col-span-5 lg:col-start-2 ${bloqueada ? "text-emerald-300" : "text-red-300"}`}>
-                      {bloqueada
-                        ? <>{t.rich("creada", { ver: (c) => <button type="button" className="underline" onClick={() => { dialogo.current?.close(); ctx.irA("conceptos", f.concepto!); }}>{c}</button> })}</>
-                        : fr(f.error) || problemas.map(fr).join("; ")}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          {filasVariantes()}
 
           <div className="flex flex-wrap gap-2">
             <button type="button" className="boton" disabled={filas.length >= MAX_FILAS} onClick={() => ponerFilas((fs) => [...fs, vacia()])}>{t("agregarFila")}</button>
@@ -187,16 +209,7 @@ export function TablaVariantes({ ctx, c }: { ctx: Ctx; c: Concepto }) {
           {error && <Aviso tipo="error">{error}</Aviso>}
           {hecho && <Aviso tipo="ok">{hecho}</Aviso>}
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-borde pt-3">
-            <button type="button" className="boton boton-primario" disabled={creando || !validas.length} onClick={() => void crear()}>
-              {creando ? t("creando") : validas.length ? t("crearN", { n: validas.length }) : t("crearVideos")}
-            </button>
-            <span className="text-sm text-tenue">
-              {validas.length
-                ? t("seCrean", { n: validas.length, prueba: !ctx.datos.prueba.control ? "si" : "no" })
-                : conProblemas.length ? t("revisaRojo") : t("escribeUno")}
-            </span>
-          </div>
+          {accionesVariantes()}
         </div>
       </dialog>
     </>

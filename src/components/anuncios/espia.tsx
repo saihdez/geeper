@@ -30,8 +30,8 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
   const enCurso = Boolean(espia && EN_CURSO.has(espia.estado));
   const hay = Boolean(espia?.videos.length);
 
-  return (
-    <section className="tarjeta p-4" aria-labelledby="espia-titulo">
+  function cabeceraEspia() {
+    return (
       <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
         <span>
           <span id="espia-titulo" className="font-semibold"><span aria-hidden>🔍</span> {t("titulo")}</span>
@@ -39,6 +39,12 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
         </span>
         <span className="text-sm text-tenue">{enCurso ? t("buscando") : hay ? t("nVideos", { n: espia!.videos.length }) : ""} {abierto ? "▲" : "▼"}</span>
       </button>
+    );
+  }
+
+  return (
+    <section className="tarjeta p-4" aria-labelledby="espia-titulo">
+      {cabeceraEspia()}
       {abierto && (
         <div className="mt-4 space-y-4">
           {!enCurso && <Formulario ctx={ctx} previo={espia} alEnviar={() => void recargar()} />}

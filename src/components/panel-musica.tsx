@@ -130,17 +130,18 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
 
   const creandoAhora = !!datos.creando && datos.creando.estado !== "fallido";
   const faltaCrear = faltanConGuardar(guarde);
-  const suena = datos.creada
-    ? t("suenaCreada", { nombre: datos.creada.nombre })
-    : datos.actual
-    ? t("suenaActual", { nombre: datos.actual.nombre, animo: nombreAnimo(datos.actual.animo, datos.animos[datos.actual.animo] ?? datos.actual.animo).toLowerCase() })
-    : datos.hayMusica
-      ? t("suenaEstilo")
-      : t("sinMusica");
   const canciones = datos.canciones.filter((c) => c.animo === animo);
 
-  return (
-    <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-musica">
+  const { animos } = datos;
+  const cabeceraMusica = function () {
+    const suena = datos.creada
+      ? t("suenaCreada", { nombre: datos.creada.nombre })
+      : datos.actual
+      ? t("suenaActual", { nombre: datos.actual.nombre, animo: nombreAnimo(datos.actual.animo, animos[datos.actual.animo] ?? datos.actual.animo).toLowerCase() })
+      : datos.hayMusica
+        ? t("suenaEstilo")
+        : t("sinMusica");
+    return (
       <div>
         <h2 id="titulo-musica" className="font-medium">{t("titulo")}</h2>
         <p className="text-sm text-tenue">{t("licenciaAqui", { suena })}</p>
@@ -148,19 +149,11 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
           <p className="mt-1 text-sm text-amber-200">{t("licenciaDudosa")}</p>
         )}
       </div>
+    );
+  };
 
-      <div className="space-y-1">
-        <p className="etiqueta">{t("paso1")}</p>
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t("animoMusica")}>
-          {Object.entries(datos.animos).map(([id, reserva]) => (
-            <button key={id} type="button" aria-pressed={animo === id} onClick={() => setAnimo(id)}
-              className={`rounded-full border px-3 py-1 text-sm ${animo === id ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
-              {nombreAnimo(id, reserva)}{id === datos.sugerido ? t("recomendado") : ""}
-            </button>
-          ))}
-        </div>
-      </div>
-
+  const selectorCancion = function () {
+    return (
       <div className="space-y-1">
         <p className="etiqueta">{t("paso2")}</p>
         <ul className="space-y-2">
@@ -181,13 +174,15 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
           })}
         </ul>
       </div>
+    );
+  };
 
-      <SeguirMusica key={`${datos.actual?.id ?? ""}-${datos.creada?.nombre ?? ""}-${datos.hayMusica}`} proyectoId={proyectoId} ocupado={ocupado || enviando} alCambiar={alCambiar} />
-
-      {datos.ia?.listo && (
+  const crearMusica = function () {
+    return (
+      datos.ia?.listo && (
         <div className="space-y-2 rounded-lg border border-borde p-3">
           <p className="etiqueta">{t("paso3")}</p>
-          <p className="text-sm text-tenue">{t("crearAyuda", { animo: nombreAnimo(animo, datos.animos[animo] ?? animo).toLowerCase(), segundos: numero(datos.ia.segundos, 0) })}</p>
+          <p className="text-sm text-tenue">{t("crearAyuda", { animo: nombreAnimo(animo, animos[animo] ?? animo).toLowerCase(), segundos: numero(datos.ia.segundos, 0) })}</p>
           {creandoAhora ? (
             <div className="space-y-1" role="status">
               <p className="text-sm">{datos.creando!.etapa ?? t("enFila")}</p>
@@ -213,14 +208,44 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
             </>
           )}
         </div>
-      )}
+      )
+    );
+  };
 
-      {datos.hayMusica && (
+  const quitarMusica = function () {
+    return (
+      datos.hayMusica && (
         <button type="button" className="boton" disabled={ocupado || enviando}
           onClick={() => { if (confirm(t("confirmarQuitar"))) void enviar({ quitar: true }, t("quitada")); }}>
           {t("quitar")}
         </button>
-      )}
+      )
+    );
+  };
+
+  return (
+    <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-musica">
+      {cabeceraMusica()}
+
+      <div className="space-y-1">
+        <p className="etiqueta">{t("paso1")}</p>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("animoMusica")}>
+          {Object.entries(animos).map(([id, reserva]) => (
+            <button key={id} type="button" aria-pressed={animo === id} onClick={() => setAnimo(id)}
+              className={`rounded-full border px-3 py-1 text-sm ${animo === id ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
+              {nombreAnimo(id, reserva)}{id === datos.sugerido ? t("recomendado") : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {selectorCancion()}
+
+      <SeguirMusica key={`${datos.actual?.id ?? ""}-${datos.creada?.nombre ?? ""}-${datos.hayMusica}`} proyectoId={proyectoId} ocupado={ocupado || enviando} alCambiar={alCambiar} />
+
+      {crearMusica()}
+
+      {quitarMusica()}
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
     </section>
   );

@@ -126,26 +126,29 @@ export function useMenuBarra(texto: string, cambiar: (v: string) => void, accion
     "aria-activedescendant": abierto && opciones[activa] ? `${id}-${activa}` : undefined,
   };
 
-  const menu = abierto ? (
-    <div className="absolute inset-x-0 bottom-full z-30 mb-2 overflow-hidden rounded-xl border border-borde bg-panel shadow-xl">
-      <p className="border-b border-white/[.06] px-3 py-1.5 text-[11px] text-tenue">{t("skillsAyuda")}</p>
-      <ul id={id} role="listbox" aria-label={t("skillsEtiqueta")} className="max-h-80 overflow-y-auto overscroll-contain py-1">
-        {opciones.map((o, i) => {
-          const grupo = grupoDe(o);
-          const encabezado = i === 0 || grupoDe(opciones[i - 1]!) !== grupo
-            ? <li role="presentation" className="px-3 pb-1 pt-2 text-[11px] font-medium text-tenue">{t(`menu.${grupo}`)}</li> : null;
-          return (
-            <FilaMenu key={o.tipo === "accion" ? `a:${o.accion.comando}` : `s:${o.skill.nombre}`} encabezado={encabezado}
-              id={`${id}-${i}`} activa={i === activa} alElegir={() => elegir(o)} alPasar={() => mover(i)}
-              nombre={o.tipo === "accion" ? o.accion.titulo : `/${o.skill.nombre}`}
-              detalle={o.tipo === "accion" ? o.accion.detalle ?? `/${o.accion.comando}` : (idioma.startsWith("es") && o.skill.resumen) || o.skill.descripcion}
-              derecha={o.tipo === "accion" ? o.accion.valor : o.skill.manual ? t("skillsAPedido") : undefined} />
-          );
-        })}
-        {skills === null && <li role="presentation" className="px-3 py-2 text-xs text-tenue">{t("skillsCargando")}</li>}
-      </ul>
-    </div>
-  ) : null;
+  function menuAcciones() {
+    return abierto ? (
+      <div className="absolute inset-x-0 bottom-full z-30 mb-2 overflow-hidden rounded-xl border border-borde bg-panel shadow-xl">
+        <p className="border-b border-white/[.06] px-3 py-1.5 text-[11px] text-tenue">{t("skillsAyuda")}</p>
+        <ul id={id} role="listbox" aria-label={t("skillsEtiqueta")} className="max-h-80 overflow-y-auto overscroll-contain py-1">
+          {opciones.map((o, i) => {
+            const grupo = grupoDe(o);
+            const encabezado = i === 0 || grupoDe(opciones[i - 1]!) !== grupo
+              ? <li role="presentation" className="px-3 pb-1 pt-2 text-[11px] font-medium text-tenue">{t(`menu.${grupo}`)}</li> : null;
+            return (
+              <FilaMenu key={o.tipo === "accion" ? `a:${o.accion.comando}` : `s:${o.skill.nombre}`} encabezado={encabezado}
+                id={`${id}-${i}`} activa={i === activa} alElegir={() => elegir(o)} alPasar={() => mover(i)}
+                nombre={o.tipo === "accion" ? o.accion.titulo : `/${o.skill.nombre}`}
+                detalle={o.tipo === "accion" ? o.accion.detalle ?? `/${o.accion.comando}` : (idioma.startsWith("es") && o.skill.resumen) || o.skill.descripcion}
+                derecha={o.tipo === "accion" ? o.accion.valor : o.skill.manual ? t("skillsAPedido") : undefined} />
+            );
+          })}
+          {skills === null && <li role="presentation" className="px-3 py-2 text-xs text-tenue">{t("skillsCargando")}</li>}
+        </ul>
+      </div>
+    ) : null;
+  }
+  const menu = menuAcciones();
 
   return { menu, alTeclear, atributos };
 }

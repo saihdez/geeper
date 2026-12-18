@@ -96,22 +96,29 @@ export async function integrarEncima(raiz: string, rama: string, mensaje: string
   const choques: string[] = [];
   const mezclados = new Set<string>();
 
-  for (const c of cambios) {
-    const abs = path.join(raiz, c.ruta);
-    const borrar = CERO.test(c.nuevo);
-    // Índice.
+  async function prepararIndice(c: Cambio, borrar: boolean) {
     const ix = indice.get(c.ruta);
-    if (ix && ix.etapa !== "0") { choques.push(c.ruta); continue; }
+    if (ix && ix.etapa !== "0") return false;
     const shaIx = ix?.sha ?? "0".repeat(40);
     if (shaIx === c.viejo || (!ix && CERO.test(c.viejo))) {
       escribirIndice.push(borrar ? `0 ${"0".repeat(40)}\t${c.ruta}` : `${c.modo} ${c.nuevo}\t${c.ruta}`);
     } else if (shaIx !== c.nuevo) {
-      if (borrar || !ix || CERO.test(c.viejo)) { choques.push(c.ruta); continue; }
+      if (borrar || !ix || CERO.test(c.viejo)) return false;
       const junto = await mezclar3(raiz, await blob(shaIx), await blob(c.viejo), await blob(c.nuevo));
-      if (!junto) { choques.push(c.ruta); continue; }
+      if (!junto) return false;
       const sha = texto(await gitOk(raiz, ["hash-object", "-w", "--stdin"], junto));
       escribirIndice.push(`${ix.modo} ${sha}\t${c.ruta}`);
       mezclados.add(c.ruta);
+    }
+    return true;
+  }
+
+  for (const c of cambios) {
+    const abs = path.join(raiz, c.ruta);
+    const borrar = CERO.test(c.nuevo);
+    if (!await prepararIndice(c, borrar)) {
+      choques.push(c.ruta);
+      continue;
     }
     // Carpeta.
     let enCarpeta: string;
@@ -132,17 +139,21 @@ export async function integrarEncima(raiz: string, rama: string, mensaje: string
   }
   if (choques.length) return { ok: false, motivo: "choque", archivos: choques };
 
+  function aplicarCarpeta() {
+    for (const w of escribirCarpeta) {
+      const abs = path.join(raiz, w.ruta);
+      if (w.contenido === null) { if (existsSync(abs)) unlinkSync(abs); continue; }
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, w.contenido);
+      chmodSync(abs, w.modo === "100755" ? 0o755 : 0o644);
+    }
+  }
+
   // Todo calculado sin tocar nada: se mueve la rama (falla si alguien hizo un commit mientras tanto) y se escribe.
   const mover = await git(raiz, ["update-ref", "-m", `shady: ${mensaje.split("\n")[0]}`, "HEAD", commit, viejo]);
   if (mover.codigo !== 0) return { ok: false, motivo: "movido", archivos: [] };
   if (escribirIndice.length) await gitOk(raiz, ["update-index", "--index-info"], `${escribirIndice.join("\n")}\n`);
-  for (const w of escribirCarpeta) {
-    const abs = path.join(raiz, w.ruta);
-    if (w.contenido === null) { if (existsSync(abs)) unlinkSync(abs); continue; }
-    mkdirSync(path.dirname(abs), { recursive: true });
-    writeFileSync(abs, w.contenido);
-    chmodSync(abs, w.modo === "100755" ? 0o755 : 0o644);
-  }
+  aplicarCarpeta();
   // El índice quedó con datos de archivo viejos: refrescarlo evita que git crea que todo cambió.
   await git(raiz, ["update-index", "-q", "--refresh"]);
   return { ok: true, mezclados: [...mezclados], commit };

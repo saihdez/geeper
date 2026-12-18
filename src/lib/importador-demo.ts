@@ -93,14 +93,17 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
   }
 
   // 3. Proyecto.
-  const desde = d.url ? ` de ${d.url}` : "";
-  const licencia = grabacion
-    ? d.propio
-      ? `propia: grabación de pantalla${desde} subida por quien creó el proyecto (sitio propio o con permiso)`
-      : `revisar: grabación de pantalla${desde} subida por quien creó el proyecto; publícala sólo si lo que se ve es tuyo o tienes permiso`
-    : d.propio
-      ? `propia: captura de ${d.url} (sitio propio o con permiso, según quien creó el proyecto)`
-      : `revisar: captura de ${d.url}; publícala sólo si el sitio es tuyo o tienes permiso`;
+  function licenciaDemo() {
+    const desde = d.url ? ` de ${d.url}` : "";
+    return grabacion
+      ? d.propio
+        ? `propia: grabación de pantalla${desde} subida por quien creó el proyecto (sitio propio o con permiso)`
+        : `revisar: grabación de pantalla${desde} subida por quien creó el proyecto; publícala sólo si lo que se ve es tuyo o tienes permiso`
+      : d.propio
+        ? `propia: captura de ${d.url} (sitio propio o con permiso, según quien creó el proyecto)`
+        : `revisar: captura de ${d.url}; publícala sólo si el sitio es tuyo o tienes permiso`;
+  }
+  const licencia = licenciaDemo();
   const rotas = Number(toma?.imagenesRotas ?? 0);
   const aDemo = await describirAsset(ctx.dir, path.relative(ctx.dir, rutaDemo), {
     id: "demo-web",

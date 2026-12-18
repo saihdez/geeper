@@ -118,6 +118,120 @@ export function Asistente() {
     else void crear();
   }
 
+  function datosProducto() {
+    return (
+      paso === 0 && (
+        <div className="space-y-4">
+          <label className="block">
+            <span className="etiqueta">{t("queVendes")}</span>
+            <input autoFocus className="campo text-base" value={producto} maxLength={200} onChange={(e) => setProducto(e.target.value)} placeholder={t("queVendesEjemplo")} />
+          </label>
+          <label className="block">
+            <span className="etiqueta">{t("nombreMarca")}</span>
+            <input className="campo text-base" value={marca} maxLength={120} onChange={(e) => setMarca(e.target.value)} placeholder={t("marcaEjemplo")} />
+          </label>
+          <Campo etiqueta={t("productoDimerso")} que={QUE.productoDimerso}>
+            <select className="campo text-base" value={productoDimerso ?? ""} onChange={(e) => setProductoDimerso(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
+              <option value="">{t("otroNinguno")}</option>
+              {Object.keys(PRODUCTOS_DIMERSO).map((k) => <option key={k} value={k}>{cat.producto(k as keyof typeof PRODUCTOS_DIMERSO)}</option>)}
+            </select>
+          </Campo>
+        </div>
+      )
+    );
+  }
+
+  function objetivoCampana() {
+    return (
+      paso === 1 && (
+        <div>
+          <p className="mb-3 text-sm text-tenue">{t("eligeObjetivo")} <Ayuda texto={QUE.objetivo} de={t("objetivo")} /></p>
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("objetivoLabel")}>
+            {ORDEN_OBJETIVOS.map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={objetivo === k} onClick={() => setObjetivo(k)}
+                className={`rounded-xl border p-4 text-left transition-colors ${objetivo === k ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
+                <span className="block font-semibold">{objetivoSimple(k).titulo}</span>
+                <span className="mt-0.5 block text-sm text-tenue">{objetivoSimple(k).detalle}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )
+    );
+  }
+
+  function seleccionRedes() {
+    return (
+      paso === 2 && (
+        <div>
+          <p className="mb-3 text-sm text-tenue">{t("puedesVarias")}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {REDES.map((r) => {
+              const sel = redes.includes(r.id);
+              return (
+                <button key={r.id} type="button" aria-pressed={sel} onClick={() => setRedes(sel ? redes.filter((x) => x !== r.id) : [...redes, r.id])}
+                  className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${sel ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${sel ? "border-cyan-400 bg-cyan-600 text-white" : "border-slate-500"}`} aria-hidden>{sel ? "✓" : ""}</span>
+                  <span>
+                    <span className="block font-semibold">{r.nombre}</span>
+                    <span className="block text-sm text-tenue">{t(`redes.${r.id}`)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )
+    );
+  }
+
+  function datosOferta() {
+    return (
+      paso === 3 && (
+        <div className="space-y-4">
+          <Campo etiqueta={t("loQueOfreces")} que={QUE.oferta}>
+            <textarea autoFocus className="campo min-h-24 text-base" value={oferta} maxLength={600} onChange={(e) => setOferta(e.target.value)} placeholder={t("ofertaEjemplo")} />
+          </Campo>
+          <div>
+            <Campo etiqueta={t("paginaDestino")} que={QUE.destino}>
+              <input className="campo text-base" type="url" inputMode="url" value={destino} maxLength={500} onChange={(e) => setDestino(e.target.value)} placeholder={t("destinoEjemplo")} />
+            </Campo>
+            {destino && !/^https?:\/\/\S+\.\S+/.test(destino) && <span className="mt-1 block text-xs text-amber-300">{t("direccionCompleta")}</span>}
+          </div>
+          <label className="block">
+            <span className="etiqueta">{t("nombreCampana")}</span>
+            <input className="campo" value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} placeholder={`${marca || producto || t("miCampana")} · ${new Date().toLocaleDateString(idioma, { month: "long" })}`} />
+          </label>
+        </div>
+      )
+    );
+  }
+
+  function usoDelNegocio() {
+    return (
+      paso === 3 && !productoDimerso && delNegocio?.nombre && (
+        <div className="space-y-1">
+          <label className="flex items-center gap-2 text-sm text-tenue">
+            <input type="checkbox" checked={usarDatos} onChange={(e) => setUsarDatos(e.target.checked)} />
+            {t("usoDatos", { nombre: delNegocio.nombre })}
+          </label>
+          {usarDatos && <p className="text-xs text-tenue">{t("usoDatosNota")}</p>}
+        </div>
+      )
+    );
+  }
+
+  function navegacion() {
+    return (
+      <div className="flex items-center justify-between gap-3 pt-2">
+        <button type="button" className="boton" onClick={() => setPaso(paso - 1)} disabled={paso === 0 || creando}>{t("atras")}</button>
+        <button className="boton boton-primario px-5 text-base" disabled={!actual.ok || creando} aria-describedby={actual.ok ? undefined : "asistente-falta"}>
+          {paso < pasos.length - 1 ? t("siguiente") : creando ? t("creando") : t("crear")}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -131,97 +245,19 @@ export function Asistente() {
       <form onSubmit={siguiente} className="tarjeta space-y-5 p-6">
         <h1 ref={titulo} tabIndex={-1} className="titulo-pagina focus:outline-none">{actual.titulo}</h1>
 
-        {paso === 0 && (
-          <div className="space-y-4">
-            <label className="block">
-              <span className="etiqueta">{t("queVendes")}</span>
-              <input autoFocus className="campo text-base" value={producto} maxLength={200} onChange={(e) => setProducto(e.target.value)} placeholder={t("queVendesEjemplo")} />
-            </label>
-            <label className="block">
-              <span className="etiqueta">{t("nombreMarca")}</span>
-              <input className="campo text-base" value={marca} maxLength={120} onChange={(e) => setMarca(e.target.value)} placeholder={t("marcaEjemplo")} />
-            </label>
-            <Campo etiqueta={t("productoDimerso")} que={QUE.productoDimerso}>
-              <select className="campo text-base" value={productoDimerso ?? ""} onChange={(e) => setProductoDimerso(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
-                <option value="">{t("otroNinguno")}</option>
-                {Object.keys(PRODUCTOS_DIMERSO).map((k) => <option key={k} value={k}>{cat.producto(k as keyof typeof PRODUCTOS_DIMERSO)}</option>)}
-              </select>
-            </Campo>
-          </div>
-        )}
+        {datosProducto()}
 
-        {paso === 1 && (
-          <div>
-            <p className="mb-3 text-sm text-tenue">{t("eligeObjetivo")} <Ayuda texto={QUE.objetivo} de={t("objetivo")} /></p>
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("objetivoLabel")}>
-              {ORDEN_OBJETIVOS.map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={objetivo === k} onClick={() => setObjetivo(k)}
-                  className={`rounded-xl border p-4 text-left transition-colors ${objetivo === k ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
-                  <span className="block font-semibold">{objetivoSimple(k).titulo}</span>
-                  <span className="mt-0.5 block text-sm text-tenue">{objetivoSimple(k).detalle}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {objetivoCampana()}
 
-        {paso === 2 && (
-          <div>
-            <p className="mb-3 text-sm text-tenue">{t("puedesVarias")}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {REDES.map((r) => {
-                const sel = redes.includes(r.id);
-                return (
-                  <button key={r.id} type="button" aria-pressed={sel} onClick={() => setRedes(sel ? redes.filter((x) => x !== r.id) : [...redes, r.id])}
-                    className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${sel ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${sel ? "border-cyan-400 bg-cyan-600 text-white" : "border-slate-500"}`} aria-hidden>{sel ? "✓" : ""}</span>
-                    <span>
-                      <span className="block font-semibold">{r.nombre}</span>
-                      <span className="block text-sm text-tenue">{t(`redes.${r.id}`)}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {seleccionRedes()}
 
-        {paso === 3 && (
-          <div className="space-y-4">
-            <Campo etiqueta={t("loQueOfreces")} que={QUE.oferta}>
-              <textarea autoFocus className="campo min-h-24 text-base" value={oferta} maxLength={600} onChange={(e) => setOferta(e.target.value)} placeholder={t("ofertaEjemplo")} />
-            </Campo>
-            <div>
-              <Campo etiqueta={t("paginaDestino")} que={QUE.destino}>
-                <input className="campo text-base" type="url" inputMode="url" value={destino} maxLength={500} onChange={(e) => setDestino(e.target.value)} placeholder={t("destinoEjemplo")} />
-              </Campo>
-              {destino && !/^https?:\/\/\S+\.\S+/.test(destino) && <span className="mt-1 block text-xs text-amber-300">{t("direccionCompleta")}</span>}
-            </div>
-            <label className="block">
-              <span className="etiqueta">{t("nombreCampana")}</span>
-              <input className="campo" value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} placeholder={`${marca || producto || t("miCampana")} · ${new Date().toLocaleDateString(idioma, { month: "long" })}`} />
-            </label>
-          </div>
-        )}
+        {datosOferta()}
 
-        {paso === 3 && !productoDimerso && delNegocio?.nombre && (
-          <div className="space-y-1">
-            <label className="flex items-center gap-2 text-sm text-tenue">
-              <input type="checkbox" checked={usarDatos} onChange={(e) => setUsarDatos(e.target.checked)} />
-              {t("usoDatos", { nombre: delNegocio.nombre })}
-            </label>
-            {usarDatos && <p className="text-xs text-tenue">{t("usoDatosNota")}</p>}
-          </div>
-        )}
+        {usoDelNegocio()}
 
         {error && <Aviso tipo="error">{error}</Aviso>}
 
-        <div className="flex items-center justify-between gap-3 pt-2">
-          <button type="button" className="boton" onClick={() => setPaso(paso - 1)} disabled={paso === 0 || creando}>{t("atras")}</button>
-          <button className="boton boton-primario px-5 text-base" disabled={!actual.ok || creando} aria-describedby={actual.ok ? undefined : "asistente-falta"}>
-            {paso < pasos.length - 1 ? t("siguiente") : creando ? t("creando") : t("crear")}
-          </button>
-        </div>
+        {navegacion()}
         <LineaFalta id="asistente-falta" faltan={actual.ok ? [] : [actual.falta]} />
       </form>
       <p className="text-center text-xs text-tenue">{t("despues")}</p>

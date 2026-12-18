@@ -116,8 +116,8 @@ export function FormNuevo() {
     }
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-5">
+  function entradaTemas() {
+    return (
       <div>
         <label className="etiqueta" htmlFor="temas">{t("tema")}</label>
         {filas.length > 0 ? (
@@ -150,31 +150,12 @@ export function FormNuevo() {
         {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto={t("tocaTema")} />}
         {!filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
       </div>
-      <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
-        <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
-        <div className="mt-3 space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <fieldset>
-          <legend className="etiqueta">{t("forma")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {(["9:16", "16:9", "1:1"] as const).map((f) => (
-              <label key={f} className="opcion">
-                <input type="radio" name="formato" value={f} checked={formato === f} onChange={() => setFormato(f)} className="sr-only" />
-                {tForma(`${f}.nombre`)} <span className="text-xs text-tenue">{f}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div>
-          <label className="etiqueta" htmlFor="plantilla">{t("estiloCanal")}</label>
-          <select id="plantilla" className="campo" value={plantilla} onChange={(e) => setPlantilla(e.target.value)}>
-            {datos?.plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
-          </select>
-          <p className="mt-1 text-xs text-tenue">{datos?.plantillas.find((p) => p.slug === plantilla)?.datos.descripcion}</p>
-          <a href={ruta("/plantillas?nueva=1")} className="mt-1 inline-block text-xs text-cyan-300 underline">{t("creaTuyo")}</a>
-        </div>
-      </div>
-      {!!lib?.avatares.length && !importa && (
+    );
+  }
+
+  function opcionesAvatar() {
+    return (
+      !!lib?.avatares.length && !importa && (
         <fieldset className="space-y-2">
           <legend className="etiqueta">{t("avatar")}</legend>
           <div className="flex flex-wrap gap-2">
@@ -201,8 +182,13 @@ export function FormNuevo() {
           {avatar && cuerpo === "completo" && <p className="text-xs text-tenue">{t("cuerpoEntero")}</p>}
           {avatar && <p className="text-xs text-tenue">{t("avatarExplica")}</p>}
         </fieldset>
-      )}
-      {!importa && (
+      )
+    );
+  }
+
+  function opcionesEstilo() {
+    return (
+      !importa && (
         <fieldset className="space-y-2">
           <legend className="etiqueta">{t("queTanReal")}</legend>
           <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("queTanReal")}>
@@ -231,15 +217,12 @@ export function FormNuevo() {
             voz={<SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} etiqueta={t("voz")} />} />}
           <p className="text-xs text-tenue">{estilo === "3d" ? t("tiempo3d", { tiempo: tiempos.estimado("3d") }) : avatar ? t("conAvatarAcabado") : tiempos.estimado(setup)}</p>
         </fieldset>
-      )}
-      {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
-        {!importa && (
-          <details className="rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>
-            <summary className="cursor-pointer text-sm font-medium">{t("muchos")}</summary>
-            <div className="mt-2"><TablaVideos texto={tabla} alCambiar={setTabla} /></div>
-          </details>
-        )}
-      {(avanzado || importa) && (
+      )
+    );
+  }
+
+  function importacionMpt() {
+    return (
       <details className="tarjeta p-3" open={importa || undefined}>
         <summary className="cursor-pointer text-sm">{t("otroPrograma")}</summary>
         <p className="mt-3 text-sm font-medium">{t("mpt")}</p>
@@ -256,9 +239,56 @@ export function FormNuevo() {
           {t("rehacerVoz")}
         </label>
       </details>
-      )}
+    );
+  }
+
+  function masOpciones() {
+    return (
+      <details className="tarjeta p-3" open={importa || verTabla || !!tabla || undefined}>
+        <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
+        <div className="mt-3 space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <fieldset>
+              <legend className="etiqueta">{t("forma")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {(["9:16", "16:9", "1:1"] as const).map((f) => (
+                  <label key={f} className="opcion">
+                    <input type="radio" name="formato" value={f} checked={formato === f} onChange={() => setFormato(f)} className="sr-only" />
+                    {tForma(`${f}.nombre`)} <span className="text-xs text-tenue">{f}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label className="etiqueta" htmlFor="plantilla">{t("estiloCanal")}</label>
+              <select id="plantilla" className="campo" value={plantilla} onChange={(e) => setPlantilla(e.target.value)}>
+                {datos?.plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-tenue">{datos?.plantillas.find((p) => p.slug === plantilla)?.datos.descripcion}</p>
+              <a href={ruta("/plantillas?nueva=1")} className="mt-1 inline-block text-xs text-cyan-300 underline">{t("creaTuyo")}</a>
+            </div>
+          </div>
+          {opcionesAvatar()}
+          {opcionesEstilo()}
+          {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
+          {!importa && (
+            <details className="rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>
+              <summary className="cursor-pointer text-sm font-medium">{t("muchos")}</summary>
+              <div className="mt-2"><TablaVideos texto={tabla} alCambiar={setTabla} /></div>
+            </details>
+          )}
+          {(avanzado || importa) && (
+            importacionMpt()
+          )}
         </div>
       </details>
+    );
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-5">
+      {entradaTemas()}
+      {masOpciones()}
       {!importa && (
         <div className="space-y-2">
           <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />

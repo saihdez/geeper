@@ -259,6 +259,32 @@ export function DialogoOpinion() {
   }
 
   const opcion = tipo ? { titulo: t(`opciones.${tipo}.titulo`), ayuda: t(`opciones.${tipo}.ayuda`), ejemplo: t(`opciones.${tipo}.ejemplo`) } : null;
+
+  function descripcionProblema() {
+    return (
+      <div className="space-y-1">
+        <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? t("queNoQuedo") : opcion?.ayuda}{apertura.trabajoId ? t("opcional") : ""}</label>
+        <textarea ref={campoTexto} id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
+          onChange={(e) => { setTexto(e.target.value); setPrevia(null); }}
+          onPaste={(e) => {
+            const c = e.currentTarget;
+            const sinSeleccion = c.value.slice(0, c.selectionStart) + c.value.slice(c.selectionEnd);
+            const r = repartirPegado(sinSeleccion, e.clipboardData.getData("text"), !!adjunto);
+            if (!r) return;
+            e.preventDefault();
+            setTexto(r.texto);
+            setAdjunto(r.adjunto);
+            setPrevia(null);
+            setAvisoPegado(t("pegado", { corte: r.cortado ? t("pegadoCorte") : "" }));
+          }} />
+        {texto.length > MAX_TEXTO_CUADRO - 500 && (
+          <p className="text-xs text-tenue tabular-nums">{t("contador", { n: texto.length, max: MAX_TEXTO_CUADRO })}</p>
+        )}
+        {avisoPegado && adjunto && <p className="text-xs text-sky-300" role="status">{avisoPegado}</p>}
+      </div>
+    );
+  }
+
   return (
     <dialog ref={dialogo} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={idTitulo}
       className="ventana w-[min(34rem,calc(100vw-2rem))]">
@@ -297,26 +323,7 @@ export function DialogoOpinion() {
                 {!apertura.tipo && <button type="button" className="text-tenue underline" onClick={() => { setTipo(null); setPrevia(null); }}>{t("cambiar")}</button>}
               </p>
               {apertura.trabajoId && <p className="text-sm text-tenue">{t("detalleFallo")}</p>}
-              <div className="space-y-1">
-                <label htmlFor={idTexto} className="text-sm">{apertura.valoracion ? t("queNoQuedo") : opcion?.ayuda}{apertura.trabajoId ? t("opcional") : ""}</label>
-                <textarea ref={campoTexto} id={idTexto} autoFocus className="campo min-h-28 w-full" maxLength={4000} value={texto} placeholder={opcion?.ejemplo}
-                  onChange={(e) => { setTexto(e.target.value); setPrevia(null); }}
-                  onPaste={(e) => {
-                    const c = e.currentTarget;
-                    const sinSeleccion = c.value.slice(0, c.selectionStart) + c.value.slice(c.selectionEnd);
-                    const r = repartirPegado(sinSeleccion, e.clipboardData.getData("text"), !!adjunto);
-                    if (!r) return;
-                    e.preventDefault();
-                    setTexto(r.texto);
-                    setAdjunto(r.adjunto);
-                    setPrevia(null);
-                    setAvisoPegado(t("pegado", { corte: r.cortado ? t("pegadoCorte") : "" }));
-                  }} />
-                {texto.length > MAX_TEXTO_CUADRO - 500 && (
-                  <p className="text-xs text-tenue tabular-nums">{t("contador", { n: texto.length, max: MAX_TEXTO_CUADRO })}</p>
-                )}
-                {avisoPegado && adjunto && <p className="text-xs text-sky-300" role="status">{avisoPegado}</p>}
-              </div>
+              {descripcionProblema()}
               <div className="space-y-1">
                 <input ref={selector} type="file" accept={ACEPTA} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegirArchivo(e)} />
                 {adjunto ? (

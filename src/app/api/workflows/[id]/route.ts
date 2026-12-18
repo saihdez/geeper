@@ -114,15 +114,13 @@ export async function POST(req: Request, ctx: Ctx) {
         }
         // «Editar» un resultado: lo que no se volvió a subir se toma del pedido anterior de la misma receta.
         const desde = campos.get("reusar");
-        if (desde) {
-          const anterior = await leerCorrida(desde);
-          if (anterior?.workflow === w.id) {
-            for (const a of await entradasDeCorrida(desde)) {
-              if (usados.some((u) => u.nodo === a.nodo) || !w.entradas.some((e) => e.nodo === a.nodo)) continue;
-              await fs.mkdir(entradas, { recursive: true });
-              await fs.copyFile(path.join(dirCorrida(desde), "entradas", a.nombre), path.join(entradas, a.nombre));
-              usados.push(a);
-            }
+        const anterior = desde ? await leerCorrida(desde) : null;
+        if (desde && anterior?.workflow === w.id) {
+          for (const a of await entradasDeCorrida(desde)) {
+            if (usados.some((u) => u.nodo === a.nodo) || !w.entradas.some((e) => e.nodo === a.nodo)) continue;
+            await fs.mkdir(entradas, { recursive: true });
+            await fs.copyFile(path.join(dirCorrida(desde), "entradas", a.nombre), path.join(entradas, a.nombre));
+            usados.push(a);
           }
         }
         // Sin ejemplo, ComfyUI rechazaría el pedido recién después de bajar los modelos (UX-04): se avisa ya.

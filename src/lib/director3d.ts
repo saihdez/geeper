@@ -226,25 +226,40 @@ export async function dirigir3d(
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
   let { p } = await versionDeProyecto(proyectoId);
   const dirP = dirProyecto(slug);
-  // Sólo las escenas que siguen siendo de MPT (las que ya rehízo el avatar no se tocan).
-  const deMpt = new Set(escenasEnLinea(p).filter((e) => esDeLaFabrica(p.assets[e.visual.asset])).map((e) => e.escena.id));
-  let plan = planearDirector(p).filter((x) => deMpt.has(x.escena));
-  const textos = () => plan.map((x) => escenasEnLinea(p).find((e) => e.escena.id === x.escena)?.escena.texto ?? "");
-  const nube = plan.length ? await nemotronOpcional(promptDirector(plan, textos()), "pensar", ctx.log, { json: true, signal: ctx.signal }) : null;
-  if (nube) plan = aplicarAjustes(plan, textos(), nube);
-  else if (plan.length && llamaDisponible()) {
-    const candado = await tomarGpu("Todo en 3D: elegir las piezas", { esperar: false }).catch(() => null);
-    if (candado) {
-      try {
-        const r = await preguntarLlama(promptDirector(plan, textos()), { timeout: 180_000, log: ctx.log, signal: ctx.signal, modelo: await ggufElegido("escenas") });
-        if (r) plan = aplicarAjustes(plan, textos(), r);
-      } catch (e) {
-        ctx.log(`El modelo local no respondió (${e instanceof Error ? e.message : String(e)}); sigo con el plan por reglas.`);
-      } finally {
-        candado.liberar();
+
+  function planInicial() {
+    const escenas = escenasEnLinea(p);
+    // Sólo las escenas que siguen siendo de MPT (las que ya rehízo el avatar no se tocan).
+    const deMpt = new Set(escenas.filter((e) => esDeLaFabrica(p.assets[e.visual.asset])).map((e) => e.escena.id));
+    const plan = planearDirector(p).filter((x) => deMpt.has(x.escena));
+    // Como find, conservamos el primer texto si una escena aparece más de una vez.
+    const textos = new Map<string, string>();
+    for (const { escena } of escenas) {
+      if (!textos.has(escena.id)) textos.set(escena.id, escena.texto ?? "");
+    }
+    return { plan, textos: plan.map(x => textos.get(x.escena) ?? "") };
+  }
+
+  const inicial = planInicial();
+  let plan = inicial.plan;
+  async function ajustarPlan() {
+    const nube = plan.length ? await nemotronOpcional(promptDirector(plan, inicial.textos), "pensar", ctx.log, { json: true, signal: ctx.signal }) : null;
+    if (nube) plan = aplicarAjustes(plan, inicial.textos, nube);
+    else if (plan.length && llamaDisponible()) {
+      const candado = await tomarGpu("Todo en 3D: elegir las piezas", { esperar: false }).catch(() => null);
+      if (candado) {
+        try {
+          const r = await preguntarLlama(promptDirector(plan, inicial.textos), { timeout: 180_000, log: ctx.log, signal: ctx.signal, modelo: await ggufElegido("escenas") });
+          if (r) plan = aplicarAjustes(plan, inicial.textos, r);
+        } catch (e) {
+          ctx.log(`El modelo local no respondió (${e instanceof Error ? e.message : String(e)}); sigo con el plan por reglas.`);
+        } finally {
+          candado.liberar();
+        }
       }
     }
   }
+  await ajustarPlan();
   ctx.log(`Todo en 3D: ${plan.map((x) => `${x.numero}=${x.bloque}`).join(", ")}`);
   const plantilla = await obtenerPlantilla(fila.plantilla).catch(() => null);
   const colores = coloresDeMarca(plantilla?.datos.colores ?? null);

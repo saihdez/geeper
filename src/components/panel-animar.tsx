@@ -168,25 +168,9 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
   const faltan = faltanConGuardar(guarde);
 
   const simples = d.modelos.filter((m) => m.simple);
-  return (
-    <div className="mt-3 space-y-4">
-      <fieldset>
-        <legend className="etiqueta mb-1">{t("comoSeMueve")}</legend>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup">
-          <button type="button" role="radio" aria-checked={!mov} className="opcion py-1" onClick={() => setMov(undefined)}>{t("decidaIa")}</button>
-          {MOVS.map((m) => (
-            <button key={m.id} type="button" role="radio" aria-checked={mov === m.id} className="opcion py-1" onClick={() => setMov(m.id)}>
-              <span aria-hidden="true" className="mr-1">{m.icono}</span>{nombreCamara("movimiento", NOMBRES.movimiento)[m.id]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
 
-      <label className="etiqueta block">
-        {t("duracion", { s: cifra(valorSeg, 1) })}{plan ? <span className="text-tenue">{t("duracionAyuda", { largo: cifra(plan.largo, 1), max })}</span> : null}
-        <input type="range" className="mt-1 block w-72 max-w-full" min={1} max={max} step={0.5} value={valorSeg} onChange={(ev) => setSegundos(Number(ev.target.value))} />
-      </label>
-
+  const modoAnimacion = function () {
+    return (
       <fieldset>
         <legend className="etiqueta mb-1">{t("rapidoODetalle")}</legend>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
@@ -202,7 +186,11 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
           })}
         </div>
       </fieldset>
+    );
+  };
 
+  const opcionesAvanzadas = function () {
+    return (
       <details>
         <summary className="cursor-pointer text-tenue">{t("masOpciones")}</summary>
         <div className="mt-3 space-y-3">
@@ -257,16 +245,47 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
           {plan && <p className="text-xs text-tenue">{t("seraPedido", { base: mejorar ? t("parteDeEsto") : t("sePedira"), prompt: plan.prompt })}</p>}
         </div>
       </details>
+    );
+  };
 
-      {d.error && <Aviso tipo="error">{d.error}</Aviso>}
-      {plan?.notas.map((a) => <p key={a} className="text-xs text-tenue">{a}</p>)}
-      {plan?.avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
-      <AvisoTarjeta g={guarde}>{t("tarda", { numero })}</AvisoTarjeta>
+  const botonAnimar = function () {
+    return (
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton boton-primario" disabled={ocupado || !plan || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}
           onClick={() => void lanzar()}>{t("animar", { numero })}</button>
         <span className="text-xs text-tenue">{t("versionNueva")}</span>
       </div>
+    );
+  };
+
+  return (
+    <div className="mt-3 space-y-4">
+      <fieldset>
+        <legend className="etiqueta mb-1">{t("comoSeMueve")}</legend>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup">
+          <button type="button" role="radio" aria-checked={!mov} className="opcion py-1" onClick={() => setMov(undefined)}>{t("decidaIa")}</button>
+          {MOVS.map((m) => (
+            <button key={m.id} type="button" role="radio" aria-checked={mov === m.id} className="opcion py-1" onClick={() => setMov(m.id)}>
+              <span aria-hidden="true" className="mr-1">{m.icono}</span>{nombreCamara("movimiento", NOMBRES.movimiento)[m.id]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="etiqueta block">
+        {t("duracion", { s: cifra(valorSeg, 1) })}{plan ? <span className="text-tenue">{t("duracionAyuda", { largo: cifra(plan.largo, 1), max })}</span> : null}
+        <input type="range" className="mt-1 block w-72 max-w-full" min={1} max={max} step={0.5} value={valorSeg} onChange={(ev) => setSegundos(Number(ev.target.value))} />
+      </label>
+
+      {modoAnimacion()}
+
+      {opcionesAvanzadas()}
+
+      {d.error && <Aviso tipo="error">{d.error}</Aviso>}
+      {plan?.notas.map((a) => <p key={a} className="text-xs text-tenue">{a}</p>)}
+      {plan?.avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
+      <AvisoTarjeta g={guarde}>{t("tarda", { numero })}</AvisoTarjeta>
+      {botonAnimar()}
       <LineaFalta id={guarde.idFalta} faltan={faltan} />
       <EnlaceWorkflows categoria="Video" proyecto={proyectoId} escena={escena} />
     </div>

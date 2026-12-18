@@ -76,6 +76,12 @@ export function PaginaClips() {
   const cand = fuente?.candidatos?.find((c) => c.n === momento) ?? null;
   const paso = cand ? 3 : fuente ? 2 : 1;
 
+  function seleccionMomento() {
+    return (
+      datos && paso === 3 && fuente && cand && <Paso3 f={fuente} c={cand} volver={() => ir(fuente.id)} />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -87,7 +93,7 @@ export function PaginaClips() {
       {!datos && <p className="text-tenue">{tr("cargando")}</p>}
       {datos && paso === 1 && <Paso1 datos={datos} recargar={recargar} elegir={(id) => ir(id)} trabajoInicial={trabajoPedido} />}
       {datos && paso === 2 && fuente && <Paso2 f={fuente} elegir={(n) => ir(fuente.id, n)} volver={(trabajo) => ir(null, null, trabajo ?? null)} />}
-      {datos && paso === 3 && fuente && cand && <Paso3 f={fuente} c={cand} volver={() => ir(fuente.id)} />}
+      {seleccionMomento()}
       {datos && fuenteId && !fuente && <Aviso tipo="error">{tr.rich("noEncuentro", { volver: (c) => <button className="underline" onClick={() => ir(null)}>{c}</button> })}</Aviso>}
     </div>
   );
@@ -203,6 +209,35 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const fallo = trabajo && ["fallido", "interrumpido", "cancelado"].includes(trabajo.estado) ? trabajo : null;
   const conMomentos = datos.fuentes.filter((f) => f.candidatos?.length);
 
+  function clipsAnteriores() {
+    return (
+      conMomentos.length > 0 && (
+        <details className="space-y-3">
+          <summary className="cursor-pointer font-medium">{tr("verAnteriores", { n: conMomentos.length })}</summary>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {conMomentos.map((f) => {
+              const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
+              return (
+                <li key={f.id} id={`fuente-${f.id}`}>
+                  <button type="button" onClick={() => elegir(f.id)} className="tarjeta flex w-full items-center gap-3 p-3 text-left hover:border-cyan-700">
+                    {poster
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={archivo(poster)} alt="" className="h-16 w-28 shrink-0 rounded object-cover" />
+                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-fondo text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{f.info.titulo}</span>
+                      <span className="block text-xs text-tenue">{f.info.canal ?? tr("videoTuyo")} · {tr("momentos", { n: f.candidatos!.length })}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )
+    );
+  }
+
   return (
     <div className="space-y-6">
       <section className="tarjeta space-y-4 p-5">
@@ -256,30 +291,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
 
       {enCurso.map((t) => <TarjetaAnalisis key={t.id} t={t} fuentes={datos.fuentes} mio={t.id === esperando} />)}
 
-      {conMomentos.length > 0 && (
-        <details className="space-y-3">
-          <summary className="cursor-pointer font-medium">{tr("verAnteriores", { n: conMomentos.length })}</summary>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {conMomentos.map((f) => {
-              const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
-              return (
-                <li key={f.id} id={`fuente-${f.id}`}>
-                  <button type="button" onClick={() => elegir(f.id)} className="tarjeta flex w-full items-center gap-3 p-3 text-left hover:border-cyan-700">
-                    {poster
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={archivo(poster)} alt="" className="h-16 w-28 shrink-0 rounded object-cover" />
-                      : <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-fondo text-tenue" aria-hidden><Icono ruta="/clips" className="h-6 w-6" /></span>}
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{f.info.titulo}</span>
-                      <span className="block text-xs text-tenue">{f.info.canal ?? tr("videoTuyo")} · {tr("momentos", { n: f.candidatos!.length })}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
+      {clipsAnteriores()}
 
       <Radar alElegir={(u) => { setModo("enlace"); setUrl(u); void buscarEnlace(undefined, u); }} />
     </div>
@@ -613,13 +625,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
     }
   }
 
-  return (
-    <form onSubmit={crear} className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-medium">{tr("ajustaTuClip")}</h2>
-        <button type="button" className="boton ml-auto" onClick={volver}>{tr("elegirOtroMomento")}</button>
-      </div>
-
+  function recorteYVoz() {
+    return (
       <section className="tarjeta space-y-3 p-4">
         <h3 className="font-medium">{tr("p3.uno")}</h3>
         {v ? (
@@ -675,22 +682,11 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
           )}
         </div>
       </section>
+    );
+  }
 
-      <section className="tarjeta space-y-3 p-4">
-        <h3 className="font-medium">{tr("p3.dos")}</h3>
-        <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={tr("p3.estilo")}>
-          {ESTILOS.map((s) => (
-            <label key={s} className="opcion-tarjeta p-3 text-center">
-              <input type="radio" name="estilo" value={s} checked={estilo === s} onChange={() => setEstilo(s)} className="sr-only" />
-              <Dibujo id={s} />
-              <span className="mt-2 block font-medium">{tr(`estilos.${s}.nombre`)}</span>
-              <span className="block text-xs text-tenue">{tr(`estilos.${s}.para`)}</span>
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-tenue">{tr("p3.siNoCara")}</p>
-      </section>
-
+  function ganchoDelClip() {
+    return (
       <section className="tarjeta space-y-3 p-4">
         <h3 className="font-medium">{tr("p3.tres")}</h3>
         <p className="text-sm text-tenue">{tr("p3.fraseAyuda")}</p>
@@ -721,6 +717,34 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
         )}
         <p className="text-xs text-tenue">{tr("p3.describe")}</p>
       </section>
+    );
+  }
+
+  return (
+    <form onSubmit={crear} className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg font-medium">{tr("ajustaTuClip")}</h2>
+        <button type="button" className="boton ml-auto" onClick={volver}>{tr("elegirOtroMomento")}</button>
+      </div>
+
+      {recorteYVoz()}
+
+      <section className="tarjeta space-y-3 p-4">
+        <h3 className="font-medium">{tr("p3.dos")}</h3>
+        <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={tr("p3.estilo")}>
+          {ESTILOS.map((s) => (
+            <label key={s} className="opcion-tarjeta p-3 text-center">
+              <input type="radio" name="estilo" value={s} checked={estilo === s} onChange={() => setEstilo(s)} className="sr-only" />
+              <Dibujo id={s} />
+              <span className="mt-2 block font-medium">{tr(`estilos.${s}.nombre`)}</span>
+              <span className="block text-xs text-tenue">{tr(`estilos.${s}.para`)}</span>
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-tenue">{tr("p3.siNoCara")}</p>
+      </section>
+
+      {ganchoDelClip()}
 
       <section className="tarjeta space-y-3 p-4">
         <h3 className="font-medium">{tr("p3.cuatro")}</h3>

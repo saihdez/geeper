@@ -235,6 +235,21 @@ export async function variantesDeTabla(campanaId: string, conceptoId: string) {
   if (datos.conceptos.length + pendientes.length > 30) throw new Error(`La campaña admite 30 conceptos; con estas filas serían ${datos.conceptos.length + pendientes.length}. Borra algunos o usa menos filas.`);
   const creados: string[] = [];
   const guardar = () => db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  function nuevoConcepto(f: (typeof pendientes)[number], nombre: string, proyectoId: string): Concepto {
+    const g = f.gancho.replace(/\s+/g, " ").trim();
+    const cambios = [g && `gancho «${g}»`, f.texto && `texto «${f.texto}»`, f.imagen && "otra imagen de inicio", f.cta && `botón «${f.cta}»`].filter(Boolean).join(", ");
+    return {
+      ...structuredClone(c),
+      id: `c-${proyectoId.slice(-8)}`,
+      nombre,
+      gancho: (g || c.gancho).slice(0, 200),
+      guion: g && c.gancho && c.guion.includes(c.gancho) ? c.guion.replace(c.gancho, g) : c.guion,
+      cta: (f.cta || c.cta).slice(0, 120),
+      hipotesis: `Cambiar ${cambios} cambia la métrica primaria.`.slice(0, 400),
+      proyectoId,
+    };
+  }
+
   for (const f of pendientes) {
     const n = filas.indexOf(f) + 1;
     const problemas = problemasDeFila(f);
@@ -244,22 +259,10 @@ export async function variantesDeTabla(campanaId: string, conceptoId: string) {
     }
     try {
       // La imagen sólo puede venir de la carpeta de esta campaña (la que llena la tabla).
-      // La imagen sólo puede venir de la carpeta de esta campaña (la que llena la tabla).
       const imagenAbs = f.imagen ? imagenDeCampana(campanaId, f.imagen) : undefined;
       const nombre = `${c.nombre} · variante ${n}`.slice(0, 80);
       const p = await crearVariante(c.proyectoId, { gancho: f.gancho || undefined, texto: f.texto || undefined, cta: f.cta || undefined, imagenAbs }, `${campana.nombre} · ${nombre}`);
-      const g = f.gancho.replace(/\s+/g, " ").trim();
-      const cambios = [g && `gancho «${g}»`, f.texto && `texto «${f.texto}»`, f.imagen && "otra imagen de inicio", f.cta && `botón «${f.cta}»`].filter(Boolean).join(", ");
-      const nuevo: Concepto = {
-        ...structuredClone(c),
-        id: `c-${p.id.slice(-8)}`,
-        nombre,
-        gancho: (g || c.gancho).slice(0, 200),
-        guion: g && c.gancho && c.guion.includes(c.gancho) ? c.guion.replace(c.gancho, g) : c.guion,
-        cta: (f.cta || c.cta).slice(0, 120),
-        hipotesis: `Cambiar ${cambios} cambia la métrica primaria.`.slice(0, 400),
-        proyectoId: p.id,
-      };
+      const nuevo = nuevoConcepto(f, nombre, p.id);
       datos.conceptos.push(nuevo);
       f.concepto = nuevo.id;
       f.error = "";

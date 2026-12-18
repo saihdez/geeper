@@ -70,6 +70,62 @@ export function Barra({ donde = null }: { donde?: string | null }) {
   if (ruta.startsWith("/media/")) return null;
   const actual = destinoActual(ruta);
 
+  function menuSecciones() {
+    return (
+      <nav id={idSecciones} aria-label={t("secciones")} className="panel-secciones">
+        <SelectorNegocio />
+        <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
+        {GRUPOS.map((id) => {
+          const g = { id, titulo: tGrupo(id) };
+          const items = destinosDe(g.id);
+          const hayActual = actual?.grupo === g.id;
+          // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
+          const plegable = g.id !== "inicio";
+          const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
+          const abierto = !plegable || cerrado || hayActual || manual;
+          const idLista = `${idSecciones}-${g.id}`;
+          return (
+            <div key={g.id} className="panel-grupo" data-grupo={g.id}>
+              {plegable && (
+                <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={hayActual || cerrado}
+                  onClick={() => setAbiertos((a) => {
+                    const base = a.ruta === ruta ? a.grupos : [];
+                    return { ruta, grupos: base.includes(g.id) ? base.filter((x) => x !== g.id) : [...base, g.id] };
+                  })}>
+                  <span>{g.titulo}</span>
+                  <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
+                </button>
+              )}
+              <ul id={idLista} hidden={!abierto}>
+                {items.map((d) => {
+                  const aqui = actual?.ruta === d.ruta;
+                  return (
+                    <li key={d.ruta}>
+                      <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
+                        className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+                        <Icono ruta={d.seccion ?? d.ruta} />
+                        <span className="panel-nombre">{texto(d).titulo}</span>
+                        {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+        {destinosDe("pie").map((d) => (
+          <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
+            className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+            <Icono ruta={d.seccion ?? d.ruta} />
+            <span className="panel-nombre">{texto(d).titulo}</span>
+          </Link>
+        ))}
+        <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
+      </nav>
+    );
+  }
+
   return (
     <>
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-panel focus:px-3 focus:py-2">
@@ -96,57 +152,7 @@ export function Barra({ donde = null }: { donde?: string | null }) {
             <IconoPanel abierto={!cerrado} />
           </button>
         </div>
-        <nav id={idSecciones} aria-label={t("secciones")} className="panel-secciones">
-          <SelectorNegocio />
-          <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
-          {GRUPOS.map((id) => {
-            const g = { id, titulo: tGrupo(id) };
-            const items = destinosDe(g.id);
-            const hayActual = actual?.grupo === g.id;
-            // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
-            const plegable = g.id !== "inicio";
-            const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
-            const abierto = !plegable || cerrado || hayActual || manual;
-            const idLista = `${idSecciones}-${g.id}`;
-            return (
-              <div key={g.id} className="panel-grupo" data-grupo={g.id}>
-                {plegable && (
-                  <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={hayActual || cerrado}
-                    onClick={() => setAbiertos((a) => {
-                      const base = a.ruta === ruta ? a.grupos : [];
-                      return { ruta, grupos: base.includes(g.id) ? base.filter((x) => x !== g.id) : [...base, g.id] };
-                    })}>
-                    <span>{g.titulo}</span>
-                    <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
-                  </button>
-                )}
-                <ul id={idLista} hidden={!abierto}>
-                  {items.map((d) => {
-                    const aqui = actual?.ruta === d.ruta;
-                    return (
-                      <li key={d.ruta}>
-                        <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
-                          className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-                          <Icono ruta={d.seccion ?? d.ruta} />
-                          <span className="panel-nombre">{texto(d).titulo}</span>
-                          {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-          {destinosDe("pie").map((d) => (
-            <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
-              className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-              <Icono ruta={d.seccion ?? d.ruta} />
-              <span className="panel-nombre">{texto(d).titulo}</span>
-            </Link>
-          ))}
-          <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
-        </nav>
+        {menuSecciones()}
       </header>
       {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}
       {/* El aviso del motor queda en su lugar (no flota): fijo arriba taparía la página al bajar. */}

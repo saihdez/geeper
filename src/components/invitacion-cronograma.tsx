@@ -96,6 +96,23 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
   const primera = momentosDe(filas)?.[0]?.hora;
   const aMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
   const lejos = primera && HORA.test(contexto.hora) ? Math.min(Math.abs(aMin(primera) - aMin(contexto.hora)), 1440 - Math.abs(aMin(primera) - aMin(contexto.hora))) >= 180 : false;
+
+  function pegarCronograma() {
+    return (
+      pegando && (
+        <div className="space-y-2">
+          <textarea aria-label={t("pegarTexto")} className="campo min-h-48 font-mono text-xs" maxLength={6000} value={texto} placeholder={t("pegarEjemplo")} onChange={(e) => setTexto(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="boton boton-primario" disabled={!!pensando || texto.trim().length < 6} onClick={() => conIa("texto")}>{pensando === "texto" ? t("pensando") : t("pasarConIa")}</button>
+            <button type="button" className="boton" disabled={!!pensando || texto.trim().length < 6} onClick={() => conIa("texto", true)}>{pensando === "texto-sin-ia" ? t("pensando") : t("pasarSinIa")}</button>
+            <button type="button" className="boton" disabled={!!pensando} onClick={() => setPegando(false)}>{t("cancelar")}</button>
+          </div>
+          <p className="text-xs text-tenue">{t("pegarExplica")}</p>
+        </div>
+      )
+    );
+  }
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-tenue">{t("explica")}</p>
@@ -115,17 +132,7 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
           {alCambiarHora && <button type="button" className="underline" onClick={() => alCambiarHora(primera)}>{t("usarHora", { primera })}</button>}
         </Aviso>
       )}
-      {pegando && (
-        <div className="space-y-2">
-          <textarea aria-label={t("pegarTexto")} className="campo min-h-48 font-mono text-xs" maxLength={6000} value={texto} placeholder={t("pegarEjemplo")} onChange={(e) => setTexto(e.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="boton boton-primario" disabled={!!pensando || texto.trim().length < 6} onClick={() => conIa("texto")}>{pensando === "texto" ? t("pensando") : t("pasarConIa")}</button>
-            <button type="button" className="boton" disabled={!!pensando || texto.trim().length < 6} onClick={() => conIa("texto", true)}>{pensando === "texto-sin-ia" ? t("pensando") : t("pasarSinIa")}</button>
-            <button type="button" className="boton" disabled={!!pensando} onClick={() => setPegando(false)}>{t("cancelar")}</button>
-          </div>
-          <p className="text-xs text-tenue">{t("pegarExplica")}</p>
-        </div>
-      )}
+      {pegarCronograma()}
       {filas.length > 0 && (
         <ol className="space-y-2">
           {filas.map((f, i) => (

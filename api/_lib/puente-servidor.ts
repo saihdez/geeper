@@ -215,6 +215,12 @@ async function canjear(red: RedPuente, code: string, verifier: string | null, ap
 
 // ── El manejador ─────────────────────────────────────────────────────────────────────────────────
 
+function aplicacionesDelPuente(env: EntornoPuente, base: string) {
+  const apps = Object.fromEntries(REDES_PUENTE.map((r) => [r, appDe(r, env)?.id ?? null]));
+  const opciones = { tiktok: { publicacionDirecta: env.GEEPER_TIKTOK_DIRECTA === "1" } };
+  return jsonR({ version: 1, apps, opciones, vuelta: Object.fromEntries(REDES_PUENTE.map((r) => [r, vueltaDe(base, r)])) }, 200, { "cache-control": "public, max-age=300" });
+}
+
 /**
  * Atiende `/api/oauth/<accion>/<red>`. `accion` y `red` llegan ya separados (vercel.json los pasa en la query).
  */
@@ -222,47 +228,28 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
   const secreto = env.PUENTE_SECRETO?.trim() ?? "";
   const base = (env.PUENTE_URL?.trim() || new URL(req.url).origin).replace(/\/$/, "");
 
-  if (accion === "apps" && req.method === "GET") {
-    const apps = Object.fromEntries(REDES_PUENTE.map((r) => [r, appDe(r, env)?.id ?? null]));
-    const opciones = { tiktok: { publicacionDirecta: env.GEEPER_TIKTOK_DIRECTA === "1" } };
-    return jsonR({ version: 1, apps, opciones, vuelta: Object.fromEntries(REDES_PUENTE.map((r) => [r, vueltaDe(base, r)])) }, 200, { "cache-control": "public, max-age=300" });
-  }
+  if (accion === "apps" && req.method === "GET") return aplicacionesDelPuente(env, base);
   if (!esRedPuente(redCruda)) return jsonR({ error: "Red desconocida" }, 404);
   const red = redCruda;
   if (secreto.length < 32) return jsonR({ error: "El puente no está configurado" }, 503);
   const app = appDe(red, env);
   if (!app) return jsonR({ error: `La app de ${red} no está configurada en el puente` }, 503);
 
-  if (accion === "vuelta" && req.method === "GET") {
-    const q = new URL(req.url).searchParams;
-    const s = leerState(q.get("state"));
-    if (!s) return new Response("La conexión no empezó en Geeper. Vuelve a Geeper y pulsa «Conectar».", { status: 400, headers: { "content-type": "text/plain; charset=utf-8", ...SIN_CACHE } });
-    const destino = new URL(`http://${s.host}:${s.puerto}/api/cuentas/callback/${red}`);
-    destino.searchParams.set("state", q.get("state")!);
-    const error = q.get("error");
-    const code = q.get("code");
-    if (error || !code) {
-      destino.searchParams.set("error", (error ?? "sin_codigo").slice(0, 100));
-      const desc = q.get("error_description") ?? q.get("error_reason");
-      if (desc) destino.searchParams.set("error_description", desc.slice(0, 300));
-    } else {
-      destino.searchParams.set("sobre", sellarSobre({ r: red, c: code, d: s.desafio, e: Date.now() + DURACION_SOBRE_MS }, secreto));
-    }
-    return new Response(null, { status: 302, headers: { location: destino.toString(), ...SIN_CACHE } });
-  }
+  if (accion === "vuelta" && req.method === "GET") return volverAGeeper(req, red, secreto);
 
   if (req.method !== "POST") return jsonR({ error: "Método no permitido" }, 405);
   const cuerpo = await leerCuerpo(req);
   if (!cuerpo) return jsonR({ error: "Pedido inválido" }, 400);
 
-  if (accion === "canje") {
+  const canjearPermiso = function () {
     const sobre = abrirSobre(texto(cuerpo.sobre) ?? "", secreto);
     const llave = texto(cuerpo.llave, 200);
     if (!sobre || !llave || sobre.r !== red) return jsonR({ error: "El permiso no es válido: vuelve a conectar" }, 400);
     if (sobre.e < Date.now()) return jsonR({ error: "La conexión tardó más de 10 minutos: vuelve a conectar" }, 400);
     if (!mismo(desafioDe(llave), sobre.d)) return jsonR({ error: "El permiso no es de esta conexión: vuelve a conectar" }, 403);
     return canjear(red, sobre.c, texto(cuerpo.verifier, 200), app, vueltaDe(base, red));
-  }
+  };
+  if (accion === "canje") return canjearPermiso();
 
   if (accion === "refrescar") {
     const refresco = texto(cuerpo.refresh_token);
@@ -283,4 +270,22 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
   }
 
   return jsonR({ error: "Acción desconocida" }, 404);
+}
+
+function volverAGeeper(req: Request, red: RedPuente, secreto: string) {
+  const q = new URL(req.url).searchParams;
+  const s = leerState(q.get("state"));
+  if (!s) return new Response("La conexión no empezó en Geeper. Vuelve a Geeper y pulsa «Conectar».", { status: 400, headers: { "content-type": "text/plain; charset=utf-8", ...SIN_CACHE } });
+  const destino = new URL(`http://${s.host}:${s.puerto}/api/cuentas/callback/${red}`);
+  destino.searchParams.set("state", q.get("state")!);
+  const error = q.get("error");
+  const code = q.get("code");
+  if (error || !code) {
+    destino.searchParams.set("error", (error ?? "sin_codigo").slice(0, 100));
+    const desc = q.get("error_description") ?? q.get("error_reason");
+    if (desc) destino.searchParams.set("error_description", desc.slice(0, 300));
+  } else {
+    destino.searchParams.set("sobre", sellarSobre({ r: red, c: code, d: s.desafio, e: Date.now() + DURACION_SOBRE_MS }, secreto));
+  }
+  return new Response(null, { status: 302, headers: { location: destino.toString(), ...SIN_CACHE } });
 }

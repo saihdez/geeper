@@ -98,13 +98,18 @@ async function main() {
   if (ubicacionWin === "Allow") anotar("aviso", "Servicio de ubicación de Windows", "activado: el GPS o el Wi-Fi pueden revelar la ubicación real a apps y navegadores", "Configuración → Privacidad y seguridad → Ubicación → desactivar.");
   else if (ubicacionWin) anotar("ok", "Servicio de ubicación de Windows", "desactivado");
 
-  for (const f of filas) {
-    const marca = f.nivel === "ok" ? "\x1b[32m✓\x1b[0m" : f.nivel === "aviso" ? "\x1b[33m!\x1b[0m" : "\x1b[31m✗\x1b[0m";
-    console.log(`${marca} ${f.nombre}: ${f.detalle}`);
-    if (f.arreglo && f.nivel !== "ok") console.log(`    → ${f.arreglo}`);
+  function imprimirResultado() {
+    for (const f of filas) {
+      const marca = f.nivel === "ok" ? "\x1b[32m✓\x1b[0m" : f.nivel === "aviso" ? "\x1b[33m!\x1b[0m" : "\x1b[31m✗\x1b[0m";
+      console.log(`${marca} ${f.nombre}: ${f.detalle}`);
+      if (f.arreglo && f.nivel !== "ok") console.log(`    → ${f.arreglo}`);
+    }
+    const malas = filas.filter((f) => f.nivel === "mal").length;
+    console.log(malas ? `\n${malas} problema(s): el equipo NO sale completo por ${pais}.` : `\nTodo el equipo sale por ${pais}.`);
+    return malas;
   }
-  const malas = filas.filter((f) => f.nivel === "mal").length;
-  console.log(malas ? `\n${malas} problema(s): el equipo NO sale completo por ${pais}.` : `\nTodo el equipo sale por ${pais}.`);
+
+  const malas = imprimirResultado();
   await db.$disconnect();
   process.exit(malas ? 1 : 0);
 }

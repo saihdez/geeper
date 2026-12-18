@@ -103,13 +103,8 @@ export function ClonarVoz({ nombreSugerido = "", idioma = "es", alGuardar, alCan
   const trabajando = Boolean(trabajo) && avance?.estado !== "fallido";
   const faltan = faltanConGuardar(guarde, [!nombre.trim() && t("faltaNombre"), !hayAudio && t("faltaAudio"), !consiento && t("faltaConsentimiento")].filter((x): x is string => Boolean(x)));
 
-  return (
-    <div className="space-y-2 rounded-lg border border-borde p-3">
-      <p className="text-sm">{t("intro")}</p>
-      <p className="text-xs text-tenue">{t("guion")}</p>
-      <label className="etiqueta" htmlFor="nombre-voz-propia">{t("nombreDeLaVoz")}</label>
-      <input id="nombre-voz-propia" className="campo" maxLength={60} value={nombre} disabled={trabajando} onChange={(e) => setNombre(e.target.value)} />
-
+  function entradaAudio() {
+    return (
       <div className="flex flex-wrap items-center gap-2">
         {!grabando ? (
           <button type="button" className="boton" disabled={trabajando} onClick={() => void empezar()}>{grabado ? t("grabarOtraVez") : t("grabarConMicrofono")}</button>
@@ -124,6 +119,17 @@ export function ClonarVoz({ nombreSugerido = "", idioma = "es", alGuardar, alCan
         </label>
         {archivoSubido && <span className="text-xs">{archivoSubido.name}</span>}
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border border-borde p-3">
+      <p className="text-sm">{t("intro")}</p>
+      <p className="text-xs text-tenue">{t("guion")}</p>
+      <label className="etiqueta" htmlFor="nombre-voz-propia">{t("nombreDeLaVoz")}</label>
+      <input id="nombre-voz-propia" className="campo" maxLength={60} value={nombre} disabled={trabajando} onChange={(e) => setNombre(e.target.value)} />
+
+      {entradaAudio()}
       {grabado && <audio controls src={grabado.url} className="h-8 w-full" aria-label={t("tuGrabacion")} />}
 
       <label className="flex items-start gap-2 text-sm">

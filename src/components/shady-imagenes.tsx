@@ -85,15 +85,21 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
     );
   }
 
+  const progresoTrabajo = function () {
+    return (
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t("trabajo.progreso")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={trabajo.estado === "pendiente" ? undefined : pct}>
+        <div className={`h-full rounded-full bg-acento transition-[width] duration-500 ease-out motion-reduce:transition-none ${trabajo.estado === "pendiente" ? "w-1/4 animate-pulse motion-reduce:animate-none" : ""}`} style={trabajo.estado === "pendiente" ? undefined : { width: `${Math.max(4, pct)}%` }} />
+      </div>
+    );
+  };
+
   return (
     <div className="tarjeta space-y-2 p-3 text-sm" role="status" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 flex-1 truncate font-medium">{trabajo.pedido}</span>
         <button type="button" className="boton" onClick={async () => { await pedirJson(`/api/shady/imagenes/${encodeURIComponent(trabajo.id)}`, { method: "DELETE" }).catch(() => {}); await recargar(); }}>{t("trabajo.cancelar")}</button>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t("trabajo.progreso")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={trabajo.estado === "pendiente" ? undefined : pct}>
-        <div className={`h-full rounded-full bg-acento transition-[width] duration-500 ease-out motion-reduce:transition-none ${trabajo.estado === "pendiente" ? "w-1/4 animate-pulse motion-reduce:animate-none" : ""}`} style={trabajo.estado === "pendiente" ? undefined : { width: `${Math.max(4, pct)}%` }} />
-      </div>
+      {progresoTrabajo()}
       <p className="text-tenue">
         {t(`trabajo.${trabajo.estado === "corriendo" ? "corriendo" : trabajo.estado === "pausado" ? "pausado" : "pendiente"}` as "trabajo.pendiente")}
         {" · "}{t("trabajo.transcurrido", { tiempo: textoSegundos(lleva) })}
@@ -142,13 +148,8 @@ export function VistaImagenes({ id, ir }: { id?: string; ir: (v: Vista) => void 
   const visibles = useMemo(() => Array.from(new Set([...mios, ...enCurso])), [mios, enCurso]);
   const sinWan = datos ? !datos.listo : false;
 
-  return (
-    <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 pb-8">
-      <header>
-        <h2 className="text-lg font-semibold">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("intro")}</p>
-      </header>
-
+  function formularioImagen() {
+    return (
       <form className="tarjeta space-y-3 p-3 sm:p-4" onSubmit={(e) => { e.preventDefault(); void crear(); }}>
         <label htmlFor="shady-imagen-pedido" className="sr-only">{t("pedidoEtiqueta")}</label>
         <textarea
@@ -186,6 +187,17 @@ export function VistaImagenes({ id, ir }: { id?: string; ir: (v: Vista) => void 
         )}
         <p className="text-xs text-tenue">{t("aviso")}</p>
       </form>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 pb-8">
+      <header>
+        <h2 className="text-lg font-semibold">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
+      </header>
+
+      {formularioImagen()}
 
       {visibles.length > 0 && (
         <section className="space-y-3" aria-label={t("trabajo.progreso")}>

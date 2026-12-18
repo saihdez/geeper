@@ -20,6 +20,11 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
   const cuerpo = p.cuerpo + "\n\n" + marca;
   const anterior = p.cuerpo + "\n\nReferencia de plan " + codigo;
   if (problemasPublicos(p.titulo, p.cuerpo, [m]).length) throw Error("Texto privado");
+
+  function esPlanDelDueno(idea: Issue) {
+    return idea.state === "open" && idea.user.id === dueno && !idea.pull_request && idea.title === p.titulo;
+  }
+
   const publicar = async () => {
     if (!t.numero) {
       const anteriores = await paginas<Issue>(gh, general + "?state=all&creator=saihdez&since=" + encodeURIComponent(m.creado));
@@ -35,9 +40,9 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     }
     if (!m.etiquetas.includes("publico:" + t.numero)) await enlazar(opciones, t.numero, [m.numero]);
   };
-  if (t.sha) {
+  async function confirmarPublicacion(sha: string) {
     notificar?.(t.numero!, p.titulo, { fase: "publicacion", paso: "confirmar", sha: t.sha });
-    const version = await versionPublicada(gh, t.sha);
+    const version = await versionPublicada(gh, sha);
     if (!version) {
       if (Date.now() - (t.inicio ?? 0) > 6 * 3600000) throw Error("Falta confirmación de publicación");
       return;
@@ -45,8 +50,8 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     await gh.pedir("POST", general + "/" + t.numero + "/labels", { labels: ["lista-para-version"] });
     const acciones = await cerrarVersion({ ...opciones, numeros: [t.numero!], version });
     if (acciones.some(a => a.repo === "publico")) notificar?.(t.numero!, p.titulo, { fase: "cerrada", version, sha: t.sha });
-    return;
   }
+  if (t.sha) return confirmarPublicacion(t.sha);
   if (t.abierto && (!t.numero || !m.etiquetas.includes("publico:" + t.numero))) await publicar();
   const { aviso, avisoBuzon } = avisos(t, marca);
   const comentarios = (url: string) => paginas<Comentario>(gh, url + "/comments");
@@ -77,13 +82,7 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     if (t.abierto) {
       const idea = (await gh.pedir("GET", destino)) as Issue;
       const contenido = idea.body?.split("\n\n**Lo pidieron ")[0];
-      if (
-        idea.state !== "open" ||
-        idea.user.id !== dueno ||
-        idea.pull_request ||
-        idea.title !== p.titulo ||
-        (contenido !== anterior && contenido !== cuerpo)
-      )
+      if (!esPlanDelDueno(idea) || (contenido !== anterior && contenido !== cuerpo))
         throw Error("Cambió el plan público");
       if (contenido === anterior) await gh.pedir("PATCH", destino, { body: cuerpo + idea.body!.slice(anterior.length) });
       t.aviso = await anunciar(destino, aviso, t.aviso);

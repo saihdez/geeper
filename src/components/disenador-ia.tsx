@@ -186,17 +186,9 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
   const ultimo = mensajes.at(-1);
   const visibles = abierta ? mensajes : mensajes.slice(-2);
 
-  return (
-    <section className="tarjeta flex shrink-0 flex-col gap-1.5 p-2" aria-label={t("titulo")}>
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="text-xs font-medium"><span className="text-acento" aria-hidden>✦</span> {t("titulo")}</h2>
-        {mensajes.length > 2 && (
-          <button type="button" className="text-xs text-tenue hover:text-white" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-            {abierta ? t("verMenos") : t("verTodo", { n: mensajes.length })}
-          </button>
-        )}
-      </div>
-      {mensajes.length > 0 && (
+  function historialMensajes() {
+    return (
+      mensajes.length > 0 && (
         <div ref={charla} className={`space-y-1.5 overflow-y-auto px-1 text-sm ${abierta ? "max-h-64" : "max-h-28"}`} aria-live="polite">
           {visibles.map((m, i) => (
             <div key={mensajes.length - visibles.length + i} className={m.quien === "tu" ? "text-right" : ""}>
@@ -222,22 +214,12 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
             </div>
           ))}
         </div>
-      )}
+      )
+    );
+  }
 
-      <div className="flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin]">
-        {sobre ? (
-          <span className="inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-acento/60 bg-acento/10 px-2 py-0.5 text-xs">
-            <span className="truncate">{t("sobre", { nombre: nombreElegida ?? "" })}</span>
-            <button type="button" className="text-tenue hover:text-white" title={t("sobreTodaTitulo")} aria-label={t("sobreTodaEtiqueta")} onClick={() => setSoloElegida(false)}>✕</button>
-          </span>
-        ) : (
-          <span className="shrink-0 text-xs text-tenue">{elegida && elegida !== editor?.getWrapper() ? t("sobreToda") : t("tocaPieza")}</span>
-        )}
-        {sugeridas.map((s) => (
-          <button key={s} type="button" className="shrink-0 whitespace-nowrap rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:border-acento hover:text-white" onClick={() => sugerir(s)}>{s}</button>
-        ))}
-      </div>
-
+  function formularioPedido() {
+    return (
       <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <label htmlFor="pedido-ia" className="sr-only">{t("queQuieres")}</label>
         <textarea
@@ -264,6 +246,36 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
           <button type="submit" className="boton boton-primario" disabled={!editor || texto.trim().length < 2}>{t("pedir")}</button>
         )}
       </form>
+    );
+  }
+
+  return (
+    <section className="tarjeta flex shrink-0 flex-col gap-1.5 p-2" aria-label={t("titulo")}>
+      <div className="flex items-center justify-between gap-2 px-1">
+        <h2 className="text-xs font-medium"><span className="text-acento" aria-hidden>✦</span> {t("titulo")}</h2>
+        {mensajes.length > 2 && (
+          <button type="button" className="text-xs text-tenue hover:text-white" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
+            {abierta ? t("verMenos") : t("verTodo", { n: mensajes.length })}
+          </button>
+        )}
+      </div>
+      {historialMensajes()}
+
+      <div className="flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin]">
+        {sobre ? (
+          <span className="inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-acento/60 bg-acento/10 px-2 py-0.5 text-xs">
+            <span className="truncate">{t("sobre", { nombre: nombreElegida ?? "" })}</span>
+            <button type="button" className="text-tenue hover:text-white" title={t("sobreTodaTitulo")} aria-label={t("sobreTodaEtiqueta")} onClick={() => setSoloElegida(false)}>✕</button>
+          </span>
+        ) : (
+          <span className="shrink-0 text-xs text-tenue">{elegida && elegida !== editor?.getWrapper() ? t("sobreToda") : t("tocaPieza")}</span>
+        )}
+        {sugeridas.map((s) => (
+          <button key={s} type="button" className="shrink-0 whitespace-nowrap rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:border-acento hover:text-white" onClick={() => sugerir(s)}>{s}</button>
+        ))}
+      </div>
+
+      {formularioPedido()}
       <p className="px-1 text-xs text-tenue" role="status">
         {ocupado
           ? `${t("pensando", { s: segundos })}${segundos >= 8 ? ` · ${t("despertando")}` : ""}`

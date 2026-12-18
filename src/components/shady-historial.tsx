@@ -213,8 +213,8 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
     </div>
   );
 
-  return (
-    <nav aria-label={t("nav")} className="flex h-full min-h-0 flex-col">
+  function barraBusqueda() {
+    return (
       <div className="space-y-0.5">
         <button type="button" className={FILA} aria-current={vista.tipo === "nueva"} onClick={() => ir({ tipo: "nueva" })}><Icono d={D.nueva} />{t("nueva")}</button>
         <button type="button" className={FILA} aria-expanded={buscando} onClick={() => { setBuscando((b) => !b); setBusqueda(""); }}><Icono d={D.buscar} />{t("buscar")}</button>
@@ -236,6 +236,11 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
           </div>
         )}
       </div>
+    );
+  }
+
+  function resultadosHistorial() {
+    return (
       <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         {q ? (
           <div className="pt-3">
@@ -284,6 +289,13 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
         )}
         {error && <p className="px-2.5 pt-2 text-xs text-naranja">{error}</p>}
       </div>
+    );
+  }
+
+  return (
+    <nav aria-label={t("nav")} className="flex h-full min-h-0 flex-col">
+      {barraBusqueda()}
+      {resultadosHistorial()}
     </nav>
   );
 }
@@ -386,25 +398,10 @@ export function VistaPlugins() {
   const manuales = skills.filter((s) => s.manual).length;
   const deEsteUso = skills.filter((s) => uso === "todas" || (uso === "manuales") === s.manual);
   const porCategoria = CATEGORIAS.map((c) => ({ c, lista: deEsteUso.filter((s) => s.categoria === c) })).filter((x) => x.lista.length > 0);
-  return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 py-2">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("intro")}</p>
-        <button type="button" className="py-2 text-sm text-cyan-300 hover:underline" onClick={() => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } }))}>{tPacks("abrir")} →</button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
-        <input id="buscar-plugins" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" placeholder={t("buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
-        <div role="radiogroup" aria-label={t("filtro")} className="segmentado shrink-0">
-          {([["todo", t("todo")], ["conectores", t("conectores")], ["skills", t("skills")]] as const).map(([v, txt]) => (
-            <button key={v} type="button" role="radio" aria-checked={filtro === v} className="segmento" onClick={() => setFiltro(v)}>{txt}</button>
-          ))}
-        </div>
-      </div>
-      {error && <p className="text-sm text-naranja">{error}</p>}
-      {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
-      {datos && filtro !== "skills" && (
+
+  function listaConectores() {
+    return (
+      datos && filtro !== "skills" && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">{t("conectores")} <span className="font-normal text-tenue">· {conectores.length}</span></h3>
           {conectores.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinConectoresNombre") : t("sinConectores")}</p> : (
@@ -422,9 +419,13 @@ export function VistaPlugins() {
             </ul>
           )}
         </section>
-      )}
-      {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
-      {datos && filtro !== "conectores" && (
+      )
+    );
+  }
+
+  function listaSkills() {
+    return (
+      datos && filtro !== "conectores" && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">{t("skills")} <span className="font-normal text-tenue">· {skills.length}</span></h3>
           {skills.length > 0 && (
@@ -466,7 +467,31 @@ export function VistaPlugins() {
             </div>
           )}
         </section>
-      )}
+      )
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-2">
+      <div className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
+        <button type="button" className="py-2 text-sm text-cyan-300 hover:underline" onClick={() => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } }))}>{tPacks("abrir")} →</button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
+        <input id="buscar-plugins" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" placeholder={t("buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div role="radiogroup" aria-label={t("filtro")} className="segmentado shrink-0">
+          {([["todo", t("todo")], ["conectores", t("conectores")], ["skills", t("skills")]] as const).map(([v, txt]) => (
+            <button key={v} type="button" role="radio" aria-checked={filtro === v} className="segmento" onClick={() => setFiltro(v)}>{txt}</button>
+          ))}
+        </div>
+      </div>
+      {error && <p className="text-sm text-naranja">{error}</p>}
+      {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
+      {listaConectores()}
+      {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
+      {listaSkills()}
       {datos?.limpieza && <AvisoLimpieza limpieza={datos.limpieza} alCambiar={setDatos} />}
     </div>
   );
