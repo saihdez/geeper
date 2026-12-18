@@ -297,17 +297,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   }, [proyectoId]);
   const productoElegido = producto !== undefined ? producto : (propuesto?.producto ?? null);
 
-  const redes = new Map((datos?.redes ?? []).map((r) => [r.id, r]));
-  const compatibles = (datos?.cuentas ?? []).filter((c) => redes.get(c.red)?.formatos.includes(render.perfil));
-  // Cada empresa publica en sus cuentas: las del negocio del video (el de su campaña, o el activo) van
-  // primero, y las de otros negocios quedan aparte para no publicar en la empresa equivocada.
-  const idNegocio = propuesto?.negocioId ?? datos?.negocioActivo ?? null;
-  const negocioVideo = (datos?.negocios ?? []).find((n) => n.id === idNegocio) ?? null;
-  const deOtro = (c: CuentaInfo) => !!negocioVideo && (c.negocios ?? []).length > 0 && !(c.negocios ?? []).includes(negocioVideo.id);
-  const conectadas = compatibles.filter((c) => c.estado === "conectada");
-  const propias = conectadas.filter((c) => !deOtro(c)).sort((a, b) => Number((b.negocios ?? []).includes(idNegocio ?? "")) - Number((a.negocios ?? []).includes(idNegocio ?? "")));
-  const ajenas = conectadas.filter(deOtro);
-  const sinPermiso = compatibles.filter((c) => c.estado === "reconectar");
+  const { redes, negocioVideo, conectadas, propias, ajenas, sinPermiso } = cuentasParaVideo(datos, render.perfil, propuesto?.negocioId);
   const ya = new Set(publicaciones.filter((p) => p.renderId === render.id && !["cancelada", "fallida"].includes(p.estado)).map((p) => p.cuenta.id));
   const elegidas = conectadas.filter((c) => marcadas[c.id]);
   const licencia = (render.informeQc?.reglas ?? []).filter((g) => g.id.includes("licencia") && (g.aviso || !g.ok));
@@ -366,8 +356,10 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   }
 
   // Lo que se copia para pegar a mano: lo ya escrito en una cuenta o, sin ninguna, el nombre y el tema.
-  const escrito = elegidas[0] ? marcadas[elegidas[0].id]! : null;
-  const textoSuelto = textoParaOtrasRedes(escrito?.titulo ?? portada?.titulo ?? nombre, escrito?.descripcion ?? tema, enlace);
+  function textoSuelto() {
+    const escrito = elegidas[0] ? marcadas[elegidas[0].id]! : null;
+    return textoParaOtrasRedes(escrito?.titulo ?? portada?.titulo ?? nombre, escrito?.descripcion ?? tema, enlace);
+  }
 
   async function publicar() {
     if (hayPublico && licencia.length > 0 && !confirm(t("confirmarLicencia"))) return;
@@ -395,6 +387,65 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   }));
   const problemas = new Map([...textos].map(([id, t]) => [id, revisarTexto(t)]));
   const invalido = elegidas.some((c) => bloquea(problemas.get(c.id) ?? []));
+
+  function selectorCuentas() {
+    return (
+      conectadas.length > 0 && (
+        <fieldset className="space-y-3">
+          <legend className="etiqueta">{t("cuentasQueAdmiten", { forma: nombreForma(render.perfil) })}</legend>
+          {porMarcar.length > 1 && <button type="button" className="boton py-0.5 text-xs" onClick={marcarTodas}>{t("marcarTodas")}</button>}
+          {negocioVideo && propias.some((c) => (c.negocios ?? []).includes(negocioVideo.id)) && <p className="text-xs text-tenue">{t("delNegocio", { negocio: negocioVideo.nombre })}</p>}
+          {propias.map(fila)}
+          {ajenas.length > 0 && (
+            <details className="space-y-3">
+              <summary className="cursor-pointer text-xs text-tenue">{t("otrosNegocios", { n: ajenas.length })}</summary>
+              <div className="mt-2 space-y-3">{ajenas.map(fila)}</div>
+            </details>
+          )}
+        </fieldset>
+      )
+    );
+  }
+
+  function avisoLicencias() {
+    return (
+      hayPublico && licencia.length > 0 && (
+        <Aviso tipo="alerta">
+          <p className="font-medium">{t("avisoLicencia")}</p>
+          <ul className="mt-1 list-disc pl-5">
+            {licencia.map((g) => <li key={g.id}>{g.nombre}{g.detalle ? `: ${g.detalle}` : ""}</li>)}
+          </ul>
+          <p className="mt-1">{t("licenciaDudosa")}</p>
+        </Aviso>
+      )
+    );
+  }
+
+  function opcionesPublicacion() {
+    return (
+      elegidas.length > 0 && (
+        <div>
+          <label className="etiqueta" htmlFor="publicar-producto">{t("deQueProducto")}</label>
+          <select id="publicar-producto" className="campo sm:max-w-xs" value={productoElegido ?? ""} onChange={(e) => setProducto(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
+            {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <option value="">{t("otroNinguno")}</option>
+          </select>
+          <p className="mt-1 text-xs text-tenue">{propuesto?.deCampana ? `${t("deCampana")} ` : ""}{t("calendario")}</p>
+        </div>
+      )
+    );
+  }
+
+  function botonPublicar() {
+    return (
+      conectadas.length > 0 && (
+        <button type="button" className="boton boton-primario" disabled={enviando || elegidas.length === 0 || invalido} onClick={() => void publicar()}>
+          {enviando ? t("encolando") : t("publicarEn", { n: elegidas.length })}
+        </button>
+      )
+    );
+  }
+
   return (
     <>
       <section className="tarjeta space-y-4 p-4" aria-labelledby="publicar-titulo">
@@ -412,47 +463,13 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
             {t.rich("reconectar", { lista: sinPermiso.map((c) => c.alias ?? c.usuario).join(", "), n: sinPermiso.length, enlace: (c) => <Link className="underline" href="/cuentas">{c}</Link> })}
           </p>
         )}
-        {conectadas.length > 0 && (
-          <fieldset className="space-y-3">
-            <legend className="etiqueta">{t("cuentasQueAdmiten", { forma: nombreForma(render.perfil) })}</legend>
-            {porMarcar.length > 1 && <button type="button" className="boton py-0.5 text-xs" onClick={marcarTodas}>{t("marcarTodas")}</button>}
-            {negocioVideo && propias.some((c) => (c.negocios ?? []).includes(negocioVideo.id)) && <p className="text-xs text-tenue">{t("delNegocio", { negocio: negocioVideo.nombre })}</p>}
-            {propias.map(fila)}
-            {ajenas.length > 0 && (
-              <details className="space-y-3">
-                <summary className="cursor-pointer text-xs text-tenue">{t("otrosNegocios", { n: ajenas.length })}</summary>
-                <div className="mt-2 space-y-3">{ajenas.map(fila)}</div>
-              </details>
-            )}
-          </fieldset>
-        )}
+        {selectorCuentas()}
         {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">{t("enlaceAgrega", { redes: REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(` ${tComun("y")} `) })}</p>}
-        <CopiarTexto texto={textoSuelto} />
-        {hayPublico && licencia.length > 0 && (
-          <Aviso tipo="alerta">
-            <p className="font-medium">{t("avisoLicencia")}</p>
-            <ul className="mt-1 list-disc pl-5">
-              {licencia.map((g) => <li key={g.id}>{g.nombre}{g.detalle ? `: ${g.detalle}` : ""}</li>)}
-            </ul>
-            <p className="mt-1">{t("licenciaDudosa")}</p>
-          </Aviso>
-        )}
-        {elegidas.length > 0 && (
-          <div>
-            <label className="etiqueta" htmlFor="publicar-producto">{t("deQueProducto")}</label>
-            <select id="publicar-producto" className="campo sm:max-w-xs" value={productoElegido ?? ""} onChange={(e) => setProducto(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
-              {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              <option value="">{t("otroNinguno")}</option>
-            </select>
-            <p className="mt-1 text-xs text-tenue">{propuesto?.deCampana ? `${t("deCampana")} ` : ""}{t("calendario")}</p>
-          </div>
-        )}
+        <CopiarTexto texto={textoSuelto()} />
+        {avisoLicencias()}
+        {opcionesPublicacion()}
         {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
-        {conectadas.length > 0 && (
-          <button type="button" className="boton boton-primario" disabled={enviando || elegidas.length === 0 || invalido} onClick={() => void publicar()}>
-            {enviando ? t("encolando") : t("publicarEn", { n: elegidas.length })}
-          </button>
-        )}
+        {botonPublicar()}
         {invalido && <p className="text-xs text-red-300" role="status">{t("arregla")}</p>}
         <div className="space-y-2 border-t border-borde pt-3">
           <h3 className="text-sm font-medium">{t("deEsteProyecto")}</h3>
@@ -462,4 +479,19 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     <MensajesClientes proyectoId={proyectoId} />
     </>
   );
+}
+
+function cuentasParaVideo(datos: DatosCuentas | null, perfil: string, negocioPropuesto?: string | null) {
+  const redes = new Map((datos?.redes ?? []).map((r) => [r.id, r]));
+  const compatibles = (datos?.cuentas ?? []).filter((c) => redes.get(c.red)?.formatos.includes(perfil));
+  // Cada empresa publica en sus cuentas: las del negocio del video (el de su campaña, o el activo) van
+  // primero, y las de otros negocios quedan aparte para no publicar en la empresa equivocada.
+  const idNegocio = negocioPropuesto ?? datos?.negocioActivo ?? null;
+  const negocioVideo = (datos?.negocios ?? []).find((n) => n.id === idNegocio) ?? null;
+  const deOtro = (c: CuentaInfo) => !!negocioVideo && (c.negocios ?? []).length > 0 && !(c.negocios ?? []).includes(negocioVideo.id);
+  const conectadas = compatibles.filter((c) => c.estado === "conectada");
+  const propias = conectadas.filter((c) => !deOtro(c)).sort((a, b) => Number((b.negocios ?? []).includes(idNegocio ?? "")) - Number((a.negocios ?? []).includes(idNegocio ?? "")));
+  const ajenas = conectadas.filter(deOtro);
+  const sinPermiso = compatibles.filter((c) => c.estado === "reconectar");
+  return { redes, negocioVideo, conectadas, propias, ajenas, sinPermiso };
 }

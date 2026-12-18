@@ -221,20 +221,9 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
   if (!e) return null;
   const recomendada = opcionRecomendada(e.opciones);
 
-  return (
-    <section id="portada" className="tarjeta scroll-mt-4 space-y-5 p-4" aria-labelledby="titulo-portada">
-      <div>
-        <h2 id="titulo-portada" className="font-medium">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("intro")}</p>
-      </div>
-
-      {!e.herramienta && (
-        <Aviso tipo="alerta">
-          {t.rich("faltaHerramienta", { a: (c) => <a className="underline" href={ruta("/sistema")}>{c}</a> })}
-        </Aviso>
-      )}
-
-      {e.elegida && (
+  function portadaElegida(e: Estado) {
+    return (
+      e.elegida && (
         <div className="flex flex-wrap items-start gap-4 rounded border border-emerald-700/50 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- archivo local servido por /api/archivos */}
           <img src={`${archivo(e.elegida.archivo)}?v=${encodeURIComponent(e.elegida.creada)}`} alt={t("elegidaAlt", { titulo: e.elegida.titulo })} className={vertical ? "h-56 rounded" : "w-72 rounded"} />
@@ -244,8 +233,12 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
             <a className="boton inline-block" href={archivo(e.elegida.archivo, true)}>{t("descargar")}</a>
           </div>
         </div>
-      )}
+      )
+    );
+  }
 
+  function seleccionEscena(e: Estado) {
+    return (
       <div className="space-y-2">
         <h3 className="text-sm font-medium">{t("paso1")}</h3>
         {e.escenas.length === 0 ? (
@@ -274,7 +267,11 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
           </>
         )}
       </div>
+    );
+  }
 
+  function edicionTitulos() {
+    return (
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">{t("paso2")}</h3>
@@ -314,7 +311,11 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
         </div>
         <p className="text-xs text-tenue">{t("seLeen")}</p>
       </div>
+    );
+  }
 
+  function seleccionEstilo(e: Estado) {
+    return (
       <div className="space-y-2">
         <h3 className="text-sm font-medium">{t("paso3")}</h3>
         {e.disenoPropio ? (
@@ -338,13 +339,12 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
           </div>
         )}
       </div>
+    );
+  }
 
-      <button type="button" className="boton boton-primario" disabled={!!ocupado || !e.herramienta || e.escenas.length === 0} onClick={() => void crear()}>
-        {ocupado === "crear" ? t("creando") : t("crear")}
-      </button>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-
-      {e.opciones.length > 0 && (
+  function opcionesPortada(e: Estado) {
+    return (
+      e.opciones.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-sm font-medium">{t("favorita")}</h3>
           <div className={`grid gap-3 ${vertical ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
@@ -375,7 +375,37 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
             })}
           </div>
         </div>
+      )
+    );
+  }
+
+  return (
+    <section id="portada" className="tarjeta scroll-mt-4 space-y-5 p-4" aria-labelledby="titulo-portada">
+      <div>
+        <h2 id="titulo-portada" className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
+      </div>
+
+      {!e.herramienta && (
+        <Aviso tipo="alerta">
+          {t.rich("faltaHerramienta", { a: (c) => <a className="underline" href={ruta("/sistema")}>{c}</a> })}
+        </Aviso>
       )}
+
+      {portadaElegida(e)}
+
+      {seleccionEscena(e)}
+
+      {edicionTitulos()}
+
+      {seleccionEstilo(e)}
+
+      <button type="button" className="boton boton-primario" disabled={!!ocupado || !e.herramienta || e.escenas.length === 0} onClick={() => void crear()}>
+        {ocupado === "crear" ? t("creando") : t("crear")}
+      </button>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+
+      {opcionesPortada(e)}
     </section>
   );
 }

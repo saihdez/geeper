@@ -17,6 +17,7 @@ import path from "node:path";
 import { preguntarLmStudio } from "./lmstudio-local";
 import { basaltInstalado, preguntarBasalt } from "./basalt-local";
 import { PREFIJO_MAGNITUDE, preguntarMagnitude } from "./magnitude-local";
+import { analisisComplejo, consultarHarness, harnessDisponible, revisarFormato } from "./deepseek-harness";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
@@ -46,6 +47,8 @@ export interface OpcionesLlama {
   modelo?: string;
   /** false = respuesta en texto (conversar); por defecto se pide JSON. */
   json?: boolean;
+  /** Sólo se usa si falla el contrato de la respuesta estructurada. */
+  erroresJson?: (respuesta: string) => string | null;
 }
 
 /** ¿Se puede usar llama.cpp? Se lee en cada llamada: las pruebas fijan las variables antes. */
@@ -111,6 +114,12 @@ const dormir = (ms: number, signal: AbortSignal) =>
  * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
  */
 export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
+  function textoRespuesta(d: { choices?: { message?: { content?: string } }[] }) {
+    const texto = d.choices?.[0]?.message?.content ?? "";
+    if (!texto.trim()) throw new Error("respuesta vacía");
+    return texto;
+  }
+
   if (op.modelo === MODELO_BASALT) return (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? preguntarLmStudio(QWEN4_LMS, prompt, op);
   if (op.modelo?.startsWith("lms:")) return preguntarLmStudio(op.modelo.slice(4), prompt, op);
   if (op.modelo?.startsWith(PREFIJO_MAGNITUDE)) {
@@ -156,14 +165,22 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   const base = `http://127.0.0.1:${LLAMA_PUERTO}`;
   try {
     op.log?.(`Cargando ${nombreMotorLlama(op.modelo)}…`);
-    const hasta = Date.now() + ESPERA_CARGA_MS;
-    for (;;) {
-      if (terminado) throw new Error(`llama-server ${terminado}`);
-      if (Date.now() > hasta) throw new Error("el modelo no terminó de cargar a tiempo");
-      const ok = await fetch(`${base}/health`, { signal }).then((r) => r.ok, () => false);
-      if (signal.aborted) throw signal.reason;
-      if (ok) break;
-      await dormir(500, signal);
+    async function esperarServidor() {
+      const hasta = Date.now() + ESPERA_CARGA_MS;
+      for (;;) {
+        if (terminado) throw new Error(`llama-server ${terminado}`);
+        if (Date.now() > hasta) throw new Error("el modelo no terminó de cargar a tiempo");
+        const ok = await fetch(`${base}/health`, { signal }).then((r) => r.ok, () => false);
+        if (signal.aborted) throw signal.reason;
+        if (ok) break;
+        await dormir(500, signal);
+      }
+    }
+    await esperarServidor();
+    const sesion = { puerto: LLAMA_PUERTO, contexto, signal, log: op.log };
+    if (op.json === false && analisisComplejo(prompt)) {
+      const analisis = await consultarHarness({ ...sesion, modo: "analisis", texto: prompt });
+      if (analisis) return analisis;
     }
     const r = await fetch(`${base}/v1/chat/completions`, {
       method: "POST",
@@ -177,10 +194,10 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       signal,
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-    const texto = d.choices?.[0]?.message?.content ?? "";
-    if (!texto.trim()) throw new Error("respuesta vacía");
-    return texto;
+    const respuesta = textoRespuesta(await r.json());
+    if (!op.erroresJson || !harnessDisponible()) return respuesta;
+    return await revisarFormato(respuesta, op.erroresJson, texto =>
+      consultarHarness({ ...sesion, modo: "reparar", texto }));
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
     const cola = stderr.trim().split("\n").slice(-3).join(" | ");

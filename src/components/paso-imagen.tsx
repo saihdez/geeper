@@ -67,8 +67,8 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     </label>
   );
 
-  return (
-    <div className="space-y-4">
+  function selectorLogo() {
+    return (
       <div className="space-y-2">
         <label className="block text-sm">
           <span className="etiqueta">{t("logo")}</span>
@@ -92,7 +92,11 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
           </div>
         )}
       </div>
+    );
+  }
 
+  function coloresMarca() {
+    return (
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm"><span className="etiqueta">{t("colorPrincipal")}</span>
           <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={principal} onChange={(e) => { setPrincipal(e.target.value); setPropuestos(true); }} />
@@ -102,6 +106,14 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
         </label>
         <button type="button" className="boton boton-primario" disabled={ocupado || (!propuestos && !!negocio.colores)} onClick={() => void guardarColores(principal, secundario).then(() => setPropuestos(false))}>{t("guardarColores")}</button>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {selectorLogo()}
+
+      {coloresMarca()}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {selector("titulos", t("letraTitulos"))}

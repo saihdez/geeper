@@ -190,14 +190,9 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
     siguiente(actual, pendientes.filter((x) => x !== actual));
   };
 
-  return (
-    <div className="space-y-2" ref={caja}>
-      <p className="text-xs text-tenue">
-        {t("intro")}
-        {" "}{t("teclado")}
-        {duracionOriginal - duracion > 0.05 && <> {t("recortado", { n: numero(duracionOriginal - duracion, 2) })}</>}
-      </p>
-      {terminada && !revisando && (
+  function finRevision() {
+    return (
+      terminada && !revisando && (
         <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-800 bg-emerald-950/40 px-2 py-1.5 text-xs" role="status">
           <span>
             {pendientes.length === 0 ? t("listoRevisaste") : t("terminasteEscena", { n: pendientes.length })}
@@ -212,15 +207,25 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
           )}
           <button type="button" className="boton py-0.5" onClick={() => setTerminada(null)}>{t("cerrar")}</button>
         </div>
-      )}
-      {pendientes.length > 0 && !revisando && !terminada && (
+      )
+    );
+  }
+
+  function inicioRevision() {
+    return (
+      pendientes.length > 0 && !revisando && !terminada && (
         <div className="flex flex-wrap items-center gap-2 rounded border border-amber-700/60 bg-amber-950/30 px-2 py-1.5 text-xs">
           <span className="text-amber-200">
             {t(vozReal ? "dudosasVoz" : "dudosasTiempo", { n: pendientes.length })}
           </span>
           <button type="button" data-revisar-dudosas className="boton ml-auto py-0.5" disabled={ocupado} onClick={() => siguiente(-1)}>{t("revisarUnaPorUna")}</button>
         </div>
-      )}
+      )
+    );
+  }
+
+  function barraPalabras() {
+    return (
       <div role="toolbar" className="flex flex-wrap gap-1 text-sm leading-relaxed" aria-label={t("palabrasEtiqueta")}>
         {palabras.map((w, i) => {
           const elegida = sel && i >= sel[0] && i < sel[1];
@@ -250,6 +255,82 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
           );
         })}
       </div>
+    );
+  }
+
+  function revisionPalabra() {
+    if (actual === null || !sel) return null;
+    return (
+      <div className="space-y-2 rounded border border-sky-800 bg-sky-950/40 p-2 text-sm" role="group" aria-label={t("revisionEtiqueta")}>
+        <p>
+          {t.rich(vozReal ? "revisandoVoz" : "revisandoTts", {
+            pos: pendientes.indexOf(actual) + 1 > 0 ? t("posicion", { i: pendientes.indexOf(actual) + 1, n: pendientes.length }) : "",
+            texto: textoDe(sel),
+            b: (c) => <span className="font-semibold">{c}</span>,
+          })}
+        </p>
+        {vozReal && corrigiendo !== null && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor={`corregir-${escena}`}>{t("loQueSeOye")}</label>
+            <input id={`corregir-${escena}`} className="campo grow" autoFocus value={corrigiendo} maxLength={80}
+              onChange={(e) => setCorrigiendo(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && corrigiendo.trim()) { e.preventDefault(); void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true }); }
+                if (e.key === "Escape") setCorrigiendo(null);
+              }} />
+            <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>
+            <button type="button" className="boton boton-primario py-1" disabled={ocupado || !corrigiendo.trim()}
+              onClick={() => void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true })}>{t("guardarSeguir")}</button>
+            <button type="button" className="boton py-1" onClick={() => setCorrigiendo(null)}>{t("cancelar")}</button>
+          </div>
+        )}
+        {corrigiendo === null && <div className="flex flex-wrap gap-2">
+          <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>
+          <button type="button" className="boton boton-primario py-1" disabled={ocupado}
+            onClick={() => void resolver({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{vozReal ? t("siDiceEso") : t("siSuenaBien")}</button>
+          {vozReal && corrigiendo === null && (
+            <button type="button" className="boton py-1" disabled={ocupado} onClick={() => setCorrigiendo(corregida(sel[0]) ?? textoDe(sel))}>{t("noDiceOtra")}</button>
+          )}
+          <button type="button" className="boton boton-peligro py-1" disabled={ocupado}
+            onClick={() => void resolver({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{t("recortarla")}</button>
+          <button type="button" className="boton py-1" onClick={() => siguiente(actual)}>{t("saltar")}</button>
+          <button type="button" className="boton py-1" onClick={() => { setRevisando(false); setSel(null); setCorrigiendo(null); setTerminada({ hayProxima: !!proximaEscena() }); parar(); }}>{t("terminar")}</button>
+        </div>}
+        {vozReal ? (
+          <p className="text-xs text-tenue">{t("notaVoz")}</p>
+        ) : (
+          <p className="text-xs text-tenue">{t("notaTts")}</p>
+        )}
+      </div>
+    );
+  }
+
+  function accionesSeleccion(sel: [number, number]) {
+    return (
+      <div ref={acciones} className="flex flex-wrap gap-2" role="group" aria-label={t("queHacer", { texto: textoDe(sel) })}
+        onKeyDown={(ev) => { if (ev.key === "Escape") { ev.preventDefault(); cerrarAcciones(); } }}>
+        <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escuchar")}</button>
+        {recortadas
+          ? <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "restaurarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("restaurar")}</button>
+          : <button type="button" className="boton boton-peligro py-1" disabled={ocupado} onClick={() => void editar({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("recortarTexto", { texto: textoDe(sel) })}</button>}
+        {palabras.slice(sel[0], sel[1]).some((w) => w.dudosa) && (
+          <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("sueneBien")}</button>
+        )}
+        <button type="button" className="boton py-1" onClick={cerrarAcciones}>{t("cancelar")}</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2" ref={caja}>
+      <p className="text-xs text-tenue">
+        {t("intro")}
+        {" "}{t("teclado")}
+        {duracionOriginal - duracion > 0.05 && <> {t("recortado", { n: numero(duracionOriginal - duracion, 2) })}</>}
+      </p>
+      {finRevision()}
+      {inicioRevision()}
+      {barraPalabras()}
       {medidas && palabras.some((w) => nivel(w)) && (
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-tenue" aria-label={t("marcasEtiqueta")}>
           <span><span className="rounded bg-amber-500/20 px-1 underline decoration-amber-400 decoration-wavy underline-offset-4">{t("palabra")}</span> {vozReal ? t("leyendaBajaVoz") : t("leyendaBajaTiempo", { n: DUDOSA * 100 })}</span>
@@ -257,62 +338,8 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
           <span>{t("sinMarca")}</span>
         </p>
       )}
-      {actual !== null && sel && (
-        <div className="space-y-2 rounded border border-sky-800 bg-sky-950/40 p-2 text-sm" role="group" aria-label={t("revisionEtiqueta")}>
-          <p>
-            {t.rich(vozReal ? "revisandoVoz" : "revisandoTts", {
-              pos: pendientes.indexOf(actual) + 1 > 0 ? t("posicion", { i: pendientes.indexOf(actual) + 1, n: pendientes.length }) : "",
-              texto: textoDe(sel),
-              b: (c) => <span className="font-semibold">{c}</span>,
-            })}
-          </p>
-          {vozReal && corrigiendo !== null && (
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor={`corregir-${escena}`}>{t("loQueSeOye")}</label>
-              <input id={`corregir-${escena}`} className="campo grow" autoFocus value={corrigiendo} maxLength={80}
-                onChange={(e) => setCorrigiendo(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && corrigiendo.trim()) { e.preventDefault(); void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true }); }
-                  if (e.key === "Escape") setCorrigiendo(null);
-                }} />
-              <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>
-              <button type="button" className="boton boton-primario py-1" disabled={ocupado || !corrigiendo.trim()}
-                onClick={() => void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true })}>{t("guardarSeguir")}</button>
-              <button type="button" className="boton py-1" onClick={() => setCorrigiendo(null)}>{t("cancelar")}</button>
-            </div>
-          )}
-          {corrigiendo === null && <div className="flex flex-wrap gap-2">
-            <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>
-            <button type="button" className="boton boton-primario py-1" disabled={ocupado}
-              onClick={() => void resolver({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{vozReal ? t("siDiceEso") : t("siSuenaBien")}</button>
-            {vozReal && corrigiendo === null && (
-              <button type="button" className="boton py-1" disabled={ocupado} onClick={() => setCorrigiendo(corregida(sel[0]) ?? textoDe(sel))}>{t("noDiceOtra")}</button>
-            )}
-            <button type="button" className="boton boton-peligro py-1" disabled={ocupado}
-              onClick={() => void resolver({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] })}>{t("recortarla")}</button>
-            <button type="button" className="boton py-1" onClick={() => siguiente(actual)}>{t("saltar")}</button>
-            <button type="button" className="boton py-1" onClick={() => { setRevisando(false); setSel(null); setCorrigiendo(null); setTerminada({ hayProxima: !!proximaEscena() }); parar(); }}>{t("terminar")}</button>
-          </div>}
-          {vozReal ? (
-            <p className="text-xs text-tenue">{t("notaVoz")}</p>
-          ) : (
-            <p className="text-xs text-tenue">{t("notaTts")}</p>
-          )}
-        </div>
-      )}
-      {sel && actual === null && (
-        <div ref={acciones} className="flex flex-wrap gap-2" role="group" aria-label={t("queHacer", { texto: textoDe(sel) })}
-          onKeyDown={(ev) => { if (ev.key === "Escape") { ev.preventDefault(); cerrarAcciones(); } }}>
-          <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escuchar")}</button>
-          {recortadas
-            ? <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "restaurarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("restaurar")}</button>
-            : <button type="button" className="boton boton-peligro py-1" disabled={ocupado} onClick={() => void editar({ tipo: "recortarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("recortarTexto", { texto: textoDe(sel) })}</button>}
-          {palabras.slice(sel[0], sel[1]).some((w) => w.dudosa) && (
-            <button type="button" className="boton py-1" disabled={ocupado} onClick={() => void editar({ tipo: "confirmarPalabras", escena, desde: sel[0], hasta: sel[1] }).then(() => setSel(null))}>{t("sueneBien")}</button>
-          )}
-          <button type="button" className="boton py-1" onClick={cerrarAcciones}>{t("cancelar")}</button>
-        </div>
-      )}
+      {revisionPalabra()}
+      {sel && actual === null && accionesSeleccion(sel)}
     </div>
   );
 }
@@ -449,47 +476,67 @@ export function EfectosEscena({ escena, indice, efectos, estilo, formato, imgA, 
     efectos.movimiento ? t("resCamara", { nombre: mov === "personalizado" ? t("movPersonalizada") : mov in MOVIMIENTOS ? t(`movimientos.${mov as (typeof OPCIONES_MOV)[number]["clave"]}.nombre`).toLowerCase() : mov }) : null,
   ].filter(Boolean).join(" · ");
   const ed = (cambio: object) => editar({ tipo: "efectosVisual", escena, ...cambio });
+
+  function aspectoEscena() {
+    return (
+      <GaleriaAspectos titulo={t("aspectoEscena")} valor={efectos.efectos as EfectoUI[] | null} heredado={(estilo?.efectos ?? null) as EfectoUI[] | null}
+        formato={formato} img={imgB} deshabilitado={ocupado}
+        // «Natural» sin estilo que heredar no es una excepción: se guarda como «sin valor propio».
+        onElegir={(e) => void ed({ efectos: e.length === 0 && !estilo?.efectos?.length ? null : e })}
+        onVolver={() => void ed({ efectos: null })} />
+    );
+  }
+
+
+  function transicionEscena() {
+    return (
+      indice === 0
+        ? <p className="text-xs text-tenue">{t("primeraEscena")}</p>
+        : <GaleriaTransiciones titulo={t("comoEntra")} valor={propia} heredado={estilo?.transicion ?? null} conGolpe={!estilo?.transicion}
+            formato={formato} imgA={imgA} imgB={imgB} deshabilitado={ocupado}
+            onElegir={(t) => void ed({ transicion: t })} onVolver={() => void ed({ transicion: null })} />
+    );
+  }
+
+  function velocidadYColor() {
+    return (
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="etiqueta">{t("velocidadEscena")}
+          <select className="campo py-1" disabled={ocupado} value={String(efectos.velocidad)}
+            onChange={(ev) => void ed({ velocidad: Number(ev.target.value) })}>
+            {opcionesVelocidad(t, efectos.velocidad).map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+          </select>
+        </label>
+        <label className="etiqueta">{t("color")}
+          <select className="campo py-1" disabled={ocupado} value={col}
+            onChange={(ev) => void ed({ color: COLORES[ev.target.value] ?? null })}>
+            <option value="natural">{t("colores.natural")}</option>
+            <option value="vivo">{t("colores.vivo")}</option>
+            <option value="claro">{t("colores.claro")}</option>
+            <option value="apagado">{t("colores.apagado")}</option>
+            {/* Blanco y negro está en «Aspecto»: aquí sólo se muestra si la escena ya lo tiene. */}
+            {col === "blanco-negro" && <option value="blanco-negro">{t("colores.blanco-negro")}</option>}
+            {col === "personalizado" && <option value="personalizado" disabled>{t("colores.personalizado")}</option>}
+          </select>
+        </label>
+      </div>
+    );
+  }
+
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-tenue">
         {t("efectosPlano")} <span className="text-xs">({resumen}{cambiosPropios ? t("conCambiosPropios") : ""})</span>
       </summary>
       <div className="mt-3 space-y-4">
-        {indice === 0
-          ? <p className="text-xs text-tenue">{t("primeraEscena")}</p>
-          : <GaleriaTransiciones titulo={t("comoEntra")} valor={propia} heredado={estilo?.transicion ?? null} conGolpe={!estilo?.transicion}
-              formato={formato} imgA={imgA} imgB={imgB} deshabilitado={ocupado}
-              onElegir={(t) => void ed({ transicion: t })} onVolver={() => void ed({ transicion: null })} />}
-        <GaleriaAspectos titulo={t("aspectoEscena")} valor={efectos.efectos as EfectoUI[] | null} heredado={(estilo?.efectos ?? null) as EfectoUI[] | null}
-          formato={formato} img={imgB} deshabilitado={ocupado}
-          // «Natural» sin estilo que heredar no es una excepción: se guarda como «sin valor propio».
-          onElegir={(e) => void ed({ efectos: e.length === 0 && !estilo?.efectos?.length ? null : e })}
-          onVolver={() => void ed({ efectos: null })} />
+        {transicionEscena()}
+        {aspectoEscena()}
         <GaleriaMovimiento valor={mov} formato={formato} img={imgB} deshabilitado={ocupado}
           onElegir={(k) => {
             const m = MOVIMIENTOS[k];
             void ed({ movimiento: m ? { ...m, ...(curva ? { curva } : {}) } : null });
           }} />
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="etiqueta">{t("velocidadEscena")}
-            <select className="campo py-1" disabled={ocupado} value={String(efectos.velocidad)}
-              onChange={(ev) => void ed({ velocidad: Number(ev.target.value) })}>
-              {opcionesVelocidad(t, efectos.velocidad).map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
-            </select>
-          </label>
-          <label className="etiqueta">{t("color")}
-            <select className="campo py-1" disabled={ocupado} value={col}
-              onChange={(ev) => void ed({ color: COLORES[ev.target.value] ?? null })}>
-              <option value="natural">{t("colores.natural")}</option>
-              <option value="vivo">{t("colores.vivo")}</option>
-              <option value="claro">{t("colores.claro")}</option>
-              <option value="apagado">{t("colores.apagado")}</option>
-              {/* Blanco y negro está en «Aspecto»: aquí sólo se muestra si la escena ya lo tiene. */}
-              {col === "blanco-negro" && <option value="blanco-negro">{t("colores.blanco-negro")}</option>}
-              {col === "personalizado" && <option value="personalizado" disabled>{t("colores.personalizado")}</option>}
-            </select>
-          </label>
-        </div>
+        {velocidadYColor()}
         {efectos.movimiento && (
           <SelectorRitmo titulo={t("ritmoCamara")} valor={curva ?? null} heredado={estilo?.curva ?? null} deshabilitado={ocupado}
             onElegir={(c) => void ed({ curva: c })} onVolver={() => void ed({ curva: null })} />

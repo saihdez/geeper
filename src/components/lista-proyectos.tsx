@@ -97,14 +97,10 @@ export function ListaProyectos() {
       </section>
     );
   }
-  return (
-    <section>
-      {encimaListo && <AvisoEstudio e={estudio.datos} />}
-      <div id="mis-videos" className="mb-4 flex scroll-mt-4 items-center justify-between gap-3">
-        <h1 className="titulo-pagina">{tr("titulo")}</h1>
-        <Link href="/nuevo" className="boton boton-primario">{tr("nuevo")}</Link>
-      </div>
-      {sinPerfil && !ahoraNo && lista && lista.length > 0 && (
+
+  function completarPerfil() {
+    return (
+      sinPerfil && !ahoraNo && lista && lista.length > 0 && (
         <div className="tarjeta mb-4 space-y-2 p-4">
           {abrirPerfil ? (
             <PrimerArranque subtitulo alGuardar={guardar} />
@@ -119,24 +115,24 @@ export function ListaProyectos() {
             </>
           )}
         </div>
-      )}
-      {lista && encimaListo && <TuSemana datos={semana.datos} recargar={semana.recargar} />}
-      {error && (
-        <Aviso tipo="error">
-          {tr("errorLista")}
-          <details className="mt-1 text-xs text-tenue"><summary className="cursor-pointer">{tr("detalleTecnico")}</summary>{error}</details>
-        </Aviso>
-      )}
-      {aviso && <p className="mb-3 text-sm text-amber-200" role="status">{aviso}</p>}
-      {((!datos && !error) || !encimaListo) && <Cargando>{tr("cargando")}</Cargando>}
-      {lista && lista.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
-      {lista && lista.length === 0 && !perfil && !cargando && (
+      )
+    );
+  }
+
+  function sinVideos() {
+    return (
+      lista && lista.length === 0 && !perfil && !cargando && (
         <div className="tarjeta p-6 text-center text-tenue">
           <p>{tr("sinVideos")}</p>
           <p className="mt-1">{tr.rich("sinVideosAyuda", { enlace: (c) => <Link className="text-acento underline" href="/nuevo">{c}</Link> })}</p>
         </div>
-      )}
-      {lista && lista.length > 0 && <ul aria-label={tr("listaEtiqueta")} className="rejilla-tarjetas gap-3">
+      )
+    );
+  }
+
+  function videos() {
+    return (
+      lista && lista.length > 0 && <ul aria-label={tr("listaEtiqueta")} className="rejilla-tarjetas gap-3">
         {lista.map((p) => {
           const t = p.trabajos[0];
           const activo = t && (t.estado === "corriendo" || t.estado === "pendiente");
@@ -172,7 +168,30 @@ export function ListaProyectos() {
             </li>
           );
         })}
-      </ul>}
+      </ul>
+    );
+  }
+
+  return (
+    <section>
+      {encimaListo && <AvisoEstudio e={estudio.datos} />}
+      <div id="mis-videos" className="mb-4 flex scroll-mt-4 items-center justify-between gap-3">
+        <h1 className="titulo-pagina">{tr("titulo")}</h1>
+        <Link href="/nuevo" className="boton boton-primario">{tr("nuevo")}</Link>
+      </div>
+      {completarPerfil()}
+      {lista && encimaListo && <TuSemana datos={semana.datos} recargar={semana.recargar} />}
+      {error && (
+        <Aviso tipo="error">
+          {tr("errorLista")}
+          <details className="mt-1 text-xs text-tenue"><summary className="cursor-pointer">{tr("detalleTecnico")}</summary>{error}</details>
+        </Aviso>
+      )}
+      {aviso && <p className="mb-3 text-sm text-amber-200" role="status">{aviso}</p>}
+      {((!datos && !error) || !encimaListo) && <Cargando>{tr("cargando")}</Cargando>}
+      {lista && lista.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
+      {sinVideos()}
+      {videos()}
     </section>
   );
 }

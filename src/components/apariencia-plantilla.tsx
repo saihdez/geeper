@@ -87,54 +87,16 @@ export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambi
   }
   const pct = Math.round((intensidad ?? d.color.intensidad) * 100);
 
-  return (
-    <div className="space-y-6">
-      <section className="space-y-3" aria-labelledby={`color-${slug}`}>
-        <div>
-          <h3 id={`color-${slug}`} className="font-medium">{t("colorTitulo")}</h3>
-          <p className="text-sm text-tenue">{t("colorAyuda")}</p>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={t("lookEtiqueta")}>
-          {d.muestras.looks.map((l) => {
-            const sel = l.id === d.color.look;
-            return (
-              <button key={l.id} type="button" role="radio" aria-checked={sel} disabled={ocupado} title={fr(l.descripcion)}
-                onClick={() => !sel && void guardar({ color: { look: l.id } }, t("lookGuardado", { nombre: fr(l.nombre) }))}
-                className={`overflow-hidden rounded border-2 text-left text-sm ${sel ? "border-sky-400" : "border-transparent hover:border-borde"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- muestra local */}
-                <img src={archivo(l.imagen)} alt="" className="aspect-video w-full object-cover" loading="lazy" />
-                <span className="block px-2 py-1 font-medium">{sel ? "✓ " : ""}{fr(l.nombre)}</span>
-              </button>
-            );
-          })}
-        </div>
-        {d.color.look !== "ninguno" && (
-          <label className="flex flex-wrap items-center gap-3 text-sm">
-            {t("cuantoSeNota")} <strong className="tabular-nums">{pct} %</strong>
-            {/* Sin `disabled` mientras guarda: con el teclado perdería el foco en cada paso. Guarda al soltar. */}
-            <input type="range" min={10} max={100} step={10} value={pct} aria-busy={ocupado} className="w-48"
-              onChange={(e) => setIntensidad(Number(e.target.value) / 100)}
-              onPointerUp={(e) => void guardar({ color: { intensidad: Number((e.target as HTMLInputElement).value) / 100 } }, t("intensidadGuardada"))}
-              onKeyUp={(e) => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(e.key)) void guardar({ color: { intensidad: Number((e.target as HTMLInputElement).value) / 100 } }, t("intensidadGuardada")); }} />
-          </label>
-        )}
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={d.color.mejora} disabled={ocupado}
-            onChange={(e) => void guardar({ color: { mejora: e.target.checked } }, e.target.checked ? t("mejoraOn") : t("mejoraOff"))} />
-          <span>
-            <strong>{t("mejorar")}</strong>
-            <span className="block text-tenue">{t("mejorarAyuda")}</span>
-          </span>
-        </label>
-      </section>
-
+  const { muestras } = d;
+  const opcionesPortada = function () {
+    return (
       <section className="space-y-3" aria-labelledby={`portada-${slug}`}>
         <div>
           <h3 id={`portada-${slug}`} className="font-medium">{t("portadaTitulo")}</h3>
           <p className="text-sm text-tenue">{t("portadaAyuda")}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("disenoEtiqueta")}>
-          {d.muestras.estilos.map((s) => {
+          {muestras.estilos.map((s) => {
             const sel = s.id === d.estilo;
             return (
               <button key={s.id} type="button" role="radio" aria-checked={sel} disabled={ocupado}
@@ -181,6 +143,51 @@ export function AparienciaPlantilla({ slug, alCambiar }: { slug: string; alCambi
           )}
         </div>
       </section>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3" aria-labelledby={`color-${slug}`}>
+        <div>
+          <h3 id={`color-${slug}`} className="font-medium">{t("colorTitulo")}</h3>
+          <p className="text-sm text-tenue">{t("colorAyuda")}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={t("lookEtiqueta")}>
+          {d.muestras.looks.map((l) => {
+            const sel = l.id === d.color.look;
+            return (
+              <button key={l.id} type="button" role="radio" aria-checked={sel} disabled={ocupado} title={fr(l.descripcion)}
+                onClick={() => !sel && void guardar({ color: { look: l.id } }, t("lookGuardado", { nombre: fr(l.nombre) }))}
+                className={`overflow-hidden rounded border-2 text-left text-sm ${sel ? "border-sky-400" : "border-transparent hover:border-borde"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- muestra local */}
+                <img src={archivo(l.imagen)} alt="" className="aspect-video w-full object-cover" loading="lazy" />
+                <span className="block px-2 py-1 font-medium">{sel ? "✓ " : ""}{fr(l.nombre)}</span>
+              </button>
+            );
+          })}
+        </div>
+        {d.color.look !== "ninguno" && (
+          <label className="flex flex-wrap items-center gap-3 text-sm">
+            {t("cuantoSeNota")} <strong className="tabular-nums">{pct} %</strong>
+            {/* Sin `disabled` mientras guarda: con el teclado perdería el foco en cada paso. Guarda al soltar. */}
+            <input type="range" min={10} max={100} step={10} value={pct} aria-busy={ocupado} className="w-48"
+              onChange={(e) => setIntensidad(Number(e.target.value) / 100)}
+              onPointerUp={(e) => void guardar({ color: { intensidad: Number((e.target as HTMLInputElement).value) / 100 } }, t("intensidadGuardada"))}
+              onKeyUp={(e) => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(e.key)) void guardar({ color: { intensidad: Number((e.target as HTMLInputElement).value) / 100 } }, t("intensidadGuardada")); }} />
+          </label>
+        )}
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={d.color.mejora} disabled={ocupado}
+            onChange={(e) => void guardar({ color: { mejora: e.target.checked } }, e.target.checked ? t("mejoraOn") : t("mejoraOff"))} />
+          <span>
+            <strong>{t("mejorar")}</strong>
+            <span className="block text-tenue">{t("mejorarAyuda")}</span>
+          </span>
+        </label>
+      </section>
+
+      {opcionesPortada()}
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
     </div>
   );

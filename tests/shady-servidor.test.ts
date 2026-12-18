@@ -1,9 +1,9 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
  * El servicio de ShadyAI arranca solo al importarse, así que se prueba como un proceso aparte:
@@ -42,9 +42,29 @@ beforeAll(async () => {
   writeFileSync(path.join(dir, "tareaa.json"), JSON.stringify(tarea("tareaa", {})));
   writeFileSync(path.join(dir, "tareapc.json"), JSON.stringify(tarea("tareapc", { pc: true, repo: "esta-pc" })));
   puerto = await puertoLibre();
+  const mapa = path.join(casa, "mapa-falso");
+  writeFileSync(mapa, `#!/bin/sh
+test "$2" = --check && test -d "$ARCHIFY_MAPAS_DIR/$4/ultimo" || exit 1
+mkdir -p "$ARCHIFY_MAPAS_DIR/$4/check"
+n=$(cat "$1/avisos" 2>/dev/null || echo 18)
+node -e 'console.log(JSON.stringify({diagnostics:Array.from({length:Number(process.argv[1])},(_,i)=>({id:String(i),code:"complexity/function",severity:"warning",subject:{file:"archivo.ts",function:"f"+i}}))}))' "$n" > "$ARCHIFY_MAPAS_DIR/$4/check/findings.json"
+`, { mode: 0o755 });
+  const claude = path.join(casa, "claude-falso");
+  writeFileSync(claude, `#!/bin/sh
+case "$2" in
+  *"Lote 1 "*) echo 10 > avisos;;
+  *"Lote 2 "*) echo 0 > avisos;;
+  *ajuste-siguiente*) printf "%s" "$2" > "$HOME/contexto"; echo nuevo >> ajuste.txt;;
+  *pedido-anterior*) echo anterior > ajuste.txt;;
+esac
+case "$*" in *espera-inicial*)
+  for i in $(seq 1 150); do test -f "$HOME/seguir" && break; sleep 0.05; done;;
+esac
+echo '{"type":"result","subtype":"success","result":"listo"}'
+`, { mode: 0o755 });
   hijo = spawn(path.join(process.cwd(), "node_modules", ".bin", "tsx"), ["scripts/shady/servidor.ts"], {
     cwd: process.cwd(),
-    env: { ...process.env, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
+    env: { ...process.env, GEEPER_CLAUDE: claude, ARCHIFY_MAPA: mapa, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await new Promise<void>((ok, mal) => {
@@ -134,10 +154,135 @@ it("detecta un producto, respeta quitar y permite volver a agregarlo sin tocar l
 });
 
 it("solo con la clave permite instalar, consultar y quitar elementos del catálogo", async () => {
-  const pedido = { accion: "instalar", ids: ["ads", "docs-openai"] };
+  const pedido = { accion: "instalar", ids: ["tdd", "founder-marketing"] };
   expect((await llamar("POST", "/packs", pedido, false)).estado).toBe(401);
   expect((await llamar("POST", "/packs", { ...pedido, ids: ["otra"] })).estado).toBe(400);
   expect((await llamar("POST", "/packs", pedido)).estado).toBe(200);
-  expect((await llamar("GET", "/packs")).cuerpo).toEqual({ instalados: pedido.ids });
-  expect((await llamar("POST", "/packs", { ...pedido, accion: "quitar" })).cuerpo).toEqual({ instalados: [] });
+  expect((await llamar("GET", "/packs")).cuerpo).toMatchObject({ skills: expect.arrayContaining(pedido.ids.map((nombre) => expect.objectContaining({ nombre, elegida: true }))) });
+  expect((await llamar("POST", "/packs", { ...pedido, accion: "quitar" })).cuerpo).toMatchObject({ skills: expect.not.arrayContaining([expect.objectContaining({ elegida: true })]) });
 });
+
+it("recibe instrucciones mientras trabaja y las procesa en orden en la misma tarea", async () => {
+  const enviar = (pedido: string, tarea?: string) => llamar("POST", "/pc/tareas", {
+    modo: "cambiar", repo: "esta-pc", modelo: "auto", pedido, tarea,
+  });
+  const inicio = await enviar("espera-inicial");
+  expect(inicio.cuerpo).toMatchObject({ estado: "trabajando" });
+  const { id } = inicio.cuerpo as { id: string };
+  expect((await enviar("segunda instrucción", id)).estado).toBe(202);
+  const tercera = await enviar("tercera instrucción", id);
+  expect(tercera.cuerpo).toMatchObject({ estado: "trabajando", enCola: ["segunda instrucción", "tercera instrucción"] });
+  writeFileSync(path.join(casa, "seguir"), "");
+  await vi.waitFor(async () => {
+    const { cuerpo } = await llamar("GET", "/tareas/" + id);
+    expect(cuerpo).toMatchObject({ estado: "lista" });
+    expect(cuerpo).not.toHaveProperty("enCola");
+    const eventos = (cuerpo as { nuevos: { texto: string }[] }).nuevos;
+    expect(eventos.map(e => e.texto).filter(m => m.startsWith("Tú: ")).slice(-2))
+      .toEqual(["Tú: segunda instrucción", "Tú: tercera instrucción"]);
+  }, { timeout: 5000 });
+});
+
+it("detener cancela los mensajes pendientes sin ejecutarlos", async () => {
+  rmSync(path.join(casa, "seguir"), { force: true });
+  const datos = { modo: "cambiar", repo: "esta-pc", modelo: "auto", pedido: "espera-inicial" };
+  const { id } = (await llamar("POST", "/pc/tareas", datos)).cuerpo as { id: string };
+  const pedido = "no ejecutar";
+  expect((await llamar("POST", "/pc/tareas", { ...datos, tarea: id, pedido })).estado).toBe(202);
+  await llamar("POST", "/tareas/" + id + "/detener");
+  await vi.waitFor(async () => {
+    const { cuerpo } = await llamar("GET", "/tareas/" + id);
+    expect(cuerpo).toMatchObject({ estado: "error" });
+    expect(cuerpo).not.toHaveProperty("enCola");
+    const eventos = (cuerpo as { nuevos: { texto: string }[] }).nuevos.map(e => e.texto);
+    expect(eventos).toContain("Sin enviar: " + pedido);
+    expect(eventos).not.toContain("Tú: " + pedido);
+  });
+});
+
+it("continúa una integrada desde HEAD con contexto y sin modificar la sesión anterior", async () => {
+  const ruta = path.join(casa, "dev", "ajustes");
+  mkdirSync(ruta, { recursive: true });
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: ruta, encoding: "utf8" }).trim();
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Prueba");
+  git("config", "user.email", "prueba@example.invalid");
+  git("commit", "--allow-empty", "-m", "base");
+  expect((await llamar("POST", "/repos", { ruta })).estado).toBe(200);
+  git("remote", "add", "origin", "git@github.com:equipo/ajustes.git");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  // Igual que Booka, exige que la descripción empiece con minúscula.
+  git("config", "core.hooksPath", path.join(ruta, ".git", "hooks"));
+  writeFileSync(path.join(ruta, ".git", "hooks", "commit-msg"), `#!/bin/sh
+grep -Eq '^(Merge |chore[(]shady[)]: [a-z].{9,})' "$1"
+`, { mode: 0o755 });
+  const datos = { modo: "cambiar", repo: "ajustes", pedido: "Arregla pedido-anterior", permisos: "edits" };
+  const original = (await llamar("POST", "/tareas", datos)).cuerpo as { id: string };
+  const detalle = async (id: string) => (await llamar("GET", "/tareas/" + id)).cuerpo;
+  const listo = (id: string) => vi.waitFor(async () => {
+    expect(await detalle(id)).toMatchObject({ estado: "lista" });
+  }, { timeout: 4000 });
+  await listo(original.id);
+  const ajuste = { ...datos, tarea: original.id, continuarIntegrada: true, pedido: "ajuste-siguiente" };
+  expect((await llamar("POST", "/tareas", ajuste)).estado).toBe(409);
+  expect((await llamar("POST", "/tareas/" + original.id + "/integrar")).estado).toBe(200);
+  const integrada = await detalle(original.id);
+  expect(integrada).toMatchObject({ estado: "integrada" });
+  git("commit", "--allow-empty", "-m", "chore(shady): cambio posterior");
+  expect((await llamar("POST", "/tareas", { ...ajuste, repo: "otro" })).estado).toBe(409);
+  const nueva = (await llamar("POST", "/tareas", ajuste)).cuerpo as { id: string; rama: string };
+  expect(nueva.id).not.toBe(original.id);
+  await listo(nueva.id);
+  expect(git("rev-parse", nueva.rama)).toBe(git("rev-parse", "HEAD"));
+  expect(git("show", "HEAD:ajuste.txt")).toBe("anterior");
+  expect(await detalle(original.id)).toEqual(integrada);
+  expect(readFileSync(path.join(casa, "contexto"), "utf8")).toMatch(/pedido-anterior.*listo.*ajuste-siguiente/s);
+  expect((await llamar("POST", "/tareas/" + nueva.id + "/integrar")).estado).toBe(200);
+  expect(git("show", "HEAD:ajuste.txt")).toBe("anterior\nnuevo");
+
+  for (const id of [original.id, nueva.id]) {
+    expect((await llamar("POST", "/tareas/" + id + "/borrar")).estado).toBe(200);
+    expect((await llamar("GET", "/tareas/" + id)).estado).toBe(404);
+    const archivo = readFileSync(path.join(casa, ".local/share/shady/tareas", id + ".json"), "utf8");
+    expect(archivo).not.toMatch(/pedidos|eventos|pedido-anterior|ajuste-siguiente/);
+  }
+  const planes = async () => (await llamar("GET", "/repos/publicar?repo=ajustes")).cuerpo;
+  expect(await planes()).toMatchObject([{ repo: "ajustes", trabajos: 2 }]);
+  const rutaPendientes = "/repos/pendientes?repo=ajustes";
+  const revisar = async () => (await llamar("GET", rutaPendientes)).cuerpo as { revision: string; diff: string };
+  const revertir = (revision: string) => llamar("POST", rutaPendientes, { accion: "revertir", revision });
+  const antes = await revisar();
+  expect(antes.diff).toContain("+nuevo");
+  expect(antes.diff).toContain("+anterior");
+  writeFileSync(path.join(ruta, "otro.txt"), "conservar");
+  expect((await revertir(antes.revision)).estado).toBe(409);
+  git("add", "otro.txt");
+  git("commit", "-m", "chore(shady): conserva otro trabajo");
+  expect((await revertir(antes.revision)).estado).toBe(409);
+  const confirmada = await revisar();
+  expect(await revertir(confirmada.revision)).toEqual({ estado: 200, cuerpo: { ok: true } });
+  expect(git("ls-files")).toBe("otro.txt");
+  expect(git("show", "HEAD:otro.txt")).toBe("conservar");
+  expect(await planes()).toEqual([]);
+  expect((await revertir(confirmada.revision)).estado).toBe(409);
+});
+
+it("Arreglar todo comprueba la copia y relanza al agente tras solo ocho correcciones", async () => {
+  const ruta = path.join(casa, "dev", "lotes");
+  mkdirSync(ruta, { recursive: true });
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: ruta, encoding: "utf8" }).trim();
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Prueba");
+  git("config", "user.email", "prueba@example.invalid");
+  git("commit", "--allow-empty", "-m", "base");
+  expect((await llamar("POST", "/repos", { ruta })).estado).toBe(200);
+  const tarea = await llamar("POST", "/tareas", { modo: "cambiar", repo: "lotes", pedido: "Arreglar todo", arreglarMapa: true });
+  const { id } = tarea.cuerpo as { id: string };
+  await vi.waitFor(async () => {
+    const { cuerpo } = await llamar("GET", "/tareas/" + id);
+    expect(cuerpo).toMatchObject({ estado: "lista" });
+    const textos = (cuerpo as { nuevos: { texto: string }[] }).nuevos.map(e => e.texto);
+    expect(textos.join(" ")).toMatch(/Lote 1.*10 pendientes.*Lote 2.*0 pendientes/);
+  }, { timeout: 6000 });
+  expect(git("status", "--porcelain")).toBe("");
+}, 10000);

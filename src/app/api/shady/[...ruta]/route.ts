@@ -1,3 +1,6 @@
+import { estadoHarness } from "@/lib/deepseek-harness";
+import { configurarHarness } from "@/lib/harness-config";
+import { paginaArchify } from "@/lib/shady/pagina-archify";
 import { exigirEstaPc } from "@/lib/solo-pc";
 import { json, jsonError, manejar } from "@/lib/http";
 import { avisoNoEnciende, encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
@@ -7,15 +10,28 @@ import { modelosEnGrupos } from "@/lib/shady/grupos";
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|packs|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|packs|harness|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar|pendientes)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
 
 /** Las páginas de Archify (mapa de un repo o un diagrama): HTML grande, se pasa tal cual. */
 const PAGINAS = /^mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas\/[a-z0-9]{8,20})?\/pagina$/;
 
 async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> }) {
+  async function estadoActualizado(r: Response) {
+    let d = (await r.json()) as { version?: number; trabajando?: boolean; nube?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] };
+    // Corre un servicio de antes (no conoce, por ejemplo, la lista de repos): se reinicia con el código de ahora.
+    // Los de antes de la versión 2 no dicen si algo trabaja: se mira la lista de tareas.
+    const viejo = (d.version ?? 1) < VERSION_SHADY;
+    const ocupado = d.trabajando ?? (viejo && (await algoTrabaja()));
+    if (viejo && !ocupado && (await reiniciarShady())) {
+      r = await pedirAShady("/estado", { method: "GET" });
+      if (r.ok) d = (await r.json()) as typeof d;
+    }
+    return json({ ...d, modelos: modelosEnGrupos(!!d.nube, d.modelos ?? []) });
+  }
+
   return manejar(async () => {
     const ruta = (await ctx.params).ruta.join("/");
-    if (ruta === "packs") exigirEstaPc(req);
+    if (ruta === "harness" || ruta === "packs") exigirEstaPc(req);
     if (req.method === "POST" && ruta === "encender") {
       return (await encenderShady()) ? json({ ok: true }) : await jsonError(avisoNoEnciende(), 503);
     }
@@ -24,7 +40,8 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
         const r = await pedirAShady(`/${ruta}`, { method: "GET" });
         if (!r.ok || !r.body) return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
         // Su propio JavaScript corre aislado (origen opaco): no puede usar la sesión ni las API de Geeper.
-        return new Response(r.body, { headers: {
+        const pagina = paginaArchify(r.body, ruta.includes("/diagramas/"));
+        return new Response(pagina, { headers: {
           "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
           "content-security-policy": "sandbox allow-scripts allow-popups allow-downloads allow-modals",
         } });
@@ -37,21 +54,30 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
     const consulta = new URL(req.url).search;
     try {
       const cuerpo = req.method === "POST" ? await req.text() : undefined;
-      let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
-      if (ruta === "estado" && r.ok) {
-        let d = (await r.json()) as { version?: number; trabajando?: boolean; nube?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[] };
-        // Corre un servicio de antes (no conoce, por ejemplo, la lista de repos): se reinicia con el código de ahora.
-        // Los de antes de la versión 2 no dicen si algo trabaja: se mira la lista de tareas.
-        const viejo = (d.version ?? 1) < VERSION_SHADY;
-        const ocupado = d.trabajando ?? (viejo && (await algoTrabaja()));
-        if (viejo && !ocupado && (await reiniciarShady())) {
-          r = await pedirAShady("/estado", { method: "GET" });
-          if (r.ok) d = (await r.json()) as typeof d;
+      if (req.method === "POST" && /^tareas\/[a-z0-9]+\/borrar$/.test(ruta)) {
+        const estado = await pedirAShady("/estado", { method: "GET" });
+        if (!estado.ok || (((await estado.json()).version ?? 0) < 49 && !(await ponerAlDia()))) {
+          const lista = await pedirAShady("/tareas", { method: "GET" });
+          const id = ruta.split("/")[1];
+          if (!lista.ok || (await lista.json()).tareas.some((t: { id: string; estado: string }) => t.id === id && t.estado === "integrada")) {
+            return json({ error: "Para conservar los cambios pendientes, espera a que terminen las tareas activas y vuelve a abrir ShadyAI antes de borrar esta conversación." }, 409);
+          }
         }
-        return json({ ...d, modelos: modelosEnGrupos(!!d.nube, d.modelos ?? []) });
+      }
+      let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
+      if (ruta === "estado" && r.ok) return await estadoActualizado(r);
+      if (r.status === 404 && ruta === "repos/pendientes" && req.method === "GET") {
+        if (!(await ponerAlDia())) return json({ error: "Cuando terminen las tareas activas, vuelve a abrir ShadyAI para revisar los cambios pendientes." }, 409);
+        r = await pedirAShady(`/${ruta}${consulta}`, { method: "GET" });
       }
       // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
-      if (r.status === 404 && (ruta === "packs" || ruta.startsWith("mapas")) && (await ponerAlDia())) r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
+      if (r.status === 404 && (ruta === "harness" || ruta === "packs" || ruta.startsWith("mapas")) && (await ponerAlDia())) r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
+      if (r.status === 404 && ruta === "harness") {
+        // Mientras el servicio anterior trabaja, el proceso local comparte su perfil en Linux.
+        if (process.platform !== "linux") return json({ pendiente: true, disponible: false, opciones: {} });
+        if (req.method === "POST") configurarHarness(JSON.parse(cuerpo ?? "{}"));
+        return json({ ...await estadoHarness(), pendiente: true });
+      }
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     } catch (e) {
       if (e instanceof ShadyApagado) return json({ error: e.message, apagado: true }, 503);

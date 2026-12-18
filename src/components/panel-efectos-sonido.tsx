@@ -90,14 +90,9 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, ocupado, alCamb
   const crea = !!eleccion && eleccion.tipo !== "biblioteca" && eleccion.tipo !== "libre";
   const faltaGuardar = crea ? faltanConGuardar(guarde) : [];
 
-  return (
-    <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-efectos">
-      <div>
-        <h2 id="titulo-efectos" className="font-medium">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("intro")}</p>
-      </div>
-
-      {datos && datos.libres.length > 0 && solos.datos && (solos.datos.posibles > 0 || solos.datos.puestos > 0) && (
+  function efectosAutomaticos() {
+    return (
+      datos && datos.libres.length > 0 && solos.datos && (solos.datos.posibles > 0 || solos.datos.puestos > 0) && (
         <div className="space-y-2 rounded-lg border border-borde p-3">
           <p className="text-sm"><strong>{t("facil")}</strong> {t("facilTexto")}{" "}
             {solos.datos.puestos > 0 ? t("yaHay", { n: solos.datos.puestos }) : t("serian", { n: solos.datos.posibles })}</p>
@@ -109,8 +104,12 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, ocupado, alCamb
           </div>
           <p className="text-xs text-tenue">{t("alInstante")}</p>
         </div>
-      )}
+      )
+    );
+  }
 
+  function efectosManuales() {
+    return (
       <div className="space-y-2">
         <p className="etiqueta">{datos && datos.libres.length > 0 ? t("oUnoPorUno") : t("paso1")}</p>
         {datos && datos.libres.length > 0 && (
@@ -167,6 +166,19 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, ocupado, alCamb
           </>
         )}
       </div>
+    );
+  }
+
+  return (
+    <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-efectos">
+      <div>
+        <h2 id="titulo-efectos" className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
+      </div>
+
+      {efectosAutomaticos()}
+
+      {efectosManuales()}
 
       <div className="space-y-1">
         <label className="etiqueta" htmlFor="cuando-efecto">{t("paso2")}</label>

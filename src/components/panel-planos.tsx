@@ -83,33 +83,9 @@ export function PanelPlanos({ proyectoId, escenas, ocupado, alCambiar }: {
   const imagenes = datos?.imagenes ?? [];
   const sinImagenes = (k: TipoPlano) => imagenes.length < (PLANOS[k].imagenes?.minimo ?? 0);
 
-  return (
-    <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-planos">
-      <div>
-        <h2 id="titulo-planos" className="font-medium">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("intro")}</p>
-      </div>
-      {(datos?.planos.length ?? 0) > 0 && (
-        <ul className="space-y-1 text-sm">
-          {datos!.planos.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-2">
-              <span>{t("item", { nombre: t(`tipo.${p.tipo}.nombre`), titulo: p.titulo, inicio: numero(p.inicio, 1) })}</span>
-              <button type="button" className="boton py-0.5 text-xs" disabled={ocupado || enviando} onClick={() => void enviar({ tipo: "quitarPlano", id: p.id })}>{t("quitar")}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("plano")}>
-        {TIPOS_PLANO.map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={tipo === k} disabled={sinImagenes(k)} onClick={() => { setTipo(k); setF(VACIO); setError(null); }}
-            className={`flex w-[104px] flex-col items-center gap-1 rounded-lg border p-1.5 text-center text-xs disabled:cursor-not-allowed disabled:opacity-50 ${tipo === k ? "border-acento bg-acento/10" : "border-borde hover:bg-white/5"}`}>
-            <Miniatura tipo={k} />
-            {t(`tipo.${k}.nombre`)}
-          </button>
-        ))}
-      </div>
-      {TIPOS_PLANO.some(sinImagenes) && <p className="text-xs text-tenue">{t("necesitaImagenes")}</p>}
-      {tipo && info && (
+  function configuracionPlano() {
+    return (
+      tipo && info && (
         <div className="space-y-2">
           <p className="text-sm text-tenue">{t(`tipo.${tipo}.cuando`)}</p>
           <label className="block space-y-1 text-sm">
@@ -163,7 +139,37 @@ export function PanelPlanos({ proyectoId, escenas, ocupado, alCambiar }: {
           <button type="button" className="boton boton-primario" disabled={ocupado || enviando || Boolean(falta) || !escenas.length} onClick={() => void poner()}>{t("ponerlo")}</button>
           {falta && <p className="text-xs text-tenue">{falta}</p>}
         </div>
+      )
+    );
+  }
+
+  return (
+    <section className="tarjeta space-y-3 p-4" aria-labelledby="titulo-planos">
+      <div>
+        <h2 id="titulo-planos" className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("intro")}</p>
+      </div>
+      {(datos?.planos.length ?? 0) > 0 && (
+        <ul className="space-y-1 text-sm">
+          {datos!.planos.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-2">
+              <span>{t("item", { nombre: t(`tipo.${p.tipo}.nombre`), titulo: p.titulo, inicio: numero(p.inicio, 1) })}</span>
+              <button type="button" className="boton py-0.5 text-xs" disabled={ocupado || enviando} onClick={() => void enviar({ tipo: "quitarPlano", id: p.id })}>{t("quitar")}</button>
+            </li>
+          ))}
+        </ul>
       )}
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("plano")}>
+        {TIPOS_PLANO.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={tipo === k} disabled={sinImagenes(k)} onClick={() => { setTipo(k); setF(VACIO); setError(null); }}
+            className={`flex w-[104px] flex-col items-center gap-1 rounded-lg border p-1.5 text-center text-xs disabled:cursor-not-allowed disabled:opacity-50 ${tipo === k ? "border-acento bg-acento/10" : "border-borde hover:bg-white/5"}`}>
+            <Miniatura tipo={k} />
+            {t(`tipo.${k}.nombre`)}
+          </button>
+        ))}
+      </div>
+      {TIPOS_PLANO.some(sinImagenes) && <p className="text-xs text-tenue">{t("necesitaImagenes")}</p>}
+      {configuracionPlano()}
       {error && <p className="text-xs text-amber-200">{error}</p>}
     </section>
   );

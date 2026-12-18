@@ -7,10 +7,10 @@
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { comandoPack, elementosPack, esConector, type EstadoPacks } from "@/lib/shady/packs";
+import { menuPacks, type EstadoPacks } from "@/lib/shady/packs";
 import { pedir } from "./comun";
 
-export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean; conector?: boolean }
+export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean }
 
 export const GRUPOS_ACCION = ["contexto", "modelo", "personalizar", "configuracion"] as const;
 export type GrupoAccion = (typeof GRUPOS_ACCION)[number];
@@ -61,38 +61,31 @@ export function filtrarAcciones<A extends Pick<AccionBarra, "comando" | "titulo"
 type Opcion = { tipo: "accion"; accion: AccionBarra } | { tipo: "skill"; skill: SkillCorta };
 const grupoDe = (o: Opcion) => (o.tipo === "accion" ? o.accion.grupo : "skills");
 
-export function useMenuBarra(texto: string, cambiar: (v: string) => void, acciones: AccionBarra[], conectores = false) {
+export function useMenuBarra(texto: string, cambiar: (v: string) => void, acciones: AccionBarra[]) {
   const t = useTranslations("shady.compositor");
   const idioma = useLocale();
-  const tPacks = useTranslations("shady.packs");
   const id = useId();
   const q = consultaSlash(texto);
   const [skills, setSkills] = useState<SkillCorta[] | null>(null);
   // La elegida vuelve a la primera cuando cambia lo escrito.
   const [eleccion, setEleccion] = useState({ q: "", i: 0 });
   const [cerrada, setCerrada] = useState<string | null>(null);
-  // Volver de Packs monta otro compositor. Solo las skills externas usan la caché de la ventana.
   const mostrar = q !== null;
   useEffect(() => {
     if (!mostrar || skills) return;
     let vigente = true;
-    void Promise.all([cargarSkills(), pedir<EstadoPacks>("/api/shady/packs").catch(() => null)]).then(([otras, packs]) => {
-      if (!vigente) return;
-      const accesos = elementosPack.filter((id) => packs?.instalados.includes(id)).map((id) => ({
-        nombre: comandoPack(id), manual: true, resumen: null, conector: esConector(id),
-        descripcion: (esConector(id) ? tPacks("conector") + " · " : "") + tPacks(`items.${id}`),
-      }));
-      setSkills([...accesos, ...otras.filter((s) => !accesos.some((a) => a.nombre === s.nombre))]);
+    void pedir<EstadoPacks>("/api/shady/packs").then(menuPacks).catch(cargarSkills).then((datos) => {
+      if (vigente) setSkills(datos);
     });
     return () => { vigente = false; };
-  }, [mostrar, skills, tPacks]);
+  }, [mostrar, skills]);
   const opciones = useMemo<Opcion[]>(() => {
     if (q === null) return [];
     const orden = (a: AccionBarra) => GRUPOS_ACCION.indexOf(a.grupo);
     const accs = filtrarAcciones(acciones, q).sort((a, b) => orden(a) - orden(b)).map((accion): Opcion => ({ tipo: "accion", accion }));
-    const sks = skills ? filtrarSkills(conectores ? skills : skills.filter((s) => !s.conector), q, q ? 12 : skills.length).map((skill): Opcion => ({ tipo: "skill", skill })) : [];
+    const sks = skills ? filtrarSkills(skills, q, q ? 12 : skills.length).map((skill): Opcion => ({ tipo: "skill", skill })) : [];
     return [...accs, ...sks];
-  }, [q, skills, acciones, conectores]);
+  }, [q, skills, acciones]);
   const activa = eleccion.q === q ? Math.min(eleccion.i, Math.max(opciones.length - 1, 0)) : 0;
   const mover = (i: number) => setEleccion({ q: q ?? "", i });
   const abierto = q !== null && cerrada !== texto && (opciones.length > 0 || skills === null);
@@ -133,26 +126,29 @@ export function useMenuBarra(texto: string, cambiar: (v: string) => void, accion
     "aria-activedescendant": abierto && opciones[activa] ? `${id}-${activa}` : undefined,
   };
 
-  const menu = abierto ? (
-    <div className="absolute inset-x-0 bottom-full z-30 mb-2 overflow-hidden rounded-xl border border-borde bg-panel shadow-xl">
-      <p className="border-b border-white/[.06] px-3 py-1.5 text-[11px] text-tenue">{t("skillsAyuda")}</p>
-      <ul id={id} role="listbox" aria-label={t("skillsEtiqueta")} className="max-h-80 overflow-y-auto overscroll-contain py-1">
-        {opciones.map((o, i) => {
-          const grupo = grupoDe(o);
-          const encabezado = i === 0 || grupoDe(opciones[i - 1]!) !== grupo
-            ? <li role="presentation" className="px-3 pb-1 pt-2 text-[11px] font-medium text-tenue">{t(`menu.${grupo}`)}</li> : null;
-          return (
-            <FilaMenu key={o.tipo === "accion" ? `a:${o.accion.comando}` : `s:${o.skill.nombre}`} encabezado={encabezado}
-              id={`${id}-${i}`} activa={i === activa} alElegir={() => elegir(o)} alPasar={() => mover(i)}
-              nombre={o.tipo === "accion" ? o.accion.titulo : `/${o.skill.nombre}`}
-              detalle={o.tipo === "accion" ? o.accion.detalle ?? `/${o.accion.comando}` : (idioma.startsWith("es") && o.skill.resumen) || o.skill.descripcion}
-              derecha={o.tipo === "accion" ? o.accion.valor : o.skill.manual ? t("skillsAPedido") : undefined} />
-          );
-        })}
-        {skills === null && <li role="presentation" className="px-3 py-2 text-xs text-tenue">{t("skillsCargando")}</li>}
-      </ul>
-    </div>
-  ) : null;
+  function menuAcciones() {
+    return abierto ? (
+      <div className="absolute inset-x-0 bottom-full z-30 mb-2 overflow-hidden rounded-xl border border-borde bg-panel shadow-xl">
+        <p className="border-b border-white/[.06] px-3 py-1.5 text-[11px] text-tenue">{t("skillsAyuda")}</p>
+        <ul id={id} role="listbox" aria-label={t("skillsEtiqueta")} className="max-h-80 overflow-y-auto overscroll-contain py-1">
+          {opciones.map((o, i) => {
+            const grupo = grupoDe(o);
+            const encabezado = i === 0 || grupoDe(opciones[i - 1]!) !== grupo
+              ? <li role="presentation" className="px-3 pb-1 pt-2 text-[11px] font-medium text-tenue">{t(`menu.${grupo}`)}</li> : null;
+            return (
+              <FilaMenu key={o.tipo === "accion" ? `a:${o.accion.comando}` : `s:${o.skill.nombre}`} encabezado={encabezado}
+                id={`${id}-${i}`} activa={i === activa} alElegir={() => elegir(o)} alPasar={() => mover(i)}
+                nombre={o.tipo === "accion" ? o.accion.titulo : `/${o.skill.nombre}`}
+                detalle={o.tipo === "accion" ? o.accion.detalle ?? `/${o.accion.comando}` : (idioma.startsWith("es") && o.skill.resumen) || o.skill.descripcion}
+                derecha={o.tipo === "accion" ? o.accion.valor : o.skill.manual ? t("skillsAPedido") : undefined} />
+            );
+          })}
+          {skills === null && <li role="presentation" className="px-3 py-2 text-xs text-tenue">{t("skillsCargando")}</li>}
+        </ul>
+      </div>
+    ) : null;
+  }
+  const menu = menuAcciones();
 
   return { menu, alTeclear, atributos };
 }

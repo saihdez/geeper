@@ -170,6 +170,17 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
   if (faltan) throw new Error(faltan);
   const assets: Record<string, Asset> = {};
 
+  function datosRegeneracion(f: (typeof fuentes)[number]) {
+    return {
+      tareaMpt: d.taskId,
+      archivoMpt: f.local_file,
+      proveedor: f.provider ?? null,
+      prompt: f.search_term ?? null,
+      modelo: d.modeloImagen ?? null,
+      movimiento: script.params?.image_motion ?? null,
+    };
+  }
+
   // Clips en el orden de material_sources.
   const clips: Asset[] = [];
   for (const [i, f] of fuentes.entries()) {
@@ -181,14 +192,7 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
       tipo: "video",
       source: "mpt",
       licencia: licenciaImagenMpt(d.modeloImagen),
-      regenerar: {
-        tareaMpt: d.taskId,
-        archivoMpt: f.local_file,
-        proveedor: f.provider ?? null,
-        prompt: f.search_term ?? null,
-        modelo: d.modeloImagen ?? null,
-        movimiento: script.params?.image_motion ?? null,
-      },
+      regenerar: datosRegeneracion(f),
     });
     assets[id] = a;
     clips.push(a);

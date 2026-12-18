@@ -294,6 +294,45 @@ export function VistaWeb({ id }: { id: string }) {
     router.push("/webs");
   }
 
+  const accionesWeb = function () {
+    return (
+      actual === 2 && !web.libre && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-3">
+            <div className="tarjeta flex flex-wrap items-center justify-between gap-2 p-3">
+              <p className="min-w-0 flex-1 text-sm text-tenue">{t("quieresMoverlo")}</p>
+              <Link href={`/webs/${id}/disenar`} className="boton">{t("disenarAMano")}</Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>{t("deshacer")}</button>
+              <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
+                onClick={() => void hacer({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
+                {t("movimiento", { si: web.estilo.movimiento === "suave" ? "si" : "no" })}
+              </button>
+            </div>
+            <ul className="space-y-3">
+              {web.secciones.map((s, i) => (
+                <TarjetaSeccion key={s.id} s={s} ocupado={ocupado} hacer={hacer}
+                  sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
+              ))}
+            </ul>
+            <Agregar web={web} ocupado={ocupado} hacer={hacer} />
+            <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>{t("seguirPublicar")}</button>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <div className="flex gap-2">
+              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
+              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
+            </div>
+            <div className="lg:sticky lg:top-4">
+              <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+            </div>
+          </div>
+        </div>
+      )
+    );
+  };
+
   return (
     <div className="space-y-5">
       <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
@@ -349,40 +388,7 @@ export function VistaWeb({ id }: { id: string }) {
         </div>
       )}
 
-      {actual === 2 && !web.libre && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-3">
-            <div className="tarjeta flex flex-wrap items-center justify-between gap-2 p-3">
-              <p className="min-w-0 flex-1 text-sm text-tenue">{t("quieresMoverlo")}</p>
-              <Link href={`/webs/${id}/disenar`} className="boton">{t("disenarAMano")}</Link>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>{t("deshacer")}</button>
-              <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
-                onClick={() => void hacer({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                {t("movimiento", { si: web.estilo.movimiento === "suave" ? "si" : "no" })}
-              </button>
-            </div>
-            <ul className="space-y-3">
-              {web.secciones.map((s, i) => (
-                <TarjetaSeccion key={s.id} s={s} ocupado={ocupado} hacer={hacer}
-                  sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
-              ))}
-            </ul>
-            <Agregar web={web} ocupado={ocupado} hacer={hacer} />
-            <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>{t("seguirPublicar")}</button>
-          </div>
-          <div className="min-w-0 space-y-2">
-            <div className="flex gap-2">
-              <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
-              <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
-            </div>
-            <div className="lg:sticky lg:top-4">
-              <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
-            </div>
-          </div>
-        </div>
-      )}
+      {accionesWeb()}
 
       {actual === 2 && <ReferenciaWeb web={web} />}
 

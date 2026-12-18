@@ -63,6 +63,60 @@ export function Juegos() {
   const activos = datos?.trabajos.filter((t) => t.tipo !== "juego.instalar" && enMarcha(t)) ?? [];
   const titulo = (id?: string) => datos?.juegos.find((j) => j.id === id)?.titulo ?? tr("unJuego");
 
+  function trabajosEnCurso() {
+    return (
+      activos.length > 0 && (
+        <section aria-labelledby="titulo-en-marcha" className="space-y-2">
+          <h2 id="titulo-en-marcha" className="font-medium">{tr("haciendose")}</h2>
+          <ul className="space-y-2">
+            {activos.map((t) => (
+              <li key={t.id} className="tarjeta space-y-2 p-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link className="font-medium underline" href={`/juegos/${t.payload?.juego ?? ""}`}>{titulo(t.payload?.juego)}</Link>
+                  <span className="ml-auto text-xs text-tenue">{tr("desde", { cuando: haceCuanto(t.creado) })}</span>
+                </div>
+                <p className="text-xs text-sky-200" role="status">{etapaSimple(t.etapa, t.estado)}</p>
+                <Barra valor={t.progreso} etiqueta={tr("avanceDe", { titulo: titulo(t.payload?.juego) })} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    );
+  }
+
+  function juegosCreados() {
+    return (
+      datos && datos.juegos.length > 0 && (
+        <section aria-labelledby="titulo-mis-juegos" className="space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="titulo-mis-juegos" className="font-medium">{tr("creadosPorTi")}</h2><VerEnBiblioteca categoria="juegos" /></div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {datos.juegos.map((j) => (
+              <li key={j.id} className="tarjeta flex flex-col overflow-hidden">
+                <Link href={`/juegos/${j.id}`} className="block aspect-video bg-black/40">
+                  {j.portada
+                    // eslint-disable-next-line @next/next/no-img-element -- captura local
+                    ? <img src={`/api/juegos/${j.id}/archivo?que=portada&v=${encodeURIComponent(j.actualizado)}`} alt={tr("capturaDe", { titulo: j.titulo })} className="h-full w-full object-contain" />
+                    : <span className="flex h-full items-center justify-center text-sm text-tenue">{tr("sinCaptura")}</span>}
+                </Link>
+                <div className="flex flex-1 flex-col gap-1 p-3">
+                  <Link href={`/juegos/${j.id}`} className="font-medium hover:underline">{j.titulo}</Link>
+                  <p className="text-xs text-tenue">
+                    {dic.tiene(`estado.${j.estado}`) ? dic(`estado.${j.estado}`) : j.estado}
+                    {j.tipo && dic.tiene(`tipo.${j.tipo}`) ? ` · ${dic(`tipo.${j.tipo}`)}` : ""}
+                    {j.grabaciones ? ` · ${tr("grabadas", { n: j.grabaciones })}` : ""}
+                  </p>
+                  <p className="mt-auto text-xs text-tenue">{tr("cambiado", { cuando: haceCuanto(j.actualizado) })}</p>
+                  {j.jugable && <Link href={`/juegos/${j.id}`} className="boton mt-1 self-start text-sm">{tr("jugar")}</Link>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -104,51 +158,9 @@ export function Juegos() {
 
       {datos && !datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} descripcion={descripcion} setDescripcion={setDescripcion} />}
 
-      {activos.length > 0 && (
-        <section aria-labelledby="titulo-en-marcha" className="space-y-2">
-          <h2 id="titulo-en-marcha" className="font-medium">{tr("haciendose")}</h2>
-          <ul className="space-y-2">
-            {activos.map((t) => (
-              <li key={t.id} className="tarjeta space-y-2 p-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link className="font-medium underline" href={`/juegos/${t.payload?.juego ?? ""}`}>{titulo(t.payload?.juego)}</Link>
-                  <span className="ml-auto text-xs text-tenue">{tr("desde", { cuando: haceCuanto(t.creado) })}</span>
-                </div>
-                <p className="text-xs text-sky-200" role="status">{etapaSimple(t.etapa, t.estado)}</p>
-                <Barra valor={t.progreso} etiqueta={tr("avanceDe", { titulo: titulo(t.payload?.juego) })} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {trabajosEnCurso()}
 
-      {datos && datos.juegos.length > 0 && (
-        <section aria-labelledby="titulo-mis-juegos" className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="titulo-mis-juegos" className="font-medium">{tr("creadosPorTi")}</h2><VerEnBiblioteca categoria="juegos" /></div>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {datos.juegos.map((j) => (
-              <li key={j.id} className="tarjeta flex flex-col overflow-hidden">
-                <Link href={`/juegos/${j.id}`} className="block aspect-video bg-black/40">
-                  {j.portada
-                    // eslint-disable-next-line @next/next/no-img-element -- captura local
-                    ? <img src={`/api/juegos/${j.id}/archivo?que=portada&v=${encodeURIComponent(j.actualizado)}`} alt={tr("capturaDe", { titulo: j.titulo })} className="h-full w-full object-contain" />
-                    : <span className="flex h-full items-center justify-center text-sm text-tenue">{tr("sinCaptura")}</span>}
-                </Link>
-                <div className="flex flex-1 flex-col gap-1 p-3">
-                  <Link href={`/juegos/${j.id}`} className="font-medium hover:underline">{j.titulo}</Link>
-                  <p className="text-xs text-tenue">
-                    {dic.tiene(`estado.${j.estado}`) ? dic(`estado.${j.estado}`) : j.estado}
-                    {j.tipo && dic.tiene(`tipo.${j.tipo}`) ? ` · ${dic(`tipo.${j.tipo}`)}` : ""}
-                    {j.grabaciones ? ` · ${tr("grabadas", { n: j.grabaciones })}` : ""}
-                  </p>
-                  <p className="mt-auto text-xs text-tenue">{tr("cambiado", { cuando: haceCuanto(j.actualizado) })}</p>
-                  {j.jugable && <Link href={`/juegos/${j.id}`} className="boton mt-1 self-start text-sm">{tr("jugar")}</Link>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {juegosCreados()}
       <JuegosInstalados alElegirIdea={datos && !datos.falta.length ? usarIdea : undefined} />
       {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
     </div>

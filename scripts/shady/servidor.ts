@@ -33,15 +33,19 @@ import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { contextoLocal } from "../../src/lib/shady/harness-contexto";
+import { estadoHarness } from "../../src/lib/deepseek-harness";
+import { configurarHarness } from "../../src/lib/harness-config";
 import { cambiarPacks, dePack, estadoPacks, prepararPack } from "../../src/lib/shady/packs-disco";
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
-import { publicar, publicaciones } from "./publicar";
+import { publicar, publicaciones, publicarLote, revisarPendientes, revertirPendientes } from "./publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
-import { actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa } from "./mapas";
+import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
+import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
@@ -169,6 +173,10 @@ function quitarRepo(d: unknown) {
 }
 
 interface Tarea {
+  cola?: PedidoCambio[];
+  arreglo?: ArregloMapa;
+  antecedente?: string;
+  commitIntegrado?: string;
   publicacion?: { destino: string; commit: string; url: string };
   id: string;
   repo: string;
@@ -211,6 +219,19 @@ interface Tarea {
   integrarAlTerminar?: boolean;
 }
 const tareas = new Map<string, Tarea>();
+type Registro = Pick<Tarea, "repo" | "id" | "estado" | "rama" | "ramaBase" | "commitIntegrado" | "publicacion"> & { sinConversacion: true };
+const registros = new Map<string, Registro>();
+const cambiosPublicables = () => [...tareas.values(), ...registros.values()];
+
+function guardarCambio(t: Tarea | Registro) {
+  // Si se borró el chat durante una publicación, nunca volver a escribir el texto.
+  const registro = registros.get(t.id);
+  if (registro) {
+    registro.publicacion = t.publicacion;
+    registro.estado = t.estado;
+    writeFileSync(rutaTarea(t.id), JSON.stringify(registro), { mode: 0o600 });
+  } else if (!("sinConversacion" in t)) guardar(t);
+}
 const procesos = new Map<string, ChildProcess>();
 /** Tareas que esperan su modelo (Nemotron o uno de esta PC) antes de empezar: para poder detenerlas. */
 const preparandoModelo = new Map<string, AbortController>();
@@ -239,9 +260,17 @@ async function recuperarConsumo(t: Tarea) {
 }
 
 const rutaTarea = (id: string) => path.join(DATOS, "tareas", `${id}.json`);
+function cancelarCola(t: Tarea) {
+  if (!t.cola?.length) return;
+  for (const d of t.cola) t.eventos.push({ tipo: "aviso", texto: `Sin enviar: ${textoVisible(d)}` });
+  delete t.cola;
+}
+
 function guardar(t: Tarea) {
+  if (tareas.get(t.id) !== t) return;
+  if (t.estado === "error") { delete t.arreglo; cancelarCola(t); }
   mkdirSync(path.dirname(rutaTarea(t.id)), { recursive: true });
-  writeFileSync(rutaTarea(t.id), JSON.stringify(t));
+  writeFileSync(rutaTarea(t.id), JSON.stringify(t), { mode: 0o600 });
 }
 
 /** Guarda lo que va haciendo cada pocos segundos, para que un corte (se cierra Geeper, se reinicia la PC) no borre los pasos. */
@@ -338,7 +367,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   t.inicio = new Date().toISOString();
   const anterior = t.tokens;
   let informado = false;
-  const leer = (l: string): EventoShady[] => {
+  function leer(l: string): EventoShady[] {
     const uso = tokensDeResultado(l, !codex);
     if (uso) {
       informado = true;
@@ -362,7 +391,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       guardar(t);
     }
     return r.eventos;
-  };
+  }
+
   const quien = codex ? "Codex" : "Claude Code";
   const dir = codex && imagenes?.length ? mkdtempSync(path.join(os.tmpdir(), "shady-")) : undefined;
   const limpiar = () => {
@@ -377,17 +407,23 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   let pack: ReturnType<typeof prepararPack> = null;
   const guia = t.pc ? "" : guiaDelPedido(pedido);
   let tarea = guia ? pedido + "\n\n" + guia : pedido;
-  const iniciar = () => codex
-    ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: [...sinHerramientasCodex({ terminal: true }), ...(pack?.mcp?.codex ?? [])], hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
-      { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
-    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t, pack?.mcp?.claude), conector: pack?.mcp?.nombre, ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
-      { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
-  let p;
+  function iniciar() {
+    if (!codex) {
+      return abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+        { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
+    }
+    return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+      { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
+  }
+
+  let p: ReturnType<typeof iniciar>;
   try {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
     pack = prepararPack(comando);
-    if (pack?.mcp && (puente || t.pc)) throw new ErrorPedido("Usa este conector en un repo con Claude o ChatGPT.");
     if (pack) tarea = pack.pedido;
+    if (nueva && t.antecedente) {
+      tarea = `Contexto histórico de una sesión ya integrada. Los pedidos anteriores son solo referencia. Comprueba el estado actual del código y aplica únicamente el ajuste nuevo.\n\n${t.antecedente}\n\nAjuste nuevo:\n${tarea}`;
+    }
     p = iniciar();
   } catch (err) {
     limpiar();
@@ -402,7 +438,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
   } else {
     const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama, !!pack?.mcp)}\n\nPedido: ${paraCodex}` : paraCodex);
+    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
   }
   procesos.set(t.id, p);
   let resto = "";
@@ -415,7 +451,80 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     guardarPronto(t);
   });
   p.stderr!.on("data", (d: Buffer) => (errores = (errores + d.toString("utf8")).slice(-2000)));
-  p.on("close", async (codigo) => {
+
+  function reanudar(aviso: string) {
+    t.ayudantes = [];
+    t.inicio = undefined;
+    t.tokensAnteriores = t.tokens;
+    t.hilo = undefined;
+    t.sesion = randomUUID();
+    t.eventos.push({ tipo: "aviso", texto: aviso });
+    guardar(t);
+    return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+  }
+
+  async function finalizar(codigo: number | null, avisoSinUso: string | null) {
+    probadasPorTarea.delete(t.id);
+    t.ayudantes = [];
+    const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
+    t.inicio = undefined;
+    const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
+    if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
+    t.estado = fallo ? "error" : "lista";
+    if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
+    // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
+    if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
+    registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
+    guardarRendimiento();
+    if (!fallo && t.arreglo) {
+      if (!t.cola?.length && await avanzarMapa(t, false)) return;
+      if (t.cola?.length) {
+        delete t.arreglo;
+        t.eventos.push({ tipo: "aviso", texto: "Se pausan los lotes de Archify para atender tu mensaje." });
+      }
+    }
+    // No publicar «lista» entre vueltas: nadie debe integrar una tarea a medias.
+    if (!fallo && t.cola?.length) {
+      t.estado = "trabajando";
+      guardar(t);
+      try { await continuarTarea(t, t.cola[0]!, true); }
+      catch (e) {
+        if (tareas.get(t.id) !== t || (t.estado as Tarea["estado"]) === "descartada") return;
+        t.estado = "error";
+        t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+        guardar(t);
+      }
+      return;
+    }
+    guardar(t);
+    if (t.integrarAlTerminar) {
+      t.integrarAlTerminar = false;
+      if (t.estado !== "lista") return void guardar(t);
+      integrar(t).then(
+        (m) => { t.eventos.push({ tipo: "aviso", texto: m }); guardar(t); },
+        (e: unknown) => { t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) }); guardar(t); },
+      );
+    }
+  }
+
+  function problemaDeCuenta() {
+    const detalle = `${t.eventos.at(-1)?.texto ?? ""} ${errores}`;
+    const sinUso = !puente && esSinUso(detalle);
+    const sinSesion = !puente && !sinUso && SIN_SESION.test(detalle);
+    return { sinUso, sinSesion };
+  }
+
+  function avisoCuenta(sinUso: boolean, sinSesion: boolean) {
+    if (sinUso) {
+      return codex
+        ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
+        : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
+    }
+    if (sinSesion) return "Esa cuenta ya no tiene la sesión iniciada. Entra otra vez en «Cuentas» o elige otro modelo abajo, y pídele que continúe.";
+    return null;
+  }
+
+  async function alCerrar(codigo: number | null) {
     if (resto) agregar(t, leer(resto));
     // En una reanudación el registro acumulado evita sumar dos veces los turnos previos.
     // También permite recuperar pasos facturados antes de un error sin turn.completed.
@@ -429,65 +538,33 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     }
     if (!informado && t.tokens) t.tokens = { ...t.tokens, parcial: true };
     procesos.delete(t.id);
+    if (t.estado !== "trabajando") return;
+    if (p.killed) {
+      t.estado = "error";
+      t.eventos.push({ tipo: "aviso", texto: "Detenida." });
+      guardar(t);
+      return;
+    }
     let avisoSinUso: string | null = null;
-    // Si la cuenta se quedó sin uso a mitad de la vuelta, la tarea sigue con otra cuenta (no se pierde lo hecho).
     if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
-      const sinUso = !puente && esSinUso(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
-      const sinSesion = !puente && !sinUso && SIN_SESION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`);
+      const { sinUso, sinSesion } = problemaDeCuenta();
       const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
-      if (sinUso && !otra) {
-        avisoSinUso = codex
-          ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
-          : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
-      }
-      if (sinSesion && !otra) avisoSinUso = "Esa cuenta ya no tiene la sesión iniciada. Entra otra vez en «Cuentas» o elige otro modelo abajo, y pídele que continúe.";
+      if (t.estado !== "trabajando" || procesos.has(t.id)) return;
+      if (!otra) avisoSinUso = avisoCuenta(sinUso, sinSesion);
       // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
       // retoma lo hecho en la carpeta, una sola vez por vuelta.
       if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
-        t.ayudantes = [];
-        t.inicio = undefined;
-        t.tokensAnteriores = t.tokens;
-        t.hilo = undefined;
-        t.sesion = randomUUID();
-        t.eventos.push({ tipo: "aviso", texto: "No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea." });
-        guardar(t);
-        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+        return reanudar("No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea.");
       }
       if (otra) {
-        t.ayudantes = [];
-        t.inicio = undefined;
         t.cuenta = otra;
-        // La conversación quedó en la otra cuenta: se empieza una nueva que retoma lo hecho en la carpeta.
-        t.tokensAnteriores = t.tokens;
-        t.hilo = undefined;
-        t.sesion = randomUUID();
-        t.eventos.push({ tipo: "aviso", texto: sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó." });
-        guardar(t);
-        return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+        return reanudar(sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó.");
       }
     }
-    probadasPorTarea.delete(t.id);
-    t.ayudantes = [];
-    const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
-    t.inicio = undefined;
-    const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
-    if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
-    t.estado = fallo ? "error" : "lista";
-    if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
-    // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
-    if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
-    registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
-    guardarRendimiento();
-    guardar(t);
-    if (t.integrarAlTerminar) {
-      t.integrarAlTerminar = false;
-      if (t.estado !== "lista") return void guardar(t);
-      integrar(t).then(
-        (m) => { t.eventos.push({ tipo: "aviso", texto: m }); guardar(t); },
-        (e: unknown) => { t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) }); guardar(t); },
-      );
-    }
-  });
+    await finalizar(codigo, avisoSinUso);
+  }
+
+  p.on("close", alCerrar);
 }
 
 /** La cuenta de la tarea perdió la sesión (la desconectaron o venció). */
@@ -554,19 +631,41 @@ async function destinoCambio(nombre: string, tarea?: Tarea) {
   return raiz;
 }
 
-async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
+/** Conserva las decisiones y la respuesta final sin reenviar comandos, trazas ni adjuntos. */
+function contextoIntegrado(t: Tarea): string {
+  const turnos = t.eventos.flatMap(e => {
+    if (e.tipo === "aviso" && e.texto.startsWith("Tú: ")) return [e.texto.slice(0, 2000)];
+    if (e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado.")) return [`Asistente: ${e.texto}`];
+    return [];
+  });
+  const inicial = turnos[0]?.startsWith("Tú: ") ? turnos.shift() : "";
+  return [t.antecedente?.slice(-1800), inicial, turnos.join("\n").slice(-8000)].filter(Boolean).join("\n");
+}
+
+async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
   const raiz = await destinoCambio(d.repo);
   const id = randomBytes(5).toString("hex");
   const rama = `shady/${id}`;
   const worktree = path.join(DATOS, "worktrees", `${d.repo}-${id}`);
   const base = (await git(raiz, ["rev-parse", "HEAD"])).stdout.trim();
   const ramaBase = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
+  if (origen) {
+    const referencia = origen.commitIntegrado ?? `refs/heads/${origen.rama}`;
+    if (ramaBase !== origen.ramaBase || (await git(raiz, ["merge-base", "--is-ancestor", referencia, base])).codigo !== 0) {
+      throw new ErrorPedido(`Para continuar, vuelve a la rama ${origen.ramaBase} con los cambios integrados.`);
+    }
+  }
   mkdirSync(path.dirname(worktree), { recursive: true });
   const r = await git(raiz, ["worktree", "add", "-b", rama, worktree, base]);
   if (r.codigo !== 0) throw new Error(`No pude crear la copia aparte: ${r.stderr.trim()}`);
   // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
   const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  if (d.arreglarMapa && d.permisos !== "plan") t.arreglo = iniciarArreglo();
+  if (origen) {
+    t.antecedente = contextoIntegrado(origen);
+    t.eventos.push({ tipo: "aviso", texto: `Continuación de la sesión integrada ${origen.id} en ${ramaBase}.` });
+  }
   t.pedidos.push(d.pedido);
   t.eventos.push({ tipo: "aviso", texto: `Tú: ${textoVisible(d)}` });
   t.preparando = true;
@@ -577,7 +676,52 @@ async function nuevaTarea(d: PedidoCambio): Promise<Tarea> {
   return t;
 }
 
+const comprobaciones = new Map<string, AbortController>();
+
+/** Devuelve true cuando arrancó otra vuelta o se interrumpió la tarea. */
+async function avanzarMapa(t: Tarea, primera: boolean, imagenes?: Contexto["imagenes"]): Promise<boolean> {
+  const estado = t.arreglo;
+  if (!estado) return false;
+  t.estado = "trabajando";
+  const corte = new AbortController();
+  comprobaciones.set(t.id, corte);
+  t.eventos.push({ tipo: "aviso", texto: "Archify está comprobando la copia de trabajo…" });
+  guardar(t);
+  try {
+    const lista = await comprobarCopia(t.worktree, t.repo, corte.signal);
+    if (corte.signal.aborted || tareas.get(t.id) !== t) return true;
+    if (!primera && t.cola?.length) return false;
+    const lote = siguienteLote(estado, lista, t.modelo);
+    t.eventos.push({ tipo: lote.regresion ? "error" : "aviso", texto: lote.aviso });
+    if (lote.regresion) {
+      t.integrarAlTerminar = false;
+      t.estado = "error";
+      guardar(t);
+      return true;
+    }
+    if (lote.pedido) {
+      vuelta(t, lote.pedido, primera, imagenes, false, true);
+      return true;
+    }
+    delete t.arreglo;
+    t.preparando = undefined;
+    t.estado = "lista";
+    guardar(t);
+    return false;
+  } catch (e) {
+    if (corte.signal.aborted || tareas.get(t.id) !== t) return true;
+    t.estado = "error";
+    t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : "No pude medir el avance con Archify." });
+    guardar(t);
+    return true;
+  } finally {
+    comprobaciones.delete(t.id);
+  }
+}
+
 function arrancar(t: Tarea, imagenes?: Contexto["imagenes"]) {
+  if (t.estado !== "trabajando" || !t.preparando) return;
+  if (t.arreglo) return void avanzarMapa(t, true, imagenes);
   try {
     vuelta(t, t.pedidos[0] ?? "", true, imagenes, false, true);
   } catch (e) {
@@ -602,19 +746,18 @@ const RUTA_MCP = (id: string) => path.join(DATOS, "mcp", `${id}.json`);
  * Los conectores de la tarea en un archivo privado (pueden llevar claves): los de la persona, los del repo y los de
  * su carpeta, menos los que no sirven para código. Si no se pueden leer, la tarea usa los de siempre.
  */
-function archivoMcp(t: Tarea, extra?: Record<string, unknown>): string | undefined {
+function archivoMcp(t: Tarea): string | undefined {
   const usuario = leerJson(path.join(os.homedir(), ".claude.json"));
-  if (!usuario && !extra) return undefined;
+  if (!usuario) return undefined;
   const raiz = repos()[t.repo];
   const proyectos = (usuario?.projects ?? {}) as Record<string, { mcpServers?: Record<string, unknown> }>;
   const delRepo = leerJson(path.join(t.worktree, ".mcp.json"))?.mcpServers as Record<string, unknown> | undefined;
-  const config = mcpParaTareas(usuario?.mcpServers as Record<string, unknown> | undefined, raiz ? proyectos[raiz]?.mcpServers : undefined, delRepo, extra);
+  const config = mcpParaTareas(usuario?.mcpServers as Record<string, unknown> | undefined, raiz ? proyectos[raiz]?.mcpServers : undefined, delRepo);
   try {
     mkdirSync(path.dirname(RUTA_MCP(t.id)), { recursive: true, mode: 0o700 });
     writeFileSync(RUTA_MCP(t.id), JSON.stringify(config), { mode: 0o600 });
     return RUTA_MCP(t.id);
   } catch (e) {
-    if (extra) throw new ErrorPedido("No pude preparar el conector de documentación.");
     console.warn("[shady] no pude escribir los conectores de la tarea", e instanceof Error ? e.message : e);
     return undefined;
   }
@@ -645,6 +788,17 @@ async function integrarEncimaConReintento(raiz: string, rama: string, mensaje: s
 /** Lo que se le pide al agente cuando su rama choca con cambios nuevos del repo. */
 const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe) y termina el merge con git commit --no-edit. No cambies nada más.`;
 
+/** Los hooks pueden imprimir código o secretos. Muestra la causa sin volcar su salida. */
+function motivoCommit(salida: string): string {
+  if (/commit-msg|invalid commit message|commitlint/i.test(salida)) return "El repositorio rechazó el formato del mensaje del commit.";
+  if (/identity unknown|auto-detect email/i.test(salida)) return "Revisa el nombre y el correo de Git en el repositorio.";
+  if (/index\.lock/i.test(salida)) return "El índice de Git está bloqueado. Comprueba si hay otra operación en curso.";
+  if (/pre-commit|lint-staged|eslint|prettier/i.test(salida)) return "Fallaron las validaciones previas al commit del repositorio.";
+  if (/failed to sign|gpg failed/i.test(salida)) return "Git no pudo firmar el commit. Revisa la configuración de firma.";
+  if (/permission denied|read-only file system/i.test(salida)) return "Git no tiene permiso de escritura en la copia de la tarea.";
+  return "Git no pudo guardar los cambios.";
+}
+
 /**
  * Integra la rama de la tarea en el repo. Si choca con cambios nuevos, mezcla primero esos cambios en la copia
  * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
@@ -656,8 +810,12 @@ async function integrar(t: Tarea): Promise<string> {
   if (sucio.stdout.trim()) {
     const agregar = await git(t.worktree, ["add", "-A"]);
     if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
-    const guardar = await git(t.worktree, ["commit", "-m", `chore(shady): ${t.pedidos[0]?.slice(0, 60) ?? "cambios"}`]);
-    if (guardar.codigo !== 0) throw new ErrorPedido("Git no pudo guardar los cambios. Siguen en la copia de la tarea.");
+    // El pedido puede empezar en mayúscula, incluir adjuntos o contener datos privados.
+    const guardar = await git(t.worktree, ["commit", "-m", `chore(shady): aplica los cambios de la tarea ${t.id}`]);
+    if (guardar.codigo !== 0) {
+      const motivo = motivoCommit(guardar.stderr + "\n" + guardar.stdout);
+      throw new ErrorPedido(`${motivo} Los cambios siguen en la copia de la tarea.`);
+    }
   }
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
   if (rama !== t.ramaBase) throw new ErrorPedido(`El repo ahora está en la rama ${rama}, no en ${t.ramaBase}. Vuelve a ${t.ramaBase} para integrar; los cambios siguen en ${t.rama}.`);
@@ -696,6 +854,8 @@ async function integrar(t: Tarea): Promise<string> {
 async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
   pararPrueba(t.id);
   await git(raiz, ["worktree", "remove", "--force", t.worktree]);
+  const commit = await git(raiz, ["rev-parse", "--verify", `refs/heads/${t.rama}`]);
+  if (commit.codigo === 0) t.commitIntegrado = commit.stdout.trim();
   t.estado = "integrada";
   guardar(t);
   actualizarMapaTrasIntegrar(t.repo, raiz);
@@ -751,6 +911,15 @@ async function probar(t: Tarea): Promise<string> {
 }
 
 function pararAgente(t: Tarea) {
+  comprobaciones.get(t.id)?.abort();
+  delete t.arreglo;
+  cancelarCola(t);
+  t.integrarAlTerminar = false;
+  if (t.estado === "trabajando" && !procesos.has(t.id) && !preparandoModelo.has(t.id)) {
+    t.estado = "error";
+    t.eventos.push({ tipo: "aviso", texto: "Detenida." });
+  }
+  guardar(t);
   preparandoModelo.get(t.id)?.abort();
   procesos.get(t.id)?.kill("SIGTERM");
 }
@@ -773,8 +942,15 @@ async function descartar(t: Tarea) {
 /** Borra la tarea de la lista; si no estaba integrada, también su copia aparte y su rama. */
 async function borrar(t: Tarea) {
   if (t.estado !== "integrada" && t.estado !== "descartada") await descartar(t);
+  if (t.estado === "integrada" && !t.pc && !t.publicacion) {
+    const { id, repo, rama, ramaBase, estado, commitIntegrado } = t;
+    const registro: Registro = { sinConversacion: true, id, repo, rama, ramaBase, estado, commitIntegrado };
+    writeFileSync(rutaTarea(id), JSON.stringify(registro), { mode: 0o600 });
+    registros.set(id, registro);
+  } else rmSync(rutaTarea(t.id), { force: true });
   tareas.delete(t.id);
-  rmSync(rutaTarea(t.id), { force: true });
+  clearTimeout(pendientes.get(t.id));
+  pendientes.delete(t.id);
   rmSync(RUTA_MCP(t.id), { force: true });
 }
 
@@ -808,7 +984,8 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
   if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
   try {
-    const texto = await preguntarLlama(`${sistema}\n\n${prompt}`, { timeout: 300_000, modelo, json: false });
+    const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
+    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: 300_000, modelo, json: false });
     if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {
@@ -860,7 +1037,6 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string;
   const delaPersona = mensajes.at(-1);
   const pedida = delaPersona?.rol === "persona" ? skillDelMensaje(delaPersona.texto) : null;
   const pack = pedida && dePack(pedida.nombre);
-  if (pack?.tipo === "conector") throw new ErrorPedido("Usa este conector en «Cambiar un repo» con Claude o ChatGPT.");
   const skill = pack ?? (pedida ? leerSkill(pedida.nombre) : null);
   const sistema = skill ? sistemaConSkill(armado.sistema, skill) : armado.sistema;
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
@@ -882,24 +1058,28 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string;
   const { ruta, aprendido, probando } = ordenarPorRendimiento(base, rendimiento, `${sinCensura ? "libre:" : ""}${clave}`);
   guardarRendimiento();
   const nota = [sinCensura ? "sin censura" : null, null, aprendido ? "por cómo ha rendido" : null, probando ? "probando otro para aprender" : null];
-  let ultimo: unknown;
-  let negada: { texto: string; motor: string } | null = null;
-  for (const [i, motor] of ruta.entries()) {
-    try {
-      // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
-      const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
-      const r = await medir(motor, clave, pedido, sistema, prompt);
-      // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
-      if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
-      nota[1] = razonDe(c, i);
-      return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
-    } catch (e) {
-      ultimo = e;
-      console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
+  async function probarMotores() {
+    let ultimo: unknown;
+    let negada: { texto: string; motor: string } | null = null;
+    for (const [i, motor] of ruta.entries()) {
+      try {
+        // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
+        const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
+        const r = await medir(motor, clave, pedido, sistema, prompt);
+        // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
+        if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
+        nota[1] = razonDe(c, i);
+        return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
+      } catch (e) {
+        ultimo = e;
+        console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
+      }
     }
+    if (negada) return { ...negada, razon: "todos se negaron" };
+    throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
   }
-  if (negada) return { ...negada, razon: "todos se negaron" };
-  throw ultimo instanceof Error ? ultimo : new ErrorPedido("Ningún modelo pudo responder.");
+
+  return probarMotores();
 }
 
 class ErrorPedido extends Error {}
@@ -912,6 +1092,7 @@ function estimado(modelo: string): number | undefined {
 
 const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
+  ...(t.cola?.length ? { enCola: t.cola.map(d => textoVisible(d).slice(0, 180)) } : {}),
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
   ...(t.tokens ? { tokens: t.tokens } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
@@ -972,6 +1153,11 @@ async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta>
 /** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
 async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   const ruta = url.pathname;
+  if (ruta === "/harness" && metodo === "GET") return [200, await estadoHarness()];
+  if (ruta === "/harness" && metodo === "POST") {
+    configurarHarness(await cuerpo());
+    return [200, await estadoHarness()];
+  }
   if (ruta === "/packs" && metodo === "GET") return [200, estadoPacks()];
   if (ruta === "/packs" && metodo === "POST") return [200, cambiarPacks(await cuerpo())];
   if (metodo === "GET" && ruta === "/estado") return atenderEstado();
@@ -979,15 +1165,42 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
   if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
   if (metodo === "GET" && ruta === "/repos") return [200, await listaRepos()];
+  if (ruta === "/repos/pendientes" && (metodo === "GET" || metodo === "POST")) {
+    const repo = NombreRepo.parse(url.searchParams.get("repo"));
+    const activos = await reposParaCambios();
+    if (!Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
+    const raiz = activos[repo]!;
+    try {
+      if (metodo === "GET") return [200, await revisarPendientes(raiz, repo, cambiosPublicables())];
+      const { revision } = z.object({ accion: z.literal("revertir"), revision: z.string().regex(/^[a-f0-9]{64}$/) }).parse(await cuerpo());
+      await revertirPendientes(raiz, repo, cambiosPublicables(), revision, guardarCambio);
+      actualizarMapaTrasIntegrar(repo, raiz);
+      return [200, { ok: true }];
+    } catch (e) {
+      return [409, { error: e instanceof Error ? e.message : "No pude comprobar los cambios pendientes." }];
+    }
+  }
   if (ruta === "/repos/publicar") {
-    if (metodo === "GET") return [200, await publicaciones(await reposParaCambios(), [...tareas.values()])];
+    if (metodo === "GET") {
+      try {
+        const activos = await reposParaCambios();
+        const repo = url.searchParams.get("repo");
+        if (repo !== null && !Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
+        const destinos = repo === null ? activos : { [repo]: activos[repo]! };
+        return [200, await publicaciones(destinos, cambiosPublicables(), url.searchParams.get("revisar") === "1")];
+      } catch (e) {
+        return [409, { error: e instanceof Error ? e.message : "No pude comprobar los repositorios." }];
+      }
+    }
     if (metodo === "POST") {
       const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
-      const d = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() }).parse(await cuerpo());
+      const plan = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() });
+      const d = z.union([z.object({ lote: z.array(plan).min(1) }), plan]).parse(await cuerpo());
       const activos = await reposParaCambios();
-      if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
       try {
-        return [200, await publicar(activos[d.repo]!, [...tareas.values()], d, guardar)];
+        if ("lote" in d) return [200, await publicarLote(activos, cambiosPublicables(), d.lote, guardarCambio)];
+        if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
+        return [200, await publicar(activos[d.repo]!, cambiosPublicables(), d, guardarCambio)];
       } catch (e) {
         return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
       }
@@ -1014,36 +1227,72 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   const previa = d.tarea ? tareas.get(d.tarea) : undefined;
   const pc = previa ? !!previa.pc : d.repo === REPO_PC;
   if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
+  if (d.arreglarMapa && (pc || d.tarea)) return [400, { error: "Arreglar todo requiere una nueva tarea en un repositorio." }];
+  if (d.tarea && !previa) return [404, { error: "No existe esa tarea." }];
+  if (d.continuarIntegrada) {
+    if (!previa || pc || previa.estado !== "integrada" || d.repo !== previa.repo) {
+      return [409, { error: "Solo puedes continuar una sesión integrada del mismo repositorio." }];
+    }
+    return [202, resumen(await nuevaTarea({
+      ...d, modelo: d.cambiarModelo ? d.modelo : previa.modelo,
+      permisos: d.permisos ?? previa.permisos, ultracode: d.ultracode ?? previa.ultracode,
+    }, previa))];
+  }
   if (!previa) return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
-  if (previa.estado === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
   if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
+  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
+  if (previa.estado === "trabajando") {
+    if (procesos.get(previa.id)?.killed || preparandoModelo.get(previa.id)?.signal.aborted) {
+      return [409, { error: "La tarea se está deteniendo. Espera a que termine." }];
+    }
+    const cola = previa.cola ?? [];
+    if (cola.length >= 10) return [409, { error: "Hay diez mensajes en espera. Espera a que se procese uno." }];
+    previa.cola = [...cola, d];
+    // Una instrucción nueva después de resolver conflictos requiere otra revisión.
+    previa.integrarAlTerminar = false;
+    guardar(previa);
+  } else {
+    await continuarTarea(previa, d, false);
+  }
+  return [202, resumen(previa)];
+}
+
+async function continuarTarea(previa: Tarea, d: PedidoCambio, enCola: boolean) {
   if (!previa.pc) await destinoCambio(previa.repo, previa);
   await recuperarConsumo(previa);
+  const ladoAntes = ladoDe(previa.modelo);
+  const modelo = d.cambiarModelo ? d.modelo : previa.modelo;
+  const lado = ladoDe(modelo);
+  const cuenta = lado === "libre" ? undefined : lado !== ladoAntes ? await cuentaConMargen(lado) : await cuentaParaSeguir(lado, previa.cuenta ?? TERMINAL);
+  // La tarea puede haberse detenido o descartado mientras se comprobaba la cuenta.
+  if (enCola) {
+    if (previa.cola?.[0] !== d || previa.estado !== "trabajando") return;
+    previa.cola.shift();
+  } else if (tareas.get(previa.id) !== previa || !["lista", "error"].includes(previa.estado)) {
+    throw new ErrorPedido("La tarea cambió mientras se enviaba el mensaje. Revisa su estado.");
+  }
   if (d.permisos && !previa.pc) previa.permisos = d.permisos;
   previa.rapido = d.rapido;
   if (d.ultracode !== undefined) previa.ultracode = d.ultracode;
   previa.nivel = d.nivel;
-  const ladoAntes = ladoDe(previa.modelo);
-  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
-  if (d.cambiarModelo) previa.modelo = d.modelo;
-  const lado = ladoDe(previa.modelo);
-  const cuenta = lado === "libre" ? undefined : lado !== ladoAntes ? await cuentaConMargen(lado) : await cuentaParaSeguir(lado, previa.cuenta ?? TERMINAL);
-  // Mientras se miraba la cuenta pudo empezar otra vuelta.
-  if ((previa.estado as Tarea["estado"]) === "trabajando") return [409, { error: "Esa tarea todavía está trabajando." }];
+  previa.modelo = modelo;
   previa.pedidos.push(d.pedido);
   previa.eventos.push({ tipo: "aviso", texto: `Tú: ${textoVisible(d)}` });
   // Otro servicio (Claude, ChatGPT o los gratis) u otra cuenta: la conversación no está ahí. Empieza una que retoma lo hecho.
-  const nueva = lado !== ladoAntes || (lado !== "libre" && cuenta !== (previa.cuenta ?? TERMINAL));
-  if (nueva) {
-    if (lado === ladoAntes) previa.eventos.push({ tipo: "aviso", texto: "La cuenta de antes ya no está disponible: sigo con otra." });
-    previa.cuenta = cuenta;
-    previa.tokensAnteriores = previa.tokens;
-    previa.hilo = undefined;
-    previa.contexto = undefined;
-    previa.sesion = randomUUID();
+  function renovarSesion(previa: Tarea) {
+    const nueva = lado !== ladoAntes || (lado !== "libre" && cuenta !== (previa.cuenta ?? TERMINAL));
+    if (nueva) {
+      if (lado === ladoAntes) previa.eventos.push({ tipo: "aviso", texto: "La cuenta de antes ya no está disponible: sigo con otra." });
+      previa.cuenta = cuenta;
+      previa.tokensAnteriores = previa.tokens;
+      previa.hilo = undefined;
+      previa.contexto = undefined;
+      previa.sesion = randomUUID();
+    }
+    return nueva;
   }
+  const nueva = renovarSesion(previa);
   vuelta(previa, nueva ? pedidoParaOtraCuenta(previa, d.pedido) : d.pedido, nueva, d.imagenes, false, true);
-  return [202, resumen(previa)];
 }
 
 /** Lo que se hace con una tarea que ya existe: `POST /tareas/<id>/<accion>`. */
@@ -1070,6 +1319,7 @@ async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Resp
     return [200, { ok: true }];
   }
   if (accion === "descartar") {
+    if (t.estado === "integrada") return [409, { error: "Revisa los cambios pendientes del repositorio para revertir la integración." }];
     await descartar(t);
     return [200, { ok: true }];
   }
@@ -1127,7 +1377,11 @@ function cargarTareas(): Tarea[] {
   if (!existsSync(dir)) return cortadas;
   for (const f of readdirSync(dir)) {
     try {
-      const t = JSON.parse(readFileSync(path.join(dir, f), "utf8")) as Tarea;
+      const t = JSON.parse(readFileSync(path.join(dir, f), "utf8")) as Tarea | Registro;
+      if ("sinConversacion" in t) {
+        registros.set(t.id, t);
+        continue;
+      }
       // Lo que trabajaba cuando se apagó el servicio quedó a medias: sigue solo al volver a encenderse.
       if (t.estado === "trabajando") cortadas.push(t);
       tareas.set(t.id, t);
@@ -1188,6 +1442,7 @@ const servidor = http
     console.log(`ShadyAI escuchando en 127.0.0.1:${Number(process.env.SHADY_PUERTO) || PUERTO_SHADY}`);
     for (const t of cortadas) void retomar(t);
     iniciarProgramadas(charlar);
+    vigilarMapas(reposParaCambios);
   });
 for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => {
   pararPrueba();

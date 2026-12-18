@@ -21,6 +21,7 @@
     "shady": "tsx scripts/shady/servidor.ts",
     "dev:up": "tsx scripts/dev-up.ts",
     "up": "tsx scripts/up.ts",
+    "harness:preparar": "uv venv --allow-existing node_modules/.cache/geeper-dsh && uv pip install --python node_modules/.cache/geeper-dsh deepseek-harness-sdk==0.3.0rc2",
     "doctor": "tsx scripts/doctor.ts",
     "craft-wiki": "tsx scripts/craft-wiki.ts",
     "plataforma:mapa": "tsx scripts/mapa-plataforma.ts",

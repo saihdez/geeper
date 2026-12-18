@@ -96,16 +96,8 @@ export function PlantillasCampana() {
   const afirmaciones = vista.plan?.datos.brief.afirmaciones ?? [];
   const listo = faltan.length === 0 && !!vista.plan;
 
-  return (
-    <div className="space-y-5">
-      <div>
-        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
-        <h1 className="titulo-pagina mt-1">{t("titulo")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-tenue">
-          {t("intro")}
-        </p>
-      </div>
-
+  function preguntasCampana() {
+    return (
       <Seccion titulo={t("decides.titulo")} descripcion={t("decides.descripcion")}>
         <div>
           <p className="etiqueta">{t("q1")}</p>
@@ -164,7 +156,11 @@ export function PlantillasCampana() {
           </label>
         </div>
       </Seccion>
+    );
+  }
 
+  function resumenCampana() {
+    return (
       <Seccion titulo={t("seCrea.titulo")}>
         {vista.plan && (
           <>
@@ -184,6 +180,22 @@ export function PlantillasCampana() {
           {creando ? t("creando") : t("crearLaCampana")}
         </button>
       </Seccion>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
+        <h1 className="titulo-pagina mt-1">{t("titulo")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-tenue">
+          {t("intro")}
+        </p>
+      </div>
+
+      {preguntasCampana()}
+
+      {resumenCampana()}
 
       <details className="tarjeta p-4">
         <summary className="cursor-pointer font-semibold">{t("ajustes")}</summary>

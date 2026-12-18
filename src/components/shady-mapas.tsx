@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { ruta } from "@/lib/web";
+import { VISTAS, type VisorMapa } from "./shady-visor";
 import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/lib/shady/mapas";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { AdministrarRepos } from "./shady-repos";
@@ -53,6 +53,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar, alCambiarRepos }: { 
   const { datos, error, recargar } = useSondeo<EstadoMapas>(URL, (d) => (ocupado(d) ? 3000 : 30_000));
   const [administrando, setAdministrando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const abrir = (visor: VisorMapa) => ir({ tipo: "mapas", id, visor });
   const repo = id ? datos?.repos.find((r) => r.repo === id) : undefined;
 
   async function actualizar(nombre: string) {
@@ -93,7 +94,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar, alCambiarRepos }: { 
               <Conteos r={r} />
               <div className="mt-auto flex flex-wrap gap-2">
                 <button type="button" className="boton boton-primario" onClick={() => ir({ tipo: "mapas", id: r.repo })}>{t("abrir")}</button>
-                {r.pagina && <a className="boton" href={ruta(`${URL}/${encodeURIComponent(r.repo)}/pagina`)} target="_blank" rel="noopener">{t("verMapaCorto")}</a>}
+                {r.pagina && <button type="button" className="boton" onClick={() => abrir({ repo: r.repo, vista: "completo" })}>{t("verMapaCorto")}</button>}
                 <button type="button" className="boton" disabled={r.trabajando || !datos.instalado} onClick={() => void actualizar(r.repo)}>
                   {r.trabajando ? t("actualizando") : t("actualizar")}
                 </button>
@@ -102,7 +103,7 @@ export function VistaMapas({ id, ir, pedirCambio, arreglar, alCambiarRepos }: { 
           ))}
         </ul>
       )}
-      {datos && id && repo && <DetalleRepo r={repo} instalado={datos.instalado} actualizar={() => void actualizar(repo.repo)} recargar={() => void recargar()} pedirCambio={pedirCambio} arreglar={arreglar} />}
+      {datos && id && repo && <DetalleRepo abrir={abrir} r={repo} instalado={datos.instalado} actualizar={() => void actualizar(repo.repo)} recargar={() => void recargar()} pedirCambio={pedirCambio} arreglar={arreglar} />}
     </div>
   );
 }
@@ -114,7 +115,10 @@ function Estado({ r }: { r: RepoMapa }) {
   if (r.trabajando) return <p className="text-xs text-tenue" aria-live="polite">{t("actualizando")}</p>;
   if (r.error) return <p className="break-words text-xs text-red-300">{r.error}</p>;
   if (!r.mapa) return <p className="text-xs text-tenue">{t("sinMapa")}</p>;
-  return <p className="text-xs text-tenue">{t("hecho", { fecha: f.relativeTime(new Date(r.mapa.fecha), ahora) })}</p>;
+  const fecha = new Date(r.mapa.fecha);
+  return <p className="text-xs text-tenue"><time dateTime={r.mapa.fecha}>
+    {t("hecho", { fecha: f.relativeTime(fecha, ahora) })} · {f.dateTime(fecha, { hour: "2-digit", minute: "2-digit" })}
+  </time></p>;
 }
 
 function Conteos({ r }: { r: RepoMapa }) {
@@ -139,8 +143,8 @@ function valores(h: Hallazgo): Record<string, string | number> {
   };
 }
 
-function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio, arreglar }: {
-  r: RepoMapa; instalado: boolean; actualizar: () => void; recargar: () => void; pedirCambio: (repo: string, pedido: string) => void; arreglar?: Arreglar;
+function DetalleRepo({ abrir, r, instalado, actualizar, recargar, pedirCambio, arreglar }: {
+  abrir: (visor: VisorMapa) => void; r: RepoMapa; instalado: boolean; actualizar: () => void; recargar: () => void; pedirCambio: (repo: string, pedido: string) => void; arreglar?: Arreglar;
 }) {
   const t = useTranslations("shadyMapas");
   const [arreglando, setArreglando] = useState(false);
@@ -180,7 +184,12 @@ function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio, arreglar
         </div>
         <div className="flex flex-wrap gap-2">
           {arreglar && pendientes > 0 && !arreglando && <button type="button" className="boton boton-primario" disabled={r.trabajando} onClick={() => setArreglando(true)}>{t("arreglarTodo")}</button>}
-          {r.pagina && <a className={`boton ${arreglar && pendientes > 0 ? "" : "boton-primario"}`} href={ruta(`${URL}/${encodeURIComponent(r.repo)}/pagina`)} target="_blank" rel="noopener">{t("verMapa")}</a>}
+          {r.pagina && VISTAS.map(vista => (
+            <button type="button" key={vista} className={`boton ${vista === "completo" && !(arreglar && pendientes > 0) ? "boton-primario" : ""}`}
+              onClick={() => abrir({ repo: r.repo, vista })}>
+              {t(vista === "completo" ? "verMapa" : vista)}
+            </button>
+          ))}
           <button type="button" className="boton" disabled={r.trabajando || !instalado} onClick={actualizar}>{r.trabajando ? t("actualizando") : t("actualizar")}</button>
         </div>
       </div>
@@ -219,12 +228,12 @@ function DetalleRepo({ r, instalado, actualizar, recargar, pedirCambio, arreglar
         </section>
       )}
 
-      <Diagramas r={r} instalado={instalado} recargar={recargar} />
+      <Diagramas abrir={abrir} r={r} instalado={instalado} recargar={recargar} />
     </div>
   );
 }
 
-function Diagramas({ r, instalado, recargar }: { r: RepoMapa; instalado: boolean; recargar: () => void }) {
+function Diagramas({ abrir, r, instalado, recargar }: { abrir: (visor: VisorMapa) => void; r: RepoMapa; instalado: boolean; recargar: () => void }) {
   const t = useTranslations("shadyMapas");
   const idioma = useLocale() === "en" ? "en" : "es";
   const f = useFormatter();
@@ -286,7 +295,7 @@ function Diagramas({ r, instalado, recargar }: { r: RepoMapa; instalado: boolean
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="min-w-0 flex-1 break-words text-sm font-medium">{d.pregunta}</p>
                   {d.estado === "listo"
-                    ? <a className="boton boton-primario shrink-0 text-sm" href={ruta(`${URL}/${encodeURIComponent(r.repo)}/diagramas/${d.id}/pagina`)} target="_blank" rel="noopener">{t("verDiagrama")}</a>
+                    ? <button type="button" className="boton boton-primario shrink-0 text-sm" onClick={() => abrir({ repo: r.repo, vista: "completo", diagrama: d.id })}>{t("verDiagrama")}</button>
                     : <span className={`shrink-0 text-xs ${d.estado === "error" ? "text-red-300" : "text-tenue"}`} aria-live="polite">{t(`estadoDiagrama.${d.estado}`)}</span>}
                 </div>
                 {d.estado === "trabajando" && <p className="text-xs text-tenue">{t("desde", { hora: f.relativeTime(new Date(d.creado), ahora) })}</p>}

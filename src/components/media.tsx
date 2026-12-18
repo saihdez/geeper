@@ -554,16 +554,8 @@ export function Media() {
   const PESTANA = "segmento";
   const elegida = (_si: boolean) => "";
 
-  return (
-    <div className="space-y-4" data-densidad={ajustes.densidad}
-      style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
-      <div>
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
-          {t("texto")}
-        </p>
-      </div>
-
+  function selectorVista() {
+    return (
       <div className="flex flex-wrap items-center gap-2 border-b border-borde pb-3">
         <div role="tablist" aria-label={t("queVer")} className="segmentado">
           {(["apps", "fuentes"] as const).map((valor) => (
@@ -587,7 +579,11 @@ export function Media() {
           </button>
         </div>
       </div>
+    );
+  }
 
+  function contenidoMedia() {
+    return (
       <>
           {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
           {msg && <Aviso tipo="error">{msg}</Aviso>}
@@ -664,6 +660,22 @@ export function Media() {
             </p>
           )}
       </>
+    );
+  }
+
+  return (
+    <div className="space-y-4" data-densidad={ajustes.densidad}
+      style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
+      <div>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p className="mt-1 max-w-3xl text-sm text-tenue">
+          {t("texto")}
+        </p>
+      </div>
+
+      {selectorVista()}
+
+      {contenidoMedia()}
     </div>
   );
 }

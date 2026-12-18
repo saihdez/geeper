@@ -57,24 +57,15 @@ export function Negocios() {
   const enUso = lista ? negocioActivo(lista) : null;
   const activo = enUso?.id;
   const otros = lista?.negocios.filter((n) => n.id !== activo) ?? [];
-  return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>{t("agregarOtro")}</button>
-      </div>
-      <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
-      {(error ?? aviso) && <Aviso tipo="error">{error ?? aviso}</Aviso>}
-      {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
-      {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">{t("ninguno")}</p>}
-      {enUso && (
-        <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="min-w-0 text-sm text-tenue">{t("marketingIntro", { nombre: enUso.nombre })}</p>
-          <Link className="boton boton-primario" href={`/negocios/marketing?negocio=${enUso.id}`}>{t("marketing")}</Link>
-        </div>
-      )}
-      {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
-      {otros.length > 0 && <h2 className="pt-2 font-semibold">{t("otros")}</h2>}
+
+  function avisoNegocio() {
+    return (
+      (error ?? aviso) && <Aviso tipo="error">{error ?? aviso}</Aviso>
+    );
+  }
+
+  function accionesNegocio() {
+    return (
       <ul className="rejilla-tarjetas gap-3">
         {otros.map((n) => (
           <li key={n.id} className="tarjeta space-y-2 p-4">
@@ -92,6 +83,28 @@ export function Negocios() {
           </li>
         ))}
       </ul>
+    );
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>{t("agregarOtro")}</button>
+      </div>
+      <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
+      {avisoNegocio()}
+      {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
+      {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">{t("ninguno")}</p>}
+      {enUso && (
+        <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="min-w-0 text-sm text-tenue">{t("marketingIntro", { nombre: enUso.nombre })}</p>
+          <Link className="boton boton-primario" href={`/negocios/marketing?negocio=${enUso.id}`}>{t("marketing")}</Link>
+        </div>
+      )}
+      {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
+      {otros.length > 0 && <h2 className="pt-2 font-semibold">{t("otros")}</h2>}
+      {accionesNegocio()}
       {enUso && <button type="button" className="text-sm text-tenue underline hover:text-white" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: enUso.nombre }))) void correr({ accion: "borrar", id: enUso.id }); }}>{t("borrarNombre", { nombre: enUso.nombre })}</button>}
     </section>
   );

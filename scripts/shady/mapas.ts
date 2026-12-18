@@ -10,11 +10,12 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
+import { correr } from "../../src/lib/proceso";
 import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
@@ -44,6 +45,26 @@ function entorno(): NodeJS.ProcessEnv {
     ARCHIFY_UPDATE_CHECK_DISABLED: "1",
     ...(existsSync(CHROME) && !process.env.ARCHIFY_CHROME ? { ARCHIFY_CHROME: CHROME } : {}),
   };
+}
+
+/** Medir la copia con cambios sin publicar un mapa ni reutilizar resultados de otro turno. */
+export async function comprobarCopia(raiz: string, repo: string, signal: AbortSignal): Promise<Hallazgo[]> {
+  if (repo === "." || repo === ".." || !NOMBRE_REPO.test(repo)) throw new Error("Nombre de repositorio no válido.");
+  const dir = mkdtempSync(path.join(os.tmpdir(), "shady-archify-"));
+  try {
+    // El CLI busca un informe anterior con find incluso en la primera ejecución.
+    mkdirSync(path.join(dir, repo, "ultimo"), { recursive: true });
+    const r = await correr(MAPA_CLI(), [raiz, "--check", "--nombre", repo], {
+      cwd: raiz, env: { ...entorno(), ARCHIFY_MAPAS_DIR: dir }, timeout: LIMITE_MAPA, signal, permitirFallo: true,
+    });
+    signal.throwIfAborted();
+    if (r.codigo !== 0) throw new Error("Archify no pudo analizar la copia de trabajo.");
+    const datos = JSON.parse(readFileSync(path.join(dir, repo, "check", "findings.json"), "utf8"));
+    if (!Array.isArray(datos?.diagnostics)) throw new Error("El informe de Archify está incompleto.");
+    return resumirHallazgos(datos, "", Number.MAX_SAFE_INTEGER).principales;
+  } finally {
+    rmSync(dir, { force: true, recursive: true });
+  }
 }
 
 export const archifyInstalado = () => existsSync(MAPA_CLI()) && existsSync(CLI_ARCHIFY());
@@ -133,6 +154,47 @@ export function estadoMapas(repos: Record<string, string>): EstadoMapas {
   return { instalado: archifyInstalado(), repos: lista };
 }
 
+// Guardar el HEAD que existía ANTES de copiar el código. Si cambia durante el
+// análisis, el próximo sondeo verá la diferencia incluso tras reiniciar ShadyAI.
+const marcaMapa = (repo: string) => path.join(carpetaRepo(repo), "revision-shady.json");
+
+async function revision(raiz: string) {
+  const r = await correr("git", ["rev-parse", "--verify", "HEAD"], { cwd: raiz, permitirFallo: true, timeout: 5000, signal: null }).catch(() => null);
+  return r?.codigo === 0 ? r.stdout.trim() : undefined;
+}
+
+function vigente(repo: string, raiz: string, commit: string) {
+  try {
+    const marca = JSON.parse(readFileSync(marcaMapa(repo), "utf8"));
+    return marca.raiz === raiz && marca.commit === commit && !!resumenDe(repo) && existsSync(paginaMapa(repo));
+  } catch { return false; }
+}
+
+export async function revisarMapas(repos: Record<string, string>) {
+  if (!archifyInstalado()) return;
+  for (const [repo, raiz] of Object.entries(repos)) {
+    if (!NOMBRE_REPO.test(repo) || actualizando(repo)) continue;
+    const fallo = erroresMapa.get(repo);
+    if (fallo && Date.now() - fallo.cuando < 300_000) continue;
+    const commit = await revision(raiz);
+    if (commit && !actualizando(repo) && !vigente(repo, raiz, commit)) encolarMapa(repo, raiz);
+  }
+}
+
+/** Recupera integraciones externas y análisis interrumpidos aunque la pantalla esté cerrada. */
+export function vigilarMapas(disponibles: () => Promise<Record<string, string>>) {
+  let revisando = false;
+  const revisar = async () => {
+    if (revisando || !archifyInstalado()) return;
+    revisando = true;
+    try { await revisarMapas(await disponibles()); }
+    catch (e) { console.warn("[shady] No pude comprobar los mapas", e); }
+    finally { revisando = false; }
+  };
+  void revisar();
+  setInterval(revisar, 60_000).unref();
+}
+
 /** Una integración puede llegar después de tomar la copia que Archify está leyendo.
  * En ese caso hacemos otra pasada. Las integraciones que esperan se agrupan por repo. */
 export function actualizarMapaTrasIntegrar(repo: string, raiz: string) {
@@ -160,8 +222,9 @@ function siguienteMapa() {
   });
 }
 
-function ejecutarMapa(repo: string, raiz: string): Promise<void> {
-  return new Promise((resolve, reject) => {
+async function ejecutarMapa(repo: string, raiz: string): Promise<void> {
+  const commit = await revision(raiz);
+  await new Promise<void>((resolve, reject) => {
     const p = spawn(MAPA_CLI(), [raiz, "--nombre", repo], { env: entorno(), stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     p.stderr?.on("data", (c: Buffer) => { err = (err + c.toString()).slice(-1500); });
@@ -175,6 +238,9 @@ function ejecutarMapa(repo: string, raiz: string): Promise<void> {
       resolve();
     });
   });
+  if (commit && resumenDe(repo) && existsSync(paginaMapa(repo))) {
+    writeFileSync(marcaMapa(repo), JSON.stringify({ raiz, commit }));
+  }
 }
 
 function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMapa {

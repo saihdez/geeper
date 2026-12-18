@@ -142,6 +142,24 @@ export function useAvancePlan(alDelegar: (a: "shady") => void) {
     if (!plan || plan.estado !== "corriendo" || ocupado.current) return;
     ocupado.current = true;
     const seguir = () => leer()?.id === plan.id && leer()?.estado === "corriendo";
+
+    async function esperarVideo(id: string, proyecto: string, i: number, paso: PasoPlan) {
+      // Dos miradas seguidas sin trabajos: entre un trabajo y el siguiente de la cadena puede haber un instante libre.
+      let libres = 0;
+      while (seguir() && libres < 2) {
+        const e = await estadoVideo(proyecto, paso.desde ?? 0).catch(() => ({ ocupado: true }) as { ocupado: boolean; fallo?: string });
+        if ("fallo" in e && e.fallo) {
+          const actualizado = leer();
+          if (actualizado?.id === id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e.fallo }), estado: "error" });
+          return;
+        }
+        libres = e.ocupado ? 0 : libres + 1;
+        await espera(4000);
+      }
+      const actualizado = leer();
+      if (actualizado?.id === id && actualizado.estado === "corriendo") guardarPlan(cambiarPaso(actualizado, i, { estado: "hecho" }));
+    }
+
     void (async () => {
       try {
         let p = plan;
@@ -172,20 +190,7 @@ export function useAvancePlan(alDelegar: (a: "shady") => void) {
           return;
         }
         if (paso.estado === "esperando" && p.proyecto) {
-          // Dos miradas seguidas sin trabajos: entre un trabajo y el siguiente de la cadena puede haber un instante libre.
-          let libres = 0;
-          while (seguir() && libres < 2) {
-            const e = await estadoVideo(p.proyecto, paso.desde ?? 0).catch(() => ({ ocupado: true }) as { ocupado: boolean; fallo?: string });
-            if ("fallo" in e && e.fallo) {
-              const actualizado = leer();
-              if (actualizado?.id === p.id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e.fallo }), estado: "error" });
-              return;
-            }
-            libres = e.ocupado ? 0 : libres + 1;
-            await espera(4000);
-          }
-          const actualizado = leer();
-          if (actualizado?.id === p.id && actualizado.estado === "corriendo") guardarPlan(cambiarPaso(actualizado, i, { estado: "hecho" }));
+          await esperarVideo(p.id, p.proyecto, i, paso);
         }
       } finally {
         ocupado.current = false;
@@ -231,58 +236,72 @@ export function TarjetaPlan({ id, proyectoAbierto }: { id: string; proyectoAbier
 
   const icono = (e: PasoPlan["estado"]) => (e === "hecho" ? "✓" : e === "error" ? "✕" : e === "haciendo" || e === "esperando" ? "…" : "");
 
-  return (
-    <div className="mt-2 space-y-2">
-      <ol className="space-y-1.5">
-        {plan.pasos.map((p, i) => (
-          <li key={i} className="rounded border border-borde bg-black/20 p-2">
-            <p className="text-sm">
-              <span className="mr-1 text-tenue">{i + 1}.</span>{p.resumen}
-              {icono(p.estado) && <span className={`ml-1 ${p.estado === "error" ? "text-red-300" : p.estado === "hecho" ? "text-emerald-300" : "text-tenue"}`} aria-hidden="true">{icono(p.estado)}</span>}
-            </p>
-            <p className="mt-0.5 text-xs text-tenue">
-              {p.estado === "haciendo" ? t("planHaciendo") : p.estado === "esperando" ? t("planEsperando") : p.estado === "error" ? (p.error === "cortado" ? t("planCortado") : p.error) : p.estado === "hecho" ? p.resultado?.texto : [p.tarjeta && t("usaTarjeta"), p.tarda].filter(Boolean).join(" · ")}
-            </p>
-            {p.estado === "hecho" && p.resultado?.href && (
-              <button type="button" className="mt-1 text-xs text-sky-300 hover:underline" onClick={() => router.push(p.resultado!.href!)}>{t("planVer")}</button>
-            )}
-            {plan.estado === "propuesto" && p.campos.length > 0 && (
-              <div className="mt-1.5 space-y-1.5">
-                {/* Sólo lo que hace falta: lo obligatorio que falta, las opciones (ya con su valor) y los archivos. */}
-                {p.campos.filter((c) => !sinOpciones(p, c.clave) && (p.faltan.includes(c.clave) || c.tipo === "opcion" || c.tipo === "archivo")).map((c) => (
-                  <label key={c.clave} className="block text-xs">
-                    <span className="text-tenue">{c.etiqueta}{p.faltan.includes(c.clave) ? " *" : ""}</span>
-                    {c.tipo === "archivo" ? (
-                      <input className="mt-0.5 block w-full text-xs file:mr-2 file:rounded file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white" type="file"
-                        accept={c.acepta === "audio" ? "audio/*" : "image/*"}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) archivosPlan.set(claveArchivo(plan.id, i, c.clave), f);
-                          else archivosPlan.delete(claveArchivo(plan.id, i, c.clave));
-                          void cambiarDato(i, c.clave, f?.name ?? "");
-                        }} />
-                    ) : c.tipo === "largo" ? (
-                      <textarea className="campo mt-0.5 w-full py-1 text-sm" rows={2} defaultValue={p.datos[c.clave] ?? ""}
-                        onBlur={(e) => { if (e.target.value.trim() !== (p.datos[c.clave] ?? "")) void cambiarDato(i, c.clave, e.target.value.trim()); }} />
-                    ) : c.tipo === "opcion" ? (
-                      <select className="campo mt-0.5 w-full py-1 text-sm" value={p.datos[c.clave] ?? ""} onChange={(e) => void cambiarDato(i, c.clave, e.target.value)}>
-                        <option value="">{c.requerido ? t("planElige") : t("planPorDefecto")}</option>
-                        {c.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
-                      </select>
-                    ) : (
-                      <input className="campo mt-0.5 w-full py-1 text-sm" defaultValue={p.datos[c.clave] ?? ""}
-                        type={c.tipo === "enlace" ? "url" : c.tipo === "fecha" ? "date" : c.tipo === "hora" ? "time" : "text"}
-                        onChange={c.tipo === "fecha" || c.tipo === "hora" ? (e) => void cambiarDato(i, c.clave, e.target.value) : undefined}
-                        onBlur={(e) => { if (e.target.value.trim() !== (p.datos[c.clave] ?? "")) void cambiarDato(i, c.clave, e.target.value.trim()); }} />
-                    )}
-                  </label>
-                ))}
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      {plan.estado === "propuesto" && (
+  function guardarSiCambio(p: PasoPlan, i: number, clave: string, texto: string) {
+    const valor = texto.trim();
+    if (valor !== (p.datos[clave] ?? "")) void cambiarDato(i, clave, valor);
+  }
+
+  function camposPaso(p: PasoPlan, i: number, plan: Plan) {
+    return (
+      plan.estado === "propuesto" && p.campos.length > 0 && (
+        <div className="mt-1.5 space-y-1.5">
+          {/* Sólo lo que hace falta: lo obligatorio que falta, las opciones (ya con su valor) y los archivos. */}
+          {p.campos.filter((c) => !sinOpciones(p, c.clave) && (p.faltan.includes(c.clave) || c.tipo === "opcion" || c.tipo === "archivo")).map((c) => (
+            <label key={c.clave} className="block text-xs">
+              <span className="text-tenue">{c.etiqueta}{p.faltan.includes(c.clave) ? " *" : ""}</span>
+              {c.tipo === "archivo" ? (
+                <input className="mt-0.5 block w-full text-xs file:mr-2 file:rounded file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white" type="file"
+                  accept={c.acepta === "audio" ? "audio/*" : "image/*"}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) archivosPlan.set(claveArchivo(plan.id, i, c.clave), f);
+                    else archivosPlan.delete(claveArchivo(plan.id, i, c.clave));
+                    void cambiarDato(i, c.clave, f?.name ?? "");
+                  }} />
+              ) : c.tipo === "largo" ? (
+                <textarea className="campo mt-0.5 w-full py-1 text-sm" rows={2} defaultValue={p.datos[c.clave] ?? ""}
+                  onBlur={(e) => guardarSiCambio(p, i, c.clave, e.target.value)} />
+              ) : c.tipo === "opcion" ? (
+                <select className="campo mt-0.5 w-full py-1 text-sm" value={p.datos[c.clave] ?? ""} onChange={(e) => void cambiarDato(i, c.clave, e.target.value)}>
+                  <option value="">{c.requerido ? t("planElige") : t("planPorDefecto")}</option>
+                  {c.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+                </select>
+              ) : (
+                <input className="campo mt-0.5 w-full py-1 text-sm" defaultValue={p.datos[c.clave] ?? ""}
+                  type={c.tipo === "enlace" ? "url" : c.tipo === "fecha" ? "date" : c.tipo === "hora" ? "time" : "text"}
+                  onChange={c.tipo === "fecha" || c.tipo === "hora" ? (e) => void cambiarDato(i, c.clave, e.target.value) : undefined}
+                  onBlur={(e) => guardarSiCambio(p, i, c.clave, e.target.value)} />
+              )}
+            </label>
+          ))}
+        </div>
+      )
+    );
+  }
+
+  function pasosPlan(plan: Plan) {
+    return (
+      plan.pasos.map((p, i) => (
+        <li key={i} className="rounded border border-borde bg-black/20 p-2">
+          <p className="text-sm">
+            <span className="mr-1 text-tenue">{i + 1}.</span>{p.resumen}
+            {icono(p.estado) && <span className={`ml-1 ${p.estado === "error" ? "text-red-300" : p.estado === "hecho" ? "text-emerald-300" : "text-tenue"}`} aria-hidden="true">{icono(p.estado)}</span>}
+          </p>
+          <p className="mt-0.5 text-xs text-tenue">
+            {p.estado === "haciendo" ? t("planHaciendo") : p.estado === "esperando" ? t("planEsperando") : p.estado === "error" ? (p.error === "cortado" ? t("planCortado") : p.error) : p.estado === "hecho" ? p.resultado?.texto : [p.tarjeta && t("usaTarjeta"), p.tarda].filter(Boolean).join(" · ")}
+          </p>
+          {p.estado === "hecho" && p.resultado?.href && (
+            <button type="button" className="mt-1 text-xs text-sky-300 hover:underline" onClick={() => router.push(p.resultado!.href!)}>{t("planVer")}</button>
+          )}
+          {camposPaso(p, i, plan)}
+        </li>
+      ))
+    );
+  }
+
+  function accionesPropuesta(plan: Plan) {
+    return (
+      plan.estado === "propuesto" && (
         <>
           {sinVideo && <p className="text-xs text-amber-300">{t("planSinVideo")}</p>}
           <div className="flex flex-wrap gap-1.5">
@@ -292,7 +311,16 @@ export function TarjetaPlan({ id, proyectoAbierto }: { id: string; proyectoAbier
           </div>
           {faltan && <p className="text-xs text-tenue">{t("planFalta")}</p>}
         </>
-      )}
+      )
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      <ol className="space-y-1.5">
+        {pasosPlan(plan)}
+      </ol>
+      {accionesPropuesta(plan)}
       {plan.estado === "corriendo" && (
         <button type="button" className="boton py-0.5 text-xs" onClick={() => { const p = leer(); if (p?.id === id) guardarPlan({ ...p, estado: "cancelado" }); }}>{t("planParar")}</button>
       )}

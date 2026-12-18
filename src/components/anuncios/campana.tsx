@@ -156,15 +156,15 @@ export function Campana({ id }: { id: string }) {
 
   // Ctrl/Cmd+S guarda ya; al salir con cambios pendientes, el navegador avisa.
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
+    function tecla(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         void guardarAhora();
       }
-    };
-    const salir = (e: BeforeUnloadEvent) => {
+    }
+    function salir(e: BeforeUnloadEvent) {
       if (guardado === "pendiente" || guardado === "guardando") e.preventDefault();
-    };
+    }
     window.addEventListener("keydown", tecla);
     window.addEventListener("beforeunload", salir);
     return () => {
@@ -186,15 +186,19 @@ export function Campana({ id }: { id: string }) {
     conceptoActivo, setConceptoActivo,
   };
 
-  const PESTANAS: { id: Pestana; nombre: string; insignia?: number; alerta?: boolean }[] = [
-    { id: "brief", nombre: t("pestanas.brief") },
-    { id: "antes", nombre: t("pestanas.antes") },
-    { id: "conceptos", nombre: t("pestanas.conceptos"), insignia: datos.conceptos.length },
-    ...(datos.calendario.length ? [{ id: "calendario" as const, nombre: t("pestanas.calendario"), insignia: datos.calendario.filter((e) => !e.hecho).length }] : []),
-    { id: "revision", nombre: t("pestanas.revision"), insignia: pendientes || undefined, alerta: revision.resumen.fail > 0 },
-    { id: "prueba", nombre: t("pestanas.prueba") },
-    { id: "exportar", nombre: t("pestanas.exportar") },
-  ];
+  function pestanasDisponibles() {
+    const PESTANAS: { id: Pestana; nombre: string; insignia?: number; alerta?: boolean }[] = [
+      { id: "brief", nombre: t("pestanas.brief") },
+      { id: "antes", nombre: t("pestanas.antes") },
+      { id: "conceptos", nombre: t("pestanas.conceptos"), insignia: datos.conceptos.length },
+      ...(datos.calendario.length ? [{ id: "calendario" as const, nombre: t("pestanas.calendario"), insignia: datos.calendario.filter((e) => !e.hecho).length }] : []),
+      { id: "revision", nombre: t("pestanas.revision"), insignia: pendientes || undefined, alerta: revision.resumen.fail > 0 },
+      { id: "prueba", nombre: t("pestanas.prueba") },
+      { id: "exportar", nombre: t("pestanas.exportar") },
+    ];
+    return PESTANAS;
+  }
+  const PESTANAS = pestanasDisponibles();
   const pasoActual = pasoDe(pestana);
   // En el modo simple sólo se ven las pestañas del paso en el que estás.
   const aLaVista = avanzado ? PESTANAS : PESTANAS.filter((p) => pasoActual.pestanas.includes(p.id));
@@ -211,8 +215,8 @@ export function Campana({ id }: { id: string }) {
     router.push("/anuncios");
   }
 
-  return (
-    <div className="space-y-4">
+  function cabeceraCampana() {
+    return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
         <input
@@ -239,8 +243,12 @@ export function Campana({ id }: { id: string }) {
           </div>
         </details>
       </div>
+    );
+  }
 
-      {!avanzado && (
+  function pasosCampana() {
+    return (
+      !avanzado && (
         <nav aria-label={t("pasosCampana")}>
           <ol className="grid gap-2 sm:grid-cols-4">
             {PASOS_CAMPANA.map((p, i) => {
@@ -258,8 +266,12 @@ export function Campana({ id }: { id: string }) {
             })}
           </ol>
         </nav>
-      )}
+      )
+    );
+  }
 
+  function pestanasCampana() {
+    return (
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde">
         <nav className="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label={t("seccionesCampana")}>
           {aLaVista.map((p) => (
@@ -281,11 +293,11 @@ export function Campana({ id }: { id: string }) {
         </nav>
         <div className="pb-2"><Contadores r={revision.resumen} compacto /></div>
       </div>
+    );
+  }
 
-      {error && <Aviso tipo="error">{error}</Aviso>}
-
-      <SiguientePaso ctx={ctx} paso={vista.siguiente} />
-
+  function contenidoPestana() {
+    return (
       <div role="tabpanel">
         {pestana === "brief" && <PestanaBrief ctx={ctx} />}
         {pestana === "antes" && <PestanaPrelanzamiento ctx={ctx} />}
@@ -295,6 +307,22 @@ export function Campana({ id }: { id: string }) {
         {pestana === "prueba" && <PestanaPrueba ctx={ctx} />}
         {pestana === "exportar" && <PestanaExportar ctx={ctx} guardar={guardarAhora} />}
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {cabeceraCampana()}
+
+      {pasosCampana()}
+
+      {pestanasCampana()}
+
+      {error && <Aviso tipo="error">{error}</Aviso>}
+
+      <SiguientePaso ctx={ctx} paso={vista.siguiente} />
+
+      {contenidoPestana()}
     </div>
   );
 }

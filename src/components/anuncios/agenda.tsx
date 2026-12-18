@@ -134,6 +134,20 @@ export function Calendario({ hoy }: { hoy: string }) {
 
   const nadaPlaneado = datos !== null && datos.items.length === 0 && datos.campanas.length === 0;
 
+  function agendaFiltrada() {
+    return (
+      datos && (
+        <>
+          <Cuadricula semanas={semanas} vista={vista} porDia={porDia} hoy={hoy} nombresDia={nombresDia} diaLargo={diaLargo} delMes={delMes} abrir={setAbierto} ir={ir} />
+          <AgendaTelefono dias={semanas.flat().filter((d) => delMes(d) && (porDia.get(d)?.length ?? 0) > 0)} porDia={porDia} hoy={hoy} diaLargo={diaLargo} conFiltros={conFiltros} abrir={setAbierto} />
+          {visibles.length === 0 && !nadaPlaneado && (
+            <p className="hidden text-center text-sm text-tenue md:block">{conFiltros ? t("nadaConFiltros") : t("nada")}</p>
+          )}
+        </>
+      )
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -164,15 +178,7 @@ export function Calendario({ hoy }: { hoy: string }) {
         </section>
       )}
 
-      {datos && (
-        <>
-          <Cuadricula semanas={semanas} vista={vista} porDia={porDia} hoy={hoy} nombresDia={nombresDia} diaLargo={diaLargo} delMes={delMes} abrir={setAbierto} ir={ir} />
-          <AgendaTelefono dias={semanas.flat().filter((d) => delMes(d) && (porDia.get(d)?.length ?? 0) > 0)} porDia={porDia} hoy={hoy} diaLargo={diaLargo} conFiltros={conFiltros} abrir={setAbierto} />
-          {visibles.length === 0 && !nadaPlaneado && (
-            <p className="hidden text-center text-sm text-tenue md:block">{conFiltros ? t("nadaConFiltros") : t("nada")}</p>
-          )}
-        </>
-      )}
+      {agendaFiltrada()}
 
       <Detalle item={abierto} campana={abierto?.campanaId ? nombreCampana.get(abierto.campanaId) ?? null : null} cerrar={() => setAbierto(null)} recargar={recargar} />
     </div>

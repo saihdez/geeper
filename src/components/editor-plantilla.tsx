@@ -377,6 +377,116 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
 
   const fuentes = (actual: string) => (FUENTES.includes(actual) ? FUENTES : [actual, ...FUENTES]);
   
+
+  function ajustesAvanzados() {
+    return (
+      <details className="rounded-lg border border-borde p-3">
+        <summary className="cursor-pointer text-sm font-semibold">{tr("masAjustes")}</summary>
+        <div className="mt-3 space-y-4">
+      <Grupo titulo={tr("grupoLetra")}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Campo etiqueta={tr("titulosSub")}>
+            <select className="campo" value={d.tipografia.titulos} onChange={(e) => cambiar((x) => { x.tipografia.titulos = e.target.value; })}>
+              {fuentes(d.tipografia.titulos).map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+            </select>
+          </Campo>
+          <Campo etiqueta={tr("textosBoton")}>
+            <select className="campo" value={d.tipografia.texto} onChange={(e) => cambiar((x) => { x.tipografia.texto = e.target.value; })}>
+              {fuentes(d.tipografia.texto).map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+            </select>
+          </Campo>
+          <Campo etiqueta={tr("grosor")}>
+            <select className="campo" value={d.tipografia.pesoTexto} onChange={(e) => cambiar((x) => { x.tipografia.pesoTexto = Number(e.target.value); })}>
+              {PESOS.map((p) => <option key={p} value={p}>{tr(`pesos.p${p}`)}</option>)}
+              {!(PESOS as readonly number[]).includes(d.tipografia.pesoTexto) && <option value={d.tipografia.pesoTexto}>{d.tipografia.pesoTexto}</option>}
+            </select>
+          </Campo>
+        </div>
+      </Grupo>
+
+      <Grupo titulo={tr("grupoCierre")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo etiqueta={tr("tituloTarjeta")}><input className="campo" value={d.tarjetaFinal.titulo} maxLength={40} onChange={(e) => cambiar((x) => { x.tarjetaFinal.titulo = e.target.value; })} /></Campo>
+          <Campo etiqueta={tr("botonCta")} ayuda={tr("botonCtaAyuda")}><input className="campo" value={d.cta} maxLength={40} onChange={(e) => cambiar((x) => { x.cta = e.target.value; })} /></Campo>
+        </div>
+        <label className="block text-sm">
+          <span className="etiqueta">{tr("duracionTarjeta", { n: numero(d.tarjetaFinal.duracion, 1) })}</span>
+          <input type="range" min={2} max={6} step={0.1} value={d.tarjetaFinal.duracion} className="w-full" onChange={(e) => cambiar((x) => { x.tarjetaFinal.duracion = Number(e.target.value); })} />
+        </label>
+      </Grupo>
+
+      <Grupo titulo={tr("grupoMusica")}>
+        <label className="block text-sm">
+          <span className="etiqueta">{tr("volumenMusica", { n: Math.round(d.musica.volumen * 100) })}</span>
+          <input type="range" min={0} max={50} value={Math.round(d.musica.volumen * 100)} className="w-full" onChange={(e) => cambiar((x) => { x.musica.volumen = Number(e.target.value) / 100; })} />
+          <span className="text-xs text-tenue">{tr("volumenAyuda")}</span>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={d.musica.ducking} onChange={(e) => cambiar((x) => { x.musica.ducking = e.target.checked; })} />
+          {tr("bajarMusica")}
+        </label>
+        <label className="block text-sm">
+          <span className="etiqueta">{tr("queMusica")}</span>
+          <select className="campo" value={d.musica.carpeta === null ? "" : d.musica.carpeta === SIN_MUSICA || d.musica.carpeta.startsWith(PREFIJO_LIBRE) ? d.musica.carpeta : "propia"}
+            onChange={(e) => cambiar((x) => {
+              const v = e.target.value;
+              if (v === "propia") return;
+              x.musica.carpeta = v || null;
+              x.musica.licencia = v === SIN_MUSICA ? "sin música" : LICENCIA_LIBRE;
+            })}>
+            <option value="">{tr("musicaAuto")}</option>
+            <option value={SIN_MUSICA}>{tr("sinMusica")}</option>
+            <option value={PREFIJO_LIBRE}>{tr("libreCualquiera")}</option>
+            {Object.keys(ANIMOS).map((id) => <option key={id} value={`${PREFIJO_LIBRE}${id}`}>{tr("libreAnimo", { animo: tr(`animos.${id as IdAnimo}`) })}</option>)}
+            {d.musica.carpeta !== null && d.musica.carpeta !== SIN_MUSICA && !d.musica.carpeta.startsWith(PREFIJO_LIBRE) && <option value="propia">{tr("misCanciones", { carpeta: d.musica.carpeta })}</option>}
+          </select>
+          <span className="text-xs text-tenue">{tr("musicaAyuda")}</span>
+        </label>
+      </Grupo>
+
+        </div>
+      </details>
+    );
+  }
+
+  function datosPlantilla() {
+    return (
+      avanzado && (
+      <details className="rounded-lg border border-borde p-3" onToggle={(e) => setJson((e.target as HTMLDetailsElement).open ? JSON.stringify(d, null, 2) : null)}>
+        <summary className="cursor-pointer text-sm font-semibold">{tr("avanzado")}</summary>
+        <p className="mt-2 text-xs text-tenue">{tr("avanzadoAyuda")}</p>
+        {json !== null && (
+          <>
+            <textarea className="campo mt-2 min-h-72 font-mono text-xs" value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} aria-label={tr("datosJson")} />
+            <button type="button" className="boton mt-2" onClick={() => {
+              try {
+                setD(JSON.parse(json) as DatosPlantilla);
+                setMsg(null);
+              } catch (e) {
+                setMsg({ tipo: "error", t: tr("jsonInvalido", { error: e instanceof Error ? e.message : String(e) }) });
+              }
+            }}>{tr("aplicar")}</button>
+          </>
+        )}
+      </details>
+      )
+    );
+  }
+
+  function confirmarPlantilla() {
+    return (
+      <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-borde bg-[#141821]/95 px-4 py-3 backdrop-blur">
+        {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="boton boton-primario" disabled={!sucio || guardando} onClick={() => void guardar()}>{guardando ? tr("guardando") : tr("guardarCambios")}</button>
+          <button type="button" className="boton" disabled={!sucio || guardando} onClick={() => { setD(structuredClone(fila.datos)); setNombre(fila.nombre); setLogoRuta(fila.logoRuta); setPaletaLogo(null); setMsg(null); }}>{tr("descartar")}</button>
+          <button type="button" className="boton" onClick={() => (!sucio || confirm(tr("confirmarCerrar"))) && alCerrar()}>{tr("cerrar")}</button>
+          <span className={`text-xs ${sucio ? "text-amber-300" : "text-tenue"}`}>{sucio ? tr("sinGuardar") : tr("todoGuardado")}</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -434,92 +544,9 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
           </details>
         </Grupo>
 
-        <details className="rounded-lg border border-borde p-3">
-          <summary className="cursor-pointer text-sm font-semibold">{tr("masAjustes")}</summary>
-          <div className="mt-3 space-y-4">
-        <Grupo titulo={tr("grupoLetra")}>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Campo etiqueta={tr("titulosSub")}>
-              <select className="campo" value={d.tipografia.titulos} onChange={(e) => cambiar((x) => { x.tipografia.titulos = e.target.value; })}>
-                {fuentes(d.tipografia.titulos).map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
-              </select>
-            </Campo>
-            <Campo etiqueta={tr("textosBoton")}>
-              <select className="campo" value={d.tipografia.texto} onChange={(e) => cambiar((x) => { x.tipografia.texto = e.target.value; })}>
-                {fuentes(d.tipografia.texto).map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
-              </select>
-            </Campo>
-            <Campo etiqueta={tr("grosor")}>
-              <select className="campo" value={d.tipografia.pesoTexto} onChange={(e) => cambiar((x) => { x.tipografia.pesoTexto = Number(e.target.value); })}>
-                {PESOS.map((p) => <option key={p} value={p}>{tr(`pesos.p${p}`)}</option>)}
-                {!(PESOS as readonly number[]).includes(d.tipografia.pesoTexto) && <option value={d.tipografia.pesoTexto}>{d.tipografia.pesoTexto}</option>}
-              </select>
-            </Campo>
-          </div>
-        </Grupo>
+        {ajustesAvanzados()}
 
-        <Grupo titulo={tr("grupoCierre")}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Campo etiqueta={tr("tituloTarjeta")}><input className="campo" value={d.tarjetaFinal.titulo} maxLength={40} onChange={(e) => cambiar((x) => { x.tarjetaFinal.titulo = e.target.value; })} /></Campo>
-            <Campo etiqueta={tr("botonCta")} ayuda={tr("botonCtaAyuda")}><input className="campo" value={d.cta} maxLength={40} onChange={(e) => cambiar((x) => { x.cta = e.target.value; })} /></Campo>
-          </div>
-          <label className="block text-sm">
-            <span className="etiqueta">{tr("duracionTarjeta", { n: numero(d.tarjetaFinal.duracion, 1) })}</span>
-            <input type="range" min={2} max={6} step={0.1} value={d.tarjetaFinal.duracion} className="w-full" onChange={(e) => cambiar((x) => { x.tarjetaFinal.duracion = Number(e.target.value); })} />
-          </label>
-        </Grupo>
-
-        <Grupo titulo={tr("grupoMusica")}>
-          <label className="block text-sm">
-            <span className="etiqueta">{tr("volumenMusica", { n: Math.round(d.musica.volumen * 100) })}</span>
-            <input type="range" min={0} max={50} value={Math.round(d.musica.volumen * 100)} className="w-full" onChange={(e) => cambiar((x) => { x.musica.volumen = Number(e.target.value) / 100; })} />
-            <span className="text-xs text-tenue">{tr("volumenAyuda")}</span>
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={d.musica.ducking} onChange={(e) => cambiar((x) => { x.musica.ducking = e.target.checked; })} />
-            {tr("bajarMusica")}
-          </label>
-          <label className="block text-sm">
-            <span className="etiqueta">{tr("queMusica")}</span>
-            <select className="campo" value={d.musica.carpeta === null ? "" : d.musica.carpeta === SIN_MUSICA || d.musica.carpeta.startsWith(PREFIJO_LIBRE) ? d.musica.carpeta : "propia"}
-              onChange={(e) => cambiar((x) => {
-                const v = e.target.value;
-                if (v === "propia") return;
-                x.musica.carpeta = v || null;
-                x.musica.licencia = v === SIN_MUSICA ? "sin música" : LICENCIA_LIBRE;
-              })}>
-              <option value="">{tr("musicaAuto")}</option>
-              <option value={SIN_MUSICA}>{tr("sinMusica")}</option>
-              <option value={PREFIJO_LIBRE}>{tr("libreCualquiera")}</option>
-              {Object.keys(ANIMOS).map((id) => <option key={id} value={`${PREFIJO_LIBRE}${id}`}>{tr("libreAnimo", { animo: tr(`animos.${id as IdAnimo}`) })}</option>)}
-              {d.musica.carpeta !== null && d.musica.carpeta !== SIN_MUSICA && !d.musica.carpeta.startsWith(PREFIJO_LIBRE) && <option value="propia">{tr("misCanciones", { carpeta: d.musica.carpeta })}</option>}
-            </select>
-            <span className="text-xs text-tenue">{tr("musicaAyuda")}</span>
-          </label>
-        </Grupo>
-
-          </div>
-        </details>
-
-        {avanzado && (
-        <details className="rounded-lg border border-borde p-3" onToggle={(e) => setJson((e.target as HTMLDetailsElement).open ? JSON.stringify(d, null, 2) : null)}>
-          <summary className="cursor-pointer text-sm font-semibold">{tr("avanzado")}</summary>
-          <p className="mt-2 text-xs text-tenue">{tr("avanzadoAyuda")}</p>
-          {json !== null && (
-            <>
-              <textarea className="campo mt-2 min-h-72 font-mono text-xs" value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} aria-label={tr("datosJson")} />
-              <button type="button" className="boton mt-2" onClick={() => {
-                try {
-                  setD(JSON.parse(json) as DatosPlantilla);
-                  setMsg(null);
-                } catch (e) {
-                  setMsg({ tipo: "error", t: tr("jsonInvalido", { error: e instanceof Error ? e.message : String(e) }) });
-                }
-              }}>{tr("aplicar")}</button>
-            </>
-          )}
-        </details>
-        )}
+        {datosPlantilla()}
       </div>
 
       <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
@@ -539,15 +566,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
       </aside>
     </div>
     {/* Barra fija abajo: guardar siempre a mano, también en el teléfono. */}
-    <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-borde bg-[#141821]/95 px-4 py-3 backdrop-blur">
-      {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="boton boton-primario" disabled={!sucio || guardando} onClick={() => void guardar()}>{guardando ? tr("guardando") : tr("guardarCambios")}</button>
-        <button type="button" className="boton" disabled={!sucio || guardando} onClick={() => { setD(structuredClone(fila.datos)); setNombre(fila.nombre); setLogoRuta(fila.logoRuta); setPaletaLogo(null); setMsg(null); }}>{tr("descartar")}</button>
-        <button type="button" className="boton" onClick={() => (!sucio || confirm(tr("confirmarCerrar"))) && alCerrar()}>{tr("cerrar")}</button>
-        <span className={`text-xs ${sucio ? "text-amber-300" : "text-tenue"}`}>{sucio ? tr("sinGuardar") : tr("todoGuardado")}</span>
-      </div>
-    </div>
+    {confirmarPlantilla()}
     </div>
   );
 }

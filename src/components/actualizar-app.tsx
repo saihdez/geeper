@@ -164,9 +164,10 @@ export function ActualizarApp() {
               ? `${t.alDia}${fecha ? ` ${t.revisado(fecha)}` : ""}`
               : t.version(datos.version);
 
-  return (
-    <Caja titulo={t.titulo}>
-      <Fila titulo={t.version(datos.version)} ayuda={ayuda}>
+  const { version } = datos;
+  const accionesActualizacion = function () {
+    return (
+      <Fila titulo={t.version(version)} ayuda={ayuda}>
         {datos.sePuede && datos.fase === "lista" ? (
           <button type="button" className={`${BOTON} boton-primario`} disabled={reiniciando} onClick={() => void hacer("instalar")}>
             {reiniciando ? t.reiniciando : t.instalar}
@@ -177,6 +178,12 @@ export function ActualizarApp() {
           </button>
         ) : null}
       </Fila>
+    );
+  };
+
+  return (
+    <Caja titulo={t.titulo}>
+      {accionesActualizacion()}
       {datos.fase === "bajando" && (
         <div className="px-4 pb-3.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={datos.progreso ?? 0} aria-label={t.bajando(nueva, null)}>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10">

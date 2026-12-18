@@ -1,28 +1,25 @@
-# Packs de ShadyAI
+# Packs de skills de ShadyAI
 
-En la barra lateral de ShadyAI, abre **Packs de skills** o escribe `/packs`. La instalación es local a
-Geeper y se guarda en el perfil del servicio de ShadyAI. No modifica la configuración global de los agentes.
-Se necesita el servicio encendido para consultar y cambiar la selección.
+Abre **Packs de skills** en la barra lateral o escribe `/packs`. Busca por comando, descripción
+u origen. Puedes elegir un pack o mezclar skills de varios en **Selección**.
 
-1. Elige un pack y pulsa **Elegir pack completo**, o marca solo los elementos que te interesan.
-2. Puedes cambiar de pack y seguir eligiendo. **Selección** reúne lo que vas a instalar.
-3. Pulsa **Instalar selección** o **Instalar pack**. En **Instalados** puedes quitar cada elemento.
-4. En una conversación o tarea nueva, escribe `/` para ver los comandos disponibles. Por ejemplo,
-   `/g-video Prepara un guion de 20 segundos para presentar la panadería`.
+- **Instaladas** incluye las skills de Claude Code y Codex que encuentra Plugins y las guías
+  instaladas en ShadyAI. Si varios orígenes tienen la misma skill, aparece una sola vez.
+- **Destacar** coloca las skills al principio del menú `/`. Para usarlas escribe, por ejemplo,
+  `/founder-marketing Ayúdame a elegir canales para mi lanzamiento`.
+- **Instalar y destacar** activa las instrucciones incluidas en Geeper. Cada invocación usa
+  hasta 16 000 caracteres. Los scripts y archivos auxiliares del autor se instalan por separado.
+- **Quitar** desactiva la guía en ShadyAI. **Dejar de destacar** conserva la instalación local.
+  La selección se guarda en el perfil de Geeper en `shady/packs-pc.json`.
+- **Conectores** muestra los nombres de referencia y los configurados en el perfil de Claude
+  Code o Codex. Consulta el estado en Plugins. Configura cada servidor en el equipo que lo usará.
+  Los packs no copian direcciones, comandos ni credenciales.
+- **Actualizar** vuelve a leer las instalaciones del equipo del servicio.
 
-Las 53 guías adaptadas de [Marketing Skills](MARKETINGSKILLS.md) también se aplican automáticamente
-en sus secciones. Los packs permiten invocarlas bajo demanda. Desarrollo añade revisión de código,
-diagnóstico, planes de pruebas y accesibilidad.
+El catálogo de referencia se tomó del inventario de Plugins del 18 de diciembre de 2026.
+De 176 skills, 118 incluyen instrucciones de SKILL.md con licencia MIT y 58 requieren
+instalación externa. Las fuentes y licencias se conservan en `src/lib/shady/packs-guias.json`.
+Las nuevas skills locales aparecen en ese equipo. Para incorporar otra guía al catálogo
+distribuido, verifica primero el origen, la licencia y que el contenido sea público.
 
-## Conectores de documentación
-
-En **Cambiar un repo**, con Claude o ChatGPT, inicia el pedido con el comando instalado.
-El servicio configura el conector para ese turno. Instalarlo no realiza una consulta ni verifica
-la disponibilidad del proveedor. El proveedor recibe las búsquedas. Usa términos públicos y omite
-datos privados. Estos conectores no gestionan cuentas ni despliegues.
-
-| Comando | Documentación del proveedor |
-| --- | --- |
-| `/g-docs-openai` | [OpenAI](https://developers.openai.com/learn/docs-mcp) |
-| `/g-docs-cloudflare` | [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/) |
-| `/g-docs-microsoft` | [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp-developer-reference) |
+Las guías automáticas de marketing de las demás secciones son independientes de esta selección.

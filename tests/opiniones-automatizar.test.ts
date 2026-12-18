@@ -1,3 +1,8 @@
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { aprobarDesdeTablero, vistaTablero } from "../scripts/opiniones/aprobar-tablero";
+import { POST } from "@/app/api/opiniones/tablero/aprobar/route";
 import { describe, expect, it, vi } from "vitest";
 import { aprobado, procesar } from "../scripts/opiniones/automatizar";
 import { propuesta } from "../scripts/opiniones/plan-local";
@@ -65,7 +70,7 @@ describe("automatización del buzón", () => {
     expect(await versionPublicada(gh("b".repeat(40), "success"), sha)).toBeNull();
     await expect(versionPublicada(gh(sha, "failure"), sha)).rejects.toThrow();
   });
-  it.each(["privado", "buzon", "publico"])("del plan a la entrega, aprobación en %s", async (modo) => {
+  it.each(["privado", "buzon", "publico", "tablero"])("del plan a la entrega, aprobación en %s", async (modo) => {
     const abierto = modo !== "privado";
     const privado = almacenEnMemoria([structuredClone(origen)]),
       publico = almacenEnMemoria();
@@ -75,6 +80,7 @@ describe("automatización del buzón", () => {
     const sha = "1".repeat(40);
     const gh: Gh = {
       async pedir(metodo, ruta, cuerpo) {
+        if (ruta === "/user") return dueno;
         if (ruta.includes("/actions/"))
           return {
             workflow_runs: [{ head_sha: sha, head_branch: rama, status: "completed", conclusion: "success", run_number: 123 }],
@@ -119,7 +125,38 @@ describe("automatización del buzón", () => {
     }
     expect(publico.leer()).toHaveLength(abierto ? 1 : 0);
     expect(ejecutar).not.toHaveBeenCalled();
-    (modo === "publico" ? avisosPublicos : avisosPrivados).push(comentario(++id, "/aprobar"));
+    if (modo === "tablero") {
+      const dir = mkdtempSync(join(tmpdir(), "geeper-aprobacion-"));
+      try {
+        const pendiente = notificar.mock.calls.at(-1)![2];
+        expect(pendiente.fase).toBe("pendiente");
+        const ticket = { numero: 1, titulo: t.plan.titulo, actualizado: 1, ...pendiente };
+        writeFileSync(join(dir, "tablero.json"), JSON.stringify({ sincronizado: 1, tickets: [ticket] }));
+        writeFileSync(join(dir, "plan-1.json"), JSON.stringify(t));
+        const revision = pendiente.propuesta.revision;
+        const aprobar = (api: Gh = gh) => aprobarDesdeTablero(api, dir, 1, revision);
+        expect((await vistaTablero(dir, false)).tickets[0]?.propuesta).toBeUndefined();
+        expect((await vistaTablero(dir, true)).tickets[0]?.propuesta).toEqual({ revision, plan: t.plan.cuerpo });
+        expect(await aprobar({ pedir: async () => ({ id: 123 }) })).toBe(403);
+        expect(await aprobarDesdeTablero(gh, dir, 2, revision)).toBe(409);
+        expect(await aprobarDesdeTablero(gh, dir, 1, "a".repeat(64))).toBe(409);
+        const idea = publico.leer()[0]!;
+        const cuerpo = idea.body;
+        idea.body = "plan editado";
+        expect(await aprobar()).toBe(409);
+        idea.body = cuerpo;
+        avisosPrivados.push(comentario(++id, "/cancelar"));
+        expect(await aprobar()).toBe(409);
+        avisosPrivados.pop();
+        expect(avisosPublicos).toHaveLength(1);
+        expect(await Promise.all([aprobar(), aprobar()])).toContain(200);
+        expect(await aprobar()).toBe(200);
+        expect(avisosPublicos.map(c => c.body)).toEqual([avisosPublicos[0]!.body, "/aprobar"]);
+        expect((await vistaTablero(dir, true)).tickets[0]?.fase).toBe("cola");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    } else (modo === "publico" ? avisosPublicos : avisosPrivados).push(comentario(++id, "/aprobar"));
     if (abierto) {
       const idea = publico.leer()[0]!;
       const cuerpo = idea.body;
@@ -143,4 +180,14 @@ describe("automatización del buzón", () => {
     expect(leer().etiquetas).toContain("estado:hecha");
     expect(leer().etiquetas).toContain("version:0.1.123");
   });
+});
+
+it("la ruta solo acepta pedidos de esta PC y no permite elegir el comentario", async () => {
+  const pedido = (origin: string) => POST(new Request("http://localhost:3300/api/opiniones/tablero/aprobar", {
+    method: "POST",
+    headers: { host: "localhost:3300", origin, "sec-fetch-site": "same-origin", "content-type": "application/json" },
+    body: JSON.stringify({ numero: 1, revision: "a".repeat(64), body: "otro comentario" }),
+  }));
+  expect((await pedido("https://otro.example")).status).toBe(403);
+  expect((await pedido("http://localhost:3300")).status).toBe(400);
 });

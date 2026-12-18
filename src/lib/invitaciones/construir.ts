@@ -236,32 +236,36 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
     await fs.rm(path.join(dir, FOTO_ORIGINAL), { force: true });
   }
 
-  const ahora = new Date().toISOString();
-  const musicaLibre = musica.tipo === "archivo" ? (subidas.musicaLibre ?? (subidas.audio ? undefined : previa?.musicaLibre)) : undefined;
-  const { plantilla, musicaEnlace, tema, ...resto } = e;
-  if (plantilla === "tema" && !tema) throw new Error("Falta diseñar el tema: escribe tu idea y toca «Diseñar mi tema», o elige uno de los estilos.");
-  const armada = Invitacion.parse({
-    ...resto,
-    version: 1,
-    slug: id,
-    creada: previa?.creada ?? ahora,
-    actualizada: ahora,
-    plantilla: plantilla ?? TIPOS_INFO[e.tipo].plantilla,
-    tema: plantilla === "tema" && tema ? { ...tema, colores: asegurarContraste(tema.colores) } : undefined,
-    musica,
-    musicaLibre,
-    musicaEnlace: musica.tipo === "spotify" || musica.tipo === "youtube" ? musicaEnlace : undefined,
-    foto,
-    fondo: previa?.fondo,
-    efectoPropio: previa?.efectoPropio,
-    urlPublica: previa?.urlPublica,
-    netlify: previa?.netlify,
-    qrArte: previa?.qrArte,
-    vistaPrevia: previa?.vistaPrevia,
-    retoques: previa?.retoques,
-    ocultas: previa?.ocultas,
-    formulario: extra.formulario ?? previa?.formulario,
-  });
+  function armarInvitacion() {
+    const ahora = new Date().toISOString();
+    const musicaLibre = musica.tipo === "archivo" ? (subidas.musicaLibre ?? (subidas.audio ? undefined : previa?.musicaLibre)) : undefined;
+    const { plantilla, musicaEnlace, tema, ...resto } = e;
+    if (plantilla === "tema" && !tema) throw new Error("Falta diseñar el tema: escribe tu idea y toca «Diseñar mi tema», o elige uno de los estilos.");
+    return Invitacion.parse({
+      ...resto,
+      version: 1,
+      slug: id,
+      creada: previa?.creada ?? ahora,
+      actualizada: ahora,
+      plantilla: plantilla ?? TIPOS_INFO[e.tipo].plantilla,
+      tema: plantilla === "tema" && tema ? { ...tema, colores: asegurarContraste(tema.colores) } : undefined,
+      musica,
+      musicaLibre,
+      musicaEnlace: musica.tipo === "spotify" || musica.tipo === "youtube" ? musicaEnlace : undefined,
+      foto,
+      fondo: previa?.fondo,
+      efectoPropio: previa?.efectoPropio,
+      urlPublica: previa?.urlPublica,
+      netlify: previa?.netlify,
+      qrArte: previa?.qrArte,
+      vistaPrevia: previa?.vistaPrevia,
+      retoques: previa?.retoques,
+      ocultas: previa?.ocultas,
+      formulario: extra.formulario ?? previa?.formulario,
+    });
+  }
+
+  const armada = armarInvitacion();
   // Los textos corregidos a mano siguen, salvo los de un dato que acaba de cambiar.
   const { vigentes, viejos } = retoquesVigentes(armada);
   const inv = Invitacion.parse({ ...armada, retoques: Object.keys(vigentes).length ? vigentes : undefined });

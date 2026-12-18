@@ -15,7 +15,7 @@ import { sinRedundancias } from "@/lib/shady/duenos";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
-import { AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
+import { ColaMensajes, useColaCharla, AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
 import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
 import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/lib/shady/compactar";
 
@@ -84,6 +84,9 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const [tareas, setTareas] = useState<Record<string, Tarea>>({});
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pensando, setPensando] = useState(false);
+  const [respondiendo, setRespondiendo] = useState(false);
+  const cola = useColaCharla();
+  const ocupado = (pensando && !respondiendo) || cola.enCola.length >= 10;
   const [olvidados, setOlvidados] = useState(0);
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     e.preventDefault();
     const pedido = texto.trim();
     const conArchivo = !hace && !!adjunto;
-    if (pensando || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
+    if (ocupado || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
     const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
     const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
     if (!hace) {
@@ -171,6 +174,26 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const motor = valor.slice("hablar:".length);
     const nuevo: Mensaje = { rol: "persona", texto: completo, visible: pedido, ...(conArchivo && adjunto ? { adjunto: adjunto.nombre } : {}) };
     setAdjunto(null);
+    contextoIA.limpiar();
+    const ejecutar = (historial: Mensaje[]) => responder(historial, nuevo, motor, contexto);
+    if (respondiendo) {
+      cola.agregar(pedido || adjunto?.nombre || completo, ejecutar);
+      return;
+    }
+    setRespondiendo(true);
+    try {
+      await ejecutar(mensajes);
+    } catch (err) {
+      const pendientes = cola.cancelar();
+      if (pendientes.length) setTexto(actual => [...pendientes, actual].filter(Boolean).join("\n"));
+      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setRespondiendo(false);
+      setPensando(false);
+    }
+  }
+
+  async function responder(mensajes: Mensaje[], nuevo: Mensaje, motor: string, contexto: string): Promise<string | null> {
     const inicio = ahora();
     setPensando(true);
     // Como en la charla de ShadyAI: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
@@ -186,15 +209,11 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
     const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })));
     setOlvidados(paraEnviar.olvidados);
-    try {
-      const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
-      contextoIA.limpiar();
-      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000) } }]);
-    } catch (err) {
-      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
-    } finally {
-      setPensando(false);
-    }
+    const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
+    const respuesta: Mensaje = { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000) };
+    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: respuesta }]);
+    const siguiente = cola.siguiente();
+    return siguiente ? siguiente.ejecutar([...previos, nuevo, respuesta]) : r.texto;
   }
 
   /** Pide el resumen de lo conversado; devuelve la marca que lo guarda en la charla. */
@@ -231,8 +250,45 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const nombreMotor = (m?: string) => (m ? (m in NOMBRE_MOTOR ? nombreDe(m as MotorCharla) : estado?.modelos?.find((x) => x.id === m)?.nombre ?? m) : "");
   const sinRepo = estado && !estado.repos.includes(REPO);
 
-  return (
-    <>
+  function mensajesYTareas() {
+    return (
+      items.map((x, i) => {
+        if (x.tipo === "mensaje") {
+          const m = x.mensaje;
+          if (m.resumen) return <p key={`m${i}`} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>;
+          return (
+            <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
+              <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
+                {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
+                {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
+              </div>
+            </div>
+          );
+        }
+        const tarea = tareas[x.id];
+        if (!tarea) return null;
+        const abiertaEsta = abierta === tarea.id;
+        return (
+          <div key={tarea.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+            <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : tarea.id)}>
+              <span className="line-clamp-2 wrap-break-word">{tarea.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
+              <span className={`mt-1 block text-xs ${tarea.estado === "lista" ? "text-emerald-300" : tarea.estado === "error" ? "text-red-300" : "text-tenue"}`}>
+                {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
+              </span>
+            </button>
+            {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} alContinuar={nueva => {
+                setTareas(previas => ({ ...previas, [nueva.id]: nueva }));
+                setItems(xs => [...xs, { tipo: "tarea", id: nueva.id }]);
+                setAbierta(nueva.id);
+              }} />}
+          </div>
+        );
+      })
+    );
+  }
+
+  function historial() {
+    return (
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {error && <Aviso tipo="error">{error}</Aviso>}
         {apagado && (
@@ -250,60 +306,45 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
             <p className="mt-1 text-xs text-tenue">{t("introNota")}</p>
           </div>
         )}
-        {items.map((x, i) => {
-          if (x.tipo === "mensaje") {
-            const m = x.mensaje;
-            if (m.resumen) return <p key={`m${i}`} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>;
-            return (
-              <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
-                <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
-                  {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
-                  {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
-                </div>
-              </div>
-            );
-          }
-          const tarea = tareas[x.id];
-          if (!tarea) return null;
-          const abiertaEsta = abierta === tarea.id;
-          return (
-            <div key={tarea.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-              <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : tarea.id)}>
-                <span className="line-clamp-2 wrap-break-word">{tarea.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
-                <span className={`mt-1 block text-xs ${tarea.estado === "lista" ? "text-emerald-300" : tarea.estado === "error" ? "text-red-300" : "text-tenue"}`}>
-                  {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
-                </span>
-              </button>
-              {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} />}
-            </div>
-          );
-        })}
+        {mensajesYTareas()}
         {pensando && <EsperandoRespuesta local={esMotorLocal(valor.slice("hablar:".length), !!estado?.nube)} />}
         <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
         <div ref={final} />
       </div>
-      {estado && (
+    );
+  }
+
+  function selectorModelo() {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
+        <select disabled={pensando} id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
+          {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+          {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
+        </select>
+        {estado && <EtiquetaRed motor={valor.slice(valor.indexOf(":") + 1)} conectados={estado} />}
+        {contextoIA.selector}
+        <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
+          <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
+          <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
+        </label>
+        {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
+        {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
+      </div>
+    );
+  }
+
+  function formulario() {
+    return (
+      estado && (
         <form className="space-y-2 border-t border-borde p-3" onSubmit={(e) => void enviar(e)}>
+          <ColaMensajes enCola={cola.enCola} local />
           {sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
           {ops && !ops.hacer.length && (
             <p className="text-xs text-tenue">{t("sinMotor")}</p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
-            <select id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
-              {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-              {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-            </select>
-            {estado && <EtiquetaRed motor={valor.slice(valor.indexOf(":") + 1)} conectados={estado} />}
-            {contextoIA.selector}
-            <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
-              <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
-              <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
-            </label>
-            {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
-            {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
-          </div>
+          {selectorModelo()}
           {contextoIA.vista}
           <div className="flex gap-2">
             <label htmlFor={idTexto} className="sr-only">{t("etiqueta")}</label>
@@ -313,13 +354,20 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
             {!hace && <span className="self-end"><MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} /></span>}
             <BotonDictar {...voz.boton} disabled={pensando} />
-            <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || pensando || !valor || !!sinRepo}>
+            <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || ocupado || !valor || !!sinRepo}>
               {hace ? t("hacer") : t("enviar")}
             </button>
           </div>
           <AvisoDictado aviso={voz.aviso} />
         </form>
-      )}
+      )
+    );
+  }
+
+  return (
+    <>
+      {historial()}
+      {formulario()}
     </>
   );
 }

@@ -371,22 +371,26 @@ async function diagnosticarRedes(): Promise<Chequeo[]> {
   const bloquean = privados.some((a) => a.problema);
   // Sin app propia, la red se conecta con la de Geeper por el puente (redes/puente.ts).
   const delPuente = await cargarAppsPuente();
-  for (const id of REDES_IDS) {
-    let nombre: string = id;
-    try {
-      nombre = obtenerRed(id).nombre;
-    } catch {
-      /* adaptador sin cargar: se usa el id */
+
+  function revisarConexiones() {
+    for (const id of REDES_IDS) {
+      let nombre: string = id;
+      try {
+        nombre = obtenerRed(id).nombre;
+      } catch {
+        /* adaptador sin cargar: se usa el id */
+      }
+      const presente = !!config[id];
+      if (bloquean) continue; // no es que falten: están sin proteger (ver abajo)
+      const puente = !presente && !!delPuente[id];
+      c.push({
+        nombre: `Conexión con ${nombre}`, ok: presente || puente, aviso: !presente && !puente,
+        detalle: presente ? `con tu app (${ruta})` : puente ? "con la app de Geeper (puente)" : "todavía no se puede: el puente no tiene esa app y no hay una propia",
+        arreglo: presente || puente ? undefined : "Espera a que la app de Geeper esté lista, o carga una propia en Cuentas → «Apps de las redes».",
+      });
     }
-    const presente = !!config[id];
-    if (bloquean) continue; // no es que falten: están sin proteger (ver abajo)
-    const puente = !presente && !!delPuente[id];
-    c.push({
-      nombre: `Conexión con ${nombre}`, ok: presente || puente, aviso: !presente && !puente,
-      detalle: presente ? `con tu app (${ruta})` : puente ? "con la app de Geeper (puente)" : "todavía no se puede: el puente no tiene esa app y no hay una propia",
-      arreglo: presente || puente ? undefined : "Espera a que la app de Geeper esté lista, o carga una propia en Cuentas → «Apps de las redes».",
-    });
   }
+  revisarConexiones();
   for (const a of privados.filter((x) => x.problema)) {
     c.push({
       nombre: a.nombre, ok: false, detalle: `${a.mensaje} (${a.ruta}${a.modo ? `, permisos ${a.modo}` : ""})`,

@@ -109,33 +109,9 @@ function Semana({ hoy }: { hoy: string }) {
   const aprobarElegidas = () => void mandar(listas.filter((f) => elegidas.has(clave(f))).map((f) => ({ f })));
   const fmtDia = (d: string) => diaLargo.format(new Date(`${d}T12:00:00Z`));
 
-  return (
-    <section className="space-y-4">
-      <div>
-        <Link href="/anuncios" className="text-sm text-tenue hover:underline">← {t("volver")}</Link>
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-tenue">{t("intro")}</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="boton" aria-label={t("anterior")} onClick={() => ir({ desde: sumarDias(desde, -7) })}>←</button>
-        <button type="button" className="boton" onClick={() => ir({ desde: null })}>{t("estaSemana")}</button>
-        <button type="button" className="boton" aria-label={t("siguiente")} onClick={() => ir({ desde: sumarDias(desde, 7) })}>→</button>
-        <span className="text-sm font-medium first-letter:uppercase">{t("rango", { desde: fmtDia(desde), hasta: fmtDia(hasta) })}</span>
-        {(negocios?.negocios.length ?? 0) > 1 && (
-          <select className="campo !w-auto" aria-label={t("negocio")} value={negocio ?? ""} onChange={(e) => ir({ negocio: e.target.value || null })}>
-            <option value="">{t("todos")}</option>
-            {negocios!.negocios.map((x) => <option key={x.negocio.id} value={x.negocio.id}>{x.negocio.nombre}</option>)}
-          </select>
-        )}
-        <Link className="boton ml-auto" href="/anuncios/calendario?vista=semana">{t("verCalendario")}</Link>
-      </div>
-
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
-
-      {datos && (
+  function resumenSemana() {
+    return (
+      datos && (
         <div className="tarjeta flex flex-wrap items-center gap-x-4 gap-y-2 p-3 text-sm">
           <span>{t("resumen.listas", { n: cuenta("listo") })}</span>
           <span className="text-tenue">{t("resumen.aprobadas", { n: cuenta("aprobada") })}</span>
@@ -151,16 +127,13 @@ function Semana({ hoy }: { hoy: string }) {
             </div>
           )}
         </div>
-      )}
+      )
+    );
+  }
 
-      {datos && !fechas.length && (
-        <div className="tarjeta space-y-2 p-6 text-center">
-          <p className="text-tenue">{t("vacia")}</p>
-          <Link className="boton" href="/negocios">{t("irANegocios")}</Link>
-        </div>
-      )}
-
-      {porDia.map(([dia, lista]) => (
+  function publicacionesSemana() {
+    return (
+      porDia.map(([dia, lista]) => (
         <div key={dia} className="space-y-2">
           <h2 className="font-semibold first-letter:uppercase">{fmtDia(dia)}</h2>
           <ul className="space-y-2">
@@ -211,7 +184,46 @@ function Semana({ hoy }: { hoy: string }) {
             })}
           </ul>
         </div>
-      ))}
+      ))
+    );
+  }
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <Link href="/anuncios" className="text-sm text-tenue hover:underline">← {t("volver")}</Link>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-tenue">{t("intro")}</p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="boton" aria-label={t("anterior")} onClick={() => ir({ desde: sumarDias(desde, -7) })}>←</button>
+        <button type="button" className="boton" onClick={() => ir({ desde: null })}>{t("estaSemana")}</button>
+        <button type="button" className="boton" aria-label={t("siguiente")} onClick={() => ir({ desde: sumarDias(desde, 7) })}>→</button>
+        <span className="text-sm font-medium first-letter:uppercase">{t("rango", { desde: fmtDia(desde), hasta: fmtDia(hasta) })}</span>
+        {(negocios?.negocios.length ?? 0) > 1 && (
+          <select className="campo !w-auto" aria-label={t("negocio")} value={negocio ?? ""} onChange={(e) => ir({ negocio: e.target.value || null })}>
+            <option value="">{t("todos")}</option>
+            {negocios!.negocios.map((x) => <option key={x.negocio.id} value={x.negocio.id}>{x.negocio.nombre}</option>)}
+          </select>
+        )}
+        <Link className="boton ml-auto" href="/anuncios/calendario?vista=semana">{t("verCalendario")}</Link>
+      </div>
+
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
+
+      {resumenSemana()}
+
+      {datos && !fechas.length && (
+        <div className="tarjeta space-y-2 p-6 text-center">
+          <p className="text-tenue">{t("vacia")}</p>
+          <Link className="boton" href="/negocios">{t("irANegocios")}</Link>
+        </div>
+      )}
+
+      {publicacionesSemana()}
     </section>
   );
 }

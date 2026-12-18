@@ -194,7 +194,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
     });
   }
 
-  const totalInstaladas = datos ? new Set([...datos.instaladas.map((f) => f.familia.toLowerCase()), ...enGeeper]).size : 0;
+  const totalInstaladas = locales.size;
   const SUBS: { valor: AjustesFuentes["sub"]; texto: string; n?: number }[] = [
     { valor: "todas", texto: t("subs.todas") },
     { valor: "instaladas", texto: t("subs.instaladas"), n: totalInstaladas },
@@ -202,20 +202,8 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   ];
   const tamano = Math.min(96, Math.max(12, ajustes.tamano || 36));
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={t("queLetrasVer")} className="segmentado min-w-0">
-          {SUBS.map((s) => (
-            <button key={s.valor} type="button" role="tab" aria-selected={ajustes.sub === s.valor} onClick={() => cambiar({ sub: s.valor })}
-              className="segmento">
-              {s.texto}{s.n !== undefined && <span className="text-xs text-tenue tabular-nums">{s.n}</span>}
-            </button>
-          ))}
-        </div>
-        <p className="ml-auto text-xs text-tenue tabular-nums tabular-nums">{t("cuantas", { n: filas.length })}</p>
-      </div>
-
+  function categoriasFuentes() {
+    return (
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("categoriasEtiqueta")}>
         {(["todas", ...CATEGORIAS.map((c) => c.valor)] as const).map((c) => (
           <button key={c} type="button" aria-pressed={ajustes.categoria === c} onClick={() => cambiar({ categoria: c })}
@@ -224,28 +212,21 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
           </button>
         ))}
       </div>
+    );
+  }
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-borde bg-panel px-3 py-2">
-        <label htmlFor={idTexto} className="text-xs font-medium text-tenue">{t("vistaPrevia")}</label>
-        <input id={idTexto} value={textoVisible} maxLength={80} onChange={(e) => cambiar({ texto: e.target.value })} placeholder={t("textoPrueba")}
-          className="h-9 min-w-0 flex-1 basis-48 bg-transparent text-base outline-none sm:text-sm" />
-        <label htmlFor={idTamano} className="text-xs font-medium text-tenue">{t("tamano")}</label>
-        <input id={idTamano} type="range" min={12} max={96} step={2} value={tamano} onChange={(e) => cambiar({ tamano: Number(e.target.value) })} className="w-32 accent-sky-400" />
-        <span className="w-12 text-right text-xs tabular-nums text-tenue">{t("puntos", { n: tamano })}</span>
-      </div>
-
-      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
-      {msg && <Aviso tipo="error">{msg}</Aviso>}
-      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
-      {datos && datos.catalogo.length === 0 && (
-        <Aviso tipo="alerta">{t("sinCatalogo")}</Aviso>
-      )}
-      {datos && datos.catalogo.length > 0 && filas.length === 0 && (
+  function sinResultados() {
+    return (
+      datos && datos.catalogo.length > 0 && filas.length === 0 && (
         <p className="py-10 text-center text-sm text-tenue">
           {ajustes.sub === "favoritas" && !buscar ? t("sinFavoritas") : t("ningunaCoincide")}
         </p>
-      )}
+      )
+    );
+  }
 
+  function listaFuentes() {
+    return (
       <ul className={vista === "cuadricula"
         ? "rejilla-tarjetas gap-4"
         : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
@@ -309,6 +290,43 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
           );
         })}
       </ul>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label={t("queLetrasVer")} className="segmentado min-w-0">
+          {SUBS.map((s) => (
+            <button key={s.valor} type="button" role="tab" aria-selected={ajustes.sub === s.valor} onClick={() => cambiar({ sub: s.valor })}
+              className="segmento">
+              {s.texto}{s.n !== undefined && <span className="text-xs text-tenue tabular-nums">{s.n}</span>}
+            </button>
+          ))}
+        </div>
+        <p className="ml-auto text-xs text-tenue tabular-nums tabular-nums">{t("cuantas", { n: filas.length })}</p>
+      </div>
+
+      {categoriasFuentes()}
+
+      <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-borde bg-panel px-3 py-2">
+        <label htmlFor={idTexto} className="text-xs font-medium text-tenue">{t("vistaPrevia")}</label>
+        <input id={idTexto} value={textoVisible} maxLength={80} onChange={(e) => cambiar({ texto: e.target.value })} placeholder={t("textoPrueba")}
+          className="h-9 min-w-0 flex-1 basis-48 bg-transparent text-base outline-none sm:text-sm" />
+        <label htmlFor={idTamano} className="text-xs font-medium text-tenue">{t("tamano")}</label>
+        <input id={idTamano} type="range" min={12} max={96} step={2} value={tamano} onChange={(e) => cambiar({ tamano: Number(e.target.value) })} className="w-32 accent-sky-400" />
+        <span className="w-12 text-right text-xs tabular-nums text-tenue">{t("puntos", { n: tamano })}</span>
+      </div>
+
+      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
+      {msg && <Aviso tipo="error">{msg}</Aviso>}
+      {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
+      {datos && datos.catalogo.length === 0 && (
+        <Aviso tipo="alerta">{t("sinCatalogo")}</Aviso>
+      )}
+      {sinResultados()}
+
+      {listaFuentes()}
       <div ref={fin} aria-hidden="true" />
       {visibles.length < filas.length && (
         <div className="flex justify-center">

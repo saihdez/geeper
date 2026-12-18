@@ -24,7 +24,7 @@ abrir() {
   elif command -v open >/dev/null; then open "$1" >/dev/null 2>&1 || true; fi
 }
 listo() { read -rp "     ${B}Enter${N} cuando esté hecho… " _; }
-si() { local r; read -rp "$1 [s/N] " r; [[ "$r" =~ ^[sS]$ ]]; }
+si() { local r; read -rp "$1 [s/N] " r; [[ "$r" =~ ^[sSyY]$ ]]; }
 
 # Guarda una variable en Vercel (producción). El valor va por la entrada estándar: nunca en la línea de comandos.
 guardar() {
