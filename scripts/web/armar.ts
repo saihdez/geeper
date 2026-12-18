@@ -36,10 +36,12 @@ function copiarLegales() {
       .replace(/href="\/(privacidad|terminos|borrar-datos)?"/g, (_m, p: string | undefined) => `href="${BASE}/${p ?? ""}"`);
     fs.mkdirSync(path.join(SALIDA, pagina), { recursive: true });
     fs.writeFileSync(path.join(SALIDA, pagina, "index.html"), html);
-    // Los archivos de verificación de dominio (TikTok, Google) que van junto a la página.
-    for (const extra of fs.readdirSync(path.join(SITIO, pagina)).filter((a) => a !== "index.html")) {
-      fs.copyFileSync(path.join(SITIO, pagina, extra), path.join(SALIDA, pagina, extra));
-    }
+  }
+  // Archivos de verificación de dominio (TikTok, Google): en la raíz y junto a cada página legal, para que sirvan
+  // con cualquier propiedad que la consola pida verificar (https://geeper.vercel.app/ o /privacidad/, /terminos/…).
+  const VERIFICACION = path.join(SITIO, "verificacion");
+  for (const archivo of fs.existsSync(VERIFICACION) ? fs.readdirSync(VERIFICACION) : []) {
+    for (const dir of ["", "privacidad", "terminos", "borrar-datos"]) fs.copyFileSync(path.join(VERIFICACION, archivo), path.join(SALIDA, dir, archivo));
   }
 }
 
