@@ -137,6 +137,7 @@ it("muestra el botón de publicación incluso con tareas fijadas y luego permite
   expect(html).toContain(`href="${url}"`);
   expect(html).toContain('href="https://github.com/login?return_to=%2Fequipo%2Fdemo%2Fpull%2F5"');
   expect(html).not.toContain("Publicar cambios");
+  expect(html).not.toContain("Publicar solo");
 });
 
 it("agrupa el historial por repo aunque no haya repos habilitados para cambios", () => {
@@ -154,6 +155,7 @@ it("agrupa el historial por repo aunque no haya repos habilitados para cambios",
   expect(html).toContain(">otro<");
   expect(html).toContain(`href="${url}"`);
   expect(html).not.toContain("Publicar cambios");
+  expect(html).not.toContain("Publicar solo");
 });
 
 it("comprueba el lote completo antes de subir y rechaza cualquier confirmación obsoleta", async () => {
@@ -197,4 +199,6 @@ it("muestra una única acción de publicación para todos los repos pendientes",
       publicaciones: [pedido, { ...pedido, repo: "otro", destino: "equipo/otro" }] },
   }));
   expect(html.match(/>Publicar cambios</g)).toHaveLength(1);
+  expect(html).toContain('aria-label="Publicar solo demo"');
+  expect(html).toContain('aria-label="Publicar solo otro"');
 });

@@ -306,6 +306,7 @@
     "publicando": "Publicando…",
     "accesoPr": "¿Error 404? Inicia sesión en GitHub",
     "verPr": "Ver PR en GitHub",
+    "publicarRepo": "Publicar solo {repo}",
     "tituloLote": "Publicar trabajos integrados",
     "revisando": "Comprobando los repositorios…",
     "explicarLote": "Se creará o actualizará un PR por repositorio. Se incluirán los commits hasta la última integración, también los de otras personas.",

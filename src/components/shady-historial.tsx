@@ -81,6 +81,7 @@ function Icono({ d, className = "size-4" }: { d: string; className?: string }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true"><path d={d} /></svg>;
 }
 const D = {
+  publicar: "M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   nueva: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
   buscar: "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z",
   packs: "M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
@@ -114,9 +115,11 @@ function EnlacePr({ url }: { url: string }) {
 
 type ResultadoPublicacion = { repo: string; url?: string; error?: string };
 
-function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistorial> }) {
+function usePublicacion(historial: ReturnType<typeof useHistorial>) {
   const t = useTranslations("shady.historial");
   const ventana = useRef<HTMLDialogElement>(null);
+  const [repo, setRepo] = useState<string>();
+  const titulo = repo ? t("publicarRepo", { repo }) : t("tituloLote");
   const [planes, setPlanes] = useState<Publicacion[]>([]);
   const [excluidos, setExcluidos] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState<"revisando" | "publicando" | null>(null);
@@ -126,7 +129,8 @@ function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistor
   const sinIntegrar = historial.tareas.filter(tarea => lote.some(p => p.repo === tarea.repo) &&
     ["trabajando", "lista", "error"].includes(tarea.estado)).length;
 
-  async function revisar() {
+  async function revisar(destino?: string) {
+    setRepo(destino);
     ventana.current?.showModal();
     setOcupado("revisando");
     setError("");
@@ -134,9 +138,10 @@ function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistor
     setPlanes([]);
     setExcluidos([]);
     try {
-      const actuales = await pedir<Publicacion[]>("/api/shady/repos/publicar?revisar=1");
-      const pendientes = actuales.filter(p => p.commit);
-      setPlanes(pendientes);
+      const filtro = destino ? `&repo=${encodeURIComponent(destino)}` : "";
+      const actuales = await pedir<Publicacion[]>(`/api/shady/repos/publicar?revisar=1${filtro}`);
+      // Versiones anteriores devuelven todos los repos aunque se envíe el filtro.
+      setPlanes(actuales.filter(p => p.commit && (!destino || p.repo === destino)));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -175,14 +180,10 @@ function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistor
     }
   }
 
-  return (
-    <>
-      {historial.publicaciones.some(p => p.commit) && (
-        <button type="button" className="boton mx-2 my-1 text-xs" disabled={!!ocupado} onClick={() => void revisar()}>{t("publicar")}</button>
-      )}
-      <dialog ref={ventana} aria-label={t("tituloLote")} onCancel={e => { if (ocupado) e.preventDefault(); }}
+  const dialogo = (
+      <dialog ref={ventana} aria-label={titulo} onCancel={e => { if (ocupado) e.preventDefault(); }}
         className="m-auto max-h-[85dvh] w-[min(32rem,92vw)] overflow-auto rounded-2xl border border-borde bg-fondo p-5 text-inherit shadow-xl backdrop:bg-black/60">
-        <h2 className="font-semibold">{t("tituloLote")}</h2>
+        <h2 className="font-semibold">{titulo}</h2>
         <div className="mt-3 space-y-3 text-sm [overflow-wrap:anywhere]" aria-live="polite">
           {ocupado && <p>{t(ocupado)}</p>}
           {error && <p role="alert">{error}</p>}
@@ -195,9 +196,9 @@ function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistor
           {!ocupado && !error && !resultados.length && (planes.length ? <>
             <p className="text-tenue">{t("explicarLote")}</p>
             {planes.map(p => (
-              <label key={p.repo} className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-3">
-                <input type="checkbox" className="mt-1" checked={!excluidos.includes(p.repo)}
-                  onChange={e => setExcluidos(e.target.checked ? excluidos.filter(r => r !== p.repo) : [...excluidos, p.repo])} />
+              <label key={p.repo} className="flex items-start gap-3 rounded-xl border border-borde p-3 has-[input]:cursor-pointer">
+                {!repo && <input type="checkbox" className="mt-1" checked={!excluidos.includes(p.repo)}
+                  onChange={e => setExcluidos(e.target.checked ? excluidos.filter(r => r !== p.repo) : [...excluidos, p.repo])} />}
                 <span>
                   <strong>{p.destino}</strong>
                   <span className="block">{p.trabajos === undefined ? t("commitsLote", { n: p.cantidad }) : t("totalLote", { trabajos: p.trabajos, commits: p.cantidad })}</span>
@@ -213,12 +214,12 @@ function PublicarCambios({ historial }: { historial: ReturnType<typeof useHistor
             {t(resultados.length || error || !planes.length ? "cerrarLote" : "cancelarPublicacion")}
           </button>
           {!ocupado && (error || resultados.some(r => r.error) ?
-            <button type="button" className="boton boton-primario" onClick={() => void revisar()}>{t("revisarLote")}</button> :
-            !resultados.length && !!planes.length && <button type="button" className="boton boton-primario" disabled={!lote.length} onClick={() => void subir()}>{t("subirLote", { n: lote.length })}</button>)}
+            <button type="button" className="boton boton-primario" onClick={() => void revisar(repo)}>{t("revisarLote")}</button> :
+            !resultados.length && !!planes.length && <button type="button" className="boton boton-primario" disabled={!lote.length} onClick={() => void subir()}>{repo ? t("subir") : t("subirLote", { n: lote.length })}</button>)}
         </div>
       </dialog>
-    </>
   );
+  return { dialogo, revisar, ocupado };
 }
 
 export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
@@ -243,6 +244,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   // Las de un proyecto se ven dentro de su proyecto, no repetidas por fecha.
   const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
   const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
+  const { dialogo, revisar, ocupado } = usePublicacion(historial);
   const publicaciones = new Map(historial.publicaciones.map(p => [p.repo, p]));
   // El historial conserva la carpeta aunque el repo ya no admita cambios.
   const porRepo = new Map<string, Elemento[]>();
@@ -347,16 +349,29 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
               </>
             ))}
             {porRepo.size > 0 && seccion("proyectos", t("cambiosPorRepo"), <>
-              <PublicarCambios historial={historial} />
+              {historial.publicaciones.some(p => p.commit) && (
+                <button type="button" className="boton mx-2 my-1 text-xs" disabled={!!ocupado} onClick={() => void revisar()}>{t("publicar")}</button>
+              )}
               {[...porRepo].map(([r, lista]) => (
-              <div key={r}>
-                <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
-                  <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
-                </button>
-                {enlaces.has(r) && <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>}
-                {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
-              </div>
-            ))}</>)}
+                <div key={r}>
+                  <div className="flex items-center">
+                    <button type="button" className={`${FILA} flex-1 text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
+                      <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
+                    </button>
+                    {publicaciones.get(r)?.commit && (
+                      <button type="button" className="boton-redondo shrink-0 text-tenue" disabled={!!ocupado}
+                        aria-label={t("publicarRepo", { repo: r })} title={t("publicarRepo", { repo: r })}
+                        aria-haspopup="dialog" onClick={() => void revisar(r)}>
+                        <Icono d={D.publicar} className="size-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {enlaces.has(r) && <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>}
+                  {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
+                </div>
+              ))}
+            </>)}
+            {dialogo}
             {[...grupos].map(([g, lista]) => seccion(g, t(g), lista.map(fila)))}
             {!elementos.length && <p className="px-2.5 pt-4 text-xs text-tenue">{t("vacio")}</p>}
           </>

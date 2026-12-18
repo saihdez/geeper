@@ -306,6 +306,7 @@
     "publicando": "Publishing…",
     "accesoPr": "404 error? Sign in to GitHub",
     "verPr": "View PR on GitHub",
+    "publicarRepo": "Publish only {repo}",
     "tituloLote": "Publish integrated work",
     "revisando": "Checking repositories…",
     "explicarLote": "One PR will be created or updated per repository. All commits through the last integration are included, even those by other people.",

@@ -1082,7 +1082,11 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   if (ruta === "/repos/publicar") {
     if (metodo === "GET") {
       try {
-        return [200, await publicaciones(await reposParaCambios(), [...tareas.values()], url.searchParams.get("revisar") === "1")];
+        const activos = await reposParaCambios();
+        const repo = url.searchParams.get("repo");
+        if (repo !== null && !Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
+        const destinos = repo === null ? activos : { [repo]: activos[repo]! };
+        return [200, await publicaciones(destinos, [...tareas.values()], url.searchParams.get("revisar") === "1")];
       } catch (e) {
         return [409, { error: e instanceof Error ? e.message : "No pude comprobar los repositorios." }];
       }
