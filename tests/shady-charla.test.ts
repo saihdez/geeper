@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/lib/shady/charla";
+import { espacioProyecto, presupuestoCharla, TOPE_CHARLA, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/lib/shady/charla";
 
 describe("separarPensamiento", () => {
   it("deja igual una respuesta sin razonamiento", () => {
@@ -117,5 +117,23 @@ describe("viajaPorRed", () => {
     expect(viajaPorRed("auto", nada)).toBe(false);
     expect(viajaPorRed("auto", { ...nada, nube: true })).toBe(true);
     expect(viajaPorRed("auto", { ...nada, claude: true })).toBe(true);
+  });
+});
+
+describe("presupuesto de la conversación local", () => {
+  it("reserva espacio para instrucciones y respuesta sin reducir los motores en línea", () => {
+    expect(presupuestoCharla(true, 4096)).toBe(5120);
+    expect(presupuestoCharla(true, 8192)).toBeGreaterThan(5120);
+    expect(presupuestoCharla(false, 4096)).toBe(TOPE_CHARLA);
+    expect(presupuestoCharla(true, 64000)).toBe(TOPE_CHARLA);
+  });
+
+  it("conserva el turno actual aunque se recorten el proyecto y el historial", () => {
+    const texto = "x".repeat(5100);
+    const { prefijo, restante, recortado } = espacioProyecto(5120, texto, "y".repeat(10000));
+    const r = recortarCharla([{ rol: "ia", texto: "antes" }, { rol: "persona", texto }], restante);
+    expect(recortado).toBe(true);
+    expect(prefijo.length + texto.length).toBe(5120);
+    expect(r.mensajes).toEqual([{ rol: "persona", texto }]);
   });
 });

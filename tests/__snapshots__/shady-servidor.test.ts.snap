@@ -17,7 +17,7 @@ exports[`el servicio de ShadyAI: el enrutador de pedidos > reparte cada ruta a l
   "GET /tareas/tareapc/diff 409 {"error":"Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar."}",
   "POST /tareas/tareapc/integrar 409 {"error":"Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar."}",
   "POST /tareas/tareapc/probar 409 {"error":"Esta tarea trabajó directo en la PC: no hay cambios que ver ni integrar."}",
-  "POST /tareas/tareaa/integrar 400 {"error":"El repo ya no está disponible."}",
+  "POST /tareas/tareaa/integrar 400 {"error":"«geeper» no está habilitado para cambios. Revisa Administrar repos."}",
   "POST /tareas/tareaa/detener 200 {"ok":true}",
   "POST /tareas/tareaa/parar-prueba 200 {"ok":true}",
   "POST /tareas 400 {"error":"[\\n  {\\n    \\"code\\": \\"invalid_union\\",\\n    \\"errors\\": [],\\n    \\"note\\": \\"No matching discriminator\\",\\n    \\"discriminator\\": \\"modo\\",\\n    \\"o",

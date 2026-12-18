@@ -178,7 +178,7 @@ Estos redirects son los de una **app propia**. Con las apps de Dimerso, el redir
 
 Para que la persona sólo pulse «Conectar» y entre con el login oficial de cada red, sin registrar apps
 de desarrollador, Geeper usa las apps de Dimerso a través de un puente sin estado en geeper.vercel.app
-(`api/oauth.ts` → `src/lib/redes/puente-servidor.ts`; lado de la PC en `src/lib/redes/puente.ts`).
+(`api/oauth.ts` → `api/_lib/puente-servidor.ts`, ESM por `api/package.json`; lado de la PC en `src/lib/redes/puente.ts`).
 
 1. `conectar/<red>` crea una `llave` aleatoria (queda en la cookie firmada) y manda a la red con el
    redirect `https://geeper.vercel.app/api/oauth/vuelta/<red>` y un `state` con el puerto de la PC y

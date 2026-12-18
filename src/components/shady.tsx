@@ -21,9 +21,11 @@ import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } f
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
+import { VistaEntregas } from "./shady-entregas";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
+import { AdministrarRepos } from "./shady-repos";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
 import { useMenuBarra, type AccionBarra } from "./shady-skills";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
@@ -31,9 +33,9 @@ import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista 
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
 import { esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
-import { ACEPTA_ADJUNTO, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
+import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string }[];
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
   /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
   codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
@@ -41,9 +43,13 @@ export interface Estado { repos: string[]; nube: boolean; local: boolean; claude
   /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
+// Detectar nuevos proyectos no debe cambiar el destino habitual por orden alfabético.
+const repoInicial = (repos: string[]) => repos.includes("geeper") ? "geeper" : repos[0] ?? "";
+
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
 interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
+  bloqueo?: string;
   tokens?: import("@/lib/shady/tokens").Tokens;
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
@@ -490,76 +496,6 @@ function usePermisos(): [Permisos, (p: Permisos) => void] {
   return [(PERMISOS as readonly string[]).includes(v) ? (v as Permisos) : "edits", cambiar];
 }
 
-/** Los repos que ShadyAI puede cambiar: quitar los que no quieras y sumar otros. Quitar no borra la carpeta. */
-function AdministrarRepos({ cerrar, alCambiar }: { cerrar: () => void; alCambiar: () => void }) {
-  const t = useTranslations("shady.repos");
-  type Repo = { nombre: string; ruta: string; elegido?: boolean };
-  const [lista, setLista] = useState<{ activos: Repo[]; sugeridos: Repo[] } | null>(null);
-  const [ruta, setRuta] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    void pedir<{ activos: Repo[]; sugeridos: Repo[] }>("/api/shady/repos").then(setLista, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
-  async function hacer(url: string, cuerpo: object) {
-    setOcupado(true);
-    setError(null);
-    try {
-      setLista(await postJson<{ activos: Repo[]; sugeridos: Repo[] }>(url, cuerpo));
-      alCambiar();
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return false;
-    } finally {
-      setOcupado(false);
-    }
-  }
-  return (
-    <div className="tarjeta space-y-3 p-3 text-sm" role="region" aria-label={t("titulo")}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold">{t("titulo")}</p>
-          <p className="text-xs text-tenue">{t("ayuda")}</p>
-        </div>
-        <button type="button" className="boton px-3 py-1 text-sm" onClick={cerrar}>{t("listo")}</button>
-      </div>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {!lista ? !error && <Cargando>{t("cargando")}</Cargando> : (
-        <>
-          <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
-            {lista.activos.map((r) => (
-              <li key={r.nombre} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
-                {r.elegido === false && <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado} onClick={() => void hacer("/api/shady/repos", { nombre: r.nombre, ruta: r.ruta })}>{t("incluirMapas")}</button>}
-                <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado || lista.activos.length < 2} onClick={() => void hacer("/api/shady/repos/quitar", { nombre: r.nombre })}>{t("quitar")}</button>
-              </li>
-            ))}
-          </ul>
-          {lista.sugeridos.length > 0 && (
-            <div>
-              <p className="mb-1 text-xs font-medium text-tenue">{t("sugeridos")}</p>
-              <ul className="max-h-40 space-y-1 overflow-y-auto pr-1">
-                {lista.sugeridos.map((r) => (
-                  <li key={r.ruta} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{r.nombre}</span> <span className="text-xs text-tenue">{r.ruta}</span></span>
-                    <button type="button" className="boton px-2 py-0.5 text-xs" disabled={ocupado} onClick={() => void hacer("/api/shady/repos", { ruta: r.ruta, nombre: r.nombre })}>{t("agregar")}</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void hacer("/api/shady/repos", { ruta }).then((ok) => ok && setRuta("")); }}>
-            <label className="sr-only" htmlFor="shady-repo-ruta">{t("otraCarpeta")}</label>
-            <input id="shady-repo-ruta" className="campo min-w-0 flex-1 text-base sm:text-sm" value={ruta} onChange={(e) => setRuta(e.target.value)} placeholder={t("rutaPlaceholder")} />
-            <button type="submit" className="boton" disabled={ocupado || ruta.trim().length < 2}>{t("agregar")}</button>
-          </form>
-        </>
-      )}
-    </div>
-  );
-}
-
 export function Shady() {
   const t = useTranslations("shady.shady");
   const tHist = useTranslations("shady.historial");
@@ -636,7 +572,10 @@ export function Shady() {
             <h1 className={`truncate text-base font-semibold ${vista.tipo !== "nueva" && vista.tipo !== "charla" && vista.tipo !== "tarea" ? "sr-only" : ""}`}>{vista.tipo === "nueva" ? "ShadyAI" : tituloVista}</h1>
           </div>
         </div>
-        {error && <Aviso tipo="error">{error}</Aviso>}
+        {error && <Aviso tipo="error">
+          <p>{error}</p>
+          <button type="button" className="boton mt-2 px-3 py-2 text-sm" onClick={() => void recargar()}>{t("reintentar")}</button>
+        </Aviso>}
         {apagado && (
           <Aviso tipo="alerta">
             <p>{t("apagado")}</p>
@@ -649,9 +588,10 @@ export function Shady() {
         {vista.tipo === "plugins" && <VistaPlugins />}
         {vista.tipo === "imagenes" && <VistaImagenes key={vista.id ?? ""} id={vista.id} ir={ir} />}
         {vista.tipo === "sites" && <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />}
+        {vista.tipo === "entregas" && <VistaEntregas />}
         {vista.tipo === "programadas" && <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />}
         {vista.tipo === "proyectos" && <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />}
-        {vista.tipo === "mapas" && <VistaMapas key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
+        {vista.tipo === "mapas" && <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
           arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} /> : undefined} />}
         {estado && vista.tipo === "charla" && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />}
         {estado && vista.tipo === "tarea" && <DetalleTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} cuentas={<CuentasIa sutil alConectar={alConectar} />} />}
@@ -706,7 +646,13 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
   const tAcc = useTranslations("shady.compositor.acciones");
   /** Cuánto del espacio para el modelo ya ocupa la conversación (desde el último resumen). */
-  const uso = usoContexto(mensajes);
+  const local = !viajaPorRed(motor, estado);
+  const ventana = estado.modelos?.find(m => m.id === motor)?.contexto
+    ?? (motor.startsWith("basalt:") ? 64000 : /^(gguf|lms):/.test(motor) ? 32768 : undefined);
+  const tope = presupuestoCharla(local, ventana);
+  const uso = usoContexto(mensajes, tope);
+  const turno = useRef<AbortController | null>(null);
+  useEffect(() => () => turno.current?.abort(), []);
 
   // Una conversación guardada: se trae con sus mensajes y su modelo.
   useEffect(() => {
@@ -785,10 +731,14 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   }
 
   /** Resume lo que el modelo todavía ve y deja la marca en el historial; devuelve la conversación con ella. */
-  async function resumir(base: Mensaje[]): Promise<Mensaje[]> {
+  async function resumir(base: Mensaje[], signal?: AbortSignal): Promise<Mensaje[]> {
     setResumiendo(true);
     try {
-      const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }], ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
+      const r = await pedir<{ texto: string }>("/api/shady/charla", {
+        method: "POST", signal, headers: { "content-type": "application/json" },
+        body: JSON.stringify({ modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base, tope) }], ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) }),
+      });
+      if (!r.texto?.trim()) throw Error(t("sinRespuesta"));
       return [...base, mensajeResumen(r.texto)];
     } finally {
       setResumiendo(false);
@@ -825,35 +775,45 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     if (dicho === undefined && herramienta === "web") { await crearWeb(base); return null; }
     const archivo = dicho === undefined ? adjunto : null;
     const completo = mensajeConAdjunto(base, archivo);
-    const largo = mensajeLargo(completo);
+    if (turno.current || pensando || resumiendo) return null;
+    const largo = mensajeLargo(completo, tope);
     if (largo) { setError(largo); return null; }
     const dePersona: Mensaje = { rol: "persona", texto: completo, visible: base, ...(archivo ? { adjunto: archivo.nombre } : {}) };
-    let previos = mensajes;
-    // Como Claude Code: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
-    if (tocaResumir([...previos, dePersona])) {
-      setMensajes([...previos, dePersona]);
-      try { previos = await resumir(previos); } catch { /* si no pudo resumir, sigue y recorta como antes */ }
-    }
-    const nuevos: Mensaje[] = [...previos, dePersona];
-    setMensajes(nuevos);
-    if (dicho === undefined) {
-      setTexto("");
-      setAdjunto(null);
-    }
+    const control = new AbortController();
+    turno.current = control;
+    setMensajes([...mensajes, dePersona]);
     setPensando(true);
     setEstimado(mediana(leerTiempos()[motor] ?? []));
     setError(null);
     const inicio = ahora();
-    const paraEnviar = recortarCharla(desdeUltimoResumen(nuevos).map(({ rol, texto }) => ({ rol, texto })));
-    setOlvidados(paraEnviar.olvidados);
+    let respondio = false;
     try {
-      // Las instrucciones, archivos y memoria del proyecto van sólo a la IA, delante del primer mensaje que se envía.
       const ctx = proyecto ? await contextoProyecto(proyecto) : null;
-      if (ctx?.recortado) setError(t("proyectoRecortado"));
-      const aEnviar = ctx?.texto && paraEnviar.mensajes[0]
-        ? [{ ...paraEnviar.mensajes[0], texto: `${ctx.texto}\n\n${paraEnviar.mensajes[0].texto}` }, ...paraEnviar.mensajes.slice(1)]
-        : paraEnviar.mensajes;
-      const r = await postJson<{ texto: string; motor: string; razon?: string; rid?: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) });
+      control.signal.throwIfAborted();
+      const { prefijo, restante, recortado } = espacioProyecto(tope, completo, ctx?.texto ?? "");
+      if (recortado || ctx?.recortado) setError(t("proyectoRecortado"));
+      let previos = mensajes;
+      if (restante > completo.length && tocaResumir([...mensajes, dePersona], restante)) {
+        try { previos = await resumir(mensajes, control.signal); } catch { /* conservar los últimos turnos si falla el resumen */ }
+        control.signal.throwIfAborted();
+      }
+      const nuevos = [...previos, dePersona];
+      const paraEnviar = recortarCharla(desdeUltimoResumen(nuevos).map(({ rol, texto }) => ({ rol, texto })), restante);
+      setOlvidados(paraEnviar.olvidados);
+      const aEnviar = paraEnviar.mensajes.map((m, i) => i === 0 ? { ...m, texto: prefijo + m.texto } : m);
+      const r = await pedir<{ texto: string; motor: string; razon?: string; rid?: string }>("/api/shady/charla", {
+        method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
+        body: JSON.stringify({ modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, ...(motor === "auto" || motor === AUTO_SIN_CENSURA ? { evitar: modelosApagados() } : {}) }),
+      });
+      control.signal.throwIfAborted();
+      if (!r.texto?.trim()) throw Error(t("sinRespuesta"));
+      respondio = true;
+      turno.current = null;
+      setPensando(false);
+      if (dicho === undefined) {
+        setTexto(actual => actual === texto ? "" : actual);
+        setAdjunto(actual => actual === archivo ? null : actual);
+      }
       contextoIA.limpiar();
       const segundos = Math.round((ahora() - inicio) / 1000);
       try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
@@ -863,10 +823,17 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       await guardar(conRespuesta);
       return r.texto;
     } catch (err) {
-      setError(errorLegible(err instanceof Error ? err.message : String(err)));
+      if (!respondio) {
+        setMensajes(mensajes);
+        setOlvidados(olvidados);
+      }
+      if (!control.signal.aborted) setError(errorLegible(err instanceof Error ? err.message : String(err)));
       return null;
     } finally {
-      setPensando(false);
+      if (turno.current === control) {
+        turno.current = null;
+        setPensando(false);
+      }
     }
   }
 
@@ -904,7 +871,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
               {m.rol === "ia" && m.rid && <Votar voto={m.voto} cambiar={(voto) => votarRespuesta(i, voto)} />}
               {m.rol === "ia" && i === mensajes.length - 1 && !pensando && (
                 <button type="button" className="boton mt-2 text-xs" title={t("hazloAyuda")}
-                  onClick={() => { prepararCambio(enEstaPc ? REPO_PC : estado.repos[0] ?? "", pedidoDesdeCharla(desdeUltimoResumen(mensajes))); cambiarModo("cambiar"); }}>
+                  onClick={() => { prepararCambio(enEstaPc ? REPO_PC : repoInicial(estado.repos), pedidoDesdeCharla(desdeUltimoResumen(mensajes))); cambiarModo("cambiar"); }}>
                   {t("hazlo")}
                 </button>
               )}
@@ -917,6 +884,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       )}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
       <div ref={final} />
       <Compositor
         contextoIA={contextoIA}
@@ -1033,12 +1001,12 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const tRepos = useTranslations("shady.repos");
   // Un pedido que dejó listo otra sección (p. ej. «Pídeselo a ShadyAI» en Mapas de código).
   const preparado = useCambioPreparado();
-  const [repo, setRepo] = useState(preparado && estado.repos.includes(preparado.repo) ? preparado.repo : estado.repos[0] ?? "");
+  const [repo, setRepo] = useState(preparado?.repo ?? repoInicial(estado.repos));
   const [administrando, setAdministrando] = useState(false);
-  // Si quitaste el repo elegido, pasa al primero que quede.
+  // Un pedido pendiente nunca debe cambiar de destino por sí solo.
   // «Esta PC» sólo aparece sentado en la PC (en la web no se puede pedir).
   const enEstaPc = useEnEstaPc();
-  const repoValido = estado.repos.includes(repo) || (repo === REPO_PC && enEstaPc) ? repo : estado.repos[0] ?? "";
+  const repoValido = estado.repos.includes(repo) || (repo === REPO_PC && enEstaPc) ? repo : "";
   const enPc = repoValido === REPO_PC;
   const [pedido, setPedido] = useState(preparado?.pedido ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -1047,6 +1015,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, false, setAdjunto);
 
   async function empezar() {
+    if (!repoValido) return;
     setError(null);
     setEnviando(true);
     try {
@@ -1084,6 +1053,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
           <>
             <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setError} />
             <select className="pastilla" aria-label={t("repo")} value={repoValido} onChange={(e) => (e.target.value === "__administrar" ? setAdministrando(true) : setRepo(e.target.value))}>
+              {!repoValido && <option value="" disabled>{t("elegirRepo")}</option>}
               {enEstaPc && <option value={REPO_PC}>{t("estaPc")}</option>}
               {estado.repos.map((r) => <option key={r} value={r}>{r}</option>)}
               <option value="__administrar">{tRepos("administrar")}</option>
@@ -1356,13 +1326,14 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
       )}
       {abierta && (
         <>
+          {tarea.bloqueo && <Aviso tipo="alerta">{fr(tarea.bloqueo)} {t("sinIntegrar", { repo: tarea.repo })}</Aviso>}
           {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
           <div className="flex flex-wrap gap-2">
             {!tarea.pc && <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>}
-            {tarea.repo === "geeper" && !tarea.prueba && (
+            {!tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba && (
               <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? t("preparando") : t("probar")}</button>
             )}
-            {tarea.estado === "lista" && !tarea.pc && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
+            {tarea.estado === "lista" && !tarea.pc && !tarea.bloqueo && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
             {!tarea.pc && <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>}
             {botonBorrar}
           </div>
@@ -1379,7 +1350,7 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
       )}
       {tarea && !abierta && tarea.estado !== "trabajando" && <div className="flex flex-wrap gap-2">{botonBorrar}</div>}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {tarea && (abierta || trabaja) && (
+      {tarea && !tarea.bloqueo && (abierta || trabaja) && (
         <Compositor
           contextoIA={contextoOtra}
           id={`otra-${id}`}

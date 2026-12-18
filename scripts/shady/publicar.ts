@@ -1,3 +1,4 @@
+import { destinoGithub } from "./repos";
 import { createHash } from "node:crypto";
 import { correr } from "../../src/lib/proceso";
 
@@ -23,12 +24,11 @@ async function ejecutar(cwd: string, programa: "git" | "gh", args: string[], err
 }
 
 const git = (cwd: string, ...args: string[]) => ejecutar(cwd, "git", args, "No pude comprobar el repositorio.");
-const origen = /^(?:https:\/\/github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+\/[\w.-]+?)(?:\.git)?$/i;
 
 /** Sólo referencias locales. Las dos formas de integrar dejan la rama de la tarea como segundo padre. */
 async function preparar(raiz: string, cambios: Cambio[]) {
   const remoto = await git(raiz, "remote", "get-url", "--push", "--all", "origin");
-  const destino = origen.exec(remoto)?.[1];
+  const destino = destinoGithub(remoto);
   if (!destino) return;
   const rama = await git(raiz, "branch", "--show-current");
   const integradas = cambios.filter(t => t.ramaBase === rama);

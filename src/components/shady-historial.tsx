@@ -15,9 +15,9 @@ const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", he
 
 export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number }
 export interface Marca { fijada?: boolean; titulo?: string }
-export interface TareaLista { tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
+export interface TareaLista { urlPr?: string; tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
-export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas"] as const;
+export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "entregas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
 export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: Seccion; id?: string };
 
@@ -92,10 +92,24 @@ const D = {
   sites: "M3 5h18v14H3ZM3 9h18M7 7h.01M10 7h.01",
   programadas: "M5 5h14v15H5ZM5 9h14M9 3v4M15 3v4M9 14l2 2 4-4",
   proyectos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 11v5M9.5 13.5h5",
+  entregas: "M3 4h18v16H3ZM9 4v16M15 4v16M5 8h2M11 11h2M17 15h2",
   mapas: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14",
 };
 
 const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
+
+function EnlacePr({ url }: { url: string }) {
+  const t = useTranslations("shady.historial");
+  const rutaPr = url?.match(/^https:\/\/github\.com(\/[\w.-]+\/[\w.-]+\/pull\/\d+)$/)?.[1];
+  if (!rutaPr) return null;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <a className="underline" href={url} target="_blank" rel="noopener noreferrer">{t("verPr")}</a>
+      <a className="text-zinc-400 hover:underline" href={`https://github.com/login?return_to=${encodeURIComponent(rutaPr)}`}
+        target="_blank" rel="noopener noreferrer">{t("accesoPr")}</a>
+    </div>
+  );
+}
 
 function PublicarCambios({ datos, recargar }: { datos: Publicacion; recargar: () => Promise<void> }) {
   const t = useTranslations("shady.historial");
@@ -127,7 +141,7 @@ function PublicarCambios({ datos, recargar }: { datos: Publicacion; recargar: ()
         </>
       ) : <button type="button" className="boton text-xs" onClick={() => setConfirmar(true)}>{t("publicar")}</button>)}
       {error && <p role="alert">{error}</p>}
-      {url && <a className="underline" href={url} target="_blank" rel="noopener noreferrer">{t("verPr")}</a>}
+      {url && <EnlacePr url={url} />}
     </div>
   );
 }
@@ -154,7 +168,19 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
   const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
   const publicaciones = new Map(historial.publicaciones.map(p => [p.repo, p]));
-  const porRepo = repos.map((r) => [r, elementos.filter((e) => e.tipo === "tarea" && e.repo === r && !e.fijada)] as const).filter(([r, l]) => l.length > 0 || publicaciones.has(r));
+  // El historial conserva la carpeta aunque el repo ya no admita cambios.
+  const porRepo = new Map<string, Elemento[]>();
+  for (const r of [...repos, ...publicaciones.keys()]) porRepo.set(r, []);
+  for (const e of elementos) {
+    if (e.tipo !== "tarea" || e.fijada || !e.repo) continue;
+    if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
+    porRepo.get(e.repo)!.push(e);
+  }
+  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.has(r)) porRepo.delete(r);
+  const enlaces = new Map<string, string>();
+  for (const tarea of historial.tareas) {
+    if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
+  }
   const grupos = new Map<ReturnType<typeof grupoFecha>, Elemento[]>();
   for (const c of charlas) { const g = grupoFecha(c.cuando); grupos.set(g, [...(grupos.get(g) ?? []), c]); }
 
@@ -237,12 +263,15 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                 <button type="button" className={`${FILA} text-tenue`} onClick={() => ir({ tipo: "proyectos" })}><Icono d={D.proyectos} />{t("nuevoProyecto")}</button>
               </>
             ))}
-            {porRepo.length > 0 && seccion("proyectos", t("cambiosPorRepo"), porRepo.map(([r, lista]) => (
+            {porRepo.size > 0 && seccion("proyectos", t("cambiosPorRepo"), [...porRepo].map(([r, lista]) => (
               <div key={r}>
                 <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
                   <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
                 </button>
                 {publicaciones.has(r) && <PublicarCambios key={JSON.stringify(publicaciones.get(r))} datos={publicaciones.get(r)!} recargar={historial.recargar} />}
+                {!publicaciones.has(r) && enlaces.has(r) && (
+                  <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>
+                )}
                 {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
               </div>
             )))}

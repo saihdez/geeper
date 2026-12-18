@@ -147,3 +147,21 @@ describe("instaladores en la web", () => {
     for (const url of [INSTALADOR_WINDOWS, INSTALADOR_MAC, INSTALADOR_LINUX]) expect(flujo).toContain(path.basename(url));
   });
 });
+
+describe("funciones de Vercel (api/)", () => {
+  const API = path.join(__dirname, "..", "api");
+  const ts = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? ts(path.join(dir, e.name)) : e.name.endsWith(".ts") ? [path.join(dir, e.name)] : []));
+
+  it("son ESM: Vercel las carga como módulos y no como CommonJS", () => {
+    expect(JSON.parse(fs.readFileSync(path.join(API, "package.json"), "utf8")).type).toBe("module");
+  });
+
+  it("sólo importan dentro de api/ y con .js (si no, fallan al cargar en Vercel)", () => {
+    for (const archivo of ts(API)) {
+      for (const [, ruta = ""] of fs.readFileSync(archivo, "utf8").matchAll(/from\s+"(\.[^"]+)"/g)) {
+        expect(ruta, `${path.relative(API, archivo)} → ${ruta}`).toMatch(/\.js$/);
+        expect(path.resolve(path.dirname(archivo), ruta).startsWith(API + path.sep), `${path.relative(API, archivo)} → ${ruta}`).toBe(true);
+      }
+    }
+  });
+});

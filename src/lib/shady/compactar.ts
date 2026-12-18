@@ -23,7 +23,7 @@ const largo = (m: Msj) => (m.rol === "ia" ? separarPensamiento(m.texto).respuest
 /** Qué parte del tope ocupa lo que se enviaría (0 a 1). */
 export function usoContexto(mensajes: Msj[], tope = TOPE_CHARLA): number {
   const total = desdeUltimoResumen(mensajes).reduce((a, m) => a + largo(m), 0);
-  return Math.min(1, total / tope);
+  return Math.min(1, total / Math.max(1, tope));
 }
 
 /** ¿Conviene resumir antes de enviar? (pasó el umbral y hay algo que resumir) */
@@ -36,11 +36,15 @@ export function pedidoResumen(mensajes: Msj[], tope = TOPE_CHARLA): string {
   const charla = desdeUltimoResumen(mensajes)
     .map((m) => `${m.resumen ? "Resumen anterior" : m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.rol === "ia" ? separarPensamiento(m.texto).respuesta : m.texto}`)
     .join("\n\n");
-  const cabe = charla.length > tope ? `…${charla.slice(-tope)}` : charla;
-  return "Resume esta conversación para poder seguirla sin el texto completo. En español, en texto plano, en menos de 400 palabras. " +
+  const inicio = "Resume esta conversación para poder seguirla sin el texto completo. En español, en texto plano, en menos de 400 palabras. " +
     "Conserva lo que importa para seguir: el objetivo de la persona, las decisiones tomadas, datos concretos (nombres, números, archivos, " +
     "fechas), lo que quedó pendiente y cómo prefiere que le respondan. No agregues nada que no esté en la conversación.\n\n" +
-    `--- Conversación ---\n${cabe}\n--- Fin ---`;
+    "--- Conversación ---\n";
+  const fin = "\n--- Fin ---";
+  const espacio = tope - inicio.length - fin.length;
+  if (espacio < 2) return inicio.slice(0, Math.max(0, tope - 1)) + "…";
+  const cabe = charla.length > espacio ? `…${charla.slice(1 - espacio)}` : charla;
+  return inicio + cabe + fin;
 }
 
 /** El mensaje que marca el resumen en el historial (va al modelo como contexto de la persona). */

@@ -1,7 +1,8 @@
 {
   "titulo": "Code maps",
-  "pronto": "See how each repo is put together: which parts depend on which, where they call each other in circles and what is worth simplifying. They update on their own every night.",
-  "seleccion": "Only your selected repos and Geeper appear when you can save changes. Choose your repos in “Manage repos” and make sure Git has your name and email.",
+  "pronto": "See how each repo is put together: which parts depend on which, where they call each other in circles and what is worth simplifying. Maps refresh nightly and after ShadyAI merges changes.",
+  "administrar": "Add or remove repos",
+  "seleccion": "Your GitHub repos and Dimerso projects are detected automatically. To appear here they need an active branch, a Git identity and write access.",
   "falta": "Archify is missing in Linux. Open a Linux terminal and run «skills-archify» once.",
   "volver": "All repos",
   "abrir": "See details",

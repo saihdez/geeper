@@ -179,6 +179,28 @@ describe("servicio de Linux", () => {
     }
   });
 
+  it("al integrar oculta el informe viejo y agrupa las integraciones que esperan otra pasada", async () => {
+    const cli = path.join(dir, "actualizar");
+    const lista = path.join(dir, "ejecuciones");
+    writeFileSync(cli, '#!/bin/sh\necho "$3" >> "$1/ejecuciones"\n', { mode: 0o755 });
+    process.env.ARCHIFY_MAPA = cli;
+    process.env.ARCHIFY_CLI = cli;
+    try {
+      const destinos = { geeper: dir, otro: dir };
+      for (const repo of ["geeper", "otro", "geeper", "geeper"]) mapas.actualizarMapaTrasIntegrar(repo, dir);
+      const estado = () => mapas.estadoMapas(destinos).repos;
+      expect(estado().every(r => r.trabajando && !r.mapa && !r.pagina)).toBe(true);
+      const r = await mapas.atenderMapas("GET", ["mapas", "geeper", "pendientes"], destinos, async () => ({}));
+      expect(r?.[0]).toBe(409);
+      await vi.waitFor(() => expect(estado().every(r => !r.trabajando)).toBe(true));
+      expect(readFileSync(lista, "utf8").trim().split("\n")).toEqual(["geeper", "otro", "geeper"]);
+      expect(estado()[0]?.mapa).not.toBeNull();
+    } finally {
+      process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
+      delete process.env.ARCHIFY_CLI;
+    }
+  });
+
   it("no hace nada con un repo desconocido ni sin Archify", async () => {
     expect((await mapas.atenderMapas("POST", ["mapas", "otro"], repos, async () => ({})))![0]).toBe(404);
     expect((await mapas.atenderMapas("POST", ["mapas", "geeper"], repos, async () => ({})))![0]).toBe(409);
