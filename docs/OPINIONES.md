@@ -11,11 +11,17 @@ de `~/.local/share/geeper/opiniones/tablero.json`. El temporizador consulta GitH
 y actualiza esa copia también cuando cambia el paso de una entrega. Si la última consulta supera
 los treinta minutos, comprueba si hay una entrega larga en curso o si se detuvo el temporizador.
 
-La etiqueta pública `aprobada` permite listar el ticket. Para ejecutarlo, el agente vuelve a validar
+Los planes públicos nuevos aparecen en **Por aprobar**. Abre **Leer plan** y pulsa **Aprobar**
+una vez para autorizar la implementación, las pruebas y la publicación en integración. Desde la PC
+del dueño, Geeper comprueba el plan y publica `/aprobar` en el issue público con la sesión local de
+GitHub CLI. La tarjeta pasa a **En cola**. También puedes comentar en GitHub como antes. Si cambias
+de opinión, comenta `/cancelar` antes del envío del commit.
+
+Para ejecutarlo, el agente vuelve a validar
 el plan y el comentario del dueño. Pasa por cola, desarrollo, pruebas y publicación. El cierre en
 GitHub aparece en Cerrados y la versión se muestra cuando existe. Un fallo en el buzón lo mueve
 a Bloqueados con el último paso conocido. Consulta el registro local antes de reintentar para evitar
-duplicar una publicación. El tablero no ejecuta comandos ni expone mensajes privados.
+duplicar una publicación. El tablero no expone mensajes privados. Consultarlo no genera llamadas a GitHub.
 
 ## Activar el flujo automático en la PC del dueño
 
