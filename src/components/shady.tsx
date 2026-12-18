@@ -278,8 +278,7 @@ export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resum
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ conectores = false, contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener }: {
-  conectores?: boolean;
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener }: {
   contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
@@ -336,7 +335,7 @@ function Compositor({ conectores = false, contextoIA, id, texto, cambiar, enviar
     { comando: "plugins", grupo: "personalizar", titulo: tMenu("plugins"), detalle: tMenu("pluginsDetalle"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "plugins" } })) },
     { comando: "cuentas", grupo: "configuracion", titulo: tMenu("cuentas"), detalle: tMenu("cuentasDetalle"), hacer: () => pulsar("cuentas") },
   ];
-  const skills = useMenuBarra(texto, cambiar, todas, conectores);
+  const skills = useMenuBarra(texto, cambiar, todas);
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (skills.alTeclear(e)) return;
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -1044,7 +1043,6 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
         contextoIA={contextoIA}
-        conectores={!enPc && ladoDe(datos().modelo) !== "libre"}
         id="shady-pedido"
         etiqueta={t("etiqueta")}
         texto={pedido}
@@ -1359,7 +1357,6 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
       {tarea && !tarea.bloqueo && (abierta || trabaja) && (
         <Compositor
           contextoIA={contextoOtra}
-          conectores={!tarea?.pc && ladoDe(modelo) !== "libre"}
           id={`otra-${id}`}
           etiqueta={t("otraVuelta")}
           texto={otra}

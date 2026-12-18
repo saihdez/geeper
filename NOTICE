@@ -108,3 +108,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+ShadyAI skill packs include SKILL.md instructions from affaan-m/ECC, emilkowalski/skills,
+EL4CTEO/blender-skills, latent-spaces/brag, mattpocock/skills, Jakeschincariol/founder-skill
+and blader/humanizer. Their MIT license texts and copyright notices are included under
+"licencias" in src/lib/shady/packs-guias.json, keyed by the source of each skill.

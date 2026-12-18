@@ -134,10 +134,10 @@ it("detecta un producto, respeta quitar y permite volver a agregarlo sin tocar l
 });
 
 it("solo con la clave permite instalar, consultar y quitar elementos del catálogo", async () => {
-  const pedido = { accion: "instalar", ids: ["ads", "docs-openai"] };
+  const pedido = { accion: "instalar", ids: ["tdd", "founder-marketing"] };
   expect((await llamar("POST", "/packs", pedido, false)).estado).toBe(401);
   expect((await llamar("POST", "/packs", { ...pedido, ids: ["otra"] })).estado).toBe(400);
   expect((await llamar("POST", "/packs", pedido)).estado).toBe(200);
-  expect((await llamar("GET", "/packs")).cuerpo).toEqual({ instalados: pedido.ids });
-  expect((await llamar("POST", "/packs", { ...pedido, accion: "quitar" })).cuerpo).toEqual({ instalados: [] });
+  expect((await llamar("GET", "/packs")).cuerpo).toMatchObject({ skills: expect.arrayContaining(pedido.ids.map((nombre) => expect.objectContaining({ nombre, elegida: true }))) });
+  expect((await llamar("POST", "/packs", { ...pedido, accion: "quitar" })).cuerpo).toMatchObject({ skills: expect.not.arrayContaining([expect.objectContaining({ elegida: true })]) });
 });
