@@ -38,7 +38,7 @@ import { esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR,
 import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; version?: number; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
+export interface Estado { version?: number; trabajando?: boolean; repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
   /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
   codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
@@ -265,7 +265,7 @@ export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resum
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-export function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener, enCola, local }: {
+function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener, enCola, local }: {
   contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
@@ -460,7 +460,7 @@ const CLAVE_PERMISOS = "geeper:shady:permisos";
 const CLAVE_ULTRACODE = "geeper:shady:ultracode";
 
 /** Cuántos agentes trabajan: cada cambio en curso y los ayudantes que lanzó. */
-export function PastillaAgentes({ n }: { n: number }) {
+function PastillaAgentes({ n }: { n: number }) {
   const t = useTranslations("shady.estado");
   return (
     <span className="pastilla-sutil" role="status" title={t("agentesTitulo")}>
@@ -1035,7 +1035,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
 const gratisCambio = (estado: Estado, dejar?: string) => sinRedundancias((estado.modelos ?? []).filter((m) => estado.codigo?.includes(m.id)), dejar);
 
 /** Los modelos para cambiar un repo: Claude Code, Codex con los modelos de ChatGPT, Nemotron y los de esta PC. */
-export function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "grupoCodex" | "grupoNemotron" | "grupoPc") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
+function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "grupoCodex" | "grupoNemotron" | "grupoPc") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
   const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
   const gratis = porCapacidad(gratisCambio(estado, modelo)).map((m) => presentar(m, idioma));
   const grupo = (titulo: string, lista: typeof gratis): [string, { id: string; nombre: string }[]][] => (lista.length ? [[titulo, lista]] : []);
@@ -1209,7 +1209,7 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
 const pedidoConArchivo = (texto: string, a: AdjuntoCharla | null) => (a ? { pedido: mensajeConAdjunto(texto, a), visible: texto.trim() } : { pedido: texto.trim() });
 
 /** ¿La página está casi al final? (para seguir bajando sola con lo nuevo sin mover a quien está leyendo arriba) */
-export const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
+const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
 
 /**
  * Un cambio pedido: su estado, todo lo que hizo, integrar, probar o descartar, y la misma barra del chat para pedirle

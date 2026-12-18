@@ -4,7 +4,7 @@
  * cadena, logo que se asienta) vienen de las recetas de video-shotcraft (Apache-2.0), reescritas aquí.
  * Sólo se dibuja lo que la persona escribió: nada de cifras ni textos de ejemplo.
  */
-import { Anim } from "./anim";
+import type { Anim } from "./anim";
 import type { Plano } from "./esquema";
 import { ANCHO_CARACTER, type Caja, type Metricas } from "./formatos";
 
