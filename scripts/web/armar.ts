@@ -36,6 +36,10 @@ function copiarLegales() {
       .replace(/href="\/(privacidad|terminos|borrar-datos)?"/g, (_m, p: string | undefined) => `href="${BASE}/${p ?? ""}"`);
     fs.mkdirSync(path.join(SALIDA, pagina), { recursive: true });
     fs.writeFileSync(path.join(SALIDA, pagina, "index.html"), html);
+    // Los archivos de verificación de dominio (TikTok, Google) que van junto a la página.
+    for (const extra of fs.readdirSync(path.join(SITIO, pagina)).filter((a) => a !== "index.html")) {
+      fs.copyFileSync(path.join(SITIO, pagina, extra), path.join(SALIDA, pagina, extra));
+    }
   }
 }
 

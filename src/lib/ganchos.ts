@@ -39,6 +39,7 @@ export function promptGanchos(d: PedidoGanchos): string {
   const hayProducto = Boolean(producto.hechos_del_producto);
   return [
     "Eres editor de clips verticales para redes. Escribe en español neutro.",
+    "Varía el comienzo entre una pregunta, una escena y un contraste si el fragmento los permite. Cambia el enfoque, no solo las palabras.",
     `Esto es lo que se dice en un momento de un video${d.canal ? ` de ${d.canal}` : ""} (idioma original: ${d.idioma}):`,
     `"""${d.texto.slice(0, 1500)}"""`,
     "",

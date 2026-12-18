@@ -7,6 +7,7 @@
  * recomendaciones. Sólo si no entiende ofrece «Preguntarle a la IA», y la IA sólo puede devolver ids de
  * esas mismas acciones: nunca ejecuta algo que no sea un botón que ya existe.
  */
+import { guiaDelPedido } from "./marketing/guias";
 import { PlanIa } from "./manos";
 import { z } from "zod";
 
@@ -116,6 +117,7 @@ export const RespuestaChatIa = z.object({
 export function promptChat(d: PedidoChat, contexto?: string, manos?: string): string {
   return [
     "Eres el asistente de Geeper, un estudio para hacer videos cortos, pensado para alguien que no sabe de video.",
+    guiaDelPedido(d.mensaje),
     "Responde en español neutro con tuteo, en 1 a 4 frases cortas y sin palabras técnicas (nada de render, QC, fps, LUFS, GPU).",
     "Puedes recomendar hasta 3 acciones de la lista de abajo, por su id exacto; la persona decide si las hace con un botón.",
     "Si nada de la lista sirve, explica en qué parte de Geeper se hace o di con honestidad que Geeper no lo hace. No inventes botones ni ids.",

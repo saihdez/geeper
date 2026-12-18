@@ -7,6 +7,7 @@
  * Largo de la descripción según la duración (idea de la IA de Cap, `apps/web/workflows/generate-ai.ts`):
  * en videos de menos de un minuto, ≤ 35 palabras.
  */
+import { guias, enfoqueRed } from "./marketing/guias";
 import { z } from "zod";
 import { terminosProhibidos } from "./clips";
 import { ultimoJson } from "./ganchos";
@@ -55,6 +56,8 @@ export function promptPublicacion(d: DatosTexto): string {
   const red = { youtube: "YouTube (Shorts o video)", tiktok: "TikTok", instagram: "Instagram Reels" }[d.red];
   return [
     `Eres quien publica videos cortos en ${red}. Escribe en español neutro.`,
+    guias.social,
+    enfoqueRed[d.red],
     `El video se llama «${d.nombre.slice(0, 120)}», dura ${Math.round(d.duracion)} s y esto es lo que se dice:`,
     `"""${d.guion.slice(0, 2500)}"""`,
     ...(d.ciudad?.trim()

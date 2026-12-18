@@ -132,3 +132,12 @@ it("detecta un producto, respeta quitar y permite volver a agregarlo sin tocar l
   expect(agregado.cuerpo).toMatchObject({ activos: [{ nombre: "demo", manual: true }] });
   expect(await mapas()).toEqual(["demo"]);
 });
+
+it("solo con la clave permite instalar, consultar y quitar elementos del catálogo", async () => {
+  const pedido = { accion: "instalar", ids: ["ads", "docs-openai"] };
+  expect((await llamar("POST", "/packs", pedido, false)).estado).toBe(401);
+  expect((await llamar("POST", "/packs", { ...pedido, ids: ["otra"] })).estado).toBe(400);
+  expect((await llamar("POST", "/packs", pedido)).estado).toBe(200);
+  expect((await llamar("GET", "/packs")).cuerpo).toEqual({ instalados: pedido.ids });
+  expect((await llamar("POST", "/packs", { ...pedido, accion: "quitar" })).cuerpo).toEqual({ instalados: [] });
+});

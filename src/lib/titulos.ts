@@ -5,6 +5,7 @@
  * títulos sugeridos sin IA y el motivo en palabras simples. Con el candado tomado, si un corte dejó Ollama
  * apagado, se enciende (ia-mpt.ts, dentro de pedirJson).
  */
+import { enfoqueRed } from "./marketing/guias";
 import { z } from "zod";
 import { ErrorLlm, pedirJson, type OpcionesLlm } from "./llm-local";
 import { lineasNegocio, sinLoQueNoDice, type ContextoNegocio } from "./memoria";
@@ -26,6 +27,7 @@ export function promptTitulos(o: { tema: string; guion: string; formato: string;
   const guion = o.guion.replace(/\s+/g, " ").trim().slice(0, 1500);
   return [
     "Eres editor de un canal de videos cortos en español.",
+    enfoqueRed.youtube,
     `Escribe 3 títulos distintos para la portada de un video ${o.formato === "9:16" ? "vertical (Shorts)" : "de YouTube"}.`,
     "Reglas: en español; máximo 55 caracteres cada uno; que den ganas de verlo sin mentir ni exagerar;",
     "nada de clickbait engañoso, ni cifras o promesas que el guion no diga; sin comillas, sin hashtags, sin emojis;",

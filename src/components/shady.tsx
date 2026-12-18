@@ -21,6 +21,7 @@ import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } f
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
+import { VistaPacks } from "./shady-packs";
 import { VistaEntregas } from "./shady-entregas";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
@@ -277,7 +278,8 @@ export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resum
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
  * modelo a la izquierda y la flecha de enviar a la derecha.
  */
-function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener }: {
+function Compositor({ conectores = false, contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener }: {
+  conectores?: boolean;
   contextoIA: ReturnType<typeof useContextoShady>;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
@@ -324,15 +326,17 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   }, [texto]);
   const forma = useRef<HTMLFormElement>(null);
   const tMenu = useTranslations("shady.compositor.acciones");
+  const tPacks = useTranslations("shady.packs");
   // Abre un control que ya está en la barra (el menú de modelo, las cuentas…): así hace lo mismo que tocarlo.
   const pulsar = (accion: string) => forma.current?.querySelector<HTMLElement>(`[data-accion="${accion}"]`)?.click();
   const todas: AccionBarra[] = [
     ...(acciones ?? []),
     { comando: "modelo", grupo: "modelo", titulo: tMenu("modelo"), detalle: tMenu("modeloDetalle"), hacer: () => pulsar("modelo") },
+    { comando: "packs", grupo: "personalizar", titulo: tPacks("titulo"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } })) },
     { comando: "plugins", grupo: "personalizar", titulo: tMenu("plugins"), detalle: tMenu("pluginsDetalle"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "plugins" } })) },
     { comando: "cuentas", grupo: "configuracion", titulo: tMenu("cuentas"), detalle: tMenu("cuentasDetalle"), hacer: () => pulsar("cuentas") },
   ];
-  const skills = useMenuBarra(texto, cambiar, todas);
+  const skills = useMenuBarra(texto, cambiar, todas, conectores);
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (skills.alTeclear(e)) return;
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -529,13 +533,13 @@ export function Shady() {
   }, []);
   // El menú de «/» pide ir a otra vista (p. ej. /plugins) con este evento.
   useEffect(() => {
-    const alPedir = (e: Event) => { const v = (e as CustomEvent<Vista>).detail; if (v?.tipo === "plugins") ir(v); };
+    const alPedir = (e: Event) => { const v = (e as CustomEvent<Vista>).detail; if (v?.tipo === "plugins" || v?.tipo === "packs") ir(v); };
     window.addEventListener("shady:ir", alPedir);
     return () => window.removeEventListener("shady:ir", alPedir);
   }, [ir]);
   const recargarProyectos = proyectos.recargar;
   const alGuardar = useCallback((id: string) => { ir({ tipo: "charla", id }); void recargarHistorial(); void recargarProyectos(); }, [ir, recargarHistorial, recargarProyectos]);
-  const tituloVista = vista.tipo === "plugins" ? t("plugins") : vista.tipo === "nueva" ? t("nueva")
+  const tituloVista = vista.tipo === "packs" ? tHist("packs") : vista.tipo === "plugins" ? t("plugins") : vista.tipo === "nueva" ? t("nueva")
     : !("id" in vista) || (vista.tipo !== "charla" && vista.tipo !== "tarea") ? tHist(`secciones.${vista.tipo}`)
     : elementosHistorial(historial.charlas, historial.tareas, historial.marcas, tHist("sinNombre")).find((e) => e.id === vista.id)?.titulo ?? "ShadyAI";
 
@@ -585,6 +589,7 @@ export function Shady() {
           </Aviso>
         )}
         {!estado && !apagado && !error && <Cargando>{t("buscando")}</Cargando>}
+        {vista.tipo === "packs" && <VistaPacks />}
         {vista.tipo === "plugins" && <VistaPlugins />}
         {vista.tipo === "imagenes" && <VistaImagenes key={vista.id ?? ""} id={vista.id} ir={ir} />}
         {vista.tipo === "sites" && <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />}
@@ -1039,6 +1044,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
         contextoIA={contextoIA}
+        conectores={!enPc && ladoDe(datos().modelo) !== "libre"}
         id="shady-pedido"
         etiqueta={t("etiqueta")}
         texto={pedido}
@@ -1353,6 +1359,7 @@ export function DetalleTarea({ id, alCambiar, cuentas }: { id: string; alCambiar
       {tarea && !tarea.bloqueo && (abierta || trabaja) && (
         <Compositor
           contextoIA={contextoOtra}
+          conectores={!tarea?.pc && ladoDe(modelo) !== "libre"}
           id={`otra-${id}`}
           etiqueta={t("otraVuelta")}
           texto={otra}

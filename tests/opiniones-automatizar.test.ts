@@ -52,6 +52,7 @@ describe("automatización del buzón", () => {
   });
   it("rechaza datos personales y cambios fuera de alcance", () => {
     expect(() => propuesta(leerMensaje(origen), { ...datos, titulo: "Enviar a persona@example.com" })).toThrow();
+    expect(() => validarArchivos([])).toThrow("sin cambios");
     expect(() => validarArchivos([".github/workflows/escritorio.yml", "tests/a.test.ts"])).toThrow();
     expect(() => validarArchivos(["src/lib/color.ts"])).toThrow();
     validarArchivos(["src/lib/color.ts", "tests/color.test.ts"]);

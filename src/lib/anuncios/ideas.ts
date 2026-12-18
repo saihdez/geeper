@@ -5,6 +5,8 @@
  *
  * Va por pedirJson de llm-local.ts (GPU-09): el mismo camino que ganchos y títulos.
  */
+import { especialidades } from "../marketing/especialidades";
+import { accionAnuncio, guias } from "../marketing/guias";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -54,6 +56,11 @@ export function construirPrompt(d: DatosCampana, ganchos: string[] = [], aprendi
   const sistema = [
     "Eres redactor de anuncios de video corto (15 a 40 segundos) en español neutro.",
     "Respondes SOLO con JSON válido, sin texto antes ni después.",
+    guias["product-marketing"],
+    guias["ad-creative"],
+    accionAnuncio[b.objetivo],
+    ...(b.objetivo === "ventas" || b.objetivo === "clientes" ? [especialidades["marketing-psychology"].guia] : []),
+    ...(aprendizaje ? ["Usa las vistas como señal de atención. No atribuyas compras ni registros a un video por sus vistas."] : []),
     "Reglas obligatorias:",
     "- Propón 3 conceptos MATERIALMENTE distintos: otra idea, otro ángulo y otro gancho; no la misma frase reescrita. Tampoco repitas los ganchos que ya existen.",
     "- Cada guion es lo que dice la voz: abre con el gancho, frases cortas, entre 45 y 90 palabras, y termina con el llamado a la acción.",

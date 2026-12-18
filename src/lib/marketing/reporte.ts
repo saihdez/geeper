@@ -40,6 +40,8 @@ export interface Cifras {
   compartidos: number;
   /** Cuántas publicaciones tienen al menos una cifra: si son 0, «0 vistas» no quiere decir nada. */
   medidas: number;
+  conVistas: number;
+  conInteracciones: number;
 }
 
 export interface CampanaDelReporte {
@@ -61,7 +63,7 @@ export interface Reporte {
   publicadas: number;
   programadas: number;
   fallidas: number;
-  porRed: { red: string; publicadas: number; vistas: number }[];
+  porRed: { red: string; publicadas: number; vistas: number | null }[];
   cifras: Cifras;
   mejores: { id: string; titulo: string; red: string; vistas: number; meGusta: number; url: string | null; proyectoId: string }[];
   campanas: CampanaDelReporte[];
@@ -70,13 +72,16 @@ export interface Reporte {
   pendientes: number;
 }
 
-const vacias = (): Cifras => ({ vistas: 0, meGusta: 0, comentarios: 0, compartidos: 0, medidas: 0 });
+const vacias = (): Cifras => ({ vistas: 0, meGusta: 0, comentarios: 0, compartidos: 0, medidas: 0, conVistas: 0, conInteracciones: 0 });
 function sumar(c: Cifras, p: FilaPublicacionReporte) {
   c.vistas += p.vistas ?? 0;
   c.meGusta += p.meGusta ?? 0;
   c.comentarios += p.comentarios ?? 0;
   c.compartidos += p.compartidos ?? 0;
-  if (p.vistas !== null || p.meGusta !== null || p.comentarios !== null || p.compartidos !== null) c.medidas++;
+  const interacciones = p.meGusta !== null || p.comentarios !== null || p.compartidos !== null;
+  if (p.vistas !== null) c.conVistas++;
+  if (interacciones) c.conInteracciones++;
+  if (p.vistas !== null || interacciones) c.medidas++;
 }
 
 const dos = (n: number) => String(n).padStart(2, "0");
@@ -90,12 +95,12 @@ const SOLAS: Partial<Record<MetricaMeta, (c: Cifras) => number>> = { vistas: (c)
 
 function resumenDeCampanas(
   delNegocio: Map<string, { fila: FilaCampanaReporte; d: DatosCampana }>,
-  publicadas: FilaPublicacionReporte[], campanaDe: Map<string, string>, mes: string,
+  porCampana: Map<string, FilaPublicacionReporte[]>, mes: string,
 ) {
   const campanas: CampanaDelReporte[] = [];
   let pendientes = 0;
   for (const [id, { fila, d }] of delNegocio) {
-    const suyas = publicadas.filter((p) => campanaDe.get(p.proyectoId) === id);
+    const suyas = porCampana.get(id) ?? [];
     const c = vacias();
     for (const p of suyas) sumar(c, p);
     const planeadas = d.calendario.filter((e) => e.fecha.startsWith(mes) && ubicacion(e.ubicacion));
@@ -127,33 +132,53 @@ export function armarReporte(op: {
 }): Reporte {
   const { negocioId, marketing: m, mes } = op;
   const delNegocio = new Map<string, { fila: FilaCampanaReporte; d: DatosCampana }>();
+  // Una publicación del calendario tiene prioridad sobre el proyecto. Varios proyectos
+  // compartidos pueden dejar clara la empresa sin identificar una campaña concreta.
+  type Origen = { campana: string | null; negocio: string | null };
+  const porPublicacion = new Map<string, Origen>();
+  const porProyecto = new Map<string, Origen>();
+  function asociar(indice: Map<string, Origen>, clave: string, campana: string, negocio: string | null) {
+    const previo = indice.get(clave);
+    indice.set(clave, {
+      campana: previo && previo.campana !== campana ? null : campana,
+      negocio: previo && previo.negocio !== negocio ? null : negocio,
+    });
+  }
   for (const f of op.campanas) {
     const r = DatosCampana.safeParse(f.datos);
-    if (r.success && r.data.brief.negocioId === negocioId) delNegocio.set(f.id, { fila: f, d: r.data });
+    if (!r.success) continue;
+    const propio = r.data.brief.negocioId;
+    if (propio === negocioId) delNegocio.set(f.id, { fila: f, d: r.data });
+    for (const e of r.data.calendario) if (e.publicacionId) asociar(porPublicacion, e.publicacionId, f.id, propio);
+    for (const c of r.data.conceptos) if (c.proyectoId) asociar(porProyecto, c.proyectoId, f.id, propio);
   }
-  // Un video es del negocio si es de una de sus campañas; una publicación también si salió en una cuenta suya.
-  const campanaDe = new Map<string, string>();
-  for (const [id, { d }] of delNegocio) for (const c of d.conceptos) if (c.proyectoId) campanaDe.set(c.proyectoId, id);
+  const porCampana = new Map<string, FilaPublicacionReporte[]>();
   const cuentas = new Set(m.cuentas);
-  const pubs = op.publicaciones.filter((p) => campanaDe.has(p.proyectoId) || cuentas.has(p.cuentaId));
-
-  const cuando = (p: FilaPublicacionReporte) => p.publicadaEn ?? p.programada;
-  const delMes = pubs.filter((p) => {
-    const c = cuando(p);
-    return c !== null && mesLocal(c) === mes;
-  });
+  const delMes: FilaPublicacionReporte[] = [];
+  for (const p of op.publicaciones) {
+    const fecha = p.publicadaEn ?? p.programada;
+    if (!fecha || mesLocal(fecha) !== mes) continue;
+    const origen = porPublicacion.get(p.id) ?? porProyecto.get(p.proyectoId);
+    if (origen?.negocio ? origen.negocio !== negocioId : !cuentas.has(p.cuentaId)) continue;
+    delMes.push(p);
+    if (p.estado === "publicada" && origen?.campana) {
+      const grupo = porCampana.get(origen.campana) ?? [];
+      grupo.push(p);
+      porCampana.set(origen.campana, grupo);
+    }
+  }
   const publicadas = delMes.filter((p) => p.estado === "publicada");
   const cifras = vacias();
-  const porRed = new Map<string, { publicadas: number; vistas: number }>();
+  const porRed = new Map<string, { publicadas: number; vistas: number | null }>();
   for (const p of publicadas) {
     sumar(cifras, p);
-    const r = porRed.get(p.red) ?? { publicadas: 0, vistas: 0 };
+    const r = porRed.get(p.red) ?? { publicadas: 0, vistas: null };
     r.publicadas++;
-    r.vistas += p.vistas ?? 0;
+    if (p.vistas !== null) r.vistas = (r.vistas ?? 0) + p.vistas;
     porRed.set(p.red, r);
   }
 
-  const { campanas, pendientes } = resumenDeCampanas(delNegocio, publicadas, campanaDe, mes);
+  const { campanas, pendientes } = resumenDeCampanas(delNegocio, porCampana, mes);
   const mejores = publicadas
     .filter((p) => p.vistas !== null)
     .sort((a, b) => (b.vistas ?? 0) - (a.vistas ?? 0) || (b.meGusta ?? 0) - (a.meGusta ?? 0))
@@ -162,7 +187,7 @@ export function armarReporte(op: {
 
   const metas = m.plan.metas.map((meta) => {
     const sola = !meta.producto ? SOLAS[meta.metrica] : undefined;
-    if (sola && cifras.medidas > 0) {
+    if (sola && cifras.conVistas > 0) {
       const actual = sola(cifras);
       return { id: meta.id, metrica: meta.metrica, nombre: METRICAS_META[meta.metrica], objetivo: meta.objetivo, actual, porcentaje: Math.min(100, Math.round((actual / meta.objetivo) * 100)), sola: true };
     }

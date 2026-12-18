@@ -14,6 +14,7 @@
  * Sólo se ofrece un modelo cuando sus pesos ya están en el disco: pedir uno que falta bajaría decenas de GB
  * sin que la persona lo hubiera pedido.
  */
+import { composicionPublicitaria } from "../marketing/especialidades";
 import { existsSync } from "node:fs";
 import { z } from "zod";
 import { LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO } from "../avatares";
@@ -394,7 +395,7 @@ function promptDeImagen(pedido: PedidoImagen, referencias: string[], giro: strin
     if (!prompt) throw new PedidoInvalido("Mueve el ángulo antes de generar.");
   }
   if (!prompt) throw new PedidoInvalido(referencias.length ? "Escribe qué quieres cambiarle a la imagen." : "Escribe qué imagen quieres.");
-  return prompt;
+  return referencias.length || esAngulo ? prompt : composicionPublicitaria(prompt, MAX_TEXTO);
 }
 
 function exigirModeloDeImagen(conReferencias: boolean, d: Disponibles): void {

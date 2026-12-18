@@ -60,6 +60,38 @@ describe("plan del mes", () => {
     expect(diasDeLaSemana(0)).toEqual([]);
   });
 
+  it("cada red alterna productos aunque haya dos productos y dos redes", () => {
+    const m = marketing();
+    m.catalogo[1]!.activo = true;
+    m.plan.porSemana = 1;
+    const { datos } = campanaDelMes(negocio, m, { inicio: "2026-12-21" });
+    for (const red of m.plan.ubicaciones) {
+      const ids = datos.calendario.filter((e) => e.ubicacion === red).map((e) => e.conceptoId);
+      expect(new Set(ids).size).toBe(2);
+      expect(ids).toEqual([ids[0], ids[1], ids[0], ids[1]]);
+    }
+  });
+
+  it("cubre los seis temas del mes aunque cada red solo tenga cuatro fechas", () => {
+    const m = marketing({ catalogo: [] });
+    m.plan.porSemana = 1;
+    m.plan.pilares = ["Pan", "Café", "Dulces", "Recetas", "Harinas", "Hornos"];
+    const { datos } = campanaDelMes(negocio, m, { inicio: "2026-12-21" });
+    expect(new Set(datos.calendario.map((e) => e.conceptoId)).size).toBe(6);
+  });
+
+  it("usa las metas del plan si coinciden y descarta las de otro producto", () => {
+    const m = marketing();
+    const objetivo = () => campanaDelMes(negocio, m, { inicio: "2026-12-21" }).datos.brief.objetivo;
+    expect(objetivo()).toBe("reconocimiento");
+    m.plan.metas.push({ id: "m2", metrica: "ventas", producto: "p2", objetivo: 5, mes: null, actual: null });
+    expect(objetivo()).toBe("reconocimiento");
+    m.plan.metas[1]!.producto = "p1";
+    expect(objetivo()).toBe("trafico");
+    m.plan.metas.shift();
+    expect(objetivo()).toBe("ventas");
+  });
+
   it("arma 4 semanas desde el lunes con lo que vende, sin inventar", () => {
     const { nombre, datos } = campanaDelMes(negocio, marketing(), { inicio: "2026-12-16" });
     expect(nombre).toMatch(/^Panadería Sol · /);
@@ -159,6 +191,30 @@ describe("reporte de un negocio", () => {
   const pub = (id: string, extra: object) => ({
     id, proyectoId: "pr1", cuentaId: "cu-x", titulo: id, estado: "publicada", publicadaEn: new Date("2026-12-10T20:00:00"), programada: null,
     urlExterna: "https://instagram.com/p/1", vistas: null, meGusta: null, comentarios: null, compartidos: null, red: "instagram", ...extra,
+  });
+
+  it("distingue vistas desconocidas, interacciones y ceros medidos", () => {
+    const reporte = (extra: object) => armarReporte({ negocioId: "n1", marketing: marketing(), campanas: [campana], publicaciones: [pub("a", extra)], mes: "2026-12" });
+    const incompleto = reporte({ comentarios: 3 });
+    expect(incompleto.cifras).toMatchObject({ conVistas: 0, conInteracciones: 1 });
+    expect(incompleto.porRed[0]!.vistas).toBeNull();
+    expect(incompleto.metas[0]!.actual).toBeNull();
+    const cero = reporte({ vistas: 0 });
+    expect(cero.cifras).toMatchObject({ conVistas: 1, conInteracciones: 0 });
+    expect(cero.metas[0]!.actual).toBe(0);
+  });
+
+  it("prefiere el id publicado al video reutilizado y evita duplicar resultados ambiguos", () => {
+    const segunda = structuredClone(campana);
+    segunda.id = "camp3";
+    segunda.datos.calendario[0]!.publicacionId = "exacta";
+    const r = armarReporte({
+      negocioId: "n1", marketing: marketing(), campanas: [segunda, campana, otra],
+      publicaciones: [pub("exacta", { vistas: 8 }), pub("dudosa", { vistas: 4 }), pub("ajena", { cuentaId: "cu-ig", proyectoId: "pr9", vistas: 100 })],
+      mes: "2026-12",
+    });
+    expect(r.cifras.vistas).toBe(12);
+    expect(r.campanas.map((c) => [c.id, c.publicadas])).toEqual([["camp3", 1], ["camp1", 0]]);
   });
 
   it("cuenta sólo lo del negocio en el mes y llena la meta de vistas sola", () => {

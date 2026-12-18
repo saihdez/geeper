@@ -5,6 +5,7 @@
  * (piezas que existen, estilos permitidos, enlaces seguros, fotos del negocio) antes de que el editor lo
  * aplique. Puro: lo usan el servidor y las pruebas; el navegador sólo toma los tipos.
  */
+import { guiaDelPedido } from "../marketing/guias";
 import { z } from "zod";
 import { ESTILOS } from "./catalogo";
 import type { Web } from "./esquema";
@@ -380,6 +381,7 @@ export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
   ].filter(Boolean);
   const historial = p.historial.map((h) => `${h.quien === "tu" ? "Dueño" : "Tú"}: ${h.texto}`).join("\n");
   return [
+    guiaDelPedido(p.pedido, true),
     "DATOS DEL NEGOCIO",
     datos.join("\n"),
     "",
