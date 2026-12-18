@@ -7,13 +7,15 @@
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import http from "node:http";
+import { solicitarNvidia, falloNvidia, type RespuestaNvidia } from "./transporte-nvidia";
+import { setTimeout as dormir } from "node:timers/promises";
 import https from "node:https";
 import type { AddressInfo } from "node:net";
 import { abrirBasalt } from "../basalt-local";
 import { tomarGpu } from "../gpu";
 import { abrirLmStudio } from "../lmstudio-local";
 import { abrirMagnitude, PREFIJO_MAGNITUDE } from "../magnitude-local";
-import { claveNvidia, MODELOS_NEMOTRON, motivoHttp, URL_NIM } from "../nemotron";
+import { claveNvidia, MODELOS_NEMOTRON, motivoHttp } from "../nemotron";
 import { conDiagnostico } from "./harness-apoyo";
 import { aEventos, aHerramientas, aMensajes, leerRespuestaChat, noCabe, type PedidoResponses, type RespuestaChat } from "./puente-formato";
 import { esModeloDeEstaPc } from "./texto";
@@ -30,7 +32,8 @@ export interface MotorCodigo {
   contexto: number;
   /** Lo propio del modelo que va en cada pedido. */
   cuerpo: Record<string, unknown>;
-  pedir(cuerpo: unknown, signal: AbortSignal): Promise<{ estado: number; texto: string }>;
+  pedir(cuerpo: unknown, signal: AbortSignal, intento?: number): Promise<RespuestaNvidia>;
+  avisoNvidia?: (texto: string) => void;
   /** Las esperas entre intentos cuando el servicio está ocupado. */
   esperas?: number[];
   motivo?(estado: number): string;
@@ -56,7 +59,7 @@ function enviar(url: string, cuerpo: unknown, signal: AbortSignal, cabeceras: Re
   });
 }
 
-function motorNemotron(id: string): MotorCodigo {
+function motorNemotron(id: string, aviso: (texto: string) => void): MotorCodigo {
   const k = claveNvidia();
   if (!k) throw new Error("Falta la clave gratis de NVIDIA: conéctala en «Cuentas».");
   const m = MODELOS_NEMOTRON[id === "nemotron-lightning" ? "rapido" : "pensar"];
@@ -64,7 +67,8 @@ function motorNemotron(id: string): MotorCodigo {
     contexto: id === "nemotron-ultra" ? 1_000_000 : 128_000,
     // En pedazos: una respuesta larga de una sola vez la corta el servicio de NVIDIA.
     cuerpo: { model: m.id, max_tokens: m.maxTokens, stream: true, stream_options: { include_usage: true }, ...(m.razonar ? {} : { chat_template_kwargs: { enable_thinking: false } }) },
-    pedir: (cuerpo, signal) => enviar(URL_NIM, cuerpo, signal, { authorization: `Bearer ${k.clave}` }),
+    pedir: (cuerpo, signal, intento) => solicitarNvidia(cuerpo, k.clave, signal, undefined, intento),
+    avisoNvidia: aviso,
     esperas: ESPERAS_MS,
     motivo: motivoHttp,
     cerrar: async () => {},
@@ -98,17 +102,19 @@ async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string)
 
 /** Deja listo el modelo elegido. `aviso` cuenta lo que se está esperando. */
 export async function abrirMotorCodigo(id: string, signal: AbortSignal, aviso: (t: string) => void): Promise<MotorCodigo> {
-  return esModeloDeEstaPc(id) ? conDiagnostico(await motorDeEstaPc(id, signal, aviso), aviso) : motorNemotron(id);
+  return esModeloDeEstaPc(id) ? conDiagnostico(await motorDeEstaPc(id, signal, aviso), aviso) : motorNemotron(id, aviso);
 }
 
 class ErrorModelo extends Error {
   constructor(mensaje: string, readonly codigo = "invalid_prompt") { super(mensaje); }
 }
 
-const dormir = (ms: number, signal: AbortSignal) => new Promise<void>((ok, mal) => {
-  const reloj = setTimeout(ok, ms);
-  signal.addEventListener("abort", () => { clearTimeout(reloj); mal(new Error("cancelado")); }, { once: true });
-});
+function argumentosCompletos(texto: string) {
+  try {
+    const valor = JSON.parse(texto);
+    return !!valor && typeof valor === "object" && !Array.isArray(valor);
+  } catch { return false; }
+}
 
 /** Un paso del agente: pide, repite si el servicio está ocupado y devuelve la respuesta ya leída. */
 async function paso(motor: MotorCodigo, pedido: PedidoResponses, signal: AbortSignal): Promise<RespuestaChat> {
@@ -116,29 +122,62 @@ async function paso(motor: MotorCodigo, pedido: PedidoResponses, signal: AbortSi
   const cuerpo = { ...motor.cuerpo, messages: aMensajes(pedido), ...(herramientas.length ? { tools: herramientas, tool_choice: "auto" } : {}) };
   const esperas = motor.esperas ?? [1_000];
   let motivo = "";
+  let cortes = 0;
+  let pausa = 0;
+  // Cada paso empieza con streaming. Tras un corte se alterna con una respuesta JSON
+  // del mismo modelo. Ningún fragmento se entrega a Codex hasta completar el paso.
+  const sinFlujo: Record<string, unknown> = { ...cuerpo, stream: false };
+  delete sinFlujo.stream_options;
   for (let i = 0; i <= esperas.length; i++) {
-    if (i) await dormir(esperas[i - 1]!, signal);
-    let r: { estado: number; texto: string };
+    signal.throwIfAborted();
+    const alternar = !!motor.avisoNvidia && cortes % 2 === 1;
+    if (i) {
+      const ms = Math.max(pausa, esperas[i - 1]!);
+      motor.avisoNvidia?.(`NVIDIA · ${motivo}. Reintento ${i} de ${esperas.length} en ${Math.ceil(ms / 1000)} s${alternar ? " con respuesta completa" : ""}.`);
+      await dormir(ms, undefined, { signal });
+      pausa = 0;
+    }
+    let r: RespuestaNvidia;
+    const aviso = motor.avisoNvidia;
+    const demora = aviso && setTimeout(() => aviso("NVIDIA sigue sin completar este paso. Sigo esperando la respuesta del modelo."), 45_000);
     try {
-      r = await motor.pedir(cuerpo, signal);
+      r = await motor.pedir(alternar ? sinFlujo : cuerpo, signal, i);
+      signal.throwIfAborted();
     } catch (e) {
       if (signal.aborted) throw e;
-      motivo = "se cortó la conexión con el modelo";
+      motivo = motor.avisoNvidia ? falloNvidia(e) : "se cortó la conexión con el modelo";
+      cortes++;
       continue;
+    } finally {
+      clearTimeout(demora);
     }
     if (r.estado >= 400 || r.estado === 0) {
       if (noCabe(r.texto)) throw new ErrorModelo("La tarea ya no cabe en la memoria de este modelo.", "context_length_exceeded");
       motivo = motor.motivo?.(r.estado) ?? `el modelo respondió ${r.estado}`;
-      if (r.estado === 429 || r.estado >= 500 || r.estado === 0) continue;
+      if ([408, 429, 0].includes(r.estado) || r.estado >= 500) {
+        pausa = r.esperaMs ?? 0;
+        if (pausa > 120_000) break;
+        continue;
+      }
       break;
     }
     try {
       const leida = leerRespuestaChat(r.texto);
+      if (motor.avisoNvidia && leida.limiteSalida) {
+        motivo = "se alcanzó el límite de salida del modelo. Pide una respuesta más corta";
+        break;
+      }
+      if (motor.avisoNvidia && (leida.cortada || leida.llamadas.some(c => !argumentosCompletos(c.argumentos)))) {
+        motivo = "la respuesta quedó incompleta";
+        cortes++;
+        continue;
+      }
       if (leida.texto || leida.llamadas.length) return leida.entrada ? leida : { ...leida, entrada: Math.round(JSON.stringify(cuerpo).length / 4), salida: Math.round(r.texto.length / 4) };
       motivo = leida.cortada ? "la respuesta se cortó" : "el modelo respondió vacío";
     } catch (e) {
       const t = e instanceof Error ? e.message : String(e);
       if (noCabe(t)) throw new ErrorModelo("La tarea ya no cabe en la memoria de este modelo.", "context_length_exceeded");
+      cortes++;
       motivo = "no se entendió la respuesta del modelo";
     }
   }
