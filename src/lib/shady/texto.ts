@@ -16,7 +16,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 38;
+export const VERSION_SHADY = 39;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -148,10 +148,11 @@ export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo
   ];
 }
 
-export function instruccionesCodex(rama: string): string {
+export function instruccionesCodex(rama: string, conector = false): string {
   return [
     `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
     "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran. Limita las lecturas y salidas a lo relevante.",
+    ...(conector ? ["La única excepción es consultar documentación pública por el conector pedido."] : []),
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
     "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
@@ -170,7 +171,7 @@ export function mcpParaTareas(...fuentes: (Record<string, unknown> | undefined)[
 }
 
 /** Los argumentos de `claude -p` para una vuelta de una tarea. `mcp`: archivo con sus conectores (si no, los de siempre). */
-export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; permisos?: Permisos; sesion?: string; nueva: boolean; mcp?: string; instrucciones?: string }): string[] {
+export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo: ModeloClaude; permisos?: Permisos; sesion?: string; nueva: boolean; mcp?: string; conector?: string; instrucciones?: string }): string[] {
   return [
     "-p", ...(o.imagenes?.length ? [] : [o.pedido]), ...opcionesClaude(o),
     "--output-format", "stream-json", "--verbose",
@@ -179,7 +180,7 @@ export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo:
     "--exclude-dynamic-system-prompt-sections",
     ...(o.mcp ? ["--strict-mcp-config", "--mcp-config", o.mcp] : []),
     "--permission-mode", MODO_CLAUDE[o.permisos ?? "edits"],
-    "--allowedTools", ...PERMITIDO_CLAUDE,
+    "--allowedTools", ...PERMITIDO_CLAUDE, ...(o.conector ? [`mcp__${o.conector}`] : []),
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
     "--append-system-prompt", o.instrucciones ?? instruccionesClaude(),
     ...(o.modelo === "auto" ? [] : ["--model", o.modelo]),

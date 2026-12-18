@@ -33,6 +33,7 @@ import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { cambiarPacks, dePack, estadoPacks, prepararPack } from "../../src/lib/shady/packs-disco";
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
@@ -371,17 +372,22 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
   const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
     spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
-  // El historial conserva el texto original y los comandos /skill se pasan intactos.
+  // El historial conserva el texto original. El perfil de packs vive junto al servicio.
+  const comando = skillDelMensaje(pedido);
+  let pack: ReturnType<typeof prepararPack> = null;
   const guia = t.pc ? "" : guiaDelPedido(pedido);
-  const tarea = guia ? pedido + "\n\n" + guia : pedido;
+  let tarea = guia ? pedido + "\n\n" + guia : pedido;
   const iniciar = () => codex
-    ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+    ? abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: [...sinHerramientasCodex({ terminal: true }), ...(pack?.mcp?.codex ?? [])], hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }))
-    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
+    : abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t, pack?.mcp?.claude), conector: pack?.mcp?.nombre, ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
       { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
   let p;
   try {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
+    pack = prepararPack(comando);
+    if (pack?.mcp && (puente || t.pc)) throw new ErrorPedido("Usa este conector en un repo con Claude o ChatGPT.");
+    if (pack) tarea = pack.pedido;
     p = iniciar();
   } catch (err) {
     limpiar();
@@ -395,8 +401,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   if (!codex) {
     p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
   } else {
-    const paraCodex = pedidoCodexConSkill(tarea, leerSkill(skillDelMensaje(pedido)?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
+    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama, !!pack?.mcp)}\n\nPedido: ${paraCodex}` : paraCodex);
   }
   procesos.set(t.id, p);
   let resto = "";
@@ -596,18 +602,19 @@ const RUTA_MCP = (id: string) => path.join(DATOS, "mcp", `${id}.json`);
  * Los conectores de la tarea en un archivo privado (pueden llevar claves): los de la persona, los del repo y los de
  * su carpeta, menos los que no sirven para código. Si no se pueden leer, la tarea usa los de siempre.
  */
-function archivoMcp(t: Tarea): string | undefined {
+function archivoMcp(t: Tarea, extra?: Record<string, unknown>): string | undefined {
   const usuario = leerJson(path.join(os.homedir(), ".claude.json"));
-  if (!usuario) return undefined;
+  if (!usuario && !extra) return undefined;
   const raiz = repos()[t.repo];
-  const proyectos = (usuario.projects ?? {}) as Record<string, { mcpServers?: Record<string, unknown> }>;
+  const proyectos = (usuario?.projects ?? {}) as Record<string, { mcpServers?: Record<string, unknown> }>;
   const delRepo = leerJson(path.join(t.worktree, ".mcp.json"))?.mcpServers as Record<string, unknown> | undefined;
-  const config = mcpParaTareas(usuario.mcpServers as Record<string, unknown> | undefined, raiz ? proyectos[raiz]?.mcpServers : undefined, delRepo);
+  const config = mcpParaTareas(usuario?.mcpServers as Record<string, unknown> | undefined, raiz ? proyectos[raiz]?.mcpServers : undefined, delRepo, extra);
   try {
     mkdirSync(path.dirname(RUTA_MCP(t.id)), { recursive: true, mode: 0o700 });
     writeFileSync(RUTA_MCP(t.id), JSON.stringify(config), { mode: 0o600 });
     return RUTA_MCP(t.id);
   } catch (e) {
+    if (extra) throw new ErrorPedido("No pude preparar el conector de documentación.");
     console.warn("[shady] no pude escribir los conectores de la tarea", e instanceof Error ? e.message : e);
     return undefined;
   }
@@ -852,7 +859,9 @@ async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string;
   // «/nombre» al empezar: el modelo recibe las instrucciones de esa skill (los de charla no las cargan solos).
   const delaPersona = mensajes.at(-1);
   const pedida = delaPersona?.rol === "persona" ? skillDelMensaje(delaPersona.texto) : null;
-  const skill = pedida ? leerSkill(pedida.nombre) : null;
+  const pack = pedida && dePack(pedida.nombre);
+  if (pack?.tipo === "conector") throw new ErrorPedido("Usa este conector en «Cambiar un repo» con Claude o ChatGPT.");
+  const skill = pack ?? (pedida ? leerSkill(pedida.nombre) : null);
   const sistema = skill ? sistemaConSkill(armado.sistema, skill) : armado.sistema;
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
   const clave = `${c.nivel}:${c.tipo}`;
@@ -963,6 +972,8 @@ async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta>
 /** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
 async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   const ruta = url.pathname;
+  if (ruta === "/packs" && metodo === "GET") return [200, estadoPacks()];
+  if (ruta === "/packs" && metodo === "POST") return [200, cambiarPacks(await cuerpo())];
   if (metodo === "GET" && ruta === "/estado") return atenderEstado();
   if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
   if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);

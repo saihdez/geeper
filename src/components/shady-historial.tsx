@@ -19,7 +19,7 @@ export interface TareaLista { urlPr?: string; tokens?: Tokens; id: string; repo:
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
 export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "entregas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
-export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: Seccion; id?: string };
+export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: "packs" } | { tipo: Seccion; id?: string };
 
 interface Elemento { tokens?: Tokens; tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
 
@@ -83,6 +83,7 @@ function Icono({ d, className = "size-4" }: { d: string; className?: string }) {
 const D = {
   nueva: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
   buscar: "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z",
+  packs: "M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
   plugins: "M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0Zm5 10v4",
   carpeta: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
   flecha: "M9 6l6 6-6 6",
@@ -224,6 +225,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
           </div>
         )}
         <button type="button" className={FILA} aria-current={vista.tipo === "plugins"} onClick={() => ir({ tipo: "plugins" })}><Icono d={D.plugins} />{t("plugins")}</button>
+        <button type="button" className={FILA} aria-current={vista.tipo === "packs"} onClick={() => ir({ tipo: "packs" })}><Icono d={D.packs} />{t("packs")}</button>
         <button type="button" className={FILA} aria-expanded={mas || SECCIONES.some((x) => x === vista.tipo)} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}</button>
         {(mas || SECCIONES.some((x) => x === vista.tipo)) && (
           <div className="ml-3 space-y-0.5 border-l border-white/[.08] pl-1.5">
@@ -366,6 +368,7 @@ const ICONO_PLUGIN = "grid size-9 shrink-0 place-items-center rounded-lg bg-whit
 
 /** Plugins: las skills y los conectores que ShadyAI puede usar al cambiar un repo, por categoría. */
 export function VistaPlugins() {
+  const tPacks = useTranslations("shady.packs");
   const t = useTranslations("shady.plugins");
   const idioma = useLocale();
   const [datos, setDatos] = useState<Datos | null>(null);
@@ -387,6 +390,7 @@ export function VistaPlugins() {
       <div className="space-y-1">
         <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
         <p className="text-sm text-tenue">{t("intro")}</p>
+        <button type="button" className="py-2 text-sm text-cyan-300 hover:underline" onClick={() => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } }))}>{tPacks("abrir")} →</button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
