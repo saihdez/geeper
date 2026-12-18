@@ -8,7 +8,7 @@ import { modelosEnGrupos } from "@/lib/shady/grupos";
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|packs|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|packs|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar|pendientes)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
 
 /** Las páginas de Archify (mapa de un repo o un diagrama): HTML grande, se pasa tal cual. */
 const PAGINAS = /^mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas\/[a-z0-9]{8,20})?\/pagina$/;
@@ -52,8 +52,22 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
     const consulta = new URL(req.url).search;
     try {
       const cuerpo = req.method === "POST" ? await req.text() : undefined;
+      if (req.method === "POST" && /^tareas\/[a-z0-9]+\/borrar$/.test(ruta)) {
+        const estado = await pedirAShady("/estado", { method: "GET" });
+        if (!estado.ok || (((await estado.json()).version ?? 0) < 49 && !(await ponerAlDia()))) {
+          const lista = await pedirAShady("/tareas", { method: "GET" });
+          const id = ruta.split("/")[1];
+          if (!lista.ok || (await lista.json()).tareas.some((t: { id: string; estado: string }) => t.id === id && t.estado === "integrada")) {
+            return json({ error: "Para conservar los cambios pendientes, espera a que terminen las tareas activas y vuelve a abrir ShadyAI antes de borrar esta conversación." }, 409);
+          }
+        }
+      }
       let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
       if (ruta === "estado" && r.ok) return await estadoActualizado(r);
+      if (r.status === 404 && ruta === "repos/pendientes" && req.method === "GET") {
+        if (!(await ponerAlDia())) return json({ error: "Cuando terminen las tareas activas, vuelve a abrir ShadyAI para revisar los cambios pendientes." }, 409);
+        r = await pedirAShady(`/${ruta}${consulta}`, { method: "GET" });
+      }
       // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
       if (r.status === 404 && (ruta === "packs" || ruta.startsWith("mapas")) && (await ponerAlDia())) r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });

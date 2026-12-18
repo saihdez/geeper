@@ -200,6 +200,8 @@ it("continúa una integrada desde HEAD con contexto y sin modificar la sesión a
   git("config", "user.email", "prueba@example.invalid");
   git("commit", "--allow-empty", "-m", "base");
   expect((await llamar("POST", "/repos", { ruta })).estado).toBe(200);
+  git("remote", "add", "origin", "git@github.com:equipo/ajustes.git");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
   // Igual que Booka, exige que la descripción empiece con minúscula.
   git("config", "core.hooksPath", path.join(ruta, ".git", "hooks"));
   writeFileSync(path.join(ruta, ".git", "hooks", "commit-msg"), `#!/bin/sh
@@ -228,4 +230,30 @@ grep -Eq '^(Merge |chore[(]shady[)]: [a-z].{9,})' "$1"
   expect(readFileSync(path.join(casa, "contexto"), "utf8")).toMatch(/pedido-anterior.*listo.*ajuste-siguiente/s);
   expect((await llamar("POST", "/tareas/" + nueva.id + "/integrar")).estado).toBe(200);
   expect(git("show", "HEAD:ajuste.txt")).toBe("anterior\nnuevo");
+
+  for (const id of [original.id, nueva.id]) {
+    expect((await llamar("POST", "/tareas/" + id + "/borrar")).estado).toBe(200);
+    expect((await llamar("GET", "/tareas/" + id)).estado).toBe(404);
+    const archivo = readFileSync(path.join(casa, ".local/share/shady/tareas", id + ".json"), "utf8");
+    expect(archivo).not.toMatch(/pedidos|eventos|pedido-anterior|ajuste-siguiente/);
+  }
+  const planes = async () => (await llamar("GET", "/repos/publicar?repo=ajustes")).cuerpo;
+  expect(await planes()).toMatchObject([{ repo: "ajustes", trabajos: 2 }]);
+  const rutaPendientes = "/repos/pendientes?repo=ajustes";
+  const revisar = async () => (await llamar("GET", rutaPendientes)).cuerpo as { revision: string; diff: string };
+  const revertir = (revision: string) => llamar("POST", rutaPendientes, { accion: "revertir", revision });
+  const antes = await revisar();
+  expect(antes.diff).toContain("+nuevo");
+  expect(antes.diff).toContain("+anterior");
+  writeFileSync(path.join(ruta, "otro.txt"), "conservar");
+  expect((await revertir(antes.revision)).estado).toBe(409);
+  git("add", "otro.txt");
+  git("commit", "-m", "chore(shady): conserva otro trabajo");
+  expect((await revertir(antes.revision)).estado).toBe(409);
+  const confirmada = await revisar();
+  expect(await revertir(confirmada.revision)).toEqual({ estado: 200, cuerpo: { ok: true } });
+  expect(git("ls-files")).toBe("otro.txt");
+  expect(git("show", "HEAD:otro.txt")).toBe("conservar");
+  expect(await planes()).toEqual([]);
+  expect((await revertir(confirmada.revision)).estado).toBe(409);
 });

@@ -222,6 +222,82 @@ function usePublicacion(historial: ReturnType<typeof useHistorial>) {
   return { dialogo, revisar, ocupado };
 }
 
+interface RevisionPendiente {
+  rama: string; revision: string; trabajos: number; diff: string; recortado: boolean;
+}
+
+function CambiosPendientes({ repo, recargar, publicar }: {
+  repo: string; recargar: () => Promise<void>; publicar: () => void;
+}) {
+  const t = useTranslations("shady.historial");
+  const ventana = useRef<HTMLDialogElement>(null);
+  const [datos, setDatos] = useState<RevisionPendiente>();
+  const [confirmar, setConfirmar] = useState(false);
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const ruta = `/api/shady/repos/pendientes?repo=${encodeURIComponent(repo)}`;
+
+  async function abrir() {
+    setConfirmar(false);
+    setDatos(undefined);
+    setError("");
+    setOcupado(true);
+    ventana.current?.showModal();
+    try {
+      setDatos(await pedir<RevisionPendiente>(ruta));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function descartar() {
+    if (!datos || !confirmar || ocupado) return;
+    setOcupado(true);
+    try {
+      await postJson(ruta, { accion: "revertir", revision: datos.revision });
+      ventana.current?.close();
+      await recargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setConfirmar(false);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="ml-5 px-2 py-1 text-xs text-tenue hover:underline" aria-haspopup="dialog"
+        aria-label={t("verPendientesRepo", { repo })} onClick={() => void abrir()}>{t("verPendientes")}</button>
+      <dialog ref={ventana} aria-label={t("verPendientesRepo", { repo })} onCancel={e => { if (ocupado) e.preventDefault(); }}
+        className="m-auto max-h-[88dvh] w-[min(54rem,92vw)] overflow-auto rounded-2xl border border-borde bg-fondo p-5 text-inherit shadow-xl backdrop:bg-black/60">
+        <h2 className="font-semibold">{t("verPendientesRepo", { repo })}</h2>
+        {datos && <>
+          <p className="my-2 text-sm text-tenue">{t("detallePendiente", { n: datos.trabajos, rama: datos.rama })}</p>
+          <pre dir="ltr" className="max-h-[50dvh] overflow-auto rounded-lg border border-borde p-3 text-xs">{datos.diff}</pre>
+          {datos.recortado && <p className="text-sm">{t("diffParcial")}</p>}
+          {confirmar && <p className="mt-3 text-sm" role="alert">{t("confirmarReversion", { repo, rama: datos.rama })}</p>}
+        </>}
+        {ocupado && <p role="status">{t(confirmar ? "revirtiendo" : "revisando")}</p>}
+        {error && <p role="alert">{error}</p>}
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" className="boton" disabled={ocupado} onClick={() => confirmar ? setConfirmar(false) : ventana.current?.close()}>
+            {t(confirmar ? "cancelarPublicacion" : "cerrarLote")}
+          </button>
+          {datos && !error && <>
+            <button type="button" className="boton boton-peligro" disabled={ocupado}
+              onClick={() => confirmar ? void descartar() : setConfirmar(true)}>{t(confirmar ? "siRevertir" : "descartarPendientes")}</button>
+            {!confirmar && <button type="button" className="boton boton-primario" disabled={ocupado}
+              onClick={() => { ventana.current?.close(); publicar(); }}>{t("publicarRepo", { repo })}</button>}
+          </>}
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   vista: Vista;
   ir: (v: Vista) => void;
@@ -254,7 +330,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
     if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
     porRepo.get(e.repo)!.push(e);
   }
-  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.has(r)) porRepo.delete(r);
+  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.get(r)?.commit && !historial.tareas.some(t => t.repo === r)) porRepo.delete(r);
   const enlaces = new Map<string, string>();
   for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
   for (const tarea of historial.tareas) {
@@ -356,7 +432,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                 <div key={r}>
                   <div className="flex items-center">
                     <button type="button" className={`${FILA} flex-1 text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
-                      <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
+                      <Icono d={D.carpeta} /><span className="truncate">{r}</span>{lista.length > 0 && <span className="ml-auto text-xs">{lista.length}</span>}
                     </button>
                     {publicaciones.get(r)?.commit && (
                       <button type="button" className="boton-redondo shrink-0 text-tenue" disabled={!!ocupado}
@@ -366,6 +442,9 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                       </button>
                     )}
                   </div>
+                  {!cerrados[`repo:${r}`] && publicaciones.get(r)?.commit && (
+                    <CambiosPendientes repo={r} recargar={historial.recargar} publicar={() => void revisar(r)} />
+                  )}
                   {enlaces.has(r) && <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>}
                   {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
                 </div>

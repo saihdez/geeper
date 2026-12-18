@@ -199,6 +199,7 @@ it("muestra una única acción de publicación para todos los repos pendientes",
       publicaciones: [pedido, { ...pedido, repo: "otro", destino: "equipo/otro" }] },
   }));
   expect(html.match(/>Publicar cambios</g)).toHaveLength(1);
+  expect(html).toContain('aria-label="Cambios pendientes de demo"');
   expect(html).toContain('aria-label="Publicar solo demo"');
   expect(html).toContain('aria-label="Publicar solo otro"');
 });
