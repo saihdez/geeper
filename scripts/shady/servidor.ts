@@ -33,15 +33,19 @@ import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { contextoLocal } from "../../src/lib/shady/harness-contexto";
+import { estadoHarness } from "../../src/lib/deepseek-harness";
+import { configurarHarness } from "../../src/lib/harness-config";
 import { cambiarPacks, dePack, estadoPacks, prepararPack } from "../../src/lib/shady/packs-disco";
 import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
-import { publicar, publicaciones } from "./publicar";
+import { publicar, publicaciones, publicarLote, revisarPendientes, revertirPendientes } from "./publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
-import { actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
+import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
+import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
@@ -170,6 +174,7 @@ function quitarRepo(d: unknown) {
 
 interface Tarea {
   cola?: PedidoCambio[];
+  arreglo?: ArregloMapa;
   antecedente?: string;
   commitIntegrado?: string;
   publicacion?: { destino: string; commit: string; url: string };
@@ -214,6 +219,19 @@ interface Tarea {
   integrarAlTerminar?: boolean;
 }
 const tareas = new Map<string, Tarea>();
+type Registro = Pick<Tarea, "repo" | "id" | "estado" | "rama" | "ramaBase" | "commitIntegrado" | "publicacion"> & { sinConversacion: true };
+const registros = new Map<string, Registro>();
+const cambiosPublicables = () => [...tareas.values(), ...registros.values()];
+
+function guardarCambio(t: Tarea | Registro) {
+  // Si se borró el chat durante una publicación, nunca volver a escribir el texto.
+  const registro = registros.get(t.id);
+  if (registro) {
+    registro.publicacion = t.publicacion;
+    registro.estado = t.estado;
+    writeFileSync(rutaTarea(t.id), JSON.stringify(registro), { mode: 0o600 });
+  } else if (!("sinConversacion" in t)) guardar(t);
+}
 const procesos = new Map<string, ChildProcess>();
 /** Tareas que esperan su modelo (Nemotron o uno de esta PC) antes de empezar: para poder detenerlas. */
 const preparandoModelo = new Map<string, AbortController>();
@@ -249,7 +267,8 @@ function cancelarCola(t: Tarea) {
 }
 
 function guardar(t: Tarea) {
-  if (t.estado === "error") cancelarCola(t);
+  if (tareas.get(t.id) !== t) return;
+  if (t.estado === "error") { delete t.arreglo; cancelarCola(t); }
   mkdirSync(path.dirname(rutaTarea(t.id)), { recursive: true });
   writeFileSync(rutaTarea(t.id), JSON.stringify(t), { mode: 0o600 });
 }
@@ -457,6 +476,13 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
     registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
     guardarRendimiento();
+    if (!fallo && t.arreglo) {
+      if (!t.cola?.length && await avanzarMapa(t, false)) return;
+      if (t.cola?.length) {
+        delete t.arreglo;
+        t.eventos.push({ tipo: "aviso", texto: "Se pausan los lotes de Archify para atender tu mensaje." });
+      }
+    }
     // No publicar «lista» entre vueltas: nadie debe integrar una tarea a medias.
     if (!fallo && t.cola?.length) {
       t.estado = "trabajando";
@@ -635,6 +661,7 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
   // La cuenta con margen al empezar; las vueltas siguientes siguen en la misma (ahí está la conversación).
   const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: d.repo, rama, worktree, base, ramaBase, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: d.permisos, pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
+  if (d.arreglarMapa && d.permisos !== "plan") t.arreglo = iniciarArreglo();
   if (origen) {
     t.antecedente = contextoIntegrado(origen);
     t.eventos.push({ tipo: "aviso", texto: `Continuación de la sesión integrada ${origen.id} en ${ramaBase}.` });
@@ -649,8 +676,52 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
   return t;
 }
 
+const comprobaciones = new Map<string, AbortController>();
+
+/** Devuelve true cuando arrancó otra vuelta o se interrumpió la tarea. */
+async function avanzarMapa(t: Tarea, primera: boolean, imagenes?: Contexto["imagenes"]): Promise<boolean> {
+  const estado = t.arreglo;
+  if (!estado) return false;
+  t.estado = "trabajando";
+  const corte = new AbortController();
+  comprobaciones.set(t.id, corte);
+  t.eventos.push({ tipo: "aviso", texto: "Archify está comprobando la copia de trabajo…" });
+  guardar(t);
+  try {
+    const lista = await comprobarCopia(t.worktree, t.repo, corte.signal);
+    if (corte.signal.aborted || tareas.get(t.id) !== t) return true;
+    if (!primera && t.cola?.length) return false;
+    const lote = siguienteLote(estado, lista, t.modelo);
+    t.eventos.push({ tipo: lote.regresion ? "error" : "aviso", texto: lote.aviso });
+    if (lote.regresion) {
+      t.integrarAlTerminar = false;
+      t.estado = "error";
+      guardar(t);
+      return true;
+    }
+    if (lote.pedido) {
+      vuelta(t, lote.pedido, primera, imagenes, false, true);
+      return true;
+    }
+    delete t.arreglo;
+    t.preparando = undefined;
+    t.estado = "lista";
+    guardar(t);
+    return false;
+  } catch (e) {
+    if (corte.signal.aborted || tareas.get(t.id) !== t) return true;
+    t.estado = "error";
+    t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : "No pude medir el avance con Archify." });
+    guardar(t);
+    return true;
+  } finally {
+    comprobaciones.delete(t.id);
+  }
+}
+
 function arrancar(t: Tarea, imagenes?: Contexto["imagenes"]) {
   if (t.estado !== "trabajando" || !t.preparando) return;
+  if (t.arreglo) return void avanzarMapa(t, true, imagenes);
   try {
     vuelta(t, t.pedidos[0] ?? "", true, imagenes, false, true);
   } catch (e) {
@@ -840,6 +911,8 @@ async function probar(t: Tarea): Promise<string> {
 }
 
 function pararAgente(t: Tarea) {
+  comprobaciones.get(t.id)?.abort();
+  delete t.arreglo;
   cancelarCola(t);
   t.integrarAlTerminar = false;
   if (t.estado === "trabajando" && !procesos.has(t.id) && !preparandoModelo.has(t.id)) {
@@ -869,8 +942,15 @@ async function descartar(t: Tarea) {
 /** Borra la tarea de la lista; si no estaba integrada, también su copia aparte y su rama. */
 async function borrar(t: Tarea) {
   if (t.estado !== "integrada" && t.estado !== "descartada") await descartar(t);
+  if (t.estado === "integrada" && !t.pc && !t.publicacion) {
+    const { id, repo, rama, ramaBase, estado, commitIntegrado } = t;
+    const registro: Registro = { sinConversacion: true, id, repo, rama, ramaBase, estado, commitIntegrado };
+    writeFileSync(rutaTarea(id), JSON.stringify(registro), { mode: 0o600 });
+    registros.set(id, registro);
+  } else rmSync(rutaTarea(t.id), { force: true });
   tareas.delete(t.id);
-  rmSync(rutaTarea(t.id), { force: true });
+  clearTimeout(pendientes.get(t.id));
+  pendientes.delete(t.id);
   rmSync(RUTA_MCP(t.id), { force: true });
 }
 
@@ -904,7 +984,8 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
   if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
   try {
-    const texto = await preguntarLlama(`${sistema}\n\n${prompt}`, { timeout: 300_000, modelo, json: false });
+    const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
+    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: 300_000, modelo, json: false });
     if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {
@@ -1072,6 +1153,11 @@ async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta>
 /** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
 async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   const ruta = url.pathname;
+  if (ruta === "/harness" && metodo === "GET") return [200, await estadoHarness()];
+  if (ruta === "/harness" && metodo === "POST") {
+    configurarHarness(await cuerpo());
+    return [200, await estadoHarness()];
+  }
   if (ruta === "/packs" && metodo === "GET") return [200, estadoPacks()];
   if (ruta === "/packs" && metodo === "POST") return [200, cambiarPacks(await cuerpo())];
   if (metodo === "GET" && ruta === "/estado") return atenderEstado();
@@ -1079,15 +1165,42 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
   if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
   if (metodo === "GET" && ruta === "/repos") return [200, await listaRepos()];
+  if (ruta === "/repos/pendientes" && (metodo === "GET" || metodo === "POST")) {
+    const repo = NombreRepo.parse(url.searchParams.get("repo"));
+    const activos = await reposParaCambios();
+    if (!Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
+    const raiz = activos[repo]!;
+    try {
+      if (metodo === "GET") return [200, await revisarPendientes(raiz, repo, cambiosPublicables())];
+      const { revision } = z.object({ accion: z.literal("revertir"), revision: z.string().regex(/^[a-f0-9]{64}$/) }).parse(await cuerpo());
+      await revertirPendientes(raiz, repo, cambiosPublicables(), revision, guardarCambio);
+      actualizarMapaTrasIntegrar(repo, raiz);
+      return [200, { ok: true }];
+    } catch (e) {
+      return [409, { error: e instanceof Error ? e.message : "No pude comprobar los cambios pendientes." }];
+    }
+  }
   if (ruta === "/repos/publicar") {
-    if (metodo === "GET") return [200, await publicaciones(await reposParaCambios(), [...tareas.values()])];
+    if (metodo === "GET") {
+      try {
+        const activos = await reposParaCambios();
+        const repo = url.searchParams.get("repo");
+        if (repo !== null && !Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
+        const destinos = repo === null ? activos : { [repo]: activos[repo]! };
+        return [200, await publicaciones(destinos, cambiosPublicables(), url.searchParams.get("revisar") === "1")];
+      } catch (e) {
+        return [409, { error: e instanceof Error ? e.message : "No pude comprobar los repositorios." }];
+      }
+    }
     if (metodo === "POST") {
       const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
-      const d = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() }).parse(await cuerpo());
+      const plan = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() });
+      const d = z.union([z.object({ lote: z.array(plan).min(1) }), plan]).parse(await cuerpo());
       const activos = await reposParaCambios();
-      if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
       try {
-        return [200, await publicar(activos[d.repo]!, [...tareas.values()], d, guardar)];
+        if ("lote" in d) return [200, await publicarLote(activos, cambiosPublicables(), d.lote, guardarCambio)];
+        if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
+        return [200, await publicar(activos[d.repo]!, cambiosPublicables(), d, guardarCambio)];
       } catch (e) {
         return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
       }
@@ -1114,6 +1227,7 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   const previa = d.tarea ? tareas.get(d.tarea) : undefined;
   const pc = previa ? !!previa.pc : d.repo === REPO_PC;
   if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
+  if (d.arreglarMapa && (pc || d.tarea)) return [400, { error: "Arreglar todo requiere una nueva tarea en un repositorio." }];
   if (d.tarea && !previa) return [404, { error: "No existe esa tarea." }];
   if (d.continuarIntegrada) {
     if (!previa || pc || previa.estado !== "integrada" || d.repo !== previa.repo) {
@@ -1205,6 +1319,7 @@ async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Resp
     return [200, { ok: true }];
   }
   if (accion === "descartar") {
+    if (t.estado === "integrada") return [409, { error: "Revisa los cambios pendientes del repositorio para revertir la integración." }];
     await descartar(t);
     return [200, { ok: true }];
   }
@@ -1262,7 +1377,11 @@ function cargarTareas(): Tarea[] {
   if (!existsSync(dir)) return cortadas;
   for (const f of readdirSync(dir)) {
     try {
-      const t = JSON.parse(readFileSync(path.join(dir, f), "utf8")) as Tarea;
+      const t = JSON.parse(readFileSync(path.join(dir, f), "utf8")) as Tarea | Registro;
+      if ("sinConversacion" in t) {
+        registros.set(t.id, t);
+        continue;
+      }
       // Lo que trabajaba cuando se apagó el servicio quedó a medias: sigue solo al volver a encenderse.
       if (t.estado === "trabajando") cortadas.push(t);
       tareas.set(t.id, t);

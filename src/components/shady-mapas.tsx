@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import type { VisorMapa } from "./shady-visor";
+import { VISTAS, type VisorMapa } from "./shady-visor";
 import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/lib/shady/mapas";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { AdministrarRepos } from "./shady-repos";
@@ -184,7 +184,7 @@ function DetalleRepo({ abrir, r, instalado, actualizar, recargar, pedirCambio, a
         </div>
         <div className="flex flex-wrap gap-2">
           {arreglar && pendientes > 0 && !arreglando && <button type="button" className="boton boton-primario" disabled={r.trabajando} onClick={() => setArreglando(true)}>{t("arreglarTodo")}</button>}
-          {r.pagina && (["completo", "arquitectura", "network"] as const).map(vista => (
+          {r.pagina && VISTAS.map(vista => (
             <button type="button" key={vista} className={`boton ${vista === "completo" && !(arreglar && pendientes > 0) ? "boton-primario" : ""}`}
               onClick={() => abrir({ repo: r.repo, vista })}>
               {t(vista === "completo" ? "verMapa" : vista)}

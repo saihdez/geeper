@@ -26,6 +26,7 @@ import { PALETAS_3D, type Colores3d, type Personaje3d } from "./escenas3d-catalo
 import type { Proyecto } from "./esquema";
 import { tomarGpu } from "./gpu";
 import { escenasEnLinea, type EscenaEnLinea } from "./linea";
+import { erroresDeFormato } from "./deepseek-harness";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
 import { ggufElegido } from "./modelos-ia";
 import { nemotronOpcional } from "./nemotron";
@@ -249,7 +250,10 @@ export async function dirigir3d(
       const candado = await tomarGpu("Todo en 3D: elegir las piezas", { esperar: false }).catch(() => null);
       if (candado) {
         try {
-          const r = await preguntarLlama(promptDirector(plan, inicial.textos), { timeout: 180_000, log: ctx.log, signal: ctx.signal, modelo: await ggufElegido("escenas") });
+          const r = await preguntarLlama(promptDirector(plan, inicial.textos), {
+            timeout: 180_000, log: ctx.log, signal: ctx.signal, modelo: await ggufElegido("escenas"),
+            erroresJson: erroresDeFormato(z.object({ escenas: z.array(Ajuste) }), true),
+          });
           if (r) plan = aplicarAjustes(plan, inicial.textos, r);
         } catch (e) {
           ctx.log(`El modelo local no respondió (${e instanceof Error ? e.message : String(e)}); sigo con el plan por reglas.`);

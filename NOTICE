@@ -113,3 +113,6 @@ ShadyAI skill packs include SKILL.md instructions from affaan-m/ECC, emilkowalsk
 EL4CTEO/blender-skills, latent-spaces/brag, mattpocock/skills, Jakeschincariol/founder-skill
 and blader/humanizer. Their MIT license texts and copyright notices are included under
 "licencias" in src/lib/shady/packs-guias.json, keyed by the source of each skill.
+
+The Atlas 3D viewer in public/archify is from tt-a1i/archify 3.3 (Apache-2.0).
+It includes Three.js (MIT). See the notices and licenses in that directory.

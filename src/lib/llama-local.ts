@@ -17,6 +17,7 @@ import path from "node:path";
 import { preguntarLmStudio } from "./lmstudio-local";
 import { basaltInstalado, preguntarBasalt } from "./basalt-local";
 import { PREFIJO_MAGNITUDE, preguntarMagnitude } from "./magnitude-local";
+import { analisisComplejo, consultarHarness, harnessDisponible, revisarFormato } from "./deepseek-harness";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
@@ -46,6 +47,8 @@ export interface OpcionesLlama {
   modelo?: string;
   /** false = respuesta en texto (conversar); por defecto se pide JSON. */
   json?: boolean;
+  /** Sólo se usa si falla el contrato de la respuesta estructurada. */
+  erroresJson?: (respuesta: string) => string | null;
 }
 
 /** ¿Se puede usar llama.cpp? Se lee en cada llamada: las pruebas fijan las variables antes. */
@@ -174,6 +177,11 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       }
     }
     await esperarServidor();
+    const sesion = { puerto: LLAMA_PUERTO, contexto, signal, log: op.log };
+    if (op.json === false && analisisComplejo(prompt)) {
+      const analisis = await consultarHarness({ ...sesion, modo: "analisis", texto: prompt });
+      if (analisis) return analisis;
+    }
     const r = await fetch(`${base}/v1/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -186,7 +194,10 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       signal,
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    return textoRespuesta(await r.json());
+    const respuesta = textoRespuesta(await r.json());
+    if (!op.erroresJson || !harnessDisponible()) return respuesta;
+    return await revisarFormato(respuesta, op.erroresJson, texto =>
+      consultarHarness({ ...sesion, modo: "reparar", texto }));
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
     const cola = stderr.trim().split("\n").slice(-3).join(" | ");

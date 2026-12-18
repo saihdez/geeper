@@ -38,7 +38,7 @@ import { esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR,
 import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
+export interface Estado { repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; version?: number; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
   /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
   codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
@@ -1167,13 +1167,14 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
   const [enviando, setEnviando] = useState(false);
   const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, true);
   const conocido = estado.repos.includes(repo);
+  const lotes = (estado.version ?? 0) >= 51 && datos().permisos !== "plan";
 
   async function empezar() {
     setError(null);
     setEnviando(true);
     try {
-      const pedido = await armarPedido();
-      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido });
+      const pedido = lotes ? t("arreglarResumen", { repo }) : await armarPedido();
+      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido, arreglarMapa: lotes });
       contextoIA.limpiar();
       alEmpezar(tarea.id);
     } catch (err) {
@@ -1186,7 +1187,7 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
     <div className="tarjeta space-y-3 p-3 sm:p-4">
       <div className="space-y-1">
         <h3 className="text-sm font-medium">{t("arreglarTitulo")}</h3>
-        <p className="text-xs text-tenue">{t("arreglarExplica")}</p>
+        <p className="text-xs text-tenue">{t(datos().permisos === "plan" ? "arreglarPlan" : lotes ? "arreglarExplica" : "arreglarAnterior")}</p>
       </div>
       {sinMotor && <Aviso tipo="alerta">{tCambios.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
       {!conocido && <Aviso tipo="alerta">{t("arreglarSinRepo")}</Aviso>}

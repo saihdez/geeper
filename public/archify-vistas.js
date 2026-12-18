@@ -64,7 +64,7 @@
   if (!files?.length || !modules?.length || !Array.isArray(edges)) return;
   const en = new URLSearchParams(location.search).get("lang") === "en";
   const t = (es, english) => en ? english : es;
-  const names = { completo: t("Mapa completo", "Full map"), arquitectura: t("Arquitectura", "Architecture"), network: "Network" };
+  const names = { completo: t("Mapa completo", "Full map"), arquitectura: t("Arquitectura", "Architecture"), network: "Network", runtime: "Runtime Architecture", modelo3d: t("Modelo 3D","3D model") };
   const repo = header.querySelector("h1")?.textContent.split(" · ")[0] || "Repo";
   const groups = modules.map(m => ({ name: m.path || m.label || m.id, files: [], imports: new Set(), used: new Set(), internal: 0, loc: 0 }));
   const nodes = files.map(([path, module, loc], id) => {
@@ -132,6 +132,12 @@
     .top strong{font-size:16px}.top small{margin-right:auto}
     .bar input{width: min(320px,100%)}.bar select{flex:1;max-width:100%;min-width:min(260px,100%)}
     .canvas{position:relative;padding:26px;background:radial-gradient(circle,var(--line) .8px,transparent 1px) 0 0/18px 18px;min-height:58vh}
+    .runtime{display:flex;gap:32px;overflow:auto;align-items:flex-start;padding:18px 0}
+    .lane{flex:1 0 180px;min-width:0;display:grid;gap:10px;max-width:250px}
+    .step{position:relative;text-align:left;overflow-wrap:anywhere;border-color:var(--blue);background:var(--bg);font-weight:600}
+    .step small{margin-top:5px}
+    .lane:not(:last-child) .branch{border-color:var(--green);color:var(--green)}
+    .lane:not(:last-child) .branch:after{content:"⟶";position:absolute;left:calc(100% + 5px);top:18px;font-size:21px}
     .root,.focus{background:var(--bg);border:1px solid var(--blue);border-radius:12px;padding:16px;text-align:center;overflow-wrap:anywhere}
     .root{width:fit-content;min-width:210px;margin:auto;position:relative}
     .tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:38px 22px;position:relative;margin:36px auto 0;max-width:1580px}
@@ -319,19 +325,123 @@
     if (embedded) window.scrollTo(0,0);
     else header.scrollIntoView({block:"start"});
   }
+  // El análisis independiente de Archify trae los datos, pero omite el visor 3D.
+  const scriptUrl = document.currentScript?.src;
+  let model;
+  let loading;
+  function asset(file) {
+    return new Promise((resolve, reject) => {
+      const assets = new URL("archify/", scriptUrl ?? location.href);
+      const css = file.endsWith(".css");
+      const item = document.createElement(css ? "link" : "script");
+      if (css) { item.rel = "stylesheet"; item.href = new URL(file, assets); }
+      else item.src = new URL(file, assets);
+      item.onload = resolve;
+      item.onerror = reject;
+      document.head.append(item);
+    });
+  }
+  async function showModel() {
+    if (!model) {
+      model = el("section");
+      model.id = "geeper-atlas3d";
+      model.style.height = embedded ? "100dvh" : "82dvh";
+      model.style.minHeight = "440px";
+      host.after(model);
+      // El Atlas independiente no tiene el selector nativo de vistas.
+      model.addEventListener("click", event => {
+        if (event.target.closest("[data-go-atlas],[data-go-finding],.a3d-evidence")) change("completo");
+      }, true);
+    }
+    model.hidden = false;
+    if (window.__archifyAtlas3d?.view) {
+      window.__archifyAtlas3d.view.refresh?.();
+      return;
+    }
+    model.textContent = t("Preparando el modelo 3D…","Preparing 3D model…");
+    try {
+      loading ??= Promise.all([
+        asset("atlas3d.css"),
+        window.THREE || asset("three.min.js"),
+        window.__archifyAtlas3d || asset("atlas3d.js"),
+      ]);
+      await loading;
+      if (active !== "modelo3d") return;
+      const view = window.__archifyAtlas3d.mount(model);
+      if (view?.failed) {
+        model.replaceChildren(el("p","",t("Activa WebGL para ver el modelo 3D.","Enable WebGL to see the 3D model.")),
+          button(names.completo,()=>change("completo")));
+      }
+    } catch {
+      loading = null;
+      model.replaceChildren(el("p","",t("No se pudo abrir el modelo 3D.","Could not open the 3D model.")),
+        button(t("Reintentar","Retry"),showModel),button(names.completo,()=>change("completo")));
+    }
+  }
+
+  // Vista previa de las rutas de importación. El diagrama verificado se genera aparte.
+  function runtime(canvas) {
+    const entradas = nodes.filter(n=>!n.used.length && n.imports.length);
+    const preferida = /(?:^|\/)(?:main|server|servidor|app|index|__main__|worker)\.[^.]+$/i;
+    entradas.sort((a,b)=>Number(preferida.test(b.path))-Number(preferida.test(a.path)) || byDegree(a.id,b.id));
+    const opciones = entradas.length ? entradas : ranked.map(i=>nodes[i]);
+    const select = el("select");
+    select.setAttribute("aria-label",t("Archivo inicial","Starting file"));
+    for (const n of opciones) select.add(new Option(n.path,String(n.id)));
+    const bar = el("div","bar");
+    bar.append(el("strong","",t("Punto de partida","Start from")),select);
+    surface.insertBefore(bar,canvas);
+    const trail = el("div","links");
+    const flow = el("div","runtime");
+    canvas.append(trail,flow);
+    let path = [];
+    function draw(id) {
+      path.push(id);
+      trail.replaceChildren();
+      flow.replaceChildren();
+      path.forEach((i,k)=>trail.append(button(fileName(i),()=>{
+        path.length=k;
+        draw(i);
+      })));
+      const seen = new Set([id]);
+      let layer = [id];
+      for (let depth=0; depth<5 && layer.length; depth++) {
+        const col = el("div","lane");
+        col.append(el("small","",depth===0?t("Origen","Source"):t("Importa","Imports")));
+        for (const i of layer) {
+          const n = nodes[i];
+          const card = button(fileName(i),()=>depth ? draw(i) : openFile(i),"step");
+          card.append(el("small","",n.path));
+          col.append(card);
+        }
+        flow.append(col);
+        // Cada columna sale únicamente del primer archivo resaltado de la anterior.
+        const next = [...new Set(nodes[layer[0]].imports)].filter(i=>!seen.has(i)).sort(byDegree);
+        if(next.length) col.children[1].classList.add("branch");
+        layer=next;
+        if(layer.length) seen.add(layer[0]);
+      }
+    }
+    select.onchange=()=>{path=[];draw(Number(select.value));};
+    draw(Number(select.value));
+  }
   function change(view, report = true) {
     active = view;
     if (embedded && report) notify();
     observer?.disconnect();
     surface.replaceChildren();
     for(const tab of controls.querySelectorAll("button")) tab.setAttribute("aria-pressed",String(tab.dataset.view===view));
+    if(model) model.hidden = true;
     const full=view==="completo";
     original.style.display=full?"":"none";
-    host.style.display=full?"none":"block";
+    host.style.display=full || view==="modelo3d"?"none":"block";
+    if(view==="modelo3d") { void showModel(); return; }
     if(full) { window.dispatchEvent(new Event("resize")); return; }
     const top=el("div","top");
     const canvas=el("div","canvas");
-    top.append(el("strong","",names[view]),el("small","",view==="arquitectura"
+    top.append(el("strong","",names[view]),el("small","",view==="runtime"
+      ? t("Vista previa de importaciones, sin ejecutar el código. Sigue la ruta verde o elige otra rama.","Import preview without running code. Follow the green path or choose another branch.")
+      : view==="arquitectura"
       ? t("Abre un módulo y selecciona un archivo para ver su red.","Expand a module and select a file to explore its network.")
       : t("Las flechas apuntan al archivo importado. Selecciona un archivo para centrarlo.","Arrows point to the imported file. Select a file to center it.")));
     if(view==="network") top.append(button(t("Ver módulo","View module"),()=>{
@@ -341,6 +451,7 @@
     }));
     surface.append(top,canvas);
     if(view==="arquitectura") architecture(canvas);
+    else if(view==="runtime") runtime(canvas);
     else network(canvas);
   }
   for(const [key,name] of Object.entries(names)) {

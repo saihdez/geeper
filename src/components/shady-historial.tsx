@@ -6,6 +6,10 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import type { Conector } from "@/lib/shady/complementos";
+import { CategoriaPlugin, ConPista } from "./shady-categoria";
+import { ListaConectores } from "./shady-conectores";
+import { PanelHarness } from "./shady-harness";
 import { CATEGORIAS } from "@/lib/shady/categorias";
 import { pedir, postJson } from "./comun";
 import type { Tokens } from "@/lib/shady/tokens";
@@ -53,7 +57,7 @@ export function elementosHistorial(charlas: ResumenCharla[], tareas: TareaLista[
 
 interface Publicacion {
   repo: string; destino: string; base: string; rama: string; inicio: string;
-  commit: string; cantidad: number; url?: string;
+  commit: string; cantidad: number; trabajos?: number; url?: string;
 }
 
 export function useHistorial() {
@@ -81,6 +85,7 @@ function Icono({ d, className = "size-4" }: { d: string; className?: string }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true"><path d={d} /></svg>;
 }
 const D = {
+  publicar: "M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   nueva: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
   buscar: "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z",
   packs: "M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
@@ -112,38 +117,188 @@ function EnlacePr({ url }: { url: string }) {
   );
 }
 
-function PublicarCambios({ datos, recargar }: { datos: Publicacion; recargar: () => Promise<void> }) {
+type ResultadoPublicacion = { repo: string; url?: string; error?: string };
+
+function usePublicacion(historial: ReturnType<typeof useHistorial>) {
   const t = useTranslations("shady.historial");
-  const [confirmar, setConfirmar] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
+  const ventana = useRef<HTMLDialogElement>(null);
+  const [repo, setRepo] = useState<string>();
+  const titulo = repo ? t("publicarRepo", { repo }) : t("tituloLote");
+  const [planes, setPlanes] = useState<Publicacion[]>([]);
+  const [excluidos, setExcluidos] = useState<string[]>([]);
+  const [ocupado, setOcupado] = useState<"revisando" | "publicando" | null>(null);
   const [error, setError] = useState("");
-  const [enlace, setEnlace] = useState("");
-  const url = enlace || datos.url;
+  const [resultados, setResultados] = useState<ResultadoPublicacion[]>([]);
+  const lote = planes.filter(p => !excluidos.includes(p.repo));
+  const sinIntegrar = historial.tareas.filter(tarea => lote.some(p => p.repo === tarea.repo) &&
+    ["trabajando", "lista", "error"].includes(tarea.estado)).length;
+
+  async function revisar(destino?: string) {
+    setRepo(destino);
+    ventana.current?.showModal();
+    setOcupado("revisando");
+    setError("");
+    setResultados([]);
+    setPlanes([]);
+    setExcluidos([]);
+    try {
+      const filtro = destino ? `&repo=${encodeURIComponent(destino)}` : "";
+      const actuales = await pedir<Publicacion[]>(`/api/shady/repos/publicar?revisar=1${filtro}`);
+      // Versiones anteriores devuelven todos los repos aunque se envíe el filtro.
+      setPlanes(actuales.filter(p => p.commit && (!destino || p.repo === destino)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(null);
+    }
+  }
+
   async function subir() {
-    setOcupado(true);
+    if (ocupado || !lote.length) return;
+    setOcupado("publicando");
     setError("");
     try {
-      const r = await postJson<{ url: string }>("/api/shady/repos/publicar", datos);
-      setEnlace(r.url);
-      await recargar();
+      const ruta = "/api/shady/repos/publicar";
+      if (lote.every(p => p.trabajos !== undefined)) {
+        setResultados(await postJson<ResultadoPublicacion[]>(ruta, { lote }));
+      } else {
+        // El servicio anterior sigue activo hasta que terminen las tareas en curso.
+        const actuales = await pedir<Publicacion[]>(ruta);
+        const coincide = (p: Publicacion) => actuales.some(a => a.repo === p.repo && a.destino === p.destino &&
+          a.inicio === p.inicio && a.commit === p.commit && a.base === p.base && a.rama === p.rama);
+        if (!lote.every(coincide)) throw new Error(t("cambioLote"));
+        setResultados(await Promise.all(lote.map(async p => {
+          try {
+            const { url } = await postJson<{ url: string }>(ruta, p);
+            return { repo: p.repo, url };
+          } catch (e) {
+            return { repo: p.repo, error: e instanceof Error ? e.message : String(e) };
+          }
+        })));
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(null);
+      void historial.recargar();
+    }
+  }
+
+  const dialogo = (
+      <dialog ref={ventana} aria-label={titulo} onCancel={e => { if (ocupado) e.preventDefault(); }}
+        className="m-auto max-h-[85dvh] w-[min(32rem,92vw)] overflow-auto rounded-2xl border border-borde bg-fondo p-5 text-inherit shadow-xl backdrop:bg-black/60">
+        <h2 className="font-semibold">{titulo}</h2>
+        <div className="mt-3 space-y-3 text-sm [overflow-wrap:anywhere]" aria-live="polite">
+          {ocupado && <p>{t(ocupado)}</p>}
+          {error && <p role="alert">{error}</p>}
+          {resultados.map(r => (
+            <div key={r.repo}>
+              <strong>{r.repo}</strong>
+              {r.url ? <EnlacePr url={r.url} /> : <p role="alert">{r.error}</p>}
+            </div>
+          ))}
+          {!ocupado && !error && !resultados.length && (planes.length ? <>
+            <p className="text-tenue">{t("explicarLote")}</p>
+            {planes.map(p => (
+              <label key={p.repo} className="flex items-start gap-3 rounded-xl border border-borde p-3 has-[input]:cursor-pointer">
+                {!repo && <input type="checkbox" className="mt-1" checked={!excluidos.includes(p.repo)}
+                  onChange={e => setExcluidos(e.target.checked ? excluidos.filter(r => r !== p.repo) : [...excluidos, p.repo])} />}
+                <span>
+                  <strong>{p.destino}</strong>
+                  <span className="block">{p.trabajos === undefined ? t("commitsLote", { n: p.cantidad }) : t("totalLote", { trabajos: p.trabajos, commits: p.cantidad })}</span>
+                  <span className="block text-xs text-tenue">{p.rama} · {p.commit.slice(0, 8)} → {p.base}</span>
+                </span>
+              </label>
+            ))}
+            {!!sinIntegrar && <p className="text-tenue">{t("fueraLote", { n: sinIntegrar })}</p>}
+          </> : <p>{t("sinPendientes")}</p>)}
+        </div>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" className="boton" disabled={!!ocupado} onClick={() => ventana.current?.close()}>
+            {t(resultados.length || error || !planes.length ? "cerrarLote" : "cancelarPublicacion")}
+          </button>
+          {!ocupado && (error || resultados.some(r => r.error) ?
+            <button type="button" className="boton boton-primario" onClick={() => void revisar(repo)}>{t("revisarLote")}</button> :
+            !resultados.length && !!planes.length && <button type="button" className="boton boton-primario" disabled={!lote.length} onClick={() => void subir()}>{repo ? t("subir") : t("subirLote", { n: lote.length })}</button>)}
+        </div>
+      </dialog>
+  );
+  return { dialogo, revisar, ocupado };
+}
+
+interface RevisionPendiente {
+  rama: string; revision: string; trabajos: number; diff: string; recortado: boolean;
+}
+
+function CambiosPendientes({ repo, recargar, publicar }: {
+  repo: string; recargar: () => Promise<void>; publicar: () => void;
+}) {
+  const t = useTranslations("shady.historial");
+  const ventana = useRef<HTMLDialogElement>(null);
+  const [datos, setDatos] = useState<RevisionPendiente>();
+  const [confirmar, setConfirmar] = useState(false);
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const ruta = `/api/shady/repos/pendientes?repo=${encodeURIComponent(repo)}`;
+
+  async function abrir() {
+    setConfirmar(false);
+    setDatos(undefined);
+    setError("");
+    setOcupado(true);
+    ventana.current?.showModal();
+    try {
+      setDatos(await pedir<RevisionPendiente>(ruta));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setOcupado(false);
     }
   }
+
+  async function descartar() {
+    if (!datos || !confirmar || ocupado) return;
+    setOcupado(true);
+    try {
+      await postJson(ruta, { accion: "revertir", revision: datos.revision });
+      ventana.current?.close();
+      await recargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setConfirmar(false);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   return (
-    <div className="ml-3 flex flex-wrap items-center gap-2 px-2 py-1 text-xs [overflow-wrap:anywhere]">
-      {datos.commit && !enlace && (confirmar ? (
-        <>
-          <p>{t("confirmarPublicar", { n: datos.cantidad, rama: datos.rama, hash: datos.commit.slice(0, 8), destino: datos.destino, base: datos.base })}</p>
-          <button type="button" className="boton boton-primario text-xs" disabled={ocupado} onClick={() => void subir()}>{t(ocupado ? "publicando" : "subir")}</button>
-          {!ocupado && <button type="button" className="boton text-xs" onClick={() => { setConfirmar(false); setError(""); }}>{t("cancelarPublicacion")}</button>}
-        </>
-      ) : <button type="button" className="boton text-xs" onClick={() => setConfirmar(true)}>{t("publicar")}</button>)}
-      {error && <p role="alert">{error}</p>}
-      {url && <EnlacePr url={url} />}
-    </div>
+    <>
+      <button type="button" className="ml-5 px-2 py-1 text-xs text-tenue hover:underline" aria-haspopup="dialog"
+        aria-label={t("verPendientesRepo", { repo })} onClick={() => void abrir()}>{t("verPendientes")}</button>
+      <dialog ref={ventana} aria-label={t("verPendientesRepo", { repo })} onCancel={e => { if (ocupado) e.preventDefault(); }}
+        className="m-auto max-h-[88dvh] w-[min(54rem,92vw)] overflow-auto rounded-2xl border border-borde bg-fondo p-5 text-inherit shadow-xl backdrop:bg-black/60">
+        <h2 className="font-semibold">{t("verPendientesRepo", { repo })}</h2>
+        {datos && <>
+          <p className="my-2 text-sm text-tenue">{t("detallePendiente", { n: datos.trabajos, rama: datos.rama })}</p>
+          <pre dir="ltr" className="max-h-[50dvh] overflow-auto rounded-lg border border-borde p-3 text-xs">{datos.diff}</pre>
+          {datos.recortado && <p className="text-sm">{t("diffParcial")}</p>}
+          {confirmar && <p className="mt-3 text-sm" role="alert">{t("confirmarReversion", { repo, rama: datos.rama })}</p>}
+        </>}
+        {ocupado && <p role="status">{t(confirmar ? "revirtiendo" : "revisando")}</p>}
+        {error && <p role="alert">{error}</p>}
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" className="boton" disabled={ocupado} onClick={() => confirmar ? setConfirmar(false) : ventana.current?.close()}>
+            {t(confirmar ? "cancelarPublicacion" : "cerrarLote")}
+          </button>
+          {datos && !error && <>
+            <button type="button" className="boton boton-peligro" disabled={ocupado}
+              onClick={() => confirmar ? void descartar() : setConfirmar(true)}>{t(confirmar ? "siRevertir" : "descartarPendientes")}</button>
+            {!confirmar && <button type="button" className="boton boton-primario" disabled={ocupado}
+              onClick={() => { ventana.current?.close(); publicar(); }}>{t("publicarRepo", { repo })}</button>}
+          </>}
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -169,6 +324,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   // Las de un proyecto se ven dentro de su proyecto, no repetidas por fecha.
   const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
   const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
+  const { dialogo, revisar, ocupado } = usePublicacion(historial);
   const publicaciones = new Map(historial.publicaciones.map(p => [p.repo, p]));
   // El historial conserva la carpeta aunque el repo ya no admita cambios.
   const porRepo = new Map<string, Elemento[]>();
@@ -178,8 +334,9 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
     if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
     porRepo.get(e.repo)!.push(e);
   }
-  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.has(r)) porRepo.delete(r);
+  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.get(r)?.commit && !historial.tareas.some(t => t.repo === r)) porRepo.delete(r);
   const enlaces = new Map<string, string>();
+  for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
   for (const tarea of historial.tareas) {
     if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
   }
@@ -271,18 +428,33 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                 <button type="button" className={`${FILA} text-tenue`} onClick={() => ir({ tipo: "proyectos" })}><Icono d={D.proyectos} />{t("nuevoProyecto")}</button>
               </>
             ))}
-            {porRepo.size > 0 && seccion("proyectos", t("cambiosPorRepo"), [...porRepo].map(([r, lista]) => (
-              <div key={r}>
-                <button type="button" className={`${FILA} text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
-                  <Icono d={D.carpeta} /><span className="truncate">{r}</span><span className="ml-auto text-xs">{lista.length}</span>
-                </button>
-                {publicaciones.has(r) && <PublicarCambios key={JSON.stringify(publicaciones.get(r))} datos={publicaciones.get(r)!} recargar={historial.recargar} />}
-                {!publicaciones.has(r) && enlaces.has(r) && (
-                  <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>
-                )}
-                {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
-              </div>
-            )))}
+            {porRepo.size > 0 && seccion("proyectos", t("cambiosPorRepo"), <>
+              {historial.publicaciones.some(p => p.commit) && (
+                <button type="button" className="boton mx-2 my-1 text-xs" disabled={!!ocupado} onClick={() => void revisar()}>{t("publicar")}</button>
+              )}
+              {[...porRepo].map(([r, lista]) => (
+                <div key={r}>
+                  <div className="flex items-center">
+                    <button type="button" className={`${FILA} flex-1 text-tenue`} aria-expanded={!cerrados[`repo:${r}`]} onClick={() => setCerrados((c) => ({ ...c, [`repo:${r}`]: !c[`repo:${r}`] }))}>
+                      <Icono d={D.carpeta} /><span className="truncate">{r}</span>{lista.length > 0 && <span className="ml-auto text-xs">{lista.length}</span>}
+                    </button>
+                    {publicaciones.get(r)?.commit && (
+                      <button type="button" className="boton-redondo shrink-0 text-tenue" disabled={!!ocupado}
+                        aria-label={t("publicarRepo", { repo: r })} title={t("publicarRepo", { repo: r })}
+                        aria-haspopup="dialog" onClick={() => void revisar(r)}>
+                        <Icono d={D.publicar} className="size-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {!cerrados[`repo:${r}`] && publicaciones.get(r)?.commit && (
+                    <CambiosPendientes repo={r} recargar={historial.recargar} publicar={() => void revisar(r)} />
+                  )}
+                  {enlaces.has(r) && <div className="ml-3 px-2 py-1 text-xs"><EnlacePr url={enlaces.get(r)!} /></div>}
+                  {!cerrados[`repo:${r}`] && <div className="pl-3">{lista.map(fila)}</div>}
+                </div>
+              ))}
+            </>)}
+            {dialogo}
             {[...grupos].map(([g, lista]) => seccion(g, t(g), lista.map(fila)))}
             {!elementos.length && <p className="px-2.5 pt-4 text-xs text-tenue">{t("vacio")}</p>}
           </>
@@ -370,7 +542,6 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
 
 type Categoria = (typeof CATEGORIAS)[number];
 interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
-interface Conector { nombre: string; conectado: boolean | null; de: string }
 interface Grupo { id: string; skills: string[]; mejor: string; sobran: string[] }
 interface Limpieza { fecha: string; nombres: string[] }
 interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null }
@@ -392,36 +563,16 @@ export function VistaPlugins() {
   useEffect(() => { void pedir<Datos>("/api/shady/complementos").then(setDatos, (e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
   const buscado = q.trim().toLowerCase();
   const texto = (s: Skill) => (idioma.startsWith("es") && s.resumen) || s.descripcion;
-  const conectores = (datos?.conectores ?? []).filter((c) => !buscado || c.nombre.toLowerCase().includes(buscado));
+  const pistaSkill = (s: Skill) => {
+    const frase = (texto(s) || t("sinDescripcion")).split(/[.!?]\s/)[0]!;
+    const palabras = frase.split(/\s+/);
+    return palabras.length > 10 ? palabras.slice(0, 10).join(" ") + "…" : frase;
+  };
   const skills = (datos?.skills ?? []).filter((s) => !buscado || `${s.nombre} ${s.descripcion} ${s.resumen ?? ""}`.toLowerCase().includes(buscado));
   const sobran = new Set((datos?.parecidas ?? []).flatMap((g) => g.sobran));
   const manuales = skills.filter((s) => s.manual).length;
   const deEsteUso = skills.filter((s) => uso === "todas" || (uso === "manuales") === s.manual);
   const porCategoria = CATEGORIAS.map((c) => ({ c, lista: deEsteUso.filter((s) => s.categoria === c) })).filter((x) => x.lista.length > 0);
-
-  function listaConectores() {
-    return (
-      datos && filtro !== "skills" && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold">{t("conectores")} <span className="font-normal text-tenue">· {conectores.length}</span></h3>
-          {conectores.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinConectoresNombre") : t("sinConectores")}</p> : (
-            <ul className="grid gap-x-6 sm:grid-cols-2">
-              {conectores.map((c) => (
-                <li key={`${c.de}:${c.nombre}`} className={`${FILA_PLUGIN} items-center`}>
-                  <span className={ICONO_PLUGIN}>{inicial(c.nombre)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{c.nombre}</span>
-                    <span className="block text-xs text-tenue">{t("conector", { de: c.de })}</span>
-                  </span>
-                  {c.conectado !== null && <span className={`text-xs ${c.conectado ? "text-verde" : "text-naranja"}`}>{c.conectado ? t("conectado") : t("noConecta")}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )
-    );
-  }
 
   function listaSkills() {
     return (
@@ -441,28 +592,27 @@ export function VistaPlugins() {
           {skills.length === 0 ? <p className="text-sm text-tenue">{buscado ? t("sinSkillsTexto") : t("sinSkills")}</p> : (
             <div className="divide-y divide-white/[.06] border-y border-white/[.06]">
               {porCategoria.map(({ c, lista }) => (
-                <details key={`${c}:${buscado ? "b" : ""}`} open={Boolean(buscado)} className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                    <span aria-hidden className="text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90">›</span>
-                    {t(`categorias.${c}`)} <span className="font-normal text-tenue">· {lista.length}</span>
-                  </summary>
+                <CategoriaPlugin key={c + ":" + buscado} abierta={Boolean(buscado)}
+                  titulo={t(`categorias.${c}`)} cantidad={lista.length} pista={t(`pistas.${c}`)}>
                   <ul className="grid gap-x-6 pb-2 sm:grid-cols-2">
                     {lista.map((s) => (
                       <li key={s.nombre} className={FILA_PLUGIN}>
-                        <span className={ICONO_PLUGIN}>{inicial(s.nombre)}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{s.nombre}</span>
-                          <span className="line-clamp-2 text-xs text-tenue" title={s.descripcion}>{texto(s) || t("sinDescripcion")}</span>
-                          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
-                            {t("skill", { de: s.de.join(" · ") })}
-                            {s.manual && <span className="italic" title={t("manualAyuda")}>{t("comoUsar", { nombre: s.nombre })}</span>}
-                            {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}
+                        <ConPista texto={pistaSkill(s)}>
+                          <span className={ICONO_PLUGIN}>{inicial(s.nombre)}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{s.nombre}</span>
+                            <span className="line-clamp-2 text-xs text-tenue">{texto(s) || t("sinDescripcion")}</span>
+                            <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
+                              {t("skill", { de: s.de.join(" · ") })}
+                              {s.manual && <span className="italic" title={t("manualAyuda")}>{t("comoUsar", { nombre: s.nombre })}</span>}
+                              {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}
+                            </span>
                           </span>
-                        </span>
+                        </ConPista>
                       </li>
                     ))}
                   </ul>
-                </details>
+                </CategoriaPlugin>
               ))}
             </div>
           )}
@@ -478,6 +628,7 @@ export function VistaPlugins() {
         <p className="text-sm text-tenue">{t("intro")}</p>
         <button type="button" className="py-2 text-sm text-cyan-300 hover:underline" onClick={() => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } }))}>{tPacks("abrir")} →</button>
       </div>
+      <PanelHarness />
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="buscar-plugins">{t("buscarEtiqueta")}</label>
         <input id="buscar-plugins" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" placeholder={t("buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -489,7 +640,8 @@ export function VistaPlugins() {
       </div>
       {error && <p className="text-sm text-naranja">{error}</p>}
       {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
-      {listaConectores()}
+      {datos && filtro !== "skills" && <ListaConectores datos={datos.conectores} buscar={buscado}
+        alCambiar={conectores => setDatos(d => d && { ...d, conectores })} />}
       {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
       {listaSkills()}
       {datos?.limpieza && <AvisoLimpieza limpieza={datos.limpieza} alCambiar={setDatos} />}

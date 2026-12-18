@@ -20,6 +20,10 @@ it.skipIf(!chrome)("conserva el Atlas y permite recorrer módulos e importacione
     await pagina.addScriptTag({ path: path.join(process.cwd(), "public", "archify-vistas.js") });
     const original = pagina.locator("main");
     expect(await original.isVisible()).toBe(true);
+    await pagina.getByRole("button", { name: "Runtime Architecture" }).click();
+    expect(await pagina.locator(".runtime .lane").count()).toBe(3);
+    await pagina.locator(".runtime .step").nth(1).click();
+    expect(await pagina.locator(".runtime .lane").count()).toBe(2);
     await pagina.getByRole("button", { name: "Arquitectura" }).click();
     expect(await original.isVisible()).toBe(false);
     expect(await pagina.locator(".module").count()).toBe(2);

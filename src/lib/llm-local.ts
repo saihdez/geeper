@@ -24,6 +24,7 @@ import { preguntarClaude } from "./claude-texto";
 import { z } from "zod";
 import { tomarGpu, type Candado } from "./gpu";
 import { encenderIaMpt, OLLAMA_MPT, type Encendido } from "./ia-mpt";
+import { erroresDeFormato } from "./deepseek-harness";
 import { llamaDisponible, nombreMotorLlama, preguntarLlama } from "./llama-local";
 import { modeloElegido, rutaDe, type Ruta } from "./modelos-ia";
 import type { TareaIa } from "./modelos-ia-tareas";
@@ -223,7 +224,10 @@ async function intentarServicios<T>(prompt: string, esquema: z.ZodType<T>, ruta:
 async function intentarLlama<T>(prompt: string, esquema: z.ZodType<T>, ruta: Ruta, op: OpcionesLlm, timeoutMs: number, inicio: number): Promise<RespuestaLlm<T> | null> {
   if (ruta.gguf === null || op.ejecutar || op.imagenes?.length || !llamaDisponible()) return null;
   const texto = op.sistema ? `${op.sistema}\n\n${prompt}` : prompt;
-  const crudo = await preguntarLlama(texto, { timeout: timeoutMs, signal: op.signal, log: op.avisar, modelo: ruta.gguf });
+  const crudo = await preguntarLlama(texto, {
+    timeout: timeoutMs, signal: op.signal, log: op.avisar, modelo: ruta.gguf,
+    erroresJson: erroresDeFormato(esquema),
+  });
   if (crudo === null) return null;
   const datos = validarLlama(crudo, esquema);
   if (datos !== null) return { datos, crudo, modelo: nombreMotorLlama(ruta.gguf), duracionMs: Date.now() - inicio };
