@@ -433,6 +433,26 @@
     "abriendoEditor": "Opening (up to 1 minute)…",
     "abrirEditor": "Open the ComfyUI editor"
   },
+  "modeloLigero": {
+    "titulo": "Optimize a 3D model for FiveM",
+    "explica": "Reduce triangles and textures on a static object. Get three levels of detail and a collision box. Small parts are kept even if the result exceeds the target.",
+    "imagen": "1. Create an image from text (optional)",
+    "crear": "2. Convert an image or photo to GLB with AI",
+    "archivo": "GLB model with embedded textures (up to 64 MB)",
+    "meta": "Triangle target and maximum texture size",
+    "ligero": "Light · 1500 · 512 px",
+    "medio": "Balanced · 5000 · 1024 px",
+    "detalle": "Detailed · 12,000 · 2048 px",
+    "conversion": "The ZIP includes GLBs, a manifest and experimental FiveM XML files. Convert the XML with CodeWalker before using the object in the game.",
+    "accion": "Optimize model",
+    "espera": "Optimizing…",
+    "descarga": "Download ZIP",
+    "cifras": "Original triangles: {inicial}. Near to far: {niveles}.",
+    "limite": "Choose a file up to 64 MB.",
+    "ocupado": "Another model is processing. Try again when it finishes.",
+    "formato": "Use a static GLB with triangles and embedded resources.",
+    "error": "Could not prepare the model. Check the file and make sure Blender is installed."
+  },
   "escenas3d": {
     "noSeInstala": "On this computer the 3D program doesn't install by itself: tell whoever installed Geeper.",
     "necesitaPrograma": "To make 3D scenes, Geeper needs a 3D program",
