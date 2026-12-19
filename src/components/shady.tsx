@@ -5,7 +5,7 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { conRendimiento, Votar } from "./shady-voto";
-import { AccionesTarea, BotonBorrar, CierreTarea, ListaEventos, ResumenTarea, type Borrando, type Evento, type Tarea } from "./shady-detalle";
+import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, ResumenTarea, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -1206,7 +1206,8 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
   const [diff, setDiff] = useState<string | null>(null);
   const [otra, setOtra] = useState("");
   const [afinando, setAfinando] = useState(false);
-  const integrada = tarea?.estado === "integrada" && !tarea.pc;
+  const { integrada, abierta, trabajando, sinIntegrar, cerrada, conCompositor } = fasesTarea(tarea, afinando);
+  const trabaja = !!trabajando;
   useEffect(() => {
     if (afinando) document.getElementById(`otra-${id}`)?.focus();
   }, [afinando, id]);
@@ -1384,9 +1385,6 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
     return (await seguir({ pedido: dicho.trim() })) ? respuesta : null;
   }
 
-  const abierta = tarea && (tarea.estado === "lista" || tarea.estado === "error");
-  const trabaja = tarea?.estado === "trabajando";
-  const sinIntegrar = !!(abierta || trabaja);
   if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
   const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
   const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));
@@ -1457,24 +1455,22 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
     );
   }
 
-  const cerrada = tarea && !abierta && !trabaja;
-  const conCompositor = tarea && !tarea.bloqueo && (sinIntegrar || (integrada && afinando));
   return (
     <div className={enPagina ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
       {tarea && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
       <ListaEventos eventos={eventos} enPagina={enPagina} />
-      {trabaja && (
+      {trabajando && (
         <div className="flex flex-wrap items-center gap-2">
           <Cargando>{t("trabajando")}</Cargando>
-          <RelojTarea key={tarea.inicio} inicio={tarea.inicio} estimado={tarea.estimado} />
+          <RelojTarea key={trabajando.inicio} inicio={trabajando.inicio} estimado={trabajando.estimado} />
         </div>
       )}
-      {abierta && <AccionesTarea tarea={tarea} diff={diff} verCambios={verCambios} preparando={preparando}
+      {abierta && <AccionesTarea tarea={abierta} diff={diff} verCambios={verCambios} preparando={preparando}
         probar={(parar) => void probar(parar)} accion={(que) => void accion(que)} botonBorrar={botonBorrar} />}
       {cerrada && <CierreTarea integrada={integrada} afinando={afinando} enviando={enviando} mostrarContinuar={borrando === null}
         alternar={() => setAfinando(!afinando)} botonBorrar={botonBorrar} />}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {conCompositor && compositorTarea(tarea)}
+      {conCompositor && compositorTarea(conCompositor)}
     </div>
   );
 }

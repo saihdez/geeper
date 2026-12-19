@@ -41,7 +41,7 @@ import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
-import { publicar, publicaciones, publicarLote, revisarPendientes, revertirPendientes } from "./publicar";
+import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
@@ -1197,59 +1197,14 @@ async function atenderAjustes(ruta: string, metodo: string, cuerpo: () => Promis
   return null;
 }
 
-/** Cambios de un repo que quedaron sin publicar: revisarlos (GET) o revertirlos (POST). */
-async function atenderPendientes({ url, metodo, cuerpo }: Entrada): Promise<Respuesta> {
-  const repo = NombreRepo.parse(url.searchParams.get("repo"));
-  const activos = await reposParaCambios();
-  if (!Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
-  const raiz = activos[repo]!;
-  try {
-    if (metodo === "GET") return [200, await revisarPendientes(raiz, repo, cambiosPublicables())];
-    const { revision } = z.object({ accion: z.literal("revertir"), revision: z.string().regex(/^[a-f0-9]{64}$/) }).parse(await cuerpo());
-    await revertirPendientes(raiz, repo, cambiosPublicables(), revision, guardarCambio);
-    actualizarMapaTrasIntegrar(repo, raiz);
-    return [200, { ok: true }];
-  } catch (e) {
-    return [409, { error: e instanceof Error ? e.message : "No pude comprobar los cambios pendientes." }];
-  }
-}
+const datosPublicar = { repos: reposParaCambios, cambios: cambiosPublicables, guardar: guardarCambio, error: (m: string) => new ErrorPedido(m) };
 
-/** Qué se puede publicar de cada repo (o de uno, con `?repo=`). */
-async function verPublicaciones(url: URL): Promise<Respuesta> {
-  try {
-    const activos = await reposParaCambios();
-    const repo = url.searchParams.get("repo");
-    if (repo !== null && !Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
-    const destinos = repo === null ? activos : { [repo]: activos[repo]! };
-    return [200, await publicaciones(destinos, cambiosPublicables(), url.searchParams.get("revisar") === "1")];
-  } catch (e) {
-    return [409, { error: e instanceof Error ? e.message : "No pude comprobar los repositorios." }];
-  }
-}
-
-/** Publicar uno o varios commits ya revisados. */
-async function publicarCambios(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
-  const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
-  const plan = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() });
-  const d = z.union([z.object({ lote: z.array(plan).min(1) }), plan]).parse(await cuerpo());
-  const activos = await reposParaCambios();
-  try {
-    if ("lote" in d) return [200, await publicarLote(activos, cambiosPublicables(), d.lote, guardarCambio)];
-    if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
-    return [200, await publicar(activos[d.repo]!, cambiosPublicables(), d, guardarCambio)];
-  } catch (e) {
-    return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
-  }
-}
-
-/** La lista de repos: verla, sumar uno, quitarlo, sus pendientes y publicar. */
-async function atenderRepos(entrada: Entrada): Promise<Respuesta | null> {
-  const { url, metodo, cuerpo } = entrada;
+/** La lista de repos: verla, sumar uno, quitarlo, sus pendientes y publicar (rutas-publicar.ts). */
+async function atenderRepos({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   const ruta = url.pathname;
   if (metodo === "GET" && ruta === "/repos") return [200, await listaRepos()];
-  if (ruta === "/repos/pendientes" && (metodo === "GET" || metodo === "POST")) return atenderPendientes(entrada);
-  if (ruta === "/repos/publicar" && metodo === "GET") return verPublicaciones(url);
-  if (ruta === "/repos/publicar" && metodo === "POST") return publicarCambios(cuerpo);
+  const publicacion = await atenderPublicacion(url, metodo, cuerpo, datosPublicar);
+  if (publicacion) return publicacion;
   if (metodo === "POST" && ruta === "/repos") {
     await agregarRepo(await cuerpo());
     return [200, await listaRepos()];

@@ -32,6 +32,22 @@ export function sinRepetir(eventos: Evento[], i: number): boolean {
   return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
 }
 
+/** En qué punto está una tarea. Cada parte que se muestra trae la tarea (o null si no toca mostrarla). */
+export function fasesTarea(tarea: Tarea | null, afinando: boolean) {
+  const estado = tarea?.estado;
+  const integrada = estado === "integrada" && !tarea?.pc;
+  const abierta = estado === "lista" || estado === "error" ? tarea : null;
+  const trabajando = estado === "trabajando" ? tarea : null;
+  const sinIntegrar = !!(abierta || trabajando);
+  return {
+    integrada, abierta, trabajando, sinIntegrar,
+    /** Integrada o descartada: «Continuar» y «Borrar». */
+    cerrada: tarea && !sinIntegrar ? tarea : null,
+    /** La barra para pedirle más: mientras siga abierta, o al continuar una integrada. */
+    conCompositor: tarea && !tarea.bloqueo && (sinIntegrar || (integrada && afinando)) ? tarea : null,
+  };
+}
+
 const NIVELES = ["low", "medium", "high", "xhigh", "max"];
 
 /** El nombre del modelo de una tarea como lo ve la persona (Claude, ChatGPT o uno de la lista del servicio). */
