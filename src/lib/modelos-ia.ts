@@ -244,8 +244,9 @@ export async function elegirModelo(tarea: TareaIa, modelo: string): Promise<void
 }
 
 /** El modelo de imagen elegido para la tarea (id de modelos-imagen.ts); null = «Automático». */
-export async function imagenElegida(tarea: "imagen-video" | "imagen-escena"): Promise<string | null> {
+export async function imagenElegida(tarea: TareaIa): Promise<string | null> {
   const e = await modeloElegido(tarea);
+  if (TAREAS_IA[tarea].tipo !== "imagen") return null;
   const id = e.startsWith("imagen:") ? e.slice("imagen:".length) : null;
   return id && MODELOS_IMAGEN.some((m) => m.id === id) ? id : null;
 }

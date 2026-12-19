@@ -14,7 +14,7 @@
  * `gpu-solo` (o el candado de gpu.ts donde no existe).
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -249,6 +249,125 @@ export function conValoresDelModelo(dirWan2gp: string, ajustes: AjustesWan2gp): 
   return { ...base, ...ajustes };
 }
 
+/**
+ * Pasada de post-proceso (`wgp.py --process archivo.json` con `mode: "edit_postprocessing"`): ampliar y
+ * detallar lo que ya está generado, sin volver a generar el video. Wan2GP exige al menos un método
+ * (wgp.py `validate_task`: «You must choose at least one Post Processing Method») y valida cada método
+ * contra su medio (`postprocessing/spatial_upsamplers.py validate_postprocessing_spatial_upsampling`):
+ * Lanczos sirve para imagen y video, los refinadores de cara sólo para video. La plantilla sale de
+ * `postprocessing/pid/process_handler.py build_image_queue_settings`.
+ */
+
+/** Cómo se amplía o se detalla el rostro. Los métodos son los que registra Wan2GP (`METHOD` de cada bridge). */
+export const METODOS_POSTPROCESO = {
+  lanczos: "Ampliar (Lanczos)",
+  h3facerefine: "Detallar el rostro (H3)",
+  taomatefvsr: "Detallar el rostro más (TaoMate)",
+} as const;
+export type MetodoPostproceso = keyof typeof METODOS_POSTPROCESO;
+
+/** Cuánto se amplía con Lanczos y qué tanto cambia el rostro en cada refiner. */
+export const AMPLIACIONES_LANCZOS = [1, 1.5, 2, 2.5, 3, 3.5, 4];
+export const FUERZA_ROSTRO: Record<string, number> = { h3facerefine: 0.75, taomatefvsr: 1 };
+
+/** Un refiner de cara: sólo video (Wan2GP lo marca `media: ("video",)`). */
+const REFINADORES = new Set(["h3facerefine", "taomatefvsr"]);
+
+export interface PedidoPostproceso {
+  /** Imagen o video a mejorar, con su extensión (de ella sale si es imagen o video). */
+  fuente: string;
+  metodo?: MetodoPostproceso;
+  /** × de ampliación (Lanczos): 1–4. Con los refinadores no se usa. */
+  factor?: number;
+  /** Cuánto cambia el rostro (0–1); por defecto, el de cada refiner en Wan2GP. */
+  fuerza?: number;
+  prompt?: string;
+  semilla?: number;
+}
+
+/**
+ * Ajustes para mejorar una imagen o un video ya hecho: `spatial_upsampling` lleva «método×escala» y los
+ * valores del refiner van en `spatial_postprocessing_parameters`. No pasa por conValoresDelModelo: ese
+ * archivo describe la generación (resolución, pasos) y aquí no se genera nada.
+ */
+export function ajustesPostproceso(p: PedidoPostproceso): AjustesWan2gp {
+  const fuente = p.fuente.trim();
+  if (!fuente) throw new Error("Falta el archivo que quieres mejorar.");
+  const metodo = p.metodo ?? "lanczos";
+  if (!(metodo in METODOS_POSTPROCESO)) throw new Error(`Esa pasada no existe: ${metodo} (hay: ${Object.keys(METODOS_POSTPROCESO).join(", ")})`);
+  const imagen = esImagenPostproceso(fuente);
+  if (imagen === null) throw new Error(`No sé qué archivo es «${path.basename(fuente)}»: necesita ser una imagen o un video.`);
+  if (imagen && REFINADORES.has(metodo)) {
+    // Wan2GP responde «H3 Face Refiner does not process images»; mejor decirlo antes de gastar la pasada.
+    throw new Error(`${METODOS_POSTPROCESO[metodo]} sólo funciona con videos, y «${path.basename(fuente)}» es una imagen.`);
+  }
+  const a: AjustesWan2gp = {
+    mode: "edit_postprocessing",
+    model_type: MODELO_POSTPROCESO,
+    prompt: (p.prompt ?? "").trim() || PROMPT_POSTPROCESO[metodo],
+    image_mode: imagen ? 1 : 0,
+    video_source: fuente,
+    // Un cuadro por toma: la pasada no genera nada nuevo.
+    video_length: 1,
+    keep_frames_video_source: "1",
+    temporal_upsampling: "",
+    spatial_upsampling: valorPostproceso(metodo, p.factor),
+    film_grain_intensity: 0,
+    film_grain_saturation: 0.5,
+    postprocess_audio: "",
+    repeat_generation: 1,
+    batch_size: 1,
+    seed: p.semilla !== undefined && p.semilla >= 0 ? Math.round(p.semilla) : Math.floor(Math.random() * 2147483647),
+  };
+  if (REFINADORES.has(metodo)) {
+    const fuerza = p.fuerza ?? FUERZA_ROSTRO[metodo]!;
+    if (!(fuerza >= 0 && fuerza <= 1) || Math.abs(fuerza * 20 - Math.round(fuerza * 20)) > 1e-9) {
+      throw new Error(`El detalle del rostro va de 0 a 1 en pasos de 0,05: llegó ${fuerza}.`);
+    }
+    // Las claves que el método no declara las ignora Wan2GP; «face_strength» la declara cada refiner.
+    a.spatial_postprocessing_parameters = { face_strength: fuerza };
+  } else if (p.fuerza !== undefined) {
+    throw new Error(`${METODOS_POSTPROCESO[metodo]} no cambia el rostro: usa ${Object.keys(REFINADORES).join(" o ")} para eso.`);
+  }
+  return a;
+}
+
+/** El modelo de la pasada: sólo se nombra en el JSON, wgp.py lo quita al validar (`validate_task`). */
+const MODELO_POSTPROCESO = "postproceso";
+
+const PROMPT_POSTPROCESO: Record<MetodoPostproceso, string> = {
+  lanczos: "Upsample this image keeping every detail exactly as it is",
+  h3facerefine: "Restore natural, sharp, stable eyes, mouth and skin with fine facial detail. Do not change the person.",
+  taomatefvsr: "Restore natural, sharp, stable eyes, mouth and skin with fine facial detail. Do not change the person.",
+};
+
+/**
+ * «método×escala» tal como lo escribe Wan2GP (`spatial_upsamplers.py format_multiplier_value`, con punto:
+ * «lanczos*1.5»). Lo lee `parse_multiplier_suffix` con `float(suffix)`: un guion bajo no lo aceptaría.
+ */
+function valorPostproceso(metodo: MetodoPostproceso, factor?: number): string {
+  if (!REFINADORES.has(metodo)) {
+    const x = factor ?? 1;
+    if (!(AMPLIACIONES_LANCZOS.some((a) => Math.abs(a - x) < 1e-9))) {
+      throw new Error(`Para ampliar hay que elegir una de estas: ${AMPLIACIONES_LANCZOS.join("×, ")}×.`);
+    }
+    return `lanczos*${formato(x)}`;
+  }
+  return metodo;
+}
+
+/** Como Wan2GP `format_multiplier`: entero sin decimales y, si no, el número sin ceros de sobra. */
+const formato = (n: number) => String(Number(n.toFixed(3)));
+
+/** true imagen, false video, null extensión desconocida (la lista es la de Wan2GP shared/utils/utils.py). */
+const EXTENSIONES_IMAGEN = new Set([".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".jfif", ".pjpeg", ".svg"]);
+function esImagenPostproceso(ruta: string): boolean | null {
+  const ext = path.extname(ruta).toLowerCase();
+  if (EXTENSIONES_IMAGEN.has(ext)) return true;
+  if (MEDIOS.has(ext) || [".avi", ".m4v"].includes(ext)) return false;
+  return null;
+}
+
 // ---------------------------------------------------------------------------------------------------
 // Lectura de la salida de wgp.py (función pura, probada en tests/wan2gp.test.ts)
 
@@ -475,6 +594,8 @@ function tamanoCarpeta(dir: string): number {
 const MEDIOS = new Set([".mp4", ".mkv", ".mov", ".webm"]);
 const IMAGENES = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 const AUDIOS = new Set([".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac"]);
+/** Lo que puede dejar una pasada de post-proceso: la imagen o el video ampliado, y el audio si se cambió. */
+const MEDIA_POSTPROCESO = new Set([...MEDIOS, ...IMAGENES, ...AUDIOS]);
 
 /** Archivos de ese tipo en `dir`, del más viejo al más nuevo (Wan2GP no anuncia la ruta de las imágenes). */
 function archivosDe(dir: string, tipos: Set<string>): string[] {
@@ -492,6 +613,57 @@ function archivosDe(dir: string, tipos: Set<string>): string[] {
 }
 
 const videoMasNuevo = (dir: string): string | null => archivosDe(dir, MEDIOS).at(-1) ?? null;
+
+/** El que lleva la marca de esta pasada (la semilla); si no hay ninguno con esa marca, null. */
+function archivoNuevo(nuevos: string[], marca: string): string | null {
+  return nuevos.filter((f) => path.basename(f).includes(marca)).at(-1) ?? null;
+}
+
+/**
+ * Marcador para medir el reloj de la carpeta: se escribe justo antes de lanzar y su fecha es «al empezar».
+ * No se usa Date.now(): en algunos entornos (VM suspendida, reloj que se congela dentro del proceso) los
+ * archivos creados durante una pasada rápida llevan una fecha anterior a la del padre.
+ */
+function anclaEn(out: string): number {
+  const archivo = path.join(out, ".geeper-inicio");
+  try {
+    writeFileSync(archivo, "");
+    return statSync(archivo).mtimeMs;
+  } catch {
+    return Date.now();
+  } finally {
+    try {
+      unlinkSync(archivo);
+    } catch {
+      /* si no se pudo borrar, no pasa nada: la pasada sólo mira el out */
+    }
+  }
+}
+
+/**
+ * Lo que apareció en «out» durante esta pasada: con la marca de la semilla o más nuevo que el marcador.
+ * Se releen los nombres aquí y no una lista previa: al cerrar, el sistema aún puede no mostrar lo que el hijo
+ * escribió (se midió en WSL2: el archivo se ve desde otro proceso pero la lectura del directorio sale vacía).
+ */
+function archivosDeLaPasada(out: string, ancla: number): string[] {
+  let nombres: string[];
+  try {
+    nombres = readdirSync(out);
+  } catch {
+    return [];
+  }
+  const todos = nombres
+    .filter((n) => MEDIA_POSTPROCESO.has(path.extname(n).toLowerCase()))
+    .map((n) => path.join(out, n))
+    .sort((a, b) => a.localeCompare(b));
+  return todos.filter((f) => {
+    try {
+      return statSync(f).mtimeMs >= ancla - 1000;
+    } catch {
+      return false;
+    }
+  });
+}
 
 /**
  * Mata wgp.py y lo que haya lanzado (ffmpeg, compiladores): tiene su propio grupo de procesos. SIGTERM a
@@ -552,11 +724,68 @@ export async function probarWan2gp(i: InstalacionWan2gp, ajustes: AjustesWan2gp,
   return new Promise((ok) => {
     hijo.on("error", (e) => ok({ ok: false, mensaje: `No arrancó ${i.python}: ${e.message}` }));
     hijo.on("close", (codigo) => {
-      const m = salida().match(/Validation complete\.\s*(\d+)\/(\d+) task/);
+      const m = salida().match(/Validation complete\.\s*(\d+)\/(\d+) task(?:\(s\))?/);
       if (codigo === 0 && m && m[1] === m[2] && Number(m[2]) > 0) ok({ ok: true, mensaje: "Wan2GP validó la tarea de prueba." });
       else ok({ ok: false, mensaje: colaLog(salida(), 8) || `Salió con código ${codigo}` });
     });
   });
+}
+
+/**
+ * Mejora un archivo ya generado (`ajustesPostproceso`) y devuelve la ruta del que quedó. Es una pasada corta:
+ * Lanczos amplía en CPU («negligible VRAM», docstring de `postprocessing/lanczos/wgp_bridge.py`) y los
+ * refinadores de cara son unos cuadros, así que **no se toma la GPU** (ni candado ni gpu-solo) para no
+ * frenar al resto mientras alguien está viendo algo. Sí revisa el disco, como cualquier corrida.
+ */
+export async function correrPostproceso(
+  i: InstalacionWan2gp,
+  ajustes: AjustesWan2gp,
+  dirCorrida: string,
+  op: { signal?: AbortSignal; log?: (l: string) => void } = {},
+): Promise<string> {
+  const falta = faltaEnInstalacion(i);
+  if (falta) throw new Error(falta);
+  const fuente = String(ajustes.video_source ?? "");
+  if (!existsSync(fuente)) throw new Error(`No se encontró «${path.basename(fuente)}» para mejorar (${fuente}).`);
+  await exigirEspacio(dirCorrida, BYTES_GENERACION_WAN, "mejorar este archivo con IA");
+  const out = path.join(dirCorrida, "out");
+  await fs.mkdir(out, { recursive: true });
+  const ancla = anclaEn(out);
+  // Sin conValoresDelModelo: aquí no se elige modelo ni resolución, sólo la pasada.
+  const archivo = path.join(dirCorrida, "ajustes.json");
+  await fs.writeFile(archivo, JSON.stringify(ajustes, null, 2));
+
+  if (op.signal?.aborted) throw new Error("Cancelado");
+  // Igual que generarPlano: se le dice dónde guardar para poder buscar el resultado en «out» de la corrida.
+  const hijo = lanzar(i, ["--process", archivo, "--output-dir", out], false);
+  anotarProceso(hijo, "Wan2GP");
+  const salida = juntarSalida(hijo, op.log ? (t) => op.log!(t) : undefined);
+  const cancelar = () => matarWan2gp(hijo, i, false);
+  op.signal?.addEventListener("abort", cancelar, { once: true });
+  try {
+    return await new Promise<string>((ok, mal) => {
+      // Sin esto el error de arranque se queda sin leer: el «close» llega con código 1 y sin explicación.
+      hijo.stderr?.resume();
+      hijo.on("error", (e) => mal(new Error(`No arrancó Wan2GP (${i.python}): ${e.message}`)));
+      hijo.on("close", (codigo, senal) => {
+        const texto = salida();
+        void fs.writeFile(path.join(dirCorrida, "wgp.log"), texto).catch(() => {});
+        const r = resumirCorrida(codigo, senal, texto);
+        // Wan2GP anuncia la ruta del video y no la de las imágenes: si no la dice, se toma lo que apareció en
+        // «out» durante esta pasada (por el nombre con la semilla o por ser más nuevo que el marcador).
+        const marca = `seed${Number(ajustes.seed)}_`;
+        const nuevos = archivosDeLaPasada(out, ancla);
+        const ruta = (r.ok && r.ruta && existsSync(r.ruta) ? r.ruta : null) ?? archivoNuevo(nuevos, marca) ?? nuevos.at(-1);
+        // Vía alterna de éxito: si el texto no alcanzó a leerse (en algunos entornos los hijos escriben en un
+        // socket y al padre no le llega nada) pero salió con 0, sin señal, y quedó un archivo mejorado, vale.
+        if (!r.ok && !(codigo === 0 && !senal && ruta)) return mal(new Error(r.error));
+        if (!ruta) return mal(new Error(`Wan2GP dijo que terminó pero no hay un archivo mejorado en ${out}.\n\n${colaLog(texto)}`));
+        ok(ruta);
+      });
+    });
+  } finally {
+    op.signal?.removeEventListener("abort", cancelar);
+  }
 }
 
 export interface OpcionesGenerar {
