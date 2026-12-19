@@ -226,6 +226,9 @@ export function ajustesImagen(id: string, prompt: string, formato: Formato, semi
   };
 }
 
+/** Las que sirven para dibujar personas de forma creíble, en esta PC y del más rápido al más lento (función pura). */
+export const modelosRetrato = (): ModeloImagen[] => MODELOS_IMAGEN.filter((m) => m.categoria === "realistas" && !m.nube);
+
 /** «Qwen Image 2512 · la más realista: … · ~45 s por imagen» (para el selector). */
 export const nombreOpcionImagen = (m: ModeloImagen, listo: boolean) =>
   `${m.nombre} · ${m.descripcion.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase())} · ~${m.segundos} s por imagen${listo ? "" : ` (baja ~${m.gb} GB la primera vez)`}`;

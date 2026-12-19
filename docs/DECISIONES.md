@@ -1524,3 +1524,41 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
   paso). Si el servicio se apaga en medio, la tarea queda interrumpida y la relanza la persona.
 - Sólo se ofrecen los capaces (`sirveParaCodigo`): Qwen4, gpt-oss, los de Magnitude; no los muy chicos ni los sin censura.
 - Con Nemotron el código sale a NVIDIA: el grupo lo dice en el menú y sólo se usa si la persona lo elige.
+
+## 81. Elegir el modelo que dibuja el retrato del avatar (2026-12-18)
+
+- **El retrato ya no está fijo a Z-Image Turbo.** En «Avatares» se puede elegir un modelo de imagen realista
+  (`qwen2512`, `krea2`); sin elegir nada sigue saliendo lo de siempre (Z-Image, 4 tomas en un solo pedido).
+  La lista la da `modelosRetrato()` (`src/lib/modelos-imagen.ts`): sólo las realistas y de esta PC.
+- **Sin prompt negativo con esos modelos.** Sus perfiles no lo aplican, y el acabado de `ajustesImagen` ya pide
+  «no text, no letters, no watermark». En Z-Image sí se manda (Fase 1 del plan hiperreal). Se prueba en
+  `tests/avatares.test.ts`.
+- **Un pedido por toma.** Esos modelos dibujan una imagen por llamada: salen 4 pedidos con semillas distintas
+  (`revisarSemillas` lo exige) y van como lote a `generarImagenesLote`, con su tamaño (928x1664 en 9:16) y sus
+  8 pasos. La licencia del modelo queda escrita en `avatar.json` (`licenciaDeRetrato`).
+- **El selector se lee en el servidor, no en el formulario** (`src/app/api/avatares/route.ts`): así «Hacer otras 4»
+  y cualquier regeneración usan el mismo modelo que dibujó la primera vez, sin estado nuevo en la página. Con una
+  foto manda Qwen Edit (conserva la identidad), se elija lo que se elija.
+
+## 82. Validar la instalación de Wan2GP con un dry-run (2026-12-18)
+
+- El regex que leía la salida de `--dry-run` (`src/lib/wan2gp.ts:555`) exigía «task» en singular, y wgp.py imprime
+  «1/1 task(s) valid.»: nunca casaba y toda instalación se veía rota («Salió con código 0»). Ahora acepta `task` o
+  `task(s)`; sigue exigiendo que coincidan el número de tareas validadas y el total, y que haya al menos una.
+- Los ajustes que manda Geeper sí se comprobaron sin GPU, sobre una copia de la base: automático → un pedido Z-Image con
+  4 tomas; `qwen2512` → cuatro pedidos de 928x1664 y 8 pasos con semillas distintas. Sólo falta medir con la GPU real.
+
+## 83. La pasada de post-proceso corre sin tomar la GPU (2026-12-18)
+
+- **No pide candado ni gpu-solo** (`correrPostproceso`, `src/lib/wan2gp.ts:740`). Lanczos amplía en CPU y los
+  refinadores de cara son unos cuadros; frenar a quien está viendo algo por una pasada de segundos no se paga. Sí
+  revisa el disco, como cualquier corrida (`exigirEspacio`).
+- **Cómo se elige la ruta del resultado.** Wan2GP anuncia la ruta del video y nunca la de las imágenes, así que el
+  orden es: lo que dijo wgp.py (si existe), luego lo que apareció en `out` con la marca de la semilla
+  (`seed<semilla>_`) durante esta pasada, y por último el archivo nuevo más reciente. La ancla se toma antes de
+  lanzar para no confundir con corridas anteriores.
+- **Vía alterna de éxito.** En algunos entornos los hijos escriben en un socket y al padre no le llega el texto
+  (ver «Aviso técnico» de `docs/PLAN-HIPERREAL.md`): si salió con código 0, sin señal, y quedó un archivo mejorado,
+  se da por bueno. Sin esa vía la pasada fallaría siempre aquí aunque wgp.py hubiera terminado bien.
+- **No pasa por `conValoresDelModelo`.** Ese archivo describe la generación (modelo, resolución, pasos) y en una
+  pasada de post-proceso no se genera nada: sólo `mode`, `image_mode`, `video_source` y el método elegido.
