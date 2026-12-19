@@ -6,59 +6,7 @@
   const embedded = window.parent !== window && new URLSearchParams(location.search).get("geeper") === "1";
   let active;
   const notify = () => window.parent.postMessage({ tipo: "archify:vista", vista: active }, "*");
-  if (embedded) {
-    // No se concede allow-same-origin al documento de Archify. El padre solo
-    // envía el tema y la pestaña, sin credenciales ni contenido del proyecto.
-    const root = document.documentElement;
-    const style = document.createElement("style");
-    style.textContent = `
-      #btn-theme, html[data-analysis-mode=standalone] header.header {display:none!important}
-      body, button, input, select, #bauify-atlas, .analysis-reader-shell {
-        font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",sans-serif!important;
-      }
-      html[data-analysis-mode=standalone] main.container {padding:0;gap:12px;height:100dvh;min-height:0}
-      html[data-analysis-mode=standalone] #bauify-atlas, .analysis-reader-shell {border-radius:14px;box-shadow:none}
-      button, html[data-analysis-mode=standalone] #bauify-atlas .atlas-controls button {
-        border-radius:10px;background:var(--geeper-control,var(--panel));color:var(--text);border-color:transparent
-      }
-      html[data-analysis-mode=standalone] #bauify-atlas .atlas-tabs {
-        background:rgb(118 118 128 / .24);border-radius:10px;padding:2px;margin:8px 16px;
-        align-self:flex-start;border:none;gap:2px
-      }
-      html[data-analysis-mode=standalone] #bauify-atlas .atlas-tab {
-        border:0;border-radius:8px;padding:6px 14px;color:var(--text);font:500 13px/1.45 system-ui,sans-serif
-      }
-      html[data-analysis-mode=standalone] #bauify-atlas .atlas-tab[aria-selected=true] {
-        background:var(--geeper-segment);box-shadow:0 1px 3px rgb(0 0 0 / .3)
-      }
-      button:focus-visible {outline:2px solid var(--backend-stroke)}
-      @media(max-width:1000px){
-        html[data-analysis-mode=standalone] main.container{height:auto;display:flex;flex-direction:column}
-        .analysis-stage{order:-1;height:100dvh;min-height:440px}
-        .analysis-reader-shell{margin:0}
-      }
-    `;
-    document.head.append(style);
-    const palette = { fondo:"bg", panel:"panel", borde:"panel-border", texto:"text", tenue:"text-muted",
-      acento:"backend-stroke", enlace:"geeper-blue", verde:"geeper-green", elevado:"geeper-control", segmento:"geeper-segment" };
-    window.addEventListener("message", event => {
-      if (event.source !== window.parent) return;
-      const msg = event.data;
-      if (msg?.tipo === "geeper:iniciar") return notify();
-      if (msg?.tipo !== "geeper:visor") return;
-      for (const [key, css] of Object.entries(palette)) {
-        const value = msg.colores?.[key];
-        if (typeof value === "string" && CSS.supports("color",value)) root.style.setProperty("--"+css,value);
-      }
-      const theme = msg.tema === "light" ? "light" : "dark";
-      if (root.dataset.theme !== theme) {
-        document.getElementById("btn-theme")?.click();
-        root.dataset.theme = theme;
-      }
-      if (source && active && active !== msg.vista && Object.hasOwn(names,msg.vista)) change(msg.vista, false);
-      window.dispatchEvent(new Event("resize"));
-    });
-  }
+  if (embedded) conectarConGeeper();
   if (!source || !header || !original) return;
   const { files, modules, edges } = JSON.parse(source.textContent);
   if (!files?.length || !modules?.length || !Array.isArray(edges)) return;
@@ -66,24 +14,7 @@
   const t = (es, english) => en ? english : es;
   const names = { completo: t("Mapa completo", "Full map"), arquitectura: t("Arquitectura", "Architecture"), network: "Network", runtime: "Runtime Architecture", modelo3d: t("Modelo 3D","3D model") };
   const repo = header.querySelector("h1")?.textContent.split(" · ")[0] || "Repo";
-  const groups = modules.map(m => ({ name: m.path || m.label || m.id, files: [], imports: new Set(), used: new Set(), internal: 0, loc: 0 }));
-  const nodes = files.map(([path, module, loc], id) => {
-    const group = groups[module];
-    group.loc += loc;
-    group.files.push(id);
-    return { id, path, group, imports: [], used: [] };
-  });
-  for (const [from, to] of edges) {
-    const a = nodes[from], b = nodes[to];
-    if (!a || !b) continue;
-    a.imports.push(to);
-    b.used.push(from);
-    if (a.group === b.group) a.group.internal++;
-    else {
-      a.group.imports.add(b.group);
-      b.group.used.add(a.group);
-    }
-  }
+  const { groups, nodes } = buildGraph(files, modules, edges);
   const degree = i => nodes[i].imports.length + nodes[i].used.length;
   const byDegree = (a,b) => degree(b) - degree(a) || nodes[a].path.localeCompare(nodes[b].path);
   const ranked = nodes.map(n => n.id).sort(byDegree);
@@ -464,4 +395,81 @@
   original.after(host);
   const initial=location.hash.slice(1);
   change(Object.hasOwn(names,initial)?initial:"completo");
+  // Dentro de Geeper: estilos del visor, y el tema, los colores y la pestaña que manda la página.
+  function conectarConGeeper() {
+    // No se concede allow-same-origin al documento de Archify. El padre solo
+    // envía el tema y la pestaña, sin credenciales ni contenido del proyecto.
+    const root = document.documentElement;
+    const style = document.createElement("style");
+    style.textContent = `
+      #btn-theme, html[data-analysis-mode=standalone] header.header {display:none!important}
+      body, button, input, select, #bauify-atlas, .analysis-reader-shell {
+        font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",sans-serif!important;
+      }
+      html[data-analysis-mode=standalone] main.container {padding:0;gap:12px;height:100dvh;min-height:0}
+      html[data-analysis-mode=standalone] #bauify-atlas, .analysis-reader-shell {border-radius:14px;box-shadow:none}
+      button, html[data-analysis-mode=standalone] #bauify-atlas .atlas-controls button {
+        border-radius:10px;background:var(--geeper-control,var(--panel));color:var(--text);border-color:transparent
+      }
+      html[data-analysis-mode=standalone] #bauify-atlas .atlas-tabs {
+        background:rgb(118 118 128 / .24);border-radius:10px;padding:2px;margin:8px 16px;
+        align-self:flex-start;border:none;gap:2px
+      }
+      html[data-analysis-mode=standalone] #bauify-atlas .atlas-tab {
+        border:0;border-radius:8px;padding:6px 14px;color:var(--text);font:500 13px/1.45 system-ui,sans-serif
+      }
+      html[data-analysis-mode=standalone] #bauify-atlas .atlas-tab[aria-selected=true] {
+        background:var(--geeper-segment);box-shadow:0 1px 3px rgb(0 0 0 / .3)
+      }
+      button:focus-visible {outline:2px solid var(--backend-stroke)}
+      @media(max-width:1000px){
+        html[data-analysis-mode=standalone] main.container{height:auto;display:flex;flex-direction:column}
+        .analysis-stage{order:-1;height:100dvh;min-height:440px}
+        .analysis-reader-shell{margin:0}
+      }
+    `;
+    document.head.append(style);
+    const palette = { fondo:"bg", panel:"panel", borde:"panel-border", texto:"text", tenue:"text-muted",
+      acento:"backend-stroke", enlace:"geeper-blue", verde:"geeper-green", elevado:"geeper-control", segmento:"geeper-segment" };
+    window.addEventListener("message", event => alMensaje(event, root, palette));
+  }
+  function alMensaje(event, root, palette) {
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (msg?.tipo === "geeper:iniciar") return notify();
+    if (msg?.tipo !== "geeper:visor") return;
+    for (const [key, css] of Object.entries(palette)) {
+      const value = msg.colores?.[key];
+      if (typeof value === "string" && CSS.supports("color",value)) root.style.setProperty("--"+css,value);
+    }
+    const theme = msg.tema === "light" ? "light" : "dark";
+    if (root.dataset.theme !== theme) {
+      document.getElementById("btn-theme")?.click();
+      root.dataset.theme = theme;
+    }
+    if (source && active && active !== msg.vista && Object.hasOwn(names,msg.vista)) change(msg.vista, false);
+    window.dispatchEvent(new Event("resize"));
+  }
+  // Módulos y archivos con sus imports en ambos sentidos; los imports dentro del mismo módulo sólo se cuentan.
+  function buildGraph(files, modules, edges) {
+    const groups = modules.map(m => ({ name: m.path || m.label || m.id, files: [], imports: new Set(), used: new Set(), internal: 0, loc: 0 }));
+    const nodes = files.map(([path, module, loc], id) => {
+      const group = groups[module];
+      group.loc += loc;
+      group.files.push(id);
+      return { id, path, group, imports: [], used: [] };
+    });
+    for (const [from, to] of edges) {
+      const a = nodes[from], b = nodes[to];
+      if (!a || !b) continue;
+      a.imports.push(to);
+      b.used.push(from);
+      if (a.group === b.group) a.group.internal++;
+      else {
+        a.group.imports.add(b.group);
+        b.group.used.add(a.group);
+      }
+    }
+    return { groups, nodes };
+  }
 })();
