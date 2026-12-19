@@ -109,29 +109,105 @@ const dormir = (ms: number, signal: AbortSignal) =>
     signal.addEventListener("abort", () => (clearTimeout(t), mal(signal.reason)), { once: true });
   });
 
-/**
- * Pregunta a llama.cpp y devuelve el texto (JSON). null si no está disponible o falló: quien llama usa
- * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
- */
-export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
-  function textoRespuesta(d: { choices?: { message?: { content?: string } }[] }) {
-    const texto = d.choices?.[0]?.message?.content ?? "";
-    if (!texto.trim()) throw new Error("respuesta vacía");
-    return texto;
-  }
+function textoRespuesta(d: { choices?: { message?: { content?: string } }[] }) {
+  const texto = d.choices?.[0]?.message?.content ?? "";
+  if (!texto.trim()) throw new Error("respuesta vacía");
+  return texto;
+}
 
-  if (op.modelo === MODELO_BASALT) return (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? preguntarLmStudio(QWEN4_LMS, prompt, op);
-  if (op.modelo?.startsWith("lms:")) return preguntarLmStudio(op.modelo.slice(4), prompt, op);
+/**
+ * Los otros motores locales según el modelo pedido: basalt, LM Studio o Magnitude. `listo` si ya respondió
+ * uno (o es el único que vale); si no, con qué opciones seguir con llama.cpp.
+ */
+async function porOtroMotor(prompt: string, op: OpcionesLlama): Promise<{ listo: string | null } | { op: OpcionesLlama }> {
+  if (op.modelo === MODELO_BASALT) return { listo: (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? await preguntarLmStudio(QWEN4_LMS, prompt, op) };
+  if (op.modelo?.startsWith("lms:")) return { listo: await preguntarLmStudio(op.modelo.slice(4), prompt, op) };
   if (op.modelo?.startsWith(PREFIJO_MAGNITUDE)) {
     const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: op.modelo.slice(PREFIJO_MAGNITUDE.length) });
-    if (deMagnitude !== null) return deMagnitude;
+    if (deMagnitude !== null) return { listo: deMagnitude };
     op = { ...op, modelo: undefined };
   }
   // Sin basalt (la app de escritorio, otra PC), los pedidos largos van al Magnitude de la persona si lo tiene.
   if (!op.modelo && !basaltInstalado()) {
     const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: undefined });
-    if (deMagnitude !== null) return deMagnitude;
+    if (deMagnitude !== null) return { listo: deMagnitude };
   }
+  return { op };
+}
+
+interface ServidorLlama { hijo: ChildProcess; stderr: string; terminado: string | null }
+
+/** Arranca llama-server; null (con su aviso) si el puerto ya está en uso o no arrancó. */
+async function arrancarLlama(contexto: number, op: OpcionesLlama): Promise<ServidorLlama | null> {
+  // Otro servidor en el puerto (p. ej. un `llama servidor` abierto a mano): no se le pregunta a ése.
+  const ocupado = await fetch(`http://127.0.0.1:${LLAMA_PUERTO}/health`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false);
+  if (ocupado) {
+    op.log?.(`El puerto ${LLAMA_PUERTO} ya está en uso; sigo con Ollama.`);
+    return null;
+  }
+  let hijo: ChildProcess;
+  try {
+    hijo = spawn(LLAMA_SERVER, argsServidor(contexto, op.modelo), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  } catch (e) {
+    op.log?.(`llama.cpp no arrancó (${(e as Error).message}); sigo con Ollama.`);
+    return null;
+  }
+  const servidor: ServidorLlama = { hijo, stderr: "", terminado: null };
+  hijo.stderr?.on("data", (d: Buffer) => (servidor.stderr = (servidor.stderr + d.toString()).slice(-4000)));
+  const murio = new Promise<string>((ok) => {
+    hijo.once("error", (e) => ok(e.message));
+    hijo.once("exit", (c, s) => ok(`salió con ${c ?? s}`));
+  });
+  void murio.then((m) => (servidor.terminado = m));
+  return servidor;
+}
+
+/** Espera a que el modelo termine de cargar (o a que el servidor muera, se acabe el tiempo o se cancele). */
+async function esperarServidor(servidor: ServidorLlama, base: string, signal: AbortSignal) {
+  const hasta = Date.now() + ESPERA_CARGA_MS;
+  for (;;) {
+    if (servidor.terminado) throw new Error(`llama-server ${servidor.terminado}`);
+    if (Date.now() > hasta) throw new Error("el modelo no terminó de cargar a tiempo");
+    const ok = await fetch(`${base}/health`, { signal }).then((r) => r.ok, () => false);
+    if (signal.aborted) throw signal.reason;
+    if (ok) break;
+    await dormir(500, signal);
+  }
+}
+
+async function pedirChat(base: string, prompt: string, json: boolean, signal: AbortSignal): Promise<string> {
+  const r = await fetch(`${base}/v1/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
+    body: JSON.stringify({
+      messages: [{ role: "user", content: prompt }],
+      ...(json ? { response_format: { type: "json_object" } } : {}),
+      temperature: 1.0, top_k: 64, top_p: 0.95,
+    }),
+    signal,
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return textoRespuesta(await r.json());
+}
+
+/** Falló llama.cpp: si la persona canceló, se lanza la cancelación; si no, se avisa por qué y se sigue con Ollama. */
+function seguirConOllama(e: unknown, op: OpcionesLlama, limite: AbortSignal, stderr: string): null {
+  if (op.signal?.aborted) throw op.signal.reason;
+  const cola = stderr.trim().split("\n").slice(-3).join(" | ");
+  const motivo = limite.aborted ? "no respondió a tiempo" : (e as Error).message;
+  op.log?.(`llama.cpp: ${motivo}${cola ? ` (${cola.slice(0, 300)})` : ""}; sigo con Ollama.`);
+  return null;
+}
+
+/**
+ * Pregunta a llama.cpp y devuelve el texto (JSON). null si no está disponible o falló: quien llama usa
+ * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
+ */
+export async function preguntarLlama(prompt: string, opciones: OpcionesLlama): Promise<string | null> {
+  const previo = await porOtroMotor(prompt, opciones);
+  if ("listo" in previo) return previo.listo;
+  const op = previo.op;
   if (!llamaDisponible()) return null;
   // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
   if (!op.modelo) {
@@ -141,70 +217,24 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   const limite = AbortSignal.timeout(op.timeout);
   const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
   const contexto = Math.min(32_768, Math.max(8192, 2048 * Math.ceil((prompt.length / 2 + 4096) / 2048)));
-  // Otro servidor en el puerto (p. ej. un `llama servidor` abierto a mano): no se le pregunta a ése.
-  const ocupado = await fetch(`http://127.0.0.1:${LLAMA_PUERTO}/health`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false);
-  if (ocupado) {
-    op.log?.(`El puerto ${LLAMA_PUERTO} ya está en uso; sigo con Ollama.`);
-    return null;
-  }
-  let stderr = "";
-  let hijo: ChildProcess;
-  try {
-    hijo = spawn(LLAMA_SERVER, argsServidor(contexto, op.modelo), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
-  } catch (e) {
-    op.log?.(`llama.cpp no arrancó (${(e as Error).message}); sigo con Ollama.`);
-    return null;
-  }
-  hijo.stderr?.on("data", (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)));
-  const murio = new Promise<string>((ok) => {
-    hijo.once("error", (e) => ok(e.message));
-    hijo.once("exit", (c, s) => ok(`salió con ${c ?? s}`));
-  });
-  let terminado: string | null = null;
-  void murio.then((m) => (terminado = m));
+  const servidor = await arrancarLlama(contexto, op);
+  if (!servidor) return null;
   const base = `http://127.0.0.1:${LLAMA_PUERTO}`;
   try {
     op.log?.(`Cargando ${nombreMotorLlama(op.modelo)}…`);
-    async function esperarServidor() {
-      const hasta = Date.now() + ESPERA_CARGA_MS;
-      for (;;) {
-        if (terminado) throw new Error(`llama-server ${terminado}`);
-        if (Date.now() > hasta) throw new Error("el modelo no terminó de cargar a tiempo");
-        const ok = await fetch(`${base}/health`, { signal }).then((r) => r.ok, () => false);
-        if (signal.aborted) throw signal.reason;
-        if (ok) break;
-        await dormir(500, signal);
-      }
-    }
-    await esperarServidor();
+    await esperarServidor(servidor, base, signal);
     const sesion = { puerto: LLAMA_PUERTO, contexto, signal, log: op.log };
     if (op.json === false && analisisComplejo(prompt)) {
       const analisis = await consultarHarness({ ...sesion, modo: "analisis", texto: prompt });
       if (analisis) return analisis;
     }
-    const r = await fetch(`${base}/v1/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
-      body: JSON.stringify({
-        messages: [{ role: "user", content: prompt }],
-        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
-        temperature: 1.0, top_k: 64, top_p: 0.95,
-      }),
-      signal,
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    const respuesta = textoRespuesta(await r.json());
+    const respuesta = await pedirChat(base, prompt, op.json !== false, signal);
     if (!op.erroresJson || !harnessDisponible()) return respuesta;
     return await revisarFormato(respuesta, op.erroresJson, texto =>
       consultarHarness({ ...sesion, modo: "reparar", texto }));
   } catch (e) {
-    if (op.signal?.aborted) throw op.signal.reason;
-    const cola = stderr.trim().split("\n").slice(-3).join(" | ");
-    const motivo = limite.aborted ? "no respondió a tiempo" : (e as Error).message;
-    op.log?.(`llama.cpp: ${motivo}${cola ? ` (${cola.slice(0, 300)})` : ""}; sigo con Ollama.`);
-    return null;
+    return seguirConOllama(e, op, limite, servidor.stderr);
   } finally {
-    await cerrar(hijo);
+    await cerrar(servidor.hijo);
   }
 }
