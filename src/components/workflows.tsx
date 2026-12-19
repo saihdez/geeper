@@ -1,4 +1,5 @@
 "use client";
+import { ModeloLigero } from "./modelo-ligero";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { libre, useTextoEspera } from "@/i18n/escenas";
@@ -662,6 +663,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
                         <div className="flex flex-wrap items-center gap-3">
                           <a className="text-xs text-acento underline" href={archivo(`workflows/${c.id}/${s.archivo}`, true)}>{tr("descargar")}</a>
                           {(s.tipo === "imagen" || s.tipo === "video") && <UsarEnVideo corrida={c.id} archivo={s.archivo} />}
+                          {/\.glb$/i.test(s.archivo) && <ModeloLigero origen={src} />}
                         </div>
                       </div>
                     );

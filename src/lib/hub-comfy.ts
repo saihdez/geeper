@@ -9,7 +9,7 @@
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { CategoriaIndice, EntradaIndice } from "./comfyui";
+import type { CategoriaIndice, EntradaIndice } from "./comfyui-tipos";
 import recetasEs from "./recetas-es.json";
 
 /** Commit del repo de plantillas que corresponde a comfyui-workflow-templates 0.11.114 (bump en f77d47c). */

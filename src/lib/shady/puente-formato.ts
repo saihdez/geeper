@@ -66,6 +66,7 @@ export interface RespuestaChat {
   entrada: number;
   salida: number;
   cortada: boolean;
+  limiteSalida?: boolean;
 }
 
 interface Trozo { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] }
@@ -75,8 +76,10 @@ interface Datos { choices?: { delta?: Trozo; message?: Trozo; finish_reason?: st
 export function leerRespuestaChat(cuerpo: string): RespuestaChat {
   const datos: Datos[] = /^\s*\{/.test(cuerpo)
     ? [JSON.parse(cuerpo) as Datos]
-    : cuerpo.split("\n").filter((l) => l.startsWith("data:") && !l.includes("[DONE]")).map((l) => JSON.parse(l.slice(5)) as Datos);
-  const r: RespuestaChat = { texto: "", llamadas: [], entrada: 0, salida: 0, cortada: false };
+    : cuerpo.split("\n").filter((l) => l.startsWith("data:") && l.slice(5).trim() !== "[DONE]").map((l) => JSON.parse(l.slice(5)) as Datos);
+  const incompleta = /^data:/m.test(cuerpo) && !/^data:\s*\[DONE\]\s*$/m.test(cuerpo) &&
+    !datos.some(d => d.choices?.[0]?.finish_reason);
+  const r: RespuestaChat = { texto: "", llamadas: [], entrada: 0, salida: 0, cortada: incompleta };
   const porIndice = new Map<number, RespuestaChat["llamadas"][number]>();
   for (const d of datos) {
     if (d.error) throw new Error(typeof d.error === "string" ? d.error : d.error.message ?? "error del modelo");
@@ -85,7 +88,7 @@ export function leerRespuestaChat(cuerpo: string): RespuestaChat {
       r.salida = d.usage.completion_tokens ?? r.salida;
     }
     const e = d.choices?.[0];
-    if (e?.finish_reason === "length") r.cortada = true;
+    if (e?.finish_reason === "length") r.cortada = r.limiteSalida = true;
     const trozo = e?.delta ?? e?.message;
     r.texto += trozo?.content ?? "";
     trozo?.tool_calls?.forEach((c, i) => {

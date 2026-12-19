@@ -224,6 +224,18 @@
     "notaPc": "Trabaja directo en tu PC, en automático: instala y configura de verdad (no en una copia). Sólo se pide desde esta computadora."
   },
   "detalle": {
+    "resumen": {
+      "repo": "Repo: {repo}",
+      "estado": "Estado: {estado}",
+      "modelo": "Modelo: {modelo}",
+      "permisos": "Permisos: {permisos}",
+      "rapido": "Rápido",
+      "ultracode": "Ultracode",
+      "nivel": "Nivel: {nivel}"
+    },
+    "borrarConfirmar": "¿Borrar?",
+    "cancelar": "Cancelar",
+    "yaDescartada": "Ya descartada",
     "trabajando": "La IA está trabajando…",
     "detener": "Detener",
     "detenida": "Detenida.",

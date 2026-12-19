@@ -433,6 +433,26 @@
     "abriendoEditor": "Abriendo (hasta 1 minuto)…",
     "abrirEditor": "Abrir el editor de ComfyUI"
   },
+  "modeloLigero": {
+    "titulo": "Optimizar modelo 3D para FiveM",
+    "explica": "Reduce los triángulos y las texturas de un objeto sin animación. Recibirás tres niveles de detalle y una caja de colisión. Se conservan piezas pequeñas aunque se supere la meta.",
+    "imagen": "1. Crear una imagen desde texto (opcional)",
+    "crear": "2. Convertir la imagen o foto en GLB con IA",
+    "archivo": "Modelo GLB con texturas incluidas (hasta 64 MB)",
+    "meta": "Meta de triángulos y tamaño máximo de textura",
+    "ligero": "Ligero · 1500 · 512 px",
+    "medio": "Equilibrado · 5000 · 1024 px",
+    "detalle": "Detallado · 12 000 · 2048 px",
+    "conversion": "El ZIP incluye los GLB, el manifiesto y archivos XML experimentales para FiveM. Convierte los XML con CodeWalker antes de usar el objeto en el juego.",
+    "accion": "Optimizar modelo",
+    "espera": "Optimizando…",
+    "descarga": "Descargar ZIP",
+    "cifras": "Triángulos originales: {inicial}. De cerca a lejos: {niveles}.",
+    "limite": "Elige un archivo de hasta 64 MB.",
+    "ocupado": "Ya hay un modelo en proceso. Inténtalo cuando termine.",
+    "formato": "Usa un GLB estático de triángulos con los recursos incluidos.",
+    "error": "No se pudo preparar el modelo. Revisa el archivo y comprueba que Blender esté instalado."
+  },
   "escenas3d": {
     "noSeInstala": "En este equipo el programa de 3D no se instala solo: avísale a quien instaló Geeper.",
     "necesitaPrograma": "Para hacer escenas 3D, Geeper necesita un programa de 3D",

@@ -224,6 +224,18 @@
     "notaPc": "Works right on your PC, automatically: it really installs and configures things (not in a copy). Only available from this computer."
   },
   "detalle": {
+    "resumen": {
+      "repo": "Repo: {repo}",
+      "estado": "Status: {estado}",
+      "modelo": "Model: {modelo}",
+      "permisos": "Permissions: {permisos}",
+      "rapido": "Fast",
+      "ultracode": "Ultracode",
+      "nivel": "Level: {nivel}"
+    },
+    "borrarConfirmar": "Delete?",
+    "cancelar": "Cancel",
+    "yaDescartada": "Already discarded",
     "trabajando": "The AI is working…",
     "detener": "Stop",
     "detenida": "Stopped.",

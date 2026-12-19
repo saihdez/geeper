@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { PanelPublicar } from "@/components/panel-publicar";
+import { PanelMusica } from "@/components/panel-musica";
 import { PanelPortada } from "@/components/panel-portada";
 import { PanelCuentas } from "@/components/cuentas-ia";
 import { TarjetaPlan } from "@/components/plan-asistente";
@@ -28,6 +29,10 @@ vi.mock("@/components/comun", async (original) => ({
         vpn: { ok: true }, negocioActivo: "a", negocios: [{ id: "a", nombre: "Tienda" }],
         redes: [{ id: "youtube", formatos: ["9:16"], nombre: "YouTube" }],
         cuentas: ["b", "a"].map(id => ({ id, usuario: "canal-" + id, red: "youtube", estado: "conectada", negocios: [id] })),
+      },
+      "/api/proyectos/p/musica-libre": {
+        listo: true, animos: { upbeat: "Alegre" },
+        canciones: [{ id: "c", nombre: "Aurora", animo: "upbeat", segundos: 24, muestra: "/muestra.mp3" }],
       },
       "/api/proyectos/p/portada": { escenas: [], opciones: [], estilos: [], herramienta: true },
     }[url],
@@ -68,4 +73,9 @@ it("pide completar los campos obligatorios del plan", () => {
   } finally {
     datos.plan = null;
   }
+});
+
+it("muestra el nombre y la duración de cada canción sin repetir el nombre", () => {
+  const html = renderToStaticMarkup(createElement(PanelMusica, { proyectoId: "p", ocupado: false, alCambiar: vi.fn() }));
+  expect(html.replace(/<[^>]+>/g, "")).toContain("Aurora · 24 s, se repite");
 });
