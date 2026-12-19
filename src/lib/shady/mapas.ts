@@ -96,25 +96,52 @@ const numero = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v 
 /** «src-app» (nombre de módulo de Archify) → «src/app», como lo ve la persona en el repo. */
 const modulo = (m: string) => m.replace(/-/g, "/");
 
+type Sujeto = NonNullable<Diagnostico["subject"]>;
+type Evidencia = NonNullable<Diagnostico["evidence"]>;
+
+/** «concentration» es un archivo largo (trae `file`) o una carpeta de la que depende mucho (trae `module`). */
+function tipoDe(d: Diagnostico, s: Sujeto): TipoHallazgo {
+  const base = TIPOS[d.code ?? ""] ?? "otro";
+  return base === "archivo-grande" && !s.file ? "centro" : base;
+}
+
+function nivelDe(d: Diagnostico): Nivel {
+  return (NIVELES as string[]).includes(d.severity ?? "") ? (d.severity as Nivel) : "info";
+}
+
+/** El camino del ciclo: archivos o módulos, según el tipo. */
+function rutaDe(tipo: TipoHallazgo, s: Sujeto, e: Evidencia): string[] | undefined {
+  if (tipo === "ciclo-archivos") return Array.isArray(e.path) ? (e.path as string[]) : s.files;
+  if (tipo === "ciclo-modulos") return (Array.isArray(s.modules) ? s.modules : []).map(modulo);
+  return undefined;
+}
+
+function medidasDe(e: Evidencia): Pick<Hallazgo, "complejidad" | "lineas" | "dependientes" | "dependencias"> {
+  const alcance = (e.reach ?? {}) as { dependents?: unknown; dependencies?: unknown };
+  return {
+    complejidad: numero(e.complexity),
+    lineas: numero(e.length) ?? numero(e.loc),
+    dependientes: numero(e.fanIn) ?? numero(alcance.dependents),
+    dependencias: numero(e.fanOut) ?? numero(alcance.dependencies),
+  };
+}
+
 export function aHallazgo(d: Diagnostico): Hallazgo {
   const s = d.subject ?? {};
-  // «concentration» es un archivo largo (trae `file`) o una carpeta de la que depende mucho (trae `module`).
-  const base = TIPOS[d.code ?? ""] ?? "otro";
-  const tipo: TipoHallazgo = base === "archivo-grande" && !s.file ? "centro" : base;
   const e = d.evidence ?? {};
-  const nivel = (NIVELES as string[]).includes(d.severity ?? "") ? (d.severity as Nivel) : "info";
-  const h: Hallazgo = { id: d.id ?? `${d.code}:${s.file ?? s.module ?? ""}:${s.line ?? ""}`, tipo, nivel, texto: d.message ?? "" };
-  if (s.file) h.archivo = s.file;
-  if (numero(s.line)) h.linea = s.line;
-  if (s.function) h.funcion = s.function;
-  if (s.module) h.modulo = modulo(s.module);
-  if (tipo === "ciclo-archivos") h.ruta = Array.isArray(e.path) ? (e.path as string[]) : s.files;
-  if (tipo === "ciclo-modulos") h.ruta = (Array.isArray(s.modules) ? s.modules : []).map(modulo);
-  h.complejidad = numero(e.complexity);
-  h.lineas = numero(e.length) ?? numero(e.loc);
-  const alcance = (e.reach ?? {}) as { dependents?: unknown; dependencies?: unknown };
-  h.dependientes = numero(e.fanIn) ?? numero(alcance.dependents);
-  h.dependencias = numero(e.fanOut) ?? numero(alcance.dependencies);
+  const tipo = tipoDe(d, s);
+  const h: Hallazgo = {
+    id: d.id ?? `${d.code}:${s.file ?? s.module ?? ""}:${s.line ?? ""}`,
+    tipo,
+    nivel: nivelDe(d),
+    texto: d.message ?? "",
+    archivo: s.file || undefined,
+    linea: numero(s.line) ? s.line : undefined,
+    funcion: s.function || undefined,
+    modulo: s.module ? modulo(s.module) : undefined,
+    ruta: rutaDe(tipo, s, e),
+    ...medidasDe(e),
+  };
   for (const k of Object.keys(h) as (keyof Hallazgo)[]) if (h[k] === undefined) delete h[k];
   return h;
 }
@@ -173,16 +200,17 @@ export const MAX_PEDIDO = 8000;
 
 /**
  * El pedido de «Arreglar todo»: la cabecera y tantas líneas de la lista como quepan en `max`; si no entran
- * todas, `resto(n)` dice cuántas faltan (el agente las ve con archify-mapa).
+ * todas, `resto(n)` dice cuántas faltan (el agente las ve con archify-mapa). `ausentes`: los que ni siquiera
+ * llegaron en `lineas` (sólo se tenía lo más importante); se suman a ese aviso.
  */
-export function armarPedidoArreglo(cabecera: string, lineas: string[], resto: (n: number) => string, max = MAX_PEDIDO): string {
+export function armarPedidoArreglo(cabecera: string, lineas: string[], resto: (n: number) => string, max = MAX_PEDIDO, ausentes = 0): string {
   let texto = cabecera;
   for (let i = 0; i < lineas.length; i++) {
-    const quedan = lineas.length - i - 1;
+    const quedan = lineas.length - i - 1 + ausentes;
     // Si después de esta línea faltan otras, tiene que quedar lugar para decir cuántas.
     const aviso = quedan ? resto(quedan).length + 1 : 0;
-    if (texto.length + 1 + lineas[i]!.length + aviso > max) return `${texto}\n${resto(lineas.length - i)}`.slice(0, max);
+    if (texto.length + 1 + lineas[i]!.length + aviso > max) return `${texto}\n${resto(lineas.length - i + ausentes)}`.slice(0, max);
     texto += `\n${lineas[i]}`;
   }
-  return texto.slice(0, max);
+  return (ausentes ? `${texto}\n${resto(ausentes)}` : texto).slice(0, max);
 }
