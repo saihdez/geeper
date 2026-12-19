@@ -298,6 +298,35 @@ export interface PedidoAVerificar {
 
 const FIRMA_IMPOSIBLE = Buffer.alloc(32);
 
+/**
+ * Compara la firma recibida con la de cada secreto y combina sin cortocircuito: el tiempo no revela cuál era.
+ * Sólo vale si coincide la del secreto que dice la cabecera de llave.
+ */
+function firmaCoincide(secretos: readonly Secreto[], cadena: string, recibida: Buffer, llave: string): boolean {
+  let coincide = false;
+  for (const secreto of secretos) {
+    const esperada = Buffer.from(hmacHex(secreto.valor, cadena), "hex");
+    const igual = timingSafeEqual(esperada, recibida);
+    const esLaLlave = secreto.id === llave;
+    coincide = (igual && esLaLlave) || coincide;
+  }
+  return coincide;
+}
+
+const fechaEnVentana = (fecha: string, ahora: number) => /^[0-9]{1,12}$/.test(fecha) && Math.abs(ahora - Number(fecha)) <= VENTANA_SEGUNDOS;
+
+/** Las cabeceras de un pedido con firma válida tienen la forma esperada (y una escritura trae motivo e idempotencia). */
+function formaValida(c: { metodo: string; nonce: string; motivoCrudo: string; motivo: object | null; idempotencia: string; version: string }): boolean {
+  const escritura = METODOS_DE_ESCRITURA.has(c.metodo.toUpperCase());
+  return PATRON_NONCE.test(c.nonce) &&
+    (c.motivoCrudo === "" || c.motivo !== null) &&
+    (c.idempotencia === "" || PATRON_IDEMPOTENCIA.test(c.idempotencia)) &&
+    SOLO_ASCII_VISIBLE.test(c.version) &&
+    (!escritura || (c.motivo !== null && c.idempotencia !== ""));
+}
+
+const nuloSiVacio = (valor: string) => (valor === "" ? null : valor);
+
 export async function verificarPedido(p: PedidoAVerificar): Promise<ResultadoDeFirma> {
   const leer = (nombre: string) => p.cabecera(nombre) ?? "";
   const invalida: ResultadoDeFirma = { ok: false, codigo: "invalid_signature" };
@@ -330,47 +359,24 @@ export async function verificarPedido(p: PedidoAVerificar): Promise<ResultadoDeF
     cuerpo: p.cuerpo,
   });
 
-  // Se calcula con todos los secretos y se combina sin cortocircuito: el tiempo no revela cuál era.
+  // Se calcula aunque no haya firma (con una imposible), para que el tiempo sea el mismo.
   const firmaRecibida = recibida ? Buffer.from(recibida[1]!, "hex") : FIRMA_IMPOSIBLE;
-  let coincide = false;
-  for (const secreto of secretos) {
-    const esperada = Buffer.from(hmacHex(secreto.valor, cadena), "hex");
-    const igual = timingSafeEqual(esperada, firmaRecibida);
-    const esLaLlave = secreto.id === llave;
-    coincide = (igual && esLaLlave) || coincide;
-  }
+  const coincide = firmaCoincide(secretos, cadena, firmaRecibida, llave);
   if (!recibida || !coincide) return invalida;
 
   // De aquí en adelante quien llama tiene el secreto: los errores ya pueden ser precisos.
   const ahora = Math.floor((p.ahora ?? new Date()).getTime() / 1000);
-  if (!/^[0-9]{1,12}$/.test(fecha) || Math.abs(ahora - Number(fecha)) > VENTANA_SEGUNDOS) {
-    return { ok: false, codigo: "timestamp_out_of_window", horaDelServidor: ahora };
-  }
+  if (!fechaEnVentana(fecha, ahora)) return { ok: false, codigo: "timestamp_out_of_window", horaDelServidor: ahora };
 
   const actor = decodificarActor(actorCrudo);
   const motivo = motivoCrudo === "" ? null : decodificarMotivo(motivoCrudo);
-  const escritura = METODOS_DE_ESCRITURA.has(p.metodo.toUpperCase());
-  const formaValida =
-    PATRON_NONCE.test(nonce) &&
-    actor !== null &&
-    (motivoCrudo === "" || motivo !== null) &&
-    (idempotencia === "" || PATRON_IDEMPOTENCIA.test(idempotencia)) &&
-    SOLO_ASCII_VISIBLE.test(version) &&
-    (!escritura || (motivo !== null && idempotencia !== ""));
-  if (!formaValida || actor === null) return { ok: false, codigo: "invalid_request" };
+  if (actor === null || !formaValida({ metodo: p.metodo, nonce, motivoCrudo, motivo, idempotencia, version })) return { ok: false, codigo: "invalid_request" };
 
   if (!(await p.reclamarNonce(nonce, TTL_NONCE_SEGUNDOS))) return { ok: false, codigo: "nonce_replayed" };
 
   return {
     ok: true,
-    pedido: {
-      actor,
-      motivo,
-      idempotencia: idempotencia === "" ? null : idempotencia,
-      version: version === "" ? null : version,
-      nonce,
-      llave,
-    },
+    pedido: { actor, motivo, idempotencia: nuloSiVacio(idempotencia), version: nuloSiVacio(version), nonce, llave },
   };
 }
 
