@@ -5,11 +5,12 @@
  */
 import { sinLecturasDeCache } from "@/lib/shady/tokens";
 import { useContextoShady } from "./shady-contexto";
+import { conRendimiento, Votar } from "./shady-voto";
+import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, ResumenTarea, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
-import { useFraseServidor } from "@/i18n/textos";
 import { EsperandoRespuesta, RelojTarea } from "./shady-tiempos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
 import { mediana, sumarTiempo } from "@/lib/shady/tiempos";
@@ -84,21 +85,8 @@ export function useColaCharla() {
 }
 
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
-interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-export interface Tarea {
-  enCola?: string[];
-  bloqueo?: string;
-  tokens?: import("@/lib/shady/tokens").Tokens;
-  id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
-  modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
-  /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
-  inicio?: string; estimado?: number;
-  rapido?: boolean; ultracode?: boolean;
-  /** Trabajó directo en la PC (modo «Esta PC»): no hay cambios que ver ni integrar. */
-  pc?: boolean;
-  /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens). */
-  contexto?: { usado: number; tope: number };
-}
+export type { Tarea };
+export { conRendimiento };
 
 export { EsperandoRespuesta };
 
@@ -437,11 +425,6 @@ function SelectorModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
  * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
  * menos, como los manda ShadyAI. Si el servicio es de antes y no trae grupos, la lista de siempre.
  */
-/** El resultado final repite el último texto del agente: se muestra una sola vez. */
-function sinRepetir(eventos: Evento[], i: number): boolean {
-  const ev = eventos[i]!, siguiente = eventos[i + 1];
-  return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
-}
 
 export function gruposCharla(estado: Estado, texto: { otros: string; modelos: string; nombre: (m: MotorCharla) => string } = { otros: "Otros", modelos: "Modelos", nombre: (m) => NOMBRE_MOTOR[m] }): [string, { id: string; nombre: string; detalle?: string; apagado?: boolean }[]][] {
   const modelos = estado.modelos ?? [];
@@ -1276,18 +1259,16 @@ const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.docu
 export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor }: { estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
   const enPagina = cuentas !== undefined;
   const t = useTranslations("shady.detalle");
-  const fr = useFraseServidor();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);
   const [otra, setOtra] = useState("");
   const [afinando, setAfinando] = useState(false);
-  const integrada = tarea?.estado === "integrada" && !tarea.pc;
+  const { integrada, abierta, trabajando, sinIntegrar, cerrada, conCompositor } = fasesTarea(tarea, afinando);
+  const trabaja = !!trabajando;
   useEffect(() => {
     if (afinando) document.getElementById(`otra-${id}`)?.focus();
   }, [afinando, id]);
-  const tEstado = useTranslations("shady.estado");
-  const tNivel = useTranslations("shady.contexto");
   const nombreMotor = useNombreMotor();
   const [permisosOtra, setPermisosOtra] = useState<Permisos | null>(null);
   // Para terminar la tarea con otro modelo (Claude o ChatGPT): la vuelta siguiente retoma lo hecho.
@@ -1384,7 +1365,7 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
     }
   }
 
-  const [borrando, setBorrando] = useState<"preguntar" | "borrando" | null>(null);
+  const [borrando, setBorrando] = useState<Borrando>(null);
   const [borrada, setBorrada] = useState(false);
   async function borrar() {
     setBorrando("borrando");
@@ -1463,89 +1444,51 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
     return (await seguir({ pedido: dicho.trim() })) ? respuesta : null;
   }
 
-  const abierta = tarea && (tarea.estado === "lista" || tarea.estado === "error");
-  const trabaja = tarea?.estado === "trabajando";
-  const sinIntegrar = abierta || trabaja;
   if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
-  const botonBorrar = borrando === null ? (
-    <button type="button" className="boton" onClick={() => setBorrando("preguntar")}>{t("borrar")}</button>
-  ) : (
-    <span className="flex flex-wrap items-center gap-2 text-xs">
-      <span>{sinIntegrar ? t("borrarSinIntegrar") : t("borrarDeLista")}</span>
-      <button type="button" className="boton boton-peligro" disabled={borrando === "borrando"} onClick={() => void borrar()}>{borrando === "borrando" ? t("borrando") : t("siBorrar")}</button>
-      <button type="button" className="boton" disabled={borrando === "borrando"} onClick={() => setBorrando(null)}>{t("no")}</button>
-    </span>
-  );
+  const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
+  const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));
 
-  function resumenTarea(tarea: Tarea) {
-    const nombreModelo = !tarea.modelo ? null : tarea.modelo.startsWith("chatgpt:") ? tarea.modelo.slice(8)
-      : (MODELOS_CLAUDE as readonly string[]).includes(tarea.modelo) ? nombreMotor(`claude-${tarea.modelo as (typeof MODELOS_CLAUDE)[number]}`)
-      : presentar(estadoMotor?.modelos?.find((m) => m.id === tarea.modelo) ?? { id: tarea.modelo, nombre: tarea.modelo }, idiomaTarea).nombre;
-    return (
-      <div className="flex flex-wrap items-center gap-1 text-xs">
-        {nombreModelo && <span className="pastilla-sutil">{nombreModelo}</span>}
-        <span className="pastilla-sutil" title={tEstado(`permisosAyuda.${tarea.permisos ?? "edits"}`)}>{tEstado(`permisos.${tarea.permisos ?? "edits"}`)}</span>
-        <span className="pastilla-sutil">{tEstado("esfuerzo", { nivel: tarea.nivel && ["low", "medium", "high", "xhigh", "max"].includes(tarea.nivel) ? tNivel(`niveles.${tarea.nivel as "low"}`) : tNivel("nivelAuto") })}</span>
-        {tarea.tokens ? (
-          <details className="min-w-0 text-xs">
-            <summary className="pastilla-sutil cursor-pointer tabular-nums">
-              {tEstado(tarea.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: sinLecturasDeCache(tarea.tokens) })}
-            </summary>
-            <p className="mt-1 text-tenue">{tEstado("tokensDetalle", { total: tarea.tokens.entrada + tarea.tokens.salida, entrada: tarea.tokens.entrada - tarea.tokens.cache, cache: tarea.tokens.cache, salida: tarea.tokens.salida })}</p>
-            <p className="text-tenue">{tEstado("tokensNota")}</p>
-          </details>
-        ) : <span className="text-tenue">{tEstado(trabaja ? "tokensPendientes" : "tokensSinDatos")}</span>}
-        {tarea.rapido && <span className="pastilla-sutil">{tEstado("rapido")}</span>}
-        {tarea.ultracode && <span className="pastilla-sutil">Ultracode</span>}
-        {!!tarea.ayudantesTotal && <span className="pastilla-sutil">{tEstado("ayudantesTotal", { n: tarea.ayudantesTotal })}</span>}
-      </div>
-    );
+  /** Las acciones del «/» de la barra: adjuntar y, si se puede, resumir la conversación. */
+  function accionesCompositor(uso: number, puedeResumir: boolean) {
+    const adjuntar = { comando: "adjuntar", grupo: "contexto" as const, titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() };
+    if (!puedeResumir) return [adjuntar];
+    return [adjuntar, { comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }];
   }
 
-  function listaEventos() {
-    return (
-      <ol className={`space-y-1 ${enPagina ? "flex-1 text-sm" : "max-h-96 overflow-y-auto text-xs"}`}>
-        {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
-          <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
-            {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.tipo === "texto" ? ev.texto : fr(ev.texto)}
-          </li>
-        ))}
-      </ol>
-    );
-  }
-
-  function accionesTarea(tarea: Tarea) {
+  function izquierdaCompositor(tarea: Tarea, uso: number, puedeResumir: boolean) {
     return (
       <>
-        {tarea.bloqueo && <Aviso tipo="alerta">{fr(tarea.bloqueo)} {t("sinIntegrar", { repo: tarea.repo })}</Aviso>}
-        {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
-        <div className="flex flex-wrap gap-2">
-          {!tarea.pc && <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>}
-          {!tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba && (
-            <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? t("preparando") : t("probar")}</button>
-          )}
-          {tarea.estado === "lista" && !tarea.pc && !tarea.bloqueo && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
-          {!tarea.pc && <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>}
-          {botonBorrar}
-        </div>
-        {preparando && <p className="text-xs text-tenue">{t("armando")}</p>}
-        {tarea.prueba && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[rgb(var(--tinta)/.06)] p-2 text-xs">
-            <span className="min-w-0 flex-1">{t("pruebaLista")}</span>
-            <a className="boton boton-primario" href={tarea.prueba} target="_blank" rel="noreferrer">{t("abrirPrueba")}</a>
-            <button type="button" className="boton" onClick={() => void probar(true)}>{t("cerrarPrueba")}</button>
-          </div>
-        )}
-        {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || t("sinCambios")}</pre>}
+        <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
+        {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
+        {!integrada && <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />}
+        <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />
       </>
     );
   }
 
-  const resumirTarea = () => void seguir({ pedido: "/compact" });
+  function derechaCompositor(tarea: Tarea) {
+    const ultracode = ladoDe(modelo) === "claude" ? { activo: ultracodeOtra ?? !!tarea.ultracode, cambiar: setUltracodeOtra } : undefined;
+    return (
+      <>
+        {cuentas}
+        {estadoMotor && (
+          <MenuModelo etiqueta={tCambios("modelo")} valor={modelo} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo ultracode={ultracode}
+            grupos={gruposCambio(tarea.pc ? { ...estadoMotor, codex: false, codigo: [] } : estadoMotor, tCambios, nombreMotor, idiomaTarea)} />
+        )}
+      </>
+    );
+  }
+
+  /** El texto de ayuda de la barra según si la tarea ya se integró o sigue trabajando. */
+  function placeholderCompositor() {
+    if (integrada) return t("ajuste");
+    return trabaja ? t("durante") : t("otraPlaceholder");
+  }
+
   function compositorTarea(tarea: Tarea) {
-    const uso = tarea?.contexto ? Math.min(1, tarea.contexto.usado / tarea.contexto.tope) : 0;
+    const uso = tarea.contexto ? Math.min(1, tarea.contexto.usado / tarea.contexto.tope) : 0;
     // Claude Code resume al pedírselo; Codex (ChatGPT y los gratis) lo hace solo cuando se llena.
-    const puedeResumir = !!tarea?.contexto && !integrada && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
+    const puedeResumir = !!tarea.contexto && !integrada && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
     return (
       <Compositor
         contextoIA={contextoOtra}
@@ -1559,46 +1502,27 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
         ocupado={enviando}
         enCola={locales.length ? locales : tarea.enCola}
         local={!!locales.length}
-        placeholder={integrada ? t("ajuste") : trabaja ? t("durante") : t("otraPlaceholder")}
+        placeholder={placeholderCompositor()}
         nota={integrada ? t("notaContinuar") : undefined}
         fallo={fallo}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", tarea.repo) }] })).texto}
         voz={enPagina && !integrada && <ConversarPorVoz disabled={trabaja || enviando} decir={decir} />}
-        acciones={[
-          { comando: "adjuntar", grupo: "contexto", titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() },
-          ...(puedeResumir ? [{ comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: resumirTarea }] : []),
-        ]}
-        izquierda={
-          <>
-            <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
-            {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
-            {!integrada && <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />}
-            <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />
-          </>
-        }
-        derecha={
-          <>
-            {cuentas}
-            {estadoMotor && (
-              <MenuModelo etiqueta={tCambios("modelo")} valor={modelo} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo
-                ultracode={ladoDe(modelo) === "claude" ? { activo: ultracodeOtra ?? !!tarea.ultracode, cambiar: setUltracodeOtra } : undefined}
-                grupos={gruposCambio(tarea.pc ? { ...estadoMotor, codex: false, codigo: [] } : estadoMotor, tCambios, nombreMotor, idiomaTarea)} />
-            )}
-          </>
-        }
+        acciones={accionesCompositor(uso, puedeResumir)}
+        izquierda={izquierdaCompositor(tarea, uso, puedeResumir)}
+        derecha={derechaCompositor(tarea)}
       />
     );
   }
 
   return (
     <div className={enPagina ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
-      {tarea && resumenTarea(tarea)}
-      {listaEventos()}
+      {tarea && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
+      <ListaEventos eventos={eventos} enPagina={enPagina} />
       {esperaModelo}
-      {trabaja && (
+      {trabajando && (
         <div className="flex flex-wrap items-center gap-2">
           <Cargando>{t("trabajando")}</Cargando>
-          <RelojTarea key={tarea.inicio} inicio={tarea.inicio} estimado={tarea.estimado} />
+          <RelojTarea key={trabajando.inicio} inicio={trabajando.inicio} estimado={trabajando.estimado} />
         </div>
       )}
       {tarea?.estado === "error" && !tarea.bloqueo && tarea.modelo === "nemotron-ultra" &&
@@ -1612,53 +1536,15 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
             <span>{t("notaLightning")}</span>
           </div>
         )}
-      {abierta && accionesTarea(tarea)}
-      {tarea && !abierta && !trabaja && (
-        <div className="flex flex-wrap items-center gap-2">
-          {integrada && borrando === null && (
-            <button type="button" className={afinando ? "boton" : "boton boton-primario"} disabled={enviando}
-              aria-expanded={afinando} onClick={() => setAfinando(!afinando)}>
-              {afinando ? t("cancelarAjuste") : t("continuarIntegrada")}
-            </button>
-          )}
-          {!afinando && botonBorrar}
-        </div>
-      )}
+      {abierta && <AccionesTarea tarea={abierta} diff={diff} verCambios={verCambios} preparando={preparando}
+        probar={(parar) => void probar(parar)} accion={(que) => void accion(que)} botonBorrar={botonBorrar} />}
+      {cerrada && <CierreTarea integrada={integrada} afinando={afinando} enviando={enviando} mostrarContinuar={borrando === null}
+        alternar={() => setAfinando(!afinando)} botonBorrar={botonBorrar} />}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {tarea && !tarea.bloqueo && (sinIntegrar || (integrada && afinando)) && compositorTarea(tarea)}
+      {conCompositor && compositorTarea(conCompositor)}
     </div>
   );
 }
 
 /** La hora en milisegundos, para medir cuánto tardó una respuesta (fuera del render). */
 const ahora = () => Date.now();
-
-/** «… · responde en ~4 s · 👍 90 %»: lo que se ha medido de un modelo (desde 3 respuestas). */
-export function conRendimiento<T extends { detalle?: string }>(o: T, r: ResumenModelo | undefined, t: (k: "segundos" | "aprobacion" | "falla", v: Record<string, number>) => string): T {
-  if (!r || r.n < 3) return o;
-  const partes = [
-    r.segundos !== null ? t("segundos", { s: r.segundos < 10 ? Math.round(r.segundos * 10) / 10 : Math.round(r.segundos) }) : null,
-    r.aprobacion !== null ? t("aprobacion", { p: Math.round(r.aprobacion * 100) }) : null,
-    r.fiable < 0.9 ? t("falla", { p: Math.round((1 - r.fiable) * 100) }) : null,
-  ].filter(Boolean);
-  return partes.length ? { ...o, detalle: [o.detalle, ...partes].filter(Boolean).join(" · ") } : o;
-}
-
-/** 👍/👎 debajo de una respuesta: el Automático aprende de esto. Tocar el mismo otra vez lo quita. */
-function Votar({ voto, cambiar }: { voto?: 1 | -1; cambiar: (v: 1 | -1 | undefined) => Promise<void> }) {
-  const t = useTranslations("shady.voto");
-  const [ocupado, setOcupado] = useState(false);
-  const boton = (v: 1 | -1, etiqueta: string, d: string) => (
-    <button type="button" aria-label={etiqueta} title={etiqueta} aria-pressed={voto === v} disabled={ocupado}
-      className={`grid size-7 place-items-center rounded-md transition-colors hover:bg-[rgb(var(--tinta)/.08)] ${voto === v ? "text-[var(--color-acento)]" : "text-tenue"}`}
-      onClick={async () => { setOcupado(true); try { await cambiar(voto === v ? undefined : v); } catch { /* sin conexión: queda como estaba */ } finally { setOcupado(false); } }}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill={voto === v ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
-    </button>
-  );
-  return (
-    <div className="mt-1 flex items-center gap-0.5">
-      {boton(1, t("bien"), "M7 10v11H3V10h4Zm0 0 4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.6 21H7")}
-      {boton(-1, t("mal"), "M17 14V3h4v11h-4Zm0 0-4 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.4 3H17")}
-    </div>
-  );
-}

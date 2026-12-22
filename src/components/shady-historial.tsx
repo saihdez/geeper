@@ -303,6 +303,29 @@ function CambiosPendientes({ repo, recargar, publicar }: {
   );
 }
 
+/**
+ * «Cambios por repo»: las tareas sin fijar de cada repo (con los repos activos y los que tienen algo por publicar),
+ * sin las carpetas vacías de repos sin tareas, y el enlace al PR de cada uno (el publicado o el de una tarea).
+ */
+export function cambiosPorRepo(elementos: Elemento[], repos: string[], lista: Publicacion[], tareas: TareaLista[]) {
+  const publicaciones = new Map(lista.map(p => [p.repo, p]));
+  // El historial conserva la carpeta aunque el repo ya no admita cambios.
+  const porRepo = new Map<string, Elemento[]>();
+  for (const r of [...repos, ...publicaciones.keys()]) porRepo.set(r, []);
+  for (const e of elementos) {
+    if (e.tipo !== "tarea" || e.fijada || !e.repo) continue;
+    if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
+    porRepo.get(e.repo)!.push(e);
+  }
+  for (const [r, deRepo] of porRepo) if (!deRepo.length && !publicaciones.get(r)?.commit && !tareas.some(t => t.repo === r)) porRepo.delete(r);
+  const enlaces = new Map<string, string>();
+  for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
+  for (const tarea of tareas) {
+    if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
+  }
+  return { publicaciones, porRepo, enlaces };
+}
+
 export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   vista: Vista;
   ir: (v: Vista) => void;
@@ -326,21 +349,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
   const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
   const { dialogo, revisar, ocupado } = usePublicacion(historial);
-  const publicaciones = new Map(historial.publicaciones.map(p => [p.repo, p]));
-  // El historial conserva la carpeta aunque el repo ya no admita cambios.
-  const porRepo = new Map<string, Elemento[]>();
-  for (const r of [...repos, ...publicaciones.keys()]) porRepo.set(r, []);
-  for (const e of elementos) {
-    if (e.tipo !== "tarea" || e.fijada || !e.repo) continue;
-    if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
-    porRepo.get(e.repo)!.push(e);
-  }
-  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.get(r)?.commit && !historial.tareas.some(t => t.repo === r)) porRepo.delete(r);
-  const enlaces = new Map<string, string>();
-  for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
-  for (const tarea of historial.tareas) {
-    if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
-  }
+  const { publicaciones, porRepo, enlaces } = cambiosPorRepo(elementos, repos, historial.publicaciones, historial.tareas);
   const grupos = new Map<ReturnType<typeof grupoFecha>, Elemento[]>();
   for (const c of charlas) { const g = grupoFecha(c.cuando); grupos.set(g, [...(grupos.get(g) ?? []), c]); }
 

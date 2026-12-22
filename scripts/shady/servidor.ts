@@ -42,7 +42,7 @@ import { leerSkill } from "../../src/lib/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
-import { publicar, publicaciones, publicarLote, revisarPendientes, revertirPendientes } from "./publicar";
+import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
@@ -464,48 +464,66 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
   }
 
-  async function finalizar(codigo: number | null, avisoSinUso: string | null) {
+  /** Marca cómo terminó la vuelta (lista o error), cuánto tardó y cómo rindió el modelo. Devuelve si falló. */
+  function cerrarVuelta(codigo: number | null, avisoSinUso: string | null): boolean {
     probadasPorTarea.delete(t.id);
     t.ayudantes = [];
     const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
     t.inicio = undefined;
-    const fallo = codigo !== 0 || t.eventos.at(-1)?.tipo === "error";
-    if (codigo !== 0 && t.eventos.at(-1)?.tipo !== "error") t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
+    const terminoConError = t.eventos.at(-1)?.tipo === "error";
+    const fallo = codigo !== 0 || terminoConError;
+    if (codigo !== 0 && !terminoConError) t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
     if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
+    const medido = Number.isFinite(inicio);
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
-    if (!fallo && Number.isFinite(inicio)) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
-    registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(Number.isFinite(inicio) ? { ms: Date.now() - inicio } : {}) });
+    if (!fallo && medido) t.duraciones = [...(t.duraciones ?? []), Math.round((Date.now() - inicio) / 1000)].slice(-MUESTRAS);
+    registrar(rendimiento, { motor: t.modelo, clave: "repo", resultado: fallo ? "fallo" : "ok", ...(medido ? { ms: Date.now() - inicio } : {}) });
     guardarRendimiento();
-    if (!fallo && t.arreglo) {
-      if (!t.cola?.length && await avanzarMapa(t, false)) return;
-      if (t.cola?.length) {
-        delete t.arreglo;
-        t.eventos.push({ tipo: "aviso", texto: "Se pausan los lotes de Archify para atender tu mensaje." });
-      }
+    return fallo;
+  }
+
+  /** Arreglo de Archify por lotes: sigue con el próximo lote (true) o se pausa si la persona escribió algo. */
+  async function seguirArreglo(): Promise<boolean> {
+    if (!t.arreglo) return false;
+    if (!t.cola?.length && await avanzarMapa(t, false)) return true;
+    if (t.cola?.length) {
+      delete t.arreglo;
+      t.eventos.push({ tipo: "aviso", texto: "Se pausan los lotes de Archify para atender tu mensaje." });
     }
-    // No publicar «lista» entre vueltas: nadie debe integrar una tarea a medias.
-    if (!fallo && t.cola?.length) {
-      t.estado = "trabajando";
-      guardar(t);
-      try { await continuarTarea(t, t.cola[0]!, true); }
-      catch (e) {
-        if (tareas.get(t.id) !== t || (t.estado as Tarea["estado"]) === "descartada") return;
-        t.estado = "error";
-        t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
-        guardar(t);
-      }
-      return;
-    }
+    return false;
+  }
+
+  /** Lo que la persona escribió mientras trabajaba va en la vuelta siguiente, sin publicar «lista» entre medio. */
+  async function seguirCola(cola: PedidoCambio[]) {
+    t.estado = "trabajando";
     guardar(t);
-    if (t.integrarAlTerminar) {
-      t.integrarAlTerminar = false;
-      if (t.estado !== "lista") return void guardar(t);
-      integrar(t).then(
-        (m) => { t.eventos.push({ tipo: "aviso", texto: m }); guardar(t); },
-        (e: unknown) => { t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) }); guardar(t); },
-      );
+    try { await continuarTarea(t, cola[0]!, true); }
+    catch (e) {
+      if (tareas.get(t.id) !== t || (t.estado as Tarea["estado"]) === "descartada") return;
+      t.estado = "error";
+      t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+      guardar(t);
     }
+  }
+
+  function integrarSiToca() {
+    if (!t.integrarAlTerminar) return;
+    t.integrarAlTerminar = false;
+    if (t.estado !== "lista") return void guardar(t);
+    integrar(t).then(
+      (m) => { t.eventos.push({ tipo: "aviso", texto: m }); guardar(t); },
+      (e: unknown) => { t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) }); guardar(t); },
+    );
+  }
+
+  async function finalizar(codigo: number | null, avisoSinUso: string | null) {
+    const fallo = cerrarVuelta(codigo, avisoSinUso);
+    if (!fallo && await seguirArreglo()) return;
+    // No publicar «lista» entre vueltas: nadie debe integrar una tarea a medias.
+    if (!fallo && t.cola?.length) return seguirCola(t.cola);
+    guardar(t);
+    integrarSiToca();
   }
 
   function problemaDeCuenta() {
@@ -525,7 +543,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     return null;
   }
 
-  async function alCerrar(codigo: number | null) {
+  /** Suma lo que gastó la vuelta; si el agente no lo informó, lo saca del registro del hilo y lo marca parcial. */
+  async function cerrarConsumo() {
     if (resto) agregar(t, leer(resto));
     // En una reanudación el registro acumulado evita sumar dos veces los turnos previos.
     // También permite recuperar pasos facturados antes de un error sin turn.completed.
@@ -538,6 +557,32 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       }
     }
     if (!informado && t.tokens) t.tokens = { ...t.tokens, parcial: true };
+  }
+
+  /**
+   * La vuelta falló: si fue la cuenta o la conversación, sigue con otra cuenta o una conversación nueva
+   * y devuelve `undefined` (ya se encargó); si no, el aviso para la persona (o null).
+   */
+  async function recuperarFallo(): Promise<string | null | undefined> {
+    const { sinUso, sinSesion } = problemaDeCuenta();
+    const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+    if (t.estado !== "trabajando" || procesos.has(t.id)) return undefined;
+    // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
+    // retoma lo hecho en la carpeta, una sola vez por vuelta.
+    if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
+      await reanudar("No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea.");
+      return undefined;
+    }
+    if (otra) {
+      t.cuenta = otra;
+      await reanudar(sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó.");
+      return undefined;
+    }
+    return avisoCuenta(sinUso, sinSesion);
+  }
+
+  async function alCerrar(codigo: number | null) {
+    await cerrarConsumo();
     procesos.delete(t.id);
     if (t.estado !== "trabajando") return;
     if (p.killed) {
@@ -548,19 +593,9 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     }
     let avisoSinUso: string | null = null;
     if (codigo !== 0 || t.eventos.at(-1)?.tipo === "error") {
-      const { sinUso, sinSesion } = problemaDeCuenta();
-      const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
-      if (t.estado !== "trabajando" || procesos.has(t.id)) return;
-      if (!otra) avisoSinUso = avisoCuenta(sinUso, sinSesion);
-      // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
-      // retoma lo hecho en la carpeta, una sola vez por vuelta.
-      if (!nueva && !otra && SIN_CONVERSACION.test(`${t.eventos.at(-1)?.texto ?? ""} ${errores}`)) {
-        return reanudar("No encontré la conversación anterior: empiezo una nueva que sigue donde quedó la tarea.");
-      }
-      if (otra) {
-        t.cuenta = otra;
-        return reanudar(sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó.");
-      }
+      const aviso = await recuperarFallo();
+      if (aviso === undefined) return;
+      avisoSinUso = aviso;
     }
     await finalizar(codigo, avisoSinUso);
   }
@@ -1152,9 +1187,8 @@ async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta>
   }
 }
 
-/** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
-async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
-  const ruta = url.pathname;
+/** El harness y los packs de skills: leer cómo están y cambiarlos. */
+async function atenderAjustes(ruta: string, metodo: string, cuerpo: () => Promise<unknown>): Promise<Respuesta | null> {
   if (ruta === "/harness" && metodo === "GET") return [200, await estadoHarness()];
   if (ruta === "/harness" && metodo === "POST") {
     configurarHarness(await cuerpo());
@@ -1162,52 +1196,17 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   }
   if (ruta === "/packs" && metodo === "GET") return [200, estadoPacks()];
   if (ruta === "/packs" && metodo === "POST") return [200, cambiarPacks(await cuerpo())];
-  if (metodo === "GET" && ruta === "/estado") return atenderEstado();
-  if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
-  if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
-  if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
+  return null;
+}
+
+const datosPublicar = { repos: reposParaCambios, cambios: cambiosPublicables, guardar: guardarCambio, error: (m: string) => new ErrorPedido(m) };
+
+/** La lista de repos: verla, sumar uno, quitarlo, sus pendientes y publicar (rutas-publicar.ts). */
+async function atenderRepos({ url, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
+  const ruta = url.pathname;
   if (metodo === "GET" && ruta === "/repos") return [200, await listaRepos()];
-  if (ruta === "/repos/pendientes" && (metodo === "GET" || metodo === "POST")) {
-    const repo = NombreRepo.parse(url.searchParams.get("repo"));
-    const activos = await reposParaCambios();
-    if (!Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
-    const raiz = activos[repo]!;
-    try {
-      if (metodo === "GET") return [200, await revisarPendientes(raiz, repo, cambiosPublicables())];
-      const { revision } = z.object({ accion: z.literal("revertir"), revision: z.string().regex(/^[a-f0-9]{64}$/) }).parse(await cuerpo());
-      await revertirPendientes(raiz, repo, cambiosPublicables(), revision, guardarCambio);
-      actualizarMapaTrasIntegrar(repo, raiz);
-      return [200, { ok: true }];
-    } catch (e) {
-      return [409, { error: e instanceof Error ? e.message : "No pude comprobar los cambios pendientes." }];
-    }
-  }
-  if (ruta === "/repos/publicar") {
-    if (metodo === "GET") {
-      try {
-        const activos = await reposParaCambios();
-        const repo = url.searchParams.get("repo");
-        if (repo !== null && !Object.hasOwn(activos, repo)) throw new ErrorPedido("No conozco ese repo.");
-        const destinos = repo === null ? activos : { [repo]: activos[repo]! };
-        return [200, await publicaciones(destinos, cambiosPublicables(), url.searchParams.get("revisar") === "1")];
-      } catch (e) {
-        return [409, { error: e instanceof Error ? e.message : "No pude comprobar los repositorios." }];
-      }
-    }
-    if (metodo === "POST") {
-      const hash = z.string().regex(/^[a-f0-9]{40,64}$/);
-      const plan = z.object({ repo: NombreRepo, commit: hash, inicio: hash, destino: z.string(), base: z.string(), rama: z.string() });
-      const d = z.union([z.object({ lote: z.array(plan).min(1) }), plan]).parse(await cuerpo());
-      const activos = await reposParaCambios();
-      try {
-        if ("lote" in d) return [200, await publicarLote(activos, cambiosPublicables(), d.lote, guardarCambio)];
-        if (!Object.hasOwn(activos, d.repo)) throw new ErrorPedido("No conozco ese repo.");
-        return [200, await publicar(activos[d.repo]!, cambiosPublicables(), d, guardarCambio)];
-      } catch (e) {
-        return [409, { error: e instanceof Error ? e.message : "No pude publicar los cambios." }];
-      }
-    }
-  }
+  const publicacion = await atenderPublicacion(url, metodo, cuerpo, datosPublicar);
+  if (publicacion) return publicacion;
   if (metodo === "POST" && ruta === "/repos") {
     await agregarRepo(await cuerpo());
     return [200, await listaRepos()];
@@ -1219,8 +1218,60 @@ async function atenderGeneral({ url, metodo, cuerpo }: Entrada): Promise<Respues
   return null;
 }
 
+/** La charla, los modelos y la lista de repos: lo que no es de una tarea. */
+async function atenderGeneral(entrada: Entrada): Promise<Respuesta | null> {
+  const { url, metodo, cuerpo } = entrada;
+  const ruta = url.pathname;
+  const ajustes = await atenderAjustes(ruta, metodo, cuerpo);
+  if (ajustes) return ajustes;
+  if (metodo === "GET" && ruta === "/estado") return atenderEstado();
+  if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
+  if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
+  if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
+  return atenderRepos(entrada);
+}
+
 /** Lo que se muestra de un pedido: lo que escribió la persona, sin el contenido del archivo que adjuntó. */
 const textoVisible = (d: PedidoCambio) => (d.visible === undefined ? d.pedido : `${d.visible || "(archivo adjunto)"} 📎`);
+
+/** Por qué no se puede atender un pedido de cambio (o null si se puede). */
+function rechazoCambio(d: PedidoCambio, previa: Tarea | undefined, pc: boolean, enPc: boolean): Respuesta | null {
+  if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
+  if (d.arreglarMapa && (pc || d.tarea)) return [400, { error: "Arreglar todo requiere una nueva tarea en un repositorio." }];
+  if (d.tarea && !previa) return [404, { error: "No existe esa tarea." }];
+  return null;
+}
+
+/** Seguir una tarea ya integrada: otra tarea nueva que parte de ella, con sus mismos ajustes salvo los que cambien. */
+async function continuarIntegrada(d: PedidoCambio, previa: Tarea | undefined, pc: boolean): Promise<Respuesta> {
+  if (!previa || pc || previa.estado !== "integrada" || d.repo !== previa.repo) {
+    return [409, { error: "Solo puedes continuar una sesión integrada del mismo repositorio." }];
+  }
+  return [202, resumen(await nuevaTarea({
+    ...d, modelo: d.cambiarModelo ? d.modelo : previa.modelo,
+    permisos: d.permisos ?? previa.permisos, ultracode: d.ultracode ?? previa.ultracode,
+  }, previa))];
+}
+
+/** Otra vuelta de una tarea abierta: si sigue trabajando, el mensaje espera en su cola (hasta diez). */
+async function otraVuelta(previa: Tarea, d: PedidoCambio): Promise<Respuesta> {
+  if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
+  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
+  if (previa.estado !== "trabajando") {
+    await continuarTarea(previa, d, false);
+    return [202, resumen(previa)];
+  }
+  if (procesos.get(previa.id)?.killed || preparandoModelo.get(previa.id)?.signal.aborted) {
+    return [409, { error: "La tarea se está deteniendo. Espera a que termine." }];
+  }
+  const cola = previa.cola ?? [];
+  if (cola.length >= 10) return [409, { error: "Hay diez mensajes en espera. Espera a que se procese uno." }];
+  previa.cola = [...cola, d];
+  // Una instrucción nueva después de resolver conflictos requiere otra revisión.
+  previa.integrarAlTerminar = false;
+  guardar(previa);
+  return [202, resumen(previa)];
+}
 
 /** Empezar una tarea nueva o seguir una que ya tiene (otra vuelta con el agente). */
 async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promise<Respuesta> {
@@ -1228,35 +1279,11 @@ async function pedirCambio(cuerpo: () => Promise<unknown>, enPc: boolean): Promi
   if (d.modo !== "cambiar") return [400, { error: "Se esperaba un cambio." }];
   const previa = d.tarea ? tareas.get(d.tarea) : undefined;
   const pc = previa ? !!previa.pc : d.repo === REPO_PC;
-  if (pc !== enPc) return [403, { error: pc ? "Lo que trabaja en toda la PC sólo se pide desde la PC." : "Esa ruta es sólo para «Esta PC»." }];
-  if (d.arreglarMapa && (pc || d.tarea)) return [400, { error: "Arreglar todo requiere una nueva tarea en un repositorio." }];
-  if (d.tarea && !previa) return [404, { error: "No existe esa tarea." }];
-  if (d.continuarIntegrada) {
-    if (!previa || pc || previa.estado !== "integrada" || d.repo !== previa.repo) {
-      return [409, { error: "Solo puedes continuar una sesión integrada del mismo repositorio." }];
-    }
-    return [202, resumen(await nuevaTarea({
-      ...d, modelo: d.cambiarModelo ? d.modelo : previa.modelo,
-      permisos: d.permisos ?? previa.permisos, ultracode: d.ultracode ?? previa.ultracode,
-    }, previa))];
-  }
+  const rechazo = rechazoCambio(d, previa, pc, enPc);
+  if (rechazo) return rechazo;
+  if (d.continuarIntegrada) return continuarIntegrada(d, previa, pc);
   if (!previa) return [202, resumen(await (pc ? nuevaTareaPc(d) : nuevaTarea(d)))];
-  if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
-  if (previa.estado === "trabajando") {
-    if (procesos.get(previa.id)?.killed || preparandoModelo.get(previa.id)?.signal.aborted) {
-      return [409, { error: "La tarea se está deteniendo. Espera a que termine." }];
-    }
-    const cola = previa.cola ?? [];
-    if (cola.length >= 10) return [409, { error: "Hay diez mensajes en espera. Espera a que se procese uno." }];
-    previa.cola = [...cola, d];
-    // Una instrucción nueva después de resolver conflictos requiere otra revisión.
-    previa.integrarAlTerminar = false;
-    guardar(previa);
-  } else {
-    await continuarTarea(previa, d, false);
-  }
-  return [202, resumen(previa)];
+  return otraVuelta(previa, d);
 }
 
 async function continuarTarea(previa: Tarea, d: PedidoCambio, enCola: boolean) {

@@ -157,29 +157,65 @@ export async function abrirLlama(modelo: string, contexto: number, signal: Abort
   }
 }
 
-/**
- * Pregunta a llama.cpp y devuelve el texto (JSON). null si no está disponible o falló: quien llama usa
- * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
- */
-export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise<string | null> {
-  function textoRespuesta(d: { choices?: { message?: { content?: string } }[] }) {
-    const texto = d.choices?.[0]?.message?.content ?? "";
-    if (!texto.trim()) throw new Error("respuesta vacía");
-    return texto;
-  }
+function textoRespuesta(d: { choices?: { message?: { content?: string } }[] }) {
+  const texto = d.choices?.[0]?.message?.content ?? "";
+  if (!texto.trim()) throw new Error("respuesta vacía");
+  return texto;
+}
 
-  if (op.modelo === MODELO_BASALT) return (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? preguntarLmStudio(QWEN4_LMS, prompt, op);
-  if (op.modelo?.startsWith("lms:")) return preguntarLmStudio(op.modelo.slice(4), prompt, op);
+/**
+ * Los otros motores locales según el modelo pedido: basalt, LM Studio o Magnitude. `listo` si ya respondió
+ * uno (o es el único que vale); si no, con qué opciones seguir con llama.cpp.
+ */
+async function porOtroMotor(prompt: string, op: OpcionesLlama): Promise<{ listo: string | null } | { op: OpcionesLlama }> {
+  if (op.modelo === MODELO_BASALT) return { listo: (await preguntarBasalt(prompt, { ...op, elegido: true })) ?? await preguntarLmStudio(QWEN4_LMS, prompt, op) };
+  if (op.modelo?.startsWith("lms:")) return { listo: await preguntarLmStudio(op.modelo.slice(4), prompt, op) };
   if (op.modelo?.startsWith(PREFIJO_MAGNITUDE)) {
     const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: op.modelo.slice(PREFIJO_MAGNITUDE.length) });
-    if (deMagnitude !== null) return deMagnitude;
+    if (deMagnitude !== null) return { listo: deMagnitude };
     op = { ...op, modelo: undefined };
   }
   // Sin basalt (la app de escritorio, otra PC), los pedidos largos van al Magnitude de la persona si lo tiene.
   if (!op.modelo && !basaltInstalado()) {
     const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: undefined });
-    if (deMagnitude !== null) return deMagnitude;
+    if (deMagnitude !== null) return { listo: deMagnitude };
   }
+  return { op };
+}
+
+async function pedirChat(url: string, prompt: string, op: OpcionesLlama, signal: AbortSignal): Promise<string> {
+  const pedir = op.modelo === DEEPSEEK_LIBRE ? postLargo : fetch;
+  const r = await pedir(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
+    body: JSON.stringify({
+      messages: [{ role: "user", content: prompt }],
+      ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
+      temperature: 1.0, top_k: 64, top_p: 0.95,
+    }),
+    signal,
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return textoRespuesta(await r.json());
+}
+
+/** Falló llama.cpp: si la persona canceló, se lanza la cancelación; si no, se avisa por qué y se sigue con Ollama. */
+function seguirConOllama(e: unknown, op: OpcionesLlama, limite: AbortSignal): null {
+  if (op.signal?.aborted) throw op.signal.reason;
+  const motivo = limite.aborted ? "no respondió a tiempo" : (e as Error).message;
+  op.log?.(`llama.cpp: ${motivo}; sigo con Ollama.`);
+  return null;
+}
+
+/**
+ * Pregunta a llama.cpp y devuelve el texto (JSON). null si no está disponible o falló: quien llama usa
+ * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
+ */
+export async function preguntarLlama(prompt: string, opciones: OpcionesLlama): Promise<string | null> {
+  const previo = await porOtroMotor(prompt, opciones);
+  if ("listo" in previo) return previo.listo;
+  const op = previo.op;
   if (op.modelo === DEEPSEEK_LIBRE ? !deepseekLibreDisponible() : !llamaDisponible()) return null;
   // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
   if (!op.modelo) {
@@ -198,28 +234,12 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       const analisis = await consultarHarness({ ...sesion, modo: "analisis", texto: prompt });
       if (analisis) return analisis;
     }
-    const pedir = op.modelo === DEEPSEEK_LIBRE ? postLargo : fetch;
-    const r = await pedir(motor.url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
-      body: JSON.stringify({
-        messages: [{ role: "user", content: prompt }],
-        ...(op.json === false ? {} : { response_format: { type: "json_object" } }),
-        temperature: 1.0, top_k: 64, top_p: 0.95,
-      }),
-      signal,
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    const respuesta = textoRespuesta(await r.json());
+    const respuesta = await pedirChat(motor.url, prompt, op, signal);
     if (!op.erroresJson || !harnessDisponible()) return respuesta;
     return await revisarFormato(respuesta, op.erroresJson, texto =>
       consultarHarness({ ...sesion, modo: "reparar", texto }));
   } catch (e) {
-    if (op.signal?.aborted) throw op.signal.reason;
-    const motivo = limite.aborted ? "no respondió a tiempo" : (e as Error).message;
-    op.log?.(`llama.cpp: ${motivo}; sigo con Ollama.`);
-    return null;
+    return seguirConOllama(e, op, limite);
   } finally {
     await motor?.cerrar();
   }

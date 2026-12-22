@@ -11,6 +11,21 @@ import { enlazar, etiquetasCon, leerMensaje, problemasPublicos, triar, type Gh, 
 import { avisos, buzon, clave, dueno, general, paginas, privado, publico, revisar, type Comentario, type Issue, type Trabajo } from "./aprobacion";
 export { aprobado, clave } from "./aprobacion";
 
+/** El aviso del plan en el formato anterior (con su encabezado si era privado), para migrarlo sólo si sigue intacto. */
+export function avisoAnterior(encabezado: string | null, codigo: string) {
+  return (encabezado === null ? "" : encabezado + "\n\n") +
+    "Para autorizar la publicación del plan, implementación, pruebas y entrega en el canal de integración, comenta en una línea:\n\n" +
+    "`/aprobar " +
+    codigo +
+    "`\n\nPara retirar el permiso antes del envío usa `/cancelar " +
+    codigo +
+    "`.";
+}
+
+/** En qué fase del tablero va cada paso de la entrega. */
+const faseDePaso = (paso: string) =>
+  paso === "implementar" || paso === "preparar" ? "desarrollo" as const : paso === "integrar" ? "publicacion" as const : "pruebas" as const;
+
 export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => void, ejecutar = implementar, notificar?: Notificar, soloCola = false) {
   const p = t.plan;
   const codigo = clave(m.numero, p);
@@ -63,14 +78,7 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
       const existente = lista.find((c) => c.user.id === dueno && c.body === texto);
       if (existente) return existente.id;
       if (previo) {
-        const viejo =
-          (t.abierto ? "" : "### " + p.titulo + "\n\n" + anterior + "\n\n") +
-          "Para autorizar la publicación del plan, implementación, pruebas y entrega en el canal de integración, comenta en una línea:\n\n" +
-          "`/aprobar " +
-          codigo +
-          "`\n\nPara retirar el permiso antes del envío usa `/cancelar " +
-          codigo +
-          "`.";
+        const viejo = avisoAnterior(t.abierto ? null : "### " + p.titulo + "\n\n" + anterior, codigo);
         if (!lista.some((c) => c.id === previo && c.user.id === dueno && c.body === viejo))
           throw Error("Cambió el aviso del plan");
         const repo = t.abierto ? general : privado;
@@ -117,9 +125,7 @@ export async function procesar(gh: Gh, m: Mensaje, t: Trabajo, guardar: () => vo
     t.sha = sha;
     t.inicio = Date.now();
     guardar();
-  }, (paso) => notificar?.(t.numero!, p.titulo, {
-    fase: paso === "implementar" || paso === "preparar" ? "desarrollo" : paso === "integrar" ? "publicacion" : "pruebas", paso,
-  }));
+  }, (paso) => notificar?.(t.numero!, p.titulo, { fase: faseDePaso(paso), paso }));
   notificar?.(t.numero!, p.titulo, { fase: "publicacion", paso: "confirmar", sha: t.sha });
 }
 
