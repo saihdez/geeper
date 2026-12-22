@@ -37,7 +37,7 @@ guardar() {
     return 1
   fi
 }
-pedir_id() { local v; while :; do read -rp "     Pega el $2: " v; v="${v//[[:space:]]/}"; [[ -n "$v" ]] && break; done; guardar "$1" "$v"; }
+pedir_id() { local v; while :; do read -rp "     Pega el $2: " v; v="${v//[[:space:]]/}"; [[ -n "$v" ]] && break; done; ULTIMO_ID="$v"; guardar "$1" "$v"; }
 pedir_secreto() { local v; while :; do read -rsp "     Pega el $2 (no se verá): " v; echo; v="${v//[[:space:]]/}"; [[ -n "$v" ]] && break; done; guardar "$1" "$v"; }
 
 preparar_vercel() {
@@ -102,6 +102,9 @@ youtube() {
   echo "     Pulsa «Crear». Se abre una ventana con el ID y el secreto: cópialos de ahí."
   pedir_id GEEPER_YOUTUBE_ID "ID de cliente (termina en .apps.googleusercontent.com)"
   pedir_secreto GEEPER_YOUTUBE_SECRETO "Secreto del cliente (empieza con GOCSPX-)"
+  paso 7 "Confirma que la API quedó prendida en ESTE proyecto (si dice «Habilitar», púlsalo)."
+  abrir "https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=${ULTIMO_ID%%-*}"
+  listo
 }
 
 tiktok() {

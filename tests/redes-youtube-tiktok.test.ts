@@ -256,6 +256,14 @@ describe("YouTube", () => {
     expect(yt.clasificarYoutube("no es json")).toBeNull();
   });
 
+  it("API apagada en Google Cloud → un aviso que dice qué hacer, sin el JSON de Google", () => {
+    const cuerpo = JSON.stringify({ error: { code: 403, message: "YouTube Data API v3 has not been used in project 123 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } });
+    const r = yt.clasificarYoutube(cuerpo)!;
+    expect(r.tipo).toBe("red");
+    expect(r.message).toContain("Préndela en Google Cloud");
+    expect(r.message).not.toContain("{");
+  });
+
   it("proximaMedianochePacifico respeta el horario de verano", () => {
     expect(yt.proximaMedianochePacifico(new Date("2026-11-18T20:00:00Z")).toISOString()).toBe("2026-11-19T08:00:00.000Z");
     // 7 de marzo 23:00 PST → medianoche del 8 todavía en PST.
@@ -306,6 +314,7 @@ describe("TikTok", () => {
     });
     const cuentas = await tiktok.canjear("cod", "ver");
     expect(ll[0]!.url).toBe("https://open.tiktokapis.com/v2/oauth/token/");
+    expect(ll[0]!.headers.get("content-type")).toBe("application/x-www-form-urlencoded");
     expect(Object.fromEntries(new URLSearchParams(ll[0]!.cuerpo))).toEqual({
       client_key: "clave-tt-falsa",
       client_secret: "secreto-tt-falso",

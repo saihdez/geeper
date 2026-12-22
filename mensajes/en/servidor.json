@@ -302,6 +302,7 @@
   "redDesconocida": "Unknown network: {id}",
   "elArchivoEstaVacio": "The file is empty",
   "esaCuentaDeGoogleNoTiene": "That Google account doesn't have a YouTube channel. Create a channel or choose another account when connecting.",
+  "laAppDeGeeperEnGoogle": "Geeper's Google app doesn't have the YouTube Data API v3 turned on yet. Turn it on in Google Cloud, wait a few minutes and connect again.",
   "tramoVacio": "Empty segment: {desde}-{hasta}",
   "faltaPublicacionidEnElPayload": "Missing publicationId in the payload",
   "laPublicacionFueCancelada": "The publication was cancelled",

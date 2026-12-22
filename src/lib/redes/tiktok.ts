@@ -142,8 +142,11 @@ async function api<T>(ruta: string, c: CuentaDescifrada, cuerpo: unknown, contex
   throw await errorDe(new Response(texto, { status: r.status === 200 && code ? 400 : r.status, headers: r.headers }), contexto, clasificarTiktok);
 }
 
+/** Sin «;charset=UTF-8» (lo que fetch agrega solo): con él, TikTok responde «The request parameters are malformed». */
+const FORMULARIO = { "content-type": "application/x-www-form-urlencoded" };
+
 async function token(datos: Record<string, string | undefined>, contexto: string): Promise<RespToken> {
-  const r = await pedir(`${API}/oauth/token/`, { method: "POST", body: formulario(datos) });
+  const r = await pedir(`${API}/oauth/token/`, { method: "POST", headers: FORMULARIO, body: formulario(datos).toString() });
   const texto = await r.text().catch(() => "");
   let j: RespToken | null = null;
   try {
@@ -353,7 +356,7 @@ export const tiktok: Red = {
       return;
     }
     const { clientKey, clientSecret } = credenciales("tiktok");
-    const r = await pedir(`${API}/oauth/revoke/`, { method: "POST", body: formulario({ client_key: clientKey, client_secret: clientSecret, token: c.acceso }) });
+    const r = await pedir(`${API}/oauth/revoke/`, { method: "POST", headers: FORMULARIO, body: formulario({ client_key: clientKey, client_secret: clientSecret, token: c.acceso }).toString() });
     if (!r.ok) throw await errorDe(r, "TikTok: revocar permiso", clasificarTiktok);
   },
 
