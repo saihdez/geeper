@@ -138,6 +138,18 @@ describe("el puente", () => {
     expect(String(fetchFalso.mock.calls[1]![0])).toContain("client_secret=ig-secreto");
   });
 
+  it("a TikTok le manda el tipo exacto, sin charset (si no, dice «malformed»)", async () => {
+    const tipos: (string | null)[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      tipos.push(new Request(url, init).headers.get("content-type"));
+      return Response.json({ access_token: "acc" });
+    }));
+    await manejarPuente(pedido("/c", post({ sobre: await sobreDe("tiktok"), llave })), "canje", "tiktok", env);
+    await manejarPuente(pedido("/r", post({ refresh_token: "ref" })), "refrescar", "tiktok", env);
+    await manejarPuente(pedido("/v", post({ token: "acc" })), "revocar", "tiktok", env);
+    expect(tipos).toEqual(Array(3).fill("application/x-www-form-urlencoded"));
+  });
+
   it("refresca YouTube y TikTok, y no deja usarlo para otra cosa", async () => {
     const fetchFalso = vi.fn(async () => Response.json({ access_token: "nuevo" }));
     vi.stubGlobal("fetch", fetchFalso);

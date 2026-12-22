@@ -161,6 +161,11 @@ async function reenviar(r: Response): Promise<Response> {
 
 const form = (d: Record<string, string>) => new URLSearchParams(d);
 const pedirRed = (url: string, init: RequestInit = {}) => fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+/**
+ * TikTok sólo acepta el tipo exacto: con el «;charset=UTF-8» que fetch le agrega a un URLSearchParams responde
+ * «The request parameters are malformed» (comprobado el 2026-12-22).
+ */
+const pedirTiktok = (url: string, d: Record<string, string>) => pedirRed(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form(d).toString() });
 
 async function leerCuerpo(req: Request): Promise<Record<string, unknown> | null> {
   const largo = Number(req.headers.get("content-length") ?? "0");
@@ -188,7 +193,7 @@ async function canjear(red: RedPuente, code: string, verifier: string | null, ap
   if (red === "tiktok") {
     const cuerpo: Record<string, string> = { client_key: app.id, client_secret: app.secreto, code, grant_type: "authorization_code", redirect_uri: vuelta };
     if (verifier) cuerpo.code_verifier = verifier;
-    return reenviar(await pedirRed("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", body: form(cuerpo) }));
+    return reenviar(await pedirTiktok("https://open.tiktokapis.com/v2/oauth/token/", cuerpo));
   }
   if (red === "instagram" && !unificado) {
     const corto = await pedirRed("https://api.instagram.com/oauth/access_token", {
@@ -276,7 +281,7 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
       return reenviar(await pedirRed("https://oauth2.googleapis.com/token", { method: "POST", body: form({ client_id: app.id, client_secret: app.secreto, grant_type: "refresh_token", refresh_token: refresco }) }));
     }
     if (red === "tiktok") {
-      return reenviar(await pedirRed("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", body: form({ client_key: app.id, client_secret: app.secreto, grant_type: "refresh_token", refresh_token: refresco }) }));
+      return reenviar(await pedirTiktok("https://open.tiktokapis.com/v2/oauth/token/", { client_key: app.id, client_secret: app.secreto, grant_type: "refresh_token", refresh_token: refresco }));
     }
     return jsonR({ error: "Esta red no se refresca por el puente" }, 400);
   }
@@ -284,7 +289,7 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
   if (accion === "revocar" && red === "tiktok") {
     const token = texto(cuerpo.token);
     if (!token) return jsonR({ error: "Falta el token" }, 400);
-    return reenviar(await pedirRed("https://open.tiktokapis.com/v2/oauth/revoke/", { method: "POST", body: form({ client_key: app.id, client_secret: app.secreto, token }) }));
+    return reenviar(await pedirTiktok("https://open.tiktokapis.com/v2/oauth/revoke/", { client_key: app.id, client_secret: app.secreto, token }));
   }
 
   return jsonR({ error: "Acción desconocida" }, 404);

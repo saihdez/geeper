@@ -314,6 +314,7 @@ describe("TikTok", () => {
     });
     const cuentas = await tiktok.canjear("cod", "ver");
     expect(ll[0]!.url).toBe("https://open.tiktokapis.com/v2/oauth/token/");
+    expect(ll[0]!.headers.get("content-type")).toBe("application/x-www-form-urlencoded");
     expect(Object.fromEntries(new URLSearchParams(ll[0]!.cuerpo))).toEqual({
       client_key: "clave-tt-falsa",
       client_secret: "secreto-tt-falso",
