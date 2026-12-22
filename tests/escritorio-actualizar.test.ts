@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { appDeMac, canalDe, cuadroListo, cuadroSinNovedad, esMayor, hayTareasEnMarcha, leerVersionMac, macReemplazable } from "../escritorio/actualizar";
+import { appDeMac, canalDe, cuadroListo, cuadroSinNovedad, esMayor, hayTareasEnMarcha, leerVersionMac, macReemplazable, paqueteLinux } from "../escritorio/actualizar";
 import { plantillaMenu } from "../escritorio/reglas";
 
 const flujo = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "escritorio.yml"), "utf8");
@@ -16,11 +16,19 @@ describe("canal de actualizaciones", () => {
     expect(canalDe(pkg(ultima), "win32")).toBe(ultima);
     expect(canalDe(pkg(integ), "darwin")).toBe(integ); // con escritorio/actualizar-mac.ts
     expect(canalDe(pkg(integ), "freebsd")).toBeNull();
-    expect(canalDe(pkg(integ), "linux")).toBeNull(); // el .deb no se actualiza solo
-    expect(canalDe(pkg(integ), "linux", true)).toBe(integ); // el AppImage sí
+    expect(canalDe(pkg(integ), "linux")).toBeNull(); // sin saber cómo se instaló
+    expect(canalDe(pkg(integ), "linux", "appimage")).toBe(integ);
+    expect(canalDe(pkg(integ), "linux", "deb")).toBe(integ);
     for (const malo of ["http://github.com/a/b/releases/download/x", "https://evil.com/a/b/releases/download/x", "https://github.com/a/b/releases/download/x/../../y", "https://github.com.evil.com/a/b/releases/latest/download", 42, null]) {
       expect(canalDe(pkg(malo), "win32")).toBeNull();
     }
+  });
+  it("reconoce cómo se instaló en Linux; APPIMAGE manda", () => {
+    expect(paqueteLinux("/home/x/Geeper.AppImage", null)).toBe("appimage");
+    expect(paqueteLinux("/home/x/Geeper.AppImage", "deb")).toBe("appimage");
+    expect(paqueteLinux(undefined, "deb\n")).toBe("deb");
+    expect(paqueteLinux(undefined, "rpm")).toBeNull();
+    expect(paqueteLinux(undefined, null)).toBeNull();
   });
   it("un build local (sin canal) no se actualiza solo", () => {
     expect(canalDe({ name: "geeper", version: "0.1.0" }, "win32")).toBeNull();
@@ -42,6 +50,9 @@ describe("cuándo reiniciar", () => {
     const c = cuadroListo("0.1.80", false);
     expect(c.buttons).toEqual(["Reiniciar y actualizar", "Al cerrar Geeper"]);
     expect(c.message).toContain("0.1.80");
+    // El .deb no se instala al cerrar (pediría la contraseña): no se promete.
+    expect(cuadroListo("0.1.80", true, false).buttons[1]).toBe("Más tarde");
+    expect(cuadroListo("0.1.80", true, false).detail).not.toMatch(/cuando cierres/);
     expect(c.detail).toMatch(/proyectos no se tocan/);
     expect(cuadroSinNovedad("al-dia", "0.1.80").detail).toContain("0.1.80");
     for (const t of [c.detail, cuadroSinNovedad("sin-canal", "x").detail, cuadroSinNovedad("fallo", "x").detail]) {

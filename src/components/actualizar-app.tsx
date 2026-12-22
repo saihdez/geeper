@@ -7,8 +7,8 @@
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import type { EstadoApp } from "@/lib/actualizar-app";
-import type { EstadoActualizacion, ResultadoActualizar } from "@/lib/actualizar-geeper";
-import { esperarYRecargar } from "./actualizar-geeper";
+import type { EstadoActualizacion } from "@/lib/actualizar-geeper";
+import { aplicarEnVivo } from "./actualizar-geeper";
 import { pedir, useSondeo } from "./comun";
 import { BOTON, Caja, Fila } from "./media-piezas";
 
@@ -84,12 +84,10 @@ function ActualizarEnVivo({ t, idioma }: { t: Textos; idioma: string }) {
     setError(null);
     setOcupado("actualizar");
     try {
-      const r = await pedir<ResultadoActualizar>("/api/actualizar-geeper", { method: "POST" });
-      if (r.fin === "cerrar") {
+      if ((await aplicarEnVivo()) === "cerrar") {
         setOcupado(null);
         setAviso(t.listoCerrar);
-      } else if (r.fin === "reiniciando") await esperarYRecargar();
-      else setTimeout(() => location.reload(), 2500);
+      }
     } catch (e) {
       setOcupado(null);
       setError(e instanceof Error ? e.message : String(e));

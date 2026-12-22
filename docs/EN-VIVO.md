@@ -23,7 +23,7 @@ apaga el modo en vivo, y el modo en vivo no arranca si «Geeper» está abierto.
 ## «Actualizar Geeper»: traer lo que se subió
 
 Cuando alguien sube cambios a la rama que sigue esta carpeta (`origin/integracion/sesiones-2026-11-19`), el menú
-muestra «Actualizar Geeper» con cuántos cambios llegaron y cuáles son. Geeper mira la rama cada 10 min
+muestra «Actualizar Geeper» con cuántos cambios llegaron y cuáles son, y sale el aviso flotante con «Actualizar». Geeper mira la rama cada 10 min
 (`src/lib/actualizar-geeper.ts`; por SSH y, sin llave, por https). Al tocar «Actualizar ahora»:
 
 1. Junta la rama remota con lo de aquí (`git merge`; nunca reescribe commits). Si choca con commits de aquí o

@@ -20,8 +20,8 @@ import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
-import { autoUpdater } from "electron-updater";
-import { appDeMac, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable, paginaActualizando, guionPaso, type PasoActualizando } from "./actualizar";
+import { AppImageUpdater, autoUpdater } from "electron-updater";
+import { appDeMac, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable, paginaActualizando, paqueteLinux, guionPaso, type PasoActualizando } from "./actualizar";
 import { ActualizadorMac } from "./actualizar-mac";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
@@ -76,6 +76,10 @@ let versionLista: string | null = null;
 let actualizador: typeof autoUpdater = autoUpdater;
 /** Instalar la versión bajada al salir; `relanzar`: volver a abrir Geeper después. */
 let instalarAlSalir: { relanzar: boolean } | null = null;
+/** Cómo se instaló en Linux (null en Windows, macOS o si no se sabe). */
+const paquete = process.platform === "linux" ? paqueteLinux(process.env.APPIMAGE, leerTipoPaquete()) : null;
+/** Falló instalar la versión nueva al salir (p. ej. la persona canceló la contraseña del .deb). */
+let falloInstalar = false;
 /** Lo que pasa con la versión nueva, para Configuración → Actualizaciones (por el control local). */
 let fase: "quieto" | "buscando" | "bajando" | "lista" | "al-dia" | "fallo" = "quieto";
 let versionNueva: string | null = null;
@@ -84,6 +88,14 @@ let revisado: string | null = null;
 /** Control local que usa la web (sólo 127.0.0.1 y con esta clave): su dirección va en GEEPER_CONTROL_URL. */
 const CLAVE_CONTROL = randomBytes(24).toString("hex");
 let urlControl = "";
+
+function leerTipoPaquete(): string | null {
+  try {
+    return fs.readFileSync(path.join(process.resourcesPath, "package-type"), "utf8");
+  } catch {
+    return null; // el AppImage no siempre lo trae
+  }
+}
 
 const dirLogs = () => path.join(app.getPath("userData"), "logs");
 /** Registro de un proceso, con cabecera de fecha y versión. Pasado de ~5 MB se guarda como .1 y empieza otro. */
@@ -365,13 +377,14 @@ function cuadro(opciones: MessageBoxOptions) {
 
 /**
  * Actualizaciones sin reinstalar (escritorio/actualizar.ts): mira el canal al abrir y cada pocas horas, baja
- * la versión nueva en segundo plano y pregunta si reiniciar ya o instalarla al cerrar. Los builds de GitHub
- * para Windows, macOS y el AppImage de Linux traen canal.
+ * la versión nueva en segundo plano; la interfaz avisa con «Actualizar» y, si no se toca, se instala al cerrar.
+ * Los builds de GitHub traen canal.
  */
 function prepararActualizaciones(): void {
   if (!app.isPackaged) return;
+  if (paquete === "appimage") actualizador = new AppImageUpdater();
   try {
-    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform, !!process.env.APPIMAGE);
+    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform, paquete);
   } catch {
     canal = null;
   }
@@ -395,6 +408,10 @@ function prepararActualizaciones(): void {
   actualizador.autoInstallOnAppQuit = false;
   actualizador.on("error", (e) => {
     anotar(e);
+    if (cerrado) {
+      falloInstalar = true;
+      return;
+    }
     if (fase === "buscando" || fase === "bajando") fase = "fallo";
     // Puede ser que la versión nueva se esté publicando justo ahora: se vuelve a mirar en 10 minutos.
     setTimeout(() => mirar(), 10 * 60_000).unref?.();
@@ -414,7 +431,9 @@ function prepararActualizaciones(): void {
     fase = "lista";
     progreso = 100;
     revisado = new Date().toISOString();
-    void avisarLista(info.version);
+    versionLista = info.version;
+    // El .deb pide la contraseña: sólo se instala si la persona toca «Actualizar», nunca por cerrar Geeper.
+    if (paquete !== "deb") instalarAlSalir ??= { relanzar: false };
   });
   const mirar = () => {
     if (!versionLista) actualizador.checkForUpdates().catch(anotar);
@@ -453,10 +472,8 @@ async function avanzarAviso(paso: PasoActualizando, esperaMs = 600): Promise<voi
   }
 }
 
-/** La versión nueva ya está bajada: se instala al cerrar, o ya si la persona lo pide. */
+/** Desde el menú, con la versión nueva ya bajada: reiniciar ya o dejarla para después. */
 async function avisarLista(version: string): Promise<void> {
-  versionLista = version;
-  instalarAlSalir ??= { relanzar: false };
   let enMarcha = true;
   try {
     const r = await fetch(`${url}/api/trabajos/activos`, { signal: AbortSignal.timeout(3000) });
@@ -464,7 +481,7 @@ async function avisarLista(version: string): Promise<void> {
   } catch {
     /* ante la duda, se recomienda esperar */
   }
-  const { response } = await cuadro(cuadroListo(version, enMarcha));
+  const { response } = await cuadro(cuadroListo(version, enMarcha, paquete !== "deb"));
   if (response === 0) {
     instalarAlSalir = { relanzar: true };
     app.quit();
@@ -477,7 +494,7 @@ async function buscarActualizaciones(): Promise<void> {
   if (versionLista) return avisarLista(versionLista);
   try {
     const r = await actualizador.checkForUpdates();
-    // Si hay una, ya se está bajando: al terminar, «update-downloaded» muestra el cuadro de siempre.
+    // Si hay una, ya se está bajando: al terminar, la interfaz muestra el aviso flotante.
     if (r?.isUpdateAvailable) {
       void cuadro({ type: "info", title: "Actualizaciones", message: `Bajando la versión nueva (${r.updateInfo.version}).`, detail: "Te aviso cuando esté lista. Puedes seguir trabajando.", buttons: ["Entendido"], noLink: true });
     } else void cuadro(cuadroSinNovedad("al-dia", app.getVersion()));
@@ -493,7 +510,7 @@ function menu(): void {
         abrirProyectos: () => void shell.openPath(path.join(app.getPath("documents"), "Geeper")),
         abrirRegistros: () => void shell.openPath(dirLogs()),
         herramientasDesarrollo: () => ventana?.webContents.toggleDevTools(),
-        buscarActualizaciones: process.platform === "win32" || process.platform === "darwin" || process.env.APPIMAGE ? () => void buscarActualizaciones() : undefined,
+        buscarActualizaciones: process.platform === "win32" || process.platform === "darwin" || paquete ? () => void buscarActualizaciones() : undefined,
       }),
     ),
   );
@@ -617,10 +634,18 @@ if (!app.requestSingleInstanceLock()) {
         // Con «Reiniciar y actualizar» el instalador de Windows muestra su barra de progreso y vuelve a abrir
         // Geeper; al cerrar sin más, corre en silencio. Si no llegara a cerrar la app, se cierra igual a los 10 s.
         try {
+          // La ventanita va siempre encima: taparía la que pide la contraseña.
+          if (paquete === "deb" && aviso && !aviso.isDestroyed()) aviso.setAlwaysOnTop(false);
           actualizador.quitAndInstall(!instalarAlSalir.relanzar, instalarAlSalir.relanzar);
           // En Linux el cambio ya se hizo (AppImage); en Mac lo termina un script en un segundo; en Windows sigue
           // la barra del instalador.
           if (instalarAlSalir.relanzar && process.platform !== "win32") await avanzarAviso("abriendo", 900);
+          // En Linux instalar es inmediato: si no se pudo, se vuelve a abrir la versión de siempre.
+          if (process.platform === "linux" && falloInstalar) {
+            if (instalarAlSalir.relanzar) app.relaunch(process.env.APPIMAGE ? { execPath: process.env.APPIMAGE } : undefined);
+            app.exit(0);
+            return;
+          }
           // En macOS el cambio lo hace un script que espera a que la app termine: se cierra ya.
           if (process.platform === "darwin") app.exit(0);
         } catch (e) {

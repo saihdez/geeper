@@ -7,7 +7,7 @@ export interface EstadoApp {
   /** false: no corre dentro de la app de escritorio. */
   disponible: boolean;
   version?: string;
-  /** La instalación trae canal de actualizaciones (builds de GitHub para Windows y el AppImage de Linux). */
+  /** La instalación trae canal de actualizaciones (builds de GitHub). */
   sePuede?: boolean;
   fase?: "quieto" | "buscando" | "bajando" | "lista" | "al-dia" | "fallo";
   nueva?: string | null;
