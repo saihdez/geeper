@@ -208,6 +208,14 @@ alta las apps: `bash scripts/redes/preparar-apps-dimerso.sh` (TRAMITES.md §0b).
 auditoría de Content Posting, `GEEPER_TIKTOK_DIRECTA=1` en Vercel hace que todas las PCs pidan publicar en
 público sin tocar nada en ellas.
 
+**Meta: inicio de sesión unificado.** Desde fines de 2026 las apps nuevas de Meta ya no tienen «Instagram API with
+Instagram Login»: sólo el inicio de sesión con Facebook para empresas con una **configuración** (`config_id`). Con
+`GEEPER_META_CONFIG` en Vercel (el «Identificador de configuración», token de usuario, activos Páginas y Cuentas de
+Instagram), el puente pide Facebook con `config_id` en vez de `scope` y, si no hay `GEEPER_INSTAGRAM_ID`, Instagram
+entra con la app de Facebook por esa misma pantalla: la cuenta de Instagram tiene que estar unida a una página, se
+guarda con el token de esa página (no vence) y todo va por graph.facebook.com. Una app propia con Instagram Login
+(«Apps de las redes») sigue igual que antes.
+
 ### 7c. Cuentas por negocio
 
 Cada negocio («Mi negocio») tiene sus cuentas: en **Cuentas** se elige el negocio arriba, se ven sólo las
