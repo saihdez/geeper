@@ -447,7 +447,7 @@
       "facebook": "Al conectar, Facebook te deja elegir varias páginas a la vez. Para páginas de otra persona, que ella cierre tu sesión de Facebook e inicie la suya."
     },
     "crearCuenta": {
-      "modoPrueba": "{red} todavía revisa la app de Geeper. Mientras tanto sólo entran las cuentas que ya autorizamos; con otra, {red} muestra un error.",
+      "modoPrueba": "{red} todavía no aprueba la app de Geeper para todo el mundo. Mientras tanto sólo entran las cuentas que ya autorizamos; con otra, {red} muestra un error.",
       "titulo": "¿No tienes cuenta de {red}? Créala",
       "youtube": "Crea tu <cuenta>cuenta de Google</cuenta> y después tu <pagina>canal de YouTube</pagina>. Luego vuelve aquí y pulsa «Conectar YouTube».",
       "tiktok": "Crea tu <cuenta>cuenta de TikTok</cuenta>. Luego vuelve aquí y pulsa «Conectar TikTok».",

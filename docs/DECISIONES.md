@@ -1572,4 +1572,3 @@ plantilla de Instagram, que trae token de sistema, anuncios y mensajes y no trae
 de Instagram: Facebook e Instagram la comparten. Instagram toma la cuenta unida a cada página y guarda el token de la
 página, como Facebook, así que no hay refresco que mantener. Se conservó el Instagram Login para quien cargue una app
 propia vieja. Si Meta deja elegir cuentas de Instagram sin página en esa pantalla, no aparecen (PUBLICAR.md §7b).
-

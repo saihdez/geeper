@@ -447,7 +447,7 @@
       "facebook": "When connecting, Facebook lets you pick several pages at once. For someone else's pages, they sign out of your Facebook and sign in with theirs."
     },
     "crearCuenta": {
-      "modoPrueba": "{red} is still reviewing the Geeper app. Until then only accounts we have already authorized can sign in; with any other, {red} shows an error.",
+      "modoPrueba": "{red} has not approved the Geeper app for everyone yet. Until then only accounts we have already authorized can sign in; with any other, {red} shows an error.",
       "titulo": "No {red} account? Create one",
       "youtube": "Create your <cuenta>Google account</cuenta> and then your <pagina>YouTube channel</pagina>. Then come back here and press “Connect YouTube”.",
       "tiktok": "Create your <cuenta>TikTok account</cuenta>. Then come back here and press “Connect TikTok”.",
