@@ -21,7 +21,7 @@ import net from "node:net";
 import path from "node:path";
 import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
 import { AppImageUpdater, autoUpdater } from "electron-updater";
-import { appDeMac, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable, paginaActualizando, paqueteLinux, guionPaso, type PasoActualizando } from "./actualizar";
+import { appDeMac, armadaAMano, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable, paginaActualizando, paqueteLinux, guionPaso, type PasoActualizando } from "./actualizar";
 import { ActualizadorMac } from "./actualizar-mac";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
@@ -80,6 +80,10 @@ let instalarAlSalir: { relanzar: boolean } | null = null;
 const paquete = process.platform === "linux" ? paqueteLinux(process.env.APPIMAGE, leerTipoPaquete()) : null;
 /** Falló instalar la versión nueva al salir (p. ej. la persona canceló la contraseña del .deb). */
 let falloInstalar = false;
+/** Al cerrar Geeper se instala lo bajado. No con el .deb (pide la contraseña) ni con una armada a mano. */
+let instalaAlCerrar = paquete !== "deb";
+/** macOS: Geeper corre desde la descarga o el .dmg; para actualizarse hay que pasarlo a Aplicaciones. */
+let faltaMover = false;
 /** Lo que pasa con la versión nueva, para Configuración → Actualizaciones (por el control local). */
 let fase: "quieto" | "buscando" | "bajando" | "lista" | "al-dia" | "fallo" = "quieto";
 let versionNueva: string | null = null;
@@ -122,12 +126,12 @@ function entorno(puerto: number): NodeJS.ProcessEnv {
 
 /** Estado de las actualizaciones de la app, como lo lee Configuración. */
 function estadoActualizacion() {
-  return { version: app.getVersion(), sePuede: !!canal, fase, nueva: versionNueva ?? versionLista, progreso, revisado };
+  return { version: app.getVersion(), sePuede: !!canal, fase, nueva: versionNueva ?? versionLista, progreso, revisado, mover: faltaMover, pideClave: paquete === "deb" };
 }
 
 /**
- * Control local para la web (Configuración → Actualizaciones): GET /actualizacion, POST /actualizacion/buscar y
- * POST /actualizacion/instalar. Escucha sólo en 127.0.0.1, en un puerto libre, y pide la clave de este arranque.
+ * Control local para la web (Configuración → Actualizaciones): GET /actualizacion, POST /actualizacion/buscar,
+ * POST /actualizacion/instalar y POST /actualizacion/mover (macOS). Escucha sólo en 127.0.0.1, en un puerto libre, y pide la clave de este arranque.
  */
 function abrirControl(): Promise<void> {
   const clave = Buffer.from(CLAVE_CONTROL);
@@ -153,6 +157,17 @@ function abrirControl(): Promise<void> {
       instalarAlSalir = { relanzar: true };
       setTimeout(() => app.quit(), 300);
       return;
+    }
+    if (req.method === "POST" && ruta === "/actualizacion/mover") {
+      if (!faltaMover) return responder(409, { error: "Geeper ya está en Aplicaciones." });
+      try {
+        // Si sale bien, macOS cierra esta copia y abre la de Aplicaciones, que busca la versión nueva al abrir.
+        if (!app.moveToApplicationsFolder()) return responder(409, { error: "No se pasó Geeper a Aplicaciones. Arrástralo tú a esa carpeta y ábrelo desde ahí." });
+      } catch (e) {
+        console.error(e);
+        return responder(500, { error: "No se pudo pasar Geeper a Aplicaciones. Arrástralo tú a esa carpeta y ábrelo desde ahí." });
+      }
+      return responder(200, { ...estadoActualizacion(), reiniciando: true });
     }
     responder(404, { error: "no existe" });
   });
@@ -384,13 +399,18 @@ function prepararActualizaciones(): void {
   if (!app.isPackaged) return;
   if (paquete === "appimage") actualizador = new AppImageUpdater();
   try {
-    canal = canalDe(JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8")), process.platform, paquete);
+    const pkg: unknown = JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8"));
+    canal = canalDe(pkg, process.platform, paquete);
+    if (armadaAMano(pkg)) instalaAlCerrar = false;
   } catch {
     canal = null;
   }
   // En macOS la app tiene que poder cambiarse: no si se abrió desde la descarga o desde el .dmg.
   const appMac = process.platform === "darwin" ? appDeMac(process.execPath) : null;
-  if (process.platform === "darwin" && !macReemplazable(appMac)) canal = null;
+  if (canal && process.platform === "darwin" && !macReemplazable(appMac)) {
+    faltaMover = true;
+    canal = null;
+  }
   if (!canal) return;
   const registro = log("actualizaciones");
   const anotar = (m: unknown) => registro.write(`${new Date().toISOString()} ${m instanceof Error ? m.message : String(m)}\n`);
@@ -432,8 +452,7 @@ function prepararActualizaciones(): void {
     progreso = 100;
     revisado = new Date().toISOString();
     versionLista = info.version;
-    // El .deb pide la contraseña: sólo se instala si la persona toca «Actualizar», nunca por cerrar Geeper.
-    if (paquete !== "deb") instalarAlSalir ??= { relanzar: false };
+    if (instalaAlCerrar) instalarAlSalir ??= { relanzar: false };
   });
   const mirar = () => {
     if (!versionLista) actualizador.checkForUpdates().catch(anotar);
@@ -481,7 +500,7 @@ async function avisarLista(version: string): Promise<void> {
   } catch {
     /* ante la duda, se recomienda esperar */
   }
-  const { response } = await cuadro(cuadroListo(version, enMarcha, paquete !== "deb"));
+  const { response } = await cuadro(cuadroListo(version, enMarcha, instalaAlCerrar));
   if (response === 0) {
     instalarAlSalir = { relanzar: true };
     app.quit();

@@ -18,6 +18,14 @@ export const CADA_CUANTO_MS = 60 * 60_000;
 /** Sólo se acepta un canal de releases de GitHub por https: lo que bajo y ejecuto no puede venir de otro lado. */
 const CANAL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/(?:latest\/download|download\/[\w.-]+)$/;
 
+/** El canal de los instaladores armados a mano: el de las ramas de integración. */
+export const CANAL_INTEGRACION = "https://github.com/saihdez/geeper/releases/download/integracion";
+
+/** ¿Se armó a mano (no en GitHub)? Se actualiza sólo si la persona lo pide: al cerrar pisaría lo que se está probando. */
+export function armadaAMano(pkg: unknown): boolean {
+  return (pkg as { geeper?: { aMano?: unknown } } | null)?.geeper?.aMano === true;
+}
+
 export type PaqueteLinux = "appimage" | "deb";
 
 /**
@@ -31,8 +39,8 @@ export function paqueteLinux(appImage: string | undefined, tipo: string | null):
 }
 
 /**
- * Dirección del canal de actualizaciones de esta instalación, o null si no se actualiza sola: builds
- * locales o a mano (no traen canal), otro sistema, o una dirección que no es de releases de GitHub. En Linux
+ * Dirección del canal de actualizaciones de esta instalación, o null si no se actualiza sola: un
+ * instalador viejo sin canal, otro sistema, o una dirección que no es de releases de GitHub. En Linux
  * hace falta saber cómo se instaló (`paquete`, de paqueteLinux).
  */
 export function canalDe(pkg: unknown, plataforma: NodeJS.Platform, paquete: PaqueteLinux | null = null): string | null {
@@ -50,7 +58,7 @@ export function hayTareasEnMarcha(respuesta: unknown): boolean {
 
 /**
  * El cuadro de Ayuda → Buscar actualizaciones con la versión nueva ya bajada. El botón 0 reinicia ya; el 1, al
- * cerrar (con el .deb, más tarde: al cerrar no se instala porque pediría la contraseña).
+ * cerrar (o «Más tarde» si al cerrar no se instala: el .deb pide la contraseña y una armada a mano se cuida).
  */
 export function cuadroListo(version: string, enMarcha: boolean, alCerrar = true) {
   return {

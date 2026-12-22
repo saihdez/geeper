@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { appDeMac, canalDe, cuadroListo, cuadroSinNovedad, esMayor, hayTareasEnMarcha, leerVersionMac, macReemplazable, paqueteLinux } from "../escritorio/actualizar";
+import { appDeMac, armadaAMano, CANAL_INTEGRACION, canalDe, cuadroListo, cuadroSinNovedad, esMayor, hayTareasEnMarcha, leerVersionMac, macReemplazable, paqueteLinux } from "../escritorio/actualizar";
 import { plantillaMenu } from "../escritorio/reglas";
 
 const flujo = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "escritorio.yml"), "utf8");
@@ -30,7 +30,13 @@ describe("canal de actualizaciones", () => {
     expect(paqueteLinux(undefined, "rpm")).toBeNull();
     expect(paqueteLinux(undefined, null)).toBeNull();
   });
-  it("un build local (sin canal) no se actualiza solo", () => {
+  it("un instalador armado a mano sigue el canal de integración y se reconoce", () => {
+    expect(canalDe(pkg(CANAL_INTEGRACION), "win32")).toBe(CANAL_INTEGRACION);
+    expect(armadaAMano({ geeper: { actualizaciones: CANAL_INTEGRACION, aMano: true } })).toBe(true);
+    expect(armadaAMano(pkg(CANAL_INTEGRACION))).toBe(false);
+    expect(armadaAMano(null)).toBe(false);
+  });
+  it("un instalador sin canal no se actualiza solo", () => {
     expect(canalDe({ name: "geeper", version: "0.1.0" }, "win32")).toBeNull();
     expect(canalDe(null, "win32")).toBeNull();
   });

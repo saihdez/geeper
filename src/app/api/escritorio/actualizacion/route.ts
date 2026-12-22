@@ -9,9 +9,9 @@ export async function GET() {
   return manejar(async () => json(await pedirAlControl()));
 }
 
-const Pedido = z.object({ accion: z.enum(["buscar", "instalar"]) });
+const Pedido = z.object({ accion: z.enum(["buscar", "instalar", "mover"]) });
 
-/** «Buscar ahora» o «Reiniciar y actualizar». */
+/** «Buscar ahora», «Reiniciar y actualizar» o, en macOS, pasar Geeper a Aplicaciones. */
 export async function POST(req: Request) {
   return manejar(async () => json(await pedirAlControl(Pedido.parse(await req.json()).accion)));
 }

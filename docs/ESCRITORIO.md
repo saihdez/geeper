@@ -96,16 +96,16 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   silencio, sin tocar los datos (Documentos/Geeper) ni las herramientas. Registro:
   `logs/actualizaciones.log`.
   - Cada build de integración lleva la versión `0.1.<número de corrida>`, así que siempre es mayor
-    que la anterior. Los builds locales y los de «Run workflow» no traen canal y no se actualizan
-    solos; instalar uno encima saca a esa PC de las actualizaciones hasta que se instale un build de
-    GitHub.
+    que la anterior. Los armados a mano (en la PC o con «Run workflow» en otra rama) siguen el canal de
+    integración y también avisan, pero sólo se reemplazan al tocar «Actualizar», nunca al cerrar.
   - La primera vez hay que instalar a mano un build que ya traiga el actualizador. Desde ahí, ya no.
   - `.deb`: Linux pide la contraseña del equipo al tocar «Actualizar». Si se cancela, Geeper vuelve a abrir en la
     versión de siempre. No se instala al cerrar.
+  - En la web y en el teléfono también sale: actualiza el Geeper de la PC y recarga la página cuando vuelve.
   - macOS (desde 2026-12-17): `escritorio/actualizar-mac.ts` baja el `.zip` de la release (con su
     `latest-mac.yml`), comprueba la huella y, al cerrar, cambia la app por la nueva. El actualizador de
-    electron-updater no sirve ahí sin la firma de pago de Apple. No se actualiza si se abrió desde el `.dmg`
-    o desde la descarga sin pasarla a Aplicaciones (macOS la «traslada» a una carpeta de sólo lectura).
+    electron-updater no sirve ahí sin la firma de pago de Apple. Si se abrió desde el `.dmg` o desde
+    la descarga (macOS la «traslada» a una carpeta de sólo lectura), el aviso ofrece pasarla a Aplicaciones.
 
 ## Fases
 

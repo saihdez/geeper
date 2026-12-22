@@ -14,9 +14,13 @@ export interface EstadoApp {
   progreso?: number | null;
   revisado?: string | null;
   reiniciando?: boolean;
+  /** macOS: hay que pasar Geeper a Aplicaciones para que se pueda actualizar. */
+  mover?: boolean;
+  /** Linux (.deb): al instalar, el equipo pide la contraseña. */
+  pideClave?: boolean;
 }
 
-const ACCIONES = { buscar: "/actualizacion/buscar", instalar: "/actualizacion/instalar" } as const;
+const ACCIONES = { buscar: "/actualizacion/buscar", instalar: "/actualizacion/instalar", mover: "/actualizacion/mover" } as const;
 export type AccionApp = keyof typeof ACCIONES;
 
 export async function pedirAlControl(accion?: AccionApp, env: Record<string, string | undefined> = process.env): Promise<EstadoApp> {
