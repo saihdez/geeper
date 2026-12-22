@@ -3,6 +3,7 @@
  * acerca al tope, el mismo modelo resume lo anterior. El historial queda a la vista; al modelo le llegan el
  * resumen y lo que vino después. Sin red ni React.
  */
+import { INICIO_RESUMEN, MAX_MENSAJE } from "./contexto";
 import { separarPensamiento, TOPE_CHARLA } from "./charla";
 
 /** Al llegar a esta parte del tope, se resume sola antes de enviar. */
@@ -36,12 +37,12 @@ export function pedidoResumen(mensajes: Msj[], tope = TOPE_CHARLA): string {
   const charla = desdeUltimoResumen(mensajes)
     .map((m) => `${m.resumen ? "Resumen anterior" : m.rol === "persona" ? "Persona" : "ShadyAI"}: ${m.rol === "ia" ? separarPensamiento(m.texto).respuesta : m.texto}`)
     .join("\n\n");
-  const inicio = "Resume esta conversación para poder seguirla sin el texto completo. En español, en texto plano, en menos de 400 palabras. " +
+  const inicio = INICIO_RESUMEN + " En español, en texto plano, en menos de 400 palabras. " +
     "Conserva lo que importa para seguir: el objetivo de la persona, las decisiones tomadas, datos concretos (nombres, números, archivos, " +
     "fechas), lo que quedó pendiente y cómo prefiere que le respondan. No agregues nada que no esté en la conversación.\n\n" +
     "--- Conversación ---\n";
   const fin = "\n--- Fin ---";
-  const espacio = tope - inicio.length - fin.length;
+  const espacio = Math.min(tope, MAX_MENSAJE) - inicio.length - fin.length;
   if (espacio < 2) return inicio.slice(0, Math.max(0, tope - 1)) + "…";
   const cabe = charla.length > espacio ? `…${charla.slice(1 - espacio)}` : charla;
   return inicio + cabe + fin;

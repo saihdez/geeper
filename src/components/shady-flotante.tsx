@@ -276,7 +276,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
                 {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
               </span>
             </button>
-            {abiertaEsta && <DetalleTarea id={tarea.id} alCambiar={alCambiarTarea} alContinuar={nueva => {
+            {abiertaEsta && <DetalleTarea estadoMotor={estado} id={tarea.id} alCambiar={alCambiarTarea} alContinuar={nueva => {
                 setTareas(previas => ({ ...previas, [nueva.id]: nueva }));
                 setItems(xs => [...xs, { tipo: "tarea", id: nueva.id }]);
                 setAbierta(nueva.id);

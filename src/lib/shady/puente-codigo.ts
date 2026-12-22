@@ -9,16 +9,18 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { solicitarNvidia, falloNvidia, type RespuestaNvidia } from "./transporte-nvidia";
 import { setTimeout as dormir } from "node:timers/promises";
-import https from "node:https";
+import { enviar } from "../post-largo";
 import type { AddressInfo } from "node:net";
 import { abrirBasalt } from "../basalt-local";
 import { tomarGpu } from "../gpu";
+import { abrirLlama, DEEPSEEK_LIBRE, deepseekLibreDisponible } from "../llama-local";
+import { rutaDe } from "../modelos-ia";
 import { abrirLmStudio } from "../lmstudio-local";
 import { abrirMagnitude, PREFIJO_MAGNITUDE } from "../magnitude-local";
 import { claveNvidia, MODELOS_NEMOTRON, motivoHttp } from "../nemotron";
 import { conDiagnostico } from "./harness-apoyo";
 import { aEventos, aHerramientas, aMensajes, leerRespuestaChat, noCabe, type PedidoResponses, type RespuestaChat } from "./puente-formato";
-import { esModeloDeEstaPc } from "./texto";
+import { esModeloDeEstaPc, sirveParaCodigo } from "./texto";
 
 /** Un paso con un modelo grande de esta PC puede tardar mucho; más que esto es que se colgó. */
 const TOPE_PASO_MS = 45 * 60_000;
@@ -40,29 +42,12 @@ export interface MotorCodigo {
   cerrar(): Promise<void>;
 }
 
-/** POST sin el tope de 5 minutos de `fetch`: un modelo de esta PC puede tardar más en empezar a responder. */
-function enviar(url: string, cuerpo: unknown, signal: AbortSignal, cabeceras: Record<string, string> = {}): Promise<{ estado: number; texto: string }> {
-  return new Promise((ok, mal) => {
-    const datos = Buffer.from(JSON.stringify(cuerpo));
-    const p = (url.startsWith("https:") ? https : http).request(
-      url,
-      { method: "POST", signal, headers: { "content-type": "application/json", "content-length": datos.length, ...cabeceras } },
-      (r) => {
-        const partes: Buffer[] = [];
-        r.on("data", (d: Buffer) => partes.push(d));
-        r.on("end", () => ok({ estado: r.statusCode ?? 0, texto: Buffer.concat(partes).toString("utf8") }));
-        r.on("error", mal);
-      },
-    );
-    p.on("error", mal);
-    p.end(datos);
-  });
-}
-
 function motorNemotron(id: string, aviso: (texto: string) => void): MotorCodigo {
   const k = claveNvidia();
   if (!k) throw new Error("Falta la clave gratis de NVIDIA: conéctala en «Cuentas».");
-  const m = MODELOS_NEMOTRON[id === "nemotron-lightning" ? "rapido" : "pensar"];
+  const m = id.startsWith("nvidia:")
+    ? { id: id.slice(7), maxTokens: 8192, razonar: true }
+    : MODELOS_NEMOTRON[id === "nemotron-lightning" ? "rapido" : "pensar"];
   return {
     contexto: id === "nemotron-ultra" ? 1_000_000 : 128_000,
     // En pedazos: una respuesta larga de una sola vez la corta el servicio de NVIDIA.
@@ -85,6 +70,18 @@ async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string)
   try {
     aviso("Cargando el modelo en esta PC. Mientras trabaja, la tarjeta de video queda ocupada.");
     const base = { temperature: 0.6, stream: false };
+    if (id.startsWith("gguf:")) {
+      const modelo = rutaDe(id, { ollama: "" }).gguf;
+      if (!sirveParaCodigo(id) || !modelo || (modelo === DEEPSEEK_LIBRE && !deepseekLibreDisponible())) {
+        throw new Error("El modelo GGUF elegido no está disponible.");
+      }
+      const m = await abrirLlama(modelo, CONTEXTO_LOCAL, signal);
+      return {
+        contexto: CONTEXTO_LOCAL, cuerpo: { ...base, model: id.slice(5) },
+        pedir: (c, s) => enviar(m.url, c, s),
+        cerrar: () => m.cerrar().finally(() => candado.liberar()),
+      };
+    }
     if (id.startsWith("lms:")) {
       const clave = id.slice("lms:".length);
       const m = await abrirLmStudio(clave, CONTEXTO_LOCAL, signal);
@@ -123,6 +120,7 @@ async function paso(motor: MotorCodigo, pedido: PedidoResponses, signal: AbortSi
   const esperas = motor.esperas ?? [1_000];
   let motivo = "";
   let cortes = 0;
+  let sinRespuesta = 0;
   let pausa = 0;
   // Cada paso empieza con streaming. Tras un corte se alterna con una respuesta JSON
   // del mismo modelo. Ningún fragmento se entrega a Codex hasta completar el paso.
@@ -146,6 +144,8 @@ async function paso(motor: MotorCodigo, pedido: PedidoResponses, signal: AbortSi
     } catch (e) {
       if (signal.aborted) throw e;
       motivo = motor.avisoNvidia ? falloNvidia(e) : "se cortó la conexión con el modelo";
+      // Cada espera sin cabeceras ya costó tres minutos. Prueba el formato alternativo una vez.
+      if (motor.avisoNvidia && (e as NodeJS.ErrnoException | undefined)?.code === "ESPERA_NIM" && ++sinRespuesta >= 2) break;
       cortes++;
       continue;
     } finally {

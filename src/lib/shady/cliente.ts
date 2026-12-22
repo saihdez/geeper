@@ -9,6 +9,8 @@ import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DEEPSEEK_LIBRE, ESPERA_DEEPSEEK } from "../llama-local";
+import { postLargo } from "../post-largo";
 import { correr } from "../proceso";
 import { leerPrivado } from "../redes/archivo-privado";
 import { dirConfig } from "../redes/config";
@@ -52,6 +54,19 @@ async function hayRepo(): Promise<boolean> {
 
 /** Donde el servicio guarda lo suyo (igual que servidor.ts): su registro y, en la app, el número de proceso. */
 const DIR_SERVICIO = path.join(os.homedir(), ".local", "share", "shady");
+
+/** Antes de v49 el resumen no indicaba si la integración terminó sin crear cambios. */
+export function integradaSinCambios(id: string, repo: string): boolean {
+  if (process.env.GEEPER_SHADY_URL || !/^[a-z0-9]{6,20}$/.test(id)) return false;
+  try {
+    const t = JSON.parse(readFileSync(path.join(DIR_SERVICIO, "tareas", id + ".json"), "utf8"));
+    return t.id === id && t.repo === repo && t.estado === "integrada" &&
+      /^[a-f0-9]{40,64}$/.test(t.base) && t.commitIntegrado === t.base;
+  } catch {
+    return false;
+  }
+}
+
 const RUTA_PID = path.join(DIR_SERVICIO, "servicio.pid");
 
 /** Dónde escucha el servicio: el de la app instalada usa su propio puerto (PUERTO_SHADY_APP). */
@@ -83,10 +98,18 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
   const clave = await claveShady();
   if (!clave) throw new ShadyApagado();
   try {
-    const r = await fetch(`${await urlShady()}${ruta}`, {
+    const url = `${await urlShady()}${ruta}`;
+    const headers = { "content-type": "application/json", "x-shady-token": clave };
+    let largo = false;
+    if (ruta === "/charla" && init.method === "POST" && init.body?.includes(DEEPSEEK_LIBRE)) {
+      try { largo = JSON.parse(init.body)?.motor === DEEPSEEK_LIBRE; } catch { /* El servicio valida el cuerpo. */ }
+    }
+    const r = largo ? await postLargo(url, {
+      method: "POST", body: init.body!, headers, signal: AbortSignal.timeout(ESPERA_DEEPSEEK + 60_000),
+    }) : await fetch(url, {
       method: init.method,
       body: init.body,
-      headers: { "content-type": "application/json", "x-shady-token": clave },
+      headers,
       signal: AbortSignal.timeout(init.method === "POST" ? 360_000 : 30_000),
     });
     // La clave cambió (se borró el archivo): se vuelve a leer la próxima vez.

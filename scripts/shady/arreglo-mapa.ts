@@ -42,7 +42,11 @@ export function siguienteLote(estado: ArregloMapa, actuales: Hallazgo[], modelo 
   // Evita sobrepasar el límite de argumentos del motor incluso con ciclos o rutas largos.
   for (const { h } of lista) {
     const sitio = h.archivo ?? h.modulo ?? h.ruta?.join(" → ") ?? "";
-    const linea = [h.nivel === "error" ? "ERROR" : "", h.tipo, sitio + (h.linea ? ":" + h.linea : ""), h.funcion || h.texto].filter(Boolean).join(" ").slice(0, 500);
+    // El mensaje largo de Archify repite la ruta y la explicación de la regla en cada fila.
+    const detalle = h.tipo === "archivo-grande" && h.archivo && h.lineas ? h.lineas + " líneas"
+      : h.tipo === "centro" && h.modulo && h.dependientes != null ? h.dependientes + " dependientes"
+      : h.funcion || h.texto;
+    const linea = [h.nivel === "error" ? "ERROR" : "", h.tipo, sitio + (h.linea ? ":" + h.linea : ""), detalle].filter(Boolean).join(" ").slice(0, 500);
     if (lineas.length === 250 || largo + linea.length > limite) break;
     lineas.push(linea);
     largo += linea.length + 1;

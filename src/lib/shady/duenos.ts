@@ -110,8 +110,9 @@ export function porCapacidad<T extends Opcion>(lista: readonly T[]): T[] {
  * Rehace los grupos por dueño. El grupo que tenga «auto» (el automático) queda primero tal cual; los dueños sin
  * modelos no aparecen.
  */
-export function porDueno<T extends Opcion>(grupos: readonly [string, T[]][], titulo: (d: Dueno) => string): [string, T[]][] {
-  const fijos = grupos.filter(([, o]) => o.some((m) => m.id === "auto"));
+export function porDueno<T extends Opcion>(grupos: readonly [string, T[]][], titulo: (d: Dueno) => string, repo = false): [string, T[]][] {
+  // En Coding «auto» es Claude Code. En charla el grupo Automático abarca todos los dueños.
+  const fijos = repo ? [] : grupos.filter(([, o]) => o.some((m) => m.id === "auto" || m.id === "auto-sin-censura"));
   const resto = grupos.filter((g) => !fijos.includes(g)).flatMap(([, o]) => o);
   const unicos = resto.filter((m, i) => resto.findIndex((x) => x.id === m.id) === i);
   const porDue = DUENOS.map((d): [string, T[]] => [titulo(d), porCapacidad(unicos.filter((m) => duenoDe(m) === d))]).filter(([, o]) => o.length > 0);

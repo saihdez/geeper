@@ -32,3 +32,4 @@ packages/*/dist/
 
 # Archify: diagramas y páginas que genera la skill en la carpeta de trabajo
 .archify/
+.vercel

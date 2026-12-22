@@ -4,6 +4,7 @@
  * proyectos (las tareas de cada repo) y recientes, con «…» para fijar, renombrar y borrar. Y la vista de
  * Plugins: las skills y los conectores que pueden usar Claude Code y Codex.
  */
+import { sinLecturasDeCache } from "@/lib/shady/tokens";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Conector } from "@/lib/shady/complementos";
@@ -509,7 +510,8 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
         {e.estado && <span className={`size-1.5 shrink-0 rounded-full ${PUNTO[e.estado]}`} aria-label={t(`estado.${e.estado}`)} />}
         <span className="min-w-0">
           <span className={`block truncate ${e.estado && !vivo ? "text-tenue" : ""}`}>{e.titulo}</span>
-          {e.tokens && <span className="block text-[11px] tabular-nums text-tenue">{consumo(e.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: e.tokens.entrada + e.tokens.salida })}</span>}
+          {e.tokens && <span className="block text-[11px] tabular-nums text-tenue"
+            title={consumo("tokensDetalle", { total: e.tokens.entrada + e.tokens.salida, entrada: e.tokens.entrada - e.tokens.cache, cache: e.tokens.cache, salida: e.tokens.salida })}>{consumo(e.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: sinLecturasDeCache(e.tokens) })}</span>}
         </span>
       </button>
       <button type="button" aria-label={t("opciones", { titulo: e.titulo })} aria-expanded={menu} aria-controls={id}

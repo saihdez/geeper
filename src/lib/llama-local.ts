@@ -13,14 +13,29 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { preguntarLmStudio } from "./lmstudio-local";
 import { basaltInstalado, preguntarBasalt } from "./basalt-local";
 import { PREFIJO_MAGNITUDE, preguntarMagnitude } from "./magnitude-local";
+import { postLargo } from "./post-largo";
 import { analisisComplejo, consultarHarness, harnessDisponible, revisarFormato } from "./deepseek-harness";
 import { ESTUDIO } from "./rutas";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
+
+// El LoRA de mrfakename corresponde a Flash 1214. Nunca se aplica al original de Magnitude.
+export const ESPERA_DEEPSEEK = 45 * 60_000;
+const FLASH = "DeepSeek-V4.1-Flash-1214";
+const IA = path.join(os.homedir(), "ia-modelos");
+export const DEEPSEEK_LIBRE = `gguf:${FLASH}-abliterated.gguf`;
+const LORA = path.join(IA, "adaptadores", DEEPSEEK_LIBRE.slice(5));
+const partesFlash = Array.from({ length: 6 }, (_, i) =>
+  path.join(IA, "gguf", "unsloth", `${FLASH}-GGUF`, "UD-IQ2_XXS", `${FLASH}-UD-IQ2_XXS-0000${i + 1}-of-00006.gguf`));
+
+export function deepseekLibreDisponible(): boolean {
+  return existsSync(LLAMA_SERVER) && existsSync(LORA) && partesFlash.every((p) => existsSync(p));
+}
 /**
  * Qwen3.8-27B a ~3 bits (Unsloth UD-IQ3_S, 12 GB): cabe entero en 16 GB de VRAM y trae las cabezas MTP, así
  * que responde varias veces más rápido que un modelo repartido entre VRAM y RAM. Si no está, el GGUF de
@@ -82,7 +97,9 @@ export function argsMtp(modelo: string): string[] {
 export function argsServidor(contexto: number, modelo = LLAMA_MODELO): string[] {
   const borrador = modelo === LLAMA_MODELO ? LLAMA_BORRADOR : modelo.replace(/\.gguf$/, "-borrador.gguf");
   return [
-    "-m", modelo,
+    ...(modelo === DEEPSEEK_LIBRE
+      ? ["-m", partesFlash[0]!, "--lora", LORA, "--load-mode", "mmap", "--no-repack", "--no-warmup", "--no-host", "--cpu-moe", "--timeout", String(ESPERA_DEEPSEEK / 1000)]
+      : ["-m", modelo]),
     "--host", "127.0.0.1", "--port", String(LLAMA_PUERTO),
     // --fit (por defecto) reparte las capas según la VRAM libre: el 26B no entra entero en 16 GB.
     "-fa", "on", "--jinja", "-c", String(contexto), "-np", "1",
@@ -109,6 +126,37 @@ const dormir = (ms: number, signal: AbortSignal) =>
     signal.addEventListener("abort", () => (clearTimeout(t), mal(signal.reason)), { once: true });
   });
 
+/** Mantiene el mismo modelo cargado durante todos los pasos de una tarea. El llamador toma el candado. */
+export async function abrirLlama(modelo: string, contexto: number, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const base = `http://127.0.0.1:${LLAMA_PUERTO}`;
+  const ocupado = await fetch(`${base}/health`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false);
+  if (ocupado) throw new Error(`El puerto ${LLAMA_PUERTO} ya está en uso`);
+  const hijo = spawn(LLAMA_SERVER, argsServidor(contexto, modelo), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  let stderr = "";
+  hijo.stderr.on("data", (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)));
+  let fallo: Error | undefined;
+  hijo.once("error", (e) => { fallo = e; });
+  hijo.once("exit", (c, s) => { fallo = new Error(`llama-server salió con ${c ?? s}`); });
+  try {
+    const hasta = Date.now() + ESPERA_CARGA_MS;
+    for (;;) {
+      signal.throwIfAborted();
+      if (fallo) throw fallo;
+      if (Date.now() > hasta) throw new Error("el modelo no terminó de cargar a tiempo");
+      const ok = await fetch(`${base}/health`, { signal }).then((r) => r.ok, () => false);
+      if (ok && !fallo) break;
+      await dormir(500, signal);
+    }
+    return { url: `${base}/v1/chat/completions`, cerrar: () => cerrar(hijo) };
+  } catch (e) {
+    if (hijo.pid) await cerrar(hijo);
+    if (signal.aborted) throw signal.reason;
+    const cola = stderr.trim().split("\n").slice(-3).join(" | ").slice(0, 300);
+    throw new Error(`${(e as Error).message}${cola ? ` (${cola})` : ""}`);
+  }
+}
+
 /**
  * Pregunta a llama.cpp y devuelve el texto (JSON). null si no está disponible o falló: quien llama usa
  * Ollama. Si la persona canceló (`signal`), lanza el error de cancelación en vez de seguir con Ollama.
@@ -132,7 +180,7 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
     const deMagnitude = await preguntarMagnitude(prompt, { ...op, modelo: undefined });
     if (deMagnitude !== null) return deMagnitude;
   }
-  if (!llamaDisponible()) return null;
+  if (op.modelo === DEEPSEEK_LIBRE ? !deepseekLibreDisponible() : !llamaDisponible()) return null;
   // Sin un modelo elegido a mano, los pedidos largos van primero a Qwen4 con basalt.
   if (!op.modelo) {
     const deBasalt = await preguntarBasalt(prompt, op);
@@ -141,48 +189,17 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
   const limite = AbortSignal.timeout(op.timeout);
   const signal = op.signal ? AbortSignal.any([op.signal, limite]) : limite;
   const contexto = Math.min(32_768, Math.max(8192, 2048 * Math.ceil((prompt.length / 2 + 4096) / 2048)));
-  // Otro servidor en el puerto (p. ej. un `llama servidor` abierto a mano): no se le pregunta a ése.
-  const ocupado = await fetch(`http://127.0.0.1:${LLAMA_PUERTO}/health`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false);
-  if (ocupado) {
-    op.log?.(`El puerto ${LLAMA_PUERTO} ya está en uso; sigo con Ollama.`);
-    return null;
-  }
-  let stderr = "";
-  let hijo: ChildProcess;
-  try {
-    hijo = spawn(LLAMA_SERVER, argsServidor(contexto, op.modelo), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
-  } catch (e) {
-    op.log?.(`llama.cpp no arrancó (${(e as Error).message}); sigo con Ollama.`);
-    return null;
-  }
-  hijo.stderr?.on("data", (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)));
-  const murio = new Promise<string>((ok) => {
-    hijo.once("error", (e) => ok(e.message));
-    hijo.once("exit", (c, s) => ok(`salió con ${c ?? s}`));
-  });
-  let terminado: string | null = null;
-  void murio.then((m) => (terminado = m));
-  const base = `http://127.0.0.1:${LLAMA_PUERTO}`;
+  let motor: Awaited<ReturnType<typeof abrirLlama>> | undefined;
   try {
     op.log?.(`Cargando ${nombreMotorLlama(op.modelo)}…`);
-    async function esperarServidor() {
-      const hasta = Date.now() + ESPERA_CARGA_MS;
-      for (;;) {
-        if (terminado) throw new Error(`llama-server ${terminado}`);
-        if (Date.now() > hasta) throw new Error("el modelo no terminó de cargar a tiempo");
-        const ok = await fetch(`${base}/health`, { signal }).then((r) => r.ok, () => false);
-        if (signal.aborted) throw signal.reason;
-        if (ok) break;
-        await dormir(500, signal);
-      }
-    }
-    await esperarServidor();
+    motor = await abrirLlama(op.modelo ?? LLAMA_MODELO, contexto, signal);
     const sesion = { puerto: LLAMA_PUERTO, contexto, signal, log: op.log };
     if (op.json === false && analisisComplejo(prompt)) {
       const analisis = await consultarHarness({ ...sesion, modo: "analisis", texto: prompt });
       if (analisis) return analisis;
     }
-    const r = await fetch(`${base}/v1/chat/completions`, {
+    const pedir = op.modelo === DEEPSEEK_LIBRE ? postLargo : fetch;
+    const r = await pedir(motor.url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       // Muestreo recomendado para Gemma (el mismo que trae su Modelfile en Ollama).
@@ -200,11 +217,10 @@ export async function preguntarLlama(prompt: string, op: OpcionesLlama): Promise
       consultarHarness({ ...sesion, modo: "reparar", texto }));
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
-    const cola = stderr.trim().split("\n").slice(-3).join(" | ");
     const motivo = limite.aborted ? "no respondió a tiempo" : (e as Error).message;
-    op.log?.(`llama.cpp: ${motivo}${cola ? ` (${cola.slice(0, 300)})` : ""}; sigo con Ollama.`);
+    op.log?.(`llama.cpp: ${motivo}; sigo con Ollama.`);
     return null;
   } finally {
-    await cerrar(hijo);
+    await motor?.cerrar();
   }
 }

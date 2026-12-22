@@ -2,7 +2,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // llama-server simulado: un script de Node que atiende /health y /v1/chat/completions en el puerto que le
 // pasan. FAKE_LLAMA_MODO: ok | muere | http500. Anota los argumentos y el cuerpo en FAKE_LLAMA_REG.
@@ -51,6 +51,8 @@ process.env.GEEPER_LLAMA_MODELO = modelo;
 process.env.GEEPER_LLAMA_PUERTO = String(await puertoLibre());
 process.env.FAKE_LLAMA_REG = reg;
 const m = await import("@/lib/llama-local");
+const liberar = vi.fn();
+vi.mock("@/lib/gpu", () => ({ tomarGpu: async () => ({ liberar }) }));
 
 beforeEach(() => {
   process.env.GEEPER_LLM = "llama";
@@ -60,6 +62,31 @@ beforeEach(() => {
 });
 
 describe("texto local con llama.cpp", () => {
+  it("Coding mantiene el LoRA activo entre pasos y libera la GPU al cerrar", async () => {
+    const { abrirMotorCodigo } = await import("@/lib/shady/puente-codigo");
+    const disponible = vi.spyOn(m, "deepseekLibreDisponible").mockReturnValue(true);
+    try {
+      const signal = AbortSignal.timeout(15_000);
+      const motor = await abrirMotorCodigo(m.DEEPSEEK_LIBRE, signal, () => {});
+      try {
+        for (const content of ["lee", "edita"]) {
+          const r = await motor.pedir({ ...motor.cuerpo, messages: [{ role: "user", content }] }, signal);
+          expect(r.estado).toBe(200);
+          const registro = JSON.parse(fs.readFileSync(reg, "utf8"));
+          expect(registro.args).toContain("--lora");
+          expect(registro.cuerpo.messages[0].content).toBe(content);
+          expect(liberar).not.toHaveBeenCalled();
+        }
+      } finally {
+        await motor.cerrar();
+      }
+      expect(liberar).toHaveBeenCalledTimes(1);
+      expect(fs.readFileSync(reg + ".fin", "utf8")).toBe("cerrado");
+    } finally {
+      disponible.mockRestore();
+    }
+  });
+
   it("abre el servidor, pide JSON sin razonamiento y lo cierra antes de devolver", async () => {
     const log: string[] = [];
     expect(await m.preguntarLlama("Hola", { timeout: 20_000, log: (l) => log.push(l) })).toBe('{"titulos":["Uno"]}');

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const MAX_MENSAJE = 20_000;
+export const INICIO_RESUMEN = "Resume esta conversación para poder seguirla sin el texto completo.";
 export const MAX_IMAGENES = 3;
 export const MAX_BYTES = 4_500_000;
 export const Contexto = z.object({

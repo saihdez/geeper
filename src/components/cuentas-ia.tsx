@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useCallback, useEffect, useState } from "react";
 import { idiomaFormato } from "@/lib/formato";
-import { usoTotal } from "@/lib/uso-total";
+import { limitesAgotados, usoTotal } from "@/lib/uso-total";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./clave-nemotron";
 
@@ -222,6 +222,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   entrar: (id?: string) => void; cambio: () => void; fallo: (m: string | null) => void;
 }) {
   const t = useTranslations("ajustes.cuentasIa");
+  const fr = useFraseServidor();
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const enviar = async (cuerpo: Record<string, unknown>) => {
@@ -236,13 +237,15 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   const varias = e.cuentas.length > 1;
   // Fichas: «Todas» (el total, al empezar) y una por cuenta; debajo, lo de la elegida.
   const [ficha, setFicha] = useState("todas");
-  const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
+  const conectadas = e.cuentas.filter((c) => c.sesion);
+  const conUso = conectadas.flatMap((c) => uso?.[c.id] ?? []);
   const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
   let n = 1;
   const nombres = new Map(e.cuentas.map((c) => [c.id, c.nombre || c.correo || (c.terminal ? t("deTerminal") : t("cuentaN", { n: ++n }))]));
   const elegida = varias ? e.cuentas.find((c) => c.id === ficha) : e.cuentas[0];
-  const conSesion = e.cuentas.filter((c) => c.sesion).length;
+  const conSesion = conectadas.length;
+  const sinCupo = conSesion > 0 && total.bloqueadas === conSesion;
 
   const detalle = (c: UnaCuenta) => (
     <div className="space-y-2">
@@ -290,7 +293,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
             return (
               <button key={id} type="button" role="tab" aria-selected={activa} onClick={() => setFicha(id)} title={c?.correo ?? undefined}
                 className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${activa ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "bg-[rgb(var(--tinta)/.05)] text-tenue"}`}>
-                {c && <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${c.sesion ? "bg-verde" : "bg-naranja"}`} />}
+                {c && <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${!c.sesion ? "bg-naranja" : limitesAgotados(uso?.[id]?.limites ?? []).length ? "bg-red-500" : "bg-verde"}`} />}
                 <span className="truncate">{c ? nombres.get(c.id) : t("pestanaTodas")}</span>
               </button>
             );
@@ -300,7 +303,32 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
       {elegida ? detalle(elegida) : (
         <div className="space-y-2">
           <p className="text-xs text-tenue">{t("cuentasConectadas", { n: conSesion, total: e.cuentas.length })}</p>
-          {uso && total.cuentas > 0 && (
+          {uso && conSesion > 0 && (
+            <div role="status" className="space-y-1 text-xs">
+              {sinCupo ? (
+                <>
+                  <p className="font-medium text-red-500">{t("sinCupo")}</p>
+                  {conectadas.map((c) => (
+                    <div key={c.id}>
+                      <p className="truncate font-medium">{nombres.get(c.id)}</p>
+                      {limitesAgotados(uso[c.id]!.limites).map((l) => (
+                        <p key={l.nombre} className="text-tenue">
+                          {fr(l.nombre)} · {t("usado", { pct: 100 })}
+                          {l.reinicia && <span className="block">{t("reinicia", { cuando: cuandoReinicia(l.reinicia) })}</span>}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {total.cuentas > 0 && <p>{t("conCupo", { n: total.cuentas - total.bloqueadas, total: total.cuentas })}</p>}
+                  {total.cuentas < conSesion && <p className="text-tenue">{t("sinDatosUso", { n: conSesion - total.cuentas })}</p>}
+                </>
+              )}
+            </div>
+          )}
+          {uso && !sinCupo && total.cuentas > 0 && (
             <>
               {total.cuentas > 1 && <p className="text-[11px] text-tenue">{t("usoTotal", { n: total.cuentas })}</p>}
               <BarrasUso uso={{ plan: null, limites: total.limites }} />
