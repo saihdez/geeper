@@ -21,7 +21,7 @@ import path from "node:path";
 import { guiaDelPedido } from "../../src/lib/marketing/guias";
 import { tomarGpu } from "../../src/lib/gpu";
 import { abrirMotorCodigo, abrirPuente, argsPuente, type Puente } from "../../src/lib/shady/puente-codigo";
-import { llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
+import { DEEPSEEK_LIBRE, ESPERA_DEEPSEEK, llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
 import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/lib/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
 import { correr } from "../../src/lib/proceso";
@@ -33,6 +33,7 @@ import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
 } from "../../src/lib/shady/texto";
+import { necesitaRepos } from "../../src/lib/shady/ahorro";
 import { contextoLocal } from "../../src/lib/shady/harness-contexto";
 import { estadoHarness } from "../../src/lib/deepseek-harness";
 import { configurarHarness } from "../../src/lib/harness-config";
@@ -410,7 +411,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   function iniciar() {
     if (!codex) {
       return abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
-        { ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
+        { BASH_MAX_OUTPUT_LENGTH: "6000", ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
     }
     return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
@@ -967,8 +968,9 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
   if (claude) {
     // Claude puede buscar y leer (sólo leer) en los repos: responde con el código real, no de memoria.
-    const leer = repos();
-    return { texto: await preguntarClaude(prompt, claude, { sistema: `${sistema}\n\n${sistemaRepos(leer)}`, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes, leer: Object.values(leer) }), motor };
+    const disponibles = repos();
+    const leer = necesitaRepos(d.mensajes, disponibles) ? disponibles : {};
+    return { texto: await preguntarClaude(prompt, claude, { sistema: Object.keys(leer).length ? `${sistema}\n\n${sistemaRepos(leer)}` : sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes, leer: Object.values(leer) }), motor };
   }
   if (chatgpt) return { texto: await preguntarChatgpt(prompt, chatgpt, { sistema, json: false, nivel: d.nivel, rapido: d.rapido, imagenes: d.imagenes }), motor };
   if (d.imagenes?.length || d.nivel) throw new ErrorPedido("Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.");
@@ -985,7 +987,7 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
   try {
     const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
-    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: 300_000, modelo, json: false });
+    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: modelo === DEEPSEEK_LIBRE ? ESPERA_DEEPSEEK : 300_000, modelo, json: false });
     if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {
@@ -1127,7 +1129,7 @@ async function atenderEstado(): Promise<Respuesta> {
     nuevosModelos: nuevosCatalogo(),
     claude: await hayClaudeCode(),
     codex: conCodex,
-    codigo: rutaCodex() ? [...(claveNvidia() ? ["nemotron-ultra", "nemotron-lightning"] : []), ...locales.map((m) => m.id).filter(sirveParaCodigo)] : [],
+    codigo: rutaCodex() ? [...(claveNvidia() ? ["nemotron-ultra", "nemotron-lightning", ...opcionesCatalogo().map(m => m.id).filter(id => id.startsWith("nvidia:"))] : []), ...locales.map((m) => m.id).filter(sirveParaCodigo)] : [],
     rendimiento: resumenRendimiento(rendimiento),
   }];
 }

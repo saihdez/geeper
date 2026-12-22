@@ -329,7 +329,10 @@
     "listo": "Done",
     "tardan": "New models can take up to a minute to appear in the list.",
     "viendo": "Checking how much is left…",
-    "usoTotal": "Across the {n} accounts (approx.)",
+    "sinCupo": "All connected accounts have reached their limits",
+    "conCupo": "Accounts with usage remaining: {n} of {total}",
+    "sinDatosUso": "Accounts without usage data: {n}",
+    "usoTotal": "Average usage per limit across {n} accounts",
     "usado": "{pct}% used",
     "reinicia": "Resets on {cuando}",
     "nemotron": {

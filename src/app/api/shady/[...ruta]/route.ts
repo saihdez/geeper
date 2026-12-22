@@ -3,7 +3,7 @@ import { configurarHarness } from "@/lib/harness-config";
 import { paginaArchify } from "@/lib/shady/pagina-archify";
 import { exigirEstaPc } from "@/lib/solo-pc";
 import { json, jsonError, manejar } from "@/lib/http";
-import { avisoNoEnciende, encenderShady, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
+import { avisoNoEnciende, encenderShady, integradaSinCambios, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
 import { VERSION_SHADY } from "@/lib/shady/texto";
 import { modelosEnGrupos } from "@/lib/shady/grupos";
 
@@ -56,11 +56,15 @@ async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> })
       const cuerpo = req.method === "POST" ? await req.text() : undefined;
       if (req.method === "POST" && /^tareas\/[a-z0-9]+\/borrar$/.test(ruta)) {
         const estado = await pedirAShady("/estado", { method: "GET" });
-        if (!estado.ok || (((await estado.json()).version ?? 0) < 49 && !(await ponerAlDia()))) {
+        if (!estado.ok || ((await estado.json()).version ?? 0) < 49) {
+          // El servicio antiguo borra también el registro de publicación. La PR debe
+          // pertenecer a esta conversación, aunque otras del mismo repo ya estén publicadas.
           const lista = await pedirAShady("/tareas", { method: "GET" });
-          const id = ruta.split("/")[1];
-          if (!lista.ok || (await lista.json()).tareas.some((t: { id: string; estado: string }) => t.id === id && t.estado === "integrada")) {
-            return json({ error: "Para conservar los cambios pendientes, espera a que terminen las tareas activas y vuelve a abrir ShadyAI antes de borrar esta conversación." }, 409);
+          const id = ruta.split("/")[1]!;
+          const tarea = lista.ok && (await lista.json()).tareas.find((t: { id: string }) => t.id === id);
+          if (!tarea) return json({ error: "No pude comprobar la conversación. Actualiza la lista e inténtalo de nuevo." }, 409);
+          if (tarea.estado === "integrada" && !tarea.urlPr && !integradaSinCambios(id, tarea.repo) && !(await ponerAlDia())) {
+            return json({ error: "No pude confirmar la publicación de esta tarea. Para conservar sus cambios, publica primero o espera a que ShadyAI se actualice al terminar las tareas activas." }, 409);
           }
         }
       }

@@ -1,6 +1,11 @@
 /** Consumo informado por los agentes. La caché ya forma parte de la entrada de Codex. */
 export interface Tokens { entrada: number; cache: number; salida: number; parcial?: boolean }
 
+/** Entrada nueva más salida. La cuota real depende del proveedor y del modelo. */
+export function sinLecturasDeCache(t: Tokens) {
+  return t.entrada - t.cache + t.salida;
+}
+
 export function sumarTokens(a: Tokens | undefined, b: Tokens): Tokens {
   if (!a) return b;
   return {

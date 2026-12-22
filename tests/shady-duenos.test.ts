@@ -5,6 +5,18 @@ const m = (id: string, nombre = id) => ({ id, nombre });
 const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
 describe("modelos por dueño, del más capaz al menos", () => {
+  it("en Coding agrupa el automático de Claude y separa las familias locales", () => {
+    const deep = "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf";
+    const grupos = porDueno([
+      ["Claude Code", [m("auto"), m("opus")]],
+      ["PC", [m("lms:qwen4-abliterated"), m(deep), m("magnitude:deepseek-v4.1"), m("lms:openai/gpt-oss-20b")]],
+    ], d => d, true);
+    expect(grupos.map(([g, opciones]) => [g, ids(opciones)])).toEqual([
+      ["claude", ["auto", "opus"]], ["chatgpt", ["lms:openai/gpt-oss-20b"]],
+      ["deepseek", ["magnitude:deepseek-v4.1", deep]], ["qwen", ["lms:qwen4-abliterated"]],
+    ]);
+  });
+
   it("reconoce al dueño por el id o el nombre", () => {
     expect(duenoDe(m("claude:opus"))).toBe("claude");
     expect(duenoDe(m("fable"))).toBe("claude");
