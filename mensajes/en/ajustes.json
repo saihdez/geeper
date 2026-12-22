@@ -398,53 +398,44 @@
       "ajustes": "Settings"
     },
     "tarjeta": {
-      "ahoraSeLlama": "It's now called «{alias}».",
-      "aliasQuitado": "Alias removed.",
       "confirmar": "Disconnect {nombre} from {red}? The permission is revoked (if the network allows it) and the tokens are deleted. The publishing history is kept.",
       "desconectada": "{nombre} was disconnected.",
       "foto": "Photo of {usuario}",
-      "aliasDe": "Alias for {usuario}",
-      "guardar": "Save",
-      "cancelar": "Cancel",
       "sinPermiso": "No permission: reconnect it to publish again.",
-      "vence": "The current permission expires {fecha} (it renews itself if the network allows it).",
-      "noVence": "The permission doesn't expire.",
-      "renombrar": "Rename",
       "reconectar": "Reconnect",
       "desconectar": "Disconnect",
       "opciones": "Options for {nombre}",
-      "publicaciones": "{n, plural, one {Latest post} other {Latest # posts}}"
+      "publicaciones": "{n, plural, one {Latest post} other {Latest # posts}}",
+      "guardando": "Saving…",
+      "guardado": "Saved",
+      "alias": "Name in Geeper"
     },
     "red": {
       "conectar": "Connect {red}",
       "protegerPrimero": "Not available until you protect your access data (notice above).",
-      "primeraVez": "This network can't be connected with one click yet. If you have your own developer app, load it here.",
       "youtube": "Geeper uses the YouTube API Services. By connecting a channel you accept the <terminos>YouTube Terms of Service</terminos> and the <privacidad>Google Privacy Policy</privacidad>. You can revoke access at any time with «Disconnect» or from the <seguridad>Google security settings</seguridad>.",
       "noSePuede": "It can't be connected right now: {detalle}",
-      "sinCuentas": "No connected accounts.",
-      "conectarOtra": "Connect another",
+      "sinCuentas": "No accounts yet.",
       "conectarOtraDe": "Connect another {red} account",
-      "cuantas": "{n, plural, one {1 account} other {# accounts}}",
-      "ayudaOtra": "How do I connect another account?"
+      "agregar": "Add",
+      "conectarCorto": "Connect",
+      "continuar": "Continue with {red}",
+      "oficial": "You sign in on their official page. Geeper never sees your password."
     },
-    "titulo": "Connected accounts",
-    "intro": "Click «Connect» on the network you want. Each network's official sign-in opens; Geeper never sees your password.",
+    "titulo": "Accounts",
     "seConecto": "{n, plural, one {1 account was connected.} other {# accounts were connected.}}",
     "noSePudo": "Could not connect: {error}",
     "cargando": "Loading…",
-    "ajustesConexion": "Connection settings (each network's details and VPN)",
+    "ajustesConexion": "Advanced",
     "seConectoPara": "{n, plural, one {1 account connected for {negocio}.} other {# accounts connected for {negocio}.}}",
     "negocio": {
       "etiqueta": "Business",
       "todos": "All businesses",
-      "ayudaTodos": "Pick a business to see only its accounts. Whatever you connect next goes to that business.",
-      "ayudaUno": "You're seeing {negocio}'s accounts. Whatever you connect now goes to {negocio}.",
-      "sinCuentas": "{negocio} has no accounts on this network yet.",
-      "deCuenta": "Belongs to",
+      "sinCuentas": "{negocio} has no accounts here.",
       "ninguno": "No business",
       "varios": "Several: {lista}",
-      "cambiado": "{nombre} now belongs to {negocio}.",
-      "quitado": "{nombre} no longer belongs to a business."
+      "filtro": "Show the accounts of",
+      "elegir": "Choose its business"
     },
     "otraCuenta": {
       "youtube": "For another channel, pick the Google account or channel you want when connecting.",
@@ -459,7 +450,7 @@
       "instagram": "Create your <cuenta>Instagram account</cuenta> and switch it to professional in its settings. Then create a <pagina>Facebook page</pagina> and link the two from the page settings. Then come back here and press “Connect Instagram”.",
       "facebook": "Create your <cuenta>Facebook account</cuenta> and then your <pagina>business page</pagina>: Geeper publishes to pages, not profiles. Then come back here and press “Connect Facebook”."
     },
-    "enPrueba": "For now, only accounts we have already authorized can sign in: {redes} {n, plural, one {has} other {have}} not approved the Geeper app for everyone yet. With any other account, the network shows an error."
+    "enPrueba": "{red} is still reviewing the Geeper app: for now only the accounts we already authorized can sign in."
   },
   "appsRedes": {
     "copiado": "Copied",
@@ -489,8 +480,8 @@
     },
     "confirmarQuitar": "Remove the credentials of {nombre}'s app from this computer? Connected accounts aren't disconnected, but you won't be able to connect new ones until you load them again.",
     "quitadas": "The credentials for {nombre} were removed.",
-    "titulo": "Network apps",
-    "intro": "Not needed to connect: Geeper has its own connection to each network, and you just press “Connect” and sign in. Here you can load your own developer app if you'd rather use it (for example, to post publicly on TikTok with your approved app). If you load one, that network uses yours.",
+    "titulo": "Use your own developer app",
+    "intro": "You don't need this: Geeper already includes its connection to each network. If you add yours, that network uses yours.",
     "faltan": " {n} missing.",
     "cargada": "loaded (ID {id})",
     "faltaApp": "app missing",
@@ -500,7 +491,9 @@
     "configurar": "Set up",
     "seGuardo": "{nombre}'s app was saved. You can now connect accounts below.",
     "seImportaron": "Imported: {lista}.",
-    "sinCredenciales": "The file had no credentials."
+    "sinCredenciales": "The file had no credentials.",
+    "usaGeeper": "uses Geeper's",
+    "usarPropia": "Use mine"
   },
   "publicar": {
     "cifras": {
@@ -559,8 +552,6 @@
       "usarPortada": "Use the video's cover on YouTube",
       "portadaVerificado": "YouTube accepts it if the channel is verified by phone.",
       "sinPortada": "No cover: YouTube will pick an image from the video. You can create one above, in «Video cover».",
-      "instagram": "Instagram has no private option: the Reel is published as soon as the upload finishes.",
-      "tiktokBorrador": "As a draft, the video arrives in the TikTok app's inbox and is published from your phone.",
       "youtubeProgramar": "YouTube only schedules private videos: choose «Private»."
     },
     "confirmarLicencia": "The review flagged a license warning on this video. Publish publicly anyway?",
@@ -1259,5 +1250,73 @@
     "campanaLinea": "{conVideo} of {ideas} ideas with video · {publicadas} posted of {planeadas} planned this month",
     "conversiones": "{n} conversions",
     "gasto": "Spent: {monto}"
+  },
+  "opcionesPublicar": {
+    "sePublica": "Posts as",
+    "mas": "More publishing settings",
+    "masVideo": "More options for this video",
+    "todaviaNo": "{opcion} (not available yet)",
+    "quien": {
+      "publico": "Public: everyone sees it",
+      "no_listado": "Only with the link",
+      "privado": "Private: only you",
+      "borrador": "Draft: you finish it in their app"
+    },
+    "nota": {
+      "youtube": "Until YouTube approves the Geeper app, it keeps every upload private, even if you choose something else.",
+      "tiktok": "The video lands in your TikTok app inbox, and there you choose who sees it.",
+      "instagram": "Instagram has no private option: the Reel goes public as soon as the upload ends.",
+      "facebook": "It stays as a draft on your page: you publish it from Facebook."
+    },
+    "pie": "Text that always goes at the end",
+    "pieAyuda": "It's added to the description of every video on this account.",
+    "pieEjemplo": "Your link and your hashtags",
+    "enSuApp": "For drafts, comments, duets and AI or ad notices are chosen in the TikTok app.",
+    "si": {
+      "ia": "Say it has AI-made content",
+      "ninos": "It's made for kids",
+      "avisar": "Notify subscribers",
+      "incrustar": "Allow it on other websites",
+      "estadisticas": "Show the stats to everyone",
+      "creativeCommons": "Let others reuse it",
+      "comentarios": "Allow comments",
+      "duetos": "Allow duets",
+      "pegar": "Allow others to use parts of the video",
+      "marcaPropia": "It promotes your own business",
+      "marcaPagada": "It's a paid partnership",
+      "enFeed": "Also show it next to your photos"
+    },
+    "ayuda": {
+      "ia": "Networks ask for it when something looks real and isn't.",
+      "ninos": "YouTube turns off comments and notifications on these videos.",
+      "creativeCommons": "Under a Creative Commons license, giving you credit.",
+      "pegar": "TikTok calls it “Stitch”.",
+      "marcaPagada": "Another brand pays you for the video. It can't be private.",
+      "enFeed": "If you turn it off, it only shows in the Reels tab."
+    },
+    "categoria": "Category",
+    "etiquetas": "Tags",
+    "etiquetasEjemplo": "sales, shop, tips",
+    "colaboradores": "Collaborators",
+    "colaboradoresAyuda": "Up to 3 usernames. Each one gets an invitation.",
+    "portada": "Second of the video for the cover",
+    "portadaAyuda": "0 uses the first frame.",
+    "categorias": {
+      "c1": "Film & animation",
+      "c2": "Autos",
+      "c10": "Music",
+      "c15": "Pets & animals",
+      "c17": "Sports",
+      "c19": "Travel & events",
+      "c20": "Gaming",
+      "c22": "People & blogs",
+      "c23": "Comedy",
+      "c24": "Entertainment",
+      "c25": "News & politics",
+      "c26": "How-to & style",
+      "c27": "Education",
+      "c28": "Science & technology",
+      "c29": "Nonprofits & activism"
+    }
   }
 }

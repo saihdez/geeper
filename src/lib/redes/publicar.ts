@@ -10,6 +10,8 @@ import { db } from "../db";
 import { dirProyecto } from "../rutas";
 import { conCuenta, cuentaLista } from "./cuentas";
 import { admite, obtenerRed } from "./index";
+import type { OpcionesPublicar } from "./opciones";
+import { cargarAppsPuente } from "./puente";
 import { verificarSalida } from "./salida";
 import { tapar } from "./secretos";
 import { ErrorRed, type ArchivoVideo, type CuentaDescifrada, type MetaPublicacion, type Perfil, type Privacidad, type Red, type Sesion } from "./tipos";
@@ -36,6 +38,8 @@ export interface PayloadPublicar extends Payload {
   miniatura?: string;
   miniaturaHecha?: boolean;
   miniaturaError?: string;
+  /** Las opciones de la red, congeladas al encolar (opciones.ts). */
+  opciones?: OpcionesPublicar;
 }
 
 export const ESPERA_VPN_MS = 60_000;
@@ -284,13 +288,15 @@ export async function publicarSubir(trabajoId: string, entrada: Payload, ctx: Ct
     await ctx.etapa("Verificando render, cuenta y VPN", 0.01);
     s.archivo = await verificarRender(pub, red);
     await exigirVpn();
+    // Si TikTok ya deja publicar en público lo dice el puente, y este proceso puede no haberle preguntado.
+    if (red.id === "tiktok") await cargarAppsPuente();
     let c: CuentaDescifrada = await cuentaLista(pub.cuentaId);
     s.usar = async (fn) => {
       const r = await conCuenta(c, fn);
       c = r.cuenta;
       return r.valor;
     };
-    s.meta = { titulo: pub.titulo, descripcion: pub.descripcion, privacidad: pub.privacidad as Privacidad, programada: pub.programada };
+    s.meta = { titulo: pub.titulo, descripcion: pub.descripcion, privacidad: pub.privacidad as Privacidad, programada: pub.programada, opciones: p.opciones };
     await db.publicacion.update({ where: { id: pub.id }, data: { estado: "subiendo", trabajoId, error: null } });
 
     await subirYPublicar(s, pub.id);

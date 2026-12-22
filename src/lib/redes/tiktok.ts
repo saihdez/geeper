@@ -15,6 +15,7 @@ import { cifra } from "../estadisticas/cifras";
 import { credenciales, leerConfig, urlCallback, appDe } from "./config";
 import { pedirPuente, tiktokDirectaPorPuente } from "./puente";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir } from "./http";
+import { leerOpciones } from "./opciones";
 import { registrarSecreto } from "./secretos";
 import {
   ErrorRed,
@@ -381,6 +382,8 @@ export const tiktok: Red = {
     } else {
       if (!publicacionDirecta()) throw new ErrorRed("red", "TikTok: la publicación directa no está habilitada (publicacionDirecta en redes.json); usa borrador");
       const nivel = nivelPrivacidad(meta.privacidad);
+      const o = leerOpciones(meta.opciones);
+      if (o.marcaPagada && nivel === "SELF_ONLY") throw new ErrorRed("red", "TikTok no deja publicar en privado un video de una colaboración pagada: publícalo en público o quita esa opción");
       // La doc pide consultar creator_info antes: privacy_level debe estar en privacy_level_options.
       const { data: info } = await api<InfoCreador>("/post/publish/creator_info/query/", c, undefined, "TikTok: datos del creador");
       const opciones = info.privacy_level_options ?? [];
@@ -394,9 +397,12 @@ export const tiktok: Red = {
       const post_info = {
         title: cortarUtf16(texto, MAX_TITULO_UTF16),
         privacy_level: nivel,
-        disable_comment: !!info.comment_disabled,
-        disable_duet: !!info.duet_disabled,
-        disable_stitch: !!info.stitch_disabled,
+        disable_comment: !!info.comment_disabled || !o.comentarios,
+        disable_duet: !!info.duet_disabled || !o.duetos,
+        disable_stitch: !!info.stitch_disabled || !o.pegar,
+        ...(o.ia ? { is_aigc: true } : {}),
+        ...(o.marcaPropia ? { brand_organic_toggle: true } : {}),
+        ...(o.marcaPagada ? { brand_content_toggle: true } : {}),
       };
       ({ data } = await api<typeof data>("/post/publish/video/init/", c, { post_info, source_info }, "TikTok: abrir subida"));
     }

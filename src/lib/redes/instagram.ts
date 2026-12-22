@@ -16,6 +16,7 @@ import { cifra } from "../estadisticas/cifras";
 import { appDe, credenciales, urlCallback } from "./config";
 import { metaPorPuente, pedirPuente } from "./puente";
 import { errorDe, formulario, pedir, pedirJson } from "./http";
+import { leerOpciones, usuariosDe } from "./opciones";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, subirTramoRupload, textoSesion, uriSubida } from "./meta";
 import { registrarSecreto } from "./secretos";
 import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type PermisoPuente, type Red, type Sesion, type Tokens } from "./tipos";
@@ -294,14 +295,25 @@ export const instagram: Red = {
 
   tramo: () => Infinity,
 
-  async iniciarSubida(c, _archivo, meta) {
+  async iniciarSubida(c, archivo, meta) {
+    const o = leerOpciones(meta.opciones);
+    const colaboradores = usuariosDe(o.colaboradores).slice(0, 3);
+    // La portada no puede quedar después del final del video.
+    const portada = Math.min(o.portadaSegundo, Math.max(0, (archivo.duracion ?? o.portadaSegundo) - 0.1));
     const caption = (meta.descripcion.trim() ? `${meta.titulo}\n\n${meta.descripcion}` : meta.titulo).slice(0, MAX_CAPTION);
     // VERIFICAR: la guía de content publishing dice que `upload_type=resumable` es «sólo para apps con
     // Facebook Login for Business»; con Instagram Login no está confirmado. Si falla, la alternativa es
     // `video_url` (un video alojado en una URL pública), que Geeper no tiene.
     const r = await graph<{ id: string; uri?: string }>(c, `/${c.externoId}/media`, "Contenedor de Instagram", {
       method: "POST",
-      body: formulario({ media_type: "REELS", upload_type: "resumable", caption, share_to_feed: "true" }),
+      body: formulario({
+        media_type: "REELS",
+        upload_type: "resumable",
+        caption,
+        share_to_feed: String(o.enFeed),
+        collaborators: colaboradores.length ? JSON.stringify(colaboradores) : undefined,
+        thumb_offset: portada > 0 ? String(Math.round(portada * 1000)) : undefined,
+      }),
     });
     if (!r.id) throw new ErrorRed("red", "Instagram no devolvió el id del contenedor");
     return { contenedor: r.id, uri: uriSubida(r.uri, "ig-api-upload", r.id) };

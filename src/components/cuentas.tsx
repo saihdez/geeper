@@ -1,5 +1,5 @@
 "use client";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useState } from "react";
 import type { Traductor } from "@/i18n/ajustes";
@@ -7,6 +7,10 @@ import { AvisoPrivados } from "./aviso-privados";
 import { AppsRedes } from "./apps-redes";
 import { Aviso, Estado, fecha, inicial, pedir, useSondeo } from "./comun";
 import { enPc } from "@/lib/web";
+import { leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
+import type { Privacidad } from "@/lib/redes/tipos";
+import { NotaPrivacidad, OpcionesRed, SelectorPrivacidad, Texto } from "./opciones-publicar";
+import { Ventana } from "./ventana";
 
 export interface RedInfo {
   id: string;
@@ -30,6 +34,8 @@ export interface CuentaInfo {
   error: string | null;
   /** Ids de los negocios que publican en esta cuenta. */
   negocios?: string[];
+  /** Cómo publica (opciones.ts). */
+  publicar?: OpcionesPublicar;
   publicaciones: { id: string; estado: string; titulo: string; urlExterna: string | null; creado: string }[];
 }
 export interface Ajustes { vpn: "apagado" | "requerido"; ipEsperada: string; paisEsperado: string }
@@ -138,13 +144,13 @@ function BarraVpn({ ajustes, vpn, alCambiar }: { ajustes: Ajustes; vpn: Vpn; alC
     <section className="tarjeta space-y-3 p-4" aria-labelledby="vpn-titulo">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="vpn-titulo" className="font-medium">{t("vpn.titulo")} <span className={e.color}>{e.texto}</span></h2>
-        {actual.salida?.ip && <span className="font-mono text-sm text-tenue">{actual.salida.pais ?? "??"} · {actual.salida.ip}</span>}
+        {(abierto || actual.estado !== "apagado") && actual.salida?.ip && <span className="font-mono text-sm text-tenue">{actual.salida.pais ?? "??"} · {actual.salida.ip}</span>}
         <div className="ml-auto flex gap-2">
-          <button type="button" className="boton" disabled={midiendo} onClick={() => void medir()}>{midiendo ? t("vpn.midiendo") : t("vpn.medirAhora")}</button>
-          <button type="button" className="boton" aria-expanded={abierto} aria-controls="vpn-ajustes" onClick={() => setAbierto(!abierto)}>{t("vpn.ajustes")}</button>
+          {(abierto || actual.estado !== "apagado") && <button type="button" className="boton py-1 text-sm" disabled={midiendo} onClick={() => void medir()}>{midiendo ? t("vpn.midiendo") : t("vpn.medirAhora")}</button>}
+          <button type="button" className="boton py-1 text-sm" aria-expanded={abierto} aria-controls="vpn-ajustes" onClick={() => setAbierto(!abierto)}>{t("vpn.ajustes")}</button>
         </div>
       </div>
-      <p className="text-sm text-tenue">{textoVpn(actual, t, fr)}</p>
+      {(abierto || actual.estado !== "apagado") && <p className="text-sm text-tenue">{textoVpn(actual, t, fr)}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {abierto && (
         <div id="vpn-ajustes">
@@ -155,117 +161,156 @@ function BarraVpn({ ajustes, vpn, alCambiar }: { ajustes: Ajustes; vpn: Vpn; alC
   );
 }
 
-function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar, negocios }: {
+const enviarCambio = (id: string, cuerpo: unknown) => pedir(`/api/cuentas/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+const FILA = "flex items-center gap-3 text-sm";
+const ROTULO = "w-24 shrink-0 text-tenue";
+
+function Foto({ c }: { c: CuentaInfo }) {
+  const t = useTranslations("ajustes.cuentas.tarjeta");
+  const [sinFoto, setSinFoto] = useState(false);
+  // Si la foto no carga (la red la borró o cambió), queda la inicial en el mismo círculo.
+  return c.avatarUrl && !sinFoto
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={c.avatarUrl} alt={t("foto", { usuario: c.usuario })} referrerPolicy="no-referrer" width={40} height={40} onError={() => setSinFoto(true)} className="h-10 w-10 shrink-0 rounded-full bg-slate-800 object-cover" />
+    : <span className="siempre-oscuro flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-100" aria-hidden>{inicial(c.usuario)}</span>;
+}
+
+/** Una cuenta en una línea: quién es, de qué negocio y cómo publica. Al tocarla se abre todo lo demás. */
+function FilaCuenta({ c, red, puedeConectar, alCambiar, avisar, negocios }: {
   c: CuentaInfo; red: RedInfo; puedeConectar: boolean; alCambiar: () => void;
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
   negocios: NegocioInfo[];
 }) {
   const t = useTranslations("ajustes.cuentas.tarjeta");
   const tn = useTranslations("ajustes.cuentas.negocio");
+  const tp = useTranslations("ajustes.publicar.privacidad");
   const fr = useFraseServidor();
-  const [editando, setEditando] = useState(false);
-  const [alias, setAlias] = useState(c.alias ?? "");
-  const [ocupado, setOcupado] = useState(false);
-  const [sinFoto, setSinFoto] = useState(false);
-  const [opciones, setOpciones] = useState(false);
+  const [abierta, setAbierta] = useState(false);
   const nombre = c.alias ?? c.usuario;
+  const bien = c.estado === "conectada";
+  const deCuenta = (c.negocios ?? []).map((id) => negocios.find((n) => n.id === id)?.nombre ?? id);
+  const privacidad = tp(privacidadEfectiva(leerOpciones(c.publicar), red.privacidades as Privacidad[]));
+  return (
+    <li className="py-1">
+      <button type="button" className="fila-cuenta" aria-haspopup="dialog" aria-label={t("opciones", { nombre })} onClick={() => setAbierta(true)}>
+        <Foto c={c} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium" title={nombre}>{nombre}</span>
+          <span className="block truncate text-xs text-tenue">
+            {negocios.length > 0 && (deCuenta.length ? `${deCuenta.join(", ")} · ` : <><span className="text-acento">{tn("elegir")}</span>{" · "}</>)}{privacidad}
+          </span>
+        </span>
+        {!bien && <Estado valor={c.estado} />}
+        <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-tenue" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
+      </button>
+      {/* Si la cuenta necesita atención, el motivo y «Reconectar» quedan a la vista. */}
+      {!bien && (
+        <div className="space-y-2 pb-2">
+          <p className="line-clamp-3 text-xs text-tenue">{c.error ? fr(c.error, true) : t("sinPermiso")}</p>
+          <Reconectar c={c} red={red} puede={puedeConectar} />
+        </div>
+      )}
+      <Ventana abierta={abierta} cerrar={() => setAbierta(false)} titulo={nombre} ancho="32rem">
+        <FichaCuenta c={c} red={red} puedeConectar={puedeConectar} alCambiar={alCambiar} negocios={negocios} alDesconectar={(m) => { setAbierta(false); avisar(m); }} />
+      </Ventana>
+    </li>
+  );
+}
 
-  async function hacer(fn: () => Promise<unknown>, ok: string) {
-    setOcupado(true);
+function Reconectar({ c, red, puede }: { c: CuentaInfo; red: RedInfo; puede: boolean }) {
+  const t = useTranslations("ajustes.cuentas.tarjeta");
+  const clase = `boton py-1 text-sm ${c.estado === "conectada" ? "" : "boton-primario"}`;
+  return puede
+    ? <a className={clase} href={enPc(`/api/cuentas/conectar/${red.id}?cuenta=${encodeURIComponent(c.id)}`)}>{t("reconectar")}</a>
+    : <button type="button" className={clase} disabled>{t("reconectar")}</button>;
+}
+
+/** Todo lo de una cuenta. Cada cambio se guarda solo. */
+function FichaCuenta({ c, red, puedeConectar, alCambiar, alDesconectar, negocios }: {
+  c: CuentaInfo; red: RedInfo; puedeConectar: boolean; alCambiar: () => void;
+  alDesconectar: (m: { tipo: "ok" | "error"; t: string }) => void;
+  negocios: NegocioInfo[];
+}) {
+  const t = useTranslations("ajustes.cuentas.tarjeta");
+  const tn = useTranslations("ajustes.cuentas.negocio");
+  const to = useTranslations("ajustes.opcionesPublicar");
+  const [estado, setEstado] = useState<{ tipo: "guardando" | "ok" } | { tipo: "error"; t: string } | null>(null);
+  // Lo recién cambiado se ve al momento; la lista del servidor llega después.
+  const [cambios, setCambios] = useState<Partial<OpcionesPublicar>>({});
+  const [deAhora, setDeAhora] = useState<string[] | null>(null);
+  const publicar = { ...leerOpciones(c.publicar), ...cambios };
+  const deCuenta = deAhora ?? c.negocios ?? [];
+  const nombreDe = (id: string) => negocios.find((n) => n.id === id)?.nombre ?? id;
+
+  async function guardar(cuerpo: unknown) {
+    setEstado({ tipo: "guardando" });
     try {
-      await fn();
-      avisar({ tipo: "ok", t: ok });
+      await enviarCambio(c.id, cuerpo);
+      setEstado({ tipo: "ok" });
       alCambiar();
       return true;
     } catch (e) {
-      avisar({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
+      setEstado({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
       return false;
-    } finally {
-      setOcupado(false);
     }
   }
-  const renombrar = async () => {
-    const hecho = await hacer(() => pedir(`/api/cuentas/${c.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ alias }) }),
-      alias.trim() ? t("ahoraSeLlama", { alias: alias.trim() }) : t("aliasQuitado"));
-    if (hecho) setEditando(false);
+  const cambiarPublicar = async (x: Partial<OpcionesPublicar>) => {
+    setCambios((v) => ({ ...v, ...x }));
+    if (!(await guardar({ publicar: x }))) setCambios((v) => Object.fromEntries(Object.entries(v).filter(([k]) => !(k in x))));
   };
-  const deCuenta = c.negocios ?? [];
-  const nombreDe = (id: string) => negocios.find((n) => n.id === id)?.nombre ?? id;
-  const cambiarNegocio = (valor: string) => {
-    if (valor === "varios") return;
-    void hacer(() => pedir(`/api/cuentas/${c.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ negocios: valor ? [valor] : [] }) }),
-      valor ? tn("cambiado", { nombre, negocio: nombreDe(valor) }) : tn("quitado", { nombre }));
+  const cambiarNegocio = async (valor: string) => {
+    const lista = valor ? [valor] : [];
+    setDeAhora(lista);
+    if (!(await guardar({ negocios: lista }))) setDeAhora(null);
   };
-  const desconectarla = () => {
+  const desconectar = async () => {
+    const nombre = c.alias ?? c.usuario;
     if (!confirm(t("confirmar", { nombre, red: red.nombre }))) return;
-    void hacer(() => pedir(`/api/cuentas/${c.id}`, { method: "DELETE" }), t("desconectada", { nombre }));
+    setEstado({ tipo: "guardando" });
+    try {
+      await pedir(`/api/cuentas/${c.id}`, { method: "DELETE" });
+      alCambiar();
+      alDesconectar({ tipo: "ok", t: t("desconectada", { nombre }) });
+    } catch (e) {
+      setEstado({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
+    }
   };
-
-  const bien = c.estado === "conectada";
-  const reconectar = puedeConectar
-    ? <a className={`boton py-1 ${bien ? "" : "boton-primario"}`} href={enPc(`/api/cuentas/conectar/${red.id}?cuenta=${encodeURIComponent(c.id)}`)}>{t("reconectar")}</a>
-    : <button type="button" className="boton py-1" disabled>{t("reconectar")}</button>;
 
   return (
-    <li className="space-y-2 py-3">
-      <div className="flex items-center gap-3">
-        {c.avatarUrl && !sinFoto ? (
-          // Si la foto no carga (la red la borró o cambió), queda la inicial en el mismo círculo.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.avatarUrl} alt={t("foto", { usuario: c.usuario })} referrerPolicy="no-referrer" width={40} height={40} onError={() => setSinFoto(true)} className="h-10 w-10 shrink-0 rounded-full bg-slate-800 object-cover" />
-        ) : (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800" aria-hidden>{inicial(c.usuario)}</div>
+    <div className="space-y-4">
+      <p className="-mt-3 flex justify-between gap-3 text-sm text-tenue">
+        <span className="min-w-0 truncate">{red.nombre}{c.alias ? ` · ${c.usuario}` : ""}</span>
+        <span role="status" className="shrink-0">{estado?.tipo === "guardando" ? t("guardando") : estado?.tipo === "ok" ? t("guardado") : ""}</span>
+      </p>
+      {estado?.tipo === "error" && <Aviso tipo="error">{estado.t}</Aviso>}
+      <div className="space-y-2">
+        {negocios.length > 0 && (
+          <div className={FILA}>
+            <label className={ROTULO} htmlFor={`negocio-${c.id}`}>{tn("etiqueta")}</label>
+            <select id={`negocio-${c.id}`} className="campo min-w-0 flex-1 py-1" value={deCuenta.length > 1 ? "varios" : (deCuenta[0] ?? "")} onChange={(e) => void cambiarNegocio(e.target.value)}>
+              <option value="">{tn("ninguno")}</option>
+              {deCuenta.length > 1 && <option value="varios" disabled>{tn("varios", { lista: deCuenta.map(nombreDe).join(", ") })}</option>}
+              {negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+            </select>
+          </div>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-medium" title={nombre}>{nombre}</p>
-          {c.alias && <p className="truncate text-xs text-tenue" title={c.usuario}>{c.usuario}</p>}
+        <div className={FILA}>
+          <label className={ROTULO} htmlFor={`privacidad-${c.id}`}>{to("sePublica")}</label>
+          <SelectorPrivacidad id={`privacidad-${c.id}`} red={red} valor={publicar.privacidad} cambiar={(privacidad) => void cambiarPublicar({ privacidad })} />
         </div>
-        <Estado valor={c.estado} />
-        <button type="button" className="boton-redondo" aria-expanded={opciones} aria-controls={`opciones-${c.id}`} aria-label={t("opciones", { nombre })} title={t("opciones", { nombre })} onClick={() => setOpciones(!opciones)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-        </button>
+        <NotaPrivacidad red={red} valor={publicar.privacidad} />
       </div>
-      {negocios.length > 0 && (
-        <label className="flex items-center gap-2 text-sm">
-          <span className="shrink-0 text-tenue">{tn("deCuenta")}</span>
-          <select className="campo min-w-0 max-w-xs flex-1 py-1" disabled={ocupado} value={deCuenta.length > 1 ? "varios" : (deCuenta[0] ?? "")} onChange={(e) => cambiarNegocio(e.target.value)}>
-            <option value="">{tn("ninguno")}</option>
-            {deCuenta.length > 1 && <option value="varios" disabled>{tn("varios", { lista: deCuenta.map(nombreDe).join(", ") })}</option>}
-            {negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
-          </select>
-        </label>
-      )}
-      {c.error && <p className="line-clamp-3 text-xs text-red-300" title={fr(c.error, true)}>{fr(c.error, true)}</p>}
-      {/* Si la cuenta necesita atención, «Reconectar» queda a la vista; si está bien, va en las opciones. */}
-      {!bien && (
-        <div className="flex flex-wrap items-center gap-2">
-          {reconectar}
-          {c.estado === "desconectada" && <span className="min-w-0 flex-1 text-xs text-tenue">{t("sinPermiso")}</span>}
+      <details className="border-t border-borde pt-3 text-sm">
+        <summary className="cursor-pointer font-medium">{to("mas")}</summary>
+        <div className="mt-3 space-y-3">
+          <OpcionesRed pre={`op-${c.id}`} red={red} valor={publicar} cambiar={(x) => void cambiarPublicar(x)} conPie />
+          <Texto id={`alias-${c.id}`} etiqueta={t("alias")} valor={c.alias ?? ""} max={80} ejemplo={c.usuario} cambiar={(alias) => void guardar({ alias })} />
         </div>
-      )}
-      {opciones && (
-        <div id={`opciones-${c.id}`} className="space-y-2 rounded-[var(--radius-control)] bg-elevado/50 p-3">
-          {editando ? (
-            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void renombrar(); }}>
-              <label className="sr-only" htmlFor={`alias-${c.id}`}>{t("aliasDe", { usuario: c.usuario })}</label>
-              <input id={`alias-${c.id}`} className="campo min-w-0 flex-1 py-1" value={alias} maxLength={80} placeholder="GTA VI Shorts" onChange={(e) => setAlias(e.target.value)} />
-              <button type="submit" className="boton boton-primario py-1" disabled={ocupado}>{t("guardar")}</button>
-              <button type="button" className="boton py-1" onClick={() => { setAlias(c.alias ?? ""); setEditando(false); }}>{t("cancelar")}</button>
-            </form>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="boton py-1" disabled={ocupado} onClick={() => setEditando(true)}>{t("renombrar")}</button>
-              {bien && reconectar}
-              {c.estado !== "desconectada" && <button type="button" className="boton boton-peligro py-1" disabled={ocupado} onClick={desconectarla}>{t("desconectar")}</button>}
-            </div>
-          )}
-          {c.estado !== "desconectada" && <p className="text-xs text-tenue">{c.expira ? t("vence", { fecha: fecha(c.expira) }) : t("noVence")}</p>}
-        </div>
-      )}
+      </details>
       {c.publicaciones.length > 0 && (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-tenue">{t("publicaciones", { n: c.publicaciones.length })}</summary>
-          <ul className="mt-2 space-y-1">
+        <details className="border-t border-borde pt-3 text-sm">
+          <summary className="cursor-pointer font-medium">{t("publicaciones", { n: c.publicaciones.length })}</summary>
+          <ul className="mt-2 space-y-1 text-xs">
             {c.publicaciones.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2">
                 <Estado valor={p.estado} />
@@ -276,77 +321,72 @@ function TarjetaCuenta({ c, red, puedeConectar, alCambiar, avisar, negocios }: {
           </ul>
         </details>
       )}
-    </li>
+      <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">
+        <Reconectar c={c} red={red} puede={puedeConectar} />
+        {c.estado !== "desconectada" && <button type="button" className="boton boton-peligro py-1 text-sm" disabled={estado?.tipo === "guardando"} onClick={() => void desconectar()}>{t("desconectar")}</button>}
+      </div>
+    </div>
   );
 }
 
-function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPreparar, negocios, para }: {
+/** Lo que hay que saber antes de conectar, justo cuando hace falta: para qué negocio, con qué cuenta y cómo crearla. */
+function VentanaConectar({ red, hay, negocios, para, abierta, cerrar }: { red: RedInfo; hay: boolean; negocios: NegocioInfo[]; para: string; abierta: boolean; cerrar: () => void }) {
+  const t = useTranslations("ajustes.cuentas");
+  const tn = useTranslations("ajustes.cuentas.negocio");
+  const tOtra = useTranslations("ajustes.cuentas.otraCuenta");
+  const [elegido, setElegido] = useState<string | null>(null);
+  const negocio = elegido ?? para;
+  return (
+    <Ventana abierta={abierta} cerrar={cerrar} titulo={t("red.conectar", { red: red.nombre })} ancho="30rem">
+      {negocios.length > 0 && (
+        <div className={FILA}>
+          <label className={ROTULO} htmlFor={`para-${red.id}`}>{tn("etiqueta")}</label>
+          <select id={`para-${red.id}`} className="campo min-w-0 flex-1 py-1" value={negocio} onChange={(e) => setElegido(e.target.value)}>
+            <option value="">{tn("ninguno")}</option>
+            {negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+          </select>
+        </div>
+      )}
+      {(hay || red.id === "instagram") && esRedConAyuda(red.id) && <p className="text-sm text-tenue">{tOtra(red.id)}</p>}
+      {red.enPrueba && <p className="text-sm text-tenue">{t("enPrueba", { red: red.nombre })}</p>}
+      {esRedConAyuda(red.id) && <CrearCuenta id={red.id} nombre={red.nombre} />}
+      <a className="boton boton-primario w-full" href={enPc(`/api/cuentas/conectar/${red.id}${negocio ? `?negocio=${encodeURIComponent(negocio)}` : ""}`)}>{t("red.continuar", { red: red.nombre })}</a>
+      <p className="text-center text-xs text-tenue">{t("red.oficial")}</p>
+    </Ventana>
+  );
+}
+
+function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPreparar, negocios, filtro, para }: {
   alPreparar: (red: string) => void;
   negocios: NegocioInfo[];
-  /** El negocio elegido arriba: filtra la lista y recibe lo que se conecte. */
-  para: NegocioInfo | null;
+  /** El negocio elegido arriba, si hay uno. */
+  filtro: NegocioInfo | null;
+  /** El negocio que se propone al conectar. */
+  para: string;
   red: RedInfo; cuentas: CuentaInfo[]; vpn: Vpn; bloqueada: boolean; alCambiar: () => void;
   avisar: (m: { tipo: "ok" | "error"; t: string }) => void;
 }) {
   const t = useTranslations("ajustes.cuentas");
   const fr = useFraseServidor();
   const tn = useTranslations("ajustes.cuentas.negocio");
-  const tOtra = useTranslations("ajustes.cuentas.otraCuenta");
-  const puedeConectar = red.configurada && vpn.ok;
-  const conectar = enPc(`/api/cuentas/conectar/${red.id}${para ? `?negocio=${encodeURIComponent(para.id)}` : ""}`);
+  const [conectando, setConectando] = useState(false);
   const hay = cuentas.length > 0;
-  const textoConectar = hay ? t("red.conectarOtra") : t("red.conectar", { red: red.nombre });
-  const etiqueta = hay ? t("red.conectarOtraDe", { red: red.nombre }) : undefined;
-  const claseConectar = `boton shrink-0 ${hay ? "" : "boton-primario"}`;
+  const bloqueo = !red.configurada ? (bloqueada ? t("red.protegerPrimero") : null) : vpn.ok ? null : t("red.noSePuede", { detalle: fr(vpn.detalle) });
   return (
-    <section className="tarjeta flex min-w-0 flex-col gap-3 p-4" aria-labelledby={`red-${red.id}`}>
-      <div className="flex items-center gap-3">
+    <section className="tarjeta min-w-0 px-4 pb-2 pt-4" aria-labelledby={`red-${red.id}`}>
+      <div className="flex items-center gap-3 pb-2">
         <LogoRed id={red.id} />
-        <div className="min-w-0 flex-1">
-          <h2 id={`red-${red.id}`} className="truncate font-medium">{red.nombre}</h2>
-          {hay && <p className="text-xs text-tenue">{t("red.cuantas", { n: cuentas.length })}</p>}
-        </div>
-        {red.configurada && (
-          puedeConectar
-            ? <a className={claseConectar} href={conectar} aria-label={etiqueta}>{textoConectar}</a>
-            : <button type="button" className={claseConectar} disabled aria-label={etiqueta} title={fr(vpn.detalle)}>{textoConectar}</button>
-        )}
+        <h2 id={`red-${red.id}`} className="min-w-0 flex-1 truncate font-medium">{red.nombre}</h2>
+        <button type="button" className={`boton shrink-0 py-1 text-sm ${hay ? "" : "boton-primario"}`} disabled={!!bloqueo} aria-label={hay ? t("red.conectarOtraDe", { red: red.nombre }) : t("red.conectar", { red: red.nombre })}
+          onClick={() => (red.configurada ? setConectando(true) : alPreparar(red.id))}>{hay ? t("red.agregar") : t("red.conectarCorto")}</button>
       </div>
-      {!red.configurada && bloqueada && (
-        <p className="text-sm text-amber-300">{t("red.protegerPrimero")}</p>
-      )}
-      {!red.configurada && !bloqueada && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="boton" onClick={() => alPreparar(red.id)}>{t("red.conectar", { red: red.nombre })}</button>
-          <p className="min-w-0 flex-1 text-sm text-tenue">{t("red.primeraVez")}</p>
-        </div>
-      )}
-      {red.configurada && !vpn.ok && <p className="text-xs text-amber-300">{t("red.noSePuede", { detalle: fr(vpn.detalle) })}</p>}
+      {bloqueo && <p className="pb-2 text-xs text-amber-300">{bloqueo}</p>}
       {hay ? (
         <ul className="divide-y divide-borde border-t border-borde">
-          {cuentas.map((c) => <TarjetaCuenta key={c.id} c={c} red={red} puedeConectar={puedeConectar} alCambiar={alCambiar} avisar={avisar} negocios={negocios} />)}
+          {cuentas.map((c) => <FilaCuenta key={c.id} c={c} red={red} puedeConectar={red.configurada && vpn.ok} alCambiar={alCambiar} avisar={avisar} negocios={negocios} />)}
         </ul>
-      ) : red.configurada && <p className="text-sm text-tenue">{para ? tn("sinCuentas", { negocio: para.nombre }) : t("red.sinCuentas")}</p>}
-      <div className="mt-auto space-y-2">
-        {red.configurada && esRedConAyuda(red.id) && (
-          hay ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-acento">{t("red.ayudaOtra")}</summary>
-              <p className="mt-2 text-tenue">{tOtra(red.id)}</p>
-            </details>
-          ) : <CrearCuenta id={red.id} nombre={red.nombre} />
-        )}
-        {red.id === "youtube" && red.configurada && (
-          // Exigido por las políticas para desarrolladores de los Servicios de API de YouTube: siempre a la vista.
-          <p className="text-xs text-tenue">
-            {t.rich("red.youtube", {
-              terminos: (c) => <a className="text-acento underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c}</a>,
-              privacidad: (c) => <a className="text-acento underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{c}</a>,
-              seguridad: (c) => <a className="text-acento underline" href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">{c}</a>,
-            })}
-          </p>
-        )}
-      </div>
+      ) : <p className="border-t border-borde py-4 text-sm text-tenue">{filtro ? tn("sinCuentas", { negocio: filtro.nombre }) : t("red.sinCuentas")}</p>}
+      <VentanaConectar red={red} hay={hay} negocios={negocios} para={para} abierta={conectando} cerrar={() => setConectando(false)} />
     </section>
   );
 }
@@ -395,24 +435,6 @@ function CrearCuenta({ id, nombre }: { id: (typeof REDES_CON_AYUDA)[number]; nom
   );
 }
 
-/** Elegir el negocio: filtra las cuentas y lo que se conecte queda en él. */
-function ElegirNegocio({ negocios, valor, cambiar }: { negocios: NegocioInfo[]; valor: string; cambiar: (v: string) => void }) {
-  const t = useTranslations("ajustes.cuentas.negocio");
-  const elegido = negocios.find((n) => n.id === valor);
-  return (
-    <div className="space-y-1">
-      <label className="flex flex-wrap items-center gap-2">
-        <span className="etiqueta">{t("etiqueta")}</span>
-        <select className="campo max-w-xs" value={valor} onChange={(e) => cambiar(e.target.value)}>
-          <option value="">{t("todos")}</option>
-          {negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
-        </select>
-      </label>
-      <p className="text-xs text-tenue">{elegido ? t("ayudaUno", { negocio: elegido.nombre }) : t("ayudaTodos")}</p>
-    </div>
-  );
-}
-
 export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: string | null; aviso: string | null; para?: string | null }) {
   const t = useTranslations("ajustes.cuentas");
   const fr = useFraseServidor();
@@ -436,9 +458,6 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
   const negocios = datos?.negocios ?? [];
   const para0 = negocios.find((x) => x.id === negocioElegido) ?? null;
 
-  const enPrueba = (datos?.redes ?? []).filter((r) => r.enPrueba).map((r) => r.nombre);
-  const lista = new Intl.ListFormat(useLocale(), { type: "conjunction" });
-
   function ajustesConexion() {
     return (
       datos && (
@@ -446,21 +465,29 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
           <AvisoPrivados alCambiar={() => void recargar()} />
           {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
           {!datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
-          {negocios.length > 0 && <ElegirNegocio negocios={negocios} valor={para0?.id ?? ""} cambiar={setNegocioElegido} />}
-          {enPrueba.length > 0 && <p className="text-sm text-tenue">{t("enPrueba", { redes: lista.format(enPrueba), n: enPrueba.length })}</p>}
           <div className="grid gap-4 lg:grid-cols-2 min-[112rem]:grid-cols-4">
           {datos.redes.map((r) => (
-            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id && (!para0 || (c.negocios ?? []).includes(para0.id)))} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} negocios={negocios} para={para0} />
+            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id && (!para0 || (c.negocios ?? []).includes(para0.id)))} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} negocios={negocios} filtro={para0} para={para0?.id ?? datos.negocioActivo ?? ""} />
           ))}
           </div>
-          <details id="ajustes-conexion" className="rounded-lg border border-borde p-3" open={conexion.abierto}
+          <details id="ajustes-conexion" open={conexion.abierto}
             onToggle={(e) => { const abierto = e.currentTarget.open; setConexion((c) => ({ ...c, abierto })); }}>
-            <summary className="cursor-pointer text-sm font-medium">{t("ajustesConexion")}</summary>
-            <div className="mt-3 space-y-4">
-              <AppsRedes key={conexion.red} abrir={conexion.red} alCambiar={() => void recargar()} />
+            <summary className="cursor-pointer text-sm text-tenue">{t("ajustesConexion")}</summary>
+            <div className="mt-3 max-w-3xl space-y-4">
+              <AppsRedes key={conexion.red} abrir={conexion.red} incluidas={datos.redes.filter((r) => r.configurada).map((r) => r.id)} alCambiar={() => void recargar()} />
               {datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
             </div>
           </details>
+          {datos.redes.some((r) => r.id === "youtube" && r.configurada) && (
+            // Exigido por las políticas para desarrolladores de los Servicios de API de YouTube: siempre a la vista.
+            <p className="text-xs text-tenue">
+              {t.rich("red.youtube", {
+                terminos: (c) => <a className="text-acento underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c}</a>,
+                privacidad: (c) => <a className="text-acento underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{c}</a>,
+                seguridad: (c) => <a className="text-acento underline" href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">{c}</a>,
+              })}
+            </p>
+          )}
         </>
       )
     );
@@ -468,11 +495,14 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="text-sm text-tenue">
-          {t("intro")}
-        </p>
+        {negocios.length > 1 && (
+          <div className="w-full sm:w-56"><select className="campo py-1.5 text-sm" aria-label={t("negocio.filtro")} value={para0?.id ?? ""} onChange={(e) => setNegocioElegido(e.target.value)}>
+            <option value="">{t("negocio.todos")}</option>
+            {negocios.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+          </select></div>
+        )}
       </header>
       {vuelta.ok && <Aviso tipo="ok">{vuelta.para ? t("seConectoPara", { n, negocio: vuelta.para }) : t("seConecto", { n })}</Aviso>}
       {vuelta.aviso && <Aviso tipo="alerta">{fr(vuelta.aviso, true)}</Aviso>}

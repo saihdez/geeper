@@ -30,7 +30,8 @@ export interface Campo {
 /** Lo que el servidor sabe y el reconocedor necesita: apps de Media y cuentas conectadas para publicar. */
 export interface Catalogo {
   apps: { id: string; nombre: string }[];
-  cuentas: { red: string; nombre: string }[];
+  /** `privacidad`: con la que publica esa cuenta si no se pide otra. */
+  cuentas: { red: string; nombre: string; privacidad?: string }[];
   /** Listas que sólo conoce el servidor, por nombre (`Campo.opcionesDe`). */
   opciones?: Record<string, { valor: string; etiqueta: string }[]>;
 }
@@ -120,7 +121,11 @@ const nombreRed = (red: string | undefined, c: Catalogo) => c.cuentas.find((x) =
 
 const opcionesApps = (c: Catalogo) => c.apps.map((a) => ({ valor: a.id, etiqueta: a.nombre }));
 
-const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo con el enlace", privado: "privado (sólo tú)" };
+const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo con el enlace", privado: "privado (sólo tú)", borrador: "como borrador (lo terminas en la app de la red)" };
+const quienLoVe = (d: Datos, c: Catalogo) => {
+  const p = d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "publico";
+  return PRIVACIDAD[p] ?? p;
+};
 
 // ---- Las manos ---------------------------------------------------------------------------------------
 
@@ -222,8 +227,8 @@ const BASICAS: Mano[] = [
       { clave: "red", etiqueta: "¿Dónde?", tipo: "opcion", requerido: true, opciones: c.cuentas.map((x) => ({ valor: x.red, etiqueta: x.nombre })) },
       { clave: "privacidad", etiqueta: "¿Quién lo ve?", tipo: "opcion", opciones: Object.entries(PRIVACIDAD).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
     ],
-    resumen: (d, c) => `Publicarlo en ${d.red ? nombreRed(d.red, c) : "una red"}, ${PRIVACIDAD[d.privacidad ?? "publico"] ?? d.privacidad}`,
-    aparte: (d, c) => `Se va a publicar en ${nombreRed(d.red, c)}, ${PRIVACIDAD[d.privacidad ?? "publico"]}. Lo publicado lo puede ver otra gente. ¿Lo publico?`,
+    resumen: (d, c) => `Publicarlo en ${d.red ? nombreRed(d.red, c) : "una red"}, ${quienLoVe(d, c)}`,
+    aparte: (d, c) => `Se va a publicar en ${nombreRed(d.red, c)}, ${quienLoVe(d, c)}. Lo publicado lo puede ver otra gente. ¿Lo publico?`,
     reconocer: (t, _o, c) => {
       if (!/\b(publica|publicalo|publicala|publicar|sube(lo|la)?|subir|comparte(lo)?|postea(lo)?)\b/.test(t)) return null;
       if (/\b(archivo|foto|imagen|musica|cancion|logo)\b/.test(t) && !/\bvideo\b/.test(t)) return null;

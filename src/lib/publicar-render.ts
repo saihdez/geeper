@@ -15,6 +15,9 @@ import { admite, obtenerRed } from "./redes/index";
 import { ProductoDimerso } from "./anuncios/esquema";
 import { avisarCambioDeCampanas } from "./consola-dimerso/enviar";
 import { vinculosDesdeLaBase } from "./consola-dimerso/producto";
+import { conPie, OpcionesPublicar } from "./redes/opciones";
+import { opcionesDeCuentas, revisarOpciones } from "./redes/opciones-cuenta";
+import { cargarAppsPuente } from "./redes/puente";
 import type { Privacidad } from "./redes/tipos";
 
 const DestinoPublicar = z.object({
@@ -25,6 +28,8 @@ const DestinoPublicar = z.object({
   programada: z.iso.datetime({ offset: true }).nullable().optional(),
   /** Poner la portada elegida del proyecto como miniatura (YouTube, videos horizontales). */
   portada: z.boolean().optional(),
+  /** Las opciones para este video. Sin el campo, las de la cuenta (con su texto fijo al final). */
+  opciones: OpcionesPublicar.optional(),
 });
 
 const PedidoPublicar = z.object({
@@ -60,6 +65,8 @@ export async function publicarRender(id: string, entrada: unknown) {
   }
 
   const cuentas = await db.cuenta.findMany({ where: { id: { in: destinos.map((d) => d.cuentaId) } } });
+  if (cuentas.some((c) => c.red === "tiktok")) await cargarAppsPuente();
+  const deCuenta = await opcionesDeCuentas(cuentas.map((c) => c.id));
   for (const d of destinos) {
     const c = cuentas.find((x) => x.id === d.cuentaId);
     if (!c) throw new Error(`No existe la cuenta ${d.cuentaId}`);
@@ -69,6 +76,7 @@ export async function publicarRender(id: string, entrada: unknown) {
     if (!admite(red, render.perfil)) throw new Error(`${red.nombre} no admite el formato ${render.perfil} (${nombre})`);
     if (d.portada && !red.miniatura) throw new Error(`${red.nombre} no permite poner una portada propia desde aquí (${nombre})`);
     if (!red.privacidades.includes(d.privacidad as Privacidad)) throw new Error(`${red.nombre} no admite la privacidad «${d.privacidad}» (${nombre})`);
+    if (d.opciones) revisarOpciones(d.opciones);
     if (d.programada) {
       if (!red.programar) throw new Error(`${red.nombre} no permite programar la publicación (${nombre})`);
       if (red.id === "youtube" && d.privacidad !== "privado") throw new Error(`YouTube sólo programa videos privados: elige «privado» para ${nombre}`);
@@ -96,6 +104,7 @@ export async function publicarRender(id: string, entrada: unknown) {
   async function crearPublicaciones(tx: Prisma.TransactionClient) {
     const out = [];
     for (const d of destinos) {
+      const opciones = d.opciones ?? deCuenta.get(d.cuentaId)!;
       const previa = await tx.publicacion.findUnique({ where: { renderId_cuentaId: { renderId, cuentaId: d.cuentaId } } });
       if (previa) {
         const trabajo = previa.trabajoId ? await tx.trabajo.findUnique({ where: { id: previa.trabajoId }, select: { estado: true, payload: true } }) : null;
@@ -114,7 +123,7 @@ export async function publicarRender(id: string, entrada: unknown) {
           renderId,
           cuentaId: d.cuentaId,
           titulo: d.titulo,
-          descripcion: d.descripcion,
+          descripcion: d.opciones ? d.descripcion : conPie(d.descripcion, opciones.pie),
           privacidad: d.privacidad,
           programada: d.programada ? new Date(d.programada) : null,
           productoDimerso,
@@ -122,7 +131,7 @@ export async function publicarRender(id: string, entrada: unknown) {
       });
       // Igual que encolar() de la cola, pero dentro de la transacción.
       const trabajo = await tx.trabajo.create({
-        data: { proyectoId: id, tipo: "publicar.subir", motor: t.motor, usaGpu: t.usaGpu, payload: { publicacionId: pub.id, ...(d.portada && miniatura ? { miniatura } : {}) }, maxIntentos: MAX_INTENTOS },
+        data: { proyectoId: id, tipo: "publicar.subir", motor: t.motor, usaGpu: t.usaGpu, payload: { publicacionId: pub.id, opciones, ...(d.portada && miniatura ? { miniatura } : {}) }, maxIntentos: MAX_INTENTOS },
       });
       out.push(await tx.publicacion.update({ where: { id: pub.id }, data: { trabajoId: trabajo.id } }));
     }
