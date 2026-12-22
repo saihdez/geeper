@@ -411,7 +411,9 @@
       "noVence": "The permission doesn't expire.",
       "renombrar": "Rename",
       "reconectar": "Reconnect",
-      "desconectar": "Disconnect"
+      "desconectar": "Disconnect",
+      "opciones": "Options for {nombre}",
+      "publicaciones": "{n, plural, one {Latest post} other {Latest # posts}}"
     },
     "red": {
       "conectar": "Connect {red}",
@@ -419,7 +421,11 @@
       "primeraVez": "This network can't be connected with one click yet. If you have your own developer app, load it here.",
       "youtube": "Geeper uses the YouTube API Services. By connecting a channel you accept the <terminos>YouTube Terms of Service</terminos> and the <privacidad>Google Privacy Policy</privacidad>. You can revoke access at any time with «Disconnect» or from the <seguridad>Google security settings</seguridad>.",
       "noSePuede": "It can't be connected right now: {detalle}",
-      "sinCuentas": "No connected accounts."
+      "sinCuentas": "No connected accounts.",
+      "conectarOtra": "Connect another",
+      "conectarOtraDe": "Connect another {red} account",
+      "cuantas": "{n, plural, one {1 account} other {# accounts}}",
+      "ayudaOtra": "How do I connect another account?"
     },
     "titulo": "Connected accounts",
     "intro": "Click «Connect» on the network you want. Each network's official sign-in opens; Geeper never sees your password.",
@@ -447,13 +453,13 @@
       "facebook": "When connecting, Facebook lets you pick several pages at once. For someone else's pages, they sign out of your Facebook and sign in with theirs."
     },
     "crearCuenta": {
-      "modoPrueba": "{red} has not approved the Geeper app for everyone yet. Until then only accounts we have already authorized can sign in; with any other, {red} shows an error.",
       "titulo": "No {red} account? Create one",
       "youtube": "Create your <cuenta>Google account</cuenta> and then your <pagina>YouTube channel</pagina>. Then come back here and press “Connect YouTube”.",
       "tiktok": "Create your <cuenta>TikTok account</cuenta>. Then come back here and press “Connect TikTok”.",
       "instagram": "Create your <cuenta>Instagram account</cuenta> and switch it to professional in its settings. Then create a <pagina>Facebook page</pagina> and link the two from the page settings. Then come back here and press “Connect Instagram”.",
       "facebook": "Create your <cuenta>Facebook account</cuenta> and then your <pagina>business page</pagina>: Geeper publishes to pages, not profiles. Then come back here and press “Connect Facebook”."
-    }
+    },
+    "enPrueba": "For now, only accounts we have already authorized can sign in: {redes} {n, plural, one {has} other {have}} not approved the Geeper app for everyone yet. With any other account, the network shows an error."
   },
   "appsRedes": {
     "copiado": "Copied",

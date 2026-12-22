@@ -411,7 +411,9 @@
       "noVence": "El permiso no vence.",
       "renombrar": "Renombrar",
       "reconectar": "Reconectar",
-      "desconectar": "Desconectar"
+      "desconectar": "Desconectar",
+      "opciones": "Opciones de {nombre}",
+      "publicaciones": "{n, plural, one {Última publicación} other {Últimas # publicaciones}}"
     },
     "red": {
       "conectar": "Conectar {red}",
@@ -419,7 +421,11 @@
       "primeraVez": "Esta red todavía no se puede conectar con un clic. Si tienes tu propia app de desarrollador, cárgala aquí.",
       "youtube": "Geeper usa los Servicios de API de YouTube. Al conectar un canal aceptas los <terminos>Términos del Servicio de YouTube</terminos> y la <privacidad>Política de Privacidad de Google</privacidad>. Puedes revocar el acceso cuando quieras con «Desconectar» o desde la <seguridad>configuración de seguridad de Google</seguridad>.",
       "noSePuede": "No se puede conectar ahora: {detalle}",
-      "sinCuentas": "Sin cuentas conectadas."
+      "sinCuentas": "Sin cuentas conectadas.",
+      "conectarOtra": "Conectar otra",
+      "conectarOtraDe": "Conectar otra cuenta de {red}",
+      "cuantas": "{n, plural, one {1 cuenta} other {# cuentas}}",
+      "ayudaOtra": "¿Cómo conecto otra cuenta?"
     },
     "titulo": "Cuentas conectadas",
     "intro": "Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.",
@@ -447,13 +453,13 @@
       "facebook": "Al conectar, Facebook te deja elegir varias páginas a la vez. Para páginas de otra persona, que ella cierre tu sesión de Facebook e inicie la suya."
     },
     "crearCuenta": {
-      "modoPrueba": "{red} todavía no aprueba la app de Geeper para todo el mundo. Mientras tanto sólo entran las cuentas que ya autorizamos; con otra, {red} muestra un error.",
       "titulo": "¿No tienes cuenta de {red}? Créala",
       "youtube": "Crea tu <cuenta>cuenta de Google</cuenta> y después tu <pagina>canal de YouTube</pagina>. Luego vuelve aquí y pulsa «Conectar YouTube».",
       "tiktok": "Crea tu <cuenta>cuenta de TikTok</cuenta>. Luego vuelve aquí y pulsa «Conectar TikTok».",
       "instagram": "Crea tu <cuenta>cuenta de Instagram</cuenta> y pásala a profesional en su configuración. Después crea una <pagina>página de Facebook</pagina> y une las dos desde la configuración de la página. Luego vuelve aquí y pulsa «Conectar Instagram».",
       "facebook": "Crea tu <cuenta>cuenta de Facebook</cuenta> y después la <pagina>página de tu negocio</pagina>: Geeper publica en páginas, no en perfiles. Luego vuelve aquí y pulsa «Conectar Facebook»."
-    }
+    },
+    "enPrueba": "Por ahora sólo entran las cuentas que ya autorizamos: {redes} todavía no {n, plural, one {aprueba} other {aprueban}} la app de Geeper para todo el mundo. Con otra cuenta, la red muestra un error."
   },
   "appsRedes": {
     "copiado": "Copiado",
