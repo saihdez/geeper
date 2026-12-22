@@ -295,10 +295,21 @@ describe("Meta con el inicio de sesión unificado", () => {
     };
     expect(j.apps.instagram).toBe("fb-id");
     expect(j.opciones.meta).toEqual({ config: "123456789", instagramUnificado: true });
+    expect((j.opciones as unknown as { aprobadas: string[] }).aprobadas).toEqual([]);
     // Con app de Instagram propia del puente, Instagram sigue con su login.
     const viejo = (await (await manejarPuente(pedido("/a"), "apps", "", { ...env, GEEPER_META_CONFIG: "123456789" })).json()) as typeof j;
     expect(viejo.apps.instagram).toBe("ig-id");
     expect(viejo.opciones.meta.instagramUnificado).toBe(false);
+  });
+
+  it("la PC sabe qué redes ya aceptan cualquier cuenta", async () => {
+    const { aprobadaPorPuente, cargarAppsPuente, olvidarAppsPuente } = await import("../src/lib/redes/puente");
+    vi.stubGlobal("fetch", vi.fn(async () => manejarPuente(pedido("/a"), "apps", "", { ...unificado, GEEPER_REDES_APROBADAS: "youtube, otra" })));
+    olvidarAppsPuente();
+    await cargarAppsPuente();
+    expect(aprobadaPorPuente("youtube")).toBe(true);
+    expect(aprobadaPorPuente("facebook")).toBe(false);
+    olvidarAppsPuente();
   });
 
   it("el canje de Instagram unificado va por Graph de Facebook con la clave de Facebook", async () => {

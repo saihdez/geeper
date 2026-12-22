@@ -12,6 +12,8 @@ export interface RedInfo {
   id: string;
   nombre: string;
   configurada: boolean;
+  /** La red todavía revisa la app de Geeper: sólo entran las cuentas autorizadas. */
+  enPrueba?: boolean;
   formatos: string[];
   privacidades: string[];
   programar: boolean;
@@ -303,6 +305,8 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
         </p>
       )}
       {red.configurada && !vpn.ok && <p className="text-xs text-amber-300">{t("red.noSePuede", { detalle: fr(vpn.detalle) })}</p>}
+      {red.enPrueba && <p className="text-xs text-amber-300">{t("crearCuenta.modoPrueba", { red: red.nombre })}</p>}
+      {red.configurada && esRedConAyuda(red.id) && <CrearCuenta id={red.id} nombre={red.nombre} />}
       {red.configurada && cuentas.length > 0 && esRedConAyuda(red.id) && <p className="text-xs text-tenue">{tOtra(red.id)}</p>}
       {cuentas.length > 0 ? (
         <ul className="grid gap-3 md:grid-cols-2">
@@ -316,6 +320,27 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
 const REDES_CON_AYUDA = ["youtube", "tiktok", "instagram", "facebook"] as const;
 function esRedConAyuda(id: string): id is (typeof REDES_CON_AYUDA)[number] {
   return (REDES_CON_AYUDA as readonly string[]).includes(id);
+}
+
+/** Las páginas oficiales para crear la cuenta y, donde hace falta, el canal o la página. */
+const CREAR: Record<(typeof REDES_CON_AYUDA)[number], { cuenta: string; pagina: string }> = {
+  youtube: { cuenta: "https://accounts.google.com/signup", pagina: "https://www.youtube.com/create_channel" },
+  tiktok: { cuenta: "https://www.tiktok.com/signup", pagina: "https://www.tiktok.com/signup" },
+  instagram: { cuenta: "https://www.instagram.com/accounts/emailsignup/", pagina: "https://www.facebook.com/pages/create" },
+  facebook: { cuenta: "https://www.facebook.com/r.php", pagina: "https://www.facebook.com/pages/create" },
+};
+
+function CrearCuenta({ id, nombre }: { id: (typeof REDES_CON_AYUDA)[number]; nombre: string }) {
+  const t = useTranslations("ajustes.cuentas.crearCuenta");
+  const enlace = (href: string) => function Enlace(c: React.ReactNode) {
+    return <a className="text-acento underline" href={href} target="_blank" rel="noreferrer">{c}</a>;
+  };
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-acento">{t("titulo", { red: nombre })}</summary>
+      <p className="mt-2 max-w-prose text-tenue">{t.rich(id, { cuenta: enlace(CREAR[id].cuenta), pagina: enlace(CREAR[id].pagina) })}</p>
+    </details>
+  );
 }
 
 /** Elegir el negocio: filtra las cuentas y lo que se conecte queda en él. */

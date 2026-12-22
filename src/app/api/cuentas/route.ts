@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { disponible, urlCallback } from "@/lib/redes/config";
-import { cargarAppsPuente } from "@/lib/redes/puente";
+import { aprobadaPorPuente, cargarAppsPuente } from "@/lib/redes/puente";
 import { negociosPorCuenta } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { cuentaPublica } from "@/lib/redes/cuentas";
@@ -35,7 +35,7 @@ export async function GET() {
     const redes = REDES_IDS.map((id) => {
       const r = obtenerRed(id);
       const modo = disponible(id);
-      return { id, nombre: r.nombre, configurada: modo !== null, modo, formatos: r.formatos, privacidades: r.privacidades, programar: r.programar, callback: urlCallback(id) };
+      return { id, nombre: r.nombre, configurada: modo !== null, modo, enPrueba: modo === "puente" && !aprobadaPorPuente(id), formatos: r.formatos, privacidades: r.privacidades, programar: r.programar, callback: urlCallback(id) };
     });
     // WEB-09: Cuentas y el panel de publicar piden esto cada 30–60 s; se pinta la última medida, sin
     // salir a internet. Se mide en «Medir ahora» (/api/red), al conectar una cuenta y al publicar.

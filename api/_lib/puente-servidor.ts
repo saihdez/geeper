@@ -117,6 +117,8 @@ export interface EntornoPuente {
    * y sin `GEEPER_INSTAGRAM_ID` Instagram entra con la app de Facebook por esa misma pantalla.
    */
   GEEPER_META_CONFIG?: string;
+  /** Redes que ya aprobaron la app para cualquier cuenta, separadas por coma: «youtube,facebook». */
+  GEEPER_REDES_APROBADAS?: string;
 }
 
 const CLAVES: Record<RedPuente, { id: keyof EntornoPuente; secreto: keyof EntornoPuente }> = {
@@ -232,6 +234,7 @@ function aplicacionesDelPuente(env: EntornoPuente, base: string) {
   const opciones = {
     tiktok: { publicacionDirecta: env.GEEPER_TIKTOK_DIRECTA === "1" },
     meta: { config: env.GEEPER_META_CONFIG?.trim() || null, instagramUnificado: instagramUnificado(env) },
+    aprobadas: (env.GEEPER_REDES_APROBADAS ?? "").split(",").map((r) => r.trim()).filter(esRedPuente),
   };
   return jsonR({ version: 1, apps, opciones, vuelta: Object.fromEntries(REDES_PUENTE.map((r) => [r, vueltaDe(base, r)])) }, 200, { "cache-control": "public, max-age=300" });
 }

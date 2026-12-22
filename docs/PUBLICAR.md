@@ -216,6 +216,10 @@ entra con la app de Facebook por esa misma pantalla: la cuenta de Instagram tien
 guarda con el token de esa página (no vence) y todo va por graph.facebook.com. Una app propia con Instagram Login
 («Apps de las redes») sigue igual que antes.
 
+**Cualquier cuenta.** Hasta que cada red aprueba la app, sólo entran las cuentas de prueba (Google: «Test users»;
+TikTok: «Target users» del Sandbox; Meta: Roles de la app) y Cuentas lo avisa. Al aprobarse una, se suma a
+`GEEPER_REDES_APROBADAS` en Vercel (`youtube,tiktok,instagram,facebook`), se vuelve a desplegar y el aviso se quita.
+
 ### 7c. Cuentas por negocio
 
 Cada negocio («Mi negocio») tiene sus cuentas: en **Cuentas** se elige el negocio arriba, se ven sólo las

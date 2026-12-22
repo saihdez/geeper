@@ -225,6 +225,8 @@ export const instagram: Red = {
       f.searchParams.set("state", state);
       f.searchParams.set("response_type", "code");
       f.searchParams.set("config_id", meta.config);
+      // Como en facebook.ts: vuelve a dejar elegir páginas al conectar otra cuenta.
+      f.searchParams.set("auth_type", "rerequest");
       return f.toString();
     }
     const u = new URL("https://www.instagram.com/oauth/authorize");
