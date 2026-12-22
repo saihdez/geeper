@@ -101,7 +101,7 @@ export async function catalogoManos(): Promise<Catalogo> {
     let red = c.red;
     let admitidas: Privacidad[] = [];
     try { const r = obtenerRed(c.red); red = r.nombre; admitidas = r.privacidades; } catch { /* red sin módulo: se muestra su id */ }
-    cuentas.set(c.red, { nombre: `${red} (${c.alias ?? c.usuario})`, privacidad: privacidadEfectiva({ privacidad: publica.get(c.id)?.privacidad ?? "publico" }, admitidas) });
+    cuentas.set(c.red, { nombre: `${red} (${c.alias ?? c.usuario})`, privacidad: privacidadEfectiva({ privacidad: publica.get(c.id)?.privacidad ?? null }, admitidas) });
   }
   return { apps: [...apps].map(([id, nombre]) => ({ id, nombre })), cuentas: [...cuentas].map(([red, x]) => ({ red, ...x })), opciones: await opcionesDelServidor() };
 }
@@ -157,7 +157,7 @@ const videoPublicar: Hacer = async ({ d, p, c }) => {
   if (!cuenta) throw new Error("No hay una cuenta conectada en esa red. Conéctala en «Cuentas».");
   await llamar(publicar, `/api/proyectos/${p}/publicar`, {
     renderId: renderOk.id,
-    destinos: [{ cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "publico" }],
+    destinos: [{ cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "privado" }],
   }, { id: p });
   return { texto: `Lo estoy subiendo a ${c.cuentas.find((x) => x.red === d.red)?.nombre ?? d.red}. Verás cómo va en «Resultados».`, href: "/resultados", proyecto: p };
 };

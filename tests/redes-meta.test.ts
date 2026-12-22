@@ -188,6 +188,12 @@ describe("publicar en Instagram", () => {
     expect(f.has("thumb_offset")).toBe(false);
   });
 
+  it("un borrador nunca se sube a Instagram", async () => {
+    simular(() => json({ id: "x" }));
+    await expect(instagram.iniciarSubida(cuentaIg, { ruta: "/x.mp4", bytes: 10, perfil: "shorts-9x16", duracion: 5 }, meta("borrador"))).rejects.toThrow(/borrador en Geeper/);
+    expect(llamadas).toHaveLength(0);
+  });
+
   it("manda colaboradores (máximo 3), portada dentro del video y si va también al perfil", async () => {
     simular(() => json({ id: "cont9", uri: "https://rupload.facebook.com/ig-api-upload/v27.0/cont9" }));
     const opciones = leerOpciones({ enFeed: false, colaboradores: "@uno, dos,@uno, tres, cuatro", portadaSegundo: 90 });

@@ -210,7 +210,9 @@ export const instagram: Red = {
   id: "instagram",
   nombre: "Instagram",
   formatos: ["shorts-9x16", "cuadrado-1x1"],
-  privacidades: ["publico"], // Instagram no tiene publicaciones privadas ni borradores por API.
+  // Instagram no tiene publicaciones privadas ni borradores por API: el borrador espera en Geeper.
+  privacidades: ["borrador", "publico"],
+  borradorEnGeeper: true,
   programar: false,
   pkce: false,
   margenRefresco: 7 * DIA_MS, // los tokens largos duran 60 días
@@ -296,6 +298,8 @@ export const instagram: Red = {
   tramo: () => Infinity,
 
   async iniciarSubida(c, archivo, meta) {
+    // Todo lo que se sube a Instagram sale público: un borrador nunca debe llegar hasta aquí.
+    if (meta.privacidad !== "publico") throw new ErrorRed("red", "Instagram sólo publica en público: este video sigue como borrador en Geeper");
     const o = leerOpciones(meta.opciones);
     const colaboradores = usuariosDe(o.colaboradores).slice(0, 3);
     // La portada no puede quedar después del final del video.

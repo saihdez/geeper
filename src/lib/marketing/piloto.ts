@@ -326,9 +326,8 @@ export async function publicarLoQueToca(ahora = new Date()): Promise<number> {
         if (!c?.proyectoId) throw new Error("La idea ya no tiene video.");
         const cuenta = await db.cuenta.findUniqueOrThrow({ where: { id: a.cuentaId } });
         const red = obtenerRed(cuenta.red);
-        // Lo que la persona eligió para esa cuenta en Cuentas; si no eligió, público donde se pueda.
-        const elegida = (await opcionesDeCuentas([cuenta.id])).get(cuenta.id)!.privacidad;
-        const privacidad = privacidadEfectiva({ privacidad: elegida ?? "publico" }, red.privacidades);
+        // La que muestra Cuentas: la elegida o, si no eligió, privado o borrador.
+        const privacidad = privacidadEfectiva((await opcionesDeCuentas([cuenta.id])).get(cuenta.id)!, red.privacidades);
         const [pub] = await publicarRender(c.proyectoId, {
           renderId: a.renderId,
           destinos: [{ cuentaId: a.cuentaId, titulo: a.titulo || c.nombre, descripcion: a.descripcion, privacidad }],

@@ -22,7 +22,7 @@ export async function GET() {
         publicaciones: {
           orderBy: { creado: "desc" },
           take: 3,
-          select: { id: true, estado: true, titulo: true, urlExterna: true, creado: true },
+          select: { id: true, estado: true, titulo: true, urlExterna: true, creado: true, trabajoId: true, idExterno: true },
         },
       },
     });

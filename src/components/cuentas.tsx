@@ -7,7 +7,7 @@ import { AvisoPrivados } from "./aviso-privados";
 import { AppsRedes } from "./apps-redes";
 import { Aviso, Estado, fecha, inicial, pedir, useSondeo } from "./comun";
 import { enPc } from "@/lib/web";
-import { leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
+import { esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
 import type { Privacidad } from "@/lib/redes/tipos";
 import { NotaPrivacidad, OpcionesRed, SelectorPrivacidad, Texto } from "./opciones-publicar";
 import { Ventana } from "./ventana";
@@ -36,7 +36,7 @@ export interface CuentaInfo {
   negocios?: string[];
   /** Cómo publica (opciones.ts). */
   publicar?: OpcionesPublicar;
-  publicaciones: { id: string; estado: string; titulo: string; urlExterna: string | null; creado: string }[];
+  publicaciones: { id: string; estado: string; titulo: string; urlExterna: string | null; creado: string; trabajoId?: string | null; idExterno?: string | null }[];
 }
 export interface Ajustes { vpn: "apagado" | "requerido"; ipEsperada: string; paisEsperado: string }
 export interface Vpn {
@@ -234,6 +234,7 @@ function FichaCuenta({ c, red, puedeConectar, alCambiar, alDesconectar, negocios
   const t = useTranslations("ajustes.cuentas.tarjeta");
   const tn = useTranslations("ajustes.cuentas.negocio");
   const to = useTranslations("ajustes.opcionesPublicar");
+  const tb = useTranslations("ajustes.publicar");
   const [estado, setEstado] = useState<{ tipo: "guardando" | "ok" } | { tipo: "error"; t: string } | null>(null);
   // Lo recién cambiado se ve al momento; la lista del servidor llega después.
   const [cambios, setCambios] = useState<Partial<OpcionesPublicar>>({});
@@ -262,6 +263,17 @@ function FichaCuenta({ c, red, puedeConectar, alCambiar, alDesconectar, negocios
     const lista = valor ? [valor] : [];
     setDeAhora(lista);
     if (!(await guardar({ negocios: lista }))) setDeAhora(null);
+  };
+  const publicarBorrador = async (id: string) => {
+    if (!confirm(tb("confirmarPublicar", { cuenta: c.alias ?? c.usuario }))) return;
+    setEstado({ tipo: "guardando" });
+    try {
+      await pedir(`/api/publicaciones/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "publicar" }) });
+      setEstado(null);
+      alCambiar();
+    } catch (e) {
+      setEstado({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
+    }
   };
   const desconectar = async () => {
     const nombre = c.alias ?? c.usuario;
@@ -316,6 +328,7 @@ function FichaCuenta({ c, red, puedeConectar, alCambiar, alDesconectar, negocios
                 <Estado valor={p.estado} />
                 {p.urlExterna ? <a className="min-w-0 text-acento hover:underline" href={p.urlExterna} target="_blank" rel="noreferrer">{p.titulo}</a> : <span className="min-w-0">{p.titulo}</span>}
                 <span className="text-tenue">{fecha(p.creado)}</span>
+                {esBorradorDeGeeper(p) && <button type="button" className="boton ml-auto py-0.5 text-xs" disabled={estado?.tipo === "guardando"} onClick={() => void publicarBorrador(p.id)}>{tb("publicarBorrador")}</button>}
               </li>
             ))}
           </ul>

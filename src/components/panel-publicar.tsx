@@ -15,7 +15,7 @@ import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
 import { UsarDatos } from "./usar-datos";
-import { conPie, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
+import { conPie, esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
 import type { Privacidad } from "@/lib/redes/tipos";
 import { NotaPrivacidad, OpcionesRed, SelectorPrivacidad } from "./opciones-publicar";
 
@@ -28,6 +28,8 @@ export interface PublicacionV {
   urlExterna: string | null;
   error: string | null;
   renderId: string;
+  trabajoId?: string | null;
+  idExterno?: string | null;
   creado: string;
   cuenta: { id: string; red: string; usuario: string; alias: string | null };
   /** Cómo le fue (sólo publicadas): null si nadie lo midió ni lo anotó. */
@@ -105,13 +107,14 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [anotando, setAnotando] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
-  async function accion(p: PublicacionV, a: "reintentar" | "cancelar") {
+  async function accion(p: PublicacionV, a: "reintentar" | "cancelar" | "publicar") {
+    if (a === "publicar" && !confirm(t("confirmarPublicar", { cuenta: p.cuenta.alias ?? p.cuenta.usuario }))) return;
     if (a === "cancelar" && !confirm(t("confirmarCancelar", { cuenta: p.cuenta.alias ?? p.cuenta.usuario }))) return;
     setOcupado(p.id);
     setMsg(null);
     try {
       await postJson(`/api/publicaciones/${p.id}`, { accion: a });
-      setMsg({ tipo: "ok", t: a === "reintentar" ? t("enCola") : t("cancelada") });
+      setMsg({ tipo: "ok", t: a === "reintentar" ? t("enCola") : a === "publicar" ? t("subiendoBorrador") : t("cancelada") });
       alCambiar();
     } catch (e) {
       setMsg({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
@@ -134,7 +137,8 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
               {p.urlExterna && <a className="boton py-0.5 text-xs" href={p.urlExterna} target="_blank" rel="noreferrer">{t("verEn", { red: NOMBRE_RED[p.cuenta.red] ?? t("laRed") })}</a>}
               {p.estado === "publicada" && anotando !== p.id && <button type="button" className="boton py-0.5 text-xs" onClick={() => setAnotando(p.id)}>{t("anotar")}</button>}
               {p.estado === "fallida" && <button type="button" className="boton py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "reintentar")}>{t("reintentar")}</button>}
-              {["pendiente", "subiendo", "procesando"].includes(p.estado) && (
+              {esBorradorDeGeeper(p) && <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "publicar")}>{t("publicarBorrador")}</button>}
+              {(["pendiente", "subiendo", "procesando"].includes(p.estado) || esBorradorDeGeeper(p)) && (
                 <button type="button" className="boton boton-peligro py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "cancelar")}>{t("cancelar")}</button>
               )}
             </span>
@@ -381,8 +385,11 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
         const v = marcadas[c.id]!;
         return { cuentaId: c.id, titulo: v.titulo.trim(), descripcion: v.descripcion, privacidad: v.privacidad, opciones: v.opciones, programada: v.programada ? new Date(v.programada).toISOString() : null, ...(v.portada ? { portada: true } : {}) };
       });
-      await postJson(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos, productoDimerso: productoElegido });
-      setMsg({ tipo: "ok", t: t("encoladas", { n: destinos.length }) });
+      const r = await postJson<{ publicaciones: { estado: string; trabajoId: string | null; idExterno: string | null }[] }>(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos, productoDimerso: productoElegido });
+      const { publicaciones: hechas } = r;
+      const guardadas = hechas.filter(esBorradorDeGeeper).length;
+      const subiendo = hechas.length - guardadas;
+      setMsg({ tipo: "ok", t: [subiendo ? t("encoladas", { n: subiendo }) : "", guardadas ? t("guardadasBorrador", { n: guardadas }) : ""].filter(Boolean).join(" ") });
       setMarcadas({});
       alCambiar();
     } catch (e) {

@@ -97,6 +97,8 @@ export interface Red {
   formatos: Perfil[];
   /** Privacidades que admite (la primera es la de por defecto). */
   privacidades: Privacidad[];
+  /** La red no tiene borradores: «borrador» se guarda en Geeper y no se sube hasta que la persona lo publique. */
+  borradorEnGeeper?: boolean;
   /** Si admite programar la publicación (`MetaPublicacion.programada`). */
   programar: boolean;
   /** Si usa PKCE. Si es false, `codeChallenge` llega vacío y `codeVerifier` se ignora. */

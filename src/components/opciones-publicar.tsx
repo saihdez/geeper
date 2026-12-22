@@ -15,7 +15,7 @@ export function SelectorPrivacidad({ id, red, valor, cambiar, ocupado }: { id: s
   return (
     <select id={id} className="campo min-w-0 flex-1 py-1" disabled={ocupado} value={privacidadEfectiva({ privacidad: valor }, admitidas)} onChange={(e) => cambiar(e.target.value as Privacidad)}>
       {(PRIVACIDADES_RED[red.id as IdRed] ?? admitidas).map((p) => (
-        <option key={p} value={p} disabled={!admitidas.includes(p)}>{admitidas.includes(p) ? t(`quien.${p}`) : t("todaviaNo", { opcion: t(`quien.${p}`) })}</option>
+        <option key={p} value={p} disabled={!admitidas.includes(p)}>{admitidas.includes(p) ? (p === "borrador" && red.id === "instagram" ? t("quien.enGeeper") : t(`quien.${p}`)) : t("todaviaNo", { opcion: t(`quien.${p}`) })}</option>
       ))}
     </select>
   );
@@ -27,7 +27,7 @@ export function NotaPrivacidad({ red, valor }: { red: RedOpciones; valor: Privac
   const p = privacidadEfectiva({ privacidad: valor }, red.privacidades as Privacidad[]);
   if (red.id === "youtube" && red.enPrueba && p !== "privado") return <p className="text-xs text-amber-300">{t("youtube")}</p>;
   if (red.id === "tiktok" && p === "borrador") return <p className="text-xs text-tenue">{t("tiktok")}</p>;
-  if (red.id === "instagram") return <p className="text-xs text-tenue">{t("instagram")}</p>;
+  if (red.id === "instagram") return <p className="text-xs text-tenue">{p === "borrador" ? t("instagramBorrador") : t("instagram")}</p>;
   if (red.id === "facebook" && p === "borrador") return <p className="text-xs text-tenue">{t("facebook")}</p>;
   return null;
 }

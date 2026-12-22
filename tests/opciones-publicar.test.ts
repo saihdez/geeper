@@ -85,4 +85,30 @@ describe("por cuenta y por video", () => {
     expect(pub.descripcion).toBe("Texto");
     expect(opciones.categoria).toBe("10");
   });
+
+  it("Instagram en borrador no encola nada hasta «Publicar», y dos clics no lo suben dos veces", async () => {
+    const acciones = await import("@/app/api/publicaciones/[id]/route");
+    const accion = (id: string, a: string) => acciones.POST(new Request("http://x", { method: "POST", body: JSON.stringify({ accion: a }) }), { params: Promise.resolve({ id }) });
+    await db.render.create({ data: { id: "r2", proyectoId: "p1", versionNumero: 2, perfil: "shorts-9x16", ruta: "renders/v2.mp4", estado: "aprobado" } });
+    await db.cuenta.create({ data: { id: "ig", red: "instagram", externoId: "ig", usuario: "ig", estado: "conectada" } });
+    const antes = await db.trabajo.count();
+    const pedido = { renderId: "r2", cuentaId: "ig", privacidad: "borrador", opciones: leerOpciones({ colaboradores: "ana" }) };
+    const enviar = () => ruta.POST(new Request("http://x", { method: "POST", body: JSON.stringify({ renderId: "r2", destinos: [{ titulo: "Hola", descripcion: "", ...pedido }] }) }), { params: Promise.resolve({ id: "p1" }) });
+    expect((await enviar()).status).toBe(201);
+    const uno = await db.publicacion.findFirstOrThrow({ where: { cuentaId: "ig" } });
+    expect(uno).toMatchObject({ estado: "borrador", trabajoId: null });
+    expect(await db.trabajo.count()).toBe(antes);
+
+    // Descartado se puede volver a guardar.
+    expect((await accion(uno.id, "cancelar")).status).toBe(200);
+    expect((await enviar()).status).toBe(201);
+    const dos = await db.publicacion.findFirstOrThrow({ where: { cuentaId: "ig" } });
+    const r = await Promise.all([accion(dos.id, "publicar"), accion(dos.id, "publicar")]);
+    expect(r.map((x) => x.status).filter((x) => x === 200)).toHaveLength(1);
+    expect(await db.trabajo.count()).toBe(antes + 1);
+    const { pub, opciones } = await deTrabajo("ig");
+    expect(pub).toMatchObject({ estado: "pendiente", privacidad: "publico" });
+    expect(opciones.colaboradores).toBe("ana");
+    expect(await db.sistema.count({ where: { clave: { startsWith: "publicacion.opciones." } } })).toBe(0);
+  });
 });

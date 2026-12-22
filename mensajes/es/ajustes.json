@@ -576,7 +576,11 @@
     "arregla": "Arregla lo marcado con ✕ para poder publicar.",
     "deEsteProyecto": "Publicaciones de este proyecto",
     "delNegocio": "Cuentas de {negocio}",
-    "otrosNegocios": "Cuentas de otros negocios ({n})"
+    "otrosNegocios": "Cuentas de otros negocios ({n})",
+    "confirmarPublicar": "¿Publicar ahora en {cuenta}? Sale público al terminar la subida.",
+    "publicarBorrador": "Publicar",
+    "subiendoBorrador": "Se está subiendo. Saldrá público al terminar.",
+    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}"
   },
   "mensajesClientes": {
     "tipos": {
@@ -1260,13 +1264,15 @@
       "publico": "Público: lo ve todo el mundo",
       "no_listado": "Sólo con el enlace",
       "privado": "Privado: sólo tú",
-      "borrador": "Borrador: lo terminas en su app"
+      "borrador": "Borrador: lo terminas en su app",
+      "enGeeper": "Borrador: espera en Geeper"
     },
     "nota": {
       "youtube": "Mientras YouTube no apruebe la app de Geeper, deja privado todo lo que se sube, aunque elijas otra cosa.",
       "tiktok": "El video llega a la bandeja de la app de TikTok y ahí eliges quién lo ve.",
-      "instagram": "Instagram no tiene privado: el Reel sale público apenas termina la subida.",
-      "facebook": "Queda como borrador en tu página: lo publicas desde Facebook."
+      "instagram": "Sale público apenas termina la subida.",
+      "facebook": "Queda como borrador en tu página: lo publicas desde Facebook.",
+      "instagramBorrador": "Instagram no tiene borradores: el video espera en Geeper y sale público cuando pulses «Publicar»."
     },
     "pie": "Texto que va siempre al final",
     "pieAyuda": "Se suma a la descripción de cada video de esta cuenta.",

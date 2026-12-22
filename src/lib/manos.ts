@@ -123,7 +123,7 @@ const opcionesApps = (c: Catalogo) => c.apps.map((a) => ({ valor: a.id, etiqueta
 
 const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo con el enlace", privado: "privado (sólo tú)", borrador: "como borrador (lo terminas en la app de la red)" };
 const quienLoVe = (d: Datos, c: Catalogo) => {
-  const p = d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "publico";
+  const p = d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "privado";
   return PRIVACIDAD[p] ?? p;
 };
 

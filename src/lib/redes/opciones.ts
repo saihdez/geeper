@@ -47,7 +47,7 @@ export const leerOpciones = (x: unknown): OpcionesPublicar => OpcionesPublicar.p
 export const PRIVACIDADES_RED: Record<IdRed, Privacidad[]> = {
   youtube: ["privado", "no_listado", "publico"],
   tiktok: ["borrador", "privado", "publico"],
-  instagram: ["publico"],
+  instagram: ["borrador", "publico"],
   facebook: ["borrador", "publico"],
 };
 
@@ -72,6 +72,9 @@ export function conPie(descripcion: string, pie: string, max = 5000): string {
   const d = descripcion.trimEnd().slice(0, max - p.length - 2);
   return d ? `${d}\n\n${p}` : p;
 }
+
+/** Un borrador que está sólo en Geeper: nunca tuvo un trabajo de subida ni existe en la red. */
+export const esBorradorDeGeeper = (p: { estado: string; trabajoId?: string | null; idExterno?: string | null }) => p.estado === "borrador" && !p.trabajoId && !p.idExterno;
 
 export const separar = (t: string) => [...new Set(t.split(",").map((x) => x.trim()).filter(Boolean))];
 export const usuariosDe = (t: string) => separar(t).map((x) => x.replace(/^@+/, "")).filter(Boolean);

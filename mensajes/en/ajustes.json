@@ -576,7 +576,11 @@
     "arregla": "Fix what is marked with ✕ to be able to publish.",
     "deEsteProyecto": "Posts for this project",
     "delNegocio": "{negocio}'s accounts",
-    "otrosNegocios": "Other businesses' accounts ({n})"
+    "otrosNegocios": "Other businesses' accounts ({n})",
+    "confirmarPublicar": "Publish now on {cuenta}? It goes public when the upload ends.",
+    "publicarBorrador": "Publish",
+    "subiendoBorrador": "Uploading. It will be public when it finishes.",
+    "guardadasBorrador": "{n, plural, one {1 stayed as a draft in Geeper: publish it whenever you want, below.} other {# stayed as drafts in Geeper: publish them whenever you want, below.}}"
   },
   "mensajesClientes": {
     "tipos": {
@@ -1260,13 +1264,15 @@
       "publico": "Public: everyone sees it",
       "no_listado": "Only with the link",
       "privado": "Private: only you",
-      "borrador": "Draft: you finish it in their app"
+      "borrador": "Draft: you finish it in their app",
+      "enGeeper": "Draft: it waits in Geeper"
     },
     "nota": {
       "youtube": "Until YouTube approves the Geeper app, it keeps every upload private, even if you choose something else.",
       "tiktok": "The video lands in your TikTok app inbox, and there you choose who sees it.",
-      "instagram": "Instagram has no private option: the Reel goes public as soon as the upload ends.",
-      "facebook": "It stays as a draft on your page: you publish it from Facebook."
+      "instagram": "It goes public as soon as the upload ends.",
+      "facebook": "It stays as a draft on your page: you publish it from Facebook.",
+      "instagramBorrador": "Instagram has no drafts: the video waits in Geeper and goes public when you press “Publish”."
     },
     "pie": "Text that always goes at the end",
     "pieAyuda": "It's added to the description of every video on this account.",
