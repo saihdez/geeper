@@ -379,6 +379,8 @@ describe("Meta con el inicio de sesión unificado", () => {
           throw new Error(`inesperado: ${url}`);
         }),
       );
+      // La ruta de vuelta de Next puede tener su propia copia del módulo, sin lo que cargó la de conectar.
+      olvidarAppsPuente();
       const cuentas = await instagram.canjear("", "", { sobre: "S", llave: "L" });
       expect(cuentas).toHaveLength(1);
       expect(cuentas[0]).toMatchObject({ externoId: "ig1", usuario: "sol.tienda", tokens: { acceso: "tok-p1", expira: null, via: "puente" } });
