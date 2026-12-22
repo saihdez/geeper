@@ -47,7 +47,8 @@ interface Datos {
 interface Avance { estado: string; etapa: string; progreso: number; error: string | null; conFoto: boolean; tomas: { numero: number; url: string }[] }
 
 const EJEMPLOS = ["mujer", "profesor", "robot", "chica"] as const;
-const RETOQUES = ["lentes", "sonria", "traje", "fondo", "pelo", "nitido"] as const;/** Cuánto se amplía el retrato al mejorarlo (los mismos pasos que acepta Wan2GP). */
+const RETOQUES = ["lentes", "sonria", "traje", "fondo", "pelo", "nitido"] as const;
+/** Cuánto se amplía el retrato al mejorarlo (los mismos pasos que acepta Wan2GP). */
 const AMPLIAR_POR = [1.5, 2] as const;
 
 const enCurso = (e?: string) => e === "pendiente" || e === "corriendo";
