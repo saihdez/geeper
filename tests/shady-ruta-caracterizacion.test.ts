@@ -13,6 +13,7 @@ vi.mock("@/lib/shady/cliente", () => {
   return {
     ShadyApagado,
     avisoNoEnciende: () => "No enciende.",
+    integradaSinCambios: () => false,
     encenderShady: async () => true,
     reiniciarShady: async () => { servicio.reinicios++; return true; },
     pedirAShady: async (ruta: string, init: { method: string; body?: string }) => {

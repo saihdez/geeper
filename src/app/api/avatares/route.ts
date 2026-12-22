@@ -27,9 +27,9 @@ export async function GET() {
     const sel = { id: true, tipo: true, estado: true, etapa: true, progreso: true, error: true, payload: true, creado: true } as const;
     const avatares = await listarAvatares();
     const proponer = await db.trabajo.findMany({ where: { tipo: "avatar.proponer", estado: { in: ["pendiente", "corriendo"] } }, orderBy: { creado: "desc" }, select: sel });
-    // Retoques: el más nuevo de cada avatar, también si falló después de su último cambio (UX-13).
+    // Retoques y mejoras: el más nuevo de cada avatar, también si falló después de su último cambio (UX-13).
     const retocar = retoquesVisibles(
-      await db.trabajo.findMany({ where: { tipo: "avatar.retocar", estado: { in: ["pendiente", "corriendo", "fallido"] } }, orderBy: { creado: "desc" }, take: 100, select: sel }),
+      await db.trabajo.findMany({ where: { tipo: { in: ["avatar.retocar", "avatar.mejorar"] }, estado: { in: ["pendiente", "corriendo", "fallido"] } }, orderBy: { creado: "desc" }, take: 100, select: sel }),
       Object.fromEntries(avatares.map((a) => [a.id, a.actualizado])),
     );
     const trabajos = [...proponer, ...retocar];

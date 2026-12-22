@@ -8,10 +8,11 @@
  *        [--fondo liso|estudio|oficina|casa|exterior] [--luz …] [--look …] [--modelo <id>] [--semilla N] [--probar]
  *   pnpm tsx scripts/avatar.ts guardar <propuesta> <toma> "<nombre>"
  *   pnpm tsx scripts/avatar.ts retocar <avatar> "<instrucción>"
+ *   pnpm tsx scripts/avatar.ts mejorar <avatar> [--factor N]     (ampliar el retrato; no usa la GPU)
  *   pnpm tsx scripts/avatar.ts presentador <slug> <avatar> [--burbuja] [--esquina abajo-derecha] [--escenas 1,3]
  *        [--calidad normal|alta] [--probar]
  */
-import { crearPropuesta, generarPropuesta, guardarAvatar, listarAvatares, MODELO_RETRATO, Pedido, probarPropuesta, retocarAvatar } from "../src/lib/avatares";
+import { crearPropuesta, generarPropuesta, guardarAvatar, listarAvatares, mejorarAvatar, MODELO_RETRATO, Pedido, probarPropuesta, retocarAvatar } from "../src/lib/avatares";
 import { db } from "../src/lib/db";
 import { escenasEnLinea } from "../src/lib/linea";
 import { generarPresentador, probarPresentador, type OpcionesPresentador } from "../src/lib/presentador";
@@ -82,6 +83,12 @@ async function main() {
     console.log(`Retocado: ${a.id} (${a.versiones.length} retoques; se deshace desde la página Avatares)`);
     return;
   }
+  if (accion === "mejorar") {
+    const [id] = resto;
+    const a = await mejorarAvatar(contexto(dirProyecto("sistema")), id ?? "", { factor: op.factor ? Number(op.factor) : undefined });
+    console.log(`Mejorado: ${a.id} (se elige desde la página Avatares)`);
+    return;
+  }
   if (accion === "presentador") {
     const [slug, avatar] = resto;
     if (!slug || !avatar) throw new Error("Uso: presentador <slug> <avatar> [--burbuja] [--escenas 1,3] [--probar]");
@@ -113,7 +120,7 @@ async function main() {
     console.log(`Listo en ${r.segundos} s → versión ${r.version}`);
     return;
   }
-  throw new Error("Acciones: --lista · crear · guardar · retocar · presentador (ver el comentario de scripts/avatar.ts)");
+  throw new Error("Acciones: --lista · crear · guardar · retocar · mejorar · presentador (ver el comentario de scripts/avatar.ts)");
 }
 
 main()

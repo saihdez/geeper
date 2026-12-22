@@ -3,7 +3,6 @@
  * ShadyAI (DECISIONES §39): conversar con Nemotron o con la IA local, y pedirle a Claude Code que cambie
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
-import { sinLecturasDeCache } from "@/lib/shady/tokens";
 import { useContextoShady } from "./shady-contexto";
 import { conRendimiento, Votar } from "./shady-voto";
 import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, ResumenTarea, type Borrando, type Evento, type Tarea } from "./shady-detalle";
