@@ -4,6 +4,7 @@
  * proyectos (las tareas de cada repo) y recientes, con «…» para fijar, renombrar y borrar. Y la vista de
  * Plugins: las skills y los conectores que pueden usar Claude Code y Codex.
  */
+import { sinLecturasDeCache } from "@/lib/shady/tokens";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Conector } from "@/lib/shady/complementos";
@@ -302,6 +303,29 @@ function CambiosPendientes({ repo, recargar, publicar }: {
   );
 }
 
+/**
+ * «Cambios por repo»: las tareas sin fijar de cada repo (con los repos activos y los que tienen algo por publicar),
+ * sin las carpetas vacías de repos sin tareas, y el enlace al PR de cada uno (el publicado o el de una tarea).
+ */
+export function cambiosPorRepo(elementos: Elemento[], repos: string[], lista: Publicacion[], tareas: TareaLista[]) {
+  const publicaciones = new Map(lista.map(p => [p.repo, p]));
+  // El historial conserva la carpeta aunque el repo ya no admita cambios.
+  const porRepo = new Map<string, Elemento[]>();
+  for (const r of [...repos, ...publicaciones.keys()]) porRepo.set(r, []);
+  for (const e of elementos) {
+    if (e.tipo !== "tarea" || e.fijada || !e.repo) continue;
+    if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
+    porRepo.get(e.repo)!.push(e);
+  }
+  for (const [r, deRepo] of porRepo) if (!deRepo.length && !publicaciones.get(r)?.commit && !tareas.some(t => t.repo === r)) porRepo.delete(r);
+  const enlaces = new Map<string, string>();
+  for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
+  for (const tarea of tareas) {
+    if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
+  }
+  return { publicaciones, porRepo, enlaces };
+}
+
 export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   vista: Vista;
   ir: (v: Vista) => void;
@@ -325,21 +349,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
   const enProyecto = new Set(proyectos.flatMap((p) => p.charlas.map((c) => c.id)));
   const charlas = elementos.filter((e) => e.tipo === "charla" && !e.fijada && !enProyecto.has(e.id));
   const { dialogo, revisar, ocupado } = usePublicacion(historial);
-  const publicaciones = new Map(historial.publicaciones.map(p => [p.repo, p]));
-  // El historial conserva la carpeta aunque el repo ya no admita cambios.
-  const porRepo = new Map<string, Elemento[]>();
-  for (const r of [...repos, ...publicaciones.keys()]) porRepo.set(r, []);
-  for (const e of elementos) {
-    if (e.tipo !== "tarea" || e.fijada || !e.repo) continue;
-    if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
-    porRepo.get(e.repo)!.push(e);
-  }
-  for (const [r, lista] of porRepo) if (!lista.length && !publicaciones.get(r)?.commit && !historial.tareas.some(t => t.repo === r)) porRepo.delete(r);
-  const enlaces = new Map<string, string>();
-  for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
-  for (const tarea of historial.tareas) {
-    if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
-  }
+  const { publicaciones, porRepo, enlaces } = cambiosPorRepo(elementos, repos, historial.publicaciones, historial.tareas);
   const grupos = new Map<ReturnType<typeof grupoFecha>, Elemento[]>();
   for (const c of charlas) { const g = grupoFecha(c.cuando); grupos.set(g, [...(grupos.get(g) ?? []), c]); }
 
@@ -509,7 +519,8 @@ function FilaHistorial({ e, actual, abrir, fijar, renombrar, borrar }: {
         {e.estado && <span className={`size-1.5 shrink-0 rounded-full ${PUNTO[e.estado]}`} aria-label={t(`estado.${e.estado}`)} />}
         <span className="min-w-0">
           <span className={`block truncate ${e.estado && !vivo ? "text-tenue" : ""}`}>{e.titulo}</span>
-          {e.tokens && <span className="block text-[11px] tabular-nums text-tenue">{consumo(e.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: e.tokens.entrada + e.tokens.salida })}</span>}
+          {e.tokens && <span className="block text-[11px] tabular-nums text-tenue"
+            title={consumo("tokensDetalle", { total: e.tokens.entrada + e.tokens.salida, entrada: e.tokens.entrada - e.tokens.cache, cache: e.tokens.cache, salida: e.tokens.salida })}>{consumo(e.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: sinLecturasDeCache(e.tokens) })}</span>}
         </span>
       </button>
       <button type="button" aria-label={t("opciones", { titulo: e.titulo })} aria-expanded={menu} aria-controls={id}

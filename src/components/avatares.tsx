@@ -48,6 +48,8 @@ interface Avance { estado: string; etapa: string; progreso: number; error: strin
 
 const EJEMPLOS = ["mujer", "profesor", "robot", "chica"] as const;
 const RETOQUES = ["lentes", "sonria", "traje", "fondo", "pelo", "nitido"] as const;
+/** Cuánto se amplía el retrato al mejorarlo (los mismos pasos que acepta Wan2GP). */
+const AMPLIAR_POR = [1.5, 2] as const;
 
 const enCurso = (e?: string) => e === "pendiente" || e === "corriendo";
 
@@ -121,7 +123,7 @@ export function PaginaAvatares() {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
             {datos.avatares.map((a) => (
-              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => x.tipo === "avatar.retocar" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
+              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
         </section>
@@ -541,7 +543,8 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
   const tr = useTranslations("voces.avatares.retoque");
   const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
-  const [ventana, setVentana] = useState<"retocar" | "voz" | "retoque" | null>(null);
+  const [ventana, setVentana] = useState<"retocar" | "mejorar" | "voz" | "retoque" | null>(null);
+  const [ampliar, setAmpliar] = useState<number>(AMPLIAR_POR[1]);
   const [renombrando, setRenombrando] = useState(false);
   const [nuevoNombre, setNuevoNombre] = useState(a.nombre);
   const [instruccion, setInstruccion] = useState("");
@@ -626,6 +629,35 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
     );
   }
 
+  /** Mejorar el retrato: lo amplía sin cambiar la cara. Sale como una opción más, y se elige mirando. */
+  function ventanaMejorar() {
+    return (
+      <Ventana abierta={ventana === "mejorar"} cerrar={() => setVentana(null)} titulo={t("mejorarA", { nombre: a.nombre })} ancho="40rem">
+        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="hidden aspect-[832/1216] w-full rounded-lg object-cover sm:block" />
+          <form className="space-y-3" onSubmit={(ev) => {
+            ev.preventDefault();
+            void hacer(() => postJson(`/api/avatares/${a.id}`, { mejorar: { factor: ampliar } })).then((ok) => { if (ok) setVentana(null); });
+          }}>
+            <p className="text-sm text-tenue">{t("queHaceMejorar")}</p>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("cuantoAmpliar")}>
+              {AMPLIAR_POR.map((x) => (
+                <button key={x} type="button" role="radio" aria-checked={ampliar === x} className="opcion text-xs" onClick={() => setAmpliar(x)}>{t("ampliarX", { n: x })}</button>
+              ))}
+            </div>
+            <AvisoTarjeta g={guarde} />
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            <div className="flex justify-end">
+              <button type="submit" className="boton boton-primario" disabled={ocupado || faltaGuardar.length > 0} aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined}>{t("mejorar")}</button>
+            </div>
+            <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+          </form>
+        </div>
+      </Ventana>
+    );
+  }
+
   return (
     <article id={`avatar-${a.id}`} className="tarjeta flex flex-col overflow-hidden">
       <div className="relative">
@@ -657,7 +689,10 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
           {a.retoque && !retocando ? (
             <button type="button" className="boton boton-primario w-full" onClick={() => setVentana("retoque")}>{t("elegirRetoque")}</button>
           ) : (
-            <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("retocar")}>{t("retocar")}</button></SoloAvanzado>
+            <div className="grid grid-cols-2 gap-1.5">
+              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
+              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("retocar")}>{t("retocar")}</button></SoloAvanzado>
+            </div>
           )}
         </div>
       </div>
@@ -668,6 +703,8 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
       </Ventana>
 
       {ventanaRetocar()}
+
+      {ventanaMejorar()}
 
       <Ventana abierta={ventana === "retoque" && !!a.retoque} cerrar={() => setVentana(null)} titulo={tr("elige")} ancho="52rem">
         {a.retoque && <ElegirRetoque avatar={a} ocupado={ocupado} elegir={(toma) => void hacer(() => patch({ elegirRetoque: toma })).then((ok) => { if (ok) setVentana(null); })} />}

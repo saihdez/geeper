@@ -7,7 +7,7 @@ import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
 import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
 import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
-import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
+import { DEEPSEEK_LIBRE, deepseekLibreDisponible, LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
 import { MAGNITUDE_AUTO, magnitudeInstalado, modeloGrandeEnDisco, modelosEnDisco, modelosMagnitude, nombreMagnitude, PREFIJO_MAGNITUDE } from "./magnitude-local";
 import { TAREAS_IA, type OpcionModelo, type TareaIa } from "./modelos-ia-tareas";
@@ -176,6 +176,7 @@ export async function modelosLocales(como: keyof typeof ORDEN = "pensar"): Promi
   return ordenar([
     ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, rápido y capaz)" }] : []),
     ...(await opcionesMagnitude()),
+    ...(deepseekLibreDisponible() ? [{ id: DEEPSEEK_LIBRE, nombre: "DeepSeek V4.1 Flash 1214 Abliterated (en esta PC)" }] : []),
     ...archivos.map((f) => ({ id: `gguf:${f}`, nombre: `${nombreGguf(f)} (en esta PC)` })),
     ...soloDeLms(await modelosLmStudio(), archivos, conBasalt),
   ], como);
@@ -271,6 +272,7 @@ export interface Ruta {
 
 /** Traduce lo elegido a qué motor usar (pura). `porDefecto` es lo que la tarea hacía sin elegir. */
 export function rutaDe(elegido: string, porDefecto: { nube?: NivelNube; ollama: string }): Ruta {
+  if (elegido === DEEPSEEK_LIBRE) return { gguf: elegido, ollama: porDefecto.ollama };
   const [tipo, ...resto] = elegido.split(":");
   const valor = resto.join(":");
   if (tipo === "nube" && (valor === "pensar" || valor === "rapido")) return { nube: valor, ollama: porDefecto.ollama };

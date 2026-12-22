@@ -39,7 +39,7 @@
     return window.THREE || null;
   }
   function webgl() {
-    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (_) { return false; }
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch { return false; }
   }
 
   let mounted = null;

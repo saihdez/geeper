@@ -15,6 +15,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "plano.generar": "Animando una escena",
   "avatar.proponer": "Creando tu avatar",
   "avatar.retocar": "Retocando tu avatar",
+  "avatar.mejorar": "Mejorando la calidad de tu avatar",
   "presentador.generar": "Tu avatar hablando",
   "avatar.actuar": "Tu avatar en una escena",
   "avatar.streamer": "Tu avatar como streamer",

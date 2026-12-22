@@ -5,7 +5,7 @@ import { destinoGithub } from "./repos";
 import { createHash } from "node:crypto";
 import { correr } from "../../src/lib/proceso";
 
-interface Cambio {
+export interface Cambio {
   repo: string;
   rama: string;
   ramaBase: string;

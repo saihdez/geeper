@@ -94,7 +94,7 @@
   "desde": "Empezó {hora}",
   "arreglarTodo": "Arreglar todo",
   "arreglarTitulo": "Arreglar todo lo pendiente",
-  "arreglarExplica": "ShadyAI revisa hasta 250 hallazgos por lote en una sola copia. Vuelve a medir y continúa automáticamente hasta resolverlos o completar una pasada sin mejora. Puede consumir varios turnos del modelo. Puedes detenerlo y revisar antes de integrar.",
+  "arreglarExplica": "ShadyAI revisa hasta 250 hallazgos por vez en una sola copia. Vuelve a medir y continúa automáticamente hasta resolverlos o completar una pasada sin mejora. Puede consumir varios turnos del modelo. Puedes detenerlo y revisar antes de integrar.",
   "arreglarResumen": "Arregla todos los errores y avisos de Archify en {repo} por lotes, con pruebas y sin cambiar el comportamiento.",
   "arreglarPlan": "El modo Plan solo propone cambios. Elige un permiso de edición para arreglar por lotes.",
   "arreglarAnterior": "El servicio anterior sigue activo. El agente recibirá instrucciones para trabajar por lotes en un turno. Para que ShadyAI continúe automáticamente, espera a que terminen las tareas en curso.",

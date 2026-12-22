@@ -26,7 +26,7 @@ import { correr } from "./proceso";
 import { LOOKS, LUCES } from "./prompt-camara";
 import { ajustesImagen, modeloImagen, modelosRetrato } from "./modelos-imagen";
 import { dirDatos, FFMPEG } from "./rutas";
-import { generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { ajustesPostproceso, correrPostproceso, FUERZA_ROSTRO, METODOS_POSTPROCESO, generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
 
 export const MAX_DESCRIPCION = 600;
 export const TOMAS = 4;
@@ -496,6 +496,60 @@ export async function retocarAvatar(ctx: ContextoAvatar, id: string, instruccion
   const nuevo: Avatar = {
     ...(await leerAvatar(id)),
     retoque: { corrida, nota: texto, tomas: imgs.map((_, k) => `toma-${k + 1}.png`), fecha: new Date().toISOString() },
+  };
+  await escribirAvatar(nuevo);
+  return nuevo;
+}
+
+/** Cómo se mejora un retrato. El mismo esquema valida la API y el worker: `metodo` lo rechaza Wan2GP si no existe. */
+export const PedidoMejoraZ = z.object({
+  metodo: z.enum(["lanczos", "h3facerefine", "taomatefvsr"]).optional(),
+  /** × de ampliación con Lanczos (sólo «ampliar»). */
+  factor: z.number().min(1).max(4).optional(),
+  /** Cuánto cambia el rostro, de 0 a 1 (sólo los refinadores, que son para videos). */
+  fuerza: z.number().min(0).max(1).optional(),
+});
+export type PedidoMejora = z.infer<typeof PedidoMejoraZ>;
+
+/** El × tal como lo escribe Wan2GP en `spatial_upsampling` («lanczos*1.5»). */
+const formatoFactor = (n: number) => String(Number(n.toFixed(3)));
+
+/** Cómo llega el pedido de mejora en el payload del trabajo (el worker no tiene otra validación). */
+export const mejoraDePayload = (payload: Record<string, unknown>): PedidoMejora =>
+  PedidoMejoraZ.parse((payload.mejorar ?? {}) as unknown);
+
+/** Lo que se le dice a la persona sobre lo que pidió, para poder elegir mirando las opciones. */
+const notaDeMejora = (p: PedidoMejora) => {
+  const metodo = p.metodo ?? "lanczos";
+  return metodo === "lanczos" ? `Ampliar ×${p.factor ?? 1}` : `${METODOS_POSTPROCESO[metodo]} al ${Math.round((FUERZA_ROSTRO[metodo]!) * 100)} %`;
+};
+
+/**
+ * Mejora el retrato con la pasada de post-proceso (`correrPostproceso`) y deja las opciones en `avatar.retoque`,
+ * igual que un retoque: nada cambia hasta que se elige (elegirRetoque) o se descarta. Es una pasada corta y no
+ * toma la tarjeta, así que corre en la fila de CPU. Sólo amplía: los refinadores de cara son para videos.
+ */
+export async function mejorarAvatar(ctx: ContextoAvatar, id: string, op: PedidoMejora = {}): Promise<Avatar> {
+  const a = await leerAvatar(id);
+  const fuente = rutaRetrato(id);
+  if (!existsSync(fuente)) throw new Error("Este avatar no tiene retrato que mejorar.");
+  // Se valida antes de gastar la pasada: un factor fuera de la lista o una fuerza rara se rechazan aquí.
+  const ajustes = ajustesPostproceso({ fuente, ...op });
+  if (ajustes.spatial_upsampling !== `lanczos*${formatoFactor(op.factor ?? 1)}`) {
+    throw new Error(`${notaDeMejora(op)} sólo funciona con videos: para una foto usa «Ampliar».`);
+  }
+  const nota = notaDeMejora(op);
+  ctx.log(`Mejorar «${a.nombre}»: ${nota}`);
+  const corrida = new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = dirRetoque(id, corrida);
+  await fs.mkdir(dir, { recursive: true });
+  const mejorado = await correrPostproceso(instalacionWan2gp(), ajustes, dir, { signal: ctx.signal, log: ctx.log });
+  if (path.extname(mejorado).toLowerCase() !== ".png") throw new Error("La pasada terminó con un archivo que no se puede usar como retrato.");
+  await fs.copyFile(mejorado, path.join(dir, "toma-1.png"));
+  if (a.retoque) await fs.rm(dirRetoque(id, a.retoque.corrida), { recursive: true, force: true });
+  const nuevo: Avatar = {
+    ...(await leerAvatar(id)),
+    retoque: { corrida, nota, tomas: ["toma-1.png"], fecha: new Date().toISOString() },
   };
   await escribirAvatar(nuevo);
   return nuevo;

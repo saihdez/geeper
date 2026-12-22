@@ -6,7 +6,7 @@ import { rehacerEscenaDesdeBlend } from "@/lib/blender-editar";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { crearCarpetas, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
-import { generarPropuesta, retocarAvatar } from "@/lib/avatares";
+import { generarPropuesta, mejorarAvatar, mejoraDePayload, retocarAvatar } from "@/lib/avatares";
 import { CambiarDeFila, guardarPayload, type Payload, type TipoTrabajo } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
@@ -571,6 +571,12 @@ async function avatarRetocar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: { avatar: a.id, versiones: a.versiones.length } };
 }
 
+/** Mejorar el retrato: es una pasada de post-proceso (ampliar en CPU), no espera la tarjeta. */
+async function avatarMejorar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const a = await mejorarAvatar(h, String(t.payload.avatar ?? ""), mejoraDePayload(t.payload));
+  return { resultado: { avatar: a.id, versiones: a.versiones.length } };
+}
+
 async function presentadorGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Esperando la GPU (pausa la IA de MPT mientras el avatar habla)", 0.01);
   const { p } = await versionDeProyecto(t.proyectoId!);
@@ -796,6 +802,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "plano.generar": planoGenerar,
   "avatar.proponer": avatarProponer,
   "avatar.retocar": avatarRetocar,
+  "avatar.mejorar": avatarMejorar,
   "presentador.generar": presentadorGenerar,
   "avatar.actuar": avatarActuar,
   "avatar.streamer": avatarStreamer,
