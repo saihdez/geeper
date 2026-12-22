@@ -1524,3 +1524,13 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
   paso). Si el servicio se apaga en medio, la tarea queda interrumpida y la relanza la persona.
 - Sólo se ofrecen los capaces (`sirveParaCodigo`): Qwen4, gpt-oss, los de Magnitude; no los muy chicos ni los sin censura.
 - Con Nemotron el código sale a NVIDIA: el grupo lo dice en el menú y sólo se usa si la persona lo elige.
+
+## 84. Instagram por el inicio de sesión unificado de Meta (2026-12-22)
+
+Al crear la app de Meta de Dimerso, Meta avisó que «la configuración de la API con inicio de sesión con Instagram no
+está disponible en las apps más recientes»: sólo da el inicio de sesión unificado (Facebook Login for Business con
+`config_id`), que además rechaza `scope`. Se eligió **una sola configuración** con token de **usuario** (no la
+plantilla de Instagram, que trae token de sistema, anuncios y mensajes y no trae páginas) y activos Páginas y Cuentas
+de Instagram: Facebook e Instagram la comparten. Instagram toma la cuenta unida a cada página y guarda el token de la
+página, como Facebook, así que no hay refresco que mantener. Se conservó el Instagram Login para quien cargue una app
+propia vieja. Si Meta deja elegir cuentas de Instagram sin página en esa pantalla, no aparecen (PUBLICAR.md §7b).
