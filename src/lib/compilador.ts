@@ -7,6 +7,8 @@
  * transiciones entre escenas, movimiento de cámara, velocidad y color por clip, superposiciones de las
  * pistas libres, textos superpuestos y banda segura por plataforma.
  */
+import type { Anim } from "./anim";
+export type { Anim } from "./anim";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { ajusteDe, posicionCara, sigueCara } from "./caras";
@@ -65,16 +67,6 @@ interface Pieza {
   pista: number;
   estilo: string;
   velocidad?: number;
-}
-
-/** Animación que el script GSAP aplica a un elemento (todo en tiempo de la línea final). */
-export interface Anim {
-  id: string;
-  t: number;
-  dur: number;
-  desde: Record<string, number>;
-  hasta: Record<string, number>;
-  ease?: string;
 }
 
 const ENCUADRE_BASE: Encuadre = { escala: 1, x: 0, y: 0 };

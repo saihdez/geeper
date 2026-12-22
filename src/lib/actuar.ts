@@ -73,6 +73,7 @@ export const PedidoActuar = z.object({
 });
 export type PedidoActuar = z.infer<typeof PedidoActuar>;
 
+/** El estilo del avatar para los prompts de pose y de composición («realista» se acorta a propósito). */
 const estiloDe = (a: Pick<Avatar, "estilo">) => (a.estilo === "realista" ? "photorealistic" : ESTILOS[a.estilo].prompt);
 
 /**

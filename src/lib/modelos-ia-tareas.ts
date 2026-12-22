@@ -25,7 +25,8 @@ export const TAREAS_IA = {
   "programa-chat": { tipo: "claude", nube: true },
   // Al retocar siempre va Qwen Image Edit: lo elegido es para crear una imagen nueva.
   "imagen-escena": { tipo: "imagen", nombre: "Automático: Z-Image Turbo (rápida, la de siempre)" },
-  retrato: { tipo: "fijo", nombre: "Z-Image Turbo (desde texto) · Qwen Image Edit (desde foto)" },
+  // El retrato desde una descripción se puede dibujar con un modelo más realista; desde una foto siempre Qwen Edit.
+  retrato: { tipo: "imagen", nombre: "Automático: Z-Image Turbo (rápida, la de siempre)" },
   "invitacion-foto": { tipo: "fijo", nombre: "Z-Image Turbo" },
   "invitacion-qr": { tipo: "fijo", nombre: "DreamShaper 8 + QR Code Monster" },
   presentador: { tipo: "fijo", nombre: "InfiniteTalk · LongCat Avatar · Vidu S3 Avatar (se elige en «Motor»)" },

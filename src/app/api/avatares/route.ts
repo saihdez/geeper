@@ -8,12 +8,17 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { guardarImagenSubida } from "@/lib/imagen-subida";
+import { imagenElegida } from "@/lib/modelos-ia";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { LOOKS, LUCES, NOMBRES } from "@/lib/prompt-camara";
 
 export const dynamic = "force-dynamic";
 
 const FOTOS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+
+/** Con un retrato nuevo se usa el modelo elegido; para retoques desde una foto, Qwen Edit manda (DECISIONES §81). */
+const conModelo = <T extends { descripcion: string }>(pedido: T, modelo: string | null) =>
+  (!pedido.descripcion.trim() || !modelo ? pedido : { ...pedido, modelo });
 
 /** Biblioteca de avatares y lo que hace falta para crear uno (estilos, fondos, luces, looks). */
 export async function GET() {
@@ -51,7 +56,10 @@ export async function POST(req: Request) {
     const w = revisarWan2gp();
     if (w.falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
     const form = await req.formData();
-    const pedido = Pedido.parse(JSON.parse(String(form.get("pedido") ?? "{}")));
+    const base = Pedido.parse(JSON.parse(String(form.get("pedido") ?? "{}")));
+    // El modelo se lee de la elección guardada (no del formulario): así «Hacer otras 4» usa el mismo que dibujó.
+    const elegido = await imagenElegida("retrato");
+    const pedido = conModelo(base, elegido);
     const foto = form.get("foto");
     let rutaFoto: string | undefined;
     let consentimiento: { texto: string; fecha: string } | undefined;

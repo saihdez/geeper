@@ -4,14 +4,14 @@
  * con --probar sólo valida con `wgp.py --dry-run`.
  *
  *   pnpm tsx scripts/avatar.ts --lista
- *   pnpm tsx scripts/avatar.ts crear "<descripción>" [--estilo realista|animado-3d|anime|caricatura|ilustracion|plastilina]
- *        [--fondo liso|estudio|oficina|casa|exterior] [--luz …] [--look …] [--semilla N] [--probar]
+ *   pnpm tsx scripts/avatar.ts crear "<descripción>" [--estilo realista|hiperreal|natural|blanco-negro|animado-3d|anime|caricatura|ilustracion|plastilina]
+ *        [--fondo liso|estudio|oficina|casa|exterior] [--luz …] [--look …] [--modelo <id>] [--semilla N] [--probar]
  *   pnpm tsx scripts/avatar.ts guardar <propuesta> <toma> "<nombre>"
  *   pnpm tsx scripts/avatar.ts retocar <avatar> "<instrucción>"
  *   pnpm tsx scripts/avatar.ts presentador <slug> <avatar> [--burbuja] [--esquina abajo-derecha] [--escenas 1,3]
  *        [--calidad normal|alta] [--probar]
  */
-import { crearPropuesta, generarPropuesta, guardarAvatar, listarAvatares, Pedido, probarPropuesta, retocarAvatar } from "../src/lib/avatares";
+import { crearPropuesta, generarPropuesta, guardarAvatar, listarAvatares, MODELO_RETRATO, Pedido, probarPropuesta, retocarAvatar } from "../src/lib/avatares";
 import { db } from "../src/lib/db";
 import { escenasEnLinea } from "../src/lib/linea";
 import { generarPresentador, probarPresentador, type OpcionesPresentador } from "../src/lib/presentador";
@@ -53,11 +53,11 @@ async function main() {
   if (op.lista || accion === "lista") {
     const as = await listarAvatares();
     if (!as.length) console.log("No hay avatares todavía.");
-    for (const a of as) console.log(`${a.id.padEnd(28)} ${a.nombre.padEnd(20)} ${a.estilo.padEnd(11)} ${a.versiones.length} retoques · ${a.licencia}`);
+    for (const a of as) console.log(`${a.id.padEnd(28)} ${a.nombre.padEnd(20)} ${a.estilo.padEnd(11)} ${a.versiones.length} retoques · ${a.modelo ?? MODELO_RETRATO} · ${a.licencia}`);
     return;
   }
   if (accion === "crear") {
-    const pedido = Pedido.parse({ descripcion: resto.join(" "), estilo: op.estilo, fondo: op.fondo, luz: op.luz, look: op.look, semilla: op.semilla ? Number(op.semilla) : undefined });
+    const pedido = Pedido.parse({ descripcion: resto.join(" "), estilo: op.estilo, fondo: op.fondo, luz: op.luz, look: op.look, modelo: op.modelo, semilla: op.semilla ? Number(op.semilla) : undefined });
     const id = await crearPropuesta({ pedido });
     console.log(`Propuesta ${id}`);
     if (op.probar) {
