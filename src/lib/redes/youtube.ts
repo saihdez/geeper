@@ -121,6 +121,10 @@ export function clasificarYoutube(cuerpo: string): ErrorRed | null {
   }
   const e = j.error as { errors?: { reason?: string }[]; message?: string } | undefined;
   const razones = typeof e === "object" && e ? (e.errors ?? []).map((x) => x.reason ?? "") : [];
+  if (razones.includes("accessNotConfigured") || /has not been used in project|SERVICE_DISABLED/.test(cuerpo)) {
+    // Lo arregla la dueña o el dueño de la app en Google Cloud: ni la cuenta ni el permiso tienen nada malo.
+    return new ErrorRed("red", "La app de Geeper en Google todavía no tiene prendida la YouTube Data API v3. Préndela en Google Cloud, espera unos minutos y vuelve a conectar.", undefined, 403);
+  }
   if (razones.some((r) => r === "quotaExceeded" || r === "dailyLimitExceeded" || r === "uploadLimitExceeded")) {
     const hasta = proximaMedianochePacifico();
     return new ErrorRed("cuota", `YouTube: cuota diaria agotada (${razones.join(", ")}); se reinicia a medianoche hora del Pacífico`, hasta, 403);
