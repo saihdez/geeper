@@ -357,7 +357,7 @@
     "analisisDetalle": "Organiza peticiones largas de análisis y planificación.",
     "revisar": "Segunda revisión",
     "revisarDetalle": "Revisa el borrador cuando pides verificarlo. Consume otra respuesta local.",
-    "reparar": "Corrección de formato",
+    "reparar": "Corregir respuestas",
     "repararDetalle": "Intenta corregir una vez los datos que no pasan la validación.",
     "codigo": "Diagnóstico de código",
     "codigoDetalle": "Tras dos fallos consecutivos, propone causas y pruebas a Codex.",
