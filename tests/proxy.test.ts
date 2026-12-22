@@ -67,6 +67,7 @@ describe("matcher del proxy: las subidas no pasan por la copia de 10 MB", () => 
     "/api/proyectos/p1/clip",
     "/api/workflows/w1",
     "/api/escenas-3d",
+    "/api/escenas-3d/modelo-ligero",
     "/api/invitaciones/p1/avnac",
     "/api/demos/grabacion",
     "/api/juegos/p1/grabacion",
