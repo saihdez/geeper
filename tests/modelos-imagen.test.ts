@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { esDeLaFabrica } from "@/lib/fabrica";
 import { usoComercial } from "@/lib/licencias";
-import { ACABADO_IMAGEN, ajustesImagen, MODELOS_IMAGEN, nombreOpcionImagen } from "@/lib/modelos-imagen";
+import { ACABADO_IMAGEN, ajustesImagen, esModeloImagen, MODELOS_IMAGEN, modelosRetrato, nombreOpcionImagen } from "@/lib/modelos-imagen";
 import { TAREAS_IA } from "@/lib/modelos-ia-tareas";
 import { pedidosRepintar } from "@/lib/repintar";
 import { pista, validarProyecto } from "@/lib/esquema";
@@ -34,9 +34,22 @@ describe("modelos de imagen para elegir", () => {
     expect(nombreOpcionImagen(m, true)).not.toMatch(/baja/);
   });
 
-  it("las imágenes del video nuevo y de una escena se pueden elegir", () => {
+  it("las imágenes del video nuevo, de una escena y el retrato se pueden elegir", () => {
     expect(TAREAS_IA["imagen-video"].tipo).toBe("imagen");
     expect(TAREAS_IA["imagen-escena"].tipo).toBe("imagen");
+    expect(TAREAS_IA.retrato.tipo).toBe("imagen");
+  });
+
+  it("las de retrato: sólo las realistas, en esta PC y del más rápido al más lento", () => {
+    const r = modelosRetrato();
+    expect(r.length).toBeGreaterThan(0);
+    for (const m of r) {
+      expect(m.categoria).toBe("realistas");
+      expect(m.nube).toBeUndefined();
+      expect(esModeloImagen(m.id)).toBe(true);
+    }
+    const segundos = r.map((m) => m.segundos);
+    expect(segundos).toEqual([...segundos].sort((a, b) => a - b));
   });
 });
 

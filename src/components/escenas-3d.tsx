@@ -1,4 +1,5 @@
 "use client";
+import { ModeloLigero } from "./modelo-ligero";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { valoresPara } from "@/lib/presets";
@@ -1112,6 +1113,7 @@ export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
         <p className="text-sm text-tenue">{tr("intro")}</p>
         <EnlaceWorkflows categoria="3D" />
       </header>
+      {datos?.blender.listo && <ModeloLigero />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && <p className="text-tenue">{tr("cargando")}</p>}
       {datos && !datos.blender.listo && <PrepararBlender datos={datos} recargar={() => void recargar()} />}

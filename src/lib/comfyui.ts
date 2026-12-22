@@ -11,6 +11,8 @@
  *    conversión, se abre el editor de ComfyUI en un Chrome sin ventana y se usa la suya
  *    (`app.graphToPrompt()`); el resultado va a `/prompt` y se espera en `/history`.
  */
+import type { EntradaIndice, CategoriaIndice } from "./comfyui-tipos";
+export type { EntradaIndice, CategoriaIndice } from "./comfyui-tipos";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -56,32 +58,6 @@ export function faltaComfyui(dir = COMFYUI_DIR, python = COMFYUI_PYTHON): string
 
 // ---------------------------------------------------------------------------------------------------
 // Catálogo
-
-export interface EntradaIndice {
-  name: string;
-  title?: string;
-  description?: string;
-  mediaType?: string;
-  tags?: string[];
-  models?: string[];
-  size?: number;
-  openSource?: boolean;
-  requiresCustomNodes?: string[];
-  io?: { inputs?: { nodeId: number; nodeType: string; file?: string; mediaType?: string }[] };
-  thumbnail?: string[];
-  date?: string;
-  usage?: number;
-  tutorialUrl?: string;
-  minComfyUIVersion?: string;
-  /** ["cloud"]: sólo en la nube de Comfy; ["local"]: sólo en ComfyUI local. */
-  includeOnDistributions?: string[];
-}
-export interface CategoriaIndice {
-  title?: string;
-  moduleName?: string;
-  category?: string;
-  templates: EntradaIndice[];
-}
 
 export interface Workflow {
   id: string;

@@ -9,7 +9,9 @@ import { describe, expect, it, vi } from "vitest";
 // Y un gpu-solo falso: corre el comando y, al salir (también por SIGTERM), deja «restaurado».
 const HERRAMIENTAS = vi.hoisted(() => {
   const fs = process.getBuiltinModule("node:fs");
-  const tmp = `${process.env.TMPDIR || process.env.TEMP || "/tmp"}/geeper-wan2gp-prueba-${process.pid}`;
+  // El PID no basta: en esta máquina se reutiliza entre pasadas y el candado de una pasada muerta
+  // aparecía vacío en la siguiente. Un sufijo aleatorio deja cada pasada con su nombre.
+  const tmp = `${process.env.TMPDIR || process.env.TEMP || "/tmp"}/geeper-wan2gp-prueba-${process.pid}-${Date.now().toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`;
   fs.mkdirSync(`${tmp}/bin`, { recursive: true });
   fs.writeFileSync(`${tmp}/bin/gpu-solo`, `#!/usr/bin/env bash\ntrap 'echo ok > "${tmp}/restaurado"' EXIT\ntrap 'exit 130' INT TERM\n"$@"\n`, { mode: 0o755 });
   process.env.GEEPER_HERRAMIENTAS = tmp;
@@ -24,8 +26,8 @@ import { comandosWan2gp, FECHA_CORTE, INDICE_TORCH } from "@/lib/instalar-wan2gp
 import { planearPlano, velocidadParaLlenar } from "@/lib/plano";
 import { camaraDe, CAMARAS, LENTES, MOVIMIENTOS, NOMBRES, promptConCamara } from "@/lib/prompt-camara";
 import {
-  ajustesWan2gp, conValoresDelModelo, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp,
-  MODELO_POR_DEFECTO, MODELOS_PLANO, modeloPlano, probarWan2gp, resumirCorrida, rutaGuardada, type Avance,
+  ajustesPostproceso, ajustesWan2gp, conValoresDelModelo, correrPostproceso, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp,
+  type InstalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO, modeloPlano, probarWan2gp, resumirCorrida, rutaGuardada, FUERZA_ROSTRO, type Avance,
 } from "@/lib/wan2gp";
 import { etapaDePlano } from "../worker/ejecutores";
 import { proyectoDePrueba } from "./fixtures";
@@ -283,6 +285,74 @@ describe("cancelar con gpu-solo", () => {
     expect(await fs.readFile(path.join(HERRAMIENTAS, "restaurado"), "utf8")).toBe("ok\n");
     await fs.rm(dir, { recursive: true, force: true });
   });
+});
+
+describe("post-proceso: ampliar y detallar el rostro", () => {
+  // El wgp.py falso se copia a una carpeta temporal con su nombre real (faltaEnInstalacion exige «wgp.py»)
+  // para poder poner la fuente y la corrida al lado, como en el equipo de verdad.
+  const falsa = async (): Promise<InstalacionWan2gp> => {
+    const dir = await tmp("wan2gp-post-");
+    await fs.copyFile(path.join(FALSO, "wgp-postproceso.py"), path.join(dir, "wgp.py"));
+    return instalacionWan2gp(dir, process.execPath);
+  };
+  const conFuente = async (nombre: string, contenido = "archivo falso") => {
+    const dir = await tmp("wan2gp-fuente-");
+    const fuente = path.join(dir, nombre);
+    await fs.writeFile(fuente, contenido);
+    return { dir, fuente };
+  };
+
+  it("«ampliar ×2» arma el modo edit_postprocessing con lanczos*2", () => {
+    const a = ajustesPostproceso({ fuente: "/p/retrato.png", factor: 2 });
+    expect(a).toMatchObject({ mode: "edit_postprocessing", spatial_upsampling: "lanczos*2", image_mode: 1, video_source: "/p/retrato.png" });
+    expect(ajustesPostproceso({ fuente: "/p/v.mp4", factor: 1.5 }).spatial_upsampling).toBe("lanczos*1.5"); // con punto, como lo lee Wan2GP
+  });
+
+  it("«detallar el rostro al 70 %» manda el refiner y su valor en spatial_postprocessing_parameters", () => {
+    const a = ajustesPostproceso({ fuente: "/p/v.mp4", metodo: "h3facerefine", fuerza: 0.7 });
+    expect(a).toMatchObject({ image_mode: 0, spatial_upsampling: "h3facerefine", spatial_postprocessing_parameters: { face_strength: 0.7 } });
+    expect(ajustesPostproceso({ fuente: "/p/v.mp4", metodo: "taomatefvsr" }).spatial_postprocessing_parameters).toEqual({ face_strength: FUERZA_ROSTRO.taomatefvsr });
+  });
+
+  it("rechaza lo que Wan2GP diría que no, y dice qué hay", () => {
+    expect(() => ajustesPostproceso({ fuente: "  " })).toThrow(/Falta el archivo/);
+    expect(() => ajustesPostproceso({ fuente: "/p/a.png", metodo: "otro" as never })).toThrow(/lanczos, h3facerefine, taomatefvsr/);
+    expect(() => ajustesPostproceso({ fuente: "/p/a.txt" })).toThrow(/necesita ser una imagen o un video/);
+    expect(() => ajustesPostproceso({ fuente: "/p/a.png", metodo: "h3facerefine" })).toThrow(/sólo funciona con videos/);
+    expect(ajustesPostproceso({ fuente: "/p/a.png" }).spatial_upsampling).toBe("lanczos*1"); // sin factor no se amplía
+    expect(() => ajustesPostproceso({ fuente: "/p/v.mp4", factor: 3 })).not.toThrow();
+    expect(() => ajustesPostproceso({ fuente: "/p/v.mp4", factor: 2.7 })).toThrow(/Para ampliar hay que elegir una de estas/);
+    expect(() => ajustesPostproceso({ fuente: "/p/v.mp4", metodo: "h3facerefine", fuerza: 1.2 })).toThrow(/va de 0 a 1 en pasos de 0,05/);
+    expect(() => ajustesPostproceso({ fuente: "/p/a.png", fuerza: 0.7 })).toThrow(/no cambia el rostro/);
+  });
+
+  it("mejora una imagen y devuelve lo que quedó, sin tomar la GPU", async () => {
+    const i = await falsa();
+    const { dir, fuente } = await conFuente("retrato.png");
+    const corrida = path.join(dir, "corrida");
+    // El wgp.py falso no anuncia la ruta de las imágenes (como el real): se toma lo que quedó en out/.
+    // Con semilla fija el nombre sale predecible: «seed<semilla>_mejorado.png» (Wan2GP no anuncia la ruta).
+    const ajustes = ajustesPostproceso({ fuente, factor: 2, semilla: 7 });
+    expect(await correrPostproceso(i, ajustes, corrida)).toBe(path.join(corrida, "out", "seed7_mejorado.png"));
+    expect(JSON.parse(await fs.readFile(path.join(corrida, "ajustes.json"), "utf8"))).toMatchObject({ spatial_upsampling: "lanczos*2" });
+    // Del log sólo se comprueba que exista: en este sandbox los hijos reciben un socket en sus tuberías y su
+    // texto no llega al padre (se perdió también en las pruebas viejas de «correr wgp.py»). Afuera sí llega.
+    expect(existsSync(path.join(corrida, "wgp.log"))).toBe(true);
+    // Sin candado: la pasada es de CPU y no puede frenar a quien está viendo algo.
+    expect(existsSync(process.env.GPU_LOCK!)).toBe(false);
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 60000);
+
+  it("mejora un video y dice por qué falla si la pasada no se puede correr", async () => {
+    const i = await falsa();
+    const { dir, fuente } = await conFuente("toma.mp4");
+    const ajustes = ajustesPostproceso({ fuente, metodo: "h3facerefine" });
+    // El video sí se anuncia («Video file saved to Path: …»), así que esa ruta es la que se devuelve.
+    expect(await correrPostproceso(i, ajustes, path.join(dir, "corrida"))).toBe(path.join(dir, "corrida", "out", `seed${ajustes.seed}_mejorado.mp4`));
+    await expect(correrPostproceso(instalacionWan2gp("/no/existe"), ajustes, dir)).rejects.toThrow(/No está Wan2GP/);
+    await expect(correrPostproceso(i, { ...ajustes, video_source: path.join(dir, "nada.mp4") }, dir)).rejects.toThrow(/No se encontró «nada\.mp4»/);
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 60000);
 });
 
 describe("lenguaje de cámara", () => {

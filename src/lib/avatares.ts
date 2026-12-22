@@ -24,8 +24,9 @@ import { z } from "zod";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { LOOKS, LUCES } from "./prompt-camara";
+import { ajustesImagen, modeloImagen, modelosRetrato } from "./modelos-imagen";
 import { dirDatos, FFMPEG } from "./rutas";
-import { generarImagenes, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
 
 export const MAX_DESCRIPCION = 600;
 export const TOMAS = 4;
@@ -82,6 +83,13 @@ export const ESTILOS = {
     prompt: "candid smartphone photo, realistic skin texture, visible pores around nose and cheeks, natural slight unevenness, no filter, no retouching, filmed in a real environment",
     luz: "soft natural window light from the side, natural indoor lighting, no harsh highlights",
   },
+  hiperreal: {
+    nombre: "Hiperreal",
+    detalle: "Como una foto de estudio, con poros",
+    prompt:
+      "ultra-realistic portrait photograph, real skin texture with visible pores and fine lines, subtle natural blemishes, peach fuzz, slight facial asymmetry, no retouching, shot on a full-frame digital cinema camera, premium modern prime lens 85mm, shallow depth of field",
+    luz: "soft window light from the side, natural imperfect lighting",
+  },
   "blanco-negro": {
     nombre: "Blanco y negro",
     detalle: "Retrato de estudio elegante",
@@ -110,6 +118,15 @@ export const ENCUADRE_AVATAR =
   "head and shoulders portrait, centered, facing the camera, looking straight at the viewer, mouth closed and relaxed, " +
   "neutral friendly expression, both eyes visible, face fully visible and unobstructed, no hands near the face, no text, no watermark";
 
+/**
+ * Lo que delata a la IA en un retrato. Va como prompt negativo (la ruta de imagen de Wan2GP lo respeta; en los
+ * pasos de video Wan lo ignora, así que el avatar que habla no lo lleva). Es lo mismo que pide `PROMPT_REALISTA`
+ * para las escenas (`setup-video.ts`), escrito para un retrato.
+ */
+export const NEGATIVO_RETRATO =
+  "plastic skin, waxy skin, airbrushed, oversmoothed, cgi, 3d render, video game look, cartoon, illustration, painting, " +
+  "overexposed, oversaturated, glowing, symmetrical face, deformed hands, extra fingers, distorted face, watermark, text";
+
 export const Pedido = z.object({
   descripcion: z.string().trim().max(MAX_DESCRIPCION).default(""),
   estilo: EstiloZ.default("realista"),
@@ -117,6 +134,8 @@ export const Pedido = z.object({
   luz: z.enum(Object.keys(LUCES) as [keyof typeof LUCES, ...(keyof typeof LUCES)[]]).optional(),
   look: z.enum(Object.keys(LOOKS) as [keyof typeof LOOKS, ...(keyof typeof LOOKS)[]]).optional(),
   semilla: z.number().int().min(0).max(2147483647).optional(),
+  /** Modelo de imagen para dibujar el retrato (id de modelos-imagen.ts); sin él, Z-Image Turbo. */
+  modelo: z.string().trim().min(1).max(60).optional(),
 });
 export type Pedido = z.infer<typeof Pedido>;
 
@@ -186,16 +205,36 @@ export function promptRetoque(instruccion: string): string {
 
 const semillaDe = (s?: number) => (s !== undefined && s >= 0 ? Math.round(s) : Math.floor(Math.random() * 2147483647));
 
-export function ajustesRetratos(p: Pedido, cantidad = TOMAS): AjustesWan2gp {
+/** La licencia que hay que anotar en el avatar según el modelo con el que se dibujó (función pura). */
+export const licenciaDeRetrato = (modelo?: string) =>
+  modelo ? modeloImagen(modelo).licencia : LICENCIA_RETRATO;
+
+/**
+ * Los pedidos de Wan2GP para las tomas del retrato: uno por toma cuando hay un modelo elegido (cada uno con su
+ * semilla y su tamaño), o un solo pedido con `batch_size` en Z-Image Turbo, que es lo de siempre.
+ *
+ * Con los modelos de imagen NO se manda prompt negativo: esos perfiles no lo aplican, y el acabado de
+ * `ajustesImagen` ya pide «no text, no letters, no watermark». En Z-Image sí se aplica (Fase 1 del plan).
+ */
+export function ajustesRetratos(p: Pedido, cantidad = TOMAS): AjustesWan2gp[] {
   if (!p.descripcion.trim()) throw new Error("Describe a tu avatar: cómo es, qué edad tiene, cómo se viste…");
-  return {
+  const prompt = promptRetrato(p);
+  if (p.modelo) {
+    const m = modelosRetrato().find((x) => x.id === p.modelo);
+    if (!m) throw new Error(`Ese modelo de retrato no está disponible: ${p.modelo}`);
+    // El lote exige semillas distintas entre sí (revisarSemillas en wan2gp.ts).
+    const semilla = semillaDe(p.semilla);
+    return Array.from({ length: cantidad }, (_, i) => ajustesImagen(m.id, prompt, "9:16", (semilla + i * 7919) % 2147483647));
+  }
+  return [{
     model_type: MODELO_RETRATO,
     image_mode: 1,
-    prompt: promptRetrato(p),
+    prompt,
     resolution: RESOLUCION_RETRATO,
     batch_size: cantidad,
+    negative_prompt: NEGATIVO_RETRATO,
     seed: semillaDe(p.semilla),
-  };
+  }];
 }
 
 /** Qwen Edit con una o varias imágenes de referencia (la primera es el sujeto principal). */
@@ -235,6 +274,8 @@ export const Avatar = z.object({
   /** Con foto: lo que confirmó la persona, palabra por palabra, y cuándo. */
   consentimiento: z.object({ texto: z.string(), fecha: z.string() }).optional(),
   voz: VozAvatar.optional(),
+  /** El modelo de imagen con el que se dibujó el retrato (id de modelos-imagen.ts); ausente = Z-Image Turbo. */
+  modelo: z.string().min(1).max(60).optional(),
   /** Retratos anteriores (el actual es retrato.png), del más viejo al más nuevo. */
   versiones: z.array(Version).default([]),
   /** Retoque hecho que espera que la persona elija una opción (o se quede con el actual). */
@@ -369,8 +410,9 @@ async function guardarTomas(imagenes: string[], dir: string, desde: number): Pro
   }
 }
 
-function ajustesDePropuesta(pr: Propuesta): AjustesWan2gp {
-  if (pr.foto) return ajustesEdicion(promptDesdeFoto(pr.pedido), [pr.foto], pr.pedido.semilla, 2);
+/** Los pedidos de Wan2GP de una propuesta: con foto salen 2 retoques; desde una descripción, las tomas pedidas. */
+function ajustesDePropuesta(pr: Propuesta): AjustesWan2gp[] {
+  if (pr.foto) return [ajustesEdicion(promptDesdeFoto(pr.pedido), [pr.foto], pr.pedido.semilla, 2)];
   return ajustesRetratos(pr.pedido);
 }
 
@@ -380,8 +422,12 @@ export async function generarPropuesta(ctx: ContextoAvatar, id: string): Promise
   if (!pr) throw new Error("Esa propuesta de avatar ya no existe: vuelve a describirlo.");
   const dir = dirPropuesta(id);
   const ajustes = ajustesDePropuesta(pr);
-  ctx.log(`Avatar: ${ajustes.model_type}, ${ajustes.batch_size} tomas. Prompt: ${ajustes.prompt}`);
-  const imagenes = await generarImagenes({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: path.join(dir, "wan2gp", new Date().toISOString().replace(/[:.]/g, "-")), signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
+  const base = { instalacion: instalacionWan2gp(), dirCorrida: path.join(dir, "wan2gp", new Date().toISOString().replace(/[:.]/g, "-")), signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar };
+  // Con un solo pedido se usa batch_size; uno por toma sale como lote de semillas distintas (revisarSemillas).
+  ctx.log(`Avatar: ${ajustes[0]!.model_type}, ${ajustes.reduce((n, a) => n + Number(a.batch_size ?? 1), 0)} tomas. Prompt: ${ajustes[0]!.prompt}`);
+  const imagenes = ajustes.length === 1
+    ? await generarImagenes({ ...base, ajustes: ajustes[0]! })
+    : ((await generarImagenesLote({ ...base, ajustes })).filter((x): x is string => !!x));
   await guardarTomas(imagenes, dir, pr.tomas.length + 1);
   return { tomas: (await leerPropuesta(id))!.tomas };
 }
@@ -390,7 +436,7 @@ export async function generarPropuesta(ctx: ContextoAvatar, id: string): Promise
 export async function probarPropuesta(id: string) {
   const pr = await leerPropuesta(id);
   if (!pr) throw new Error("Esa propuesta de avatar ya no existe.");
-  return probarWan2gp(instalacionWan2gp(), ajustesDePropuesta(pr), path.join(dirPropuesta(id), "prueba"));
+  return probarWan2gp(instalacionWan2gp(), ajustesDePropuesta(pr)[0]!, path.join(dirPropuesta(id), "prueba"));
 }
 
 /** Guarda una toma de la propuesta como avatar nuevo de la biblioteca. */
@@ -408,10 +454,11 @@ export async function guardarAvatar(propuesta: string, toma: number, nombre: str
     origen: pr.foto ? "foto" : "descripcion",
     consentimiento: pr.consentimiento,
     voz,
+    modelo: pr.pedido.modelo,
     versiones: [],
     creado: ahora,
     actualizado: ahora,
-    licencia: pr.foto ? `foto propia o con permiso («${pr.consentimiento?.texto ?? ""}», ${pr.consentimiento?.fecha ?? ""}); ${LICENCIA_RETOQUE}` : LICENCIA_RETRATO,
+    licencia: pr.foto ? `foto propia o con permiso («${pr.consentimiento?.texto ?? ""}», ${pr.consentimiento?.fecha ?? ""}); ${LICENCIA_RETOQUE}` : licenciaDeRetrato(pr.pedido.modelo),
   };
   await fs.mkdir(dirAvatar(a.id), { recursive: true });
   await fs.copyFile(archivo, rutaRetrato(a.id));
