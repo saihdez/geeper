@@ -32,7 +32,14 @@ export function urlPuente(env: Record<string, string | undefined> = process.env)
 
 export type AppsPuente = Partial<Record<RedPuente, string>>;
 
-let cache: { apps: AppsPuente; hasta: number; tiktokDirecta?: boolean } | null = null;
+/** Lo que el puente dice de la app de Meta: su configuración de inicio de sesión y si Instagram entra por ella. */
+export interface MetaPuente {
+  config: string | null;
+  instagramUnificado: boolean;
+}
+const SIN_META: MetaPuente = { config: null, instagramUnificado: false };
+
+let cache: { apps: AppsPuente; hasta: number; tiktokDirecta?: boolean; meta?: MetaPuente; aprobadas?: RedPuente[] } | null = null;
 
 /** Los id públicos de las apps de Dimerso. Sin internet o sin puente, ninguno (no es un error). */
 export async function cargarAppsPuente(ahora = Date.now()): Promise<AppsPuente> {
@@ -40,35 +47,55 @@ export async function cargarAppsPuente(ahora = Date.now()): Promise<AppsPuente> 
   const base = urlPuente();
   let apps: AppsPuente = {};
   let tiktokDirecta = false;
+  let meta = SIN_META;
+  let aprobadas: RedPuente[] = [];
   if (base) {
     try {
       const r = await pedir(`${base}/api/oauth/apps`, { timeout: 8_000 });
       if (r.ok) {
-        const j = (await r.json()) as { apps?: Record<string, unknown>; opciones?: { tiktok?: { publicacionDirecta?: unknown } } };
+        const j = (await r.json()) as {
+          apps?: Record<string, unknown>;
+          opciones?: { tiktok?: { publicacionDirecta?: unknown }; meta?: { config?: unknown; instagramUnificado?: unknown }; aprobadas?: unknown };
+        };
         tiktokDirecta = j.opciones?.tiktok?.publicacionDirecta === true;
+        const lista = j.opciones?.aprobadas;
+        if (Array.isArray(lista)) aprobadas = lista.filter((r): r is RedPuente => typeof r === "string" && esRedPuente(r));
+        const config = j.opciones?.meta?.config;
+        // Un id de configuración de Meta es un número; cualquier otra cosa se ignora.
+        if (typeof config === "string" && /^\d{5,30}$/.test(config)) meta = { config, instagramUnificado: j.opciones?.meta?.instagramUnificado === true };
         for (const [red, id] of Object.entries(j.apps ?? {})) if (esRedPuente(red) && typeof id === "string" && id.trim()) apps[red] = id.trim();
       }
     } catch {
       apps = {};
     }
   }
-  cache = { apps, tiktokDirecta, hasta: ahora + (Object.keys(apps).length ? CACHE_MS : CACHE_FALLO_MS) };
+  cache = { apps, tiktokDirecta, meta, aprobadas, hasta: ahora + (Object.keys(apps).length ? CACHE_MS : CACHE_FALLO_MS) };
   return apps;
 }
 
-/** Lo último que se supo (sin salir a internet): para las funciones que no pueden esperar. */
 /** Si la app de TikTok de Dimerso ya puede publicar en público (pasó la auditoría). */
 export function tiktokDirectaPorPuente(): boolean {
   return cache?.tiktokDirecta === true;
 }
 
+/** Si la red ya aprobó la app de Dimerso para cualquier cuenta; si no, sólo entran las autorizadas (de prueba). */
+export function aprobadaPorPuente(red: IdRed): boolean {
+  return (cache?.aprobadas ?? []).includes(red as RedPuente);
+}
+
+/** La configuración de inicio de sesión de la app de Meta de Dimerso (`config_id`), si el puente la dio. */
+export function metaPorPuente(): MetaPuente {
+  return cache?.meta ?? SIN_META;
+}
+
+/** Lo último que se supo (sin salir a internet): para las funciones que no pueden esperar. */
 export function appsPuenteEnCache(): AppsPuente {
   return cache?.apps ?? {};
 }
 
 /** Para pruebas. */
-export function olvidarAppsPuente(apps?: AppsPuente, tiktokDirecta = false) {
-  cache = apps ? { apps, tiktokDirecta, hasta: Date.now() + CACHE_MS } : null;
+export function olvidarAppsPuente(apps?: AppsPuente, tiktokDirecta = false, meta: MetaPuente = SIN_META) {
+  cache = apps ? { apps, tiktokDirecta, meta, hasta: Date.now() + CACHE_MS } : null;
 }
 
 export function vueltaPuente(red: IdRed): string {

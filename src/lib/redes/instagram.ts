@@ -1,5 +1,7 @@
 /**
- * Instagram con «Instagram API with Instagram Login» (cuentas profesionales, sin página de Facebook).
+ * Instagram con «Instagram API with Instagram Login» (cuentas profesionales, sin página de Facebook) o, con la
+ * app de Meta de Dimerso, con el «inicio de sesión unificado» (Facebook Login for Business + `config_id`), que
+ * es lo único que Meta da a las apps nuevas: la cuenta de Instagram unida a una página, por graph.facebook.com.
  * Reels por subida reanudable: contenedor (`upload_type=resumable`) → rupload → estado → media_publish.
  * Ver docs/PUBLICAR.md §3 y §9. Documentación consultada (nov. 2026):
  * - developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login
@@ -12,15 +14,21 @@
  */
 import { cifra } from "../estadisticas/cifras";
 import { appDe, credenciales, urlCallback } from "./config";
-import { pedirPuente } from "./puente";
+import { metaPorPuente, pedirPuente } from "./puente";
 import { errorDe, formulario, pedir, pedirJson } from "./http";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, subirTramoRupload, textoSesion, uriSubida } from "./meta";
 import { registrarSecreto } from "./secretos";
 import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type PermisoPuente, type Red, type Sesion, type Tokens } from "./tipos";
 
 const GRAPH = `https://graph.instagram.com/${GRAPH_VERSION}`;
+const GRAPH_FB = `https://graph.facebook.com/${GRAPH_VERSION}`;
 /** manage_insights: vistas y compartidos de cada Reel (PUBLICAR.md §14). */
 const SCOPES = ["instagram_business_basic", "instagram_business_content_publish", "instagram_business_manage_insights"];
+/**
+ * Los permisos con el inicio de sesión unificado (los nombres viejos, sin «business_»). Los trae la configuración
+ * de la app; se guardan con la cuenta para saber que se conectó así y que va por graph.facebook.com.
+ */
+const SCOPES_UNIFICADO = ["instagram_basic", "instagram_content_publish", "instagram_manage_insights", "pages_show_list", "pages_read_engagement", "business_management"];
 const MAX_CAPTION = 2200;
 const DIA_MS = 24 * 60 * 60_000;
 /** Margen al buscar el media ya publicado tras un corte (relojes desfasados). */
@@ -34,7 +42,16 @@ export function clasificarErrorInstagram(contexto: string) {
 }
 
 // VERIFICAR: graph.instagram.com acepta el token en `Authorization: Bearer` (así no viaja en la query).
-const graph = crearGraph(GRAPH, clasificarErrorInstagram);
+const graphIg = crearGraph(GRAPH, clasificarErrorInstagram);
+const graphFb = crearGraph(GRAPH_FB, clasificarErrorInstagram);
+
+/** Si la cuenta se conectó con el inicio de sesión unificado (sus permisos tienen los nombres viejos). */
+const unificada = (scopes: string | null | undefined) => !!scopes && tieneScope(scopes, "instagram_content_publish");
+
+/** Cada cuenta va a su Graph: graph.instagram.com (Instagram Login) o graph.facebook.com (unificado). */
+function graph<T>(c: { acceso: string; scopes?: string | null }, ruta: string, contexto: string, init?: RequestInit): Promise<T> {
+  return (unificada(c.scopes) ? graphFb : graphIg)<T>(c, ruta, contexto, init);
+}
 const texto = (s: Sesion, k: string) => textoSesion(s, k, "Instagram");
 
 /** "2026-11-18T12:00:00+0000" → Date (Graph manda el huso sin dos puntos). */
@@ -70,7 +87,7 @@ function porNombre(r: Insights): Record<string, number | null> {
  */
 export async function estadisticasInstagram(c: CuentaDescifrada, ids: string[]): Promise<Map<string, CifrasRed>> {
   const out = new Map<string, CifrasRed>();
-  const conInsights = tieneScope(c.scopes, "instagram_business_manage_insights");
+  const conInsights = tieneScope(c.scopes, "instagram_business_manage_insights") || tieneScope(c.scopes, "instagram_manage_insights");
   for (const id of new Set(ids)) {
     const ruta = encodeURIComponent(id);
     try {
@@ -140,6 +157,55 @@ async function canjePorPuente(puente: PermisoPuente): Promise<{ d: Corto; largo:
   return { d: r.corto ?? {}, largo: r.largo };
 }
 
+interface PaginaConInstagram {
+  id: string;
+  access_token?: string;
+  instagram_business_account?: { id?: string; username?: string; profile_picture_url?: string };
+}
+
+/**
+ * Inicio de sesión unificado: el puente canjea el código con la app de Facebook (token de usuario largo) y aquí
+ * se buscan las cuentas de Instagram unidas a las páginas que la persona eligió. Cada una queda con el token de
+ * su página, que no vence mientras el de usuario sea largo (igual que en facebook.ts).
+ * VERIFICAR: que Meta deje elegir una cuenta de Instagram sin página en esta pantalla; si pasa, no aparece aquí.
+ */
+async function canjeUnificado(puente: PermisoPuente): Promise<CuentaNueva[]> {
+  const largo = await pedirPuente<{ access_token?: string }>("canje", "instagram", { ...puente }, "Canje de código de Instagram", clasificarErrorInstagram("Canje de código de Instagram"));
+  if (!largo.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
+  registrarSecreto(largo.access_token);
+  const cuentas: CuentaNueva[] = [];
+  const campos = "id,access_token,instagram_business_account{id,username,profile_picture_url}";
+  let siguiente: string | undefined = `${GRAPH_FB}/me/accounts?fields=${encodeURIComponent(campos)}&limit=100`;
+  for (let vueltas = 0; siguiente && vueltas < 20; vueltas++) {
+    const pag: { data?: PaginaConInstagram[]; paging?: { next?: string } } = await pedirJson(
+      siguiente,
+      { headers: { Authorization: `Bearer ${largo.access_token}` } },
+      "Cuentas de Instagram",
+      clasificarErrorInstagram("Cuentas de Instagram"),
+    );
+    for (const p of pag.data ?? []) {
+      const ig = p.instagram_business_account;
+      if (!ig?.id || !p.access_token) continue;
+      registrarSecreto(p.access_token);
+      cuentas.push({
+        externoId: ig.id,
+        usuario: ig.username ?? ig.id,
+        avatarUrl: ig.profile_picture_url ?? null,
+        tokens: { acceso: p.access_token, refresco: null, expira: null, scopes: SCOPES_UNIFICADO.join(" "), via: "puente" },
+      });
+    }
+    const n: string | undefined = pag.paging?.next;
+    siguiente = n && new URL(n).hostname === "graph.facebook.com" ? n : undefined;
+  }
+  if (!cuentas.length) {
+    throw new ErrorRed(
+      "red",
+      "No encontré ninguna cuenta de Instagram profesional unida a las páginas que elegiste. Une tu Instagram a una página de Facebook (en Instagram: Configuración → Cuenta → Compartir en otras apps) y vuelve a conectar.",
+    );
+  }
+  return cuentas;
+}
+
 export const instagram: Red = {
   id: "instagram",
   nombre: "Instagram",
@@ -151,6 +217,18 @@ export const instagram: Red = {
 
   urlConexion(state) {
     const app = appDe("instagram");
+    const meta = app.modo === "puente" ? metaPorPuente() : null;
+    if (meta?.instagramUnificado && meta.config) {
+      const f = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
+      f.searchParams.set("client_id", app.id);
+      f.searchParams.set("redirect_uri", app.redirect);
+      f.searchParams.set("state", state);
+      f.searchParams.set("response_type", "code");
+      f.searchParams.set("config_id", meta.config);
+      // Como en facebook.ts: vuelve a dejar elegir páginas al conectar otra cuenta.
+      f.searchParams.set("auth_type", "rerequest");
+      return f.toString();
+    }
     const u = new URL("https://www.instagram.com/oauth/authorize");
     u.searchParams.set("client_id", app.id);
     u.searchParams.set("redirect_uri", app.redirect);
@@ -163,6 +241,7 @@ export const instagram: Red = {
   },
 
   async canjear(code, _verificador, puente) {
+    if (puente && metaPorPuente().instagramUnificado) return canjeUnificado(puente);
     const { d, largo } = puente ? await canjePorPuente(puente) : await canjeDirecto(code);
     const yo = await graph<{ id?: string; user_id?: string | number; username?: string; profile_picture_url?: string }>(
       { acceso: largo.access_token },
@@ -189,6 +268,8 @@ export const instagram: Red = {
   },
 
   async refrescar(c): Promise<Tokens> {
+    // Con el inicio de sesión unificado se guarda el token de la página, que no vence: si dejó de servir, reconectar.
+    if (unificada(c.scopes)) throw new ErrorRed("auth", "El permiso de esta cuenta de Instagram ya no sirve: reconecta la cuenta");
     // Sólo se puede con un token largo vigente de más de 24 h; si ya venció hay que reconectar.
     const u = new URL("https://graph.instagram.com/refresh_access_token");
     u.searchParams.set("grant_type", "ig_refresh_token");
@@ -292,6 +373,6 @@ export const instagram: Red = {
 
   estadisticas: estadisticasInstagram,
   permisoEstadisticas(scopes) {
-    return tieneScope(scopes, "instagram_business_manage_insights") ? null : "Reconecta esta cuenta de Instagram para ver las vistas y las veces que se compartió.";
+    return tieneScope(scopes, "instagram_business_manage_insights") || tieneScope(scopes, "instagram_manage_insights") ? null : "Reconecta esta cuenta de Instagram para ver las vistas y las veces que se compartió.";
   },
 };

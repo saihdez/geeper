@@ -12,7 +12,7 @@
  * Sólo Reels (9:16, 3 a 90 s). Los videos 16:9 de página (`/{page_id}/videos`) quedan fuera por ahora.
  */
 import { appDe, credenciales, urlCallback } from "./config";
-import { pedirPuente } from "./puente";
+import { metaPorPuente, pedirPuente } from "./puente";
 import { cifra } from "../estadisticas/cifras";
 import { formulario, pedirJson } from "./http";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, HORA_MS, subirTramoRupload, textoSesion, uriSubida } from "./meta";
@@ -133,7 +133,11 @@ export const facebook: Red = {
     u.searchParams.set("redirect_uri", app.redirect);
     u.searchParams.set("state", state);
     u.searchParams.set("response_type", "code");
-    u.searchParams.set("scope", SCOPES.join(","));
+    // Las apps de Meta nuevas (inicio de sesión con Facebook para empresas) rechazan `scope` y piden la
+    // configuración, que ya trae los permisos y las páginas que se pueden elegir.
+    const config = app.modo === "puente" ? metaPorPuente().config : null;
+    if (config) u.searchParams.set("config_id", config);
+    else u.searchParams.set("scope", SCOPES.join(","));
     // Vuelve a pedir los permisos (y deja elegir páginas) aunque ya se hayan negado antes. Facebook no
     // documenta hoy un parámetro para forzar elegir otra cuenta: se usa la sesión abierta del navegador.
     u.searchParams.set("auth_type", "rerequest");

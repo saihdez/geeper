@@ -278,6 +278,113 @@ describe("opciones del puente y TikTok", () => {
   });
 });
 
+describe("Meta con el inicio de sesión unificado", () => {
+  const unificado: EntornoPuente = {
+    ...env,
+    GEEPER_INSTAGRAM_ID: undefined,
+    GEEPER_INSTAGRAM_SECRETO: undefined,
+    GEEPER_FACEBOOK_ID: "fb-id",
+    GEEPER_FACEBOOK_SECRETO: "fb-secreto",
+    GEEPER_META_CONFIG: "123456789",
+  };
+
+  it("sin app de Instagram, el puente da la de Facebook para Instagram y la configuración", async () => {
+    const j = (await (await manejarPuente(pedido("/a"), "apps", "", unificado)).json()) as {
+      apps: Record<string, string | null>;
+      opciones: { meta: { config: string | null; instagramUnificado: boolean } };
+    };
+    expect(j.apps.instagram).toBe("fb-id");
+    expect(j.opciones.meta).toEqual({ config: "123456789", instagramUnificado: true });
+    expect((j.opciones as unknown as { aprobadas: string[] }).aprobadas).toEqual([]);
+    // Con app de Instagram propia del puente, Instagram sigue con su login.
+    const viejo = (await (await manejarPuente(pedido("/a"), "apps", "", { ...env, GEEPER_META_CONFIG: "123456789" })).json()) as typeof j;
+    expect(viejo.apps.instagram).toBe("ig-id");
+    expect(viejo.opciones.meta.instagramUnificado).toBe(false);
+  });
+
+  it("la PC sabe qué redes ya aceptan cualquier cuenta", async () => {
+    const { aprobadaPorPuente, cargarAppsPuente, olvidarAppsPuente } = await import("../src/lib/redes/puente");
+    vi.stubGlobal("fetch", vi.fn(async () => manejarPuente(pedido("/a"), "apps", "", { ...unificado, GEEPER_REDES_APROBADAS: "youtube, otra" })));
+    olvidarAppsPuente();
+    await cargarAppsPuente();
+    expect(aprobadaPorPuente("youtube")).toBe(true);
+    expect(aprobadaPorPuente("facebook")).toBe(false);
+    olvidarAppsPuente();
+  });
+
+  it("el canje de Instagram unificado va por Graph de Facebook con la clave de Facebook", async () => {
+    const sobre = sellarSobre({ r: "instagram", c: "CODIGO", d: desafioDe(llave), e: Date.now() + 60_000 }, SECRETO);
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        return url.includes("fb_exchange_token") ? Response.json({ access_token: "largo", expires_in: 5_000_000 }) : Response.json({ access_token: "corto" });
+      }),
+    );
+    const r = await manejarPuente(pedido("/c", post({ sobre, llave })), "canje", "instagram", unificado);
+    expect(await r.json()).toMatchObject({ access_token: "largo" });
+    expect(urls.every((u) => u.startsWith("https://graph.facebook.com/"))).toBe(true);
+    expect(new URL(urls[0]!).searchParams.get("client_secret")).toBe("fb-secreto");
+    expect(new URL(urls[0]!).searchParams.get("redirect_uri")).toBe("https://puente.example/api/oauth/vuelta/instagram");
+  });
+
+  it("en la PC: pantalla con config_id, cuentas desde las páginas y Graph de Facebook al publicar", async () => {
+    const antes = { url: process.env.GEEPER_PUENTE_URL, config: process.env.GEEPER_CONFIG };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-puente-meta-"));
+    process.env.GEEPER_CONFIG = dir;
+    process.env.GEEPER_PUENTE_URL = "https://puente.example";
+    try {
+      const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
+      const { instagram } = await import("../src/lib/redes/instagram");
+      const { facebook } = await import("../src/lib/redes/facebook");
+      olvidarAppsPuente({ instagram: "fb-id", facebook: "fb-id" }, false, { config: "123456789", instagramUnificado: true });
+
+      const ig = new URL(instagram.urlConexion("st", "ch"));
+      expect(ig.hostname).toBe("www.facebook.com");
+      expect(ig.searchParams.get("config_id")).toBe("123456789");
+      expect(ig.searchParams.get("scope")).toBeNull();
+      expect(ig.searchParams.get("redirect_uri")).toBe("https://puente.example/api/oauth/vuelta/instagram");
+      const fb = new URL(facebook.urlConexion("st", "ch")).searchParams;
+      expect(fb.get("config_id")).toBe("123456789");
+      expect(fb.get("scope")).toBeNull();
+
+      const vistas: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          vistas.push(url);
+          if (url.endsWith("/api/oauth/canje/instagram")) return Response.json({ access_token: "usuario-largo", expires_in: 5_000_000 });
+          if (url.includes("/me/accounts")) {
+            return Response.json({
+              data: [
+                { id: "p1", access_token: "tok-p1", instagram_business_account: { id: "ig1", username: "sol.tienda", profile_picture_url: "https://x/a.jpg" } },
+                { id: "p2", access_token: "tok-p2" },
+              ],
+            });
+          }
+          if (url.includes("/ig1/media")) return Response.json({ id: "cont1", uri: "https://rupload.facebook.com/ig-api-upload/v27.0/cont1" });
+          throw new Error(`inesperado: ${url}`);
+        }),
+      );
+      const cuentas = await instagram.canjear("", "", { sobre: "S", llave: "L" });
+      expect(cuentas).toHaveLength(1);
+      expect(cuentas[0]).toMatchObject({ externoId: "ig1", usuario: "sol.tienda", tokens: { acceso: "tok-p1", expira: null, via: "puente" } });
+      const c = { id: "1", red: "instagram" as const, externoId: "ig1", usuario: "sol.tienda", acceso: "tok-p1", refresco: null, expira: null, scopes: cuentas[0]!.tokens.scopes ?? "", via: "puente" as const };
+      await instagram.iniciarSubida!(c, { ruta: "/x.mp4", bytes: 10 } as never, { titulo: "Hola", descripcion: "", privacidad: "publico" } as never);
+      expect(vistas.at(-1)).toMatch(/^https:\/\/graph\.facebook\.com\/v[\d.]+\/ig1\/media$/);
+      await expect(instagram.refrescar(c)).rejects.toThrow(/reconecta/);
+      expect(instagram.permisoEstadisticas!(c.scopes)).toBeNull();
+    } finally {
+      for (const [k, v] of [["GEEPER_PUENTE_URL", antes.url], ["GEEPER_CONFIG", antes.config]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("cuentas por negocio", () => {
   const previo = process.env.GEEPER_DATA;
   let dir = "";
