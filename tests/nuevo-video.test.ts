@@ -171,7 +171,7 @@ describe("usar un video de MoneyPrinterTurbo (UX-39)", () => {
     const { CODIGO_MPT } = await import("@/components/form-nuevo");
     expect(CODIGO_MPT.test("c721927b-353e-4dce-9bbb-8ce7d33ed5f2")).toBe(true);
     expect(CODIGO_MPT.test("hola")).toBe(false);
-    const servidor = readFileSync(path.join(process.cwd(), "src", "lib", "servicios.ts"), "utf8");
+    const servidor = readFileSync(path.join(process.cwd(), "src", "servicios", "servicios.ts"), "utf8");
     expect(servidor).toContain(`if (!${CODIGO_MPT.toString()}.test(taskId))`);
   });
 });

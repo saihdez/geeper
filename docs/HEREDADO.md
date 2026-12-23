@@ -86,7 +86,7 @@ de video a US$0 cuyo único sitio (`sitio/`) es la página legal para la verific
 
 | Pieza | Qué hace | En Geeper |
 |---|---|---|
-| `src/shared/audit-issues.ts` | Registro de problemas de la auditoría: gravedad, explicación y cómo arreglarlo (`missing-title`, `duplicate-title`, `missing-meta-description`…) | **Portada la idea** a `src/lib/redes/revision-texto.ts`: en el panel de publicar, cada cuenta muestra «✓ listo» o lo que la red recortaría, ignoraría o rechazaría, con botón de arreglo cuando se puede (YouTube: `<` `>`, título > 70 que se corta, sin descripción, descripción > 5000 bytes, > 60 hashtags; TikTok e Instagram: 2200 caracteres; Instagram: > 30 hashtags o > 20 menciones bloquea). Avisa de títulos repetidos en la cuenta, en cualquier proyecto (`/api/cuentas/titulos`) |
+| `src/shared/audit-issues.ts` | Registro de problemas de la auditoría: gravedad, explicación y cómo arreglarlo (`missing-title`, `duplicate-title`, `missing-meta-description`…) | **Portada la idea** a `src/servicios/redes/revision-texto.ts`: en el panel de publicar, cada cuenta muestra «✓ listo» o lo que la red recortaría, ignoraría o rechazaría, con botón de arreglo cuando se puede (YouTube: `<` `>`, título > 70 que se corta, sin descripción, descripción > 5000 bytes, > 60 hashtags; TikTok e Instagram: 2200 caracteres; Instagram: > 30 hashtags o > 20 menciones bloquea). Avisa de títulos repetidos en la cuenta, en cualquier proyecto (`/api/cuentas/titulos`) |
 | Skills `keyword-research`, `keyword-clustering` | Elegir temas por lo que la gente busca y por encaje con el negocio, no por volumen; no inventar métricas | **Hecho con fuente gratis**: «Lo que busca la gente en YouTube» (`src/lib/busquedas.ts`, autocompletado de YouTube, sin clave; país en `GEEPER_PAIS_BUSQUEDAS`, por defecto MX) al escribir el tema en /nuevo y en el radar de tendencias. No es API oficial: si falla, no se muestra nada. Sale a Google sólo el texto del tema. Sin volúmenes: open-seo los saca de DataForSEO (de pago) |
 | Auditoría de sitio, Lighthouse, backlinks, rank tracking, visibilidad en IA, SEO local | Rastreador propio + DataForSEO + LLMs | **No**: SEO web o de pago; `sitio/` no compite en búsquedas |
 | MCP y skills de SEO para agentes | Herramientas sobre su API | **No**: requieren una instancia de OpenSEO con clave de DataForSEO |
@@ -150,7 +150,7 @@ con `gpu-lock` antes de pensar en una biblioteca generada.
 
 **Integrado el 2026-11-20** (DECISIONES §23–§25): «Hacer una versión en otro idioma», voces diseñadas con VoxCPM2 y efectos de sonido con MOSS-SoundEffect. Abajo, las ideas de origen.
 
-**Para la Localización (PRODUCTO.md §4)**, ideas de su doblaje (reescritas en `src/lib/traducir.ts`):
+**Para la Localización (PRODUCTO.md §4)**, ideas de su doblaje (reescritas en `src/servicios/traducir.ts`):
 
 - **Antes de sintetizar**, estimar cuánto durará cada frase traducida con los caracteres por segundo
   medidos en la voz del propio proyecto (mediana de lo ya generado; sin datos, ~15,5 car./s en español) y
@@ -267,7 +267,7 @@ Lector y editor de PDF en Rust (egui), MIT o Apache-2.0, sin telemetría. No tra
 
 **Hecho:**
 - **Archivos secretos verificados al leerlos** (idea de su archivo de control, que rechaza enlaces
-  simbólicos, archivos de otro usuario y permisos abiertos): `src/lib/redes/archivo-privado.ts`. La
+  simbólicos, archivos de otro usuario y permisos abiertos): `src/servicios/redes/archivo-privado.ts`. La
   clave de cifrado y `redes.json` se abren con `O_NOFOLLOW` y se validan con `fstat` sobre el mismo
   descriptor (archivo normal, del usuario, sin permisos para grupo ni otros). Antes, una clave con
   permisos 644 se usaba igual, y un `redes.json` ilegible se tomaba como «sin redes configuradas».
@@ -277,7 +277,7 @@ Lector y editor de PDF en Rust (egui), MIT o Apache-2.0, sin telemetría. No tra
   `--informe` devuelve un solo JSON para agentes.
 
 - **Aviso en lenguaje simple + «Protegerlos ahora»** en Cuentas y Sistema (`components/aviso-privados.tsx`,
-  `lib/redes/privados.ts`, `POST /api/sistema/privados`): deja en 600 la clave y `redes.json` sólo si
+  `servicios/redes/privados.ts`, `POST /api/sistema/privados`): deja en 600 la clave y `redes.json` sólo si
   son archivos normales del usuario (nunca un enlace ni uno ajeno). Cuentas ya no dice «Faltan las
   credenciales» cuando el problema son los permisos.
 - **Revisión guiada de palabras dudosas** (su «OCR Verify»), en la edición por texto: color según la
@@ -486,7 +486,7 @@ vendido como «sin filtros»; Geeper es local y a US$0. Lo útil es lo poco que 
 | `src/lib/promptUtils.js` (Cinema Studio) | Cámara, lente, focal y apertura → texto del prompt | **Portado** a `src/lib/prompt-camara.ts` con nombres en español, más movimientos de cámara (propios). Opciones `--camara --lente --focal --apertura --movimiento` de `scripts/plano.ts` |
 | sd.cpp empaquetado (Z-Image, SDXL, SD 1.5) | Imágenes locales con un binario C++ | **No**: Geeper ya hace Z-Image-Turbo en la GPU con MPT. Si un día la app de escritorio necesita imágenes sin Docker, es la opción a mirar (`electron/lib/localInference*.js`: descarga reanudable con avance) |
 | Wan2GP por MCP (`wan2gpMcp.js`) | El mismo motor en otra máquina de la red | **No por ahora**: la GPU está en esta PC. Sirve si el PC del estudio y el de edición se separan |
-| Image/Video/Audio/LipSync/Cinema/Marketing/Recast/Influencer Studio, AI Clipping, Workflows, Agentes | Formularios sobre la API de MuAPI | **No el código** (todo pasa por MuAPI, de pago, con la clave en `localStorage`). **Sí la idea, en local**: Image Studio → «Imagen con IA» en cada escena (`src/lib/imagen-escena.ts`); Audio Studio → «Crea una para este video» en Música (ACE-Step, `src/lib/musica-ia.ts`). Lo demás ya estaba: Video/Cinema → Animar esta escena; LipSync/Influencer → Avatares; Recast → `rehacer.ts`; AI Clipping → `/clips`; Marketing → Anuncios; Workflows → ComfyUI; Agentes → Asistente |
+| Image/Video/Audio/LipSync/Cinema/Marketing/Recast/Influencer Studio, AI Clipping, Workflows, Agentes | Formularios sobre la API de MuAPI | **No el código** (todo pasa por MuAPI, de pago, con la clave en `localStorage`). **Sí la idea, en local**: Image Studio → «Imagen con IA» en cada escena (`src/servicios/imagen-escena.ts`); Audio Studio → «Crea una para este video» en Música (ACE-Step, `src/servicios/musica-ia.ts`). Lo demás ya estaba: Video/Cinema → Animar esta escena; LipSync/Influencer → Avatares; Recast → `rehacer.ts`; AI Clipping → `/clips`; Marketing → Anuncios; Workflows → ComfyUI; Agentes → Asistente |
 | Catálogos de modelos (`packages/studio/src/*Models.js`, `*Parameters.js`) | Parámetros por modelo de nube (duraciones, relaciones de aspecto) | **No**: modelos de pago |
 
 **Animar esta escena** (2026-11-20). En cada escena del proyecto, «Animar esta escena con IA» convierte
@@ -496,7 +496,7 @@ alejarse, girar, rodear, en mano o «que decida la IA»), la duración y **Rápi
 desenfoque, tipo de cámara, motor (también I2V-A14B y LTX-2.3), partir o no de la imagen y semilla. Va a
 la cola (`plano.generar`, motor `mpt`: nunca corre a la vez que MPT), muestra el avance en palabras
 («Bajando el modelo: 3,2 GB», «Animando: paso 2 de 3») y guarda una versión nueva que «Historial» deshace.
-Lógica en `src/lib/plano.ts`; API `/api/proyectos/[id]/plano`; panel `src/components/panel-animar.tsx`.
+Lógica en `src/servicios/plano.ts`; API `/api/proyectos/[id]/plano`; panel `src/components/panel-animar.tsx`.
 
 - Imagen de inicio: la de la escena o, si es un clip de MPT (zoom sobre la imagen), su cuadro donde
   empieza el clip. Prompt por defecto: el de la imagen de MPT; si no hay, lo que se dice en la escena.
@@ -562,7 +562,7 @@ parámetros reescritos, nunca código**. Lo de valor está en su editor (`crates
 | `crates/editor/src/join_fade.rs` | Fundido de 5 ms en cada corte de audio | **Ya lo teníamos**: `mezcla.ts` pone 15 ms |
 | `caption_words.rs` | Segmentos de 6 palabras (máx. 8), no cerrar en palabra débil, cada palabra dura como mucho 2,5 s | La palabra débil ya está (`subtitulos.ts`, de DesignCraft). **Hecho** el tope de 2,5 s en pantalla (`MAX_DURACION_PALABRA` en `linea.ts`): la paridad con `mpt_acabado.py` es de cómo se agrupa el texto, no de los tiempos, así que no hubo que tocar el Python |
 | Resorte del zoom (k 205, c 33,3, m 1,5: 90 % en 317 ms, sin rebote) y adelanto c/k | Movimiento de cámara del editor | Referencia para los golpes de zoom de `compilador.ts` si se pasan a resorte |
-| IA de la web (`apps/web/workflows/generate-ai.ts`) | Título, resumen y capítulos con un LLM | **Hecho** (D1): «✨ Sugerir título, descripción y hashtags» en Publicar (`src/lib/texto-publicacion.ts`), con el modelo local de MPT y largo según la duración (< 60 s: 15–35 palabras). La salida se limpia con los límites de cada red, sin hashtags de relleno (#fyp, #viral), con el crédito del creador si es un clip; la persona la revisa antes de publicar. Capítulos (≥ 120 s, separados ≥ max(5 s, duración/10)) quedan para cuando haya videos largos |
+| IA de la web (`apps/web/workflows/generate-ai.ts`) | Título, resumen y capítulos con un LLM | **Hecho** (D1): «✨ Sugerir título, descripción y hashtags» en Publicar (`src/servicios/texto-publicacion.ts`), con el modelo local de MPT y largo según la duración (< 60 s: 15–35 palabras). La salida se limpia con los límites de cada red, sin hashtags de relleno (#fyp, #viral), con el crédito del creador si es un clip; la persona la revisa antes de publicar. Capítulos (≥ 120 s, separados ≥ max(5 s, duración/10)) quedan para cuando haya videos largos |
 | Teclas en pantalla (`keyboard.rs`), cursor con resortes (`cursor_interpolation.rs`), mejora de nitidez (`screen_enhance.rs`, red propia sin procedencia) | Grabación de pantalla | **No por ahora**: Geeper no graba la pantalla de la persona. Los pesos de la red no se reutilizan (AGPL, sin datos de entrenamiento) |
 | Render farm, web de compartir, S3, Loom import, CLI `cap record`, MCP | Producto de Cap | **No**: nube, cuentas o macOS. La música de `cap-demo` (lofi de Pixabay) tampoco: licencia no clara |
 
@@ -765,7 +765,7 @@ Falta: clave de Comfy para las de pago (bloqueadas por decisión del dueño).
 De comfy-openjutsu y comfy-reshoot (MIT) se toma la idea y la experiencia, no sus modelos (MiniMax H3,
 licencia por revisar): todo corre en Wan2GP, que ya está, con licencia Apache-2.0. Panel «Rehacer la toma con
 IA» en cada escena con video (`src/components/panel-rehacer.tsx`, trabajo `escena.rehacer`,
-`src/lib/rehacer.ts`):
+`src/servicios/rehacer.ts`):
 
 - **Cambiar la persona** (Openjutsu): elige uno de tus avatares → Wan2.2 Animate 14B, modo «Replace Person»
   (`PVBAIH#`, con «Igualar la luz» = reiluminación `#1`), 30 fps, ventanas de 81 cuadros, lightx2v 4 pasos.
@@ -789,7 +789,7 @@ IA» en cada escena con video (`src/components/panel-rehacer.tsx`, trabajo `esce
 
 ### Tu avatar en el video (2026-11-21, a pedido del dueño)
 
-El avatar actúa en los videos como una persona (`src/lib/actuar.ts`). Decisiones del dueño: **Geeper
+El avatar actúa en los videos como una persona (`src/servicios/actuar.ts`). Decisiones del dueño: **Geeper
 propone y la persona ajusta**; en gameplay, **streamer primero y después dentro del juego**; en promociones,
 **con la foto del producto**. Todo en Wan2GP con licencias Apache-2.0:
 
@@ -1033,11 +1033,11 @@ reescritos en `src/lib/planos.ts` como capa del compilador.
 
 ## ArtCraft (storytold/artcraft, MIT o Apache-2.0) — en Media desde 2026-12-14 (0.41.1)
 
-Programa aparte que Geeper instala y abre (`src/lib/artcraft.ts`); no se copia código. Sólo Linux x64.
+Programa aparte que Geeper instala y abre (`src/servicios/artcraft.ts`); no se copia código. Sólo Linux x64.
 Para subir de versión: cambiar `version`, `archivo` y `sha256` (la suma que publica la release) y repasar
 la lista de abajo, porque el motor sigue las formas de la API de esa versión.
 
-**Geeper es su motor (2026-12-14, `src/lib/artcraft-motor/`, DECISIONES §56).** ArtCraft no genera con
+**Geeper es su motor (2026-12-14, `src/servicios/artcraft-motor/`, DECISIONES §56).** ArtCraft no genera con
 su nube de pago: le habla a esta PC y cada pedido entra a la cola de Geeper. No se copió código de
 ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para saber qué pide y qué espera.
 
@@ -1054,7 +1054,8 @@ ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para sa
 | Audio: voz (Seed Audio y la ruta vieja de texto a voz) | Kokoro (`ef_dora`), con su velocidad | Pruebas unitarias |
 | Quitar el fondo (Remove BG) | BiRefNet lite en ONNX (MIT, 224 MB, se baja la primera vez y se comprueba su suma) por CPU con onnxruntime del entorno de caras (`src/lib/quitar-fondo.ts`, `py/quitar_fondo.py`, trabajo `artcraft.fondo`, sin tarjeta) | Probado con una foto real: 11-15 s y ~7 GB de RAM de pico |
 | Pintar una zona (máscara), efectos de sonido, remezclar | — | No hay: avisa con palabras |
-| Objeto 3D desde una imagen, mundo 3D | — | No hay modelo local conectado: avisa |
+| Objeto 3D desde una imagen (3D Object) | Pixal3D (con colores) o Hunyuan3D 2.1 (sólo la forma) en ComfyUI (`src/servicios/foto3d.ts`, trabajo `foto3d.crear`) | Falta la prueba con la tarjeta |
+| Mundo 3D (3D World) | — | ArtCraft espera splats (`.spz`) y no hay modelo local conectado: avisa. En Geeper, «Un lugar en 3D» (`/lugar-3d`, MoGe 2) da una malla |
 | Guardar la escena 3D | — | Avisa: ArtCraft la reabre desde su CDN fijo (`cdn-2.fakeyou.com`), así que guardada aquí no se podría abrir |
 | Carpetas (crear, subcarpetas, color, estrella, portada, mover medios) y etiquetas | `<datos>/_artcraft/organizar.json` (`organizar.ts`, `api-organizar.ts`); las rutas `/v1/folders/*` y `/v1/tags/*` como las pide su `FoldersApi`/`TagsApi` | Pruebas unitarias y de la puerta |
 | Moodboard | Lo guarda ArtCraft en su propio almacenamiento local, igual que el original (su adaptador de escritorio no tiene servidor); las imágenes subidas se pierden al recargar, las elegidas de la biblioteca quedan | Sin cambios en Geeper |
@@ -1083,10 +1084,10 @@ guidance, shift, cuadros), el negativo por defecto y el manejo de memoria para 1
 
 | Pieza | Qué hace | Estado en Geeper |
 |---|---|---|
-| `wan/utils/system_prompt.py`, `prompt_extend.py` | «Prompt extension»: un modelo de texto reescribe la descripción antes de generar. Wan lo recomienda: imagen → video quiere sólo lo que se mueve; texto → video, la escena completa con las etiquetas de luz, plano y composición con las que se entrenó | **Traído** a `src/lib/prompt-video.ts`, con la IA local de Geeper (el original usa Dashscope, de pago, o baja Qwen2.5 aparte). Casilla «Que la IA describa mejor el movimiento» en «Animar esta escena» y automático al animar todas las escenas de un video nuevo (un solo pedido para todas). Si la respuesta no sirve, se anima con la descripción de siempre. `GEEPER_MEJORAR_PROMPT=0` lo apaga |
+| `wan/utils/system_prompt.py`, `prompt_extend.py` | «Prompt extension»: un modelo de texto reescribe la descripción antes de generar. Wan lo recomienda: imagen → video quiere sólo lo que se mueve; texto → video, la escena completa con las etiquetas de luz, plano y composición con las que se entrenó | **Traído** a `src/servicios/prompt-video.ts`, con la IA local de Geeper (el original usa Dashscope, de pago, o baja Qwen2.5 aparte). Casilla «Que la IA describa mejor el movimiento» en «Animar esta escena» y automático al animar todas las escenas de un video nuevo (un solo pedido para todas). Si la respuesta no sirve, se anima con la descripción de siempre. `GEEPER_MEJORAR_PROMPT=0` lo apaga |
 | TI2V-5B, I2V-A14B (`wan/textimage2video.py`, `image2video.py`, `configs/`) | Imagen o texto → video | **Ya estaba** (Wan2GP): «Rápido», «Calidad» e I2V en `src/lib/wan2gp.ts`. Los valores de `configs/` coinciden con los de `<Wan2GP>/defaults/` |
-| I2V-A14B como «video a video» (`video_prompt_type: "GUV"` + `denoising_strength` en Wan2GP) | Rehace un video existente partiendo de su primer cuadro y siguiendo su movimiento | **Traído** (2026-12-14) como «segunda pasada»: la toma de la cámara 3D de Blender se rehace con el I2V 14B + Lightning + RIFE (`src/lib/rehacer.ts`, tipo `realista`; `segundaPasada` en `src/lib/setup-video.ts`). En «Nuevo» → «Personalizar el setup» y en «Rehacer la toma» de cada escena. Fuerzas 0,5 y 0,75 (2 y 3 de los 4 pasos); validado con `--dry-run`, **sin medir en la tarjeta** |
-| Animate-14B (`wan/animate.py`), reiluminación (`relighting_lora`) | Cambiar a la persona de un video o animar un personaje con el movimiento de otro | **Ya estaba** el reemplazo, con reiluminación («Cambiar la persona», `src/lib/rehacer.ts`). El modo que copia el movimiento sobre un personaje nuevo no tiene pantalla |
+| I2V-A14B como «video a video» (`video_prompt_type: "GUV"` + `denoising_strength` en Wan2GP) | Rehace un video existente partiendo de su primer cuadro y siguiendo su movimiento | **Traído** (2026-12-14) como «segunda pasada»: la toma de la cámara 3D de Blender se rehace con el I2V 14B + Lightning + RIFE (`src/servicios/rehacer.ts`, tipo `realista`; `segundaPasada` en `src/lib/setup-video.ts`). En «Nuevo» → «Personalizar el setup» y en «Rehacer la toma» de cada escena. Fuerzas 0,5 y 0,75 (2 y 3 de los 4 pasos); validado con `--dry-run`, **sin medir en la tarjeta** |
+| Animate-14B (`wan/animate.py`), reiluminación (`relighting_lora`) | Cambiar a la persona de un video o animar un personaje con el movimiento de otro | **Ya estaba** el reemplazo, con reiluminación («Cambiar la persona», `src/servicios/rehacer.ts`). El modo que copia el movimiento sobre un personaje nuevo no tiene pantalla |
 | `wan/modules/animate/preprocess/` | Esqueleto (ViTPose), máscara (SAM 2) y ajuste de proporciones con FLUX.1 Kontext | **No hace falta**: Wan2GP hace su propio preproceso y la máscara sale de SAM 3.1 (`py/mascara_persona.py`). FLUX.1 Kontext dev no permite uso comercial |
 | T2V-A14B (`wan/text2video.py`) | Texto → video con el modelo grande | **No**: sin imagen de partida, TI2V-5B da 720p en menos tiempo; `t2v_2_2` está en Wan2GP si hace falta |
 | S2V-14B (`wan/speech2video.py`, `modules/s2v/`) | Una foto y un audio → persona que habla o canta, con cuerpo y cámara | **No por ahora**: Wan2GP v20 no lo trae y el código oficial pide 80 GB de VRAM (o descarga a RAM, sin medir en 16 GB). El presentador usa InfiniteTalk |

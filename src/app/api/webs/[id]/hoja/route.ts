@@ -1,5 +1,5 @@
 import { manejar } from "@/lib/http";
-import { hojaEditor } from "@/lib/webs/disco";
+import { hojaEditor } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
-import { ES_TOKEN, leerMedio, quitarMedio } from "@/lib/artcraft-motor/medios";
+import { ES_TOKEN, leerMedio, quitarMedio } from "@/servicios/artcraft-motor/medios";
 import { json, jsonError, manejar } from "@/lib/http";
-import { cancelarImagenShady, leerTrabajoImagen } from "@/lib/shady/imagenes";
+import { cancelarImagenShady, leerTrabajoImagen } from "@/servicios/shady/imagenes";
 
 export const dynamic = "force-dynamic";
 

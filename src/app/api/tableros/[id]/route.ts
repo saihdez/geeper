@@ -1,5 +1,5 @@
 import { json, jsonError, manejar } from "@/lib/http";
-import { borrarTablero, guardarTablero, leerTablero } from "@/lib/tableros";
+import { borrarTablero, guardarTablero, leerTablero } from "@/servicios/tableros";
 
 export const dynamic = "force-dynamic";
 

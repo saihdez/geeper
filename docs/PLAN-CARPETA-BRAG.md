@@ -35,8 +35,8 @@ Textos con tuteo, sin términos técnicos (regla del proyecto).
 | Listar y validar carpetas | nuevo, en `src/lib/`, con `GET /api/carpetas` |
 | Pedir el video y ver los últimos | nuevo `GET`/`POST /api/brag` |
 | Trabajo en segundo plano | `src/lib/cola.ts` (`TIPOS`, `MOTORES`), `worker/ejecutores.ts`; fila propia para no frenar lo demás |
-| Saber si hay sesión de Claude | `haySuscripcionClaude()` en `src/lib/claude-texto.ts` |
-| Abrir Claude Code y leer su avance | `scripts/shady/servidor.ts`; `leerEventoClaude`, `PERMITIDO_CLAUDE` y `PROHIBIDO_CLAUDE` en `src/lib/shady/texto.ts` |
+| Saber si hay sesión de Claude | `haySuscripcionClaude()` en `src/servicios/claude-texto.ts` |
+| Abrir Claude Code y leer su avance | `scripts/shady/servidor.ts`; `leerEventoClaude`, `PERMITIDO_CLAUDE` y `PROHIBIDO_CLAUDE` en `src/servicios/shady/texto.ts` |
 | Servir el video | `CARPETAS_MEDIOS` en `src/lib/archivos-servibles.ts` |
 | La skill | `brag:brag-slim` (complemento `brag` ya instalado para el usuario) |
 

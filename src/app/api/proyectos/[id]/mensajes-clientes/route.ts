@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
 import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
-import { preguntarModeloLocal } from "@/lib/ganchos";
+import { preguntarModeloLocal } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 import { escenasEnLinea } from "@/lib/linea";
-import { armarMensajes, promptMensajes } from "@/lib/mensajes-clientes-ia";
+import { armarMensajes, promptMensajes } from "@/servicios/mensajes-clientes-ia";
 import { perfilGenerico } from "@/lib/perfil";
 import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { sinLoQueNoDice } from "@/lib/memoria";

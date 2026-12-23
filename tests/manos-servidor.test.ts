@@ -69,9 +69,9 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/estilo-negocio", () => ({ slugEnUso: async () => null }));
 vi.mock("@/lib/voces", () => ({ listarGuardadas: async () => [{ id: "v1", nombre: "Ana", idioma: "es", tarjeta: false }], vozInstalada: () => true }));
-vi.mock("@/lib/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
-vi.mock("@/lib/redes/config", () => ({ disponible: (r: string) => (r === "youtube" ? "propia" : null) }));
-vi.mock("@/lib/escenas3d", () => ({
+vi.mock("@/servicios/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
+vi.mock("@/servicios/redes/config", () => ({ disponible: (r: string) => (r === "youtube" ? "propia" : null) }));
+vi.mock("@/servicios/escenas3d", () => ({
   interpretarDescripcion: async (d: string) => ({ descripcion: d }),
   Pedido3d: { parse: (x: unknown) => ({ ...(x as object), validado: true }) },
 }));
@@ -149,6 +149,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["app.pedir", { app: "artcraft", pedido: "dibuja un perro" }, null],
     ["programa.pedir", { pedido: "abre la calculadora" }, null],
     ["shady.pedir", { pedido: "revisa el repo" }, null],
+    ["imagen.a3d", { imagen: "i.png" }, null, { imagen: archivo("i.png") }],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {

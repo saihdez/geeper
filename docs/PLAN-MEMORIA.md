@@ -22,7 +22,7 @@ por coincidir nombre y estrellas.
 
 - Los datos del negocio (precios, horarios, qué se ofrece, qué no) no se guardan. `PerfilNegocio` (`lib/perfil.ts`)
   tiene nombre, rubro, enlace, ciudad y estilo.
-- El guion (`lib/guion.ts`) no recibe nada del negocio. Título y mensajes reciben solo nombre, ciudad o enlace. Solo los
+- El guion (`servicios/guion.ts`) no recibe nada del negocio. Título y mensajes reciben solo nombre, ciudad o enlace. Solo los
   productos de Dimerso tienen hechos verificados (`bloqueProducto`, `lib/anuncios/producto-real.ts`).
 - En cada campaña de anuncios las afirmaciones se escriben de nuevo.
 - Los «Nombres difíciles» de un clip (`components/clips.tsx`) se escriben cada vez y no se guardan.
@@ -69,10 +69,10 @@ manda la ficha.**
 
 | Dónde | Archivo | Cuidado |
 |---|---|---|
-| Guion | `lib/guion.ts`, `worker/ejecutores.ts` (cerca de la línea 108) | Ver abajo |
-| Título y descripción | `lib/texto-publicacion.ts`, `api/proyectos/[id]/sugerir-texto` | |
-| Avisa a tus clientes | `lib/mensajes-clientes-ia.ts` | Sumar los datos vigentes a `fuentes` en `armarMensajes`; si no, `inventos()` rechaza un precio verdadero |
-| Ganchos del proyecto | `lib/ganchos.ts`, `api/proyectos/[id]/ganchos` | **No** en ganchos de clips: es el video de otra persona |
+| Guion | `servicios/guion.ts`, `worker/ejecutores.ts` (cerca de la línea 108) | Ver abajo |
+| Título y descripción | `servicios/texto-publicacion.ts`, `api/proyectos/[id]/sugerir-texto` | |
+| Avisa a tus clientes | `servicios/mensajes-clientes-ia.ts` | Sumar los datos vigentes a `fuentes` en `armarMensajes`; si no, `inventos()` rechaza un precio verdadero |
+| Ganchos del proyecto | `servicios/ganchos.ts`, `api/proyectos/[id]/ganchos` | **No** en ganchos de clips: es el video de otra persona |
 | Campaña nueva | `components/anuncios/` y `lib/anuncios/esquema.ts` | Botón «Traer los datos de tu negocio»: entran como afirmaciones **sin aprobar**, sin duplicar al repetir |
 
 - **Guion:** en «Automático» lo escribe MoneyPrinterTurbo y no recibe estos datos. Si el negocio tiene datos

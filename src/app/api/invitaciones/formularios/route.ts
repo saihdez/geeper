@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
-import { crearPedido, listarPedidos } from "@/lib/invitaciones/formularios";
-import { estadoGoogle } from "@/lib/invitaciones/google";
+import { crearPedido, listarPedidos } from "@/servicios/invitaciones/formularios";
+import { estadoGoogle } from "@/servicios/invitaciones/google";
 
 export const dynamic = "force-dynamic";
 

@@ -28,8 +28,8 @@ import { POST as voz } from "@/app/api/proyectos/[id]/voz/route";
 import { POST as crearProyectos } from "@/app/api/proyectos/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
 import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
-import { ARTCRAFT } from "@/lib/artcraft";
-import { opcionesDeVoz } from "@/lib/audio-estudio";
+import { ARTCRAFT } from "@/servicios/artcraft";
+import { opcionesDeVoz } from "@/servicios/audio-estudio";
 import { SEGUNDOS_MUSICA } from "@/lib/audio-opciones";
 import { ESTILOS as ESTILOS_AVATAR, FONDOS as FONDOS_AVATAR } from "@/lib/avatares";
 import { AVNAC } from "@/lib/avnac";
@@ -38,14 +38,14 @@ import { db } from "@/lib/db";
 import { slugEnUso } from "@/lib/estilo-negocio";
 import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Mano, type ResultadoMano } from "@/lib/manos";
 import { ESTILO_INICIAL } from "@/lib/presets";
-import { interpretarDescripcion, Pedido3d } from "@/lib/escenas3d";
-import { obtenerRed } from "@/lib/redes";
-import { privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
-import { opcionesDeCuentas } from "@/lib/redes/opciones-cuenta";
-import type { Privacidad } from "@/lib/redes/tipos";
-import { disponible } from "@/lib/redes/config";
-import { cargarAppsPuente } from "@/lib/redes/puente";
-import { REDES_IDS } from "@/lib/redes/tipos";
+import { interpretarDescripcion, Pedido3d } from "@/servicios/escenas3d";
+import { obtenerRed } from "@/servicios/redes";
+import { privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
+import { opcionesDeCuentas } from "@/servicios/redes/opciones-cuenta";
+import type { Privacidad } from "@/servicios/redes/tipos";
+import { disponible } from "@/servicios/redes/config";
+import { cargarAppsPuente } from "@/servicios/redes/puente";
+import { REDES_IDS } from "@/servicios/redes/tipos";
 import { listarGuardadas, vozInstalada } from "@/lib/voces";
 
 type Ruta = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -296,6 +296,12 @@ const imagenFondo: Hacer = async ({ archivo }) => {
   return { texto: "Estoy quitándole el fondo. La imagen nueva queda en «Quitar fondo» y en la biblioteca.", href: "/fondo" };
 };
 
+const imagenA3d: Hacer = async ({ archivo }) => {
+  const token = await subirALaBiblioteca(archivo("imagen")!);
+  await llamar(estudio, "/api/estudio", { herramienta: "foto3d", modo: "objeto", imagen: token, clave: crypto.randomUUID() });
+  return { texto: "Estoy pasando la foto a 3D. Cuando termine lo ves girando en «De foto a 3D».", href: "/foto-a-3d" };
+};
+
 const LADO: Record<string, { giro: number; altura: number }> = {
   izquierda: { giro: -45, altura: 0 }, derecha: { giro: 45, altura: 0 }, perfil: { giro: 90, altura: 0 },
   atras: { giro: 180, altura: 0 }, arriba: { giro: 0, altura: 45 }, abajo: { giro: 0, altura: -30 },
@@ -319,7 +325,7 @@ const tableroCrear: Hacer = async ({ d }) => {
 const estiloCrear: Hacer = async ({ d }) => {
   const color = d.color && /^#[0-9a-fA-F]{6}$/.test(d.color) ? d.color : undefined;
   await llamar(crearEstilo, "/api/plantillas", { nombre: d.nombre, ...(color ? { color } : {}) });
-  return { texto: `Creé el estilo «${d.nombre}». Ya lo puedes elegir al crear un video.`, href: "/plantillas" };
+  return { texto: `Creé el estilo «${d.nombre}». Ya lo puedes elegir al crear un video.`, href: "/negocios#estilos" };
 };
 
 const negocioCrear: Hacer = async ({ d }) => {
@@ -343,7 +349,7 @@ const HACEDORES: Record<string, Hacer> = {
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
-  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.angulo": imagenAngulo,
+  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,
   "app.pedir": appPedir, "programa.pedir": programaPedir, "shady.pedir": shadyPedir,
 };

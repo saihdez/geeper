@@ -17,9 +17,9 @@ function dentro(base: string, ruta: string): boolean {
   return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
-/** El logo sólo puede estar en <datos>/plantillas/ y ser una imagen (lo que sube el editor). */
+/** El logo sólo puede ser una imagen de <datos>/plantillas/ (el editor) o <datos>/marcas-web/ (el logo del negocio). */
 export function logoPermitido(ruta: string, datos = dirDatos()): boolean {
-  return dentro(path.join(datos, "plantillas"), ruta) && EXT_LOGO.has(path.extname(ruta).toLowerCase());
+  return ["plantillas", "marcas-web"].some((c) => dentro(path.join(datos, c), ruta)) && EXT_LOGO.has(path.extname(ruta).toLowerCase());
 }
 
 /** El diseño de portada propio sólo puede estar en <datos>/portadas/propias/ y ser un PSD (o .pcraft). */

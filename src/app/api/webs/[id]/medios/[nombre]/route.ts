@@ -1,5 +1,5 @@
 import { manejar } from "@/lib/http";
-import { leerMedio } from "@/lib/webs/disco";
+import { leerMedio } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

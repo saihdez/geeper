@@ -210,7 +210,11 @@
     "pideleClaude": "Pídele a Claude Code en este proyecto:",
     "copiado": "Copiado",
     "copiar": "Copiar",
-    "noRevisar": "No se pudo revisar: {lista}"
+    "noRevisar": "No se pudo revisar: {lista}",
+    "mostrar": "Mostrar",
+    "ocultar": "Ocultar",
+    "cuantas": "{n} con cambios",
+    "enEspera": "Faltan {n} por revisar: GitHub permite pocas consultas por hora. Se revisan solos después del {hora}; mientras, ves lo último que se supo de cada uno."
   },
   "actualizar": {
     "titulo": "Hay una versión nueva de Geeper",
@@ -790,7 +794,11 @@
       "temas": "Temas para empezar",
       "crear": "Crear un video",
       "antes": "Antes, si quieres, completa <enlace>«{paso}»</enlace> para que salga más tuyo."
-    }
+    },
+    "esProducto": "¿Es un producto de otra de tus marcas?",
+    "porSuCuenta": "No, va por su cuenta",
+    "productoDe": "Sí, de {nombre}",
+    "esProductoAyuda": "Quedan juntos, y la IA sabe de quién es. Cada uno conserva su propio logo, colores y letra."
   },
   "miNegocio": {
     "crearVideo": "Crear un video",
@@ -800,11 +808,12 @@
     "copiado": "Copiado",
     "noCopio": "No se pudo copiar",
     "cambiar": "Cambiar nombre, tipo, enlace o voz",
-    "enUso": "En uso · {n} de {total} pasos listos. Todo es opcional.",
-    "copiar": "Copiar mi negocio como texto",
+    "avance": "{n} de {total} pasos listos. Todo es opcional.",
+    "copiar": "Copiar como texto",
     "listo": "Listo",
     "falta": "Falta",
-    "sigue": "Sigue por aquí"
+    "sigue": "Sigue por aquí",
+    "marketing": "Marketing"
   },
   "pasoImagen": {
     "logo": "Tu logo (PNG, JPG o SVG)",
@@ -823,8 +832,7 @@
     "asiSeVe": "Así se ve",
     "tuLogo": "Tu logo",
     "asiTermina": "Así termina un video tuyo.",
-    "escribenos": "Escríbenos",
-    "ajustarMas": "Ajustar más detalles"
+    "escribenos": "Escríbenos"
   },
   "pasoVoz": {
     "listas": {
@@ -895,21 +903,25 @@
   },
   "negocios": {
     "editar": "Editar {nombre}",
-    "agregarUno": "Agregar un negocio",
+    "agregarUno": "Agregar una marca",
     "guardar": "Guardar",
     "titulo": "Mi negocio",
-    "agregarOtro": "Agregar otro negocio",
-    "intro": "Lo que crees (videos, anuncios, invitaciones, clips) sale con el estilo del negocio que esté en uso. Lo que ya hiciste no cambia.",
-    "cargando": "Cargando tus negocios…",
-    "ninguno": "Todavía no has agregado ninguno.",
-    "otros": "Tus otros negocios",
-    "usarEste": "Usar este",
+    "agregarOtro": "Agregar una marca",
+    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada uno conserva su propio logo y colores. Lo que crees sale con la marca en uso; lo que ya hiciste no cambia.",
+    "cargando": "Cargando tus marcas…",
+    "ninguno": "Todavía no has agregado ninguna marca.",
+    "usarEste": "Usar esta",
     "editarBoton": "Editar",
     "borrar": "Borrar",
-    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran sus datos de negocio. Tus videos se quedan.",
-    "borrarNombre": "Borrar «{nombre}»",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos, también.",
     "marketing": "Marketing",
-    "marketingIntro": "Campañas, catálogo, metas, cuentas y web de {nombre}: lo que Geeper usa para venderlo por ti."
+    "agregarProducto": "Agregar producto",
+    "agregarProductoDe": "Agregar un producto de {nombre}",
+    "enUso": "En uso",
+    "conProductos": "{n, plural, one {1 producto} other {# productos}}",
+    "tusMarcas": "Tus marcas",
+    "productosDe": "Productos de {nombre}",
+    "masOpciones": "Más opciones de {nombre}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -1324,5 +1336,13 @@
       "c28": "Ciencia y tecnología",
       "c29": "Causas sociales"
     }
+  },
+  "estiloMarca": {
+    "video": "Todos los detalles del video",
+    "portada": "Color y portada",
+    "ayuda": "Subtítulos, frase final, voz, música, color de la imagen y diseño de las portadas. Lo que cambies aquí se aplica a lo próximo que crees.",
+    "cargando": "Cargando el estilo…",
+    "sinEstilo": "Todavía no se pudo armar el estilo de esta marca. Recarga la página.",
+    "volver": "Volver"
   }
 }

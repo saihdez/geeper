@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { creditoPh, faltaEnPedido, Pedido3d, pedidoParaBlender, recursosPhDe } from "@/lib/escenas3d";
+import { creditoPh, faltaEnPedido, Pedido3d, pedidoParaBlender, recursosPhDe } from "@/servicios/escenas3d";
 import { archivoFoto, archivosModelo, archivosTextura, bajarVerificado, catalogoPh, elegirHdri, fotosDe, lugaresDelGrupo, recursosDe, USER_AGENT } from "@/lib/polyhaven";
 import { ADORNOS_3D, ID_POLYHAVEN, SUPERFICIES_3D } from "@/lib/polyhaven-catalogo";
 

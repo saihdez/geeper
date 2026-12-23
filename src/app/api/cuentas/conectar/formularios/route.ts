@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { urlConexionGoogle } from "@/lib/invitaciones/google";
-import { challenge, COOKIE_OAUTH, DURACION_OAUTH_MS, nuevoEstado, sellar } from "@/lib/redes/oauth";
-import { privadosBloquean } from "@/lib/redes/privados";
-import { tapar } from "@/lib/redes/secretos";
+import { urlConexionGoogle } from "@/servicios/invitaciones/google";
+import { challenge, COOKIE_OAUTH, DURACION_OAUTH_MS, nuevoEstado, sellar } from "@/servicios/redes/oauth";
+import { privadosBloquean } from "@/servicios/redes/privados";
+import { tapar } from "@/servicios/redes/secretos";
 
 export const dynamic = "force-dynamic";
 

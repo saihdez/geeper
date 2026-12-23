@@ -1,7 +1,7 @@
 /** «No sé de qué hablar»: radar e IA falsos (sin YouTube, sin Ollama ni tarjeta). */
 import { describe, expect, it } from "vitest";
-import { ideasDeTema, SIN_VIDEOS, SIN_YOUTUBE } from "@/lib/ideas-tema";
-import type { EjecutorLlm } from "@/lib/llm-local";
+import { ideasDeTema, SIN_VIDEOS, SIN_YOUTUBE } from "@/servicios/ideas-tema";
+import type { EjecutorLlm } from "@/servicios/llm-local";
 import type { Radar, Tendencia } from "@/lib/tendencias";
 
 const libre = async () => ({ liberar: () => {} });

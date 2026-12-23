@@ -29,10 +29,7 @@
     "inicio": "Inicio",
     "crear": "Crear",
     "editar": "Editar",
-    "extras": "Extras",
-    "publicar": "Publicar",
-    "negocio": "Mi negocio",
-    "avanzado": "Avanzado"
+    "publicar": "Publicar"
   },
   "destinos": {
     "inicio": {
@@ -58,6 +55,10 @@
     "nuevo": {
       "titulo": "Nuevo video",
       "palabras": "crear generar tema lote proyecto pagina web"
+    },
+    "crearImagen": {
+      "titulo": "Crear una imagen",
+      "palabras": "crear imagen generar foto dibujo ilustracion poster ia texto a imagen"
     },
     "imagenes": {
       "titulo": "Workflows",
@@ -88,8 +89,8 @@
       "palabras": "editar video cortar unir linea de tiempo premiere filmcraft montaje"
     },
     "quitarFondo": {
-      "titulo": "Quitar el fondo",
-      "palabras": "quitar fondo recortar sin fondo transparente png remove background"
+      "titulo": "Quitar o cambiar el fondo",
+      "palabras": "quitar fondo cambiar fondo poner otro fondo recortar sin fondo transparente png remove background change"
     },
     "angulos": {
       "titulo": "Ángulos",
@@ -133,11 +134,7 @@
     },
     "negocio": {
       "titulo": "Mi negocio",
-      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio"
-    },
-    "estilo": {
-      "titulo": "Tu estilo",
-      "palabras": "estilos del canal plantillas diseño marca colores logo"
+      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio estilo estilos del canal plantillas diseño colores logo producto"
     },
     "trabajos": {
       "titulo": "En marcha",
@@ -147,6 +144,22 @@
       "titulo": "Conectar otros programas",
       "palabras": "programas cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar apps conexiones"
     },
+    "fotoA3d": {
+      "titulo": "De foto a 3D",
+      "palabras": "foto a 3d imagen a 3d modelo 3d objeto escultura figura glb pixal3d hunyuan trellis"
+    },
+    "lugar3d": {
+      "titulo": "Un lugar en 3D",
+      "palabras": "lugar 3d mundo 3d escenario paisaje profundidad panoramica 360 world"
+    },
+    "modelos3d": {
+      "titulo": "Modelos 3D",
+      "palabras": "modelos 3d editar 3d glb ver girar blender descargar"
+    },
+    "ayuda": {
+      "titulo": "Ayuda",
+      "palabras": "ayuda tutoriales novedades preguntas frecuentes faq soporte discord como se hace cuentanos opinion idea fallo sugerencia"
+    },
     "configuracion": {
       "titulo": "Configuración",
       "palabras": "configuracion ajustes preferencias opciones engranaje actualizaciones apariencia almacenamiento espacio disco fuentes letras modo avanzado restablecer"
@@ -154,6 +167,10 @@
     "sistema": {
       "titulo": "Sistema",
       "palabras": "diagnostico doctor problemas estado revisar"
+    },
+    "portada": {
+      "titulo": "Diseñar una portada",
+      "palabras": "portada miniatura poster diseño redes canva avnac plantilla"
     }
   },
   "barra": {
@@ -162,7 +179,9 @@
     "cerrarMenu": "Cerrar el menú",
     "mostrarPanel": "Mostrar el panel",
     "ocultarPanel": "Ocultar el panel",
-    "secciones": "Secciones"
+    "secciones": "Secciones",
+    "tresD": "3D",
+    "enEstaSeccion": "En esta sección"
   },
   "cabecera": {
     "acciones": "Asistente, avisos y configuración",
@@ -204,90 +223,28 @@
     "noSePudoAbrir": "No se pudo abrir: {error}"
   },
   "herramientas": {
-    "video": {
-      "titulo": "Crear un video",
-      "texto": "De una idea a un video con voz, música y subtítulos."
-    },
-    "imagen": {
-      "titulo": "Crear una imagen",
-      "texto": "Escribe lo que quieres ver y sale la imagen."
-    },
-    "audio": {
-      "titulo": "Música y voz",
-      "texto": "Una canción o una voz que lee tu texto."
-    },
-    "clips": {
-      "titulo": "Clips de un video largo",
-      "texto": "Saca los mejores momentos de un directo o una grabación."
-    },
-    "avatar": {
-      "titulo": "Un presentador",
-      "texto": "Una cara que habla con tu voz o con una voz de Geeper."
-    },
-    "escena3d": {
-      "titulo": "Escena en 3D",
-      "texto": "Títulos, logos, gráficos y productos en 3D para tus videos."
-    },
-    "objeto3d": {
-      "titulo": "Un objeto en 3D",
-      "texto": "Una taza, un trofeo o un letrero con tus colores y tu texto."
-    },
-    "editar-foto": {
-      "titulo": "Editar una foto",
-      "texto": "Recorta, retoca y arregla tus fotos."
-    },
-    "editar-video": {
-      "titulo": "Editar un video a mano",
-      "texto": "Corta y une tus videos en una línea de tiempo."
-    },
-    "quitar-fondo": {
-      "titulo": "Quitar el fondo",
-      "texto": "Deja sólo a la persona o el objeto de una foto."
-    },
-    "angulos": {
-      "titulo": "Ángulos",
-      "texto": "La misma foto vista desde otro lado."
-    },
-    "cuadros": {
-      "titulo": "Fotos de un video",
-      "texto": "Saca imágenes de los mejores momentos de un video."
-    },
-    "portada": {
-      "titulo": "Diseñar una portada",
-      "texto": "Portadas, pósters y piezas para redes, a mano."
-    },
-    "animar": {
-      "titulo": "Animar textos",
-      "texto": "Textos y gráficos que se mueven, para poner encima."
-    },
-    "moodboard": {
-      "titulo": "Tablero de ideas",
-      "texto": "Junta imágenes de referencia y crea a partir de ellas."
-    },
-    "invitacion": {
-      "titulo": "Una invitación",
-      "texto": "Para una boda, un cumpleaños o tu evento, lista para mandar."
-    },
-    "web": {
-      "titulo": "Una página web",
-      "texto": "La página de tu negocio, lista para compartir."
-    },
-    "juego": {
-      "titulo": "Un juego",
-      "texto": "Un juego sencillo que puedes jugar y grabar."
-    },
-    "anuncios": {
-      "titulo": "Anuncios",
-      "texto": "Campañas y su calendario, con ideas para empezar."
-    },
-    "cuentas": {
-      "titulo": "Conectar tus redes",
-      "texto": "YouTube, TikTok, Instagram y Facebook."
-    },
-    "resultados": {
-      "titulo": "Cómo te fue",
-      "texto": "Vistas, me gusta y tus mejores videos."
-    }
+    "nuevo": "De una idea a un video con voz, música y subtítulos.",
+    "crearImagen": "Escribe lo que quieres ver y sale la imagen.",
+    "audio": "Una canción o una voz que lee tu texto.",
+    "clips": "Saca los mejores momentos de un directo o una grabación.",
+    "avatares": "Una cara que habla con tu voz o con una voz de Geeper.",
+    "escenas3d": "Títulos, objetos y personajes en 3D; fotos que se vuelven modelos y lugares con profundidad.",
+    "modelos3d": "Gira, descarga o abre en Blender tus modelos.",
+    "editarFoto": "Recorta, retoca y arregla tus fotos.",
+    "editarVideo": "Corta y une tus videos en una línea de tiempo.",
+    "quitarFondo": "Deja sólo a la persona o el objeto, o ponle otro fondo.",
+    "angulos": "La misma foto vista desde otro lado.",
+    "fotosDeVideo": "Saca imágenes de los mejores momentos de un video.",
+    "portada": "Portadas, pósters y piezas para redes, a mano.",
+    "animarTextos": "Textos y gráficos que se mueven, para poner encima.",
+    "tablero": "Junta imágenes de referencia y crea a partir de ellas.",
+    "invitaciones": "Para una boda, un cumpleaños o tu evento, lista para mandar.",
+    "webs": "La página de tu negocio, lista para compartir.",
+    "juegos": "Un juego sencillo que puedes jugar y grabar.",
+    "anuncios": "Campañas y su calendario, con ideas para empezar.",
+    "cuentas": "YouTube, TikTok, Instagram y Facebook.",
+    "resultados": "Vistas, me gusta y tus mejores videos.",
+    "imagenes": "Recetas de IA listas para imagen, video, sonido y 3D."
   },
   "errores": {
     "pagina": {
@@ -608,7 +565,9 @@
     "creando": "Creando…",
     "importar": "Importar",
     "crearN": "Crear {n} videos",
-    "crear": "Crear el video"
+    "crear": "Crear el video",
+    "tusMarcas": "Tus marcas",
+    "otrosEstilos": "Otros estilos"
   },
   "tablaVideos": {
     "excel": "Ese es un archivo de Excel. En Excel: Archivo → Guardar como → «CSV». O más fácil: selecciona las filas, cópialas y pégalas en el cuadro de abajo.",
@@ -978,6 +937,12 @@
       },
       "brag": {
         "crear": "Video desde una carpeta"
+      },
+      "foto3d": {
+        "crear": "Pasando una foto a 3D"
+      },
+      "modelo3d": {
+        "liviano": "Aligerando un modelo 3D"
       }
     },
     "tipoOtro": "Trabajo de Geeper",

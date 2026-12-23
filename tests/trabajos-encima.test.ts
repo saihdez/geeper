@@ -97,7 +97,7 @@ describe("Animar una escena (ponerPlano)", () => {
   const plan = { escena: "e02", numero: 2, modelo: { fps: 16 } as never, conImagen: true };
 
   it("pone el video sobre la versión de ahora y deja lo demás como lo dejó la persona", async () => {
-    const { ponerPlano } = await import("@/lib/plano");
+    const { ponerPlano } = await import("@/servicios/plano");
     const ahora = proyectoDePrueba();
     ahora.escenas.e01!.correcciones = [{ desde: 0, hasta: 1, texto: "Corregido a mano" }];
     const { p } = ponerPlano(ahora, plan, asset, "clip-02");
@@ -106,7 +106,7 @@ describe("Animar una escena (ponerPlano)", () => {
   });
 
   it("si la escena ya no está o cambió su imagen, no lo pone", async () => {
-    const { ponerPlano } = await import("@/lib/plano");
+    const { ponerPlano } = await import("@/servicios/plano");
     const sinEscena = proyectoDePrueba();
     for (const x of sinEscena.pistas) x.clips = x.clips.filter((c) => c.escena !== "e02");
     delete sinEscena.escenas.e02;
@@ -117,7 +117,7 @@ describe("Animar una escena (ponerPlano)", () => {
   });
 
   it("animando desde el texto (sin imagen de partida), tampoco pisa la imagen que se puso mientras tanto", async () => {
-    const { ponerPlano } = await import("@/lib/plano");
+    const { ponerPlano } = await import("@/servicios/plano");
     const otraImagen = proyectoDePrueba();
     otraImagen.pistas.find((x) => x.id === "visual")!.clips[1]!.asset = "clip-03";
     expect(() => ponerPlano(otraImagen, { ...plan, conImagen: false } as never, asset, "clip-02")).toThrow(/cambiaste la imagen de la escena 2/);

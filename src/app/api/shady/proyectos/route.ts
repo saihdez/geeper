@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { crearProyecto, listarProyectos } from "@/lib/shady/proyectos";
+import { crearProyecto, listarProyectos } from "@/servicios/shady/proyectos";
 
 export const dynamic = "force-dynamic";
 

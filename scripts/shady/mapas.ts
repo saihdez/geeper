@@ -14,17 +14,16 @@ import { mkdtempSync, rmSync, createReadStream, existsSync, mkdirSync, readdirSy
 import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { versionesClaude } from "../../src/lib/claude-version";
-import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
+import { versionesClaude } from "../../src/servicios/claude-version";
+import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/servicios/shady/mapas";
 import { correr } from "../../src/lib/proceso";
-import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
+import { cliArchify, piezaVisor } from "../../src/servicios/shady/visor-archify";
+import { PROHIBIDO_CLAUDE } from "../../src/servicios/shady/texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const CASA = os.homedir();
 export const DIR_MAPAS = () => process.env.ARCHIFY_MAPAS_DIR ?? path.join(CASA, ".cache", "archify-mapas");
 const MAPA_CLI = () => process.env.ARCHIFY_MAPA ?? path.join(CASA, ".local", "bin", "archify-mapa");
-/** El enlace global de la skill: Claude Code la encuentra ahí y el CLI de Archify está adentro. */
-const CLI_ARCHIFY = () => process.env.ARCHIFY_CLI ?? path.join(CASA, ".claude", "skills", "archify", "bin", "archify.mjs");
 const CHROME = path.join(CASA, ".local", "bin", "archify-chrome");
 const LIMITE_MAPA = 15 * 60_000;
 const LIMITE_DIAGRAMA = 20 * 60_000;
@@ -68,7 +67,7 @@ export async function comprobarCopia(raiz: string, repo: string, signal: AbortSi
   }
 }
 
-export const archifyInstalado = () => existsSync(MAPA_CLI()) && existsSync(CLI_ARCHIFY());
+export const archifyInstalado = () => existsSync(MAPA_CLI()) && existsSync(cliArchify());
 
 const carpetaRepo = (repo: string) => path.join(DIR_MAPAS(), repo);
 const paginaMapa = (repo: string) => path.join(carpetaRepo(repo), "ultimo", "analysis", "repo.analysis.html");
@@ -251,7 +250,7 @@ function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMap
   const carpeta = path.join(carpetaDiagramas(repo), id);
   const d: DiagramaMapa = { id, pregunta, estado: "trabajando", creado: new Date().toISOString() };
   guardarDiagrama(repo, d);
-  const cli = CLI_ARCHIFY();
+  const cli = cliArchify();
   const args = [
     "-p", pedidoDiagrama({ pregunta, idioma, repo, raiz, carpeta, cli }),
     "--output-format", "json", "--model", "sonnet", "--permission-mode", "default", "--add-dir", carpeta,
@@ -309,6 +308,21 @@ export async function atenderMapas(metodo: string, partes: string[], repos: Reco
     if (e instanceof ErrorMapa) return [409, { error: e.message }];
     throw e;
   }
+}
+
+/** GET /visor-archify/<pieza>. true si la ruta era de aquí. */
+export function servirVisorArchify(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const partes = new URL(req.url ?? "/", "http://x").pathname.split("/").filter(Boolean);
+  if (req.method !== "GET" || partes[0] !== "visor-archify" || partes.length !== 2) return false;
+  const pieza = piezaVisor(partes[1]!);
+  if (!pieza) {
+    res.writeHead(404, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "No encuentro el visor 3D de Archify." }));
+    return true;
+  }
+  res.writeHead(200, { "content-type": pieza.tipo, "content-length": statSync(pieza.archivo).size, "cache-control": "no-store" });
+  createReadStream(pieza.archivo).pipe(res);
+  return true;
 }
 
 /** GET /mapas/<repo>/pagina y /mapas/<repo>/diagramas/<id>/pagina: el HTML tal cual. true si la ruta era de aquí. */

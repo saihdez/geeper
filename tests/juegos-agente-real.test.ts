@@ -39,7 +39,7 @@ const listo = pruebasReales && existsSync(path.join(os.homedir(), "dev", "video-
 
 beforeAll(async () => {
   if (!listo) return;
-  const { PLANTILLAS_JUEGO } = await import("@/lib/juegos");
+  const { PLANTILLAS_JUEGO } = await import("@/servicios/juegos");
   servidor = http.createServer((req, res) => {
     let cuerpo = "";
     req.on("data", (d) => (cuerpo += d));
@@ -75,7 +75,7 @@ afterAll(async () => {
 
 describe.skipIf(!listo)("OpenGame real con un modelo falso", () => {
   it("usa los ajustes de Geeper, rechaza lo que no está en la lista y arma el juego", async () => {
-    const j = await import("@/lib/juegos");
+    const j = await import("@/servicios/juegos");
     const meta = await j.crearJuego({ descripcion: "Un cuadrado que salta obstáculos para probar", motor: "rapido" });
     const etapas: string[] = [];
     const log: string[] = [];

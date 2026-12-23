@@ -2,8 +2,8 @@
 /** Los controles de cómo se publica: los usan Cuentas (lo de siempre de cada cuenta) y «Publicar en redes» (un video). */
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { CATEGORIAS_YOUTUBE, INTERRUPTORES, PRIVACIDADES_RED, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
-import type { IdRed, Privacidad } from "@/lib/redes/tipos";
+import { CATEGORIAS_YOUTUBE, INTERRUPTORES, PRIVACIDADES_RED, privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
+import type { IdRed, Privacidad } from "@/servicios/redes/tipos";
 import { Interruptor } from "./media-piezas";
 
 type Cambiar = (c: Partial<OpcionesPublicar>) => void;

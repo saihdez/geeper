@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { VozPedida } from "@/lib/pedido-video";
-import { CuerpoAvatar } from "@/lib/actuar";
+import { CuerpoAvatar } from "@/servicios/actuar";
 import { EstiloGeneracion } from "@/lib/estilos-generacion";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
@@ -10,7 +10,7 @@ import { contextoNegocio } from "@/lib/memoria-disco";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { slugEstilo } from "@/lib/presets";
 import { SetupVideo } from "@/lib/setup-video";
-import { crearLote, crearProyecto, importarTareaMpt } from "@/lib/servicios";
+import { crearLote, crearProyecto, importarTareaMpt } from "@/servicios/servicios";
 import { MAX_CTA, MAX_FILAS } from "@/lib/tabla-videos";
 
 export const dynamic = "force-dynamic";

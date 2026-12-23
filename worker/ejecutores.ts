@@ -1,7 +1,7 @@
 /** Ejecutores por tipo de trabajo. Cada uno devuelve su resultado y, si toca, el siguiente de la cadena. */
-import { escribirGuion } from "@/lib/guion";
+import { escribirGuion } from "@/servicios/guion";
 import { ContextoNegocio } from "@/lib/memoria";
-import { modeloElegido } from "@/lib/modelos-ia";
+import { modeloElegido } from "@/servicios/modelos-ia";
 import { rehacerEscenaDesdeBlend } from "@/lib/blender-editar";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -13,47 +13,51 @@ import { Formato } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
 import { importarMpt } from "@/lib/importador";
 import { importarDemo } from "@/lib/importador-demo";
-import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/lib/anuncios/espia-trabajo";
+import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/servicios/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
 import { asegurarApi, crearVideo, cuerpoVideo, estadoTarea, materialesListos, modeloImagen, PROGRESO_MATERIALES, soltarCuandoTermine } from "@/lib/mpt";
 import type { Contexto } from "@/lib/pasos";
 import { obtenerPlantilla } from "@/lib/plantillas";
-import { generarPlanoEscena, type OpcionesPlano } from "@/lib/plano";
+import { generarPlanoEscena, type OpcionesPlano } from "@/servicios/plano";
 import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador";
-import { PedidoRehacer, rehacerEscena } from "@/lib/rehacer";
-import { animarEscenasDelVideo } from "@/lib/animar-escenas";
+import { PedidoRehacer, rehacerEscena } from "@/servicios/rehacer";
+import { animarEscenasDelVideo } from "@/servicios/animar-escenas";
 import { escenasEnLinea } from "@/lib/linea";
-import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/lib/actuar";
-import { protagonizarVideo } from "@/lib/protagonista";
+import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/servicios/actuar";
+import { protagonizarVideo } from "@/servicios/protagonista";
 import { correrWorkflow, PedidoWorkflow } from "@/lib/workflows";
 import { generarEfectoInvitacion, generarFondosInvitacion, generarFotosInvitacion, generarQrInvitacion } from "@/lib/invitaciones/trabajos";
-import { crearEscena3d, usarEscena3d } from "@/lib/escenas3d";
-import { generarCamara3dEscena, type OpcionesCamara3d } from "@/lib/camara3d";
+import { crearEscena3d, usarEscena3d } from "@/servicios/escenas3d";
+import { generarCamara3dEscena, type OpcionesCamara3d } from "@/servicios/camara3d";
 import { regenerarVoz, textoADecir } from "@/lib/regenerar";
-import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
+import { IdiomaTraduccion, traducirProyecto } from "@/servicios/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
 import { adelantarEstudio, crearMuestrasEstudio } from "@/lib/voces-estudio";
-import { bajarModelos } from "@/lib/bajar-modelos";
+import { bajarModelos } from "@/servicios/bajar-modelos";
 import { aprenderVozPropia } from "@/lib/voz-propia";
-import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
-import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
-import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
-import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/lib/artcraft-motor/generar";
+import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/servicios/efectos-sonido";
+import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
+import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
+import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
+import { crearFoto3d } from "@/servicios/foto3d";
+import { crearLiviano } from "@/servicios/liviano3d";
+import { encolarLiviano } from "@/servicios/artcraft-motor/trabajos";
+import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
-import { publicarSubir } from "@/lib/redes/publicar";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
+import { publicarSubir } from "@/servicios/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
-import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
+import { correrOrden, instalarPrograma, prepararHub } from "@/servicios/programas";
 import { abrirJuegoConsola } from "@/lib/consola";
-import { trabajarJuego } from "@/lib/juegos";
-import { instalarJuegos } from "@/lib/juegos-instalar";
+import { trabajarJuego } from "@/servicios/juegos";
+import { instalarJuegos } from "@/servicios/juegos-instalar";
 import { dirBrag, PedidoBrag } from "@/lib/brag";
-import { guardarEnMisVideos } from "@/lib/brag-proyecto";
-import { crearBrag } from "@/lib/brag-trabajo";
+import { guardarEnMisVideos } from "@/servicios/brag-proyecto";
+import { crearBrag } from "@/servicios/brag-trabajo";
 import { IdJuego } from "@/lib/juegos-texto";
 
 export interface Trabajo {
@@ -451,6 +455,21 @@ async function artcraftFondo(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: await quitarFondoParaArtcraft(conAvance(h, "Quitando el fondo"), t.id, t.payload) };
 }
 
+/** De foto a 3D: un modelo 3D (GLB) de una foto, con ComfyUI (foto3d.ts). */
+async function foto3dCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  let ultima = "";
+  const resultado = await crearFoto3d({ ...h, avanzar: (a) => { if (a.etapa !== ultima) void h.etapa((ultima = a.etapa), a.avance); } }, t.id, t.payload);
+  const { liviano } = t.payload.foto3d as PedidoFoto3d;
+  if (liviano && resultado.medios[0]) await encolarLiviano(resultado.medios[0], liviano, `${t.id}-liviano`, "foto3d").catch((e: Error) => h.log(`No se pudo pedir la versión liviana: ${e.message}`)); // el modelo ya está guardado
+  return { resultado };
+}
+
+/** La versión liviana de un modelo 3D: Blender con el procesador (liviano3d.ts). */
+async function modelo3dLiviano(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await crearLiviano({ ...h, avanzar: (etapa, avance) => void h.etapa(etapa, avance) }, t.id, t.payload) };
+}
+
 /** Bajar los modelos de IA que faltan (o los pedidos en `ids`), sin la tarjeta (bajar-modelos.ts). */
 async function modelosBajar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const ids = Array.isArray(t.payload.ids) ? t.payload.ids.map(String) : undefined;
@@ -833,6 +852,8 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "escena.imagen": escenaImagen,
   "artcraft.generar": artcraftGenerar,
   "artcraft.fondo": artcraftFondo,
+  "foto3d.crear": foto3dCrear,
+  "modelo3d.liviano": modelo3dLiviano,
   "artcraft.voz": artcraftVoz,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,

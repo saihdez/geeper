@@ -178,12 +178,10 @@
     "pie": "En vivo · versión {version} · {duracion}. Muestra tus cambios al momento: la revisión y la descarga son del último video creado."
   },
   "plantillas": {
-    "usos": "{n, plural, =0 {sin proyectos} one {la usan 1 proyecto} other {la usan # proyectos}}",
+    "usos": "{n, plural, =0 {sin proyectos} one {lo usa 1 proyecto} other {lo usan # proyectos}}",
     "editar": "Editar",
     "colorPortada": "Color y portada",
-    "colorPortadaAyuda": "Look de color de los videos y diseño de las portadas",
     "duplicar": "Duplicar",
-    "duplicarAyuda": "Crea una copia para probar cambios sin tocar los proyectos que usan ésta",
     "sufijoCopia": " (copia)",
     "caminos": {
       "web": {
@@ -221,16 +219,16 @@
     "estiloPorDefecto": "Estilo",
     "crearCopia": "Crear la copia",
     "creandoEstilo": "Creando el estilo…",
-    "titulo": "Tu estilo",
-    "intro": "El aspecto de tus videos: marca, logo, colores, letra y cierre. Cambiar un estilo no toca los videos ya hechos; se aplica cuando los vuelves a crear.",
+    "titulo": "Otros estilos",
+    "intro": "Para un canal o una serie que no es de ninguna de tus marcas. El estilo de cada marca está arriba, en «Tu imagen».",
     "cargando": "Cargando tus estilos…",
-    "vacio": "Todavía no hay estilos.",
-    "crearMiEstilo": "Crear mi estilo",
-    "vacioEjemplo": "Escribes el link de tu página y Geeper arma un estilo con tus colores, tu letra y tu logo.",
+    "vacio": "No tienes estilos aparte.",
     "nombreCopia": "Nombre de la copia",
     "crearCopiaForm": "Crear copia",
     "escribeNombre": "Escribe un nombre para la copia.",
-    "cerrar": "Cerrar"
+    "cerrar": "Cerrar",
+    "dePartida": "De partida",
+    "masOpciones": "Más opciones de {nombre}"
   },
   "aparienciaPlantilla": {
     "formato": {

@@ -113,7 +113,7 @@ PLAN-MEMORIA **F1** tal cual (precios, horarios, qué ofreces y qué no, con ven
 - **Privacidad:** esos textos pueden traer datos de clientes. Solo modelo local (nunca `nube:`, aunque la
   persona haya elegido uno en la nube para otras cosas: comprobarlo en `llm-local.ts`), no se guardan, no van
   a registros y la pantalla pide quitar nombres y teléfonos.
-- Lógica en `lib/voz-marca.ts`, no confundir con `lib/voz.ts` (la voz que suena).
+- Lógica en `servicios/voz-marca.ts`, no confundir con `lib/voz.ts` (la voz que suena).
 
 **Lo que te hace diferente** (plantilla de las capturas, 6 campos)
 1. Ayudo a ___ que ___.
@@ -136,16 +136,16 @@ video (va en el `payload`), línea «Uso los datos de <negocio>» con casilla, y
 
 | Dónde | Archivo | Qué recibe |
 |---|---|---|
-| Guion | `lib/guion.ts` | todo |
-| Título y descripción | `lib/texto-publicacion.ts` | voz, datos |
-| Mensajes a clientes | `lib/mensajes-clientes-ia.ts` | todo (sumar a `fuentes` de `inventos`) |
-| Ganchos del proyecto y títulos | `lib/ganchos.ts`, `lib/titulos.ts` | voz, diferencia |
-| Proponer temas | `lib/ideas-tema.ts` | a quién ayudas y su problema |
-| Ideas de anuncios | `lib/anuncios/ideas.ts` | voz y diferencia |
+| Guion | `servicios/guion.ts` | todo |
+| Título y descripción | `servicios/texto-publicacion.ts` | voz, datos |
+| Mensajes a clientes | `servicios/mensajes-clientes-ia.ts` | todo (sumar a `fuentes` de `inventos`) |
+| Ganchos del proyecto y títulos | `servicios/ganchos.ts`, `servicios/titulos.ts` | voz, diferencia |
+| Proponer temas | `servicios/ideas-tema.ts` | a quién ayudas y su problema |
+| Ideas de anuncios | `servicios/anuncios/ideas.ts` | voz y diferencia |
 | Campaña nueva | `components/anuncios/` | rellena público, oferta y afirmaciones **sin aprobar** |
 | «Antes de lanzar» | `lib/anuncios/prelanzamiento/` | público y diferencia, marcado como lo que dice el dueño |
 | Invitación (tema) | `api/invitaciones/tema` | solo colores; no es publicidad del negocio |
-| Subtítulos y traducción | PLAN-MEMORIA F3, `lib/traducir.ts` | palabras que se escriben así y no se traducen |
+| Subtítulos y traducción | PLAN-MEMORIA F3, `servicios/traducir.ts` | palabras que se escriben así y no se traducen |
 
 - **No reciben nada:** clips de otras personas, «Segunda mirada», chat del asistente, ShadyAI y «Programas».
 - «Lo que nunca dirías» se comprueba **en código** sobre la salida (como `terminosProhibidos`): si aparece, un

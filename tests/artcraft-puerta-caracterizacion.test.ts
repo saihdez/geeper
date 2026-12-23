@@ -2,7 +2,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { crearManejador } from "@/lib/artcraft-motor/puerta";
+import { crearManejador } from "@/servicios/artcraft-motor/puerta";
 
 let servidor: http.Server;
 let puerto = 0;

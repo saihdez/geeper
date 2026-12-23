@@ -43,7 +43,7 @@ function exeFalso(imports: Record<string, string[]>): Buffer {
 
 const SL = ["slInit", "slSetConstants", "slSetTag", "slEvaluateFeature"];
 let raiz: string;
-let lib: typeof import("@/lib/juegos-pc");
+let lib: typeof import("@/servicios/juegos-pc");
 
 async function juego(nombre: string, archivos: Record<string, Buffer | string>) {
   for (const [ruta, datos] of Object.entries(archivos)) {
@@ -59,7 +59,7 @@ beforeAll(async () => {
   process.env.GEEPER_JUEGOS_PC = path.join(raiz, "juegos");
   process.env.GEEPER_FRAMEWARP = path.join(raiz, "piezas");
   process.env.GEEPER_FICHAS_EPIC = path.join(raiz, "fichas-epic");
-  lib = await import("@/lib/juegos-pc");
+  lib = await import("@/servicios/juegos-pc");
   // Piezas de mentira con huellas de mentira: la prueba no baja nada.
   await fs.mkdir(process.env.GEEPER_FRAMEWARP, { recursive: true });
   const { createHash } = await import("node:crypto");

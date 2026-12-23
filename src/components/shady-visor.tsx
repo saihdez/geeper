@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
 import { useTema } from "./tema";
 
-import type { EstadoMapas } from "@/lib/shady/mapas";
+import type { EstadoMapas } from "@/servicios/shady/mapas";
 import { postJson, useSondeo } from "./comun";
 
 export const VISTAS = ["completo", "arquitectura", "runtime", "network", "modelo3d"] as const;

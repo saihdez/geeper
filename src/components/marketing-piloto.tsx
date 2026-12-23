@@ -1,7 +1,7 @@
 "use client";
 /**
  * El piloto en la página de un negocio: crear la campaña del mes, «Hazla toda» en cada campaña suya y el
- * camino a «Aprueba la semana». Nada se genera ni se publica sin pulsar (src/lib/marketing/piloto.ts).
+ * camino a «Aprueba la semana». Nada se genera ni se publica sin pulsar (src/servicios/marketing/piloto.ts).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";

@@ -1,12 +1,12 @@
 "use client";
 /**
- * Textos de ShadyAI que arma una librería compartida con el servidor (src/lib/shady/, que sigue en español):
+ * Textos de ShadyAI que arma una librería compartida con el servidor (src/servicios/shady/, que sigue en español):
  * la librería da el dato y aquí se dice en el idioma de la interfaz.
  */
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
-import { TOPE_MENSAJE } from "@/lib/shady/charla";
-import type { NOMBRE_MOTOR } from "@/lib/shady/texto";
+import { TOPE_MENSAJE } from "@/servicios/shady/charla";
+import type { NOMBRE_MOTOR } from "@/servicios/shady/texto";
 
 /** Id de un modelo de ShadyAI con nombre propio en los mensajes («motores.<id>»). */
 export type IdMotor = keyof typeof NOMBRE_MOTOR | "auto-nube" | "auto-local";

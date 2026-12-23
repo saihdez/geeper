@@ -210,7 +210,11 @@
     "pideleClaude": "Ask Claude Code in this project:",
     "copiado": "Copied",
     "copiar": "Copy",
-    "noRevisar": "Could not check: {lista}"
+    "noRevisar": "Could not check: {lista}",
+    "mostrar": "Show",
+    "ocultar": "Hide",
+    "cuantas": "{n} with changes",
+    "enEspera": "{n} still to check: GitHub allows few requests per hour. They are checked automatically after {hora}; meanwhile you see the latest known for each one."
   },
   "actualizar": {
     "titulo": "There is a new version of Geeper",
@@ -790,7 +794,11 @@
       "temas": "Topics to start with",
       "crear": "Create a video",
       "antes": "First, if you want, complete <enlace>«{paso}»</enlace> so it comes out more like you."
-    }
+    },
+    "esProducto": "Is it a product of another of your brands?",
+    "porSuCuenta": "No, it stands on its own",
+    "productoDe": "Yes, of {nombre}",
+    "esProductoAyuda": "They're kept together, and the AI knows whose it is. Each one keeps its own logo, colors and font."
   },
   "miNegocio": {
     "crearVideo": "Create a video",
@@ -800,11 +808,12 @@
     "copiado": "Copied",
     "noCopio": "Couldn't copy",
     "cambiar": "Change name, type, link or voice",
-    "enUso": "In use · {n} of {total} steps done. Everything is optional.",
-    "copiar": "Copy my business as text",
+    "avance": "{n} of {total} steps done. Everything is optional.",
+    "copiar": "Copy as text",
     "listo": "Done",
     "falta": "To do",
-    "sigue": "Next up"
+    "sigue": "Next up",
+    "marketing": "Marketing"
   },
   "pasoImagen": {
     "logo": "Your logo (PNG, JPG or SVG)",
@@ -823,8 +832,7 @@
     "asiSeVe": "Here's how it looks",
     "tuLogo": "Your logo",
     "asiTermina": "This is how a video of yours ends.",
-    "escribenos": "Write to us",
-    "ajustarMas": "Fine-tune the details"
+    "escribenos": "Write to us"
   },
   "pasoVoz": {
     "listas": {
@@ -895,21 +903,25 @@
   },
   "negocios": {
     "editar": "Edit {nombre}",
-    "agregarUno": "Add a business",
+    "agregarUno": "Add a brand",
     "guardar": "Save",
     "titulo": "My business",
-    "agregarOtro": "Add another business",
-    "intro": "What you create (videos, ads, invitations, clips) comes out in the style of the business that's in use. What you already made doesn't change.",
-    "cargando": "Loading your businesses…",
-    "ninguno": "You haven't added any yet.",
-    "otros": "Your other businesses",
+    "agregarOtro": "Add a brand",
+    "intro": "Each brand has its details and its look here. A company can have products, and each one keeps its own logo and colors. What you create comes out with the brand in use; what you already made doesn't change.",
+    "cargando": "Loading your brands…",
+    "ninguno": "You haven't added any brands yet.",
     "usarEste": "Use this one",
     "editarBoton": "Edit",
     "borrar": "Delete",
-    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly its business details are deleted. Your videos stay.",
-    "borrarNombre": "Delete «{nombre}»",
+    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay and so do its products, if it has any.",
     "marketing": "Marketing",
-    "marketingIntro": "{nombre}'s campaigns, catalog, goals, accounts and website: what Geeper uses to sell it for you."
+    "agregarProducto": "Add product",
+    "agregarProductoDe": "Add a product of {nombre}",
+    "enUso": "In use",
+    "conProductos": "{n, plural, one {1 product} other {# products}}",
+    "tusMarcas": "Your brands",
+    "productosDe": "Products of {nombre}",
+    "masOpciones": "More options for {nombre}"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",
@@ -1324,5 +1336,13 @@
       "c28": "Science & technology",
       "c29": "Nonprofits & activism"
     }
+  },
+  "estiloMarca": {
+    "video": "All the video details",
+    "portada": "Color and cover",
+    "ayuda": "Subtitles, closing line, voice, music, picture color and cover design. What you change here applies to the next things you create.",
+    "cargando": "Loading the style…",
+    "sinEstilo": "This brand's style couldn't be built yet. Reload the page.",
+    "volver": "Back"
   }
 }

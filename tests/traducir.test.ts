@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VEL_MINIMA, VEL_SUAVE, ajusteVisual, leerPiezas, leerTraduccion, promptAcortar, promptTraduccion, vozDestino } from "@/lib/traducir";
+import { VEL_MINIMA, VEL_SUAVE, ajusteVisual, leerPiezas, leerTraduccion, promptAcortar, promptTraduccion, vozDestino } from "@/servicios/traducir";
 
 describe("vozDestino", () => {
   it("conserva el género de la voz original", () => {

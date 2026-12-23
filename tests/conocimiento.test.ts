@@ -7,7 +7,7 @@ import { DESTINOS } from "@/lib/destinos";
 import { DENTRO_DEL_VIDEO, MAPA, textoMapa } from "@/lib/plataforma-mapa";
 import { instrucciones } from "@/lib/programa-chat-texto";
 import { promptOrden } from "@/lib/programas-texto";
-import { promptCharla } from "@/lib/shady/texto";
+import { promptCharla } from "@/servicios/shady/texto";
 
 describe("mapa de la plataforma", () => {
   it("cada sección del menú tiene su entrada, con el mismo nombre que ve la persona", () => {

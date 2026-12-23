@@ -79,7 +79,23 @@ export function memoriaDe(idNegocio: string): Memoria {
  * personas y este bloque puede viajar por internet).
  */
 export function contextoNegocio(negocio: Pick<Negocio, "id" | "nombre"> | null, para: ParaQue, hoy = hoyIso()): ContextoNegocio | null {
-  return negocio ? contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para) : null;
+  if (!negocio) return null;
+  const c = contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para);
+  return para === "temas" ? c : conFamilia(c, negocio);
+}
+
+/** Suma de qué empresa es, o qué productos tiene. Sólo el nombre: los datos de uno no son del otro. */
+function conFamilia(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">): ContextoNegocio | null {
+  const { negocios } = leerNegocios();
+  const empresa = negocios.find((n) => n.id === negocios.find((x) => x.id === negocio.id)?.empresa)?.nombre;
+  const productos = negocios.filter((n) => n.empresa === negocio.id).map((n) => n.nombre);
+  if (!empresa && !productos.length) return c;
+  return {
+    nombre: negocio.nombre,
+    datos: { ...c?.datos, marca: negocio.nombre, ...(empresa ? { es_un_producto_de: empresa } : { sus_productos: productos }) },
+    regla: [c?.regla, `Habla como «marca». ${empresa ? "«es_un_producto_de» es la empresa que lo hace" : "«sus_productos» tienen cada uno su propia marca"}: nómbralo sólo si viene al caso y no inventes nada de ellos.`].filter(Boolean).join(" "),
+    nunca: c?.nunca ?? [],
+  };
 }
 
 /** El negocio que se llama como la marca de una campaña; null si ninguno (no se adivina). */

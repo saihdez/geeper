@@ -1,5 +1,6 @@
 "use client";
 /** El negocio en uso: su ficha y los 5 pasos, cada uno plegado y que se guarda solo. */
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useTextoNegocio } from "@/i18n/ajustes";
 import { avanceNegocio, PASOS_NEGOCIO, siguientePaso, type PasoNegocio } from "@/lib/avance-negocio";
@@ -8,10 +9,11 @@ import type { Negocio } from "@/lib/negocios";
 import { PRESETS } from "@/lib/presets";
 import { ES_WEB, ruta } from "@/lib/web";
 import { useEffect, useState } from "react";
-import { archivo, useSondeo } from "./comun";
+import { useSondeo } from "./comun";
 import { DatosNegocio } from "./datos-negocio";
 import { PasoDiferencia } from "./paso-diferencia";
-import { PasoImagen } from "./paso-imagen";
+import { EstiloMarca } from "./estilo-marca";
+import { EncabezadoSeccion, Insignia } from "./fila-marca";
 import { PasoVoz } from "./paso-voz";
 import { useMemoria } from "./use-memoria";
 
@@ -63,42 +65,35 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
         <DatosNegocio />
       </>
     ),
-    imagen: <PasoImagen key={negocio.id} negocio={negocio} />,
+    imagen: <EstiloMarca key={negocio.id} negocio={negocio} />,
     voz: <PasoVoz key={negocio.id} negocio={negocio.id} />,
     diferencia: <PasoDiferencia key={negocio.id} negocio={negocio.id} />,
     crear: <PasoCrear tema={temasPropios(memoria.diferencia)[0] ?? PRESETS[negocio.preset].temas[0]} />,
   };
   return (
-    <div className="space-y-3">
-      <div className="tarjeta flex flex-wrap items-center gap-3 border-sky-700 p-4">
-        {negocio.logo && !ES_WEB && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={archivo(negocio.logo)} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-white/5 object-contain" />
-        )}
-        <div className="min-w-0 flex-1 basis-48">
-          <h2 className="break-words text-lg font-semibold">{negocio.nombre}</h2>
-          <p className="text-sm text-tenue">{t("enUso", { n: pasos.filter((p) => listos[p.id]).length, total: pasos.length })}</p>
-        </div>
-        {!ES_WEB && (
-          <button type="button" className="boton py-1 text-xs" onClick={() => void copiar()}>{copiado ?? t("copiar")}</button>
-        )}
-        {[negocio.colores?.principal, negocio.colores?.secundario].map((c, i) => c && <span key={i} className="h-6 w-6 shrink-0 rounded-full border border-borde" style={{ background: c }} aria-hidden="true" />)}
-      </div>
+    <section className="space-y-3">
+      <EncabezadoSeccion titulo={negocio.nombre} texto={t("avance", { n: pasos.filter((p) => listos[p.id]).length, total: pasos.length })}>
+        {!ES_WEB && <button type="button" className="boton" onClick={() => void copiar()}>{copiado ?? t("copiar")}</button>}
+        <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}`}>{t("marketing")}</Link>
+      </EncabezadoSeccion>
       <ol className="space-y-2">
         {pasos.map((p, i) => (
           <li key={p.id}>
-            <details className="tarjeta p-4" id={`paso-${p.id}`}>
-              <summary className="cursor-pointer">
-                <span className="font-medium">{i + 1}. {texto.paso(p.id).nombre}</span>
-                <span className={`ml-2 text-xs ${listos[p.id] ? "text-emerald-300" : "text-amber-300"}`}>{listos[p.id] ? t("listo") : t("falta")}</span>
-                {sigue === p.id && <span className="ml-2 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs text-cyan-200">{t("sigue")}</span>}
-                <span className="block text-sm text-tenue">{texto.paso(p.id).para}</span>
+            <details className="tarjeta group scroll-mt-20 p-3" id={`paso-${p.id}`}>
+              <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[rgb(var(--tinta)/.08)] text-sm font-semibold text-tenue" aria-hidden="true">{i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{texto.paso(p.id).nombre}</span>
+                  <span className="block text-xs text-tenue">{texto.paso(p.id).para}</span>
+                </span>
+                {sigue === p.id ? <Insignia tono="acento">{t("sigue")}</Insignia> : <Insignia tono={listos[p.id] ? "listo" : "falta"}>{listos[p.id] ? t("listo") : t("falta")}</Insignia>}
+                <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-tenue transition-transform duration-150 ease-[var(--ease-out)] group-open:rotate-90 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
               </summary>
-              <div className="mt-3 space-y-3">{contenido[p.id]}</div>
+              <div className="mt-3 space-y-3 border-t border-borde pt-3">{contenido[p.id]}</div>
             </details>
           </li>
         ))}
       </ol>
-    </div>
+    </section>
   );
 }

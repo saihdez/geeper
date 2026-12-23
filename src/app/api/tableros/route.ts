@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { crearTablero, listarTableros } from "@/lib/tableros";
+import { crearTablero, listarTableros } from "@/servicios/tableros";
 
 export const dynamic = "force-dynamic";
 

@@ -3,7 +3,7 @@ import { esDeLaFabrica } from "@/lib/fabrica";
 import { usoComercial } from "@/lib/licencias";
 import { ACABADO_IMAGEN, ajustesImagen, esModeloImagen, MODELOS_IMAGEN, modelosRetrato, nombreOpcionImagen } from "@/lib/modelos-imagen";
 import { TAREAS_IA } from "@/lib/modelos-ia-tareas";
-import { pedidosRepintar } from "@/lib/repintar";
+import { pedidosRepintar } from "@/servicios/repintar";
 import { pista, validarProyecto } from "@/lib/esquema";
 import { proyectoDePrueba } from "./fixtures";
 

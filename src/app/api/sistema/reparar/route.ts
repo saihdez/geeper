@@ -1,6 +1,6 @@
-import { diagnosticar } from "@/lib/doctor";
+import { diagnosticar } from "@/servicios/doctor";
 import { json, manejar } from "@/lib/http";
-import { repararTodo } from "@/lib/reparar-sistema";
+import { repararTodo } from "@/servicios/reparar-sistema";
 
 export const dynamic = "force-dynamic";
 

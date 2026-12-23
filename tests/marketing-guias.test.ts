@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DatosCampana } from "@/lib/anuncios/esquema";
-import { construirPrompt } from "@/lib/anuncios/ideas";
+import { construirPrompt } from "@/servicios/anuncios/ideas";
 import { accionAnuncio, guiaDelPedido, guias, enfoqueRed } from "@/lib/marketing/guias";
-import { promptMensajes } from "@/lib/mensajes-clientes-ia";
+import { promptMensajes } from "@/servicios/mensajes-clientes-ia";
 import { cuerpoVideo } from "@/lib/mpt";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
-import { promptCharla } from "@/lib/shady/texto";
-import { promptPublicacion } from "@/lib/texto-publicacion";
+import { promptCharla } from "@/servicios/shady/texto";
+import { promptPublicacion } from "@/servicios/texto-publicacion";
 
 describe("guías de marketing", () => {
   it.each([

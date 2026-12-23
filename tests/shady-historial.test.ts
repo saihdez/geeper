@@ -2,10 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { conectoresDeClaude, leerEncabezado } from "@/lib/shady/complementos";
-import { aQuitar, categoriaDe, PARECIDAS, parecidasPresentes, resumenDe } from "@/lib/shady/catalogo";
-import resumenes from "@/lib/shady/skills-es.json";
-import { borrarCharla, cambiarCharla, guardarCharla, leerCharla, leerMarcas, listarCharlas, marcarTarea, olvidarTarea, tituloDe } from "@/lib/shady/historial";
+import { conectoresDeClaude, leerEncabezado } from "@/servicios/shady/complementos";
+import { aQuitar, categoriaDe, PARECIDAS, parecidasPresentes, resumenDe } from "@/servicios/shady/catalogo";
+import resumenes from "@/servicios/shady/skills-es.json";
+import { borrarCharla, cambiarCharla, guardarCharla, leerCharla, leerMarcas, listarCharlas, marcarTarea, olvidarTarea, tituloDe } from "@/servicios/shady/historial";
 
 let dir = "";
 beforeEach(() => {

@@ -537,6 +537,17 @@ const ANTES: Mano[] = [
     reconocer: (t) => (/\b(quita|quitale|quitar|borra|borrale|elimina|saca|sacale)\b.*\bfondo\b|\bsin fondo\b/.test(t) ? SIN_DATOS : null),
   },
   {
+    id: "imagen.a3d",
+    titulo: "Pasar una foto a 3D",
+    que: "Convierte la foto de una cosa, una persona o un animal en un modelo 3D con sus colores, que se gira y se puede abrir en Blender.",
+    destino: "fotoA3d",
+    tarjeta: true,
+    tarda: "unos minutos (la primera vez baja unos 10 GB)",
+    campos: () => [{ clave: "imagen", etiqueta: "La foto", tipo: "archivo", acepta: "imagen", requerido: true }],
+    resumen: () => "Pasar la foto a un modelo 3D",
+    reconocer: (t) => (/\b(foto|imagen|esto)\b.*\b(a|en) (un )?(modelo |objeto )?(3d|tres dimensiones)\b|\b(modelo|objeto) 3d\b.*\b(foto|imagen)\b/.test(t) ? SIN_DATOS : null),
+  },
+  {
     id: "imagen.angulo",
     titulo: "Ver una foto desde otro ángulo",
     que: "Crea otra versión de una imagen como si la cámara estuviera en otro lugar (de lado, de perfil, desde arriba…).",
@@ -617,7 +628,7 @@ const DESPUES: Mano[] = [
     id: "imagen.crear",
     titulo: "Crear una imagen",
     que: "Crea imágenes nuevas a partir de una descripción (hasta 4 a la vez), que quedan en la biblioteca.",
-    destino: "imagenes",
+    destino: "crearImagen",
     tarjeta: true,
     tarda: "un minuto",
     campos: () => [
@@ -653,7 +664,7 @@ const DESPUES: Mano[] = [
     id: "estilo.crear",
     titulo: "Crear un estilo para tus videos",
     que: "Crea un estilo nuevo de canal (colores, letras, voz y forma de los videos) para usarlo al crear videos.",
-    destino: "estilo",
+    destino: "negocio",
     tarjeta: false,
     campos: () => [
       { clave: "nombre", etiqueta: "Nombre del estilo", tipo: "texto", requerido: true },

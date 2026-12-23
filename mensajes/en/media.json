@@ -148,7 +148,7 @@
       "noDisco": "Could not read the disk.",
       "instaladasPorTi": "Installed by you",
       "favoritas": "Favorites",
-      "letrasSirven": "Installed fonts work in your videos, in websites and in \"Your style\", also without internet.",
+      "letrasSirven": "Installed fonts work in your videos, in websites and in \"My business\", also without internet.",
       "diagnostico": "Diagnostics",
       "appsCatalogo": "Apps in the catalog",
       "instaladas": "Installed",
@@ -249,7 +249,7 @@
       },
       "3d": {
         "titulo": "3D",
-        "crear": "Create a 3D scene"
+        "crear": "Turn a photo into 3D"
       },
       "clips": {
         "titulo": "Clips",
@@ -271,6 +271,18 @@
         "titulo": "Games",
         "crear": "Create a game"
       }
+    },
+    "carpetas": {
+      "titulo": "Folders",
+      "nueva": "New folder",
+      "sinCarpeta": "No folder",
+      "volver": "Library",
+      "nombre": "Folder name",
+      "renombrar": "Rename",
+      "borrar": "Delete the folder",
+      "confirmar": "Delete the folder \"{nombre}\"? What is inside is not deleted: it is left without a folder.",
+      "mover": "Move to a folder",
+      "vacia": "Nothing here yet. In the Library, choose the folder at the bottom of each image, audio or 3D model."
     }
   },
   "clips": {
@@ -505,7 +517,7 @@
       "nuevas": "Newest",
       "nombre": "Name (A–Z)"
     },
-    "instalaste": "You installed the font {familia}: you can now use it in your videos and in \"Your style\".",
+    "instalaste": "You installed the font {familia}: you can now use it in your videos and in \"My business\".",
     "noSePudoInstalar": "Could not install {familia}: {error}",
     "subs": {
       "todas": "All fonts",
@@ -844,8 +856,8 @@
   },
   "quitarFondo": {
     "listoPedido": "Request sent: it shows up below in a few seconds.",
-    "titulo": "Remove the background",
-    "texto": "Keeps only the person or object in a photo, with a transparent background. Useful for covers, ads or to place it on top of a video.",
+    "titulo": "Remove or change the background",
+    "texto": "Keep only the person or object in a photo, with a transparent background, or give it another one: a color, another photo or the one you describe.",
     "pidiendo": "Sending…",
     "quitar": "Remove the background",
     "elegirOtra": "Choose another",
@@ -854,7 +866,21 @@
     "eligeFoto": "Choose the photo",
     "preparar": "First you need to set up the studio on this PC: open <enlace>System</enlace> and follow the steps.",
     "noSePudoLeer": "Could not read how they are going: {error}",
-    "vacio": "You haven't removed the background from any photo yet."
+    "vacio": "You haven't changed the background of any photo yet.",
+    "queFondo": "Which background do you want?",
+    "fondos": {
+      "quitar": "None (transparent)",
+      "color": "A color",
+      "imagen": "Another photo",
+      "describir": "One you describe (with AI)"
+    },
+    "color": "Color",
+    "otroFondo": "Choose another background",
+    "eligeFondo": "Choose the background photo",
+    "describe": "What is the background like?",
+    "describeEjemplo": "A beach at sunset, with the sea behind",
+    "cambiar": "Change the background",
+    "conTarjeta": "The AI draws the background and matches the light: it uses the video card and takes about a minute. It may change a detail of the photo."
   },
   "tablero": {
     "imagenDelTablero": "Board image",
@@ -908,5 +934,176 @@
   },
   "verEnBiblioteca": {
     "texto": "See everything in the Library"
+  },
+  "foto3d": {
+    "objeto": {
+      "titulo": "Photo to 3D",
+      "texto": "Turn a photo of anything (a product, a person, an animal, a drawing) into a 3D model you can rotate, download or open in Blender.",
+      "consejo": "It works best with a photo where the whole thing is visible, well lit and with nothing in front. The background is removed for you. The AI imagines what the photo does not show (the back).",
+      "vacio": "You haven't turned any photo into 3D yet."
+    },
+    "lugar": {
+      "titulo": "A place in 3D",
+      "texto": "Turn a photo of a landscape, a street or a room into a space with depth, so you can move the camera through it.",
+      "consejo": "Only what the photo shows exists: there are gaps behind things. With a 360° panorama you can look around.",
+      "vacio": "You haven't turned any place into 3D yet."
+    },
+    "como": "How do you want it?",
+    "modos": {
+      "objeto": {
+        "titulo": "With its colors",
+        "texto": "The complete model, painted as in the photo."
+      },
+      "forma": {
+        "titulo": "Shape only",
+        "texto": "The unpainted figure, to retouch or paint yourself."
+      },
+      "lugar": {
+        "titulo": "Regular photo",
+        "texto": "What the photo shows, with depth."
+      },
+      "lugar360": {
+        "titulo": "360° photo",
+        "texto": "A full panorama: you look around from the center."
+      }
+    },
+    "detalle": "Detail",
+    "detalles": {
+      "normal": "Normal (recommended)",
+      "alto": "High: takes longer and needs more memory"
+    },
+    "noEs360": "This photo does not look like a 360° panorama (they are twice as wide as they are tall): the place may come out distorted.",
+    "faltaComfy": "A free program is missing for this: open <enlace>Workflows</enlace> and press \"Install ComfyUI\".",
+    "tarda": {
+      "objeto": "It uses the video card and takes a few minutes. You can keep using Geeper.",
+      "lugar": "It uses the video card and takes about a minute."
+    },
+    "primeraVez": "The first time it downloads what it needs: about {gb} GB, only once.",
+    "crear": "Turn into 3D",
+    "pidiendo": "Sending…",
+    "elegirOtra": "Choose another photo",
+    "eligeFoto": "Choose the photo",
+    "listoPedido": "Request sent: its progress shows below.",
+    "noSePudoLeer": "Could not read how they are going: {error}",
+    "girarlo": "See it in 3D",
+    "verTodos": "See all your 3D models",
+    "liviano": "Also make a light version",
+    "livianoExplica": "The same model with 8,000 faces, for games, websites and phones. Adds a minute or two."
+  },
+  "modelos3d": {
+    "titulo": "3D models",
+    "texto": "All your 3D models: rotate them, download them or open them in Blender to change them.",
+    "desdeFoto": "Create from a photo",
+    "subir": "Upload a model (GLB)",
+    "subiendo": "Uploading…",
+    "noSePudoLeer": "Could not read your models: {error}",
+    "yaNoEsta": "That model is no longer here. These are the others.",
+    "ficha": "{mb} MB · {fecha}",
+    "editarExplica": "Opening it in Blender saves a working copy: the model here does not change, and next time you continue where you left off.",
+    "vacio": "You have no 3D models yet. Create one from a photo or upload yours.",
+    "cargando": "Loading the model…",
+    "noSeVe": "The model could not be shown here. You can download it.",
+    "descargar": "Download",
+    "abrirBlender": "Open in Blender",
+    "abriendo": "Opening…",
+    "abierto": "Blender opened on the computer where Geeper runs.",
+    "malla": "{caras} faces · {vertices} vertices",
+    "verMalla": "See the mesh",
+    "verColores": "See the colors",
+    "verUno": "See only one",
+    "compararOriginal": "Compare with the original",
+    "compararLiviano": "Compare with the light one",
+    "formato": "File type",
+    "preparando": "Preparing…",
+    "noSeDescargo": "The download could not be prepared.",
+    "formatos": {
+      "glb": "GLB (web, games, ArtCraft)",
+      "fbx": "FBX (Unity, Unreal, Maya)",
+      "obj": "OBJ (other programs)",
+      "stl": "STL (3D printing, no colors)"
+    },
+    "liviano": {
+      "titulo": "Light version",
+      "explica": "The same model with far fewer faces: the relief and colors are stored in images, so you can hardly tell. Ideal for games, websites and phones. It does not use the video card.",
+      "yaEsLiviano": "This model is already light: no need to lighten it.",
+      "cuanto": "How many faces",
+      "niveles": {
+        "minimo": "Minimum · {caras, number} faces",
+        "medio": "Recommended · {caras, number} faces",
+        "detallado": "More detail · {caras, number} faces"
+      },
+      "crear": "Create light version",
+      "enFila": "In the queue, waiting for its turn",
+      "cancelar": "Cancel",
+      "fallo": "Could not be done: {error}",
+      "seCorto": "It stopped halfway. Ask for it again whenever you like."
+    }
+  },
+  "ayuda": {
+    "titulo": "Help",
+    "texto": "Where to start and what to do if something goes wrong.",
+    "secciones": {
+      "tutoriales": "Tutorials",
+      "preguntas": "Frequently asked questions"
+    },
+    "pasos": {
+      "video": {
+        "titulo": "Make a video",
+        "texto": "Write the topic, choose the voice by listening and press create. Then fix it in the editor."
+      },
+      "clips": {
+        "titulo": "Get clips from a long video",
+        "texto": "Upload the recording: Geeper finds the best moments and you choose which ones stay."
+      },
+      "imagen": {
+        "titulo": "Create an image",
+        "texto": "Write what you want to see, choose the shape and press create."
+      },
+      "foto3d": {
+        "titulo": "Turn a photo into 3D",
+        "texto": "Choose a photo where the whole thing is visible and press \"Turn into 3D\"."
+      },
+      "fondo": {
+        "titulo": "Change a background",
+        "texto": "Choose the photo and the background you want: none, a color, another photo or one you describe."
+      },
+      "publicar": {
+        "titulo": "Publish to your networks",
+        "texto": "Connect the account once and publish from each video."
+      }
+    },
+    "videosArtcraft": "ArtCraft videos",
+    "videosExplica": "These are the official ones, in English, and open on YouTube. For questions about ArtCraft there is <enlace>its Discord</enlace>.",
+    "preguntas": {
+      "cuesta": {
+        "pregunta": "How much does it cost?",
+        "respuesta": "Nothing. Everything is created on your computer, with no subscriptions or credits."
+      },
+      "internet": {
+        "pregunta": "Do I need internet?",
+        "respuesta": "To download each model the first time, use stock images and publish. Once the models are downloaded, creating works offline."
+      },
+      "lento": {
+        "pregunta": "Why does the first time take so long?",
+        "respuesta": "Because it downloads the model that does the work, which is several GB. It is downloaded only once."
+      },
+      "tarjeta": {
+        "pregunta": "Why is my request in the queue?",
+        "respuesta": "The video card does one job at a time. See how long is left in <marcha>In progress</marcha>."
+      },
+      "corto": {
+        "pregunta": "The computer shut down halfway, what do I do?",
+        "respuesta": "What was being created is left as interrupted and does not repeat by itself. Ask for it again whenever you like."
+      },
+      "donde": {
+        "pregunta": "Where is what I made?",
+        "respuesta": "Everything is in the <biblioteca>Library</biblioteca>, by type and in your folders."
+      },
+      "falta": {
+        "pregunta": "It says a program is missing",
+        "respuesta": "Open <sistema>System</sistema>: it shows what is missing and installs it with one click."
+      }
+    },
+    "contar": "Report a problem or an idea"
   }
 }

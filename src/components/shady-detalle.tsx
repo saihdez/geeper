@@ -6,16 +6,16 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useNombreMotor } from "@/i18n/shady";
-import { presentar } from "@/lib/shady/duenos";
-import { sinLecturasDeCache } from "@/lib/shady/tokens";
-import { MODELOS_CLAUDE, type Permisos } from "@/lib/shady/texto";
+import { presentar } from "@/servicios/shady/duenos";
+import { sinLecturasDeCache } from "@/servicios/shady/tokens";
+import { MODELOS_CLAUDE, type Permisos } from "@/servicios/shady/texto";
 import { Aviso } from "./comun";
 
 export interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
   enCola?: string[];
   bloqueo?: string;
-  tokens?: import("@/lib/shady/tokens").Tokens;
+  tokens?: import("@/servicios/shady/tokens").Tokens;
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
   /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */

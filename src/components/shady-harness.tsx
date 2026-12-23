@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { OpcionesHarness } from "@/lib/harness-config";
+import type { OpcionesHarness } from "@/servicios/harness-config";
 import { pedir, postJson } from "./comun";
 
 const api = "/api/shady/harness";

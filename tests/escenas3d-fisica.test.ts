@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { binBlender, entornoBlender, versionBlender } from "@/lib/blender";
-import { Pedido3d, pedidoParaBlender } from "@/lib/escenas3d";
+import { Pedido3d, pedidoParaBlender } from "@/servicios/escenas3d";
 import { correr } from "@/lib/proceso";
 import { RAIZ_REPO } from "@/lib/rutas";
 import { pruebasReales } from "./ayudas/reales";

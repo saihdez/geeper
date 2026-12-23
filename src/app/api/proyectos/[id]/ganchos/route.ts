@@ -4,7 +4,7 @@ import { z } from "zod";
 import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { db } from "@/lib/db";
 import { aprendizajeDesdeLaBase } from "@/lib/estadisticas/vista";
-import { sugerirGanchos } from "@/lib/ganchos";
+import { sugerirGanchos } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 import { escenasEnLinea } from "@/lib/linea";
 import { textoADecir } from "@/lib/regenerar";

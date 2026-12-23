@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { marcarEntrada } from "@/lib/anuncios/servicio";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { marcarEntrada } from "@/servicios/anuncios/servicio";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

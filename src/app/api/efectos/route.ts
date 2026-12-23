@@ -1,6 +1,6 @@
 import { enIdioma, json, manejar } from "@/lib/http";
 import { efectosLibres, GRUPOS_EFECTO } from "@/lib/audio-libre";
-import { PRESETS, efectosInstalados, listarEfectos } from "@/lib/efectos-sonido";
+import { PRESETS, efectosInstalados, listarEfectos } from "@/servicios/efectos-sonido";
 
 export const dynamic = "force-dynamic";
 

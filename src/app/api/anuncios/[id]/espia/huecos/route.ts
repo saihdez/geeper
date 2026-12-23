@@ -1,5 +1,5 @@
 import { conTexto, MINIMO_PARA_HUECOS } from "@/lib/anuncios/espia";
-import { leerEspia } from "@/lib/anuncios/espia-trabajo";
+import { leerEspia } from "@/servicios/anuncios/espia-trabajo";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";

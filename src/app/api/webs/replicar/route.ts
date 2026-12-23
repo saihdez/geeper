@@ -1,6 +1,6 @@
 import { craftInstalado } from "@/lib/craft-replicador";
 import { json, manejar } from "@/lib/http";
-import { crearWebDesdeOtra, DesdeOtraWeb } from "@/lib/webs/disco";
+import { crearWebDesdeOtra, DesdeOtraWeb } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 // Abrir y capturar una web real tarda de 20 s a un par de minutos.

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { argsPregunta } from "@/lib/claude-texto";
+import { argsPregunta } from "@/servicios/claude-texto";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "claude-"));
 const registro = path.join(dir, "args.json");
@@ -19,8 +19,8 @@ else { fs.writeFileSync(${JSON.stringify(registro)}, JSON.stringify({ a, clave: 
 );
 process.env.GEEPER_CLAUDE = falso;
 process.env.ANTHROPIC_API_KEY = "no-debe-pasar";
-const { preguntarClaude } = await import("@/lib/claude-texto");
-const { opcionesDe, rutaDe } = await import("@/lib/modelos-ia");
+const { preguntarClaude } = await import("@/servicios/claude-texto");
+const { opcionesDe, rutaDe } = await import("@/servicios/modelos-ia");
 
 describe.skipIf(process.platform === "win32")("Claude con la suscripción", () => {
   it("sólo escribe: sin herramientas y sin clave de API", async () => {

@@ -1,14 +1,14 @@
-import { ES_TOKEN, leerMedio, quitarMedio } from "@/lib/artcraft-motor/medios";
-import { servirMedio } from "@/lib/artcraft-motor/servir";
+import { ES_TOKEN, leerMedio, quitarMedio } from "@/servicios/artcraft-motor/medios";
+import { servirMedio } from "@/servicios/artcraft-motor/servir";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-/** Una imagen, un video o un audio de la biblioteca (la misma de ArtCraft); `?miniatura` para las listas. */
+/** Una imagen, un video, un audio o un modelo 3D de la biblioteca (la misma de ArtCraft); `?miniatura` para las listas. */
 export async function GET(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
   const m = ES_TOKEN.test(token) ? await leerMedio(token) : null;
-  if (!m || m.clase === "mesh") return new Response("No existe", { status: 404 });
+  if (!m) return new Response("No existe", { status: 404 });
   return servirMedio(req, m);
 }
 

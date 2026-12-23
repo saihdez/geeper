@@ -10,7 +10,7 @@ import { leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflo
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { useMotorVivo } from "./motor";
 import { ElegirDeGeeper } from "./elegir-de-geeper";
-import type { TipoEntrada } from "@/lib/medios-geeper";
+import type { TipoEntrada } from "@/servicios/medios-geeper";
 import { coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, MARGEN_DISCO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
 import { ruta } from "@/lib/web";
 

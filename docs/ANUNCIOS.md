@@ -129,7 +129,7 @@ Límite conocido: no protege contra un DNS que cambie entre la comprobación y l
   aleatorización en «Opciones avanzadas».
 - **Campaña de ejemplo** («Ver un ejemplo»): ficticia, marcada como tal, con dos ideas y una prueba con
   resultados. Sólo se crea una vez.
-- **«Propónme ideas»** (`src/lib/anuncios/ideas.ts`): 3 borradores con el LLM local de MPT (Ollama,
+- **«Propónme ideas»** (`src/servicios/anuncios/ideas.ts`): 3 borradores con el LLM local de MPT (Ollama,
   `ollama_model_name` de `config.toml`, o `GEEPER_OLLAMA_MODEL`). Se le habla desde el contenedor de la
   API de MPT porque Ollama no publica su puerto. Toma el candado de GPU sin esperar (si está ocupada,
   avisa), libera la VRAM al terminar (`keep_alive: 0`) y pasa por `propuesta.ts`: ideas nuevas sin video,
@@ -200,7 +200,7 @@ Cómo implementar el receptor en otro sistema, el contenido real de cada product
 real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs/INTEGRACIONES.md`.
 
 - **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
-  de `packages/contrato/src/{firma,campanas}.ts` (commit 567c3c6) en `src/lib/consola-dimerso/`, sin
+  de `packages/contrato/src/{firma,campanas}.ts` (commits c60f111 y 567c3c6) en `src/lib/consola-dimerso/`, sin
   cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo
   de la consola está en la PC. Para actualizarla: copiar de nuevo y cambiar el commit en la cabecera y
   en la prueba. La carpeta no se llama `consola/` porque `src/lib/consola.ts` es la de los juegos de PS2.
@@ -340,7 +340,7 @@ Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?ne
 En el brief, «¿De qué negocio es?» rellena marca, producto, destino, redes y afirmaciones (`marketing/campana.ts`;
 lo ya escrito queda). `brief.negocioId` y `productoNegocio` son campos nuevos que sólo suman.
 
-**Piloto** (`src/lib/marketing/piloto.ts`), siempre con un «sí»:
+**Piloto** (`src/servicios/marketing/piloto.ts`), siempre con un «sí»:
 
 1. **Crear la campaña del mes** (`POST /api/negocios/plan`, `marketing/plan.ts`): 4 semanas desde el lunes que
    viene. Para Farol, Booka o Delfín usa su plantilla de campaña. Para los demás, una idea por producto activo

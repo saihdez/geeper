@@ -113,7 +113,7 @@ function RevisionOpcion({ o, alt, arreglos }: {
         <div className="flex flex-wrap gap-2 pt-1">
           {largo && arreglos.acortar && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.acortar}>{t("acortar")}</button>}
           {ids.has("contraste") && arreglos.banda && <button type="button" className="boton text-xs" disabled={arreglos.ocupado} onClick={arreglos.banda}>{t("probarBanda")}</button>}
-          {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/plantillas")}>{t("cambiarDiseno")}</a>}
+          {(ids.has("reloj") || (ids.has("contraste") && !arreglos.banda)) && arreglos.plantillas && <a className="boton text-xs" href={ruta("/negocios#paso-imagen")}>{t("cambiarDiseno")}</a>}
         </div>
       )}
       {r.bien[0] && <p className="text-tenue"><span aria-hidden className="text-emerald-400">✓</span> {fr(r.bien[0])}</p>}

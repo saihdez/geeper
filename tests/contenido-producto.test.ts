@@ -6,15 +6,15 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { Afirmacion, DatosCampana } from "@/lib/anuncios/esquema";
-import { construirPrompt } from "@/lib/anuncios/ideas";
+import { construirPrompt } from "@/servicios/anuncios/ideas";
 import { aplicarRespuesta, idDeHecho, importarFicha } from "@/lib/anuncios/producto-real";
 import { mencionesNoHace, revisar } from "@/lib/anuncios/revision";
 import { audienciaDeConsola } from "@/lib/consola-dimerso/campanas";
 import { MAXIMO_BYTES_CAPTURA, MOTIVO_PREGUNTA, ficha as esquemaFicha, respuesta as esquemaRespuesta, type Ficha } from "@/lib/consola-dimerso/contenido";
 import { bajarCaptura, leerFichaEnCache, pedirFicha, preguntar, rutaFicha } from "@/lib/consola-dimerso/contenido-cliente";
 import { decodificarMotivo, nonceEnMemoria, verificarPedido } from "@/lib/consola-dimerso/firma";
-import { promptGanchos } from "@/lib/ganchos";
-import { promptPublicacion } from "@/lib/texto-publicacion";
+import { promptGanchos } from "@/servicios/ganchos";
+import { promptPublicacion } from "@/servicios/texto-publicacion";
 
 const SECRETO = "c".repeat(40);
 const AUDIENCIA = audienciaDeConsola("local");

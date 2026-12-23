@@ -121,6 +121,7 @@ describe("manos: lo que en la app es un formulario", () => {
   it("imágenes: crear, quitar fondo y otro ángulo", () => {
     expect(uno("crea 3 imágenes de un gato astronauta en vertical")).toMatchObject({ mano: "imagen.crear", datos: { cantidad: "3", formato: "vertical" } });
     expect(uno("quítale el fondo a esta foto")).toMatchObject({ mano: "imagen.fondo", faltan: ["imagen"] });
+    expect(uno("pasa esta foto a 3D")).toMatchObject({ mano: "imagen.a3d", faltan: ["imagen"] });
     expect(uno("quiero ver la foto del producto de perfil")).toMatchObject({ mano: "imagen.angulo", datos: { lado: "perfil" }, faltan: ["imagen"] });
   });
 
@@ -179,6 +180,6 @@ describe("manos y el mapa de la plataforma", () => {
 
   it("las secciones donde se crea algo tienen al menos una mano", () => {
     const con = new Set(MANOS.map((m) => m.destino));
-    for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas", "avatares", "escenas3d", "invitaciones", "audio", "imagenes", "quitarFondo", "angulos", "tablero", "estilo", "negocio"] as const) expect(con.has(s), s).toBe(true);
+    for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas", "avatares", "escenas3d", "invitaciones", "audio", "crearImagen", "quitarFondo", "angulos", "tablero", "negocio"] as const) expect(con.has(s), s).toBe(true);
   });
 });

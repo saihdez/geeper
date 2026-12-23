@@ -1,5 +1,5 @@
 import { manejar } from "@/lib/http";
-import { vistaPrevia } from "@/lib/webs/disco";
+import { vistaPrevia } from "@/servicios/webs/disco";
 import { IdTema } from "@/lib/webs/esquema";
 
 export const dynamic = "force-dynamic";

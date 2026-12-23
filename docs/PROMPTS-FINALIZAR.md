@@ -133,7 +133,7 @@ Pasos:
       video está en la red (YouTube Studio, la bandeja de TikTok, Instagram, la página de Facebook).
    d. Prueba la reanudación: reinicia el worker a mitad de una subida. Debe retomar sin duplicar.
    e. Prueba «Desconectar» y luego «Reconectar».
-3. Por cada fallo contra la API real: encuentra la causa en src/lib/redes/*, corrígela, agrega un test que
+3. Por cada fallo contra la API real: encuentra la causa en src/servicios/redes/*, corrígela, agrega un test que
    lo reproduzca con la respuesta real (sin datos personales ni tokens) y vuelve a probar.
 4. YouTube: si el video queda «bloqueado en privado» y no se puede pasar a público desde Studio, anótalo
    para la persona (hay que pedir la auditoría, TRAMITES.md §2.6). No es un bug de Geeper.

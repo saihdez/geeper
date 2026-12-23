@@ -407,7 +407,7 @@ function compilarRotulos(
   const { p, m, archivos, anims, enlazar } = capas;
   // ---- Marca (logo opcional).
   let logoHtml = "";
-  // Sólo un logo subido desde el editor (<datos>/plantillas/, imagen): otra ruta podría sacar cualquier
+  // Sólo un logo subido a Geeper (<datos>/plantillas/ o <datos>/marcas-web/, imagen): otra ruta podría sacar cualquier
   // archivo de la PC por la vista previa (SEG-02). Si no vale, queda el texto de la marca.
   if (plantilla.marca.logo && logoPermitido(plantilla.marca.logo)) {
     const nombre = `assets/logo${path.extname(plantilla.marca.logo)}`;

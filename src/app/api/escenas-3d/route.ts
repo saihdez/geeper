@@ -3,10 +3,10 @@ import { z } from "zod";
 import { versionBlender } from "@/lib/blender";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { archivosCorrida3d, listarCorridas3d, Pedido3d, prepararCorrida3d } from "@/lib/escenas3d";
+import { archivosCorrida3d, listarCorridas3d, Pedido3d, prepararCorrida3d } from "@/servicios/escenas3d";
 import { json, manejar } from "@/lib/http";
 import { estadoInstalacionBlender } from "@/lib/instalar-blender";
-import { llamaDisponible } from "@/lib/llama-local";
+import { llamaDisponible } from "@/servicios/llama-local";
 
 export const dynamic = "force-dynamic";
 

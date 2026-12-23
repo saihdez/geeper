@@ -8,7 +8,7 @@ import { listarFuentes } from "@/lib/buscar-momentos";
 import { ESCRITORIO } from "@/lib/plataforma";
 import { json, manejar } from "@/lib/http";
 import { ENCUADRES } from "@/lib/importador-clip";
-import { crearClip } from "@/lib/servicios";
+import { crearClip } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 

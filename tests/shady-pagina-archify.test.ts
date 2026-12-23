@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { paginaArchify } from "@/lib/shady/pagina-archify";
+import { paginaArchify } from "@/servicios/shady/pagina-archify";
 
 function servir(texto: string, diagrama: boolean, corte = 0) {
   const bytes = new TextEncoder().encode(texto);

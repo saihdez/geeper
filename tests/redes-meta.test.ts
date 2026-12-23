@@ -3,10 +3,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { leerOpciones } from "../src/lib/redes/opciones";
-import { facebook } from "../src/lib/redes/facebook";
-import { instagram } from "../src/lib/redes/instagram";
-import { ErrorRed, type CuentaDescifrada, type MetaPublicacion } from "../src/lib/redes/tipos";
+import { leerOpciones } from "../src/servicios/redes/opciones";
+import { facebook } from "../src/servicios/redes/facebook";
+import { instagram } from "../src/servicios/redes/instagram";
+import { ErrorRed, type CuentaDescifrada, type MetaPublicacion } from "../src/servicios/redes/tipos";
 
 interface Llamada {
   url: string;

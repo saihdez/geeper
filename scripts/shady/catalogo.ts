@@ -1,5 +1,5 @@
 /**
- * El catálogo de modelos nuevos del servicio de ShadyAI (la lógica pura está en src/lib/shady/catalogo-modelos.ts):
+ * El catálogo de modelos nuevos del servicio de ShadyAI (la lógica pura está en src/servicios/shady/catalogo-modelos.ts):
  * consulta cada fuente cada 6 horas, guarda lo visto en ~/.local/share/shady/catalogo-modelos.json, suma al
  * selector lo que la persona agrega y baja los GGUF de Hugging Face a la carpeta de modelos de esta PC
  * (sólo red y disco; no usa la tarjeta). Un GGUF partido se une en un solo archivo al terminar.
@@ -9,15 +9,15 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
-import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "../../src/lib/claude-texto";
-import { modelosDeChatgpt } from "../../src/lib/chatgpt-texto";
-import { LLAMA_MODELO, LLAMA_SERVER } from "../../src/lib/llama-local";
-import { claveNvidia } from "../../src/lib/nemotron";
+import { haySuscripcionClaude, MODELOS_CLAUDE_TEXTO } from "../../src/servicios/claude-texto";
+import { modelosDeChatgpt } from "../../src/servicios/chatgpt-texto";
+import { LLAMA_MODELO, LLAMA_SERVER } from "../../src/servicios/llama-local";
+import { claveNvidia } from "../../src/servicios/nemotron";
 import {
   actualizarFuente, cambiarAgregado, claudeYaEnLista, elegirArchivoHf, esNuevo, estadoVacio, filtrarHf, FUENTES, idsClaude,
   leerEstadoCatalogo, nombreClaude, nombreModelo, nvidiaConversa, ordenarPorFecha, tocaRevisar,
   type Entrada, type EstadoCatalogo, type Fuente, type ModeloHf, type VarianteHf,
-} from "../../src/lib/shady/catalogo-modelos";
+} from "../../src/servicios/shady/catalogo-modelos";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
 const RUTA = path.join(DATOS, "catalogo-modelos.json");

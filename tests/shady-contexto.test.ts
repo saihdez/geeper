@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { guardarNivel, nivelActivo, SelectorNivelModelo, tipoPegado, validarPegado } from "@/components/shady-contexto";
-import { MAX_BYTES } from "@/lib/shady/contexto";
+import { MAX_BYTES } from "@/servicios/shady/contexto";
 
 afterEach(() => vi.unstubAllGlobals());
 

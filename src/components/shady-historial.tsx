@@ -4,16 +4,16 @@
  * proyectos (las tareas de cada repo) y recientes, con «…» para fijar, renombrar y borrar. Y la vista de
  * Plugins: las skills y los conectores que pueden usar Claude Code y Codex.
  */
-import { sinLecturasDeCache } from "@/lib/shady/tokens";
+import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { Conector } from "@/lib/shady/complementos";
+import type { Conector } from "@/servicios/shady/complementos";
 import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { ListaConectores } from "./shady-conectores";
 import { PanelHarness } from "./shady-harness";
-import { CATEGORIAS } from "@/lib/shady/categorias";
+import { CATEGORIAS } from "@/servicios/shady/categorias";
 import { pedir, postJson } from "./comun";
-import type { Tokens } from "@/lib/shady/tokens";
+import type { Tokens } from "@/servicios/shady/tokens";
 import type { ResumenProyecto } from "./shady-proyectos";
 
 const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });

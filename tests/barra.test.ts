@@ -14,8 +14,6 @@ const { Barra } = await import("@/components/barra");
 const { RUTAS_CON_ICONO } = await import("@/components/iconos-secciones");
 const { DESTINOS } = await import("@/lib/destinos");
 const { CLAVE_PANEL, SCRIPT_PANEL } = await import("@/lib/panel");
-const { default: es } = await import("../mensajes/es.json");
-const nombre = (d: { id: keyof typeof es.destinos }) => es.destinos[d.id].titulo;
 
 const pintar = (r: string) => {
   ruta = r;
@@ -24,35 +22,37 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("a la vista están Inicio y todos los grupos, también el de lo técnico; ya no hay interruptor de modo", () => {
+  it("arriba va «Mi negocio», después lo de inicio y tres grupos plegados; al final, Ayuda", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Crear", "Editar", "Extras", "Publicar", "Mi negocio", "Avanzado"]);
-    expect(nav).toContain('data-grupo="avanzado"');
+    expect(titulos).toEqual(["Crear", "Editar", "Publicar"]);
+    expect(nav.indexOf('href="/negocios"')).toBeGreaterThan(-1);
+    expect(nav.indexOf('href="/negocios"')).toBeLessThan(nav.indexOf('href="/biblioteca"'));
+    expect(nav.match(/href="\/negocios"/g)).toHaveLength(1);
     // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
     expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);
-    expect(nav).not.toContain("Modo avanzado");
+    expect(nav).toContain('href="/ayuda"');
   });
 
-  it("el grupo de la página donde estás se muestra abierto, también si es de lo avanzado", () => {
+  it("el grupo de la página donde estás se muestra abierto", () => {
     const crear = secciones(pintar("/clips"));
     expect(crear).toMatch(/<ul id="[^"]*-crear">/);
     expect(crear).toMatch(/<ul id="[^"]*-publicar" hidden/);
-    const tecnico = secciones(pintar("/trabajos"));
-    expect(tecnico).toContain('data-grupo="avanzado"');
-    expect(tecnico).toMatch(/<ul id="[^"]*-avanzado">/);
   });
 
-  it("todos los destinos están en un grupo y tienen icono y nombre", () => {
-    const grupos = new Set(["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado", "pie"]);
+  it("todos los destinos tienen icono; los que van aparte no salen en el menú y los demás una sola vez", () => {
+    const nav = secciones(pintar("/"));
     for (const d of DESTINOS) {
-      expect(grupos.has(d.grupo), d.id).toBe(true);
       expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.id).toBe(true);
+      expect(nav.split(`href="${d.ruta}"`).length - 1, d.id).toBe(d.grupo === "aparte" ? 0 : 1);
     }
-    const nav = secciones(pintar("/trabajos"));
-    for (const d of DESTINOS.filter((x) => x.grupo === "avanzado" || x.ruta === "/trabajos")) {
-      expect(nav, d.id).toContain(`<span class="panel-nombre">${nombre(d)}</span>`);
+  });
+
+  it("lo que va como pestaña marca en el menú su sección", () => {
+    for (const [pagina, entrada] of [["/foto-a-3d", "/escenas-3d"], ["/lugar-3d", "/escenas-3d"], ["/modelos-3d", "/modelos-3d"], ["/programas", "/media"], ["/videos", "/biblioteca"]]) {
+      expect(secciones(pintar(pagina!)), pagina).toMatch(new RegExp(`<a[^>]*aria-current="page"[^>]*href="${entrada}"|<a[^>]*href="${entrada}"[^>]*aria-current="page"`));
     }
+    expect(secciones(pintar("/escenas-3d"))).toContain('<span class="panel-nombre">3D</span>');
   });
 
   it("marca la sección en la que estás, también dentro de un proyecto", () => {

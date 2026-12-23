@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { revisarFormato, erroresDeFormato, analisisComplejo, consultarHarness, harnessDisponible } from "@/lib/deepseek-harness";
+import { revisarFormato, erroresDeFormato, analisisComplejo, consultarHarness, harnessDisponible } from "@/servicios/deepseek-harness";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -77,7 +77,7 @@ it("no repite respuestas válidas y sólo acepta una corrección que cumpla el e
 });
 
 it.skipIf(!harnessDisponible() || process.env.GEEPER_PROBAR_DSH !== "1")("conserva el borrador en una sesión y revisa con el mismo motor", async () => {
-  const { conHarness } = await import("@/lib/deepseek-harness");
+  const { conHarness } = await import("@/servicios/deepseek-harness");
   const entradas: string[] = [];
   const texto = "Contexto ".repeat(300) + "\n\nPersona: Analiza y verifica las cifras";
   const salida = await conHarness(texto, { json: false }, AbortSignal.timeout(20000), 16384, async entrada => {

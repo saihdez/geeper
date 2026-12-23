@@ -2,14 +2,14 @@
 /**
  * «Aprueba la semana» (/anuncios/semana): todo lo que el plan de las campañas quiere publicar en una semana,
  * con su video, su cuenta y su texto. Se aprueba lo que esté listo y el worker lo publica solo cuando llega
- * su hora (src/lib/marketing/piloto.ts). Nada sale sin este «sí».
+ * su hora (src/servicios/marketing/piloto.ts). Nada sale sin este «sí».
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { esDia, lunesDe, sumarDias } from "@/lib/anuncios/agenda-vista";
-import type { EstadoFecha, FechaPiloto } from "@/lib/marketing/piloto";
+import type { EstadoFecha, FechaPiloto } from "@/servicios/marketing/piloto";
 import { Aviso, Cargando, postJson, useSondeo } from "../comun";
 import { useNegociosMarketing } from "./elegir-negocio";
 

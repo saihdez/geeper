@@ -18,7 +18,7 @@ import { Muestras, PaletaDeImagen, SubirImagen, subirParaPaleta, type Paleta } f
 export type IdEstilo = keyof (typeof es)["editor"]["editorPlantilla"]["estilos"];
 type IdAnimo = keyof (typeof es)["editor"]["editorPlantilla"]["animos"];
 
-export interface FilaPlantilla { slug: string; nombre: string; datos: DatosPlantilla; usos: number; logoRuta: string | null }
+export interface FilaPlantilla { slug: string; nombre: string; datos: DatosPlantilla; usos: number; logoRuta: string | null; /** El negocio del que es; null si es un estilo aparte. */ negocio?: string | null }
 
 type RolColor = keyof DatosPlantilla["colores"];
 

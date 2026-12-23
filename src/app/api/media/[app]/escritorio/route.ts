@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { abrirArtcraft, ARTCRAFT, instalarArtcraft } from "@/lib/artcraft";
+import { abrirArtcraft, ARTCRAFT, instalarArtcraft } from "@/servicios/artcraft";
 import { abrirAvnac, AVNAC, instalarAvnac } from "@/lib/avnac";
 import { abrirEscritorio, appEscritorio, instalarEscritorio, usarVersionEscritorio } from "@/lib/craft-escritorio";
 import { versionParaInstalar } from "@/lib/craft-web";

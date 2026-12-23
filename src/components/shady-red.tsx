@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { viajaPorRed } from "@/lib/shady/charla";
+import { viajaPorRed } from "@/servicios/shady/charla";
 
 /** La etiqueta debajo del modelo: si lo que escribes se queda en esta PC o viaja por internet. */
 export function EtiquetaRed({ motor, conectados }: { motor: string; conectados: Parameters<typeof viajaPorRed>[1] }) {

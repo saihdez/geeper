@@ -4,12 +4,12 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const formsFalso = vi.fn();
-vi.mock("@/lib/invitaciones/google", () => ({ forms: (...a: unknown[]) => formsFalso(...a) }));
+vi.mock("@/servicios/invitaciones/google", () => ({ forms: (...a: unknown[]) => formsFalso(...a) }));
 
 const { basesDe, compilar, retoquesVigentes } = await import("@/lib/invitaciones/compilar");
 const { guardarCambiosMano, guardarInvitacion, htmlEditor, leerInvitacion } = await import("@/lib/invitaciones/construir");
 const { Entrada, Invitacion } = await import("@/lib/invitaciones/esquema");
-const { crearPedido, entradaDeRespuesta, leerPedido, pasarAInvitacion, PREGUNTAS, pedidosFormulario, revisarPedido } = await import("@/lib/invitaciones/formularios");
+const { crearPedido, entradaDeRespuesta, leerPedido, pasarAInvitacion, PREGUNTAS, pedidosFormulario, revisarPedido } = await import("@/servicios/invitaciones/formularios");
 
 const base = {
   tipo: "boda" as const, nombres: "Ana & Luis", fecha: "2030-12-15", hora: "15:30", zona: "America/Mexico_City",

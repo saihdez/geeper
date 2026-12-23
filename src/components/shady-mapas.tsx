@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { VISTAS, type VisorMapa } from "./shady-visor";
-import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/lib/shady/mapas";
+import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/servicios/shady/mapas";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { AdministrarRepos } from "./shady-repos";
 import type { Vista } from "./shady-historial";

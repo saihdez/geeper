@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import type { Pedido } from "@/lib/invitaciones/formularios";
+import type { Pedido } from "@/servicios/invitaciones/formularios";
 import { Aviso, useSondeo } from "./comun";
 import { FormInvitacion, type BorradorFormulario } from "./form-invitacion";
 

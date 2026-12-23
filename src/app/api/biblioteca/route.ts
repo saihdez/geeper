@@ -1,5 +1,5 @@
-import { guardarMedio, listarMedios, tipoDeBytes, TIPOS_DE_MEDIO } from "@/lib/artcraft-motor/medios";
-import { comoImagen } from "@/lib/estudio-imagenes";
+import { guardarMedio, listarMedios, tipoDeBytes, TIPOS_DE_MEDIO } from "@/servicios/artcraft-motor/medios";
+import { comoImagen } from "@/servicios/estudio-imagenes";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

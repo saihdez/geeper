@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { iniciarArreglo, siguienteLote } from "../scripts/shady/arreglo-mapa";
-import type { Hallazgo } from "@/lib/shady/mapas";
+import type { Hallazgo } from "@/servicios/shady/mapas";
 
 const avisos = (n: number): Hallazgo[] => Array.from({ length: n }, (_, i) => ({
   id: String(i), nivel: "warning", tipo: "funcion-compleja", archivo: "carpeta/".repeat(20) + i + ".ts", funcion: "fn" + i, texto: "compleja",

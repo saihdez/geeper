@@ -3,7 +3,7 @@
  * la puerta de la web lo rechaza (solo-pc.ts) y aquí se rechaza también lo que no llega por localhost.
  */
 import { json, manejar } from "@/lib/http";
-import { pedirAShady, ShadyApagado } from "@/lib/shady/cliente";
+import { pedirAShady, ShadyApagado } from "@/servicios/shady/cliente";
 import { exigirEstaPc } from "@/lib/solo-pc";
 
 export const dynamic = "force-dynamic";

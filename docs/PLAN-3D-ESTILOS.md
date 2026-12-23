@@ -57,7 +57,7 @@ En `py/blender/escena3d.py`, un paso que corre **después** de armar la plantill
    que también quede en el `.blend` de «Abrir en Blender». Comprueba que se vea en objetos que sólo se
    mueven como objeto (hay que ajustar en coordenadas del mundo).
 
-En `src/lib/escenas3d.ts` (`argsVideo3d` y `guardarSalidas3d`):
+En `src/servicios/escenas3d.ts` (`argsVideo3d` y `guardarSalidas3d`):
 
 - Pocos colores con tramado (`palettegen` + `paletteuse=dither=bayer`) y **después** ampliar con
   `flags=neighbor` al tamaño normal. Así el video final mide lo mismo que hoy.

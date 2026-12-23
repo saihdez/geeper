@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { ErrorLlm, type pedirJson } from "@/lib/llm-local";
-import { limpiarPropuesta, promptVoz, proponerVoz, SIN_IA_LOCAL } from "@/lib/voz-marca";
+import { ErrorLlm, type pedirJson } from "@/servicios/llm-local";
+import { limpiarPropuesta, promptVoz, proponerVoz, SIN_IA_LOCAL } from "@/servicios/voz-marca";
 
 const falsa = (datos: unknown) => vi.fn(async () => ({ datos, crudo: "", modelo: "m", duracionMs: 1 }));
 const comoPedir = (f: unknown) => f as typeof pedirJson;

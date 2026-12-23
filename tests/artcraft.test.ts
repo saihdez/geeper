@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARTCRAFT, versionDeCarpeta } from "@/lib/artcraft";
+import { ARTCRAFT, versionDeCarpeta } from "@/servicios/artcraft";
 
 describe("Media: ArtCraft", () => {
   it("lee la versión de la carpeta instalada", () => {

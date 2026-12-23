@@ -6,16 +6,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { formatoDe, revisarDiseno } from "@/lib/apariencia";
+import { formatoDe, revisarDiseno } from "@/servicios/apariencia";
 import { compilar } from "@/lib/compilador";
 import { pista } from "@/lib/esquema";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
 import { sumaEsperada } from "@/lib/instalar-photocraft";
 import { conColor, nivelesAuto, pasosLut, LOOKS } from "@/lib/looks";
 import { capasDe } from "@/lib/photocraft";
-import { ESTILOS_PORTADA, imagenesPorEscena, medidasPortada, pasosPlantillaBase, tintaSobre } from "@/lib/portada";
-import { limpiarTitulos, promptTitulos, titulosSugeridos } from "@/lib/titulos";
-import type { CuentaDescifrada, Red } from "@/lib/redes/tipos";
+import { ESTILOS_PORTADA, imagenesPorEscena, medidasPortada, pasosPlantillaBase, tintaSobre } from "@/servicios/portada";
+import { limpiarTitulos, promptTitulos, titulosSugeridos } from "@/servicios/titulos";
+import type { CuentaDescifrada, Red } from "@/servicios/redes/tipos";
 import { proyectoDePrueba } from "./fixtures";
 
 const plantilla = {
@@ -149,7 +149,7 @@ describe("miniatura en YouTube", () => {
   beforeAll(async () => {
     fs.writeFileSync(path.join(dir, "redes.json"), JSON.stringify({ youtube: { clientId: "x", clientSecret: "y" } }), { mode: 0o600 });
     process.env.GEEPER_CONFIG = dir;
-    youtube = (await import("@/lib/redes/youtube")).youtube;
+    youtube = (await import("@/servicios/redes/youtube")).youtube;
   });
   afterEach(() => vi.unstubAllGlobals());
   afterAll(() => {

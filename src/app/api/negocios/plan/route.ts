@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { leerMarketing } from "@/lib/marketing/disco";

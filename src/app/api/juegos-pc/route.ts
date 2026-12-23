@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { abrirJuego, estadoKit, ideasDeJuego, juegosPc, ponerEnJuego, quitarDeJuego } from "@/lib/juegos-pc";
+import { abrirJuego, estadoKit, ideasDeJuego, juegosPc, ponerEnJuego, quitarDeJuego } from "@/servicios/juegos-pc";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoFinalJuego, promptInicialJuego, rangoDeVuelta } from "@/lib/juegos";
+import { estadoFinalJuego, promptInicialJuego, rangoDeVuelta } from "@/servicios/juegos";
 import { promptAgente } from "@/lib/juegos-texto";
 
 describe("rangoDeVuelta", () => {

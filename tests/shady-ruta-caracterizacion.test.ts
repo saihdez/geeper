@@ -8,7 +8,7 @@ const servicio = vi.hoisted(() => ({
   apagado: false,
 }));
 
-vi.mock("@/lib/shady/cliente", () => {
+vi.mock("@/servicios/shady/cliente", () => {
   class ShadyApagado extends Error {}
   return {
     ShadyApagado,
@@ -26,7 +26,7 @@ vi.mock("@/lib/shady/cliente", () => {
 });
 
 const { GET, POST } = await import("@/app/api/shady/[...ruta]/route");
-const { VERSION_SHADY } = await import("@/lib/shady/texto");
+const { VERSION_SHADY } = await import("@/servicios/shady/texto");
 
 const pedir = (metodo: "GET" | "POST", ruta: string, cuerpo?: unknown) => {
   const req = new Request(`http://localhost/api/shady/${ruta}`, { method: metodo, headers: { host: "localhost" }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });

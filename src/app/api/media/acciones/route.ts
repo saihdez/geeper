@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, jsonError, manejar } from "@/lib/http";
-import { accesoDirecto, appInstalable, desinstalar, mostrarCarpeta } from "@/lib/media-acciones";
+import { accesoDirecto, appInstalable, desinstalar, mostrarCarpeta } from "@/servicios/media-acciones";
 import { exigirEstaPc } from "@/lib/solo-pc";
 
 export const dynamic = "force-dynamic";

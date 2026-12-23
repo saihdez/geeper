@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { manejar } from "@/lib/http";
-import { dirWeb, leerWeb } from "@/lib/webs/disco";
+import { dirWeb, leerWeb } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

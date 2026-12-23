@@ -3,7 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import type { ResultadoMomentos } from "@/lib/buscar-momentos";
 import { dirFuentes } from "@/lib/fuentes";
-import { sugerirGanchos } from "@/lib/ganchos";
+import { sugerirGanchos } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

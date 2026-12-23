@@ -133,7 +133,7 @@
   "sistemaArrDatosMkdir": "mkdir -p {dir} && pnpm run setup",
   "sistemaArrAlineacion": "Revisa que python3 funcione (py/geeper_py.py, sólo biblioteca estándar).",
   "sistemaArrCredFaltan": "Cuentas → «Apps de las redes»: cárgala ahí (o importa el archivo del equipo).",
-  "sistemaArrCorrige": "Corrige {ruta} (formato en src/lib/redes/config.ts)",
+  "sistemaArrCorrige": "Corrige {ruta} (formato en src/servicios/redes/config.ts)",
   "sistemaArrProteger": "Pulsa «Protegerlos ahora» en Sistema o en Cuentas (o: chmod 600 {ruta})",
   "sistemaArrRevisaMano": "Revísalo a mano: debe ser un archivo normal tuyo con permisos 600 ({ruta})",
   "sistemaArrClaveEscritorio": "Se crea sola al conectar la primera cuenta.",

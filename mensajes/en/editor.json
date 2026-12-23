@@ -181,9 +181,7 @@
     "usos": "{n, plural, =0 {no projects} one {used by 1 project} other {used by # projects}}",
     "editar": "Edit",
     "colorPortada": "Color and cover",
-    "colorPortadaAyuda": "Color look of the videos and design of the covers",
     "duplicar": "Duplicate",
-    "duplicarAyuda": "Makes a copy so you can try changes without touching the projects that use this one",
     "sufijoCopia": " (copy)",
     "caminos": {
       "web": {
@@ -221,16 +219,16 @@
     "estiloPorDefecto": "Style",
     "crearCopia": "Create the copy",
     "creandoEstilo": "Creating the style…",
-    "titulo": "Your style",
-    "intro": "The look of your videos: brand, logo, colors, font and ending. Changing a style doesn't touch videos already made; it applies when you create them again.",
+    "titulo": "Other styles",
+    "intro": "For a channel or a series that doesn't belong to any of your brands. Each brand's style is above, in its look.",
     "cargando": "Loading your styles…",
-    "vacio": "There are no styles yet.",
-    "crearMiEstilo": "Create my style",
-    "vacioEjemplo": "You type the link to your website and Geeper makes a style with your colors, your font and your logo.",
+    "vacio": "You have no separate styles.",
     "nombreCopia": "Name of the copy",
     "crearCopiaForm": "Create copy",
     "escribeNombre": "Type a name for the copy.",
-    "cerrar": "Close"
+    "cerrar": "Close",
+    "dePartida": "Starting point",
+    "masOpciones": "More options for {nombre}"
   },
   "aparienciaPlantilla": {
     "formato": {

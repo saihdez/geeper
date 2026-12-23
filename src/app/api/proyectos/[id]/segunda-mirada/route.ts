@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { obtenerPlantilla } from "@/lib/plantillas";
 import { versionDeProyecto } from "@/lib/render";
-import { loQueSeVe, segundaMirada } from "@/lib/segunda-mirada";
+import { loQueSeVe, segundaMirada } from "@/servicios/segunda-mirada";
 
 export const dynamic = "force-dynamic";
 

@@ -173,7 +173,7 @@ describe("guion exacto a MPT", () => {
 import { leerPrueba, normalAcumulada } from "@/lib/anuncios/lectura";
 import { analizar, ipPrivada, normalizarHex } from "@/lib/anuncios/marca";
 import { aplicarPropuesta } from "@/lib/anuncios/propuesta";
-import { conGancho } from "@/lib/anuncios/variantes";
+import { conGancho } from "@/servicios/anuncios/variantes";
 import { escenasEnLinea } from "@/lib/linea";
 import { proyectoDePrueba } from "./fixtures";
 
@@ -285,7 +285,7 @@ describe("variante de gancho", () => {
 });
 
 import { NOMBRE_EJEMPLO, datosEjemplo } from "@/lib/anuncios/ejemplo";
-import { construirPrompt, ideasAPropuesta } from "@/lib/anuncios/ideas";
+import { construirPrompt, ideasAPropuesta } from "@/servicios/anuncios/ideas";
 import { siguientePaso } from "@/lib/anuncios/siguiente";
 
 describe("siguiente paso", () => {

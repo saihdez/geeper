@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { publicarInvitacionNetlify } from "@/lib/invitaciones/netlify";
+import { publicarInvitacionNetlify } from "@/servicios/invitaciones/netlify";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;

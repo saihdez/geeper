@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { pedir, postJson } from "./comun";
 import type { Vista } from "./shady-historial";
-import type { Proyecto, ResumenProyecto } from "@/lib/shady/proyectos";
+import type { Proyecto, ResumenProyecto } from "@/servicios/shady/proyectos";
 
 export type { Proyecto, ResumenProyecto };
 const TOPE_KB = 100;

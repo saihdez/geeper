@@ -82,7 +82,7 @@ pnpm run dev:up       # web en http://localhost:3300 + worker, en una terminal. 
   filmarla con otro movimiento de cámara, elegido viéndolo sobre tu propia escena.
   **Tu avatar en el video**: el protagonista. Elígelo en «Nuevo» (o en el editor) y sale en todas las escenas,
   dentro del fondo que se generó para cada una y como única persona del video, hablando a cámara con su voz
-  y gesticulando (medio cuerpo o completo; `src/lib/protagonista.ts`).
+  y gesticulando (medio cuerpo o completo; `src/servicios/protagonista.ts`).
   En cada escena: que hable, que haga algo (caminar, jugar, celebrar…) o que muestre tu producto.
 - **Workflows** (`/workflows`): las recetas oficiales de ComfyUI (imágenes, video, música, voces, 3D) para usar
   sin saber de nodos: buscar, subir tu archivo o escribir lo que quieres, y «Crear». ComfyUI se instala con un
@@ -92,10 +92,10 @@ pnpm run dev:up       # web en http://localhost:3300 + worker, en una terminal. 
 - **Escenas 3D** (`/escenas-3d`): títulos, logos, productos en un pedestal, fondos en movimiento y una caja
   sorpresa en 3D, hechos con Blender (se instala con un clic). Eliges la plantilla viéndola moverse, cambias
   texto, foto o logo y colores, o la describes con tus palabras y el modelo local elige los ajustes. También en
-  cada escena del editor («Escena 3D aquí»): al terminar se pone sola en esa escena (`src/lib/escenas3d.ts`).
+  cada escena del editor («Escena 3D aquí»): al terminar se pone sola en esa escena (`src/servicios/escenas3d.ts`).
 - **Cámara 3D**: cada foto de escena gana profundidad (Depth Anything V2 Small) y una cámara de verdad se mueve en
   Blender, con paralaje y desenfoque; reemplaza el zoom plano en «Rápido», es el plan B si Wan falla y está en
-  cada escena con foto del editor (`src/lib/camara3d.ts`).
+  cada escena con foto del editor (`src/servicios/camara3d.ts`).
 - **Asistente** (arriba en cada proyecto): lo que mejoraría el video, de lo que bloquea la descarga a las
   ideas, con «Hacerlo» cuando es una edición (queda como versión nueva) o «Ir ahí» cuando hay que decidir.
   En Claude Code, el agente `geeper-experto` hace la revisión completa (`.claude/agents/geeper-experto.md`).

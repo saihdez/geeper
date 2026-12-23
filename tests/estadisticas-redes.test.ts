@@ -6,12 +6,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { estadisticasFacebook } from "@/lib/redes/facebook";
-import { estadisticasInstagram, instagram } from "@/lib/redes/instagram";
-import { estadisticasTiktok, tiktok } from "@/lib/redes/tiktok";
-import { ErrorRed, type CuentaDescifrada } from "@/lib/redes/tipos";
-import { estadisticasYoutube, youtube } from "@/lib/redes/youtube";
-import { facebook } from "@/lib/redes/facebook";
+import { estadisticasFacebook } from "@/servicios/redes/facebook";
+import { estadisticasInstagram, instagram } from "@/servicios/redes/instagram";
+import { estadisticasTiktok, tiktok } from "@/servicios/redes/tiktok";
+import { ErrorRed, type CuentaDescifrada } from "@/servicios/redes/tipos";
+import { estadisticasYoutube, youtube } from "@/servicios/redes/youtube";
+import { facebook } from "@/servicios/redes/facebook";
 
 const TOKEN = "token-secreto-de-prueba-123";
 
