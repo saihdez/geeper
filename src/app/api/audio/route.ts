@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import path from "node:path";
 import { ANIMOS } from "@/lib/animos-musica";
 import { disponibles } from "@/servicios/artcraft-motor/catalogo";
 import { listarMedios } from "@/servicios/artcraft-motor/medios";
@@ -9,7 +10,9 @@ import { enIdiomaDatos } from "@/lib/frases-datos";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { ESTILOS_MUSICA } from "@/servicios/musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
-import { listarGuardadas, vozInstalada } from "@/lib/voces";
+import { dirVoces, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
+import { rutaMuestraEstudio } from "@/lib/voces-estudio";
+import type { OpcionVoz } from "@/lib/audio-opciones";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +20,17 @@ export const dynamic = "force-dynamic";
 const RECIENTE_MS = 24 * 3_600_000;
 const MAX_AUDIOS = 100;
 
+/** La muestra de una voz, si ya está hecha. Las de Kokoro se piden a /api/voces/muestra, que la crea al momento. */
+function muestraDe(o: OpcionVoz): string | null {
+  if (o.motor === "kokoro") return null;
+  const voz = o.id.slice(o.motor.length + 1);
+  const ruta = o.motor === "voxcpm" ? path.join(dirVoces(), voz, "referencia.wav") : rutaMuestraEstudio(voz, o.idioma);
+  return existsSync(ruta) ? relativaADatos(ruta) : null;
+}
+
 async function voces() {
   const opciones = opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() });
-  return Promise.all(opciones.map(async (o) => ({ ...o, detalle: await enIdiomaDatos(o.detalle) })));
+  return Promise.all(opciones.map(async (o) => ({ ...o, detalle: await enIdiomaDatos(o.detalle), muestra: muestraDe(o) })));
 }
 
 /** Qué se puede crear, las voces, lo que se está haciendo y los audios hechos (también los de ArtCraft). */

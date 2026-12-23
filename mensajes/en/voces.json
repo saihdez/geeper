@@ -296,5 +296,10 @@
     "usarMiVoz": "🎙 Use my voice (record or upload it)",
     "crearDescribiendola": "+ Create a new voice by describing it",
     "ningunaConvence": "None feels right? Use your voice or describe one and pick from 3 options."
+  },
+  "selectorVoz": {
+    "escuchar": "Listen to {nombre}",
+    "parar": "Stop {nombre}",
+    "sinMuestra": "{nombre} has no sample yet"
   }
 }

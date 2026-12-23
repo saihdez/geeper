@@ -296,5 +296,10 @@
     "usarMiVoz": "🎙 Usar mi voz (grabarla o subirla)",
     "crearDescribiendola": "+ Crear una voz nueva describiéndola",
     "ningunaConvence": "¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones."
+  },
+  "selectorVoz": {
+    "escuchar": "Escuchar a {nombre}",
+    "parar": "Parar a {nombre}",
+    "sinMuestra": "{nombre} todavía no tiene muestra"
   }
 }

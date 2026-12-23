@@ -11,6 +11,7 @@ import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
+import { SelectorVoz } from "./selector-voz";
 import { TusVoces } from "./tus-voces";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
@@ -163,16 +164,8 @@ export function CrearAudio() {
     return (
       <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
         {modo === "voz" ? (
-          <label className="w-full sm:w-auto sm:flex-none">
-            <span className="sr-only">{t("queVoz")}</span>
-            <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={vozElegida?.id ?? voz} onChange={(e) => setVoz(e.target.value)}>
-              {gruposDeVoces(datos?.voces ?? []).map((g) => (
-                <optgroup key={`${g.clave}:${g.idioma ?? ""}`} label={tituloGrupo(g)}>
-                  {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <SelectorVoz etiqueta={t("queVoz")} elegida={vozElegida} elegir={setVoz} alCrearMuestras={() => void recargar()}
+            grupos={gruposDeVoces(datos?.voces ?? []).map((g) => ({ ...g, titulo: tituloGrupo(g) }))} />
         ) : (
           <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
         )}
