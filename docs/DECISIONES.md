@@ -1629,3 +1629,17 @@ así que tampoco hace falta el visor.
 **Contrato de la consola:** `verificarPedido` es copia exacta del contrato de la consola y una prueba lo exige. Se dividió
 en pasos con nombre primero en el repo de la consola (commit c60f111) y después se copió aquí. Cualquier otro cambio
 sigue ese orden: el original, su commit y la copia, con el commit nuevo en la cabecera y en `tests/consola-dimerso.test.ts`.
+
+## 87. Versión liviana de un modelo 3D, horneada con el procesador (2026-12-23)
+
+**Decisión:** «Modelos 3D» hace una copia de 2.000, 8.000 o 30.000 caras y pasa a imágenes el relieve, las sombras, los
+colores y el brillo del original (`py/blender/liviano.py`, trabajo `modelo3d.liviano`), como el «Low-Poly» de Meshy. Hornea
+con Cycles en el **procesador**: un modelo de un millón de caras tardó 42 s, así que no vale la pena ocupar la tarjeta.
+«De foto a 3D» la pide sola al terminar, salvo que se desmarque.
+
+**Detalles que importan:**
+- Es un trabajo aparte del de la foto: si falla, el modelo original ya quedó guardado.
+- No acepta modelos con huesos o animación (se perderían) ni conserva transparencias o partes que brillan solas.
+- «Modelo ligero» de Escenas 3D (`modelo_ligero.py`) sigue: arma niveles de detalle para un juego y no hornea.
+- La vista de malla llega a la escena de `<model-viewer>` por dentro; al subir la versión fijada, revisarla.
+- STL: el lado más largo sale de 100 mm.

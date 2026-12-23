@@ -18,7 +18,57 @@ const CAMARA: Record<VistaModelo, Record<string, string>> = {
   adentro: { "camera-target": "0m 0m 0m", "camera-orbit": "0deg 90deg 0.01m", "min-camera-orbit": "auto auto 0.01m", "max-camera-orbit": "auto auto 0.01m", "field-of-view": "70deg", "max-field-of-view": "90deg", "disable-pan": "" },
 };
 
-export function Visor3d({ src, nombre, foto, vista = "objeto", className = "aspect-square" }: { src: string; nombre: string; foto?: string; vista?: VistaModelo; className?: string }) {
+interface Pieza3d {
+  isMesh?: boolean;
+  material: Material3d;
+  children: Pieza3d[];
+  clone(hijos: boolean): Pieza3d;
+  add(p: Pieza3d): void;
+  remove(p: Pieza3d): void;
+  traverse(f: (p: Pieza3d) => void): void;
+}
+interface Material3d { map: unknown; metalness: number; roughness: number; wireframe: boolean; color?: { set(c: string): void }; emissive?: { set(c: string): void }; clone(): Material3d; dispose(): void; [mapa: string]: unknown }
+
+/**
+ * Pinta el modelo de gris con sus triángulos a la vista, y devuelve cómo dejarlo como estaba. El visor no lo
+ * ofrece: se llega a su escena por dentro (la versión de la librería está fijada). Si un día cambia, no hace nada.
+ */
+function mostrarMalla(visor: HTMLElement): () => void {
+  const clave = Object.getOwnPropertySymbols(visor).find((s) => s.description === "scene");
+  const escena = clave && (visor as unknown as Record<symbol, (Pieza3d & { queueRender?: () => void }) | undefined>)[clave];
+  if (!escena?.traverse) return () => {};
+  const piezas: Pieza3d[] = [];
+  // Sólo el modelo: la sombra del piso no tiene un material con brillo.
+  escena.traverse((p) => { if (p.isMesh && p.material && "roughness" in p.material) piezas.push(p); });
+  const volver = piezas.map((p) => {
+    const suyo = p.material;
+    const gris = suyo.clone();
+    Object.assign(gris, { map: null, metalnessMap: null, roughnessMap: null, emissiveMap: null, vertexColors: false, metalness: 0, roughness: 0.8, needsUpdate: true });
+    gris.color?.set("#b8b8bc");
+    const lineas = p.clone(false);
+    lineas.material = gris.clone();
+    Object.assign(lineas.material, { wireframe: true, normalMap: null, aoMap: null, needsUpdate: true });
+    lineas.material.color?.set("#000000");
+    p.material = gris;
+    // Colgada de la pieza y sin mover: queda justo encima.
+    Object.assign(lineas, { matrixAutoUpdate: false });
+    (lineas as unknown as { matrix: { identity(): void } }).matrix.identity();
+    p.add(lineas);
+    return () => {
+      p.remove(lineas);
+      p.material = suyo;
+      gris.dispose();
+      lineas.material.dispose();
+    };
+  });
+  escena.queueRender?.();
+  return () => {
+    for (const f of volver) f();
+    escena.queueRender?.();
+  };
+}
+
+export function Visor3d({ src, nombre, foto, vista = "objeto", malla = false, className = "aspect-square" }: { src: string; nombre: string; foto?: string; vista?: VistaModelo; /** Ver los triángulos en vez de los colores. */ malla?: boolean; className?: string }) {
   const t = useTranslations("media.modelos3d");
   const [listo, setListo] = useState(false);
   const [estado, setEstado] = useState<"cargando" | "visto" | "error">("cargando");
@@ -42,6 +92,10 @@ export function Visor3d({ src, nombre, foto, vista = "objeto", className = "aspe
       el.removeEventListener("error", mal);
     };
   }, [listo]);
+
+  useEffect(() => {
+    if (malla && estado === "visto" && ref.current) return mostrarMalla(ref.current);
+  }, [malla, estado]);
 
   const quieto = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const camara = { ...CAMARA[vista] };

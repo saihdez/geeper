@@ -1006,6 +1006,12 @@
       },
       "brag": {
         "crear": "Video from a folder"
+      },
+      "foto3d": {
+        "crear": "Turning a photo into 3D"
+      },
+      "modelo3d": {
+        "liviano": "Lightening a 3D model"
       }
     },
     "tipoOtro": "Geeper job",

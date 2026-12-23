@@ -40,6 +40,7 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
   const [imagen, setImagen] = useState<ImagenBiblioteca | null>(null);
   const [modo, setModo] = useState<ModoFoto3d>(modos[0]);
   const [detalle, setDetalle] = useState<DetalleFoto3d>("normal");
+  const [liviano, setLiviano] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const listo = datos?.listo.foto3d;
@@ -56,7 +57,7 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
     setEnviando(true);
     setAviso(null);
     try {
-      await pedirEstudio({ herramienta: pagina === "objeto" ? "foto3d" : "lugar3d", modo, imagen: img.token, detalle });
+      await pedirEstudio({ herramienta: pagina === "objeto" ? "foto3d" : "lugar3d", modo, imagen: img.token, detalle, ...(pagina === "objeto" && liviano ? { liviano: "medio" } : {}) });
       setAviso({ tipo: "ok", texto: t("listoPedido") });
       await recargar();
     } catch (e) {
@@ -94,6 +95,12 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
                   <select className="campo mt-1" value={detalle} onChange={(e) => setDetalle(e.target.value as DetalleFoto3d)}>
                     {DETALLES_FOTO3D.map((d) => <option key={d} value={d}>{t(`detalles.${d}`)}</option>)}
                   </select>
+                </label>
+              )}
+              {pagina === "objeto" && (
+                <label className="flex cursor-pointer gap-3 text-sm">
+                  <input type="checkbox" className="mt-1" checked={liviano} onChange={(e) => setLiviano(e.target.checked)} />
+                  <span><span className="block font-medium">{t("liviano")}</span><span className="block text-xs text-tenue">{t("livianoExplica")}</span></span>
                 </label>
               )}
               {modo === "lugar360" && !pareceFoto360(imagen.ancho, imagen.alto) && <Aviso tipo="alerta">{t("noEs360")}</Aviso>}

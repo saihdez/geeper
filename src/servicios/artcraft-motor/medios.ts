@@ -42,6 +42,8 @@ export interface Medio {
   nombre?: string;
   /** Dónde lo pone la escena 3D de ArtCraft: object, location, creature, character, image_plane… */
   categoria?: string;
+  /** El modelo 3D del que salió éste (su versión liviana). */
+  deModelo?: string;
   /** Cuándo lo quitó la persona de la biblioteca de ArtCraft. */
   quitado?: string;
 }
@@ -123,7 +125,7 @@ async function escribirDatos(m: Medio): Promise<void> {
   cache().set(m.token, m);
 }
 
-export type DatosDeMedio = Partial<Pick<Medio, "interno" | "lote" | "prompt" | "modelo" | "motor" | "trabajo" | "nombre" | "categoria">> & Pick<Medio, "origen">;
+export type DatosDeMedio = Partial<Pick<Medio, "interno" | "lote" | "prompt" | "modelo" | "motor" | "trabajo" | "nombre" | "categoria" | "deModelo">> & Pick<Medio, "origen">;
 
 /**
  * Guarda un archivo (por ruta o por sus bytes) como medio nuevo. Lanza si no es imagen, video, audio ni GLB.

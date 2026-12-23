@@ -986,7 +986,9 @@
     "listoPedido": "Listo el pedido: su avance sale abajo.",
     "noSePudoLeer": "No se pudo leer cómo van: {error}",
     "girarlo": "Verlo en 3D",
-    "verTodos": "Ver todos tus modelos 3D"
+    "verTodos": "Ver todos tus modelos 3D",
+    "liviano": "Hacer también una versión liviana",
+    "livianoExplica": "El mismo modelo con 8.000 caras, para juegos, webs y teléfonos. Suma un minuto o dos."
   },
   "modelos3d": {
     "titulo": "Modelos 3D",
@@ -1004,7 +1006,38 @@
     "descargar": "Descargar",
     "abrirBlender": "Abrir en Blender",
     "abriendo": "Abriendo…",
-    "abierto": "Se abrió Blender en la computadora donde corre Geeper."
+    "abierto": "Se abrió Blender en la computadora donde corre Geeper.",
+    "malla": "{caras} caras · {vertices} vértices",
+    "verMalla": "Ver la malla",
+    "verColores": "Ver los colores",
+    "verUno": "Ver uno solo",
+    "compararOriginal": "Comparar con el original",
+    "compararLiviano": "Comparar con el liviano",
+    "formato": "Tipo de archivo",
+    "preparando": "Preparando…",
+    "noSeDescargo": "No se pudo preparar la descarga.",
+    "formatos": {
+      "glb": "GLB (webs, juegos, ArtCraft)",
+      "fbx": "FBX (Unity, Unreal, Maya)",
+      "obj": "OBJ (otros programas)",
+      "stl": "STL (imprimir en 3D, sin colores)"
+    },
+    "liviano": {
+      "titulo": "Versión liviana",
+      "explica": "El mismo modelo con muchas menos caras: el relieve y los colores quedan guardados en imágenes, así que casi no se nota. Ideal para juegos, webs y teléfonos. No usa la tarjeta de video.",
+      "yaEsLiviano": "Este modelo ya es liviano: no hace falta aligerarlo.",
+      "cuanto": "Cuántas caras",
+      "niveles": {
+        "minimo": "Mínimo · {caras, number} caras",
+        "medio": "Recomendado · {caras, number} caras",
+        "detallado": "Con más detalle · {caras, number} caras"
+      },
+      "crear": "Crear versión liviana",
+      "enFila": "En la fila, esperando su turno",
+      "cancelar": "Cancelar",
+      "fallo": "No se pudo hacer: {error}",
+      "seCorto": "Se cortó a la mitad. Vuelve a pedirla cuando quieras."
+    }
   },
   "ayuda": {
     "titulo": "Ayuda",

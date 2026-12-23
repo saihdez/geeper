@@ -1006,6 +1006,12 @@
       },
       "brag": {
         "crear": "Video desde una carpeta"
+      },
+      "foto3d": {
+        "crear": "Pasando una foto a 3D"
+      },
+      "modelo3d": {
+        "liviano": "Aligerando un modelo 3D"
       }
     },
     "tipoOtro": "Trabajo de Geeper",

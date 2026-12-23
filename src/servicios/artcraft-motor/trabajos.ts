@@ -8,7 +8,7 @@ import { cancelar, encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import type { TrabajoMotor } from "./api";
 import { Plan } from "./catalogo";
-import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
+import type { NivelLiviano, PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import type { FondoNuevo } from "./generar";
 
 export const TIPO_ARTCRAFT = "artcraft.generar" as const;
@@ -19,6 +19,9 @@ const TIPOS_PLAN = [TIPO_ARTCRAFT, TIPO_VOZ];
 /** Un modelo 3D desde una foto (foto3d.ts): ComfyUI, con toda la tarjeta. */
 export const TIPO_FOTO3D = "foto3d.crear" as const;
 export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO, TIPO_FOTO3D];
+/** La versión liviana de un modelo 3D (liviano3d.ts): sólo se pide desde Geeper, ArtCraft no la ve. */
+export const TIPO_LIVIANO = "modelo3d.liviano" as const;
+export const TIPOS_ESTUDIO = [...TIPOS_MOTOR, TIPO_LIVIANO];
 
 /** En qué fila va un plan: la voz de Kokoro en la del procesador; lo demás espera la tarjeta. */
 export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
@@ -90,8 +93,13 @@ export async function encolarFoto3d(foto3d: PedidoFoto3d, idempotencia: string, 
   return (await yaPedido([TIPO_FOTO3D], idempotencia)) ?? (await encolar(null, TIPO_FOTO3D, { foto3d, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
 }
 
-/** Sólo cancela trabajos de ArtCraft: desde ArtCraft no se toca el resto de la cola. */
+/** Hacer la versión liviana de un modelo; la misma clave devuelve el mismo trabajo. */
+export async function encolarLiviano(modelo: string, nivel: NivelLiviano, idempotencia: string, herramienta = "liviano"): Promise<string> {
+  return (await yaPedido([TIPO_LIVIANO], idempotencia)) ?? (await encolar(null, TIPO_LIVIANO, { liviano: { modelo, nivel }, idempotencia, herramienta })).id;
+}
+
+/** Sólo cancela trabajos de ArtCraft y del estudio: desde ArtCraft no se toca el resto de la cola. */
 export async function cancelarTrabajo(id: string): Promise<void> {
-  const t = await db.trabajo.findFirst({ where: { id, tipo: { in: TIPOS_MOTOR } }, select: { estado: true } });
+  const t = await db.trabajo.findFirst({ where: { id, tipo: { in: TIPOS_ESTUDIO } }, select: { estado: true } });
   if (t && ["pendiente", "corriendo", "pausado", "interrumpido"].includes(t.estado)) await cancelar(id);
 }

@@ -16,11 +16,25 @@ export type PaginaFoto3d = keyof typeof MODOS_DE_PAGINA;
 export const DETALLES_FOTO3D = ["normal", "alto"] as const;
 export type DetalleFoto3d = (typeof DETALLES_FOTO3D)[number];
 
+/** «Versión liviana»: cuántas caras quedan y de qué tamaño son las imágenes con el relieve y los colores. */
+export const NIVELES_LIVIANO = ["minimo", "medio", "detallado"] as const;
+export type NivelLiviano = (typeof NIVELES_LIVIANO)[number];
+export const CARAS_LIVIANO: Record<NivelLiviano, { caras: number; imagen: number }> = {
+  minimo: { caras: 2_000, imagen: 1024 },
+  medio: { caras: 8_000, imagen: 2048 },
+  detallado: { caras: 30_000, imagen: 2048 },
+};
+
+export const FORMATOS_3D = ["glb", "fbx", "obj", "stl"] as const;
+export type Formato3d = (typeof FORMATOS_3D)[number];
+
 export const PedidoFoto3d = z.object({
   modo: z.enum(MODOS_FOTO3D),
   imagen: z.string().regex(/^m_[a-f0-9]{32}$/, "Esa imagen ya no está."),
   /** Sólo cambia algo en «objeto»: más detalle pide más memoria y más tiempo. */
   detalle: z.enum(DETALLES_FOTO3D).default("normal"),
+  /** Al terminar, hacer también su versión liviana. */
+  liviano: z.enum(NIVELES_LIVIANO).optional(),
 });
 export type PedidoFoto3d = z.infer<typeof PedidoFoto3d>;
 

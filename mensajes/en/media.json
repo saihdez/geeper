@@ -986,7 +986,9 @@
     "listoPedido": "Request sent: its progress shows below.",
     "noSePudoLeer": "Could not read how they are going: {error}",
     "girarlo": "See it in 3D",
-    "verTodos": "See all your 3D models"
+    "verTodos": "See all your 3D models",
+    "liviano": "Also make a light version",
+    "livianoExplica": "The same model with 8,000 faces, for games, websites and phones. Adds a minute or two."
   },
   "modelos3d": {
     "titulo": "3D models",
@@ -1004,7 +1006,38 @@
     "descargar": "Download",
     "abrirBlender": "Open in Blender",
     "abriendo": "Opening…",
-    "abierto": "Blender opened on the computer where Geeper runs."
+    "abierto": "Blender opened on the computer where Geeper runs.",
+    "malla": "{caras} faces · {vertices} vertices",
+    "verMalla": "See the mesh",
+    "verColores": "See the colors",
+    "verUno": "See only one",
+    "compararOriginal": "Compare with the original",
+    "compararLiviano": "Compare with the light one",
+    "formato": "File type",
+    "preparando": "Preparing…",
+    "noSeDescargo": "The download could not be prepared.",
+    "formatos": {
+      "glb": "GLB (web, games, ArtCraft)",
+      "fbx": "FBX (Unity, Unreal, Maya)",
+      "obj": "OBJ (other programs)",
+      "stl": "STL (3D printing, no colors)"
+    },
+    "liviano": {
+      "titulo": "Light version",
+      "explica": "The same model with far fewer faces: the relief and colors are stored in images, so you can hardly tell. Ideal for games, websites and phones. It does not use the video card.",
+      "yaEsLiviano": "This model is already light: no need to lighten it.",
+      "cuanto": "How many faces",
+      "niveles": {
+        "minimo": "Minimum · {caras, number} faces",
+        "medio": "Recommended · {caras, number} faces",
+        "detallado": "More detail · {caras, number} faces"
+      },
+      "crear": "Create light version",
+      "enFila": "In the queue, waiting for its turn",
+      "cancelar": "Cancel",
+      "fallo": "Could not be done: {error}",
+      "seCorto": "It stopped halfway. Ask for it again whenever you like."
+    }
   },
   "ayuda": {
     "titulo": "Help",

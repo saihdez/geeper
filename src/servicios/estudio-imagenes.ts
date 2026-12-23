@@ -13,13 +13,14 @@ import { db } from "@/lib/db";
 import { PYTHON_CARAS } from "@/lib/caras";
 import { disponibles, IDS_ANGULOS, MAX_REFERENCIAS, Plan, planDeImagen, PedidoInvalido } from "./artcraft-motor/catalogo";
 import { ES_TOKEN, leerMedio, type Medio } from "./artcraft-motor/medios";
-import { encolarFondo, encolarFoto3d, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPOS_MOTOR } from "./artcraft-motor/trabajos";
+import { encolarFondo, encolarFoto3d, encolarLiviano, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPO_LIVIANO, TIPOS_ESTUDIO } from "./artcraft-motor/trabajos";
 import { listoFoto3d } from "@/servicios/foto3d";
-import { MODOS_DE_PAGINA, PedidoFoto3d, type ModoFoto3d } from "@/lib/foto3d-catalogo";
+import { MODOS_DE_PAGINA, NIVELES_LIVIANO, PedidoFoto3d, type ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
+import { versionBlender } from "@/lib/blender";
 import { hayModeloFondo } from "@/lib/quitar-fondo";
 
-export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d"] as const;
+export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d", "liviano"] as const;
 export type HerramientaImagen = (typeof HERRAMIENTAS_IMAGEN)[number];
 
 const token = z.string().regex(ES_TOKEN, "Esa imagen ya no está.");
@@ -42,6 +43,7 @@ export const PedidoEstudio = z.discriminatedUnion("herramienta", [
   }),
   PedidoFoto3d.extend({ herramienta: z.literal("foto3d"), imagen: token, modo: z.enum(MODOS_DE_PAGINA.objeto), clave: z.string().uuid() }),
   PedidoFoto3d.extend({ herramienta: z.literal("lugar3d"), imagen: token, modo: z.enum(MODOS_DE_PAGINA.lugar), clave: z.string().uuid() }),
+  z.object({ herramienta: z.literal("liviano"), modelo: token, nivel: z.enum(NIVELES_LIVIANO), clave: z.string().uuid() }),
   z.object({
     herramienta: z.literal("angulos"),
     imagen: token,
@@ -141,7 +143,13 @@ export async function pedirAlEstudio(p: PedidoEstudio): Promise<string> {
   if (p.herramienta === "foto3d" || p.herramienta === "lugar3d") {
     await medidasDe([p.imagen]);
     if (!listoFoto3d().comfyui) throw new Error("Para pasar fotos a 3D falta instalar ComfyUI: abre «Workflows» y pulsa «Instalar».");
-    return encolarFoto3d({ modo: p.modo, imagen: p.imagen, detalle: p.detalle }, p.clave, p.herramienta);
+    return encolarFoto3d({ modo: p.modo, imagen: p.imagen, detalle: p.detalle, liviano: p.liviano }, p.clave, p.herramienta);
+  }
+  if (p.herramienta === "liviano") {
+    const m = await leerMedio(p.modelo);
+    if (!m || m.clase !== "mesh" || m.quitado) throw new Error("Ese modelo ya no está.");
+    if (!(await versionBlender())) throw new Error("Falta Blender: instálalo con un clic en Sistema.");
+    return encolarLiviano(p.modelo, p.nivel, p.clave);
   }
   return encolarPlan(await planDeEstudio(p), p.clave, p.herramienta);
 }
@@ -168,14 +176,14 @@ const QUE_FOTO3D: Record<ModoFoto3d, string> = { objeto: "Modelo 3D con colores"
 /** Los trabajos recientes de una herramienta, del más nuevo al más viejo. */
 export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): Promise<TrabajoEstudio[]> {
   const filas = await db.trabajo.findMany({
-    where: { tipo: { in: [...TIPOS_MOTOR] }, creado: { gte: new Date(Date.now() - DIAS * 86_400_000) } },
+    where: { tipo: { in: TIPOS_ESTUDIO }, creado: { gte: new Date(Date.now() - DIAS * 86_400_000) } },
     select: { id: true, tipo: true, estado: true, etapa: true, progreso: true, error: true, payload: true, resultado: true, creado: true },
     orderBy: { creado: "desc" },
     take: 400,
   });
   const out: TrabajoEstudio[] = [];
   for (const f of filas) {
-    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown };
+    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown; liviano?: { modelo?: unknown } };
     if (payload.herramienta !== herramienta) continue;
     const r = (f.resultado ?? {}) as { medios?: unknown };
     const medios = Array.isArray(r.medios) ? r.medios.filter((m): m is string => typeof m === "string") : [];
@@ -192,6 +200,9 @@ export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): P
         modo = p.data.modo;
         que = QUE_FOTO3D[modo];
       }
+    } else if (f.tipo === TIPO_LIVIANO) {
+      origen = typeof payload.liviano?.modelo === "string" ? [payload.liviano.modelo] : [];
+      que = "Versión liviana";
     } else {
       const plan = Plan.safeParse(payload.plan);
       if (plan.success && plan.data.clase === "image") {

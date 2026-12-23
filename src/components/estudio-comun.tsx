@@ -19,7 +19,7 @@ export const urlImagen = (token: string, miniatura = false) => `/api/biblioteca/
 const enCurso = (t: TrabajoEstudio) => t.estado === "pendiente" || t.estado === "corriendo";
 
 /** Lo que hay listo y los trabajos de una herramienta; pregunta seguido mientras algo se está haciendo. */
-export function useEstudio(herramienta: "fondo" | "angulos" | "tablero" | "foto3d" | "lugar3d") {
+export function useEstudio(herramienta: "fondo" | "angulos" | "tablero" | "foto3d" | "lugar3d" | "liviano") {
   return useSondeo<{ listo: Listo; trabajos: TrabajoEstudio[] }>(`/api/estudio?herramienta=${herramienta}`, (d) => (d?.trabajos.some(enCurso) ? 2000 : 20_000), ["trabajos"], { recordar: true });
 }
 

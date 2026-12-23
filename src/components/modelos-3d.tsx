@@ -6,14 +6,44 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Modelo3d } from "@/servicios/modelos3d";
 import { Aviso, pedir, useSondeo } from "./comun";
-import { CabeceraEstudio, urlImagen } from "./estudio-comun";
+import { CabeceraEstudio, urlImagen, useEstudio } from "./estudio-comun";
 import { AccionesModelo3d } from "./modelo-3d-acciones";
+import { VersionLiviana } from "./modelo-3d-liviano";
 import { Visor3d, type VistaModelo } from "./visor3d";
 
 const vistaDe = (m: Modelo3d): VistaModelo => (m.motor === "MoGe 2 360°" ? "adentro" : m.motor === "MoGe 2" ? "lugar" : "objeto");
+
+/** El modelo elegido: girarlo, ver sus triángulos y, si tiene versión liviana, los dos lado a lado. */
+function Elegido({ m, par, idioma }: { m: Modelo3d; par: Modelo3d | undefined; idioma: string }) {
+  const t = useTranslations("media.modelos3d");
+  const [malla, setMalla] = useState(false);
+  const [comparar, setComparar] = useState(false);
+  const juntos = comparar && par ? [m, par] : [m];
+  const n = (x: number) => x.toLocaleString(idioma);
+  return (
+    <>
+      <div className={`grid gap-3 ${juntos.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        {juntos.map((x) => (
+          <div key={x.token} className="min-w-0 space-y-2">
+            <Visor3d src={urlImagen(x.token)} nombre={x.nombre} foto={x.miniatura ? urlImagen(x.token, true) : undefined} vista={vistaDe(x)} malla={malla} className={juntos.length > 1 ? "h-[min(45svh,28rem)]" : "h-[min(60svh,34rem)]"} />
+            <h2 className="font-medium [overflow-wrap:anywhere]">{x.nombre}</h2>
+            <p className="text-xs tabular-nums text-tenue">
+              {x.malla && `${t("malla", { caras: n(x.malla.caras), vertices: n(x.malla.vertices) })} · `}
+              {t("ficha", { mb: (x.bytes / 1e6).toLocaleString(idioma, { maximumFractionDigits: 1 }), fecha: new Date(x.creado).toLocaleDateString(idioma, { day: "numeric", month: "short" }) })}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="boton" aria-pressed={malla} onClick={() => setMalla(!malla)}>{malla ? t("verColores") : t("verMalla")}</button>
+        {par && <button type="button" className="boton" aria-pressed={comparar} onClick={() => setComparar(!comparar)}>{comparar ? t("verUno") : t(m.deModelo ? "compararOriginal" : "compararLiviano")}</button>}
+      </div>
+    </>
+  );
+}
 
 export function Modelos3d() {
   const t = useTranslations("media.modelos3d");
@@ -26,6 +56,14 @@ export function Modelos3d() {
   const entrada = useRef<HTMLInputElement>(null);
   const modelos = datos?.modelos ?? [];
   const elegido = modelos.find((m) => m.token === pedido) ?? modelos[0];
+  // El original de una versión liviana, o la versión liviana más nueva de un original.
+  const par = elegido && modelos.find((m) => (elegido.deModelo ? m.token === elegido.deModelo : m.deModelo === elegido.token));
+  const { datos: estudio, recargar: recargarTrabajos } = useEstudio("liviano");
+  const trabajos = estudio?.trabajos ?? [];
+  const hechos = trabajos.filter((x) => x.estado === "hecho").length;
+  useEffect(() => {
+    if (hechos) void recargar();
+  }, [hechos, recargar]);
   const elegir = (token: string) => router.replace(`/modelos-3d?m=${token}`, { scroll: false });
 
   async function subir(archivo: File) {
@@ -56,14 +94,11 @@ export function Modelos3d() {
       {pedido && datos && !modelos.some((m) => m.token === pedido) && <Aviso tipo="alerta">{t("yaNoEsta")}</Aviso>}
       {elegido && (
         <div className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
-          <Visor3d key={elegido.token} src={urlImagen(elegido.token)} nombre={elegido.nombre} foto={elegido.miniatura ? urlImagen(elegido.token, true) : undefined} vista={vistaDe(elegido)} className="h-[min(60svh,34rem)]" />
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="font-medium [overflow-wrap:anywhere]">{elegido.nombre}</h2>
-              <p className="text-xs text-tenue">{t("ficha", { mb: (elegido.bytes / 1e6).toLocaleString(idioma, { maximumFractionDigits: 1 }), fecha: new Date(elegido.creado).toLocaleDateString(idioma, { day: "numeric", month: "short" }) })}</p>
-            </div>
-            <AccionesModelo3d key={elegido.token} token={elegido.token} />
-          </div>
+          <Elegido key={elegido.token} m={elegido} par={par} idioma={idioma} />
+          <AccionesModelo3d key={`a-${elegido.token}`} token={elegido.token} />
+          {!elegido.deModelo && vistaDe(elegido) === "objeto" && (
+            <VersionLiviana key={`l-${elegido.token}`} modelo={elegido.token} caras={elegido.malla?.caras ?? null} trabajo={trabajos.find((x) => x.origen[0] === elegido.token)} recargar={recargarTrabajos} />
+          )}
           <p className="text-xs text-tenue">{t("editarExplica")}</p>
         </div>
       )}
