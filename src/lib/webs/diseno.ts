@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { esc } from "../invitaciones/compilar";
 import { CATALOGO } from "./catalogo";
-import { compilar, type Piezas } from "./compilar";
+import { compilar, enlacesMenu, type Piezas } from "./compilar";
 import { TIPOS_SECCION, type Web } from "./esquema";
 import { contactoDe, contactos } from "./contacto";
 import { CSS_CUENTA, cuentaRegresiva, fechaDePartida } from "./plantillas";
@@ -122,9 +122,7 @@ export function bloquesBasicos(web: Web): Bloque[] {
  * diseño. Si la sección ya está en la web se usan sus textos; si no, los de partida.
  */
 export function bloquesCatalogo(web: Web, medio: Ctx["medio"]): Bloque[] {
-  const enlaces = web.secciones
-    .filter((s) => s.tipo === "beneficios" || s.tipo === "preguntas")
-    .map((s) => ({ id: s.id, texto: s.datos.titulo || CATALOGO[s.tipo].nombre }));
+  const enlaces = enlacesMenu(web.secciones);
   const ctx: Ctx = { web, medio, enlaces };
   const out: Bloque[] = [];
   for (const tipo of TIPOS_SECCION) {

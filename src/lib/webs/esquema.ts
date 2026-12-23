@@ -21,32 +21,50 @@ export const OBJETIVOS = ["escriban", "vender", "mostrar", "lanzamiento", "event
 export const IdObjetivo = z.enum(OBJETIVOS);
 export type IdObjetivo = z.infer<typeof IdObjetivo>;
 
-export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "preguntas", "llamado", "pie"] as const;
+export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "pasos", "muestra", "detalle", "precios", "preguntas", "llamado", "pie"] as const;
 export const IdTipo = z.enum(TIPOS_SECCION);
 export type IdTipo = z.infer<typeof IdTipo>;
 
 const corto = (max: number) => z.string().trim().max(max);
 
-export const Item = z.object({ titulo: corto(120), texto: corto(500).default("") });
+const Imagen = z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/);
+
+export const Item = z.object({
+  titulo: corto(160),
+  texto: corto(600).default(""),
+  /** El precio de un plan, o el texto pequeño de arriba en una muestra. */
+  etiqueta: corto(60).optional(),
+  /** Lo que incluye: una línea por punto. */
+  puntos: z.array(corto(160)).max(40).optional(),
+  /** Archivo de `medios/`. */
+  imagen: Imagen.optional(),
+  destacado: z.boolean().optional(),
+});
 export type Item = z.infer<typeof Item>;
 
 /** Los textos de una sección. Cada tipo usa algunos (ver catalogo.ts). */
 export const Datos = z.object({
-  sobretitulo: corto(60).optional(),
-  titulo: corto(90).optional(),
-  texto: corto(400).optional(),
+  sobretitulo: corto(80).optional(),
+  titulo: corto(160).optional(),
+  texto: corto(600).optional(),
   boton: corto(30).optional(),
   items: z.array(Item).max(12).optional(),
-  /** Imágenes dentro de `medios/` (objeto que gira al bajar). */
-  imagenes: z.array(z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/)).max(48).optional(),
+  /** Imágenes dentro de `medios/`: las vueltas del objeto que gira, o la de la portada. */
+  imagenes: z.array(Imagen).max(48).optional(),
+  /** Imagen de fondo de la portada. */
+  telon: Imagen.optional(),
 });
 export type Datos = z.infer<typeof Datos>;
+
+export const FONDOS = ["base", "alterna", "oscura"] as const;
 
 export const Seccion = z.object({
   id: z.string().regex(SLUG),
   tipo: IdTipo,
   variante: z.string().max(30),
   datos: Datos.default({}),
+  /** Su fondo; sin esto se alternan solos. */
+  fondo: z.enum(FONDOS).optional(),
   /** Textos de partida que escribió Geeper y la persona todavía no tocó. */
   borrador: z.boolean().optional(),
 });

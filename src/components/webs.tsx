@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useCatalogoWebs } from "@/i18n/invitaciones";
 import type { Negocio } from "@/lib/negocios";
 import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
@@ -29,12 +29,31 @@ interface Resumen {
   marca?: { fondo: string; acento: string };
   elegido: boolean;
   libre: boolean;
+  actualizada: string;
 }
 
 export function PaginaWebs() {
   const t = useTranslations("invitaciones.webLista");
   const cw = useCatalogoWebs();
-  const { datos, error } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  const formato = useFormatter();
+  const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  const [borrando, setBorrando] = useState<string | null>(null);
+  const [falla, setFalla] = useState<string | null>(null);
+
+  async function borrar(w: Resumen) {
+    if (!confirm(t("confirmarBorrar", { nombre: w.nombre }))) return;
+    setBorrando(w.id);
+    setFalla(null);
+    try {
+      await pedir(`/api/webs/${w.id}`, { method: "DELETE" });
+      await recargar();
+    } catch (e) {
+      setFalla(mensaje(e));
+    } finally {
+      setBorrando(null);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -42,22 +61,24 @@ export function PaginaWebs() {
         {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">{t("nueva")}</Link>}
       </div>
       <p className="text-sm text-tenue">{t("intro")}</p>
-      {error && <Aviso tipo="error">{error}</Aviso>}
+      {(falla ?? error) && <Aviso tipo="error">{falla ?? error}</Aviso>}
       {datos && !datos.webs.length && (
         <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       <PartirDeOtraWeb />
       <ul className="grid gap-3 sm:grid-cols-2">
         {datos?.webs.map((w) => (
-          <li key={w.id} className="tarjeta flex items-center gap-2 p-2 pr-3">
-            <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
+          <li key={w.id} className="tarjeta flex flex-wrap items-center gap-2 p-2 pr-3">
+            <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-[1_1_12rem] items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
               <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${(w.marca ?? ESTILOS[w.tema]).fondo} 55%, ${(w.marca ?? ESTILOS[w.tema]).acento} 55%)` }} aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{w.nombre}</span>
                 <span className="block text-xs text-tenue">{w.libre ? t("aMano") : w.elegido ? t("estilo", { nombre: cw.estilo(w.marca ? "marca" : w.tema) }) : t("faltaEstilo")}</span>
+                <span className="block text-xs text-tenue">{t("cambiada", { fecha: formato.dateTime(new Date(w.actualizada), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })}</span>
               </span>
             </Link>
             <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
+            <button type="button" className="boton shrink-0" disabled={borrando === w.id} aria-label={t("borrarNombre", { nombre: w.nombre })} onClick={() => void borrar(w)}>{t("borrar")}</button>
           </li>
         ))}
       </ul>
@@ -229,7 +250,7 @@ export function NuevaWeb() {
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button type="button" className="boton boton-primario" disabled={!d.nombre.trim() || ocupado !== null} onClick={() => void crear()}>
-        {ocupado === "crear" ? t("momento") : d.nombre.trim() ? t("verEstilos") : t("faltaNombre")}
+        {ocupado === "crear" ? t(elegido === "otro" ? "momento" : "leyendoMarca") : d.nombre.trim() ? t("verEstilos") : t("faltaNombre")}
       </button>
     </div>
   );
@@ -431,7 +452,8 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
         <form className="space-y-2 border-t border-borde pt-3" onSubmit={async (e) => {
           e.preventDefault();
           const { imagenes: _imagenes, ...textos } = editando;
-          const limpio = textos.items ? { ...textos, items: textos.items.filter((x) => x.titulo.trim()) } : textos;
+          const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
+          const limpio = items ? { ...textos, items } : textos;
           if (await hacer({ accion: "textos", seccion: s.id, datos: limpio }, s.id)) setEditando(null);
         }}>
           {info.campos.map((c) =>
@@ -440,8 +462,10 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
                 {items.map((x, i) => (
                   <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
                     <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
-                    <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={120} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
-                    <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={500} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
+                    <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
+                    <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
+                    {(s.tipo === "precios" || s.tipo === "muestra") && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
+                    {(s.tipo === "precios" || s.tipo === "muestra" || s.tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => ponerItem(i, { puntos: v.split("\n") })} largo />}
                     <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t("quitarPunto")}</button>
                   </fieldset>
                 ))}
@@ -449,7 +473,7 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
               </div>
             ) : (
               <Campo key={c} etiqueta={cw.campo(c)} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
-                maxLength={c === "texto" ? 400 : c === "titulo" ? 90 : c === "sobretitulo" ? 60 : 30} />
+                maxLength={c === "texto" ? 600 : c === "titulo" ? 160 : c === "sobretitulo" ? 80 : 30} />
             ),
           )}
           <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>

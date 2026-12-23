@@ -1710,3 +1710,15 @@ e integrar. El flujo vive en `scripts/shady/prs.ts` y usa las tareas de ShadyAI 
 - **Sólo desde la PC** (`SOLO_PC`): no se puede aprobar ni integrar desde Geeper en la web.
 
 No lanza versiones. En Booka, un merge a `main` puede publicar en producción por su propio workflow: la pantalla lo avisa.
+
+## 92. La web de una marca se arma con su página real (2026-12-23)
+
+**Decisión:** al crear una web para una marca que ya tiene página, Geeper abre esa página (navegador en la PC, sin IA ni nube) y
+arma la web con sus secciones, textos, precios e imágenes, en su mismo orden y con su identidad.
+
+- **Lectura** en `src/lib/contenido-web.ts`; **qué forma tiene cada bloque** en `src/lib/webs/contenido.ts` (puro, con pruebas).
+  Tipos nuevos: paso a paso, muestra con imagen, todo lo que incluye y precios.
+- **Nada inventado:** sale lo que dice la página. Si no se puede leer, la web se crea con los textos de partida.
+- **Marca sin página propia** (Booka): portada con su parte de la página de la empresa; el resto, textos de partida.
+- **No es una copia:** no trae el movimiento ni las piezas interactivas. Para calcar una página está «Partir de otra web».
+- **Borrar** una web la pasa a `papelera/`, como los videos.

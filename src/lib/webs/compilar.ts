@@ -4,7 +4,7 @@
  */
 import { esc } from "../invitaciones/compilar";
 import { CATALOGO, temaDe } from "./catalogo";
-import type { Web } from "./esquema";
+import type { IdTipo, Seccion, Web } from "./esquema";
 import { hojaEstilos, SCRIPT } from "./estilos-css";
 import { PINTORES, type Ctx } from "./secciones";
 
@@ -16,15 +16,38 @@ export interface Piezas {
   familias: string[];
 }
 
+const EN_MENU: Partial<Record<IdTipo, string>> = { beneficios: "Qué hacemos", pasos: "Cómo funciona", muestra: "", detalle: "Qué incluye", precios: "Precios", preguntas: "Preguntas" };
+
+/** Los enlaces del menú: pocos y cortos. Un título largo se cambia por el nombre de su tipo. */
+export function enlacesMenu(secciones: Seccion[]): Ctx["enlaces"] {
+  const vistos = new Set<string>();
+  return secciones.flatMap((s) => {
+    const deTipo = EN_MENU[s.tipo];
+    if (deTipo === undefined) return [];
+    const titulo = (s.datos.titulo ?? "").replace(/\.$/, "");
+    const texto = s.tipo === "precios" ? deTipo : titulo && titulo.length <= 24 ? titulo : deTipo;
+    if (!texto || vistos.has(texto)) return [];
+    vistos.add(texto);
+    return [{ id: s.id, texto }];
+  }).slice(0, 5);
+}
+
+/** Cada sección con su fondo: el suyo o, si no tiene, uno sí y uno no. */
+function conFondo(secciones: Seccion[]): Seccion[] {
+  const medio = secciones.filter((s) => !CATALOGO[s.tipo].fija);
+  return secciones.map((s) => (s.fondo || CATALOGO[s.tipo].fija ? s : { ...s, fondo: s.tipo === "llamado" ? "oscura" : medio.indexOf(s) % 2 ? "alterna" : "base" }));
+}
+
 export function compilar(web: Web, medio: Ctx["medio"] = (n) => `medios/${n}`): Piezas {
   const tema = temaDe(web);
+  const secciones = conFondo(web.secciones);
   const base: Ctx = { web, medio, enlaces: [] };
+  // «Conoce más» baja a la primera sección que de verdad sale: una sin puntos no se pinta.
+  base.siguiente = secciones.find((s) => s.tipo !== "portada" && !CATALOGO[s.tipo].fija && PINTORES[s.tipo](s, base))?.id;
   // El menú enlaza sólo a lo que de verdad salió, así que se pinta al final.
-  const pintadas = web.secciones.map((s) => ({ s, html: s.tipo === "menu" ? "" : PINTORES[s.tipo](s, base) }));
-  const enlaces = pintadas
-    .filter((p) => p.html && (p.s.tipo === "beneficios" || p.s.tipo === "preguntas"))
-    .map((p) => ({ id: p.s.id, texto: p.s.datos.titulo || CATALOGO[p.s.tipo].nombre }));
-  const cuerpo = pintadas.map((p) => (p.s.tipo === "menu" ? PINTORES.menu(p.s, { ...base, enlaces }) : p.html));
+  const pintadas = secciones.map((s) => ({ s, html: s.tipo === "menu" ? "" : PINTORES[s.tipo](s, base) }));
+  const enlaces = enlacesMenu(pintadas.filter((p) => p.html).map((p) => p.s));
+  const cuerpo = pintadas.map((p) => (p.s.tipo === "menu" ? PINTORES.menu(p.s, { ...base, enlaces }) : p.s.tipo === "pie" ? PINTORES.pie(p.s, { ...base, enlaces }) : p.html));
   const principal = pintadas.filter((p) => p.s.tipo !== "menu" && p.s.tipo !== "pie").map((p) => p.html);
   const menu = web.secciones[0]?.tipo === "menu" ? cuerpo[0]! : "";
   const pie = web.secciones.at(-1)?.tipo === "pie" ? cuerpo.at(-1)! : "";

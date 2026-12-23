@@ -36,6 +36,14 @@ function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["da
           { titulo: "Coordinamos", texto: n.ciudad ? `Nos ponemos de acuerdo para la entrega o la visita en ${n.ciudad}.` : "Nos ponemos de acuerdo en el día y la forma." },
         ],
       };
+    case "pasos":
+      return datosDe("beneficios", n, objetivo);
+    case "muestra":
+      return { titulo: "Lo que hacemos", items: [{ titulo: n.nombre, texto: n.descripcion ?? "" }] };
+    case "detalle":
+      return { titulo: "Todo lo que incluye", items: [{ titulo: "Escribe el primer grupo", texto: "", puntos: ["Escribe aquí algo que incluye"] }] };
+    case "precios":
+      return { titulo: "Precios", boton, items: [{ titulo: "Escribe el nombre del plan", texto: "", etiqueta: "Tu precio", puntos: ["Escribe aquí qué incluye"] }] };
     case "preguntas":
       return {
         titulo: "Preguntas frecuentes",
@@ -65,6 +73,8 @@ export interface PartidaMarca {
   aspecto: Aspecto;
   /** Lo que dice su propia página; vacío si la identidad es de otra marca. */
   propia: boolean;
+  /** De dónde leer sus secciones: su página o, con `#`, su parte dentro de la de su empresa. */
+  url?: string;
   nombre: string;
   /** Qué hace, si lo contó en «Lo que te hace diferente». */
   descripcion: string;

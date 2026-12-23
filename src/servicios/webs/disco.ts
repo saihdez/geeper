@@ -16,10 +16,13 @@ import { compilar, documento } from "@/lib/webs/compilar";
 import { bloquesCatalogo, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import type { Recursos } from "@/lib/webs/disenador-ia";
 import { hojaEstilos } from "@/lib/webs/estilos-css";
-import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb } from "@/lib/webs/esquema";
+import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb, type Seccion } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
 import { armarPlantilla, IDS_PLANTILLA, listaPlantillas, RELLENO, type IdPlantilla } from "@/lib/webs/plantillas";
-import { conMarca, seccionesIniciales } from "@/lib/webs/textos";
+import { conMarca, seccionesIniciales, type PartidaMarca } from "@/lib/webs/textos";
+import { seccionesDeContenido } from "@/lib/webs/contenido";
+import type { ContenidoWeb } from "@/lib/contenido-web";
+import { dirPapelera, nombreEnPapelera } from "@/lib/eliminar-proyecto";
 import { partidaDeMarca } from "@/lib/identidad-web";
 import { z } from "zod";
 import { capturarWeb, compararConOriginal, type Parecido } from "@/lib/craft-replicador";
@@ -169,7 +172,41 @@ async function copiarLogo(id: string, logo: string): Promise<string | undefined>
   }
 }
 
-export async function crearWeb(entrada: NuevaWeb): Promise<Web> {
+/**
+ * Las secciones de la marca. Si tiene página, salen de lo que dice y muestra; de su parte dentro de la página
+ * de su empresa sale la portada. Si no se puede leer, quedan las de partida con lo que ofrece.
+ */
+async function seccionesDeMarca(id: string, partida: PartidaMarca, iniciales: Seccion[], leer?: LeerPagina): Promise<Seccion[]> {
+  const base = conMarca(iniciales, partida);
+  if (!partida.url || !leer) return base;
+  const medios = path.join(dirWeb(id), "medios");
+  await fs.mkdir(medios, { recursive: true });
+  try {
+    const { bloques, imagenes } = await leer(partida.url, medios);
+    const boton = base.find((s) => s.tipo === "portada")?.datos.boton ?? "";
+    const leidas = seccionesDeContenido(bloques, partida.aspecto, imagenes, boton);
+    const portada = leidas.find((s) => s.tipo === "portada");
+    if (!partida.propia) {
+      // Su parte dice «Booka», para quién es y qué hace: la primera frase es el título.
+      const [, frase, resto] = /^(.{12,90}?[.!?])\s+(.+)$/.exec(portada?.datos.texto ?? "") ?? [];
+      return portada ? base.map((s) => (s.tipo === "portada" ? { ...portada, datos: { ...portada.datos, sobretitulo: partida.nombre, ...(frase ? { titulo: frase, texto: resto } : {}), boton } } : s)) : base;
+    }
+    if (!portada || leidas.length < 3) return base;
+    const de = (tipo: Seccion["tipo"]) => base.filter((s) => s.tipo === tipo);
+    return [...de("menu"), portada, ...leidas.filter((s) => s !== portada), ...(leidas.some((s) => s.tipo === "llamado") ? [] : de("llamado")), ...de("pie").map((s) => ({ ...s, variante: "columnas" }))];
+  } catch (e) {
+    console.error("No se pudo leer la página de la marca:", e);
+    return base;
+  } finally {
+    // Los PNG de paso; en la web quedan los WebP.
+    for (const n of await fs.readdir(medios).catch(() => [] as string[])) if (/^pagina-\d+\.png$/.test(n)) await fs.rm(path.join(medios, n), { force: true });
+  }
+}
+
+export type LeerPagina = (url: string, destino: string) => Promise<ContenidoWeb>;
+
+/** `leer`: cómo se lee la página de la marca (contenido-web.ts); sin él no se abre internet. */
+export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<Web> {
   const e = NuevaWeb.parse(entrada);
   const base = e.negocio.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
   const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
@@ -182,7 +219,7 @@ export async function crearWeb(entrada: NuevaWeb): Promise<Web> {
     negocio,
     objetivo: e.objetivo,
     estilo: { tema: temaRecomendado(negocio.preset), movimiento: "suave", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
-    secciones: partida ? conMarca(seccionesIniciales(negocio, e.objetivo), partida) : seccionesIniciales(negocio, e.objetivo),
+    secciones: partida ? await seccionesDeMarca(id, partida, seccionesIniciales(negocio, e.objetivo), leer) : seccionesIniciales(negocio, e.objetivo),
     actualizada: "",
   });
 }
@@ -224,7 +261,14 @@ export function deshacerWeb(id: string): Promise<Web> {
   });
 }
 
-export const borrarWeb = (id: string) => enFila(id, () => fs.rm(dirWeb(id), { recursive: true, force: true }));
+/** La quita de la lista. Su carpeta pasa a la papelera de Geeper, de donde se puede recuperar. */
+export const borrarWeb = (id: string) =>
+  enFila(id, async () => {
+    const origen = dirWeb(id);
+    await leerWeb(id);
+    await fs.mkdir(dirPapelera(), { recursive: true });
+    await fs.rename(origen, path.join(dirPapelera(), nombreEnPapelera(`web-${id}`)));
+  });
 
 // ── Diseñar a mano (editor visual) ──────────────────────────────────────────────────────────────
 
