@@ -263,6 +263,9 @@ function Menu({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
+/** La última versión, si es más nueva que la instalada. */
+const versionNueva = (a: FilaApp) => (a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null);
+
 interface Acciones {
   enviar: (a: FilaApp, cuerpo?: { version?: string; usar?: string }) => Promise<void>;
   escritorio: (a: FilaApp, accion: "instalar" | "abrir", donde?: "dentro" | "ventana") => Promise<void>;
@@ -285,22 +288,12 @@ interface Acciones {
 
 const LINEA = <hr className="my-1 border-borde" />;
 
-/** El menú «…» de una app: lo que no es el botón grande. */
-function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
+/** Las otras formas de abrirla, qué cambió y volver a una versión anterior. */
+function MenuAbrir({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
-  const ocupada = instalando(a.instalacion);
-  const reinstalar = () => {
-    // La misma versión que ya tiene; las que no eligen versión se instalan en la fijada por Geeper.
-    const version = a.eligeVersion && a.instalada ? a.instalada : undefined;
-    void (a.soloEscritorio && !version ? x.escritorio(a, "instalar") : x.enviar(a, version ? { version } : {}));
-  };
   return (
-    <Menu etiqueta={t("masOpciones", { nombre: a.nombre })}>
-      <button type="button" role="menuitem" onClick={() => x.abrirFicha()}>{t("verFicha")}</button>
-      <button type="button" role="menuitem" onClick={() => x.abrirFicha("novedades")}>{t("notasVersion")}</button>
-      {a.eligeVersion && a.instalada && <button type="button" role="menuitem" onClick={() => x.abrirFicha("administrar")}>{t("elegirVersion")}</button>}
-      {LINEA}
+    <>
       {a.asistente && (x.abrirApps === "ventana"
         ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>{t("abrirConAsistente")}</button>
         : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>)}
@@ -308,23 +301,58 @@ function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
       {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
       {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">{t("queCambio", { version: a.ultima.version })}</a>}
       {anteriores.map((v) => <button key={v} type="button" role="menuitem" onClick={() => void x.enviar(a, { usar: v })}>{t("volverASiNoAnda", { version: v })}</button>)}
+    </>
+  );
+}
+
+/** Lo que sólo tiene sentido con la app instalada. */
+function MenuInstalada({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
+  const ocupada = instalando(a.instalacion);
+  const reinstalar = () => {
+    // La misma versión que ya tiene; las que no eligen versión se instalan en la fijada por Geeper.
+    const version = a.eligeVersion && a.instalada ? a.instalada : undefined;
+    void (a.soloEscritorio && !version ? x.escritorio(a, "instalar") : x.enviar(a, version ? { version } : {}));
+  };
+  return (
+    <>
+      <button type="button" role="menuitem" onClick={() => x.abrirFicha("administrar")}>{t("opcionesInicio")}</button>
+      <button type="button" role="menuitem" onClick={() => void x.accion(a, "carpeta")}>{t("mostrarCarpeta")}</button>
+      <button type="button" role="menuitem" onClick={() => void x.accion(a, "acceso")}>{t("accesoDirecto")}</button>
+      {!ocupada && <button type="button" role="menuitem" onClick={reinstalar}>{t("reinstalar")}</button>}
       {LINEA}
-      <button type="button" role="menuitem" onClick={x.alternarFijada}>{x.fijada ? t("dejarDeFijarCorto") : t("fijarArribaCorto")}</button>
-      {a.instalada && (
-        <>
-          <button type="button" role="menuitem" onClick={() => x.abrirFicha("administrar")}>{t("opcionesInicio")}</button>
-          <button type="button" role="menuitem" onClick={() => void x.accion(a, "carpeta")}>{t("mostrarCarpeta")}</button>
-          <button type="button" role="menuitem" onClick={() => void x.accion(a, "acceso")}>{t("accesoDirecto")}</button>
-          {!ocupada && <button type="button" role="menuitem" onClick={reinstalar}>{t("reinstalar")}</button>}
-          {LINEA}
-          {!ocupada && <button type="button" role="menuitem" className="text-red-300" onClick={() => { if (confirm(t("confirmarDesinstalar", { nombre: a.nombre }))) void x.accion(a, "desinstalar"); }}>{t("desinstalar")}</button>}
-        </>
-      )}
-      {LINEA}
+      {!ocupada && <button type="button" role="menuitem" className="text-red-300" onClick={() => { if (confirm(t("confirmarDesinstalar", { nombre: a.nombre }))) void x.accion(a, "desinstalar"); }}>{t("desinstalar")}</button>}
+    </>
+  );
+}
+
+function MenuEnlaces({ a }: { a: FilaApp }) {
+  const t = useTranslations("media.apps");
+  return (
+    <>
       {a.sitio && <a role="menuitem" href={a.sitio} target="_blank" rel="noreferrer">{t("sitioWeb")}</a>}
       {a.repo && <a role="menuitem" href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer">{t("verEnGithub")}</a>}
       {a.repo ? <a role="menuitem" href={`https://github.com/${a.repo}/releases`} target="_blank" rel="noreferrer">{t("todasVersiones")}</a>
         : a.soloEscritorio && <a role="menuitem" href={a.release} target="_blank" rel="noreferrer">{t("paginaDescarga")}</a>}
+    </>
+  );
+}
+
+/** El menú «…» de una app: lo que no es el botón grande. */
+function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
+  return (
+    <Menu etiqueta={t("masOpciones", { nombre: a.nombre })}>
+      <button type="button" role="menuitem" onClick={() => x.abrirFicha()}>{t("verFicha")}</button>
+      <button type="button" role="menuitem" onClick={() => x.abrirFicha("novedades")}>{t("notasVersion")}</button>
+      {a.eligeVersion && a.instalada && <button type="button" role="menuitem" onClick={() => x.abrirFicha("administrar")}>{t("elegirVersion")}</button>}
+      {LINEA}
+      <MenuAbrir a={a} x={x} />
+      {LINEA}
+      <button type="button" role="menuitem" onClick={x.alternarFijada}>{x.fijada ? t("dejarDeFijarCorto") : t("fijarArribaCorto")}</button>
+      {a.instalada && <MenuInstalada a={a} x={x} />}
+      {LINEA}
+      <MenuEnlaces a={a} />
       {LINEA}
       <button type="button" role="menuitem" onClick={x.alternarOculta}>{x.oculta ? t("volverAMostrar") : t("ocultarApp")}</button>
     </Menu>
@@ -359,7 +387,7 @@ function AccionPrincipal({ a, x }: { a: FilaApp; x: Acciones }) {
 function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   const idioma = useLocale();
-  const nueva = a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  const nueva = versionNueva(a);
   return (
     <>
       {a.instalada && a.falta && (
@@ -388,22 +416,66 @@ function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
 
 const versionVisible = (a: FilaApp) => (a.instalada && /^\d+\.\d+\.\d+$/.test(a.instalada) ? a.instalada : (a.ultima?.version ?? a.version));
 
+const FILA_ADMIN = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3";
+
+/** Dónde se abre la app y el modo compatible. */
+function OpcionesDeInicio({ a, x }: { a: FilaApp; x: Acciones }) {
+  const t = useTranslations("media.apps");
+  return (
+    <section className="space-y-2">
+      <h3 className="titulo-grupo">{t("inicio.titulo")}</h3>
+      <div className="divide-y divide-white/[.06] overflow-hidden rounded-[14px] bg-white/[.04]">
+        <div className={FILA_ADMIN}>
+          <span>{t("inicio.donde")}</span>
+          {a.soloVentana ? <span className="text-tenue">{t("inicio.soloVentana")}</span> : (
+            <select aria-label={t("inicio.donde")} value={x.inicio.donde ?? ""} className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm"
+              onChange={(e) => x.cambiarInicio({ ...x.inicio, donde: (e.target.value || undefined) as OpcionesInicio["donde"] })}>
+              <option value="">{t("inicio.comoTodas")}</option>
+              <option value="dentro">{t("inicio.dentro")}</option>
+              <option value="ventana">{t("inicio.ventana")}</option>
+            </select>
+          )}
+        </div>
+        {a.modoCompatible && (
+          <div className={FILA_ADMIN}>
+            <span>{t("inicio.compatible")}<span className="block text-xs text-tenue">{t("inicio.compatibleAyuda")}</span></span>
+            <Interruptor activo={!!x.inicio.compatible} cambiar={() => x.cambiarInicio({ ...x.inicio, compatible: !x.inicio.compatible })} etiqueta={t("inicio.compatible")} />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Actualizar, abrirla de otra forma o volver a una versión anterior. */
+function BotonesDeVersion({ a, x, anteriores }: { a: FilaApp; x: Acciones; anteriores: string[] }) {
+  const t = useTranslations("media.apps");
+  const nueva = versionNueva(a);
+  const boton = "inline-flex h-9 items-center rounded-full bg-white/[.06] px-4 text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10";
+  if (!nueva && !anteriores.length && !a.instalada) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {nueva && !instalando(a.instalacion) && <button type="button" className={GRANDE} onClick={() => void x.enviar(a, { version: nueva.version })}>{t("actualizarA", { version: nueva.version })}</button>}
+      {a.soloEscritorio && a.instalada && !a.soloVentana && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
+      {!a.soloEscritorio && a.instalada && <a className={boton} href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
+      {anteriores.map((v) => <button key={v} type="button" className={boton} onClick={() => void x.enviar(a, { usar: v })}>{t("volverA", { version: v })}</button>)}
+    </div>
+  );
+}
+
 /** La pestaña «Administrar» de la ficha: versión, actualizar, volver atrás y cómo abrirla. */
-function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
+export function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   const idioma = useLocale();
-  const nueva = a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
   const anteriores = a.versiones.filter((v) => v !== a.instalada);
-  const fila = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3";
-  const boton = "inline-flex h-9 items-center rounded-full bg-white/[.06] px-4 text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10";
   return (
     <div className="max-w-2xl space-y-5">
       <div className="divide-y divide-white/[.06] overflow-hidden rounded-[14px] bg-white/[.04]">
-        <div className={fila}><span>{t("admin.estado")}</span><Insignia e={estadoDeApp(a)} /></div>
-        <div className={fila}><span>{t("admin.versionInstalada")}</span><span className="text-tenue tabular-nums">{a.instalada ?? t("admin.ninguna")}</span></div>
-        <div className={fila}><span>{t("admin.ultimaVersion")}</span><span className="text-tenue tabular-nums">{a.ultima?.version ?? a.version}{a.actualizada ? ` · ${fechaCorta(a.actualizada, idioma)}` : ""}</span></div>
-        {!a.instalada && <div className={fila}><span>{t("admin.descarga")}</span><span className="text-tenue">{a.peso ?? t("admin.pesoPorDefecto")}</span></div>}
-        <div className={fila}>
+        <div className={FILA_ADMIN}><span>{t("admin.estado")}</span><Insignia e={estadoDeApp(a)} /></div>
+        <div className={FILA_ADMIN}><span>{t("admin.versionInstalada")}</span><span className="text-tenue tabular-nums">{a.instalada ?? t("admin.ninguna")}</span></div>
+        <div className={FILA_ADMIN}><span>{t("admin.ultimaVersion")}</span><span className="text-tenue tabular-nums">{a.ultima?.version ?? a.version}{a.actualizada ? ` · ${fechaCorta(a.actualizada, idioma)}` : ""}</span></div>
+        {!a.instalada && <div className={FILA_ADMIN}><span>{t("admin.descarga")}</span><span className="text-tenue">{a.peso ?? t("admin.pesoPorDefecto")}</span></div>}
+        <div className={FILA_ADMIN}>
           <span>{t("admin.fijarla")}</span>
           <Interruptor activo={x.fijada} cambiar={x.alternarFijada} etiqueta={t("admin.fijarla")} />
         </div>
@@ -412,39 +484,9 @@ function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
             elegir={(v) => void x.enviar(a, a.versiones.includes(v) ? { usar: v } : { version: v })} />
         )}
       </div>
-      {a.instalada && (
-        <section className="space-y-2">
-          <h3 className="titulo-grupo">{t("inicio.titulo")}</h3>
-          <div className="divide-y divide-white/[.06] overflow-hidden rounded-[14px] bg-white/[.04]">
-            <div className={fila}>
-              <span>{t("inicio.donde")}</span>
-              {a.soloVentana ? <span className="text-tenue">{t("inicio.soloVentana")}</span> : (
-                <select aria-label={t("inicio.donde")} value={x.inicio.donde ?? ""} className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm"
-                  onChange={(e) => x.cambiarInicio({ ...x.inicio, donde: (e.target.value || undefined) as OpcionesInicio["donde"] })}>
-                  <option value="">{t("inicio.comoTodas")}</option>
-                  <option value="dentro">{t("inicio.dentro")}</option>
-                  <option value="ventana">{t("inicio.ventana")}</option>
-                </select>
-              )}
-            </div>
-            {a.modoCompatible && (
-              <div className={fila}>
-                <span>{t("inicio.compatible")}<span className="block text-xs text-tenue">{t("inicio.compatibleAyuda")}</span></span>
-                <Interruptor activo={!!x.inicio.compatible} cambiar={() => x.cambiarInicio({ ...x.inicio, compatible: !x.inicio.compatible })} etiqueta={t("inicio.compatible")} />
-              </div>
-            )}
-          </div>
-        </section>
-      )}
+      {a.instalada && <OpcionesDeInicio a={a} x={x} />}
       <Detalles a={a} x={x} />
-      {(nueva || anteriores.length > 0 || a.instalada) && (
-        <div className="flex flex-wrap gap-2">
-          {nueva && !instalando(a.instalacion) && <button type="button" className={GRANDE} onClick={() => void x.enviar(a, { version: nueva.version })}>{t("actualizarA", { version: nueva.version })}</button>}
-          {a.soloEscritorio && a.instalada && !a.soloVentana && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
-          {!a.soloEscritorio && a.instalada && <a className={boton} href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
-          {anteriores.map((v) => <button key={v} type="button" className={boton} onClick={() => void x.enviar(a, { usar: v })}>{t("volverA", { version: v })}</button>)}
-        </div>
-      )}
+      <BotonesDeVersion a={a} x={x} anteriores={anteriores} />
       {anteriores.length > 0 && <p className="text-xs text-tenue">{t("admin.notaVolver")}</p>}
     </div>
   );
@@ -453,7 +495,7 @@ function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
 /** Lo único que la tarjeta muestra además del nombre: actualizar o el error de una instalación. */
 function AvisoCorto({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
-  const nueva = a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  const nueva = versionNueva(a);
   if (a.instalacion?.fase === "error") return <p className="text-xs text-red-300" role="alert">{t(a.instalada ? "errorActualizarCorto" : "errorInstalarCorto")}</p>;
   if (nueva && !instalando(a.instalacion)) {
     return (
@@ -697,6 +739,73 @@ export function Media() {
     );
   }
 
+  /** De quién son, en qué orden, cómo verlas y de qué tarea. */
+  function filtrosApps() {
+    return (
+      <>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label={t("deQuienSon")} className="segmentado min-w-0">
+            {ORIGENES.map((o) => (
+              <button key={o.valor} type="button" role="tab" aria-selected={(ajustes.ocultarComunidad && o.valor === "comunidad" ? "todas" : origen) === o.valor} onClick={() => setOrigen(o.valor)}
+                className={`${PESTANA} ${elegida(origen === o.valor)}`}>
+                {o.texto}<span className="text-xs text-tenue tabular-nums">{o.n}</span>
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <label htmlFor={idOrden} className="text-xs font-medium text-tenue">{t("ordenar")}</label>
+            <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[10px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
+              {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{t(`ordenes.${o.clave}`)}</option>)}
+            </select>
+            <div className="flex" role="group" aria-label={t("comoVerlas")}>
+              <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label={t("enCuadricula")} onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
+              <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label={t("enLista")} onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("categorias")}>
+          {["todas", ...grupos].map((g) => (
+            <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
+              className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+              {g === "todas" ? t("todas") : nombreGrupo(g)}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  function listaApps() {
+    if (visibles.length === 0) {
+      return <p className="py-10 text-center text-sm text-tenue">{buscar ? t("ningunaCoincide", { buscar }) : t("sinFiltros")}</p>;
+    }
+    if (orden !== "tarea" || grupo !== "todas") return lista(visibles);
+    return (
+      <div className="space-y-6">
+        {grupos.map((g) => {
+          const suyas = visibles.filter((a) => a.grupo === g);
+          return suyas.length ? (
+            <section key={g} className="space-y-2">
+              <h2 className="text-xs font-medium text-tenue">{nombreGrupo(g)} · {suyas.length}</h2>
+              {lista(suyas)}
+            </section>
+          ) : null;
+        })}
+      </div>
+    );
+  }
+
+  function fichaAbierta() {
+    const a = ficha ? nombres.find((f) => f.app === ficha.app) : null;
+    if (!a) return null;
+    const x = acciones(a);
+    return (
+      <HojaApp key={`${a.app}:${ficha?.pestana ?? ""}`} inicial={ficha?.pestana} app={a.app} nombre={a.nombre} accion={a.accion} editor={a.editor ?? "ArtCraft"} version={versionVisible(a)} instalada={a.instalada}
+        paraGeeper={a.paraGeeper} icono={<Inicial a={a} />} boton={<AccionPrincipal a={a} x={x} />} administrar={<Administrar a={a} x={x} />}
+        cerrar={() => setFicha(null)} />
+    );
+  }
+
   function contenidoMedia() {
     return (
       <>
@@ -706,51 +815,10 @@ export function Media() {
 
           {pestana === "apps" && (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <div role="tablist" aria-label={t("deQuienSon")} className="segmentado min-w-0">
-                  {ORIGENES.map((o) => (
-                    <button key={o.valor} type="button" role="tab" aria-selected={(ajustes.ocultarComunidad && o.valor === "comunidad" ? "todas" : origen) === o.valor} onClick={() => setOrigen(o.valor)}
-                      className={`${PESTANA} ${elegida(origen === o.valor)}`}>
-                      {o.texto}<span className="text-xs text-tenue tabular-nums">{o.n}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                  <label htmlFor={idOrden} className="text-xs font-medium text-tenue">{t("ordenar")}</label>
-                  <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[10px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
-                    {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{t(`ordenes.${o.clave}`)}</option>)}
-                  </select>
-                  <div className="flex" role="group" aria-label={t("comoVerlas")}>
-                    <button type="button" className={`${CHICO} rounded-r-none`} aria-pressed={vista === "cuadricula"} aria-label={t("enCuadricula")} onClick={() => setVista("cuadricula")}><Icono d={I.cuadricula} /></button>
-                    <button type="button" className={`${CHICO} -ml-px rounded-l-none`} aria-pressed={vista === "lista"} aria-label={t("enLista")} onClick={() => setVista("lista")}><Icono d={I.lista} /></button>
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t("categorias")}>
-                {["todas", ...grupos].map((g) => (
-                  <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
-                    className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
-                    {g === "todas" ? t("todas") : nombreGrupo(g)}
-                  </button>
-                ))}
-              </div>
+              {filtrosApps()}
 
               {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
-              {datos && (visibles.length === 0 ? (
-                <p className="py-10 text-center text-sm text-tenue">{buscar ? t("ningunaCoincide", { buscar }) : t("sinFiltros")}</p>
-              ) : orden === "tarea" && grupo === "todas" ? (
-                <div className="space-y-6">
-                  {grupos.map((g) => {
-                    const suyas = visibles.filter((a) => a.grupo === g);
-                    return suyas.length ? (
-                      <section key={g} className="space-y-2">
-                        <h2 className="text-xs font-medium text-tenue">{nombreGrupo(g)} · {suyas.length}</h2>
-                        {lista(suyas)}
-                      </section>
-                    ) : null;
-                  })}
-                </div>
-              ) : lista(visibles))}
+              {datos && listaApps()}
             </>
           )}
 
@@ -759,16 +827,7 @@ export function Media() {
               avisar={(texto, tipo) => publicarAviso({ texto, tipo })} />
           )}
 
-          {(() => {
-            const a = ficha ? nombres.find((f) => f.app === ficha.app) : null;
-            if (!a) return null;
-            const x = acciones(a);
-            return (
-              <HojaApp key={`${a.app}:${ficha?.pestana ?? ""}`} inicial={ficha?.pestana} app={a.app} nombre={a.nombre} accion={a.accion} editor={a.editor ?? "ArtCraft"} version={versionVisible(a)} instalada={a.instalada}
-                paraGeeper={a.paraGeeper} icono={<Inicial a={a} />} boton={<AccionPrincipal a={a} x={x} />} administrar={<Administrar a={a} x={x} />}
-                cerrar={() => setFicha(null)} />
-            );
-          })()}
+          {fichaAbierta()}
 
           {datos && (
             <p className="border-t border-borde pt-3 text-xs font-medium text-tenue">

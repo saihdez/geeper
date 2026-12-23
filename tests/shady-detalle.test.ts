@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { BotonBorrar, fasesTarea, sinRepetir, type Evento, type Tarea } from "@/components/shady-detalle";
+import { BotonBorrar, fasesTarea, puedeSeguirLightning, sinRepetir, type Evento, type Tarea } from "@/components/shady-detalle";
 
 const tarea = (estado: Tarea["estado"], extra: Partial<Tarea> = {}): Tarea => ({ id: "t1", repo: "geeper", rama: "r", estado, pedido: "p", eventos: 0, ...extra });
 const ids = (f: ReturnType<typeof fasesTarea>) => ({
@@ -36,4 +36,20 @@ it("Borrar pide confirmación y bloquea los botones mientras borra", () => {
   expect(html("preguntar", true)).not.toContain("disabled");
   expect((html("borrando").match(/disabled/g) ?? []).length).toBe(2);
   expect(html("preguntar", true)).not.toBe(html("preguntar", false));
+});
+
+it("ofrece seguir con Lightning sólo si Ultra se cortó por la conexión y la conversación cabe", () => {
+  const cortada = tarea("error", { modelo: "nemotron-ultra", contexto: { usado: 119_999, tope: 200_000 } });
+  const corte: Evento[] = [{ tipo: "error", texto: "Se perdió la conexión" }];
+  const codigo = ["nemotron-ultra", "nemotron-lightning"];
+  expect(puedeSeguirLightning(cortada, corte, codigo)).toBe(true);
+  expect(puedeSeguirLightning({ ...cortada, contexto: undefined }, corte, codigo)).toBe(true);
+  expect(puedeSeguirLightning({ ...cortada, contexto: { usado: 120_000, tope: 200_000 } }, corte, codigo)).toBe(false);
+  expect(puedeSeguirLightning({ ...cortada, estado: "lista" }, corte, codigo)).toBe(false);
+  expect(puedeSeguirLightning({ ...cortada, bloqueo: "Conflicto" }, corte, codigo)).toBe(false);
+  expect(puedeSeguirLightning({ ...cortada, modelo: "chatgpt:x" }, corte, codigo)).toBe(false);
+  expect(puedeSeguirLightning(cortada, corte, ["nemotron-ultra"])).toBe(false);
+  expect(puedeSeguirLightning(cortada, corte, undefined)).toBe(false);
+  expect(puedeSeguirLightning(cortada, [...corte, { tipo: "texto", texto: "conexión" }], codigo)).toBe(false);
+  expect(puedeSeguirLightning(cortada, [{ tipo: "error", texto: "Falta un archivo" }], codigo)).toBe(false);
 });
