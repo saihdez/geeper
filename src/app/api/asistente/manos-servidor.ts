@@ -296,6 +296,12 @@ const imagenFondo: Hacer = async ({ archivo }) => {
   return { texto: "Estoy quitándole el fondo. La imagen nueva queda en «Quitar fondo» y en la biblioteca.", href: "/fondo" };
 };
 
+const imagenA3d: Hacer = async ({ archivo }) => {
+  const token = await subirALaBiblioteca(archivo("imagen")!);
+  await llamar(estudio, "/api/estudio", { herramienta: "foto3d", modo: "objeto", imagen: token, clave: crypto.randomUUID() });
+  return { texto: "Estoy pasando la foto a 3D. Cuando termine lo ves girando en «De foto a 3D».", href: "/foto-a-3d" };
+};
+
 const LADO: Record<string, { giro: number; altura: number }> = {
   izquierda: { giro: -45, altura: 0 }, derecha: { giro: 45, altura: 0 }, perfil: { giro: 90, altura: 0 },
   atras: { giro: 180, altura: 0 }, arriba: { giro: 0, altura: 45 }, abajo: { giro: 0, altura: -30 },
@@ -343,7 +349,7 @@ const HACEDORES: Record<string, Hacer> = {
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
-  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.angulo": imagenAngulo,
+  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,
   "app.pedir": appPedir, "programa.pedir": programaPedir, "shady.pedir": shadyPedir,
 };

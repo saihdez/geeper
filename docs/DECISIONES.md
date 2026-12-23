@@ -1593,3 +1593,21 @@ Revierte el descarte de VNC de la §67. El puente es propio: escucha sólo en 12
 - Windows y macOS siguen abriendo los programas en su ventana.
 
 **NoteCraft** se instala como programa y no como web: la versión web es una demo que pierde las notas al cerrar la pestaña.
+
+## 86. De foto a 3D con ComfyUI y visor propio (2026-12-23)
+
+**Decisión:** «De foto a 3D» (`/foto-a-3d`) y «Un lugar en 3D» (`/lugar-3d`) corren en el ComfyUI que Geeper ya instala,
+con pedidos propios en formato de su API (`src/lib/foto3d-grafos.ts`), no con sus plantillas: las plantillas guardan con
+nodos que necesitan el editor abierto y bajan además TRELLIS.2 (5 GB), que no hace falta. Un entorno de Python por
+modelo se descartó: serían varios GB más por cada uno y otra instalación que mantener.
+
+**Modelos:** Pixal3D para el objeto con colores (~10 GB), Hunyuan3D 2.1 para sólo la forma (~7,4 GB) y MoGe 2 para
+lugares (0,7 GB). Se bajan la primera vez que se usa cada modo. Licencias en MODELOS.md: MoGe y Hunyuan3D no son libres
+para todo uso comercial.
+
+**Detalles que importan:**
+- El lugar es una malla con la profundidad de la foto: detrás de las cosas quedan huecos. No es un «mundo» generado.
+- El visor es `<model-viewer>` (Apache-2.0, dependencia nueva junto con `three`), cargado sólo al ver un modelo.
+- «Abrir en Blender» crea un `.blend` al lado del modelo una sola vez: así no se pisan los cambios guardados ahí.
+- Un GLB subido sólo se acepta si no apunta a archivos o direcciones de afuera.
+- Las carpetas de la Biblioteca son las de ArtCraft (`organizar.ts`). En Geeper cada cosa está en una carpeta a la vez.

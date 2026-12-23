@@ -75,11 +75,12 @@ describe("matcher del proxy: las subidas no pasan por la copia de 10 MB", () => 
     "/api/consola/mi-juego-a1b2c3/pieza/t12",
     "/api/webs/w1/medios",
     "/api/dictado",
+    "/api/modelos-3d",
   ];
 
   it("el matcher general deja fuera las subidas y cubre lo demás", () => {
     for (const s of subidas) expect(general.test(s), s).toBe(false);
-    for (const s of ["/api/proyectos", "/api/proyectos/p1", "/api/workflows/w1/cancelar", "/api/clips/subir/otra", "/api/plantillas/x", "/api/juegos/j1", "/api/juegos/j1/jugar/index.html", "/api/consola", "/api/consola/mi-juego-a1b2c3", "/api/consola/mi-juego-a1b2c3/archivo", "/api/opiniones", "/api/opiniones/ideas"]) expect(general.test(s), s).toBe(true);
+    for (const s of ["/api/proyectos", "/api/proyectos/p1", "/api/workflows/w1/cancelar", "/api/clips/subir/otra", "/api/plantillas/x", "/api/juegos/j1", "/api/juegos/j1/jugar/index.html", "/api/consola", "/api/consola/mi-juego-a1b2c3", "/api/consola/mi-juego-a1b2c3/archivo", "/api/opiniones", "/api/opiniones/ideas", "/api/modelos-3d/abrir", "/api/biblioteca/carpetas"]) expect(general.test(s), s).toBe(true);
   });
 
   it("el filtro de Host de las subidas sólo da por locales a los hosts locales (igual que Next)", () => {

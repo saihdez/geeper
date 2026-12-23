@@ -4,7 +4,8 @@
  * tableros, invitaciones, webs, juegos y clips). Si una fuente falla, las demás se muestran igual.
  */
 import { listarAvatares, vistaAvatar } from "./avatares";
-import { listarMedios, type Medio } from "./artcraft-motor/medios";
+import { existsSync } from "node:fs";
+import { listarMedios, rutaMiniatura, type Medio } from "./artcraft-motor/medios";
 import { listarFuentes } from "./buscar-momentos";
 import { db } from "./db";
 import { archivosCorrida3d, listarCorridas3d } from "./escenas3d";
@@ -18,7 +19,7 @@ export const CATEGORIAS = [
   { id: "imagenes", titulo: "Imágenes", crear: { texto: "Crear una imagen", ruta: "/workflows" } },
   { id: "audio", titulo: "Música y voz", crear: { texto: "Crear audio", ruta: "/audio" } },
   { id: "avatares", titulo: "Avatares", crear: { texto: "Crear un avatar", ruta: "/avatares" } },
-  { id: "3d", titulo: "3D", crear: { texto: "Crear una escena 3D", ruta: "/escenas-3d" } },
+  { id: "3d", titulo: "3D", crear: { texto: "Pasar una foto a 3D", ruta: "/foto-a-3d" } },
   { id: "clips", titulo: "Clips", crear: { texto: "Sacar clips", ruta: "/clips" } },
   { id: "tableros", titulo: "Tableros de ideas", crear: { texto: "Nuevo tablero", ruta: "/tablero" } },
   { id: "invitaciones", titulo: "Invitaciones", crear: { texto: "Nueva invitación", ruta: "/invitaciones/nueva" } },
@@ -82,7 +83,7 @@ async function medios(): Promise<ElementoBiblioteca[]> {
     if (m.clase === "image") return { ...base, ...generico(m), categoria: "imagenes", titulo: nombre(m, "Imagen"), miniatura: medio(m.token, true) };
     if (m.clase === "audio") return { ...base, ...generico(m), categoria: "audio", titulo: nombre(m, "Audio"), miniatura: null, abrir: `/api/audio/${m.token}`, reproducir: { tipo: "audio", url: `/api/audio/${m.token}` } };
     if (m.clase === "video") return { ...base, ...generico(m), categoria: "imagenes", titulo: nombre(m, "Video"), miniatura: medio(m.token, true), reproducir: { tipo: "video", url: medio(m.token) } };
-    return { ...base, ...generico(m), categoria: "3d", titulo: nombre(m, "Objeto 3D"), miniatura: medio(m.token, true), detalle: "Objeto 3D" };
+    return { ...base, ...generico(m), categoria: "3d", titulo: nombre(m, "Objeto 3D"), miniatura: existsSync(rutaMiniatura(m.token)) ? medio(m.token, true) : null, abrir: `/modelos-3d?m=${m.token}`, detalle: "Objeto 3D" };
   });
 }
 

@@ -25,9 +25,12 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | Clips | `/clips` | Saca los mejores momentos de un video largo (directo, VOD, grabación) como videos cortos con gancho y subtítulos. | Cuando ya tienes un video largo y quieres varios cortos de él. | no (transcribir: unos minutos) |
 | Avatares | `/avatares` | Crea un personaje que habla (de una foto o tu propia cara y voz) para presentar tus videos. | Para que alguien dé la cara en el video sin grabarte. | sí (crear: 10 a 30 min) |
 | Escenas 3D | `/escenas-3d` | Títulos, logos, productos y personajes en 3D animados con Blender, desde plantillas. | Para una entrada, un logo o un producto que luzca en 3D. | sí (render: minutos) |
+| De foto a 3D | `/foto-a-3d` | Convierte una foto de cualquier cosa (un producto, una persona, un animal) en un modelo 3D que se gira, con sus colores o sólo la forma. | Cuando tienes una foto y quieres la cosa en 3D para un video, una web, ArtCraft o Blender. Para un título o logo en 3D, «Escenas 3D». | sí (unos minutos; la primera vez baja de 7 a 10 GB) |
+| Un lugar en 3D | `/lugar-3d` | Convierte la foto de un lugar (o una panorámica 360°) en un espacio en 3D con profundidad, para mover la cámara. | Para mover la cámara dentro de una foto de un paisaje, una calle o un cuarto. Sólo existe lo que se ve en la foto. | sí (alrededor de un minuto) |
 | Editar una foto | `/media/photocraft` | Abre PhotoCraft (como Photoshop) para retocar fotos y portadas con capas. | Para retocar a mano; para algo rápido con IA, «Imagen con IA» dentro del video. | no |
 | Editar un video a mano | `/media/filmcraft` | Abre FilmCraft (como Premiere) con línea de tiempo para cortar y unir a mano. | Para un montaje fino a mano; los cambios de texto, escenas y subtítulos se hacen más rápido en el editor de Geeper. | no |
-| Quitar el fondo | `/fondo` | Deja una foto o un video sin fondo (transparente). | Para recortar a una persona u objeto y ponerlo sobre otra cosa. | sí (segundos (foto) a minutos (video)) |
+| Quitar o cambiar el fondo | `/fondo` | Deja una foto sin fondo (transparente) o le pone otro: un color, otra foto o el que describas. | Para recortar a una persona u objeto, o ponerlo en otro lugar. | sí (segundos (foto) a minutos (video)) |
+| Modelos 3D | `/modelos-3d` | Tus modelos 3D: girarlos, subir uno (GLB), descargarlos y abrirlos en Blender para cambiarlos. | Para ver, descargar o retocar un modelo 3D que ya tienes. | no |
 | Ángulos | `/angulos` | Desde una foto saca la misma cosa vista desde otro ángulo (perfil, desde arriba, desde atrás). | Para tener más tomas de un producto o persona con una sola foto. | sí (1 a 3 min) |
 | Fotos de un video | `/fotos-de-video` | Saca fotos (cuadros) de un video. | Para una portada o imágenes sueltas de algo ya grabado. | no |
 | Animar textos | `/media/effectcraft` | Abre EffectCraft (como After Effects) para gráficos y textos en movimiento. | Para animaciones a medida; para algo rápido, «Añadir efecto animado» dentro del video. | no |
@@ -42,6 +45,7 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | Tu estilo | `/plantillas` | Las plantillas de tu canal: colores, letras, logo y cómo se ven los textos. | Para que todos tus videos tengan el mismo estilo. | no |
 | En marcha | `/trabajos` | Lo que se está creando ahora y lo que espera turno, con su avance. | Para ver cuánto falta o por qué algo se detuvo. | no |
 | Conectar otros programas | `/programas` | Maneja con palabras otros programas instalados (Kdenlive, GIMP, Inkscape, Audacity, LibreOffice, draw.io, n8n, Blender…). | Cuando lo que quieres lo hace un programa de tu computadora que no está en Apps. | no |
+| Ayuda | `/ayuda` | Por dónde empezar, tutoriales, novedades, preguntas frecuentes y dónde contar un problema. | Cuando no sabes cómo se hace algo o algo salió mal. | no |
 | Configuración | `/configuracion` | Ajustes de Geeper: apariencia, idioma, espacio en disco, actualizaciones, modo avanzado. | Para cambiar cómo se ve o se comporta Geeper. | no |
 | Sistema | `/sistema` | Revisa qué falta en el equipo y cómo arreglarlo. | Cuando algo no funciona. | no |
 
@@ -109,7 +113,8 @@ botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y 
 | Crear una invitación | `invitacion.crear` | Invitaciones | Crea una invitación digital para una fiesta o evento (boda, XV, cumpleaños…) con fecha, lugar, mapa y confirmación por WhatsApp. | no |
 | Copiar una voz | `voz.clonar` | Música y voz | Copia una voz (la tuya o la de alguien que te dio permiso) a partir de una grabación, para que diga tus guiones. | sí |
 | Diseñar una voz | `voz.disenar` | Música y voz | Inventa una voz nueva a partir de una descripción («mujer joven, cálida, que hable despacio») para usarla en tus videos. | sí |
-| Quitar el fondo de una foto | `imagen.fondo` | Quitar el fondo | Le quita el fondo a una imagen y deja sólo a la persona u objeto (PNG transparente, en la biblioteca). | sí |
+| Quitar el fondo de una foto | `imagen.fondo` | Quitar o cambiar el fondo | Le quita el fondo a una imagen y deja sólo a la persona u objeto (PNG transparente, en la biblioteca). | sí |
+| Pasar una foto a 3D | `imagen.a3d` | De foto a 3D | Convierte la foto de una cosa, una persona o un animal en un modelo 3D con sus colores, que se gira y se puede abrir en Blender. | sí |
 | Ver una foto desde otro ángulo | `imagen.angulo` | Ángulos | Crea otra versión de una imagen como si la cámara estuviera en otro lugar (de lado, de perfil, desde arriba…). | sí |
 | Conectar una cuenta | `cuenta.conectar` | Cuentas | Conecta tu cuenta de YouTube, TikTok, Instagram o Facebook para publicar desde Geeper (te lleva a la página de la red para dar permiso). | no |
 | Crear un video | `video.crear` | Nuevo video | Crea un video corto completo sobre un tema (guion, voz, imágenes, música y el video terminado) con el estilo de tu negocio. | sí |

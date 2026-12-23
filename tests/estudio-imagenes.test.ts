@@ -79,7 +79,7 @@ describe("pedidos de Ángulos y del tablero", () => {
 
   it("Ángulos usa una sola imagen y pide el giro", async () => {
     const p = PedidoEstudio.parse({ herramienta: "angulos", imagen, giro: 45, altura: 30, cerca: 5, clave: CLAVE });
-    if (p.herramienta === "fondo") throw new Error("no");
+    if (p.herramienta !== "angulos") throw new Error("no");
     const plan = await planDeEstudio(p, true);
     expect(plan.clase).toBe("image");
     if (plan.clase !== "image") return;
@@ -90,7 +90,7 @@ describe("pedidos de Ángulos y del tablero", () => {
 
   it("no crea si la cámara no se movió, ni sin Wan2GP", async () => {
     const quieto = PedidoEstudio.parse({ herramienta: "angulos", imagen, giro: 0, altura: 0, cerca: 0, clave: CLAVE });
-    if (quieto.herramienta === "fondo") throw new Error("no");
+    if (quieto.herramienta !== "angulos") throw new Error("no");
     await expect(planDeEstudio(quieto, true)).rejects.toThrow(/Mueve la cámara/);
     const bien = { ...quieto, giro: 30 };
     await expect(planDeEstudio(bien, false)).rejects.toThrow(/Wan2GP/);

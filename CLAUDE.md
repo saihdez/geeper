@@ -106,6 +106,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Tocar la interfaz: animar algo, que se sienta bien en el teléfono, saltos al cargar, datos extremos | Las skills de Emil Kowalski (`/ask-emil` dice cuál). Curvas `--ease-out` / `--ease-in-out` y reglas de tocar en `src/app/globals.css`: úsalas, no inventes otras |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | Elegir qué app Craft conviene, o cómo se hace algo en una (menús, atajos, IA por MCP, problemas) | `docs/craft-wiki/README.md` y luego la página de esa app (copia de craft.wiki; `pnpm craft-wiki` la actualiza). El asistente de la app usa `src/lib/craft-wiki.ts`. Para los flujos de ArtCraft (lienzo 2D, editor 3D, imagen → objeto 3D): `docs/artcraft-tutoriales.md` (sale de `src/lib/artcraft-tutoriales.ts`) |
+| Pasar fotos a 3D o tocar el visor y los modelos 3D | `docs/DECISIONES.md` §86; código en `src/lib/foto3d*.ts` y `src/lib/modelos3d.ts` |
 | VPN para el equipo | `docs/VPN.md` |
 | «Cuéntanos», el buzón del público, el triaje o la skill `/opiniones` | `docs/OPINIONES.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |

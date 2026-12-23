@@ -99,25 +99,45 @@ export async function generarParaArtcraft(ctx: ContextoArtcraft, trabajo: string
 }
 
 /** Lo que pide un trabajo «artcraft.fondo»: la imagen a la que hay que quitarle el fondo. */
-export const PedidoFondo = z.object({ imagen: z.string().regex(ES_TOKEN) });
+const FondoNuevo = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("color"), color: z.string().regex(/^#[0-9a-fA-F]{6}$/) }),
+  z.object({ tipo: z.literal("imagen"), imagen: z.string().regex(ES_TOKEN) }),
+]);
+/** Lo que se pone detrás en vez del fondo que tenía: un color liso u otra imagen de la biblioteca. */
+export type FondoNuevo = z.infer<typeof FondoNuevo>;
+export const PedidoFondo = z.object({ imagen: z.string().regex(ES_TOKEN), poner: FondoNuevo.optional() });
+
+/** Pone el recorte (PNG transparente) sobre un color o sobre otra imagen, que cubre todo sin deformarse. */
+export async function ponerFondo(recorte: string, medidas: { ancho: number; alto: number }, fondo: { color: string } | { ruta: string }, salida: string): Promise<void> {
+  const { ancho, alto } = medidas;
+  const entrada = "color" in fondo ? ["-f", "lavfi", "-i", `color=c=0x${fondo.color.slice(1)}:s=${ancho}x${alto}`] : ["-i", fondo.ruta];
+  const filtro = `[0:v]scale=${ancho}:${alto}:force_original_aspect_ratio=increase,crop=${ancho}:${alto},format=rgb24[f];[f][1:v]overlay=format=rgb,format=rgb24`;
+  await correr(FFMPEG, ["-v", "error", "-y", ...entrada, "-i", recorte, "-filter_complex", filtro, "-frames:v", "1", salida]);
+}
 
 /**
  * Quita el fondo de una imagen de ArtCraft (BiRefNet en CPU) y la guarda como archivo nuevo, PNG con
  * transparencia. La original se queda como estaba.
  */
 export async function quitarFondoParaArtcraft(ctx: ContextoArtcraft, trabajo: string, payload: unknown, quitar: typeof quitarFondo = quitarFondo): Promise<{ medios: string[] }> {
-  const { imagen } = PedidoFondo.parse((payload as { fondo?: unknown } | null)?.fondo);
+  const { imagen, poner } = PedidoFondo.parse((payload as { fondo?: unknown } | null)?.fondo);
   const original = await leerMedio(imagen);
   if (!original || original.clase !== "image") throw new Error("Ya no está la imagen. Vuelve a pedirlo desde ArtCraft.");
   const dirCorrida = path.join(dirMotor(), "corridas", `${new Date().toISOString().replace(/[:.]/g, "-")}-${trabajo}`);
   await fs.mkdir(dirCorrida, { recursive: true });
-  const salida = path.join(dirCorrida, "sin-fondo.png");
+  const recorte = path.join(dirCorrida, "sin-fondo.png");
   try {
-    const info = await quitar(rutaArchivo(original), salida, { log: ctx.log, signal: ctx.signal });
+    const info = await quitar(rutaArchivo(original), recorte, { log: ctx.log, signal: ctx.signal });
     if (info.cubre < 0.002) throw new Error("No encontré nada delante del fondo en esa imagen.");
-    const nombre = original.nombre ? `${original.nombre.replace(/\.[a-z0-9]{2,4}$/i, "")} (sin fondo)` : "Sin fondo";
+    let salida = recorte;
+    if (poner) {
+      salida = path.join(dirCorrida, "otro-fondo.png");
+      await ponerFondo(recorte, info, poner.tipo === "color" ? { color: poner.color } : { ruta: await rutaDe(poner.imagen) }, salida);
+    }
+    const que = poner ? "otro fondo" : "sin fondo";
+    const nombre = original.nombre ? `${original.nombre.replace(/\.[a-z0-9]{2,4}$/i, "")} (${que})` : poner ? "Otro fondo" : "Sin fondo";
     const m = await guardarMedio({ ruta: salida }, { origen: "generado", nombre: nombre.slice(0, 200), prompt: original.prompt, motor: "BiRefNet", trabajo });
-    ctx.log(`ArtCraft: fondo quitado (${m.token}, queda el ${Math.round(info.cubre * 100)} % de la imagen)`);
+    ctx.log(`ArtCraft: fondo ${poner ? "cambiado" : "quitado"} (${m.token}, queda el ${Math.round(info.cubre * 100)} % de la imagen)`);
     return { medios: [m.token] };
   } finally {
     await fs.rm(dirCorrida, { recursive: true, force: true });

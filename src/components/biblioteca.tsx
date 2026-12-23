@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/lib/biblioteca";
-import { Aviso, useSondeo } from "./comun";
+import { Aviso, postJson, useSondeo } from "./comun";
 import { CabeceraEstudio } from "./estudio-comun";
 
 interface CategoriaV {
@@ -33,7 +33,22 @@ const fecha = (iso: string, idioma: string) => {
 };
 const sinAcentos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-function Tarjeta({ e, categoria }: { e: ElementoBiblioteca; categoria?: string }) {
+interface Carpeta { token: string; nombre: string; medios: string[] }
+/** Sólo lo que está guardado como archivo suelto (imágenes, audios, modelos 3D…) puede ir a una carpeta. */
+const medioDe = (e: ElementoBiblioteca) => (e.clave.startsWith("medio:") ? e.clave.slice(6) : null);
+
+/** Mover algo a una carpeta (o sacarlo): un menú corto al pie de su tarjeta. */
+function MoverA({ medio, carpetas, mover }: { medio: string; carpetas: Carpeta[]; mover: (medio: string, carpeta: string | null) => void }) {
+  const t = useTranslations("media.biblioteca.carpetas");
+  return (
+    <select className="mx-3 mb-3 rounded-md border border-borde bg-transparent px-2 py-1 text-xs text-tenue" aria-label={t("mover")} value={carpetas.find((c) => c.medios.includes(medio))?.token ?? ""} onChange={(e) => mover(medio, e.target.value || null)}>
+      <option value="">{t("sinCarpeta")}</option>
+      {carpetas.map((c) => <option key={c.token} value={c.token}>{c.nombre}</option>)}
+    </select>
+  );
+}
+
+function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode }) {
   const idioma = useLocale();
   const externo = e.abrir.startsWith("/api/");
   return (
@@ -51,12 +66,14 @@ function Tarjeta({ e, categoria }: { e: ElementoBiblioteca; categoria?: string }
         </div>
       </a>
       {e.reproducir?.tipo === "audio" && <audio src={e.reproducir.url} controls preload="none" className="w-full px-3 pb-3" />}
+      {pie}
     </li>
   );
 }
 
 export function Biblioteca() {
   const t = useTranslations("media.biblioteca");
+  const tc = useTranslations("media.biblioteca.carpetas");
   const idioma = useLocale();
   const { datos, error } = useSondeo<Datos>("/api/biblioteca/todo", 30_000, undefined, { recordar: true });
   // La categoría vive en la dirección («?c=avatares»): se puede enlazar y volver atrás.
@@ -66,6 +83,27 @@ export function Biblioteca() {
   const [busqueda, setBusqueda] = useState("");
   const [cuantos, setCuantos] = useState(TANDA);
 
+  const { datos: guardadas, recargar: recargarCarpetas } = useSondeo<{ carpetas: Carpeta[] }>("/api/biblioteca/carpetas", 60_000);
+  const [falloCarpeta, setFalloCarpeta] = useState<string | null>(null);
+  const carpetas = useMemo(() => guardadas?.carpetas ?? [], [guardadas]);
+  // «?carpeta=<token>» o «?carpeta=ninguna» (lo que está sin ordenar).
+  const enCarpeta = params.get("carpeta");
+  const carpeta = carpetas.find((c) => c.token === enCarpeta);
+
+  /** Crear, renombrar, borrar o mover; devuelve las carpetas como quedaron, o null si falló. */
+  async function organizar(cuerpo: Record<string, unknown>): Promise<Carpeta[] | null> {
+    setFalloCarpeta(null);
+    try {
+      const r = await postJson<{ carpetas: Carpeta[] }>("/api/biblioteca/carpetas", cuerpo);
+      await recargarCarpetas();
+      return r.carpetas;
+    } catch (x) {
+      setFalloCarpeta((x as Error).message);
+      return null;
+    }
+  }
+  const mover = (medio: string, destino: string | null) => void organizar({ accion: "mover", medio, carpeta: destino });
+
   const categorias = datos?.categorias ?? [];
   const cuenta = useMemo(() => {
     const c = new Map<string, number>();
@@ -74,10 +112,17 @@ export function Biblioteca() {
   }, [datos]);
   const visibles = useMemo(() => {
     const q = sinAcentos(busqueda.trim());
+    if (enCarpeta) {
+      const dentro = new Set(enCarpeta === "ninguna" ? carpetas.flatMap((c) => c.medios) : (carpeta?.medios ?? []));
+      return (datos?.elementos ?? []).filter((e) => {
+        const m = medioDe(e);
+        return !!m && dentro.has(m) !== (enCarpeta === "ninguna") && (!q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q));
+      });
+    }
     // En el menú no se muestra nada hasta que se busca algo (y entonces se busca en todo).
     if (categoria === "menu" && !q) return [];
     return (datos?.elementos ?? []).filter((e) => (categoria === "menu" || e.categoria === categoria) && (!q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q)));
-  }, [datos, categoria, busqueda]);
+  }, [datos, categoria, busqueda, enCarpeta, carpeta, carpetas]);
   // El servidor manda las categorías en español: el nombre y el botón de crear salen de los mensajes, por id.
   const traducidas = categorias.map((c) => ({ ...c, titulo: t(`categorias.${c.id}.titulo`), crear: { ...c.crear, texto: t(`categorias.${c.id}.crear`) } }));
   const actual = traducidas.find((c) => c.id === categoria);
@@ -95,6 +140,51 @@ export function Biblioteca() {
     setBusqueda("");
     // push: «Atrás» del navegador vuelve al menú.
     router.push(c === "menu" ? "/biblioteca" : `/biblioteca?c=${c}`, { scroll: false });
+  }
+
+  function abrirCarpeta(token: string) {
+    setCuantos(TANDA);
+    setBusqueda("");
+    router.push(`/biblioteca?carpeta=${token}`, { scroll: false });
+  }
+
+  async function nuevaCarpeta() {
+    const nombre = window.prompt(tc("nombre"))?.trim();
+    if (nombre) await organizar({ accion: "crear", nombre });
+  }
+
+  function barraCarpetas() {
+    const cuantasSin = (() => {
+      const dentro = new Set(carpetas.flatMap((c) => c.medios));
+      return (datos?.elementos ?? []).filter((e) => { const m = medioDe(e); return !!m && !dentro.has(m); }).length;
+    })();
+    const vivos = new Set((datos?.elementos ?? []).map(medioDe));
+    return (
+      <div className="space-y-2">
+        <h2 className="titulo-grupo">{tc("titulo")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrirCarpeta(c.token)}><span aria-hidden="true">📁</span> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
+          <li><button type="button" className="boton" onClick={() => abrirCarpeta("ninguna")}>{tc("sinCarpeta")} <span className="tabular-nums text-tenue">{cuantasSin}</span></button></li>
+          <li><button type="button" className="boton" onClick={() => void nuevaCarpeta()}>+ {tc("nueva")}</button></li>
+        </ul>
+      </div>
+    );
+  }
+
+  function cabeceraCarpeta() {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="boton py-1 text-sm" onClick={() => elegir("menu")}><span aria-hidden="true">‹</span> {tc("volver")}</button>
+        <h2 className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere]">{carpeta?.nombre ?? tc("sinCarpeta")}</h2>
+        <span className="text-sm tabular-nums text-tenue">{visibles.length}</span>
+        {carpeta && (
+          <>
+            <button type="button" className="boton" onClick={() => { const nombre = window.prompt(tc("nombre"), carpeta.nombre)?.trim(); if (nombre) void organizar({ accion: "renombrar", carpeta: carpeta.token, nombre }); }}>{tc("renombrar")}</button>
+            <button type="button" className="boton boton-peligro" onClick={() => { if (window.confirm(tc("confirmar", { nombre: carpeta.nombre }))) void organizar({ accion: "borrar", carpeta: carpeta.token }).then((r) => r && elegir("menu")); }}>{tc("borrar")}</button>
+          </>
+        )}
+      </div>
+    );
   }
 
   function cabeceraCategoria() {
@@ -157,7 +247,7 @@ export function Biblioteca() {
 
   function resultados() {
     return (
-      categoria === "menu" && !busqueda.trim() ? (
+      categoria === "menu" && !enCarpeta && !busqueda.trim() ? (
         <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
           {categoriasMenu()}
           {!datos && !error && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse" aria-hidden="true" />)}
@@ -168,13 +258,14 @@ export function Biblioteca() {
         </ul>
       ) : visibles.length === 0 ? (
         <div className="tarjeta space-y-3 p-6 text-center">
-          <p>{busqueda ? t("nadaConNombre") : actual ? t("todaviaNoHay", { categoria: actual.titulo.toLocaleLowerCase(idioma) }) : t("todaviaNada")}</p>
+          <p>{busqueda ? t("nadaConNombre") : enCarpeta ? tc("vacia") : actual ? t("todaviaNoHay", { categoria: actual.titulo.toLocaleLowerCase(idioma) }) : t("todaviaNada")}</p>
           {actual && !busqueda && <Link href={actual.crear.ruta} className="boton boton-primario inline-flex">{actual.crear.texto}</Link>}
         </div>
       ) : (
         <>
           <ul className="rejilla-tarjetas gap-3" style={{ "--min-tarjeta": "15rem" } as React.CSSProperties}>
-            {visibles.slice(0, cuantos).map((e) => <Tarjeta key={e.clave} e={e} categoria={categoria === "menu" ? nombreDe(e.categoria) : undefined} />)}
+            {visibles.slice(0, cuantos).map((e) => <Tarjeta key={e.clave} e={e} categoria={categoria === "menu" ? nombreDe(e.categoria) : undefined}
+              pie={carpetas.length > 0 && medioDe(e) ? <MoverA medio={medioDe(e)!} carpetas={carpetas} mover={mover} /> : undefined} />)}
           </ul>
           {visibles.length > cuantos && (
             <div className="text-center">
@@ -190,12 +281,14 @@ export function Biblioteca() {
     <section className="space-y-6">
       <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
 
-      {cabeceraCategoria()}
+      {enCarpeta ? cabeceraCarpeta() : cabeceraCategoria()}
+      {falloCarpeta && <Aviso tipo="error">{falloCarpeta}</Aviso>}
       {buscador()}
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 
       {resultados()}
+      {categoria === "menu" && !enCarpeta && !busqueda.trim() && datos && barraCarpetas()}
       {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">{t("ordenarVideos")}</Link></p>}
     </section>
   );

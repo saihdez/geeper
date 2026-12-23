@@ -3,6 +3,8 @@
  * crear desde el tablero de ideas. Usan el mismo motor (artcraft-motor/): lo que se pide entra a la misma cola y
  * lo que sale va a la misma biblioteca, así que se ve también en ArtCraft.
  * - Quitar el fondo: BiRefNet en el procesador (quitar-fondo.ts).
+ * - Cambiar el fondo: el mismo recorte sobre un color o una imagen (procesador), o descrito con palabras (Qwen Edit).
+ * - De foto a 3D y Un lugar en 3D: ComfyUI (foto3d.ts), por la tarjeta.
  * - Ángulos y tablero: Qwen Edit con la imagen (o imágenes) de referencia, por la tarjeta.
  */
 import { existsSync } from "node:fs";
@@ -11,11 +13,13 @@ import { db } from "./db";
 import { PYTHON_CARAS } from "./caras";
 import { disponibles, IDS_ANGULOS, MAX_REFERENCIAS, Plan, planDeImagen, PedidoInvalido } from "./artcraft-motor/catalogo";
 import { ES_TOKEN, leerMedio, type Medio } from "./artcraft-motor/medios";
-import { encolarFondo, encolarPlan, TIPO_FONDO, TIPOS_MOTOR } from "./artcraft-motor/trabajos";
+import { encolarFondo, encolarFoto3d, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPOS_MOTOR } from "./artcraft-motor/trabajos";
+import { listoFoto3d } from "./foto3d";
+import { MODOS_DE_PAGINA, PedidoFoto3d, type ModoFoto3d } from "./foto3d-catalogo";
 import { revisarWan2gp } from "./instalar-wan2gp";
 import { hayModeloFondo } from "./quitar-fondo";
 
-export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero"] as const;
+export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d"] as const;
 export type HerramientaImagen = (typeof HERRAMIENTAS_IMAGEN)[number];
 
 const token = z.string().regex(ES_TOKEN, "Esa imagen ya no está.");
@@ -25,7 +29,19 @@ const MODELO_TABLERO = "nano_banana_pro";
 export const FORMATOS_TABLERO = { cuadrada: "square", horizontal: "wide_sixteen_by_nine", vertical: "tall_nine_by_sixteen" } as const;
 
 export const PedidoEstudio = z.discriminatedUnion("herramienta", [
-  z.object({ herramienta: z.literal("fondo"), imagen: token, clave: z.string().uuid() }),
+  z.object({
+    herramienta: z.literal("fondo"),
+    imagen: token,
+    /** Sin `poner`, queda transparente. */
+    poner: z.discriminatedUnion("tipo", [
+      z.object({ tipo: z.literal("color"), color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Ese color no sirve.") }),
+      z.object({ tipo: z.literal("imagen"), imagen: token }),
+      z.object({ tipo: z.literal("describir"), texto: z.string().trim().min(1, "Escribe qué fondo quieres.").max(500) }),
+    ]).optional(),
+    clave: z.string().uuid(),
+  }),
+  PedidoFoto3d.extend({ herramienta: z.literal("foto3d"), imagen: token, modo: z.enum(MODOS_DE_PAGINA.objeto), clave: z.string().uuid() }),
+  PedidoFoto3d.extend({ herramienta: z.literal("lugar3d"), imagen: token, modo: z.enum(MODOS_DE_PAGINA.lugar), clave: z.string().uuid() }),
   z.object({
     herramienta: z.literal("angulos"),
     imagen: token,
@@ -47,6 +63,8 @@ export const PedidoEstudio = z.discriminatedUnion("herramienta", [
   }),
 ]);
 export type PedidoEstudio = z.infer<typeof PedidoEstudio>;
+type PedidoTablero = Extract<PedidoEstudio, { herramienta: "tablero" }>;
+type PedidoPlan = Extract<PedidoEstudio, { herramienta: "angulos" }> | (Omit<PedidoTablero, "formato"> & { formato: PedidoTablero["formato"] | null });
 
 /** Qué hay listo para cada herramienta (sin la tarjeta: sólo mira el disco). */
 export async function listoParaImagenes() {
@@ -58,6 +76,7 @@ export async function listoParaImagenes() {
     wan2gp: !revisarWan2gp().falta,
     retoque: d.retoque,
     imagen: d.imagen,
+    foto3d: listoFoto3d(),
   };
 }
 
@@ -72,8 +91,11 @@ async function medidasDe(tokens: string[]): Promise<Map<string, { ancho?: number
   return m;
 }
 
-/** Del pedido de una página al plan de imagen del motor (las mismas reglas que si lo pidiera ArtCraft). */
-export async function planDeEstudio(p: Exclude<PedidoEstudio, { herramienta: "fondo" }>, wan2gp = !revisarWan2gp().falta): Promise<Plan> {
+/**
+ * Del pedido de una página al plan de imagen del motor (las mismas reglas que si lo pidiera ArtCraft).
+ * `formato: null` (sólo desde aquí): con la misma forma que la imagen de referencia.
+ */
+export async function planDeEstudio(p: PedidoPlan, wan2gp = !revisarWan2gp().falta): Promise<Plan> {
   if (!wan2gp) throw new Error("Para crear imágenes falta instalar Wan2GP: Sistema → «Wan2GP (animar escenas)» → «Instalar con un clic».");
   // Con Wan2GP instalado, el modelo que falte se baja solo la primera vez (como en Avatares).
   const d = { ...disponibles(), retoque: true, imagen: true };
@@ -89,7 +111,7 @@ export async function planDeEstudio(p: Exclude<PedidoEstudio, { herramienta: "fo
     }
     const medidas = await medidasDe(p.referencias);
     return planDeImagen(
-      { model: MODELO_TABLERO, prompt: p.prompt, image_media_tokens: p.referencias, aspect_ratio: FORMATOS_TABLERO[p.formato], image_batch_count: p.cantidad },
+      { model: MODELO_TABLERO, prompt: p.prompt, image_media_tokens: p.referencias, aspect_ratio: p.formato ? FORMATOS_TABLERO[p.formato] : "auto", image_batch_count: p.cantidad },
       d,
       (t) => medidas.get(t) ?? null,
     );
@@ -99,13 +121,27 @@ export async function planDeEstudio(p: Exclude<PedidoEstudio, { herramienta: "fo
   }
 }
 
+/** Lo que se le pide al modelo para cambiar sólo el fondo (en inglés sigue mejor la parte de no tocar el resto). */
+export const promptFondo = (texto: string) =>
+  `Replace only the background of this image. New background: ${texto}. Keep the main subject exactly the same: same face, pose, clothes, shape, colors, size and position. Match the light and shadows to the new background.`;
+
 /** Pone el pedido en la cola; con la misma clave devuelve el mismo trabajo. */
 export async function pedirAlEstudio(p: PedidoEstudio): Promise<string> {
   if (p.herramienta === "fondo") {
     const m = await leerMedio(p.imagen);
     if (!m || m.clase !== "image" || m.quitado) throw new Error("Esa imagen ya no está: elige otra.");
+    if (p.poner?.tipo === "describir") {
+      const plan = await planDeEstudio({ herramienta: "tablero", referencias: [p.imagen], prompt: promptFondo(p.poner.texto), formato: null, cantidad: 1, clave: p.clave });
+      return encolarPlan(plan, p.clave, "fondo", `Otro fondo: ${p.poner.texto}`);
+    }
     if (!existsSync(PYTHON_CARAS)) throw new Error("Falta preparar el estudio de esta PC: abre «Sistema» y sigue los pasos.");
-    return encolarFondo(p.imagen, p.clave, "fondo");
+    if (p.poner?.tipo === "imagen") await medidasDe([p.poner.imagen]);
+    return encolarFondo(p.imagen, p.clave, "fondo", p.poner);
+  }
+  if (p.herramienta === "foto3d" || p.herramienta === "lugar3d") {
+    await medidasDe([p.imagen]);
+    if (!listoFoto3d().comfyui) throw new Error("Para pasar fotos a 3D falta instalar ComfyUI: abre «Workflows» y pulsa «Instalar».");
+    return encolarFoto3d({ modo: p.modo, imagen: p.imagen, detalle: p.detalle }, p.clave, p.herramienta);
   }
   return encolarPlan(await planDeEstudio(p), p.clave, p.herramienta);
 }
@@ -122,9 +158,12 @@ export interface TrabajoEstudio {
   /** Lo que pidió, en pocas palabras. */
   que: string;
   medios: string[];
+  /** En los de 3D: qué se pidió (cambia cómo se mira el resultado). */
+  modo?: ModoFoto3d;
 }
 
 const DIAS = 14;
+const QUE_FOTO3D: Record<ModoFoto3d, string> = { objeto: "Modelo 3D con colores", forma: "Modelo 3D, sólo la forma", lugar: "Lugar en 3D", lugar360: "Lugar en 3D desde una foto 360°" };
 
 /** Los trabajos recientes de una herramienta, del más nuevo al más viejo. */
 export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): Promise<TrabajoEstudio[]> {
@@ -136,23 +175,31 @@ export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): P
   });
   const out: TrabajoEstudio[] = [];
   for (const f of filas) {
-    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; fondo?: { imagen?: unknown } };
+    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown };
     if (payload.herramienta !== herramienta) continue;
     const r = (f.resultado ?? {}) as { medios?: unknown };
     const medios = Array.isArray(r.medios) ? r.medios.filter((m): m is string => typeof m === "string") : [];
     let origen: string[] = [];
     let que = "";
+    let modo: ModoFoto3d | undefined;
     if (f.tipo === TIPO_FONDO) {
       origen = typeof payload.fondo?.imagen === "string" ? [payload.fondo.imagen] : [];
-      que = "Quitar el fondo";
+      que = payload.fondo?.poner ? "Cambiar el fondo" : "Quitar el fondo";
+    } else if (f.tipo === TIPO_FOTO3D) {
+      const p = PedidoFoto3d.safeParse(payload.foto3d);
+      if (p.success) {
+        origen = [p.data.imagen];
+        modo = p.data.modo;
+        que = QUE_FOTO3D[modo];
+      }
     } else {
       const plan = Plan.safeParse(payload.plan);
       if (plan.success && plan.data.clase === "image") {
         origen = plan.data.referencias;
-        que = plan.data.prompt;
+        que = typeof payload.que === "string" ? payload.que : plan.data.prompt;
       }
     }
-    out.push({ id: f.id, estado: f.estado, etapa: f.etapa, progreso: f.progreso, error: f.error, creado: f.creado.toISOString(), origen, que, medios });
+    out.push({ id: f.id, estado: f.estado, etapa: f.etapa, progreso: f.progreso, error: f.error, creado: f.creado.toISOString(), origen, que, medios, modo });
     if (out.length >= limite) break;
   }
   return out;
