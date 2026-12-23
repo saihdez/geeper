@@ -21,11 +21,16 @@ export function rutaLms(): string | null {
   if (fijada) return existsSync(fijada) ? fijada : null;
   // En las pruebas nunca se abre el LM Studio real (usaría la GPU).
   if (process.env.VITEST || !existsSync("/mnt/c/Users")) return null;
-  return (
-    readdirSync("/mnt/c/Users")
-      .map((u) => path.join("/mnt/c/Users", u, ".lmstudio", "bin", "lms.exe"))
-      .find((r) => existsSync(r)) ?? null
-  );
+  try {
+    return (
+      readdirSync("/mnt/c/Users")
+        .map((u) => path.join("/mnt/c/Users", u, ".lmstudio", "bin", "lms.exe"))
+        .find((r) => existsSync(r)) ?? null
+    );
+  } catch {
+    // Windows a veces no deja leer su disco (sin memoria): sin LM Studio, los demás modelos siguen en la lista.
+    return null;
+  }
 }
 
 function correr(cmd: string, args: string[], op: { timeout: number; signal?: AbortSignal; entrada?: string }): Promise<string> {
