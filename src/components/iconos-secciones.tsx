@@ -25,6 +25,7 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/tablero": <><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>,
   "/media/photocraft": <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />,
   "/media/filmcraft": <path d="M3 4h18v16H3zM3 9h18M3 15h18M8 4v5M16 4v5M8 15v5M16 15v5" />,
+  "/media/avnac": <path d="m12 19 7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4" />,
   "/media/effectcraft": <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" />,
   // De foto a 3D: una foto y un cubo. Un lugar: montañas. Modelos 3D: un cubo que gira. Ayuda: una pregunta.
   "/foto-a-3d": <><path d="M3 5h10v10H3zM3 12l3-3 4 4" /><path d="m15 11 3-1.7 3 1.7v4l-3 1.7-3-1.7zM15 11l3 1.7 3-1.7M18 12.7v4M8 18v2h4" /></>,

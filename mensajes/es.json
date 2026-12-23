@@ -29,10 +29,7 @@
     "inicio": "Inicio",
     "crear": "Crear",
     "editar": "Editar",
-    "extras": "Extras",
-    "publicar": "Publicar",
-    "negocio": "Mi negocio",
-    "avanzado": "Avanzado"
+    "publicar": "Publicar"
   },
   "destinos": {
     "inicio": {
@@ -161,7 +158,7 @@
     },
     "ayuda": {
       "titulo": "Ayuda",
-      "palabras": "ayuda tutoriales novedades preguntas frecuentes faq soporte discord como se hace"
+      "palabras": "ayuda tutoriales novedades preguntas frecuentes faq soporte discord como se hace cuentanos opinion idea fallo sugerencia"
     },
     "configuracion": {
       "titulo": "Configuración",
@@ -170,6 +167,10 @@
     "sistema": {
       "titulo": "Sistema",
       "palabras": "diagnostico doctor problemas estado revisar"
+    },
+    "portada": {
+      "titulo": "Diseñar una portada",
+      "palabras": "portada miniatura poster diseño redes canva avnac plantilla"
     }
   },
   "barra": {
@@ -178,7 +179,9 @@
     "cerrarMenu": "Cerrar el menú",
     "mostrarPanel": "Mostrar el panel",
     "ocultarPanel": "Ocultar el panel",
-    "secciones": "Secciones"
+    "secciones": "Secciones",
+    "tresD": "3D",
+    "enEstaSeccion": "En esta sección"
   },
   "cabecera": {
     "acciones": "Asistente, avisos y configuración",
@@ -220,102 +223,28 @@
     "noSePudoAbrir": "No se pudo abrir: {error}"
   },
   "herramientas": {
-    "video": {
-      "titulo": "Crear un video",
-      "texto": "De una idea a un video con voz, música y subtítulos."
-    },
-    "imagen": {
-      "titulo": "Crear una imagen",
-      "texto": "Escribe lo que quieres ver y sale la imagen."
-    },
-    "audio": {
-      "titulo": "Música y voz",
-      "texto": "Una canción o una voz que lee tu texto."
-    },
-    "clips": {
-      "titulo": "Clips de un video largo",
-      "texto": "Saca los mejores momentos de un directo o una grabación."
-    },
-    "avatar": {
-      "titulo": "Un presentador",
-      "texto": "Una cara que habla con tu voz o con una voz de Geeper."
-    },
-    "escena3d": {
-      "titulo": "Escena en 3D",
-      "texto": "Títulos, logos, gráficos y productos en 3D para tus videos."
-    },
-    "foto3d": {
-      "titulo": "De foto a 3D",
-      "texto": "Convierte la foto de cualquier cosa en un modelo 3D."
-    },
-    "lugar3d": {
-      "titulo": "Un lugar en 3D",
-      "texto": "Dale profundidad a la foto de un lugar y mueve la cámara."
-    },
-    "modelos3d": {
-      "titulo": "Modelos 3D",
-      "texto": "Gira, descarga o abre en Blender tus modelos."
-    },
-    "objeto3d": {
-      "titulo": "Un objeto en 3D",
-      "texto": "Una taza, un trofeo o un letrero con tus colores y tu texto."
-    },
-    "editar-foto": {
-      "titulo": "Editar una foto",
-      "texto": "Recorta, retoca y arregla tus fotos."
-    },
-    "editar-video": {
-      "titulo": "Editar un video a mano",
-      "texto": "Corta y une tus videos en una línea de tiempo."
-    },
-    "quitar-fondo": {
-      "titulo": "Quitar o cambiar el fondo",
-      "texto": "Deja sólo a la persona o el objeto, o ponle otro fondo."
-    },
-    "angulos": {
-      "titulo": "Ángulos",
-      "texto": "La misma foto vista desde otro lado."
-    },
-    "cuadros": {
-      "titulo": "Fotos de un video",
-      "texto": "Saca imágenes de los mejores momentos de un video."
-    },
-    "portada": {
-      "titulo": "Diseñar una portada",
-      "texto": "Portadas, pósters y piezas para redes, a mano."
-    },
-    "animar": {
-      "titulo": "Animar textos",
-      "texto": "Textos y gráficos que se mueven, para poner encima."
-    },
-    "moodboard": {
-      "titulo": "Tablero de ideas",
-      "texto": "Junta imágenes de referencia y crea a partir de ellas."
-    },
-    "invitacion": {
-      "titulo": "Una invitación",
-      "texto": "Para una boda, un cumpleaños o tu evento, lista para mandar."
-    },
-    "web": {
-      "titulo": "Una página web",
-      "texto": "La página de tu negocio, lista para compartir."
-    },
-    "juego": {
-      "titulo": "Un juego",
-      "texto": "Un juego sencillo que puedes jugar y grabar."
-    },
-    "anuncios": {
-      "titulo": "Anuncios",
-      "texto": "Campañas y su calendario, con ideas para empezar."
-    },
-    "cuentas": {
-      "titulo": "Conectar tus redes",
-      "texto": "YouTube, TikTok, Instagram y Facebook."
-    },
-    "resultados": {
-      "titulo": "Cómo te fue",
-      "texto": "Vistas, me gusta y tus mejores videos."
-    }
+    "nuevo": "De una idea a un video con voz, música y subtítulos.",
+    "crearImagen": "Escribe lo que quieres ver y sale la imagen.",
+    "audio": "Una canción o una voz que lee tu texto.",
+    "clips": "Saca los mejores momentos de un directo o una grabación.",
+    "avatares": "Una cara que habla con tu voz o con una voz de Geeper.",
+    "escenas3d": "Títulos, objetos y personajes en 3D; fotos que se vuelven modelos y lugares con profundidad.",
+    "modelos3d": "Gira, descarga o abre en Blender tus modelos.",
+    "editarFoto": "Recorta, retoca y arregla tus fotos.",
+    "editarVideo": "Corta y une tus videos en una línea de tiempo.",
+    "quitarFondo": "Deja sólo a la persona o el objeto, o ponle otro fondo.",
+    "angulos": "La misma foto vista desde otro lado.",
+    "fotosDeVideo": "Saca imágenes de los mejores momentos de un video.",
+    "portada": "Portadas, pósters y piezas para redes, a mano.",
+    "animarTextos": "Textos y gráficos que se mueven, para poner encima.",
+    "tablero": "Junta imágenes de referencia y crea a partir de ellas.",
+    "invitaciones": "Para una boda, un cumpleaños o tu evento, lista para mandar.",
+    "webs": "La página de tu negocio, lista para compartir.",
+    "juegos": "Un juego sencillo que puedes jugar y grabar.",
+    "anuncios": "Campañas y su calendario, con ideas para empezar.",
+    "cuentas": "YouTube, TikTok, Instagram y Facebook.",
+    "resultados": "Vistas, me gusta y tus mejores videos.",
+    "imagenes": "Recetas de IA listas para imagen, video, sonido y 3D."
   },
   "errores": {
     "pagina": {

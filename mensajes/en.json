@@ -29,10 +29,7 @@
     "inicio": "Home",
     "crear": "Create",
     "editar": "Edit",
-    "extras": "Extras",
-    "publicar": "Publish",
-    "negocio": "My business",
-    "avanzado": "Advanced"
+    "publicar": "Publish"
   },
   "destinos": {
     "inicio": {
@@ -161,7 +158,7 @@
     },
     "ayuda": {
       "titulo": "Help",
-      "palabras": "help tutorials news faq questions support discord how to"
+      "palabras": "help tutorials news faq questions support discord how to feedback idea bug suggestion tell us"
     },
     "configuracion": {
       "titulo": "Settings",
@@ -170,6 +167,10 @@
     "sistema": {
       "titulo": "System",
       "palabras": "diagnostics doctor problems status check system"
+    },
+    "portada": {
+      "titulo": "Design a cover",
+      "palabras": "cover thumbnail poster design social canva avnac template"
     }
   },
   "barra": {
@@ -178,7 +179,9 @@
     "cerrarMenu": "Close the menu",
     "mostrarPanel": "Show the panel",
     "ocultarPanel": "Hide the panel",
-    "secciones": "Sections"
+    "secciones": "Sections",
+    "tresD": "3D",
+    "enEstaSeccion": "In this section"
   },
   "cabecera": {
     "acciones": "Assistant, notifications and settings",
@@ -220,102 +223,28 @@
     "noSePudoAbrir": "Couldn't open it: {error}"
   },
   "herramientas": {
-    "video": {
-      "titulo": "Create a video",
-      "texto": "From an idea to a video with voice, music and subtitles."
-    },
-    "imagen": {
-      "titulo": "Create an image",
-      "texto": "Write what you want to see and get the image."
-    },
-    "audio": {
-      "titulo": "Music and voice",
-      "texto": "A song, or a voice that reads your text."
-    },
-    "clips": {
-      "titulo": "Clips from a long video",
-      "texto": "Pull the best moments from a live stream or a recording."
-    },
-    "avatar": {
-      "titulo": "A presenter",
-      "texto": "A face that talks with your voice or a Geeper voice."
-    },
-    "escena3d": {
-      "titulo": "3D scene",
-      "texto": "3D titles, logos, graphics and products for your videos."
-    },
-    "foto3d": {
-      "titulo": "Photo to 3D",
-      "texto": "Turn a photo of anything into a 3D model."
-    },
-    "lugar3d": {
-      "titulo": "A place in 3D",
-      "texto": "Give depth to a photo of a place and move the camera."
-    },
-    "modelos3d": {
-      "titulo": "3D models",
-      "texto": "Rotate, download or open your models in Blender."
-    },
-    "objeto3d": {
-      "titulo": "A 3D object",
-      "texto": "A mug, a trophy or a sign with your colors and your text."
-    },
-    "editar-foto": {
-      "titulo": "Edit a photo",
-      "texto": "Crop, retouch and fix your photos."
-    },
-    "editar-video": {
-      "titulo": "Edit a video by hand",
-      "texto": "Cut and join your videos on a timeline."
-    },
-    "quitar-fondo": {
-      "titulo": "Remove or change the background",
-      "texto": "Keep only the person or object, or give it another background."
-    },
-    "angulos": {
-      "titulo": "Angles",
-      "texto": "The same photo seen from another side."
-    },
-    "cuadros": {
-      "titulo": "Photos from a video",
-      "texto": "Pull images from the best moments of a video."
-    },
-    "portada": {
-      "titulo": "Design a cover",
-      "texto": "Covers, posters and social media pieces, by hand."
-    },
-    "animar": {
-      "titulo": "Animate text",
-      "texto": "Moving text and graphics to put on top."
-    },
-    "moodboard": {
-      "titulo": "Idea board",
-      "texto": "Gather reference images and create from them."
-    },
-    "invitacion": {
-      "titulo": "An invitation",
-      "texto": "For a wedding, a birthday or your event, ready to send."
-    },
-    "web": {
-      "titulo": "A web page",
-      "texto": "Your business page, ready to share."
-    },
-    "juego": {
-      "titulo": "A game",
-      "texto": "A simple game you can play and record."
-    },
-    "anuncios": {
-      "titulo": "Ads",
-      "texto": "Campaigns and their calendar, with ideas to get started."
-    },
-    "cuentas": {
-      "titulo": "Connect your accounts",
-      "texto": "YouTube, TikTok, Instagram and Facebook."
-    },
-    "resultados": {
-      "titulo": "How it went",
-      "texto": "Views, likes and your best videos."
-    }
+    "nuevo": "From an idea to a video with voice, music and subtitles.",
+    "crearImagen": "Write what you want to see and get the image.",
+    "audio": "A song, or a voice that reads your text.",
+    "clips": "Pull the best moments from a live stream or a recording.",
+    "avatares": "A face that talks with your voice or a Geeper voice.",
+    "escenas3d": "3D titles, objects and characters; photos turned into models and places with depth.",
+    "modelos3d": "Rotate, download or open your models in Blender.",
+    "editarFoto": "Crop, retouch and fix your photos.",
+    "editarVideo": "Cut and join your videos on a timeline.",
+    "quitarFondo": "Keep only the person or object, or give it another background.",
+    "angulos": "The same photo seen from another side.",
+    "fotosDeVideo": "Pull images from the best moments of a video.",
+    "portada": "Covers, posters and social media pieces, by hand.",
+    "animarTextos": "Moving text and graphics to put on top.",
+    "tablero": "Gather reference images and create from them.",
+    "invitaciones": "For a wedding, a birthday or your event, ready to send.",
+    "webs": "Your business page, ready to share.",
+    "juegos": "A simple game you can play and record.",
+    "anuncios": "Campaigns and their calendar, with ideas to get started.",
+    "cuentas": "YouTube, TikTok, Instagram and Facebook.",
+    "resultados": "Views, likes and your best videos.",
+    "imagenes": "Ready-made AI recipes for images, video, sound and 3D."
   },
   "errores": {
     "pagina": {

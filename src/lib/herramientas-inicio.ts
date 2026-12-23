@@ -1,33 +1,30 @@
 /**
- * Las herramientas de la portada («¿Qué vas a crear hoy?»), en el orden en que se ven. Cada una lleva a algo
- * que ya funciona en Geeper:
- * - `ruta`: una página de Geeper (las apps Craft se abren en /media/<app> y, si faltan, ahí se instalan).
- * - `escritorio`: un programa aparte que Geeper abre (ArtCraft, Avnac); `donde` dice qué elegir dentro.
+ * Las tarjetas de la portada («¿Qué vas a crear hoy?»): las mismas entradas, en el mismo orden y con el mismo
+ * nombre que Crear, Editar y Publicar en el menú (lib/destinos.ts). Aquí va sólo lo que la tarjeta suma: color,
+ * icono e insignia; su frase está en los mensajes («herramientas.<id>»).
  * Los iconos son trazos propios de 24×24 (no se copian los de ArtCraft, que son marca).
  */
 import type es from "../../mensajes/es.json";
+import { DESTINOS, destinosDe, GRUPOS, type Destino, type IdDestino } from "./destinos";
 
-export type GrupoHerramienta = "crear" | "editar" | "extras" | "publicar";
-/** Su nombre y su descripción están en mensajes/<idioma>.json («herramientas.<id>»). */
-export type IdHerramienta = keyof typeof es.herramientas;
+/** Los destinos del menú que llevan tarjeta: los que tienen su frase en los mensajes. */
+export type IdHerramienta = keyof typeof es.herramientas & IdDestino;
 
-export interface Herramienta {
-  id: IdHerramienta;
-  grupo: GrupoHerramienta;
+interface Tarjeta {
   /** Color del cuadro del icono. */
   color: string;
   /** Trazos SVG (atributo `d`) en una caja de 24×24. */
   icono: string;
-  ruta?: string;
   /** Programa de escritorio que se abre en vez de una página. */
   escritorio?: { app: "artcraft" | "avnac"; donde?: string };
   /** App de /api/media que tiene que estar instalada (para decir «se instala una vez»). */
   app?: string;
   insignia?: "nuevo" | "beta";
 }
+export type Herramienta = Tarjeta & Omit<Destino, "id"> & { id: IdHerramienta };
 
-/** En orden; su nombre es el del grupo del menú («grupos.<id>»). */
-export const GRUPOS_HERRAMIENTAS: GrupoHerramienta[] = ["crear", "editar", "extras", "publicar"];
+/** Los grupos con tarjetas; su nombre es el del menú («grupos.<id>»). */
+export const GRUPOS_HERRAMIENTAS = GRUPOS.filter((g) => g !== "inicio");
 
 const I = {
   video: "M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4",
@@ -36,9 +33,6 @@ const I = {
   tijera: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12",
   persona: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0",
   escena: "M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10",
-  cubo: "M21 16V8l-9-5-9 5v8l9 5zM3.3 7 12 12l8.7-5M12 22V12",
-  foto3d: "M3 5h10v10H3zM3 12l3-3 4 4M15 11l3-1.7 3 1.7v4l-3 1.7-3-1.7zM15 11l3 1.7 3-1.7M18 12.7v4M8 18v2h4",
-  lugar: "M2 19h20M4 19l5-9 4 6 3-4 5 7M17 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4",
   giro: "M12 7l5 2.8v5L12 17.5l-5-2.7v-5zM7 9.8l5 2.7 5-2.7M12 12.5v5M20 7a9.5 9.5 0 0 0-16 0M4 3v4h4",
   angulos: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1v4M12 19v4M1 12h4M19 12h4",
   tablero: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
@@ -54,33 +48,34 @@ const I = {
   megafono: "M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14",
   enlace: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
   grafica: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  pasos: "M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M12 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6",
 };
 
-export const HERRAMIENTAS: Herramienta[] = [
-  { id: "video", grupo: "crear", color: "#60a5fa", icono: I.video, ruta: "/nuevo" },
-  { id: "imagen", grupo: "crear", color: "#a78bfa", icono: I.imagen, ruta: "/imagen" },
-  { id: "audio", grupo: "crear", color: "#f472b6", icono: I.musica, ruta: "/audio", insignia: "nuevo" },
-  { id: "clips", grupo: "crear", color: "#fb923c", icono: I.tijera, ruta: "/clips" },
-  { id: "avatar", grupo: "crear", color: "#34d399", icono: I.persona, ruta: "/avatares" },
-  { id: "escena3d", grupo: "crear", color: "#facc15", icono: I.escena, ruta: "/escenas-3d" },
-  { id: "foto3d", grupo: "crear", color: "#38bdf8", icono: I.foto3d, ruta: "/foto-a-3d", insignia: "nuevo" },
-  { id: "lugar3d", grupo: "crear", color: "#4ade80", icono: I.lugar, ruta: "/lugar-3d", insignia: "nuevo" },
-  { id: "objeto3d", grupo: "crear", color: "#22d3ee", icono: I.cubo, ruta: "/escenas-3d?forma=objeto" },
-  { id: "editar-foto", grupo: "editar", color: "#38bdf8", icono: I.lapiz, ruta: "/media/photocraft", app: "photocraft" },
-  { id: "editar-video", grupo: "editar", color: "#f87171", icono: I.peliculas, ruta: "/media/filmcraft", app: "filmcraft" },
-  { id: "quitar-fondo", grupo: "editar", color: "#a78bfa", icono: I.varita, ruta: "/fondo", insignia: "nuevo" },
-  { id: "modelos3d", grupo: "editar", color: "#22d3ee", icono: I.giro, ruta: "/modelos-3d", insignia: "nuevo" },
-  { id: "angulos", grupo: "editar", color: "#a3e635", icono: I.angulos, ruta: "/angulos", insignia: "nuevo" },
-  { id: "cuadros", grupo: "editar", color: "#fb923c", icono: I.cuadros, ruta: "/fotos-de-video" },
-  { id: "portada", grupo: "editar", color: "#60a5fa", icono: I.pluma, escritorio: { app: "avnac" } },
-  { id: "animar", grupo: "editar", color: "#f472b6", icono: I.destello, ruta: "/media/effectcraft", app: "effectcraft" },
-  { id: "moodboard", grupo: "extras", color: "#818cf8", icono: I.tablero, ruta: "/tablero", insignia: "beta" },
-  { id: "invitacion", grupo: "extras", color: "#fda4af", icono: I.sobre, ruta: "/invitaciones" },
-  { id: "web", grupo: "extras", color: "#2dd4bf", icono: I.web, ruta: "/webs" },
-  { id: "juego", grupo: "extras", color: "#c084fc", icono: I.juego, ruta: "/juegos" },
-  { id: "anuncios", grupo: "publicar", color: "#fbbf24", icono: I.megafono, ruta: "/anuncios" },
-  { id: "cuentas", grupo: "publicar", color: "#34d399", icono: I.enlace, ruta: "/cuentas" },
-  { id: "resultados", grupo: "publicar", color: "#60a5fa", icono: I.grafica, ruta: "/resultados" },
-];
+const TARJETAS: Record<IdHerramienta, Tarjeta> = {
+  nuevo: { color: "#60a5fa", icono: I.video },
+  crearImagen: { color: "#a78bfa", icono: I.imagen },
+  audio: { color: "#f472b6", icono: I.musica, insignia: "nuevo" },
+  clips: { color: "#fb923c", icono: I.tijera },
+  avatares: { color: "#34d399", icono: I.persona },
+  escenas3d: { color: "#facc15", icono: I.escena },
+  editarFoto: { color: "#38bdf8", icono: I.lapiz, app: "photocraft" },
+  editarVideo: { color: "#f87171", icono: I.peliculas, app: "filmcraft" },
+  quitarFondo: { color: "#a78bfa", icono: I.varita, insignia: "nuevo" },
+  modelos3d: { color: "#22d3ee", icono: I.giro, insignia: "nuevo" },
+  angulos: { color: "#a3e635", icono: I.angulos, insignia: "nuevo" },
+  fotosDeVideo: { color: "#fb923c", icono: I.cuadros },
+  portada: { color: "#60a5fa", icono: I.pluma, escritorio: { app: "avnac" } },
+  animarTextos: { color: "#f472b6", icono: I.destello, app: "effectcraft" },
+  tablero: { color: "#818cf8", icono: I.tablero, insignia: "beta" },
+  imagenes: { color: "#94a3b8", icono: I.pasos },
+  invitaciones: { color: "#fda4af", icono: I.sobre },
+  webs: { color: "#2dd4bf", icono: I.web },
+  juegos: { color: "#c084fc", icono: I.juego },
+  anuncios: { color: "#fbbf24", icono: I.megafono },
+  cuentas: { color: "#34d399", icono: I.enlace },
+  resultados: { color: "#60a5fa", icono: I.grafica },
+};
 
-export const herramientasDe = (g: GrupoHerramienta): Herramienta[] => HERRAMIENTAS.filter((h) => h.grupo === g);
+const conTarjeta = (d: Destino): Herramienta[] => (d.id in TARJETAS ? [{ ...d, id: d.id as IdHerramienta, ...TARJETAS[d.id as IdHerramienta] }] : []);
+export const HERRAMIENTAS: Herramienta[] = DESTINOS.flatMap(conTarjeta);
+export const herramientasDe = (g: (typeof GRUPOS_HERRAMIENTAS)[number]): Herramienta[] => destinosDe(g).flatMap(conTarjeta);

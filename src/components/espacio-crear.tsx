@@ -1,7 +1,7 @@
 "use client";
 /**
  * La portada: «¿Qué vas a crear hoy?» y las herramientas de Geeper en tarjetas, por grupo (Crear, Editar,
- * Extras, Publicar), con un botón a «Mis videos» (/videos). Cada tarjeta lleva a algo que ya funciona (src/lib/herramientas-inicio.ts); las
+ * Publicar), con un botón a «Mis videos» (/videos). Cada tarjeta lleva a algo que ya funciona (src/lib/herramientas-inicio.ts); las
  * que abren un programa aparte (ArtCraft, Avnac) lo abren desde aquí y dicen qué elegir dentro.
  */
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { useState } from "react";
 import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
+import { useNombreEnMenu } from "@/i18n/destinos";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
 
 interface FilaMedia { app: string; nombre: string; instalada: string | null }
@@ -37,6 +38,7 @@ function Icono({ d, className = "size-5" }: { d: string; className?: string }) {
 function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
   const t = useTranslations("inicio");
   const th = useTranslations("herramientas");
+  const nombre = useNombreEnMenu();
   const e = h.escritorio;
   return (
     <>
@@ -45,14 +47,14 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
       </span>
       <span className="min-w-0 flex-1 space-y-1.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-semibold leading-snug text-white">{th(`${h.id}.titulo`)}</span>
+          <span className="text-[15px] font-semibold leading-snug text-white">{nombre(h)}</span>
           {h.insignia && (
             <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
               {h.insignia === "nuevo" ? t("nuevo") : t("beta")}
             </span>
           )}
         </span>
-        <span className="block text-sm leading-relaxed text-tenue">{th(`${h.id}.texto`)}</span>
+        <span className="block text-sm leading-relaxed text-tenue">{th(h.id)}</span>
         {(falta || e) && (
           <span className="block text-xs text-tenue/80">
             {falta ? t("seInstala", { nombre: falta })
@@ -128,7 +130,7 @@ export function EspacioCrear() {
                       <Contenido h={h} falta={falta} />
                     </button>
                   ) : (
-                    <Link href={falta && h.escritorio ? "/media" : h.ruta!} className={TARJETA}>
+                    <Link href={falta && h.escritorio ? "/media" : h.ruta} className={TARJETA}>
                       <Contenido h={h} falta={falta} />
                     </Link>
                   )}

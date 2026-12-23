@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filtrar, type AccionPaleta } from "@/components/paleta";
-import { DESTINOS, destinoActual } from "@/lib/destinos";
+import { DESTINOS, destinoActual, pestanasDe } from "@/lib/destinos";
 import en from "../mensajes/en.json";
 import es from "../mensajes/es.json";
 
@@ -38,6 +38,15 @@ describe("secciones de la barra y del buscador", () => {
     const ids = DESTINOS.map((d) => d.id).sort();
     expect(Object.keys(es.destinos).sort()).toEqual(ids);
     expect(Object.keys(en.destinos).sort()).toEqual(ids);
+  });
+
+  it("las páginas que comparten entrada salen como pestañas, sólo en la portada de cada una", () => {
+    const de = (ruta: string) => pestanasDe(ruta).map((d) => d.ruta);
+    const tresD = ["/escenas-3d", "/foto-a-3d", "/lugar-3d", "/modelos-3d"];
+    for (const r of tresD) expect(de(r), r).toEqual(tresD);
+    expect(de("/sistema")).toEqual(["/configuracion", "/sistema"]);
+    expect(de("/media")).toEqual(["/media", "/programas"]);
+    for (const r of ["/", "/clips", "/trabajos", "/media/photocraft", "/sistema/web"]) expect(de(r), r).toEqual([]);
   });
 
   it("no repite rutas", () => {

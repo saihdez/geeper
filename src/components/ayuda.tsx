@@ -22,6 +22,7 @@ export function Ayuda({ tutoriales }: { tutoriales: TutorialAyuda[] }) {
 
       <nav aria-label={t("enEstaPagina")} className="flex flex-wrap gap-2">
         {(["tutoriales", "novedades", "preguntas", "soporte"] as const).map((s) => <a key={s} href={`#${s}`} className="boton">{t(`secciones.${s}`)}</a>)}
+        <button type="button" className="boton boton-primario" onClick={() => abrirCuentanos()}>{t("contar")}</button>
       </nav>
 
       <div id="tutoriales" className="scroll-mt-24 space-y-4">
