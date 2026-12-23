@@ -184,3 +184,23 @@ export function CierreTarea({ integrada, afinando, enviando, mostrarContinuar, a
     </div>
   );
 }
+
+/** Si Ultra se cortó por la conexión y la conversación todavía cabe en Lightning, se puede seguir con ése. */
+export function puedeSeguirLightning(tarea: Tarea, eventos: Evento[], codigo: string[] | undefined) {
+  if (tarea.estado !== "error" || tarea.bloqueo || tarea.modelo !== "nemotron-ultra") return false;
+  if (!codigo?.includes("nemotron-lightning") || (tarea.contexto?.usado ?? 0) >= 120_000) return false;
+  const ultimo = eventos.at(-1);
+  return ultimo?.tipo === "error" && /conexión|transmisión|no respondió|dejó de enviar|respuesta quedó incompleta|NVIDIA tiene un problema/.test(ultimo.texto);
+}
+
+export function RetomarLightning({ disabled, retomar }: { disabled: boolean; retomar: () => void }) {
+  const t = useTranslations("shady.detalle");
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
+      <button type="button" className="boton boton-primario" disabled={disabled} onClick={retomar}>
+        {t("retomarLightning")}
+      </button>
+      <span>{t("notaLightning")}</span>
+    </div>
+  );
+}

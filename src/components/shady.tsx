@@ -5,7 +5,7 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { conRendimiento, Votar } from "./shady-voto";
-import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, ResumenTarea, type Borrando, type Evento, type Tarea } from "./shady-detalle";
+import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,8 +18,7 @@ import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { avisarNuevosModelos, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
-import type { ResumenModelo } from "@/lib/shady/rendimiento";
-import { CATALOGO_CLAUDE, CLAUDE_POR_DEFECTO, porCapacidad, presentar } from "@/lib/shady/duenos";
+import { presentar } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
@@ -32,20 +31,15 @@ import { AdministrarRepos } from "./shady-repos";
 import { VisorArchify } from "./shady-visor";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
 import { useMenuBarra, type AccionBarra } from "./shady-skills";
+import { gratisCambio, gruposCambio, useEsperaModelo, type Estado } from "./shady-motor";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
 import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
-import { VERSION_SHADY, esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
+import { VERSION_SHADY, ladoDe, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
 
-export interface Estado { version?: number; trabajando?: boolean; repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
-  /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
-  codigo?: string[];
-  /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
-  nuevosModelos?: number;
-  /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
-  rendimiento?: Record<string, ResumenModelo> }
+export type { Estado };
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 // Detectar nuevos proyectos no debe cambiar el destino habitual por orden alfabético.
 const repoInicial = (repos: string[]) => repos.includes("geeper") ? "geeper" : repos[0] ?? "";
@@ -1013,76 +1007,6 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   );
 }
 
-/** Durante la actualización un servicio antiguo puede anunciar un GGUF sólo en charla.
- * Conserva el pedido en esta vista hasta que el servidor acepte el mismo modelo en Coding. */
-function useEsperaModelo(estado: Estado | null, modelo: string) {
-  const t = useTranslations("shady.cambios");
-  const cancelar = useTranslations("shady.charla");
-  const pendiente = useRef<((listo: boolean) => void) | null>(null);
-  const [esperando, setEsperando] = useState(false);
-  const deCatalogo = modelo.startsWith("nvidia:") || (modelo.startsWith("claude-") && !(MODELOS_CLAUDE as readonly string[]).includes(modelo));
-  const requiere = modelo.startsWith("gguf:") ? 46 : deCatalogo ? 52 : 0;
-  // La v53 ofrece Ultra en el catálogo pero aún usa el conector que corta la espera.
-  const esperaUltra = modelo === "nemotron-ultra" && !!estado && (estado.version ?? 0) < 54;
-  const listo = !esperaUltra && ((estado?.version ?? 0) >= requiere || !!estado?.codigo?.includes(modelo));
-  useEffect(() => {
-    if (listo) pendiente.current?.(true);
-  }, [listo]);
-  useEffect(() => () => pendiente.current?.(false), [modelo]);
-  async function esperarModelo() {
-    if (listo) return true;
-    if (pendiente.current) return false;
-    setEsperando(true);
-    const continuar = await new Promise<boolean>((resolver) => { pendiente.current = resolver; });
-    pendiente.current = null;
-    setEsperando(false);
-    return continuar;
-  }
-  const espera = esperando && (
-    <div role="status" className="px-2 py-1 text-xs text-tenue">
-      {t(esperaUltra ? "ultraPendiente" : "modeloPendiente")}{" "}
-      <button type="button" className="text-enlace" onClick={() => pendiente.current?.(false)}>{cancelar("cancelarEspera")}</button>
-    </div>
-  );
-  return { esperarModelo, espera };
-}
-
-/** Nemotron y los modelos de esta PC que cambian código. */
-function gratisCambio(estado: Estado) {
-  // El servicio 44 ya acepta LM Studio, pero aún no sabe cargar GGUF para código.
-  const actualizando = (estado.version ?? 0) >= 44 && (estado.version ?? 0) < 46 && !!estado.codigo?.length;
-  const disponibles = (estado.modelos ?? []).filter((m) => estado.codigo?.includes(m.id)
-    || (estado.codigo?.includes("nemotron-ultra") && m.id.startsWith("nvidia:"))
-    || (actualizando && /^(lms|gguf):/.test(m.id) && esSinCensura(m.id)));
-  return disponibles;
-}
-
-/** Los modelos para cambiar un repo: Claude Code, Codex con los modelos de ChatGPT, Nemotron y los de esta PC. */
-function gruposCambio(estado: Estado, t: (k: "grupoClaude" | "grupoCodex" | "grupoNemotron" | "grupoPc") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
-  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
-  const gratis = porCapacidad(gratisCambio(estado)).map((m) => {
-    const opcion = presentar(m, idioma);
-    if (!m.id.startsWith("nvidia:")) return opcion;
-    return { ...opcion, detalle: idioma === "es" ? "NVIDIA recibe el código" : "NVIDIA receives the code" };
-  });
-  const claude = ["auto", ...CATALOGO_CLAUDE.map(c => c.alias)].map(id => presentar({
-    // El servicio manda la versión de cada uno («Claude Opus 5.6»); el automático usa la de Opus.
-    id, nombre: estado.modelos?.find((m) => m.id === `claude:${id === "auto" ? CLAUDE_POR_DEFECTO : id}`)?.nombre ?? nombreMotor(`claude-${id as (typeof MODELOS_CLAUDE)[number]}`),
-  }, idioma));
-  for (const m of estado.modelos ?? []) {
-    if (m.id.startsWith("claude:claude-") && !claude.some(c => c.id === m.id.slice(7))) {
-      claude.push(presentar({ id: m.id.slice(7), nombre: m.nombre }, idioma));
-    }
-  }
-  const grupo = (titulo: string, lista: typeof gratis): [string, { id: string; nombre: string }[]][] => (lista.length ? [[titulo, lista]] : []);
-  return [
-    ...(estado.claude ? grupo(t("grupoClaude"), claude) : []),
-    ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(deChatgpt).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
-    ...grupo(t("grupoNemotron"), gratis.filter((m) => !esModeloDeEstaPc(m.id))),
-    ...grupo(t("grupoPc"), gratis.filter((m) => esModeloDeEstaPc(m.id))),
-  ];
-}
-
 /**
  * Modelo, permisos y Ultracode para cambiar un repo (este navegador recuerda permisos y Ultracode), con sus menús.
  * Lo usan «Cambiar un repo» y «Arreglar todo» de Mapas de código.
@@ -1525,17 +1449,9 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
           <RelojTarea key={trabajando.inicio} inicio={trabajando.inicio} estimado={trabajando.estimado} />
         </div>
       )}
-      {tarea?.estado === "error" && !tarea.bloqueo && tarea.modelo === "nemotron-ultra" &&
-        estadoMotor?.codigo?.includes("nemotron-lightning") && (tarea.contexto?.usado ?? 0) < 120_000 &&
-        eventos.at(-1)?.tipo === "error" && /conexión|transmisión|no respondió|dejó de enviar|respuesta quedó incompleta|NVIDIA tiene un problema/.test(eventos.at(-1)!.texto) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
-            <button type="button" className="boton boton-primario" disabled={enviando || !!adjunto || !!otra.trim()}
-              onClick={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")}>
-              {t("retomarLightning")}
-            </button>
-            <span>{t("notaLightning")}</span>
-          </div>
-        )}
+      {tarea && puedeSeguirLightning(tarea, eventos, estadoMotor?.codigo) && (
+        <RetomarLightning disabled={enviando || !!adjunto || !!otra.trim()} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />
+      )}
       {abierta && <AccionesTarea tarea={abierta} diff={diff} verCambios={verCambios} preparando={preparando}
         probar={(parar) => void probar(parar)} accion={(que) => void accion(que)} botonBorrar={botonBorrar} />}
       {cerrada && <CierreTarea integrada={integrada} afinando={afinando} enviando={enviando} mostrarContinuar={borrando === null}
