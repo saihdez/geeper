@@ -30,140 +30,27 @@ export function PrimerArranque({
   titulo?: string;
   accion?: string;
   subtitulo?: boolean;
-  inicial?: Partial<PerfilNegocio> & { empresa?: string };
+  inicial?: Inicial;
   /** De cuáles puede ser un producto; sin ninguno, no se pregunta. */
   empresas?: { id: string; nombre: string }[];
 }) {
   const t = useTranslations("ajustes.primerArranque");
-  const fr = useFraseServidor();
-  const texto = useTextoNegocio();
-  const [nombre, setNombre] = useState(inicial?.nombre ?? "");
-  const [preset, setPreset] = useState<IdPreset | "">(inicial?.preset ?? "");
-  const [enlace, setEnlace] = useState(enlaceInicial(inicial?.enlace));
-  const [redes, setRedes] = useState<string[]>(inicial?.redes ?? []);
-  const [empresa, setEmpresa] = useState(inicial?.empresa ?? "");
+  const f = useFormulario(inicial);
+  const link = useLinkNegocio(f, inicial);
   const [ocupado, setOcupado] = useState(false);
-  // Opcionales: lo que no se toca, no se guarda y manda el tipo de negocio.
-  const [color, setColor] = useState(inicial?.colores?.principal ?? "");
-  const [logo, setLogo] = useState(inicial?.logo ?? "");
-  const [ciudad, setCiudad] = useState(inicial?.ciudad ?? "");
-  const [idioma, setIdioma] = useState(inicial?.idioma ?? "es");
-  const [voz, setVoz] = useState(inicial?.voz ?? "");
   const [error, setError] = useState<string | null>(null);
-  // «Pega tu link»: lo que se leyó, para contar qué se llenó y qué falta.
-  const [link, setLink] = useState("");
-  const [leyendo, setLeyendo] = useState(false);
-  const [leido, setLeido] = useState<NegocioDesdeLink | null>(null);
-  const [errorLink, setErrorLink] = useState<string | null>(null);
   // Qué falta para poder guardar, en el orden en que se piden (como `faltaDelPerfil` de lib/perfil.ts).
-  const falta = [!nombre.trim() && t("falta.nombre"), !preset && t("falta.tipo"), !enlace.trim() && t("falta.enlace")].filter((x): x is string => !!x);
-  const recomendadas = preset ? PRESETS[preset].plataformas : [];
+  const falta = [!f.nombre.trim() && t("falta.nombre"), !f.preset && t("falta.tipo"), !f.enlace.trim() && t("falta.enlace")].filter((x): x is string => !!x);
 
-  async function correr(f: () => Promise<unknown>) {
+  async function correr(hacer: () => Promise<unknown>) {
     setOcupado(true);
     setError(null);
     try {
-      await f();
+      await hacer();
     } catch (e) {
       setError(e instanceof Error ? e.message : t("noSePudoGuardar"));
       setOcupado(false);
     }
-  }
-  async function analizar() {
-    setLeyendo(true);
-    setErrorLink(null);
-    setLeido(null);
-    try {
-      const d = await postJson<NegocioDesdeLink>("/api/perfil/analizar", { url: link });
-      // Lo encontrado se pone; lo que no, se queda como estaba.
-      if (d.nombre) setNombre(d.nombre);
-      if (d.preset) setPreset(d.preset);
-      setEnlace(d.enlace);
-      if (d.redes.length) setRedes(d.redes);
-      setColor(d.color ?? inicial?.colores?.principal ?? "");
-      setLogo(d.logo ?? inicial?.logo ?? "");
-      if (d.ciudad) setCiudad(d.ciudad);
-      if (d.idioma && d.idioma !== idioma) {
-        setIdioma(d.idioma);
-        setVoz("");
-      }
-      setLeido(d);
-    } catch (e) {
-      setErrorLink(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLeyendo(false);
-    }
-  }
-  const alternar = (u: string) => setRedes((r) => (r.includes(u) ? r.filter((x) => x !== u) : [...r, u]));
-
-  function importarEnlace() {
-    return (
-      <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
-        <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (link.trim() && !leyendo) void analizar(); }}>
-          <label className="etiqueta" htmlFor="link-negocio">{t("link.pregunta")}</label>
-          <div className="flex flex-wrap gap-2">
-            <input id="link-negocio" className="campo min-w-0 flex-1" value={link} maxLength={2000} placeholder={t("link.placeholder")} inputMode="url" autoComplete="url" onChange={(e) => setLink(e.target.value)} />
-            <button type="submit" className="boton" disabled={!link.trim() || leyendo}>{leyendo ? t("link.leyendo") : t("link.rellenar")}</button>
-          </div>
-        </form>
-        {errorLink && <Aviso tipo="error">{errorLink}</Aviso>}
-        {leido && (
-          <ResumenLeido
-            leido={leido}
-            faltan={[...falta, ...(color ? [] : [t("faltaExtra.color")]), ...(logo ? [] : [t("faltaExtra.logo")]), ...(ciudad ? [] : [t("faltaExtra.ciudad")]), ...(redes.length ? [] : [t("faltaExtra.redes")])]}
-            alUsarWhatsapp={leido.whatsapp && enlace !== leido.whatsapp ? () => setEnlace(leido.whatsapp!) : undefined}
-          />
-        )}
-      </div>
-    );
-  }
-
-  function seleccionRedes() {
-    return (
-      <div>
-        <p className="etiqueta">{t("dondePublicas")}</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t("dondePublicasAria")}>
-          {UBICACIONES.map((u) => (
-            <Chip key={u.id} activo={redes.includes(u.id)} onClick={() => alternar(u.id)}>
-              {fr(u.nombre)}{!redes.length && recomendadas.includes(u.id) ? t("recomendado") : ""}
-            </Chip>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  function identidadVisual() {
-    return (
-      <div className="space-y-2">
-        <p className="etiqueta">{t("colorLogo")}</p>
-        <MarcaDeWeb textoUsar={t("usarMarca")} alUsar={(r) => { setColor(r.lectura.marca.roles.acento1 ?? color); setLogo(r.logo?.ruta ?? logo); }} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color || (preset ? PRESETS[preset].color : "#0369a1")} onChange={(e) => setColor(e.target.value)} />
-          {t("colorPrincipal")}{color ? "" : t("colorDelTipo")}
-        </label>
-        {logo && <p className="text-sm text-emerald-300" role="status">{t("logoGuardado")}</p>}
-      </div>
-    );
-  }
-
-  function preferencias() {
-    return (
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block text-sm"><span className="etiqueta">{t("ciudad")}</span><input className="campo" value={ciudad} maxLength={80} onChange={(e) => setCiudad(e.target.value)} /></label>
-        <label className="block text-sm"><span className="etiqueta">{t("idioma")}</span>
-          <select className="campo" value={idioma} onChange={(e) => { setIdioma(e.target.value); setVoz(""); }}>
-            <option value="es">{t("idiomas.es")}</option><option value="en">{t("idiomas.en")}</option><option value="pt">{t("idiomas.pt")}</option>
-          </select>
-        </label>
-        <label className="block text-sm"><span className="etiqueta">{t("voz")}</span>
-          <select className="campo" value={voz} onChange={(e) => setVoz(e.target.value)}>
-            <option value="">{t("vozRecomendada")}</option>
-            {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {fr(v.detalle)}</option>)}
-          </select>
-        </label>
-      </div>
-    );
   }
 
   return (
@@ -175,42 +62,18 @@ export function PrimerArranque({
       accion={accion ?? t("accion")}
       ocupado={ocupado}
       error={error}
-      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined, ...(empresa ? { empresa } : {}) }, leido?.letras))}
+      onAccion={() => void correr(() => alGuardar(datosParaGuardar(f, inicial?.colores?.secundario), link.leido?.letras))}
       obligatorio={
         <>
-          {importarEnlace()}
-          <label className="block text-sm">
-            <span className="etiqueta">{t("p1")}</span>
-            <input className="campo" value={nombre} maxLength={80} placeholder={t("ejemploNombre")} autoComplete="organization" onChange={(e) => setNombre(e.target.value)} />
-          </label>
-          <div>
-            <p className="etiqueta" id="tipo-negocio">{t("p2")}</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-labelledby="tipo-negocio">
-              {LISTA_PRESETS.map((p) => <Chip key={p.id} activo={preset === p.id} onClick={() => setPreset(p.id)}>{texto.preset(p.id)}</Chip>)}
-            </div>
-            {preset && <p className="mt-1 text-sm text-tenue">{texto.queEs(preset)}</p>}
-          </div>
-          <label className="block text-sm">
-            <span className="etiqueta">{t("p3")}</span>
-            <input className="campo" value={enlace} maxLength={300} placeholder={t("ejemploEnlace")} onChange={(e) => setEnlace(e.target.value)} />
-          </label>
-          {empresas.length > 0 && (
-            <label className="block text-sm">
-              <span className="etiqueta">{t("esProducto")}</span>
-              <select className="campo" value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
-                <option value="">{t("porSuCuenta")}</option>
-                {empresas.map((x) => <option key={x.id} value={x.id}>{t("productoDe", { nombre: x.nombre })}</option>)}
-              </select>
-              <span className="mt-1 block text-xs text-tenue">{t("esProductoAyuda")}</span>
-            </label>
-          )}
+          <ImportarEnlace f={f} link={link} falta={falta} />
+          <DatosObligatorios f={f} empresas={empresas} />
         </>
       }
       ajustes={
         <>
-          {seleccionRedes()}
-          {identidadVisual()}
-          {preferencias()}
+          <SeleccionRedes f={f} />
+          <IdentidadVisual f={f} />
+          <Preferencias f={f} />
         </>
       }
       ajustesTitulo={t("ajustesTitulo")}
@@ -226,6 +89,198 @@ export function PrimerArranque({
         </button>
       )}
     </PantallaGuiada>
+  );
+}
+
+type Inicial = Partial<PerfilNegocio> & { empresa?: string };
+type Formulario = ReturnType<typeof useFormulario>;
+type LinkNegocio = ReturnType<typeof useLinkNegocio>;
+
+const VACIO = { nombre: "", preset: "" as IdPreset | "", redes: [] as string[], empresa: "", logo: "", ciudad: "", idioma: "es", voz: "" };
+
+/** Lo que la persona va poniendo. Lo opcional que no se toca no se guarda y manda el tipo de negocio. */
+function useFormulario(inicial?: Inicial) {
+  const de = <C extends keyof typeof VACIO>(campo: C) => (inicial?.[campo] ?? VACIO[campo]) as (typeof VACIO)[C];
+  const [nombre, setNombre] = useState(de("nombre"));
+  const [preset, setPreset] = useState(de("preset"));
+  const [enlace, setEnlace] = useState(enlaceInicial(inicial?.enlace));
+  const [redes, setRedes] = useState(de("redes"));
+  const [empresa, setEmpresa] = useState(de("empresa"));
+  const [color, setColor] = useState(inicial?.colores?.principal ?? "");
+  const [logo, setLogo] = useState(de("logo"));
+  const [ciudad, setCiudad] = useState(de("ciudad"));
+  const [idioma, setIdioma] = useState(de("idioma"));
+  const [voz, setVoz] = useState(de("voz"));
+  const alternarRed = (u: string) => setRedes((r) => (r.includes(u) ? r.filter((x) => x !== u) : [...r, u]));
+  /** Cada idioma tiene sus voces: al cambiarlo vuelve la recomendada. */
+  function cambiarIdioma(nuevo: string) {
+    setIdioma(nuevo);
+    setVoz("");
+  }
+  return {
+    nombre, setNombre, preset, setPreset, enlace, setEnlace, redes, setRedes, alternarRed, empresa, setEmpresa,
+    color, setColor, logo, setLogo, ciudad, setCiudad, idioma, cambiarIdioma, voz, setVoz,
+  };
+}
+
+/** «Pega tu link»: lee la página y llena el formulario; `leido` cuenta qué se llenó y qué falta. */
+function useLinkNegocio(f: Formulario, inicial?: Inicial) {
+  const [texto, setTexto] = useState("");
+  const [leyendo, setLeyendo] = useState(false);
+  const [leido, setLeido] = useState<NegocioDesdeLink | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function analizar() {
+    setLeyendo(true);
+    setError(null);
+    setLeido(null);
+    try {
+      const d = await postJson<NegocioDesdeLink>("/api/perfil/analizar", { url: texto });
+      ponerLeido(f, d, inicial);
+      setLeido(d);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLeyendo(false);
+    }
+  }
+  return { texto, setTexto, leyendo, leido, error, analizar };
+}
+
+/** Lo encontrado se pone; lo que no, se queda como estaba. */
+function ponerLeido(f: Formulario, d: NegocioDesdeLink, inicial?: Inicial) {
+  if (d.nombre) f.setNombre(d.nombre);
+  if (d.preset) f.setPreset(d.preset);
+  f.setEnlace(d.enlace);
+  if (d.redes.length) f.setRedes(d.redes);
+  f.setColor(d.color ?? inicial?.colores?.principal ?? "");
+  f.setLogo(d.logo ?? inicial?.logo ?? "");
+  if (d.ciudad) f.setCiudad(d.ciudad);
+  if (d.idioma && d.idioma !== f.idioma) f.cambiarIdioma(d.idioma);
+}
+
+function datosParaGuardar(f: Formulario, secundario?: string) {
+  return {
+    nombre: f.nombre.trim(), preset: f.preset as IdPreset, enlace: f.enlace.trim(), redes: f.redes, idioma: f.idioma,
+    ciudad: f.ciudad.trim() || undefined, voz: f.voz || undefined, logo: f.logo || undefined,
+    colores: f.color ? { principal: f.color, secundario } : undefined, ...(f.empresa ? { empresa: f.empresa } : {}),
+  };
+}
+
+function ImportarEnlace({ f, link, falta }: { f: Formulario; link: LinkNegocio; falta: string[] }) {
+  const t = useTranslations("ajustes.primerArranque");
+  const { enlace, setEnlace, redes, color, logo, ciudad } = f;
+  const { leido } = link;
+  const whatsapp = leido?.whatsapp;
+  return (
+    <div className="space-y-2 rounded-lg border border-cyan-900 bg-cyan-950/20 p-3">
+      <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (link.texto.trim() && !link.leyendo) void link.analizar(); }}>
+        <label className="etiqueta" htmlFor="link-negocio">{t("link.pregunta")}</label>
+        <div className="flex flex-wrap gap-2">
+          <input id="link-negocio" className="campo min-w-0 flex-1" value={link.texto} maxLength={2000} placeholder={t("link.placeholder")} inputMode="url" autoComplete="url" onChange={(e) => link.setTexto(e.target.value)} />
+          <button type="submit" className="boton" disabled={!link.texto.trim() || link.leyendo}>{link.leyendo ? t("link.leyendo") : t("link.rellenar")}</button>
+        </div>
+      </form>
+      {link.error && <Aviso tipo="error">{link.error}</Aviso>}
+      {leido && (
+        <ResumenLeido
+          leido={leido}
+          faltan={[...falta, ...(color ? [] : [t("faltaExtra.color")]), ...(logo ? [] : [t("faltaExtra.logo")]), ...(ciudad ? [] : [t("faltaExtra.ciudad")]), ...(redes.length ? [] : [t("faltaExtra.redes")])]}
+          alUsarWhatsapp={whatsapp && enlace !== whatsapp ? () => setEnlace(whatsapp) : undefined}
+        />
+      )}
+    </div>
+  );
+}
+
+function DatosObligatorios({ f, empresas }: { f: Formulario; empresas: { id: string; nombre: string }[] }) {
+  const t = useTranslations("ajustes.primerArranque");
+  const texto = useTextoNegocio();
+  const { nombre, setNombre, preset, setPreset, enlace, setEnlace, empresa, setEmpresa } = f;
+  return (
+    <>
+      <label className="block text-sm">
+        <span className="etiqueta">{t("p1")}</span>
+        <input className="campo" value={nombre} maxLength={80} placeholder={t("ejemploNombre")} autoComplete="organization" onChange={(e) => setNombre(e.target.value)} />
+      </label>
+      <div>
+        <p className="etiqueta" id="tipo-negocio">{t("p2")}</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="tipo-negocio">
+          {LISTA_PRESETS.map((p) => <Chip key={p.id} activo={preset === p.id} onClick={() => setPreset(p.id)}>{texto.preset(p.id)}</Chip>)}
+        </div>
+        {preset && <p className="mt-1 text-sm text-tenue">{texto.queEs(preset)}</p>}
+      </div>
+      <label className="block text-sm">
+        <span className="etiqueta">{t("p3")}</span>
+        <input className="campo" value={enlace} maxLength={300} placeholder={t("ejemploEnlace")} onChange={(e) => setEnlace(e.target.value)} />
+      </label>
+      {empresas.length > 0 && (
+        <label className="block text-sm">
+          <span className="etiqueta">{t("esProducto")}</span>
+          <select className="campo" value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
+            <option value="">{t("porSuCuenta")}</option>
+            {empresas.map((x) => <option key={x.id} value={x.id}>{t("productoDe", { nombre: x.nombre })}</option>)}
+          </select>
+          <span className="mt-1 block text-xs text-tenue">{t("esProductoAyuda")}</span>
+        </label>
+      )}
+    </>
+  );
+}
+
+function SeleccionRedes({ f }: { f: Formulario }) {
+  const t = useTranslations("ajustes.primerArranque");
+  const fr = useFraseServidor();
+  const { preset, redes, alternarRed } = f;
+  const recomendadas = preset ? PRESETS[preset].plataformas : [];
+  return (
+    <div>
+      <p className="etiqueta">{t("dondePublicas")}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("dondePublicasAria")}>
+        {UBICACIONES.map((u) => (
+          <Chip key={u.id} activo={redes.includes(u.id)} onClick={() => alternarRed(u.id)}>
+            {fr(u.nombre)}{!redes.length && recomendadas.includes(u.id) ? t("recomendado") : ""}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IdentidadVisual({ f }: { f: Formulario }) {
+  const t = useTranslations("ajustes.primerArranque");
+  const { preset, color, setColor, logo, setLogo } = f;
+  return (
+    <div className="space-y-2">
+      <p className="etiqueta">{t("colorLogo")}</p>
+      <MarcaDeWeb textoUsar={t("usarMarca")} alUsar={(r) => { setColor(r.lectura.marca.roles.acento1 ?? color); setLogo(r.logo?.ruta ?? logo); }} />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color || (preset ? PRESETS[preset].color : "#0369a1")} onChange={(e) => setColor(e.target.value)} />
+        {t("colorPrincipal")}{color ? "" : t("colorDelTipo")}
+      </label>
+      {logo && <p className="text-sm text-emerald-300" role="status">{t("logoGuardado")}</p>}
+    </div>
+  );
+}
+
+function Preferencias({ f }: { f: Formulario }) {
+  const t = useTranslations("ajustes.primerArranque");
+  const fr = useFraseServidor();
+  const { ciudad, setCiudad, idioma, cambiarIdioma, voz, setVoz } = f;
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <label className="block text-sm"><span className="etiqueta">{t("ciudad")}</span><input className="campo" value={ciudad} maxLength={80} onChange={(e) => setCiudad(e.target.value)} /></label>
+      <label className="block text-sm"><span className="etiqueta">{t("idioma")}</span>
+        <select className="campo" value={idioma} onChange={(e) => cambiarIdioma(e.target.value)}>
+          <option value="es">{t("idiomas.es")}</option><option value="en">{t("idiomas.en")}</option><option value="pt">{t("idiomas.pt")}</option>
+        </select>
+      </label>
+      <label className="block text-sm"><span className="etiqueta">{t("voz")}</span>
+        <select className="campo" value={voz} onChange={(e) => setVoz(e.target.value)}>
+          <option value="">{t("vozRecomendada")}</option>
+          {(KOKORO[idioma] ?? []).map((v) => <option key={v.voz} value={v.voz}>{v.nombre} · {fr(v.detalle)}</option>)}
+        </select>
+      </label>
+    </div>
   );
 }
 
