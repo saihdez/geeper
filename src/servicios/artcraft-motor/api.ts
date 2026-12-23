@@ -7,7 +7,8 @@
  * campo que falte o un valor fuera de lista corta la consulta entera. Aquí no se toca la red ni el disco:
  * todo eso entra por `Dependencias`, y por eso se prueba sin base de datos ni tarjeta.
  */
-import { COSTO_GRATIS, type Disponibles, listaAudio, listaImagen, listaVideo, motorDelPlan, PedidoAudio, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeAudio, planDeImagen, planDeVideo } from "./catalogo";
+import { listaObjetos3d, PedidoObjeto3d, planDeObjeto3d, COSTO_GRATIS, type Disponibles, listaAudio, listaImagen, listaVideo, motorDelPlan, PedidoAudio, PedidoImagen, PedidoInvalido, PedidoVideo, type Plan, planDeAudio, planDeImagen, planDeVideo } from "./catalogo";
+import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import { crearOrganizar } from "./api-organizar";
 import type { Pieza } from "./biblioteca3d";
 import { type DatosDeMedio, ES_TOKEN, type Medio } from "./medios";
@@ -17,7 +18,7 @@ import type { AlmacenOrganizar } from "./organizar";
 export interface TrabajoMotor {
   id: string;
   /** «fondo»: quitar el fondo de una imagen (sin plan). Si falta, es un pedido de generar. */
-  tipo?: "fondo";
+  tipo?: "fondo" | "objeto3d";
   estado: string;
   etapa: string;
   /** De 0 a 1. */
@@ -53,6 +54,8 @@ export interface Dependencias {
     encolar: (plan: Plan, idempotencia: string) => Promise<string>;
     /** Quitar el fondo de una imagen ya guardada; misma regla de `idempotencia`. */
     encolarFondo: (imagen: string, idempotencia: string) => Promise<string>;
+    /** Pasar una imagen ya guardada a un objeto 3D; misma regla de `idempotencia`. */
+    encolarFoto3d: (pedido: PedidoFoto3d, idempotencia: string) => Promise<string>;
     listar: () => Promise<TrabajoMotor[]>;
     leer: (id: string) => Promise<TrabajoMotor | null>;
     cancelar: (id: string) => Promise<void>;
@@ -252,11 +255,11 @@ export function comoJob(t: TrabajoMotor, principal: Medio | null, base: string) 
   return {
     job_token: t.id,
     request: {
-      inference_category: t.tipo === "fondo" ? "background_removal" : CATEGORIA[t.plan?.clase ?? "image"],
+      inference_category: t.tipo === "fondo" ? "background_removal" : t.tipo === "objeto3d" ? "object_generation" : CATEGORIA[t.plan?.clase ?? "image"],
       maybe_prompt_token: t.plan ? tokenDePromptDeTrabajo(t.id) : null,
       maybe_model_type: t.plan?.modelo ?? null,
       maybe_model_token: null,
-      maybe_model_title: t.plan ? motorDelPlan(t.plan) : t.tipo === "fondo" ? "BiRefNet" : null,
+      maybe_model_title: t.plan ? motorDelPlan(t.plan) : t.tipo === "fondo" ? "BiRefNet" : t.tipo === "objeto3d" ? "Objeto 3D · en esta PC" : null,
       maybe_raw_inference_text: t.plan?.prompt ?? null,
       maybe_style_name: null,
       maybe_live_portrait_details: null,
@@ -439,6 +442,22 @@ export function crearApi(d: Dependencias) {
     return ok({ inference_job_token: id });
   }
 
+  /** «3D Object»: una imagen ya subida o generada pasa a un modelo 3D, por la tarjeta y en su turno. */
+  async function objeto3d(p: Pedido): Promise<Respuesta> {
+    let plan: PedidoFoto3d;
+    try {
+      plan = planDeObjeto3d(PedidoObjeto3d.parse(p.json ?? {}), d.disponibles());
+    } catch (e) {
+      return error(400, e instanceof PedidoInvalido ? e.message : "No entendí el pedido de ArtCraft. Vuelve a intentarlo.");
+    }
+    const m = ES_TOKEN.test(plan.imagen) ? await d.medios.leer(plan.imagen) : null;
+    if (m?.clase !== "image") return error(400, "No encuentro la imagen. Vuelve a subirla.");
+    const clave = (p.json as { idempotency_token?: unknown }).idempotency_token;
+    const id = await d.trabajos.encolarFoto3d(plan, typeof clave === "string" && clave ? clave : crypto.randomUUID());
+    anotar(`ArtCraft pidió un objeto 3D (${plan.modo}) de ${plan.imagen} → trabajo ${id}`);
+    return ok({ inference_job_token: id, all_job_tokens: [id] });
+  }
+
   async function job(id: string, base: string) {
     const t = await d.trabajos.leer(id);
     if (!t) return null;
@@ -464,6 +483,7 @@ export function crearApi(d: Dependencias) {
     if (esRuta(p, "GET", "/v1/omni_gen/models/image")) return { estado: 200, cuerpo: listaImagen(d.disponibles()) };
     if (esRuta(p, "GET", "/v1/omni_gen/models/video")) return { estado: 200, cuerpo: listaVideo(d.disponibles()) };
     if (esRuta(p, "GET", "/v1/omni_gen/models/audio")) return { estado: 200, cuerpo: listaAudio(d.disponibles()) };
+    if (esRuta(p, "GET", "/v1/omni_gen/models/mesh")) return { estado: 200, cuerpo: listaObjetos3d(d.disponibles()) };
     if (getCon(p, /^\/v1\/omni_gen\/models\/[a-z_]+$/)) return ok({ models: [], providers: [] });
     if (postCon(p, /^\/v1\/omni_gen\/cost\/[a-z_]+$/)) return { estado: 200, cuerpo: COSTO_GRATIS };
     return null;
@@ -482,6 +502,7 @@ export function crearApi(d: Dependencias) {
   /** Pedir que se cree algo (imagen, video, audio) y las rutas viejas de su nube. */
   const creaciones: Manejador = (p) => {
     const partes = postCon(p, /^\/v1\/omni_gen\/generate\/([a-z_]+)$/);
+    if (partes?.[1] === "mesh") return objeto3d(p);
     if (partes) return generar(partes[1]!, p);
     // Las rutas viejas, una por modelo de su nube (quitar el fondo, pintar una zona, objetos y mundos 3D…).
     if (esRuta(p, "POST", "/v1/generate/image/remove_background")) return quitarFondo(p);

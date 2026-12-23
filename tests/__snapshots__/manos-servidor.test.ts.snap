@@ -1015,6 +1015,37 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 47: imagen.a3d {"imagen":"i.png"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "archivo": "File:i.png",
+        "nombre": "i.png",
+      },
+      "params": {},
+      "ruta": "biblioteca",
+      "url": "/api/biblioteca",
+    },
+    {
+      "cuerpo": {
+        "clave": "uuid-1",
+        "herramienta": "foto3d",
+        "imagen": "tok",
+        "modo": "objeto",
+      },
+      "params": {},
+      "ruta": "estudio",
+      "url": "/api/estudio",
+    },
+  ],
+  "resultado": {
+    "href": "/foto-a-3d",
+    "texto": "Estoy pasando la foto a 3D. Cuando termine lo ves girando en «De foto a 3D».",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

@@ -24,6 +24,11 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/media/photocraft": <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />,
   "/media/filmcraft": <path d="M3 4h18v16H3zM3 9h18M3 15h18M8 4v5M16 4v5M8 15v5M16 15v5" />,
   "/media/effectcraft": <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" />,
+  // De foto a 3D: una foto y un cubo. Un lugar: montañas. Modelos 3D: un cubo que gira. Ayuda: una pregunta.
+  "/foto-a-3d": <><path d="M3 5h10v10H3zM3 12l3-3 4 4" /><path d="m15 11 3-1.7 3 1.7v4l-3 1.7-3-1.7zM15 11l3 1.7 3-1.7M18 12.7v4M8 18v2h4" /></>,
+  "/lugar-3d": <><path d="M2 19h20M4 19l5-9 4 6 3-4 5 7" /><circle cx="17" cy="5" r="2" /></>,
+  "/modelos-3d": <><path d="m12 7 5 2.8v5l-5 2.7-5-2.7v-5zM7 9.8l5 2.7 5-2.7M12 12.5v5" /><path d="M20 7a9.5 9.5 0 0 0-16 0M4 3v4h4" /></>,
+  "/ayuda": <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 16.5h.01" /></>,
   "/fondo": <><path d="m15 4 5 5M4 20 16 8M17 3v2M21 7h-2M7 3v2M3 7h2" /></>,
   "/fotos-de-video": <><rect x="7" y="3" width="14" height="14" rx="1.5" /><path d="M3 7v14h14M11 13l3-3 3 3" /></>,
   "/escenas-3d": <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,

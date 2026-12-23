@@ -9,14 +9,14 @@ export async function servirMedio(req: Request, m: Medio): Promise<Response> {
   const q = new URL(req.url).searchParams;
   let abs = rutaArchivo(m);
   let mime = TIPOS_DE_MEDIO[m.tipo]?.mime ?? "application/octet-stream";
-  if (q.has("miniatura") && (m.clase === "image" || m.clase === "video")) {
+  if (q.has("miniatura") && m.clase !== "audio") {
     try {
       await fs.access(rutaMiniatura(m.token));
       abs = rutaMiniatura(m.token);
       mime = "image/jpeg";
     } catch {
-      // Sin miniatura: la imagen entera (un video no tiene otra cosa que mostrar).
-      if (m.clase === "video") return new Response("Sin miniatura", { status: 404 });
+      // Sin miniatura: la imagen entera (un video o un modelo 3D no tienen otra cosa que mostrar).
+      if (m.clase !== "image") return new Response("Sin miniatura", { status: 404 });
     }
   }
   let st;

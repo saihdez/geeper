@@ -8,17 +8,18 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import type { ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { haceCuanto } from "@/lib/formato";
 
 export interface ImagenBiblioteca { token: string; nombre: string; ancho: number | null; alto: number | null; creado: string; origen: string; motor: string | null }
-export interface TrabajoEstudio { id: string; estado: string; etapa: string; progreso: number; error: string | null; creado: string; origen: string[]; que: string; medios: string[] }
-export interface Listo { fondo: boolean; fondoModeloBajado: boolean; wan2gp: boolean; retoque: boolean; imagen: boolean }
+export interface TrabajoEstudio { id: string; estado: string; etapa: string; progreso: number; error: string | null; creado: string; origen: string[]; que: string; medios: string[]; modo?: ModoFoto3d }
+export interface Listo { fondo: boolean; fondoModeloBajado: boolean; wan2gp: boolean; retoque: boolean; imagen: boolean; foto3d: { comfyui: boolean; porBajar: Record<ModoFoto3d, number> } }
 
 export const urlImagen = (token: string, miniatura = false) => `/api/biblioteca/${token}${miniatura ? "?miniatura" : ""}`;
 const enCurso = (t: TrabajoEstudio) => t.estado === "pendiente" || t.estado === "corriendo";
 
 /** Lo que hay listo y los trabajos de una herramienta; pregunta seguido mientras algo se está haciendo. */
-export function useEstudio(herramienta: "fondo" | "angulos" | "tablero") {
+export function useEstudio(herramienta: "fondo" | "angulos" | "tablero" | "foto3d" | "lugar3d") {
   return useSondeo<{ listo: Listo; trabajos: TrabajoEstudio[] }>(`/api/estudio?herramienta=${herramienta}`, (d) => (d?.trabajos.some(enCurso) ? 2000 : 20_000), ["trabajos"], { recordar: true });
 }
 
@@ -135,11 +136,13 @@ export function ElegirImagen({ alElegir, titulo, elegidas = [] }: { alElegir: (i
 }
 
 /** Lo que se está haciendo y lo que salió, con descargar y, si se pasa, «seguir con esta». */
-export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTransparente = false }: {
+export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, resultado, fondoTransparente = false }: {
   trabajos: TrabajoEstudio[];
   recargar: () => Promise<unknown>;
   vacio: string;
   acciones?: (token: string) => React.ReactNode;
+  /** Cómo se muestra cada resultado, si no es una imagen (los modelos 3D). */
+  resultado?: (token: string, trabajo: TrabajoEstudio) => React.ReactNode;
   fondoTransparente?: boolean;
 }) {
   const tx = useTranslations("media.estudioComun");
@@ -177,7 +180,8 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTr
             {(t.estado === "fallido" || t.estado === "interrumpido") && (
               <p className="text-xs text-amber-300">{t.estado === "fallido" ? tx("noSePudoHacer", { error: t.error ?? tx("errorSinDetalle") }) : tx("seCorto")}</p>
             )}
-            {t.medios.length > 0 && (
+            {resultado && t.medios.map((m) => resultado(m, t))}
+            {!resultado && t.medios.length > 0 && (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {[...t.origen.slice(0, 1).map((o) => ({ token: o, antes: true })), ...t.medios.map((m) => ({ token: m, antes: false }))].map(({ token, antes }) => (
                   <li key={`${antes ? "a" : "d"}-${token}`} className="space-y-2">

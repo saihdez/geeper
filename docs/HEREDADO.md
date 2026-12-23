@@ -1054,7 +1054,8 @@ ArtCraft; su fuente (`frontend/libs/api`, `crates/api_clients`) se leyó para sa
 | Audio: voz (Seed Audio y la ruta vieja de texto a voz) | Kokoro (`ef_dora`), con su velocidad | Pruebas unitarias |
 | Quitar el fondo (Remove BG) | BiRefNet lite en ONNX (MIT, 224 MB, se baja la primera vez y se comprueba su suma) por CPU con onnxruntime del entorno de caras (`src/lib/quitar-fondo.ts`, `py/quitar_fondo.py`, trabajo `artcraft.fondo`, sin tarjeta) | Probado con una foto real: 11-15 s y ~7 GB de RAM de pico |
 | Pintar una zona (máscara), efectos de sonido, remezclar | — | No hay: avisa con palabras |
-| Objeto 3D desde una imagen, mundo 3D | — | No hay modelo local conectado: avisa |
+| Objeto 3D desde una imagen (3D Object) | Pixal3D (con colores) o Hunyuan3D 2.1 (sólo la forma) en ComfyUI (`src/servicios/foto3d.ts`, trabajo `foto3d.crear`) | Falta la prueba con la tarjeta |
+| Mundo 3D (3D World) | — | ArtCraft espera splats (`.spz`) y no hay modelo local conectado: avisa. En Geeper, «Un lugar en 3D» (`/lugar-3d`, MoGe 2) da una malla |
 | Guardar la escena 3D | — | Avisa: ArtCraft la reabre desde su CDN fijo (`cdn-2.fakeyou.com`), así que guardada aquí no se podría abrir |
 | Carpetas (crear, subcarpetas, color, estrella, portada, mover medios) y etiquetas | `<datos>/_artcraft/organizar.json` (`organizar.ts`, `api-organizar.ts`); las rutas `/v1/folders/*` y `/v1/tags/*` como las pide su `FoldersApi`/`TagsApi` | Pruebas unitarias y de la puerta |
 | Moodboard | Lo guarda ArtCraft en su propio almacenamiento local, igual que el original (su adaptador de escritorio no tiene servidor); las imágenes subidas se pierden al recargar, las elegidas de la biblioteca quedan | Sin cambios en Geeper |

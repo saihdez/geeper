@@ -88,8 +88,8 @@
       "palabras": "edit video cut join timeline premiere filmcraft montage"
     },
     "quitarFondo": {
-      "titulo": "Remove background",
-      "palabras": "remove background cut out transparent png no background"
+      "titulo": "Remove or change background",
+      "palabras": "remove background change background replace cut out transparent png no background"
     },
     "angulos": {
       "titulo": "Angles",
@@ -146,6 +146,22 @@
     "programas": {
       "titulo": "Connect other programs",
       "palabras": "programs cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n control apps connections"
+    },
+    "fotoA3d": {
+      "titulo": "Photo to 3D",
+      "palabras": "photo to 3d image to 3d model object figure glb pixal3d hunyuan trellis"
+    },
+    "lugar3d": {
+      "titulo": "A place in 3D",
+      "palabras": "place 3d world scene landscape depth panorama 360"
+    },
+    "modelos3d": {
+      "titulo": "3D models",
+      "palabras": "3d models edit 3d glb view rotate blender download"
+    },
+    "ayuda": {
+      "titulo": "Help",
+      "palabras": "help tutorials news faq questions support discord how to"
     },
     "configuracion": {
       "titulo": "Settings",
@@ -228,6 +244,18 @@
       "titulo": "3D scene",
       "texto": "3D titles, logos, graphics and products for your videos."
     },
+    "foto3d": {
+      "titulo": "Photo to 3D",
+      "texto": "Turn a photo of anything into a 3D model."
+    },
+    "lugar3d": {
+      "titulo": "A place in 3D",
+      "texto": "Give depth to a photo of a place and move the camera."
+    },
+    "modelos3d": {
+      "titulo": "3D models",
+      "texto": "Rotate, download or open your models in Blender."
+    },
     "objeto3d": {
       "titulo": "A 3D object",
       "texto": "A mug, a trophy or a sign with your colors and your text."
@@ -241,8 +269,8 @@
       "texto": "Cut and join your videos on a timeline."
     },
     "quitar-fondo": {
-      "titulo": "Remove the background",
-      "texto": "Keep only the person or the object in a photo."
+      "titulo": "Remove or change the background",
+      "texto": "Keep only the person or object, or give it another background."
     },
     "angulos": {
       "titulo": "Angles",

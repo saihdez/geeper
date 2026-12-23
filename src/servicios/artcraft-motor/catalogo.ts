@@ -18,9 +18,11 @@ import { composicionPublicitaria } from "@/lib/marketing/especialidades";
 import { existsSync } from "node:fs";
 import { z } from "zod";
 import { LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO } from "@/lib/avatares";
+import { listoFoto3d } from "@/servicios/foto3d";
 import { MODELO_MUSICA } from "../musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
 import type { Formato } from "@/lib/esquema";
+import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import { ajustesWan2gp, estadoModelos, faltaEnInstalacion, instalacionWan2gp, modeloPlano, MODELOS_PLANO, type AjustesWan2gp, type ModeloPlano } from "@/lib/wan2gp";
 
 /** Los que eligen solas las pantallas de crear, editar, lienzo y escena 3D (ArtCraft 0.41.1, `defaultModelForPage.ts`). */
@@ -73,16 +75,24 @@ export interface Disponibles {
   musica?: boolean;
   /** Kokoro (voz, por el Python de voz de Geeper). */
   voz?: boolean;
+  /** De foto a 3D (ComfyUI): con colores, y sólo la forma. */
+  objeto3d?: boolean;
+  forma3d?: boolean;
 }
 
 const g = globalThis as unknown as { __artcraftDisponibles?: { cuando: number; valor: Disponibles } };
+
+function disponibles3d(): Pick<Disponibles, "objeto3d" | "forma3d"> {
+  const { comfyui, porBajar } = listoFoto3d();
+  return { objeto3d: comfyui && porBajar.objeto === 0, forma3d: comfyui && porBajar.forma === 0 };
+}
 
 /** Mira los pesos en el disco (sin tarjeta). Se recuerda un minuto: ArtCraft pide la lista seguido. */
 export function disponibles(ahora = Date.now()): Disponibles {
   const previo = g.__artcraftDisponibles;
   if (previo && ahora - previo.cuando < 60_000) return previo.valor;
   const i = instalacionWan2gp();
-  let valor: Disponibles = { imagen: false, retoque: false, planos: {}, voz: existsSync(PYTHON_VOZ) };
+  let valor: Disponibles = { imagen: false, retoque: false, planos: {}, voz: existsSync(PYTHON_VOZ), ...disponibles3d() };
   if (!faltaEnInstalacion(i)) {
     const sueltos = [MODELO_RETRATO, MODELO_RETOQUE, MODELO_MUSICA].map((m) => ({ id: m, modelType: m }) as ModeloPlano);
     const e = estadoModelos(i, [...MODELOS_PLANO, ...sueltos]);
@@ -93,6 +103,8 @@ export function disponibles(ahora = Date.now()): Disponibles {
       planos: Object.fromEntries(Object.values(VIDEO_LOCAL).map((v) => [v.plano, listo(v.plano)])),
       musica: listo(MODELO_MUSICA),
       voz: valor.voz,
+      objeto3d: valor.objeto3d,
+      forma3d: valor.forma3d,
     };
   }
   g.__artcraftDisponibles = { cuando: ahora, valor };
@@ -201,6 +213,47 @@ export function listaAudio(d: Disponibles) {
   }
   const encendidos = new Set(models.map((m) => m.model));
   return { success: true, models: [...models, ...AUDIO_DE_NUBE.filter((id) => !encendidos.has(id)).map(apagado)], providers: [] };
+}
+
+/** «3D Object» de ArtCraft: con sus colores (Pixal3D) o sólo la forma (Hunyuan3D 2.1), siempre desde una imagen. */
+export const ID_OBJETO3D = "hunyuan_3d_3";
+export const ID_FORMA3D = "hunyuan_3d_2p1";
+const OBJETOS_DE_NUBE = [
+  "hunyuan_3d_2p0", "hunyuan_3d_2p1", "hunyuan_3d_3", "hunyuan_3d_3_sketch", "hunyuan_3d_3p1_pro", "hunyuan_3d_3p1_rapid", "hunyuan_3d_3p1_part",
+  "hunyuan_3d_3p1_topology", "tripo3d_h3p1", "meshy_v6", "rodin_2p5_fast",
+];
+
+export function listaObjetos3d(d: Disponibles) {
+  const comun = {
+    model_creator: "tencent", text_prompt_supported: false, image_input_supported: true, sketch_input_supported: false, multi_view_supported: false, mesh_input_supported: false,
+    polygon_types: ["triangle"], face_count_supported: false, texture_toggle_supported: false, texture_quality_supported: false, is_disabled: false,
+  };
+  const models: Record<string, unknown>[] = [];
+  if (d.objeto3d) {
+    models.push({ ...comun, model: ID_OBJETO3D, full_name: "Pixal3D · en esta PC", extra_info: "Corre en tu tarjeta, gratis. Pasa una imagen a un objeto 3D con sus colores.", extra_info_short: "En tu PC · con colores", mesh_output_types: ["normal"], pbr_supported: true, geometry_quality_supported: true });
+  }
+  if (d.forma3d) {
+    models.push({ ...comun, model: ID_FORMA3D, full_name: "Hunyuan3D 2.1 · en esta PC", extra_info: "Corre en tu tarjeta, gratis. Sólo la forma, sin colores.", extra_info_short: "En tu PC · sólo la forma", mesh_output_types: ["geometry"], pbr_supported: false, geometry_quality_supported: false });
+  }
+  const encendidos = new Set(models.map((m) => m.model));
+  return { success: true, models: [...models, ...OBJETOS_DE_NUBE.filter((id) => !encendidos.has(id)).map(apagado)], providers: [] };
+}
+
+/** Un pedido de «3D Object»: de él sólo cuentan la imagen de frente, si quiere colores y cuánto detalle. */
+export const PedidoObjeto3d = z.object({
+  model: z.string().nullish(),
+  reference_image_media_tokens: z.array(z.string()).nullish(),
+  front_image_media_token: z.string().nullish(),
+  mesh_output_type: z.string().nullish(),
+  geometry_quality: z.string().nullish(),
+});
+
+export function planDeObjeto3d(pedido: z.infer<typeof PedidoObjeto3d>, d: Disponibles): PedidoFoto3d {
+  const imagen = pedido.front_image_media_token || pedido.reference_image_media_tokens?.[0];
+  if (!imagen) throw new PedidoInvalido("En esta PC un objeto 3D sale de una imagen: pon una donde se vea entero.");
+  const modo = pedido.model === ID_FORMA3D || pedido.mesh_output_type === "geometry" ? "forma" : "objeto";
+  if (!(modo === "forma" ? d.forma3d : d.objeto3d)) throw new PedidoInvalido("El modelo que pasa imágenes a 3D todavía no está en esta PC. Úsalo una vez en Geeper → «De foto a 3D» para que se descargue.");
+  return { modo, imagen, detalle: pedido.geometry_quality === "detailed" ? "alto" : "normal" };
 }
 
 /** El plano que se usa cuando ArtCraft no pide uno de los de esta PC: el más rápido que haya. */

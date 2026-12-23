@@ -12,7 +12,7 @@ import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombr
 import { apuntarAGeeper, conPermisoLocal, conSesionLocal, dejarSesion, permitirArchivosLocales, TEXTO_NUEVO, TEXTO_ORIGINAL } from "@/servicios/artcraft-motor/perfil";
 import { abrirPuertaArtcraft, cerrarPuertaArtcraft, decidir, tramo } from "@/servicios/artcraft-motor/puerta";
 
-const TODO: Disponibles = { imagen: true, retoque: true, planos: { rapido: true, ti2v: true, i2v: true }, musica: true, voz: true };
+const TODO: Disponibles = { objeto3d: true, forma3d: true, imagen: true, retoque: true, planos: { rapido: true, ti2v: true, i2v: true }, musica: true, voz: true };
 const T1 = `m_${"a".repeat(32)}`;
 const sinMedidas = () => null;
 /** Un GLB vacío (sólo la cabecera y un JSON mínimo). */
@@ -169,6 +169,11 @@ function falsas() {
         const previo = [...trabajos.values()].find((t) => (t as TrabajoMotor & { idem?: string }).idem === idem);
         if (previo) return previo.id;
         const t = { id: `t${trabajos.size + 1}`, tipo: "fondo" as const, estado: "pendiente", etapa: "", progreso: 0, error: null, plan: null, medios: [], intentos: 0, creado: new Date(), iniciado: null, terminado: null, idem, imagen };
+        trabajos.set(t.id, t);
+        return t.id;
+      },
+      encolarFoto3d: async (pedido3d, idem) => {
+        const t = { id: `t${trabajos.size + 1}`, tipo: "objeto3d" as const, estado: "pendiente", etapa: "", progreso: 0, error: null, plan: null, medios: [], intentos: 0, creado: new Date(), iniciado: null, terminado: null, idem, pedido3d };
         trabajos.set(t.id, t);
         return t.id;
       },
@@ -676,6 +681,16 @@ describe("ArtCraft con Geeper de motor: carpetas y etiquetas", () => {
     expect(job).toMatchObject({ request: { inference_category: "background_removal", maybe_model_title: "BiRefNet" }, status: { status: "complete_success" }, maybe_result: { entity_token: sinFondo.token } });
     const audio = await deps.medios.guardar(Buffer.concat([Buffer.from("RIFF\0\0\0\0WAVE", "latin1"), Buffer.alloc(8)]), { origen: "subido" });
     expect((await api(pedido("POST", "/v1/generate/image/remove_background", { json: { media_file_token: audio.token } }))).estado).toBe(400);
+  });
+
+  it("«3D Object» de ArtCraft entra a la cola como una foto a 3D", async () => {
+    const { api, a, trabajos } = await conDos();
+    const lista = (await api(pedido("GET", "/v1/omni_gen/models/mesh"))).cuerpo as { models: { model: string }[] };
+    expect(lista.models.length).toBeGreaterThan(0);
+    const model = lista.models[0]!.model;
+    const r = (await api(pedido("POST", "/v1/omni_gen/generate/mesh", { json: { model, front_image_media_token: a.token, idempotency_token: "m1" } }))).cuerpo as { inference_job_token: string };
+    expect(trabajos.get(r.inference_job_token)).toMatchObject({ tipo: "objeto3d", pedido3d: { imagen: a.token } });
+    expect((await api(pedido("POST", "/v1/omni_gen/generate/mesh", { json: { model } }))).estado).toBe(400);
   });
 });
 

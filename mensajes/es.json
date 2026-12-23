@@ -88,8 +88,8 @@
       "palabras": "editar video cortar unir linea de tiempo premiere filmcraft montaje"
     },
     "quitarFondo": {
-      "titulo": "Quitar el fondo",
-      "palabras": "quitar fondo recortar sin fondo transparente png remove background"
+      "titulo": "Quitar o cambiar el fondo",
+      "palabras": "quitar fondo cambiar fondo poner otro fondo recortar sin fondo transparente png remove background change"
     },
     "angulos": {
       "titulo": "Ángulos",
@@ -146,6 +146,22 @@
     "programas": {
       "titulo": "Conectar otros programas",
       "palabras": "programas cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n controlar manejar apps conexiones"
+    },
+    "fotoA3d": {
+      "titulo": "De foto a 3D",
+      "palabras": "foto a 3d imagen a 3d modelo 3d objeto escultura figura glb pixal3d hunyuan trellis"
+    },
+    "lugar3d": {
+      "titulo": "Un lugar en 3D",
+      "palabras": "lugar 3d mundo 3d escenario paisaje profundidad panoramica 360 world"
+    },
+    "modelos3d": {
+      "titulo": "Modelos 3D",
+      "palabras": "modelos 3d editar 3d glb ver girar blender descargar"
+    },
+    "ayuda": {
+      "titulo": "Ayuda",
+      "palabras": "ayuda tutoriales novedades preguntas frecuentes faq soporte discord como se hace"
     },
     "configuracion": {
       "titulo": "Configuración",
@@ -228,6 +244,18 @@
       "titulo": "Escena en 3D",
       "texto": "Títulos, logos, gráficos y productos en 3D para tus videos."
     },
+    "foto3d": {
+      "titulo": "De foto a 3D",
+      "texto": "Convierte la foto de cualquier cosa en un modelo 3D."
+    },
+    "lugar3d": {
+      "titulo": "Un lugar en 3D",
+      "texto": "Dale profundidad a la foto de un lugar y mueve la cámara."
+    },
+    "modelos3d": {
+      "titulo": "Modelos 3D",
+      "texto": "Gira, descarga o abre en Blender tus modelos."
+    },
     "objeto3d": {
       "titulo": "Un objeto en 3D",
       "texto": "Una taza, un trofeo o un letrero con tus colores y tu texto."
@@ -241,8 +269,8 @@
       "texto": "Corta y une tus videos en una línea de tiempo."
     },
     "quitar-fondo": {
-      "titulo": "Quitar el fondo",
-      "texto": "Deja sólo a la persona o el objeto de una foto."
+      "titulo": "Quitar o cambiar el fondo",
+      "texto": "Deja sólo a la persona o el objeto, o ponle otro fondo."
     },
     "angulos": {
       "titulo": "Ángulos",

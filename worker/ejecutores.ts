@@ -41,6 +41,7 @@ import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, preset
 import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
+import { crearFoto3d } from "@/servicios/foto3d";
 import type { Avance } from "@/lib/wan2gp";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
@@ -451,6 +452,13 @@ async function artcraftFondo(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: await quitarFondoParaArtcraft(conAvance(h, "Quitando el fondo"), t.id, t.payload) };
 }
 
+/** De foto a 3D: un modelo 3D (GLB) de una foto, con ComfyUI (foto3d.ts). */
+async function foto3dCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  let ultima = "";
+  return { resultado: await crearFoto3d({ ...h, avanzar: (a) => { if (a.etapa !== ultima) void h.etapa((ultima = a.etapa), a.avance); } }, t.id, t.payload) };
+}
+
 /** Bajar los modelos de IA que faltan (o los pedidos en `ids`), sin la tarjeta (bajar-modelos.ts). */
 async function modelosBajar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const ids = Array.isArray(t.payload.ids) ? t.payload.ids.map(String) : undefined;
@@ -833,6 +841,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "escena.imagen": escenaImagen,
   "artcraft.generar": artcraftGenerar,
   "artcraft.fondo": artcraftFondo,
+  "foto3d.crear": foto3dCrear,
   "artcraft.voz": artcraftVoz,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,

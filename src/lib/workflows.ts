@@ -13,7 +13,7 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import {
   aFormatoApi, aplicarCambios, arrancarComfyui, COMFYUI_DIR, dirResultados, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, PUERTO_TRABAJOS, salidasDeHistorial, textosDeWorkflow,
-  type Workflow,
+  type ModeloWorkflow, type Workflow,
 } from "./comfyui";
 import { tomarGpu } from "./gpu";
 import { resolverArchivo } from "./hub-comfy";
@@ -241,7 +241,7 @@ export function avanceDeRegistro(l: string, ultimo: string): { etapa: string; av
   return null;
 }
 
-type Avanzar = (etapa: string, avance: number) => void;
+export type Avanzar = (etapa: string, avance: number) => void;
 
 async function prepararNodos(ctx: ContextoWorkflow, wf: Workflow, avanzar: Avanzar): Promise<void> {
   const nodos = await infoNodos(wf.complementos);
@@ -253,12 +253,13 @@ async function prepararNodos(ctx: ContextoWorkflow, wf: Workflow, avanzar: Avanz
   }
 }
 
-async function bajarModelosFaltantes(ctx: ContextoWorkflow, wf: Workflow, grafo: Parameters<typeof modelosDeWorkflow>[0], avanzar: Avanzar): Promise<void> {
-  const modelos = estadoModelos(modelosDeWorkflow(grafo));
+/** Baja los modelos que falten. `tamano`: lo que pesan todos juntos, para no empezar algo que no va a caber. */
+export async function bajarModelosFaltantes(ctx: ContextoWorkflow, declarados: ModeloWorkflow[], tamano: number, avanzar: Avanzar): Promise<void> {
+  const modelos = estadoModelos(declarados);
   const faltan = modelos.filter((m) => !m.listo);
   // Antes de la primera bajada, lo que pesa toda la receta (DSC-05): no empezar algo que no va a caber.
   const yaBajados = modelos.filter((m) => m.listo).reduce((s, m) => s + (statSync(m.ruta, { throwIfNoEntry: false })?.size ?? 0), 0);
-  const porBajar = bytesPorBajar(wf.tamano, faltan.length, yaBajados);
+  const porBajar = bytesPorBajar(tamano, faltan.length, yaBajados);
   if (porBajar > 0) await exigirEspacio(path.dirname(faltan[0]!.ruta), porBajar, "bajar los modelos de esta receta");
   for (const [k, m] of faltan.entries()) {
     ctx.log(`Bajando ${m.nombre} (${m.carpeta})`);
@@ -320,6 +321,55 @@ async function copiarSalidas(dir: string, historial: unknown) {
   return salidas;
 }
 
+/**
+ * Arranca ComfyUI en su turno de la tarjeta, le manda el pedido (en el formato de su API), espera a que termine y
+ * lo apaga. Devuelve la entrada del historial, con los archivos que dejó.
+ */
+export async function ejecutarEnComfyui(
+  ctx: ContextoWorkflow,
+  op: { id: string; nombre: string; nodos?: string[]; pedido: (url: string) => Promise<Record<string, unknown>> },
+  avanzar: Avanzar,
+): Promise<unknown> {
+  avanzar("Arrancando ComfyUI (pausa la IA de MPT mientras trabaja)", 0.33);
+  let ultimo = "";
+  // Sin gpu-solo (Windows, macOS, la app), el turno de la tarjeta lo da el candado de gpu.ts (GPU-08).
+  const candado = existsSync(GPU_SOLO_BIN)
+    ? null
+    : await tomarGpu(`comfyui ${op.nombre}`, {
+        esperar: true,
+        signal: ctx.signal,
+        alEsperar: (quien) => avanzar(`Esperando la tarjeta (la tiene: ${quien.slice(0, 80)})`, 0.33),
+      });
+  const srv = await arrancarComfyui({
+    puerto: PUERTO_TRABAJOS,
+    signal: ctx.signal,
+    nodos: op.nodos,
+    log: (l) => {
+      ctx.log(l);
+      const a = avanceDeRegistro(l, ultimo);
+      if (a) avanzar((ultimo = a.etapa), a.avance);
+    },
+  }).catch((e: unknown) => {
+    candado?.liberar();
+    throw e;
+  });
+  const cancelar = () => void srv.detener();
+  ctx.signal?.addEventListener("abort", cancelar, { once: true });
+  try {
+    avanzar("Preparando el workflow", 0.36);
+    const api = await op.pedido(srv.url);
+    const r = await fetch(`${srv.url}/prompt`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: api, client_id: `geeper-${op.id}` }) });
+    const cuerpo = (await r.json().catch(() => ({}))) as { prompt_id?: string };
+    if (!r.ok || !cuerpo.prompt_id) throw new Error(explicarRechazo(cuerpo));
+    ctx.log(`ComfyUI aceptó el workflow (prompt ${cuerpo.prompt_id})`);
+    return await esperarHistorial(ctx, srv, cuerpo.prompt_id);
+  } finally {
+    ctx.signal?.removeEventListener("abort", cancelar);
+    await srv.detener();
+    candado?.liberar();
+  }
+}
+
 /** Corre un workflow y devuelve la corrida con sus resultados. */
 export async function correrWorkflow(ctx: ContextoWorkflow, id: string, pedido: PedidoWorkflow): Promise<Corrida> {
   const t0 = Date.now();
@@ -336,57 +386,20 @@ export async function correrWorkflow(ctx: ContextoWorkflow, id: string, pedido: 
     // 0. Nodos extra (sólo los que la persona permitió, en su versión fijada).
     await prepararNodos(ctx, wf, avanzar);
     // 1. Modelos que falten.
-    await bajarModelosFaltantes(ctx, wf, grafo, avanzar);
+    await bajarModelosFaltantes(ctx, modelosDeWorkflow(grafo), wf.tamano, avanzar);
     // 2. Archivos de la persona → ComfyUI/input/.
     const archivos = await copiarEntradas(id, dir, wf, pedido, delCatalogo, avanzar);
     const permitidos = new Set(textosDeWorkflow(grafo).map((t) => `${t.nodo}/${t.indice}`));
     const textos = pedido.textos.filter((t) => permitidos.has(`${t.nodo}/${t.indice}`));
     const final = aplicarCambios(grafo, { textos, archivos });
     // 3. ComfyUI, conversión y ejecución.
-    avanzar("Arrancando ComfyUI (pausa la IA de MPT mientras trabaja)", 0.33);
-    let ultimo = "";
-    // Sin gpu-solo (Windows, macOS, la app), el turno de la tarjeta lo da el candado de gpu.ts (GPU-08).
-    const candado = existsSync(GPU_SOLO_BIN)
-      ? null
-      : await tomarGpu(`comfyui ${wf.id}`, {
-          esperar: true,
-          signal: ctx.signal,
-          alEsperar: (quien) => avanzar(`Esperando la tarjeta (la tiene: ${quien.slice(0, 80)})`, 0.33),
-        });
-    const srv = await arrancarComfyui({
-      puerto: PUERTO_TRABAJOS,
-      signal: ctx.signal,
-      nodos: argsNodos(wf.complementos),
-      log: (l) => {
-        ctx.log(l);
-        const a = avanceDeRegistro(l, ultimo);
-        if (a) avanzar((ultimo = a.etapa), a.avance);
-      },
-    }).catch((e: unknown) => {
-      candado?.liberar();
-      throw e;
-    });
-    const cancelar = () => void srv.detener();
-    ctx.signal?.addEventListener("abort", cancelar, { once: true });
-    try {
-      avanzar("Preparando el workflow", 0.36);
-      const api = await aFormatoApi(srv.url, final);
-      const r = await fetch(`${srv.url}/prompt`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: api, client_id: `geeper-${id}` }) });
-      const cuerpo = (await r.json().catch(() => ({}))) as { prompt_id?: string };
-      if (!r.ok || !cuerpo.prompt_id) throw new Error(explicarRechazo(cuerpo));
-      ctx.log(`ComfyUI aceptó el workflow (prompt ${cuerpo.prompt_id})`);
-      const historial = await esperarHistorial(ctx, srv, cuerpo.prompt_id);
-      // 4. Resultados.
-      avanzar("Guardando lo que salió", 0.97);
-      const salidas = await copiarSalidas(dir, historial);
-      const c = corridaHecha(base, salidas, Math.round((Date.now() - t0) / 1000));
-      await escribirCorrida(c);
-      return c;
-    } finally {
-      ctx.signal?.removeEventListener("abort", cancelar);
-      await srv.detener();
-      candado?.liberar();
-    }
+    const historial = await ejecutarEnComfyui(ctx, { id, nombre: wf.id, nodos: argsNodos(wf.complementos), pedido: (url) => aFormatoApi(url, final) }, avanzar);
+    // 4. Resultados.
+    avanzar("Guardando lo que salió", 0.97);
+    const salidas = await copiarSalidas(dir, historial);
+    const c = corridaHecha(base, salidas, Math.round((Date.now() - t0) / 1000));
+    await escribirCorrida(c);
+    return c;
   } catch (e) {
     await escribirCorrida({ ...base, estado: "fallida", error: (e instanceof Error ? e.message : String(e)).slice(0, 1000) }).catch(() => {});
     throw e;

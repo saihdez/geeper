@@ -19,7 +19,7 @@ import { disponibles } from "./catalogo";
 import { catalogo3d, traerPieza } from "./biblioteca3d";
 import { ES_TOKEN, guardarMedio, leerMedio, listarMedios, quitarMedio, renombrarMedio, rutaArchivo, rutaMiniatura, TIPOS_DE_MEDIO } from "./medios";
 import { almacenOrganizar } from "./organizar";
-import { cancelarTrabajo, encolarFondo, encolarPlan, leerTrabajo, listarTrabajos } from "./trabajos";
+import { cancelarTrabajo, encolarFondo, encolarFoto3d, encolarPlan, leerTrabajo, listarTrabajos } from "./trabajos";
 
 export const PUERTO_ARTCRAFT = 12345;
 
@@ -182,7 +182,7 @@ export const dependenciasReales = (anotar?: (m: string) => void): Dependencias =
   disponibles: () => disponibles(),
   medios: { guardar: (bytes, datos) => guardarMedio({ bytes }, datos), leer: leerMedio, listar: listarMedios, quitar: quitarMedio, renombrar: renombrarMedio },
   biblioteca3d: { listar: catalogo3d, traer: (token) => traerPieza(token, anotar) },
-  trabajos: { encolar: encolarPlan, encolarFondo, listar: listarTrabajos, leer: leerTrabajo, cancelar: cancelarTrabajo },
+  trabajos: { encolar: encolarPlan, encolarFondo, encolarFoto3d, listar: listarTrabajos, leer: leerTrabajo, cancelar: cancelarTrabajo },
   get organizar() {
     // Se pide en cada uso: si cambia la carpeta de datos (pruebas), sigue a la nueva.
     return almacenOrganizar();

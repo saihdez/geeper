@@ -8,13 +8,17 @@ import { cancelar, encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import type { TrabajoMotor } from "./api";
 import { Plan } from "./catalogo";
+import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
+import type { FondoNuevo } from "./generar";
 
 export const TIPO_ARTCRAFT = "artcraft.generar" as const;
 export const TIPO_FONDO = "artcraft.fondo";
 /** Una voz de Kokoro: corre en el procesador, así que no espera a la tarjeta. */
 export const TIPO_VOZ = "artcraft.voz" as const;
 const TIPOS_PLAN = [TIPO_ARTCRAFT, TIPO_VOZ];
-export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO];
+/** Un modelo 3D desde una foto (foto3d.ts): ComfyUI, con toda la tarjeta. */
+export const TIPO_FOTO3D = "foto3d.crear" as const;
+export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO, TIPO_FOTO3D];
 
 /** En qué fila va un plan: la voz de Kokoro en la del procesador; lo demás espera la tarjeta. */
 export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
@@ -32,7 +36,7 @@ export function comoTrabajoMotor(t: Fila): TrabajoMotor {
   const r = (t.resultado ?? {}) as { medios?: unknown; lote?: unknown };
   return {
     id: t.id,
-    ...(t.tipo === TIPO_FONDO ? { tipo: "fondo" as const } : {}),
+    ...(t.tipo === TIPO_FONDO ? { tipo: "fondo" as const } : t.tipo === TIPO_FOTO3D ? { tipo: "objeto3d" as const } : {}),
     estado: t.estado,
     etapa: t.etapa,
     progreso: t.progreso,
@@ -58,27 +62,32 @@ export async function leerTrabajo(id: string): Promise<TrabajoMotor | null> {
   return t ? comoTrabajoMotor(t) : null;
 }
 
+/** El trabajo de la última hora que ya se creó con esa clave, si hay. */
+async function yaPedido(tipos: string[], idempotencia: string): Promise<string | null> {
+  const recientes = await db.trabajo.findMany({ where: { tipo: { in: tipos }, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
+  return recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia)?.id ?? null;
+}
+
 /**
  * Pone el pedido en la cola. ArtCraft manda una clave por pedido y puede repetirlo si no le llegó la
  * respuesta: con la misma clave se devuelve el trabajo que ya existe, no otro.
  */
 /**
  * `herramienta`: la página de Geeper que lo pidió («angulos», «tablero»…), para que cada una muestre lo suyo.
- * ArtCraft no la manda.
+ * ArtCraft no la manda. `que`: lo que pidió la persona con sus palabras, cuando no es el prompt del plan.
  */
-export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string): Promise<string> {
-  const recientes = await db.trabajo.findMany({ where: { tipo: { in: TIPOS_PLAN }, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
-  const repetido = recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia);
-  if (repetido) return repetido.id;
-  return (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
+export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string, que?: string): Promise<string> {
+  return (await yaPedido(TIPOS_PLAN, idempotencia)) ?? (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}), ...(que ? { que } : {}) })).id;
 }
 
-/** Quitar el fondo de una imagen; como al generar, la misma clave devuelve el mismo trabajo. */
-export async function encolarFondo(imagen: string, idempotencia: string, herramienta?: string): Promise<string> {
-  const recientes = await db.trabajo.findMany({ where: { tipo: TIPO_FONDO, creado: { gte: new Date(Date.now() - 3_600_000) } }, select: { id: true, payload: true }, orderBy: { creado: "desc" }, take: 50 });
-  const repetido = recientes.find((t) => (t.payload as { idempotencia?: unknown } | null)?.idempotencia === idempotencia);
-  if (repetido) return repetido.id;
-  return (await encolar(null, TIPO_FONDO, { fondo: { imagen }, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
+/** Quitar el fondo de una imagen (y poner otro, si viene `poner`); la misma clave devuelve el mismo trabajo. */
+export async function encolarFondo(imagen: string, idempotencia: string, herramienta?: string, poner?: FondoNuevo): Promise<string> {
+  return (await yaPedido([TIPO_FONDO], idempotencia)) ?? (await encolar(null, TIPO_FONDO, { fondo: { imagen, ...(poner ? { poner } : {}) }, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
+}
+
+/** Pasar una foto a 3D; la misma clave devuelve el mismo trabajo. */
+export async function encolarFoto3d(foto3d: PedidoFoto3d, idempotencia: string, herramienta?: string): Promise<string> {
+  return (await yaPedido([TIPO_FOTO3D], idempotencia)) ?? (await encolar(null, TIPO_FOTO3D, { foto3d, idempotencia, ...(herramienta ? { herramienta } : {}) })).id;
 }
 
 /** Sólo cancela trabajos de ArtCraft: desde ArtCraft no se toca el resto de la cola. */

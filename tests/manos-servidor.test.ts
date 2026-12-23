@@ -149,6 +149,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["app.pedir", { app: "artcraft", pedido: "dibuja un perro" }, null],
     ["programa.pedir", { pedido: "abre la calculadora" }, null],
     ["shady.pedir", { pedido: "revisa el repo" }, null],
+    ["imagen.a3d", { imagen: "i.png" }, null, { imagen: archivo("i.png") }],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {
