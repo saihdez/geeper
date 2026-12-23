@@ -50,11 +50,12 @@ export function ruta(p: string): string {
 }
 
 /**
- * generateStaticParams de una página con parte variable: en la web, sólo la página del marcador; en la PC,
- * ninguna (se arman al pedirlas, como siempre).
+ * generateStaticParams de una página con parte variable: en la web, sólo la página del marcador. En la PC no
+ * debe existir: con una función (aunque devuelva una lista vacía) Next trata la página como estática y, ya
+ * armada, responde 500 (DYNAMIC_SERVER_USAGE) al leer el idioma de las cookies o la base.
  */
-export function paramsWeb<K extends string>(clave: K): () => Promise<Record<K, string>[]> {
-  return async () => (ES_WEB ? [{ [clave]: MARCADOR } as Record<K, string>] : []);
+export function paramsWeb<K extends string>(clave: K, web = ES_WEB): (() => Promise<Record<K, string>[]>) | undefined {
+  return web ? async () => [{ [clave]: MARCADOR } as Record<K, string>] : undefined;
 }
 
 /**

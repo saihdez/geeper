@@ -33,3 +33,6 @@ packages/*/dist/
 # Archify: diagramas y páginas que genera la skill en la carpeta de trabajo
 .archify/
 .vercel
+
+# Enlace local del CLI de Supabase (referencia del proyecto).
+/supabase/.temp/
