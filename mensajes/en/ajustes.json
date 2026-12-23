@@ -210,7 +210,10 @@
     "pideleClaude": "Ask Claude Code in this project:",
     "copiado": "Copied",
     "copiar": "Copy",
-    "noRevisar": "Could not check: {lista}"
+    "noRevisar": "Could not check: {lista}",
+    "mostrar": "Show",
+    "ocultar": "Hide",
+    "cuantas": "{n} with changes"
   },
   "actualizar": {
     "titulo": "There is a new version of Geeper",

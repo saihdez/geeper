@@ -5,6 +5,7 @@ import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import type { Informe, Novedad } from "@/lib/novedades";
 import { Aviso, fecha, pedir, useSondeo } from "./comun";
+import { useRecordar } from "./media";
 
 const QUE_HACER = ["web", "binario", "codigo", "servicio"] as const;
 
@@ -16,6 +17,8 @@ export function Novedades() {
   const t = useTranslations("ajustes.novedades");
   const fr = useFraseServidor();
   const { datos, error, recargar } = useSondeo<Informe>("/api/novedades", 60_000, undefined, { recordar: true });
+  // Oculta de entrada: es de mantenimiento. Se recuerda si la persona la muestra.
+  const [ver, setVer] = useRecordar("geeper:novedades:ver", false);
   const [buscando, setBuscando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
@@ -51,8 +54,11 @@ export function Novedades() {
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 id="titulo-novedades" className="font-medium">{t("titulo")}</h2>
         {datos && <span className="text-xs text-tenue">{t("revisado", { fecha: fecha(datos.fecha) })}</span>}
-        <button type="button" className="boton ml-auto py-1 text-xs" disabled={buscando} onClick={() => void buscarAhora()}>{buscando ? t("buscando") : t("buscarAhora")}</button>
+        {!ver && con.length > 0 && <span className="text-xs text-tenue">{t("cuantas", { n: con.length })}</span>}
+        <button type="button" className="boton ml-auto py-1 text-xs" aria-expanded={ver} aria-controls="lista-novedades" onClick={() => setVer(!ver)}>{ver ? t("ocultar") : t("mostrar")}</button>
+        {ver && <button type="button" className="boton py-1 text-xs" disabled={buscando} onClick={() => void buscarAhora()}>{buscando ? t("buscando") : t("buscarAhora")}</button>}
       </div>
+      {ver && <div id="lista-novedades" className="space-y-3">
       <p className="text-sm text-tenue">
         {t.rich("intro", { media: (c) => <Link href="/media" className="underline">{c}</Link> })}
       </p>
@@ -103,6 +109,7 @@ export function Novedades() {
         ))}
       </ul>
       {errores.length > 0 && <p className="text-xs text-amber-200">{t("noRevisar", { lista: errores.map((n) => `${n.repo} (${fr(n.error ?? "", true)})`).join("; ") })}</p>}
+      </div>}
     </section>
   );
 }

@@ -210,7 +210,10 @@
     "pideleClaude": "Pídele a Claude Code en este proyecto:",
     "copiado": "Copiado",
     "copiar": "Copiar",
-    "noRevisar": "No se pudo revisar: {lista}"
+    "noRevisar": "No se pudo revisar: {lista}",
+    "mostrar": "Mostrar",
+    "ocultar": "Ocultar",
+    "cuantas": "{n} con cambios"
   },
   "actualizar": {
     "titulo": "Hay una versión nueva de Geeper",
