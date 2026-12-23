@@ -21,16 +21,18 @@ import type { PasoNegocio } from "@/lib/avance-negocio";
  * Todo lo demás de Geeper parte de aquí. «Saltar por ahora» usa el preset genérico.
  */
 export function PrimerArranque({
-  alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo, accion,
+  alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo, accion, empresas = [],
 }: {
   /** `letras`: la de la página leída con «Rellenar por mí»; no es parte del perfil. */
-  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">>, letras?: NegocioDesdeLink["letras"]) => Promise<unknown>;
+  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">> & { empresa?: string }, letras?: NegocioDesdeLink["letras"]) => Promise<unknown>;
   alSaltar?: () => Promise<unknown>;
   alCancelar?: () => void;
   titulo?: string;
   accion?: string;
   subtitulo?: boolean;
-  inicial?: Partial<PerfilNegocio>;
+  inicial?: Partial<PerfilNegocio> & { empresa?: string };
+  /** De cuáles puede ser un producto; sin ninguno, no se pregunta. */
+  empresas?: { id: string; nombre: string }[];
 }) {
   const t = useTranslations("ajustes.primerArranque");
   const fr = useFraseServidor();
@@ -39,6 +41,7 @@ export function PrimerArranque({
   const [preset, setPreset] = useState<IdPreset | "">(inicial?.preset ?? "");
   const [enlace, setEnlace] = useState(enlaceInicial(inicial?.enlace));
   const [redes, setRedes] = useState<string[]>(inicial?.redes ?? []);
+  const [empresa, setEmpresa] = useState(inicial?.empresa ?? "");
   const [ocupado, setOcupado] = useState(false);
   // Opcionales: lo que no se toca, no se guarda y manda el tipo de negocio.
   const [color, setColor] = useState(inicial?.colores?.principal ?? "");
@@ -172,7 +175,7 @@ export function PrimerArranque({
       accion={accion ?? t("accion")}
       ocupado={ocupado}
       error={error}
-      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined }, leido?.letras))}
+      onAccion={() => void correr(() => alGuardar({ nombre: nombre.trim(), preset: preset as IdPreset, enlace: enlace.trim(), redes, idioma, ciudad: ciudad.trim() || undefined, voz: voz || undefined, logo: logo || undefined, colores: color ? { principal: color, secundario: inicial?.colores?.secundario } : undefined, ...(empresa ? { empresa } : {}) }, leido?.letras))}
       obligatorio={
         <>
           {importarEnlace()}
@@ -191,6 +194,16 @@ export function PrimerArranque({
             <span className="etiqueta">{t("p3")}</span>
             <input className="campo" value={enlace} maxLength={300} placeholder={t("ejemploEnlace")} onChange={(e) => setEnlace(e.target.value)} />
           </label>
+          {empresas.length > 0 && (
+            <label className="block text-sm">
+              <span className="etiqueta">{t("esProducto")}</span>
+              <select className="campo" value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
+                <option value="">{t("porSuCuenta")}</option>
+                {empresas.map((x) => <option key={x.id} value={x.id}>{t("productoDe", { nombre: x.nombre })}</option>)}
+              </select>
+              <span className="mt-1 block text-xs text-tenue">{t("esProductoAyuda")}</span>
+            </label>
+          )}
         </>
       }
       ajustes={

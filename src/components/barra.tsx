@@ -79,8 +79,8 @@ export function Barra({ donde = null }: { donde?: string | null }) {
           const g = { id, titulo: tGrupo(id) };
           const items = destinosDe(g.id);
           const hayActual = actual?.grupo === g.id;
-          // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
-          const plegable = g.id !== "inicio";
+          // «Inicio» y los de un solo enlace van a la vista; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
+          const plegable = g.id !== "inicio" && items.length > 1;
           const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
           const abierto = !plegable || cerrado || hayActual || manual;
           const idLista = `${idSecciones}-${g.id}`;

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { negocioActivo } from "@/lib/negocios";
+import { familias, negocioActivo } from "@/lib/negocios";
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
 import { useNegocios } from "./use-negocios";
 
@@ -16,7 +16,10 @@ export function SelectorNegocio() {
         // Los formularios toman sus valores al abrirse: se recarga para que usen el elegido.
         void cambiarNegociosCliente({ accion: "activar", id: e.target.value }).then(() => window.location.reload(), (err: unknown) => alert(err instanceof Error ? err.message : String(err)));
       }}>
-        {lista.negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+        {familias(lista).flatMap(({ negocio, productos }) => [
+          <option key={negocio.id} value={negocio.id}>{negocio.nombre}</option>,
+          ...productos.map((n) => <option key={n.id} value={n.id}>{`\u00a0\u00a0↳ ${n.nombre}`}</option>),
+        ])}
       </select>
     </label>
   );

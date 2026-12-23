@@ -6,7 +6,11 @@
 import { z } from "zod";
 import { PerfilNegocio } from "./perfil";
 
-export const Negocio = PerfilNegocio.extend({ id: z.string().min(1).max(60) });
+export const Negocio = PerfilNegocio.extend({
+  id: z.string().min(1).max(60),
+  /** Id del negocio del que es un producto (Farol es de Dimerso). Cada uno conserva su propia imagen. */
+  empresa: z.string().max(60).optional(),
+});
 export type Negocio = z.infer<typeof Negocio>;
 
 export const ListaNegocios = z.object({ activo: z.string().nullable(), negocios: z.array(Negocio).max(50) });
@@ -38,6 +42,29 @@ export function guardarEnActivo(l: ListaNegocios, cambios: object, nuevoId: stri
   return { activo: n.id, negocios: actual ? l.negocios.map((x) => (x.id === n.id ? n : x)) : [n] };
 }
 
+/** Los que pueden tener productos: los que no son producto de otro (un solo nivel). */
+export const empresasPosibles = (l: ListaNegocios, id?: string): Negocio[] =>
+  id !== undefined && l.negocios.some((n) => n.empresa === id) ? [] : l.negocios.filter((n) => !n.empresa && n.id !== id);
+
+/** Quita los lazos que no valen: a un negocio que ya no está, a sí mismo o a uno que también es producto. */
+export function conLazosValidos(l: ListaNegocios): ListaNegocios {
+  const sueltos = new Set(l.negocios.filter((n) => !n.empresa).map((n) => n.id));
+  return { ...l, negocios: l.negocios.map((n) => (n.empresa && !sueltos.has(n.empresa) ? { ...n, empresa: undefined } : n)) };
+}
+
+/** Cada empresa (o negocio suelto) con sus productos, en el orden en que se agregaron. */
+export function familias(l: ListaNegocios): { negocio: Negocio; productos: Negocio[] }[] {
+  const { negocios } = conLazosValidos(l);
+  return negocios.filter((n) => !n.empresa).map((negocio) => ({ negocio, productos: negocios.filter((n) => n.empresa === negocio.id) }));
+}
+
+function revisarEmpresa(l: ListaNegocios, n: Negocio): Negocio {
+  if (n.empresa && !empresasPosibles(l, n.id).some((x) => x.id === n.empresa)) {
+    throw new Error("Un producto sólo puede ser de un negocio que no sea, a su vez, producto de otro.");
+  }
+  return n;
+}
+
 export function aplicar(l: ListaNegocios, a: AccionNegocios, nuevoId: string): ListaNegocios {
   const existe = (id: string) => {
     const n = l.negocios.find((x) => x.id === id);
@@ -46,15 +73,16 @@ export function aplicar(l: ListaNegocios, a: AccionNegocios, nuevoId: string): L
   };
   if (a.accion === "activar") return { ...l, activo: existe(a.id).id };
   if (a.accion === "borrar") {
-    const negocios = l.negocios.filter((x) => x.id !== existe(a.id).id);
+    // Sus productos se quedan, por su cuenta.
+    const negocios = l.negocios.filter((x) => x.id !== existe(a.id).id).map((x) => (x.empresa === a.id ? { ...x, empresa: undefined } : x));
     return { activo: l.activo === a.id ? (negocios[0]?.id ?? null) : l.activo, negocios };
   }
   if (a.id === undefined) {
-    const n = Negocio.parse({ ...a.datos, id: nuevoId });
+    const n = revisarEmpresa(l, Negocio.parse({ ...a.datos, id: nuevoId }));
     // El recién configurado pasa a ser el que se usa.
     return ListaNegocios.parse({ activo: n.id, negocios: [...l.negocios, n] });
   }
   const antes = existe(a.id);
-  const n = Negocio.parse({ ...a.datos, id: antes.id, creado: antes.creado, modo: antes.modo });
+  const n = revisarEmpresa(l, Negocio.parse({ ...a.datos, id: antes.id, creado: antes.creado, modo: antes.modo }));
   return { ...l, negocios: l.negocios.map((x) => (x.id === n.id ? n : x)) };
 }

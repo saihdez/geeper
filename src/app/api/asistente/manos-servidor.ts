@@ -325,7 +325,7 @@ const tableroCrear: Hacer = async ({ d }) => {
 const estiloCrear: Hacer = async ({ d }) => {
   const color = d.color && /^#[0-9a-fA-F]{6}$/.test(d.color) ? d.color : undefined;
   await llamar(crearEstilo, "/api/plantillas", { nombre: d.nombre, ...(color ? { color } : {}) });
-  return { texto: `Creé el estilo «${d.nombre}». Ya lo puedes elegir al crear un video.`, href: "/plantillas" };
+  return { texto: `Creé el estilo «${d.nombre}». Ya lo puedes elegir al crear un video.`, href: "/negocios#estilos" };
 };
 
 const negocioCrear: Hacer = async ({ d }) => {

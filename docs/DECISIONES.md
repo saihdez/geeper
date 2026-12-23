@@ -1643,3 +1643,19 @@ con Cycles en el **procesador**: un modelo de un millón de caras tardó 42 s, a
 - «Modelo ligero» de Escenas 3D (`modelo_ligero.py`) sigue: arma niveles de detalle para un juego y no hornea.
 - La vista de malla llega a la escena de `<model-viewer>` por dentro; al subir la versión fijada, revisarla.
 - STL: el lado más largo sale de 100 mm.
+
+## 88. «Tu estilo» dentro de «Mi negocio», y empresas con productos (2026-12-23)
+
+**Problema:** cada negocio ya tenía su estilo, pero se editaba en dos secciones y lo cambiado en una no llegaba a la otra.
+
+**Decisión:** una sola sección, «Mi negocio». La imagen de cada marca (logo, colores, letra, subtítulos, cierre, portada) se
+cambia en su paso «Tu imagen». Los estilos que no son de una marca quedan abajo, en «Otros estilos»; `/plantillas` lleva ahí.
+Una marca puede ser producto de otra (Farol, de Dimerso): un solo nivel y **sin heredar** logo, colores ni letra.
+
+**Detalles que importan:**
+- El estilo sigue en `Plantilla` (los videos lo usan por su slug). Colores, logo y letra van y vuelven entre el estilo y el
+  negocio; al cambiar el negocio sólo se reescribe lo que cambió, así no se pierden la frase final ni la música ajustadas.
+- De quién es cada producto se guarda también en `empresas.json`: una versión anterior de la app comparte la carpeta y borra
+  de `negocios.json` los campos que no conoce.
+- A la IA le llega sólo el nombre de la empresa o de los productos, nunca los datos de otra marca.
+- El logo de un negocio vive en `marcas-web/`; antes el video lo descartaba y el editor no dejaba guardar.

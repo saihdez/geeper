@@ -137,11 +137,7 @@
     },
     "negocio": {
       "titulo": "My business",
-      "palabras": "business company brand client profile switch add your business"
-    },
-    "estilo": {
-      "titulo": "Your style",
-      "palabras": "channel styles templates design brand colors logo style"
+      "palabras": "business company brand client profile switch add your business style channel styles templates design colors logo product"
     },
     "trabajos": {
       "titulo": "In progress",
@@ -640,7 +636,9 @@
     "creando": "Creating…",
     "importar": "Import",
     "crearN": "Create {n} videos",
-    "crear": "Create the video"
+    "crear": "Create the video",
+    "tusMarcas": "Your brands",
+    "otrosEstilos": "Other styles"
   },
   "tablaVideos": {
     "excel": "That's an Excel file. In Excel: File → Save as → “CSV”. Or easier: select the rows, copy them and paste them in the box below.",

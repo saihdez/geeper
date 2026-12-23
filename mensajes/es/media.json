@@ -148,7 +148,7 @@
       "noDisco": "No se pudo leer el disco.",
       "instaladasPorTi": "Instaladas por ti",
       "favoritas": "Favoritas",
-      "letrasSirven": "Las letras instaladas sirven en tus videos, en las webs y en «Tu estilo», también sin internet.",
+      "letrasSirven": "Las letras instaladas sirven en tus videos, en las webs y en «Mi negocio», también sin internet.",
       "diagnostico": "Diagnóstico",
       "appsCatalogo": "Apps en el catálogo",
       "instaladas": "Instaladas",
@@ -517,7 +517,7 @@
       "nuevas": "Las más nuevas",
       "nombre": "Nombre (A–Z)"
     },
-    "instalaste": "Instalaste la letra {familia}: ya la puedes usar en tus videos y en «Tu estilo».",
+    "instalaste": "Instalaste la letra {familia}: ya la puedes usar en tus videos y en «Mi negocio».",
     "noSePudoInstalar": "No se pudo instalar {familia}: {error}",
     "subs": {
       "todas": "Todas las fuentes",

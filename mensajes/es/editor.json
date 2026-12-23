@@ -221,16 +221,15 @@
     "estiloPorDefecto": "Estilo",
     "crearCopia": "Crear la copia",
     "creandoEstilo": "Creando el estilo…",
-    "titulo": "Tu estilo",
-    "intro": "El aspecto de tus videos: marca, logo, colores, letra y cierre. Cambiar un estilo no toca los videos ya hechos; se aplica cuando los vuelves a crear.",
+    "titulo": "Otros estilos",
+    "intro": "Para un canal o una serie que no es de ninguna de tus marcas. El estilo de cada marca está arriba, en «Tu imagen».",
     "cargando": "Cargando tus estilos…",
-    "vacio": "Todavía no hay estilos.",
-    "crearMiEstilo": "Crear mi estilo",
-    "vacioEjemplo": "Escribes el link de tu página y Geeper arma un estilo con tus colores, tu letra y tu logo.",
+    "vacio": "No tienes estilos aparte.",
     "nombreCopia": "Nombre de la copia",
     "crearCopiaForm": "Crear copia",
     "escribeNombre": "Escribe un nombre para la copia.",
-    "cerrar": "Cerrar"
+    "cerrar": "Cerrar",
+    "dePartida": "De partida"
   },
   "aparienciaPlantilla": {
     "formato": {

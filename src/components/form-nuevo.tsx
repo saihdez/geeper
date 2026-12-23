@@ -24,6 +24,8 @@ import { SelectorVozNuevo, type VozNuevo } from "./selector-voz-nuevo";
 
 interface Plantilla {
   slug: string;
+  /** El negocio del que es el estilo; null si es uno aparte. */
+  negocio?: string | null;
   nombre: string;
   datos: { descripcion: string; voz?: { idioma?: string } };
 }
@@ -262,10 +264,12 @@ export function FormNuevo() {
             <div>
               <label className="etiqueta" htmlFor="plantilla">{t("estiloCanal")}</label>
               <select id="plantilla" className="campo" value={plantilla} onChange={(e) => setPlantilla(e.target.value)}>
-                {datos?.plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
+                {[{ id: "tusMarcas" as const, filas: datos?.plantillas.filter((p) => p.negocio) }, { id: "otrosEstilos" as const, filas: datos?.plantillas.filter((p) => !p.negocio) }].map((g) => !!g.filas?.length && (
+                  <optgroup key={g.id} label={t(g.id)}>{g.filas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}</optgroup>
+                ))}
               </select>
               <p className="mt-1 text-xs text-tenue">{datos?.plantillas.find((p) => p.slug === plantilla)?.datos.descripcion}</p>
-              <a href={ruta("/plantillas?nueva=1")} className="mt-1 inline-block text-xs text-cyan-300 underline">{t("creaTuyo")}</a>
+              <a href={ruta("/negocios?nueva=1#estilos")} className="mt-1 inline-block text-xs text-cyan-300 underline">{t("creaTuyo")}</a>
             </div>
           </div>
           {opcionesAvatar()}

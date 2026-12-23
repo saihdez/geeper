@@ -148,7 +148,7 @@
       "noDisco": "Could not read the disk.",
       "instaladasPorTi": "Installed by you",
       "favoritas": "Favorites",
-      "letrasSirven": "Installed fonts work in your videos, in websites and in \"Your style\", also without internet.",
+      "letrasSirven": "Installed fonts work in your videos, in websites and in \"My business\", also without internet.",
       "diagnostico": "Diagnostics",
       "appsCatalogo": "Apps in the catalog",
       "instaladas": "Installed",
@@ -517,7 +517,7 @@
       "nuevas": "Newest",
       "nombre": "Name (A–Z)"
     },
-    "instalaste": "You installed the font {familia}: you can now use it in your videos and in \"Your style\".",
+    "instalaste": "You installed the font {familia}: you can now use it in your videos and in \"My business\".",
     "noSePudoInstalar": "Could not install {familia}: {error}",
     "subs": {
       "todas": "All fonts",

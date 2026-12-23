@@ -883,7 +883,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
     },
   ],
   "resultado": {
-    "href": "/plantillas",
+    "href": "/negocios#estilos",
     "texto": "Creé el estilo «Mío». Ya lo puedes elegir al crear un video.",
   },
 }
@@ -903,7 +903,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
     },
   ],
   "resultado": {
-    "href": "/plantillas",
+    "href": "/negocios#estilos",
     "texto": "Creé el estilo «Mío». Ya lo puedes elegir al crear un video.",
   },
 }
@@ -922,7 +922,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
     },
   ],
   "resultado": {
-    "href": "/plantillas",
+    "href": "/negocios#estilos",
     "texto": "Creé el estilo «Mío». Ya lo puedes elegir al crear un video.",
   },
 }

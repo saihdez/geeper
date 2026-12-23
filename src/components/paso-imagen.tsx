@@ -1,6 +1,5 @@
 "use client";
 /** Paso «Tu imagen»: logo, dos colores, letra y cómo queda. */
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { hacerLegible } from "@/lib/colores-marca";
@@ -149,7 +148,6 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
           <span className="inline-block rounded-full px-4 py-1.5 text-sm font-semibold" style={{ border: `2px solid ${colores.acento1}`, fontFamily: `"${imagen.texto ?? "Inter"}", sans-serif` }}>{t("escribenos")}</span>
         </div>
       </div>
-      {negocio.nombre !== "Mi negocio" && datos?.estilo && <Link href={`/plantillas?estilo=${encodeURIComponent(datos.estilo)}`} className="text-sm text-cyan-300 underline">{t("ajustarMas")}</Link>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );

@@ -1,20 +1,24 @@
 /**
  * El estilo de canal de cada negocio («mi-negocio» y «mi-negocio-<id>»): nombre, color, logo, frase final,
  * voz y música. Es el que viene puesto al crear un video. Se crea la primera vez que hace falta y, al cambiar
- * ese negocio, se actualizan sólo esos datos (lo demás que la persona ajuste en «Tu estilo» se queda).
+ * ese negocio, se actualiza sólo lo que cambió (lo demás que la persona ajuste en su estilo se queda). Al
+ * revés también: los colores, el logo y la letra que se cambian en el estilo vuelven al negocio.
  * Sólo servidor.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { LICENCIA_LIBRE, PREFIJO_LIBRE } from "./animos-musica";
 import { hacerLegible } from "./colores-marca";
 import { db } from "./db";
 import { logoDeMarcaWeb } from "./marca-web";
 import type { Imagen } from "./memoria";
-import { memoriaDe } from "./memoria-disco";
+import { cambiarMemoria, memoriaDe } from "./memoria-disco";
 import { negocioActivo, type Negocio } from "./negocios";
 import type { PerfilNegocio } from "./perfil";
-import { leerNegocios } from "./perfil-disco";
+import { cambiarNegocios, leerNegocios } from "./perfil-disco";
 import { DatosPlantilla } from "./plantillas-esquema";
 import { ESTILO_INICIAL, ESTILO_NEGOCIO, esEstiloDeNegocio, slugEstilo, tieneNombrePropio, valoresPara } from "./presets";
+import { dirDatos } from "./rutas";
 import { KOKORO } from "./voces-kokoro";
 
 const IDIOMA_MPT: Record<string, string> = { es: "es-ES", en: "en-US", pt: "pt-BR" };
@@ -46,6 +50,14 @@ export function datosDeNegocio(perfil: PerfilNegocio, base: DatosPlantilla, imag
     mpt: { ...base.mpt, voice_name: voz, video_language: IDIOMA_MPT[idioma] ?? "es-ES" },
     musica: { volumen: 0.14, ducking: true, carpeta: `${PREFIJO_LIBRE}${animoMusica}`, licencia: LICENCIA_LIBRE },
   });
+}
+
+/** `base` con sólo lo que va de `antes` a `despues`: lo ajustado a mano en el estilo no se pierde. */
+export function soloLoQueCambio<T>(base: T, antes: T, despues: T): T {
+  if (JSON.stringify(antes) === JSON.stringify(despues)) return base;
+  const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!objeto(base) || !objeto(antes) || !objeto(despues)) return despues;
+  return Object.fromEntries(Object.keys(despues).map((k) => [k, soloLoQueCambio(base[k], antes[k], despues[k])])) as T;
 }
 
 const CLAVE_DUENO = "estilo-negocio-dueno";
@@ -95,8 +107,48 @@ export async function sincronizarEstiloNegocio(
   const imagen = memoriaDe(negocio.id).imagen;
   if (op.imagenAntes?.titulos && !imagen?.titulos) base.tipografia.titulos = "Inter";
   if (op.imagenAntes?.texto && !imagen?.texto) base.tipografia.texto = "Inter";
-  const datos = datosDeNegocio(negocio, base, imagen);
+  const nuevos = datosDeNegocio(negocio, base, imagen);
+  const datos = fila ? soloLoQueCambio(base, datosDeNegocio(antes ?? negocio, base, op.imagenAntes ?? imagen), nuevos) : nuevos;
   await db.plantilla.upsert({ where: { slug }, create: { slug, nombre: negocio.nombre, datos }, update: { nombre: negocio.nombre, datos } });
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** El logo como lo guarda un negocio: relativo y en `marcas-web/`, de donde lo toman las webs y los estilos. */
+function logoParaNegocio(abs: string): string {
+  const rel = path.join("marcas-web", path.basename(abs));
+  const destino = path.join(dirDatos(), rel);
+  if (path.resolve(abs) !== destino) {
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    fs.copyFileSync(abs, destino);
+  }
+  return rel;
+}
+
+/** Lo que se cambió a mano en el estilo de un negocio, de vuelta en el negocio: su imagen es una sola. */
+export async function llevarEstiloAlNegocio(slug: string, antes: DatosPlantilla, despues: DatosPlantilla): Promise<void> {
+  const negocio = esEstiloDeNegocio(slug) ? (await estilosDeNegocios()).get(slug) : undefined;
+  if (!negocio) return;
+  const cambios: Partial<Negocio> = {};
+  const { acento1, acento2 } = despues.colores;
+  const otro1 = acento1 !== antes.colores.acento1 && HEX.test(acento1);
+  const otro2 = acento2 !== antes.colores.acento2 && HEX.test(acento2);
+  if (otro1 || otro2) {
+    const principal = otro1 ? acento1 : (negocio.colores?.principal ?? (HEX.test(acento1) ? acento1 : undefined));
+    if (principal) cambios.colores = { principal, secundario: otro2 ? acento2 : negocio.colores?.secundario };
+  }
+  if (despues.marca.logo !== antes.marca.logo) cambios.logo = despues.marca.logo ? logoParaNegocio(despues.marca.logo) : undefined;
+  if (Object.keys(cambios).length) cambiarNegocios({ accion: "guardar", id: negocio.id, datos: { ...negocio, ...cambios } });
+  const letra: Imagen = {};
+  if (despues.tipografia.titulos !== antes.tipografia.titulos) letra.titulos = despues.tipografia.titulos;
+  if (despues.tipografia.texto !== antes.tipografia.texto) letra.texto = despues.tipografia.texto;
+  if (letra.titulos || letra.texto) await cambiarMemoria(negocio.id, (m) => ({ ...m, imagen: { ...m.imagen, ...letra } }));
+}
+
+/** El negocio de cada estilo de negocio (por su slug). */
+export async function estilosDeNegocios(): Promise<Map<string, Negocio>> {
+  const dueno = await duenoEstilo();
+  return new Map(leerNegocios().negocios.map((n) => [slugEstilo(n.id, dueno), n]));
 }
 
 /** Antes de usar un estilo de negocio que todavía no existe, se arma con los datos de su negocio. */

@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { archivo, useSondeo } from "./comun";
 import { DatosNegocio } from "./datos-negocio";
 import { PasoDiferencia } from "./paso-diferencia";
-import { PasoImagen } from "./paso-imagen";
+import { EstiloMarca } from "./estilo-marca";
 import { PasoVoz } from "./paso-voz";
 import { useMemoria } from "./use-memoria";
 
@@ -63,7 +63,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
         <DatosNegocio />
       </>
     ),
-    imagen: <PasoImagen key={negocio.id} negocio={negocio} />,
+    imagen: <EstiloMarca key={negocio.id} negocio={negocio} />,
     voz: <PasoVoz key={negocio.id} negocio={negocio.id} />,
     diferencia: <PasoDiferencia key={negocio.id} negocio={negocio.id} />,
     crear: <PasoCrear tema={temasPropios(memoria.diferencia)[0] ?? PRESETS[negocio.preset].temas[0]} />,

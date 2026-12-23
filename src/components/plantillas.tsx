@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import type { EstiloPlantilla } from "@/lib/estilos-plantilla";
@@ -7,7 +7,8 @@ import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { EditorPlantilla, EstilosDePartida, MarcaDeWeb, type FilaPlantilla, type IdEstilo, type RespuestaMarcaWeb } from "./editor-plantilla";
 import { AparienciaPlantilla } from "./apariencia-plantilla";
 import { usePerfil } from "./use-perfil";
-import { Vacio } from "./vacio";
+import { ES_WEB } from "@/lib/web";
+import { ESTILO_INICIAL } from "@/lib/presets";
 
 function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantilla; abierta: boolean; alEditar: () => void; alDuplicar: () => void; alColor: () => void }) {
   const t = useTranslations("editor.plantillas");
@@ -19,12 +20,15 @@ function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantil
         {[c.acento1, c.acento2, c.activa, c.tinta].map((x, i) => <span key={i} className="h-6 w-6 rounded-full border-2 border-[#141821]" style={{ background: x }} />)}
       </div>
       <div className="min-w-0 flex-1 basis-40">
-        <h2 className="font-medium">{fr(p.nombre)}</h2>
+        <h3 className="font-medium">
+          {fr(p.nombre)}
+          {p.slug === ESTILO_INICIAL && <span className="ml-2 rounded bg-[rgb(var(--tinta)/.08)] px-1.5 py-0.5 text-xs font-normal text-tenue">{t("dePartida")}</span>}
+        </h3>
         <p className="line-clamp-2 text-xs text-tenue">
           {p.datos.tipografia.titulos} · {t("usos", { n: p.usos })}{p.datos.descripcion ? ` · ${fr(p.datos.descripcion)}` : ""}
         </p>
       </div>
-      {!abierta && <button type="button" className="boton boton-primario" onClick={alEditar}>{t("editar")}</button>}
+      {!abierta && <button type="button" className="boton" onClick={alEditar}>{t("editar")}</button>}
       <button type="button" className="boton" onClick={alColor} title={t("colorPortadaAyuda")}>{t("colorPortada")}</button>
       <button type="button" className="boton" onClick={alDuplicar} title={t("duplicarAyuda")}>{t("duplicar")}</button>
     </div>
@@ -133,6 +137,7 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   );
 }
 
+/** Los estilos que no son de ninguna marca (una serie, un canal aparte). El de cada marca se cambia en ella. */
 export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("editor.plantillas");
   const { datos, recargar } = useSondeo<{ plantillas: FilaPlantilla[] }>("/api/plantillas", 600_000);
@@ -140,7 +145,13 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
   // «Color y portada» y el editor no se abren a la vez: el editor guarda la plantilla entera desde su copia.
   const [color, setColor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // «Nuevo» enlaza a /plantillas?nueva=1 para abrir «Nueva plantilla» directo.
+  // En la web los negocios viven en el navegador y no se sabe de cuál es cada estilo: se muestran todos.
+  const sueltos = datos?.plantillas.filter((p) => ES_WEB || !p.negocio);
+  const listo = !!datos;
+  useEffect(() => {
+    if (listo && window.location.hash === "#estilos") document.getElementById("estilos")?.scrollIntoView();
+  }, [listo]);
+  // «Nuevo» enlaza a /negocios?nueva=1#estilos para abrir «Nuevo estilo» directo.
   const [nueva, setNueva] = useState(abrirNueva);
 
   // «Duplicar» abre un campo en la tarjeta: la ventanita del navegador para pedir un texto no existe en la app de escritorio (el botón no hacía nada).
@@ -166,13 +177,13 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
   }
 
   return (
-    <section className="space-y-4">
+    <section id="estilos" className="scroll-mt-20 space-y-3 pt-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="titulo-pagina">{t("titulo")}</h1>
+          <h2 className="font-semibold">{t("titulo")}</h2>
           <p className="text-sm text-tenue">{t("intro")}</p>
         </div>
-        {!nueva && <button type="button" className="boton boton-primario" onClick={() => { setAbierta(null); setColor(null); setNueva(true); }}>{t("nuevoEstilo")}</button>}
+        {!nueva && <button type="button" className="boton" onClick={() => { setAbierta(null); setColor(null); setNueva(true); }}>{t("nuevoEstilo")}</button>}
       </div>
       {nueva && datos && (
         <NuevaPlantilla plantillas={datos.plantillas} alCerrar={() => setNueva(false)}
@@ -180,8 +191,8 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && <Cargando>{t("cargando")}</Cargando>}
-      {datos?.plantillas.length === 0 && <Vacio texto={t("vacio")} accion={{ texto: t("crearMiEstilo"), alPulsar: () => setNueva(true) }} ejemplo={t("vacioEjemplo")} />}
-      {datos?.plantillas.map((p) => (
+      {sueltos?.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
+      {sueltos?.map((p) => (
         <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-4">
           <Resumen p={p} abierta={abierta === p.slug} alEditar={() => { setColor(null); setAbierta(p.slug); }} alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre, t("sufijoCopia")) })} alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }} />
           {copia?.base === p.slug && (

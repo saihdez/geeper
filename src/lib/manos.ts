@@ -664,7 +664,7 @@ const DESPUES: Mano[] = [
     id: "estilo.crear",
     titulo: "Crear un estilo para tus videos",
     que: "Crea un estilo nuevo de canal (colores, letras, voz y forma de los videos) para usarlo al crear videos.",
-    destino: "estilo",
+    destino: "negocio",
     tarjeta: false,
     campos: () => [
       { clave: "nombre", etiqueta: "Nombre del estilo", tipo: "texto", requerido: true },

@@ -84,6 +84,17 @@ describe("además", () => {
     expect(datosIdea(campana, null)).not.toHaveProperty("lo_que_dice_el_dueno");
     expect(datosIdea(campana, null, { a_quien_ayuda: "x" })).toHaveProperty("lo_que_dice_el_dueno");
   });
+  it("la IA sabe de qué empresa es un producto, sin recibir los datos de la empresa ni de sus hermanos", async () => {
+    const dimerso = await negocio("Dimerso", [{ accion: "dato", texto: "Secreto de Dimerso", tipo: "precio" }]);
+    const alta = (nombre: string) => cambiarNegocios({ accion: "guardar", datos: { nombre, preset: "belleza", enlace: "x", empresa: dimerso.id } }).activo!;
+    const farol = alta("Farol");
+    await accionMemoria(alta("Booka"), { accion: "dato", texto: "Secreto de Booka", tipo: "precio" });
+    const c = contextoNegocio({ id: farol, nombre: "Farol" }, "guion");
+    expect(c?.datos).toEqual({ marca: "Farol", es_un_producto_de: "Dimerso" });
+    expect(contextoNegocio(dimerso, "guion")?.datos).toMatchObject({ sus_productos: ["Farol", "Booka"] });
+    expect(JSON.stringify(contextoNegocio(dimerso, "guion"))).not.toContain("Secreto de Booka");
+    expect(contextoNegocio({ id: farol, nombre: "Farol" }, "temas")).toBeNull();
+  });
   it("una campaña toma sólo el negocio que se llama como su marca", async () => {
     await negocio("Café Luna", []);
     expect(negocioDeMarca("cafe luna")?.nombre).toBe("Café Luna");

@@ -27,7 +27,9 @@ describe("panel de la izquierda", () => {
   it("a la vista están Inicio y todos los grupos, también el de lo técnico; ya no hay interruptor de modo", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Crear", "Editar", "Extras", "Publicar", "Mi negocio", "Avanzado"]);
+    expect(titulos).toEqual(["Crear", "Editar", "Extras", "Publicar", "Avanzado"]);
+    // «Mi negocio» es un solo enlace: a la vista, sin grupo que abrir.
+    expect(nav).toMatch(/<ul id="[^"]*-negocio"><li><a[^>]*href="\/negocios"/);
     expect(nav).toContain('data-grupo="avanzado"');
     // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
     expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);

@@ -180,6 +180,6 @@ describe("manos y el mapa de la plataforma", () => {
 
   it("las secciones donde se crea algo tienen al menos una mano", () => {
     const con = new Set(MANOS.map((m) => m.destino));
-    for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas", "avatares", "escenas3d", "invitaciones", "audio", "crearImagen", "quitarFondo", "angulos", "tablero", "estilo", "negocio"] as const) expect(con.has(s), s).toBe(true);
+    for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas", "avatares", "escenas3d", "invitaciones", "audio", "crearImagen", "quitarFondo", "angulos", "tablero", "negocio"] as const) expect(con.has(s), s).toBe(true);
   });
 });

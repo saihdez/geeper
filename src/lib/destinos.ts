@@ -57,7 +57,6 @@ export const DESTINOS: Destino[] = [
   { id: "cuentas", ruta: "/cuentas", grupo: "publicar" },
   { id: "resultados", ruta: "/resultados", grupo: "publicar" },
   { id: "negocio", ruta: "/negocios", grupo: "negocio" },
-  { id: "estilo", ruta: "/plantillas", grupo: "negocio" },
   { id: "trabajos", ruta: "/trabajos", grupo: "avanzado" },
   { id: "programas", ruta: "/programas", grupo: "avanzado" },
   { id: "ayuda", ruta: "/ayuda", grupo: "pie" },
