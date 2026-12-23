@@ -16,7 +16,7 @@ import { listarWebs } from "./webs/disco";
 
 export const CATEGORIAS = [
   { id: "videos", titulo: "Videos", crear: { texto: "Nuevo video", ruta: "/nuevo" } },
-  { id: "imagenes", titulo: "Imágenes", crear: { texto: "Crear una imagen", ruta: "/workflows" } },
+  { id: "imagenes", titulo: "Imágenes", crear: { texto: "Crear una imagen", ruta: "/imagen" } },
   { id: "audio", titulo: "Música y voz", crear: { texto: "Crear audio", ruta: "/audio" } },
   { id: "avatares", titulo: "Avatares", crear: { texto: "Crear un avatar", ruta: "/avatares" } },
   { id: "3d", titulo: "3D", crear: { texto: "Pasar una foto a 3D", ruta: "/foto-a-3d" } },

@@ -543,7 +543,7 @@ export function Shady() {
     switch (vista.tipo) {
       case "packs": return <VistaPacks />;
       case "plugins": return <VistaPlugins />;
-      case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} ir={ir} />;
+      case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} />;
       case "sites": return <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "entregas": return <VistaEntregas />;
       case "programadas": return <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />;

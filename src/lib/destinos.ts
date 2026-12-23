@@ -34,6 +34,7 @@ export const DESTINOS: Destino[] = [
   { id: "apps", ruta: "/media", grupo: "inicio" },
   { id: "shady", ruta: "/shady", grupo: "inicio" },
   { id: "nuevo", ruta: "/nuevo", grupo: "crear" },
+  { id: "crearImagen", ruta: "/imagen", grupo: "crear" },
   { id: "imagenes", ruta: "/workflows", grupo: "crear" },
   { id: "audio", ruta: "/audio", grupo: "crear" },
   { id: "clips", ruta: "/clips", grupo: "crear" },

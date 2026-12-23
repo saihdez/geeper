@@ -1,5 +1,6 @@
 {
   "titulo": "Images",
+  "tituloPagina": "Create an image",
   "intro": "Tell me what image you want and I'll draw it on your computer, for free.",
   "pedidoEtiqueta": "What image do you want",
   "pedidoPlaceholder": "For example: an orange cat asleep on a sunny windowsill",

@@ -7,7 +7,7 @@ import { CabeceraEstudio } from "./estudio-comun";
 import { Novedades } from "./novedades";
 
 const PASOS = [
-  { id: "video", ruta: "/nuevo" }, { id: "clips", ruta: "/clips" }, { id: "imagen", ruta: "/workflows" },
+  { id: "video", ruta: "/nuevo" }, { id: "clips", ruta: "/clips" }, { id: "imagen", ruta: "/imagen" },
   { id: "foto3d", ruta: "/foto-a-3d" }, { id: "fondo", ruta: "/fondo" }, { id: "publicar", ruta: "/cuentas" },
 ] as const;
 const PREGUNTAS = ["cuesta", "internet", "lento", "tarjeta", "corto", "donde", "falta"] as const;

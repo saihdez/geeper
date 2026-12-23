@@ -58,7 +58,7 @@ const I = {
 
 export const HERRAMIENTAS: Herramienta[] = [
   { id: "video", grupo: "crear", color: "#60a5fa", icono: I.video, ruta: "/nuevo" },
-  { id: "imagen", grupo: "crear", color: "#a78bfa", icono: I.imagen, ruta: "/workflows" },
+  { id: "imagen", grupo: "crear", color: "#a78bfa", icono: I.imagen, ruta: "/imagen" },
   { id: "audio", grupo: "crear", color: "#f472b6", icono: I.musica, ruta: "/audio", insignia: "nuevo" },
   { id: "clips", grupo: "crear", color: "#fb923c", icono: I.tijera, ruta: "/clips" },
   { id: "avatar", grupo: "crear", color: "#34d399", icono: I.persona, ruta: "/avatares" },

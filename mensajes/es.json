@@ -59,6 +59,10 @@
       "titulo": "Nuevo video",
       "palabras": "crear generar tema lote proyecto pagina web"
     },
+    "crearImagen": {
+      "titulo": "Crear una imagen",
+      "palabras": "crear imagen generar foto dibujo ilustracion poster ia texto a imagen"
+    },
     "imagenes": {
       "titulo": "Workflows",
       "palabras": "workflows recetas comfyui imagen video sonido audio 3d ia quitar fondo"

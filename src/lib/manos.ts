@@ -628,7 +628,7 @@ const DESPUES: Mano[] = [
     id: "imagen.crear",
     titulo: "Crear una imagen",
     que: "Crea imágenes nuevas a partir de una descripción (hasta 4 a la vez), que quedan en la biblioteca.",
-    destino: "imagenes",
+    destino: "crearImagen",
     tarjeta: true,
     tarda: "un minuto",
     campos: () => [

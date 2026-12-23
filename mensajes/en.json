@@ -59,6 +59,10 @@
       "titulo": "New video",
       "palabras": "create make generate topic batch project web page video"
     },
+    "crearImagen": {
+      "titulo": "Create an image",
+      "palabras": "create image generate picture photo drawing illustration poster ai text to image"
+    },
     "imagenes": {
       "titulo": "Workflows",
       "palabras": "workflows recipes comfyui image picture ai remove background"

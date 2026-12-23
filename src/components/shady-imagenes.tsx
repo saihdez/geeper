@@ -1,6 +1,7 @@
 "use client";
 /**
  * ShadyAI → Imágenes: pedir una imagen escribiendo, «Tus imágenes» y «Descubrir» (ideas por tema).
+ * Es también la página «Crear una imagen» del menú (/imagen).
  * También exporta `pedirImagen` y `<ImagenDeTrabajo>` para usarlos desde la conversación.
  */
 import Link from "next/link";
@@ -11,7 +12,7 @@ import { FORMATOS, CANTIDADES, MAX_PEDIDO, type ListaImagenes, type TrabajoImage
 import { pedirImagen, urlDeImagen, type FormatoImagen } from "@/servicios/shady/imagenes-cliente";
 import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegundos, type TemaIdea } from "@/servicios/shady/imagenes-ideas";
 import { useSondeo } from "./comun";
-import type { Vista } from "./shady-historial";
+import { CabeceraEstudio } from "./estudio-comun";
 
 export { pedirImagen };
 
@@ -109,8 +110,8 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
   );
 }
 
-export function VistaImagenes({ id, ir }: { id?: string; ir: (v: Vista) => void }) {
-  void ir;
+/** `pagina`: la sección «Crear una imagen» del menú, con el encabezado de las demás páginas. */
+export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: boolean }) {
   const t = useTranslations("shadyImagenes");
   const [pedido, setPedido] = useState("");
   const [formato, setFormato] = useState<FormatoImagen>("cuadrada");
@@ -192,10 +193,12 @@ export function VistaImagenes({ id, ir }: { id?: string; ir: (v: Vista) => void 
 
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 pb-8">
-      <header>
-        <h2 className="text-lg font-semibold">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("intro")}</p>
-      </header>
+      {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
+        <header>
+          <h2 className="text-lg font-semibold">{t("titulo")}</h2>
+          <p className="text-sm text-tenue">{t("intro")}</p>
+        </header>
+      )}
 
       {formularioImagen()}
 
