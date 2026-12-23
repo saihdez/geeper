@@ -1,7 +1,7 @@
 import { pedidoResumen } from "@/servicios/shady/compactar";
 import { expect, it } from "vitest";
 import { mapaParaCharla, necesitaRepos } from "@/servicios/shady/ahorro";
-import { argsClaude, argsCodex, PedidoCharla, promptCharla } from "@/servicios/shady/texto";
+import { argsClaude, argsCodex, instruccionesClaude, instruccionesCodex, NANO, PedidoCharla, promptCharla } from "@/servicios/shady/texto";
 import { sinLecturasDeCache, tokensDeUso } from "@/servicios/shady/tokens";
 
 const persona = (texto: string) => ({ rol: "persona" as const, texto });
@@ -56,4 +56,8 @@ it("el resumen cabe en un único mensaje aceptado por el servicio", () => {
   const texto = pedidoResumen([persona("a".repeat(15000)), persona("b".repeat(12000) + " final")]);
   expect(texto).toContain(" final");
   expect(PedidoCharla.safeParse({ modo: "charlar", motor: "auto", mensajes: [persona(texto)] }).success).toBe(true);
+});
+
+it("Claude y Codex reciben la regla de escribir el código mínimo sin perder comportamiento", () => {
+  for (const texto of [instruccionesClaude(), instruccionesClaude(true), instruccionesCodex("r")]) expect(texto).toContain(NANO);
 });

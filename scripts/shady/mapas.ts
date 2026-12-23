@@ -15,7 +15,7 @@ import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { versionesClaude } from "../../src/servicios/claude-version";
-import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/servicios/shady/mapas";
+import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa, TamanoCodigo } from "../../src/servicios/shady/mapas";
 import { correr } from "../../src/lib/proceso";
 import { cliArchify, piezaVisor } from "../../src/servicios/shady/visor-archify";
 import { PROHIBIDO_CLAUDE } from "../../src/servicios/shady/texto";
@@ -88,6 +88,12 @@ function resumenDe(repo: string): ResumenMapa | null {
   }
 }
 
+/** El tamaño del código, que `archify-mapa` mide con `nano-tokens` al rehacer el mapa. Sin medida, no se muestra. */
+function tamanoDe(repo: string): TamanoCodigo | undefined {
+  const base = process.env.NANO_TOKENS_DIR ?? path.join(CASA, ".cache", "nano-tokens");
+  try { return TamanoCodigo.parse(JSON.parse(readFileSync(path.join(base, repo, "ultimo.json"), "utf8"))); } catch { return undefined; }
+}
+
 /** Todo lo que hay para arreglar o revisar (sin los informativos), lo más importante primero: para «Arreglar todo». */
 function pendientesDe(repo: string): Hallazgo[] {
   const archivo = path.join(carpetaRepo(repo), "ultimo", "analysis", "findings.json");
@@ -144,6 +150,7 @@ export function estadoMapas(repos: Record<string, string>): EstadoMapas {
     const error = errorDe(repo, mapa);
     return {
       repo,
+      tamano: tamanoDe(repo),
       mapa: actualizando(repo) ? null : mapa,
       pagina: !actualizando(repo) && existsSync(paginaMapa(repo)),
       trabajando: actualizando(repo),

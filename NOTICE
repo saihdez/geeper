@@ -116,3 +116,7 @@ and blader/humanizer. Their MIT license texts and copyright notices are included
 
 The Atlas 3D viewer is not bundled: it is served from the installed tt-a1i/archify (Apache-2.0).
 It includes Three.js (MIT). Their notices and licenses come with that installation.
+
+The "minimal code" rules that ShadyAI gives its agents (src/servicios/shady/texto.ts) and the game agent
+(src/lib/juegos-texto.ts) are adapted from the nano-skill files of NVlabs/nanolize (Apache-2.0).
+The nanolize tool is not bundled: code size is read from the copy installed on the computer.

@@ -16,7 +16,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 57;
+export const VERSION_SHADY = 58;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -121,6 +121,8 @@ export const PERMITIDO_CLAUDE = [
 ];
 
 const AHORRO = "Busca primero, lee por rangos y filtra salidas largas. Agrupa consultas y pruebas. Si falta contexto, pide sólo el fragmento omitido. Evita releer archivos y repetir planes.";
+/** Escribir poco código y sin rodeos: lo esencial de la skill nano-coding de nanolize (NVIDIA, Apache-2.0). */
+export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento.";
 const SOLO = "Trabaja sin subagentes salvo que te lo pidan.";
 
 export function instruccionesClaude(ultracode = false): string {
@@ -128,7 +130,7 @@ export function instruccionesClaude(ultracode = false): string {
     // Igual en todas las tareas (sin la rama ni la carpeta): así el comienzo de la conversación se reusa del caché.
     "Trabajas desde ShadyAI, en una copia aparte del repo, en su propia rama. La persona revisa tus cambios y decide si se integran.",
     "Sigue el CLAUDE.md/AGENTS.md del repo. Las dependencias ya están instaladas; si aun así falta node_modules, `pnpm install --frozen-lockfile --prefer-offline --reporter=silent`.",
-    AHORRO, ...(ultracode ? [] : [SOLO]),
+    AHORRO, NANO, ...(ultracode ? [] : [SOLO]),
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
     "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
@@ -158,7 +160,7 @@ export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo
 export function instruccionesCodex(rama: string): string {
   return [
     `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
-    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, SOLO,
+    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, SOLO,
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
     "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");

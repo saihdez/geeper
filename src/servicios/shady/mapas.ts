@@ -57,8 +57,20 @@ export interface DiagramaMapa {
   error?: string;
 }
 
+/** Lo que mide `nano-tokens` (ultimo.json): el código propio del repo, sin pruebas, en tokens. */
+export const TamanoCodigo = z.object({
+  fecha: z.string(),
+  tokens: z.number().nonnegative(),
+  pruebas: z.number().nonnegative(),
+  mayores: z.array(z.tuple([z.string(), z.number()])),
+  /** La medida de hace una semana (o la primera que haya); null el primer día. */
+  antes: z.object({ fecha: z.string(), tokens: z.number().positive() }).nullable().catch(null),
+});
+export type TamanoCodigo = z.infer<typeof TamanoCodigo>;
+
 export interface RepoMapa {
   repo: string;
+  tamano?: TamanoCodigo;
   mapa: ResumenMapa | null;
   pagina: boolean;
   trabajando: boolean;

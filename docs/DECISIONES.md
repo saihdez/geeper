@@ -1675,3 +1675,21 @@ Una marca puede ser producto de otra (Farol, de Dimerso): un solo nivel y **sin 
   crearla) y se puede cambiar por uno de los tres de fábrica. Se parece, no la copia pieza por pieza: para eso está
   «Partir de otra web». Sin página que leer, se usa la de quien presta la identidad y, si no, los colores de sus videos.
 - A la IA se le dice si la marca tiene página, para que no invente una dirección.
+
+## 90. nanolize (NVIDIA): código mínimo y tamaño medido, sin reescribir solo (2026-12-23)
+
+**Decisión:** de `NVlabs/nanolize` (Apache-2.0) se usan tres cosas:
+- **Las reglas de código mínimo** (`nano-coding`), resumidas en `NANO` (`src/servicios/shady/texto.ts`): van en cada tarea
+  de ShadyAI, con Claude Code o con Codex. El agente de los juegos recibe una versión de una línea.
+- **El contador de tokens:** `archify-mapa` llama a `nano-tokens` con cada mapa. «Mapas de código» muestra el tamaño, cuánto
+  cambió desde hace una semana y los archivos más grandes. «Simplificar el código» prepara el pedido; la persona lo empieza.
+- **La comparación de videos** para comprobar que un cambio de código no altera el render: `nanolize product-compare a.mp4 b.mp4`
+  (idénticos) o `product-measure` (diferencia que no se ve). Salen con 0 si pasan y con 1 si no.
+
+**Lo que no se usa:**
+- La reescritura completa de un repo (`/nanolize`): Geeper tiene unos 2,4 millones de tokens de código, sin contar pruebas, y cada
+  corrida lanza agentes durante horas. Sólo a pedido del dueño y en un repo chico.
+- El plugin y su MCP: sumarían instrucciones a cada sesión para algo que casi nunca se usa.
+- `nano-code2video` para los videos de Geeper: el formato sigue siendo `geeper.json` con Hyperframes. Sirve para piezas sueltas.
+
+Todo eso vive en la PC (`skills-nano`, con su timer diario). Sin la herramienta, Geeper funciona igual y no muestra el tamaño.

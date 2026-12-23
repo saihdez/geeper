@@ -103,5 +103,12 @@
   "arreglarEmpezando": "Preparing the task…",
   "cancelar": "Cancel",
   "arreglarPedido": "Work in batches of up to 250 until all errors and warnings have been addressed. The terminal summary is partial. Read diagnostics from check/findings.json in the archify-mapa output directory. Recheck and continue while progress is possible. Never hide findings or change thresholds or exclusions. Fix what the code map (Archify) found in the repo «{repo}»: {total} items, {errores} to fix and {avisos} to review.\n\nHow:\n- Don't change what the app does or its public exports.\n- In order: first files and folders that call each other in a circle, then folders almost everything depends on, very long files and finally functions that are hard to follow (most complex first).\n- Before touching something without tests, add tests that pin down what it does today.\n- Test each fix. Run typecheck and lint together at the end unless the repo requires otherwise. If commits are allowed, make one per fix.\n- If a fix is risky, huge or needs the owner to decide something, skip it and note it.\n- Work without helpers. Filter long outputs and avoid rereading entire files.\n- The full, up-to-date list: `archify-mapa . --check --nombre {repo}` (from the repo folder). Run it again at the end to check how much it went down.\n\nAt the end, summarise what you fixed, what you left and why, and how much the map went down.\n\nThe list, most important first:",
-  "arreglarResto": "…and {n} more: see them with `archify-mapa . --check --nombre {repo}`."
+  "arreglarResto": "…and {n} more: see them with `archify-mapa . --check --nombre {repo}`.",
+  "tamanoTitulo": "Code size",
+  "tamano": "{n} tokens, not counting tests",
+  "tamanoCambio": "{cambio} since {fecha}",
+  "tamanoPronto": "Tokens are what an AI reads: with less code, every change costs less. Measured automatically with each map.",
+  "mayores": "Largest files",
+  "simplificar": "Simplify the code",
+  "simplificarPedido": "Simplify this repo's code without changing what it does. Start from these files, the largest ones, and pick only one: the one that can shrink the most without risk.\n{archivos}\n\nRules:\n- Before touching anything, run the tests that cover it. If there are none, first write tests that pin down what it does today.\n- Remove unused code, repetition and single-use layers. Use what the repo already has.\n- Keep the public interface, types, validation, error messages, texts and speed. Do not shorten names or join lines to make it look smaller.\n- Do not change or delete tests to make them pass.\n- At the end run the same tests, the type check and the linter. Tell me how much it shrank and what you could not check. If it cannot shrink without risk, say so and change nothing."
 }
