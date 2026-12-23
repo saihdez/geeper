@@ -1,4 +1,4 @@
-/** Fija lo que pinta el detalle de un repo en «Mapas de código», lo que hace cada botón y el pedido de «Arreglar todo». */
+/** Fija lo que pinta «Mapas de código» (la lista, el detalle de un repo y sus diagramas) y lo que hace cada botón. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import { pintados, pulsar } from "./ayudas/elementos";
 import { empezarPintada, esperar, olvidarEstado } from "./ayudas/estado";
 
 const e = vi.hoisted(() => ({
-  datos: null as unknown, efectos: [] as (() => void)[],
+  datos: null as unknown, error: null as string | null, efectos: [] as (() => void)[],
   recargar: vi.fn(), pedir: vi.fn(), postJson: vi.fn(), ir: vi.fn(), pedirCambio: vi.fn(), arreglar: vi.fn(),
 }));
 vi.mock("react/jsx-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
@@ -28,7 +28,7 @@ vi.mock("next-intl", async (original) => {
 });
 vi.mock("@/components/comun", async (original) => ({
   ...(await original<object>()), pedir: e.pedir, postJson: e.postJson,
-  useSondeo: () => ({ datos: e.datos, error: null, recargar: e.recargar }),
+  useSondeo: () => ({ datos: e.datos, error: e.error, recargar: e.recargar }),
 }));
 vi.mock("@/components/shady-repos", () => ({ AdministrarRepos: () => "[repos]" }));
 
@@ -54,12 +54,23 @@ const pintar = (r: RepoMapa, { instalado = true, arreglar = true } = {}) => {
     id: "demo", ir: e.ir, pedirCambio: e.pedirCambio, alCambiarRepos: () => {}, ...(arreglar ? { arreglar: e.arreglar } : {}),
   }));
 };
+const pintarLista = (datos: EstadoMapas | null, id?: string) => {
+  empezarPintada();
+  pintados.length = 0;
+  e.datos = datos;
+  return renderToStaticMarkup(createElement(VistaMapas, { id, ir: e.ir, pedirCambio: e.pedirCambio, alCambiarRepos: () => {} }));
+};
+const campo = () => pintados.findLast((p) => p.tipo === "textarea")!.props as {
+  value: string; disabled: boolean; onChange: (ev: unknown) => void; onKeyDown: (ev: unknown) => void;
+};
+const enviar = () => (pintados.findLast((p) => p.tipo === "form")!.props.onSubmit as (ev: unknown) => Promise<void>)({ preventDefault: () => {} });
 const correrEfectos = () => e.efectos.forEach((f) => f());
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-23T13:00:00Z"), toFake: ["Date", "setInterval", "clearInterval"] });
   vi.resetAllMocks();
   olvidarEstado();
+  e.error = null;
   e.postJson.mockResolvedValue({});
   e.arreglar.mockReturnValue("[arreglar]");
 });
@@ -124,5 +135,75 @@ describe("Detalle de un repo: lo que hace", () => {
     e.pedir.mockRejectedValue(new Error("404"));
     const p = await pedidoDe({ ...CON_TODO, mapa: mapa([CICLO, FUNCION, SIN_LINEA], 2, 5) });
     expect(await p.armarPedido()).toMatchSnapshot();
+  });
+});
+
+describe("Lista de repos", () => {
+  const LISTA: EstadoMapas = { instalado: true, repos: [CON_TODO, repo({ repo: "otro", trabajando: true })] };
+  it.each<[string, EstadoMapas | null, string?, string?]>([
+    ["cargando", null],
+    ["sin conexión", null, undefined, "sin red"],
+    ["con repos", LISTA],
+    ["sin Archify", { ...LISTA, instalado: false }],
+    ["un repo que ya no está", LISTA, "borrado"],
+  ])("pinta: %s", (_, datos, id, error) => {
+    e.error = error ?? null;
+    expect(pintarLista(datos, id)).toMatchSnapshot();
+  });
+
+  it("abre un repo, su mapa y lo actualiza; si falla, lo dice", async () => {
+    const uno = { ...LISTA, repos: [CON_TODO] };
+    pintarLista(uno);
+    pulsar("Ver detalle");
+    pulsar("Ver mapa");
+    expect(e.ir.mock.calls).toEqual([[{ tipo: "mapas", id: "demo" }], [{ tipo: "mapas", id: undefined, visor: { repo: "demo", vista: "completo" } }]]);
+    e.postJson.mockRejectedValue(new Error("ocupado"));
+    pulsar("Actualizar mapa");
+    await esperar();
+    expect(e.postJson).toHaveBeenCalledWith("/api/shady/mapas/demo", {});
+    expect(e.recargar).toHaveBeenCalledOnce();
+    expect(pintarLista(uno)).toContain("ocupado");
+  });
+});
+
+describe("Diagramas", () => {
+  const CREADO = "2026-12-23T12:00:00.000Z";
+  const CON_DIAGRAMAS = { ...CON_TODO, diagramas: [
+    { id: "1", pregunta: "¿Cómo entra?", estado: "listo" as const, creado: CREADO, resumen: "Así" },
+    { id: "2", pregunta: "¿Y sale?", estado: "error" as const, creado: CREADO, error: "no pudo" },
+    { id: "3", pregunta: "¿Y vuelve?", estado: "trabajando" as const, creado: CREADO },
+  ] };
+
+  it("pinta cada estado y abre el que está listo", () => {
+    expect(pintar(CON_DIAGRAMAS)).toMatchSnapshot();
+    pulsar("Ver diagrama");
+    expect(e.ir).toHaveBeenCalledWith({ tipo: "mapas", id: "demo", visor: { repo: "demo", vista: "completo", diagrama: "1" } });
+  });
+
+  it("pide el diagrama, vacía el campo y recarga", async () => {
+    pintar(CON_TODO);
+    campo().onChange({ target: { value: "  ¿Cómo funciona?  " } });
+    pintar(CON_TODO);
+    expect(campo().value).toBe("  ¿Cómo funciona?  ");
+    await enviar();
+    expect(e.postJson).toHaveBeenCalledWith("/api/shady/mapas/demo/diagramas", { pregunta: "¿Cómo funciona?", idioma: "es" });
+    expect(e.recargar).toHaveBeenCalledOnce();
+    pintar(CON_TODO);
+    expect(campo()).toMatchObject({ value: "", disabled: false });
+  });
+
+  it("con Ctrl+Enter también, no con dos letras; si falla, lo dice y conserva el texto", async () => {
+    pintar(CON_TODO);
+    campo().onChange({ target: { value: "ab" } });
+    pintar(CON_TODO);
+    await enviar();
+    expect(e.postJson).not.toHaveBeenCalled();
+    campo().onChange({ target: { value: "abc" } });
+    pintar(CON_TODO);
+    e.postJson.mockRejectedValue(new Error("sin modelo"));
+    campo().onKeyDown({ key: "Enter", ctrlKey: true });
+    await esperar();
+    expect(pintar(CON_TODO)).toContain("sin modelo");
+    expect(campo().value).toBe("abc");
   });
 });
