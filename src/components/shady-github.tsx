@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { columnas, productos, REPOS, type Columna, type Github, type Producto } from "@/servicios/shady/github";
+import { columnas, productos, REPOS, type Columna, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
 
 const color: Record<Columna, string> = {
   issue: "bg-sky-400",
@@ -15,19 +15,17 @@ const NOMBRES: Record<Producto, string> = { farol: "Farol", booka: "Booka", delf
 const estados = ["abiertos", "cerrados", "todos"] as const;
 const tipos = ["ambos", "issues", "prs"] as const;
 const POR_TANDA = 30;
-const abierta = (c: Columna) => c !== "fusionado" && c !== "cerrado";
+type Estado = typeof estados[number];
+type Tipo = typeof tipos[number];
 
-export function VistaGithub() {
-  const t = useTranslations("shady.entregas.github");
-  const idioma = useLocale();
+const enEstado = (c: Columna, estado: Estado) => estado === "todos" || (c !== "fusionado" && c !== "cerrado") === (estado === "abiertos");
+const columnaDeTipo = (c: Columna, tipo: Tipo) => tipo === "ambos" || c === "cerrado" || (c === "issue") === (tipo === "issues");
+
+/** Lee GitHub al abrir, cada minuto y al volver a la pestaña. */
+function useGithub() {
   const [datos, cambiar] = useState<Github>();
   const [error, fallo] = useState<"error" | "soloPc">();
   const [leyendo, marcar] = useState(false);
-  const [producto, elegir] = useState<Producto | "todos">("todos");
-  const [estado, filtrarEstado] = useState<typeof estados[number]>("abiertos");
-  const [tipo, filtrarTipo] = useState<typeof tipos[number]>("ambos");
-  const [consulta, buscar] = useState("");
-  const [tandas, ampliar] = useState<Partial<Record<Columna, number>>>({});
   const actual = useRef<AbortController | null>(null);
 
   const leer = useCallback(async (yaMismo = false) => {
@@ -59,16 +57,45 @@ export function VistaGithub() {
     };
   }, [leer]);
 
+  return { datos, error, leyendo, leer };
+}
+
+function ColumnaGithub({ c, grupo, cuantos, fecha, verMas }: { c: Columna; grupo: Elemento[]; cuantos: number; fecha: (ms: number) => string; verMas: () => void }) {
+  const t = useTranslations("shady.entregas.github");
+  return <section className="min-w-0 rounded-xl border border-current/10 bg-current/[.02] p-3">
+    <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <span className={"size-2 rounded-full " + color[c]} />{t(`columnas.${c}`)}
+      <span className="ml-auto rounded-full bg-current/5 px-2 text-xs tabular-nums">{grupo.length}</span>
+    </h3>
+    {!grupo.length && <p className="mt-3 text-xs text-tenue">{t("nada")}</p>}
+    {grupo.slice(0, cuantos).map((e) => <a key={`${e.producto}-${e.numero}`} href={`https://github.com/${REPOS[e.producto]}/${e.pr ? "pull" : "issues"}/${e.numero}`} target="_blank" rel="noopener noreferrer" className="tarjeta mt-3 block space-y-1 break-words p-3 hover:underline">
+      <span className="block text-xs text-tenue">{NOMBRES[e.producto]} · {e.pr ? "PR" : "Issue"} #{e.numero} ↗</span>
+      <span className="block text-sm font-medium">{e.titulo}</span>
+      <span className="block text-xs text-tenue">{e.autor && `${e.autor} · `}<time dateTime={new Date(e.actualizado).toISOString()}>{fecha(e.actualizado)}</time></span>
+    </a>)}
+    {grupo.length > cuantos && <button type="button" className="boton mt-3 w-full" onClick={verMas}>{t("verMas", { n: grupo.length - cuantos })}</button>}
+  </section>;
+}
+
+export function VistaGithub() {
+  const t = useTranslations("shady.entregas.github");
+  const idioma = useLocale();
+  const { datos, error, leyendo, leer } = useGithub();
+  const [producto, elegir] = useState<Producto | "todos">("todos");
+  const [estado, filtrarEstado] = useState<Estado>("abiertos");
+  const [tipo, filtrarTipo] = useState<Tipo>("ambos");
+  const [consulta, buscar] = useState("");
+  const [tandas, ampliar] = useState<Partial<Record<Columna, number>>>({});
+
   const fecha = (ms: number) => new Date(ms).toLocaleString(idioma, { dateStyle: "medium", timeStyle: "short" });
   const texto = consulta.trim().toLowerCase();
   // Los números de cada producto respetan los demás filtros.
   const filtrados = (datos?.elementos ?? []).filter((e) =>
-    (estado === "todos" || abierta(e.columna) === (estado === "abiertos")) &&
+    enEstado(e.columna, estado) &&
     (tipo === "ambos" || e.pr === (tipo === "prs")) &&
     `#${e.numero} ${e.titulo}`.toLowerCase().includes(texto));
   const elegidos = filtrados.filter((e) => producto === "todos" || e.producto === producto);
-  const visibles = columnas.filter((c) => (estado === "todos" || abierta(c) === (estado === "abiertos")) &&
-    (tipo === "ambos" || c === "cerrado" || (c === "issue") === (tipo === "issues")));
+  const visibles = columnas.filter((c) => enEstado(c, estado) && columnaDeTipo(c, tipo));
 
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,30 +115,18 @@ export function VistaGithub() {
       </div>
       <div className="flex flex-wrap gap-2">
         <input className="min-w-48 flex-1 rounded-lg border border-current/15 bg-transparent px-3 py-2 text-sm" type="search" placeholder={t("buscar")} aria-label={t("buscar")} value={consulta} onChange={(e) => buscar(e.target.value)} />
-        <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" aria-label={t("tipo")} value={tipo} onChange={(e) => filtrarTipo(e.target.value as typeof tipo)}>
+        <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" aria-label={t("tipo")} value={tipo} onChange={(e) => filtrarTipo(e.target.value as Tipo)}>
           {tipos.map((x) => <option key={x} value={x}>{t(`tipos.${x}`)}</option>)}
         </select>
-        <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" aria-label={t("estado")} value={estado} onChange={(e) => filtrarEstado(e.target.value as typeof estado)}>
+        <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" aria-label={t("estado")} value={estado} onChange={(e) => filtrarEstado(e.target.value as Estado)}>
           {estados.map((x) => <option key={x} value={x}>{t(`estados.${x}`)}</option>)}
         </select>
       </div>
       <div className="grid items-start gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>
         {visibles.map((c) => {
-          const grupo = elegidos.filter((e) => e.columna === c);
           const cuantos = tandas[c] ?? POR_TANDA;
-          return <section key={c} className="min-w-0 rounded-xl border border-current/10 bg-current/[.02] p-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <span className={"size-2 rounded-full " + color[c]} />{t(`columnas.${c}`)}
-              <span className="ml-auto rounded-full bg-current/5 px-2 text-xs tabular-nums">{grupo.length}</span>
-            </h3>
-            {!grupo.length && <p className="mt-3 text-xs text-tenue">{t("nada")}</p>}
-            {grupo.slice(0, cuantos).map((e) => <a key={`${e.producto}-${e.numero}`} href={`https://github.com/${REPOS[e.producto]}/${e.pr ? "pull" : "issues"}/${e.numero}`} target="_blank" rel="noopener noreferrer" className="tarjeta mt-3 block space-y-1 break-words p-3 hover:underline">
-              <span className="block text-xs text-tenue">{NOMBRES[e.producto]} · {e.pr ? "PR" : "Issue"} #{e.numero} ↗</span>
-              <span className="block text-sm font-medium">{e.titulo}</span>
-              <span className="block text-xs text-tenue">{e.autor && `${e.autor} · `}<time dateTime={new Date(e.actualizado).toISOString()}>{fecha(e.actualizado)}</time></span>
-            </a>)}
-            {grupo.length > cuantos && <button type="button" className="boton mt-3 w-full" onClick={() => ampliar({ ...tandas, [c]: cuantos + POR_TANDA })}>{t("verMas", { n: grupo.length - cuantos })}</button>}
-          </section>;
+          return <ColumnaGithub key={c} c={c} grupo={elegidos.filter((e) => e.columna === c)} cuantos={cuantos} fecha={fecha}
+            verMas={() => ampliar({ ...tandas, [c]: cuantos + POR_TANDA })} />;
         })}
       </div>
     </>}
