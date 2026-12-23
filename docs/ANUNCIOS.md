@@ -200,7 +200,7 @@ Cómo implementar el receptor en otro sistema, el contenido real de cada product
 real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs/INTEGRACIONES.md`.
 
 - **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
-  de `packages/contrato/src/{firma,campanas}.ts` (commit 567c3c6) en `src/lib/consola-dimerso/`, sin
+  de `packages/contrato/src/{firma,campanas}.ts` (commits c60f111 y 567c3c6) en `src/lib/consola-dimerso/`, sin
   cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo
   de la consola está en la PC. Para actualizarla: copiar de nuevo y cambiar el commit en la cabecera y
   en la prueba. La carpeta no se llama `consola/` porque `src/lib/consola.ts` es la de los juegos de PS2.

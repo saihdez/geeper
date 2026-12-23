@@ -1626,6 +1626,6 @@ esa pieza se muda a `src/servicios`. Sólo se movieron archivos: ninguna funció
 entrega desde el Archify instalado (`/archify/<pieza>`), que es el mismo que hace los mapas. Sin Archify no hay mapas,
 así que tampoco hace falta el visor.
 
-**Queda un aviso:** `verificarPedido` es copia exacta del contrato de la consola y una prueba lo exige. La división en
-pasos está lista en `docs/parches/consola-firma.patch`: se aplica en el repo de la consola, se commitea ahí y recién
-entonces se vuelve a copiar aquí `firma.ts` (y se cambia el commit en su cabecera y en `tests/consola-dimerso.test.ts`).
+**Contrato de la consola:** `verificarPedido` es copia exacta del contrato de la consola y una prueba lo exige. Se dividió
+en pasos con nombre primero en el repo de la consola (commit c60f111) y después se copió aquí. Cualquier otro cambio
+sigue ese orden: el original, su commit y la copia, con el commit nuevo en la cabecera y en `tests/consola-dimerso.test.ts`.
