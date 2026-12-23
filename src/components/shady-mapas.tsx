@@ -116,8 +116,9 @@ function Estado({ r }: { r: RepoMapa }) {
   if (r.error) return <p className="break-words text-xs text-red-300">{r.error}</p>;
   if (!r.mapa) return <p className="text-xs text-tenue">{t("sinMapa")}</p>;
   const fecha = new Date(r.mapa.fecha);
+  // «Ahora» se mueve cada medio minuto: un mapa recién hecho puede ser de después.
   return <p className="text-xs text-tenue"><time dateTime={r.mapa.fecha}>
-    {t("hecho", { fecha: f.relativeTime(fecha, ahora) })} · {f.dateTime(fecha, { hour: "2-digit", minute: "2-digit" })}
+    {t("hecho", { fecha: f.relativeTime(fecha, Math.max(ahora, fecha.getTime())) })} · {f.dateTime(fecha, { hour: "2-digit", minute: "2-digit" })}
   </time></p>;
 }
 

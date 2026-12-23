@@ -394,37 +394,65 @@ function guardia() {
   };
 }
 
+type Guardia = ReturnType<typeof guardia>;
+
+async function abrirNavegador(): Promise<import("playwright-core").Browser> {
+  try {
+    const pw = await import("playwright-core");
+    return await pw.chromium.launch({ executablePath: chrome() });
+  } catch {
+    throw new SinNavegador();
+  }
+}
+
+/**
+ * Cada pedido lo hace este proceso, sin seguir redirecciones: el salto vuelve al navegador, que lo pide de
+ * nuevo y pasa otra vez por aquí. Videos, audio y letras no hacen falta para leer la marca.
+ */
+async function pasarPorGuardia(ctx: import("playwright-core").BrowserContext, publica: Guardia): Promise<void> {
+  await ctx.route("**/*", async (route) => {
+    const req = route.request();
+    if (["media", "font", "websocket", "eventsource"].includes(req.resourceType())) return route.abort();
+    if (req.url().startsWith("data:") || req.url().startsWith("blob:")) return route.continue();
+    if (!(await publica(req.url()))) return route.abort("blockedbyclient");
+    try {
+      return await route.fulfill({ response: await route.fetch({ maxRedirects: 0, timeout: 20_000 }) });
+    } catch {
+      return route.abort().catch(() => {});
+    }
+  });
+}
+
+async function bajarLogo(page: import("playwright-core").Page, src: string): Promise<LogoWeb | null> {
+  try {
+    const r = await page.request.get(src, { timeout: 15_000, maxRedirects: 0 });
+    const ext = EXT_POR_TIPO[(r.headers()["content-type"] ?? "").split(";")[0]!.trim().toLowerCase()];
+    if (!r.ok() || !ext) return null;
+    const datos = await r.body();
+    return datos.length && datos.length <= MAX_LOGO ? { datos, nombre: `logo${ext}` } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** El mejor de los cuatro primeros candidatos que se pueda bajar. */
+async function buscarLogo(page: import("playwright-core").Page, logos: CapturaCruda["logos"], publica: Guardia): Promise<LogoWeb | null> {
+  for (const l of [...logos].sort((a, b) => b.puntaje - a.puntaje).slice(0, 4)) {
+    if (l.svg) return { datos: Buffer.from(l.svg, "utf8"), nombre: "logo.svg" };
+    const logo = l.src && (await publica(l.src)) ? await bajarLogo(page, l.src) : null;
+    if (logo) return logo;
+  }
+  return null;
+}
+
 async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ lectura: LecturaWeb; logo: LogoWeb | null }> {
-  let pw: typeof import("playwright-core");
-  try {
-    pw = await import("playwright-core");
-  } catch {
-    throw new SinNavegador();
-  }
-  let nav: import("playwright-core").Browser;
-  try {
-    nav = await pw.chromium.launch({ executablePath: chrome() });
-  } catch {
-    throw new SinNavegador();
-  }
+  const nav = await abrirNavegador();
   const cerrar = () => void nav.close().catch(() => {});
   signal?.addEventListener("abort", cerrar, { once: true });
   const publica = guardia();
   try {
     const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-MX", colorScheme: "light", serviceWorkers: "block" });
-    // Cada pedido lo hace este proceso, sin seguir redirecciones: el salto vuelve al navegador, que lo
-    // pide de nuevo y pasa otra vez por aquí. Videos, audio y letras no hacen falta para leer la marca.
-    await ctx.route("**/*", async (route) => {
-      const req = route.request();
-      if (["media", "font", "websocket", "eventsource"].includes(req.resourceType())) return route.abort();
-      if (req.url().startsWith("data:") || req.url().startsWith("blob:")) return route.continue();
-      if (!(await publica(req.url()))) return route.abort("blockedbyclient");
-      try {
-        return await route.fulfill({ response: await route.fetch({ maxRedirects: 0, timeout: 20_000 }) });
-      } catch {
-        return route.abort().catch(() => {});
-      }
-    });
+    await pasarPorGuardia(ctx, publica);
     const page = await ctx.newPage();
     try {
       await page.goto(destino, { waitUntil: "load", timeout: 45_000 });
@@ -438,26 +466,7 @@ async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ le
     const aspecto = await page.evaluate(LEER_ASPECTO).then(
       (a) => resumirAspecto(a as AspectoCrudo, { titulos: marca.tipografia.titulos.fuente, texto: marca.tipografia.texto.fuente }, marca.roles.acento1), () => null);
 
-    let logo: LogoWeb | null = null;
-    for (const l of [...cruda.logos].sort((a, b) => b.puntaje - a.puntaje).slice(0, 4)) {
-      if (l.svg) {
-        logo = { datos: Buffer.from(l.svg, "utf8"), nombre: "logo.svg" };
-        break;
-      }
-      if (!l.src || !(await publica(l.src))) continue;
-      try {
-        const r = await page.request.get(l.src, { timeout: 15_000, maxRedirects: 0 });
-        const tipo = (r.headers()["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
-        const ext = EXT_POR_TIPO[tipo];
-        if (!r.ok() || !ext) continue;
-        const datos = await r.body();
-        if (!datos.length || datos.length > MAX_LOGO) continue;
-        logo = { datos, nombre: `logo${ext}` };
-        break;
-      } catch {
-        /* se prueba el siguiente */
-      }
-    }
+    const logo = await buscarLogo(page, cruda.logos, publica);
     const lectura: LecturaWeb = {
       url: page.url(), fecha: new Date().toISOString().slice(0, 10), motor: "navegador", marca,
       cta: ctaDe(botones),
