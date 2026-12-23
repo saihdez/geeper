@@ -49,6 +49,43 @@
       "build": "Compilación",
       "integrar": "Integración del código",
       "confirmar": "Confirmación de la versión"
+    },
+    "pestanas": {
+      "repos": "Issues y PR",
+      "planes": "Planes de Geeper"
+    },
+    "github": {
+      "ayuda": "Todo lo que hay en GitHub de Farol, Booka, Delfín, Rumbo y Geeper. Se actualiza cada minuto.",
+      "cargando": "Trayendo todo de GitHub. La primera vez tarda unos segundos…",
+      "error": "No se pudo leer GitHub. Pulsa «Actualizar» para volver a intentarlo.",
+      "soloPc": "Esto sólo se ve desde la PC donde está Geeper.",
+      "ultima": "Última consulta a GitHub · {fecha}",
+      "fallos": "No se pudo actualizar: {productos}. Lo que ves de ahí puede faltar o estar atrasado.",
+      "actualizar": "Actualizar",
+      "producto": "Producto",
+      "general": "Todos",
+      "buscar": "Buscar por número o título",
+      "tipo": "Tipo",
+      "estado": "Estado",
+      "tipos": {
+        "ambos": "Issues y PR",
+        "issues": "Sólo issues",
+        "prs": "Sólo PR"
+      },
+      "estados": {
+        "abiertos": "Abiertos",
+        "cerrados": "Cerrados",
+        "todos": "Todos los estados"
+      },
+      "columnas": {
+        "issue": "Issues abiertos",
+        "borrador": "PR en borrador",
+        "revision": "PR abiertos",
+        "fusionado": "PR integrados",
+        "cerrado": "Cerrados"
+      },
+      "nada": "Nada por aquí",
+      "verMas": "Ver más ({n})"
     }
   },
   "espera": {

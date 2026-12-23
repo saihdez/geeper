@@ -49,6 +49,43 @@
       "build": "Build",
       "integrar": "Code integration",
       "confirmar": "Release confirmation"
+    },
+    "pestanas": {
+      "repos": "Issues and PRs",
+      "planes": "Geeper plans"
+    },
+    "github": {
+      "ayuda": "Everything on GitHub for Farol, Booka, Delfín, Rumbo and Geeper. Refreshes every minute.",
+      "cargando": "Fetching everything from GitHub. The first time takes a few seconds…",
+      "error": "Could not read GitHub. Press “Refresh” to try again.",
+      "soloPc": "This is only visible from the computer running Geeper.",
+      "ultima": "Last GitHub check · {fecha}",
+      "fallos": "Could not refresh: {productos}. What you see there may be missing or out of date.",
+      "actualizar": "Refresh",
+      "producto": "Product",
+      "general": "All",
+      "buscar": "Search by number or title",
+      "tipo": "Type",
+      "estado": "Status",
+      "tipos": {
+        "ambos": "Issues and PRs",
+        "issues": "Issues only",
+        "prs": "PRs only"
+      },
+      "estados": {
+        "abiertos": "Open",
+        "cerrados": "Closed",
+        "todos": "All statuses"
+      },
+      "columnas": {
+        "issue": "Open issues",
+        "borrador": "Draft PRs",
+        "revision": "Open PRs",
+        "fusionado": "Merged PRs",
+        "cerrado": "Closed"
+      },
+      "nada": "Nothing here",
+      "verMas": "Show more ({n})"
     }
   },
   "espera": {

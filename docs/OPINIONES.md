@@ -5,7 +5,7 @@ el dueño decide qué se hace, un agente lo implementa y la persona se entera cu
 
 ## Seguir una entrega en ShadyAI
 
-En la PC del automatizador, abre **ShadyAI → Más → Tablero de mejoras**. Busca por número
+En la PC del automatizador, abre **ShadyAI → Más → Tablero de mejoras → Planes de Geeper**. Busca por número
 o título y abre la tarjeta para ir al issue público. El tablero lee cada diez segundos la copia local
 de `~/.local/share/geeper/opiniones/tablero.json`. El temporizador consulta GitHub cada quince minutos
 y actualiza esa copia también cuando cambia el paso de una entrega. Si la última consulta supera
@@ -21,7 +21,11 @@ Para ejecutarlo, el agente vuelve a validar
 el plan y el comentario del dueño. Pasa por cola, desarrollo, pruebas y publicación. El cierre en
 GitHub aparece en Cerrados y la versión se muestra cuando existe. Un fallo en el buzón lo mueve
 a Bloqueados con el último paso conocido. Consulta el registro local antes de reintentar para evitar
-duplicar una publicación. El tablero no expone mensajes privados. Consultarlo no genera llamadas a GitHub.
+duplicar una publicación. El tablero no expone mensajes privados. Consultar los planes no genera llamadas a GitHub.
+
+La pestaña **Issues y PR** muestra los de Farol, Booka, Delfín, Rumbo y Geeper, juntos o por producto. Consulta
+GitHub con la sesión de `gh` del dueño (sólo lectura), por eso sólo responde en esta PC. La primera lectura trae
+todo el historial y las siguientes sólo lo que cambió. Los repos están en `src/servicios/shady/github.ts`.
 
 ## Activar el flujo automático en la PC del dueño
 
