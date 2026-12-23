@@ -8,8 +8,24 @@ export type DondeAbrir = "dentro" | "ventana";
 
 const CLAVE = "geeper:media:ajustes";
 
-/** Lo elegido, leído en el momento de abrir. */
-export function dondeAbrir(): DondeAbrir {
+/** Opciones de inicio de cada app (menú «…» → Opciones de inicio), por su id. */
+export const CLAVE_INICIO = "geeper:media:inicio";
+export interface OpcionesInicio { donde?: DondeAbrir; compatible?: boolean }
+
+/** Las opciones de inicio de una app, o vacío si usa las de todas. */
+export function inicioDe(app: string): OpcionesInicio {
+  try {
+    const todas = JSON.parse(localStorage.getItem(CLAVE_INICIO) ?? "{}") as Record<string, OpcionesInicio | undefined>;
+    return (Object.hasOwn(todas, app) && todas[app]) || {};
+  } catch {
+    return {};
+  }
+}
+
+/** Lo elegido (para `app`, si tiene su propia opción), leído en el momento de abrir. */
+export function dondeAbrir(app?: string): DondeAbrir {
+  const suya = app ? inicioDe(app).donde : undefined;
+  if (suya === "dentro" || suya === "ventana") return suya;
   try {
     const a = JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as { abrirApps?: unknown };
     return a.abrirApps === "ventana" ? "ventana" : "dentro";
@@ -25,20 +41,28 @@ const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 /** Si Geeper se está viendo en la misma computadora donde corre: sólo ahí se ven los programas dentro. */
 export const enEstaComputadora = () => LOCAL.has(location.hostname);
 
-/** Cuándo se le recuerda a la vista su tamaño tras abrirla (el programa tarda unos segundos en aparecer). */
-const EMPUJES_MS = [1000, 2500, 4500, 8000];
+/** Lo que se espera a que la vista responda antes de mostrarla igual. */
+const ESPERA_VISTA_MS = 20_000;
 
 /**
- * Broadway le dice su tamaño al programa sólo cuando el marco cambia de tamaño: sin eso, el programa se queda
- * en 600×600. Devuelve un margen de 0 o 1 px para el marco que cambia unas veces tras abrir la vista
- * (`clave`, el puerto); con eso el programa llena el marco solo, sin tocar su botón de maximizar.
+ * El puerto de la vista cuando ya responde (null mientras tanto). Con Geeper en WSL y la ventana en Windows, un
+ * puerto recién abierto tarda un instante en llegar: sin esperar, el marco se queda en «rechazó la conexión».
  */
-export function useEmpujeTamano(clave: number | null): number {
-  const [px, setPx] = useState(0);
+export function useVistaLista(puerto: number | null): number | null {
+  const [lista, setLista] = useState<number | null>(null);
   useEffect(() => {
-    if (clave === null) return;
-    const relojes = EMPUJES_MS.flatMap((ms) => [setTimeout(() => setPx(1), ms), setTimeout(() => setPx(0), ms + 150)]);
-    return () => relojes.forEach(clearTimeout);
-  }, [clave]);
-  return px;
+    if (puerto === null) return;
+    let vivo = true;
+    const hasta = Date.now() + ESPERA_VISTA_MS;
+    const probar = async () => {
+      while (vivo && Date.now() < hasta) {
+        if (await fetch(`http://127.0.0.1:${puerto}/`, { mode: "no-cors", cache: "no-store" }).then(() => true, () => false)) break;
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      if (vivo) setLista(puerto);
+    };
+    void probar();
+    return () => { vivo = false; };
+  }, [puerto]);
+  return puerto !== null && lista === puerto ? puerto : null;
 }

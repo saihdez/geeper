@@ -15,6 +15,9 @@ import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
 import { UsarDatos } from "./usar-datos";
+import { conPie, esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
+import type { Privacidad } from "@/lib/redes/tipos";
+import { NotaPrivacidad, OpcionesRed, SelectorPrivacidad } from "./opciones-publicar";
 
 export interface PublicacionV {
   id: string;
@@ -25,6 +28,8 @@ export interface PublicacionV {
   urlExterna: string | null;
   error: string | null;
   renderId: string;
+  trabajoId?: string | null;
+  idExterno?: string | null;
   creado: string;
   cuenta: { id: string; red: string; usuario: string; alias: string | null };
   /** Cómo le fue (sólo publicadas): null si nadie lo midió ni lo anotó. */
@@ -48,7 +53,7 @@ function textoCifras(p: PublicacionV, t: Traductor<"ajustes.publicar">): string 
 
 interface ReglaQc { id: string; nombre: string; ok: boolean; aviso?: boolean; detalle?: string }
 
-interface Campos { titulo: string; descripcion: string; privacidad: string; programada: string; portada: boolean }
+interface Campos { titulo: string; descripcion: string; privacidad: string; programada: string; portada: boolean; opciones: OpcionesPublicar }
 
 /** Portada elegida del proyecto (panel «Portada del video»). */
 interface PortadaV { archivo: string; titulo: string; creada: string }
@@ -102,13 +107,14 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [anotando, setAnotando] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
-  async function accion(p: PublicacionV, a: "reintentar" | "cancelar") {
+  async function accion(p: PublicacionV, a: "reintentar" | "cancelar" | "publicar") {
+    if (a === "publicar" && !confirm(t("confirmarPublicar", { cuenta: p.cuenta.alias ?? p.cuenta.usuario }))) return;
     if (a === "cancelar" && !confirm(t("confirmarCancelar", { cuenta: p.cuenta.alias ?? p.cuenta.usuario }))) return;
     setOcupado(p.id);
     setMsg(null);
     try {
       await postJson(`/api/publicaciones/${p.id}`, { accion: a });
-      setMsg({ tipo: "ok", t: a === "reintentar" ? t("enCola") : t("cancelada") });
+      setMsg({ tipo: "ok", t: a === "reintentar" ? t("enCola") : a === "publicar" ? t("subiendoBorrador") : t("cancelada") });
       alCambiar();
     } catch (e) {
       setMsg({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
@@ -131,7 +137,8 @@ export function ListaPublicaciones({ publicaciones, alCambiar }: { publicaciones
               {p.urlExterna && <a className="boton py-0.5 text-xs" href={p.urlExterna} target="_blank" rel="noreferrer">{t("verEn", { red: NOMBRE_RED[p.cuenta.red] ?? t("laRed") })}</a>}
               {p.estado === "publicada" && anotando !== p.id && <button type="button" className="boton py-0.5 text-xs" onClick={() => setAnotando(p.id)}>{t("anotar")}</button>}
               {p.estado === "fallida" && <button type="button" className="boton py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "reintentar")}>{t("reintentar")}</button>}
-              {["pendiente", "subiendo", "procesando"].includes(p.estado) && (
+              {esBorradorDeGeeper(p) && <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "publicar")}>{t("publicarBorrador")}</button>}
+              {(["pendiente", "subiendo", "procesando"].includes(p.estado) || esBorradorDeGeeper(p)) && (
                 <button type="button" className="boton boton-peligro py-0.5 text-xs" disabled={ocupado === p.id} onClick={() => void accion(p, "cancelar")}>{t("cancelar")}</button>
               )}
             </span>
@@ -209,6 +216,7 @@ function CopiarTexto({ texto }: { texto: string }) {
 
 function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto, problemas, alUsarEnDemas }: { proyectoId: string; c: CuentaInfo; red: RedInfo; v: Campos; cambiar: (v: Campos) => void; portada: PortadaV | null; perfil: string; texto: TextoPublicacion; problemas: Problema[]; alUsarEnDemas?: () => void }) {
   const t = useTranslations("ajustes.publicar");
+  const to = useTranslations("ajustes.opcionesPublicar");
   const pre = `pub-${c.id}`;
   return (
     <div className="grid gap-3 border-l-2 border-borde pl-3 sm:grid-cols-2">
@@ -231,9 +239,7 @@ function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto,
       )}
       <div>
         <label className="etiqueta" htmlFor={`${pre}-priv`}>{t("campos.privacidad")}</label>
-        <select id={`${pre}-priv`} className="campo" value={v.privacidad} onChange={(e) => cambiar({ ...v, privacidad: e.target.value })}>
-          {red.privacidades.map((x) => <option key={x} value={x}>{nombrePrivacidad(t, x)}</option>)}
-        </select>
+        <div className="flex"><SelectorPrivacidad id={`${pre}-priv`} red={red} valor={v.privacidad as Privacidad} cambiar={(privacidad) => cambiar({ ...v, privacidad })} /></div>
       </div>
       {red.programar && (
         <div>
@@ -257,10 +263,17 @@ function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto,
           )}
         </div>
       )}
+      <div className="space-y-2 sm:col-span-2">
+        <NotaPrivacidad red={red} valor={v.privacidad as Privacidad} />
+        {red.id !== "facebook" && (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-acento">{to("masVideo")}</summary>
+            <div className="mt-3"><OpcionesRed pre={pre} red={red} valor={{ ...v.opciones, privacidad: v.privacidad as Privacidad }} cambiar={(x) => cambiar({ ...v, opciones: { ...v.opciones, ...x } })} /></div>
+          </details>
+        )}
+      </div>
       <RevisionTexto red={red} problemas={problemas} alArreglar={(id) => cambiar({ ...v, ...arreglar(texto, id) })} />
       <div className="space-y-1 text-xs sm:col-span-2">
-        {red.id === "instagram" && <p className="text-amber-300">{t("campos.instagram")}</p>}
-        {red.id === "tiktok" && v.privacidad === "borrador" && <p className="text-tenue">{t("campos.tiktokBorrador")}</p>}
         {red.id === "youtube" && v.programada && v.privacidad !== "privado" && <p className="text-amber-300">{t("campos.youtubeProgramar")}</p>}
       </div>
     </div>
@@ -311,7 +324,9 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     // Los créditos que hacen falta (panel-creditos.tsx) van al final de la descripción.
     const creditos = textoCreditos(dc);
     const descripcion = creditos ? `${tema.slice(0, 5000 - creditos.length - 2)}\n\n${creditos}` : tema.slice(0, 5000);
-    return { titulo, descripcion, privacidad: red.privacidades[0] ?? "privado", programada: "", portada: red.id === "youtube" && render.perfil === "youtube-16x9" && !!portada };
+    // Cómo publica esta cuenta (Cuentas): su privacidad, su texto fijo y sus opciones.
+    const opciones = leerOpciones(c.publicar);
+    return { titulo, descripcion: conPie(descripcion, opciones.pie), privacidad: privacidadEfectiva(opciones, red.privacidades as Privacidad[]), opciones, programada: "", portada: red.id === "youtube" && render.perfil === "youtube-16x9" && !!portada };
   }
 
   function alternar(c: CuentaInfo) {
@@ -368,10 +383,13 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     try {
       const destinos = elegidas.map((c) => {
         const v = marcadas[c.id]!;
-        return { cuentaId: c.id, titulo: v.titulo.trim(), descripcion: v.descripcion, privacidad: v.privacidad, programada: v.programada ? new Date(v.programada).toISOString() : null, ...(v.portada ? { portada: true } : {}) };
+        return { cuentaId: c.id, titulo: v.titulo.trim(), descripcion: v.descripcion, privacidad: v.privacidad, opciones: v.opciones, programada: v.programada ? new Date(v.programada).toISOString() : null, ...(v.portada ? { portada: true } : {}) };
       });
-      await postJson(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos, productoDimerso: productoElegido });
-      setMsg({ tipo: "ok", t: t("encoladas", { n: destinos.length }) });
+      const r = await postJson<{ publicaciones: { estado: string; trabajoId: string | null; idExterno: string | null }[] }>(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos, productoDimerso: productoElegido });
+      const { publicaciones: hechas } = r;
+      const guardadas = hechas.filter(esBorradorDeGeeper).length;
+      const subiendo = hechas.length - guardadas;
+      setMsg({ tipo: "ok", t: [subiendo ? t("encoladas", { n: subiendo }) : "", guardadas ? t("guardadasBorrador", { n: guardadas }) : ""].filter(Boolean).join(" ") });
       setMarcadas({});
       alCambiar();
     } catch (e) {

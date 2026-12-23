@@ -63,7 +63,10 @@ describe("modelos por dueño, del más capaz al menos", () => {
 
   it("muestra la versión y para qué sirve cada uno", () => {
     expect(presentar(m("claude:fable", "Claude Fable (internet, tu suscripción)"), "es")).toMatchObject({ nombre: "Fable 5.2", detalle: "Para los retos más difíciles · Tu suscripción" });
-    expect(presentar(m("auto", "Claude Code (automático)"), "es")).toMatchObject({ nombre: "Claude Code (recomendado)", detalle: "Opus 5.5 · para trabajo complejo y el día a día" });
+    expect(presentar(m("auto", "Claude Code (automático)"), "es")).toMatchObject({ nombre: "Claude Code (recomendado)", detalle: "Opus 5.6 · para trabajo complejo y el día a día" });
+    // La versión que manda el servicio gana: al salir otra no hay que tocar el código.
+    expect(presentar(m("claude:opus", "Claude Opus 6.1 (internet, tu suscripción)"), "es").nombre).toBe("Opus 6.1");
+    expect(presentar(m("auto", "Claude Opus 6.1 (internet, tu suscripción)"), "es")).toMatchObject({ detalle: expect.stringMatching(/^Opus 6\.1 · /) as string });
     const gpt = [m("chatgpt:gpt-6.3-astra", "GPT 6.3 Astra (internet, tu suscripción de ChatGPT)"), m("chatgpt:gpt-6.2-astra", "GPT 6.2 Astra (internet, tu suscripción de ChatGPT)")];
     expect(presentar(gpt[0]!, "es", undefined, gpt)).toMatchObject({ nombre: "GPT 6.3 Astra", detalle: "El más capaz, para trabajo complejo · Tu suscripción" });
     expect((presentar(gpt[1]!, "es", undefined, gpt) as { detalle?: string }).detalle).toContain("versión anterior");

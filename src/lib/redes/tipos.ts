@@ -3,6 +3,8 @@
  * Ver docs/PUBLICAR.md §9. Los adaptadores sólo hablan HTTP con la red: no tocan la base ni la cola.
  */
 
+import type { OpcionesPublicar } from "./opciones";
+
 export type IdRed = "youtube" | "tiktok" | "instagram" | "facebook";
 export const REDES_IDS: IdRed[] = ["youtube", "tiktok", "instagram", "facebook"];
 
@@ -55,6 +57,8 @@ export interface MetaPublicacion {
   descripcion: string;
   privacidad: Privacidad;
   programada: Date | null;
+  /** Lo que la cuenta (o la persona, para este video) eligió; sin esto, lo de siempre. */
+  opciones?: OpcionesPublicar;
 }
 
 /**
@@ -93,6 +97,8 @@ export interface Red {
   formatos: Perfil[];
   /** Privacidades que admite (la primera es la de por defecto). */
   privacidades: Privacidad[];
+  /** La red no tiene borradores: «borrador» se guarda en Geeper y no se sube hasta que la persona lo publique. */
+  borradorEnGeeper?: boolean;
   /** Si admite programar la publicación (`MetaPublicacion.programada`). */
   programar: boolean;
   /** Si usa PKCE. Si es false, `codeChallenge` llega vacío y `codeVerifier` se ignora. */

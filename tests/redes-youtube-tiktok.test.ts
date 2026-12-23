@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { leerOpciones } from "../src/lib/redes/opciones";
 import type { ArchivoVideo, CuentaDescifrada, MetaPublicacion, Red, Sesion } from "../src/lib/redes/tipos";
 
 const MiB = 1024 * 1024;
@@ -182,6 +183,16 @@ describe("YouTube", () => {
   it("refrescar con invalid_grant lanza ErrorRed auth", async () => {
     simularFetch(() => json({ error: "invalid_grant", error_description: "Token has been expired or revoked." }, 400));
     await expect(youtube.refrescar(cuenta("youtube"))).rejects.toMatchObject({ name: "ErrorRed", tipo: "auth" });
+  });
+
+  it("manda las opciones elegidas: categoría, niños, IA, etiquetas, licencia y avisos", async () => {
+    const ll = simularFetch(() => new Response(null, { status: 200, headers: { Location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=S" } }));
+    const opciones = leerOpciones({ categoria: "27", ninos: true, ia: true, etiquetas: "ventas, tienda, ventas", creativeCommons: true, incrustar: false, estadisticas: false, avisar: false });
+    await youtube.iniciarSubida(cuenta("youtube"), archivoDe(1000), meta({ privacidad: "no_listado", opciones }));
+    expect(ll[0]!.url).toContain("&notifySubscribers=false");
+    const c = JSON.parse(ll[0]!.cuerpo);
+    expect(c.snippet).toMatchObject({ categoryId: "27", tags: ["ventas", "tienda"] });
+    expect(c.status).toMatchObject({ privacyStatus: "unlisted", selfDeclaredMadeForKids: true, containsSyntheticMedia: true, license: "creativeCommon", embeddable: false, publicStatsViewable: false });
   });
 
   it("sube por tramos: 308 con Range y luego 201 con el id", async () => {
@@ -411,6 +422,17 @@ describe("TikTok", () => {
     expect(s.borrador).toBe(false);
     // Público no está entre las opciones de una app sin auditar.
     await expect(tiktok.iniciarSubida(cuenta("tiktok"), archivoDe(1000), meta({ privacidad: "publico" }))).rejects.toThrow(/no permite/);
+  });
+
+  it("publicación directa: respeta lo elegido, y lo que el creador apagó en TikTok manda", async () => {
+    escribirConfig(true);
+    const ll = simularFetch((l) => l.url.endsWith("/creator_info/query/")
+      ? json({ data: { privacy_level_options: ["SELF_ONLY", "PUBLIC_TO_EVERYONE"], stitch_disabled: true }, error: { code: "ok" } })
+      : json({ data: { publish_id: "v", upload_url: "https://open-upload.tiktokapis.com/u" }, error: { code: "ok" } }));
+    const opciones = leerOpciones({ comentarios: false, ia: true, marcaPagada: true });
+    await tiktok.iniciarSubida(cuenta("tiktok"), archivoDe(1000), meta({ privacidad: "publico", opciones }));
+    expect(JSON.parse(ll[1]!.cuerpo).post_info).toMatchObject({ disable_comment: true, disable_duet: false, disable_stitch: true, is_aigc: true, brand_content_toggle: true });
+    await expect(tiktok.iniciarSubida(cuenta("tiktok"), archivoDe(1000), meta({ privacidad: "privado", opciones }))).rejects.toThrow(/colaboración pagada/);
   });
 
   it("clasificación de errores: auth, cuota por minuto y cuota diaria (también con HTTP 200)", async () => {

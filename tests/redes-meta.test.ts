@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { leerOpciones } from "../src/lib/redes/opciones";
 import { facebook } from "../src/lib/redes/facebook";
 import { instagram } from "../src/lib/redes/instagram";
 import { ErrorRed, type CuentaDescifrada, type MetaPublicacion } from "../src/lib/redes/tipos";
@@ -183,6 +184,24 @@ describe("publicar en Instagram", () => {
     expect(f.get("upload_type")).toBe("resumable");
     expect(f.get("caption")).toBe("Título\n\nDescripción");
     expect(f.get("share_to_feed")).toBe("true");
+    expect(f.has("collaborators")).toBe(false);
+    expect(f.has("thumb_offset")).toBe(false);
+  });
+
+  it("un borrador nunca se sube a Instagram", async () => {
+    simular(() => json({ id: "x" }));
+    await expect(instagram.iniciarSubida(cuentaIg, { ruta: "/x.mp4", bytes: 10, perfil: "shorts-9x16", duracion: 5 }, meta("borrador"))).rejects.toThrow(/borrador en Geeper/);
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("manda colaboradores (máximo 3), portada dentro del video y si va también al perfil", async () => {
+    simular(() => json({ id: "cont9", uri: "https://rupload.facebook.com/ig-api-upload/v27.0/cont9" }));
+    const opciones = leerOpciones({ enFeed: false, colaboradores: "@uno, dos,@uno, tres, cuatro", portadaSegundo: 90 });
+    await instagram.iniciarSubida(cuentaIg, { ruta: "/x.mp4", bytes: 10, perfil: "shorts-9x16", duracion: 5 }, { ...meta("publico"), opciones });
+    const f = new URLSearchParams(llamadas[0]!.body);
+    expect(f.get("share_to_feed")).toBe("false");
+    expect(JSON.parse(f.get("collaborators")!)).toEqual(["uno", "dos", "tres"]);
+    expect(f.get("thumb_offset")).toBe("4900");
   });
 });
 

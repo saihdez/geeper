@@ -15,6 +15,8 @@ import { ubicacion } from "../anuncios/catalogo";
 import { DatosCampana, type EntradaCalendario } from "../anuncios/esquema";
 import { db } from "../db";
 import { obtenerRed } from "../redes/index";
+import { privacidadEfectiva } from "../redes/opciones";
+import { opcionesDeCuentas } from "../redes/opciones-cuenta";
 import { leerNegocios } from "../perfil-disco";
 import { leerMarketing } from "./disco";
 import { conUtm } from "./utm";
@@ -324,7 +326,8 @@ export async function publicarLoQueToca(ahora = new Date()): Promise<number> {
         if (!c?.proyectoId) throw new Error("La idea ya no tiene video.");
         const cuenta = await db.cuenta.findUniqueOrThrow({ where: { id: a.cuentaId } });
         const red = obtenerRed(cuenta.red);
-        const privacidad = red.privacidades.includes("publico") ? "publico" : red.privacidades[0]!;
+        // La que muestra Cuentas: la elegida o, si no eligió, privado o borrador.
+        const privacidad = privacidadEfectiva((await opcionesDeCuentas([cuenta.id])).get(cuenta.id)!, red.privacidades);
         const [pub] = await publicarRender(c.proyectoId, {
           renderId: a.renderId,
           destinos: [{ cuentaId: a.cuentaId, titulo: a.titulo || c.nombre, descripcion: a.descripcion, privacidad }],

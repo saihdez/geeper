@@ -16,6 +16,7 @@ import { cifra } from "../estadisticas/cifras";
 import { appDe, credenciales, urlCallback } from "./config";
 import { metaPorPuente, pedirPuente } from "./puente";
 import { errorDe, formulario, pedir, pedirJson } from "./http";
+import { leerOpciones, usuariosDe } from "./opciones";
 import { clasificarErrorGraph, crearGraph, cuota, GRAPH_VERSION, subirTramoRupload, textoSesion, uriSubida } from "./meta";
 import { registrarSecreto } from "./secretos";
 import { ErrorRed, tieneScope, type CifrasRed, type CuentaDescifrada, type CuentaNueva, type PermisoPuente, type Red, type Sesion, type Tokens } from "./tipos";
@@ -149,13 +150,14 @@ async function canjeDirecto(code: string): Promise<{ d: Corto; largo: Largo }> {
   return { d, largo };
 }
 
-/** Por el puente: él hace los dos canjes con la clave secreta de la app de Dimerso (puente-servidor.ts). */
-async function canjePorPuente(puente: PermisoPuente): Promise<{ d: Corto; largo: Largo }> {
-  const r = await pedirPuente<{ corto?: Corto; largo?: Largo }>("canje", "instagram", { ...puente }, "Canje de código de Instagram", clasificarErrorInstagram("Canje de código de Instagram"));
-  if (!r.largo?.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
-  registrarSecreto(r.largo.access_token);
-  return { d: r.corto ?? {}, largo: r.largo };
-}
+/**
+ * Por el puente (puente-servidor.ts). El tipo de inicio de sesión se sabe por la respuesta: con el de Instagram
+ * trae `corto` y `largo`; con el unificado, el token de usuario de Facebook suelto. No se mira la caché de
+ * puente.ts, porque la ruta de vuelta puede tenerla vacía.
+ */
+type RespPuente = { corto?: Corto; largo?: Largo; access_token?: string };
+const canjePorPuente = (puente: PermisoPuente) =>
+  pedirPuente<RespPuente>("canje", "instagram", { ...puente }, "Canje de código de Instagram", clasificarErrorInstagram("Canje de código de Instagram"));
 
 interface PaginaConInstagram {
   id: string;
@@ -169,17 +171,15 @@ interface PaginaConInstagram {
  * su página, que no vence mientras el de usuario sea largo (igual que en facebook.ts).
  * VERIFICAR: que Meta deje elegir una cuenta de Instagram sin página en esta pantalla; si pasa, no aparece aquí.
  */
-async function canjeUnificado(puente: PermisoPuente): Promise<CuentaNueva[]> {
-  const largo = await pedirPuente<{ access_token?: string }>("canje", "instagram", { ...puente }, "Canje de código de Instagram", clasificarErrorInstagram("Canje de código de Instagram"));
-  if (!largo.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
-  registrarSecreto(largo.access_token);
+async function cuentasUnificadas(tokenUsuario: string): Promise<CuentaNueva[]> {
+  registrarSecreto(tokenUsuario);
   const cuentas: CuentaNueva[] = [];
   const campos = "id,access_token,instagram_business_account{id,username,profile_picture_url}";
   let siguiente: string | undefined = `${GRAPH_FB}/me/accounts?fields=${encodeURIComponent(campos)}&limit=100`;
   for (let vueltas = 0; siguiente && vueltas < 20; vueltas++) {
     const pag: { data?: PaginaConInstagram[]; paging?: { next?: string } } = await pedirJson(
       siguiente,
-      { headers: { Authorization: `Bearer ${largo.access_token}` } },
+      { headers: { Authorization: `Bearer ${tokenUsuario}` } },
       "Cuentas de Instagram",
       clasificarErrorInstagram("Cuentas de Instagram"),
     );
@@ -210,7 +210,9 @@ export const instagram: Red = {
   id: "instagram",
   nombre: "Instagram",
   formatos: ["shorts-9x16", "cuadrado-1x1"],
-  privacidades: ["publico"], // Instagram no tiene publicaciones privadas ni borradores por API.
+  // Instagram no tiene publicaciones privadas ni borradores por API: el borrador espera en Geeper.
+  privacidades: ["borrador", "publico"],
+  borradorEnGeeper: true,
   programar: false,
   pkce: false,
   margenRefresco: 7 * DIA_MS, // los tokens largos duran 60 días
@@ -241,8 +243,15 @@ export const instagram: Red = {
   },
 
   async canjear(code, _verificador, puente) {
-    if (puente && metaPorPuente().instagramUnificado) return canjeUnificado(puente);
-    const { d, largo } = puente ? await canjePorPuente(puente) : await canjeDirecto(code);
+    let canje: { d: Corto; largo: Largo };
+    if (puente) {
+      const r = await canjePorPuente(puente);
+      if (r.access_token) return cuentasUnificadas(r.access_token);
+      if (!r.largo?.access_token) throw new ErrorRed("red", "Instagram no devolvió el token de acceso");
+      registrarSecreto(r.largo.access_token);
+      canje = { d: r.corto ?? {}, largo: r.largo };
+    } else canje = await canjeDirecto(code);
+    const { d, largo } = canje;
     const yo = await graph<{ id?: string; user_id?: string | number; username?: string; profile_picture_url?: string }>(
       { acceso: largo.access_token },
       "/me?fields=user_id,username,profile_picture_url",
@@ -288,14 +297,27 @@ export const instagram: Red = {
 
   tramo: () => Infinity,
 
-  async iniciarSubida(c, _archivo, meta) {
+  async iniciarSubida(c, archivo, meta) {
+    // Todo lo que se sube a Instagram sale público: un borrador nunca debe llegar hasta aquí.
+    if (meta.privacidad !== "publico") throw new ErrorRed("red", "Instagram sólo publica en público: este video sigue como borrador en Geeper");
+    const o = leerOpciones(meta.opciones);
+    const colaboradores = usuariosDe(o.colaboradores).slice(0, 3);
+    // La portada no puede quedar después del final del video.
+    const portada = Math.min(o.portadaSegundo, Math.max(0, (archivo.duracion ?? o.portadaSegundo) - 0.1));
     const caption = (meta.descripcion.trim() ? `${meta.titulo}\n\n${meta.descripcion}` : meta.titulo).slice(0, MAX_CAPTION);
     // VERIFICAR: la guía de content publishing dice que `upload_type=resumable` es «sólo para apps con
     // Facebook Login for Business»; con Instagram Login no está confirmado. Si falla, la alternativa es
     // `video_url` (un video alojado en una URL pública), que Geeper no tiene.
     const r = await graph<{ id: string; uri?: string }>(c, `/${c.externoId}/media`, "Contenedor de Instagram", {
       method: "POST",
-      body: formulario({ media_type: "REELS", upload_type: "resumable", caption, share_to_feed: "true" }),
+      body: formulario({
+        media_type: "REELS",
+        upload_type: "resumable",
+        caption,
+        share_to_feed: String(o.enFeed),
+        collaborators: colaboradores.length ? JSON.stringify(colaboradores) : undefined,
+        thumb_offset: portada > 0 ? String(Math.round(portada * 1000)) : undefined,
+      }),
     });
     if (!r.id) throw new ErrorRed("red", "Instagram no devolvió el id del contenedor");
     return { contenedor: r.id, uri: uriSubida(r.uri, "ig-api-upload", r.id) };

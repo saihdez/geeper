@@ -1239,6 +1239,8 @@ del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada 
 
 ## 67. Los programas instalados se abren dentro de Geeper (2026-12-15)
 
+> La parte técnica (Broadway) la reemplaza la §85: sólo servía para programas GTK.
+
 **Pedido:** ArtCraft, Avnac Studio, Craft Anything, AniCraft y cualquier programa de escritorio que se sume se
 abren dentro de Geeper. Otra ventana, sólo si la persona lo elige (Configuración → Apps → «Dónde se abren las
 apps», o «Abrir en su propia ventana» en la barra o en el menú ⋯ de la app).
@@ -1572,3 +1574,22 @@ plantilla de Instagram, que trae token de sistema, anuncios y mensajes y no trae
 de Instagram: Facebook e Instagram la comparten. Instagram toma la cuenta unida a cada página y guarda el token de la
 página, como Facebook, así que no hay refresco que mantener. Se conservó el Instagram Login para quien cargue una app
 propia vieja. Si Meta deja elegir cuentas de Instagram sin página en esa pantalla, no aparecen (PUBLICAR.md §7b).
+
+## 85. Pantalla virtual para abrir cualquier programa dentro de Geeper (2026-12-22)
+
+**Problema:** Broadway (§67) sólo dibuja programas GTK. AniCraft, Craft Anything, FontCraft, LoopCraft y StencilCraft
+no lo son y se cerraban al abrir.
+
+**Decisión:** en Linux, cada programa corre en su propia pantalla virtual (`src/lib/pantalla-virtual.ts`): Xvnc
+(TigerVNC), Openbox para maximizar la ventana y noVNC para mostrarla en `/media/<app>`. Las piezas salen de los
+paquetes de Ubuntu, se bajan una vez a `<herramientas>/pantalla` y no piden `sudo` ni suman dependencias de npm.
+Revierte el descarte de VNC de la §67. El puente es propio: escucha sólo en 127.0.0.1 y exige `Host` y `Origin` propios.
+
+**Detalles que importan:**
+- La pantalla arranca en 5120×2160 y se ajusta al marco: Avnac Studio fija su tamaño máximo según la pantalla con la
+  que arranca, y con una chica no llena el espacio.
+- Dibuja por software, sin la tarjeta. Para 3D pesado puede convenir «Abrir en su propia ventana».
+- Un programa que se cierra en los primeros 3 segundos se informa como error, no como abierto.
+- Windows y macOS siguen abriendo los programas en su ventana.
+
+**NoteCraft** se instala como programa y no como web: la versión web es una demo que pierde las notas al cerrar la pestaña.

@@ -11,6 +11,7 @@ import { cifra } from "../estadisticas/cifras";
 import { appDe, credenciales, urlCallback } from "./config";
 import { pedirPuente } from "./puente";
 import { TIMEOUT_SUBIDA_MS, errorDe, formulario, leerTramo, pedir, pedirJson } from "./http";
+import { leerOpciones, separar } from "./opciones";
 import { registrarSecreto } from "./secretos";
 import {
   ErrorRed,
@@ -303,17 +304,23 @@ export const youtube: Red = {
   async iniciarSubida(c, archivo, meta) {
     const programada = meta.programada && meta.programada.getTime() > Date.now() ? meta.programada : null;
     const titulo = cortarCaracteres(limpiar(meta.titulo), MAX_TITULO) || "Video";
+    const o = leerOpciones(meta.opciones);
     const status: Record<string, unknown> = {
       // publishAt sólo vale con privacyStatus private: YouTube lo publica solo a esa hora.
       privacyStatus: programada ? "private" : privacidadYoutube(meta.privacidad),
-      selfDeclaredMadeForKids: false,
+      selfDeclaredMadeForKids: o.ninos,
+      embeddable: o.incrustar,
+      publicStatsViewable: o.estadisticas,
+      license: o.creativeCommons ? "creativeCommon" : "youtube",
+      ...(o.ia ? { containsSyntheticMedia: true } : {}),
     };
+    const etiquetas = separar(limpiar(o.etiquetas));
     if (programada) status.publishAt = programada.toISOString();
     const cuerpo = {
-      snippet: { title: titulo, description: cortarBytes(limpiar(meta.descripcion), MAX_DESCRIPCION_BYTES), categoryId: "22" },
+      snippet: { title: titulo, description: cortarBytes(limpiar(meta.descripcion), MAX_DESCRIPCION_BYTES), categoryId: o.categoria, ...(etiquetas.length ? { tags: etiquetas } : {}) },
       status,
     };
-    const r = await pedir(`${SUBIDA}?uploadType=resumable&part=snippet,status`, {
+    const r = await pedir(`${SUBIDA}?uploadType=resumable&part=snippet,status${o.avisar ? "" : "&notifySubscribers=false"}`, {
       method: "POST",
       headers: {
         ...bearer(c),

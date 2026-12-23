@@ -6,6 +6,7 @@ import { negociosPorCuenta } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { cuentaPublica } from "@/lib/redes/cuentas";
 import { obtenerRed } from "@/lib/redes/index";
+import { opcionesDeCuentas } from "@/lib/redes/opciones-cuenta";
 import { privadosBloquean } from "@/lib/redes/privados";
 import { leerAjustes, verificarSinMedir } from "@/lib/redes/salida";
 import { REDES_IDS } from "@/lib/redes/tipos";
@@ -21,13 +22,14 @@ export async function GET() {
         publicaciones: {
           orderBy: { creado: "desc" },
           take: 3,
-          select: { id: true, estado: true, titulo: true, urlExterna: true, creado: true },
+          select: { id: true, estado: true, titulo: true, urlExterna: true, creado: true, trabajoId: true, idExterno: true },
         },
       },
     });
     // Cada cuenta con sus negocios: una empresa publica en sus cuentas (Mi negocio → Marketing).
     const deCuenta = negociosPorCuenta();
-    const cuentas = filas.map((c) => ({ ...cuentaPublica(c), publicaciones: c.publicaciones, negocios: deCuenta.get(c.id) ?? [] }));
+    const opciones = await opcionesDeCuentas(filas.map((c) => c.id));
+    const cuentas = filas.map((c) => ({ ...cuentaPublica(c), publicaciones: c.publicaciones, negocios: deCuenta.get(c.id) ?? [], publicar: opciones.get(c.id)! }));
     const lista = leerNegocios();
     const negocios = lista.negocios.map((n) => ({ id: n.id, nombre: n.nombre }));
     // Los id de las apps de Dimerso (puente.ts): se piden al puente como mucho cada 10 min (5 sin internet).

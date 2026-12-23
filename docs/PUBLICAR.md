@@ -446,3 +446,25 @@ con las cuentas ya conectadas (US$0); donde la red no deja, la persona las anota
 - **Cómo se ordena:** `rendimiento()` del contrato de la consola (vistas por día, interacción, «pocos
   datos» con menos de 100 vistas), la misma cuenta en Geeper y en la consola. DECISIONES §33.
 
+## 15. Cómo publica cada cuenta (2026-12-22)
+
+En **Cuentas**, al tocar una cuenta se elige su privacidad y lo que su red deja configurar; se guarda solo. En
+«Publicar en redes», esos valores son el punto de partida y se pueden cambiar para un video.
+
+| Red | Privacidad | Opciones |
+|---|---|---|
+| YouTube | privado, con enlace, público (sin la auditoría de Google, YouTube deja todo en privado) | contenido con IA, para niños, avisar a suscriptores, incrustar, estadísticas, Creative Commons, categoría, etiquetas |
+| TikTok | borrador; con la app aprobada, privado o público | con publicación directa: comentarios, duetos, «Pegar», IA, negocio propio, colaboración pagada (no admite privado) |
+| Instagram | borrador (guardado en Geeper), público | mostrar en el feed, hasta 3 colaboradores, segundo de la portada |
+| Facebook | borrador, público | — |
+
+Todas tienen un texto fijo que se suma al final de la descripción.
+
+- Definición y valores de siempre: `src/lib/redes/opciones.ts` (sirve en el navegador). Lo guardado: `opciones-cuenta.ts`,
+  una fila de `Sistema` por cuenta (`cuenta.publicar.<id>`), sin cambio de esquema.
+- Al encolar, las opciones quedan **congeladas en el trabajo**: un reintento publica igual aunque la cuenta cambie.
+- Una privacidad guardada que la red no admite hoy no falla: se usa la primera admitida.
+- El asistente y el piloto de Marketing usan la privacidad de la cuenta; si no se eligió, la primera
+  de la red: privado o borrador. Nada sale público sin que la persona lo elija.
+- Instagram no tiene borradores por API: `borradorEnGeeper` crea la `Publicacion` en «borrador» **sin trabajo**, con sus
+  opciones en `Sistema` (`publicacion.opciones.<id>`). «Publicar» (`publicarBorrador`) la pasa a pública y recién ahí la encola.

@@ -40,6 +40,9 @@ import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Man
 import { ESTILO_INICIAL } from "@/lib/presets";
 import { interpretarDescripcion, Pedido3d } from "@/lib/escenas3d";
 import { obtenerRed } from "@/lib/redes";
+import { privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
+import { opcionesDeCuentas } from "@/lib/redes/opciones-cuenta";
+import type { Privacidad } from "@/lib/redes/tipos";
 import { disponible } from "@/lib/redes/config";
 import { cargarAppsPuente } from "@/lib/redes/puente";
 import { REDES_IDS } from "@/lib/redes/tipos";
@@ -90,15 +93,17 @@ export async function catalogoManos(): Promise<Catalogo> {
   for (const a of APPS_CRAFT) if (!apps.has(a.app)) apps.set(a.app, a.nombre);
   apps.set(ARTCRAFT.id, ARTCRAFT.nombre);
   apps.set(AVNAC.id, AVNAC.nombre);
-  const filas = await db.cuenta.findMany({ where: { estado: "conectada" }, orderBy: { creado: "asc" }, select: { red: true, alias: true, usuario: true } }).catch(() => []);
-  const cuentas = new Map<string, string>();
+  const filas = await db.cuenta.findMany({ where: { estado: "conectada" }, orderBy: { creado: "asc" }, select: { id: true, red: true, alias: true, usuario: true } }).catch(() => []);
+  const cuentas = new Map<string, { nombre: string; privacidad: string }>();
+  const publica = await opcionesDeCuentas(filas.map((c) => c.id)).catch(() => new Map<string, OpcionesPublicar>());
   for (const c of filas) {
     if (cuentas.has(c.red)) continue;
     let red = c.red;
-    try { red = obtenerRed(c.red).nombre; } catch { /* red sin módulo: se muestra su id */ }
-    cuentas.set(c.red, `${red} (${c.alias ?? c.usuario})`);
+    let admitidas: Privacidad[] = [];
+    try { const r = obtenerRed(c.red); red = r.nombre; admitidas = r.privacidades; } catch { /* red sin módulo: se muestra su id */ }
+    cuentas.set(c.red, { nombre: `${red} (${c.alias ?? c.usuario})`, privacidad: privacidadEfectiva({ privacidad: publica.get(c.id)?.privacidad ?? null }, admitidas) });
   }
-  return { apps: [...apps].map(([id, nombre]) => ({ id, nombre })), cuentas: [...cuentas].map(([red, nombre]) => ({ red, nombre })), opciones: await opcionesDelServidor() };
+  return { apps: [...apps].map(([id, nombre]) => ({ id, nombre })), cuentas: [...cuentas].map(([red, x]) => ({ red, ...x })), opciones: await opcionesDelServidor() };
 }
 
 const nombreApp = (id: string, c: Catalogo) => c.apps.find((a) => a.id === id)?.nombre ?? id;
@@ -152,7 +157,7 @@ const videoPublicar: Hacer = async ({ d, p, c }) => {
   if (!cuenta) throw new Error("No hay una cuenta conectada en esa red. Conéctala en «Cuentas».");
   await llamar(publicar, `/api/proyectos/${p}/publicar`, {
     renderId: renderOk.id,
-    destinos: [{ cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? "publico" }],
+    destinos: [{ cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "privado" }],
   }, { id: p });
   return { texto: `Lo estoy subiendo a ${c.cuentas.find((x) => x.red === d.red)?.nombre ?? d.red}. Verás cómo va en «Resultados».`, href: "/resultados", proyecto: p };
 };

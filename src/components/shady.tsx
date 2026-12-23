@@ -19,7 +19,7 @@ import { CuentasIa } from "./cuentas-ia";
 import { avisarNuevosModelos, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
 import type { ResumenModelo } from "@/lib/shady/rendimiento";
-import { CATALOGO_CLAUDE, porCapacidad, presentar } from "@/lib/shady/duenos";
+import { CATALOGO_CLAUDE, CLAUDE_POR_DEFECTO, porCapacidad, presentar } from "@/lib/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
@@ -1066,7 +1066,8 @@ function gruposCambio(estado: Estado, t: (k: "grupoClaude" | "grupoCodex" | "gru
     return { ...opcion, detalle: idioma === "es" ? "NVIDIA recibe el código" : "NVIDIA receives the code" };
   });
   const claude = ["auto", ...CATALOGO_CLAUDE.map(c => c.alias)].map(id => presentar({
-    id, nombre: nombreMotor(`claude-${id as (typeof MODELOS_CLAUDE)[number]}`),
+    // El servicio manda la versión de cada uno («Claude Opus 5.6»); el automático usa la de Opus.
+    id, nombre: estado.modelos?.find((m) => m.id === `claude:${id === "auto" ? CLAUDE_POR_DEFECTO : id}`)?.nombre ?? nombreMotor(`claude-${id as (typeof MODELOS_CLAUDE)[number]}`),
   }, idioma));
   for (const m of estado.modelos ?? []) {
     if (m.id.startsWith("claude:claude-") && !claude.some(c => c.id === m.id.slice(7))) {

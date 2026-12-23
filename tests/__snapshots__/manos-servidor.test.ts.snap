@@ -144,7 +144,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
           {
             "cuentaId": "cu1",
             "descripcion": "",
-            "privacidad": "publico",
+            "privacidad": "privado",
             "titulo": "Mi video",
           },
         ],

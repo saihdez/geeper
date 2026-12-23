@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { ruta } from "@/lib/web";
-import { dondeAbrir, enEstaComputadora, useEmpujeTamano } from "./abrir-apps";
+import { dondeAbrir, enEstaComputadora, useVistaLista } from "./abrir-apps";
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 
@@ -53,7 +53,7 @@ function Chat({ app }: { app: string }) {
   const hacer = useCallback(async (accion: "instalar" | "abrir") => {
     setFallo(null);
     try {
-      await pedir(url(app), { method: "POST", body: JSON.stringify(accion === "abrir" ? { accion, donde: dondeAbrir() } : { accion }) });
+      await pedir(url(app), { method: "POST", body: JSON.stringify(accion === "abrir" ? { accion, donde: dondeAbrir(app) } : { accion }) });
     } catch (e) {
       setFallo(e instanceof Error ? e.message : String(e));
     }
@@ -110,12 +110,10 @@ function Chat({ app }: { app: string }) {
     }
   }
 
-  const empuje = useEmpujeTamano(estado?.abierto && estado.vista ? estado.vista : null);
+  const vista = useVistaLista(estado?.abierto && estado.vista && enEstaComputadora() ? estado.vista : null);
 
   if (!estado) return error ? <Aviso tipo="error">{error}</Aviso> : <Cargando>{t("preparando")}</Cargando>;
   const instalando = ["descargando", "verificando", "descomprimiendo"].includes(estado.instalacion?.fase ?? "");
-
-  const vista = estado.abierto && estado.vista && enEstaComputadora() ? estado.vista : null;
 
   function estadoPrograma(estado: Estado) {
     return (
@@ -192,7 +190,7 @@ function Chat({ app }: { app: string }) {
   // El programa a la izquierda y el chat a la derecha; en el teléfono, uno debajo del otro.
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className="h-[60dvh] w-full rounded-[10px] border border-borde bg-white lg:h-[calc(100dvh-4rem)]" style={{ marginBottom: empuje }}
+      <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className="h-[60dvh] w-full rounded-[10px] border border-borde bg-[#1b1b1b] lg:h-[calc(100dvh-4rem)]"
         allow="clipboard-read; clipboard-write; fullscreen" />
       {chat}
     </div>

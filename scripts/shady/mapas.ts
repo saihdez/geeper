@@ -14,6 +14,7 @@ import { mkdtempSync, rmSync, createReadStream, existsSync, mkdirSync, readdirSy
 import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { versionesClaude } from "../../src/lib/claude-version";
 import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
 import { correr } from "../../src/lib/proceso";
 import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
@@ -259,7 +260,7 @@ function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMap
     "--disallowedTools", ...PROHIBIDO_CLAUDE,
   ];
   const abrir = comoAbrir(programaClaude(), args, entorno());
-  const p = spawn(abrir.cmd, abrir.args, { cwd: raiz, env: abrir.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  const p = spawn(abrir.cmd, abrir.args, { cwd: raiz, env: { ...abrir.env, ...versionesClaude() }, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
   diagramaEnMarcha = { repo, id, proceso: p };
   let salida = "";
   let err = "";

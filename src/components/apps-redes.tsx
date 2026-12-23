@@ -146,14 +146,14 @@ function Equipo({ hayAlguna, alImportar }: { hayAlguna: boolean; alImportar: (ap
   }
 
   return (
-    <div className="space-y-2 border-t border-borde pt-3">
-      <p className="text-sm font-medium">{t("equipo.titulo")}</p>
+    <details className="space-y-2">
+      <summary className="cursor-pointer text-sm text-tenue">{t("equipo.titulo")}</summary>
       <p className="text-xs text-tenue">
         {t("equipo.ayuda")}
       </p>
       {!modo && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="boton" disabled={!hayAlguna} onClick={() => setModo("exportar")}>{t("equipo.exportar")}</button>
+          {hayAlguna && <button type="button" className="boton" onClick={() => setModo("exportar")}>{t("equipo.exportar")}</button>}
           <button type="button" className="boton" onClick={() => setModo("importar")}>{t("equipo.importar")}</button>
         </div>
       )}
@@ -187,7 +187,7 @@ function Equipo({ hayAlguna, alImportar }: { hayAlguna: boolean; alImportar: (ap
           </div>
         </form>
       )}
-    </div>
+    </details>
   );
 }
 
@@ -195,7 +195,7 @@ function Equipo({ hayAlguna, alImportar }: { hayAlguna: boolean; alImportar: (ap
  * «Apps de las redes»: las credenciales de OAuth de YouTube, TikTok y Meta, cargadas desde la UI (se
  * guardan en redes.json, privado). Se hace una vez; después, cada persona sólo pulsa «Conectar».
  */
-export function AppsRedes({ alCambiar, abrir = null }: { alCambiar: () => void; abrir?: string | null }) {
+export function AppsRedes({ alCambiar, abrir = null, incluidas = [] }: { alCambiar: () => void; abrir?: string | null; /** Las redes que ya se conectan con la app de Geeper: no les falta nada. */ incluidas?: string[] }) {
   const t = useTranslations("ajustes.appsRedes");
   const { datos, error, recargar } = useSondeo<{ apps: App[] }>("/api/cuentas/credenciales", 60_000);
   const [abierta, setAbierta] = useState<string | null>(abrir);
@@ -221,7 +221,7 @@ export function AppsRedes({ alCambiar, abrir = null }: { alCambiar: () => void; 
   }
 
   if (!lista) return error ? <Aviso tipo="error">{error}</Aviso> : null;
-  const faltan = lista.filter((a) => !a.configurada).length;
+  const faltan = lista.filter((a) => !a.configurada && !incluidas.includes(a.red)).length;
   return (
     <section className="tarjeta space-y-3 p-4" aria-labelledby="apps-redes">
       <div>
@@ -232,17 +232,16 @@ export function AppsRedes({ alCambiar, abrir = null }: { alCambiar: () => void; 
         </p>
       </div>
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
-      <ul className="space-y-2">
+      <ul className="divide-y divide-borde border-y border-borde">
         {lista.map((a) => (
-          <li key={a.red} className="rounded border border-borde p-3">
+          <li key={a.red} className="py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span aria-hidden className={a.configurada ? "text-emerald-400" : "text-amber-300"}>{a.configurada ? "✓" : "!"}</span>
               <span className="font-medium">{a.nombre}</span>
-              <span className="text-xs text-tenue">{a.configurada ? t("cargada", { id: a.id ?? "" }) : t("faltaApp")}</span>
+              <span className="text-xs text-tenue">{a.configurada ? t("cargada", { id: a.id ?? "" }) : incluidas.includes(a.red) ? t("usaGeeper") : t("faltaApp")}</span>
               <div className="ml-auto flex gap-2">
                 {a.configurada && <button type="button" className="boton py-0.5 text-xs" onClick={() => void quitar(a)}>{t("quitar")}</button>}
-                <button type="button" className={`boton py-0.5 text-xs ${a.configurada ? "" : "boton-primario"}`} aria-expanded={abierta === a.red} onClick={() => setAbierta(abierta === a.red ? null : a.red)}>
-                  {abierta === a.red ? t("cerrar") : a.configurada ? t("cambiar") : t("configurar")}
+                <button type="button" className={`boton py-0.5 text-xs ${a.configurada || incluidas.includes(a.red) ? "" : "boton-primario"}`} aria-expanded={abierta === a.red} onClick={() => setAbierta(abierta === a.red ? null : a.red)}>
+                  {abierta === a.red ? t("cerrar") : a.configurada ? t("cambiar") : incluidas.includes(a.red) ? t("usarPropia") : t("configurar")}
                 </button>
               </div>
             </div>

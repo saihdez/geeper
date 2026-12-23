@@ -8,7 +8,9 @@ import { ruta } from "@/lib/web";
 import { AJUSTES_INICIALES, ANCHO_TARJETA, ESPERA_REVISAR, Interruptor, TAM_ICONO, type AjustesMedia } from "./media-ajustes";
 import { publicarAviso } from "@/lib/avisos-cliente";
 import { PestanaFuentes, TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
-import { HojaApp } from "./media-ficha";
+import { ElegirVersion, HojaApp, type PestanaFicha } from "./media-ficha";
+import { CLAVE_INICIO, enEstaComputadora, type Apertura, type OpcionesInicio } from "./abrir-apps";
+import { useFraseServidor } from "@/i18n/textos";
 import { InstalarPieza } from "./instalar-pieza";
 
 interface EstadoInstalacion {
@@ -39,6 +41,14 @@ export type FilaApp = AppCraft & {
   peso?: string;
   /** Un paso opcional para que funcione mejor, con el comando que hay que correr. */
   sugerencia?: { texto: string; comando: string } | null;
+  /** Su página web, si tiene. */
+  sitio?: string | null;
+  /** Se puede instalar otra versión publicada (las nocturnas y las compiladas, no). */
+  eligeVersion?: boolean;
+  /** En esta computadora no se puede mostrar dentro de Geeper: se abre siempre en su ventana. */
+  soloVentana?: boolean;
+  /** Tiene el modo compatible (abrirla sin la tarjeta de video). */
+  modoCompatible?: boolean;
   /** Lo que se crea con este programa usa toda la tarjeta de video: abrirlo pide el aviso de siempre. */
   usaTarjeta?: boolean;
 };
@@ -62,7 +72,7 @@ export function estadoDeApp(a: Pick<FilaApp, "soloEscritorio" | "escritorio" | "
   if (instalando(a.instalacion)) return { id: "instalando", tono: "curso" };
   if (a.soloEscritorio && !a.escritorio) return { id: "soloDescarga", tono: "descarga" };
   if (a.instalada && a.falta) return { id: "faltaPaso", tono: "falta" };
-  if (a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada)) return { id: "versionNueva", tono: "nueva" };
+  if (a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada)) return { id: "versionNueva", tono: "nueva" };
   if (a.instalada) return { id: "instalada", tono: "lista" };
   return { id: "disponible", tono: "libre" };
 }
@@ -216,7 +226,18 @@ const CHICO = "grid size-10 shrink-0 place-items-center rounded-full bg-white/[.
 /** Un menú chico («…»): se cierra al tocar afuera o con Escape. */
 function Menu({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   const [abierto, setAbierto] = useState(false);
+  // Hacia donde haya más lugar en la pantalla, y con su propia barra si no cabe entero.
+  const [lugar, setLugar] = useState({ arriba: true, alto: 400 });
   const caja = useRef<HTMLDivElement>(null);
+  function alternar() {
+    const r = caja.current?.getBoundingClientRect();
+    if (r) {
+      const abajo = window.innerHeight - r.bottom;
+      const arriba = r.top > abajo;
+      setLugar({ arriba, alto: Math.max(160, (arriba ? r.top : abajo) - 16) });
+    }
+    setAbierto(!abierto);
+  }
   const id = useId();
   useEffect(() => {
     if (!abierto) return;
@@ -231,10 +252,10 @@ function Menu({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   }, [abierto]);
   return (
     <div ref={caja} className="relative">
-      <button type="button" className={CHICO} aria-label={etiqueta} aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto(!abierto)}><Icono d={I.mas} /></button>
+      <button type="button" className={CHICO} aria-label={etiqueta} aria-expanded={abierto} aria-controls={id} onClick={alternar}><Icono d={I.mas} /></button>
       {abierto && (
-        <div id={id} role="menu" onClick={() => setAbierto(false)}
-          className="absolute bottom-full right-0 z-20 mb-1 flex min-w-56 origin-bottom-right flex-col rounded-md border border-borde bg-panel p-1 text-sm shadow-xl shadow-black/40 [&>*]:rounded [&>*]:px-3 [&>*]:py-2 [&>*]:text-left [@media(hover:hover)_and_(pointer:fine)]:[&>*:hover]:bg-white/5">
+        <div id={id} role="menu" onClick={() => setAbierto(false)} style={{ maxHeight: lugar.alto }}
+          className={`${lugar.arriba ? "bottom-full mb-1" : "top-full mt-1"} absolute right-0 z-20 flex w-64 flex-col overflow-y-auto overscroll-contain rounded-md border border-borde bg-panel p-1 text-sm shadow-xl shadow-black/40 [&>:not(hr)]:shrink-0 [&>:not(hr)]:rounded [&>:not(hr)]:px-3 [&>:not(hr)]:py-2 [&>:not(hr)]:text-left [@media(hover:hover)_and_(pointer:fine)]:[&>:not(hr):hover]:bg-white/5`}>
           {children}
         </div>
       )}
@@ -253,25 +274,59 @@ interface Acciones {
   /** Dónde se abren las apps (Apps → Ajustes): dentro de Geeper o en su propia ventana. */
   abrirApps: AjustesMedia["abrirApps"];
   /** Abre la ficha de la app (resumen, capturas, novedades y administrar). */
-  abrirFicha: () => void;
+  abrirFicha: (pestana?: PestanaFicha) => void;
+  /** Mostrar la carpeta, crear el acceso directo o desinstalar (en esta PC). */
+  accion: (a: FilaApp, que: "carpeta" | "acceso" | "desinstalar") => Promise<void>;
+  oculta: boolean;
+  alternarOculta: () => void;
+  inicio: OpcionesInicio;
+  cambiarInicio: (o: OpcionesInicio) => void;
 }
+
+const LINEA = <hr className="my-1 border-borde" />;
 
 /** El menú «…» de una app: lo que no es el botón grande. */
 function MenuApp({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
+  const ocupada = instalando(a.instalacion);
+  const reinstalar = () => {
+    // La misma versión que ya tiene; las que no eligen versión se instalan en la fijada por Geeper.
+    const version = a.eligeVersion && a.instalada ? a.instalada : undefined;
+    void (a.soloEscritorio && !version ? x.escritorio(a, "instalar") : x.enviar(a, version ? { version } : {}));
+  };
   return (
     <Menu etiqueta={t("masOpciones", { nombre: a.nombre })}>
-      <button type="button" role="menuitem" onClick={x.abrirFicha}>{t("verFicha")}</button>
+      <button type="button" role="menuitem" onClick={() => x.abrirFicha()}>{t("verFicha")}</button>
+      <button type="button" role="menuitem" onClick={() => x.abrirFicha("novedades")}>{t("notasVersion")}</button>
+      {a.eligeVersion && a.instalada && <button type="button" role="menuitem" onClick={() => x.abrirFicha("administrar")}>{t("elegirVersion")}</button>}
+      {LINEA}
       {a.asistente && (x.abrirApps === "ventana"
         ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>{t("abrirConAsistente")}</button>
         : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>)}
-      {a.soloEscritorio && a.instalada && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
+      {a.soloEscritorio && a.instalada && !a.soloVentana && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
       {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
       {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">{t("queCambio", { version: a.ultima.version })}</a>}
       {anteriores.map((v) => <button key={v} type="button" role="menuitem" onClick={() => void x.enviar(a, { usar: v })}>{t("volverASiNoAnda", { version: v })}</button>)}
-      {a.soloEscritorio && <a role="menuitem" href={a.release} target="_blank" rel="noreferrer">{t("paginaDescarga")}</a>}
+      {LINEA}
+      <button type="button" role="menuitem" onClick={x.alternarFijada}>{x.fijada ? t("dejarDeFijarCorto") : t("fijarArribaCorto")}</button>
+      {a.instalada && (
+        <>
+          <button type="button" role="menuitem" onClick={() => x.abrirFicha("administrar")}>{t("opcionesInicio")}</button>
+          <button type="button" role="menuitem" onClick={() => void x.accion(a, "carpeta")}>{t("mostrarCarpeta")}</button>
+          <button type="button" role="menuitem" onClick={() => void x.accion(a, "acceso")}>{t("accesoDirecto")}</button>
+          {!ocupada && <button type="button" role="menuitem" onClick={reinstalar}>{t("reinstalar")}</button>}
+          {LINEA}
+          {!ocupada && <button type="button" role="menuitem" className="text-red-300" onClick={() => { if (confirm(t("confirmarDesinstalar", { nombre: a.nombre }))) void x.accion(a, "desinstalar"); }}>{t("desinstalar")}</button>}
+        </>
+      )}
+      {LINEA}
+      {a.sitio && <a role="menuitem" href={a.sitio} target="_blank" rel="noreferrer">{t("sitioWeb")}</a>}
       {a.repo && <a role="menuitem" href={`https://github.com/${a.repo}`} target="_blank" rel="noreferrer">{t("verEnGithub")}</a>}
+      {a.repo ? <a role="menuitem" href={`https://github.com/${a.repo}/releases`} target="_blank" rel="noreferrer">{t("todasVersiones")}</a>
+        : a.soloEscritorio && <a role="menuitem" href={a.release} target="_blank" rel="noreferrer">{t("paginaDescarga")}</a>}
+      {LINEA}
+      <button type="button" role="menuitem" onClick={x.alternarOculta}>{x.oculta ? t("volverAMostrar") : t("ocultarApp")}</button>
     </Menu>
   );
 }
@@ -291,7 +346,7 @@ function AccionPrincipal({ a, x }: { a: FilaApp; x: Acciones }) {
   if (a.instalada && a.falta) return <button type="button" className={GRANDE} onClick={() => void x.recargar()}>{t("yaLoHice")}</button>;
   if (a.soloEscritorio && a.instalada) {
     const frenada = !!a.usaTarjeta && x.faltan.length > 0;
-    if (x.abrirApps === "dentro" && !frenada) return <Link href={`/media/${a.app}`} className={GRANDE}>{t("abrir")}</Link>;
+    if (x.abrirApps === "dentro" && !a.soloVentana && !frenada) return <Link href={`/media/${a.app}`} className={GRANDE}>{t("abrir")}</Link>;
     return <button type="button" className={GRANDE} disabled={frenada} aria-describedby={frenada ? x.guarde.idFalta : undefined} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrir")}</button>;
   }
   if (a.soloEscritorio) return <button type="button" className={GRANDE} onClick={() => void x.escritorio(a, "instalar")}>{t("instalar")}</button>;
@@ -304,7 +359,7 @@ function AccionPrincipal({ a, x }: { a: FilaApp; x: Acciones }) {
 function Detalles({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   const idioma = useLocale();
-  const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  const nueva = a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
   return (
     <>
       {a.instalada && a.falta && (
@@ -337,7 +392,7 @@ const versionVisible = (a: FilaApp) => (a.instalada && /^\d+\.\d+\.\d+$/.test(a.
 function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   const idioma = useLocale();
-  const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  const nueva = a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
   const anteriores = a.versiones.filter((v) => v !== a.instalada);
   const fila = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3";
   const boton = "inline-flex h-9 items-center rounded-full bg-white/[.06] px-4 text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10";
@@ -352,12 +407,40 @@ function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
           <span>{t("admin.fijarla")}</span>
           <Interruptor activo={x.fijada} cambiar={x.alternarFijada} etiqueta={t("admin.fijarla")} />
         </div>
+        {a.eligeVersion && a.instalada && !instalando(a.instalacion) && (
+          <ElegirVersion key={a.instalada} app={a.app} instalada={a.instalada} enDisco={a.versiones}
+            elegir={(v) => void x.enviar(a, a.versiones.includes(v) ? { usar: v } : { version: v })} />
+        )}
       </div>
+      {a.instalada && (
+        <section className="space-y-2">
+          <h3 className="titulo-grupo">{t("inicio.titulo")}</h3>
+          <div className="divide-y divide-white/[.06] overflow-hidden rounded-[14px] bg-white/[.04]">
+            <div className={fila}>
+              <span>{t("inicio.donde")}</span>
+              {a.soloVentana ? <span className="text-tenue">{t("inicio.soloVentana")}</span> : (
+                <select aria-label={t("inicio.donde")} value={x.inicio.donde ?? ""} className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm"
+                  onChange={(e) => x.cambiarInicio({ ...x.inicio, donde: (e.target.value || undefined) as OpcionesInicio["donde"] })}>
+                  <option value="">{t("inicio.comoTodas")}</option>
+                  <option value="dentro">{t("inicio.dentro")}</option>
+                  <option value="ventana">{t("inicio.ventana")}</option>
+                </select>
+              )}
+            </div>
+            {a.modoCompatible && (
+              <div className={fila}>
+                <span>{t("inicio.compatible")}<span className="block text-xs text-tenue">{t("inicio.compatibleAyuda")}</span></span>
+                <Interruptor activo={!!x.inicio.compatible} cambiar={() => x.cambiarInicio({ ...x.inicio, compatible: !x.inicio.compatible })} etiqueta={t("inicio.compatible")} />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       <Detalles a={a} x={x} />
       {(nueva || anteriores.length > 0 || a.instalada) && (
         <div className="flex flex-wrap gap-2">
           {nueva && !instalando(a.instalacion) && <button type="button" className={GRANDE} onClick={() => void x.enviar(a, { version: nueva.version })}>{t("actualizarA", { version: nueva.version })}</button>}
-          {a.soloEscritorio && a.instalada && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
+          {a.soloEscritorio && a.instalada && !a.soloVentana && <button type="button" className={boton} onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
           {!a.soloEscritorio && a.instalada && <a className={boton} href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
           {anteriores.map((v) => <button key={v} type="button" className={boton} onClick={() => void x.enviar(a, { usar: v })}>{t("volverA", { version: v })}</button>)}
         </div>
@@ -370,7 +453,7 @@ function Administrar({ a, x }: { a: FilaApp; x: Acciones }) {
 /** Lo único que la tarjeta muestra además del nombre: actualizar o el error de una instalación. */
 function AvisoCorto({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
-  const nueva = a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
+  const nueva = a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada) ? a.ultima : null;
   if (a.instalacion?.fase === "error") return <p className="text-xs text-red-300" role="alert">{t(a.instalada ? "errorActualizarCorto" : "errorInstalarCorto")}</p>;
   if (nueva && !instalando(a.instalacion)) {
     return (
@@ -398,7 +481,7 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
         <Inicial a={a} />
         <h3 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-[-.01em]">
           {/* El nombre es el botón para el teclado y los lectores de pantalla; con el ratón, toda la tarjeta. */}
-          <button type="button" onClick={x.abrirFicha} className="text-left" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
+          <button type="button" onClick={() => x.abrirFicha()} className="text-left" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
         </h3>
         <button type="button" className={`${CHICO} self-start`} aria-pressed={x.fijada} aria-label={x.fijada ? t("dejarDeFijar", { nombre: a.nombre }) : t("fijarArriba", { nombre: a.nombre })} title={x.fijada ? t("fijadaArriba") : t("fijarArribaCorto")} onClick={x.alternarFijada}>
           <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
@@ -420,7 +503,7 @@ function Fila({ a, x }: { a: FilaApp; x: Acciones }) {
       className="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
       <Inicial a={a} chica />
       <div className="min-w-0 flex-1 space-y-1">
-        <button type="button" onClick={x.abrirFicha} className="block max-w-full truncate text-left font-semibold" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
+        <button type="button" onClick={() => x.abrirFicha()} className="block max-w-full truncate text-left font-semibold" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
         <AvisoCorto a={a} x={x} />
       </div>
       <div className="flex w-44 shrink-0 items-center gap-2 sm:w-56">
@@ -453,7 +536,12 @@ export function Media() {
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
   const [fijadasLista, setFijadas] = useRecordar<string[]>("geeper:media:fijadas", []);
   const [revisando, setRevisando] = useState(false);
-  const [ficha, setFicha] = useState<string | null>(null);
+  const [ficha, setFicha] = useState<{ app: string; pestana?: PestanaFicha } | null>(null);
+  const [ocultas, setOcultas] = useRecordar<string[]>("geeper:media:ocultas", []);
+  const [verOcultas, setVerOcultas] = useState(false);
+  const [inicio, setInicio] = useRecordar<Record<string, OpcionesInicio>>(CLAVE_INICIO, {});
+  const [nota, setNota] = useState<string | null>(null);
+  const fr = useFraseServidor();
   const fijadas = useMemo(() => new Set(fijadasLista), [fijadasLista]);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
@@ -474,10 +562,29 @@ export function Media() {
     return () => window.removeEventListener("keydown", tecla);
   }, []);
 
-  async function escritorio(a: FilaApp, accion: "instalar" | "abrir", donde: "dentro" | "ventana" = "ventana") {
+  async function escritorio(a: FilaApp, accion: "instalar" | "abrir", donde: "dentro" | "ventana" = "ventana", version: { version?: string; usar?: string } = {}) {
     setMsg(null);
+    setNota(null);
+    if (accion === "abrir" && !enEstaComputadora()) return setMsg(t("soloEnLaPc", { nombre: a.nombre }));
+    if (accion === "abrir") setNota(t("abriendo", { nombre: a.nombre }));
     try {
-      await pedir(`/api/media/${a.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(accion === "abrir" ? { accion, donde } : { accion }) });
+      const cuerpo = accion === "abrir" ? { accion, donde, ...(inicio[a.app]?.compatible ? { compatible: true } : {}) } : { accion, ...version };
+      const r = await pedir<Apertura>(`/api/media/${a.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+      if (accion === "abrir") setNota([t("seAbrio", { nombre: a.nombre }), r.donde === "ventana" && r.motivo ? fr(r.motivo) : ""].join(" ").trim());
+    } catch (e) {
+      setNota(null);
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+    await recargar();
+  }
+
+  async function accion(a: FilaApp, que: "carpeta" | "acceso" | "desinstalar") {
+    setMsg(null);
+    setNota(null);
+    if (!enEstaComputadora()) return setMsg(t("soloEnLaPc", { nombre: a.nombre }));
+    try {
+      await pedir("/api/media/acciones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ app: a.app, accion: que }) });
+      if (que !== "carpeta") setNota(t(que === "acceso" ? "accesoListo" : "desinstalada", { nombre: a.nombre }));
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
@@ -485,6 +592,7 @@ export function Media() {
   }
 
   async function enviar(a: FilaApp, cuerpo: { version?: string; usar?: string } = {}) {
+    if (a.soloEscritorio) return escritorio(a, "instalar", "ventana", cuerpo);
     setMsg(null);
     try {
       await pedir(`/api/media/${a.app}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
@@ -505,7 +613,7 @@ export function Media() {
     setRevisando(false);
   }
 
-  const conNueva = (datos ?? []).filter((a) => a.instalada && !a.soloEscritorio && a.ultima && masNueva(a.ultima.version, a.instalada));
+  const conNueva = (datos ?? []).filter((a) => a.instalada && a.ultima && masNueva(a.ultima.version, a.instalada));
   const algoInstalando = (datos ?? []).some((a) => instalando(a.instalacion));
 
   // «Instalar las actualizaciones solas»: de a una, y una sola vez por versión (si falla, no se reintenta sola).
@@ -528,20 +636,27 @@ export function Media() {
 
   const nombres = datos ? datos.map((a) => ({ ...a, nombre: sinCraft(a.nombre) })) : [];
   const deArtCraft = (a: FilaApp) => (a.editor ?? "ArtCraft") === "ArtCraft";
-  const porOrigen = nombres.filter((a) => (ajustes.ocultarComunidad || origen === "artcraft" ? deArtCraft(a) : origen === "comunidad" ? !deArtCraft(a) : true));
+  const setOculta = new Set(ocultas);
+  const nOcultas = nombres.filter((a) => setOculta.has(a.app)).length;
+  const aLaVista = nombres.filter((a) => verOcultas || !setOculta.has(a.app));
+  const porOrigen = aLaVista.filter((a) => (ajustes.ocultarComunidad || origen === "artcraft" ? deArtCraft(a) : origen === "comunidad" ? !deArtCraft(a) : true));
   const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
-    enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: ajustes.abrirApps,
+    enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: inicio[a.app]?.donde ?? ajustes.abrirApps, accion,
+    oculta: setOculta.has(a.app),
+    alternarOculta: () => setOcultas(setOculta.has(a.app) ? ocultas.filter((x) => x !== a.app) : [...ocultas, a.app]),
+    inicio: inicio[a.app] ?? {},
+    cambiarInicio: (o) => setInicio({ ...inicio, [a.app]: o }),
     fijada: fijadas.has(a.app),
-    abrirFicha: () => setFicha(a.app),
+    abrirFicha: (pestana) => setFicha({ app: a.app, pestana }),
     alternarFijada: () => setFijadas(fijadas.has(a.app) ? fijadasLista.filter((x) => x !== a.app) : [...fijadasLista, a.app]),
   });
   const ORIGENES = [
-    { valor: "todas" as const, texto: t("origenes.todas"), n: nombres.length },
-    { valor: "artcraft" as const, texto: t("origenes.artcraft"), n: nombres.filter(deArtCraft).length },
-    ...(ajustes.ocultarComunidad ? [] : [{ valor: "comunidad" as const, texto: t("origenes.comunidad"), n: nombres.filter((a) => !deArtCraft(a)).length }]),
+    { valor: "todas" as const, texto: t("origenes.todas"), n: aLaVista.length },
+    { valor: "artcraft" as const, texto: t("origenes.artcraft"), n: aLaVista.filter(deArtCraft).length },
+    ...(ajustes.ocultarComunidad ? [] : [{ valor: "comunidad" as const, texto: t("origenes.comunidad"), n: aLaVista.filter((a) => !deArtCraft(a)).length }]),
   ];
   const lista = (filas: FilaApp[]) => (
     <ul className={vista === "cuadricula"
@@ -587,6 +702,7 @@ export function Media() {
       <>
           {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
           {msg && <Aviso tipo="error">{msg}</Aviso>}
+          {nota && <Aviso tipo="info">{nota}</Aviso>}
 
           {pestana === "apps" && (
             <>
@@ -644,11 +760,11 @@ export function Media() {
           )}
 
           {(() => {
-            const a = ficha ? nombres.find((f) => f.app === ficha) : null;
+            const a = ficha ? nombres.find((f) => f.app === ficha.app) : null;
             if (!a) return null;
             const x = acciones(a);
             return (
-              <HojaApp key={a.app} app={a.app} nombre={a.nombre} accion={a.accion} editor={a.editor ?? "ArtCraft"} version={versionVisible(a)} instalada={a.instalada}
+              <HojaApp key={`${a.app}:${ficha?.pestana ?? ""}`} inicial={ficha?.pestana} app={a.app} nombre={a.nombre} accion={a.accion} editor={a.editor ?? "ArtCraft"} version={versionVisible(a)} instalada={a.instalada}
                 paraGeeper={a.paraGeeper} icono={<Inicial a={a} />} boton={<AccionPrincipal a={a} x={x} />} administrar={<Administrar a={a} x={x} />}
                 cerrar={() => setFicha(null)} />
             );
@@ -657,6 +773,9 @@ export function Media() {
           {datos && (
             <p className="border-t border-borde pt-3 text-xs font-medium text-tenue">
               {t("comprobado", { cuando: haceCuanto(comprobado, ahoraMs(), th, idioma) })}
+              {pestana === "apps" && nOcultas > 0 && (
+                <button type="button" className="ml-3 text-enlace" onClick={() => setVerOcultas(!verOcultas)}>{verOcultas ? t("noVerOcultas") : t("verOcultas", { n: nOcultas })}</button>
+              )}
             </p>
           )}
       </>

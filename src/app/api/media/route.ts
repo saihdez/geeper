@@ -1,6 +1,6 @@
 import { ARTCRAFT, ARTCRAFT_INSTALABLE, COMANDO_DECODIFICADOR, faltaDecodificador, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/lib/artcraft";
 import { AVNAC, AVNAC_INSTALABLE, estadoAvnac, instalacionAvnac, paginaAvnac } from "@/lib/avnac";
-import { ESCRITORIO_CRAFT, escritorioDisponible, instalacionEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
+import { ESCRITORIO_CRAFT, eligeVersion, escritorioDisponible, instalacionEscritorio, versionesEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { catalogoLauncher } from "@/lib/catalogo-launcher";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { APPS_CRAFT, instalacionWeb, paginaRelease, repoDe, versionesWeb, versionWeb } from "@/lib/craft-web";
@@ -9,8 +9,15 @@ import { ICONOS_FIJOS } from "@/lib/iconos-apps";
 import { leerCache } from "@/lib/novedades";
 import { SISTEMA } from "@/lib/plataforma";
 import { appConChat } from "@/lib/programa-chat";
+import { motivoSinIntegrar } from "@/lib/ventana-integrada";
 
 export const dynamic = "force-dynamic";
+
+/** «anicraft-cli 0.2.1» → «0.2.1»; las nocturnas y las compiladas quedan como las dice el programa. */
+async function instaladaEscritorio(a: (typeof APPS_CRAFT)[number]): Promise<string | null> {
+  const v = await versionEscritorio(a.app);
+  return v && eligeVersion(a) ? (/\d+\.\d+\.\d+$/.exec(v)?.[0] ?? v) : v;
+}
 
 /**
  * Las apps Craft de Media: qué son, si están instaladas, si hay una versión nueva y cómo va su instalación.
@@ -46,16 +53,23 @@ export async function GET(req: Request) {
           color: c?.color ?? null,
           icono: c?.icono?.sha256 ?? null,
           comprobado,
-          instalada: a.soloEscritorio ? await versionEscritorio(a.app) : await versionWeb(a.app),
-          versiones: a.soloEscritorio ? [] : await versionesWeb(a.app),
-          // Sólo de la versión web (y si la release la publica): los programas de escritorio no se actualizan desde aquí.
-          ultima: a.soloEscritorio ? null : c?.version && c.url && c.web
+          instalada: a.soloEscritorio ? await instaladaEscritorio(a) : await versionWeb(a.app),
+          versiones: a.soloEscritorio ? await versionesEscritorio(a) : await versionesWeb(a.app),
+          sitio: c?.sitio ?? null,
+          // De la versión web, si la release la publica; las de escritorio con versión estable, del mismo catálogo.
+          ultima: a.soloEscritorio
+            ? (eligeVersion(a) && escritorioDisponible(a) && c?.version && c.url ? { version: c.version, fecha: c.fecha?.slice(0, 10) ?? "", url: c.url, notas: "" } : null)
+            : c?.version && c.url && c.web
             ? { version: c.version, fecha: c.fecha?.slice(0, 10) ?? "", url: c.url, notas: "" }
             : (nov.get(a.app)?.nuevas[0] ?? null),
           actualizada: c?.fecha ?? null,
           instalacion: a.soloEscritorio ? instalacionEscritorio(a) : instalacionWeb(a),
           // Las que no tienen versión web se instalan como programa (Windows y Linux; macOS: descarga).
           escritorio: a.soloEscritorio ? escritorioDisponible(a) : undefined,
+          eligeVersion: eligeVersion(a),
+          // En esta computadora no se puede mostrar dentro de Geeper: se abre siempre en su ventana.
+          soloVentana: a.soloEscritorio ? motivoSinIntegrar() !== null : undefined,
+          modoCompatible: !!a.soloEscritorio && SISTEMA === "linux",
           // En Linux cada programa se puede abrir de escritorio con un asistente al lado (programa-chat.ts).
           asistente: SISTEMA === "linux" && ESCRITORIO_CRAFT && appConChat(a.app) !== null,
           };
@@ -66,7 +80,9 @@ export async function GET(req: Request) {
       app: AVNAC.id,
       nombre: AVNAC.nombre,
       editor: "Avnac",
-      repo: null,
+      repo: AVNAC.repo,
+      sitio: null,
+      soloVentana: motivoSinIntegrar() !== null,
       color: null,
       icono: ICONOS_FIJOS.avnac?.sha256 ?? null,
       comprobado,
@@ -93,6 +109,8 @@ export async function GET(req: Request) {
       nombre: ARTCRAFT.nombre,
       editor: "ArtCraft",
       repo: "storytold/artcraft",
+      sitio: "https://getartcraft.com",
+      soloVentana: motivoSinIntegrar() !== null,
       color: null,
       icono: ICONOS_FIJOS.artcraft?.sha256 ?? null,
       comprobado,

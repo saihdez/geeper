@@ -117,6 +117,36 @@ function Novedades({ app, instalada }: { app: string; instalada: string | null }
   );
 }
 
+/** «Elegir versión»: las publicadas en GitHub; instala la elegida (o vuelve a ella si ya está en disco). */
+export function ElegirVersion({ app, instalada, enDisco, elegir }: { app: string; instalada: string | null; enDisco: string[]; elegir: (version: string) => void }) {
+  const t = useTranslations("media.apps.admin");
+  const [notas, setNotas] = useState<NotaVersion[] | null>(null);
+  const [elegida, setElegida] = useState("");
+  const id = useId();
+  useEffect(() => {
+    let vivo = true;
+    pedir<NotaVersion[]>(`/api/media/${app}/notas`).then((n) => vivo && setNotas(n), () => vivo && setNotas([]));
+    return () => { vivo = false; };
+  }, [app]);
+  const publicadas = (notas ?? []).map((n) => n.version).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+  const opciones = [...new Set([...publicadas, ...enDisco])].filter((v) => v !== instalada)
+    .sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <label htmlFor={id} className="mr-auto">{t("elegirVersion")}</label>
+      {!notas ? <span className="text-tenue">{t("buscandoVersiones")}</span> : !opciones.length ? <span className="text-tenue">{t("sinOtras")}</span> : (
+        <>
+          <select id={id} value={elegida} onChange={(e) => setElegida(e.target.value)} className="h-9 rounded-[10px] border border-borde bg-panel px-2 text-base sm:text-sm">
+            <option value="">{t("elige")}</option>
+            {opciones.map((v) => <option key={v} value={v}>{enDisco.includes(v) ? t("yaBajada", { version: v }) : v}</option>)}
+          </select>
+          <button type="button" disabled={!elegida} onClick={() => elegir(elegida)} className="h-9 rounded-full bg-white/[.06] px-4 text-sm disabled:opacity-45">{t("usarla")}</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 const PESTANAS: PestanaFicha[] = ["resumen", "capturas", "novedades", "administrar"];
 
 const ENLACE = "inline-flex h-9 items-center rounded-full bg-white/[.06] px-4 text-sm transition-colors hover:bg-white/10";
@@ -125,13 +155,13 @@ const ENLACE = "inline-flex h-9 items-center rounded-full bg-white/[.06] px-4 te
  * La ficha de una app (se abre al tocarla en Apps): su encabezado con el botón principal y cuatro
  * pestañas — qué es, capturas, qué cambió en cada versión y cómo administrarla.
  */
-export function HojaApp({ app, nombre, accion, editor, version, instalada, icono, boton, administrar, paraGeeper, cerrar }: {
+export function HojaApp({ app, nombre, accion, editor, version, instalada, icono, boton, administrar, paraGeeper, inicial = "resumen", cerrar }: {
   app: string; nombre: string; accion: string; editor: string; version: string; instalada: string | null;
-  icono: React.ReactNode; boton: React.ReactNode; administrar: React.ReactNode; paraGeeper?: string; cerrar: () => void;
+  icono: React.ReactNode; boton: React.ReactNode; administrar: React.ReactNode; paraGeeper?: string; inicial?: PestanaFicha; cerrar: () => void;
 }) {
   const t = useTranslations("media.ficha");
   const dialogo = useRef<HTMLDialogElement>(null);
-  const [pestana, setPestana] = useState<PestanaFicha>("resumen");
+  const [pestana, setPestana] = useState<PestanaFicha>(inicial);
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [error, setError] = useState(false);
   const idTitulo = useId();

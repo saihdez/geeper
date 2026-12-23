@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { versionesClaude } from "./claude-version";
 import { dirBrag, dirBrags, FORMAS, type PedidoBrag } from "./brag";
 import { ajustesCaja, argsClaudeBrag, entornoLimpio, faltaCaja, instruccionesBrag, programas, sistemaBrag } from "./brag-caja";
 import { carpetaElegible, copiarCarpeta, lugares } from "./carpetas";
@@ -72,7 +73,7 @@ function correrClaude(trabajo: string, pedido: string, sistema: string, h: Herra
   const args = argsClaudeBrag({ ajustes: ajustesCaja(trabajo, p), sistema, modelo: process.env.GEEPER_BRAG_MODELO || "sonnet" });
   return new Promise((ok, mal) => {
     // `timeout` corta aunque el worker muera; el reloj de abajo mata además lo que se salga del grupo.
-    const hijo = spawn("timeout", ["-k", "15", String(Math.ceil(TOPE_MS / 1000) + 60), claude, ...args], { cwd: trabajo, env: entornoLimpio(trabajo, p), detached: true, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const hijo = spawn("timeout", ["-k", "15", String(Math.ceil(TOPE_MS / 1000) + 60), claude, ...args], { cwd: trabajo, env: { ...entornoLimpio(trabajo, p), ...versionesClaude() }, detached: true, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     const empezo = Date.now();
     let etapa = "Mirando tu carpeta";
     let final = "";

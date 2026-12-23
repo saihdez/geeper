@@ -1071,7 +1071,8 @@ fijar, pestaña «Fuentes» y «comprobado hace…». Lee el catálogo firmado d
 firma no cuadra no se usa; se guarda una copia en `<datos>` para cuando no hay internet. De ahí salen la última
 versión estable, la fecha y dos apps de la comunidad: **SolidCraft** (tangency-labs, Apache-2.0, zip web) y
 **MailCraft** (UCSLabs, Apache-2.0, tar.gz web), las dos instaladas y abiertas en una copia de prueba. NoteCraft
-no entra: no tiene versión estable. **Los íconos y el logo del Launcher no se copian**: su
+(AlienTechSoftware, Apache-2.0) entró el 2026-12-22 como programa de escritorio: su versión web es una demo que
+pierde las notas al cerrar la pestaña. **Los íconos y el logo del Launcher no se copian**: su
 `assets/app-icon/LICENSE.txt` dice que son marcas y no son libres; Geeper usa su propio cuadro con la inicial.
 
 ## Wan 2.2 (Wan-Video/Wan2.2, Apache-2.0) — revisión 2026-12-14 (commit `1ea34ff`)

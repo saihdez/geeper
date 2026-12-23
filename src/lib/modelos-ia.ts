@@ -6,6 +6,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
 import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
+import { nombreConVersion } from "./claude-version";
 import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { DEEPSEEK_LIBRE, deepseekLibreDisponible, LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT } from "./llama-local";
 import { modelosLmStudio, type ModeloLms } from "./lmstudio-local";
@@ -185,7 +186,7 @@ export async function modelosLocales(como: keyof typeof ORDEN = "pensar"): Promi
 /** Claude con la suscripción de la persona (sólo si tiene la sesión iniciada en Claude Code). */
 export async function modelosClaude(): Promise<OpcionModelo[]> {
   if (!(await haySuscripcionClaude())) return [];
-  return MODELOS_CLAUDE_TEXTO.map((m) => ({ id: `claude:${m.valor}`, nombre: `${m.nombre} (internet, tu suscripción)` }));
+  return MODELOS_CLAUDE_TEXTO.map((m) => ({ id: `claude:${m.valor}`, nombre: `${nombreConVersion(m.valor, m.nombre)} (internet, tu suscripción)` }));
 }
 
 /** ChatGPT con la suscripción de la persona (sólo si tiene la sesión de ChatGPT iniciada en Codex). */

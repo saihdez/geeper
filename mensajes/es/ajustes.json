@@ -398,47 +398,44 @@
       "ajustes": "Ajustes"
     },
     "tarjeta": {
-      "ahoraSeLlama": "Ahora se llama «{alias}».",
-      "aliasQuitado": "Alias quitado.",
       "confirmar": "¿Desconectar {nombre} de {red}? Se revoca el permiso (si la red lo permite) y se borran los tokens. El historial de publicaciones se conserva.",
       "desconectada": "{nombre} quedó desconectada.",
       "foto": "Foto de {usuario}",
-      "aliasDe": "Alias de {usuario}",
-      "guardar": "Guardar",
-      "cancelar": "Cancelar",
       "sinPermiso": "Sin permiso: reconéctala para volver a publicar.",
-      "vence": "El permiso actual vence {fecha} (se renueva solo si la red lo permite).",
-      "noVence": "El permiso no vence.",
-      "renombrar": "Renombrar",
       "reconectar": "Reconectar",
-      "desconectar": "Desconectar"
+      "desconectar": "Desconectar",
+      "opciones": "Opciones de {nombre}",
+      "publicaciones": "{n, plural, one {Última publicación} other {Últimas # publicaciones}}",
+      "guardando": "Guardando…",
+      "guardado": "Guardado",
+      "alias": "Nombre en Geeper"
     },
     "red": {
       "conectar": "Conectar {red}",
       "protegerPrimero": "No disponible hasta que protejas tus datos de acceso (aviso de arriba).",
-      "primeraVez": "Esta red todavía no se puede conectar con un clic. Si tienes tu propia app de desarrollador, cárgala aquí.",
       "youtube": "Geeper usa los Servicios de API de YouTube. Al conectar un canal aceptas los <terminos>Términos del Servicio de YouTube</terminos> y la <privacidad>Política de Privacidad de Google</privacidad>. Puedes revocar el acceso cuando quieras con «Desconectar» o desde la <seguridad>configuración de seguridad de Google</seguridad>.",
       "noSePuede": "No se puede conectar ahora: {detalle}",
-      "sinCuentas": "Sin cuentas conectadas."
+      "sinCuentas": "Todavía sin cuentas.",
+      "conectarOtraDe": "Conectar otra cuenta de {red}",
+      "agregar": "Agregar",
+      "conectarCorto": "Conectar",
+      "continuar": "Continuar con {red}",
+      "oficial": "Inicias sesión en su página oficial. Geeper nunca ve tu contraseña."
     },
-    "titulo": "Cuentas conectadas",
-    "intro": "Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.",
+    "titulo": "Cuentas",
     "seConecto": "{n, plural, one {Se conectó 1 cuenta.} other {Se conectaron # cuentas.}}",
     "noSePudo": "No se pudo conectar: {error}",
     "cargando": "Cargando…",
-    "ajustesConexion": "Ajustes de conexión (datos de cada red y VPN)",
+    "ajustesConexion": "Avanzado",
     "seConectoPara": "{n, plural, one {Se conectó 1 cuenta para {negocio}.} other {Se conectaron # cuentas para {negocio}.}}",
     "negocio": {
       "etiqueta": "Negocio",
       "todos": "Todos los negocios",
-      "ayudaTodos": "Elige un negocio para ver sólo sus cuentas. Lo que conectes después quedará en ese negocio.",
-      "ayudaUno": "Ves las cuentas de {negocio}. Lo que conectes ahora queda en {negocio}.",
-      "sinCuentas": "{negocio} todavía no tiene cuentas en esta red.",
-      "deCuenta": "Es de",
+      "sinCuentas": "{negocio} no tiene cuentas aquí.",
       "ninguno": "Ningún negocio",
       "varios": "Varios: {lista}",
-      "cambiado": "{nombre} ahora es de {negocio}.",
-      "quitado": "{nombre} ya no es de ningún negocio."
+      "filtro": "Ver las cuentas de",
+      "elegir": "Elige su negocio"
     },
     "otraCuenta": {
       "youtube": "Para otro canal, al conectar elige la cuenta de Google o el canal que quieras.",
@@ -447,13 +444,13 @@
       "facebook": "Al conectar, Facebook te deja elegir varias páginas a la vez. Para páginas de otra persona, que ella cierre tu sesión de Facebook e inicie la suya."
     },
     "crearCuenta": {
-      "modoPrueba": "{red} todavía no aprueba la app de Geeper para todo el mundo. Mientras tanto sólo entran las cuentas que ya autorizamos; con otra, {red} muestra un error.",
       "titulo": "¿No tienes cuenta de {red}? Créala",
       "youtube": "Crea tu <cuenta>cuenta de Google</cuenta> y después tu <pagina>canal de YouTube</pagina>. Luego vuelve aquí y pulsa «Conectar YouTube».",
       "tiktok": "Crea tu <cuenta>cuenta de TikTok</cuenta>. Luego vuelve aquí y pulsa «Conectar TikTok».",
       "instagram": "Crea tu <cuenta>cuenta de Instagram</cuenta> y pásala a profesional en su configuración. Después crea una <pagina>página de Facebook</pagina> y une las dos desde la configuración de la página. Luego vuelve aquí y pulsa «Conectar Instagram».",
       "facebook": "Crea tu <cuenta>cuenta de Facebook</cuenta> y después la <pagina>página de tu negocio</pagina>: Geeper publica en páginas, no en perfiles. Luego vuelve aquí y pulsa «Conectar Facebook»."
-    }
+    },
+    "enPrueba": "{red} todavía revisa la app de Geeper: por ahora sólo entran las cuentas que ya autorizamos."
   },
   "appsRedes": {
     "copiado": "Copiado",
@@ -483,8 +480,8 @@
     },
     "confirmarQuitar": "¿Quitar las credenciales de la app de {nombre} de este equipo? Las cuentas conectadas no se desconectan, pero no se podrán conectar nuevas hasta cargarlas otra vez.",
     "quitadas": "Se quitaron las credenciales de {nombre}.",
-    "titulo": "Apps de las redes",
-    "intro": "No hace falta para conectar: Geeper trae su propia conexión con cada red y tú sólo pulsas «Conectar» e inicias sesión. Aquí puedes cargar una app de desarrollador propia si prefieres usarla (por ejemplo, para publicar en abierto en TikTok con tu app aprobada). Si cargas una, esa red usa la tuya.",
+    "titulo": "Usar tu propia app de desarrollador",
+    "intro": "No hace falta: Geeper ya trae su conexión con cada red. Si cargas la tuya, esa red usa la tuya.",
     "faltan": " Faltan {n}.",
     "cargada": "cargada (ID {id})",
     "faltaApp": "falta la app",
@@ -494,7 +491,9 @@
     "configurar": "Configurar",
     "seGuardo": "Se guardó la app de {nombre}. Ya puedes conectar cuentas abajo.",
     "seImportaron": "Se importaron: {lista}.",
-    "sinCredenciales": "El archivo no traía credenciales."
+    "sinCredenciales": "El archivo no traía credenciales.",
+    "usaGeeper": "usa la de Geeper",
+    "usarPropia": "Usar la mía"
   },
   "publicar": {
     "cifras": {
@@ -553,8 +552,6 @@
       "usarPortada": "Usar la portada del video en YouTube",
       "portadaVerificado": "YouTube la acepta si el canal está verificado por teléfono.",
       "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video».",
-      "instagram": "Instagram no tiene privado: el Reel se publica apenas termina la subida.",
-      "tiktokBorrador": "En borrador, el video llega a la bandeja de la app de TikTok y se publica desde el teléfono.",
       "youtubeProgramar": "YouTube sólo programa videos privados: elige «Privado»."
     },
     "confirmarLicencia": "La revisión marcó un aviso de licencia en este video. ¿Publicar igual en público?",
@@ -579,7 +576,11 @@
     "arregla": "Arregla lo marcado con ✕ para poder publicar.",
     "deEsteProyecto": "Publicaciones de este proyecto",
     "delNegocio": "Cuentas de {negocio}",
-    "otrosNegocios": "Cuentas de otros negocios ({n})"
+    "otrosNegocios": "Cuentas de otros negocios ({n})",
+    "confirmarPublicar": "¿Publicar ahora en {cuenta}? Sale público al terminar la subida.",
+    "publicarBorrador": "Publicar",
+    "subiendoBorrador": "Se está subiendo. Saldrá público al terminar.",
+    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}"
   },
   "mensajesClientes": {
     "tipos": {
@@ -1253,5 +1254,75 @@
     "campanaLinea": "{conVideo} de {ideas} ideas con video · {publicadas} publicadas de {planeadas} planeadas este mes",
     "conversiones": "{n} conversiones",
     "gasto": "Gastado: {monto}"
+  },
+  "opcionesPublicar": {
+    "sePublica": "Se publica",
+    "mas": "Más ajustes de publicación",
+    "masVideo": "Más opciones para este video",
+    "todaviaNo": "{opcion} (todavía no disponible)",
+    "quien": {
+      "publico": "Público: lo ve todo el mundo",
+      "no_listado": "Sólo con el enlace",
+      "privado": "Privado: sólo tú",
+      "borrador": "Borrador: lo terminas en su app",
+      "enGeeper": "Borrador: espera en Geeper"
+    },
+    "nota": {
+      "youtube": "Mientras YouTube no apruebe la app de Geeper, deja privado todo lo que se sube, aunque elijas otra cosa.",
+      "tiktok": "El video llega a la bandeja de la app de TikTok y ahí eliges quién lo ve.",
+      "instagram": "Sale público apenas termina la subida.",
+      "facebook": "Queda como borrador en tu página: lo publicas desde Facebook.",
+      "instagramBorrador": "Instagram no tiene borradores: el video espera en Geeper y sale público cuando pulses «Publicar»."
+    },
+    "pie": "Texto que va siempre al final",
+    "pieAyuda": "Se suma a la descripción de cada video de esta cuenta.",
+    "pieEjemplo": "Tu enlace y tus hashtags",
+    "enSuApp": "En borrador, los comentarios, duetos y avisos de IA o publicidad se eligen en la app de TikTok.",
+    "si": {
+      "ia": "Avisar que tiene contenido hecho con IA",
+      "ninos": "Es contenido para niños",
+      "avisar": "Avisar a los suscriptores",
+      "incrustar": "Permitir ponerlo en otras páginas",
+      "estadisticas": "Mostrar las estadísticas a todos",
+      "creativeCommons": "Dejar que otros lo reutilicen",
+      "comentarios": "Permitir comentarios",
+      "duetos": "Permitir duetos",
+      "pegar": "Permitir que usen partes del video",
+      "marcaPropia": "Promociona tu propio negocio",
+      "marcaPagada": "Es una colaboración pagada",
+      "enFeed": "Mostrarlo también junto a tus fotos"
+    },
+    "ayuda": {
+      "ia": "Las redes lo piden cuando algo parece real y no lo es.",
+      "ninos": "YouTube apaga los comentarios y los avisos en estos videos.",
+      "creativeCommons": "Con licencia Creative Commons, dándote crédito.",
+      "pegar": "TikTok lo llama «Pegar».",
+      "marcaPagada": "Otra marca te paga por el video. No puede ser privado.",
+      "enFeed": "Si lo apagas, sale sólo en la pestaña de Reels."
+    },
+    "categoria": "Categoría",
+    "etiquetas": "Etiquetas",
+    "etiquetasEjemplo": "ventas, tienda, consejos",
+    "colaboradores": "Colaboradores",
+    "colaboradoresAyuda": "Hasta 3 usuarios. Cada uno recibe una invitación.",
+    "portada": "Segundo del video para la portada",
+    "portadaAyuda": "0 usa el primer cuadro.",
+    "categorias": {
+      "c1": "Cine y animación",
+      "c2": "Autos",
+      "c10": "Música",
+      "c15": "Mascotas y animales",
+      "c17": "Deportes",
+      "c19": "Viajes y eventos",
+      "c20": "Videojuegos",
+      "c22": "Gente y blogs",
+      "c23": "Comedia",
+      "c24": "Entretenimiento",
+      "c25": "Noticias y política",
+      "c26": "Consejos y estilo",
+      "c27": "Educación",
+      "c28": "Ciencia y tecnología",
+      "c29": "Causas sociales"
+    }
   }
 }

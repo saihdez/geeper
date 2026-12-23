@@ -325,3 +325,8 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
   background: rgb(var(--tinta) / .05); transition: background-color .15s var(--ease-out), transform .15s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .opcion-ventana:hover { background: rgb(var(--tinta) / .09); } }
 .opcion-ventana:active { transform: scale(.99); }
+/* Una cuenta en su tarjeta (cuentas.tsx): toda la línea se toca y abre su ventana. */
+.fila-cuenta { display: flex; align-items: center; gap: .75rem; width: calc(100% + 1rem); margin-inline: -.5rem; padding: .5rem;
+  text-align: left; border-radius: var(--radius-control); transition: background-color .15s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .fila-cuenta:hover { background: rgb(var(--tinta) / .05); } }
+.fila-cuenta:active { background: rgb(var(--tinta) / .08); }

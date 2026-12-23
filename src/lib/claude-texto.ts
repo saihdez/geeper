@@ -7,6 +7,7 @@
 import { entradaClaude, opcionesClaude, type Contexto } from "./shady/contexto";
 import { execFile } from "node:child_process";
 import { conCuentas, entornoDeCuenta, leerLista, visibles } from "./cuentas-lista";
+import { versionesClaude } from "./claude-version";
 import { comoAbrir, programaClaude } from "./programa-windows";
 import os from "node:os";
 
@@ -31,7 +32,7 @@ function programa(): string | null {
 
 /** Sin claves de API: así nunca cobra por uso, sólo cuenta contra la suscripción. */
 function entorno(cuenta: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env = { ...process.env, ...cuenta };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...versionesClaude(), ...cuenta };
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
   return env;

@@ -49,6 +49,7 @@ const PALABRAS: Record<string, string> = {
   "craft-anything": "copiar web clonar sitio app juego codigo programa crear app pagina web reverse",
   solidcraft: "pieza 3d cad 3d imprimir 3d solidworks fusion parametrico mecanica 3d print part",
   mailcraft: "correo email agenda calendario contactos tareas outlook mail calendar",
+  notecraft: "notas apuntes cuaderno libreta ideas onenote notes notebook",
 };
 
 /**

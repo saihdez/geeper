@@ -86,6 +86,7 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | WordCraft | Escribir un documento. Procesador de textos. | Word | versión web |
 | GridCraft | Hacer una hoja de cálculo. Hoja de cálculo. | Excel | versión web |
 | MailCraft | Leer tu correo y tu agenda. Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP). | Outlook | versión web |
+| NoteCraft | Tomar notas. Cuadernos, secciones y páginas para escribir y dibujar, sin cuenta ni nube. Importa cuadernos de OneNote (.one). Todavía en pruebas: guarda una copia de lo importante. | OneNote | programa de escritorio |
 | CADCraft | Dibujar un plano. Dibujo técnico y CAD. | AutoCAD | versión web |
 | FontCraft | Ordenar y activar tus fuentes. Organiza tus fuentes en colecciones, mira cómo se ven y actívalas para usarlas en todos tus programas. Todavía en pruebas. | FontBase o Suitcase | se compila (Linux con Rust) |
 | StencilCraft | Preparar un diseño para cortar. Prepara diseños para cortar en vinilo, esténcil o láser: contornos, puentes y etiquetas. Todavía en pruebas. | Cricut Design Space | programa (compilación nocturna) |

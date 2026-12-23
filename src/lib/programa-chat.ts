@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { versionesClaude } from "./claude-version";
 import { APPS_CRAFT, type AppCraft } from "./craft-web";
 import { otrasOpciones } from "./conocimiento";
 import { guiaDe } from "./craft-wiki";
@@ -60,7 +61,7 @@ interface Abierto {
   /** El servidor MCP del programa, para Codex (que no lee el mcp.json). */
   mcp: { comando: string; args: string[] };
   error: string;
-  /** Puerto de la vista dentro de Geeper (Broadway), o null si está en su propia ventana. */
+  /** Puerto de la vista dentro de Geeper, o null si está en su propia ventana. */
   vista: number | null;
 }
 const g = globalThis as unknown as { __programasAbiertos?: Map<string, Abierto> };
@@ -125,7 +126,7 @@ export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Pro
   abiertos.set(a.app, abierto);
   if (integrado) {
     abierto.vista = integrado.puerto;
-    void integrado.proceso.then((p) => (p ? vigilar(p) : abiertos.get(a.app) === abierto && abiertos.delete(a.app)));
+    vigilar(integrado.proceso);
     return;
   }
   const proceso = lanzar(process.env);
@@ -162,7 +163,7 @@ export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nue
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
-  Object.assign(env, cuentaPrimera("claude"));
+  Object.assign(env, versionesClaude(env), cuentaPrimera("claude"));
   const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app) }), {
     cwd: path.dirname(abierto.config),
     env,
