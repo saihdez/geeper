@@ -30,9 +30,9 @@ function resumir(f: FilaCampana) {
 describe("copia del contrato", () => {
   const consola = path.join(os.homedir(), "dev", "dimerso", "platform", "consola");
   const hay = fs.existsSync(path.join(consola, ".git"));
-  it.skipIf(!hay)("firma.ts y campanas.ts son iguales a los de la consola en 567c3c6 (salvo la cabecera)", () => {
-    for (const f of ["firma", "campanas"]) {
-      const original = execFileSync("git", ["-C", consola, "show", `567c3c6:packages/contrato/src/${f}.ts`], { encoding: "utf8" });
+  it.skipIf(!hay)("firma.ts y campanas.ts son iguales a los de la consola en su commit (salvo la cabecera)", () => {
+    for (const [f, commit] of [["firma", "c60f111"], ["campanas", "567c3c6"]]) {
+      const original = execFileSync("git", ["-C", consola, "show", `${commit}:packages/contrato/src/${f}.ts`], { encoding: "utf8" });
       const copia = fs.readFileSync(path.join(__dirname, "..", "src", "lib", "consola-dimerso", `${f}.ts`), "utf8");
       expect(copia.split("\n").slice(4).join("\n")).toBe(original);
     }
