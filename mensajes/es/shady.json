@@ -310,7 +310,8 @@
     "actualizarServicio": "Cuando terminen las tareas activas, vuelve a abrir ShadyAI para actualizar el servicio y continuar.",
     "otraPlaceholder": "Pídele otra vuelta (por ejemplo: agrega una prueba)",
     "seguir": "Seguir",
-    "enPc": "Trabajó directo en tu PC: lo que hizo ya quedó hecho."
+    "enPc": "Trabajó directo en tu PC: lo que hizo ya quedó hecho.",
+    "esDePr": "Esta tarea termina el PR #{numero}: síguela en «Tablero de mejoras»."
   },
   "historial": {
     "packs": "Packs de skills",
@@ -930,5 +931,75 @@
     "internet": "Por internet",
     "localTitulo": "Lo que escribes no sale de esta computadora.",
     "internetTitulo": "Lo que escribes viaja por internet al servicio del modelo: no pegues datos de clientes."
+  },
+  "pr": {
+    "volver": "Volver al tablero",
+    "entra": "{cabeza} entra en {base}",
+    "cargando": "Cargando…",
+    "enviando": "Un momento…",
+    "pasos": {
+      "plan": "Plan",
+      "cambios": "Cambios",
+      "integrar": "Integrar"
+    },
+    "inicio": "Geeper revisa este PR completo y te escribe un plan con lo que falta. No cambia nada hasta que lo apruebes.",
+    "empezar": "Revisar y preparar el plan",
+    "momentos": {
+      "planeando": "Revisando el PR y escribiendo el plan…",
+      "aprobar": "El plan está listo. Léelo y apruébalo.",
+      "cambiando": "Haciendo los cambios y probándolos…",
+      "subiendo": "Subiendo los cambios al PR…",
+      "listo": "Listo para integrar en {base}.",
+      "problema": "Hay algo por resolver antes de integrar.",
+      "sinPruebas": "GitHub no tiene pruebas para este PR.",
+      "integrando": "Integrando en {base}…",
+      "integrado": "Integrado en {base} ✓",
+      "cortada": "Se detuvo antes de terminar.",
+      "descartada": "Lo dejaste de seguir. El PR sigue igual en GitHub."
+    },
+    "insignias": {
+      "planeando": "Preparando el plan",
+      "aprobar": "Plan por aprobar",
+      "cambiando": "Haciendo cambios",
+      "subiendo": "Subiendo cambios",
+      "listo": "Listo para integrar",
+      "problema": "Necesita atención",
+      "sinPruebas": "Necesita tu decisión",
+      "integrando": "Integrando",
+      "integrado": "Integrado",
+      "cortada": "Detenido",
+      "descartada": "Descartado"
+    },
+    "esperando": "Esperando en GitHub: {pruebas}",
+    "mirando": "Comprobando las pruebas en GitHub. Puedes salir: sigue solo.",
+    "notas": {
+      "booka": "Al entrar en main, Booka puede publicarse en producción por su cuenta. GitHub sólo busca claves expuestas en sus PR: revisa abajo qué se probó.",
+      "delfin": "Delfín no tiene pruebas en GitHub: revisa abajo qué se probó en esta PC.",
+      "farol": "Se integra sólo cuando pasan las cuatro pruebas obligatorias de Farol. No lanza una versión."
+    },
+    "aprobar": "Aprobar y hacerlo",
+    "integrar": "Integrar en {base}",
+    "integrarSinPruebas": "Integrar sin pruebas de GitHub",
+    "arreglar": "Que la IA lo arregle",
+    "reintentar": "Volver a intentar integrar",
+    "seguir": "Seguir donde quedó",
+    "detener": "Detener",
+    "cancelarIntegrar": "Cancelar",
+    "verCambios": "Ver los cambios",
+    "ocultarCambios": "Ocultar los cambios",
+    "sinCambios": "Sin cambios.",
+    "hecho": "Qué se hizo",
+    "plan": "El plan",
+    "verPlan": "Ver el plan aprobado",
+    "ajuste": "¿Quieres cambiar algo?",
+    "ajusteEjemplo": "Ej.: deja fuera la parte de correos",
+    "pedirAjuste": "Pedir el ajuste",
+    "quien": "Lo hace",
+    "claude": "Claude (recomendado)",
+    "detalle": "Ver paso a paso",
+    "descartar": "Dejar de seguir este PR",
+    "descartarPregunta": "Se borra la copia de trabajo y lo que no se haya subido. El PR sigue en GitHub.",
+    "descartarSi": "Sí, dejarlo",
+    "no": "No"
   }
 }

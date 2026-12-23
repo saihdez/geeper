@@ -27,6 +27,9 @@ La pestaña **Issues y PR** muestra los de Farol, Booka, Delfín, Rumbo y Geeper
 GitHub con la sesión de `gh` del dueño (sólo lectura), por eso sólo responde en esta PC. La primera lectura trae
 todo el historial y las siguientes sólo lo que cambió. Los repos están en `src/servicios/shady/github.ts`.
 
+Al tocar un PR abierto se termina ahí mismo: Geeper lo revisa y escribe un plan, tú lo apruebas, la IA hace los
+cambios y los sube al PR, y con «Integrar» espera las pruebas de GitHub y hace el merge (`docs/DECISIONES.md` §91).
+
 ## Activar el flujo automático en la PC del dueño
 
 El proyecto independiente de Vercel `saihdezs-projects/geeper-buzon` ya tiene el repositorio

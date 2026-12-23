@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { columnas, productos, REPOS, type Columna, type Github, type Producto } from "@/servicios/shady/github";
+import { columnas, productos, REPOS, type Columna, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
+import { momentoPr, NOMBRES, usePrsEnCurso, VistaPr } from "./shady-pr";
 
 const color: Record<Columna, string> = {
   issue: "bg-sky-400",
@@ -11,7 +12,6 @@ const color: Record<Columna, string> = {
   fusionado: "bg-violet-400",
   cerrado: "bg-emerald-400",
 };
-const NOMBRES: Record<Producto, string> = { farol: "Farol", booka: "Booka", delfin: "Delfín", rumbo: "Rumbo", geeper: "Geeper" };
 const estados = ["abiertos", "cerrados", "todos"] as const;
 const tipos = ["ambos", "issues", "prs"] as const;
 const POR_TANDA = 30;
@@ -19,6 +19,7 @@ const abierta = (c: Columna) => c !== "fusionado" && c !== "cerrado";
 
 export function VistaGithub() {
   const t = useTranslations("shady.entregas.github");
+  const tPr = useTranslations("shady.pr.insignias");
   const idioma = useLocale();
   const [datos, cambiar] = useState<Github>();
   const [error, fallo] = useState<"error" | "soloPc">();
@@ -28,6 +29,8 @@ export function VistaGithub() {
   const [tipo, filtrarTipo] = useState<typeof tipos[number]>("ambos");
   const [consulta, buscar] = useState("");
   const [tandas, ampliar] = useState<Partial<Record<Columna, number>>>({});
+  const [abierto, abrir] = useState<Elemento>();
+  const enCurso = usePrsEnCurso(!abierto);
   const actual = useRef<AbortController | null>(null);
 
   const leer = useCallback(async (yaMismo = false) => {
@@ -70,6 +73,8 @@ export function VistaGithub() {
   const visibles = columnas.filter((c) => (estado === "todos" || abierta(c) === (estado === "abiertos")) &&
     (tipo === "ambos" || c === "cerrado" || (c === "issue") === (tipo === "issues")));
 
+  if (abierto) return <VistaPr elemento={abierto} tareaInicial={enCurso(abierto)?.id} volver={() => { abrir(undefined); void leer(true); }} />;
+
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="status" className="text-sm text-tenue">
@@ -105,11 +110,20 @@ export function VistaGithub() {
               <span className="ml-auto rounded-full bg-current/5 px-2 text-xs tabular-nums">{grupo.length}</span>
             </h3>
             {!grupo.length && <p className="mt-3 text-xs text-tenue">{t("nada")}</p>}
-            {grupo.slice(0, cuantos).map((e) => <a key={`${e.producto}-${e.numero}`} href={`https://github.com/${REPOS[e.producto]}/${e.pr ? "pull" : "issues"}/${e.numero}`} target="_blank" rel="noopener noreferrer" className="tarjeta mt-3 block space-y-1 break-words p-3 hover:underline">
-              <span className="block text-xs text-tenue">{NOMBRES[e.producto]} · {e.pr ? "PR" : "Issue"} #{e.numero} ↗</span>
-              <span className="block text-sm font-medium">{e.titulo}</span>
-              <span className="block text-xs text-tenue">{e.autor && `${e.autor} · `}<time dateTime={new Date(e.actualizado).toISOString()}>{fecha(e.actualizado)}</time></span>
-            </a>)}
+            {grupo.slice(0, cuantos).map((e) => {
+              const tarea = enCurso(e);
+              const contenido = <>
+                <span className="block text-xs text-tenue">{NOMBRES[e.producto]} · {e.pr ? "PR" : "Issue"} #{e.numero}{!(e.pr && abierta(c)) && " ↗"}</span>
+                <span className="block text-sm font-medium">{e.titulo}</span>
+                <span className="block text-xs text-tenue">{e.autor && `${e.autor} · `}<time dateTime={new Date(e.actualizado).toISOString()}>{fecha(e.actualizado)}</time></span>
+                {tarea && abierta(c) && <span className="pastilla-sutil mt-1 inline-block text-xs">{tPr(momentoPr(tarea))}</span>}
+              </>;
+              const clase = "tarjeta mt-3 block w-full space-y-1 break-words p-3 text-left";
+              // Un PR abierto se termina desde aquí; lo demás se mira en GitHub.
+              return e.pr && abierta(c)
+                ? <button key={`${e.producto}-${e.numero}`} type="button" className={`${clase} hover:bg-current/5`} onClick={() => { abrir(e); window.scrollTo({ top: 0 }); }}>{contenido}</button>
+                : <a key={`${e.producto}-${e.numero}`} href={`https://github.com/${REPOS[e.producto]}/${e.pr ? "pull" : "issues"}/${e.numero}`} target="_blank" rel="noopener noreferrer" className={`${clase} hover:underline`}>{contenido}</a>;
+            })}
             {grupo.length > cuantos && <button type="button" className="boton mt-3 w-full" onClick={() => ampliar({ ...tandas, [c]: cuantos + POR_TANDA })}>{t("verMas", { n: grupo.length - cuantos })}</button>}
           </section>;
         })}
