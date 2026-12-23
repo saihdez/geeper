@@ -27,6 +27,8 @@ function boton(texto: string | undefined, c: Ctx, clase = "boton"): string {
 function marca(c: Ctx): string {
   const { logo, nombre } = c.web.negocio;
   const src = logo ? c.medio(logo) : null;
+  // Un logo a lo ancho ya trae el nombre escrito.
+  if (src && /^logo-ancho\./.test(logo ?? "")) return `<a class="marca marca-ancha" href="#arriba"><img src="${src}" alt="${esc(nombre)}"></a>`;
   return `<a class="marca" href="#arriba">${src ? `<img src="${src}" alt="" width="40" height="40">` : ""}<span>${esc(nombre)}</span></a>`;
 }
 

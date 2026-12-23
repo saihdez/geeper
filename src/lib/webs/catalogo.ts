@@ -3,7 +3,8 @@
  * (y más adelante la IA) sólo elige de aquí. Puro: sirve en el navegador.
  */
 import type { IdPreset } from "../perfil";
-import type { Datos, IdObjetivo, IdTema, IdTipo } from "./esquema";
+import { temaDeAspecto } from "./aspecto";
+import type { Datos, IdObjetivo, IdTema, IdTipo, Web } from "./esquema";
 
 export interface TipoSeccion {
   nombre: string;
@@ -56,6 +57,8 @@ export interface Tema {
   /** Color principal si el negocio no tiene el suyo. */
   acento: string;
   radio: string;
+  /** Sólo el de una marca: su botón y su letra mandan sobre el color del negocio. */
+  propio?: { boton: string; sobreBoton: string; peso: number; banda: string };
 }
 
 export const ESTILOS: Record<IdTema, Tema> = {
@@ -63,6 +66,9 @@ export const ESTILOS: Record<IdTema, Tema> = {
   nocturno: { nombre: "Nocturno", descripcion: "Oscuro y moderno", titulos: "Space Grotesk", texto: "Inter", fondo: "#0c0e13", superficie: "#161a22", tinta: "#f2f4f8", tenue: "#a7aebd", borde: "#272d3a", acento: "#5eead4", radio: "4px" },
   calido: { nombre: "Cálido", descripcion: "Crema con letra de revista", titulos: "Playfair Display", texto: "Inter", fondo: "#faf5ec", superficie: "#f1e8d8", tinta: "#2a2118", tenue: "#5f5244", borde: "#e0d3bd", acento: "#9a3b1b", radio: "2px" },
 };
+
+/** El estilo con el que se pinta: el de la marca, si la web lo usa. */
+export const temaDe = ({ estilo: e }: Pick<Web, "estilo">): Tema => (e.conMarca && e.marca ? temaDeAspecto(e.marca) : ESTILOS[e.tema]);
 
 export function temaRecomendado(preset: IdPreset): IdTema {
   if (preset === "restaurante" || preset === "belleza" || preset === "eventos") return "calido";

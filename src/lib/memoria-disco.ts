@@ -81,7 +81,20 @@ export function memoriaDe(idNegocio: string): Memoria {
 export function contextoNegocio(negocio: Pick<Negocio, "id" | "nombre"> | null, para: ParaQue, hoy = hoyIso()): ContextoNegocio | null {
   if (!negocio) return null;
   const c = contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para);
-  return para === "temas" ? c : conFamilia(c, negocio);
+  return para === "temas" ? c : conPagina(conFamilia(c, negocio), negocio);
+}
+
+/** Si tiene página o no, para que un texto no mande a una que no existe. */
+function conPagina(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">): ContextoNegocio | null {
+  const p = memoriaDe(negocio.id).pagina;
+  if (!p) return c;
+  const tiene = p.situacion !== "no_tiene" && p.url;
+  return {
+    nombre: negocio.nombre,
+    datos: { ...c?.datos, pagina_web: tiene ? p.url : "Todavía no tiene página propia" },
+    regla: [c?.regla, tiene ? "Si mencionas su página, es la de «pagina_web»." : "No digas que tiene página web ni inventes una dirección."].filter(Boolean).join(" "),
+    nunca: c?.nunca ?? [],
+  };
 }
 
 /** Suma de qué empresa es, o qué productos tiene. Sólo el nombre: los datos de uno no son del otro. */

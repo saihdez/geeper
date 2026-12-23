@@ -7,10 +7,26 @@ const NEGRO = { r: 10, g: 10, b: 12 };
 
 /** Colores del negocio sobre el estilo, con contraste AA para botones y enlaces. */
 export function acentos(tema: Tema, color: string | undefined): { acento: string; sobreAcento: string; enlace: string } {
+  if (tema.propio) return { acento: tema.propio.boton, sobreAcento: tema.propio.sobreBoton, enlace: ajustarHasta(tema.acento, tema.fondo, 4.5) ?? tema.acento };
   const c = (color && leerColor(color)) || leerColor(tema.acento)!;
   const acento = aHex(c);
   const sobre = contraste(BLANCO, c) >= contraste(NEGRO, c) ? BLANCO : NEGRO;
   return { acento, sobreAcento: aHex(sobre), enlace: ajustarHasta(acento, tema.fondo, 4.5) ?? acento };
+}
+
+/** Lo que distingue la página de una marca: su peso de letra, la portada sin filete y el cierre con su color. */
+function hojaMarca(t: Tema, p: NonNullable<Tema["propio"]>): string {
+  const banda = leerColor(p.banda)!;
+  const tinta = aHex(contraste(BLANCO, banda) >= contraste(NEGRO, banda) ? BLANCO : NEGRO);
+  const realce = leerColor(t.acento)!;
+  // El botón puede ser una píldora; una tarjeta con esa forma se come su texto.
+  return `.tarjetas li,.llamado-tarjeta .cuadro{border-radius:min(var(--radio),16px)}
+h1,h2{font-weight:${p.peso};letter-spacing:-.02em}
+.portada-lateral .ancho{border-left:0;padding-left:0}
+.portada .sobretitulo{display:inline-block;color:var(--tinta);border-bottom:3px solid ${t.acento}}
+.llamado-banda{background:${p.banda};color:${tinta}}
+.llamado-banda .boton{background:${t.acento};color:${aHex(contraste(BLANCO, realce) >= contraste(NEGRO, realce) ? BLANCO : NEGRO)}}
+`;
 }
 
 export function hojaEstilos(t: Tema, color: string | undefined): string {
@@ -37,6 +53,7 @@ section{padding-block:clamp(3.5rem,9vw,7rem)}
 .fila{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block:.75rem}
 .marca{display:flex;align-items:center;gap:.6rem;color:var(--tinta);text-decoration:none;font:700 1.15rem var(--titulos);min-width:0}
 .marca img{width:40px;height:40px;object-fit:contain}
+.marca-ancha img{width:auto;height:36px;max-width:min(180px,50vw)}
 .menu nav{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.25rem}
 .menu nav a:not(.boton){color:var(--tinta);text-decoration:none;font-size:.95rem;padding-block:.35rem}
 .menu .abrir{display:none;background:none;border:1px solid var(--borde);color:var(--tinta);font:inherit;padding:.4rem .9rem;border-radius:var(--radio);cursor:pointer}
@@ -82,7 +99,7 @@ details p{margin-top:.5rem}
 .js.mueve .aparece{opacity:0;transform:translateY(1.25rem);transition:opacity .5s ease-out,transform .5s ease-out}
 .js.mueve .aparece.visto{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
-`;
+${t.propio ? hojaMarca(t, t.propio) : ""}`;
 }
 
 /** Todo es un extra: sin JavaScript la página se lee entera. */

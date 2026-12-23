@@ -1,13 +1,13 @@
 /** Los cambios que la persona puede hacer en el paso «Revisa y cambia». Puro: se prueba sin disco. */
 import { z } from "zod";
 import { CATALOGO } from "./catalogo";
-import { Datos, IdTema, IdTipo, NegocioWeb, type Web } from "./esquema";
+import { conEstilo, Datos, IdEstiloWeb, IdTipo, NegocioWeb, type Web } from "./esquema";
 import { seccionNueva } from "./textos";
 
 const seccion = z.string().max(80);
 
 export const Accion = z.discriminatedUnion("accion", [
-  z.object({ accion: z.literal("estilo"), tema: IdTema }),
+  z.object({ accion: z.literal("estilo"), tema: IdEstiloWeb }),
   z.object({ accion: z.literal("movimiento"), movimiento: z.enum(["suave", "ninguno"]) }),
   z.object({ accion: z.literal("variante"), seccion }),
   z.object({ accion: z.literal("textos"), seccion, datos: Datos.omit({ imagenes: true }) }),
@@ -19,7 +19,7 @@ export const Accion = z.discriminatedUnion("accion", [
 export type Accion = z.infer<typeof Accion>;
 
 export function aplicar(web: Web, a: Accion): Web {
-  if (a.accion === "estilo") return { ...web, estilo: { ...web.estilo, tema: a.tema }, elegido: true };
+  if (a.accion === "estilo") return { ...conEstilo(web, a.tema), elegido: true };
   if (a.accion === "movimiento") return { ...web, estilo: { ...web.estilo, movimiento: a.movimiento } };
   if (a.accion === "negocio") return { ...web, negocio: { ...a.negocio, logo: web.negocio.logo } };
 

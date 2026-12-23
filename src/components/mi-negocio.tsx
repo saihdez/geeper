@@ -14,6 +14,7 @@ import { DatosNegocio } from "./datos-negocio";
 import { PasoDiferencia } from "./paso-diferencia";
 import { EstiloMarca } from "./estilo-marca";
 import { EncabezadoSeccion, Insignia } from "./fila-marca";
+import { PaginaMarca } from "./pagina-marca";
 import { PasoVoz } from "./paso-voz";
 import { useMemoria } from "./use-memoria";
 
@@ -62,6 +63,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
       <>
         <p className="break-words text-sm">{texto.preset(negocio.preset)}{negocio.enlace !== "-" ? ` · ${negocio.enlace}` : ""}{negocio.ciudad ? ` · ${negocio.ciudad}` : ""}</p>
         <button type="button" className="boton" onClick={alEditar}>{t("cambiar")}</button>
+        <PaginaMarca negocio={negocio} />
         <DatosNegocio />
       </>
     ),

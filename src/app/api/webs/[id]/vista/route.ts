@@ -1,6 +1,6 @@
 import { manejar } from "@/lib/http";
 import { vistaPrevia } from "@/servicios/webs/disco";
-import { IdTema } from "@/lib/webs/esquema";
+import { IdEstiloWeb } from "@/lib/webs/esquema";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
-    const tema = IdTema.safeParse(new URL(req.url).searchParams.get("tema"));
+    const tema = IdEstiloWeb.safeParse(new URL(req.url).searchParams.get("tema"));
     const html = await vistaPrevia((await ctx.params).id, tema.success ? tema.data : undefined);
     return new Response(html, {
       headers: {

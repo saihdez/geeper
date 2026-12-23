@@ -172,3 +172,34 @@ export async function negocioDeEstilo(slug?: string | null): Promise<Negocio | n
   if (activo && slugEstilo(activo.id, dueno) === slug) return activo;
   return lista.negocios.find((n) => slugEstilo(n.id, dueno) === slug) ?? (slug === ESTILO_NEGOCIO && !dueno ? activo : null);
 }
+
+/** Lo que es de la identidad en un estilo; el nombre, el logo, la frase final, la voz y la música son de la marca. */
+const conIdentidad = (d: DatosPlantilla, de: DatosPlantilla): DatosPlantilla => ({ ...d, colores: de.colores, tipografia: de.tipografia, portada: { ...d.portada, estilo: de.portada.estilo }, color: de.color });
+
+/**
+ * Pone al día las marcas que trabajan con la identidad de otra: copia colores, letra y diseño a su estilo y a
+ * sus datos, de donde los toman videos, webs, anuncios e invitaciones. Se llama después de cualquier cambio.
+ */
+export async function repartirIdentidades(): Promise<void> {
+  const lista = leerNegocios();
+  for (const n of lista.negocios) {
+    if (!n.identidad) continue;
+    const deMarca = lista.negocios.find((x) => x.id === n.identidad);
+    if (deMarca) await sincronizarEstiloNegocio(deMarca);
+    await sincronizarEstiloNegocio(n);
+    const origen = await db.plantilla.findUnique({ where: { slug: deMarca ? await slugDeNegocio(deMarca.id) : n.identidad } });
+    const slug = await slugDeNegocio(n.id);
+    const suya = await db.plantilla.findUnique({ where: { slug } });
+    if (!origen || !suya) continue;
+    const de = DatosPlantilla.parse(origen.datos);
+    const antes = DatosPlantilla.parse(suya.datos);
+    const datos = conIdentidad(antes, de);
+    if (JSON.stringify(datos) !== JSON.stringify(antes)) await db.plantilla.update({ where: { slug }, data: { datos } });
+    const { acento1, acento2 } = de.colores;
+    const colores = deMarca ? deMarca.colores : HEX.test(acento1) ? { principal: acento1, secundario: HEX.test(acento2) ? acento2 : undefined } : undefined;
+    if (colores && JSON.stringify(colores) !== JSON.stringify(n.colores)) cambiarNegocios({ accion: "guardar", id: n.id, datos: { ...n, colores } });
+    const imagen: Imagen = { titulos: de.tipografia.titulos, texto: de.tipografia.texto };
+    const suyaImagen = memoriaDe(n.id).imagen;
+    if (suyaImagen?.titulos !== imagen.titulos || suyaImagen?.texto !== imagen.texto) await cambiarMemoria(n.id, (m) => ({ ...m, imagen: { ...m.imagen, ...imagen } }));
+  }
+}

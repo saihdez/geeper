@@ -1659,3 +1659,19 @@ Una marca puede ser producto de otra (Farol, de Dimerso): un solo nivel y **sin 
   de `negocios.json` los campos que no conoce.
 - A la IA le llega sólo el nombre de la empresa o de los productos, nunca los datos de otra marca.
 - El logo de un negocio vive en `marcas-web/`; antes el video lo descartaba y el editor no dejaba guardar.
+
+## 89. Identidades: varias marcas con la misma, cada una con lo suyo
+
+- **La identidad** son los colores, la letra, el diseño de portadas, el color de la imagen y el aspecto de las webs.
+  **De la marca** son siempre el nombre, el logo, los datos, lo que ofrece, la frase final, la voz y la música.
+- Cada marca usa la suya, la de otra marca o una aparte (`negocio.identidad`; sin él, la suya). Un solo nivel: quien
+  usa la de otra no presta la suya. Se guarda también en `identidades.json`, como `empresas.json`, porque las versiones
+  de antes borran lo que no conocen.
+- **Se copia, no se consulta:** `repartirIdentidades` lleva los colores y la letra a los datos y al estilo de cada
+  marca que la comparte. Así videos, webs, anuncios e invitaciones siguen leyendo de donde siempre. Al dejar de
+  compartir, la copia queda como punto de partida.
+- **La página de la marca** (`memoria.pagina`): si tiene una propia, si vive dentro de la de la empresa o si no tiene,
+  y cómo se ve (fondos, letras, botones, portada). La web nueva sale con ese aspecto (`estilo.marca`, copiado al
+  crearla) y se puede cambiar por uno de los tres de fábrica. Se parece, no la copia pieza por pieza: para eso está
+  «Partir de otra web». Sin página que leer, se usa la de quien presta la identidad y, si no, los colores de sus videos.
+- A la IA se le dice si la marca tiene página, para que no invente una dirección.

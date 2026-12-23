@@ -907,7 +907,7 @@
     "guardar": "Save",
     "titulo": "My business",
     "agregarOtro": "Add a brand",
-    "intro": "Each brand has its details and its look here. A company can have products, and each one keeps its own logo and colors. What you create comes out with the brand in use; what you already made doesn't change.",
+    "intro": "Each brand has its details and its look here. A company can have products, each with its name, logo and what it offers: they share one identity or use their own. What you create comes out with the brand in use; what you already made doesn't change.",
     "cargando": "Loading your brands…",
     "ninguno": "You haven't added any brands yet.",
     "usarEste": "Use this one",
@@ -921,7 +921,9 @@
     "conProductos": "{n, plural, one {1 product} other {# products}}",
     "tusMarcas": "Your brands",
     "productosDe": "Products of {nombre}",
-    "masOpciones": "More options for {nombre}"
+    "masOpciones": "More options for {nombre}",
+    "sinPagina": "No website",
+    "identidadDe": "{nombre} identity"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",
@@ -1343,6 +1345,34 @@
     "ayuda": "Subtitles, closing line, voice, music, picture color and cover design. What you change here applies to the next things you create.",
     "cargando": "Loading the style…",
     "sinEstilo": "This brand's style couldn't be built yet. Reload the page.",
-    "volver": "Back"
+    "volver": "Back",
+    "ayudaCompartida": "Subtitles, closing line, voice and music belong to this brand. Colors, font and design come from the identity you chose."
+  },
+  "identidad": {
+    "pregunta": "Which identity does it use?",
+    "suya": "Its own",
+    "deMarcas": "Another brand's",
+    "aparte": "A separate identity",
+    "ayuda": "The identity is the colors, font and design. Several brands can share one.",
+    "comparte": "Colors, font and design come from there and update when they change there. The name, logo and what it offers are its own.",
+    "laUsan": "{n, plural, one {{marcas} also uses this identity} other {{marcas} also use this identity}}: what you change here changes in {n, plural, one {that brand} other {those brands}} too."
+  },
+  "paginaMarca": {
+    "pregunta": "Does it have a website?",
+    "situaciones": {
+      "propia": "Yes, its own",
+      "en_empresa": "Inside the company's website",
+      "no_tiene": "It doesn't"
+    },
+    "direccion": "Website address",
+    "mirar": "See what it looks like",
+    "mirarOtraVez": "Look at it again",
+    "mirando": "Looking at the website…",
+    "asiEs": "This is what its website looks like. Websites you make for this brand will look similar.",
+    "tituloEjemplo": "A title",
+    "botonEjemplo": "A button",
+    "sinPagina": "Geeper can make one with its identity.",
+    "crearla": "Make its website",
+    "crearOtra": "Make another similar website"
   }
 }

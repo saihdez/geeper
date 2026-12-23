@@ -15,7 +15,7 @@ export interface DatosMemoria {
 }
 
 /** Avisa a las otras partes de la página que los datos cambiaron. */
-const AL_CAMBIAR = "geeper-memoria";
+export const AL_CAMBIAR_MEMORIA = "geeper-memoria";
 
 /**
  * Los datos del negocio en uso. null mientras carga, si no se puede leer o en Geeper en la web (viven en la
@@ -29,17 +29,17 @@ export function useMemoria() {
   }, []);
   useEffect(() => {
     cargar();
-    window.addEventListener(AL_CAMBIAR, cargar);
+    window.addEventListener(AL_CAMBIAR_MEMORIA, cargar);
     window.addEventListener(AL_CAMBIAR_NEGOCIOS, cargar);
     return () => {
-      window.removeEventListener(AL_CAMBIAR, cargar);
+      window.removeEventListener(AL_CAMBIAR_MEMORIA, cargar);
       window.removeEventListener(AL_CAMBIAR_NEGOCIOS, cargar);
     };
   }, [cargar]);
 
   const cambiar = useCallback(async (negocio: string, cambio: AccionMemoria) => {
     await postJson("/api/memoria", { negocio, cambio });
-    window.dispatchEvent(new Event(AL_CAMBIAR));
+    window.dispatchEvent(new Event(AL_CAMBIAR_MEMORIA));
   }, []);
 
   return { datos, cambiar };

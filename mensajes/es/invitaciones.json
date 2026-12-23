@@ -684,6 +684,10 @@
       "calido": {
         "nombre": "Cálido",
         "descripcion": "Crema con letra de revista"
+      },
+      "marca": {
+        "nombre": "Tu marca",
+        "descripcion": "Con la identidad de tu marca, parecida a su página"
       }
     },
     "campos": {

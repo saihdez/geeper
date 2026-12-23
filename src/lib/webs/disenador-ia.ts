@@ -9,7 +9,7 @@ import { guiaDelPedido } from "../marketing/guias";
 import { z } from "zod";
 import { ESTILOS } from "./catalogo";
 import type { Web } from "./esquema";
-import { TEMAS } from "./esquema";
+import { estiloEnUso, TEMAS } from "./esquema";
 import { corto, nombrePieza } from "./disenador-ia-nombres";
 import { FOTO_RELLENO } from "./plantillas";
 
@@ -377,7 +377,7 @@ export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
     n.correo && `Correo: ${n.correo}`,
     n.enlace && `Su página o red: ${n.enlace}`,
     `Idioma de la web: ${n.idioma}`,
-    `Estilo actual: ${web.estilo.tema} (hay: ${TEMAS.map((t) => `${t} = ${ESTILOS[t].descripcion.toLowerCase()}`).join("; ")}); movimiento al bajar: ${web.estilo.movimiento}`,
+    `Estilo actual: ${estiloEnUso(web) === "marca" ? "el de la marca, igual que su página (no lo cambies si no te lo piden)" : web.estilo.tema} (hay: ${TEMAS.map((t) => `${t} = ${ESTILOS[t].descripcion.toLowerCase()}`).join("; ")}); movimiento al bajar: ${web.estilo.movimiento}`,
   ].filter(Boolean);
   const historial = p.historial.map((h) => `${h.quien === "tu" ? "Dueño" : "Tú"}: ${h.texto}`).join("\n");
   return [

@@ -662,18 +662,18 @@ const DESPUES: Mano[] = [
   },
   {
     id: "estilo.crear",
-    titulo: "Crear un estilo para tus videos",
-    que: "Crea un estilo nuevo de canal (colores, letras, voz y forma de los videos) para usarlo al crear videos.",
+    titulo: "Crear una identidad",
+    que: "Crea una identidad nueva (colores, letras, voz y forma de los videos) para un canal o para varias marcas.",
     destino: "negocio",
     tarjeta: false,
     campos: () => [
-      { clave: "nombre", etiqueta: "Nombre del estilo", tipo: "texto", requerido: true },
+      { clave: "nombre", etiqueta: "Nombre de la identidad", tipo: "texto", requerido: true },
       { clave: "color", etiqueta: "Color principal (opcional, p. ej. #E4572E)", tipo: "texto" },
     ],
-    resumen: (d) => `Crear el estilo${d.nombre ? ` «${d.nombre}»` : ""}`,
+    resumen: (d) => `Crear la identidad${d.nombre ? ` «${d.nombre}»` : ""}`,
     reconocer: (t, original) => {
-      if (!/\b(estilo|plantilla)\b/.test(t) || !CREAR.test(t) || /\b(invitacion|web|pagina|avatar|imagen|cancion|voz)\b/.test(t)) return null;
-      const nombre = despuesDe(original, /\b(estilo|plantilla)\b.*?\b(llamado|que se llame|para|de)\s+/i)?.slice(0, 80);
+      if (!/\b(estilo|plantilla|identidad)\b/.test(t) || !CREAR.test(t) || /\b(invitacion|web|pagina|avatar|imagen|cancion|voz)\b/.test(t)) return null;
+      const nombre = despuesDe(original, /\b(estilo|plantilla|identidad)\b.*?\b(llamad[oa]|que se llame|para|de)\s+/i)?.slice(0, 80);
       const color = /#[0-9a-fA-F]{6}\b/.exec(original)?.[0];
       return { ...(nombre ? { nombre } : {}), ...(color ? { color } : {}) };
     },

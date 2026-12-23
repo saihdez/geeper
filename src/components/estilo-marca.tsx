@@ -8,6 +8,7 @@ import { tieneNombrePropio } from "@/lib/presets";
 import { AparienciaPlantilla } from "./apariencia-plantilla";
 import { Aviso, Cargando, useSondeo } from "./comun";
 import { EditorPlantilla, type FilaPlantilla } from "./editor-plantilla";
+import { ElegirIdentidad } from "./identidad-marca";
 import { PasoImagen } from "./paso-imagen";
 
 function Detalles({ negocio, que, alCerrar }: { negocio: string; que: "video" | "portada"; alCerrar: () => void }) {
@@ -38,12 +39,13 @@ export function EstiloMarca({ negocio }: { negocio: Negocio }) {
   if (abierto) return <Detalles negocio={negocio.id} que={abierto} alCerrar={() => setAbierto(null)} />;
   return (
     <>
-      <PasoImagen key={JSON.stringify(negocio.colores)} negocio={negocio} />
+      <ElegirIdentidad negocio={negocio} />
+      <PasoImagen key={JSON.stringify([negocio.colores, negocio.identidad])} negocio={negocio} />
       {tieneNombrePropio(negocio) && (
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
           <button type="button" className="boton" onClick={() => setAbierto("video")}>{t("video")}</button>
-          <button type="button" className="boton" onClick={() => setAbierto("portada")}>{t("portada")}</button>
-          <p className="w-full text-xs text-tenue">{t("ayuda")}</p>
+          {!negocio.identidad && <button type="button" className="boton" onClick={() => setAbierto("portada")}>{t("portada")}</button>}
+          <p className="w-full text-xs text-tenue">{t(negocio.identidad ? "ayudaCompartida" : "ayuda")}</p>
         </div>
       )}
     </>

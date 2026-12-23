@@ -46,7 +46,7 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     const r = await pedir<LogoSubido>("/api/negocios/logo", { method: "POST", body: form });
     await guardarPerfilCliente({ logo: r.ruta });
     // Los colores del logo se proponen; no se guardan hasta que los acepte.
-    if (r.roles?.acento1) {
+    if (r.roles?.acento1 && !negocio.identidad) {
       setPrincipal(r.roles.acento1);
       setSecundario(r.roles.acento2 ?? "");
       setPropuestos(true);
@@ -112,6 +112,8 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     <div className="space-y-4">
       {selectorLogo()}
 
+      {/* Con la identidad de otra marca, colores y letra se cambian allí. */}
+      {!negocio.identidad && (<>
       {coloresMarca()}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -134,6 +136,7 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
           })} />
         </div>
       </details>
+      </>)}
 
       <div className="space-y-2">
         <p className="etiqueta">{t("asiSeVe")}</p>

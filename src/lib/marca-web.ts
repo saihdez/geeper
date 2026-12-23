@@ -27,6 +27,7 @@ import { asegurarPublica, leerMarca, type Conteo, type PerfilMarca } from "./anu
 import { aHex, leerColor, proponerRoles, type ColorPaleta, type Roles } from "./colores-marca";
 import { guardarImagenSubida } from "./imagen-subida";
 import { CACHE_HF, dirDatos } from "./rutas";
+import { resumirAspecto, type Aspecto, type AspectoCrudo } from "./webs/aspecto";
 
 /** Lo que devuelve la página, sin interpretar. */
 export interface CapturaCruda {
@@ -82,7 +83,7 @@ const GOOGLE = [
   "DM Sans", "Outfit", "Barlow", "Barlow Condensed", "Oswald", "Anton", "Bebas Neue", "Archivo", "Archivo Black", "Space Grotesk",
   "Manrope", "Plus Jakarta Sans", "Karla", "Mulish", "Figtree", "Sora", "Lexend", "Urbanist", "Red Hat Display", "Josefin Sans",
   "Quicksand", "Cabin", "Fira Sans", "Ubuntu", "PT Sans", "Noto Sans", "Source Sans 3", "IBM Plex Sans", "Public Sans",
-  "Libre Franklin", "Hanken Grotesk", "Schibsted Grotesk", "Instrument Sans", "Albert Sans", "Onest", "Geist", "Kanit", "Prompt",
+  "Funnel Display", "Funnel Sans", "Libre Franklin", "Hanken Grotesk", "Schibsted Grotesk", "Instrument Sans", "Albert Sans", "Onest", "Geist", "Kanit", "Prompt",
   "Heebo", "Assistant", "Titillium Web", "Exo 2", "Syne", "Unbounded", "Bricolage Grotesque", "Fredoka", "Teko", "Bungee",
   "Righteous", "Lobster", "Pacifico", "Caveat", "Comic Neue", "Playfair Display", "Merriweather", "Lora", "PT Serif",
   "Libre Baskerville", "EB Garamond", "Cormorant Garamond", "Crimson Text", "Noto Serif", "Source Serif 4", "Bitter",
@@ -117,6 +118,11 @@ export function fuenteGoogle(pila: string, uso: "titulos" | "texto"): FuentePare
   for (const f of familias) {
     const g = POR_NOMBRE.get(limpiarFamilia(f)) ?? ALIAS[limpiarFamilia(f)];
     if (g) return { fuente: g, exacta: limpiarFamilia(f) === limpiarFamilia(familias[0]!), original };
+  }
+  // «farol-schibsted-respaldo-roboto»: el nombre de archivo trae la letra entre guiones.
+  for (const parte of pila.toLowerCase().split(/[^a-z0-9]+/)) {
+    const g = parte.length >= 5 ? GOOGLE.filter((f) => f.toLowerCase().split(" ")[0] === parte) : [];
+    if (g.length) return { fuente: g[0]!, exacta: false, original };
   }
   const p = pila.toLowerCase();
   let fuente: string;
@@ -247,6 +253,39 @@ const LEER_PAGINA = `(() => {
   };
 })()`;
 
+/** Cómo se ve la página: fondos de las secciones, letra de la portada y su primer botón con relleno. */
+const LEER_ASPECTO = `(() => {
+  const est = (e) => getComputedStyle(e);
+  const lleno = (c) => c && c !== 'transparent' && !/, 0\\)$/.test(c);
+  const corto = (t) => (t || '').replace(/[ \\n\\t]+/g, ' ').trim();
+  const fondoDe = (e) => { for (; e; e = e.parentElement) if (lleno(est(e).backgroundColor)) return est(e).backgroundColor; return 'rgb(255, 255, 255)'; };
+  const h1 = document.querySelector('h1');
+  const zona = h1 && (h1.closest('section, header, main') || h1.parentElement);
+  const bajada = zona && Array.from(zona.querySelectorAll('p')).find((p) => corto(p.textContent).length > 40);
+  // Los que se ven de verdad: «Saltar al contenido» vive fuera de la pantalla o recortado.
+  const seVe = (e) => { const r = e.getBoundingClientRect(), c = est(e); return r.top >= 0 && r.left >= 0 && c.visibility === 'visible' && Number(c.opacity) > 0.5 && c.clipPath === 'none' && !/^#(main|content|contenido|principal)/i.test(e.getAttribute('href') || ''); };
+  const esBoton = (e) => {
+    const r = e.getBoundingClientRect(), t = corto(e.textContent);
+    return r.width >= 60 && r.width <= 420 && r.height >= 28 && r.height <= 80 && t.length >= 3 && t.length <= 30 && !/[·↗]/.test(t) && lleno(est(e).backgroundColor) && seVe(e);
+  };
+  const botones = (de) => Array.from(de.querySelectorAll('a, button')).filter(esBoton);
+  const boton = botones(document)[0];
+  // El color de los párrafos: el que más texto lleva sobre el fondo de la página.
+  const fondo = fondoDe(document.body), colores = {};
+  for (const p of document.querySelectorAll('p')) if (fondoDe(p) === fondo) colores[est(p).color] = (colores[est(p).color] || 0) + corto(p.textContent).length;
+  const parrafo = Object.keys(colores).sort((x, y) => colores[y] - colores[x])[0];
+  return {
+    fondo,
+    secciones: Array.from(document.querySelectorAll('section, main > div, footer')).map((e) => { const r = e.getBoundingClientRect(); return { color: est(e).backgroundColor, area: Math.round(r.width * r.height) }; }).filter((s) => lleno(s.color)).slice(0, 60),
+    tinta: est(h1 || document.body).color,
+    tenue: parrafo || '',
+    boton: boton ? { fondo: est(boton).backgroundColor, tinta: est(boton).color, radio: est(boton).borderTopLeftRadius, texto: corto(boton.textContent) } : null,
+    peso: h1 ? est(h1).fontWeight : '700',
+    centrada: !!h1 && est(h1).textAlign === 'center',
+    titulo: corto(h1 && h1.textContent), bajada: corto(bajada && bajada.textContent),
+  };
+})()`;
+
 /** El Chrome headless que ya baja Hyperframes (en desarrollo o en la app de escritorio); si no, el de Playwright. */
 function chrome(): string | undefined {
   for (const base of [path.join(os.homedir(), ".cache", "hyperframes"), CACHE_HF]) {
@@ -289,6 +328,8 @@ export interface LecturaWeb {
   h1: string;
   botones: string[];
   avisos: string[];
+  /** Cómo se ve la página (fondos, botones, portada); sólo con el navegador. */
+  aspecto?: Aspecto;
 }
 
 /** Verbos de una llamada a la acción; un botón que no suena a eso («Buscar», «Menú», el nombre de la marca) no sirve para el cierre. */
@@ -394,6 +435,8 @@ async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ le
     const cruda = (await page.evaluate(LEER_PAGINA)) as CapturaCruda;
     const marca = resumirMarca(cruda);
     const botones = cruda.botones ?? [];
+    const aspecto = await page.evaluate(LEER_ASPECTO).then(
+      (a) => resumirAspecto(a as AspectoCrudo, { titulos: marca.tipografia.titulos.fuente, texto: marca.tipografia.texto.fuente }, marca.roles.acento1), () => null);
 
     let logo: LogoWeb | null = null;
     for (const l of [...cruda.logos].sort((a, b) => b.puntaje - a.puntaje).slice(0, 4)) {
@@ -419,6 +462,7 @@ async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ le
       url: page.url(), fecha: new Date().toISOString().slice(0, 10), motor: "navegador", marca,
       cta: ctaDe(botones),
       titulo: cruda.titulo ?? "", descripcion: cruda.descripcion ?? "", h1: cruda.h1 ?? "", botones, avisos: [],
+      ...(aspecto ? { aspecto } : {}),
     };
     return { lectura, logo };
   } finally {

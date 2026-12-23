@@ -9,7 +9,9 @@ import { ES_WEB } from "@/lib/web";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { EncabezadoSeccion, FilaMarca, Insignia, MuestraMarca } from "./fila-marca";
 import { MenuOpciones } from "./menu-opciones";
+import { useIdentidades } from "./identidad-marca";
 import { MiNegocio } from "./mi-negocio";
+import { sinProtocolo, usePaginas } from "./pagina-marca";
 import { Plantillas } from "./plantillas";
 import { PrimerArranque } from "./primer-arranque";
 import { useNegocios } from "./use-negocios";
@@ -20,7 +22,10 @@ type Editando = Negocio | "nuevo" | { productoDe: Negocio };
 /** «Mi negocio»: cada marca con su imagen y sus productos, con cuál se trabaja, y los estilos aparte. */
 export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("ajustes.negocios");
+  const texto = useTextoNegocio();
   const { lista, error } = useNegocios();
+  const paginas = usePaginas();
+  const identidades = useIdentidades();
   /** null: la lista. */
   const [editando, setEditando] = useState<Editando | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -38,9 +43,21 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
 
   const enUso = lista ? negocioActivo(lista) : null;
 
+  /** Qué es, dónde está su página y qué identidad usa. */
+  const detalle = (n: Negocio, productos?: number) => {
+    const p = paginas[n.id];
+    const identidad = identidades.nombre(n.identidad);
+    return [
+      productos ? t("conProductos", { n: productos }) : "",
+      texto.preset(n.preset),
+      p?.situacion === "no_tiene" ? t("sinPagina") : p?.url ? sinProtocolo(p.url) : n.enlace !== "-" ? sinProtocolo(n.enlace) : "",
+      identidad ? t("identidadDe", { nombre: identidad }) : "",
+    ].filter(Boolean).join(" · ");
+  };
+
   const marca = (n: Negocio, productos?: number) => (
     <TarjetaMarca
-      negocio={n} productos={productos} usando={n.id === enUso?.id} correr={(a) => void correr(a)}
+      negocio={n} detalle={detalle(n, productos)} usando={n.id === enUso?.id} correr={(a) => void correr(a)}
       alEditar={() => setEditando(n)} alAgregarProducto={() => setEditando({ productoDe: n })}
     />
   );
@@ -118,16 +135,15 @@ function EditorNegocio({ editando, lista, alCerrar }: { editando: Editando; list
   );
 }
 
-function TarjetaMarca({ negocio: n, productos, usando, correr, alEditar, alAgregarProducto }: {
-  negocio: Negocio; productos?: number; usando: boolean; correr: (a: AccionNegocios) => void; alEditar: () => void; alAgregarProducto: () => void;
+function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregarProducto }: {
+  negocio: Negocio; detalle: string; usando: boolean; correr: (a: AccionNegocios) => void; alEditar: () => void; alAgregarProducto: () => void;
 }) {
   const t = useTranslations("ajustes.negocios");
-  const texto = useTextoNegocio();
   const router = useRouter();
   return (
     <div className="tarjeta p-3">
       <FilaMarca muestra={<MuestraMarca key={n.logo} negocio={n} />} nombre={n.nombre} insignia={usando && <Insignia tono="acento">{t("enUso")}</Insignia>}
-        detalle={`${productos ? `${t("conProductos", { n: productos })} · ` : ""}${texto.preset(n.preset)}${n.enlace !== "-" ? ` · ${n.enlace.replace(/^https?:\/\/|\/$/g, "")}` : ""}`}>
+        detalle={detalle}>
         {!usando && <button type="button" className="boton" onClick={() => correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>}
         <button type="button" className="boton" onClick={alEditar}>{t("editarBoton")}</button>
         <MenuOpciones etiqueta={t("masOpciones", { nombre: n.nombre })} opciones={[

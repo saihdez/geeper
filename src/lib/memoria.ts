@@ -6,6 +6,7 @@
  * conserva al guardar.
  */
 import { z } from "zod";
+import { Aspecto } from "./webs/aspecto";
 
 export const TIPOS_DATO = {
   precio: "Precio",
@@ -79,6 +80,17 @@ export const Idea = z.looseObject({
 });
 export type Idea = z.infer<typeof Idea>;
 
+export const SITUACIONES_WEB = ["propia", "en_empresa", "no_tiene"] as const;
+/** La página de la marca: si tiene, dónde y cómo se ve. Sin este dato, no se sabe. */
+export const PaginaMarca = z.looseObject({
+  situacion: z.enum(SITUACIONES_WEB),
+  url: z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(300)]).default(""),
+  aspecto: Aspecto.optional(),
+  /** Cuándo se leyó. */
+  leida: Fecha.optional(),
+});
+export type PaginaMarca = z.infer<typeof PaginaMarca>;
+
 export const Memoria = z.looseObject({
   datos: z.array(Dato).default([]),
   palabras: z.array(Frase(40)).optional(),
@@ -86,6 +98,8 @@ export const Memoria = z.looseObject({
   imagen: Imagen.optional(),
   voz: Voz.optional(),
   diferencia: Diferencia.optional(),
+  // Si no se entiende, como si no estuviera: no puede dejar ilegible lo demás.
+  pagina: PaginaMarca.optional().catch(undefined),
 });
 export type Memoria = z.infer<typeof Memoria>;
 
@@ -115,6 +129,7 @@ export const AccionMemoria = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("imagen"), imagen: Imagen }),
   z.object({ accion: z.literal("voz"), voz: Voz }),
   z.object({ accion: z.literal("diferencia"), diferencia: Diferencia }),
+  z.object({ accion: z.literal("pagina"), pagina: PaginaMarca.pick({ situacion: true, url: true }) }),
   z.object({ accion: z.literal("idea"), texto: Frase(200), origen: z.enum(ORIGENES_IDEA) }),
   z.object({ accion: z.literal("estadoIdea"), id: z.string(), estado: z.enum(ESTADOS_IDEA) }),
 ]);
@@ -151,6 +166,12 @@ export function aplicarMemoria(m: Memoria, a: AccionMemoria, o: { id: string; ho
       return { ...m, voz: { suena: sinRepetir(a.voz.suena), usa: sinRepetir(a.voz.usa), nunca: sinRepetir(a.voz.nunca) } };
     case "diferencia":
       return { ...m, diferencia: a.diferencia };
+    case "pagina": {
+      const { situacion, url } = a.pagina;
+      // Lo leído vale para esa dirección; en otra hay que leer de nuevo.
+      const sigue = situacion !== "no_tiene" && m.pagina?.url === url ? m.pagina : undefined;
+      return { ...m, pagina: { ...sigue, situacion, url: situacion === "no_tiene" ? "" : url } };
+    }
     case "idea": {
       let ideas = m.ideas ?? [];
       if (ideas.some((i) => llano(i.texto) === llano(a.texto))) return m;
