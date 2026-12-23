@@ -1,23 +1,16 @@
 /**
  * Abrir un programa instalado (ArtCraft, Avnac Studio, Craft Anything, AniCraft y cualquier app de escritorio
- * que se sume) **dentro de Geeper** en vez de en su propia ventana.
+ * que se sume) **dentro de Geeper**, que es lo normal, o en su propia ventana.
  *
- * Cómo: en Linux, los programas hechos con GTK (todos los que usan WebKitGTK: Tauri y Wails) pueden dibujar
- * su ventana como una página web con Broadway, el modo de GTK para el navegador. Geeper arranca un
- * `broadwayd` sólo para ese programa, escuchando sólo en 127.0.0.1, y la pantalla de la app lo muestra en
- * un marco. No usa la tarjeta de video. Probado con Avnac Studio 0.4.1 (dibuja y responde a los clics).
- *
- * El programa se lanza recién cuando la página ya se conectó a su Broadway: así GTK conoce el tamaño del
- * marco y la ventana (maximizada) lo llena y lo sigue al cambiar. Lanzado antes, a veces se queda en 600×600.
- *
- * Si no se puede (Windows, macOS, sin broadwayd o un programa que no es GTK), o si la persona eligió
- * «En su propia ventana» en Configuración → Apps, se abre como siempre: en su propia ventana.
+ * Dentro (Linux y WSL): cada programa tiene su propia pantalla (pantalla-virtual.ts), que Geeper muestra en un marco.
+ * Si no se puede (Windows, macOS o sin las piezas), o si la persona eligió «En su propia ventana» en Configuración →
+ * Apps o en las opciones de inicio de la app, se abre en su propia ventana.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import net from "node:net";
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { SISTEMA } from "./plataforma";
+import { encenderPantalla, entornoPantalla, hayPantalla, prepararPiezas, type Pantalla } from "./pantalla-virtual";
 
 export type Donde = "dentro" | "ventana";
 
@@ -33,209 +26,116 @@ export interface Programa {
 export type Apertura = { donde: "dentro"; puerto: number } | { donde: "ventana"; motivo?: string };
 
 interface Integrada {
-  puerto: number;
-  pantalla: number;
-  broadway: ChildProcess;
-  /** null mientras espera que la página se conecte. */
-  app: ChildProcess | null;
-  cerrada: boolean;
+  pantalla: Pantalla;
+  app: ChildProcess;
 }
 
-/** Un programa integrado: su vista y el proceso, que llega cuando la página se conecta. */
+/** Un programa integrado: el puerto de su vista y su proceso. */
 export interface Lanzamiento {
   puerto: number;
-  proceso: Promise<ChildProcess | null>;
+  proceso: ChildProcess;
 }
 
-/** Pantallas :40 a :79 de Broadway: lejos de las de WSLg (:0) y de pruebas a mano. */
-const PRIMERA_PANTALLA = 40;
-const MAX_PANTALLAS = 40;
-/** Lo que tarda broadwayd en escuchar; si no, se abre en su propia ventana. */
-const ESPERA_BROADWAY_MS = 5000;
-/** Si nadie abre la vista en este tiempo, el programa se lanza igual (y se ve al entrar). */
-const ESPERA_PAGINA_MS = 30_000;
-/** Margen tras conectarse la página, para que le diga a Broadway su tamaño. */
-const MARGEN_PAGINA_MS = 500;
-
-const g = globalThis as unknown as { __ventanasIntegradas?: Map<string, Integrada>; __abriendoIntegradas?: Map<string, Promise<Apertura>> };
-const abiertas = (g.__ventanasIntegradas ??= new Map());
+const g = globalThis as unknown as { __programasIntegrados?: Map<string, Integrada>; __abriendoIntegradas?: Map<string, Promise<Apertura>>; __ventanasPropias?: Map<string, ChildProcess> };
+const abiertas = (g.__programasIntegrados ??= new Map());
 const abriendo = (g.__abriendoIntegradas ??= new Map());
+/** Los programas que Geeper abrió en su propia ventana. */
+const ventanas = (g.__ventanasPropias ??= new Map());
 
 const vivo = (p: ChildProcess) => p.exitCode === null && p.signalCode === null && !p.killed;
 
-let broadwaydCache: string | null | undefined;
-/** La ruta de broadwayd (GTK 3), o null si no está. */
-export function broadwayd(): string | null {
-  if (broadwaydCache !== undefined) return broadwaydCache;
-  broadwaydCache = null;
-  if (SISTEMA !== "linux") return null;
-  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
-    const p = path.join(dir, "broadwayd");
-    if (dir && existsSync(p)) return (broadwaydCache = p);
-  }
-  return null;
-}
-
-/** Si en esta computadora se pueden abrir programas dentro de Geeper. */
-export const sePuedeIntegrar = () => broadwayd() !== null;
-
-/** Por qué no se puede, en palabras para la persona (o null si se puede). */
+/** Por qué no se puede abrir dentro de Geeper, en palabras para la persona (o null si se puede). */
 export function motivoSinIntegrar(): string | null {
-  if (SISTEMA !== "linux") return "En esta computadora los programas instalados se abren en su propia ventana.";
-  if (!broadwayd()) return "Para verlos dentro de Geeper falta una pieza de GTK. Pídele a quien administra el equipo que corra esto una vez: sudo apt install libgtk-3-bin";
-  return null;
+  return hayPantalla() ? null : "En esta computadora los programas instalados se abren en su propia ventana.";
 }
 
-function puertoLibre(): Promise<number> {
-  return new Promise((ok, mal) => {
-    const s = net.createServer();
-    s.once("error", mal);
-    s.listen(0, "127.0.0.1", () => {
-      const { port } = s.address() as net.AddressInfo;
-      s.close(() => ok(port));
-    });
-  });
-}
+/** Lo que se espera para saber si el programa se cerró solo al abrir. */
+const ESPERA_ARRANQUE_MS = 3000;
 
-function escucha(puerto: number): Promise<boolean> {
-  return new Promise((ok) => {
-    const c = net.connect({ host: "127.0.0.1", port: puerto });
-    c.once("connect", () => (c.destroy(), ok(true)));
-    c.once("error", () => ok(false));
-  });
+/** Por qué se cerró al abrir, en palabras para la persona, a partir de lo que escribió el programa (función pura). */
+export function motivoCierre(error: string): string {
+  const m = /Library (\S+) could not be loaded|(\S+\.so[.\d]*): cannot open/.exec(error);
+  return m ? `El programa no pudo abrir: a esta computadora le falta ${m[1] ?? m[2]}.` : "El programa se cerró al abrir. Vuelve a intentar; si sigue igual, reinstálalo desde Apps.";
 }
 
 /**
- * Si en una tabla de /proc/net/tcp (o tcp6) hay una conexión establecida al puerto local (función pura).
- * Columnas: `sl local_address rem_address st …`, con el puerto en hexadecimal y `01` = ESTABLISHED.
+ * Lanza el programa y espera un momento. Falla si se cierra con error al arrancar, en vez de decir que se abrió.
+ * Los errores van a un archivo y no a una tubería: el programa sigue vivo aunque Geeper se cierre.
  */
-export function hayConexion(tabla: string, puerto: number): boolean {
-  const hex = puerto.toString(16).toUpperCase().padStart(4, "0");
-  return tabla.split("\n").slice(1).some((linea) => {
-    const c = linea.trim().split(/\s+/);
-    return c.length > 3 && c[1]?.split(":")[1] === hex && c[3] === "01";
-  });
-}
-
-function conectado(puerto: number): boolean {
-  for (const f of ["/proc/net/tcp", "/proc/net/tcp6"]) {
+async function lanzarVigilado(p: Programa, env: NodeJS.ProcessEnv, alLanzar: (hijo: ChildProcess) => void): Promise<void> {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "geeper-programa-"));
+  const registro = path.join(dir, "error.log");
+  const fd = openSync(registro, "w");
+  try {
+    const hijo = spawn(p.ruta, p.args ?? [], { cwd: p.cwd, env, detached: true, stdio: ["ignore", "ignore", fd], windowsHide: false });
+    closeSync(fd);
+    hijo.unref();
+    const mal = new Promise<boolean>((ok) => {
+      const reloj = setTimeout(() => ok(false), ESPERA_ARRANQUE_MS);
+      const fin = (fallo: boolean) => (clearTimeout(reloj), ok(fallo));
+      hijo.once("error", () => fin(true));
+      hijo.once("exit", (codigo) => fin(codigo !== 0));
+    });
+    alLanzar(hijo);
+    if (await mal) throw new Error(motivoCierre(readFileSync(registro, "utf8")));
+  } finally {
+    // En Linux el programa puede seguir escribiendo en el archivo ya borrado; en Windows, si está en uso, queda.
     try {
-      if (hayConexion(readFileSync(f, "utf8"), puerto)) return true;
+      rmSync(dir, { recursive: true, force: true });
     } catch {
-      // Sin /proc (no debería pasar en Linux): se sigue con el otro o se espera el plazo.
+      /* en uso */
     }
   }
-  return false;
 }
 
-async function esperarPagina(i: Integrada): Promise<void> {
-  const hasta = Date.now() + ESPERA_PAGINA_MS;
-  while (Date.now() < hasta && !i.cerrada && !conectado(i.puerto)) await new Promise((r) => setTimeout(r, 200));
-  await new Promise((r) => setTimeout(r, MARGEN_PAGINA_MS));
-}
-
-async function esperarPuerto(puerto: number, ms: number): Promise<boolean> {
-  const hasta = Date.now() + ms;
-  while (Date.now() < hasta) {
-    if (await escucha(puerto)) return true;
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  return false;
+/** En su propia ventana, sin atarlo a Geeper (sigue abierto si Geeper se cierra). Si ya está abierta no abre otra copia. */
+async function enSuVentana(p: Programa): Promise<{ yaEstaba: boolean }> {
+  if (ventanaAbierta(p.id)) return { yaEstaba: true };
+  await lanzarVigilado(p, p.env ?? process.env, (hijo) => ventanas.set(p.id, hijo));
+  return { yaEstaba: false };
 }
 
 /**
- * El archivo que deja Broadway mientras usa la pantalla `n` (broadwayd :47 escucha en «broadway48.socket»).
- * Sirve para no pisar uno que quedó abierto de un Geeper anterior: ése no está en `abiertas`.
- */
-export const socketBroadway = (n: number, dir = process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid?.() ?? 1000}`) =>
-  path.join(dir, `broadway${n + 1}.socket`);
-
-/** La primera pantalla que no usa este Geeper ni otro Broadway, salvo las de `saltar`. */
-function pantallaLibre(saltar: ReadonlySet<number> = new Set()): number {
-  const usadas = new Set([...abiertas.values()].map((a) => a.pantalla));
-  for (let n = PRIMERA_PANTALLA; n < PRIMERA_PANTALLA + MAX_PANTALLAS; n++) {
-    if (!usadas.has(n) && !saltar.has(n) && !existsSync(socketBroadway(n))) return n;
-  }
-  throw new Error("Hay demasiados programas abiertos dentro de Geeper. Cierra alguno y vuelve a intentar.");
-}
-
-/**
- * Las variables para que el programa dibuje en Broadway (función pura). Sin DISPLAY ni WAYLAND_DISPLAY:
- * si no, GTK abre igual su ventana en el escritorio. WebKitGTK sin composición ni DMA-BUF: con Broadway
- * dibuja por software.
- */
-export function entornoBroadway(base: NodeJS.ProcessEnv, pantalla: number): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...base, GDK_BACKEND: "broadway", BROADWAY_DISPLAY: `:${pantalla}`, WEBKIT_DISABLE_COMPOSITING_MODE: "1", WEBKIT_DISABLE_DMABUF_RENDERER: "1" };
-  delete env.DISPLAY;
-  delete env.WAYLAND_DISPLAY;
-  return env;
-}
-
-/** En su propia ventana, sin atarlo a Geeper (sigue abierto si Geeper se cierra). */
-function enSuVentana(p: Programa): void {
-  const hijo = spawn(p.ruta, p.args ?? [], { cwd: p.cwd, env: p.env ?? process.env, detached: true, stdio: "ignore", windowsHide: false });
-  hijo.on("error", () => {});
-  hijo.unref();
-}
-
-/**
- * Arranca un Broadway para `id` y devuelve el puerto de la vista enseguida; el programa se lanza con
- * `lanzar(env)` (el entorno ya preparado para dibujar ahí) cuando la página se conecta. null si Broadway no
- * arrancó (entonces no lanza nada). Si ya había uno integrado con ese id, lo cierra antes.
+ * Enciende una pantalla para `id` y lanza ahí el programa con `lanzar(env)`. null si la pantalla no se pudo
+ * preparar (entonces no lanza nada). Si ya había uno integrado con ese id, lo cierra antes.
  */
 export async function lanzarIntegrado(id: string, lanzar: (env: NodeJS.ProcessEnv) => ChildProcess, base: NodeJS.ProcessEnv = process.env): Promise<Lanzamiento | null> {
-  const bin = broadwayd();
-  if (!bin) return null;
-  cerrarIntegrada(id);
-  // Si una pantalla no arranca (otro programa la tomó entre medio), se prueba la siguiente.
-  const fallidas = new Set<number>();
-  let arranque: { pantalla: number; puerto: number; broadway: ChildProcess } | null = null;
-  for (let intento = 0; intento < 3 && !arranque; intento++) {
-    const pantalla = pantallaLibre(fallidas);
-    const puerto = await puertoLibre();
-    const proc = spawn(bin, [`:${pantalla}`, "--address", "127.0.0.1", "--port", String(puerto)], { stdio: "ignore", detached: true, windowsHide: true });
-    proc.on("error", () => {});
-    proc.unref();
-    if (await esperarPuerto(puerto, ESPERA_BROADWAY_MS)) arranque = { pantalla, puerto, broadway: proc };
-    else {
-      proc.kill();
-      fallidas.add(pantalla);
-    }
+  let pantalla: Pantalla;
+  try {
+    await prepararPiezas();
+    pantalla = await encenderPantalla();
+  } catch (e) {
+    console.error("[apps] sin pantalla para abrir dentro de Geeper:", e);
+    return null;
   }
-  if (!arranque) return null;
-  const { pantalla, puerto, broadway } = arranque;
-  const integrada: Integrada = { puerto, pantalla, broadway, app: null, cerrada: false };
+  cerrarIntegrada(id);
+  const app = lanzar(entornoPantalla(base, pantalla.numero));
+  const integrada: Integrada = { pantalla, app };
   abiertas.set(id, integrada);
-  broadway.once("exit", () => {
-    integrada.cerrada = true;
+  // Al cerrar el programa se apaga su pantalla, y al revés: no queda nada encendido.
+  app.once("exit", () => pantalla.cerrar());
+  app.once("error", () => pantalla.cerrar());
+  pantalla.alCerrar(() => {
     if (abiertas.get(id) === integrada) abiertas.delete(id);
+    if (vivo(app)) app.kill();
   });
-  const proceso = esperarPagina(integrada).then(() => {
-    if (integrada.cerrada) return null;
-    const app = lanzar(entornoBroadway(base, pantalla));
-    integrada.app = app;
-    // Al cerrar el programa se apaga su Broadway: no queda nada escuchando.
-    app.once("exit", () => {
-      integrada.cerrada = true;
-      if (abiertas.get(id) === integrada) abiertas.delete(id);
-      broadway.kill();
-    });
-    return app;
-  });
-  return { puerto, proceso };
+  return { puerto: pantalla.puerto, proceso: app };
 }
 
 async function integrar(p: Programa): Promise<Apertura> {
+  let arranque: Promise<void> | null = null;
+  // `lanzarVigilado` entrega el proceso enseguida (es síncrono hasta ahí) y sigue mirando si se cae.
   const l = await lanzarIntegrado(p.id, (env) => {
-    const app = spawn(p.ruta, p.args ?? [], { cwd: p.cwd, env, detached: true, stdio: "ignore", windowsHide: true });
-    app.on("error", () => {});
-    app.unref();
-    return app;
+    let hijo!: ChildProcess;
+    arranque = lanzarVigilado(p, env, (h) => (hijo = h));
+    arranque.catch(() => {});
+    return hijo;
   }, p.env ?? process.env);
   if (l === null) {
-    enSuVentana(p);
+    await enSuVentana(p);
     return { donde: "ventana", motivo: "No se pudo preparar la vista dentro de Geeper: se abrió en su propia ventana." };
   }
+  await arranque;
   return { donde: "dentro", puerto: l.puerto };
 }
 
@@ -244,38 +144,51 @@ async function integrar(p: Programa): Promise<Apertura> {
  * (no abre otra copia); si no se puede integrar, lo abre en su propia ventana y lo dice en `motivo`.
  */
 export async function abrirPrograma(p: Programa, donde: Donde): Promise<Apertura> {
-  if (donde === "ventana") {
-    enSuVentana(p);
-    return { donde: "ventana" };
+  if (donde === "dentro") {
+    const ya = integradaAbierta(p.id);
+    if (ya !== null) return { donde: "dentro", puerto: ya };
   }
-  const motivo = motivoSinIntegrar();
-  if (motivo) {
-    enSuVentana(p);
-    return { donde: "ventana", motivo };
-  }
-  const ya = integradaAbierta(p.id);
-  if (ya !== null) return { donde: "dentro", puerto: ya };
-  cerrarIntegrada(p.id);
   // Dos pedidos a la vez (la página montada dos veces) esperan la misma apertura.
   const enCurso = abriendo.get(p.id);
   if (enCurso) return enCurso;
-  const promesa = integrar(p).finally(() => abriendo.delete(p.id));
+  const promesa = abrirNuevo(p, donde).finally(() => abriendo.delete(p.id));
   abriendo.set(p.id, promesa);
   return promesa;
 }
 
-/** Si el programa está abierto dentro de Geeper (o esperando que se abra su vista), su puerto. */
-export function integradaAbierta(id: string): number | null {
-  const a = abiertas.get(id);
-  return a && !a.cerrada && vivo(a.broadway) && (a.app === null || vivo(a.app)) ? a.puerto : null;
+async function abrirNuevo(p: Programa, donde: Donde): Promise<Apertura> {
+  const motivo = donde === "dentro" ? motivoSinIntegrar() : null;
+  if (donde === "dentro" && !motivo) {
+    return integrar(p);
+  }
+  const { yaEstaba } = await enSuVentana(p);
+  if (yaEstaba) return { donde: "ventana", motivo: "Ya estaba abierto: búscalo en la barra de tareas." };
+  return motivo ? { donde: "ventana", motivo } : { donde: "ventana" };
 }
 
-/** Cierra el programa integrado y su Broadway. */
+/** Si el programa está abierto dentro de Geeper, el puerto de su vista. */
+export function integradaAbierta(id: string): number | null {
+  const a = abiertas.get(id);
+  return a && a.pantalla.viva() && vivo(a.app) ? a.pantalla.puerto : null;
+}
+
+/** Si Geeper abrió el programa en su propia ventana y sigue abierto. */
+export function ventanaAbierta(id: string): boolean {
+  const p = ventanas.get(id);
+  return !!p && vivo(p);
+}
+
+/** Entorno para dibujar sin la tarjeta de video (Linux): para cuando un programa abre en blanco o se cierra. */
+export function entornoCompatible(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const software = "/usr/share/vulkan/icd.d/lvp_icd.json";
+  return { ...env, LIBGL_ALWAYS_SOFTWARE: "1", ...(existsSync(software) ? { VK_ICD_FILENAMES: software, VK_DRIVER_FILES: software } : {}) };
+}
+
+/** Cierra el programa integrado y su pantalla. */
 export function cerrarIntegrada(id: string): void {
   const a = abiertas.get(id);
   if (!a) return;
   abiertas.delete(id);
-  a.cerrada = true;
-  a.app?.kill();
-  a.broadway.kill();
+  a.app.kill();
+  a.pantalla.cerrar();
 }

@@ -623,7 +623,13 @@
       "descarga": "Descarga",
       "pesoPorDefecto": "entre 15 y 100 MB",
       "fijarla": "Fijarla arriba en Apps",
-      "notaVolver": "«Volver» usa una versión que ya está en esta computadora: sirve si la nueva te da problemas."
+      "notaVolver": "«Volver» usa una versión que ya está en esta computadora: sirve si la nueva te da problemas.",
+      "elegirVersion": "Elegir versión",
+      "buscandoVersiones": "Buscando versiones…",
+      "sinOtras": "No hay otras versiones",
+      "elige": "Elige una",
+      "yaBajada": "{version} (ya la tienes)",
+      "usarla": "Usar esta"
     },
     "actualizarA": "Actualizar a la {version}",
     "volverA": "Volver a la {version}",
@@ -749,6 +755,12 @@
         "que": "Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP).",
         "comoA": "Outlook"
       },
+      "notecraft": {
+        "accion": "Tomar notas",
+        "que": "Cuadernos, secciones y páginas para escribir y dibujar, sin cuenta ni nube. Importa cuadernos de OneNote (.one). Todavía en pruebas: guarda una copia de lo importante.",
+        "comoA": "OneNote",
+        "paraGeeper": "Juntar ideas y guiones antes de hacer el video."
+      },
       "cadcraft": {
         "accion": "Dibujar un plano",
         "que": "Dibujo técnico y CAD.",
@@ -798,6 +810,36 @@
         "comoA": "Adobe Firefly",
         "paraGeeper": "todo se crea en esta computadora, gratis, y espera su turno en Trabajos. Ábrela siempre desde aquí. Verás los nombres de modelos de ArtCraft, pero los que trabajan son los de esta PC."
       }
+    },
+    "notasVersion": "Notas de la versión",
+    "elegirVersion": "Elegir versión",
+    "dejarDeFijarCorto": "Dejar de fijar",
+    "opcionesInicio": "Opciones de inicio…",
+    "mostrarCarpeta": "Mostrar en el Explorador",
+    "accesoDirecto": "Añadir acceso directo al escritorio",
+    "reinstalar": "Reinstalar",
+    "desinstalar": "Desinstalar…",
+    "confirmarDesinstalar": "¿Desinstalar {nombre}? Se borra el programa, con sus versiones anteriores. Los archivos que creaste con él se quedan.",
+    "desinstalada": "{nombre} se desinstaló.",
+    "accesoListo": "Listo: {nombre} ya tiene su acceso directo en el escritorio.",
+    "sitioWeb": "Sitio web",
+    "todasVersiones": "Todas las versiones",
+    "ocultarApp": "Ocultar aplicación",
+    "volverAMostrar": "Volver a mostrar",
+    "verOcultas": "{n, plural, one {Ver # app oculta} other {Ver # apps ocultas}}",
+    "noVerOcultas": "No mostrar las ocultas",
+    "abriendo": "Abriendo {nombre}…",
+    "seAbrio": "{nombre} se abrió en su propia ventana.",
+    "soloEnLaPc": "Esto con {nombre} sólo se hace desde la computadora donde corre Geeper.",
+    "inicio": {
+      "titulo": "Opciones de inicio",
+      "donde": "Dónde se abre",
+      "soloVentana": "Siempre en su propia ventana",
+      "comoTodas": "Como las demás apps",
+      "dentro": "Dentro de Geeper",
+      "ventana": "En su propia ventana",
+      "compatible": "Modo compatible",
+      "compatibleAyuda": "Actívalo si en su propia ventana se abre en blanco o se cierra: no usa la tarjeta de video y va más lento."
     }
   },
   "quitarFondo": {

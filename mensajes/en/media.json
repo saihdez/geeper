@@ -623,7 +623,13 @@
       "descarga": "Download",
       "pesoPorDefecto": "between 15 and 100 MB",
       "fijarla": "Pin it at the top of Apps",
-      "notaVolver": "\"Go back\" uses a version that is already on this computer: it helps if the new one gives you trouble."
+      "notaVolver": "\"Go back\" uses a version that is already on this computer: it helps if the new one gives you trouble.",
+      "elegirVersion": "Choose version",
+      "buscandoVersiones": "Looking for versions…",
+      "sinOtras": "There are no other versions",
+      "elige": "Choose one",
+      "yaBajada": "{version} (you already have it)",
+      "usarla": "Use this one"
     },
     "actualizarA": "Update to {version}",
     "volverA": "Go back to {version}",
@@ -749,6 +755,12 @@
         "que": "Email, calendar, contacts and tasks in one program (Microsoft 365, Outlook.com or IMAP).",
         "comoA": "Outlook"
       },
+      "notecraft": {
+        "accion": "Take notes",
+        "que": "Notebooks, sections and pages to write and draw on, with no account or cloud. Imports OneNote notebooks (.one). Still in testing: keep a copy of anything important.",
+        "comoA": "OneNote",
+        "paraGeeper": "Gather ideas and scripts before making the video."
+      },
       "cadcraft": {
         "accion": "Draw a plan",
         "que": "Technical drawing and CAD.",
@@ -798,6 +810,36 @@
         "comoA": "Adobe Firefly",
         "paraGeeper": "everything is made on this computer, for free, and waits its turn in In progress. Always open it from here. You will see ArtCraft’s model names, but the ones doing the work are this PC’s."
       }
+    },
+    "notasVersion": "Release notes",
+    "elegirVersion": "Choose version",
+    "dejarDeFijarCorto": "Unpin",
+    "opcionesInicio": "Launch options…",
+    "mostrarCarpeta": "Show in Explorer",
+    "accesoDirecto": "Add desktop shortcut",
+    "reinstalar": "Reinstall",
+    "desinstalar": "Uninstall…",
+    "confirmarDesinstalar": "Uninstall {nombre}? The program is deleted, along with its previous versions. The files you created with it stay.",
+    "desinstalada": "{nombre} was uninstalled.",
+    "accesoListo": "Done: {nombre} now has a shortcut on the desktop.",
+    "sitioWeb": "Website",
+    "todasVersiones": "All versions",
+    "ocultarApp": "Hide app",
+    "volverAMostrar": "Show again",
+    "verOcultas": "{n, plural, one {See # hidden app} other {See # hidden apps}}",
+    "noVerOcultas": "Don't show hidden apps",
+    "abriendo": "Opening {nombre}…",
+    "seAbrio": "{nombre} opened in its own window.",
+    "soloEnLaPc": "This can only be done with {nombre} from the computer where Geeper runs.",
+    "inicio": {
+      "titulo": "Launch options",
+      "donde": "Where it opens",
+      "soloVentana": "Always in its own window",
+      "comoTodas": "Like the other apps",
+      "dentro": "Inside Geeper",
+      "ventana": "In its own window",
+      "compatible": "Compatible mode",
+      "compatibleAyuda": "Turn it on if it opens blank or closes in its own window: it does not use the graphics card and runs slower."
     }
   },
   "quitarFondo": {

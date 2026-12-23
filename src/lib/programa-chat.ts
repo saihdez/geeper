@@ -60,7 +60,7 @@ interface Abierto {
   /** El servidor MCP del programa, para Codex (que no lee el mcp.json). */
   mcp: { comando: string; args: string[] };
   error: string;
-  /** Puerto de la vista dentro de Geeper (Broadway), o null si está en su propia ventana. */
+  /** Puerto de la vista dentro de Geeper, o null si está en su propia ventana. */
   vista: number | null;
 }
 const g = globalThis as unknown as { __programasAbiertos?: Map<string, Abierto> };
@@ -125,7 +125,7 @@ export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Pro
   abiertos.set(a.app, abierto);
   if (integrado) {
     abierto.vista = integrado.puerto;
-    void integrado.proceso.then((p) => (p ? vigilar(p) : abiertos.get(a.app) === abierto && abiertos.delete(a.app)));
+    vigilar(integrado.proceso);
     return;
   }
   const proceso = lanzar(process.env);

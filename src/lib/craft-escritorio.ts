@@ -11,11 +11,12 @@ import os from "node:os";
 import path from "node:path";
 import { crearCompilador, puedeCompilar } from "./compilar-craft";
 import { APPS_CRAFT, repoDe, type AppCraft } from "./craft-web";
-import { crearInstalador, type EstadoInstalacion } from "./instalar-craft";
-import { cliCraft, exe, SISTEMA } from "./plataforma";
+import { apuntar, carpetaRaiz, crearInstalador, type EstadoInstalacion } from "./instalar-craft";
+import { compararVersiones } from "./novedades";
+import { archivoCraft, cliCraft, exe, SISTEMA } from "./plataforma";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO } from "./rutas";
-import { abrirPrograma, type Apertura, type Donde } from "./ventana-integrada";
+import { abrirPrograma, entornoCompatible, type Apertura, type Donde } from "./ventana-integrada";
 
 /** Este sistema puede instalar y abrir los programas de escritorio de Craft. */
 export const ESCRITORIO_CRAFT = SISTEMA === "windows" || (SISTEMA === "linux" && process.arch === "x64");
@@ -56,18 +57,19 @@ export async function versionEscritorio(app: string): Promise<string | null> {
 
 interface Instalacion { estado(): EstadoInstalacion; iniciar(): EstadoInstalacion }
 const g = globalThis as unknown as { __craftEscritorio?: Map<string, Instalacion> };
-function instalador(a: AppCraft): Instalacion {
+function instalador(a: AppCraft, version = a.version): Instalacion {
   const m = (g.__craftEscritorio ??= new Map());
-  let i = m.get(a.app);
+  const clave = `${a.app}@${version}`;
+  let i = m.get(clave);
   if (!i && a.compilar) {
     i = crearCompilador({ app: a.app, repo: repoDe(a), commit: a.compilar.commit, version: a.version, verificar: () => versionEscritorio(a.app) });
-    m.set(a.app, i);
+    m.set(clave, i);
   }
   if (!i) {
     // Las nocturnas vienen sueltas (sin carpeta de primer nivel): `raiz: ""` deja `actual` en donde se descomprimieron.
     const nocturna = a.nocturna ? { ...archivoNocturna(a.app, a.version), raiz: "" } : {};
-    i = crearInstalador({ app: a.app, version: a.version, carpeta: `${a.app}-escritorio`, ...nocturna, verificar: () => versionEscritorio(a.app) });
-    m.set(a.app, i);
+    i = crearInstalador({ app: a.app, version, base: `https://github.com/${repoDe(a)}/releases/download/v${version}`, carpeta: `${a.app}-escritorio`, ...nocturna, verificar: () => versionEscritorio(a.app) });
+    m.set(clave, i);
   }
   return i;
 }
@@ -75,13 +77,35 @@ function instalador(a: AppCraft): Instalacion {
 /** Geeper puede instalar este programa aquí (las compiladas, sólo en Linux con Rust). */
 export const escritorioDisponible = (a: AppCraft): boolean => ESCRITORIO_CRAFT && (!a.compilar || puedeCompilar());
 
-export const instalacionEscritorio = (a: AppCraft): EstadoInstalacion | null => (escritorioDisponible(a) ? instalador(a).estado() : null);
+export const instalacionEscritorio = (a: AppCraft): EstadoInstalacion | null => {
+  if (!escritorioDisponible(a)) return null;
+  const propias = [...(g.__craftEscritorio ?? new Map<string, Instalacion>()).entries()].filter(([k]) => k.startsWith(`${a.app}@`)).map(([, i]) => i.estado());
+  return propias.find((e) => ["descargando", "verificando", "descomprimiendo"].includes(e.fase)) ?? propias.find((e) => e.fase === "error") ?? propias.at(-1) ?? instalador(a).estado();
+};
 
-export function instalarEscritorio(a: AppCraft): EstadoInstalacion {
+const ESTABLE = /^\d+\.\d+\.\d+$/;
+/** Se puede elegir su versión: las nocturnas y las que se compilan sólo tienen la fijada en Geeper. */
+export const eligeVersion = (a: AppCraft): boolean => !a.nocturna && !a.compilar;
+
+/** Versiones de escritorio que quedaron en disco (la actual y las anteriores), de la más nueva a la más vieja. */
+export async function versionesEscritorio(a: AppCraft): Promise<string[]> {
+  if (!eligeVersion(a) || !existsSync(dirApp(a.app))) return [];
+  return readdirSync(dirApp(a.app)).filter((v) => ESTABLE.test(v)).sort((x, y) => compararVersiones(y, x));
+}
+
+/** Vuelve a una versión de escritorio ya instalada (sin descargar nada). */
+export async function usarVersionEscritorio(a: AppCraft, version: string): Promise<void> {
+  if (!(await versionesEscritorio(a)).includes(version)) throw new Error(`La versión ${version} no está instalada`);
+  const base = path.join(dirApp(a.app), version);
+  await apuntar(dirApp(a.app), path.join(dirApp(a.app), "actual"), path.join(base, await carpetaRaiz(base, archivoCraft(a.app, version).raiz)));
+}
+
+export function instalarEscritorio(a: AppCraft, version = a.version): EstadoInstalacion {
+  if (version !== a.version && (!eligeVersion(a) || !ESTABLE.test(version))) throw new Error(`De ${a.nombre} no se puede elegir la versión.`);
   if (!escritorioDisponible(a)) {
     throw new Error(a.compilar ? `${a.nombre} todavía no publica un programa: en esta computadora no se puede compilar.` : `${a.nombre} sólo publica un instalador para este sistema: descárgalo desde su página.`);
   }
-  return instalador(a).iniciar();
+  return instalador(a, version).iniciar();
 }
 
 /**
@@ -163,10 +187,11 @@ function encenderLmStudio(): void {
 }
 
 /** Abre el programa dentro de Geeper o en su propia ventana (ver ventana-integrada.ts). Vale para toda app de escritorio. */
-export function abrirEscritorio(a: AppCraft, donde: Donde = "dentro"): Promise<Apertura> {
+export function abrirEscritorio(a: AppCraft, donde: Donde = "dentro", compatible = false): Promise<Apertura> {
   const p = programa(a.app);
   if (!existsSync(p)) throw new Error(`${a.nombre} no está instalada.`);
   if (USAN_LM_STUDIO.has(a.app)) encenderLmStudio();
-  const env = { ...process.env, ...prepararDatos(a.app) };
+  const propio = { ...process.env, ...prepararDatos(a.app) };
+  const env = compatible ? entornoCompatible(propio) : propio;
   return abrirPrograma({ id: a.app, ruta: p, cwd: dirDatos(), env }, donde);
 }

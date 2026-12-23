@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
-import { dondeAbrir, enEstaComputadora, useEmpujeTamano, type Apertura } from "./abrir-apps";
+import { dondeAbrir, inicioDe, enEstaComputadora, useVistaLista, type Apertura } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 
 type Estado =
@@ -24,7 +24,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
   const fr = useFraseServidor();
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>({ fase: "abriendo" });
-  const empuje = useEmpujeTamano(estado.fase === "dentro" ? estado.puerto : null);
+  const vista = useVistaLista(estado.fase === "dentro" ? estado.puerto : null);
 
   // A pantalla completa: sin la barra de desplazamiento de la página de atrás.
   useEffect(() => {
@@ -41,7 +41,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
   async function abrir(donde: "dentro" | "ventana") {
     try {
       const a = await pedir<Apertura>(`/api/media/${app}/escritorio`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir", donde }),
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir", donde, ...(inicioDe(app).compatible ? { compatible: true } : {}) }),
       });
       setEstado(a.donde === "dentro" ? { fase: "dentro", puerto: a.puerto } : { fase: "ventana", motivo: a.motivo });
     } catch (e) {
@@ -51,7 +51,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
 
   useEffect(() => {
     // El programa corre en esta computadora: desde otra (la web, el teléfono) no se puede mostrar dentro.
-    void Promise.resolve().then(() => (enEstaComputadora() ? abrir(dondeAbrir()) : setEstado({ fase: "lejos" })));
+    void Promise.resolve().then(() => (enEstaComputadora() ? abrir(dondeAbrir(app)) : setEstado({ fase: "lejos" })));
     // Se abre una vez al entrar; abrir() no cambia entre renders en lo que importa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app]);
@@ -91,12 +91,12 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
           {t.rich("importar", { nombre, archivo: importar, b: (c) => <b>{c}</b> })}
         </p>
       )}
-      {estado.fase === "dentro" ? (
-        <iframe title={nombre} src={`http://127.0.0.1:${estado.puerto}/`} className="w-full flex-1 border-0 bg-white" style={{ marginBottom: empuje }}
+      {estado.fase === "dentro" && vista ? (
+        <iframe title={nombre} src={`http://127.0.0.1:${vista}/`} className="w-full flex-1 border-0 bg-[#1b1b1b]"
           allow="clipboard-read; clipboard-write; fullscreen" />
       ) : (
         <div className="m-auto max-w-md space-y-3 p-6 text-center text-sm">
-          {estado.fase === "abriendo" && <p role="status">{t("abriendo", { nombre })}</p>}
+          {(estado.fase === "abriendo" || estado.fase === "dentro") && <p role="status">{t("abriendo", { nombre })}</p>}
           {estado.fase === "ventana" && (
             <>
               <p>{t("seAbrio", { nombre })}</p>
